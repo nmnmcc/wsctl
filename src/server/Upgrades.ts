@@ -61,6 +61,7 @@ import { namedNow } from "./Purchases.ts";
 import { ofProduct } from "./Reference.ts";
 import * as Services from "./Services.ts";
 import * as Stock from "./Stock.ts";
+import * as Taxes from "./Taxes.ts";
 import * as TimeToPay from "./TimeToPay.ts";
 import * as Traits from "./Traits.ts";
 import * as UsagePrices from "./UsagePrices.ts";
@@ -262,15 +263,14 @@ type Priced = Effect.Success<ReturnType<typeof price>>;
 const invoiced = Effect.fnUntraced(function* (
   { buyer: { taxes } }: Situation,
   amount: Amount.Amount,
-  { taxable }: { readonly taxable: boolean },
+  { taxable, taxClassId }: Tax.Taxable,
 ) {
   const { translate } = yield* accountWording;
-  const lines = [{ amount, taxable }];
-  const { subtotal, total } = Tax.compute(taxes, lines);
+  const totals = Tax.compute(taxes, [{ amount, taxable, taxClassId }]);
   return {
-    due: yield* accountMoney(total),
-    subtotal: yield* accountMoney(subtotal),
-    taxes: Tax.charges(taxes, lines, translate),
+    due: yield* accountMoney(totals.total),
+    subtotal: yield* accountMoney(totals.subtotal),
+    taxes: Tax.charges(totals, translate),
     taxInclusive: taxes.inclusive,
   };
 });
@@ -280,11 +280,8 @@ const inMoney = Effect.fnUntraced(function* ({ amount, price: full, ...days }: P
 });
 
 /** What somebody reads that something costs from now on. Customers read what they pay in the end, with the taxes. */
-const costing = (
-  { buyer: { taxes }, by }: Situation,
-  amount: Amount.Amount,
-  { taxable }: { readonly taxable: boolean },
-) => (by === "customer" ? Tax.compute(taxes, [{ amount, taxable }]).total : amount);
+const costing = ({ buyer: { taxes }, by }: Situation, amount: Amount.Amount, { taxable, taxClassId }: Tax.Taxable) =>
+  by === "customer" ? Tax.compute(taxes, [{ amount, taxable, taxClassId }]).total : amount;
 
 /** What a private customer is told who can withdraw from a change. One that costs nothing now has nothing to go back. */
 export const noticeOf = Effect.fn("Upgrades.noticeOf")(function* ({
@@ -308,10 +305,9 @@ const shown = Effect.fnUntraced(function* (situation: Situation, priced: Priced)
   const { terms } = situation.buyer;
   const recurring = due(priced.recurringAmount, terms, priced.product);
   const { currency } = yield* Account;
-  const { settings } = yield* Office;
+  const taxedAs = yield* Taxes.ofDomains;
   const { includedDomain } = priced.product;
   const changed = yield* IncludedDomains.changedBy(situation.service, { includedDomain, cycle: priced.cycle });
-  const taxed = { taxable: settings.taxDomains };
   return {
     ...Struct.pick(priced, ["cycle", "quantity", "choices", "labels"]),
     product: Struct.pick(priced.product, ["id", "name"]),
@@ -325,8 +321,8 @@ const shown = Effect.fnUntraced(function* (situation: Situation, priced: Priced)
     ...(yield* invoiced(situation, priced.due, priced.product)),
     period: priced.period ?? null,
     usage: yield* UsagePrices.offersFor(priced.product, situation.buyer),
-    domains: IncludedDomains.changesIn(changed, (agreed) => ({
-      amount: costing(situation, due(agreed, terms, taxed), taxed),
+    domains: IncludedDomains.changesIn(changed, (agreed, domain) => ({
+      amount: costing(situation, due(agreed, terms, taxedAs(domain)), taxedAs(domain)),
       currency: Struct.pick(currency, ["code", "decimals"]),
     })),
     withdrawal: yield* noticeOf(priced),
@@ -647,7 +643,7 @@ export const asRenewed = Effect.fn("Upgrades.asRenewed")(function* <S extends Se
     ? []
     : yield* read.query.upgrades.findMany({
         where: { serviceId: { in: Array.map(services, Struct.get("id")) }, ...isPlanned },
-        with: { product: { columns: { ...ofProduct.columns, taxable: true } } },
+        with: { product: { columns: { ...ofProduct.columns, taxable: true, taxClassId: true } } },
       });
   return yield* Effect.forEach(
     services,
@@ -853,7 +849,7 @@ const billed = Effect.fnUntraced(function* (
   situation: Situation,
   { due: asked, period, product, shares }: Priced,
   upgradeId: UpgradeId,
-  line: Pick<Tax.Line, "amount" | "taxable"> & { readonly description: string },
+  line: Tax.Line & { readonly description: string },
   beginsAtOnce: boolean | undefined,
 ) {
   const wording = yield* accountWording;
@@ -934,7 +930,7 @@ const ordered = Effect.fn("Upgrades.order")(function* (
     {
       description: nameOf(yield* accountWording, situation, wanted),
       amount: owed,
-      taxable: product.taxable,
+      ...Struct.pick(product, ["taxable", "taxClassId"]),
     },
     beginsAtOnce,
   );
@@ -972,7 +968,7 @@ export const offer = Effect.fn("Upgrades.offer")(function* (serviceId: ServiceId
     name: nameOf(yield* accountWording, situation, wanted),
     recurring,
     due: wanted.due,
-    taxable: wanted.product.taxable,
+    taxed: Struct.pick(wanted.product, ["taxable", "taxClassId"]),
     change: { ...exchangeOf(situation, wanted), serviceId: service.id, previousDue: service.nextDue },
   };
 });

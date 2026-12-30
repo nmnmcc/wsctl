@@ -152,6 +152,7 @@ export const findProducts = Effect.fn("Pricing.findProducts")(function* (
           quantities: true,
           stock: true,
           taxable: true,
+          taxClassId: true,
           status: true,
         },
         where: { status: { in: [...SoldProductStatus.literals] } },
@@ -198,7 +199,7 @@ const add = (self: Discount.Fees, that: Discount.Fees): Discount.Fees => ({
 export const charged = (
   { price, setup }: Discount.Fees,
   { terms }: Pick<Buyer, "terms">,
-  what: Pick<Product, "taxable">,
+  what: Pick<Product, "taxClassId" | "taxable">,
 ): Discount.Fees => ({
   price: Discount.charged(price, terms, what),
   setup: Discount.charged(setup, terms, what),
@@ -626,7 +627,7 @@ const priced = Effect.fn("Pricing.product")(function* (
   const lessenedBy = Amount.sum(lessened.price, lessened.setup);
   const begun = charged({ price: amount, setup: fees.setup }, buyer, product);
   const lowered = reduction !== null && reduction.renewals !== 0 && off.price > 0;
-  const { taxable } = product;
+  const taxed = Struct.pick(product, ["taxable", "taxClassId"]);
   const name = wording.translate(product.name);
   const charge = (price: Amount.Amount) => charged({ price, setup: Amount.zero }, buyer, product).price;
   const lines: ReadonlyArray<Content & { readonly kind: "promo" | "service" | "setup" }> = [
@@ -634,7 +635,7 @@ const priced = Effect.fn("Pricing.product")(function* (
       kind: "service",
       description: Array.join([during(wording, named(wording, name, wanted), period), ...listed.labels], "\n· "),
       amount: begun.price,
-      taxable,
+      ...taxed,
       period,
       parts: Proration.explained(
         Proration.named(named(wording, name, wanted), Proration.charged(shares, begun.price, charge)),
@@ -642,7 +643,7 @@ const priced = Effect.fn("Pricing.product")(function* (
     },
     ...(begun.setup === 0
       ? []
-      : [{ kind: "setup" as const, description: words.setupFee(name), amount: begun.setup, taxable }]),
+      : [{ kind: "setup" as const, description: words.setupFee(name), amount: begun.setup, ...taxed }]),
     ...(reduction === null || lessenedBy === 0
       ? []
       : [
@@ -650,7 +651,7 @@ const priced = Effect.fn("Pricing.product")(function* (
             kind: "promo" as const,
             description: reduction.described(name),
             amount: Amount.negate(lessenedBy),
-            taxable,
+            ...taxed,
             period,
           },
         ]),
@@ -799,7 +800,7 @@ export const extraLine = Effect.fnUntraced(function* (
   { extra, name, period }: { readonly extra: DomainExtra; readonly name: HostName; readonly period: Cycle.Period },
   amount: Amount.Amount,
 ) {
-  const { settings } = yield* Office;
+  const taxedAs = yield* Taxes.ofDomains;
   return {
     kind: "domain_extra",
     description: during(
@@ -808,7 +809,7 @@ export const extraLine = Effect.fnUntraced(function* (
       period,
     ),
     amount,
-    taxable: settings.taxDomains,
+    ...taxedAs(name),
     period,
   } as const;
 });
@@ -824,9 +825,9 @@ export const premiumsOf = Effect.fnUntraced(function* (items: ReadonlyArray<Cart
   );
   const pricesOf = yield* Premiums.pricer;
   const to = yield* known(read.query.currencies.findFirst({ where: { code: currency } }));
-  return HashMap.filterMap(costs, (asked) => {
-    const prices = pricesOf(asked, to);
-    return Predicate.isNull(prices) ? Result.failVoid : Result.succeed({ costs: asked, ...prices });
+  return HashMap.filterMap(costs, (asked, name) => {
+    const prices = Option.flatMapNullishOr(extensionOf(name), (extension) => pricesOf(extension, asked, to));
+    return Option.isNone(prices) ? Result.failVoid : Result.succeed({ costs: asked, ...prices.value });
   });
 });
 
@@ -948,7 +949,7 @@ export const pricedDomain = Effect.fn("Pricing.domain")(function* (
     first: inclusion === null ? full : Amount.zero,
     renewal: Discount.agree(price.renew ?? full),
   };
-  const what = { taxable: settings.taxDomains };
+  const what = (yield* Taxes.ofExtensions)(tld.tld);
   const reduction =
     reducing({ ...Struct.pick(item, ["kind", "years"]), tld: tld.tld, fees, isPremium: premium !== null }) ?? null;
   const off = reduction?.off ?? Amount.zero;

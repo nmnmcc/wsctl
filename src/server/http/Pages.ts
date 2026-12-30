@@ -88,6 +88,7 @@ import { Site } from "../Site.ts";
 import * as SiteClosings from "../SiteClosings.ts";
 import * as Store from "../Store.ts";
 import { type Named, namedForCustomers, namedForStaff, siteView } from "../Surroundings.ts";
+import * as TaxClasses from "../TaxClasses.ts";
 import { Assets, type Wanted } from "./Assets.ts";
 import * as Backend from "./Backend.ts";
 import * as Blocking from "./Blocking.ts";
@@ -568,8 +569,10 @@ const staff = Effect.flatMap(Effect.tap(inMemory(StaffTexts.load), preloaded(sta
     ),
     viewer: Effect.gen(function* () {
       const token = yield* HttpApiBuilder.securityDecode(staffCookie);
+      const session = Option.getOrNull(yield* Sessions.staffOf(token, yield* address));
       return {
-        session: Option.getOrNull(yield* Sessions.staffOf(token, yield* address)),
+        session,
+        taxClasses: session === null ? [] : yield* TaxClasses.names,
         services: yield* Effect.orDie(Identities.offeredToStaff),
       };
     }),
@@ -622,7 +625,7 @@ const staff = Effect.flatMap(Effect.tap(inMemory(StaffTexts.load), preloaded(sta
     folder: "staff",
     head: Look.staffTags,
     typeface: Function.constNull,
-    render: (seen: Pick<StaffVisit, "services" | "session"> & Visit, settings) => {
+    render: (seen: Pick<StaffVisit, "services" | "session" | "taxClasses"> & Visit, settings) => {
       const visit: StaffVisit = { ...seen, ...Struct.pick(settings, officeRules) };
       const catalog = catalogs[visit.reading.language];
       return Effect.all({

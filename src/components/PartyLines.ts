@@ -1,4 +1,4 @@
-/** Who issued an invoice or who pays it, and the custom fields that it prints, as they are written on the document. */
+/** Who issued an invoice or who pays it, with the custom fields that it prints of them, as they are written on the document. */
 import { Array, pipe, String } from "effect";
 import type { Html } from "effect/ui/html";
 
@@ -9,7 +9,12 @@ import { taxIdLine } from "#localization/TaxId";
 
 import type { Wording } from "./Words.ts";
 
-export const PartyLines = <M>(h: Html.H<M>, words: Wording, party: Party, fields: ReadonlyArray<Printed> = []) =>
+export const PartyLines = <M>(
+  h: Html.H<M>,
+  words: Wording,
+  party: Omit<Party, "area">,
+  fields: ReadonlyArray<Printed> = [],
+) =>
   h.div.children(
     ...pipe(
       [
@@ -23,10 +28,4 @@ export const PartyLines = <M>(h: Html.H<M>, words: Wording, party: Party, fields
       Array.filter(String.isNonEmpty),
       Array.map((line, index) => h.div.key(`${index}`).children(line)),
     ),
-  );
-
-/** The custom fields that a line of an invoice prints below what it bills. */
-export const FieldLines = <M>(h: Html.H<M>, words: Wording, fields: ReadonlyArray<Printed>) =>
-  Array.map(printedLines(words, fields), (line, index) =>
-    h.div.key(`field-${index}`).class("faint small").children(line),
   );

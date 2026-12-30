@@ -6,10 +6,11 @@ import * as Amount from "#domain/Amount";
 import type { BundleContent, BundleTrial, BundleTrialResult } from "#domain/Bundles";
 import type { BundledPart, CartDomain } from "#domain/Cart";
 import * as Cycle from "#domain/Cycle";
-import type { Fees, Taxable } from "#domain/Discount";
+import type { Fees } from "#domain/Discount";
 import { exampleIn } from "#domain/DomainIdeas";
 import { BundleId, type ProductGroupId } from "#domain/Ids";
 import type { StoreBundleEntry } from "#domain/Store";
+import type * as Tax from "#domain/Tax";
 import { needsName } from "#domain/TemporaryAddress";
 import { Slug } from "#domain/Text";
 import { DomainKind } from "#domain/Vocabulary";
@@ -158,7 +159,7 @@ const canCostMore = (content: Of<"Product">, { optionGroups, payType, prices }: 
 };
 
 /** What somebody pays at first for something, as the store lists it. */
-const costFor = (fees: Fees, viewer: Viewer, what: Taxable) => {
+const costFor = (fees: Fees, viewer: Viewer, what: Tax.Taxable) => {
   const { price, setup } = Pricing.charged(fees, viewer, what);
   return Amount.sum(listed(price, viewer, what), listed(setup, viewer, what));
 };
@@ -174,19 +175,20 @@ const offerOf = Effect.fnUntraced(function* (bundle: Bundle, catalogue: Catalogu
   return Option.map(Array.head(held), ({ parts: components }) => {
     const { sums } = bundle;
     return {
+      taxed: Array.map(components, Struct.pick(["taxable", "taxClassId"])),
       // What belongs to a part stands beside it.
       parts: Array.map(
         Array.isReadonlyArrayNonEmpty(components)
           ? Array.groupWith(components, (one, other) => placeOf(one.of) === placeOf(other.of))
           : [],
         (together) => ({
-          usual: Amount.sumAll(Array.map(together, ({ fees, taxable }) => costFor(fees, viewer, { taxable }))),
+          usual: Amount.sumAll(Array.map(together, ({ fees, ...what }) => costFor(fees, viewer, what))),
           price: Amount.sumAll(
-            Array.map(together, ({ fees, off, taxable }) =>
+            Array.map(together, ({ fees, off, ...what }) =>
               costFor(
                 { price: Amount.subtract(fees.price, off.price), setup: Amount.subtract(fees.setup, off.setup) },
                 viewer,
-                { taxable },
+                what,
               ),
             ),
           ),
@@ -211,6 +213,8 @@ export const find = Effect.fn("BundleOffers.find")(function* (which: SQL | undef
       BundlePrices.isOffered(bundle, viewer, today) ? offerOf(bundle, catalogue, viewer) : Effect.succeedNone,
       (offer) => ({
         ...bundle,
+        /** How the taxes of what is in it go. */
+        taxed: Option.match(offer, { onNone: () => [], onSome: Struct.get("taxed") }),
         offer: Option.getOrNull(
           Option.map(offer, ({ isFrom, parts }) => ({
             isFrom,
@@ -261,7 +265,7 @@ export const inGroups = Effect.fn("BundleOffers.inGroups")(function* (
 ) {
   const textOf = textsFor(viewer);
   const { bundles: found, products } = yield* find(inArray(bundles.groupId, ids), viewer);
-  return (id: ProductGroupId): ReadonlyArray<StoreBundleEntry> =>
+  const entriesOf = (id: ProductGroupId): ReadonlyArray<StoreBundleEntry> =>
     Array.flatMap(found, ({ groupId, offer, parts, ...bundle }) =>
       groupId === id && offer !== null
         ? [
@@ -282,4 +286,5 @@ export const inGroups = Effect.fn("BundleOffers.inGroups")(function* (
           ]
         : [],
     );
+  return { entriesOf, taxed: Array.flatMap(found, Struct.get("taxed")) };
 });

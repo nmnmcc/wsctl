@@ -72,10 +72,8 @@ const typical = Effect.gen(function* () {
   ] satisfies ReadonlyArray<Typical>;
 });
 
-const isNamed = ({ name, rate }: Tax.Level) => rate > 0 || Struct.keys(name).length > 0;
-
 export const view = Effect.fn("ProductCharges.view")(function* (id: ProductId, wanted: CurrencyCode | undefined) {
-  const { payment, taxable } = { ...(yield* Products.view(id)), ...(yield* ProductDrafts.view(id)).parts };
+  const { payment, taxable, taxClassId } = { ...(yield* Products.view(id)), ...(yield* ProductDrafts.view(id)).parts };
   const currency = Struct.pick(yield* Currencies.chosen(wanted), ["code", "decimals"]);
   const { payType } = Products.paymentColumns(payment);
   const prices = Array.filter(pricesOf(payment), (price) => price.currency === currency.code);
@@ -91,12 +89,13 @@ export const view = Effect.fn("ProductCharges.view")(function* (id: ProductId, w
     cycles: Array.map(offers, ({ cycle, fees }) => ({
       cycle,
       charges: Array.map(customers, ({ customer, discount, policy }): ProductCharge => {
-        const amount = Discount.charged(fees.price, { discount, relief: reliefFor(policy) }, { taxable });
+        const amount = Discount.charged(fees.price, { discount, relief: reliefFor(policy) }, { taxable, taxClassId });
+        const { tax1, tax2 } = Tax.levelsOf(policy, taxClassId);
         return {
           customer,
-          taxes: taxable ? Array.filter([policy.tax1, policy.tax2], isNamed) : [],
+          taxes: taxable ? Array.filter([tax1, tax2], Tax.isSaid) : [],
           discount,
-          total: Tax.compute(policy, [{ amount, taxable }]).total,
+          total: Tax.compute(policy, [{ amount, taxable, taxClassId }]).total,
         };
       }),
     })),

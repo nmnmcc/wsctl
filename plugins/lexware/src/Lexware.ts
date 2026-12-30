@@ -90,21 +90,21 @@ const sought = (text: string) =>
 const soughtLiterally = (text: string) => sought(String.replaceAll(/[\\_%]/gu, "\\$&")(text));
 
 /** Why nobody but a person can say where a bill belongs, if that is so. */
-const obstacleOf = ({ advance, buyer, isReverseCharge, taxes }: Bookkeeper.Bill): string | null => {
+const obstacleOf = ({ advance, buyer, isReverseCharge, secondTax }: Bookkeeper.Bill): string | null => {
   if (advance !== 0) return "The document also takes a payment in advance. Enter it by hand.";
-  if (taxes.length > 1) return "The document has two different taxes. Enter it by hand.";
+  if (secondTax !== 0) return "The document has two taxes on the same. Enter it by hand.";
   return isReverseCharge && buyer === germany ? "A company in Germany owes the tax. Enter the document by hand." : null;
 };
 
 const voucherOf = Effect.fnUntraced(function* (bill: Bookkeeper.Bill, contactId: string, profile: Profile) {
-  const { currency, corrects, dueOn, issuedOn, kind, number, taxed, taxes, total, untaxed } = bill;
+  const { currency, corrects, dueOn, issuedOn, kind, number, taxed, total, untaxed } = bill;
   const { Amount } = Money;
   const inEuros = (amount: Money.Amount.Amount) =>
     Effect.map(Money.toDecimal({ amount, currency }, 2), (text) => Number(text));
-  const tax = Amount.sumAll(Array.map(taxes, ({ amount }) => amount));
+  const taxes = Amount.sumAll(Array.map(taxed, ({ tax }) => tax));
   const items = Array.filter(
     [
-      { amount: Amount.sum(taxed, tax), tax, percent: taxes[0]?.percent ?? 0 },
+      ...Array.map(taxed, ({ amount, percent, tax }) => ({ amount: Amount.sum(amount, tax), tax, percent })),
       { amount: untaxed, tax: Amount.zero, percent: 0 },
     ],
     ({ amount }) => amount !== 0,
@@ -115,7 +115,7 @@ const voucherOf = Effect.fnUntraced(function* (bill: Bookkeeper.Bill, contactId:
     voucherDate: issuedOn,
     ...(dueOn !== null && { dueDate: dueOn }),
     totalGrossAmount: yield* inEuros(total),
-    totalTaxAmount: yield* inEuros(tax),
+    totalTaxAmount: yield* inEuros(taxes),
     taxType: "gross",
     contactId,
     ...(corrects !== null && { remark: `Zu Rechnung ${corrects}` }),

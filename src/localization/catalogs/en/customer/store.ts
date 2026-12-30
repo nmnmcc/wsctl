@@ -70,6 +70,8 @@ export const store = {
   taxed: (taxes: string): string => `Including ${taxes}`,
   untaxed: (taxes: string): string => `Plus ${taxes}`,
   tax: (name: string, rate: string): string => `${name} ${rate}`,
+  /** The taxes on what is listed, where not all of it has the same ones. */
+  byProduct: (taxes: string): string => `${taxes}, depending on the product`,
   /** With the country that a visitor is taken to be in. */
   taxIn: (tax: string, country: string): string => `${tax}, ${country}`,
   noTaxes: "No taxes",

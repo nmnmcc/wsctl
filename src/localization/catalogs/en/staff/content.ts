@@ -144,6 +144,7 @@ export const content = {
       network_issue: (count: Count) =>
         plural(count, { one: `${count.text} network issue`, other: `${count.text} network issues` }),
       product: (count: Count) => plural(count, { one: `${count.text} product`, other: `${count.text} products` }),
+      bundle: (count: Count) => plural(count, { one: `${count.text} bundle`, other: `${count.text} bundles` }),
       mail: (count: Count) => plural(count, { one: `${count.text} message`, other: `${count.text} messages` }),
       ready_text: (count: Count) =>
         plural(count, { one: `${count.text} canned reply`, other: `${count.text} canned replies` }),

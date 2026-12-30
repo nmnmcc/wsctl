@@ -470,7 +470,7 @@ export const TimeBilling = Schema.Struct({
   entries: Schema.Array(TimeEntryId).check(Schema.isMinLength(1), Schema.isUnique()),
   /** What an hour costs, in the currency of the customer. */
   rate: Amount.Price,
-  taxable: Schema.Boolean,
+  ...Tax.Taxable.fields,
   invoicing: Invoicing,
 });
 export type TimeBilling = typeof TimeBilling.Type;

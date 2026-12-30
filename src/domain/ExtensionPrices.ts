@@ -37,6 +37,7 @@ export const ExtensionEntry = Schema.Struct({
     "categories",
     "label",
     "nameservers",
+    "taxClassId",
   ]),
   /** What customers pay who are in no group. */
   prices: Yearly,

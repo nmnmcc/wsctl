@@ -94,6 +94,12 @@ export const cii = (description: Electronic.Description): string => {
               ...Array.map(line.attributes, ({ name, value }) =>
                 ram("ApplicableProductCharacteristic", text("Description", name), text("Value", value)),
               ),
+              line.code === ""
+                ? null
+                : ram(
+                    "DesignatedProductClassification",
+                    text("ClassCode", line.code, { listID: Electronic.listOf(line.code) }),
+                  ),
             ),
             ram(
               "SpecifiedLineTradeAgreement",

@@ -36,6 +36,7 @@ import * as DomainExtras from "./DomainExtras.ts";
 import * as Domains from "./Domains.ts";
 import * as Electronic from "./Electronic.ts";
 import * as Invoices from "./Invoices.ts";
+import * as Issuing from "./Issuing.ts";
 import { mailCustomer } from "./Jobs.ts";
 import * as Ledger from "./Ledger.ts";
 import * as Logs from "./Logs.ts";
@@ -236,8 +237,8 @@ const wordingOf = ({ buyer, language }: Pick<Found, "buyer" | "language">) =>
 
 const viewOf = Effect.fnUntraced(function* (invoice: Found) {
   const { settings } = yield* Office;
-  const items = Array.filter(invoice.items, own);
   const wording = yield* wordingOf(invoice);
+  const lines = shown(invoice, Array.filter(invoice.items, own), wording);
   // The names of the taxes are in the language of the invoice, as they are in print.
   const translate = (name: Translated) => resolve(name, [invoice.language, settings.language]);
   const entry = Struct.omit(entryOf(invoice), ["customer"]);
@@ -256,13 +257,15 @@ const viewOf = Effect.fnUntraced(function* (invoice: Found) {
       "purchaseOrder",
     ]),
     ...Struct.pick(invoice, ["replacedBy", "replaces"]),
-    lines: Array.map(shown(invoice, items, wording), (item) => ({
-      ...Struct.pick(item, ["id", "description", "amount", "fields", "taxable"]),
+    supplyPlace: Issuing.supplyPlaceOf(invoice),
+    lines: Array.zipWith(lines, Tax.ratesByLine(Corrections.policyOf(invoice), lines), (item, taxRate) => ({
+      ...Struct.pick(item, ["id", "description", "amount", "code", "fields", "taxable"]),
+      taxRate,
       period: Electronic.periodOf(item),
       // What several lines come to that are written as one is not explained by those of the first.
       parts: Amount.sumAll(Array.map(item.parts, Struct.get("amount"))) === item.amount ? item.parts : [],
     })),
-    taxes: Tax.charges(Corrections.policyOf(invoice), items, translate, invoice),
+    taxes: Tax.charges(invoice, translate),
     corrections: Array.map(invoice.corrections, ({ electronic, ...correction }) => ({
       ...Struct.pick(correction, ["id", "kind", "number", "issuedOn", "reason", "total"]),
       einvoice: electronic?.format ?? null,
@@ -295,10 +298,7 @@ export const view = Effect.fn("Billing.view")(function* (id: InvoiceId) {
   return yield* viewOf(yield* find(id, customer.id));
 });
 
-type Shared = Parameters<typeof Corrections.policyOf>[0] &
-  Pick<Ledger.Invoice, "credit" | "language" | "paid" | "payable" | keyof Tax.Totals> & {
-    readonly items: ReadonlyArray<Tax.Line>;
-  };
+type Shared = Pick<Ledger.Invoice, "credit" | "language" | "paid" | "payable" | "taxInclusive" | keyof Tax.Totals>;
 
 /** What is net and what is tax of several invoices, as long as all that they come to is still to be paid. */
 export const sharesOf = Effect.fnUntraced(function* (invoices: ReadonlyArray<Shared>) {
@@ -308,12 +308,7 @@ export const sharesOf = Effect.fnUntraced(function* (invoices: ReadonlyArray<Sha
   return Tax.together(
     Array.map(invoices, (invoice) => ({
       ...Struct.pick(invoice, ["subtotal", "taxInclusive"]),
-      taxes: Tax.charges(
-        Corrections.policyOf(invoice),
-        invoice.items,
-        (name) => resolve(name, [invoice.language, settings.language]),
-        invoice,
-      ),
+      taxes: Tax.charges(invoice, (name) => resolve(name, [invoice.language, settings.language])),
     })),
   );
 });
@@ -365,9 +360,10 @@ export const staffView = Effect.fn("Billing.staffView")(function* (id: InvoiceId
   const invoice = yield* find(id);
   const waiting = yield* waitingOrders(id);
   // Each line stands by itself, as it can be taken back by itself. The page has the custom fields below it.
+  const rates = Tax.ratesByLine(Corrections.policyOf(invoice), invoice.items);
   const told = itemized(
-    { groupsLines: false },
-    Array.map(invoice.items, (item) => ({ ...item, fields: [] })),
+    { groupsLines: false, seller: invoice.seller },
+    Array.zipWith(invoice.items, rates, (item, taxRate) => ({ ...item, code: "", fields: [], taxRate })),
     yield* wordingOf(invoice),
   );
   return {
@@ -384,14 +380,17 @@ export const staffView = Effect.fn("Billing.staffView")(function* (id: InvoiceId
       [...Array.fromNullishOr(invoice.objection), ...Array.fromNullishOr(invoice.agreedIn), ...invoice.tickets],
       (one, other) => one.id === other.id,
     ),
-    lines: Array.zipWith(invoice.items, told, (item, { period, quantity, unitPrice, what }) => ({
+    lines: Array.map(Array.zip(invoice.items, told), ([item, { period, quantity, taxRate, unitPrice, what }]) => ({
+      taxRate,
       ...Struct.pick(item, [
         "id",
         "kind",
         "description",
         "fields",
         "amount",
+        "code",
         "taxable",
+        "taxClassId",
         "parts",
         "standing",
         "credited",
@@ -519,13 +518,12 @@ export const removeDraft = Effect.fn("Billing.removeDraft")(function* (id: Invoi
 /** What lines come to with the taxes of whoever is to pay them. */
 export const sumLines = Effect.fn("Billing.sumLines")(function* ({ deposit, lines, payer }: LinesInput) {
   const summed = (taxes: Tax.Policy, { translate }: Wording): LinesSum => {
-    const { subtotal, total } = Tax.compute(taxes, lines);
+    const totals = Tax.compute(taxes, lines);
     const parts = Predicate.isNull(deposit) ? null : divided(lines, deposit);
     return {
-      subtotal,
-      taxes: Tax.charges(taxes, lines, translate),
+      ...Struct.pick(totals, ["subtotal", "total"]),
+      taxes: Tax.charges(totals, translate),
       taxInclusive: taxes.inclusive,
-      total,
       deposit:
         Predicate.isNull(deposit) || Predicate.isNull(parts)
           ? null

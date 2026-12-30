@@ -80,11 +80,11 @@ const addVat = operation(
 /** An order of a plan that is set up when it is paid, and of one that waits for staff. */
 const mixed = (id: CustomerId) =>
   Effect.gen(function* () {
-    const quick = yield* World.addProduct({ prices: { monthly: 1000 }, values: { taxable: true } });
+    const quick = yield* World.addProduct({ prices: { monthly: 1000 }, values: { taxable: true, taxClassId: null } });
     const slow = yield* World.addProduct({
       prices: { monthly: 333 },
       setup: "accept",
-      values: { stock: 5, taxable: true },
+      values: { stock: 5, taxable: true, taxClassId: null },
     });
     const { invoice, order } = yield* World.order(id, {
       products: [World.cartProduct(quick), World.cartProduct(slow)],

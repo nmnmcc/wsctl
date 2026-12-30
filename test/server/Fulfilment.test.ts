@@ -26,7 +26,7 @@ const debit = (id: InvoiceId, amount: number) =>
   operation(
     Billing.withOwnerOf(id)(
       Billing.debit(id, {
-        lines: [{ description: "Travel", amount: Amount.Positive.make(amount), taxable: true }],
+        lines: [{ description: "Travel", amount: Amount.Positive.make(amount), taxable: true, taxClassId: null }],
         reason: "",
         due: World.begin,
         notify: false,

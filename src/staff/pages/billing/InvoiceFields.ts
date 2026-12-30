@@ -15,12 +15,13 @@ import * as Translated from "#domain/Translated";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
 import { ProductField } from "../../ProductField.ts";
+import { TaxClassField } from "../../TaxField.ts";
 import { LinesTotal, summable } from "./LinesTotal.ts";
 
 export interface Reads {
   readonly texts: StaffTexts;
   readonly words: Wording;
-  readonly visit: Pick<StaffVisit, "taxWrittenLines">;
+  readonly visit: Pick<StaffVisit, "taxClasses" | "taxWrittenLines">;
 }
 
 type Written = typeof InvoiceEdit.Encoded;
@@ -29,10 +30,16 @@ export interface WrittenLine {
   readonly description: string;
   readonly amount: number;
   readonly taxable: boolean;
+  readonly taxClassId: string | null;
 }
 
 /** A line as it is before anything is written. Whether it is taxed at first is for the operator to say. */
-export const blankLine = (taxable: boolean): WrittenLine => ({ description: "", amount: noNumber, taxable });
+export const blankLine = (taxable: boolean): WrittenLine => ({
+  description: "",
+  amount: noNumber,
+  taxable,
+  taxClassId: null,
+});
 
 const isWritten = ({ amount, description }: WrittenLine) => description !== "" || !Number.isNaN(amount);
 
@@ -79,10 +86,15 @@ export const LineFields = <M, Whole extends object>(
           }),
           fields.amount(Form.at(line, "amount"), currency, { label: messages.document.amount }),
           fields.checkbox(Form.at(line, "taxable"), { label: own.taxable }),
+          TaxClassField(
+            fields,
+            { texts, visit },
+            { taxable: Form.at(line, "taxable"), taxClassId: Form.at(line, "taxClassId") },
+          ),
         ),
     }),
-    ProductField(h, { texts, words }, form, currency, ({ name, price, taxable }) => {
-      const line = { description: Translated.resolve(name, [language]), amount: price, taxable };
+    ProductField(h, { texts, words }, form, currency, ({ name, price, taxable, taxClassId }) => {
+      const line = { description: Translated.resolve(name, [language]), amount: price, taxable, taxClassId };
       return lines.set([...Array.filter(lines.value, isWritten), line]);
     }),
     payer !== null &&

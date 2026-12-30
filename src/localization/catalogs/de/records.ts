@@ -188,6 +188,7 @@ export const records: Messages["records"] = {
   settings: "Einstellungen",
   taskList: "Aufgabenliste",
   taxRule: "Steuerregel",
+  taxClass: "Steuerklasse",
   taxReturn: "Steuererklärung",
   template: "E-Mail-Vorlage",
   ticketRule: "Regel für Anfragen",

@@ -1,5 +1,5 @@
 /** Bills the customer of a ticket for work, at once or as soon as they have accepted it. */
-import { Array, Option, Schema } from "effect";
+import { Array, Option, Schema, Struct } from "effect";
 import { Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
@@ -21,7 +21,7 @@ import type { Invoicing } from "#domain/Vocabulary";
 import { commands, queries } from "../../Client.ts";
 import { ListProductOffers, ProductField } from "../../ProductField.ts";
 import { StaffRoute } from "../../routes.ts";
-import { TaxField } from "../../TaxField.ts";
+import { TaxFields } from "../../TaxField.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 
@@ -45,11 +45,17 @@ const BillForm = Form.about("BillForm", TicketId, {
 
 type Written = typeof TicketBill.Encoded;
 
+/** What of the form says what it comes to. */
+const readTaxed = Schema.decodeOption(
+  Schema.Struct(Struct.pick(TicketBill.fields, ["taxable", "taxClassId", "terms"])),
+);
+
 const blankOffer = { details: "", dueOn: null };
 const blank: Written = {
   description: "",
   terms: { _tag: "Fixed", unitPrice: noNumber, quantity: 1, invoicing: "next" },
   taxable: true,
+  taxClassId: null,
   offer: blankOffer,
 };
 
@@ -111,8 +117,8 @@ export const Billing = Html.component({
               held: noDay,
             };
             const total = Option.map(
-              Schema.decodeOption(TicketBill.fields.terms)(terms),
-              (read) => Tax.compute(taxes, [{ amount: amountOf(read), taxable: whole.taxable }]).total,
+              readTaxed(whole),
+              ({ terms: read, ...taxed }) => Tax.compute(taxes, [{ ...taxed, amount: amountOf(read) }]).total,
             );
 
             return fields.form(
@@ -122,10 +128,10 @@ export const Billing = Html.component({
                   { texts, words },
                   form,
                   currency,
-                  ({ description, name, price: unitPrice, taxable }) => ({
+                  ({ description, name, price: unitPrice, ...offered }) => ({
                     description: Translated.resolve(name, [language]),
                     terms: { ...blank.terms, unitPrice },
-                    taxable,
+                    ...Struct.pick(offered, ["taxable", "taxClassId"]),
                     offer:
                       whole.offer === null
                         ? null
@@ -151,7 +157,12 @@ export const Billing = Html.component({
                     : fields.integer(Form.at({ ...cell, value: terms }, "quantity"), {
                         label: messages.document.quantity,
                       }),
-                  TaxField(fields, words, texts, fields.cell("taxable"), taxes),
+                  ...TaxFields(
+                    fields,
+                    h.reads,
+                    { taxable: fields.cell("taxable"), taxClassId: fields.cell("taxClassId") },
+                    taxes,
+                  ),
                   Reckoned(h, words, {
                     name: "total",
                     label: messages.document.total,

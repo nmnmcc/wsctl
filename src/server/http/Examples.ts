@@ -412,6 +412,7 @@ const meant: Readonly<Record<string, ReadonlyArray<Json>>> = {
   subscription: ["sub_example"],
   subtotal: [15_126],
   suspensionRemark: ["The invoice is still open."],
+  supplyPlace: ["Karnataka (29)"],
   "system.name": [{ en: "Operating system" }],
   "system.value": [{ en: "Debian 13" }],
   tag: ["urgent"],

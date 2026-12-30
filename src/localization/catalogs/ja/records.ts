@@ -183,6 +183,7 @@ export const records: Messages["records"] = {
   settings: "設定",
   taskList: "タスクリスト",
   taxRule: "税規則",
+  taxClass: "税区分",
   taxReturn: "税務申告",
   template: "メールテンプレート",
   ticketRule: "お問い合わせのルール",

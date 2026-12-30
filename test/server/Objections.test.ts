@@ -42,7 +42,7 @@ const billed = Effect.fnUntraced(function* (customerId: CustomerId) {
   const { id } = yield* World.onAccount(
     customerId,
     Invoices.raise({
-      lines: [{ kind: "manual", description: "Work", amount: Amount.make(1000), taxable: false }],
+      lines: [{ kind: "manual", description: "Work", amount: Amount.make(1000), taxable: false, taxClassId: null }],
       due: CalendarDate.make("2025-02-15"),
     }),
   );
@@ -144,7 +144,7 @@ layer(World.layer, { buildPerTest: true })("An objection to an invoice", (test) 
           due: invoice.dueOn,
           notes: "",
           reason: "",
-          lines: [{ id: lineId, description, amount: Amount.make(400), taxable: false }],
+          lines: [{ id: lineId, description, amount: Amount.make(400), taxable: false, taxClassId: null }],
         }),
       );
       World.isWith(yield* seen(customerId, id), { status: "cancelled", hold: null });

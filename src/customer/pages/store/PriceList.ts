@@ -35,14 +35,21 @@ export const TaxNote = <M>(
   h: Html.H<M>,
   words: Wording,
   texts: StoreTexts,
-  { areIncluded, country, levels }: ListedTaxes,
+  { areIncluded, country, kinds }: ListedTaxes,
 ) => {
   const { format } = words;
-  const charged = Array.filter(levels, ({ rate }) => rate > 0);
-  const reasons = Array.map(levels, Struct.get("name"));
-  const taxes = Array.isReadonlyArrayNonEmpty(charged)
+  const named = (levels: ListedTaxes["kinds"][number]) =>
+    format.list(Array.map(levels, ({ name, rate }) => texts.tax(name, format.rate(rate))));
+  const charged = Array.map(
+    kinds,
+    Array.filter(({ rate }) => rate > 0),
+  );
+  const reasons = Array.dedupe(Array.map(Array.flatten(kinds), Struct.get("name")));
+  const taxes = Array.some(charged, Array.isReadonlyArrayNonEmpty)
     ? (areIncluded ? texts.taxed : texts.untaxed)(
-        format.list(Array.map(charged, ({ name, rate }) => texts.tax(name, format.rate(rate)))),
+        kinds.length === 1
+          ? named(Array.flatten(charged))
+          : texts.byProduct(format.either(Array.map(Array.filter(kinds, Array.isReadonlyArrayNonEmpty), named))),
       )
     : Array.isReadonlyArrayNonEmpty(reasons)
       ? format.list(reasons)

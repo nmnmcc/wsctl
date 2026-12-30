@@ -17,6 +17,7 @@ import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 import { commands } from "../../Client.ts";
 import { Texts } from "../../Texts.ts";
 import { ValueLines } from "../../Values.ts";
+import { Visit } from "../../Visit.ts";
 import { partNames, saidOf } from "./Drafts.ts";
 import { GetCatalogChoices, ListCurrencies, ListOptionGroups, ListProductGroups, ListProducts } from "./Parts.ts";
 import { type Around, comparisonIn } from "./PartValues.ts";
@@ -102,7 +103,7 @@ export const Publishing = Html.component({
   model: Schema.Null,
   message: Message,
   events: Events,
-  reads: { words: Words, texts: Texts },
+  reads: { words: Words, texts: Texts, visit: Visit },
   queries: {
     groups: { query: ListProductGroups, args: () => ({}) },
     products: { query: ListProducts, args: () => ({}) },
@@ -118,7 +119,7 @@ export const Publishing = Html.component({
       return $.emit(Events.Published()).send(ToastProvider, told(isPlanned ? scheduled : published));
     },
     view: (h) => {
-      const { texts, words } = h.reads;
+      const { texts, visit, words } = h.reads;
       const { choices, currencies, groups, optionGroups, products } = h.queries;
       const { product, draft } = h.props;
       return Loaded(h, words, AsyncResult.all({ choices, currencies, groups, optionGroups, products }), (around) =>
@@ -136,7 +137,7 @@ export const Publishing = Html.component({
             success: null,
           },
           onEmit: { Sent: ({ values }) => Message.Published({ isPlanned: values.at !== null }) },
-          view: (form) => PublishInputs(h, words, texts, form, h.props, around),
+          view: (form) => PublishInputs(h, words, texts, form, h.props, { ...around, taxClasses: visit.taxClasses }),
         }),
       );
     },

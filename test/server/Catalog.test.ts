@@ -95,6 +95,7 @@ const plan = (values: Partial<ProductInput> = {}) =>
       includedDomain: null,
       stock: 3,
       taxable: true,
+      taxClassId: null,
       withdrawable: "throughout",
       status: "listed",
       welcomeTemplateId: null,
@@ -475,7 +476,7 @@ layer(World.layer, { buildPerTest: true })("The catalogue", (test) => {
 
   test.effect("has one tax of each level for a place", () =>
     Effect.gen(function* () {
-      const germany = { name: { en: "VAT" }, country: CountryCode.make("DE"), area: null };
+      const germany = { name: { en: "VAT" }, taxClassId: null, country: CountryCode.make("DE"), area: null };
       const input = { ...germany, level: 1, source: { _tag: "Fixed", rate: Rate.make(19_000) } } as const;
       const id = yield* TaxRules.add(input);
       assert.strictEqual(yield* Desk.answerOf(TaxRules.add(input)), "tax_rules_region_taken");

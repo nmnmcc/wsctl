@@ -29,7 +29,7 @@ const owing = Effect.fnUntraced(function* (token?: Parameters<typeof World.addPa
   const id = yield* World.onAccount(
     customerId,
     Effect.gen(function* () {
-      const line = { description: "Work", amount: Amount.make(100_00), taxable: false };
+      const line = { description: "Work", amount: Amount.make(100_00), taxable: false, taxClassId: null };
       const draft = yield* Billing.write({ due: CalendarDate.make("2025-02-01"), notes: "", lines: [line] });
       yield* Invoices.publish(draft, false);
       return draft;

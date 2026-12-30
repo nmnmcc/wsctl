@@ -237,7 +237,7 @@ layer(World.layer, { buildPerTest: true })("The orders of a customer", (test) =>
       yield* operation(Writer.use((writer) => writer.insert(tables.taxRules).values(vat)));
       const { customer, domain } = yield* World.holding();
       const { id } = customer;
-      const plan = yield* World.addProduct({ prices: { monthly: 1000 }, values: { taxable: true } });
+      const plan = yield* World.addProduct({ prices: { monthly: 1000 }, values: { taxable: true, taxClassId: null } });
       const website = yield* World.running(id, plan);
       const { order } = yield* World.order(id, { products: [World.cartProduct(plan)] });
       // Nobody knows yet from when on it runs.

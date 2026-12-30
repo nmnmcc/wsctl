@@ -6,9 +6,10 @@ import { during, named } from "#localization/Counted";
 
 import type * as Domains from "./Domains.ts";
 import type * as Invoices from "./Invoices.ts";
-import { accountWording, Office } from "./Operation.ts";
-import { itemName } from "./Reference.ts";
+import { accountWording } from "./Operation.ts";
+import { itemName, itemTaxable } from "./Reference.ts";
 import * as Services from "./Services.ts";
+import * as Taxes from "./Taxes.ts";
 
 /** The time between two days, unless one of them is missing or there is none between them. */
 const between = (start: CalendarDate | null, end: CalendarDate | null) =>
@@ -25,7 +26,7 @@ export const forService = Effect.fn("FirstPayments.forService")(function* (servi
     serviceId: id,
     description: during(wording, named(wording, name, service), period),
     amount: firstAmount,
-    taxable: product?.taxable ?? custom?.taxable ?? true,
+    ...itemTaxable({ custom, product }),
     period,
   } satisfies Invoices.Line;
 });
@@ -35,7 +36,6 @@ export const forDomain = Effect.fn("FirstPayments.forDomain")(function* (
   kind: "domain_register" | "domain_renew" | "domain_transfer",
 ) {
   const { format, messages } = yield* accountWording;
-  const { settings } = yield* Office;
   const { firstAmount, id, name, nextDue, nextInvoice, years } = domain;
   const { registration, renewal, transfer } = messages.invoice;
   const describe = { domain_register: registration, domain_transfer: transfer, domain_renew: renewal }[kind];
@@ -44,7 +44,7 @@ export const forDomain = Effect.fn("FirstPayments.forDomain")(function* (
     domainId: id,
     description: describe(format.host(name), format.count(years)),
     amount: firstAmount,
-    taxable: settings.taxDomains,
+    ...(yield* Taxes.ofDomains)(name),
     period: between(nextDue, nextInvoice),
   } satisfies Invoices.Line;
 });

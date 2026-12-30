@@ -132,14 +132,15 @@ export const quoted = Effect.fn("CartPricing.quoted")(function* (
     ...Array.flatMap(domains, ({ extras, line }) => [line, ...Array.map(extras, Struct.get("line"))]),
     ...renewed,
   ];
+  const totals = Tax.compute(buyer.taxes, lines);
   return {
     products: eachProduct,
     domains: eachDomain,
     promotion: yield* unused,
     bundles,
     held,
-    totals: Tax.compute(buyer.taxes, lines),
-    taxes: Tax.charges(buyer.taxes, lines, buyer.wording.translate),
+    totals,
+    taxes: Tax.charges(totals, buyer.wording.translate),
     taxInclusive: buyer.taxes.inclusive,
   };
 });

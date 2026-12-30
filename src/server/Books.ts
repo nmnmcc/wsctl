@@ -17,7 +17,7 @@
  * begin after it.
  */
 import { type AnyColumn, type SQL, sql } from "drizzle-orm";
-import { Array, DateTime, Effect, Option, Record, Schema, Stream } from "effect";
+import { Array, DateTime, Effect, Option, Record, Result, Schema, Stream, Struct } from "effect";
 
 import type { CustomerSession } from "#domain/Access";
 import * as Amount from "#domain/Amount";
@@ -26,6 +26,7 @@ import { CorrectionId, type CustomerId } from "#domain/Ids";
 import { PaidBy } from "#domain/Payments";
 import { type Span, type SpanFilter, spanOf } from "#domain/Spans";
 import { Change, type Statement, type StatementLine } from "#domain/Statements";
+import { Charge, taxesOf } from "#domain/Tax";
 import { wholeLine } from "#localization/Contents";
 
 import { Database } from "./database/Database.ts";
@@ -58,6 +59,12 @@ const linesOf = (amount: AnyColumn) => sql`
   coalesce(sum(${amount}) filter (where ${invoiceItems.kind} = 'funds'), 0) as funds,
   coalesce(sum(${amount}) filter (where ${invoiceItems.kind} <> 'funds' and not ${invoiceItems.taxable}), 0) as untaxed`;
 
+/** The taxes that a credit note takes back, each with its amounts as the books have them. */
+const takenBack = sql`(
+  select coalesce(jsonb_agg(charge || jsonb_build_object(
+    'base', -(charge ->> 'base')::bigint, 'amount', -(charge ->> 'amount')::bigint)), '[]')
+  from jsonb_array_elements(${corrections.charges}) as charge)`;
+
 /**
  * The invoices of the books and the notes that correct them, each with what it
  * adds on its day, which is negative for a credit note: its total, its taxes,
@@ -66,7 +73,7 @@ const linesOf = (amount: AnyColumn) => sql`
 export const documents = (whose: Whose) => sql`documents as (
   select ${invoices.id} as id, ${invoices.id} as invoice_id, ${invoices.customerId} as customer_id,
     'Invoiced' as kind, ${invoices.number} as invoice, null::text as note, ${invoices.issuedOn} as day,
-    ${invoices.total} as total, ${invoices.tax1} as tax1, ${invoices.tax2} as tax2, lines.funds, lines.untaxed
+    ${invoices.total} as total, ${invoices.charges} as charges, lines.funds, lines.untaxed
   from ${invoices}
   cross join lateral (
     select ${linesOf(invoiceItems.amount)} from ${invoiceItems}
@@ -75,7 +82,7 @@ export const documents = (whose: Whose) => sql`documents as (
   where ${invoices.isFinal} and ${invoicesRead(whose)} and ${whoseAre(invoices.customerId, whose)}
   union all
   select ${corrections.id}, ${invoices.id}, ${invoices.customerId}, 'Debited', ${invoices.number}, ${corrections.number},
-    ${corrections.issuedOn}, ${corrections.total}, ${corrections.tax1}, ${corrections.tax2}, lines.funds, lines.untaxed
+    ${corrections.issuedOn}, ${corrections.total}, ${corrections.charges}, lines.funds, lines.untaxed
   from ${corrections}
   join ${invoices} on ${invoices.id} = ${corrections.invoiceId}
   cross join lateral (
@@ -84,7 +91,7 @@ export const documents = (whose: Whose) => sql`documents as (
   where ${corrections.kind} = 'debit_note' and ${whoseAre(invoices.customerId, whose)}
   union all
   select ${corrections.id}, ${invoices.id}, ${invoices.customerId}, 'Credited', ${invoices.number}, ${corrections.number},
-    ${corrections.issuedOn}, -${corrections.total}, -${corrections.tax1}, -${corrections.tax2}, -lines.funds, -lines.untaxed
+    ${corrections.issuedOn}, -${corrections.total}, ${takenBack}, -lines.funds, -lines.untaxed
   from ${corrections}
   join ${invoices} on ${invoices.id} = ${corrections.invoiceId}
   cross join lateral (
@@ -132,6 +139,37 @@ export const movements = (whose: Whose) => sql`movements as (
 export const grants = (whose: Whose) =>
   sql`${creditEntries.invoiceId} is null and ${creditEntries.transactionId} is null
     and ${whoseAre(creditEntries.customerId, whose)}`;
+
+/** What a document charges, as `documents` has it. */
+export const Charging = {
+  total: Amount.Amount,
+  charges: Schema.Array(Charge),
+  funds: Amount.Amount,
+  untaxed: Amount.Amount,
+};
+
+/**
+ * What a document sells at each rate of the first tax on it, without its taxes, and what a second tax adds to all of
+ * that. All parts come to the total, also those of a credit note for an amount, whose taxes are rounded by themselves.
+ */
+export const salesOf = ({ charges, funds, total, untaxed }: Schema.Struct.Type<typeof Charging>) => {
+  const [first, second] = Array.partition(charges, (charge) =>
+    charge.level === 1 ? Result.succeed(charge) : Result.fail(charge),
+  );
+  const taxed = Amount.subtract(total, Amount.sumAll([funds, untaxed, taxesOf({ charges })]));
+  const bases = Array.map(first, Struct.get("base"));
+  const whole = Amount.sumAll(bases);
+  return {
+    sold: Array.zipWith(first, Amount.shares(taxed, bases, whole), ({ amount: tax, rate }, net) => ({
+      rate,
+      net,
+      tax,
+    })),
+    second: taxesOf({ charges: second }),
+    // Lines that take as much as they cost are charged with nothing.
+    untaxed: whole === 0 ? Amount.sum(untaxed, taxed) : untaxed,
+  };
+};
 
 /** Whether credit was given or used here, and not in another system before. */
 export const isOwnCredit = sql`${creditEntries.reason} ->> '_tag' <> 'Imported'`;

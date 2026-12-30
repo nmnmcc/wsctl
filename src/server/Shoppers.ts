@@ -1,9 +1,9 @@
 /** Who looks at the store: in which language and currency, with which taxes, and how prices are listed for them. */
-import { Array, Effect, pipe, Predicate, Struct } from "effect";
+import { Array, Effect, Equal, pipe, Predicate, Struct } from "effect";
 
 import type * as Amount from "#domain/Amount";
 import type * as Cycle from "#domain/Cycle";
-import type { Fees, Taxable } from "#domain/Discount";
+import type { Fees } from "#domain/Discount";
 import type { CustomerId } from "#domain/Ids";
 import type { Currency } from "#domain/Money";
 import * as Rate from "#domain/Rate";
@@ -118,26 +118,35 @@ export const searchTextsFor = ({ wording }: Pricing.Buyer, { description, title 
 export const listed = (
   amount: Amount.Amount,
   { prices, taxes }: Pick<Viewer, "prices" | "taxes">,
-  { taxable }: Taxable,
+  what: Tax.Taxable,
 ): Amount.Amount => {
   if (prices === undefined) return amount;
-  const { subtotal, total } = Tax.compute(taxes, [{ amount, taxable }]);
+  const { subtotal, total } = Tax.compute(taxes, [{ ...what, amount }]);
   return prices === "with_taxes" ? total : subtotal;
 };
 
 /** What the reader is told of the taxes on what is listed. */
-export const taxesFor = ({ country, prices, taxes, wording }: Viewer): ListedTaxes => ({
+export const taxesFor = (
+  { country, prices, taxes, wording }: Viewer,
+  what: ReadonlyArray<Tax.Taxable>,
+): ListedTaxes => ({
   country,
   areIncluded: prices === undefined ? taxes.inclusive : prices === "with_taxes",
-  levels: pipe(
-    [taxes.tax1, taxes.tax2],
-    Array.map(({ name, rate }) => ({ name: wording.translate(name), rate })),
-    Array.filter(({ name }) => name !== ""),
+  kinds: pipe(
+    Array.filter(what, Struct.get("taxable")),
+    Array.map(({ taxClassId }) => {
+      const { tax1, tax2 } = Tax.levelsOf(taxes, taxClassId);
+      return Array.filter(
+        Array.map([tax1, tax2], ({ name, rate }) => ({ name: wording.translate(name), rate })),
+        ({ name }) => name !== "",
+      );
+    }),
+    Array.dedupeWith(Equal.equals),
   ),
 });
 
 /** What something costs whoever looks at it. */
-export const offerFor = (cycle: Cycle.Cycle, fees: Fees, viewer: Viewer, what: Taxable): Offer => {
+export const offerFor = (cycle: Cycle.Cycle, fees: Fees, viewer: Viewer, what: Tax.Taxable): Offer => {
   const { price, setup } = Pricing.charged(fees, viewer, what);
   return { cycle, price: listed(price, viewer, what), setupFee: listed(setup, viewer, what) };
 };

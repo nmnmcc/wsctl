@@ -175,7 +175,7 @@ export const earn = Effect.fn("Affiliates.earn")(function* (invoice: Ledger.Invo
   const lines = pipe(
     billedOf(invoice),
     Array.filter((item) => item.serviceId === serviceId),
-    Array.map((item) => ({ amount: restOf(item), taxable: item.taxable })),
+    Array.map((item) => ({ amount: restOf(item), ...Struct.pick(item, ["taxable", "taxClassId"]) })),
   );
   const price = Amount.sumAll(Array.map(lines, Struct.get("amount")));
   const writer = yield* Writer;

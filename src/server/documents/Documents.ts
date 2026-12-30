@@ -35,6 +35,7 @@ import { type LookFile, paperLogoOf } from "#domain/Look";
 import { plainOf } from "#domain/Markdown";
 import type { Party } from "#domain/Party";
 import type { ShownDocument } from "#domain/Preview";
+import type { Rate } from "#domain/Rate";
 import { companyAccount, companyCountry, type Settings } from "#domain/Settings";
 import type { SpanFilter } from "#domain/Spans";
 import * as Tax from "#domain/Tax";
@@ -108,7 +109,7 @@ const letterhead = Effect.fnUntraced(function* ({
   wording: { format, messages, translate },
 }: {
   readonly settings: Settings;
-  readonly buyer: Party;
+  readonly buyer: Omit<Party, "area">;
   readonly seller: Party;
   readonly language: Language;
   readonly wording: Wording;
@@ -127,7 +128,7 @@ const letterhead = Effect.fnUntraced(function* ({
   } = settings;
   // The country is told to those who are in another one.
   const isAbroad = buyer.country !== seller.country;
-  const placed = ({ address, country }: Party) => {
+  const placed = ({ address, country }: Pick<Party, "address" | "country">) => {
     if (country === null || !isAbroad) return address;
     // What begins with the largest part of an address begins with the country.
     return isNameBelow(country, address)
@@ -209,6 +210,29 @@ const buyerFacts = (buyer: Party, wording: Wording, fields: ReadonlyArray<Printe
   ...(buyer.taxId === "" ? [] : [taxIdOf(buyer, wording.messages)]),
   ...Array.map(fields, ({ name, value }) => ({ label: wording.translate(name), value: shownText(wording, value) })),
 ];
+
+/** What the law of India wants on a tax invoice besides: where it is supplied, and whether the buyer owes the tax. */
+const indianFacts = (
+  invoice: Pick<Invoice, "buyer" | "reverseCharge" | "seller">,
+  { messages: { document, vocabulary } }: Wording,
+): ReadonlyArray<Fact> => {
+  const place = Issuing.supplyPlaceOf(invoice);
+  return place === ""
+    ? []
+    : [
+        { label: document.supplyPlace, value: place },
+        { label: document.onReverseCharge, value: vocabulary.answer[invoice.reverseCharge ? "yes" : "no"] },
+      ];
+};
+
+/** The column with the rate of each line, if they have different ones. */
+const rateColumn = (lines: ReadonlyArray<{ readonly taxRate: Rate | null }>, { format, messages }: Wording) => {
+  const isThere = Array.some(lines, ({ taxRate }) => taxRate !== null);
+  return {
+    column: isThere ? [{ title: messages.document.anyTax, kind: "number" as const }] : [],
+    cell: ({ taxRate }: (typeof lines)[number]) => (isThere ? [taxRate === null ? "" : format.rate(taxRate)] : []),
+  };
+};
 
 /** The title of a document with its number, which a draft does not have yet. */
 const headed = ({ document }: Messages, title: string, number: string): string =>
@@ -351,6 +375,8 @@ export const invoiceSheet = Effect.fn("Documents.invoiceSheet")(function* (id: I
             fields: true,
             amount: true,
             taxable: true,
+            taxClassId: true,
+            code: true,
             periodStart: true,
             periodEnd: true,
           },
@@ -398,7 +424,7 @@ export const invoiceSheet = Effect.fn("Documents.invoiceSheet")(function* (id: I
       {
         ...Struct.pick(invoice, ["subtotal", "total"]),
         currency,
-        taxes: Tax.charges(policy, items, wording.translate, invoice),
+        taxes: Tax.charges(invoice, wording.translate),
         taxInclusive: policy.inclusive,
       },
       wording,
@@ -412,7 +438,12 @@ export const invoiceSheet = Effect.fn("Documents.invoiceSheet")(function* (id: I
   const left = Array.findLast(sums, ({ isTotal }) => isTotal);
   const awaited = status === "unpaid" ? yield* awaitedFor(invoice, wording) : null;
   const charge = yield* ofAccount(invoice.customerId)(Payments.chargeOf(invoice));
-  const lines = itemized(invoice, items, wording);
+  const lines = itemized(
+    invoice,
+    Array.zipWith(items, Tax.ratesByLine(policy, items), (item, taxRate) => ({ ...item, taxRate })),
+    wording,
+  );
+  const rates = rateColumn(lines, wording);
   const isTimed = Array.some(lines, ({ period }) => period !== "");
   const sheet = {
     ...(yield* letterhead({ buyer, seller, language, settings, wording })),
@@ -450,6 +481,7 @@ export const invoiceSheet = Effect.fn("Documents.invoiceSheet")(function* (id: I
       })),
       ...(purchaseOrder === "" ? [] : [{ label: document.purchaseOrder, value: purchaseOrder }]),
       ...buyerFacts(buyer, wording, fields),
+      ...indianFacts(invoice, wording),
       { label: document.currency, value: currency.code },
     ],
     subject: "",
@@ -460,13 +492,15 @@ export const invoiceSheet = Effect.fn("Documents.invoiceSheet")(function* (id: I
         ...(isTimed ? [{ title: document.period, kind: "word" as const }] : []),
         { title: document.quantity, kind: "number" },
         { title: document.unitPrice, kind: "number" },
+        ...rates.column,
         { title: document.amount, kind: "number" },
       ],
-      rows: Array.map(lines, ({ amount, period, quantity, unitPrice, what }) => [
+      rows: Array.map(lines, ({ amount, period, quantity, taxRate, unitPrice, what }) => [
         what,
         ...(isTimed ? [period] : []),
         format.number(quantity),
         unitPrice === null ? "" : money(unitPrice),
+        ...rates.cell({ taxRate }),
         money(amount),
       ]),
       total: null,
@@ -673,12 +707,15 @@ export const correctionSheet = Effect.fn("Documents.correctionSheet")(function* 
   const { document } = messages;
   const policy = Corrections.policyOf(invoice);
   const lines = [
-    ...Array.map(added, Struct.pick(["amount", "description", "fields", "taxable"])),
+    ...Array.map(added, Struct.pick(["amount", "code", "description", "fields", "taxable", "taxClassId"])),
     ...Array.map(credited, ({ amount, item }) => ({
       amount,
-      ...Struct.pick(item, ["description", "fields", "taxable"]),
+      ...Struct.pick(item, ["code", "description", "fields", "taxable", "taxClassId"]),
     })),
   ];
+  const listed = shown(invoice, lines, wording);
+  const rated = Array.zipWith(listed, Tax.ratesByLine(policy, listed), (line, taxRate) => ({ ...line, taxRate }));
+  const rates = rateColumn(rated, wording);
   // What is taken back is negative, as in the lists, so that nobody takes it for something to pay.
   const signed = (amount: Amount.Amount) => Corrections.changeOf(correction.kind, amount);
   const title = messages.vocabulary.documentKind[correction.kind];
@@ -708,6 +745,7 @@ export const correctionSheet = Effect.fn("Documents.correctionSheet")(function* 
       { label: document.invoicedOn, value: format.day(invoice.issuedOn) },
       ...(correction.reason === "" ? [] : [{ label: document.reason, value: correction.reason }]),
       ...buyerFacts(buyer, wording, fields),
+      ...indianFacts(invoice, wording),
       { label: document.currency, value: currency.code },
     ],
     subject: "",
@@ -715,10 +753,12 @@ export const correctionSheet = Effect.fn("Documents.correctionSheet")(function* 
     items: {
       columns: [
         { title: document.description, kind: "name" },
+        ...rates.column,
         { title: document.amount, kind: "number" },
       ],
-      rows: Array.map(shown(invoice, lines, wording), (line) => [
-        linesOf(line, wording),
+      rows: Array.map(rated, (line) => [
+        linesOf(line, seller, wording),
+        ...rates.cell(line),
         format.money({ amount: signed(line.amount), currency }),
       ]),
       total: null,
@@ -728,7 +768,7 @@ export const correctionSheet = Effect.fn("Documents.correctionSheet")(function* 
         subtotal: signed(correction.subtotal),
         total: signed(correction.total),
         currency,
-        taxes: Array.map(Tax.charges(policy, lines, wording.translate, correction), ({ amount, base, ...charged }) => ({
+        taxes: Array.map(Tax.charges(correction, wording.translate), ({ amount, base, ...charged }) => ({
           ...charged,
           amount: signed(amount),
           base: signed(base),
@@ -796,6 +836,7 @@ export const quoteSheet = Effect.fn("Documents.quoteSheet")(function* (id: Quote
   const isOpen = own.stage === "delivered";
   const page = isOpen && side._tag === "Customer" ? yield* Site.quotePage(id) : null;
   const planned = depositOf(own, wording);
+  const rates = rateColumn(own.lines, wording);
   return {
     ...(yield* letterhead({
       buyer: party,
@@ -824,6 +865,7 @@ export const quoteSheet = Effect.fn("Documents.quoteSheet")(function* (id: Quote
         { title: document.quantity, kind: "number" },
         { title: document.unitPrice, kind: "number" },
         { title: document.discount, kind: "number" },
+        ...rates.column,
         { title: document.amount, kind: "number" },
       ],
       rows: Array.map(own.lines, (line) => [
@@ -831,6 +873,7 @@ export const quoteSheet = Effect.fn("Documents.quoteSheet")(function* (id: Quote
         format.number(line.quantity),
         money(line.unitPrice),
         line.discount === 0 ? "" : format.rate(line.discount),
+        ...rates.cell(line),
         money(line.amount),
       ]),
       total: null,

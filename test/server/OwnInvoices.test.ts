@@ -46,7 +46,7 @@ const invoiceFor = (id: CustomerId, due: string, amount: number, description: st
       Billing.write({
         due: CalendarDate.make(due),
         notes: "",
-        lines: [{ description, amount: Amount.make(amount), taxable: false }],
+        lines: [{ description, amount: Amount.make(amount), taxable: false, taxClassId: null }],
       }),
       (invoice) => Invoices.publish(invoice, false),
     ),

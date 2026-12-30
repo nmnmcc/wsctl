@@ -46,7 +46,7 @@ export const services = Effect.fn("Held.services")(function* (customerId: Custom
       terminatedOn: true,
     },
     with: {
-      product: { columns: { ...ofProduct.columns, kind: true, taxable: true } },
+      product: { columns: { ...ofProduct.columns, kind: true, taxable: true, taxClassId: true } },
       server: { columns: { id: true, name: true } },
       cancelRequests: { where: { done: false }, columns: { id: true } },
     },
@@ -56,7 +56,7 @@ export const services = Effect.fn("Held.services")(function* (customerId: Custom
     return {
       _tag: "Service" as const,
       ...Struct.pick(service, ["id", "parentId", "domain", "status", "cycle", "recurringAmount", "product", "server"]),
-      taxable: itemTaxable(service).taxable,
+      taxed: itemTaxable(service),
       /** Whether it has ended, or was given up before it began. */
       isOver: !isOpenService(service.status),
       /** The first day that is not paid for, unless it is never due again. */
@@ -79,6 +79,7 @@ export const domains = Effect.fn("Held.domains")(function* (customerId: Customer
     },
     columns: {
       id: true,
+      name: true,
       extension: true,
       status: true,
       years: true,

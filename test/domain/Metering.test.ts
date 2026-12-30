@@ -131,7 +131,7 @@ describe("What is used", () => {
     const { steps } = tariffFor(
       tariff(0, "graduated", [0, 5]),
       { discount: Rate.Rate.make(Rate.whole / 10), relief: null },
-      { taxable: true },
+      { taxable: true, taxClassId: null },
     );
     assert.deepStrictEqual(
       Array.map(steps, ({ price }): number => price),

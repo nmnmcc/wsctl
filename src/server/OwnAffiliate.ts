@@ -113,7 +113,7 @@ const promoted = Effect.gen(function* () {
   );
   const found = yield* read.query.products.findMany({
     where: { id: { in: Array.map(offered, Struct.get("id")) } },
-    columns: { id: true, name: true, commission: true, taxable: true },
+    columns: { id: true, name: true, commission: true, taxable: true, taxClassId: true },
   });
   const { taxes } = yield* Taxes.of(Shoppers.unknown);
   const { withProduct } = yield* Affiliates.termsOn(today);
@@ -126,10 +126,10 @@ const promoted = Effect.gen(function* () {
           )
         : [],
     ),
-    Effect.fnUntraced(function* ({ commission: own, cycle, group, name, price, slug, taxable }) {
+    Effect.fnUntraced(function* ({ commission: own, cycle, group, name, price, slug, taxable, taxClassId }) {
       const terms = withProduct({ commission: own });
       // Nobody earns anything with taxes.
-      const { subtotal } = Tax.compute(taxes, [{ amount: price, taxable }]);
+      const { subtotal } = Tax.compute(taxes, [{ amount: price, taxable, taxClassId }]);
       const commission = terms === null ? Amount.zero : yield* Currencies.charge(terms.commission, subtotal, currency);
       return {
         group,

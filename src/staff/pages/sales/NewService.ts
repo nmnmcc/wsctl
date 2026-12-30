@@ -24,6 +24,7 @@ import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { GetService } from "./GetService.ts";
+import { blankItem } from "./ItemFields.ts";
 import { RecordGroups } from "./RecordGroups.ts";
 import { ListPlaces, ServiceFields } from "./ServiceFields.ts";
 import { ChosenProduct, GetChoosable } from "./SoldFields.ts";
@@ -82,7 +83,7 @@ export const NewService = Html.component({
             subject: id,
             initial: {
               parentId,
-              item: { _tag: "Custom", custom: { name: {}, taxable: true } },
+              item: blankItem,
               settings: {},
               quantity: 1,
               serverId: null,
@@ -130,6 +131,7 @@ export const NewService = Html.component({
                 isAddon: parentId !== null,
                 mayLink: visit.may("services.passwords"),
                 stored: null,
+                visit,
               },
             );
             const status = fields.select(fields.cell("status"), {

@@ -107,6 +107,7 @@ const shapes = {
   two_decimals: "a number with at most two decimals",
   unique: "each only once",
   whole_account: "the whole account, as some of the permissions are about all of it",
+  whole_india: "a rule for the first tax of all of India",
   whole_member_state: "a member state of the European Union, without an area",
   web_address: "a web address such as https://example.com",
   page_address: "a web address such as https://example.com, or the path of a page here such as /help/terms",

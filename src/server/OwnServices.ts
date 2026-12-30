@@ -67,7 +67,7 @@ const find = Effect.fnUntraced(function* ({ before, ids, limit, search, status }
     },
     with: {
       ...Services.ofEntry.with,
-      product: { columns: { ...ofProduct.columns, taxable: true, kind: true } },
+      product: { columns: { ...ofProduct.columns, taxable: true, taxClassId: true, kind: true } },
       customer: ofPayer,
       addons: {
         ...Services.ofEntry,
@@ -96,7 +96,7 @@ const pricesOf = (services: ReadonlyArray<Charged>, { dueOf, total }: Paying): O
     const charged = Array.filter(services, (service) => service.cycle === cycle);
     const lines = Array.map(charged, (service) => {
       const what = itemTaxable(service);
-      return { amount: dueOf(service.recurringAmount, what), taxable: what.taxable };
+      return { amount: dueOf(service.recurringAmount, what), ...what };
     });
     return Array.isReadonlyArrayEmpty(lines) ? [] : [{ cycle, price: total(lines) }];
   });
@@ -122,7 +122,7 @@ const laterFor = Effect.fnUntraced(function* (id: ServiceId) {
   const [first, ...others] = yield* read.query.services.findMany({
     where: { OR: [{ id }, { parentId: id, status: { in: [...OpenServiceStatus.literals] } }] },
     columns: { custom: true, cycle: true, recurringAmount: true },
-    with: { product: { columns: { taxable: true } }, customer: ofPayer, ...withPlanned },
+    with: { product: { columns: { taxable: true, taxClassId: true } }, customer: ofPayer, ...withPlanned },
     orderBy: { id: "asc" },
   });
   return first === undefined ? null : laterOf([first, ...others], payerFrom(first.customer, yield* Taxes.now));
@@ -221,9 +221,7 @@ const entriesOf = Effect.fnUntraced(function* (found: ReadonlyArray<Found>) {
       addons: Array.map(addons, Struct.pick(["product", "quantity"])),
       prices: pricesOf([service, ...service.addons], paying),
       paidOnce:
-        service.cycle === "onetime"
-          ? paying.total([{ amount: service.firstAmount, taxable: itemTaxable(service).taxable }])
-          : null,
+        service.cycle === "onetime" ? paying.total([{ amount: service.firstAmount, ...itemTaxable(service) }]) : null,
       space: spaceOf(service),
       certificate: certificateOf(service),
       cancellation: Option.getOrNull(Option.map(Array.head(service.cancelRequests), endingOf)),

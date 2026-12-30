@@ -1,13 +1,24 @@
 import { assert, describe, it } from "@effect/vitest";
-import { Array, Option, Schema } from "effect";
+import { Array, Option, Schema, Struct } from "effect";
 
 import { Amount } from "#domain/Amount";
 import { charged } from "#domain/Discount";
+import { TaxClassId } from "#domain/Ids";
+import { supplyOf } from "#domain/IndianTax";
 import * as Rate from "#domain/Rate";
-import { taxation, type Taxed, TaxRuleInput } from "#domain/TaxRules";
+import { isSaid, levelsOf } from "#domain/Tax";
+import { taxation, type Taxed, type TaxRule, TaxRuleInput } from "#domain/TaxRules";
 import { CountryCode } from "#domain/Text";
 
-const rule = (name: string, percent: number, country: string | null, area: string | null = null, level: 1 | 2 = 1) => ({
+const rule = (
+  name: string,
+  percent: number,
+  country: string | null,
+  area: string | null = null,
+  level: 1 | 2 = 1,
+): TaxRule => ({
+  divided: false,
+  taxClassId: null,
   level,
   name: { en: name },
   country: country === null ? null : CountryCode.make(country),
@@ -74,6 +85,7 @@ describe("Whoever is a company in another country", () => {
     assert.deepStrictEqual(policyOf(company("ES", "ESB12345678")), {
       tax1: { name: reverseCharge, rate: Rate.zero },
       tax2: { name: {}, rate: Rate.zero },
+      classes: [],
       compound: false,
       perLine: false,
       inclusive: false,
@@ -127,7 +139,7 @@ describe("Whoever is a company in another country", () => {
 });
 
 /** What someone pays of 11.90, and whether that contains taxes. */
-const chargedTo = (who: Taxed, settings = usual, what = { taxable: true }) => {
+const chargedTo = (who: Taxed, settings = usual, what = { taxable: true, taxClassId: null }) => {
   const { policyFor, reliefFor } = taxation(rules, settings, reverseCharge);
   const policy = policyFor(who);
   const terms = { discount: Rate.zero, relief: reliefFor(policy) };
@@ -145,7 +157,7 @@ describe("A price that contains the tax of the operator's country", () => {
   it("contains none if taxes are added to it, or if the thing is not taxed", () => {
     const exempt = { ...at("DE"), taxExempt: true };
     assert.deepStrictEqual(chargedTo(exempt, { ...usual, taxInclusive: false }), [1190, false]);
-    assert.deepStrictEqual(chargedTo(exempt, usual, { taxable: false }), [1190, false]);
+    assert.deepStrictEqual(chargedTo(exempt, usual, { taxable: false, taxClassId: null }), [1190, false]);
   });
 
   it("loses both taxes, the second of which may be charged on the first", () => {
@@ -154,7 +166,7 @@ describe("A price that contains the tax of the operator's country", () => {
       const settings = { ...usual, companyAddress: region("CA"), taxCompound };
       const { policyFor, reliefFor } = taxation(both, settings, reverseCharge);
       const relief = reliefFor(policyFor({ ...at("CA"), taxExempt: true }));
-      return charged(Amount.make(11_550), { discount: Rate.zero, relief }, { taxable: true });
+      return charged(Amount.make(11_550), { discount: Rate.zero, relief }, { taxable: true, taxClassId: null });
     };
     assert.deepStrictEqual(Array.map([true, false], net), [10_000, 10_043]);
   });
@@ -165,6 +177,7 @@ const isTaken = (rate: number) =>
     Schema.decodeOption(TaxRuleInput)({
       level: 1,
       name: { en: "VAT" },
+      taxClassId: null,
       country: "ES",
       area: null,
       source: { _tag: "Fixed", rate },
@@ -182,6 +195,7 @@ const isAccepted = (place: Pick<TaxRuleInput, "area" | "country">, state = "ES")
     Schema.decodeOption(TaxRuleInput)({
       level: 1,
       name: { en: "VAT" },
+      taxClassId: null,
       source: { _tag: "Published", country: state },
       ...place,
     }),
@@ -196,5 +210,78 @@ describe("A rule that follows a published rate", () => {
     assert.isTrue(isAccepted({ country: null, area: null }));
     assert.isFalse(isAccepted({ country: spain, area: "GC" }));
     assert.isFalse(isAccepted(whole, "JP"));
+  });
+});
+
+const [books, foods] = [
+  TaxClassId.make("01942c3c-5a00-7000-8000-000000000001"),
+  TaxClassId.make("01942c3c-5a00-7000-8000-000000000002"),
+];
+
+describe("What is of a tax class", () => {
+  const classed = [
+    ...rules,
+    { ...rule("Books", 7, "DE"), taxClassId: books },
+    { ...rule("Books anywhere", 3, null), taxClassId: books },
+    { ...rule("Books in Quebec", 0, "CA", "QC", 2), taxClassId: books },
+    { ...rule("Food", 19, "DE"), name: { en: "USt." }, taxClassId: foods },
+  ];
+  const ratesOf = (who: Taxed, taxClassId: TaxClassId | null) => {
+    const { tax1, tax2 } = levelsOf(taxation(classed, usual, reverseCharge).policyFor(who), taxClassId);
+    return [tax1.rate / 1000, tax2.rate / 1000];
+  };
+
+  it("has the rule for the class before any other, by its place, on each level by itself", () => {
+    assert.deepStrictEqual(ratesOf(at("DE"), books), [7, 0]);
+    assert.deepStrictEqual(ratesOf(at("ES"), books), [3, 0]);
+    assert.deepStrictEqual(ratesOf(at("CA", "QC"), books), [3, 0]);
+    assert.deepStrictEqual(ratesOf(at("CA", "QC"), null), [5, 10]);
+    assert.deepStrictEqual(ratesOf(at("ES"), foods), [21, 0]);
+  });
+
+  it("is named in the taxes that somebody pays only if these are others for it", () => {
+    const { classes } = taxation(classed, usual, reverseCharge).policyFor(at("DE"));
+    assert.deepStrictEqual(Array.map(classes, Struct.get("id")), [books]);
+  });
+
+  it("costs whoever pays no taxes on it what is left without those in its price", () => {
+    const { policyFor, reliefFor } = taxation(classed, usual, reverseCharge);
+    const terms = { discount: Rate.zero, relief: reliefFor(policyFor({ ...at("DE"), taxExempt: true })) };
+    const cost = (taxClassId: TaxClassId | null) => charged(Amount.make(11_900), terms, { taxable: true, taxClassId });
+    assert.deepStrictEqual(Array.map([null, books, foods], cost), [10_000, 11_121, 10_000]);
+  });
+});
+
+describe("The tax of India", () => {
+  const indian = { ...rule("GST", 18, "IN"), divided: true };
+  const paidBy = (seller: Taxed["address"], buyer: Taxed["address"]) => {
+    const settings = { ...usual, companyAddress: seller, taxInclusive: false };
+    const { tax1, tax2 } = taxation([indian], settings, reverseCharge).policyFor({ ...at("IN"), address: buyer });
+    return Array.map(Array.filter([tax1, tax2], isSaid), ({ name, rate }) => `${name.en} ${rate / 1000}`);
+  };
+
+  it("goes to the union and the state within one, and to the union alone from one to another", () => {
+    const karnataka = region("IN", "KA");
+    assert.deepStrictEqual(paidBy(karnataka, karnataka), ["CGST 9", "SGST 9"]);
+    assert.deepStrictEqual(paidBy(karnataka, region("IN", "MH")), ["IGST 18"]);
+    assert.deepStrictEqual(paidBy(region("IN", "LA"), region("IN", "LA")), ["CGST 9", "UTGST 9"]);
+    assert.deepStrictEqual(paidBy(region("SG"), karnataka), ["IGST 18"]);
+  });
+
+  it("is that within the state of the seller as long as nobody knows where the buyer is, and none abroad", () => {
+    const delhi = region("IN", "DL");
+    assert.deepStrictEqual(paidBy(delhi, null), ["CGST 9", "SGST 9"]);
+    assert.deepStrictEqual(paidBy(delhi, region("IN")), ["CGST 9", "SGST 9"]);
+    assert.deepStrictEqual(paidBy(delhi, region("DE")), []);
+  });
+
+  it("is supplied in the state of the buyer, or else in that of the seller, if that one is registered", () => {
+    const seller = { ...region("IN", "KA"), taxId: "29AAGCB7383J1Z4" };
+    const numberIn = (buyer: Parameters<typeof supplyOf>[1], from = seller) =>
+      Option.getOrNull(Option.map(supplyOf(from, buyer), Struct.get("number")));
+    assert.strictEqual(numberIn(region("IN", "MH")), "27");
+    assert.strictEqual(numberIn({ country: null, area: "" }), "29");
+    assert.isNull(numberIn(region("US", "MH")));
+    assert.isNull(numberIn(region("IN", "MH"), { ...seller, taxId: "" }));
   });
 });

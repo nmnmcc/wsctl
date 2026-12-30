@@ -110,6 +110,7 @@ import {
   StoreId,
   TaskListId,
   TaxReturnId,
+  TaxClassId,
   TaxRuleId,
   TemplateId,
   TemplateVersionId,
@@ -1073,6 +1074,8 @@ export const StaffRoute = Route.union({
   TaxRules: Route.make("/admin/tax-rules", {
     search: {
       edit: editing(TaxRuleId),
+      /** The form for a tax class. */
+      class: editing(TaxClassId),
       /** The form that adds the rules of the European Union. */
       union: Schema.optionalKey(New),
       /** Whether the states of the European Union in which nobody is have a row each. */

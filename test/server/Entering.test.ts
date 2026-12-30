@@ -13,7 +13,7 @@ import * as World from "../support/world.ts";
 const refusal = <A, E extends object, R>(effect: Effect.Effect<A, E, R>, values: Readonly<Record<string, unknown>>) =>
   Effect.map(Effect.flip(effect), (error) => World.isWith(error, values));
 
-const custom = { _tag: "Custom" as const, custom: { name: { en: "Rack unit" }, taxable: false } };
+const custom = { _tag: "Custom" as const, custom: { name: { en: "Rack unit" }, taxable: false, taxClassId: null } };
 
 const service = {
   item: custom,
@@ -101,7 +101,12 @@ layer(World.layer, { buildPerTest: true })("What staff enter without an order", 
       const entered = yield* enter(id, { isInvoiced: true });
       const [invoice] = yield* World.unpaid(id);
       assert.strictEqual(invoice?.total, 400);
-      World.isWith(invoice?.items[0], { periodStart: "2024-12-31", periodEnd: "2025-01-31", taxable: false });
+      World.isWith(invoice?.items[0], {
+        periodStart: "2024-12-31",
+        periodEnd: "2025-01-31",
+        taxable: false,
+        taxClassId: null,
+      });
       assert.strictEqual((yield* World.serviceNow(entered)).nextDue, "2024-12-31");
       if (invoice !== undefined) yield* World.pay(invoice, "1");
       assert.strictEqual((yield* World.serviceNow(entered)).nextDue, "2025-01-31");

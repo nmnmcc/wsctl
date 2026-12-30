@@ -17,18 +17,22 @@ const Decimals = between(0, 4);
 const policy = (
   tax1: number,
   tax2: number,
-  { compound = false, inclusive = false, perLine = false }: Partial<Omit<Tax.Policy, "tax1" | "tax2">> = {},
+  { compound = false, inclusive = false, perLine = false }: Partial<Omit<Tax.Policy, "classes" | "tax1" | "tax2">> = {},
 ): Tax.Policy => ({
   tax1: { name: { en: "VAT" }, rate: Rate.Rate.make(tax1) },
   tax2: { name: { en: "City" }, rate: Rate.Rate.make(tax2) },
+  classes: [],
   compound,
   inclusive,
   perLine,
   reverseCharge: false,
 });
 
+/** What each tax comes to. */
+const taxesOf = ({ charges }: Tax.Totals) => Array.map(charges, ({ amount }) => amount);
+
 const taxedLines = (...amounts: ReadonlyArray<number>) =>
-  Array.map(amounts, (amount) => ({ amount: Amount.Amount.make(amount), taxable: true }));
+  Array.map(amounts, (amount) => ({ amount: Amount.Amount.make(amount), taxable: true, taxClassId: null }));
 
 describe("Amount", () => {
   it.effect.prop("is read as it is written", [Money, Decimals], ([amount, decimals]) =>
@@ -73,22 +77,31 @@ describe("Currency", () => {
 describe("Tax", () => {
   it("is added to the prices", () => {
     const lines = [
-      { amount: Amount.Amount.make(10_000), taxable: true },
-      { amount: Amount.Amount.make(500), taxable: false },
+      { amount: Amount.Amount.make(10_000), taxable: true, taxClassId: null },
+      { amount: Amount.Amount.make(500), taxable: false, taxClassId: null },
     ];
-    assert.deepStrictEqual(Tax.compute(policy(20_000, 10_000), lines), {
-      subtotal: Amount.Amount.make(10_500),
-      tax1: Amount.Amount.make(2000),
-      tax2: Amount.Amount.make(1000),
-      total: Amount.Amount.make(13_500),
+    assert.deepStrictEqual<unknown>(Tax.compute(policy(20_000, 10_000), lines), {
+      subtotal: 10_500,
+      charges: [
+        { level: 1, name: { en: "VAT" }, rate: 20_000, base: 10_000, amount: 2000 },
+        { level: 2, name: { en: "City" }, rate: 10_000, base: 10_000, amount: 1000 },
+      ],
+      total: 13_500,
     });
-    assert.strictEqual(Tax.compute(policy(20_000, 10_000, { compound: true }), lines).tax2, 1200);
+    const compound = Tax.compute(policy(20_000, 10_000, { compound: true }), lines);
+    assert.deepStrictEqual(
+      Array.map(compound.charges, ({ amount, base }) => [base, amount]),
+      [
+        [10_000, 2000],
+        [12_000, 1200],
+      ],
+    );
   });
 
   it.effect.prop(
     "adds up, and is never negative",
     [
-      Schema.Array(Schema.Struct({ amount: Money, taxable: Schema.Boolean })),
+      Schema.Array(Schema.Struct({ amount: Money, taxable: Schema.Boolean, taxClassId: Schema.Null })),
       TaxRate,
       TaxRate,
       Schema.Struct({ compound: Schema.Boolean, inclusive: Schema.Boolean, perLine: Schema.Boolean }),
@@ -96,9 +109,8 @@ describe("Tax", () => {
     ([lines, rate1, rate2, how]) =>
       Effect.sync(() => {
         const totals = Tax.compute(policy(rate1, rate2, how), lines);
-        assert.strictEqual(totals.total, totals.subtotal + totals.tax1 + totals.tax2);
-        assert.isAtLeast(totals.tax1, 0);
-        assert.isAtLeast(totals.tax2, 0);
+        assert.strictEqual(totals.total, totals.subtotal + Tax.taxesOf(totals));
+        assert.isTrue(Array.every(taxesOf(totals), (amount) => amount >= 0));
         const sum = Amount.sumAll(Array.map(lines, (line) => line.amount));
         assert.strictEqual(how.inclusive ? totals.total : totals.subtotal, sum);
       }),
@@ -110,7 +122,7 @@ const sharesOf = (own: Tax.Policy, amount: number): Tax.Shares => {
   const totals = Tax.compute(own, lines);
   return {
     subtotal: totals.subtotal,
-    taxes: Tax.charges(own, lines, ({ en = "" }) => en, totals),
+    taxes: Tax.charges(totals, ({ en = "" }) => en),
     taxInclusive: own.inclusive,
   };
 };
@@ -140,16 +152,16 @@ describe("Tax, rounded for each line", () => {
   it("adds up what was rounded", () => {
     // 19 % of 0.13 are 2.47 cents, and of 0.39 they are 7.41.
     const three = taxedLines(13, 13, 13);
-    assert.strictEqual(Tax.compute(policy(19_000, 0), three).tax1, 7);
-    assert.strictEqual(Tax.compute(policy(19_000, 0, { perLine: true }), three).tax1, 6);
+    assert.deepStrictEqual(taxesOf(Tax.compute(policy(19_000, 0), three)), [7, 0]);
+    assert.deepStrictEqual(taxesOf(Tax.compute(policy(19_000, 0, { perLine: true }), three)), [6, 0]);
     // 0.16 contain 2.55 cents, and 0.48 contain 7.66.
     const gross = Tax.compute(policy(19_000, 0, { perLine: true, inclusive: true }), taxedLines(16, 16, 16));
-    assert.deepStrictEqual([gross.subtotal, gross.tax1, gross.total], [39, 9, 48]);
+    assert.deepStrictEqual([gross.subtotal, ...taxesOf(gross), gross.total], [39, 9, 0, 48]);
   });
 
   it("never leaves less than nothing", () => {
     // Twice 0.38 cents are nothing, and 0.57 cents that are given back are one.
-    assert.strictEqual(Tax.compute(policy(19_000, 0, { perLine: true }), taxedLines(2, 2, -3)).tax1, 0);
+    assert.deepStrictEqual(taxesOf(Tax.compute(policy(19_000, 0, { perLine: true }), taxedLines(2, 2, -3))), [0, 0]);
   });
 });
 

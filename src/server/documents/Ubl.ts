@@ -169,6 +169,12 @@ export const ubl = (description: Electronic.Description): string => {
           cac(
             "Item",
             cbc("Name", line.name),
+            line.code === ""
+              ? null
+              : cac(
+                  "CommodityClassification",
+                  cbc("ItemClassificationCode", line.code, { listID: Electronic.listOf(line.code) }),
+                ),
             categoryOf(line),
             ...Array.map(line.attributes, ({ name, value }) =>
               cac("AdditionalItemProperty", cbc("Name", name), cbc("Value", value)),

@@ -410,7 +410,10 @@ layer(Post.layer, { buildPerTest: true })("Custom fields of products", (test) =>
       ]);
       yield* World.onAccount(
         id,
-        Services.update(service.id, { productId: null, custom: { name: { en: "By hand" }, taxable: false } }),
+        Services.update(service.id, {
+          productId: null,
+          custom: { name: { en: "By hand" }, taxable: false, taxClassId: null },
+        }),
       );
       const { read } = yield* Database;
       assert.isEmpty(yield* read.select().from(tables.fieldValues));

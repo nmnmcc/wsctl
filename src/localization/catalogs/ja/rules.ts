@@ -35,6 +35,7 @@ export const rule: Messages["rule"] = {
   promotions_dates: "プロモーションの終了日が開始日より前です",
   tax_rules_area_needs_country: "都道府県・州に国・地域が指定されていません",
   tax_rules_region_taken: "この地域と階層の税規則はすでにあります",
+  tax_classes_name_taken: "同じ名前の税区分がすでにあります",
   servers_username: "ユーザー名がありません",
   tlds_pkey: "ドメイン拡張子はすでに一覧にあります",
   blocks_domain_taken: "ドメインはすでに一覧にあります",

@@ -3,12 +3,12 @@ import { Array, Result, Schema, Struct } from "effect";
 
 import * as Amount from "#domain/Amount";
 import { CalendarDate } from "#domain/CalendarDate";
-import { describe, netOf, type Source } from "#domain/Electronic";
+import { describe, listOf, netOf, type Source } from "#domain/Electronic";
 import { LeitwegId } from "#domain/LeitwegId";
 import { ParticipantId } from "#domain/Peppol";
 import * as Rate from "#domain/Rate";
 
-import { sample, taxedAt } from "../support/einvoice.ts";
+import { sample, taxedAt, totalsOf } from "../support/einvoice.ts";
 
 const money = (amount: number) => Amount.Amount.make(amount);
 const day = (text: string) => CalendarDate.make(text);
@@ -102,11 +102,35 @@ group("A description", () => {
         ...invoice,
         policy: taxedAt(19, { inclusive: true }),
         lines: [
-          { description: "A", amount: money(1000), taxable: true, attributes: [], period: null },
-          { description: "B", amount: money(500), taxable: true, attributes: [], period: null },
-          { description: "C", amount: money(300), taxable: false, attributes: [], period: null },
+          {
+            description: "A",
+            amount: money(1000),
+            taxable: true,
+            taxClassId: null,
+            code: "",
+            attributes: [],
+            period: null,
+          },
+          {
+            description: "B",
+            amount: money(500),
+            taxable: true,
+            taxClassId: null,
+            code: "",
+            attributes: [],
+            period: null,
+          },
+          {
+            description: "C",
+            amount: money(300),
+            taxable: false,
+            taxClassId: null,
+            code: "",
+            attributes: [],
+            period: null,
+          },
         ],
-        totals: { subtotal: money(1561), tax1: money(239), tax2: money(0), total: money(1800) },
+        totals: totalsOf(1561, { percent: 19, base: 1261, amount: 239 }, 1800),
       }),
     );
     assert.deepStrictEqual(Array.map(description.lines, Struct.get("net")), [841, 420, 300]);
@@ -122,6 +146,8 @@ group("A description", () => {
             description: "Hosting",
             amount: money(1000),
             taxable: true,
+            taxClassId: null,
+            code: "",
             attributes: [],
             period: { start: day("2026-12-01"), end: day("2027-01-01") },
           },
@@ -129,16 +155,29 @@ group("A description", () => {
             description: "Setup",
             amount: money(1200),
             taxable: false,
+            taxClassId: null,
+            code: "",
             attributes: [],
             period: { start: day("2026-12-01"), end: day("2026-12-01") },
           },
         ],
-        totals: { subtotal: money(2200), tax1: money(190), tax2: money(0), total: money(2390) },
+        totals: totalsOf(2200, { percent: 19, base: 1000, amount: 190 }, 2390),
       }),
     );
     assert.deepStrictEqual(Array.map(description.lines, Struct.get("period")), [
       { start: "2026-12-01", end: "2026-12-31" },
       null,
+    ]);
+  });
+
+  it("says from which list the code of a line is", () => {
+    assert.deepStrictEqual(Array.map(["84713000", "8471", "490199", "998315", "63.11.12", "HOST-1"], listOf), [
+      "TSP",
+      "HS",
+      "HS",
+      "CG",
+      "CG",
+      "CG",
     ]);
   });
 

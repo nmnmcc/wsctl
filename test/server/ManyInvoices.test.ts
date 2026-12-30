@@ -20,7 +20,7 @@ const invoiceFor = (customerId: CustomerId, amount = 1000, due = "2025-02-01") =
     customerId,
     Effect.map(
       Invoices.raise({
-        lines: [{ kind: "manual", description: "Work", amount: Amount.make(amount), taxable: false }],
+        lines: [{ kind: "manual", description: "Work", amount: Amount.make(amount), taxable: false, taxClassId: null }],
         due: CalendarDate.make(due),
       }),
       Struct.get("id"),
@@ -33,7 +33,7 @@ const draftFor = (customerId: CustomerId) =>
     Billing.write({
       due: CalendarDate.make("2025-02-01"),
       notes: "",
-      lines: [{ description: "Work", amount: Amount.make(1000), taxable: false }],
+      lines: [{ description: "Work", amount: Amount.make(1000), taxable: false, taxClassId: null }],
     }),
   );
 

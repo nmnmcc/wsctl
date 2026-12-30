@@ -23,6 +23,7 @@ import {
   Storefront,
   StoreProduct,
 } from "#domain/Store";
+import { taxesOf } from "#domain/Tax";
 import { CountryCode, CurrencyCode, Extension, HostName, Slug } from "#domain/Text";
 import type { ProductStatus } from "#domain/Vocabulary";
 import * as Currencies from "#server/Currencies";
@@ -198,18 +199,18 @@ layer(World.layer, { buildPerTest: true })("The store", (test) => {
         const [offered] = groups[0]?.products[0]?.offers ?? [];
         const extensions = yield* inquiry(Store.extensions({ ...guest, ...look }));
         assert.deepStrictEqual(extensions.taxes, taxes);
-        return [offered?.price, extensions.extensions[0]?.prices[0]?.register, taxes.areIncluded, taxes.levels];
+        return [offered?.price, extensions.extensions[0]?.prices[0]?.register, taxes.areIncluded, taxes.kinds];
       });
       const country = CountryCode.make("FR");
-      const levels = [{ name: "VAT", rate: 20_000 }];
-      assert.deepStrictEqual<unknown>(yield* listed({}), [1000, 1200, false, []]);
+      const levels = [[{ name: "VAT", rate: 20_000 }]];
+      assert.deepStrictEqual<unknown>(yield* listed({}), [1000, 1200, false, [[]]]);
       assert.deepStrictEqual<unknown>(yield* listed({ country }), [1000, 1200, false, levels]);
       assert.deepStrictEqual<unknown>(yield* listed({ country, prices: "with_taxes" }), [1200, 1440, true, levels]);
       assert.strictEqual((yield* inquiry(Store.front({ ...guest, country }))).taxes.country, country);
 
       yield* World.setRules({ taxes: true, taxDomains: false });
       const { extensions, taxes } = yield* inquiry(Store.extensions({ ...guest, country, prices: "with_taxes" }));
-      assert.deepStrictEqual<unknown>([extensions[0]?.prices[0]?.register, taxes.levels], [1200, []]);
+      assert.deepStrictEqual<unknown>([extensions[0]?.prices[0]?.register, taxes.kinds], [1200, []]);
       yield* World.setRules({ taxes: true, taxDomains: true, taxInclusive: true });
       assert.deepStrictEqual<unknown>(yield* listed({ country, prices: "without_taxes" }), [833, 1000, false, levels]);
     }),
@@ -238,16 +239,17 @@ layer(World.layer, { buildPerTest: true })("The store", (test) => {
     Effect.gen(function* () {
       yield* World.setRules({ taxes: true });
       yield* World.addTax("FR", 0, { en: "Small business, no VAT" });
+      yield* World.addProduct({ prices: { monthly: 1000 } });
       const taxesIn = Effect.fnUntraced(function* (country: string) {
         const { taxes } = yield* inquiry(Store.front({ ...guest, country: CountryCode.make(country) }));
         return taxes;
       });
       assert.deepStrictEqual<unknown>(yield* taxesIn("FR"), {
         areIncluded: false,
-        levels: [{ name: "Small business, no VAT", rate: 0 }],
+        kinds: [[{ name: "Small business, no VAT", rate: 0 }]],
         country: "FR",
       });
-      assert.deepStrictEqual<unknown>(yield* taxesIn("US"), { areIncluded: false, levels: [], country: "US" });
+      assert.deepStrictEqual<unknown>(yield* taxesIn("US"), { areIncluded: false, kinds: [[]], country: "US" });
     }),
   );
 
@@ -530,7 +532,7 @@ layer(World.layer, { buildPerTest: true })("A quote for a cart", (test) => {
       assert.sameMembers([...listed, negate(quoted.promotion.off)], amounts);
       assert.deepStrictEqual(
         { subtotal: quoted.subtotal, total: quoted.total, tax: quoted.taxes[0]?.amount },
-        { subtotal: billed.subtotal, total: billed.total, tax: billed.tax1 },
+        { subtotal: billed.subtotal, total: billed.total, tax: taxesOf(billed) },
       );
       assert.strictEqual(order.total, quoted.total);
       const [service, extra] = yield* operation(
@@ -538,7 +540,9 @@ layer(World.layer, { buildPerTest: true })("A quote for a cart", (test) => {
       );
       assert(service !== undefined && extra !== undefined);
       const terms = { discount: Rate.make(20_000), relief: null };
-      const net = Array.map([service, extra], ({ recurringAmount }) => due(recurringAmount, terms, { taxable: true }));
+      const net = Array.map([service, extra], ({ recurringAmount }) =>
+        due(recurringAmount, terms, { taxable: true, taxClassId: null }),
+      );
       const [first, yearly] = quoted.later;
       World.isWith(first, {
         months: 1,

@@ -278,6 +278,10 @@ export interface DocumentWords {
   readonly valueAddedTax: string;
   /** A tax of which only is known that it is one. */
   readonly anyTax: string;
+  /** Before the code that authorities have for what a line sells. */
+  readonly code: string;
+  /** Where something counts as supplied, as a tax invoice of India names it: the state with its number. */
+  readonly supplyPlace: string;
   /** Stands on an invoice that the operator issued before they had wsctl. */
   readonly past: string;
   /** What such an invoice was for, if nothing else is known of it. */
@@ -290,6 +294,8 @@ export interface DocumentWords {
   readonly others: (count: Count) => string;
   /** What the law demands to be written if the buyer owes the tax. It stands where the name of a tax does. */
   readonly reverseCharge: string;
+  /** Asks whether the customer owes the tax, and is answered with yes or no. */
+  readonly onReverseCharge: string;
   /** The sum where there is no tax. */
   readonly total: string;
   /** The part of a quote that is due when it is accepted, and what is due some days later. */

@@ -12,7 +12,7 @@ import * as CalendarDate from "#domain/CalendarDate";
 import type { BundledPart } from "#domain/Cart";
 import * as Discount from "#domain/Discount";
 import type { Refused } from "#domain/Errors";
-import { BundleId, ProductId } from "#domain/Ids";
+import { BundleId, ProductId, TaxClassId } from "#domain/Ids";
 import { type CurrencyCode, Slug } from "#domain/Text";
 import { DomainExtra } from "#domain/Vocabulary";
 
@@ -150,6 +150,7 @@ const component = {
     Domain: { index: Schema.Int, extra: Schema.NullOr(DomainExtra) },
   }),
   taxable: Schema.Boolean,
+  taxClassId: Schema.NullOr(TaxClassId),
   /** What it costs by itself, as far as it is part of the bundle. */
   fees: Fees,
   /** What each renewal costs by itself. Nothing is taken off one that costs nothing anyway. */
@@ -242,7 +243,7 @@ const ofProduct = Effect.fnUntraced(function* (
   });
   const costing = ({ product }: Pricing.PricedService, fees: Discount.Fees): Component => ({
     of: { _tag: "Product", index, productId: product.id },
-    taxable: product.taxable,
+    ...Struct.pick(product, ["taxable", "taxClassId"]),
     fees,
     renewal: fees.price,
   });
@@ -260,12 +261,13 @@ const ofProduct = Effect.fnUntraced(function* (
 /** The same for a domain. One that costs nothing beside a product is renewed as is agreed for that. */
 const ofDomain = (
   content: Extract<BundleContent, { readonly _tag: "Domain" }>,
-  { extras, fees, inclusion, item, line: { taxable } }: Pricing.PricedDomain,
+  { extras, fees, inclusion, item, line: { taxable, taxClassId } }: Pricing.PricedDomain,
   index: number,
 ): ReadonlyArray<Component> => [
   {
     of: { _tag: "Domain", index, extra: null },
     taxable,
+    taxClassId,
     fees: { price: fees.first, setup: Amount.zero },
     renewal: inclusion === null ? Amount.Amount.make(fees.renewal) : Amount.zero,
   },
@@ -276,6 +278,7 @@ const ofDomain = (
           {
             of: { _tag: "Domain" as const, index, extra },
             taxable,
+            taxClassId,
             fees: { price: all, setup: Amount.zero },
             renewal: all,
           },

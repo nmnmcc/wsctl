@@ -5,7 +5,7 @@ import { Amount } from "./Amount.ts";
 import { CustomerId } from "./Ids.ts";
 import { Language } from "./Language.ts";
 import { Deposit, DividedDeposit } from "./Quotes.ts";
-import { Shares } from "./Tax.ts";
+import { Shares, Taxable } from "./Tax.ts";
 import { CountryCode } from "./Text.ts";
 
 /** Lines that staff write for an invoice or a quote, and who is to pay them. */
@@ -21,7 +21,7 @@ export const LinesInput = Schema.Struct({
   }),
   /** What of a quote is due as soon as it is accepted, if that is not all of it. */
   deposit: Schema.NullOr(Deposit),
-  lines: Schema.Array(Schema.Struct({ amount: Amount, taxable: Schema.Boolean })).check(
+  lines: Schema.Array(Schema.Struct({ amount: Amount, ...Taxable.fields })).check(
     Schema.isMinLength(1),
     Schema.isMaxLength(200),
   ),

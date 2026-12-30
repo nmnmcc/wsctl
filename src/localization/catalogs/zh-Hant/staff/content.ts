@@ -138,6 +138,7 @@ export const content: StaffTexts["content"] = {
       announcement: (count) => plural(count, { other: `${count.text} 則最新消息` }),
       network_issue: (count) => plural(count, { other: `${count.text} 個網路事件` }),
       product: (count) => plural(count, { other: `${count.text} 個產品` }),
+      bundle: (count) => plural(count, { other: `${count.text} 個組合包` }),
       mail: (count) => plural(count, { other: `${count.text} 份郵件文字` }),
       ready_text: (count) => plural(count, { other: `${count.text} 則預設回覆` }),
       quote: (count) => plural(count, { other: `${count.text} 份報價單` }),

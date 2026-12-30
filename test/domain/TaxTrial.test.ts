@@ -3,6 +3,7 @@ import { Array } from "effect";
 
 import { Amount } from "#domain/Amount";
 import { Rate } from "#domain/Rate";
+import { taxesOf } from "#domain/Tax";
 import { taxation, type TaxRule } from "#domain/TaxRules";
 import { buyers, paid } from "#domain/TaxTrial";
 import { CountryCode } from "#domain/Text";
@@ -10,6 +11,8 @@ import { CountryCode } from "#domain/Text";
 const [germany, france, japan] = [CountryCode.make("DE"), CountryCode.make("FR"), CountryCode.make("JP")];
 
 const rule = (country: CountryCode, rate: number): TaxRule => ({
+  divided: false,
+  taxClassId: null,
   level: 1,
   name: { en: "VAT" },
   country,
@@ -35,8 +38,8 @@ describe("A trial of the taxes", () => {
     const all = buyers(germany, [germany, france, japan]);
     assert.deepStrictEqual(
       Array.map(all, (buyer) => {
-        const { policy, totals } = paid(taxes, buyer, Amount.make(1200));
-        return [buyer.country, buyer.kind, policy.tax1.name.en, totals.subtotal, totals.tax1, totals.total];
+        const { policy, totals } = paid(taxes, buyer, Amount.make(1200), null);
+        return [buyer.country, buyer.kind, policy.tax1.name.en, totals.subtotal, taxesOf(totals), totals.total];
       }),
       [
         [germany, "person", "VAT", 1008, 192, 1200],

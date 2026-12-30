@@ -1,0 +1,93 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "5996ab62-fe7b-444d-8c7e-66ef7a36310a",
+  "prevIds": [
+    "8feff24b-4003-4393-a097-8a0c893b94b0"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "services",
+        "tax_class_id"
+      ],
+      "writes": [
+        "s|col|public.services.tax_class_id",
+        "n|col|public.services.tax_class_id",
+        "e|col|public.services.tax_class_id"
+      ],
+      "reads": [
+        "n|tbl|public.services",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "services"
+      ],
+      "writes": [
+        "s|fk|public.services.services_tax_class_id_tax_classes_id_fkey",
+        "n|fk|public.services.services_tax_class_id_tax_classes_id_fkey",
+        "e|fk|public.services.services_tax_class_id_tax_classes_id_fkey",
+        "n|con|public.services.services_tax_class_id_tax_classes_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.services",
+        "n|sch|public",
+        "n|tbl|public.tax_classes",
+        "n|sch|public",
+        "n|col|public.services.tax_class_id",
+        "n|col|public.tax_classes.id",
+        "e|uniqueness|public.tax_classes.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "services",
+        "name": "tax_class_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": {
+          "as": "(custom ->> 'taxClassId')::uuid",
+          "type": "stored"
+        },
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "services",
+        "name": "services_tax_class_id_tax_classes_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "tax_class_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "tax_classes",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    }
+  ]
+}

@@ -202,28 +202,31 @@ const build = (reader: Reader) => {
       Array.flatMap(zones.formatToParts(moment), ({ type, value }) => (type === "timeZoneName" ? [value] : [])),
       "",
     );
-  const lists = new Intl.ListFormat(locale, { type: "conjunction" });
   /** Names in a sentence. The word before the last is one of the language, or a sign. */
-  const listed = (items: Iterable<string>): string => {
-    const parts = lists.formatToParts(items);
-    const beside = (index: number, isRoomy: (text: string) => boolean) =>
-      Option.match(Array.get(parts, index), { onNone: () => "", onSome: ({ value }) => (isRoomy(value) ? "" : " ") });
-    return Array.join(
-      Array.map(parts, ({ type, value }, index) =>
-        type === "literal" && /\p{Script=Han}/u.test(value)
-          ? Array.join(
-              [
-                beside(index - 1, (text) => roomy.test(String.takeRight(1)(text))),
-                value,
-                beside(index + 1, (text) => roomy.test(String.takeLeft(1)(text))),
-              ],
-              "",
-            )
-          : value,
-      ),
-      "",
-    );
+  const listing = (kind: "conjunction" | "disjunction") => {
+    const lists = new Intl.ListFormat(locale, { type: kind });
+    return (items: Iterable<string>): string => {
+      const parts = lists.formatToParts(items);
+      const beside = (index: number, isRoomy: (text: string) => boolean) =>
+        Option.match(Array.get(parts, index), { onNone: () => "", onSome: ({ value }) => (isRoomy(value) ? "" : " ") });
+      return Array.join(
+        Array.map(parts, ({ type, value }, index) =>
+          type === "literal" && /\p{Script=Han}/u.test(value)
+            ? Array.join(
+                [
+                  beside(index - 1, (text) => roomy.test(String.takeRight(1)(text))),
+                  value,
+                  beside(index + 1, (text) => roomy.test(String.takeLeft(1)(text))),
+                ],
+                "",
+              )
+            : value,
+        ),
+        "",
+      );
+    };
   };
+  const listed = listing("conjunction");
   const regions = new Intl.DisplayNames(locale, { type: "region" });
   const currencies = new Intl.DisplayNames(locale, { type: "currency" });
   const collator = new Intl.Collator(locale, { numeric: true });
@@ -445,6 +448,8 @@ const build = (reader: Reader) => {
     parseLocalTime: (text: string): Option.Option<DateTime.Utc> =>
       Option.map(DateTime.makeZoned(text, { timeZone: zone, adjustForTimeZone: true }), DateTime.toUtc),
     list: listed,
+    /** Names of which one is meant. */
+    either: listing("disjunction"),
     country: (code: CountryCode): string =>
       (Array.contains(knownInShort, code)
         ? new Intl.DisplayNames(locale, { type: "region", style: "short" })

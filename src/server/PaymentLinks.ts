@@ -183,7 +183,7 @@ export const view = Effect.fn("PaymentLinks.view")(function* (token: Redacted.Re
       const invoices = yield* read.query.invoices.findMany({
         where: { customerId, jointPayments: { id } },
         with: {
-          items: { ...ofPurchase, columns: { ...ofPurchase.columns, amount: true, taxable: true } },
+          items: { ...ofPurchase, columns: { ...ofPurchase.columns, amount: true, taxable: true, taxClassId: true } },
         },
         orderBy: { dueOn: "asc", id: "asc" },
       });

@@ -16,11 +16,13 @@ import {
   type ProductPart,
   type ProductView,
 } from "#domain/Products";
+import type { TaxClassName } from "#domain/TaxClasses";
 import type { TranslatedNotes } from "#domain/Translated";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 import { moduleName } from "#localization/Cells";
 
 import { brought } from "../../ModuleFields.ts";
+import { classNamed } from "../../TaxField.ts";
 import { compared, each, line, type Line, named, perhaps, translated } from "../../Values.ts";
 import type { Shelves } from "./Parts.ts";
 
@@ -28,6 +30,7 @@ export interface Around extends Shelves {
   readonly optionGroups: ReadonlyArray<OptionGroupEntry>;
   readonly currencies: ReadonlyArray<CurrencyView>;
   readonly choices: CatalogChoices;
+  readonly taxClasses: ReadonlyArray<TaxClassName>;
 }
 
 type Telling = {
@@ -162,6 +165,7 @@ const tellingIn = (words: Wording, texts: StaffTexts, around: Around): Telling =
         : Array.map(hosts, (host) => ({ text: format.host(host) })),
     suspendsParent: onOff,
     taxable: onOff,
+    taxClassId: (id) => line(classNamed(around, id) ?? setup.taxRules.classes.none),
     withdrawable: named(vocabulary.withdrawable),
     quantities: named(vocabulary.quantities),
     setup: named(vocabulary.setup),

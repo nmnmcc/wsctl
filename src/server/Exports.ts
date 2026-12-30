@@ -187,7 +187,7 @@ const inside = (zone: string, today: CalendarDate.CalendarDate): { readonly [Kin
         dueOn: invoices.dueOn,
         paidOn: invoices.paidOn,
         subtotal: money(sql`${invoices.subtotal}`),
-        taxes: money(sql`${invoices.tax1} + ${invoices.tax2}`),
+        taxes: money(sql`taxes_of(${invoices.charges})`),
         total: money(sql`${invoices.total}`),
         // Credit notes make it less, and debit notes more.
         adjusted: money(sql`${invoices.adjusted}`),
@@ -235,7 +235,7 @@ const inside = (zone: string, today: CalendarDate.CalendarDate): { readonly [Kin
         issuedOn: corrections.issuedOn,
         reason: corrections.reason,
         subtotal: money(sql`${change} * ${corrections.subtotal}`),
-        taxes: money(sql`${change} * (${corrections.tax1} + ${corrections.tax2})`),
+        taxes: money(sql`${change} * taxes_of(${corrections.charges})`),
         total: money(sql`${change} * ${corrections.total}`),
       },
       from: sql`from ${corrections}

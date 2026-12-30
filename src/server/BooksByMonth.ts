@@ -6,7 +6,7 @@
  * only grows, so that whoever has it once has it for good.
  */
 import { count, eq, inArray, sql } from "drizzle-orm";
-import { Array, DateTime, Effect, Option, pipe, Record, Schema, Stream, String, Struct } from "effect";
+import { Array, DateTime, Effect, Number, Option, pipe, Record, Schema, Stream, String, Struct } from "effect";
 
 import * as Amount from "#domain/Amount";
 import type {
@@ -28,7 +28,7 @@ import { type Span, spanOf, spanOfMonth } from "#domain/Spans";
 import { CountryCode } from "#domain/Text";
 
 import { actingAdmin } from "./Actor.ts";
-import { dayIn, isOwnCredit } from "./Books.ts";
+import { dayIn, isOwnCredit, salesOf } from "./Books.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { accountsOf, Booked, bookings, postingsIn, postingsOf, revenueAt } from "./Journal.ts";
@@ -39,14 +39,14 @@ import { type Reads, wordingFor } from "./Wording.ts";
 
 const { booksHanded, booksHandovers, creditEntries, customers, invoices, transactions } = tables;
 
-/** The rate by which revenue finds its account, and nothing for what has one in any case. */
-const rate = sql`case when what ->> '_tag' in ('Invoiced', 'Debited', 'Credited') and not (what ->> 'reverseCharge')::boolean
-  then nullif((what ->> 'rate')::int, 0) end`;
+/** The rates by which revenue finds its accounts, and none for what has one in any case. */
+const rates = sql`case when (what ->> 'reverseCharge')::boolean then '[]'
+  else jsonb_path_query_array(what, '$.charges[*] ? (@.level == 1 && @.rate > 0).rate') end`;
 
 const Tally = Schema.Struct({
   tally: Schema.Struct({
     month: Month,
-    rate: Schema.NullOr(Rate),
+    rates: Schema.Array(Rate),
     country: Schema.NullOr(CountryCode),
     entries: Schema.Int,
     open: Schema.Int,
@@ -54,8 +54,16 @@ const Tally = Schema.Struct({
 });
 const decodeTally = Schema.decodeUnknownEffect(Tally);
 
-const isPlaced = (accounts: BookAccounts | null, ofRate: Rate | null, country: CountryCode | null) =>
-  accounts === null || ofRate === null || Option.isSome(revenueAt(accounts, ofRate, country));
+const isPlaced = (accounts: BookAccounts | null, rate: Rate, country: CountryCode | null) =>
+  accounts === null || Option.isSome(revenueAt(accounts, rate, country));
+
+/** How many entries each rate without an account keeps out, for a country once. */
+const summed = (all: BooksMonth["unplaced"]): BooksMonth["unplaced"] =>
+  pipe(
+    Array.groupBy(all, ({ country, rate }) => Array.join([`${rate}`, country ?? ""], " ")),
+    Record.values,
+    Array.map((alike) => ({ ...alike[0], entries: Number.sumAll(Array.map(alike, Struct.get("entries"))) })),
+  );
 
 /** What was handed over of some months, the newest first. */
 const handoversOf = Effect.fnUntraced(function* (months: ReadonlyArray<Month>) {
@@ -73,15 +81,15 @@ const monthsIn = Effect.fnUntraced(function* (span: Span) {
   const { stream } = yield* Database;
   const rows = yield* Stream.runCollect(
     stream(sql`with ${yield* bookings(span)}
-      select jsonb_build_object('month', month, 'rate', rate, 'country', country,
+      select jsonb_build_object('month', month, 'rates', rates, 'country', country,
         'entries', count(*), 'open', count(*) filter (where handover_id is null)) as tally
       from (
-        select to_char(day, 'YYYY-MM') as month, handover_id, ${rate} as rate,
-          case when ${rate} is not null then what ->> 'country' end as country
+        select to_char(day, 'YYYY-MM') as month, handover_id, ${rates} as rates,
+          case when ${rates} <> '[]' then what ->> 'country' end as country
         from bookings
       ) as booked
-      group by month, rate, country
-      order by month desc, rate, country`),
+      group by month, rates, country
+      order by month desc, rates, country`),
   );
   const tallies = yield* Effect.forEach(rows, (row) => Effect.map(Effect.orDie(decodeTally(row)), Struct.get("tally")));
   const months = Array.dedupe(Array.map(tallies, Struct.get("month")));
@@ -92,10 +100,12 @@ const monthsIn = Effect.fnUntraced(function* (span: Span) {
       month,
       entries: Array.reduce(own, 0, (sum, { entries: some }) => sum + some),
       open: Array.reduce(own, 0, (sum, { open }) => sum + open),
-      unplaced: Array.flatMap(own, ({ country, open, rate: ofRate }) =>
-        open === 0 || ofRate === null || isPlaced(settings.bookAccounts, ofRate, country)
-          ? []
-          : [{ rate: ofRate, country, entries: open }],
+      unplaced: summed(
+        Array.flatMap(own, ({ country, open, rates: ofEntries }) =>
+          Array.flatMap(ofEntries, (rate) =>
+            open === 0 || isPlaced(settings.bookAccounts, rate, country) ? [] : [{ rate, country, entries: open }],
+          ),
+        ),
       ),
       handedAt: pipe(
         Array.findFirst(handovers, (handover) => handover.month === month),
@@ -266,9 +276,13 @@ export const entries = Effect.fn("BooksByMonth.entries")(function* (
         Array.findFirst(handovers, (handover) => handover.id === handoverId),
         { onNone: () => settings.bookAccounts, onSome: Struct.get("accounts") },
       );
-      const charged = "rate" in what && !what.reverseCharge && what.rate !== 0 ? what : null;
+      const charged = "charges" in what && !what.reverseCharge ? what : null;
       const country = charged?.country ?? null;
-      const isWritten = accounts !== null && isPlaced(accounts, charged?.rate ?? null, country);
+      const unplaced = Array.filter(
+        charged === null ? [] : salesOf(charged).sold,
+        ({ rate }) => rate > 0 && !isPlaced(accounts, rate, country),
+      );
+      const isWritten = accounts !== null && Array.isReadonlyArrayEmpty(unplaced);
       const postings = isWritten ? yield* postingsOf(accounts, false, wording)(booked) : [];
       return {
         id,
@@ -282,10 +296,11 @@ export const entries = Effect.fn("BooksByMonth.entries")(function* (
           credit,
           amount: { amount, currency },
         })),
-        unplaced:
-          charged === null || isWritten
-            ? null
-            : { rate: charged.rate, country, amount: { amount: charged.total, currency } },
+        unplaced: Array.map(unplaced, ({ net, rate, tax }) => ({
+          rate,
+          country,
+          amount: { amount: Amount.sum(net, tax), currency },
+        })),
       } satisfies BooksEntry;
     }),
   );
@@ -316,15 +331,8 @@ export const trial = Effect.fn("BooksByMonth.trial")(function* (reads: Omit<Read
   const settings = yield* Settings.proposed;
   return yield* Effect.gen(function* () {
     const months = yield* monthsIn(spanOf({}, office.today));
-    const alike = Array.groupBy(
-      Array.flatMap(months, ({ unplaced }) => unplaced),
-      ({ country, rate: ofRate }) => Array.join([`${ofRate}`, country ?? ""], " "),
-    );
     return {
-      unplaced: Array.map(Record.values(alike), (some) => ({
-        ...Struct.pick(Array.headNonEmpty(some), ["country", "rate"]),
-        entries: Array.reduce(some, 0, (sum, { entries: more }) => sum + more),
-      })),
+      unplaced: summed(Array.flatMap(months, ({ unplaced }) => unplaced)),
       invoice: settings.bookAccounts === null ? null : yield* newestInvoice(months, reads),
     } satisfies BooksTrial;
   }).pipe(Effect.provideService(Office, Office.of({ ...office, settings })));

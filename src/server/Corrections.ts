@@ -23,6 +23,7 @@ import type { Invoice } from "./Ledger.ts";
 import * as Numbers from "./Numbers.ts";
 import { Account, accountMoney, auditAccount, first, known, Office } from "./Operation.ts";
 import * as Submissions from "./Submissions.ts";
+import * as TaxClasses from "./TaxClasses.ts";
 
 type Item = Invoice["items"][number];
 
@@ -32,13 +33,9 @@ export const changeOf = (kind: CorrectionKind, total: Amount.Amount): Amount.Amo
 
 /** The taxes as they were when the invoice was raised. */
 export const policyOf = (
-  invoice: Pick<
-    Invoice,
-    "reverseCharge" | "tax1Name" | "tax1Rate" | "tax2Name" | "tax2Rate" | "taxCompound" | "taxInclusive" | "taxPerLine"
-  >,
+  invoice: Pick<Invoice, "reverseCharge" | "taxCompound" | "taxes" | "taxInclusive" | "taxPerLine">,
 ): Tax.Policy => ({
-  tax1: { name: invoice.tax1Name, rate: invoice.tax1Rate },
-  tax2: { name: invoice.tax2Name, rate: invoice.tax2Rate },
+  ...invoice.taxes,
   compound: invoice.taxCompound,
   inclusive: invoice.taxInclusive,
   perLine: invoice.taxPerLine,
@@ -169,10 +166,10 @@ export const worthOf = (invoice: Invoice, taken: ReadonlyArray<Taken>): Tax.Tota
   return Corrections.creditOf(
     policyOf(invoice),
     left,
-    Array.map(taken, ({ amount, item }) => ({ amount, taxable: item.taxable })),
+    Array.map(taken, ({ amount, item }) => ({ amount, ...Struct.pick(item, ["taxable", "taxClassId"]) })),
     Array.map(billedOf(invoice), (item) => ({
       amount: Amount.subtract(Corrections.restOf(item), takenOf(item)),
-      taxable: item.taxable,
+      ...Struct.pick(item, ["taxable", "taxClassId"]),
     })),
   );
 };
@@ -236,11 +233,13 @@ export const debit = Effect.fn("Corrections.debit")(function* (
   dueOn: CalendarDate,
 ) {
   const writer = yield* Writer;
-  const added = Array.map(lines, (line) => ({ ...line, fields: [], period: null }));
+  const codeOf = yield* TaxClasses.codes;
+  const coded = Array.map(lines, (line) => ({ ...line, code: codeOf(line.taxClassId) }));
+  const added = Array.map(coded, (line) => ({ ...line, fields: [], period: null }));
   const id = yield* write(invoice, "debit_note", Tax.compute(policyOf(invoice), lines), reason, added, dueOn);
   yield* writer
     .insert(tables.invoiceItems)
-    .values(Array.map(lines, (line) => ({ ...line, invoiceId: invoice.id, correctionId: id })));
+    .values(Array.map(coded, (line) => ({ ...line, invoiceId: invoice.id, correctionId: id })));
   yield* Submissions.order(invoice.id, id);
   return id;
 });
