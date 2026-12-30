@@ -72,6 +72,7 @@ layer(NodeServices.layer)("What wsctl needs", (it) => {
   it.effect.each([
     ["WSCTL_DATABASE_URL", "mysql://localhost/wsctl"],
     ["WSCTL_DATABASE_CONNECTIONS", "0"],
+    ["WSCTL_DATABASE_CONNECTIONS", "1"],
     ["WSCTL_SECRET_KEY", "c2hvcnQ="],
     ["WSCTL_URL", "http://my.example.com"],
     ["WSCTL_PORT", "http"],
