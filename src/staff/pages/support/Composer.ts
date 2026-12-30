@@ -33,7 +33,7 @@ import {
 } from "#domain/Drafts";
 import { ActivityId, AdminId, CannedReplyId, DepartmentId, TicketId } from "#domain/Ids";
 import { endonyms } from "#domain/Language";
-import { StaffReplyInput, StaffTicketView } from "#domain/Support";
+import { CannedFile, StaffReplyInput, StaffTicketView } from "#domain/Support";
 import { TicketStatusId } from "#domain/TicketStatus";
 import { statusName } from "#localization/Statuses";
 
@@ -127,13 +127,17 @@ const AnswerForm = Form.about(
       note: DraftInput.fields.note,
       /** The canned replies that were put in. */
       canned: Schema.Array(CannedReplyId),
+      cannedFiles: Schema.Array(CannedFile),
       /** Nothing leaves it to the server what becomes of the ticket. */
       status: Schema.NullOr(TicketStatusId),
       assignee: Schema.NullOr(Schema.Union([Nobody, AdminId])),
       enclosures: Enclosures,
     }),
     command: Say,
-    args: ({ assignee, canned, enclosures, internal, message, note, status }, { id, number, seen, takesIn }) => ({
+    args: (
+      { assignee, canned, cannedFiles, enclosures, internal, message, note, status },
+      { id, number, seen, takesIn },
+    ) => ({
       params: { id },
       number,
       input: {
@@ -141,6 +145,7 @@ const AnswerForm = Form.about(
         internal,
         ...(note === "" ? {} : { note }),
         ...(Array.isReadonlyArrayEmpty(canned) ? {} : { canned }),
+        ...(Array.isReadonlyArrayEmpty(cannedFiles) ? {} : { cannedFiles: Array.map(cannedFiles, Struct.get("id")) }),
         ...(Array.isReadonlyArrayEmpty(takesIn) ? {} : { takesIn }),
         // What others have done meanwhile does not make a note wrong.
         ...(internal
@@ -153,13 +158,15 @@ const AnswerForm = Form.about(
       },
       files: enclosures.files,
     }),
-    loses: ({ enclosures }, { loses }) => (Array.isReadonlyArrayEmpty(enclosures.files) ? loses : "page"),
+    loses: ({ cannedFiles, enclosures }, { loses }) =>
+      Array.isReadonlyArrayEmpty(enclosures.files) && Array.isReadonlyArrayEmpty(cannedFiles) ? loses : "page",
     // After a note the next message is a note again, so that nothing goes to the other side that was not meant for it.
     forget: (values) => ({
       ...values,
       message: "",
       note: "",
       canned: [],
+      cannedFiles: [],
       status: null,
       assignee: null,
       enclosures: { ...values.enclosures, files: [] },
@@ -428,7 +435,8 @@ const Keeper = Html.component({
   update: {
     Wrote: ($) => $.send(Desk, Message.Wrote({ draft: $.props.draft })),
     WasOvertaken: ($) => $.send(Desk, Message.WasOvertaken()),
-    WasExtended: ($, { extended: { cannedId, text } }) => $.emit(KeeperEvents.Extended({ text, cannedId })),
+    WasExtended: ($, { extended: { cannedId, files, text } }) =>
+      $.emit(KeeperEvents.Extended({ text, cannedId, files })),
     // The text and what stands in it are told at once: what the server is told to take away is somewhere else then.
     Arrived: ($, { arrival: { added, isBelow, whole } }) => {
       const { draft: now } = $.props;
@@ -465,7 +473,12 @@ const Composer = Html.component({
     init: () => ({ extended: null }),
     update: ($, message) =>
       message._tag === "Chose"
-        ? { extended: { ...Struct.pick(message, ["text", "cannedId"]), number: ($.model.extended?.number ?? 0) + 1 } }
+        ? {
+            extended: {
+              ...Struct.pick(message, ["text", "cannedId", "files"]),
+              number: ($.model.extended?.number ?? 0) + 1,
+            },
+          }
         : message._tag === "Sent"
           ? // The field was as long as its text, so without it the page is much shorter.
             $.send(Desk, message).run(
@@ -526,6 +539,7 @@ const Composer = Html.component({
             initial: {
               ...begun,
               canned: [],
+              cannedFiles: [],
               status: null,
               assignee: null,
               enclosures: { files: [], limits: visit.site.files.messages },
@@ -547,6 +561,7 @@ const Composer = Html.component({
             const internal = fields.cell("internal");
             const note = fields.cell("note");
             const canned = fields.cell("canned");
+            const cannedFiles = fields.cell("cannedFiles");
             const isNote = internal.value;
             const { submission } = form;
             const isOvertaken =
@@ -562,7 +577,7 @@ const Composer = Html.component({
                   label: own.ready,
                   names: { replies: texts.titles.CannedReplies, articles: texts.titles.Articles },
                 },
-                onEmit: { Inserted: ({ cannedId, text }) => Done.Chose({ text, cannedId }) },
+                onEmit: { Inserted: ({ cannedId, files, text }) => Done.Chose({ text, cannedId, files }) },
               });
             const now = { message: message.value, internal: internal.value, note: note.value };
             return h.section
@@ -575,11 +590,12 @@ const Composer = Html.component({
                     props: { draft: now, isOvertaken, extended },
                     onEmit: {
                       Joined: ({ draft: joined }) => tell({ ...form.whole.value, ...joined }),
-                      Extended: ({ cannedId, text }) =>
+                      Extended: ({ cannedId, files, text }) =>
                         tell({
                           ...form.whole.value,
                           message: text,
                           canned: Array.union(canned.value, Array.fromNullishOr(cannedId)),
+                          cannedFiles: Array.union(cannedFiles.value, files),
                         }),
                     },
                   }),
@@ -653,6 +669,7 @@ const Composer = Html.component({
                       tools: ({ files, lists, preview }) =>
                         isNote ? [...lists, files, preview] : [ready(), files, ...lists, preview],
                     }),
+                    fields.keptFiles(cannedFiles),
                     String.isNonEmpty(note.value) && fields.area(note, { label: about.note, rows: 2 }),
                   ),
                   isBehind || isNote

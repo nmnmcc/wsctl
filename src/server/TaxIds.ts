@@ -6,11 +6,12 @@
 import { eq } from "drizzle-orm";
 import { Array, Cache, Context, DateTime, Duration, Effect, Exit, Layer, Option, Result } from "effect";
 
+import * as CalendarDate from "#domain/CalendarDate";
 import type { CustomerId } from "#domain/Ids";
 import type { AuthorityName } from "#domain/Modules";
 import { pageOf, size } from "#domain/Page";
 import * as TaxId from "#domain/TaxId";
-import type { Taxed } from "#domain/TaxRules";
+import type { Taxed, TaxStanding } from "#domain/TaxRules";
 
 import { Actor, columns } from "./Actor.ts";
 import { beyond } from "./database/Changes.ts";
@@ -23,9 +24,21 @@ import * as Limits from "./Limits.ts";
 import * as Modules from "./Modules.ts";
 import type { Finding } from "./modules/Authority.ts";
 import { isRefusal } from "./modules/ModuleError.ts";
-import { Account, asked, auditAccount, first, inquiry, known, office, operation, withAccount } from "./Operation.ts";
+import {
+  Account,
+  asked,
+  auditAccount,
+  first,
+  inquiry,
+  known,
+  Office,
+  office,
+  operation,
+  withAccount,
+} from "./Operation.ts";
 import { Registry } from "./plugins/Registry.ts";
 import * as Rewriting from "./Rewriting.ts";
+import * as Taxes from "./Taxes.ts";
 import { isKnowable, lastAnswer, missing, ofNumber } from "./TaxIdStates.ts";
 
 const { customers, taxIdChecks } = tables;
@@ -41,9 +54,28 @@ interface Answer extends Finding {
 /** For so long an answer counts as the state of things. */
 const freshFor = Duration.days(30);
 
-/** From when on the authority is asked again. */
-export const staleAt = ({ checkedAt }: Pick<Answer, "checkedAt">): DateTime.Utc =>
-  DateTime.addDuration(checkedAt, freshFor);
+/** The day on which the authority is asked again after an answer, unless the account has another number or is closed. */
+export const nextCheck = Effect.fn("TaxIds.nextCheck")(function* ({
+  checkedAt,
+  number,
+}: Pick<TaxId.TaxIdCheck, "checkedAt" | "number">) {
+  const { customer } = yield* Account;
+  const { settings } = yield* Office;
+  const isAskedAgain =
+    customer.status === "active" && Option.exists(TaxId.read(customer.taxId), ({ text }) => text === number);
+  return isAskedAgain
+    ? CalendarDate.ofInstant(DateTime.setZone(DateTime.addDuration(checkedAt, freshFor), settings.timeZone))
+    : null;
+});
+
+/** Which taxes the account pays now, and when its number is checked again. */
+export const standing = Effect.gen(function* () {
+  const { customer } = yield* Account;
+  const { taxes } = yield* Taxes.ofAccount(customer);
+  const number = TaxId.read(customer.taxId);
+  const last = Option.isSome(number) ? yield* lastAnswer(customer.id, number.value.text) : undefined;
+  return { policy: taxes, nextOn: last === undefined ? null : yield* nextCheck(last) } satisfies TaxStanding;
+}).pipe(Effect.withSpan("TaxIds.standing"));
 
 /** The answers about the numbers that the account has had, the latest first. */
 export const list = Effect.fn("TaxIds.list")(function* ({ before }: typeof TaxId.TaxIdCheckFilter.Type) {

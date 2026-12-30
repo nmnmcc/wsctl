@@ -546,6 +546,7 @@ const fulfil = Effect.fnUntraced(function* (
     Invoices.raise({
       orderId,
       gateway: change?.gateway,
+      payMethodId: change?.payMethodId,
       lines: part,
       due,
       notes,

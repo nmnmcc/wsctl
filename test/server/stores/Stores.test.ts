@@ -8,6 +8,7 @@ import { Email } from "#domain/Text";
 import { withFiles } from "#server/Attachments";
 import { Database } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
+import * as Drafts from "#server/Drafts";
 import * as Look from "#server/Look";
 import { ModuleError } from "#server/modules/ModuleError";
 import { inquiry, operation } from "#server/Operation";
@@ -16,7 +17,7 @@ import { type Place, Storage } from "#server/stores/Storage";
 import * as Stores from "#server/stores/Stores";
 import * as Support from "#server/Support";
 
-import { addAdmin, addDepartment, answerOf, asAdmin, stored, upload } from "../../support/desk.ts";
+import { addAdmin, addDepartment, answerOf, asAdmin, open, stored, upload } from "../../support/desk.ts";
 import { blank } from "../../support/projects.ts";
 import * as S3 from "../../support/s3.ts";
 import * as World from "../../support/world.ts";
@@ -94,6 +95,7 @@ const attached = Effect.gen(function* () {
     ...(yield* read.select().from(tables.attachments)),
     ...(yield* read.select().from(tables.projectFiles)),
     ...(yield* read.select().from(tables.quoteFiles)),
+    ...(yield* read.select().from(tables.cannedFiles)),
   ];
   return yield* Effect.forEach(rows, (row) => Stream.mkString(Stream.decodeText(Stores.contentOf(row))));
 });
@@ -187,6 +189,37 @@ layer(World.layer, { buildPerTest: true })("Stores", (test) => {
       const logged = yield* Database.use(({ read }) => read.query.activities.findMany({ columns: { activity: true } }));
       const tags = Array.map(logged, ({ activity }) => activity._tag);
       assert.includeMembers(tags, ["RecordSaved", "FileHomeChanged", "FilesMoved"]);
+    }),
+  );
+
+  test.effect("moves a file once that goes along with many answers, and all of them find it", () =>
+    Effect.gen(function* () {
+      const id = yield* Stores.add(bucket());
+      const ada = yield* addAdmin("Ada");
+      const departmentId = yield* addDepartment("Support");
+      const { id: customerId } = yield* World.addCustomer();
+      yield* withFiles(
+        [upload("form.pdf", "the form")],
+        (files) => Support.addCannedReply({ category: "", name: "Form", message: { en: "Here." } }, files),
+        "attachments",
+        "messages",
+      ).pipe(asAdmin(ada));
+      const [canned] = yield* inquiry(Support.cannedReplyList);
+      const cannedFiles = Array.map(canned?.files ?? [], (file) => file.id);
+      yield* Effect.forEach([1, 2], () =>
+        Effect.flatMap(open(customerId, departmentId), (ticket) =>
+          operation(Drafts.answer(ticket.id, { message: "Here.", cannedFiles }, [])).pipe(asAdmin(ada)),
+        ),
+      );
+      assert.lengthOf(yield* stored, 1);
+
+      yield* goTo({ attachments: id });
+      World.isWith(Option.getOrUndefined(yield* kindOf("attachments")), { files: 1, elsewhere: 1 });
+      yield* World.work;
+      World.isWith(Option.getOrUndefined(yield* kindOf("attachments")), { files: 1, elsewhere: 0 });
+      assert.deepStrictEqual(yield* stored, []);
+      assert.lengthOf(yield* objects, 1);
+      assert.deepStrictEqual(yield* attached, ["the form", "the form", "the form"]);
     }),
   );
 

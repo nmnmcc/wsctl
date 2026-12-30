@@ -28,6 +28,7 @@ import * as DailySchedule from "./DailySchedule.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import * as Network from "./Network.ts";
+import * as Notes from "./Notes.ts";
 import { asked, audit, first, known, Office } from "./Operation.ts";
 import { places } from "./Search.ts";
 import { self } from "./Staff.ts";
@@ -45,12 +46,12 @@ interface Window extends Span {
 /** What is of one kind on some days, in the order in which a day has it. */
 type Days = ReadonlyArray<Omit<DayEntries, "kind">>;
 
-type Placed = Extract<CalendarEntry, { readonly _tag: "Event" | "Work" }>;
+type Placed = Extract<CalendarEntry, { readonly _tag: "Event" | "Note" | "Work" }>;
 
 /** What takes whole days comes first, and then what begins first. */
 const byTime = Order.mapInput(Order.String, ({ startsAt }: Placed) => startsAt ?? "");
 
-/** The events of each day, and the planned work. What comes again is written down once, and found for each day anew. */
+/** The events of each day, the notes and the planned work. What comes again is written down once, and found for each day anew. */
 const events = Effect.fnUntraced(function* ({ from, to }: Span) {
   const { read } = yield* Database;
   const { settings } = yield* Office;
@@ -61,6 +62,10 @@ const events = Effect.fnUntraced(function* ({ from, to }: Span) {
     },
     orderBy: { title: "asc" },
   });
+  const notes = Array.map(
+    yield* Notes.between({ from, to }),
+    (note) => ({ _tag: "Note", ...note, startsAt: null, endsAt: null }) as const,
+  );
   const work = Array.map(
     yield* Network.plannedWork({
       from: DateTime.toUtc(momentAt(from, midnight, settings.timeZone)),
@@ -80,14 +85,14 @@ const events = Effect.fnUntraced(function* ({ from, to }: Span) {
           },
         }),
       );
-      const planned = Array.filter(work, ({ endsOn, startsOn }) => startsOn <= day && day <= endsOn);
-      const entries = Array.sort([...found, ...planned], byTime);
+      const there = Array.filter([...notes, ...work], ({ endsOn, startsOn }) => startsOn <= day && day <= endsOn);
+      const entries = Array.sort([...found, ...there], byTime);
       return entries.length === 0 ? [] : [{ day, count: entries.length, entries }];
     },
   );
 });
 
-/** All events of some days and the planned work, each time that they take place once: on the first of its days among these. */
+/** All events, notes and planned work of some days, each time that they take place once: on the first of its days among these. */
 export const occurrences = (days: Span) =>
   Effect.map(
     events(days),

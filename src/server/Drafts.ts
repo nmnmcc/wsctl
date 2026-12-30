@@ -150,11 +150,11 @@ export const takeIn = (where: Pick<Row, "adminId" | "ticketId">, states: Readonl
 /** Answers in a ticket. Nothing is left in the drafts of which the answer consists. */
 export const answer = Effect.fn("Drafts.answer")(function* (
   ticketId: TicketId,
-  { takesIn = [], ...input }: StaffReplyInput,
+  { cannedFiles = [], takesIn = [], ...input }: StaffReplyInput,
   files: ReadonlyArray<StoredFile>,
 ) {
   const { adminId } = yield* Support.colleague;
-  yield* Support.answer(ticketId, input, files);
+  yield* Support.answer(ticketId, input, yield* Support.withCannedFiles(cannedFiles, files));
   yield* takeIn({ adminId, ticketId }, takesIn);
 });
 

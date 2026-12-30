@@ -435,6 +435,7 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
       readersChange: true,
       pinned: true,
       about: null,
+      days: { startsOn: CalendarDate.addDays(meetsOn, 3), endsOn: CalendarDate.addDays(meetsOn, 5) },
     }),
   });
   yield* Effect.forEach(
@@ -1926,15 +1927,17 @@ const publications = Effect.fn("Sample.publications")(function* (baseUrl: string
     payload: yield* given(MailFilterInput, { kind: "subject_start", value: "[SPAM]", sparesCustomers: true }),
   });
   yield* desk.addCannedReply({
-    payload: yield* given(CannedReplyInput, {
-      category: "Websites",
-      name: "Ask for the address",
-      message: {
-        en: "Could you tell us the address of the page that does not work?",
-        de: "Könnten Sie uns die Adresse der Seite nennen, die nicht funktioniert?",
-        ja: "表示されないページのアドレスを教えていただけますか。",
-      },
-    }),
+    payload: {
+      input: yield* given(CannedReplyInput, {
+        category: "Websites",
+        name: "Ask for the address",
+        message: {
+          en: "Could you tell us the address of the page that does not work?",
+          de: "Könnten Sie uns die Adresse der Seite nennen, die nicht funktioniert?",
+          ja: "表示されないページのアドレスを教えていただけますか。",
+        },
+      }),
+    },
   });
   return yield* desk.addDepartment({
     payload: yield* given(DepartmentInput, {
@@ -2411,15 +2414,17 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
     }),
   });
   yield* office.staff.desk.addCannedReply({
-    payload: yield* given(CannedReplyInput, {
-      category: "Domains",
-      name: "Domains with umlauts",
-      message: {
-        en: "Hello {{name}},\n\nyes, {{fields.domain_name}} can have umlauts. Mail programs may show another name that begins with `xn--`. Both are the same.",
-        de: "Guten Tag {{name}},\n\nja, {{fields.domain_name}} kann Umlaute haben. In Mailprogrammen steht vielleicht ein anderer Name, der mit `xn--` beginnt. Beide sind derselbe.",
-        ja: "{{name}} 様\n\nはい、{{fields.domain_name}} にはウムラウトをお使いいただけます。メールソフトでは `xn--` で始まる名前が表示されることがありますが、どちらも同じものです。",
-      },
-    }),
+    payload: {
+      input: yield* given(CannedReplyInput, {
+        category: "Domains",
+        name: "Domains with umlauts",
+        message: {
+          en: "Hello {{name}},\n\nyes, {{fields.domain_name}} can have umlauts. Mail programs may show another name that begins with `xn--`. Both are the same.",
+          de: "Guten Tag {{name}},\n\nja, {{fields.domain_name}} kann Umlaute haben. In Mailprogrammen steht vielleicht ein anderer Name, der mit `xn--` beginnt. Beide sind derselbe.",
+          ja: "{{name}} 様\n\nはい、{{fields.domain_name}} にはウムラウトをお使いいただけます。メールソフトでは `xn--` で始まる名前が表示されることがありますが、どちらも同じものです。",
+        },
+      }),
+    },
   });
   const ticket = yield* visitor.customer.tickets.open({
     payload: yield* written(TicketInput, {

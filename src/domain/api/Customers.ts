@@ -44,6 +44,7 @@ import { ShownPassword } from "../Password.ts";
 import { Share } from "../Rate.ts";
 import { Refusals, some } from "../Several.ts";
 import { RegisteredTaxId, TaxIdCheck, TaxIdCheckFilter } from "../TaxId.ts";
+import { TaxStanding } from "../TaxRules.ts";
 import { TermCounts, TermsChange } from "../Terms.ts";
 import { Line, OptionalLine } from "../Text.ts";
 import { EntryLink, EntryRequest } from "../Users.ts";
@@ -334,6 +335,8 @@ export class CustomersApi extends HttpApiGroup.make("customers")
       success: Schema.NullOr(RegisteredTaxId),
       error: Forbidden,
     }).annotate(NeedsOfStaff, "customers.change"),
+    /** Which taxes the customer pays now, or whoever pays for them, and when their number is checked again. */
+    HttpApiEndpoint.get("taxStanding", "/customers/:id/tax-standing", { params, success: TaxStanding, error }),
     /** What tax authorities have answered about the numbers of the customer. */
     HttpApiEndpoint.get("taxIdChecks", "/customers/:id/tax-id-checks", {
       params,

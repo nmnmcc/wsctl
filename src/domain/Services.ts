@@ -11,13 +11,14 @@ import { Cycle, Recurring } from "./Cycle.ts";
 import { Agreed } from "./Discount.ts";
 import { DomainEntry } from "./Domains.ts";
 import { CertificateState, HostedLook } from "./Hosted.ts";
-import { CustomerId, DomainId, ModuleLogId, OrderId, ProductId, ServerId, ServiceId } from "./Ids.ts";
+import { CustomerId, DomainId, ModuleLogId, OrderId, PayMethodId, ProductId, ServerId, ServiceId } from "./Ids.ts";
 import { InvoiceEntry } from "./Invoices.ts";
 import { Language } from "./Language.ts";
 import { ServiceUse } from "./Metering.ts";
 import { GatewayName, MachineAction, PanelName, Secret, Shortcut } from "./Modules.ts";
 import { Money } from "./Money.ts";
 import { NewPassword } from "./Password.ts";
+import { PayMethodView } from "./Payments.ts";
 import { PlannedPrice } from "./Prices.ts";
 import { fitting } from "./Problem.ts";
 import { PlanInOrder } from "./Purchases.ts";
@@ -139,6 +140,11 @@ export const ServiceEdit = Schema.Struct({
   subscription: OptionalLine,
   /** How its renewals are paid, which decides who is charged. Without a way, as the customer likes. */
   gateway: Schema.NullOr(GatewayName),
+  /**
+   * The kept payment method with which its renewals are paid before any other is tried. They are paid through the provider
+   * that keeps it then, whatever way is named.
+   */
+  payMethodId: Schema.NullOr(PayMethodId),
   notes: Notes,
 });
 export type ServiceEdit = typeof ServiceEdit.Type;
@@ -193,7 +199,7 @@ export const isBilledInOrder = fitting<{
  * system. Nothing is done at its panel.
  */
 export const NewService = Schema.Struct({
-  ...ServiceEdit.fields,
+  ...Struct.omit(ServiceEdit.fields, ["payMethodId"]),
   /** It is completed by itself if it is paid for up to the day on which that ends. */
   status: ServiceStatus.pick(["pending", "active", "suspended", "terminated", "cancelled"]),
   billing: Billing,
@@ -706,7 +712,9 @@ export const StaffServiceView = Schema.Struct({
   /** What staff have noted for themselves about its suspension. */
   suspensionRemark: Schema.String,
   subscription: Schema.String,
-  gateway: Schema.NullOr(GatewayName),
+  ...Struct.pick(ServiceEdit.fields, ["gateway", "payMethodId"]),
+  /** What is kept of its customer that can be charged for it, in the order in which that happens. */
+  payMethods: Schema.Array(Schema.Struct(Struct.pick(PayMethodView.fields, ["id", "gateway", "label", "name"]))),
   notes: Schema.String,
   /** The day of the month on which it is due. */
   anchorDay: Schema.Int,

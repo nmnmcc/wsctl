@@ -6,7 +6,7 @@ import { Html } from "effect/ui/html";
 import * as Action from "#components/Action";
 import { Loaded } from "#components/Loaded";
 import { Pager } from "#components/Pager";
-import { Recent } from "#components/Show";
+import { Day, Facts, Recent } from "#components/Show";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { CustomerId } from "#domain/Ids";
@@ -14,6 +14,7 @@ import { moduleName } from "#localization/Cells";
 
 import { commands, queries } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
+import { taxesText } from "../../Taxes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { CustomerPage, GetCustomer } from "./Frame.ts";
@@ -23,6 +24,11 @@ class ListChecks extends UiHttpApi.QueryService<ListChecks>()("staff/ListTaxIdCh
   ...queries,
   group: "customers",
   endpoint: "taxIdChecks",
+}) {}
+class GetTaxStanding extends UiHttpApi.QueryService<GetTaxStanding>()("staff/GetTaxStanding", {
+  ...queries,
+  group: "customers",
+  endpoint: "taxStanding",
 }) {}
 class CheckTaxId extends UiHttpApi.CommandService<CheckTaxId>()("staff/CheckTaxId", {
   ...commands,
@@ -43,6 +49,7 @@ export const CustomerTaxId = Html.component({
   reads: { words: Words, texts: Texts, visit: Visit },
   queries: {
     customer: { query: GetCustomer, args: ({ props }) => ({ params: props.route.params }) },
+    standing: { query: GetTaxStanding, args: ({ props }) => ({ params: props.route.params }) },
     checks: {
       query: ListChecks,
       args: ({ props: { route } }) => ({ params: route.params, query: route.search }),
@@ -59,19 +66,23 @@ export const CustomerTaxId = Html.component({
       const { params, search } = h.props.route;
       return CustomerPage(h, h.reads, h.queries.customer, "CustomerTaxId", ({ id, taxId, taxIdState }) =>
         h.div.class("stack-l stack").children(
-          h.div
-            .class("stack")
-            .children(
-              taxId !== "" && h.p.class("figure").children(taxId),
-              taxIdState === null
-                ? h.p(own.none)
-                : h.div
-                    .class("row")
-                    .children(
-                      TaxIdBadge(h, texts, taxIdState),
-                      CheckButton(h, { props: { subject: id, label: own.ask, success: own.asked } }),
-                    ),
+          h.div.class("stack").children(
+            taxId !== "" && h.p.class("figure").children(taxId),
+            taxIdState === null
+              ? h.p(own.none)
+              : h.div
+                  .class("row")
+                  .children(
+                    TaxIdBadge(h, texts, taxIdState),
+                    CheckButton(h, { props: { subject: id, label: own.ask, success: own.asked } }),
+                  ),
+            Loaded(h, words, h.queries.standing, ({ nextOn, policy }) =>
+              Facts(h, [
+                [own.taxes, taxesText(words, policy)],
+                [own.next, nextOn === null ? null : Day(h, words, nextOn)],
+              ]),
             ),
+          ),
           Loaded(h, words, h.queries.checks, (checks) =>
             h.div.class("stack").children(
               Table(h, words, {
@@ -101,4 +112,4 @@ export const CustomerTaxId = Html.component({
       );
     },
   })
-  .pipe(Component.provide([GetCustomer.layer, ListChecks.layer, CheckTaxId.layer]));
+  .pipe(Component.provide([GetCustomer.layer, GetTaxStanding.layer, ListChecks.layer, CheckTaxId.layer]));

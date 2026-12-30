@@ -1,11 +1,13 @@
 /** What staff write down, for themselves and for each other, with all that a note has said before. */
-import { and, desc, eq, ne, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gte, lte, ne, or, sql } from "drizzle-orm";
 import { Array, Effect, HashMap, Option } from "effect";
 
+import type { CalendarWindow } from "#domain/Calendar";
 import { NotFound } from "#domain/Errors";
 import type { StaffNoteId, StaffNoteVersionId } from "#domain/Ids";
 import { boxesOf, ticked } from "#domain/Markdown";
 import type {
+  NoteDays,
   NoteRight,
   StaffNoteEntry,
   StaffNoteFilter,
@@ -44,6 +46,8 @@ const access = Effect.gen(function* () {
   const isFree = grants(permissions, "all");
   return {
     me,
+    /** What a colleague wrote for themselves is in no list of whoever may read it, unless they ask for it. */
+    isListed: or(ne(staffNotes.reader, "Self"), eq(staffNotes.authorId, me)),
     isReadable: isFree
       ? undefined
       : or(eq(staffNotes.authorId, me), eq(staffNotes.roleId, roleId), eq(staffNotes.reader, "Everyone")),
@@ -69,6 +73,9 @@ interface Found extends Pick<StaffNoteEntry, "author"> {
   readonly version: Version;
 }
 
+const daysOf = ({ endsOn, startsOn }: Pick<Note, "endsOn" | "startsOn">): NoteDays | null =>
+  startsOn === null || endsOn === null ? null : { startsOn, endsOn };
+
 const readerOf = ({ reader, roleId }: Note): Reader =>
   roleId === null ? { _tag: reader === "Everyone" ? "Everyone" : "Self" } : { _tag: "Role", roleId };
 
@@ -85,6 +92,7 @@ const entryOf =
       readersChange: note.readersChange,
       pinned: note.pinned,
       about: note.about === null ? null : Option.getOrNull(HashMap.get(hits, note.about.id)),
+      days: daysOf(note),
       boxes: { ticked: Array.countBy(boxes, ({ isTicked }) => isTicked), all: boxes.length },
       changedAt: version.createdAt,
       right: rightTo(note),
@@ -105,13 +113,11 @@ const describing = Effect.fnUntraced(function* (found: ReadonlyArray<Found>) {
 export const list = Effect.fn("Notes.list")(function* (filter: StaffNoteFilter) {
   const { about, author, before, kind, readers, search } = filter;
   const { read } = yield* Database;
-  const { isReadable, me } = yield* access;
+  const { isListed, isReadable } = yield* access;
   const isOwn = eq(staffNotes.reader, "Self");
   const isAsked = and(
     isReadable,
-    author === undefined
-      ? or(ne(staffNotes.reader, "Self"), eq(staffNotes.authorId, me))
-      : eq(staffNotes.authorId, author),
+    author === undefined ? isListed : eq(staffNotes.authorId, author),
     kind === undefined ? undefined : sql`${staffNotes.about} ->> '_tag' = ${kind}`,
     about === undefined ? undefined : sql`${staffNotes.about} ->> 'id' = ${about}`,
     matching(search, searchable.staffNote(staffNoteVersions)),
@@ -144,6 +150,17 @@ export const list = Effect.fn("Notes.list")(function* (filter: StaffNoteFilter) 
     .limit(size + 1);
   const { entries, isLast } = pageOf(found);
   return { entries: Array.map(entries, yield* describing(entries)), isLast, counts } satisfies StaffNotes;
+});
+
+/** The notes that the calendar of the one who asks has on some days, by their titles. */
+export const between = Effect.fn("Notes.between")(function* ({ from, to }: Pick<CalendarWindow, "from" | "to">) {
+  const { isListed, isReadable } = yield* access;
+  const found = yield* (yield* current)
+    .where(and(isReadable, isListed, lte(staffNotes.startsOn, to), gte(staffNotes.endsOn, from)))
+    .orderBy(asc(staffNoteVersions.title), asc(staffNotes.id));
+  return Array.flatMap(found, ({ note, version: { title } }) =>
+    Array.map(Array.fromNullishOr(daysOf(note)), (on) => ({ id: note.id, title, ...on })),
+  );
 });
 
 /** A note that the one who asks may read. For others it is not there. */
@@ -216,8 +233,10 @@ const held = Effect.fnUntraced(function* (id: StaffNoteId, needed: Exclude<NoteR
   return right === "all" || right === needed ? found : yield* refuse("note_not_yours");
 });
 
-const settingsOf = ({ about, pinned, reader, readersChange }: Omit<StaffNoteInput, "text" | "title">) => ({
+const settingsOf = ({ about, days, pinned, reader, readersChange }: Omit<StaffNoteInput, "text" | "title">) => ({
   about,
+  startsOn: days?.startsOn ?? null,
+  endsOn: days?.endsOn ?? null,
   pinned,
   reader: reader._tag,
   roleId: reader._tag === "Role" ? reader.roleId : null,

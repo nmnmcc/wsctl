@@ -166,7 +166,7 @@ export const billing: StaffTexts["billing"] = {
   },
   ahead: {
     none: "Rien à facturer à l’avance",
-    owed: "Sans les éléments déjà sur une facture impayée",
+    owed: "Déjà sur une facture impayée",
     submit: "Facturer maintenant",
     due: "Facturer ce qui est dû",
     dueNotify: "Envoyer les factures au client par e-mail",

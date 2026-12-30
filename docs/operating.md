@@ -228,7 +228,7 @@ permission to do the work yourself, except for to-dos. The day moves an invoice 
 which a bank waits for an answer. The colleague is told [at the bell](#what-you-are-told), and by mail if they want that. **Mark as done** takes to-dos off the list.
 **Undo** in the message below takes back what you have just done to several, so that each has again whom and what day it had. Their own view has [more of each](#to-dos).
 
-**Export** makes a file of what the list has just then, all pages of it, for a spreadsheet: what kind of work each entry is, what it
+**Export** makes a file of what the list has just then, all pages of it, or only of the entries that you have selected, for a spreadsheet: what kind of work each entry is, what it
 is about and whose, the amount, the reason, who looks after it, until when, and since when it waits. Each late invoice has a row of
 its own there.
 
@@ -414,7 +414,8 @@ The other pages of **Workbench** are for the staff themselves. Everyone who can 
 **Workbench → Calendar** shows a month or a week. Beside the month stands everything that the chosen day has. What is
 shown is up to you, by the ticks beside it:
 
-- **Events** that the staff write down, and [planned work](content.md#network-status) at the servers.
+- **Events** that the staff write down, [notes](#notes) that are put on some days, and
+  [planned work](content.md#network-status) at the servers.
 - **To-dos and deadlines**: what [waits for you](#what-waits) and has to be done by a day, and when each
   [tax return](#tax-returns) is due that is not filed, although its period may still run. Invoices that are late are not
   there, as they are in the queue by customer.
@@ -432,7 +433,7 @@ read of it, get a mail if you say so, and it is changed on its page under **Oper
 was.
 
 Other calendar programs, on a phone say, get the calendar at your **iCal address**, which **Show** makes under **Subscribe**
-beside the month. It has the events, the planned work and what waits for you by a day, from a month ago to a year ahead. Whoever has the
+beside the month. It has the events, the notes with days, the planned work and what waits for you by a day, from a month ago to a year ahead. Whoever has the
 address reads that without signing in, so give it to nobody. **Revoke address** ends it, and the next one is another.
 
 The address answers only in the [networks from which staff get in](security.md#how-long-and-where). If you have entered some, a
@@ -442,7 +443,7 @@ calendar service that fetches it from its own servers gets nothing. A program on
 
 **New note** in **Workbench → Notes** takes a title and a text in Markdown, with lists and tables. Under **Readable by** you
 choose who reads it: only you, one role, or all staff. With **Editable by its readers** they can change its title and text as well, and
-tick its boxes. Who reads a note, what it is about, whether it is pinned and when it is deleted is only decided by whoever wrote it, and
+tick its boxes. Who reads a note, what it is about, on which days the calendar has it, whether it is pinned and when it is deleted is only decided by whoever wrote it, and
 by whoever may do everything. These can always read and change it. Notes that a colleague wrote for themselves are in nobody else's list:
 those who may do everything find them by that colleague's name under **Author**. The log says nothing of them.
 
@@ -450,6 +451,8 @@ those who may do everything find them by that colleague's name under **Author**.
   may read the note. The menus of customers, services and tickets have **New note** as well, which fills this in.
 - A line that begins with `- [ ]` has a box. You tick it where you read the note, and the list says how many are ticked. The arrow
   beside such a line makes a [to-do](#to-dos) of it.
+- With **Show in the calendar** a note stands in the [calendar](#calendar) from a first to a last day, such as who is there
+  during the holidays, for all who read the note.
 - **Pin** puts a note before all others.
 - Each time that the title or the text is saved, a version is kept, with its time and who saved it. **Compare** shows what it changed, and
   **Restore** puts what it said into the form. To tick a box makes no version. Whoever may change the note sees its versions, also those
@@ -796,7 +799,7 @@ returns of its days as well.
 
 ## Where files are kept
 
-Files of tickets and of projects, attachments of mails, files to download, pictures, files of accounts, pictures of
+Files of tickets, of canned replies and of projects, attachments of mails, files to download, pictures, files of accounts, pictures of
 staff, and the logos and fonts of the look lie on the machine in `WSCTL_DATA_DIR`, until you choose a bucket for them on
 **Settings → File storage**. Any object store that speaks the API of Amazon S3 will do: S3 itself, MinIO, Ceph,
 Backblaze B2, Cloudflare R2, Wasabi and others. wsctl signs its requests as AWS describes it for Signature Version 4,

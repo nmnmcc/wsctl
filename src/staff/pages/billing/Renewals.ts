@@ -16,7 +16,7 @@ import type { HostName } from "#domain/Text";
 
 import { commands, queries } from "../../Client.ts";
 import { ChosenCustomer, customerQueries } from "../../CustomerField.ts";
-import { CustomerLink } from "../../Links.ts";
+import { CustomerLink, InvoiceLink } from "../../Links.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
@@ -72,7 +72,11 @@ export const Renewals = Html.component({
             AsyncResult.all({ customer: card, upcoming: h.queries.upcoming }),
             ({ customer, upcoming: { billables, domains, services } }) => {
               const all = [...services, ...domains];
-              const isFree = ({ isOwed }: (typeof all)[number]) => !isOwed;
+              const isFree = ({ unpaid }: (typeof all)[number]) => unpaid === null;
+              const nameOf = (one: (typeof all)[number]) =>
+                "product" in one
+                  ? label(translate(one.product), one.domain, one)
+                  : label(format.host(one.name), null, one);
               const label = (what: string, domain: HostName | null, { begins, price }: (typeof all)[number]) =>
                 own.next(
                   domain === null ? what : sales.named(what, format.host(domain)),
@@ -94,11 +98,11 @@ export const Renewals = Html.component({
                             const offered = {
                               services: Array.map(Array.filter(services, isFree), (service) => ({
                                 value: service.id,
-                                label: label(translate(service.product), service.domain, service),
+                                label: nameOf(service),
                               })),
                               domains: Array.map(Array.filter(domains, isFree), (domain) => ({
                                 value: domain.id,
-                                label: label(format.host(domain.name), null, domain),
+                                label: nameOf(domain),
                               })),
                             };
                             return fields.form(
@@ -120,12 +124,27 @@ export const Renewals = Html.component({
                                     label: own.other(description, format.money(cost)),
                                   })),
                                 }),
-                              !Array.every(all, isFree) && h.p.class("faint").children(own.owed),
                               fields.finish(own.submit, StaffRoute.Customer.href({ params: { id } })),
                             );
                           },
                         })
                       : Empty(h, { text: own.none }),
+                    !Array.every(all, isFree) &&
+                      h.section.class("stack").children(
+                        h.h2(own.owed),
+                        h.ul.class("lines").children(
+                          ...Array.flatMap(all, (one) =>
+                            one.unpaid === null
+                              ? []
+                              : [
+                                  h.li
+                                    .key(one.id)
+                                    .class("row-apart")
+                                    .children(h.span(nameOf(one)), InvoiceLink(h, words, visit, one.unpaid)),
+                                ],
+                          ),
+                        ),
+                      ),
                     visit.may("billing.change") &&
                       h.section.class("stack").children(h.h2(own.due), DueInvoices(h, { props: { id } })),
                   ),

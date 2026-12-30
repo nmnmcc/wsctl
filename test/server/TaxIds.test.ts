@@ -98,9 +98,15 @@ layer(World.layer, { buildPerTest: true })("The number of a company in another c
       const id = yield* company("atu 123 456 78");
       assert.strictEqual(yield* stateOf(id), "awaited");
       World.isWith(yield* billed(id), { tax1: 2000, total: 12_000, reverseCharge: false });
+      const standing = Effect.map(World.onAccount(id, TaxIds.standing), ({ nextOn, policy }) => [
+        nextOn,
+        policy.reverseCharge,
+      ]);
+      assert.deepStrictEqual(yield* standing, [null, false]);
 
       yield* World.work;
       assert.strictEqual(yield* stateOf(id), "confirmed");
+      assert.deepStrictEqual(yield* standing, [CalendarDate.make("2025-02-14"), true]);
       const invoice = yield* billed(id);
       World.isWith(invoice, { tax1: 0, total: 10_000, reverseCharge: true });
       const { content } = yield* inquiry(invoicePdf(invoice.id));

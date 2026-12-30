@@ -3,7 +3,7 @@ import { Schema } from "effect";
 
 import { CalendarDate, isBefore } from "./CalendarDate.ts";
 import { HoldKind, MoneyOnItsWay } from "./Hold.ts";
-import { CustomerId, DomainId, InvoiceId, OrderId, ProductId, ServiceId, UserId } from "./Ids.ts";
+import { CustomerId, DomainId, InvoiceId, OrderId, ProductId, QuoteId, ServiceId, UserId } from "./Ids.ts";
 import { HostName } from "./Text.ts";
 import { TranslatedLine } from "./Translated.ts";
 import { InvoiceStatus } from "./Vocabulary.ts";
@@ -20,6 +20,7 @@ export const UserName = Schema.Struct({ id: UserId, name: Schema.String });
 
 export const DomainName = Schema.Struct({ id: DomainId, name: HostName });
 export const OrderName = Schema.Struct({ id: OrderId, number: Schema.String });
+export const QuoteName = Schema.Struct({ id: QuoteId, number: Schema.String });
 export const ProductName = Schema.Struct({ id: ProductId, name: TranslatedLine });
 
 /** A service is known by its product and, if it has one, by its domain. */

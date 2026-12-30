@@ -33,8 +33,10 @@ export const planning = {
       close: "Close",
       erase: "Erase",
     } satisfies Readonly<Record<ScheduledTask, string>>,
-    /** What is done, and with what: an invoice, a service, or how many. */
+    /** What is done, and with what: an invoice or a service. */
     briefly: (task: string, what: string) => `${task} ${what}`,
+    /** A task that is done with several things. */
+    times: (count: string, task: string) => `${count}\u00a0× ${task}`,
     /** The address for other calendar programs. */
     subscription: "Subscribe",
     address: "iCal address",
@@ -135,6 +137,7 @@ export const planning = {
     role: "Role",
     editors: "Editable by",
     readersChange: "Editable by its readers",
+    inCalendar: "Show in the calendar",
     pinned: "Pinned to the top",
     isPinned: "Pinned",
     pin: "Pin",

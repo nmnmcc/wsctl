@@ -31,7 +31,7 @@ import { ordering } from "./Page.ts";
 import { LinkDays, LinkNote, OtherPayer } from "./PaymentLinks.ts";
 import { PaidBy } from "./Payments.ts";
 import { Named, PlanInOrder, Purchase, Purchases } from "./Purchases.ts";
-import { CustomerName, InvoiceMention, InvoiceName, OrderName, ServiceName } from "./Reference.ts";
+import { CustomerName, InvoiceMention, InvoiceName, OrderName, QuoteName, ServiceName } from "./Reference.ts";
 import { Registrant } from "./Registrant.ts";
 import { AccountChoices, ChosenOption } from "./Services.ts";
 import { some } from "./Several.ts";
@@ -503,6 +503,8 @@ export const StaffOrderView = Schema.Struct({
   renewsOn: Schema.NullOr(CalendarDate),
   /** The ticket in which the customer asked for it. Nothing, if there is none that the reader may see. */
   ticket: Schema.NullOr(TicketName),
+  /** The quote that the customer accepted. Nothing, if there is none that the reader may see. */
+  quote: Schema.NullOr(QuoteName),
   services: Schema.Array(
     Schema.Struct({
       ...OrderedService.fields,

@@ -11,6 +11,7 @@ import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
 import { readerCells } from "../../Readers.ts";
 import { RecordField } from "../../RecordField.ts";
+import { SpanFields } from "./SpanFields.ts";
 
 interface Reads {
   readonly texts: StaffTexts;
@@ -69,6 +70,11 @@ export const NoteForm = <M>(
     RecordField(h, reads, form, fields.cell("about"), { label: own.about }),
     kind.value !== "Self" &&
       fields.checkbox(fields.cell("readersChange"), { label: own.readersChange, isSwitch: true }),
+    fields.switched(
+      fields.cell("days"),
+      { label: own.inCalendar, isSwitch: true, start: { startsOn: words.today, endsOn: words.today } },
+      (days) => h.div.class("columns").children(...SpanFields(texts, fields, days)),
+    ),
     fields.checkbox(fields.cell("pinned"), { label: own.pinned, isSwitch: true }),
     fields.finish(words.messages.common.save, back),
   );

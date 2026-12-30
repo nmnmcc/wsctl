@@ -727,7 +727,8 @@ the sum with taxes, and that is what they are charged. The answer is kept with t
 
 Each answer is kept, with the name and address that the authority has for the number, and with a reference that proves
 your question if your own VAT number is in **Settings → Company details**. You find them at the customer, under **VAT number**,
-where you can ask again as well. Nobody can change them. The customer reads on each invoice without tax for this reason
+where you can ask again as well, and where you read which taxes the customer pays now and on which day the authority is asked
+again. Nobody can change them. The customer reads on each invoice without tax for this reason
 what the authority has last said about the number that is on it: whether it is valid, when that was checked, and the registered name.
 
 What was charged only because the authority had not answered yet is given back. As soon as it confirms the number, a credit
@@ -1097,7 +1098,10 @@ one invoice agree. It decides what is charged: only a payment method kept at tha
 transfer. If a customer who pays by card has none kept, they get one mail at the first try, which leads to the invoice.
 Without a provider, any kept payment method is charged.
 
-Staff change the provider of a service in its form, and that of an unpaid invoice with **Choose the payment provider**.
+Staff change the provider of a service in its form, and that of an unpaid invoice with **Choose the payment provider**. In
+the form of a service they can also choose a [kept payment method](#kept-payment-methods), such as the card of one
+department. It is charged for the renewals of the service before the others, which follow if it is declined. Once it is
+removed or its last month has passed, the others are charged in their order again.
 Customers can pay an invoice through any provider, unless **Choice of payment provider per invoice** is off. Then they
 pay through the one of the invoice.
 
@@ -2860,8 +2864,8 @@ that they have, change its recipient first.
 
 As long as **Order and set up after acceptance** is on at a line that was taken from a product, accepting the quote orders it:
 as many services as the line says. The order needs nobody to accept it once more. Its services are set up when the product
-says so, which is mostly once the invoice is paid, and the page of the quote leads to the order. Without that box the line is
-only billed, like one that you have written yourself.
+says so, which is mostly once the invoice is paid, and the page of the quote leads to the order, as the order does to the
+quote. Without that box the line is only billed, like one that you have written yourself.
 
 - The first period costs what the line says. Its discount is for that alone: each renewal costs the unit price, less what the
   [group](#customer-groups) of the customer pays less by then. The quote says so on the page and in the PDF.

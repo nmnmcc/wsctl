@@ -42,10 +42,11 @@ export const find = Effect.fn("ReadyTexts.find")(function* (ticketId: TicketId, 
   const fits = (text: string) => Array.every(words, (word) => String.includes(word)(folded(text)));
   const replies = pipe(
     yield* cannedReplyList,
-    Array.flatMap(({ category, id: reply, message, name }) =>
+    Array.flatMap(({ category, files, id: reply, message, name }) =>
       Array.map(Array.fromNullishOr(findText(message, [language, settings.language])), (written) => ({
         id: reply,
         category,
+        files,
         name,
         ...written,
       })),

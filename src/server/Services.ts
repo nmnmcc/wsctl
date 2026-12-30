@@ -63,6 +63,7 @@ import {
 import * as OwnNameservers from "./OwnNameservers.ts";
 import * as PanelChoices from "./PanelChoices.ts";
 import { accountsAt } from "./PanelPackages.ts";
+import * as Payments from "./Payments.ts";
 import * as PlannedChanges from "./PlannedChanges.ts";
 import { type Coming, follow, plannedView, withPlanned } from "./PlannedPrices.ts";
 import { panelOf } from "./plugins/Registry.ts";
@@ -724,11 +725,22 @@ export const spare = Effect.fn("Services.spare")(function* (id: ServiceId, lenie
 
 export const edit = Effect.fn("Services.edit")(function* (
   id: ServiceId,
-  { password, billing, item, ...values }: ServiceEdit,
+  { password, billing, item, payMethodId, ...values }: ServiceEdit,
 ) {
   const vault = yield* Vault;
-  yield* revise(yield* serviceOf(id), {
+  const service = yield* serviceOf(id);
+  const method =
+    payMethodId === null
+      ? null
+      : yield* asked(
+          Effect.map(Payments.keptFor(service.customerId, id), (kept) =>
+            Option.getOrUndefined(Array.findFirst(kept, (each) => each.id === payMethodId)),
+          ),
+        );
+  yield* revise(service, {
     ...values,
+    payMethodId,
+    ...(method === null ? {} : { gateway: method.gateway }),
     ...itemColumns(item),
     ...(password === undefined ? {} : { password: yield* vault.seal("service", password) }),
     ...(billing === undefined ? {} : billingColumns(billing)),
@@ -1025,6 +1037,7 @@ export const staffView = Effect.fn("Services.staffView")(function* (id: ServiceI
   const { own, rest, customer, ending, first: firstPeriod, money, panel } = yield* details(id);
   const change = yield* AwaitedChanges.unpaidOf(id);
   const other = yield* otherHolder(rest);
+  const kept = yield* Payments.keptFor(customer.id, id);
   const machine = Predicate.isNull(panel) ? [] : (yield* panelOf(panel)).nature.actions;
   const { read } = yield* Database;
   const move = yield* read.query.invoiceItems.findFirst({
@@ -1047,6 +1060,8 @@ export const staffView = Effect.fn("Services.staffView")(function* (id: ServiceI
       "notes",
       "anchorDay",
     ]),
+    payMethodId: Array.some(kept, (method) => method.id === rest.payMethodId) ? rest.payMethodId : null,
+    payMethods: Array.map(kept, Struct.pick(["id", "gateway", "label", "name"])),
     move:
       move === undefined || Predicate.isNull(move.periodEnd) ? null : { day: move.periodEnd, invoice: move.invoice },
     awaitedChange:

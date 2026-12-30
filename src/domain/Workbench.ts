@@ -164,6 +164,10 @@ const narrowing = {
 export const QueueSelection = Schema.Struct({ ...narrowing, kind: Schema.optionalKey(QueueKind) });
 export type QueueSelection = typeof QueueSelection.Type;
 
+/** What a file of all that waits is about: what staff have chosen, or all that matches. */
+export const QueueInFile = Schema.Struct({ ...QueueSelection.fields, entries: Schema.optionalKey(some(RecordId)) });
+export type QueueInFile = typeof QueueInFile.Type;
+
 export const QueueFilter = Schema.Struct({ ...QueueSelection.fields, ...QueueOrder.fields });
 export type QueueFilter = typeof QueueFilter.Type;
 

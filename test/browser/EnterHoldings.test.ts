@@ -45,6 +45,7 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("What nobod
       assert.isTrue(yield* asked(() => enter.isDisabled()));
       yield* asked(() => form.getByRole("button", { name: "Add row" }).click());
       yield* say;
+      yield* asked(() => last.getByLabel("Domain").fill("chor.example"));
       // What is read anew, as the page does by itself for whoever comes back to it, takes nothing away that is written.
       const read = page.waitForResponse((answer) => String.endsWith("/unentered")(answer.url()));
       yield* asked(() => form.getByRole("button", { name: "Read again" }).click());
@@ -82,6 +83,7 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("What nobod
         Array.filter(entries, ({ server }) => server !== null),
         1,
       );
+      assert.isTrue(Array.some(entries, ({ domain }) => domain === "chor.example"));
       assert.deepStrictEqual(problems, []);
     }).pipe(Effect.scoped),
   );

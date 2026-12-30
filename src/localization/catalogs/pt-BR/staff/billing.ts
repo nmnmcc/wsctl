@@ -161,7 +161,7 @@ export const billing: StaffTexts["billing"] = {
   },
   ahead: {
     none: "Nada a faturar com antecedência",
-    owed: "Sem os itens com fatura não paga",
+    owed: "Em uma fatura não paga",
     submit: "Faturar agora",
     due: "Faturar itens na hora",
     dueNotify: "Enviar as faturas ao cliente por e-mail",

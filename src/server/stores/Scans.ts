@@ -26,7 +26,7 @@ import { asked, audit, operation } from "../Operation.ts";
 import * as Outages from "../Outages.ts";
 import * as Stores from "./Stores.ts";
 
-const { attachments, customerFiles, downloadVersions, isClosed, mailTemplates, projectFiles } = tables;
+const { attachments, cannedFiles, customerFiles, downloadVersions, isClosed, mailTemplates, projectFiles } = tables;
 const { quoteFiles, quoteMessages, sendingFiles, templateFiles, ticketReplies } = tables;
 
 /** What a file belongs to, as JSON. */
@@ -35,6 +35,7 @@ const placed = (tag: Exclude<FilePlace["_tag"], "Template">, id: SQLWrapper) =>
 
 /** Whose files can be closed, and what each of them belongs to. */
 const places = [
+  { table: cannedFiles, kind: "attachments", place: placed("CannedReply", cannedFiles.cannedReplyId) },
   {
     table: attachments,
     kind: "attachments",
@@ -184,12 +185,16 @@ const everyClosed = sql.join(
 );
 const decodeClosed = Schema.decodeUnknownEffect(Schema.Array(ClosedFile));
 
-/** A part of the files that nobody can load, and what each belongs to, the latest first. */
+/**
+ * A part of the files that nobody can load, and what each belongs to, the latest first. What goes along with many answers
+ * is there once, for the canned reply that it came with.
+ */
 export const closed = Effect.fn("Scans.closed")(function* ({ before }: { readonly before?: RecordId }) {
   const { stream } = yield* Database;
   const rows = yield* Stream.runCollect(
     stream(sql`
-      select * from (${everyClosed}) as closed ${before === undefined ? sql`` : sql`where id < ${before}`}
+      select * from (select distinct on ("storedAs") * from (${everyClosed}) as named order by "storedAs", id) as closed
+      ${before === undefined ? sql`` : sql`where id < ${before}`}
       order by id desc limit ${size + 1}`),
   );
   return pageOf(yield* Effect.orDie(decodeClosed(rows)));

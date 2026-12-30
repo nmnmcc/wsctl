@@ -1304,6 +1304,19 @@ const askedIn = Effect.fnUntraced(function* (id: OrderId) {
   return found ?? null;
 });
 
+/** The quote of which an order came, if whoever looks is somebody who may see it. */
+const quoteOf = Effect.fnUntraced(function* (id: OrderId) {
+  if ((yield* Actor)._tag !== "Admin" || !(yield* permitted)("billing")) return null;
+  const { read } = yield* Database;
+  const forIt = { orders: { id } };
+  const found = yield* read.query.quotes.findFirst({
+    // An order is on the first invoice of its quote, which is that of the deposit if there is one.
+    where: { OR: [{ invoice: forIt }, { depositInvoice: forIt }] },
+    columns: { id: true, number: true },
+  });
+  return found ?? null;
+});
+
 /** An order as staff see it. */
 export const staffView = Effect.fn("Orders.staffView")(function* (id: OrderId) {
   const order = yield* details(id);
@@ -1327,6 +1340,7 @@ export const staffView = Effect.fn("Orders.staffView")(function* (id: OrderId) {
     dueOn: invoice?.status === "unpaid" ? invoice.dueOn : null,
     renewsOn: renewsOn(order, today),
     ticket: yield* askedIn(id),
+    quote: yield* quoteOf(id),
     placedAt: order.createdAt,
     promotion,
     label,

@@ -155,7 +155,7 @@ export const billing = {
   },
   ahead: {
     none: "Nothing to invoice in advance",
-    owed: "Items with an unpaid invoice are not listed",
+    owed: "On an unpaid invoice",
     submit: "Invoice now",
     due: "Invoice due items",
     dueNotify: "Email invoices to the customer",

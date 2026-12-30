@@ -5,7 +5,7 @@
  */
 import { Schema } from "effect";
 
-import { CustomerId, DownloadId, ProjectId, QuoteId, StoreId, TemplateId, TicketId } from "./Ids.ts";
+import { CannedReplyId, CustomerId, DownloadId, ProjectId, QuoteId, StoreId, TemplateId, TicketId } from "./Ids.ts";
 import { RecordId } from "./Matter.ts";
 import { Secret } from "./Modules.ts";
 import { expects } from "./Problem.ts";
@@ -80,6 +80,7 @@ export const FilePlace = Schema.TaggedUnion({
   Ticket: { id: TicketId },
   Project: { id: ProjectId },
   Quote: { id: QuoteId },
+  CannedReply: { id: CannedReplyId },
   Customer: { id: CustomerId },
   Download: { id: DownloadId },
   Template: {

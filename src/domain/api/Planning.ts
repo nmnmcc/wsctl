@@ -47,9 +47,9 @@ import {
   QueueCountsFilter,
   QueueEntry,
   QueueFilter,
+  QueueInFile,
   QueueOrder,
   QueueRefusals,
-  QueueSelection,
 } from "../Workbench.ts";
 import { AreaOfStaff, NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
 import { Calendar } from "./Files.ts";
@@ -148,11 +148,11 @@ export class PlanningApi extends HttpApiGroup.make("planning")
     /** How much of each kind waits for the one who asks. */
     HttpApiEndpoint.get("queueCounts", "/queue/counts", { query: QueueCountsFilter, success: QueueCounts, error }),
     /**
-     * All that waits for the one who asks and matches, for a spreadsheet, in their language: what is due first comes first,
-     * and each overdue invoice has a line of its own.
+     * All that waits for the one who asks and matches, or only some entries of it, for a spreadsheet, in their language:
+     * what is due first comes first, and each overdue invoice has a line of its own.
      */
     HttpApiEndpoint.get("queueFile", "/queue/file", {
-      query: QueueSelection,
+      query: QueueInFile,
       success: HttpApiSchema.StreamUint8Array({ contentType: "text/csv" }),
       error,
     }),

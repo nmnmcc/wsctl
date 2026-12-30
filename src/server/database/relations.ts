@@ -511,6 +511,7 @@ export const relations = defineRelations(schema, (r) => ({
     parent: r.one.services({ from: r.services.parentId, to: r.services.id }),
     addons: r.many.services({ from: r.services.id, to: r.services.parentId }),
     server: r.one.servers({ from: r.services.serverId, to: r.servers.id }),
+    payMethod: r.one.payMethods({ from: r.services.payMethodId, to: r.payMethods.id }),
     promotion: r.one.promotions({ from: r.services.promotionId, to: r.promotions.id }),
     // There is one at most, as the table of them sees to it.
     planned: r.one.repricedItems({
@@ -832,6 +833,10 @@ export const relations = defineRelations(schema, (r) => ({
   },
   cannedReplies: {
     changedBy: r.one.admins({ from: r.cannedReplies.changedById, to: r.admins.id }),
+    files: r.many.cannedFiles(),
+  },
+  cannedFiles: {
+    reply: r.one.cannedReplies({ from: r.cannedFiles.cannedReplyId, to: r.cannedReplies.id, optional: false }),
   },
   announcements: {
     admin: r.one.admins({ from: r.announcements.adminId, to: r.admins.id }),

@@ -204,6 +204,7 @@ export const Notes = Html.component({
                               reader: { _tag: "Self" },
                               readersChange: false,
                               pinned: false,
+                              days: null,
                               about: isRelated(related) ? related : null,
                             },
                           },

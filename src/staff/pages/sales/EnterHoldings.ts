@@ -206,6 +206,14 @@ const EntryTable = <M>(
     );
   };
 
+  /** Which domain something is for that no server tells of. */
+  const DomainField = ({ path, set, value }: Form.Cell<Draft, Whole>) =>
+    value._tag === "Other" &&
+    fields.optionalText(
+      { path: `${path}.domain`, value: value.domain, set: (domain) => set({ ...value, domain }) },
+      { label: titles.Domain },
+    );
+
   /** What stands in the row of something that is ticked. */
   const ticked = <A>(row: Row, draw: (cell: Form.Cell<Draft, Whole>) => A): A | null =>
     Option.getOrNull(Option.map(cellOf(row), draw));
@@ -220,21 +228,24 @@ const EntryTable = <M>(
         name: own.object,
         // The box says what is entered, so that a row has nothing to fill in until it is ticked.
         cell: (row) =>
-          form.control(h, `entries-${keyOfRow(row)}`, (within, tell) => {
-            const [label, about] = saidOf(row);
-            return Check(within, {
-              label,
-              about,
-              isChecked: Option.isSome(cellOf(row)),
-              onToggle: (isOn) =>
-                tell({
-                  ...form.whole.value,
-                  entries: isOn
-                    ? [...entries, Predicate.isNumber(row) ? blank : begun(row, products)]
-                    : Array.filter(entries, (_, place) => place !== placeOf(row)),
-                }),
-            });
-          }),
+          h.div.class("stack stack-s").children(
+            form.control(h, `entries-${keyOfRow(row)}`, (within, tell) => {
+              const [label, about] = saidOf(row);
+              return Check(within, {
+                label,
+                about,
+                isChecked: Option.isSome(cellOf(row)),
+                onToggle: (isOn) =>
+                  tell({
+                    ...form.whole.value,
+                    entries: isOn
+                      ? [...entries, Predicate.isNumber(row) ? blank : begun(row, products)]
+                      : Array.filter(entries, (_, place) => place !== placeOf(row)),
+                  }),
+              });
+            }),
+            ticked(row, DomainField),
+          ),
       },
       { name: own.source, cell: (row) => two(sourceOf(row)) },
       {

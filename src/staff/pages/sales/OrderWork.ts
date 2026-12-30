@@ -30,7 +30,7 @@ import { moduleName, paymentName } from "#localization/Cells";
 import { commands, outside, queries } from "../../Client.ts";
 import { CustomerBeside, CustomerFront, Sticking } from "../../CustomerBar.ts";
 import { History } from "../../History.ts";
-import { CustomerLink, InvoiceNumber, TicketLink } from "../../Links.ts";
+import { CustomerLink, InvoiceNumber, QuoteLink, TicketLink } from "../../Links.ts";
 import { NotesAbout } from "../../NotesAbout.ts";
 import { OrderForm, StaffRoute } from "../../routes.ts";
 import { StateBadge } from "../../States.ts";
@@ -409,6 +409,7 @@ export const OrderWork = Html.component({
           Facts(h, [
             [orders.placedBy, order.placedBy === null ? none : orders.placers[order.placedBy.as](order.placedBy.name)],
             [titles.Ticket, order.ticket === null ? null : TicketLink(h, visit, order.ticket)],
+            [titles.Quote, order.quote === null ? null : QuoteLink(h, visit, order.quote)],
             [sales.ip, visitor(order) ?? none],
             [
               titles.Promotion,
