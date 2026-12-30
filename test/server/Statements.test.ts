@@ -371,9 +371,8 @@ layer(world, { buildPerTest: true })("The statement of an account", (test) => {
       yield* World.work;
 
       assert.strictEqual(yield* World.mailsOf("Statement"), 1);
-      const enclosed = yield* Effect.flatMap(Enclosures, (of) =>
-        Effect.flatten(of({ _tag: "Statement", customerId: id, span })),
-      );
+      const { make } = yield* Effect.flatMap(Enclosures, (of) => of({ _tag: "Statement", customerId: id, span }));
+      const enclosed = yield* make;
       const { content, name } = Option.getOrThrow(Array.head(enclosed));
       // Those of some months sort by their days.
       assert.strictEqual(name, "Kontoauszug-2025-01-01-2025-01-31.pdf");

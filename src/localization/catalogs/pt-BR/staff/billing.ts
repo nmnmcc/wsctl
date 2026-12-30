@@ -122,6 +122,24 @@ export const billing: StaffTexts["billing"] = {
     gather: "Um só pagamento com outras faturas",
     groups: { correct: "Corrigir", collect: "Receber", combine: "Juntar e dividir" },
   },
+  clearances: {
+    title: "Sistema nacional de faturamento",
+    registered: "Número no sistema",
+    until: "Prazo",
+    again: "Tentar novamente",
+    ordered: "De volta à fila",
+    elsewhere: "Marcar como aceito",
+    elsewhereHint: "Para um documento lançado manualmente nesse sistema",
+    file: "Arquivo",
+    held: "Ainda não enviado ao cliente",
+    mails: (count) =>
+      plural(count, {
+        one: `${count.text} e-mail aguardando`,
+        many: `${count.text} e-mails aguardando`,
+        other: `${count.text} e-mails aguardando`,
+      }),
+    refused: "Recusadas pela autoridade fiscal",
+  },
   taxRecords: {
     title: "Registros no serviço de impostos",
     countsOn: "Data considerada",

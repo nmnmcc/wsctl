@@ -150,6 +150,7 @@ export const records: Messages["records"] = {
   connector: "conector",
   decider: "conjunto de regras",
   taxService: "serviço de impostos",
+  invoiceSystem: "sistema nacional de faturamento",
   authority: "autoridade fiscal",
   staffNote: "nota",
   calendarEvent: "evento",
@@ -353,6 +354,10 @@ export const activity: Messages["activity"] = (format, inWords) => ({
     correction === null
       ? `Fatura ${number} lançada em ${program}`
       : `${vocabulary.documentKind[correction.kind]} ${correction.number} da fatura ${number} lançada em ${program}`,
+  DocumentCleared: ({ correction, invoice: number, state, system }) =>
+    correction === null
+      ? `Fatura ${number} em ${system}: ${vocabulary.clearanceState[state]}`
+      : `${vocabulary.documentKind[correction.kind]} ${correction.number} da fatura ${number} em ${system}: ${vocabulary.clearanceState[state]}`,
   EarlierDocumentsSubmitted: ({ count, program, since }) =>
     plural(format.count(count), {
       one: `${format.number(count)} documento desde ${format.day(since)} enviado para ${program}`,

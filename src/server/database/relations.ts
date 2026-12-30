@@ -343,6 +343,8 @@ export const relations = defineRelations(schema, (r) => ({
       to: r.jointPayments.id.through(r.jointPaymentInvoices.jointPaymentId),
     }),
     corrections: r.many.corrections(),
+    /** Those of the invoice itself and of the notes that correct it. */
+    clearances: r.many.clearances(),
     taxRecords: r.many.taxRecords(),
     orders: r.many.orders(),
     replacedBy: r.one.invoices({ from: r.invoices.replacedById, to: r.invoices.id }),
@@ -380,6 +382,7 @@ export const relations = defineRelations(schema, (r) => ({
   },
   corrections: {
     invoice: r.one.invoices({ from: r.corrections.invoiceId, to: r.invoices.id, optional: false }),
+    clearances: r.many.clearances(),
     admin: r.one.admins({ from: r.corrections.adminId, to: r.admins.id }),
     /** What a debit note added. */
     added: r.many.invoiceItems(),
@@ -388,6 +391,14 @@ export const relations = defineRelations(schema, (r) => ({
     /** What went back to the customer for it: money, or credit. */
     returned: r.many.allocations(),
     granted: r.many.creditEntries(),
+  },
+  clearances: {
+    invoice: r.one.invoices({ from: r.clearances.invoiceId, to: r.invoices.id, optional: false }),
+    correction: r.one.corrections({ from: r.clearances.correctionId, to: r.corrections.id }),
+    mails: r.many.heldMails(),
+  },
+  heldMails: {
+    clearance: r.one.clearances({ from: r.heldMails.clearanceId, to: r.clearances.id, optional: false }),
   },
   deliveries: {
     invoice: r.one.invoices({ from: r.deliveries.invoiceId, to: r.invoices.id, optional: false }),

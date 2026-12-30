@@ -41,6 +41,7 @@ import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { DecisionsOf } from "../logs/DecisionParts.ts";
 import { ProjectsOf } from "../projects/ProjectsOf.ts";
+import { Clearances } from "./Clearances.ts";
 import { CorrectionForms, correctionsOf } from "./CorrectionForms.ts";
 import { Deliveries } from "./Deliveries.ts";
 import { DisputeNotice } from "./Disputed.ts";
@@ -133,7 +134,7 @@ export const Invoice = Html.component({
       const { document, vocabulary } = messages;
       const { billing, frame, titles } = texts;
       const own = billing.invoice;
-      const { form, refund } = h.props.route.search;
+      const { cleared, form, refund } = h.props.route.search;
 
       /** The form that the address asks for, as long as the invoice is in a state for it. */
       const openOf = ({ hold, isProforma, payments, status, ways }: StaffInvoiceView) => {
@@ -538,6 +539,10 @@ export const Invoice = Html.component({
               course !== null && failed(course),
               invoice.notes !== "" && Part(h, { title: document.notes }, h.p.class("written").children(invoice.notes)),
               Array.isReadonlyArrayNonEmpty(invoice.taxRecords) && TaxRecords(h, words, texts, invoice),
+              Array.isReadonlyArrayNonEmpty(invoice.clearances) &&
+                Clearances(h, {
+                  props: { invoiceId: invoice.id, clearances: invoice.clearances, cleared: cleared ?? null },
+                }),
               invoice.einvoice === "peppol" && Deliveries(h, { props: { invoiceId: invoice.id } }),
               ProjectsOf(h, { props: { of: { _tag: "Invoice", invoiceId: invoice.id } } }),
               DecisionsOf(h, { props: { kind: "Invoice", id: invoice.id } }),

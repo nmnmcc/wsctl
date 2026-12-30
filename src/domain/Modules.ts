@@ -299,6 +299,7 @@ export const PlainKind = Schema.Literals([
   "authority",
   "accessPoint",
   "taxService",
+  "invoiceSystem",
   "rateSource",
   "relay",
   "assessor",

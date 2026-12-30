@@ -22,6 +22,7 @@ const ended = {
   connector: "Keine Meldungen mehr an andere Systeme",
   decider: "Keine Preise und Ausnahmen nach diesen Regeln mehr",
   taxService: "Keine Steuersätze nach genauer Adresse und keine Meldung von Verkäufen mehr",
+  invoiceSystem: "Keine Meldung von Rechnungen an die Steuerbehörde mehr",
   report: "Keine Berichte mehr daraus",
   listener: "Keine Reaktion auf Ereignisse mehr",
 };
@@ -795,6 +796,7 @@ export const setup: StaffTexts["setup"] = {
       connector: "Ereignisse melden",
       decider: "Diese Regeln anwenden",
       taxService: "Steuersätze erfragen und Verkäufe melden",
+      invoiceSystem: "Rechnungen an die Steuerbehörde melden",
     },
     notifications: "Benachrichtigungen",
     address: (name: string) => `Adresse für ${name}:`,
@@ -1049,6 +1051,7 @@ export const setup: StaffTexts["setup"] = {
       connector: "Anbindung",
       decider: "Regeln für Preise und Ausnahmen",
       taxService: "Steuerdienst",
+      invoiceSystem: "Nationales Rechnungssystem",
       report: "Berichte",
       listener: "Reaktion auf Ereignisse",
     },

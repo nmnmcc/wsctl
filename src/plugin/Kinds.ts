@@ -24,6 +24,7 @@ import type { RateSource } from "#server/modules/ExchangeRates";
 import type { FileStore, Nature as FileStoreNature } from "#server/modules/FileStore";
 import type { Gateway, Nature as GatewayNature } from "#server/modules/Gateway";
 import type { Http } from "#server/modules/Http";
+import type { InvoiceSystem, Nature as InvoiceSystemNature } from "#server/modules/InvoiceSystem";
 import type { ModuleError } from "#server/modules/ModuleError";
 import type { Nature as PanelNature, PanelDriver } from "#server/modules/Panel";
 import type { Nature as RegistrarNature, Registrar } from "#server/modules/Registrar";
@@ -161,6 +162,13 @@ export interface DeciderKind<S extends Settings = Settings> extends Kind<S, Deci
 export interface TaxServiceKind<S extends Settings = Settings> extends Kind<S, TaxService>, TaxServiceNature {}
 
 /**
+ * A national system for invoices.
+ *
+ * @since 0.1.0
+ */
+export interface InvoiceSystemKind<S extends Settings = Settings> extends Kind<S, InvoiceSystem>, InvoiceSystemNature {}
+
+/**
  * With what a panel lets wsctl in: the name and the secret of a user, or a key
  * that belongs to nobody.
  *
@@ -229,6 +237,7 @@ export interface Provides {
   readonly connectors?: Readonly<Record<string, ConnectorKind>>;
   readonly deciders?: Readonly<Record<string, DeciderKind>>;
   readonly taxServices?: Readonly<Record<string, TaxServiceKind>>;
+  readonly invoiceSystems?: Readonly<Record<string, InvoiceSystemKind>>;
   readonly reports?: Readonly<Record<string, ReportKind>>;
 }
 

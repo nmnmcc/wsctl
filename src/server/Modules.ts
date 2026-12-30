@@ -330,6 +330,7 @@ const askings: { readonly [Kind in AccountKind]: Asking<ModuleOf[Kind]["nature"]
   connector: ownTrial,
   decider: trialAlone(nobodySays),
   taxService: ownTrial,
+  invoiceSystem: ownTrial,
 };
 
 const { formerSettings } = tables;
@@ -975,6 +976,25 @@ export const taxServices = Effect.gen(function* () {
 export const taxServiceFor = Effect.fn("Modules.taxServiceFor")(function* (country: CountryCode) {
   const found = Array.findFirst(yield* taxServices, ({ countries }) => Array.contains(countries, country));
   return Option.map(found, Struct.get("name"));
+});
+
+/** A national system for invoices with what it is, if its plugin is there. */
+export const invoiceSystemNamed = Effect.fn("Modules.invoiceSystemNamed")(function* (name: ModuleName) {
+  const { invoiceSystem: modules } = yield* Registry;
+  return Option.map(Option.fromNullishOr(modules.get(name)), ({ nature }) => ({ name, nature }));
+});
+
+/** The one in use that is told of the invoices of a country. Of several, the first one is. */
+export const invoiceSystemFor = Effect.fn("Modules.invoiceSystemFor")(function* (country: CountryCode) {
+  const { invoiceSystem: modules } = yield* Registry;
+  const offered = yield* offeredOf("invoiceSystem", modules.values());
+  return Option.map(
+    Array.findFirst(
+      modules.values(),
+      ({ name, nature }) => nature.country === country && Array.contains(offered, name),
+    ),
+    Struct.pick(["name", "nature"]),
+  );
 });
 
 /** Opens a module that somebody has chosen before. By now it may be gone, or not be set up any more. */

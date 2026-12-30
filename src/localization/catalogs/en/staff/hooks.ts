@@ -136,6 +136,7 @@ export const hooks = {
     DisputeOpened: "Payment disputed",
     DisputeChanged: "Status of a dispute changed",
     DeliveryChanged: "Delivery of an e-invoice through Peppol changed",
+    DocumentCleared: "Document accepted or refused by a national invoice system",
     DocumentSubmitted: "Document entered in an accounting program",
     EarlierDocumentsSubmitted: "Earlier documents sent to an accounting program",
     DisputeAnswered: "Evidence saved for a dispute",

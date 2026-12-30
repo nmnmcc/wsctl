@@ -171,6 +171,7 @@ export const letters: LetterWords = {
     StaffDisputeDecided: "爭議已有結果：{{customer}} 的 {{amount}}",
     StaffRefundFailed: "退款失敗：{{customer}}",
     StaffDelivery: "{{customer}} 的電子帳單：{{event}}",
+    StaffClearance: "{{customer}} 的帳單遭拒絕：{{event}}",
     StaffMailReturned: "寄往 {{email}} 的郵件被退回",
     StaffCampaignHalted: "郵件活動已停止：{{event}}",
     StaffServer: "{{event}}",

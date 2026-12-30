@@ -70,6 +70,7 @@ export const billing: CustomerTexts["billing"] = {
     about: "Referente a",
     order: "Pedido",
     files: "Arquivos",
+    held: "O documento fica disponível assim que a autoridade fiscal o aceitar",
     timesFailed: (n: Count): string =>
       plural(n, { one: `${n.text} falha`, many: `${n.text} falhas`, other: `${n.text} falhas` }),
     failures: "Pagamentos com falha",

@@ -616,7 +616,7 @@ layer(world, { buildPerTest: true })("The document of", (test) => {
 
       const { id } = yield* World.addCustomer();
       yield* missing(inquiry(ofAccount(id)(ownQuotePdf(quote))));
-      const enclosuresOf = flow(yield* Enclosures, Effect.flatten);
+      const enclosuresOf = flow(yield* Enclosures, Effect.flatMap(Struct.get("make")));
       const enclosed = [
         yield* enclosuresOf({ _tag: "QuoteDelivered", quoteId: quote }),
         yield* enclosuresOf({ _tag: "QuoteAccepted", quoteId: quote }),
@@ -758,7 +758,7 @@ layer(world, { buildPerTest: true })("The document of", (test) => {
         );
       const invoices = Array.make(yield* raised("Work"), yield* raised("More work"));
       yield* World.setRules({ mailsCarryDocuments: false });
-      const enclosuresOf = flow(yield* Enclosures, Effect.flatten);
+      const enclosuresOf = flow(yield* Enclosures, Effect.flatMap(Struct.get("make")));
       const reminder = { _tag: "PaymentReminder", invoices, payableId: null } as const;
       assert.lengthOf(yield* enclosuresOf({ ...reminder, isEnclosed: true }), 2);
       assert.deepStrictEqual(yield* enclosuresOf({ ...reminder, isEnclosed: false }), []);
@@ -787,7 +787,7 @@ layer(world, { buildPerTest: true })("The document of", (test) => {
           notify: true,
         }),
       );
-      const enclosuresOf = flow(yield* Enclosures, Effect.flatten);
+      const enclosuresOf = flow(yield* Enclosures, Effect.flatMap(Struct.get("make")));
       assert.lengthOf(yield* enclosuresOf({ _tag: "PaymentRecorded", transactionId }), 1);
     }),
   );
@@ -870,6 +870,7 @@ const sample: Sheet = {
   items: { columns, rows: [["Hosting", "$10.00"]], total: null },
   sums: [{ label: "Total", value: "$10.00", isTotal: true }],
   aside: null,
+  stamp: null,
   further: [],
   notes: null,
   acceptAt: "",

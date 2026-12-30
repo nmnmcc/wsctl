@@ -53,7 +53,7 @@ const site: SiteView = {
   staffReset: false,
   modules: {},
   reports: [],
-  einvoices: { usual: "pdf", offered: ["pdf"] },
+  einvoices: { usual: "pdf", offered: ["pdf"], national: null },
 };
 
 export const reader: Component.Props<typeof Words> = {

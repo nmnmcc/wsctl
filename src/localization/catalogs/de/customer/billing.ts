@@ -68,6 +68,7 @@ export const billing: CustomerTexts["billing"] = {
     about: "Für",
     order: "Bestellung",
     files: "Dateien",
+    held: "Das Dokument folgt, sobald die Steuerbehörde es angenommen hat",
     timesFailed: (n: Count): string => `${n.text}-mal fehlgeschlagen`,
     failures: "Fehlgeschlagene Zahlungen",
     useCredit: "Guthaben verwenden",

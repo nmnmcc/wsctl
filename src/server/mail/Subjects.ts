@@ -2569,6 +2569,33 @@ const abouts = {
       }),
     };
   }),
+  StaffClearance: Effect.fnUntraced(function* ({ clearanceId: id }) {
+    const { read } = yield* Database;
+    const { document, detail, invoice, invoiceId, system, until } = yield* asked(
+      read.query.clearances.findFirst({
+        where: { id },
+        with: { invoice: { columns: { number: true }, with: { customer: { columns: { name: true } } } } },
+      }),
+    );
+    const { href: link } = yield* Site.staffInvoicePage(invoiceId);
+    const activity = Activity.cases.DocumentCleared.make({
+      invoiceId,
+      invoice: invoice.number ?? "",
+      correction: document.kind === "invoice" ? null : { kind: document.kind, number: document.number },
+      system: yield* Modules.nameOf(system),
+      state: "refused",
+    });
+    const tell = yield* telling;
+    return {
+      facts: (wording) => ({
+        customer: invoice.customer.name,
+        event: tell(wording, activity),
+        reason: detail ?? "",
+        dueBy: until === null ? "" : wording.format.day(until),
+        link,
+      }),
+    };
+  }),
   StaffDispute: Effect.fnUntraced(function* ({ disputeId }) {
     const { about, dueBy, reasonIn } = yield* aboutDispute(disputeId);
     return {

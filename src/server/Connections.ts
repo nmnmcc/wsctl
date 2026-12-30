@@ -38,6 +38,7 @@ import { mailDomainOf } from "#domain/Text";
 import * as Applications from "./Applications.ts";
 import * as Bookkeeping from "./Bookkeeping.ts";
 import { dayIn } from "./Books.ts";
+import * as Clearing from "./Clearing.ts";
 import * as ConnectionSecrets from "./ConnectionSecrets.ts";
 import * as ConnectionTests from "./ConnectionTests.ts";
 import { beyond } from "./database/Changes.ts";
@@ -595,7 +596,9 @@ export const account = Effect.fn("Connections.account")(function* (kind: Account
           ? yield* Bookkeeping.submittedTo(name)
           : kind === "taxService"
             ? yield* TaxReporting.submittedTo(name)
-            : null,
+            : kind === "invoiceSystem"
+              ? yield* Clearing.submittedTo(name)
+              : null,
     },
   } satisfies AccountConnection;
 });

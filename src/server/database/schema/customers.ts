@@ -280,7 +280,7 @@ export const customers = snakeCase.table(
           and ${t.phone} is null and ${t.taxId} = '' and ${t.confirmedTaxId} is null and ${t.localRates} is null and ${t.timeZone} is null
           and ${t.payerId} is null and ${t.gateway} is null and ${t.marketing} = 'none' and ${t.newsOn} is null and ${t.lastLoginAt} is null
           and ${t.receiving} ->> 'leitwegId' is null and ${t.receiving} ->> 'reference' = ''
-          and ${t.receiving} ->> 'peppolId' is null)`,
+          and ${t.receiving} ->> 'peppolId' is null and ${t.receiving} ->> 'systemAddress' = '')`,
     ),
   ],
 );

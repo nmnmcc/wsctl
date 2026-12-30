@@ -15,6 +15,7 @@ import * as Billables from "../Billables.ts";
 import * as Billing from "../Billing.ts";
 import * as Bookkeeping from "../Bookkeeping.ts";
 import * as Charging from "../Charging.ts";
+import * as Clearing from "../Clearing.ts";
 import * as Collections from "../Collections.ts";
 import * as CorrectionList from "../CorrectionList.ts";
 import * as CorrectionPreviews from "../CorrectionPreviews.ts";
@@ -250,6 +251,8 @@ export const StaffBillingLive = HttpApiBuilder.group(Api, "staffBilling", (handl
     chooseWay: ({ params, payload }) =>
       operation(Billing.withOwnerOf(params.id)(Invoices.chooseWay(params.id, payload.gateway))),
     releaseInvoice: ({ params }) => operation(Billing.withOwnerOf(params.id)(Holds.release(params.id))),
+    clearAgain: ({ params }) => operation(Clearing.again(params.id)),
+    clearedElsewhere: ({ params, payload }) => operation(Clearing.elsewhere(params.id, payload)),
     resendInvoice: ({ params }) => operation(Billing.withOwnerOf(params.id)(Billing.resend(params.id))),
     debtors: ({ query }) => inquiry(Debtors.list(query)),
     remind: ({ payload: { invoices, ...reminder } }) => Debtors.send(invoices, reminder),

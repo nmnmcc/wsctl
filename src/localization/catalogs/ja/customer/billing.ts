@@ -68,6 +68,7 @@ export const billing: CustomerTexts["billing"] = {
     about: "対象",
     order: "注文",
     files: "ファイル",
+    held: "税務当局が受理すると、書類をダウンロードできます",
     timesFailed: (n: Count): string => `${n.text} 回失敗`,
     failures: "失敗したお支払い",
     useCredit: "残高を使う",

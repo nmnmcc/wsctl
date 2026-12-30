@@ -54,6 +54,7 @@ import {
   CampaignId,
   CannedReplyId,
   CategoryId,
+  ClearanceId,
   CommissionId,
   ContactId,
   CustomerFileId,
@@ -603,6 +604,8 @@ export const StaffRoute = Route.union({
       ),
       /** The payment that is paid back. */
       refund: Schema.optionalKey(TransactionId),
+      /** What a national system for invoices was told, and has taken by another way. */
+      cleared: Schema.optionalKey(ClearanceId),
     },
   }),
   Corrections: Route.make("/admin/corrections", { search: { ...StaffCorrectionFilter.fields, saving } }),

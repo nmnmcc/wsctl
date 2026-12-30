@@ -8,6 +8,7 @@ import { Api } from "#domain/api/Api";
 
 import { dispositionOf } from "../Attachments.ts";
 import {
+  clearanceFile,
   correctionPdf,
   correctionXml,
   invoicePdf,
@@ -64,6 +65,7 @@ export const StaffDocumentsLive = HttpApiBuilder.group(Api, "staffDocuments", (h
     invoiceXml: ({ params }) => Effect.flatMap(inquiry(invoiceXml(params.id, params.syntax)), send),
     correctionXml: ({ params }) => Effect.flatMap(inquiry(correctionXml(params.id, params.syntax)), send),
     quote: ({ params }) => Effect.flatMap(inquiry(quotePdf(params.id)), send),
+    clearance: ({ params }) => Effect.flatMap(inquiry(clearanceFile(params.id)), send),
     receipt: ({ params }) => Effect.flatMap(inquiry(receiptPdf(params.id)), send),
     invoices: ({ query }) => Effect.flatMap(inquiry(invoicesPdf(query)), send),
     invoicesInFile: ({ query }) => inquiry(invoicesInFile(query)),

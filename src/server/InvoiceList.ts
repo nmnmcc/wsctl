@@ -37,6 +37,7 @@ import { oneMore } from "#domain/Page";
 
 import * as Ahead from "./Ahead.ts";
 import { entryOf } from "./Billing.ts";
+import { isRefused } from "./Clearances.ts";
 import * as Currencies from "./Currencies.ts";
 import { Database } from "./database/Database.ts";
 import { narrowed } from "./database/Narrowed.ts";
@@ -51,7 +52,8 @@ import { changedOf } from "./Since.ts";
 import { self } from "./Staff.ts";
 import { worth } from "./Worths.ts";
 
-const { allocations, assignments, currencies, customers, emailLogs, invoiceItems, invoices, transactions } = tables;
+const { allocations, assignments, clearances, currencies, customers, emailLogs, invoiceItems, invoices, transactions } =
+  tables;
 
 const openOf = ({ credit, paid, payable }: Readonly<Record<"credit" | "paid" | "payable", SQLWrapper>>) =>
   sql`(${payable} - ${paid} - ${credit})`;
@@ -79,9 +81,16 @@ const counted = (condition: SQL | undefined) => sql<number>`(count(*) filter (wh
 
 const isShelf = Schema.is(InvoiceShelf);
 
+/** Those of which a national system for invoices has refused a document. */
+const withRefused = sql`exists (
+  select from ${clearances} where ${clearances.invoiceId} = ${invoices.id} and ${isRefused}
+)`;
+
 /** The invoices of a status, or of a part of the list. */
 const being = (status: InvoiceSumsFilter["status"], today: CalendarDate): SQL | undefined =>
-  narrowed(status, (one) => (isShelf(one) ? shelves(today)[one] : eq(invoices.status, one)));
+  narrowed(status, (one) =>
+    isShelf(one) ? shelves(today)[one] : one === "refused" ? withRefused : eq(invoices.status, one),
+  );
 
 /** Whether somebody looks after them, and who. */
 const givenTo = Effect.fnUntraced(function* (assignee: AdminId | "mine" | "nobody") {

@@ -7,6 +7,7 @@ import { Schema } from "effect";
 import { RiskScore } from "./Assessments.ts";
 import { CalendarDate } from "./CalendarDate.ts";
 import { CampaignStatus } from "./Campaigns.ts";
+import { ClearanceState } from "./Clearances.ts";
 import { DataPart } from "./CustomerData.ts";
 import { PostponableTask } from "./DailySchedule.ts";
 import { SomeTasks } from "./DailyWork.ts";
@@ -132,6 +133,7 @@ export const RecordKind = Schema.Literals([
   "connector",
   "decider",
   "taxService",
+  "invoiceSystem",
   "admin",
   "affiliate",
   "announcement",
@@ -364,6 +366,13 @@ export const Activity = Schema.TaggedUnion({
     ...Invoice,
     correction: Schema.NullOr(Schema.Struct({ kind: CorrectionKind, number: Text })),
     program: Text,
+  },
+  /** A national system for invoices has taken the invoice, or one of its credit and debit notes, or refused it. */
+  DocumentCleared: {
+    ...Invoice,
+    correction: Schema.NullOr(Schema.Struct({ kind: CorrectionKind, number: Text })),
+    system: Text,
+    state: ClearanceState.pick(["accepted", "refused"]),
   },
   /** A program for accounting is to get the documents that it lacks since a day. */
   EarlierDocumentsSubmitted: { program: Text, since: CalendarDate, count: Schema.Int },

@@ -170,6 +170,9 @@ export const Invoices = Html.component({
           { value: "overdue", label: billing.overdue },
           { value: "held", label: own.hold },
           ...Array.map(InvoiceStatus.literals, (value) => ({ value, label: vocabulary.invoiceStatus[value] })),
+          ...(visit.site.einvoices.national === null && filter.status !== "refused"
+            ? []
+            : [{ value: "refused" as const, label: billing.clearances.refused }]),
         ],
       });
 

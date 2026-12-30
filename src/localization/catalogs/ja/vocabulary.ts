@@ -745,6 +745,7 @@ export const vocabulary: Messages["vocabulary"] = {
     deliver: "Peppol での電子請求書の配信",
     submit: "会計ソフトへの書類の送信",
     recordTax: "税計算サービスへの書類の報告",
+    clear: "国の請求書システムへの書類の報告",
     mail: "メールの送信",
     mailbox: "メールボックスの読み込み",
     file: "メールの取り込み",
@@ -810,6 +811,12 @@ export const vocabulary: Messages["vocabulary"] = {
     transit: "送信中",
     delivered: "配信済み",
     failed: "失敗",
+  },
+  clearanceState: {
+    waiting: "待機中",
+    sent: "送信済み",
+    accepted: "受理",
+    refused: "却下",
   },
   submissionState: {
     waiting: "待機中",

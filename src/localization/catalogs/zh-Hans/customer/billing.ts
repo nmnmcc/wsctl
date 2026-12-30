@@ -68,6 +68,7 @@ export const billing: CustomerTexts["billing"] = {
     about: "内容",
     order: "订单",
     files: "文件",
+    held: "税务机关接受后即可下载此单据",
     timesFailed: (n: Count): string => `失败 ${n.text} 次`,
     failures: "失败的付款",
     useCredit: "使用余额",

@@ -126,6 +126,24 @@ export const billing: StaffTexts["billing"] = {
     gather: "Un seul paiement avec d’autres factures",
     groups: { correct: "Corriger", collect: "Encaisser", combine: "Regrouper et diviser" },
   },
+  clearances: {
+    title: "Système national de facturation",
+    registered: "Numéro attribué",
+    until: "À déclarer avant le",
+    again: "Réessayer",
+    ordered: "Remis en file d’attente",
+    elsewhere: "Marquer comme accepté",
+    elsewhereHint: "Pour un document saisi à la main dans ce système",
+    file: "Fichier",
+    held: "Pas encore chez le client",
+    mails: (count) =>
+      plural(count, {
+        one: `${count.text} e-mail en attente`,
+        many: `${count.text} d’e-mails en attente`,
+        other: `${count.text} e-mails en attente`,
+      }),
+    refused: "Refusées par l’administration fiscale",
+  },
   taxRecords: {
     title: "Déclarations au service de calcul des taxes",
     countsOn: "Déclaré au",

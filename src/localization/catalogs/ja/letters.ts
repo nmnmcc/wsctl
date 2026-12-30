@@ -172,6 +172,7 @@ export const letters: LetterWords = {
     StaffDisputeDecided: "異議申し立ての結果：{{customer}} の {{amount}}",
     StaffRefundFailed: "返金の失敗：{{customer}}",
     StaffDelivery: "{{customer}} の電子請求書：{{event}}",
+    StaffClearance: "{{customer}} の却下された請求書：{{event}}",
     StaffMailReturned: "{{email}} 宛のメールが届きませんでした",
     StaffCampaignHalted: "キャンペーンの停止：{{event}}",
     StaffServer: "{{event}}",

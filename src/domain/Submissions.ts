@@ -19,11 +19,14 @@ export type SubmissionState = typeof SubmissionState.Type;
 /** So many documents are named at a program, the latest first. */
 export const mostSubmitted = 10;
 
-/** What a program for accounting or a service for sales taxes has got, for those who may see invoices. */
+/**
+ * What a program for accounting, a service for sales taxes or a national system for invoices has got, for those who may see
+ * invoices.
+ */
 export const SubmittedDocuments = Schema.Struct({
   /** How many documents wait for their turn. */
   waiting: Schema.Int,
-  /** How many it did not take. The failed jobs say why. */
+  /** How many it did not take. The failed jobs say why, or the invoices in the case of a national system. */
   failed: Schema.Int,
   /** How many came into the books since the month began. */
   entered: Schema.Int,

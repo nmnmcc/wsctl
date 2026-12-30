@@ -145,6 +145,7 @@ export const hooks: StaffTexts["hooks"] = {
     DisputeOpened: "Pagamento contestado",
     DisputeChanged: "Status de uma contestação alterado",
     DeliveryChanged: "Entrega de uma fatura eletrônica pelo Peppol alterada",
+    DocumentCleared: "Documento aceito ou recusado por um sistema nacional de faturamento",
     DocumentSubmitted: "Documento lançado em um programa de contabilidade",
     EarlierDocumentsSubmitted: "Documentos anteriores enviados para um programa de contabilidade",
     DisputeAnswered: "Provas salvas para uma contestação",
