@@ -3438,7 +3438,7 @@ layer(services, {
       yield* asked(() => page.goto(at("/admin/health"), { waitUntil: "networkidle" }));
       const failed = page.getByRole("row", { name: "taken.example" });
       yield* asked(() => failed.getByRole("link", { name: "Set up a service", exact: true }).click());
-      yield* asked(() => page.getByRole("heading", { level: 1, name: /: taken\.example$/u }).waitFor());
+      yield* asked(() => page.getByRole("heading", { level: 1, name: / – taken\.example$/u }).waitFor());
       yield* asked(() => page.getByRole("link", { name: "taken.example" }).waitFor());
       assert.deepStrictEqual(yield* obstacles(page), []);
       yield* asked(() => page.setViewportSize(wide));
@@ -3638,7 +3638,7 @@ layer(services, {
       yield* asked(() => page.setViewportSize({ width: 1680, height: 1000 }));
       yield* asked(() => page.goto(at(`/admin/customers/${id}`), { waitUntil: "networkidle" }));
       const held = page.locator("main section", { has: page.getByRole("heading", { name: "Products" }) }).last();
-      yield* asked(() => held.getByRole("link", { name: "All: Products", exact: true }).click());
+      yield* asked(() => held.getByRole("link", { name: "See all: Products", exact: true }).click());
       const list = `**/admin/customers/${id}/products`;
       yield* asked(() => page.waitForURL(list));
       const service = page.locator("main tbody a[href*='/admin/services/']").first();

@@ -290,7 +290,8 @@ const wholes = /\d{4}年\d{1,2}月\d{1,2}日|(?<![\p{L}\d.-])[A-Z]{2,5}-\d+(?![\
 /**
  * The words of buttons, choices, lists and facts that go on in another line. Chinese and Japanese may do that after nearly every
  * letter, and so may what is no word, such as a digest. An address does it where one of its parts ends (`Breaking`), and
- * not within them. What a list shows only the beginning of ends anywhere.
+ * not within them. What a list shows only the beginning of ends anywhere. The sentences of a log are divided as any German
+ * ones are, but for what stays whole.
  */
 export const brokenWords = (page: Page) =>
   asked(() =>
@@ -306,7 +307,7 @@ export const brokenWords = (page: Page) =>
               if (text.parentElement?.closest(".glimpse") !== null) continue;
               // oxlint-disable-next-line effecttsgo/prefer-effect-string -- Nor this.
               for (const { 0: word, index } of (text.textContent ?? "").matchAll(/[\p{Script=Latin}\d.:@_]+/gu)) {
-                if (/_|(?:[\dA-F]{2}:){3}/u.test(word)) continue;
+                if (place.matches(".log-what") || /_|(?:[\dA-F]{2}:){3}/u.test(word)) continue;
                 const isAddress = /@|\p{L}\.\p{L}/u.test(word);
                 // oxlint-disable-next-line effecttsgo/prefer-effect-string -- Nor this.
                 for (const { 0: part, index: from } of word.matchAll(isAddress ? /[^@.:-]+/gu : /.+/gu)) {

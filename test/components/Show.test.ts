@@ -51,6 +51,17 @@ layer(TestHost.layer(), { buildPerTest: true })("A cell", (test) => {
   );
 });
 
+layer(TestHost.layer(), { buildPerTest: true })("A number with its unit", (test) => {
+  test.effect("is not parted in a cell, whoever wrote it", () =>
+    Effect.gen(function* () {
+      const play = yield* HtmlPlay.make(Cell, { text: "Memory: 4 GB · Storage: 80 GB" });
+      assert.deepStrictEqual(Array.map(play.root.all(Locator.tag("main")), Locator.textOf), [
+        "Memory: 4\u00a0GB · Storage: 80\u00a0GB",
+      ]);
+    }),
+  );
+});
+
 layer(TestHost.layer(), { buildPerTest: true })("An address in a narrow cell", (test) => {
   test.effect.each([
     ["Starter · toechter.example, 3 × More storage", ["toechter.example,"]],

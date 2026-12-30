@@ -5,7 +5,7 @@ import { Html } from "effect/ui/html";
 
 import type { CalendarDate } from "#domain/CalendarDate";
 import type { Hue } from "#domain/Vocabulary";
-import { piecesOf } from "#localization/Unparted";
+import { piecesOf, withUnits } from "#localization/Unparted";
 
 import { type Look } from "./Button.ts";
 import { Icon, type IconName } from "./Icon.ts";
@@ -43,19 +43,20 @@ const Pieces = <M>(h: Html.H<M>, text: string) =>
 
 /**
  * What a cell, a fact or an entry says. An address in it goes on in the next line as one does, and the number of an invoice
- * does not, without anybody having to think of it. The space beside an address stays out of its box, which would show none
- * at its end.
+ * or one with its unit does not, without anybody having to think of it. The space beside an address stays out of its box,
+ * which would show none at its end.
  */
 export const Stated = <M, C extends View.Children<M>[number]>(h: Html.H<M>, content: C) => {
   if (!Predicate.isString(content)) return content;
-  if (hasAddress(content)) {
+  const text = withUnits(content);
+  if (hasAddress(text)) {
     return h.span.children(
-      ...Array.flatMap(String.split(content, /(?<=\s)|(?=\s)/u), (word) =>
+      ...Array.flatMap(String.split(text, /(?<=\s)|(?=\s)/u), (word) =>
         hasAddress(word) ? [Breaking(h, word)] : Pieces(h, word),
       ),
     );
   }
-  return piecesOf(content).length === 1 ? content : h.span.children(...Pieces(h, content));
+  return piecesOf(text).length === 1 ? text : h.span.children(...Pieces(h, text));
 };
 
 /**

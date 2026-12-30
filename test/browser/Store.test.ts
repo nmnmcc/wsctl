@@ -86,7 +86,7 @@ layer(services, {
         { "account.name": "Sam Reed", email: "sam@example.com", "order.notes": "The old site goes on 1 March." },
         "**/orders/*",
       );
-      const awaited = page.getByText(/^Carried out once .* has arrived$/u);
+      const awaited = page.getByText(/^Order goes ahead once .* has arrived$/u);
       yield* asked(() => awaited.waitFor());
       // What they pay with goes from the page once they have, and how the order stands is far above it on a phone.
       yield* asked(() => page.setViewportSize(narrow));
@@ -1087,7 +1087,7 @@ layer(services, {
       const { url } = yield* Installation;
       const page = yield* opened(yield* visitor(yield* browsers, { baseURL: url, locale: "de-DE", viewport: wide }));
       const taxes = (text: string) => page.getByText(text, { exact: false }).first();
-      const said = taxes("Verbrauchsteuer 10 %, Japan");
+      const said = taxes("Konsumsteuer 10 %, Japan");
       yield* asked(() => page.goto(at("/")));
       yield* asked(() => said.waitFor());
       yield* asked(() => page.goto(at("/store/web-hosting/starter"), { waitUntil: "networkidle" }));

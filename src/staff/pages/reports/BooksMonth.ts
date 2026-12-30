@@ -10,7 +10,7 @@ import { Loaded } from "#components/Loaded";
 import * as More from "#components/More";
 import { Opening } from "#components/Opening";
 import { Figures, Part } from "#components/Record";
-import { Day, Empty, Notice } from "#components/Show";
+import { Day, Empty, Notice, Stated } from "#components/Show";
 import { Rows, Table } from "#components/Table";
 import { Unfold } from "#components/Unfold";
 import { Views } from "#components/Views";
@@ -179,7 +179,7 @@ export const BooksMonth = Html.component({
                     name: column.description,
                     cell: ({ entry: { customer, isHanded, unplaced: revenue }, posting }) =>
                       h.div(
-                        revenue === null ? (posting?.text ?? "") : unplaced(revenue),
+                        Stated(h, revenue === null ? (posting?.text ?? "") : unplaced(revenue)),
                         h.div
                           .class("faint small")
                           .children(customer.name === "" ? words.messages.common.erased : customer.name),
