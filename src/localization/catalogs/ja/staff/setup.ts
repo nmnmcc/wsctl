@@ -984,6 +984,7 @@ export const setup: StaffTexts["setup"] = {
     updateTo: (version: string): string => `${version} に更新`,
     unfit: "別のバージョンの wsctl が必要",
     packed: "パッケージ",
+    added: "追加済み",
     brings: "提供する機能",
     hears: "イベント",
     failedAt: "最後の失敗",

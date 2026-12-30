@@ -34,6 +34,9 @@ the one that stands there as **Invoices** under **Billing**, with its name in th
 - It sends again what got no answer, and waits where a limit says so, up to a minute.
 - It solves the puzzle with which wsctl keeps off floods of requests that come without a key.
 
+`Client.once` gives a call a key of your own, with which your program can begin from the start. `Client.unlessChangedSince` changes
+something only if it is still as your program has read it. [The guide](https://nmnmcc.github.io/wsctl/docs/api/#typescript) shows both.
+
 ## Values
 
 What is sent and answered are the types of wsctl, so that a day is no text and an address no name. If TypeScript says that a

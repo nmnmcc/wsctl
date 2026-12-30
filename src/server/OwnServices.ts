@@ -6,7 +6,7 @@ import { type CustomerSession, mayAccess } from "#domain/Access";
 import * as CalendarDate from "#domain/CalendarDate";
 import { Recurring } from "#domain/Cycle";
 import type { ProductId, ServiceId } from "#domain/Ids";
-import { pageOf, size } from "#domain/Page";
+import { oneMore, pageOf } from "#domain/Page";
 import {
   isWebsite,
   type OwnEnding,
@@ -44,7 +44,7 @@ interface Wanted extends ServiceFilter {
   readonly ids?: ReadonlyArray<ServiceId>;
 }
 
-const find = Effect.fnUntraced(function* ({ before, ids, search, status }: Wanted) {
+const find = Effect.fnUntraced(function* ({ before, ids, limit, search, status }: Wanted) {
   const { read } = yield* Database;
   const isReached = yield* Reach.ofServices;
   const { customer } = yield* Account;
@@ -82,7 +82,7 @@ const find = Effect.fnUntraced(function* ({ before, ids, search, status }: Wante
       },
     },
     orderBy: { id: "desc" },
-    limit: size + 1,
+    limit: oneMore({ limit }),
   });
 });
 type Found = Effect.Success<ReturnType<typeof find>>[number];
@@ -241,13 +241,13 @@ const entriesOf = Effect.fnUntraced(function* (found: ReadonlyArray<Found>) {
 
 /** The services of the account, the newest first. */
 export const list = Effect.fn("OwnServices.list")(function* (filter: ServiceFilter) {
-  const { entries, isLast } = pageOf(yield* find(filter));
-  return { entries: yield* entriesOf(entries), isLast };
+  const { entries, next } = pageOf(yield* find(filter), filter);
+  return { entries: yield* entriesOf(entries), next };
 });
 
-/** Some services of the account, not more than fit into a part of a list. */
+/** Some services of the account. */
 export const those = Effect.fn("OwnServices.those")(function* (ids: ReadonlyArray<ServiceId>) {
-  return Array.isReadonlyArrayEmpty(ids) ? [] : yield* entriesOf(yield* find({ ids }));
+  return Array.isReadonlyArrayEmpty(ids) ? [] : yield* entriesOf(yield* find({ ids, limit: ids.length }));
 });
 
 type Unpaid = Effect.Success<ReturnType<typeof Services.unpaidLines>>;

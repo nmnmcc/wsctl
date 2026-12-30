@@ -11,7 +11,7 @@ import type {
   StaffCorrectionSelection,
 } from "#domain/Corrections";
 import type { CorrectionId } from "#domain/Ids";
-import { pageOf, size } from "#domain/Page";
+import { oneMore, pageOf } from "#domain/Page";
 import type { InvoiceName } from "#domain/Reference";
 import type { CorrectionKind, InvoiceStatus } from "#domain/Vocabulary";
 
@@ -122,7 +122,7 @@ export const list = Effect.fn("CorrectionList.list")(function* ({ before, ...fil
       },
     },
     orderBy: { id: "desc" },
-    limit: size + 1,
+    limit: oneMore(filter),
   });
   return pageOf(
     Array.map(found, (note): StaffCorrectionEntry => {
@@ -136,6 +136,7 @@ export const list = Effect.fn("CorrectionList.list")(function* ({ before, ...fil
         result: resultOf(note),
       };
     }),
+    filter,
   );
 });
 

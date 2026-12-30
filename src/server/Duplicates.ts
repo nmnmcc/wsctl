@@ -1,12 +1,12 @@
 /** Finding accounts that may belong to the same customer, and remembering which of them do not. */
 import { and, desc, eq, inArray, isNotNull, isNull, or, sql, type SQLWrapper } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
-import { Array, Effect, Option, Order, Record, Struct } from "effect";
+import { Array, Effect, Order, Record, Struct } from "effect";
 
 import type { CustomerCountsFilter } from "#domain/Accounts";
 import { type DuplicateEntry, type DuplicateFilter, type DuplicateTrait, mostAlike } from "#domain/Duplicates";
 import type { CustomerId } from "#domain/Ids";
-import { size } from "#domain/Page";
+import { oneMore, pageOf } from "#domain/Page";
 import { LiveDomainStatus } from "#domain/Vocabulary";
 
 import * as Accounts from "./Accounts.ts";
@@ -124,8 +124,11 @@ const sidesOf = Effect.fnUntraced(function* (ids: ReadonlyArray<CustomerId>) {
 /** A part of the list, the latest of the newer accounts first. */
 export const list = Effect.fn("Duplicates.list")(function* ({ before, state, ...filter }: DuplicateFilter) {
   const query = yield* pairs({ ...filter, isIgnored: state === "ignored" }, before);
-  const found = yield* query.orderBy(desc(newer.id), desc(older.id)).limit(size + 1);
-  const shown = Array.take(found, size);
+  const found = yield* query.orderBy(desc(newer.id), desc(older.id)).limit(oneMore(filter));
+  const { entries: shown, next } = pageOf(
+    Array.map(found, (pair) => ({ ...pair, id: [pair.older, "~", pair.newer] as const })),
+    filter,
+  );
   const sides = yield* sidesOf(Array.dedupe(Array.flatMap(shown, (pair) => [pair.older, pair.newer])));
   const entries = Array.flatMap(shown, ({ found: by, hasOneName, ignoredAt, ignoredBy, ...pair }) => {
     const [one, other] = [sides[pair.older], sides[pair.newer]];
@@ -144,8 +147,7 @@ export const list = Effect.fn("Duplicates.list")(function* ({ before, state, ...
       } satisfies DuplicateEntry,
     ];
   });
-  const last = found.length > size ? Array.last(shown) : Option.none();
-  return { entries, next: Option.getOrNull(Option.map(last, (pair) => [pair.older, "~", pair.newer] as const)) };
+  return { entries, next };
 });
 
 /** How many there are that nobody has ignored. */

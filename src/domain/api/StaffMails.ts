@@ -9,7 +9,7 @@ import { SenderRecord } from "../MailAccounts.ts";
 import { Belongings, MailAgain, Mailed, Mailing, MailPreview, Meant, Reach } from "../Mailings.ts";
 import { StaffMailEntry, StaffMailView } from "../MailLog.ts";
 import { Chosen, Draft, Purpose, Topic } from "../Message.ts";
-import { Page } from "../Page.ts";
+import { inParts, Page } from "../Page.ts";
 import {
   Attempt,
   Beginning,
@@ -34,7 +34,7 @@ import { UploadLimit, withFiles } from "./Files.ts";
 const error = [Refused, NotFound];
 const template = { message: TemplateName };
 const own = { id: TemplateId };
-const query = { before: Schema.optionalKey(EmailLogId) };
+const query = inParts(EmailLogId);
 
 /** The mails that wsctl sends, and those that staff have ready, in every language. */
 export class MailTemplatesApi extends HttpApiGroup.make("mailTemplates")

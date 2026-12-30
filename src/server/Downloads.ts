@@ -17,7 +17,7 @@ import {
   type VersionView,
 } from "#domain/Downloads";
 import type { CategoryId, DownloadId, DownloadVersionId, ServiceId } from "#domain/Ids";
-import { pageOf, size } from "#domain/Page";
+import { type InParts, oneMore, pageOf } from "#domain/Page";
 import type { Translated } from "#domain/Translated";
 import { OpenCustomerStatus, type Readers, RunningServiceStatus } from "#domain/Vocabulary";
 
@@ -235,13 +235,13 @@ export const records = Effect.fn("Downloads.records")(function* ({
         ),
     },
     orderBy: { id: "desc" },
-    limit: size + 1,
+    limit: oneMore(where),
     with: around,
     extras: { offered: yield* offeredOf },
   });
-  const { entries, isLast } = pageOf(found);
+  const { entries, next } = pageOf(found, where);
   const many = yield* servicesOf(Array.map(entries, Struct.get("id")));
-  return { entries: Array.map(entries, (entry) => recordOf(entry, many)), isLast };
+  return { entries: Array.map(entries, (entry) => recordOf(entry, many)), next };
 });
 
 /** How many files there are, and how many for whom. */
@@ -425,7 +425,7 @@ export const view = Effect.fn("Downloads.view")(function* (id: DownloadId, reade
 export const versionsFor = Effect.fn("Downloads.versionsFor")(function* (
   id: DownloadId,
   reader: Reader,
-  before?: DownloadVersionId,
+  { before, limit }: InParts<DownloadVersionId> = {},
 ) {
   const { read } = yield* Database;
   yield* allowed(id, reader);
@@ -446,9 +446,10 @@ export const versionsFor = Effect.fn("Downloads.versionsFor")(function* (
       ),
     )
     .orderBy(...Versions.latestFirst)
-    .limit(size + 1);
+    .limit(oneMore({ limit }));
   return pageOf(
     Array.map(found, ({ notes, ...row }): VersionView => ({ ...versionOf(row), notes: inLanguage(notes) })),
+    { limit },
   );
 });
 

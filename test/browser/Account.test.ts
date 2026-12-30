@@ -993,6 +993,26 @@ layer(services, {
     }).pipe(Effect.scoped),
   );
 
+  it.effect("say which application has sent somebody to sign in, however they do", () =>
+    Effect.gen(function* () {
+      const { url } = yield* Installation;
+      const context = yield* visitor(yield* browsers, { baseURL: url, locale: "en" });
+      const page = yield* opened(context);
+      const consent = yield* consentOf(context, url, { name: "Wiki", address: "https://wiki.example" });
+      yield* asked(() => page.goto(consent));
+      const told = page.locator("main hgroup", { hasText: "To continue to Wiki (wiki.example)" });
+      yield* asked(() => page.waitForURL("**/login?next=*"));
+      yield* asked(() => told.waitFor());
+      yield* asked(() => page.getByRole("link", { name: "Create account" }).click());
+      yield* asked(() => page.waitForURL("**/register?next=*"));
+      yield* asked(() => told.waitFor());
+
+      // Nobody but wsctl says which one it is.
+      yield* asked(() => page.goto(at("/login?next=/consent?request=Wiki"), { waitUntil: "networkidle" }));
+      assert.strictEqual(yield* asked(() => page.locator("main hgroup").innerText()), "Sign in");
+    }).pipe(Effect.scoped),
+  );
+
   it.effect("are offered another code once nobody can try the one that was sent any more", () =>
     Effect.gen(function* () {
       const { url } = yield* Installation;

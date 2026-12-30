@@ -32,6 +32,9 @@ import { ServerState } from "./ServerState.ts";
 /** Whoever waits for the end of an outage leaves the page open. */
 const often = "1 minute";
 
+/** How many of the issues that are over stand on the page. */
+const pastShown = 10;
+
 class WatchIssues extends UiHttpApi.QueryService<WatchIssues>()("customer/WatchIssues", {
   ...queries,
   group: "content",
@@ -64,7 +67,7 @@ export const Status = Html.component({
     past: {
       query: ListPastIssues,
       args: ({ props: { route }, reads: { words } }) => ({
-        query: { ...Struct.pick(route.search, ["before"]), language: words.language },
+        query: { ...Struct.pick(route.search, ["before"]), limit: pastShown, language: words.language },
       }),
     },
     servers: { query: WatchServers, args: () => ({}) },

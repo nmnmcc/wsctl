@@ -745,6 +745,7 @@ export interface Messages {
     readonly missing: string;
     /** Only those who write programs read it. */
     readonly reused: string;
+    readonly outdated: string;
     readonly unauthorized: Readonly<Record<Stranger, string>>;
     readonly forbidden: Readonly<Record<Obstacle, string>>;
     /** When there is another try. */

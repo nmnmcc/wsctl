@@ -91,6 +91,11 @@ const write = Effect.fnUntraced(function* (directory: string, written: Readonly<
 const patience = 180_000;
 
 // Processes take real time.
+/** What is said of plugins that are gone though they were in use. */
+const lost = (what: string, how: string) =>
+  `Plugins are gone that were in use, and what is kept of them would be lost for good:\n${what}` +
+  `Install them again, or give them up: wsctl migrate ${how}\n`;
+
 layer(settled, { excludeTestServices: true })("An update", (it) => {
   it.effect(
     "keeps what was there before, and leads back to it",
@@ -228,34 +233,30 @@ layer(settled, { excludeTestServices: true })("An update", (it) => {
         );
         yield* meddle(env, (sql) => sql`insert into ways (gateway, position) values ('till', 1)`);
         const ways = meddle(env, (sql) => sql`select gateway from ways`);
-        const lost =
-          "Plugins are gone, and what is kept of their modules would be lost for good:\n" +
-          "  the payment provider till of name-shop (settings of how customers see it: 1)\n" +
-          "Install them again, or have this forgotten: wsctl migrate --forget till\n";
+        const till = "  the payment provider till of name-shop (settings of how customers see it: 1)\n";
 
         assert.deepStrictEqual(yield* run(["migrate"], without, here), {
           out: "",
           err:
-            "Plugins are gone whose modules are still needed:\n" +
-            "  the registrar names of name-shop (it is switched on)\n" +
-            "Install them again. Then move what needs these modules elsewhere and switch them off, before you remove them.\n" +
-            lost +
+            lost(`${till}  the registrar names of name-shop (it is switched on)\n`, "--forget till --forget names") +
             "Everything is as it was.\n",
           code: 78,
         });
-        assert.include((yield* run(["serve"], without, here)).err, "name-shop/names");
+        const refused = yield* run(["serve"], without, here);
+        assert.match(refused.err, /^What plugins have brought is gone: [^.]*name-shop\/names\. .*WSCTL_PLUGINS/);
+        assert.strictEqual(refused.code, 78);
 
         yield* meddle(env, (sql) => sql`delete from settings where key = 'registrar:names'`);
         assert.deepStrictEqual(yield* run(["migrate"], without, here), {
           out: "",
-          err: `${lost}Everything is as it was.\n`,
+          err: `${lost(till, "--forget till")}Everything is as it was.\n`,
           code: 78,
         });
         assert.deepStrictEqual(yield* run(["migrate", "--forget", "stripe"], without, here), {
           out: "",
           err:
-            "Nothing can be forgotten of stripe: only what is kept of modules whose plugins are gone.\n" +
-            lost +
+            "Nothing can be forgotten of stripe: only what plugins have brought that are gone.\n" +
+            lost(till, "--forget till") +
             "Everything is as it was.\n",
           code: 78,
         });

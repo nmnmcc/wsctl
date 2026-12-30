@@ -11,6 +11,7 @@ import { LogFilter, Matter, RecordId } from "./Matter.ts";
 import { MistakeEntry, MistakeView } from "./Mistakes.ts";
 import { Money } from "./Money.ts";
 import { Network } from "./Network.ts";
+import { inParts } from "./Page.ts";
 import { CustomerName, OrderName, UserName } from "./Reference.ts";
 import { some } from "./Several.ts";
 import { HostName, Line } from "./Text.ts";
@@ -92,7 +93,7 @@ export const FailureFilter = Schema.Struct({
   ...LogFilter.fields,
   /** Only what this server was to do, or was to be asked. */
   serverId: Schema.optionalKey(ServerId),
-  before: Schema.optionalKey(FailureId),
+  ...inParts(FailureId),
 });
 export type FailureFilter = typeof FailureFilter.Type;
 
@@ -160,12 +161,12 @@ export const TimelineFilter = Schema.Struct({
   /** Only what was done from this address, or from one in this network. */
   network: Schema.optionalKey(Network),
   /** The ID of the last entry that one has, whichever log it is from. */
-  before: Schema.optionalKey(RecordId),
+  ...inParts(RecordId),
 });
 export type TimelineFilter = typeof TimelineFilter.Type;
 
 /** The same for all that is asked for at once. */
-export const TimelineSelection = Schema.Struct(Struct.omit(TimelineFilter.fields, ["before"]));
+export const TimelineSelection = Schema.Struct(Struct.omit(TimelineFilter.fields, ["before", "limit"]));
 export type TimelineSelection = typeof TimelineSelection.Type;
 
 /** An entry of a log, and what else belongs to the same occasion. */
@@ -235,6 +236,6 @@ export const HistoryFilter = Schema.Struct({
   part: Schema.optionalKey(HistoryPart),
   /** With `deeds` it leaves out what other systems were asked, as what was done says that in fewer words. */
   only: Schema.optionalKey(Schema.Literal("deeds")),
-  before: Schema.optionalKey(RecordId),
+  ...inParts(RecordId),
 });
 export type HistoryFilter = typeof HistoryFilter.Type;

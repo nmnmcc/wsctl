@@ -87,7 +87,7 @@ const loaded = (id: DownloadId, version?: DownloadVersionId, reader = stranger) 
   });
 
 const versionsOf = (id: DownloadId, before?: DownloadVersionId) =>
-  Effect.map(inquiry(Downloads.versionsFor(id, stranger, before)), Struct.get("entries"));
+  Effect.map(inquiry(Downloads.versionsFor(id, stranger, { before })), Struct.get("entries"));
 const numbersOf = (id: DownloadId) => Effect.map(versionsOf(id), Array.map(Struct.get("number")));
 const recordsOf = (id: DownloadId) => Effect.map(inquiry(DownloadVersions.records(id)), Struct.get("entries"));
 

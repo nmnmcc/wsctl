@@ -195,7 +195,7 @@ export const DeskLive = HttpApiBuilder.group(Api, "desk", (handlers) =>
     mailFilters: () => inquiry(Incoming.filters),
     addMailFilter: ({ payload }) => operation(Incoming.addFilter(payload)),
     tryMailFilter: ({ payload }) => inquiry(Incoming.matchesOf(payload)),
-    filteredMails: ({ query }) => inquiry(Incoming.filtered(query.before)),
+    filteredMails: ({ query }) => inquiry(Incoming.filtered(query)),
     removeMailFilter: ({ params }) => operation(Incoming.removeFilter(params.id)),
   }),
 );

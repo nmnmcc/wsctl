@@ -458,6 +458,7 @@ export const rule: Messages["rule"] = {
 export const denial: Messages["denial"] = {
   missing: "不存在",
   reused: "Idempotency-Key 已用於另一個請求",
+  outdated: "讀取後已有變更",
   unauthorized: {
     unknown: "未登入",
     malformed: "金鑰不完整或並非由本系統核發",

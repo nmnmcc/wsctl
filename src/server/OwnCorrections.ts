@@ -22,7 +22,7 @@ import {
 } from "#domain/Corrections";
 import type { NoteCreditChange } from "#domain/Credit";
 import type { CorrectionId } from "#domain/Ids";
-import { pageOf, size } from "#domain/Page";
+import { oneMore, pageOf } from "#domain/Page";
 import type { Cell } from "#domain/Reports";
 import type { CorrectionKind } from "#domain/Vocabulary";
 import { correctionKindName, destinationName } from "#localization/Cells";
@@ -164,7 +164,7 @@ const find = Effect.fnUntraced(function* (filter: OwnCorrectionFilter, limit?: n
 
 /** The notes and refunds of the account, the latest first. */
 export const list = Effect.fn("OwnCorrections.list")(function* (filter: OwnCorrectionFilter) {
-  return pageOf(Array.take(yield* find(filter, size + 1), size + 1));
+  return pageOf(Array.take(yield* find(filter, oneMore(filter)), oneMore(filter)), filter);
 });
 
 /** What the notes and refunds of this year come to. */

@@ -12,7 +12,7 @@ import { reach } from "#domain/DueBy";
 import { NotFound } from "#domain/Errors";
 import { type AdminId, TicketId, TodoId } from "#domain/Ids";
 import { Matter, RecordId, Related } from "#domain/Matter";
-import { size } from "#domain/Page";
+import { oneMore } from "#domain/Page";
 import { grants } from "#domain/Permission";
 import { Hit } from "#domain/Search";
 import { mostAtOnce } from "#domain/Several";
@@ -456,14 +456,17 @@ const isRelated = Schema.is(Related);
 /** Something that waits although the record is gone that it is about, or is not for everybody who sees it. */
 const isLoose = Waiting.isAnyOf(["Todo", "Failure", "Invoices", "Payout", "DataRequest", "Permission", "TaxReturn"]);
 
-const rowsOf = Effect.fnUntraced(function* (wanted: Wanted, part: Pick<QueueFilter, "before" | "order"> = {}) {
+const rowsOf = Effect.fnUntraced(function* (
+  wanted: Wanted,
+  part: Pick<QueueFilter, "before" | "limit" | "order"> = {},
+) {
   const { stream } = yield* Database;
   const order = ordered(QueueOrder, part, sql`id`, { due: place });
   const rows = yield* Stream.runCollect(
     stream(sql`with ${yield* waiting(wanted)}
       select ${entryOf(sql`'place', ${order.place}`)}
       from (${wanted.kinds.length > 1 ? yield* gathered : sql`select * from waiting`}) as entries
-      where ${order.where ?? sql`true`} order by ${sql.join(order.orderBy, sql`, `)} limit ${size + 1}`),
+      where ${order.where ?? sql`true`} order by ${sql.join(order.orderBy, sql`, `)} limit ${oneMore(part)}`),
   );
   return order.partOf(
     yield* Effect.orDie(Effect.forEach(rows, (row) => Effect.map(decodeRow(row), Struct.get("entry")))),
@@ -499,13 +502,11 @@ const withRecords = Effect.fnUntraced(function* (entries: ReadonlyArray<typeof W
 });
 
 /** What waits for the one who asks: what is due first, and then what waits longest. */
-export const list = Effect.fn("Workbench.list")(function* ({ before, kind, order, ...filter }: QueueFilter) {
-  const kinds = kindsFor(yield* self, kind);
+export const list = Effect.fn("Workbench.list")(function* (filter: QueueFilter) {
+  const kinds = kindsFor(yield* self, filter.kind);
   if (Array.isReadonlyArrayEmpty(kinds)) return { entries: [], next: null };
-  const { entries, next } = yield* rowsOf(
-    { ...filter, kinds },
-    { ...(before === undefined ? {} : { before }), ...(order === undefined ? {} : { order }) },
-  );
+  const wanted = Struct.omit(filter, ["before", "kind", "limit", "order"]);
+  const { entries, next } = yield* rowsOf({ ...wanted, kinds }, filter);
   return {
     entries: Array.getSomes(yield* withRecords(entries)),
     next,

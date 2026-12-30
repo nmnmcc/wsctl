@@ -21,7 +21,7 @@ import {
 } from "effect";
 import { SqlClient } from "effect/sql";
 
-import type { Migrations } from "#domain/Health";
+import type { Applied } from "#domain/Health";
 
 import * as Outages from "../Outages.ts";
 import * as Variables from "../Variables.ts";
@@ -80,7 +80,7 @@ export const migrations = Effect.gen(function* () {
 }).pipe(Effect.orDie, Effect.withSpan("Database.migrations"));
 
 /** The names of migrations that this version knows, compared with those that the database has. */
-const compared = (known: ReadonlyArray<string>, applied: ReadonlyArray<string>): Migrations => ({
+const compared = (known: ReadonlyArray<string>, applied: ReadonlyArray<string>): Applied => ({
   applied: applied.length,
   pending: Array.sort(Array.difference(known, applied), Order.String),
   unknown: Array.sort(Array.difference(applied, known), Order.String),
@@ -122,7 +122,7 @@ export const progress = Effect.gen(function* () {
     applied: own.applied + jobs.applied,
     pending: [...own.pending, ...jobs.pending],
     unknown: [...own.unknown, ...jobs.unknown],
-  } satisfies Migrations;
+  } satisfies Applied;
 });
 
 /** Comes at once, and whenever the tables may have changed since. */

@@ -28,11 +28,11 @@ import {
   type InvoiceSumsFilter,
   type LastMail,
   type StaffInvoiceEntry,
-  type StaffInvoiceFilter,
+  type InvoicesWanted,
 } from "#domain/Invoices";
 import type { MessageName } from "#domain/Message";
 import { convert } from "#domain/Money";
-import { size } from "#domain/Page";
+import { oneMore } from "#domain/Page";
 import type { WhoseWork } from "#domain/WhoseWork";
 
 import * as Ahead from "./Ahead.ts";
@@ -46,6 +46,7 @@ import * as Invoices from "./Invoices.ts";
 import { Office } from "./Operation.ts";
 import { ofPurchase, purchasesBilled } from "./Purchases.ts";
 import { ofDispute } from "./Reference.ts";
+import { changedOf } from "./Since.ts";
 import { self } from "./Staff.ts";
 import { worth } from "./Worths.ts";
 
@@ -253,7 +254,7 @@ export const idsOf = Effect.fn("InvoiceList.idsOf")(function* (filter: InvoiceSu
 });
 
 /** The invoices that match, in the order that staff ask for. */
-export const list = Effect.fn("InvoiceList.list")(function* (filter: StaffInvoiceFilter) {
+export const list = Effect.fn("InvoiceList.list")(function* (filter: InvoicesWanted) {
   const { today } = yield* Office;
   const order = ordered(InvoiceOrder, filter, invoices.id, {
     number: null,
@@ -263,9 +264,9 @@ export const list = Effect.fn("InvoiceList.list")(function* (filter: StaffInvoic
     balance: worth(sql`case when ${invoices.status} = 'unpaid' then ${open} else 0 end`),
   });
   const found = yield* (yield* lines(order.place))
-    .where(and(order.where, yield* meant(filter), being(filter.status, today)))
+    .where(and(order.where, yield* meant(filter), being(filter.status, today), changedOf(invoices.id, filter)))
     .orderBy(...order.orderBy)
-    .limit(size + 1);
+    .limit(oneMore(filter));
   const { entries, next } = order.partOf(found);
   return { entries: yield* written(entries), next };
 });

@@ -30,6 +30,7 @@ import { Basket } from "../../Basket.ts";
 import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
+import { arrival, Destination, GetArrival } from "./Destination.ts";
 import { AccountFields, beginningOf, Confirmed, ConsentField, OpeningInput, openingOf } from "./Opening.ts";
 import { Intent, intentOf, OrderFirst } from "./OrderFirst.ts";
 
@@ -95,6 +96,7 @@ export const Register = Html.component({
   message: Message,
   reads: { words: Words, texts: Texts, visit: Visit, basket: Basket, fresh: FreshAccount },
   queries: {
+    arrival,
     begun: {
       query: GetBegun,
       args: ({ reads: { visit } }) =>
@@ -206,7 +208,7 @@ export const Register = Html.component({
         props: { title },
         view: (page) =>
           h.section.class("stack").children(
-            page.title(h.h1),
+            h.hgroup.children(page.title(h.h1), Destination(h, texts, h.queries.arrival)),
             fresh !== null
               ? FreshCodes(h, {
                   props: { ...fresh, company: site.companyName, instead: null, isBusy: false },
@@ -226,4 +228,4 @@ export const Register = Html.component({
       });
     },
   })
-  .pipe(Component.provide([GetBegun.layer, SignUp.layer, FreshAccount]));
+  .pipe(Component.provide([GetArrival.layer, GetBegun.layer, SignUp.layer, FreshAccount]));

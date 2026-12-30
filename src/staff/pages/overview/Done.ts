@@ -93,7 +93,7 @@ export const Done = Html.component({
                 ),
               }),
             ),
-            Loaded(h, words, h.queries.done, ({ entries, events: counted, isLast }) => {
+            Loaded(h, words, h.queries.done, ({ entries, events: counted, next }) => {
               const asked = Array.filter(counted, ({ event }) => filter.event === undefined || event === filter.event);
               return h.div.class("stack").children(
                 Table(h, words, {
@@ -155,7 +155,7 @@ export const Done = Html.component({
                 Pager(
                   h,
                   before,
-                  { entries, isLast },
+                  { entries, next },
                   (more) => StaffRoute.Done.href({ search: { ...filter, ...more } }),
                   {
                     all: words.format.number(Number.sumAll(Array.map(asked, Struct.get("count")))),

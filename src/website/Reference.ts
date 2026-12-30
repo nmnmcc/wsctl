@@ -1,6 +1,6 @@
 /** The pages of the manual about the API, made from its contract, and about the events that wsctl sends. */
 import { Array, Effect, Function, Option, Order, pipe, Predicate, Record, Result, Schema, String } from "effect";
-import { HttpApi, type HttpApiEndpoint } from "effect/http-api";
+import { HttpApi, type HttpApiEndpoint, HttpApiSchema } from "effect/http-api";
 import { type Html, Markdown, type MarkdownParser } from "effect/ui/html";
 
 import { Icon } from "#components/Icon";
@@ -12,7 +12,7 @@ import { chaptersOf } from "#domain/Markdown";
 import { catalogs } from "#localization/Catalogs";
 import { hooks } from "#localization/catalogs/en/staff/hooks";
 import { permissions } from "#localization/catalogs/en/staff/permissions";
-import { accessOf, dictionary, nounOf, phraseOf, summaryOf } from "#server/http/Contract";
+import { accessOf, dictionary, nounOf, phraseOf, summaryOf, takesKey, versionFor } from "#server/http/Contract";
 import { exampleOf, singular } from "#server/http/Examples";
 import { remarks } from "#server/http/Remarks";
 
@@ -131,8 +131,8 @@ const refusals = (known: ReadonlyArray<Rule>): ReadonlyArray<Markdown.Block> =>
       ];
 
 /** What a call looks like in a shell, and in the client for TypeScript. */
-const calledBy = (call: string, { method, params, path, payload, query }: HttpApiEndpoint.Top) => {
-  const isOfStaff = String.startsWith("/api/staff/")(path);
+const calledBy = (call: string, endpoint: HttpApiEndpoint.Top) => {
+  const { method, params, path, payload, query } = endpoint;
   const address = Array.join(
     Array.map(String.split("/")(path), (step) =>
       String.startsWith(":")(step) ? `$${String.toUpperCase(String.slice(1)(step))}` : step,
@@ -142,7 +142,7 @@ const calledBy = (call: string, { method, params, path, payload, query }: HttpAp
   const types = Array.fromIterable(payload.keys());
   const shell = [
     `curl ${method === "GET" || (method === "POST" && Array.contains(types, "application/json")) ? "" : `--request ${method} `}"$WSCTL${address}"`,
-    ...(isOfStaff ? [`--header "Authorization: Bearer $KEY"`] : []),
+    ...(takesKey(endpoint) ? [`--header "Authorization: Bearer $KEY"`] : []),
     ...(Array.contains(types, "application/json") ? ["--json @body.json"] : []),
     ...(Array.contains(types, "multipart/form-data") && !Array.contains(types, "application/json")
       ? ["--form input=@input.json"]
@@ -170,16 +170,21 @@ const endpoints = Effect.gen(function* () {
     onEndpoint: ({ endpoint, group, mergedAnnotations, successes }) => {
       const { identifier, method, path, payload, query } = endpoint;
       const { isOpen, words: access } = accessOf(endpoint, mergedAnnotations);
+      const version = Option.match(versionFor(endpoint), {
+        onNone: () => "",
+        onSome: (words) => `The header \`If-Match\` ${words}`,
+      });
       const title = titleOf(group.identifier, identifier);
       const example = exemplified(singular(nounOf(group.identifier)));
       const about = said.ofCall(group.identifier, { name: identifier, method: String.toLowerCase(method), path });
       found.push(
-        Result.map(Result.all([saidIn(about), saidIn(access)]), ([description, holder]) => {
+        Result.map(Result.all([saidIn(about), saidIn(access), saidIn(version)]), ([description, holder, condition]) => {
           const blocks = [
             heading(2, text(title)),
             island("Call", { method, path }),
             ...description,
             island("Access", { to: isOpen ? "all" : "some" }, ...holder),
+            ...condition,
             ...calledBy(`${group.identifier}.${identifier}`, endpoint),
             ...shown("Query", Option.flatMap(Option.fromUndefinedOr(query), typeOf), "in the address"),
             ...Array.flatMap(Array.fromIterable(payload), ([type, { schemas }]) =>
@@ -189,13 +194,17 @@ const endpoints = Effect.gen(function* () {
                   : shown("Body", typeOf(schema), type),
               ),
             ),
-            ...Array.flatMap(Array.flatten(Array.fromIterable(successes.values())), (answer) =>
-              Predicate.hasProperty(answer, "contentType") && Predicate.isString(answer.contentType)
-                ? [paragraph(strong("Answer"), text(", a file of the type "), name(answer.contentType))]
-                : Option.match(typeOf(answer), {
-                    onNone: () => [],
-                    onSome: (written) => [...shown("Answer", Option.some(written)), ...example("Answer", answer)],
-                  }),
+            ...Array.flatMap(Array.fromIterable(successes), ([status, answers]) =>
+              Array.flatMap(answers, (answer) =>
+                HttpApiSchema.isNoContent(answer.ast)
+                  ? [paragraph(strong("Answer"), text(", the status "), name(`${status}`), text(" without a body"))]
+                  : Predicate.hasProperty(answer, "contentType") && Predicate.isString(answer.contentType)
+                    ? [paragraph(strong("Answer"), text(", a file of the type "), name(answer.contentType))]
+                    : Option.match(typeOf(answer), {
+                        onNone: () => [],
+                        onSome: (written) => [...shown("Answer", Option.some(written)), ...example("Answer", answer)],
+                      }),
+              ),
             ),
             ...refusals(rulesOf(`${group.identifier}.${identifier}`)),
           ];

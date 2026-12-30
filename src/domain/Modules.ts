@@ -68,7 +68,7 @@ export const notificationsPath = (gateway: string): `/${string}` => `/api/gatewa
  */
 export const ModuleName = Schema.String.check(
   Schema.isPattern(/^[a-z][a-z0-9-]{1,30}$/, {
-    expected: "the name of a plugin or of one of its modules",
+    expected: "2 to 31 lower-case letters, digits and hyphens that begin with a letter",
     problem: { _tag: "Unknown" },
   }),
 );

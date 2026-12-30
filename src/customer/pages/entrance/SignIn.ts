@@ -16,6 +16,7 @@ import { SecondStep } from "#entrance/SecondStep";
 import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
+import { arrival, Destination, GetArrival } from "./Destination.ts";
 
 const Message = UiSchema.TaggedEnum({ Entered: {}, CodeWanted: {} });
 
@@ -34,7 +35,7 @@ export const SignIn = Html.component({
   model: Schema.Null,
   message: Message,
   reads: { texts: Texts, visit: Visit, words: Words },
-  queries: { begun: { query: GetBegun, args: () => ({ params: { realm: "customer" } as const }) } },
+  queries: { arrival, begun: { query: GetBegun, args: () => ({ params: { realm: "customer" } as const }) } },
 })
   .make({
     init: () => null,
@@ -54,7 +55,7 @@ export const SignIn = Html.component({
         props: { title: isAsked ? second.title : signIn.title },
         view: (page) =>
           h.section.class("stack").children(
-            page.title(h.h1),
+            h.hgroup.children(page.title(h.h1), Destination(h, texts, h.queries.arrival)),
             over !== undefined && Notice(h, "info", texts.entrance.over).attr("role", "status"),
             Loaded(h, words, begun, (now) =>
               now._tag === "SecondStep"
@@ -86,4 +87,4 @@ export const SignIn = Html.component({
       });
     },
   })
-  .pipe(Component.provide(GetBegun.layer));
+  .pipe(Component.provide([GetArrival.layer, GetBegun.layer]));

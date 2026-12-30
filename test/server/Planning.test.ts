@@ -1,7 +1,8 @@
 import { assert, layer } from "@effect/vitest";
-import { Array, DateTime, Effect, Ref, Struct } from "effect";
+import { Array, DateTime, Effect, Ref, Stream, Struct } from "effect";
 import { TestClock } from "effect/testing";
 
+import * as Client from "#client/Client";
 import * as CalendarDate from "#domain/CalendarDate";
 import { type AdminId, type RoleId, TodoId } from "#domain/Ids";
 import type { Permission } from "#domain/Permission";
@@ -53,6 +54,11 @@ layer(World.layer, { buildPerTest: true })("What the staff plan", (test) => {
         // Nobody is written to about what they gave to themselves.
         assert.strictEqual(yield* World.mailsOf("StaffTodo"), 1);
         assert.deepStrictEqual(yield* titles, ["Soon", "Later", "Some day"]);
+        const inParts = Stream.paginate({}, (from: Pick<TodoFilter, "before">) =>
+          Effect.map(inquiry(Todos.list({ limit: 1, ...from })), Client.part),
+        );
+        const found = Array.map(yield* Stream.runCollect(inParts), Struct.get("title"));
+        assert.deepStrictEqual(found, ["Soon", "Later", "Some day"]);
         const mine = yield* inquiry(Todos.list({ assignee: "mine" }));
         assert.deepStrictEqual(Array.map(mine.entries, Struct.get("title")), ["Later", "Some day"]);
 

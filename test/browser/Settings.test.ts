@@ -5,9 +5,9 @@ import type { Page } from "playwright-core";
 
 import { password } from "#demo/Browser";
 import { colleagueEmail, staffEmail } from "#demo/Sample";
-import { Page as PageOf } from "#domain/Page";
+import { partOf as partOfList } from "#domain/Page";
 import { SettingsForm } from "#domain/Settings";
-import { SettingsDraft, SettingsVersion } from "#domain/SettingsVersions";
+import { SettingsDraft, SettingsVersion, VersionNumber } from "#domain/SettingsVersions";
 
 import { Installation } from "./installation.ts";
 import {
@@ -72,9 +72,9 @@ layer(services, {
       // The sample has published some versions, and more as it grows.
       const before = yield* Effect.gen(function* () {
         const response = yield* asked(() => office.request.get(at("/api/staff/settings/versions")));
-        const { entries } = yield* Schema.decodeUnknownEffect(Schema.toCodecJson(PageOf(SettingsVersion)))(
-          yield* asked(() => response.json()),
-        );
+        const { entries } = yield* Schema.decodeUnknownEffect(
+          Schema.toCodecJson(partOfList(SettingsVersion, VersionNumber)),
+        )(yield* asked(() => response.json()));
         return Array.head(entries).pipe(Option.match({ onNone: () => 0, onSome: ({ number }) => number }));
       });
       // What a version is about stands in the list, and at the version itself.

@@ -33,7 +33,7 @@ import {
   type StaffOrderView,
 } from "#domain/Orders";
 import type { PaidOrder } from "#domain/Others";
-import { pageOf, size } from "#domain/Page";
+import { oneMore, pageOf } from "#domain/Page";
 import { givenUpOn } from "#domain/Pursuit";
 import * as Rate from "#domain/Rate";
 import { ownRegistrant } from "#domain/Registrant";
@@ -854,7 +854,7 @@ const select = Effect.fnUntraced(function* (
 
 /** The orders of the account, the newest first. */
 export const list = Effect.fn("Orders.list")(({ before, ...selection }: OrderFilter) =>
-  Effect.map(select(selection, before, size + 1), pageOf),
+  Effect.map(select(selection, before, oneMore(selection)), (found) => pageOf(found, selection)),
 );
 
 /** How many orders the account has, and what they can be for. */

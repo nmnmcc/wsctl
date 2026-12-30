@@ -12,8 +12,8 @@ import {
 import { CycleChange, CycleChoice, CycleOffer } from "../CycleChange.ts";
 import { Forbidden, NotFound, Refused, TooMany } from "../Errors.ts";
 import { Belongings, Handover, HoldingsOrder, HoldingsRefusals } from "../Holdings.ts";
-import { CustomerId, DomainId, ServiceId } from "../Ids.ts";
-import { Page } from "../Page.ts";
+import { CustomerId, DomainId, ServiceId, HeldId } from "../Ids.ts";
+import { partOf } from "../Page.ts";
 import { AreaOfStaff, Confirmed, NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
 
 const params = { id: CustomerId };
@@ -24,7 +24,7 @@ export class HoldingsApi extends HttpApiGroup.make("holdings")
     HttpApiEndpoint.get("ofCustomer", "/customers/:id/products", {
       params,
       query: CustomerProductFilter,
-      success: Page(CustomerProduct),
+      success: partOf(CustomerProduct, HeldId),
       error: NotFound,
     }),
     /** What a customer pays for all that renews by itself, how many products match, and where they are. */

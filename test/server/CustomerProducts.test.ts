@@ -45,8 +45,8 @@ layer(World.layer, { buildPerTest: true })("The products of a customer", (test) 
       assert.deepStrictEqual(yield* namesIn(id, { part: "used" }), ["Backups", "Plan 2", "example.com"]);
       assert.deepStrictEqual(yield* namesIn(id, { part: "ended" }), ["Plan 1"]);
 
-      const { entries, isLast } = yield* inquiry(CustomerProducts.list(id, { before: site.id }));
-      assert.isTrue(isLast);
+      const { entries, next } = yield* inquiry(CustomerProducts.list(id, { before: site.id }));
+      assert.isNull(next);
       const [domain, over] = entries;
       World.isWith(domain, { _tag: "Domain", startedOn: "2025-01-15", autoRenew: true, registrar: "namesilo" });
       World.isWith(over, {

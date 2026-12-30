@@ -2,7 +2,7 @@
 import { type SQL, sql, type SQLWrapper } from "drizzle-orm";
 import { Array, Option, Struct } from "effect";
 
-import { deciding, size, type Trait } from "#domain/Page";
+import { pageOf, type Asked, deciding, type Trait } from "#domain/Page";
 
 import { folded } from "./Search.ts";
 
@@ -22,9 +22,9 @@ interface Place<Traits> {
  * of an entry is what it is put in order by, and then its ID, so that those
  * that are alike have an order too and a part never begins twice at the same.
  */
-export const ordered = <Traits extends Readonly<Record<string, Trait>>, Asked>(
-  ordering: { readonly traits: Traits; readonly of: (asked: Asked) => Order<Traits> },
-  asked: Asked & { readonly before?: Place<Traits> },
+export const ordered = <Traits extends Readonly<Record<string, Trait>>, Filter>(
+  ordering: { readonly traits: Traits; readonly of: (asked: Filter) => Order<Traits> },
+  asked: Filter & Asked & { readonly before?: Place<Traits> },
   id: SQLWrapper,
   /** What an entry is put in order by, which is never null. For its age the ID is enough. */
   by: { readonly [Name in keyof Traits]: Traits[Name] extends "age" ? null : SQLWrapper },
@@ -55,13 +55,11 @@ export const ordered = <Traits extends Readonly<Record<string, Trait>>, Asked>(
     place: shown === null ? sql<string>`''` : sql<string>`(${shown})::text`,
     /** Makes the part of what was found, which is one entry more than fits if there is more. */
     partOf: <A extends { readonly id: string; readonly place: string }>(found: ReadonlyArray<A>) => {
-      const entries = Array.take(found, size);
+      const { entries } = pageOf(found, asked);
+      const last = entries.length < found.length ? Array.last(entries) : Option.none();
       return {
         entries: Array.map(entries, Struct.omit(["place"])),
-        next:
-          found.length > size
-            ? Option.getOrNull(Option.map(Array.last(entries), (last) => ({ order, value: last.place, id: last.id })))
-            : null,
+        next: Option.getOrNull(Option.map(last, ({ id: after, place }) => ({ order, value: place, id: after }))),
       };
     },
   };

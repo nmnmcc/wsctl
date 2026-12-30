@@ -1,6 +1,7 @@
 /** The versions of the rules of the operator, and what waits to be in the next one. */
 import { Schema, Struct } from "effect";
 
+import { inParts } from "./Page.ts";
 import { SafeguardsChange, sectionOf, SettingsChange, SettingsForm } from "./Settings.ts";
 import { OptionalLine } from "./Text.ts";
 
@@ -78,8 +79,7 @@ export const SettingsVersion = Schema.Struct({
 export type SettingsVersion = typeof SettingsVersion.Type;
 
 export const SettingsVersionFilter = Schema.Struct({
-  /** Begins after this version, of which the list goes back to the first. */
-  before: Schema.optionalKey(VersionInAddress),
+  ...inParts(VersionInAddress),
 });
 
 export const SettingsVersionView = Schema.Struct({

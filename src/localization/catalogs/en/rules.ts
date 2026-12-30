@@ -461,6 +461,7 @@ export const rule: Messages["rule"] = {
 export const denial: Messages["denial"] = {
   missing: "Does not exist",
   reused: "Idempotency-Key already used for another request",
+  outdated: "Changed since it was read",
   unauthorized: {
     unknown: "Not signed in",
     malformed: "Key incomplete or not issued here",

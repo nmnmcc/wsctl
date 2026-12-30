@@ -22,6 +22,7 @@ import { Share } from "./Rate.ts";
 import { CustomerName, GroupName, InvoiceName } from "./Reference.ts";
 import { SignUp } from "./Sessions.ts";
 import { some } from "./Several.ts";
+import { ofLate } from "./Since.ts";
 import { fitsAddress, TaxIdState } from "./TaxId.ts";
 import { GroupTerm, GroupTerms, Term, Terms } from "./Terms.ts";
 import {
@@ -435,9 +436,13 @@ export const CustomerFilter = Schema.Struct({
 });
 export type CustomerFilter = typeof CustomerFilter.Type;
 
+/** Which customers a program wants, that may know the others. */
+export const CustomersWanted = Schema.Struct({ ...CustomerFilter.fields, ...ofLate });
+export type CustomersWanted = typeof CustomersWanted.Type;
+
 /** Which customers a file is about: those whom staff have chosen, or all that match. */
 export const CustomersInFile = Schema.Struct({
-  ...Struct.omit(CustomerFilter.fields, ["before", "order"]),
+  ...Struct.omit(CustomerFilter.fields, ["before", "limit", "order"]),
   customers: Schema.optionalKey(some(CustomerId)),
 });
 export type CustomersInFile = typeof CustomersInFile.Type;

@@ -984,6 +984,7 @@ export const setup: StaffTexts["setup"] = {
     updateTo: (version: string): string => `更新至 ${version}`,
     unfit: "需要其他版本的 wsctl",
     packed: "包",
+    added: "已添加",
     brings: "提供",
     hears: "事件",
     failedAt: "上次失败",

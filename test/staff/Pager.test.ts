@@ -8,6 +8,7 @@ import { HtmlLocator, HtmlPlay } from "effect/ui/html/testing";
 import { Locator, TestHost } from "effect/ui/testing";
 
 import { Words } from "#components/Words";
+import { pageOf } from "#domain/Page";
 import { mostInView } from "#domain/SavedViews";
 import { texts } from "#localization/catalogs/de/staff/index";
 import { clients } from "#staff/Client";
@@ -40,7 +41,7 @@ const ListPage = Component.provide(
         Pager(
           h,
           before,
-          { entries: Array.take(entries, each), isLast: size <= each },
+          pageOf(entries, { limit: each }),
           (more) => `/list${more.before === undefined ? "" : `?before=${more.before}`}`,
           said === null
             ? { asked: { _tag: "Projects", filter: {} } }

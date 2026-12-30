@@ -13,7 +13,7 @@ import {
 } from "#domain/Downloads";
 import { NotFound } from "#domain/Errors";
 import type { DownloadId, DownloadVersionId } from "#domain/Ids";
-import { pageOf, size } from "#domain/Page";
+import { type InParts, oneMore, pageOf } from "#domain/Page";
 import type { Translated } from "#domain/Translated";
 
 import { sending, type StoredFile } from "./Attachments.ts";
@@ -235,7 +235,10 @@ export const offer = Effect.fn("DownloadVersions.offer")(function* (id: Download
 });
 
 /** The versions of a file for staff, the latest first, with those that customers cannot have any more. */
-export const records = Effect.fn("DownloadVersions.records")(function* (id: DownloadId, before?: DownloadVersionId) {
+export const records = Effect.fn("DownloadVersions.records")(function* (
+  id: DownloadId,
+  { before, limit }: InParts<DownloadVersionId> = {},
+) {
   const { read } = yield* Database;
   yield* asked(read.query.downloads.findFirst({ where: { id }, columns: { id: true } }));
   const isStill = or(isOffered, yield* isKept);
@@ -244,8 +247,8 @@ export const records = Effect.fn("DownloadVersions.records")(function* (id: Down
     .from(versions)
     .where(and(eq(versions.downloadId, id), isStill, before === undefined ? undefined : isBehind(versions, before)))
     .orderBy(...latestFirst)
-    .limit(size + 1);
-  return pageOf(Array.map(found, recordOf));
+    .limit(oneMore({ limit }));
+  return pageOf(Array.map(found, recordOf), { limit });
 });
 
 /** A version that is here, to be sent to staff: the one that they name, or else the latest. */

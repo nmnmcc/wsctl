@@ -71,7 +71,7 @@ import type {
 import type { Language } from "#domain/Language";
 import { type Message, noticeOf, type OpenMessage } from "#domain/Message";
 import { phaseOf } from "#domain/NetworkIssues";
-import { pageOf, size } from "#domain/Page";
+import { oneMore, pageOf } from "#domain/Page";
 import { grants } from "#domain/Permission";
 import { type Facts, filled } from "#domain/Placeholders";
 import { countedDays, type ReplyTargets, targetOf } from "#domain/ReplyTimes";
@@ -1059,8 +1059,6 @@ const following = (before: TicketId | undefined) =>
           isAfter({ id, at: lastReplyAt }, { table: tickets, id: tickets.id, at: tickets.lastReplyAt }, before),
       };
 
-const latest = { orderBy: { lastReplyAt: "desc", id: "desc" }, limit: size + 1 } as const;
-
 /** What tickets are put in order by, the first of it first. */
 type Places<Columns> = (ticket: Columns) => ReadonlyArray<SQL>;
 
@@ -1126,7 +1124,7 @@ export const list = Effect.fn("Support.list")(function* ({ before, turn, ...soug
   const isSought = yield* soughtBy(sought);
   const found = yield* read.query.tickets.findMany({
     orderBy: ownPlaces,
-    limit: size + 1,
+    limit: oneMore(sought),
     where: {
       AND: [
         { RAW: (ticket) => given(isSought(ticket)) },
@@ -1143,6 +1141,7 @@ export const list = Effect.fn("Support.list")(function* ({ before, turn, ...soug
       service: serviceIn(ticket),
       rating: ratingOf(ticket.opinion?.scores ?? []),
     })),
+    sought,
   );
 });
 
@@ -2199,8 +2198,8 @@ export const staffList = Effect.fn("Support.staffList")(function* ({ before, ord
   const isPlaced = order === "priority" || (isWork && order === undefined);
   const person = { columns: { id: true, name: true, email: true } } as const;
   const found = yield* read.query.tickets.findMany({
-    ...latest,
-    ...(isPlaced ? { orderBy: places } : {}),
+    orderBy: isPlaced ? places : { lastReplyAt: "desc", id: "desc" },
+    limit: oneMore(filter),
     where: {
       AND: [
         ...(yield* meant(who, filter)),
@@ -2224,7 +2223,7 @@ export const staffList = Effect.fn("Support.staffList")(function* ({ before, ord
         ticket.state.meaning === "waiting" ? ticket[settings.keepPlaceInQueue ? "queuedAt" : "lastReplyAt"] : null,
     })),
   );
-  return pageOf(entries);
+  return pageOf(entries, filter);
 });
 
 /** The first ticket that waits for an administrator, unless a colleague takes care of it. */

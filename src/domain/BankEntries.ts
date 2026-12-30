@@ -7,6 +7,7 @@ import { BankAccountId, BankEntryId, CustomerId, InvoiceId, TransactionId } from
 import { DayOrder, DecimalMark } from "./Imports.ts";
 import { GatewayName } from "./Modules.ts";
 import { Money } from "./Money.ts";
+import { inParts } from "./Page.ts";
 import { expects, fitting } from "./Problem.ts";
 import { CustomerName, InvoiceName } from "./Reference.ts";
 import { SettlementName } from "./Settlements.ts";
@@ -177,7 +178,7 @@ export const BankEntryFilter = Schema.Struct({
   accountId: Schema.optionalKey(BankAccountId),
   /** Only what this customer has paid. What is not matched yet counts if it is probably from them. */
   customerId: Schema.optionalKey(CustomerId),
-  before: Schema.optionalKey(BankEntryId),
+  ...inParts(BankEntryId),
 });
 export type BankEntryFilter = typeof BankEntryFilter.Type;
 
