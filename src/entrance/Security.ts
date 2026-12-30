@@ -182,7 +182,7 @@ export const make = <Forget, Disable, Remove, End, EndOthers, Choose, Connect, D
       const { added, lastUsed, name: nameOf, never, passkeys, remove } = messages.entrance.security;
       return Part(
         h,
-        { title: passkeys.title, more: h.a.attr("href", adding).children(passkeys.add) },
+        { title: passkeys.title, more: words.knowsPasskeys && h.a.attr("href", adding).children(passkeys.add) },
         Table(h, words, {
           rows: all,
           empty: { text: passkeys.none, add: null },
