@@ -18,12 +18,12 @@ import { Words } from "#components/Words";
 import { mayAccess } from "#domain/Access";
 import { FirstAccount } from "#domain/Accounts";
 import * as Amount from "#domain/Amount";
-import { FirstOrder, Placed } from "#domain/Orders";
+import { FirstOrder, Placed, Placement } from "#domain/Orders";
 import type { CustomerVisit } from "#domain/Site";
 import { StoreProduct } from "#domain/Store";
 
 import { Agreement } from "../../Agreement.ts";
-import { Basket } from "../../Basket.ts";
+import { Basket, broughtBy } from "../../Basket.ts";
 import { CustomerClient } from "../../Client.ts";
 import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
@@ -92,7 +92,7 @@ const FreeOrderForm = Form.about(
   "FreeOrderForm",
   Schema.Struct({
     ...Struct.pick(Subject.fields, ["productId", "waitId", "look"]),
-    referrer: Schema.NullOr(Schema.String),
+    ...Struct.pick(Placement.fields, ["link", "referrer"]),
   }),
   {
     input: Schema.Struct({
@@ -104,15 +104,14 @@ const FreeOrderForm = Form.about(
       ),
     }),
     command: PlaceFree,
-    args: ({ configuration, newcomer, order }, { look, productId, referrer, waitId }) => ({
+    args: ({ configuration, newcomer, order }, { look, productId, waitId, ...brought }) => ({
       order: placementOf(order, {
         ids: [productId],
         cart: cartWith(configuration, { productId, waitId, look }),
-        referrer,
+        ...brought,
         registrant: null,
         total: Amount.zero,
         ways: [],
-        isBasket: false,
       }),
       account: newcomer === null ? null : { ...openingOf(newcomer.account), email: newcomer.email },
     }),
@@ -167,7 +166,7 @@ export const FreeOrder = Html.component({
         FreeOrderForm(h, {
           props: {
             success: null,
-            subject: { productId: id, waitId, look, referrer: basket.contents.referral?.code ?? null },
+            subject: { productId: id, waitId, look, ...broughtBy(basket.contents) },
             initial: {
               configuration,
               order: beginningOrder(priced, [], { frame: visit.frame }),

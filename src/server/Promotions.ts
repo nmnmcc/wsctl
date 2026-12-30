@@ -16,17 +16,14 @@ import {
   type PromotionStop,
   type PromotionView,
 } from "#domain/Promotions";
-import { OrderStatus } from "#domain/Vocabulary";
 
 import { Database, Writer } from "./database/Database.ts";
 import { narrowed } from "./database/Narrowed.ts";
 import { orders, products, promotionGroups, promotionProducts, promotions } from "./database/schema/index.ts";
 import { matching, searchable } from "./database/Search.ts";
 import { asked, audit, first, known, Office } from "./Operation.ts";
+import { standing } from "./OrderIncome.ts";
 import * as Tokens from "./security/Tokens.ts";
-
-/** The orders that count as a use of a promotion: those that were not withdrawn. */
-export const standing = inArray(orders.status, OrderStatus.pick(["pending", "active"]).literals);
 
 /** How many orders have used a promotion. */
 const usesOf = Effect.map(Database, ({ read }) =>
@@ -44,6 +41,16 @@ const standingOf = Effect.map(
     else 'running'
   end`,
 );
+
+/** The code of a promotion as long as it can be used. */
+export const usableCode = Effect.fn("Promotions.usableCode")(function* (id: PromotionId) {
+  const { read } = yield* Database;
+  const [found] = yield* read
+    .select({ code: promotions.code })
+    .from(promotions)
+    .where(and(eq(promotions.id, id), eq(yield* standingOf, "running")));
+  return found?.code ?? null;
+});
 
 /** The part of the list where a promotion is. */
 const partOf: Readonly<Record<PromotionStanding, PromotionState>> = {

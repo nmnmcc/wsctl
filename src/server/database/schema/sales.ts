@@ -85,6 +85,7 @@ import type {
   ServerId,
   ServiceId,
   StockWaitId,
+  TrackingLinkId,
   TransactionId,
   UpgradeId,
   UserId,
@@ -119,6 +120,7 @@ import {
   type Extension,
   HostName,
   type NameLanguage,
+  type Slug,
 } from "#domain/Text";
 import { TranslatedNotes } from "#domain/Translated";
 import { Trouble } from "#domain/Trouble";
@@ -194,6 +196,10 @@ export const orders = snakeCase.table(
     promotionId: uuid()
       .$type<PromotionId>()
       .references(() => promotions.id),
+    /** The link that the customer has followed before. */
+    trackingLinkId: uuid()
+      .$type<TrackingLinkId>()
+      .references((): AnyPgColumn => trackingLinks.id, { onDelete: "set null" }),
     /** What has to be paid for it. An order that costs nothing has none, and several can be paid with one. */
     invoiceId: uuid()
       .$type<InvoiceId>()
@@ -244,6 +250,7 @@ export const orders = snakeCase.table(
     unique().on(t.upgradeId),
     index().on(t.customerId),
     index().on(t.promotionId),
+    index().on(t.trackingLinkId),
     index().on(t.labelId),
     index().on(t.invoiceId),
     index().on(t.adminId),
@@ -2459,6 +2466,47 @@ export const affiliateTerms = snakeCase.table(
   (t) => [
     primaryKey({ columns: [t.affiliateId, t.startsOn] }),
     check("affiliate_terms_agreed", sql`${t.commission} is not null or not ${t.recurring}`),
+  ],
+);
+
+/** A link of the operator that counts who follows it. */
+export const trackingLinks = snakeCase.table(
+  "tracking_links",
+  {
+    id: id<TrackingLinkId>(),
+    name: text().notNull(),
+    slug: text().$type<Slug>().notNull(),
+    /** A page here by its path, or one anywhere on the web. */
+    target: text().notNull(),
+    promotionId: uuid()
+      .$type<PromotionId>()
+      .references(() => promotions.id, { onDelete: "set null" }),
+    /** For how many days an order counts for it. */
+    days: integer().notNull(),
+    createdOn: day().notNull(),
+  },
+  (t) => [
+    unique("tracking_links_slug_taken").on(t.slug),
+    index().on(t.promotionId),
+    check("tracking_links_days", sql`${t.days} between 1 and 365`),
+  ],
+);
+
+/** How many followed a link on a day, and how many of all who did have begun a cart then. */
+export const trackingLinkDays = snakeCase.table(
+  "tracking_link_days",
+  {
+    linkId: uuid()
+      .$type<TrackingLinkId>()
+      .notNull()
+      .references(() => trackingLinks.id, { onDelete: "cascade" }),
+    day: day().notNull(),
+    visitors: integer().notNull().default(0),
+    carts: integer().notNull().default(0),
+  },
+  (t) => [
+    primaryKey({ columns: [t.linkId, t.day] }),
+    check("tracking_link_days_counted", sql`${t.visitors} >= 0 and ${t.carts} >= 0 and ${t.visitors} + ${t.carts} > 0`),
   ],
 );
 

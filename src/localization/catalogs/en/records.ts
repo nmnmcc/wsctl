@@ -927,6 +927,7 @@ export const records: Messages["records"] = {
   ticketRule: "ticket rule",
   ticketStatus: "ticket status",
   tld: "domain extension",
+  trackingLink: "tracking link",
   user: "person",
 };
 

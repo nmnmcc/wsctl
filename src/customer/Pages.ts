@@ -26,6 +26,9 @@ export const pages = {
   RenewNames: Component.lazy("RenewNames", () => import("./pages/store/RenewNames.ts").then((file) => file.RenewNames)),
   Whois: Component.lazy("Whois", () => import("./pages/store/Whois.ts").then((file) => file.Whois)),
   Referral: Component.lazy("Referral", () => import("./pages/store/Referral.ts").then((file) => file.Referral)),
+  TrackingLink: Component.lazy("TrackingLink", () =>
+    import("./pages/store/TrackingLink.ts").then((file) => file.TrackingLink),
+  ),
   Checkout: Component.lazy("Checkout", () => import("./pages/store/Checkout.ts").then((file) => file.Checkout)),
   SignIn: Component.lazy("SignIn", () => import("./pages/entrance/SignIn.ts").then((file) => file.SignIn)),
   Register: Component.lazy("Register", () => import("./pages/entrance/Register.ts").then((file) => file.Register)),
@@ -188,6 +191,7 @@ export const show = <M>(h: Html.H<M>, words: Wording, at: CustomerRoute, session
     DomainSearch: (route) => pages.DomainSearch(h, of(route)),
     Whois: (route) => pages.Whois(h, of(route)),
     Referral: (route) => pages.Referral(h, of(route)),
+    TrackingLink: (route) => pages.TrackingLink(h, of(route)),
     Checkout: (route) => pages.Checkout(h, of(route)),
     SignIn: (route) => pages.SignIn(h, of(route)),
     Register: (route) => pages.Register(h, of(route)),

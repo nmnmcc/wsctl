@@ -55,7 +55,7 @@ const HeldOrder = Schema.Struct({
   since: CalendarDate.CalendarDate,
   /** Whether staff have put it together, who also sell what the store hides, and need not accept it once more. */
   isByStaff: Schema.Boolean.pipe(usually(false)),
-  ...Struct.pick(OrderToQuote.fields, ["notes", "referrer", "registrant"]),
+  ...Struct.pick(OrderToQuote.fields, ["link", "notes", "referrer", "registrant"]),
 });
 export type HeldOrder = typeof HeldOrder.Type;
 
@@ -169,7 +169,7 @@ export const hold = Effect.fn("HeldOrders.hold")(function* ({
   isByStaff = false,
   total,
   ...said
-}: Pick<OrderToQuote, "notes" | "referrer" | "registrant" | "total"> &
+}: Pick<OrderToQuote, "link" | "notes" | "referrer" | "registrant" | "total"> &
   Partial<Pick<HeldOrder, "isByStaff">> & {
     readonly cart: OrderToQuote["cart"] | (Omit<SoldCart, "reduction"> & Pick<HeldOrder, "promotion">);
   }) {
@@ -377,7 +377,7 @@ export const place = Effect.fn("HeldOrders.place")(function* (
   // A registry may want more for a name by now, and a product may be billed until a fixed day.
   if (changesByDay(priced, buyer)) return yield* Ledger.refuse("price_changed");
   const entered = yield* Orders.enter(priced, {
-    ...Struct.pick(order, ["notes", "referrer", "registrant"]),
+    ...Struct.pick(order, ["link", "notes", "referrer", "registrant"]),
     ...(beginsAtOnce === undefined ? {} : { beginsAtOnce }),
     gateway: null,
     isConfirmed: false,

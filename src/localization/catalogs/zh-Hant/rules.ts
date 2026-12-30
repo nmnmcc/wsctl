@@ -60,6 +60,7 @@ export const rule: Messages["rule"] = {
   change_billed: "下一週期已按另一方案出帳",
   affiliates_one_per_customer: "帳戶已在推廣計畫中",
   affiliates_code_taken: "代碼已被使用",
+  tracking_links_slug_taken: "此網址已被其他連結使用",
   invoice_items_funds: "儲值金額為零或計稅",
   invoices_final: "帳單已開立；只能用貸項或借項通知單更正",
   invoices_total: "帳單總額低於零",

@@ -273,6 +273,8 @@ and to `/checkout`.
 With `to=checkout`, customers see the form of the product only if something is left to be filled in, such as a domain, or if
 it cannot be ordered so. Whoever follows the link twice has the product in the cart once.
 
+A [tracking link](billing.md#tracking-links) in front of such a link counts who follows it, and what they order.
+
 A link keeps working when your offer changes. What it asks for and you no longer have is left out, and the page says in which part
 of the form.
 

@@ -137,6 +137,8 @@ export const titles = {
   NewPromotion: "New promotion",
   EditPromotion: "Edit promotion",
   Promotion: "Promotion",
+  TrackingLinks: "Tracking links",
+  TrackingLink: "Tracking link",
   Extensions: "Domain extensions",
   NewExtension: "New domain extension",
   Extension: "Domain extension",

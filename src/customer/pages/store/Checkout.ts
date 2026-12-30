@@ -44,7 +44,7 @@ import { Steps } from "#entrance/Steps";
 import { refusalText } from "#localization/Refusals";
 
 import { Agreement, Allowed } from "../../Agreement.ts";
-import { Basket, Change, changing, type Contents, countOf } from "../../Basket.ts";
+import { Basket, broughtBy, Change, changing, type Contents, countOf } from "../../Basket.ts";
 import { toCart } from "../../CartSheet.ts";
 import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
@@ -537,7 +537,7 @@ export const Checkout = Html.component({
         // A code that does not count for this order is no reason not to place it.
         cart: promotion === null || promotion.refusal === null ? priced : { ...priced, promotion: null },
         total,
-        referrer: contents.referral?.code ?? null,
+        ...broughtBy(contents),
         registrant: Option.getOrNull(who),
         ways: paidBy,
         isBasket: true,

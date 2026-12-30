@@ -26,6 +26,7 @@ import { type GroupsOf, inside, type Inside } from "./Side.ts";
 import { StatementsApi } from "./Statements.ts";
 import { StoreApi } from "./Store.ts";
 import { GuestTicketsApi, TicketsApi } from "./Tickets.ts";
+import { TrackingLinksApi } from "./TrackingLinks.ts";
 import { InvitationsApi, SelfApi } from "./Users.ts";
 
 const customer = HttpApi.make("customer")
@@ -52,6 +53,7 @@ const customer = HttpApi.make("customer")
     MandatesApi,
     AffiliateApi,
     AffiliateLinksApi,
+    TrackingLinksApi,
   )
   .add(
     StoreApi,

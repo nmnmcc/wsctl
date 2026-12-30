@@ -192,6 +192,7 @@ export const records: Messages["records"] = {
   ticketRule: "Regel für Anfragen",
   ticketStatus: "Status für Anfragen",
   tld: "Domainendung",
+  trackingLink: "Tracking-Link",
   user: "Person",
 };
 
