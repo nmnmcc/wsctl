@@ -289,8 +289,9 @@ export const DomainEntry = Schema.Struct({
   /** The first day that is not paid for. */
   nextDue: CalendarDate,
   autoRenew: Schema.Boolean,
-  /** For how many years it is renewed, and what that costs. */
+  /** For how many years it is renewed. */
   years: Years,
+  /** What that costs: its customer reads what is paid with its extras and the taxes, and staff what was agreed for the name. */
   recurring: Money,
   /** What the reader can have done with it together with other domains, as it is now. */
   together: Schema.Array(DomainAction),

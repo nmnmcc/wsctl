@@ -391,15 +391,10 @@ export const domainLines = Effect.fnUntraced(function* (
   const { settings } = yield* Office;
   const { terms, wording } = buyer;
   const taxed = { taxable: settings.taxDomains };
-  const { extras, id, name } = domain;
+  const { id, name } = domain;
   const late = yield* feeNow(domain, extension);
-  const kept = Array.filter(
-    extras,
-    ({ endsOn, recurringAmount, status: state }) =>
-      state === "active" && Predicate.isNull(endsOn) && recurringAmount > 0,
-  );
   const extraLines = yield* Effect.forEach(
-    kept,
+    Domains.renewedExtras(domain),
     Effect.fnUntraced(function* ({ extra, id: domainExtraId, lines: billed, recurringAmount }) {
       const start = Invoices.paidThrough(period.start, billed);
       const open = Domains.yearsOwed(start, period.end);

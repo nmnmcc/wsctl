@@ -123,7 +123,7 @@ export const make = <Subject, SubjectCode, Args, Sent, R>(
             doubt,
             isOpen,
             // Within a line of a list, a button does not say so itself.
-            isBad: look === "bad" || look === "text",
+            isBad: look === "bad" || (look === "text" && doubt.isHarmless !== true),
             label,
             onClosed: Message.Closed(),
             onConfirmed: Message.Pressed(),

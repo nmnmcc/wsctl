@@ -9,6 +9,7 @@ import { Part } from "#components/Record";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import type { CalendarDate } from "#domain/CalendarDate";
+import { isPaying } from "#domain/Hold";
 import { DomainId, InvoiceId } from "#domain/Ids";
 import type { Money } from "#domain/Money";
 import { OwnDomainView } from "#domain/OwnDomains";
@@ -17,6 +18,7 @@ import { DomainExtra, type ExtraStatus, isLiveDomain } from "#domain/Vocabulary"
 import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
+import { payLink } from "../billing/PayLink.ts";
 import { EndExtra, OrderExtra } from "./Deeds.ts";
 import { ListExtraOffers } from "./Queries.ts";
 import { isSwitched, rightsOf } from "./Rights.ts";
@@ -44,6 +46,8 @@ interface Extra {
   readonly has: { readonly status: ExtraStatus; readonly endsOn: CalendarDate | null } | null;
   /** What it costs until the domain is renewed. */
   readonly due: Money | null;
+  /** The invoice after whose payment it begins, unless that is on its way. */
+  readonly payable: InvoiceId | null;
 }
 
 export const Extras = Html.component({
@@ -83,9 +87,15 @@ export const Extras = Html.component({
           extra,
           yearly,
           has: { status, endsOn },
-          due: null,
+          ...Option.match(
+            Array.findFirst(domain.owedExtras, (owed) => owed.extra === extra),
+            {
+              onNone: () => ({ due: null, payable: null }),
+              onSome: ({ invoice, price }) => ({ due: price, payable: isPaying(invoice.hold) ? null : invoice.id }),
+            },
+          ),
         })),
-        ...Array.map(offers, ({ due, extra, yearly }) => ({ extra, yearly, has: null, due })),
+        ...Array.map(offers, ({ due, extra, yearly }) => ({ extra, yearly, has: null, due, payable: null })),
       ];
       const extras = Array.filter(all, (each) => !isSwitched(each));
       if (Array.isReadonlyArrayEmpty(extras)) return h.section.attr("hidden", "");
@@ -102,7 +112,7 @@ export const Extras = Html.component({
               name: own.term,
               cell: ({ has }) =>
                 has === null
-                  ? format.span({ from: words.today, until: nextDue })
+                  ? format.period({ start: words.today, end: nextDue })
                   : has.endsOn === null
                     ? vocabulary.extraStatus[has.status]
                     : own.endsOn(format.day(has.endsOn)),
@@ -111,36 +121,49 @@ export const Extras = Html.component({
             { name: own.yearly, cell: ({ yearly }) => format.money(yearly), isNumber: true },
             {
               name: null,
-              cell: ({ due, extra, has }) =>
-                due !== null
-                  ? OrderButton(h, {
-                      key: extra,
-                      props: {
-                        subject: { id, extra },
-                        label: own.order,
-                        look: "text",
-                        doubt: {
-                          question: own.question(vocabulary.domainExtra[extra]),
-                          consequence: due.amount === 0 ? own.free : own.consequence(format.money(due)),
+              cell: ({ due, extra, has, payable }) =>
+                payable !== null
+                  ? h.strong(
+                      h.a
+                        .attrs({
+                          href: payLink(payable),
+                          "aria-label": words.messages.common.about(
+                            texts.billing.invoices.pay,
+                            vocabulary.domainExtra[extra],
+                          ),
+                        })
+                        .children(texts.billing.invoices.pay),
+                    )
+                  : has === null && due !== null
+                    ? OrderButton(h, {
+                        key: extra,
+                        props: {
+                          subject: { id, extra },
+                          label: own.order,
+                          look: "text",
+                          doubt: {
+                            question: own.question(vocabulary.domainExtra[extra]),
+                            consequence: due.amount === 0 ? own.free : own.consequence(format.money(due)),
+                            isHarmless: true,
+                          },
                         },
-                      },
-                      onEmit: { Done: ({ result }) => Message.Ordered({ invoice: result?.id ?? null }) },
-                    })
-                  : may("domains.change") &&
-                    has !== null &&
-                    has.endsOn === null &&
-                    EndButton(h, {
-                      key: extra,
-                      props: {
-                        subject: { id, extra },
-                        label: own.end,
-                        look: "text",
-                        doubt: {
-                          question: own.endQuestion(vocabulary.domainExtra[extra]),
-                          consequence: own.endConsequence[extra],
+                        onEmit: { Done: ({ result }) => Message.Ordered({ invoice: result?.id ?? null }) },
+                      })
+                    : may("domains.change") &&
+                      has !== null &&
+                      has.endsOn === null &&
+                      EndButton(h, {
+                        key: extra,
+                        props: {
+                          subject: { id, extra },
+                          label: own.end,
+                          look: "text",
+                          doubt: {
+                            question: own.endQuestion(vocabulary.domainExtra[extra]),
+                            consequence: own.endConsequence[extra],
+                          },
                         },
-                      },
-                    }),
+                      }),
             },
           ],
         }),
