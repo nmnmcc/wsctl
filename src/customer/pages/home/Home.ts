@@ -123,7 +123,7 @@ export const Home = Html.component({
               .children(
                 h.h2.children(titles.Domains),
                 SearchForm(h, words, texts, {}),
-                ExtensionPrices(h, words, store, sold.value),
+                ExtensionPrices(h, words, sold.value),
                 TaxNote(h, words, store, sold.value.taxes),
               ),
           products: () =>

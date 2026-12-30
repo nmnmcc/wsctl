@@ -127,7 +127,7 @@ export const customers: StaffTexts["customers"] = {
     added: "备注已添加",
     edit: "编辑备注",
     text: "备注",
-    mention: "提到同事",
+    mention: "提及同事",
     stick: "置顶",
     sticky: "已置顶",
     stickyNote: "置顶备注",

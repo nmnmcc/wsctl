@@ -82,7 +82,7 @@ export const mail: Messages["mail"] = {
   fault: "wsctl の内部エラー。詳細はプログラムのログ",
   undelivered: (failed, of) => `${of} 件中 ${failed} 件のメールが未達`,
   taxes: { in: (price) => `税込 ${price}`, out: (price) => `税抜 ${price}` },
-  repriced: ({ cycle, next, now }) => (cycle === null ? `${next}（現在 ${now}）` : `${next}（現在 ${now}、${cycle}）`),
+  repriced: ({ next, now }) => `${next}（現在 ${now}）`,
   renewal: {
     automatic: (price) => `オン（${price}）`,
     paid: "お支払い済み",

@@ -41,6 +41,17 @@ export const vocabulary: Messages["vocabulary"] = {
     biennially: "A cada 2 anos",
     triennially: "A cada 3 anos",
   },
+  price: {
+    free: () => "grátis",
+    onetime: (price) => `${price} uma única vez`,
+    monthly: (price) => `${price} / mês`,
+    quarterly: (price) => `${price} / 3 meses`,
+    semiannually: (price) => `${price} / 6 meses`,
+    annually: (price) => `${price} / ano`,
+    biennially: (price) => `${price} / 2 anos`,
+    triennially: (price) => `${price} / 3 anos`,
+  },
+  priceOfYears: (price, years) => `${price} / ${years} anos`,
   customerStatus: {
     active: "Ativo",
     inactive: "Inativo",

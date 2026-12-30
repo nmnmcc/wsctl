@@ -15,7 +15,7 @@ export const vocabulary: Messages["vocabulary"] = {
     notes: "社内メモ",
   },
   dataRequestKind: {
-    access: "保存データについての開示",
+    access: "保存データの開示",
     erasure: "すべてのデータの消去",
   },
   dataRequestState: {
@@ -41,6 +41,17 @@ export const vocabulary: Messages["vocabulary"] = {
     biennially: "2 年ごと",
     triennially: "3 年ごと",
   },
+  price: {
+    free: () => "無料",
+    onetime: (price) => `${price}（1 回のみ）`,
+    monthly: (price) => `${price} / 月`,
+    quarterly: (price) => `${price} / 3 か月`,
+    semiannually: (price) => `${price} / 6 か月`,
+    annually: (price) => `${price} / 年`,
+    biennially: (price) => `${price} / 2 年`,
+    triennially: (price) => `${price} / 3 年`,
+  },
+  priceOfYears: (price, years) => `${price} / ${years} 年`,
   customerStatus: {
     active: "有効",
     inactive: "未利用",
@@ -71,7 +82,7 @@ export const vocabulary: Messages["vocabulary"] = {
     affiliate: "アフィリエイト",
     mails: "アカウントのメールとファイル",
     profile: "アカウント情報",
-    contacts: "メンバーと担当者",
+    contacts: "メンバーと連絡先",
   },
   permissionInArea: {
     services: "閲覧",
@@ -88,7 +99,7 @@ export const vocabulary: Messages["vocabulary"] = {
     affiliate: "アフィリエイト",
     mails: "メール、ファイル",
     profile: "アカウント情報",
-    contacts: "メンバー、担当者",
+    contacts: "メンバー、連絡先",
   },
   permissionArea: {
     services: "サービス",
@@ -346,7 +357,7 @@ export const vocabulary: Messages["vocabulary"] = {
     Domain: "相違のあるドメイン",
     Dispute: "異議申し立て",
     Payout: "送金待ちの出金",
-    DataRequest: "保存データについての請求",
+    DataRequest: "保存データに関する依頼",
     Quote: "見積書についてのメッセージ",
     TaxReturn: "未提出の税務申告",
     Permission: "権限の申請",

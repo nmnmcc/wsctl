@@ -307,7 +307,7 @@ export const settings: Messages["settings"] = {
       help: "例：例え.example（レジストラが対応する場合）",
     },
     nameservers: { label: "既定のネームサーバー", help: "1 行に 1 件" },
-    domainContact: { label: "すべてのドメインの担当者" },
+    domainContact: { label: "すべてのドメインの連絡先" },
     lateRenewals: {
       label: "期限切れのドメインの更新",
       help: "レジストリが認める期間内に、ドメイン拡張子ごとの手数料で更新できます",
@@ -329,8 +329,8 @@ export const settings: Messages["settings"] = {
     eraseAccountsAfter: { label: "未利用のアカウントと閉鎖したアカウントの消去", help: "請求書と支払いは残ります" },
     eraseLoneUsers: { label: "ほかのアカウントのないユーザーも消去" },
     answerDataWithin: {
-      label: "データについての請求への回答期限",
-      help: "消去や開示の請求に回答するまでの日数。EU では 1 か月以内",
+      label: "データに関する依頼への回答期限",
+      help: "消去や開示の依頼に回答するまでの日数。EU では 1 か月以内",
     },
     keepIncomingMails: { label: "受信メールの保存期間" },
     askForReleases: { label: "GitHub に新しいリリースを確認する" },
@@ -342,7 +342,7 @@ export const settings: Messages["settings"] = {
     datev: { label: "DATEV" },
     invoiceFormat: { label: "請求書の形式" },
     companyRegistration: { label: "商業登記番号" },
-    invoiceContact: { label: "請求書の担当者" },
+    invoiceContact: { label: "請求書の連絡先" },
     invoicePhone: { label: "請求書の電話番号" },
     bankAccount: { label: "IBAN または口座番号", help: "空欄の場合は銀行振込の口座" },
     bankCode: { label: "BIC" },

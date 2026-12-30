@@ -33,7 +33,7 @@ export const titles: CustomerTexts["titles"] = {
   Parting: "ログアウト",
   Members: "メンバー",
   Member: "メンバー",
-  Contacts: "担当者",
+  Contacts: "連絡先",
   Mails: "メールとファイル",
   Files: "ファイル",
   Products: "商品",

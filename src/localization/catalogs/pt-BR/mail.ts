@@ -81,8 +81,7 @@ export const mail: Messages["mail"] = {
   fault: "Erro no wsctl; detalhes no log do programa",
   undelivered: (failed, of) => `${failed} de ${of} e-mails não entregues`,
   taxes: { in: (price) => `${price} com impostos`, out: (price) => `${price} sem impostos` },
-  repriced: ({ cycle, next, now }) =>
-    cycle === null ? `${next} em vez de ${now}` : `${next} em vez de ${now} (${cycle})`,
+  repriced: ({ next, now }) => `${next} em vez de ${now}`,
   renewal: {
     automatic: (price) => `Ativada, ${price}`,
     paid: "Paga",

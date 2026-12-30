@@ -3203,7 +3203,7 @@ layer(services, {
       yield* looks(page, problems);
       yield* asked(() => page.getByRole("button", { name: "Save quote" }).click());
       yield* asked(() => page.getByRole("heading", { level: 1, name: "Two servers" }).waitFor());
-      yield* asked(() => page.getByText("Price from then on: €180.00, Yearly").waitFor());
+      yield* asked(() => page.getByText("Price from then on: €180.00 / year").waitFor());
 
       yield* asked(() => page.getByRole("link", { name: "Accept for the customer" }).click());
       const front = page.locator("dialog[open]");

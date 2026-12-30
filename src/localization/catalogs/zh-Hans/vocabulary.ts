@@ -41,6 +41,17 @@ export const vocabulary: Messages["vocabulary"] = {
     biennially: "每 2 年",
     triennially: "每 3 年",
   },
+  price: {
+    free: () => "免费",
+    onetime: (price) => `${price}（一次性）`,
+    monthly: (price) => `${price} / 月`,
+    quarterly: (price) => `${price} / 3 个月`,
+    semiannually: (price) => `${price} / 6 个月`,
+    annually: (price) => `${price} / 年`,
+    biennially: (price) => `${price} / 2 年`,
+    triennially: (price) => `${price} / 3 年`,
+  },
+  priceOfYears: (price, years) => `${price} / ${years} 年`,
   customerStatus: {
     active: "正常",
     inactive: "未使用",

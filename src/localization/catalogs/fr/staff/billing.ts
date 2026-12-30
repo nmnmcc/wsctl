@@ -119,8 +119,8 @@ export const billing: StaffTexts["billing"] = {
     replaceHint: "Un avoir annule cette facture ; les paiements passent à la nouvelle ; les deux sont envoyées",
     split: "Diviser",
     splitHint: "Les lignes choisies passent dans un nouveau brouillon",
-    merge: "Regrouper avec d’autres",
-    gather: "Un seul paiement avec d’autres",
+    merge: "Regrouper avec d’autres factures",
+    gather: "Un seul paiement avec d’autres factures",
     groups: { correct: "Corriger", collect: "Encaisser", combine: "Regrouper et diviser" },
   },
   corrections: {

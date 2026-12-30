@@ -18,6 +18,7 @@ import { SoldDomain, SoldProduct } from "#domain/Selling";
 import { extensionOf, type HostName } from "#domain/Text";
 import { DomainExtra } from "#domain/Vocabulary";
 import { counted } from "#localization/Counted";
+import { priceWithTerm } from "#localization/Priced";
 import { firstOf } from "#localization/Purchases";
 
 import * as CustomFields from "./CustomFields.ts";
@@ -105,17 +106,18 @@ const writing = ({ currency }: Account["Service"], buyer: Pricing.Buyer) => {
     const written = { ...line, details: Array.join(details, "\n"), discount: Rate.zero };
     return taxes.perLine ? Array.replicate({ ...written, quantity: 1 }, count) : [{ ...written, quantity: count }];
   };
-  const then = (recurring: Agreed, taxable: boolean, cycle: string) =>
-    invoice.priceThen(format.money({ amount: due(recurring, terms, { taxable }), currency }), cycle);
+  const then = (recurring: Agreed, taxable: boolean, term: Cycle.Cycle | number) =>
+    invoice.priceThen(priceWithTerm(wording, { amount: due(recurring, terms, { taxable }), currency }, term));
 
   const ofService = (service: Pricing.PricedService, count: number) => {
     const { cycle, domain, labels, lines, product, quantity, recurringAmount } = service;
     const name = translate(product.name);
-    const term = vocabulary.cycle[cycle];
     const details = [
       ...(Predicate.isNull(domain) ? [] : [format.host(domain)]),
       ...labels,
-      Cycle.isRecurring(cycle) && product.periods !== 1 ? then(recurringAmount, product.taxable, term) : term,
+      Cycle.isRecurring(cycle) && product.periods !== 1
+        ? then(recurringAmount, product.taxable, cycle)
+        : vocabulary.cycle[cycle],
     ];
     return Array.flatMap(lines, ({ amount: unitPrice, description, kind, taxable }) =>
       times(count, {
@@ -137,7 +139,7 @@ const writing = ({ currency }: Account["Service"], buyer: Pricing.Buyer) => {
           host,
           format.count(item.years),
         ),
-        details: [then(recurringAmount, taxable, format.months(12 * item.years))],
+        details: [then(recurringAmount, taxable, item.years)],
         unitPrice: line.amount,
         taxable,
       }),

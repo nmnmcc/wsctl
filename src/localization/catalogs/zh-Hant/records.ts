@@ -35,7 +35,7 @@ export const invoice: Messages["invoice"] = {
   },
   change: (from, to) => `由 ${from} 變更為 ${to}`,
   changedOptions: (name) => `變更 ${name} 的選項`,
-  priceThen: (price, cycle) => `之後的價格：${price}，${cycle}`,
+  priceThen: (price) => `之後的價格：${price}`,
   serviceGoesOn: (name) => `${name} 續費`,
   domainGoesOn: "續費",
   usage: (metric, what) => `${metric}：${what}`,
@@ -794,7 +794,7 @@ export const serverFields: Messages["serverFields"] = {
 
 export const installation: Messages["installation"] = {
   full: "完整存取權限",
-  support: "技術支援",
+  support: "客服",
   billing: "帳單與付款",
   onHold: "擱置",
   inProgress: "處理中",

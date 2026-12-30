@@ -58,7 +58,7 @@ export const billing = {
   },
   invoice: {
     title: (number: string) => `Invoice ${number}`,
-    payTogether: "Pay with others",
+    payTogether: "Pay together with other invoices",
     issuer: "Issued by",
     pay: "Pay",
     pending: "Payment under way",

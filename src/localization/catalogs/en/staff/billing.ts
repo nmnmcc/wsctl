@@ -108,8 +108,8 @@ export const billing = {
     replaceHint: "A credit note cancels this invoice; payments move to the new one; both are emailed",
     split: "Split",
     splitHint: "The selected lines move to a new draft",
-    merge: "Merge with others",
-    gather: "One payment with others",
+    merge: "Merge with other invoices",
+    gather: "One payment with other invoices",
     groups: { correct: "Correct", collect: "Collect", combine: "Combine and split" },
   },
   corrections: {

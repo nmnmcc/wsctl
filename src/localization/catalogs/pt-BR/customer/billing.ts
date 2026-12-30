@@ -54,7 +54,7 @@ export const billing: CustomerTexts["billing"] = {
   },
   invoice: {
     title: (number: string) => `Fatura ${number}`,
-    payTogether: "Pagar com outras",
+    payTogether: "Pagar junto com outras faturas",
     issuer: "Emitida por",
     pay: "Pagar",
     pending: "Pagamento em andamento",

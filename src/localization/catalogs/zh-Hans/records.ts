@@ -35,7 +35,7 @@ export const invoice: Messages["invoice"] = {
   },
   change: (from, to) => `由 ${from} 变更为 ${to}`,
   changedOptions: (name) => `变更 ${name} 的选项`,
-  priceThen: (price, cycle) => `之后的价格：${price}，${cycle}`,
+  priceThen: (price) => `之后的价格：${price}`,
   serviceGoesOn: (name) => `${name} 续费`,
   domainGoesOn: "续费",
   usage: (metric, what) => `${metric}：${what}`,
@@ -792,7 +792,7 @@ export const serverFields: Messages["serverFields"] = {
 
 export const installation: Messages["installation"] = {
   full: "完全访问权限",
-  support: "技术支持",
+  support: "客服",
   billing: "账单与付款",
   onHold: "搁置",
   inProgress: "处理中",

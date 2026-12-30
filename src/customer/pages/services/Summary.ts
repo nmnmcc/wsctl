@@ -23,6 +23,7 @@ import { Suspension } from "#domain/Suspension";
 import { isLiveService, isOpenService } from "#domain/Vocabulary";
 import { counted } from "#localization/Counted";
 import { choiceText } from "#localization/Measures";
+import { priceWithTerm } from "#localization/Priced";
 
 import { addresses } from "../../Client.ts";
 import { History } from "../../History.ts";
@@ -139,7 +140,7 @@ export const Summary = Html.component({
       const newPrice =
         later === null
           ? null
-          : format.list(Array.map(later.prices, ({ cycle, price }) => texts.store.price[cycle](format.money(price))));
+          : format.list(Array.map(later.prices, ({ cycle, price }) => priceWithTerm(words, price, cycle)));
       const isPayable = owed !== null && !isPaying(owed.hold);
 
       const state = isEnding
@@ -298,7 +299,7 @@ export const Summary = Html.component({
                       !isOpenService(status)
                         ? null
                         : h.div(
-                            Prices(h, words, texts, service),
+                            Prices(h, words, service),
                             later !== null &&
                               newPrice !== null &&
                               h.div

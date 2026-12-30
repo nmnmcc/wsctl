@@ -114,8 +114,8 @@ export const billing: StaffTexts["billing"] = {
     replaceHint: "Uma nota de crédito anula esta fatura; os pagamentos passam para a nova; ambas são enviadas",
     split: "Dividir",
     splitHint: "Os itens escolhidos passam para um novo rascunho",
-    merge: "Juntar com outras",
-    gather: "Um só pagamento com outras",
+    merge: "Juntar com outras faturas",
+    gather: "Um só pagamento com outras faturas",
     groups: { correct: "Corrigir", collect: "Receber", combine: "Juntar e dividir" },
   },
   corrections: {

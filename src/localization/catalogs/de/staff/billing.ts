@@ -105,8 +105,8 @@ export const billing: StaffTexts["billing"] = {
       "Eine Rechnungskorrektur hebt diese Rechnung auf; Zahlungen gehen auf die neue über; beide werden gesendet",
     split: "Aufteilen",
     splitHint: "Die gewählten Positionen kommen in einen neuen Entwurf",
-    merge: "Mit anderen zusammenfassen",
-    gather: "Eine Zahlung mit anderen",
+    merge: "Mit anderen Rechnungen zusammenfassen",
+    gather: "Eine Zahlung mit anderen Rechnungen",
     groups: { correct: "Korrigieren", collect: "Einziehen", combine: "Zusammenfassen und aufteilen" },
   },
   corrections: {

@@ -1075,7 +1075,7 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
       yield* Post.clear;
       yield* told;
       const { text } = yield* Post.onlyLetter;
-      assert.include(text, "Plan 1 – example.com: US$8.00 instead of US$9.00 (Monthly)");
+      assert.include(text, "Plan 1 – example.com: US$8.00 / month instead of US$9.00");
       assert.include(text, "from your next invoice");
     }),
   );
@@ -1111,7 +1111,7 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
       assert.include(yield* said({ _tag: "ServiceChanged", serviceId }), "Price: US$11.90 incl. tax · Monthly\n");
       assert.include(yield* said({ _tag: "ServiceWelcome", serviceId }), " · US$11.90 incl. tax\n");
       const repriced = yield* said({ _tag: "PricesChanged", customerId: id, changeId });
-      assert.include(repriced, "US$13.09 incl. tax instead of US$11.90 (Monthly)");
+      assert.include(repriced, "US$13.09 / month incl. tax instead of US$11.90");
       const renewal = Amount.format(Amount.Amount.make((domain.recurringAmount * 119) / 100), 2);
       const expiring = yield* said({ _tag: "DomainExpiring", domainId: domain.id });
       assert.include(expiring, `Auto-renewal: On, US$${renewal} incl. tax\n`);

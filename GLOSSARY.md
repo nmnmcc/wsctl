@@ -251,10 +251,10 @@ A test looks for them in the catalogs, so that one thing does not get two names.
 | `en`               | [Nn]etwork address                                                | IP address                                    |
 | `en`               | (?<!its )(?<!their )(?<!your )(?<!’s )\b[Oo]wn\b                  | their own, or whose it is                     |
 | `fr`               | \bPlus d(?!e zéro)(?!e \d)(?!e dix)(?!’options)                   | ne … plus de                                  |
-| `fr`               | ^(?!._\bn[e’])._ plus utilisé                                     | n’est plus utilisé                            |
-| `fr`               | ^(?!._\bn[e’])._ plus valable                                     | n’est plus valable                            |
-| `fr`               | ^(?!._\bn[e’])._ plus proposé                                     | n’est plus proposé                            |
-| `fr`               | ^(?!._\bn[e’])._ plus disponible                                  | n’est plus disponible                         |
+| `fr`               | ^(?!.+\b[Nn][e’]).+ plus utilisé                                  | n’est plus utilisé                            |
+| `fr`               | ^(?!.+\b[Nn][e’]).+ plus valable                                  | n’est plus valable                            |
+| `fr`               | ^(?!.+\b[Nn][e’]).+ plus proposé                                  | n’est plus proposé                            |
+| `fr`               | ^(?!.+\b[Nn][e’]).+ plus disponible                               | n’est plus disponible                         |
 | `fr`               | [Pp]anneau de gestion                                             | panneau de contrôle                           |
 | `fr`               | [Cc]ontestation                                                   | litige                                        |
 | `fr`               | [Bb]oîtes? aux lettres                                            | boîte e-mail                                  |
@@ -352,3 +352,11 @@ A test looks for them in the catalogs, so that one thing does not get two names.
 | `en`               | ^"Not planned"$                                                   | Not scheduled                                 |
 | `en/staff`         | ^"State"$                                                         | Status                                        |
 | `en/customer`      | ^"State"$                                                         | Status                                        |
+| `en`               | ^"Withdraw"$                                                      | Cancel request, Revoke link                   |
+| `en`               | with others"$                                                     | with other invoices                           |
+| `fr/customer`      | \b[Vv]erse(?:r\|ment)\b                                           | retrait                                       |
+| `fr`               | \bvous cite\b                                                     | mentionne                                     |
+| `pt-BR`            | \bcit(?:ou\|ação)\b                                               | mencionou, menção                             |
+| `ja`               | 指名                                                              | メンション                                    |
+| `ja`               | (?:データ\|消去\|開示)[^"、。]{0,9}(?<!自動)請求(?!書)            | 依頼                                          |
+| `ja/customer/a`    | 担当者                                                            | 連絡先                                        |

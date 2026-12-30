@@ -35,7 +35,7 @@ export const invoice: Messages["invoice"] = {
   },
   change: (from, to) => `${from} から ${to} への変更`,
   changedOptions: (name) => `${name} のオプション変更`,
-  priceThen: (price, cycle) => `以後の料金：${price}、${cycle}`,
+  priceThen: (price) => `以後の料金：${price}`,
   serviceGoesOn: (name) => `${name} の更新`,
   domainGoesOn: "ドメインの更新",
   usage: (metric, what) => `${metric}：${what}`,
@@ -559,8 +559,8 @@ export const activity: Messages["activity"] = (format, inWords) => ({
       ? `アカウントの閉鎖日を ${format.day(closesOn)} に設定`
       : `アカウントの閉鎖日を ${format.day(closesOn)}、データの消去日を ${format.day(erasesOn)} に設定`,
   ClosureWithdrawn: () => "アカウントの閉鎖予定を取消し",
-  DataRequested: ({ dueOn, kind }) => `請求：${vocabulary.dataRequestKind[kind]}（回答期限 ${format.day(dueOn)}）`,
-  DataRequestWithdrawn: ({ kind }) => `請求を取り下げ：${vocabulary.dataRequestKind[kind]}`,
+  DataRequested: ({ dueOn, kind }) => `依頼：${vocabulary.dataRequestKind[kind]}（回答期限 ${format.day(dueOn)}）`,
+  DataRequestWithdrawn: ({ kind }) => `依頼を取り下げ：${vocabulary.dataRequestKind[kind]}`,
   DataRequestAnswered: ({ isGranted, kind }) =>
     `${isGranted ? "請求に回答" : "請求を拒否"}：${vocabulary.dataRequestKind[kind]}`,
   DataRequestPostponed: ({ kind, until }) =>

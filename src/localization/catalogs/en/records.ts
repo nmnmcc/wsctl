@@ -41,7 +41,7 @@ export const invoice: Messages["invoice"] = {
   },
   change: (from, to) => `Change from ${from} to ${to}`,
   changedOptions: (name) => `Changed options for ${name}`,
-  priceThen: (price, cycle) => `Price from then on: ${price}, ${cycle}`,
+  priceThen: (price) => `Price from then on: ${price}`,
   serviceGoesOn: (name) => `Renewal of ${name}`,
   domainGoesOn: "Renewal",
   usage: (metric, what) => `${metric}: ${what}`,

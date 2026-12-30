@@ -636,7 +636,7 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("Several in
       yield* asked(() => page.setViewportSize(wide));
       yield* asked(() => page.goto(at(`/admin/invoices/${one.id}`), { waitUntil: "networkidle" }));
       yield* asked(() => main.locator(".head").getByRole("button").last().click());
-      yield* asked(() => entryIn(page, "One payment with others").click());
+      yield* asked(() => entryIn(page, "One payment with other invoices").click());
 
       // The one that they come from is ticked, and the sum follows the boxes.
       const row = (number: string | null) => main.locator("tbody tr").filter({ hasText: number ?? "" });

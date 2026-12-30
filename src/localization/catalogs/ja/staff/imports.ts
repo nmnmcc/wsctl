@@ -2,7 +2,7 @@ import type { StaffTexts } from "../../en/staff/index.ts";
 
 const one: StaffTexts["imports"]["one"] = {
   customers: (id) => `顧客 ${id}`,
-  contacts: (id) => `担当者 ${id}`,
+  contacts: (id) => `連絡先 ${id}`,
   services: (id) => `サービス ${id}`,
   domains: (id) => `ドメイン ${id}`,
   invoices: (id) => `請求書 ${id}`,
@@ -25,7 +25,7 @@ export const imports: StaffTexts["imports"] = {
   contents: "内容",
   file: {
     customers: "顧客",
-    contacts: "担当者",
+    contacts: "連絡先",
     services: "サービス",
     domains: "ドメイン",
     invoices: "請求書",

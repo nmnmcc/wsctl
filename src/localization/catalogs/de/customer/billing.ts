@@ -52,7 +52,7 @@ export const billing: CustomerTexts["billing"] = {
   },
   invoice: {
     title: (number: string) => `Rechnung ${number}`,
-    payTogether: "Mit anderen bezahlen",
+    payTogether: "Zusammen mit anderen Rechnungen bezahlen",
     issuer: "Ausgestellt von",
     pay: "Bezahlen",
     pending: "Zahlung unterwegs",
