@@ -83,6 +83,19 @@ layer(Keep.layer.pipe(Layer.provideMerge(KeyValueStore.layerMemory)), { buildPer
     }),
   );
 
+  test.effect("has what a link puts in once, however often it is followed", () =>
+    Effect.gen(function* () {
+      const linked = Change.cases.Added.make({ items: [plan], domains: [domain("ada.com")], isOnce: true });
+      yield* keep(linked);
+      assert.lengthOf((yield* keep(linked)).items, 1);
+      const other = { ...plan, product: { ...plan.product, quantity: 2 } };
+      const { domains, items } = yield* keep(Change.cases.Added.make({ items: [other], domains: [], isOnce: true }));
+      assert.deepStrictEqual([items.length, domains.length], [2, 1]);
+      // Whoever presses the button once more wants one more.
+      assert.lengthOf((yield* keep(both)).items, 3);
+    }),
+  );
+
   test.effect("loses one thing at a time, which can come back as it was", () =>
     Effect.gen(function* () {
       yield* keep(both);
@@ -227,10 +240,11 @@ const brought = Change.cases.Referred.make({
   referral: { code: Line.make("ada"), until: DateTime.makeUnsafe("2030-01-01T00:00:00Z") },
 });
 
-/** A page to which somebody with an account was brought by an affiliate. */
+/** A page to which somebody with an account was brought by an affiliate, with a code as soon as they go on. */
 const Brought = Component.provide(
   Html.component({
     name: "Brought",
+    props: Schema.Struct({ linked: Schema.NullOr(PromotionCode) }),
     model: Schema.Null,
     message: UiSchema.TaggedEnum({ Told: {} }),
     reads: { basket: Basket },
@@ -242,12 +256,23 @@ const Brought = Component.provide(
       return h.main(
         h.button.on("click", { _tag: "Told" }).children("Tell"),
         h.p(contents.referral === null ? "Nobody" : contents.referral.code),
+        h.strong(contents.promotion ?? "None"),
         h.output(isRead ? `${contents.items.length}` : "?"),
       );
     },
   }),
-  [{ provider: Basket, props: () => ({ isOwned: true }) }],
+  [{ provider: Basket, props: ({ linked }) => ({ isOwned: true, linked }) }],
 );
+const Visiting = Html.component({
+  name: "Visiting",
+  model: Schema.Struct({ linked: Schema.NullOr(PromotionCode) }),
+  message: UiSchema.TaggedEnum({ WentOn: {} }),
+}).make({
+  init: () => ({ linked: null }),
+  update: { WentOn: () => ({ linked: PromotionCode.make("WELCOME") }) },
+  view: (h, { linked }) =>
+    h.div(h.button.on("click", { _tag: "WentOn" }).children("Go on"), Brought(h, { props: { linked } })),
+});
 
 describe("The basket of somebody with an account", () => {
   it.effect("is the same on every device", () =>
@@ -328,15 +353,17 @@ describe("The basket of somebody with an account", () => {
       yield* way.close;
       const services = yield* Layer.build(Layer.merge(keeping, TestHost.layer()));
       yield* Effect.gen(function* () {
-        const play = yield* HtmlPlay.make(Brought, {});
+        const play = yield* HtmlPlay.make(Visiting, {});
         const count = HtmlLocator.role("status");
         yield* play.click(HtmlLocator.role("button", { name: "Tell" }));
+        yield* play.click(HtmlLocator.role("button", { name: "Go on" }));
         yield* play.expect(count).toHaveText("?");
         yield* way.open;
         yield* play.expect(count).toHaveText("1");
         yield* play.expect(HtmlLocator.role("paragraph")).toHaveText("ada");
+        yield* play.expect(HtmlLocator.role("strong")).toHaveText("WELCOME");
       }).pipe(Effect.provideContext(services));
-      assert.deepStrictEqual(yield* Ref.get(cart), before);
+      assert.deepStrictEqual(yield* Ref.get(cart), { ...before, promotion: PromotionCode.make("WELCOME") });
     }),
   );
 });

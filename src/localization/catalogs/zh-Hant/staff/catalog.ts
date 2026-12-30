@@ -344,6 +344,7 @@ export const catalog: StaffTexts["catalog"] = {
     domainKinds: "註冊或轉移",
     years: "年數",
     notes: "內部備註",
+    link: "商店連結",
     uses: "使用次數",
     refused: "被拒",
     reason: "原因",

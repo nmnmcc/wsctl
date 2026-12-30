@@ -192,6 +192,7 @@ export const common: Common = {
   moveUp: "上へ",
   moveDown: "下へ",
   copy: "コピー",
+  copyLink: "リンクをコピー",
   copied: "コピーしました",
   notCopied: "コピーできませんでした",
   back: "戻る",

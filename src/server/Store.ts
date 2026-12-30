@@ -109,6 +109,8 @@ export interface Visitor extends ListLook {
   readonly stranger?: Taxed;
   /** Whether they may know of the credit of the account. */
   readonly seesCredit?: boolean;
+  /** Whether they still choose what they want, so that nothing has been refused to them yet. */
+  readonly isUndecided?: boolean;
   /** What an authority has just said of the number of that one. */
   readonly finding?: Finding | null;
 }
@@ -932,10 +934,17 @@ export const confirm = Effect.fn("Store.confirm")(function* ({
 
 const codes: Limits.Limit = { limit: 60, window: "1 minute" };
 
-/** Nobody shall find the codes of promotions by trying. */
-const limitCodes = Effect.fnUntraced(function* ({ promotion }: Cart) {
-  const { ip } = columns(yield* Actor);
-  if (Predicate.isNotNull(promotion)) yield* Limits.allow(["promotion", Limits.visitorOf(ip)], codes);
+/**
+ * Nobody shall find the codes of promotions by trying. Whoever has one asks with it at each change of their order, and many
+ * behind the same address may have it from the same mail, so only what is no code counts.
+ */
+const limitCodes = Effect.fnUntraced(function* ({ promotion: code }: Cart) {
+  if (code === null) return;
+  const tries = ["promotion", Limits.visitorOf(columns(yield* Actor).ip)] as const;
+  yield* Limits.allow(tries, codes);
+  const { read } = yield* Database;
+  const found = yield* read.query.promotions.findFirst({ where: { code }, columns: { id: true } });
+  if (found !== undefined) yield* Limits.giveBack(tries, codes);
 });
 
 const renewedNames: Limits.Limit = { limit: 300, window: "1 hour" };
@@ -978,7 +987,7 @@ export const quote = Effect.fn("Store.quote")(function* (cart: Cart, visitor: Vi
   yield* limitCodes(cart);
   yield* limitNames(cart);
   const { buyer, currency } = yield* shopperOf(visitor);
-  const { customerId, finding = null, seesCredit = false, stranger = unknown } = visitor;
+  const { customerId, finding = null, isUndecided = false, seesCredit = false, stranger = unknown } = visitor;
   const taxId = yield* customerId === null
     ? TaxIdStates.ofStranger(stranger, finding)
     : ofAccount(customerId)(TaxIdStates.ofPayer);
@@ -996,6 +1005,6 @@ export const quote = Effect.fn("Store.quote")(function* (cart: Cart, visitor: Vi
         );
   const rule = WithdrawalRights.ruleOf(settings, who);
   const quoted = yield* CartQuotes.quoteOf(cart, renewals, buyer, currency, taxId, seesCredit, rule);
-  yield* noteRefusal(quoted.promotion);
+  if (!isUndecided) yield* noteRefusal(quoted.promotion);
   return { ...quoted, taxedIn: buyer.country } satisfies CartQuote;
 });

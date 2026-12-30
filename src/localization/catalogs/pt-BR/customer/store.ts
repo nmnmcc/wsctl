@@ -65,6 +65,9 @@ export const store: CustomerTexts["store"] = {
     }),
   addons: "Adicionais",
   put: "Adicionar ao carrinho",
+  copyReferral: "Copiar link de afiliado",
+  /** Parts of the form in which something is not as the link to the page wants it. */
+  linkedNoMore: (parts: string): string => `Não mais disponível como no link: ${parts}`,
   addHosting: "Adicionar hospedagem",
   taxed: (taxes: string): string => `Incluindo ${taxes}`,
   untaxed: (taxes: string): string => `Mais ${taxes}`,
@@ -261,6 +264,7 @@ export const store: CustomerTexts["store"] = {
     checkOutFor: (amount: string): string => `Finalizar pedido, ${amount}`,
     code: "Código promocional",
     codeUsed: (code: string): string => `Código promocional ${code}`,
+    codeKept: (code: string): string => `Código promocional ${code} no carrinho`,
     apply: "Aplicar",
   },
   checkout: {

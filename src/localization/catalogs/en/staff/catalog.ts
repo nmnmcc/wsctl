@@ -355,6 +355,7 @@ export const catalog = {
     domainKinds: "Registration or transfer",
     years: "Years",
     notes: "Internal notes",
+    link: "Link to the store",
     uses: "Used",
     refused: "Rejected",
     reason: "Reason",

@@ -369,6 +369,7 @@ export const catalog: StaffTexts["catalog"] = {
     domainKinds: "Enregistrement ou transfert",
     years: "Années",
     notes: "Notes internes",
+    link: "Lien vers la boutique",
     uses: "Utilisée",
     refused: "Refusée",
     reason: "Motif",

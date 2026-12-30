@@ -45,7 +45,7 @@ export const StoreLive = HttpApiBuilder.group(Api, "store", (handlers) =>
     confirmWait: ({ payload }) => StockWaits.confirm(payload.token),
     withdrawalTerms: ({ query }) => inquiry(WithdrawalRights.terms(query.language)),
     keptStock: ({ params }) => inquiry(StockWaits.kept(params.id)),
-    quote: ({ payload: { stranger, ...cart }, query }) =>
+    quote: ({ payload: { isUndecided = false, stranger, ...cart }, query }) =>
       Effect.gen(function* () {
         const visitor = yield* visitorWith(query);
         // An account says who has it, whatever a page still tells besides.
@@ -55,7 +55,7 @@ export const StoreLive = HttpApiBuilder.group(Api, "store", (handlers) =>
             : yield* TaxIds.vouch({ address: stranger, taxId: stranger.taxId });
         const { customer } = yield* CurrentVisitor;
         const seesCredit = customer !== null && mayAccess(customer, "billing");
-        return yield* inquiry(Store.quote(cart, { ...visitor, ...taxed, seesCredit }));
+        return yield* inquiry(Store.quote(cart, { ...visitor, ...taxed, isUndecided, seesCredit }));
       }),
   }),
 );

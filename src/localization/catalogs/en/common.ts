@@ -212,6 +212,7 @@ export const common = {
   moveUp: "Move up",
   moveDown: "Move down",
   copy: "Copy",
+  copyLink: "Copy link",
   copied: "Copied",
   notCopied: "Copying failed",
   back: "Back",

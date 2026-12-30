@@ -196,6 +196,7 @@ export const common: Common = {
   moveUp: "Nach oben",
   moveDown: "Nach unten",
   copy: "Kopieren",
+  copyLink: "Link kopieren",
   copied: "Kopiert",
   notCopied: "Kopieren fehlgeschlagen",
   back: "Zurück",

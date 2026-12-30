@@ -1,17 +1,20 @@
 /** How a product is ordered: the form for it, and what becomes of it in the cart. */
-import { Array, Option, pipe, Record, Schema } from "effect";
+import { Array, Number, Option, pipe, Record, Result, Schema, String, Struct } from "effect";
 
 import { choicesOf, Settings } from "#components/Choices";
 import { type KeptCart, KeptDomain, CartProduct, languageFor, Quantity } from "#domain/Cart";
 import { Cycle } from "#domain/Cycle";
 import { ProductId, StockWaitId } from "#domain/Ids";
+import { isWithin } from "#domain/Options";
 import { NewItem } from "#domain/OwnCart";
 import { expects } from "#domain/Problem";
+import type { PromotionCode } from "#domain/Promotions";
 import { SshKey } from "#domain/SshKey";
 import { type KeptStock, mostAwaited } from "#domain/StockWaits";
 import { DomainSource, Look, type StoreProduct } from "#domain/Store";
 import { HostName } from "#domain/Text";
 
+import type { ProductWish } from "../../routes.ts";
 import type { Wanted } from "./Trial.ts";
 
 const { authCode, extras, language, name, years } = KeptDomain.fields;
@@ -67,67 +70,176 @@ export const Subject = Schema.Struct({
 });
 export type Subject = typeof Subject.Type;
 
-/** How the link to a product may want it. */
-interface Asked {
-  readonly cycle?: Cycle;
-  readonly domain?: DomainSource;
-}
-
 /** What somebody wanted who has waited for it. */
 type Kept = Pick<KeptStock, "choices" | "quantity">;
 
-const nothing: Kept = { choices: [], quantity: 1 };
+/** So many of something with an ID. */
+interface Counted {
+  readonly id: string;
+  readonly quantity: number;
+}
+
+/** So many of something as an address says it: `id`, or `id:3`. */
+const readCounted = (said: string): Counted => {
+  const [id, count = "1"] = String.split(said, ":");
+  return { id, quantity: Option.getOrElse(Number.parse(count), () => 1) };
+};
+
+const printCounted = ({ id, quantity }: Counted): string => (quantity === 1 ? id : `${id}:${quantity}`);
+
+/** What is ordered, for whom it has its price, and with which code. */
+interface Ordered extends Omit<Subject, "name" | "shelf"> {
+  readonly promotion?: PromotionCode | null;
+}
 
 /** What is known of a product before anybody has chosen anything. */
 type Offered = Pick<StoreProduct, "addons" | "naming" | "offers" | "options" | "quantities" | "sources" | "takesKey">;
 
+/** Only what stands to choose from a list is there once. */
+const mayBe = ({ kind, ...range }: Offered["options"][number], quantity: number): boolean =>
+  kind === "quantity" ? isWithin(range, quantity) : quantity === 1;
+
 /**
- * The product as it is offered at first: as it was asked for or else for the shortest time, with as little as possible.
- * It is for the domain in the cart that nothing is ordered for yet, if there is one.
+ * The product as it is offered at first: as a link wants it or else for the shortest time, with as little as possible. What
+ * somebody has waited for counts more than the link. It is for the domain in the cart that nothing is ordered for yet, if
+ * there is one.
  */
 export const usual = (
   { addons, naming, offers, options, quantities, sources, takesKey }: Offered,
-  asked: Asked,
-  { choices, quantity }: Kept = nothing,
+  wish: ProductWish,
+  kept: Kept | null = null,
   inCart: string | null = null,
-): Written => ({
-  ...(naming === "hostname" && quantities === "several"
-    ? { quantity: 1, hosts: Array.makeBy(quantity, () => "") }
-    : { quantity, hosts: naming === "hostname" ? [""] : null }),
-  // A key is safer than a password, so it is what they are asked for.
-  sshKey: takesKey ? "" : null,
-  leadsTo: "checkout",
-  cycle: Option.getOrElse(
-    Array.findFirst(offers, ({ cycle }) => cycle === asked.cycle),
+): Written => {
+  const { cycle } = Option.getOrElse(
+    Array.findFirst(offers, (offer) => offer.cycle === wish.cycle),
     () => offers[0],
-  ).cycle,
-  options: Record.fromEntries(
-    Array.map(options, ({ id, kind, minimum, values }) => [
-      id,
-      Option.getOrElse(
-        Array.findFirst(choices, ({ value }) => Array.some(values, (offered) => offered.id === value)),
-        () => ({ value: values[0].id, quantity: { select: 1, toggle: 0, quantity: minimum }[kind] }),
+  );
+  const wishedFor = quantities === "one" ? 1 : (wish.quantity ?? 1);
+  const quantity = kept === null ? wishedFor : kept.quantity;
+  const choices =
+    kept === null
+      ? Array.map(wish.choice ?? [], readCounted)
+      : Array.map(kept.choices, (choice) => ({ id: choice.value, quantity: choice.quantity }));
+  const wanted = Array.map(wish.addon ?? [], readCounted);
+  const called = wish.name ?? "";
+  return {
+    ...(naming === "hostname" && quantities === "several"
+      ? { quantity: 1, hosts: Array.makeBy(Math.min(quantity, mostServers), (index) => (index === 0 ? called : "")) }
+      : { quantity, hosts: naming === "hostname" ? [called] : null }),
+    // A key is safer than a password, so it is what they are asked for.
+    sshKey: takesKey ? "" : null,
+    leadsTo: "checkout",
+    cycle,
+    options: Record.fromEntries(
+      Array.map(options, (option) => [
+        option.id,
+        pipe(
+          choices,
+          Array.findFirst((choice) =>
+            Array.some(option.values, ({ id }) => id === choice.id && mayBe(option, choice.quantity)),
+          ),
+          Option.match({
+            onNone: () => ({
+              value: option.values[0].id,
+              quantity: { select: 1, toggle: 0, quantity: option.minimum }[option.kind],
+            }),
+            onSome: (choice) => ({ value: choice.id, quantity: choice.quantity }),
+          }),
+        ),
+      ]),
+    ),
+    addons: Record.fromEntries(
+      Array.map(addons, (addon) => [
+        addon.id,
+        pipe(
+          wanted,
+          Array.findFirst(
+            (one) =>
+              one.id === addon.id &&
+              (addon.quantities !== "one" || one.quantity === 1) &&
+              Array.some(addon.offers, (offer) => offer.with === cycle),
+          ),
+          Option.match({ onNone: () => 0, onSome: Struct.get("quantity") }),
+        ),
+      ]),
+    ),
+    domain: pipe(
+      Array.findFirst(
+        sources,
+        (source) => source === (wish.domain ?? (inCart === null || called !== "" ? undefined : "own")),
       ),
-    ]),
-  ),
-  addons: Record.fromEntries(Array.map(addons, ({ id }) => [id, 0])),
-  domain: pipe(
-    Array.findFirst(sources, (source) => source === (asked.domain ?? (inCart === null ? undefined : "own"))),
-    Option.orElse(() => Array.head(sources)),
-    Option.match({
-      onNone: () => null,
-      onSome: (source) => ({
-        source,
-        wanted: "",
-        name: source === "own" ? (inCart ?? "") : "",
-        years: 1,
-        authCode: null,
-        extras: [],
-        language: null,
+      Option.orElse(() => Array.head(sources)),
+      Option.match({
+        onNone: () => null,
+        onSome: (source) => ({
+          source,
+          // One that is new is looked for as well, which tells whether somebody can have it.
+          wanted: source === "register" ? called : "",
+          name: called === "" && source === "own" ? (inCart ?? "") : called,
+          years: 1,
+          authCode: null,
+          extras: wish.extra ?? [],
+          language: null,
+        }),
       }),
-    }),
+    ),
+  };
+};
+
+/** How many there are of everything that is chosen. */
+const countsOf = ({ addons, hosts, options, quantity }: Written) => ({
+  quantity: hosts === null ? quantity : hosts.length,
+  choices: Array.flatMap(Record.values(options), (choice): ReadonlyArray<Counted> =>
+    choice.quantity === 0 ? [] : [{ id: choice.value, quantity: choice.quantity }],
+  ),
+  addons: Array.flatMap(Record.toEntries(addons), ([id, count]): ReadonlyArray<Counted> =>
+    count === 0 ? [] : [{ id, quantity: count }],
   ),
 });
+
+const isIn = (chosen: ReadonlyArray<Counted>, { id, quantity }: Counted): boolean =>
+  Array.some(chosen, (one) => one.id === id && one.quantity === quantity);
+
+const lacks = (wanted: ReadonlyArray<string> | undefined, chosen: ReadonlyArray<Counted>): boolean =>
+  Array.some(wanted ?? [], (one) => !isIn(chosen, readCounted(one)));
+
+/** The parts of the form in which something is not as the link wants it, as it is offered no longer. */
+export const lackingOf = (wish: ProductWish, written: Written) => {
+  const { addons, choices, quantity } = countsOf(written);
+  const isLacking = {
+    domain: wish.domain !== undefined && wish.domain !== written.domain?.source,
+    specifications: (wish.quantity ?? quantity) !== quantity || lacks(wish.choice, choices),
+    cycle: (wish.cycle ?? written.cycle) !== written.cycle,
+    addons: lacks(wish.addon, addons),
+  };
+  return Array.filter(Struct.keys(isLacking), (part) => isLacking[part]);
+};
+
+/**
+ * What the address of the product has to say so that whoever opens it finds what is chosen here. What they find there
+ * anyway is left out, and so is what is only about whoever has written it, such as the names and the key of servers.
+ */
+export const wishFor = (product: Offered, written: Written): ProductWish => {
+  const first = usual(product, {});
+  const before = countsOf(first);
+  const { addons, choices, quantity } = countsOf(written);
+  const { domain } = written;
+  const choice = Array.filterMap(choices, (one) =>
+    isIn(before.choices, one) ? Result.failVoid : Result.succeed(printCounted(one)),
+  );
+  // Only one that is new is still looked for, and an address below a name of the operator is somebody's own.
+  const called =
+    domain === null || domain.source === "temporary" ? "" : domain.name === "" ? domain.wanted : domain.name;
+  return {
+    ...(written.cycle === first.cycle ? {} : { cycle: written.cycle }),
+    ...(quantity === 1 || !Schema.is(Quantity)(quantity) ? {} : { quantity }),
+    ...(Array.isReadonlyArrayEmpty(choice) ? {} : { choice }),
+    ...(Array.isReadonlyArrayEmpty(addons) ? {} : { addon: Array.map(addons, printCounted) }),
+    ...(domain === null || domain.source === first.domain?.source ? {} : { domain: domain.source }),
+    ...(called === "" ? {} : { name: called }),
+    ...(domain === null || Array.isReadonlyArrayEmpty(domain.extras) ? {} : { extra: domain.extras }),
+  };
+};
 
 /** The same in another cycle. An add-on that cannot be had in that goes. */
 export const inCycle = (written: Written, { addons }: Pick<StoreProduct, "addons">, cycle: Cycle): Written => ({
@@ -179,10 +291,10 @@ export const wantedOf = (configuration: Configuration, { look, name: called, she
   domains: domainsOf(configuration.domain, look),
 });
 
-/** A cart with what is configured and nothing else. */
+/** A cart with what is configured and nothing else but the code of a promotion. */
 export const cartWith = (
   configuration: Configuration,
-  { look, ...which }: Omit<Subject, "name" | "shelf">,
+  { look, promotion = null, ...which }: Ordered,
   names = namesOf(configuration),
 ): KeptCart => ({
   products: productsOf(configuration, which, names),
@@ -190,11 +302,11 @@ export const cartWith = (
   renewals: [],
   renewedServices: [],
   renewedNames: [],
-  promotion: null,
+  promotion,
 });
 
 /** As much of a configuration as a price can be asked for while it is written. */
-export const pricedOf = (written: Written, which: Omit<Subject, "name" | "shelf">): Option.Option<KeptCart> =>
+export const pricedOf = (written: Written, which: Ordered): Option.Option<KeptCart> =>
   pipe(
     Schema.decodeOption(Configuration)({ ...written, domain: null, hosts: null, sshKey: null }),
     Option.map((configuration) => {

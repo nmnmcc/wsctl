@@ -86,6 +86,11 @@ export const QuoteRequest = Schema.Struct({
   ...KeptCart.fields,
   /** Without it, visitors are told the taxes in the country of the operator. Those of customers follow their account. */
   stranger: Schema.optionalKey(Stranger),
+  /**
+   * Whether somebody still chooses what they want, such as on the page of a product. A promotion code that does not
+   * count yet is not counted as rejected then.
+   */
+  isUndecided: Schema.optionalKey(Schema.Boolean),
 }).check(...isOrderable);
 export type QuoteRequest = typeof QuoteRequest.Type;
 

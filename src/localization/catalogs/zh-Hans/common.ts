@@ -191,6 +191,7 @@ export const common: Common = {
   moveUp: "上移",
   moveDown: "下移",
   copy: "复制",
+  copyLink: "复制链接",
   copied: "已复制",
   notCopied: "复制失败",
   back: "返回",

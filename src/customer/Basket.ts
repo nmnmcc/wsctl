@@ -57,7 +57,12 @@ export const empty: Contents = {
 
 export const Change = UiSchema.TaggedEnum({
   /** Something was chosen. A domain that is in already is had as it was chosen last. */
-  Added: { items: Schema.Array(NewItem), domains: Schema.Array(KeptDomain) },
+  Added: {
+    items: Schema.Array(NewItem),
+    domains: Schema.Array(KeptDomain),
+    /** Whether what is in just so already does not come in again, as by a link that somebody follows twice. */
+    isOnce: Schema.optionalKey(Schema.Boolean),
+  },
   /** Something that is in is had in another way, or is in again after it was removed. */
   Put: { items: Schema.Array(Item), domains: Schema.Array(KeptDomain) },
   /** Another domain takes the place of one, also for the products that are ordered with it. */
@@ -93,9 +98,12 @@ export const changed = (contents: Contents, change: Change, ids: ReadonlyArray<s
     domains: withAll(contents.domains, domains, Struct.get("name")),
   });
   return Change.match(change, {
-    Added: ({ domains, items }) =>
+    Added: ({ domains, isOnce = false, items }) =>
       put(
-        Array.zipWith(ids, items, (id, item) => ({ id, ...item })),
+        Array.filter(
+          Array.zipWith(ids, items, (id, item) => ({ id, ...item })),
+          ({ product }) => !isOnce || !Array.some(contents.items, (item) => Equal.equals(item.product, product)),
+        ),
         domains,
       ),
     Put: ({ domains, items }) => put(items, domains),
@@ -125,7 +133,7 @@ export const changed = (contents: Contents, change: Change, ids: ReadonlyArray<s
 const Message = UiSchema.TaggedEnum({
   Changed: { change: Change },
   CameBack: {},
-  /** Somebody has signed in or out while the page was open. */
+  /** Somebody has signed in or out while the page was open, or has followed another link. */
   Came: {},
   Read: { contents: Contents },
   Agreed: { contents: Contents },
@@ -262,6 +270,19 @@ export class Agree extends Command.Service<Agree>()("customer/Basket/Agree", {
 const keeping = (changes: ReadonlyArray<Change>, known: Contents, isOwned: boolean) =>
   Keep.make({ changes, known, isOwned }).pipe(Command.map((contents) => Message.Read({ contents })));
 
+/**
+ * Changes the basket by what the link to the page has brought along, and by what is still held. Where there is an account,
+ * it is asked first.
+ */
+const opening = (
+  known: Contents,
+  { isOwned, linked }: { readonly isOwned: boolean; readonly linked: PromotionCode | null },
+  held: ReadonlyArray<Change> | null = null,
+) => {
+  const changes = [...(held ?? []), ...(linked === null ? [] : [Change.PromotionChosen({ promotion: linked })])];
+  return { held: isOwned ? changes : null, command: keeping(isOwned ? [] : changes, known, isOwned) };
+};
+
 const Model = Schema.Struct({
   contents: Contents,
   isRead: Schema.Boolean,
@@ -279,6 +300,8 @@ export const Basket = Component.define({
     pictured: Schema.optionalKey(Contents),
     /** Whether whoever is here has the same cart in their account. */
     isOwned: Schema.Boolean,
+    /** The code of a promotion that the link to this page has brought along. */
+    linked: Schema.NullOr(PromotionCode),
   }),
   model: Model,
   message: Message,
@@ -287,12 +310,12 @@ export const Basket = Component.define({
   restore: false,
 }).make({
   init: ($) => {
-    const { isOwned, pictured } = $.props;
-    return $.set({ contents: pictured ?? empty, isRead: pictured !== undefined, held: isOwned ? [] : null }).run(
-      keeping([], empty, isOwned),
-    );
+    const { pictured } = $.props;
+    const { command, held } = opening(empty, $.props);
+    return $.set({ contents: pictured ?? empty, isRead: pictured !== undefined, held }).run(command);
   },
-  onPropsChange: ({ isOwned }, previous) => (isOwned === previous.isOwned ? undefined : Message.Came()),
+  onPropsChange: ({ isOwned, linked }, previous) =>
+    isOwned === previous.isOwned && (linked === null || linked === previous.linked) ? undefined : Message.Came(),
   update: {
     Changed: ($, { change }) => {
       const { contents, held } = $.model;
@@ -301,8 +324,8 @@ export const Basket = Component.define({
         : $.set({ ...$.model, held: [...held, change] });
     },
     Came: ($) => {
-      const { isOwned } = $.props;
-      return $.set({ ...$.model, held: isOwned ? [] : null }).run(keeping([], $.model.contents, isOwned));
+      const { command, held } = opening($.model.contents, $.props, $.model.held);
+      return $.set({ ...$.model, held }).run(command);
     },
     CameBack: ($) => $.run(keeping([], $.model.contents, $.props.isOwned)),
     Read: ($, { contents }) => {

@@ -45,12 +45,13 @@ import { Currencies } from "./Currencies.ts";
 import { CurrentIssues } from "./CurrentIssues.ts";
 import { ErrandBar } from "./ErrandBar.ts";
 import { LetIns } from "./LetIns.ts";
+import { LinkedCode } from "./LinkedCode.ts";
 import * as Navigation from "./Navigation.ts";
 import { OtherMakers, TellPaid } from "./OtherMakers.ts";
 import { OwnAccounts } from "./OwnAccounts.ts";
 import { OwnLanguage } from "./OwnLanguage.ts";
 import { deny, show } from "./Pages.ts";
-import { CustomerRoute, isSecret } from "./routes.ts";
+import { codeIn, CustomerRoute, isSecret } from "./routes.ts";
 import { SecondStepEnding } from "./SecondStepEnding.ts";
 import { Texts } from "./Texts.ts";
 import { hasUnconfirmedAddress, UnconfirmedAddress } from "./UnconfirmedAddress.ts";
@@ -222,6 +223,8 @@ const Frame = Html.component({
         ),
     );
 
+    const linked = codeIn(route);
+
     /** What they have still to see to, above whatever the page is about. */
     const pending = [
       hasUnconfirmedAddress(visit) && route._tag !== "VerifyEmail" && UnconfirmedAddress(h, { props: {} }),
@@ -229,6 +232,10 @@ const Frame = Html.component({
         person.secondStepsEndAt !== null &&
         route._tag !== "KeepSecondStep" &&
         SecondStepEnding(h, { props: { at: person.secondStepsEndAt } }),
+      linked !== null &&
+        route._tag !== "Product" &&
+        route._tag !== "Checkout" &&
+        LinkedCode(h, { key: "code", props: { linked } }),
     ] as const;
 
     const main = h.main.class("content").attrs({ id: "content", tabindex: "-1" });
@@ -475,7 +482,8 @@ export const App = Component.provide(Frame, [
   Around,
   {
     provider: Basket.Basket,
-    props: ({ basket, visit: { session } }) => ({
+    props: ({ basket, route, visit: { session } }) => ({
+      linked: codeIn(route),
       isOwned:
         session !== null && mayAccess(session, "self") && mayAccess(session, "orders") && mayAccess(session, "whole"),
       ...(basket === undefined ? {} : { pictured: basket }),

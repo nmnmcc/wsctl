@@ -2592,6 +2592,10 @@ the default currency and without the taxes that are added to prices. An order co
 
 The search finds codes and your notes.
 
+The page of each code copies a **Link to the store**. Whoever follows it has the code in the cart and reads so, and each product
+shows what the code takes off, or why it takes off nothing. A code can also stand in
+[any other link into the store](customizing.md#links-into-the-store), such as one to a single plan.
+
 A code is running, planned, or ended: its days are over, it was used as often as allowed, or staff have stopped it. A
 code that is used up is as unknown to customers as one that never was. All others who cannot use a code read why.
 
@@ -3002,7 +3006,9 @@ of it gets no mail, and nobody does without **Monthly affiliate report**.
 
 Whoever has not joined sees on the page **Affiliate program** what each product earns, and by which conditions, and chooses
 the code of the link when joining. It can be changed later, and then the old link leads nowhere any more. The link leads to
-the store, or to the product that the affiliate chooses on the page, which has a QR code of it as well. Below are the visits
+the store, or to the product that the affiliate chooses on the page, which has a QR code of it as well. For just what they want to
+recommend, such as a plan by the year with certain options, they choose that in the store and press **Copy affiliate link** below
+the order. On the page **Affiliate program**, below the link, are the visits
 of the last six months, and the commissions, also as a file for a spreadsheet. An affiliate reads which product earned
 something, and not who bought it.
 

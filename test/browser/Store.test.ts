@@ -910,6 +910,72 @@ layer(services, {
     }).pipe(Effect.scoped),
   );
 
+  it.effect("follow a link that has chosen for them, up to the order, and copy one to what they have chosen", () =>
+    Effect.gen(function* () {
+      const { url } = yield* Installation;
+      const wishes = { baseURL: url, locale: "en", viewport: wide };
+      const [browser, permissions] = [yield* browsers, ["clipboard-read", "clipboard-write"]];
+      const page = yield* opened(yield* visitor(browser, { ...wishes, permissions }));
+      const problems = listenTo(page);
+      const main = page.locator("main");
+      const sum = main.locator(".order-sum");
+      yield* asked(() => page.goto(at("/store?promotion=WELCOME"), { waitUntil: "networkidle" }));
+      yield* asked(() => main.getByText("Promotion code WELCOME in the cart").waitFor());
+
+      const plan = at("/store/web-hosting/starter");
+      const wanted = "cycle=annually&domain=own&name=flow.example";
+      yield* asked(() => page.goto(`${plan}?${wanted}`, { waitUntil: "networkidle" }));
+      const yearly = main.locator('[name="cycle"][value="annually"]');
+      assert.isTrue(yield* asked(() => yearly.isChecked()));
+      assert.strictEqual(yield* asked(() => main.locator('[name="domain.name"]').inputValue()), "flow.example");
+      // The code of the other link is still in the cart, and says here what it takes off.
+      yield* asked(() => sum.getByRole("listitem").filter({ hasText: "WELCOME" }).getByText("−€").waitFor());
+      yield* asked(() => main.getByRole("checkbox", { name: /^Hourly backups/u }).check());
+      yield* asked(() => sum.getByText("Hourly backups").waitFor());
+      yield* asked(() => main.getByRole("button", { name: "Copy link" }).click());
+      yield* asked(() => page.getByText("Copied", { exact: true }).first().waitFor());
+      const copied = new URL(yield* asked(() => page.evaluate(() => navigator.clipboard.readText())));
+      assert.deepInclude(Record.fromEntries(Array.fromIterable(copied.searchParams)), {
+        cycle: "annually",
+        domain: "own",
+        name: "flow.example",
+        promotion: "WELCOME",
+      });
+
+      const other = yield* opened(yield* visitor(browser, wishes));
+      const troubles = listenTo(other);
+      yield* asked(() => other.goto(copied.href, { waitUntil: "networkidle" }));
+      assert.isTrue(
+        yield* asked(() =>
+          other
+            .locator("main")
+            .getByRole("checkbox", { name: /^Hourly backups/u })
+            .isChecked(),
+        ),
+      );
+      copied.searchParams.set("to", "checkout");
+      // Twice, as somebody does who opens a mail again.
+      yield* Effect.forEach([1, 2], () =>
+        Effect.gen(function* () {
+          yield* asked(() => other.goto(copied.href));
+          yield* asked(() => other.waitForURL(`**${at("/checkout")}`));
+          yield* asked(() => other.locator("main .order-sum").getByText("WELCOME").waitFor());
+          const plans = other
+            .locator("main .order-sum")
+            .getByRole("listitem")
+            .filter({ hasText: /^Starter/u });
+          assert.strictEqual(yield* asked(() => plans.count()), 1);
+        }),
+      );
+
+      // What is not offered any more is said where it can be chosen anew, and nothing is ordered instead.
+      yield* asked(() => other.goto(`${plan}?cycle=triennially&domain=own&name=flow.example&to=checkout`));
+      yield* asked(() => other.getByText("No longer offered as linked: Term").waitFor());
+      assert.strictEqual(new URL(other.url()).pathname, plan);
+      assert.deepStrictEqual([...problems, ...troubles], []);
+    }).pipe(Effect.scoped),
+  );
+
   it.effect("change the country, the currency and the language, and nothing else that was chosen", () =>
     Effect.gen(function* () {
       const { url } = yield* Installation;
@@ -1094,7 +1160,7 @@ layer(services, {
       const browser = yield* browsers;
       const { code } = yield* affiliateOf(browser, url);
       const page = yield* opened(yield* visitor(browser, { baseURL: url, locale: "en" }));
-      yield* asked(() => page.goto(at(`/a/${code}?to=web-hosting/business`)));
+      yield* asked(() => page.goto(at(`/a/${code}?to=${encodeURIComponent(at("/store/web-hosting/business"))}`)));
       yield* asked(() => page.waitForURL("**/store/web-hosting/business"));
       const brought = page.locator("main .order-sum").getByText(`Recommended by ${code}`);
       yield* asked(() => brought.waitFor());
