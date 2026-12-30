@@ -31,6 +31,8 @@ export const entrance: Entrance = {
     title: "两步验证",
     authenticator: "身份验证器",
     recoveryCode: "恢复码",
+    at: (service) => `通过 ${service} 继续`,
+    returning: "正在验证…",
   },
   /** Signing in with an account at another service. */
   elsewhere: {
@@ -152,6 +154,16 @@ export const entrance: Entrance = {
       added: "通行密钥已添加",
       question: (name) => `删除通行密钥 ${name}`,
       consequence: "不能再使用此通行密钥登录",
+    },
+    steps: {
+      title: "其他两步验证方式",
+      none: "尚无其他两步验证方式",
+      service: "服务",
+      add: (service) => `添加 ${service}`,
+      code: (service) => `${service} 的验证码`,
+      added: "两步验证方式已添加",
+      question: (name) => `删除两步验证方式 ${name}`,
+      consequence: "不能再使用此方式登录",
     },
     codes: {
       title: "恢复码",

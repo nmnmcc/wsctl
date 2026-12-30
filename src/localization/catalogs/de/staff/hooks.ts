@@ -447,6 +447,8 @@ export const hooks: StaffTexts["hooks"] = {
     AccountFileRemoved: "Datei eines Kontos gelöscht",
     PasskeyAdded: "Passkey hinzugefügt",
     PasskeyRemoved: "Passkey gelöscht",
+    SecondStepAdded: "Zweiter Schritt bei einem Dienst hinzugefügt",
+    SecondStepRemoved: "Zweiter Schritt bei einem Dienst gelöscht",
     RecoveryCodesRenewed: "Neue Wiederherstellungscodes erzeugt",
     RecoveryCodeUsed: "Wiederherstellungscode verwendet",
     SecondStepsRemoved: "Anmeldung in zwei Schritten vom Team ausgeschaltet",

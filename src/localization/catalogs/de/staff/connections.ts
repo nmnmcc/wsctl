@@ -18,6 +18,7 @@ export const connections: StaffTexts["connections"] = {
     rateSource: "Wechselkurse",
     assessor: "Betrugsprüfung",
     captcha: "Captchas",
+    secondStep: "Zweite Schritte",
     connector: "Andere Systeme",
     decider: "Regeln",
   },

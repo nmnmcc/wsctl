@@ -22,7 +22,7 @@ import * as tables from "./database/schema/index.ts";
 import * as Invitations from "./Invitations.ts";
 import { mail } from "./Jobs.ts";
 import { refuse } from "./Ledger.ts";
-import { isTwoStep, requireProvenActor } from "./Logins.ts";
+import { isTwoStep, requireProvenActor, withSteps } from "./Logins.ts";
 import { Account, asked, auditAccount, first, known, Office, withAccount } from "./Operation.ts";
 import * as Payer from "./Payer.ts";
 import * as Payments from "./Payments.ts";
@@ -57,7 +57,7 @@ export const view = Effect.gen(function* () {
   });
   const joined = yield* read.query.contacts.findMany({
     where: { customerId, userId: { isNotNull: true } },
-    with: { user: { columns: { email: true, totpSecret: true }, with: { passkeys: { columns: { id: true } } } } },
+    with: { user: { columns: { ...withSteps.columns, email: true }, with: withSteps.with } },
     orderBy: { name: "asc", id: "asc" },
   });
   const { today } = yield* Office;

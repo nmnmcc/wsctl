@@ -837,6 +837,8 @@ export const vocabulary: Messages["vocabulary"] = {
     reboot: "Machine restarted",
     reinstall: "Machine reinstalled",
   },
+  /** Who can set up a second step at a service, for whoever connects that. */
+  stepAudience: { label: "For", choices: { everyone: "Everyone", staff: "Staff", customers: "Customers" } },
   signInWay: {
     password: "Password",
     passkey: "Passkey",
@@ -844,6 +846,7 @@ export const vocabulary: Messages["vocabulary"] = {
     mail: "Email code",
     link: "Link from another site",
     totp: "Authenticator",
+    second_step: "Second step at a service",
     recovery_code: "Recovery code",
     let_in: "Approved on another device",
   },

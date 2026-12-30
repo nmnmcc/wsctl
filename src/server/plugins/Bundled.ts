@@ -10,6 +10,7 @@ import azureBlobPlugin from "@nmnmcc/wsctl-azure-blob";
 import bankTransferPlugin from "@nmnmcc/wsctl-bank-transfer";
 import cpanelPlugin from "@nmnmcc/wsctl-cpanel";
 import directadminPlugin from "@nmnmcc/wsctl-directadmin";
+import duoPlugin from "@nmnmcc/wsctl-duo";
 import einvoicebePlugin from "@nmnmcc/wsctl-einvoicebe";
 import enhancePlugin from "@nmnmcc/wsctl-enhance";
 import gocardlessPlugin from "@nmnmcc/wsctl-gocardless";
@@ -44,6 +45,7 @@ import virtualizorPlugin from "@nmnmcc/wsctl-virtualizor";
 import virtualminPlugin from "@nmnmcc/wsctl-virtualmin";
 import volumeDiscountsPlugin from "@nmnmcc/wsctl-volume-discounts";
 import wechatPayPlugin from "@nmnmcc/wsctl-wechat-pay";
+import yubikeyPlugin from "@nmnmcc/wsctl-yubikey";
 import { Array, Result } from "effect";
 
 import packageJson from "../../../package.json" with { type: "json" };
@@ -70,6 +72,8 @@ const plugins = [
   ["@nmnmcc/wsctl-hcaptcha", hcaptchaPlugin],
   ["@nmnmcc/wsctl-turnstile", turnstilePlugin],
   ["@nmnmcc/wsctl-recaptcha", recaptchaPlugin],
+  ["@nmnmcc/wsctl-yubikey", yubikeyPlugin],
+  ["@nmnmcc/wsctl-duo", duoPlugin],
   ["@nmnmcc/wsctl-s3", s3Plugin],
   ["@nmnmcc/wsctl-azure-blob", azureBlobPlugin],
   ["@nmnmcc/wsctl-cpanel", cpanelPlugin],

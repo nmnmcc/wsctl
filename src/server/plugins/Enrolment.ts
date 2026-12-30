@@ -22,8 +22,9 @@ const tables = {
   gateway: "gateways",
   accessPoint: "access_points",
   fileStore: "file_services",
+  secondStep: "step_services",
 } as const satisfies Partial<Record<ModuleKind, string>>;
-const Referred = ModuleKind.pick(["panel", "registrar", "gateway", "accessPoint", "fileStore"]);
+const Referred = ModuleKind.pick(["panel", "registrar", "gateway", "accessPoint", "fileStore", "secondStep"]);
 const isReferred = Schema.is(Referred);
 
 /** A driver, or a plugin that listens for what happens by itself. */
@@ -131,6 +132,7 @@ const mentions: Partial<Record<Kind, ReadonlyArray<Mention>>> = {
     { table: "domains", column: "gateway", what: "domains that are paid with it", isWhole: false },
     { table: "invoices", column: "gateway", what: "invoices that are paid with it", isWhole: false },
   ],
+  secondStep: [{ table: "second_steps", column: "service", what: "second steps that people show", isWhole: true }],
   accessPoint: [
     { table: "deliveries", column: "access_point", what: "documents that were handed to it", isWhole: false },
   ],

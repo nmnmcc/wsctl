@@ -24,6 +24,7 @@ import type { GatewayModule } from "../modules/Gateway.ts";
 import type { PanelModule } from "../modules/Panel.ts";
 import type { RegistrarModule } from "../modules/Registrar.ts";
 import type { RelayModule } from "../modules/Relay.ts";
+import type { SecondStepModule } from "../modules/SecondStep.ts";
 import type { AccountModule } from "./Module.ts";
 
 /** What a module of each kind is. */
@@ -38,6 +39,7 @@ export interface ModuleOf {
   readonly relay: RelayModule;
   readonly assessor: AssessorModule;
   readonly captcha: CaptchaModule;
+  readonly secondStep: SecondStepModule;
   readonly bookkeeper: BookkeeperModule;
   readonly connector: ConnectorModule;
   readonly decider: DeciderModule;

@@ -24,6 +24,7 @@ export const registrars = drivers("registrars");
 export const gateways = drivers("gateways");
 export const accessPoints = drivers("access_points");
 export const fileServices = drivers("file_services");
+export const stepServices = drivers("step_services");
 
 /**
  * What else does something for as long as it is on, though no record names it: the drivers of the other kinds, and the plugins
@@ -33,7 +34,9 @@ export const broughtParts = snakeCase.table(
   "brought_parts",
   {
     kind: text()
-      .$type<Exclude<ModuleKind, "accessPoint" | "fileStore" | "gateway" | "panel" | "registrar"> | "plugin">()
+      .$type<
+        Exclude<ModuleKind, "accessPoint" | "fileStore" | "gateway" | "panel" | "registrar" | "secondStep"> | "plugin"
+      >()
       .notNull(),
     name: text().$type<ModuleName>().notNull(),
     plugin: text().$type<ModuleName>().notNull(),

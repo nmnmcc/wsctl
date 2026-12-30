@@ -6,9 +6,10 @@ import { EntranceApi } from "./Entrance.ts";
 import { ElsewhereApi } from "./Identities.ts";
 import { PlacesApi } from "./Places.ts";
 import { Protocol } from "./Protocol.ts";
+import { SecondStepsApi } from "./SecondSteps.ts";
 
 export class SharedSide extends HttpApi.make("shared")
-  .add(EntranceApi, ElsewhereApi, PlacesApi)
+  .add(EntranceApi, ElsewhereApi, SecondStepsApi, PlacesApi)
   .middleware(SameOrigin)
   .middleware(Protocol)
   .prefix("/api") {}

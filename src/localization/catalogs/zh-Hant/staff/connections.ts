@@ -18,6 +18,7 @@ export const connections: StaffTexts["connections"] = {
     rateSource: "匯率",
     assessor: "詐騙偵測",
     captcha: "人機驗證",
+    secondStep: "兩步驟驗證",
     connector: "其他系統",
     decider: "規則",
   },

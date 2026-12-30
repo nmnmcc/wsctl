@@ -1,16 +1,16 @@
 /**
  * What people can show besides their password: a code of an authenticator, a
- * passkey, or one of the recovery codes for the day on which they have lost
- * both. A passkey that has made sure by itself who holds it also does without
+ * passkey, something at a service that a plugin brings, or one of the recovery
+ * codes for the day on which they have lost all of it. A passkey that has made sure by itself who holds it also does without
  * the password, as it is two things at once.
  */
-import { and, count, eq, gte, inArray, isNotNull, or } from "drizzle-orm";
-import { Array, DateTime, Duration, Effect, Option, Predicate, Redacted, Result, Schema, String } from "effect";
+import { and, count, eq, gte, isNotNull } from "drizzle-orm";
+import { Array, DateTime, Duration, Effect, Option, Predicate, Redacted, Result, Schema, String, Struct } from "effect";
 import { Base64Url } from "effect/encoding";
 
 import type { Realm } from "#domain/Access";
-import type { CodesRenewal, SecondStep, TotpActivation } from "#domain/Credentials";
-import type { PasskeyId } from "#domain/Ids";
+import type { CodeAtService, CodesRenewal, SecondStep, TotpActivation } from "#domain/Credentials";
+import type { PasskeyId, SecondStepId } from "#domain/Ids";
 import {
   type NewPasskey,
   PasskeyAlgorithm,
@@ -21,7 +21,7 @@ import {
 } from "#domain/Passkeys";
 import { codesEach } from "#domain/Password";
 import type { Person } from "#domain/Person";
-import type { SecondStepShares } from "#domain/SecondSteps";
+import type { NewSecondStep, SecondStepShares } from "#domain/SecondSteps";
 import type { Settings } from "#domain/Settings";
 import type { SignInChange, SignInWay } from "#domain/Vocabulary";
 
@@ -31,17 +31,20 @@ import * as tables from "./database/schema/index.ts";
 import * as Guesses from "./Guesses.ts";
 import { mail } from "./Jobs.ts";
 import { refuse } from "./Ledger.ts";
+import * as Limits from "./Limits.ts";
 import * as Logins from "./Logins.ts";
 import { asked, auditPerson, first, inquiry, known, Office, operation } from "./Operation.ts";
 import * as Tokens from "./security/Tokens.ts";
 import * as Totp from "./security/Totp.ts";
 import { Vault } from "./security/Vault.ts";
 import * as WebAuthn from "./security/WebAuthn.ts";
+import * as Sessions from "./Sessions.ts";
 import * as SignIns from "./SignIns.ts";
 import { Site } from "./Site.ts";
+import * as StepServices from "./StepServices.ts";
 import { wordingFor } from "./Wording.ts";
 
-const { passkeys, recoveryCodes, tokens, users } = tables;
+const { passkeys, recoveryCodes, secondSteps, tokens, users } = tables;
 
 /** Whether the operator demands a second step of everyone on a side. */
 export const isDemanded = (settings: Settings, realm: Realm): boolean =>
@@ -167,6 +170,7 @@ export const removeAll = Effect.fn("SecondSteps.removeAll")(function* (person: P
   yield* stay(person);
   yield* Logins.change(login, Logins.withoutTotp);
   yield* writer.delete(passkeys).where(Logins.isOf(passkeys, person));
+  yield* writer.delete(secondSteps).where(Logins.isOf(secondSteps, person));
   yield* writer.delete(recoveryCodes).where(Logins.isOf(recoveryCodes, person));
   yield* auditPerson(person, { _tag: "SecondStepsRemoved" });
   yield* tell(person, "second_steps_removed");
@@ -185,6 +189,7 @@ export const removeSince = Effect.fn("SecondSteps.removeSince")(function* (perso
     yield* Logins.change(login, Logins.withoutTotp);
   }
   yield* writer.delete(passkeys).where(and(Logins.isOf(passkeys, person), gte(passkeys.createdAt, since)));
+  yield* writer.delete(secondSteps).where(and(Logins.isOf(secondSteps, person), gte(secondSteps.createdAt, since)));
   if (Logins.isTwoStep(yield* Logins.byPerson(person))) return;
   yield* stay(person);
   yield* writer.delete(recoveryCodes).where(Logins.isOf(recoveryCodes, person));
@@ -387,6 +392,63 @@ export const removePasskey = Effect.fn("SecondSteps.removePasskey")(function* (p
   yield* tell(person, "passkey_removed");
 });
 
+/** Something of somebody at a service that a plugin brings: which service, and as whom that knows them. */
+export type AtService = Logins.Login["secondSteps"][number];
+
+/** Keeps what somebody has shown at a service for the first time. Answers recovery codes, if there were none. */
+export const keepAtService = Effect.fn("SecondSteps.keepAtService")(function* (
+  person: Person,
+  { holder, name, service }: AtService & { readonly name: string },
+) {
+  const writer = yield* Writer;
+  const login = yield* Logins.holdProven(person);
+  // Who sets up the same again calls it something else.
+  yield* writer.delete(secondSteps).where(isTheirs(person, { holder, service }));
+  yield* writer.insert(secondSteps).values({ ...Logins.subjectOf(person), service, name, holder });
+  yield* auditPerson(person, { _tag: "SecondStepAdded", name });
+  yield* tell(person, "second_step_added");
+  return yield* firstCodes(login);
+});
+
+const isTheirs = (person: Person, { holder, service }: AtService) =>
+  and(Logins.isOf(secondSteps, person), eq(secondSteps.service, service), eq(secondSteps.holder, holder));
+
+/** Every new code is asked about at the service. */
+const attempts: Limits.Limit = { limit: 20, window: "15 minutes" };
+
+/** Sets up a second step at a service that looks at codes. */
+export const addByCode = Effect.fn("SecondSteps.addByCode")(function* (
+  person: Person,
+  { code, name, service }: NewSecondStep,
+) {
+  const login = yield* inquiry(
+    Effect.gen(function* () {
+      yield* StepServices.requireOffered(Logins.realmOf(person), service, "code");
+      return yield* Effect.tap(Logins.byPerson(person), Logins.requireProven);
+    }),
+  );
+  yield* Limits.allow(["second step", person.id], attempts);
+  const holder = yield* StepServices.whose(service, { email: login.email, code });
+  if (Option.isNone(holder)) return yield* refuse("totp_wrong");
+  return yield* operation(keepAtService(person, { service, name, holder: holder.value }));
+});
+
+export const removeAtService = Effect.fn("SecondSteps.removeAtService")(function* (person: Person, id: SecondStepId) {
+  const writer = yield* Writer;
+  yield* Logins.holdOwn(person);
+  const { name } = yield* asked(
+    first(
+      writer
+        .delete(secondSteps)
+        .where(and(eq(secondSteps.id, id), Logins.isOf(secondSteps, person)))
+        .returning({ name: secondSteps.name }),
+    ),
+  );
+  yield* removed(person);
+  yield* auditPerson(person, { _tag: "SecondStepRemoved", name });
+  yield* tell(person, "second_step_removed");
+});
+
 /** Asks for any passkey of somebody who signs in on a side. */
 export const requestPasskey = Effect.fn("SecondSteps.requestPasskey")(function* (realm: Realm) {
   const { url } = yield* Site;
@@ -492,6 +554,42 @@ const checkCode = Effect.fnUntraced(function* (login: Logins.Login, code: string
   return settled("recovery_code", settle);
 });
 
+/** What is to be written once something that somebody has set up at a service has let them in. */
+const shownAtService = (person: Person, step: AtService) =>
+  settling(
+    person,
+    "second_step",
+    Effect.gen(function* () {
+      const writer = yield* Writer;
+      const { now: lastUsedAt } = yield* Office;
+      const used = yield* writer
+        .update(secondSteps)
+        .set({ lastUsedAt })
+        .where(isTheirs(person, step))
+        .returning({ id: secondSteps.id });
+      // It was removed in the meantime.
+      return Array.isReadonlyArrayEmpty(used) ? yield* refuse("totp_wrong") : undefined;
+    }),
+  );
+
+/** Looks at a code of something that somebody has set up at a service. Nobody else has the service asked. */
+const checkAtService = Effect.fnUntraced(function* (login: Logins.Login, { code, service }: CodeAtService) {
+  const { email, person, secondSteps: steps } = login;
+  const guess = yield* Guesses.of("second_step", Logins.realmOf(person), email, Option.some(login));
+  const tried = yield* Guesses.take(guess);
+  const there = Array.filter(steps, (step) => step.service === service);
+  const holder = Array.isReadonlyArrayEmpty(there)
+    ? Option.none()
+    : yield* StepServices.whose(service, { email, code }).pipe(
+        Effect.tapError(() => operation(Guesses.takeBack(guess))),
+      );
+  const found = Array.findFirst(there, (step) => Option.contains(holder, step.holder));
+  if (Option.isNone(found))
+    return yield* Effect.andThen(operation(Guesses.noteWrong(guess, tried)), refuse("totp_wrong"));
+  const { settle, way } = shownAtService(person, found.value);
+  return { way, settle: Effect.andThen(settle, Guesses.giveBack(guess)) };
+});
+
 const checkPasskey = Effect.fnUntraced(function* (login: Logins.Login, proof: PasskeyProof) {
   const found = yield* inquiry(examined(proof, "prove", ({ id }) => id));
   if (Option.isSome(found) && found.value.login.person.id === login.person.id) return found.value;
@@ -500,10 +598,12 @@ const checkPasskey = Effect.fnUntraced(function* (login: Logins.Login, proof: Pa
 });
 
 /** What somebody can show besides the first thing. They also have recovery codes for when all of it is lost. */
-export const meansOf = ({ passkeys: devices, totpSecret }: Logins.Login) => ({
-  hasAuthenticator: Predicate.isNotNull(totpSecret),
-  hasPasskeys: Array.isReadonlyArrayNonEmpty(devices),
-});
+export const meansOf = ({ passkeys: devices, secondSteps: steps, totpSecret }: Logins.Login) =>
+  Effect.map(StepServices.known(Array.map(steps, Struct.get("service"))), (services) => ({
+    hasAuthenticator: Predicate.isNotNull(totpSecret),
+    hasPasskeys: Array.isReadonlyArrayNonEmpty(devices),
+    services,
+  }));
 
 /** Asks for one of the passkeys of somebody who has shown the first thing. */
 export const requestProof = Effect.fn("SecondSteps.requestProof")(function* ({
@@ -520,11 +620,35 @@ export const requestProof = Effect.fn("SecondSteps.requestProof")(function* ({
   return request;
 });
 
+/** What somebody has just shown on the pages of a service. The state is that of their visit. */
+export type Visited = AtService & { readonly state: string };
+
+/** Longer than somebody may take for a visit. */
+const lifeOfVisit = Duration.minutes(30);
+
+/** Takes a visit once: whoever sees the address with which somebody has come back does not come in with it. */
+export const takeOnce = (person: Person, { state }: Visited) =>
+  Effect.filterOrElse(
+    Logins.burn(person, "second_step", state, lifeOfVisit),
+    (isFirst) => isFirst,
+    () => refuse("sign_in_expired"),
+  );
+
+/** What somebody shows: something in the browser, or on the pages of a service. */
+export type Shown = SecondStep | { readonly visited: Visited };
+
 /** Looks at what somebody shows besides the first thing. Answers what it was, and what is to be written once they are let in. */
-export const prove = Effect.fn("SecondSteps.prove")(function* (login: Logins.Login, shown: SecondStep) {
+export const prove = Effect.fn("SecondSteps.prove")(function* (login: Logins.Login, shown: Shown) {
+  if ("visited" in shown) {
+    const { person } = login;
+    const { settle, way } = shownAtService(person, shown.visited);
+    return { way, settle: Effect.andThen(takeOnce(person, shown.visited), settle) };
+  }
   const { settle, way } = yield* "passkey" in shown
     ? checkPasskey(login, shown.passkey)
-    : checkCode(login, Redacted.value(shown.code));
+    : "atService" in shown
+      ? checkAtService(login, shown.atService)
+      : checkCode(login, Redacted.value(shown.code));
   return { settle, way };
 });
 
@@ -532,32 +656,47 @@ export const prove = Effect.fn("SecondSteps.prove")(function* (login: Logins.Log
 export const view = Effect.fn("SecondSteps.view")(function* (person: Person) {
   const { read } = yield* Database;
   const { settings } = yield* Office;
+  const realm = Logins.realmOf(person);
   const { id, name, isAlone, createdAt, lastUsedAt } = passkeys;
   const { codesLeft } = yield* known(
     first(read.select({ codesLeft: count() }).from(recoveryCodes).where(Logins.isOf(recoveryCodes, person))),
   );
+  const there = yield* read.query.secondSteps.findMany({
+    where: person._tag === "Admin" ? { adminId: person.id } : { userId: person.id },
+    columns: { id: true, service: true, name: true, createdAt: true, lastUsedAt: true },
+    orderBy: { id: "asc" },
+  });
+  const steps = yield* Effect.forEach(there, (step) =>
+    Effect.map(StepServices.shapeOf(step.service), (shape) => ({ ...step, shape })),
+  );
   return {
+    secondSteps: steps,
+    // Whoever has several keys has set up each. The pages of a service know somebody only as one.
+    stepServices: Array.filter(
+      yield* StepServices.offered(realm),
+      ({ service, shape }) => shape === "code" || !Array.some(steps, (step) => step.service === service),
+    ),
     passkeys: yield* read
       .select({ id, name, isAlone, createdAt, lastUsedAt })
       .from(passkeys)
       .where(Logins.isOf(passkeys, person))
       .orderBy(passkeys.id),
     codesLeft,
-    isDemanded: isDemanded(settings, Logins.realmOf(person)),
+    isDemanded: isDemanded(settings, realm),
   };
 });
 
-/** How many have a second step, as `Logins.isTwoStep` says it of one of them. */
+/** How many have a second step. */
 export const shares = Effect.gen(function* () {
   const { read } = yield* Database;
   const { admins } = tables;
-  const holding = (whose: typeof passkeys.adminId | typeof passkeys.userId) =>
-    read.select({ id: whose }).from(passkeys).where(isNotNull(whose));
+  const { isTwoStep } = Sessions;
   const isThere = eq(admins.disabled, false);
-  const ofStaff = or(isNotNull(admins.totpSecret), inArray(admins.id, holding(passkeys.adminId)));
-  const ofCustomers = or(isNotNull(users.totpSecret), inArray(users.id, holding(passkeys.userId)));
   return {
-    staff: { some: yield* read.$count(admins, and(isThere, ofStaff)), all: yield* read.$count(admins, isThere) },
-    customers: { some: yield* read.$count(users, ofCustomers), all: yield* read.$count(users) },
+    staff: {
+      some: yield* read.$count(admins, and(isThere, isTwoStep.admin)),
+      all: yield* read.$count(admins, isThere),
+    },
+    customers: { some: yield* read.$count(users, isTwoStep.user), all: yield* read.$count(users) },
   } satisfies SecondStepShares;
 }).pipe(Effect.withSpan("SecondSteps.shares"));

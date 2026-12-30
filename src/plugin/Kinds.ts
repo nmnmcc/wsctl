@@ -28,6 +28,7 @@ import type { ModuleError } from "#server/modules/ModuleError";
 import type { Nature as PanelNature, PanelDriver } from "#server/modules/Panel";
 import type { Nature as RegistrarNature, Registrar } from "#server/modules/Registrar";
 import type { Relay } from "#server/modules/Relay";
+import type { Nature as SecondStepNature, SecondStepService } from "#server/modules/SecondStep";
 
 import type { Listens } from "./Activity.ts";
 
@@ -120,6 +121,13 @@ export interface AssessorKind<S extends Settings = Settings> extends Kind<S, Ass
  * @since 0.1.0
  */
 export interface CaptchaKind<S extends Settings = Settings> extends Kind<S, CaptchaService>, CaptchaNature {}
+
+/**
+ * A service at which people show the second step of signing in.
+ *
+ * @since 0.1.0
+ */
+export interface SecondStepKind<S extends Settings = Settings> extends Kind<S, SecondStepService>, SecondStepNature {}
 
 /**
  * A service that keeps files. The operator can have several stores at one, each with settings of its own.
@@ -216,6 +224,7 @@ export interface Provides {
   readonly relays?: Readonly<Record<string, RelayKind>>;
   readonly assessors?: Readonly<Record<string, AssessorKind>>;
   readonly captchas?: Readonly<Record<string, CaptchaKind>>;
+  readonly secondSteps?: Readonly<Record<string, SecondStepKind>>;
   readonly fileStores?: Readonly<Record<string, FileStoreKind>>;
   readonly bookkeepers?: Readonly<Record<string, BookkeeperKind>>;
   readonly connectors?: Readonly<Record<string, ConnectorKind>>;

@@ -62,6 +62,7 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The pages"
           at("/status/follow/token"),
           at("/waiting/token"),
           at("/login/with/google?error=server_error"),
+          at("/login/step/duo"),
           at(`/a/${code}`),
           at("/l/spring"),
           shared,

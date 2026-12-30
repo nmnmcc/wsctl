@@ -47,6 +47,7 @@ export const ConnectionKind = Schema.Literals([
   "rateSource",
   "assessor",
   "captcha",
+  "secondStep",
   "connector",
   "decider",
 ] satisfies ReadonlyArray<AccountKind | "mail" | "hook" | "signIn">);

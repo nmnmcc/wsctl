@@ -43,8 +43,10 @@ import type { PluginReport } from "#domain/PluginReports";
 import type { PluginSource } from "#domain/Plugins";
 import { RegistryField } from "#domain/RegistryFields";
 import { Cell, CellKind } from "#domain/Reports";
+import { Audience } from "#domain/SecondSteps";
 import { SpanName } from "#domain/Spans";
 import { Extension } from "#domain/Text";
+import { inEachLanguage } from "#localization/Catalogs";
 import { type Heard, type Listens, tell } from "#plugin/Activity";
 import type { Holds } from "#plugin/Customers";
 import type * as Kinds from "#plugin/Kinds";
@@ -68,6 +70,7 @@ import type { ModuleError } from "../modules/ModuleError.ts";
 import type { PanelDriver, PanelModule } from "../modules/Panel.ts";
 import type { RegistrarModule } from "../modules/Registrar.ts";
 import type { Relay } from "../modules/Relay.ts";
+import type { SecondStepModule } from "../modules/SecondStep.ts";
 import type { AccountModule, Module } from "./Module.ts";
 import { type AccountModules, type ModuleOf, type Modules, type OpenedOf, Registry } from "./Registry.ts";
 
@@ -173,6 +176,7 @@ const Needed = Schema.Struct({
   relays: wordsOf(ModuleWords),
   assessors: wordsOf(ModuleWords),
   captchas: wordsOf(ModuleWords),
+  secondSteps: wordsOf(ModuleWords),
   fileStores: wordsOf(ModuleWords),
   bookkeepers: wordsOf(ModuleWords),
   connectors: wordsOf(ModuleWords),
@@ -213,6 +217,8 @@ interface Family<Kind, Said, M> {
     fields: ReadonlyArray<ReturnType<typeof fieldsOf>[number]>,
     said: Option.Option<Said>,
   ) => ReadonlyArray<string>;
+  /** The settings that every module of the kind has, for which wsctl has the words. */
+  readonly ours?: Readonly<Record<string, Pick<Field, "choices" | "hint" | "label">>>;
   readonly load: (
     kind: Kind,
     module: Described,
@@ -311,6 +317,26 @@ const captchas: Family<Kinds.CaptchaKind, typeof ModuleWords.Type, CaptchaModule
     const { hosts, name, opens, options, script } = kind;
     return Effect.succeed({ ...account(kind, module, shared), nature: { hosts, name, opens, options, script } });
   },
+};
+
+const secondSteps: Family<Kinds.SecondStepKind, typeof ModuleWords.Type, SecondStepModule> = {
+  shelf: "secondSteps",
+  called: "service for second steps",
+  ours: {
+    audience: {
+      label: inEachLanguage(({ vocabulary }) => vocabulary.stepAudience.label),
+      hint: null,
+      choices: Record.fromEntries(
+        Array.map(Audience.literals, (one) => [
+          one,
+          inEachLanguage(({ vocabulary }) => vocabulary.stepAudience.choices[one]),
+        ]),
+      ),
+    },
+  },
+  wrong: () => [],
+  load: (kind, module, _, shared) =>
+    Effect.succeed({ ...account(kind, module, shared), nature: { shape: kind.shape } }),
 };
 
 const bookkeepers: Family<Kinds.BookkeeperKind, typeof ModuleWords.Type, BookkeeperModule> = {
@@ -460,6 +486,7 @@ const families = {
   relay: relays,
   assessor: assessors,
   captcha: captchas,
+  secondStep: secondSteps,
   bookkeeper: bookkeepers,
   connector: connectors,
   decider: deciders,
@@ -493,7 +520,7 @@ const wrongOccasion = (
 
 /** Describes the modules of a kind with their words, or says what is wrong with them. */
 const describe = <Kind extends { readonly settings: SettingsSchema }, Said extends typeof ModuleWords.Type, M>(
-  { called: kind, load, shelf, wrong }: Family<Kind, Said, M>,
+  { called: kind, load, ours = {}, shelf, wrong }: Family<Kind, Said, M>,
   { name: plugin, texts }: Plugin,
   modules: Readonly<Record<string, Kind>> = {},
   english: Readonly<Record<string, Said>> = {},
@@ -520,6 +547,8 @@ const describe = <Kind extends { readonly settings: SettingsSchema }, Said exten
     const own = said.value;
     const say: Say = (text, ...path) => inEvery(texts, text, [shelf, name, ...path]);
     const described = Array.map(fields, ({ name: field, ...shape }): Field => {
+      const words = ours[field];
+      if (words !== undefined) return { name: field, ...shape, ...words };
       const setting = Record.get(own.settings, field);
       if (Option.isNone(setting)) {
         problems.push(`The English words of the setting ${field} of ${name} are missing.`);
@@ -668,6 +697,7 @@ const check = (
       relay: describe(relays, exported, provides.relays, words.relays),
       assessor: describe(assessors, exported, provides.assessors, words.assessors),
       captcha: describe(captchas, exported, provides.captchas, words.captchas),
+      secondStep: describe(secondSteps, exported, provides.secondSteps, words.secondSteps),
       bookkeeper: describe(bookkeepers, exported, provides.bookkeepers, words.bookkeepers),
       connector: describe(connectors, exported, provides.connectors, words.connectors),
       decider: describe(deciders, exported, provides.deciders, words.deciders),
@@ -851,6 +881,7 @@ export const playing = <E, R, E2, R2>(
           relay: playedAs("relay"),
           assessor: playedAs("assessor"),
           captcha: playedAs("captcha"),
+          secondStep: playedAs("secondStep"),
           bookkeeper: playedAs("bookkeeper"),
           connector: playedAs("connector"),
           decider: playedAs("decider"),
@@ -956,6 +987,7 @@ export const layer = <E, R>(candidates: Effect.Effect<ReadonlyArray<Candidate>, 
         relay: loadedAs("relay"),
         assessor: loadedAs("assessor"),
         captcha: loadedAs("captcha"),
+        secondStep: loadedAs("secondStep"),
         bookkeeper: loadedAs("bookkeeper"),
         connector: loadedAs("connector"),
         decider: loadedAs("decider"),

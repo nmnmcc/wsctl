@@ -31,6 +31,8 @@ export const entrance: Entrance = {
     title: "兩步驟驗證",
     authenticator: "驗證器",
     recoveryCode: "復原碼",
+    at: (service) => `透過 ${service} 繼續`,
+    returning: "正在驗證…",
   },
   /** Signing in with an account at another service. */
   elsewhere: {
@@ -152,6 +154,16 @@ export const entrance: Entrance = {
       added: "通行金鑰已新增",
       question: (name) => `刪除通行金鑰 ${name}`,
       consequence: "無法再使用此通行金鑰登入",
+    },
+    steps: {
+      title: "其他兩步驟驗證方式",
+      none: "尚無其他兩步驟驗證方式",
+      service: "服務",
+      add: (service) => `新增 ${service}`,
+      code: (service) => `${service} 的驗證碼`,
+      added: "兩步驟驗證方式已新增",
+      question: (name) => `刪除兩步驟驗證方式 ${name}`,
+      consequence: "無法再使用此方式登入",
     },
     codes: {
       title: "復原碼",

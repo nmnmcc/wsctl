@@ -30,6 +30,7 @@ export * as Registrar from "./Registrar.ts";
 export * as Relay from "./Relay.ts";
 export * as Report from "./Report.ts";
 export * as Sameness from "./Sameness.ts";
+export * as SecondStep from "./SecondStep.ts";
 export * as Setting from "./Setting.ts";
 export * as Tables from "./Tables.ts";
 export * as Xml from "./Xml.ts";

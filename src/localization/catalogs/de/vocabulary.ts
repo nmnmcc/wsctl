@@ -841,6 +841,7 @@ export const vocabulary: Messages["vocabulary"] = {
     reboot: "Maschine neu gestartet",
     reinstall: "Maschine neu installiert",
   },
+  stepAudience: { label: "Für", choices: { everyone: "Alle", staff: "Team", customers: "Die Kundschaft" } },
   signInWay: {
     password: "Passwort",
     passkey: "Passkey",
@@ -848,6 +849,7 @@ export const vocabulary: Messages["vocabulary"] = {
     mail: "E-Mail",
     link: "Link von einer anderen Seite",
     totp: "Authenticator-App",
+    second_step: "Zweiter Schritt bei einem Dienst",
     recovery_code: "Wiederherstellungscode",
     let_in: "Von einem anderen Gerät freigegeben",
   },

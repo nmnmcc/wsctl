@@ -127,6 +127,12 @@ interface WordsOf<Kinds> {
   readonly relays: UsualWords<Kinds>;
   readonly assessors: UsualWords<Kinds>;
   readonly captchas: UsualWords<Kinds>;
+  /** wsctl itself has the words for the setting `audience`. */
+  readonly secondSteps: {
+    readonly [Name in keyof Kinds]: Kinds[Name] extends { readonly settings: infer S extends Settings }
+      ? ModuleWords<Omit<S["fields"], "audience">>
+      : never;
+  };
   readonly fileStores: UsualWords<Kinds>;
   readonly bookkeepers: UsualWords<Kinds>;
   readonly connectors: UsualWords<Kinds>;

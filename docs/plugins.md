@@ -1,11 +1,11 @@
 ---
 title: Writing a plugin
-description: How a plugin brings a panel, a registrar, a payment provider, a tax authority, an access point, exchange rates, a way to send emails, a fraud check, a captcha, a place for files, a program for accounting, a report or rules for prices to wsctl, tells a CRM of what happens there or acts on it, with tables of its own, how it is installed, switched off and removed, and how it is written and tested.
+description: How a plugin brings a panel, a registrar, a payment provider, a tax authority, an access point, exchange rates, a way to send emails, a fraud check, a captcha, a second step of signing in, a place for files, a program for accounting, a report or rules for prices to wsctl, tells a CRM of what happens there or acts on it, with tables of its own, how it is installed, switched off and removed, and how it is written and tested.
 order: 6.5
 ---
 
 A plugin is a package that brings [panels](#a-panel), [registrars](#a-registrar), [payment
-providers](#a-payment-provider), [tax authorities](#a-tax-authority), [access points](#an-access-point), [exchange rates](#a-source-of-exchange-rates), [ways to send emails](#a-service-that-delivers-emails), [fraud checks](#a-service-that-assesses-orders), [captchas](#a-service-that-tells-people-from-programs), [places for files](#a-service-that-keeps-files), [programs for accounting](#a-program-for-accounting), [reports](#a-report) and [rules for prices and exceptions](#a-decider) to wsctl, tells
+providers](#a-payment-provider), [tax authorities](#a-tax-authority), [access points](#an-access-point), [exchange rates](#a-source-of-exchange-rates), [ways to send emails](#a-service-that-delivers-emails), [fraud checks](#a-service-that-assesses-orders), [captchas](#a-service-that-tells-people-from-programs), [second steps of signing in](#a-service-for-the-second-step), [places for files](#a-service-that-keeps-files), [programs for accounting](#a-program-for-accounting), [reports](#a-report) and [rules for prices and exceptions](#a-decider) to wsctl, tells
 [another system](#a-connector) such as a CRM of what happens there, or [acts on it](#hearing-of-what-happens) by itself. Every one of them that wsctl has is a plugin, so that there is
 one way for all: those that come with wsctl are plugins of its source, and others are installed beside them by whoever
 runs the server. What one of them can do, all can. A plugin is a part of wsctl as much as they are: it keeps what it needs in tables of its own,
@@ -38,6 +38,8 @@ whatever it says it does. Install only plugins whose source you have read, or wh
 | `@nmnmcc/wsctl-hcaptcha`            | hCaptcha, which tells people from programs    |
 | `@nmnmcc/wsctl-turnstile`           | Cloudflare Turnstile, which does the same     |
 | `@nmnmcc/wsctl-recaptcha`           | Google reCAPTCHA, which does the same         |
+| `@nmnmcc/wsctl-yubikey`             | The codes of YubiKeys, as a second step       |
+| `@nmnmcc/wsctl-duo`                 | Duo, as a second step of signing in           |
 | `@nmnmcc/wsctl-s3`                  | Amazon S3 and compatible, which keep files    |
 | `@nmnmcc/wsctl-azure-blob`          | Azure Blob Storage, which does the same       |
 | `@nmnmcc/wsctl-lexware`             | Lexware Office, for accounting in Germany     |
@@ -114,9 +116,9 @@ of](#hearing-of-what-happens), how often it failed, and the last time, with a li
 stands with what it said.
 
 - **Off**: a plugin that is switched off is loaded but asked for nothing new. Customers cannot pay through its
-  providers, its authorities are not asked, its registrars are not reached, its panels take no new server, and no file store is added at its services. What began
+  providers, its authorities are not asked, its registrars are not reached, its panels take no new server, no file store is added at its services, and nobody sets up a second step there. What began
   with it goes on: a payment under way is booked when its notification arrives, a payment can be refunded, and an account
-  that a panel has is suspended, changed and deleted as before. Files go to the stores that are there, and come from them. It no longer hears of what happens, and its reports are not
+  that a panel has is suspended, changed and deleted as before. Files go to the stores that are there, and come from them. Whoever has a second step at a service signs in with it. It no longer hears of what happens, and its reports are not
   there. Its settings and tables stay.
 - **Gone**: a plugin that is no longer installed leaves its settings and tables behind. They are listed under **Data of
   removed plugins**, where **Delete** drops them. What wsctl has booked stays as it is: a payment keeps the name of its
@@ -135,7 +137,8 @@ The rest can do without the plugin, but something would end or be lost:
 - the payment methods that customers keep at a provider, and how customers see it, as you have set it up,
 - that a provider was chosen for a customer, a service, a domain or an invoice,
 - at which registrar a domain was that has ended,
-- to which access point a document was handed.
+- to which access point a document was handed,
+- the second steps that people have set up at a service. They get in without them then, unless they have another.
 
 A plugin can also be gone by mistake, as when its name got lost from `WSCTL_PLUGINS`. So `wsctl migrate` changes nothing
 here either, and says what it is. As wsctl does not start until that is settled, nothing happens meanwhile that the plugin
@@ -616,6 +619,28 @@ plugin does not load if its script comes from anywhere else, or if one of the ho
 Most services check a token in the same way. `Captcha.siteverify` does that with the address where yours does. Fail with
 `Failure.unreachable` if the service cannot be asked: wsctl then asks for its own puzzle, and the page of the connection says
 what is wrong. Never answer that a token is good if you do not know.
+
+## A service for the second step
+
+`SecondStep.byCode` and `SecondStep.byVisit` bring a service at which people show the [second step](security.md#two-steps) of signing
+in. Authenticators and passkeys need no service, so wsctl knows them by itself. Any number of services can be on at once, and
+people choose among them. Their settings begin with `audience`, which is `SecondStep.audience`: with it the operator
+says whether the service is for staff, for customers or for everyone, and `open` gives it back. wsctl has the words for it.
+
+**`byCode`** is for codes that somebody types, or that a key types for them. `whose` gets the code and the address with which
+they sign in, and answers as whom the service knows them, such as the number of the key, or `null` if the code is not good. When
+somebody sets it up, wsctl keeps that answer, and afterwards takes only codes with the same one. So it must not change,
+and must not be secret. wsctl counts wrong codes and closes after too many. Whether a code was used before is for the service to
+know, so do not take one for which nobody does.
+
+**`byVisit`** is for a service that asks on pages of its own. `depart` gets the address of whoever goes there, a `state` and the address
+`back`, and answers with where the browser goes, and with what `arrive` needs again, such as a nonce. The browser keeps that sealed.
+The service has to send them back to `back` with the same `state` in its query. `arrive` gets that query, in which anybody can
+write what they like: ask the service itself, or look at its signature, and make sure that it speaks of `holder` and of this
+visit. wsctl takes each visit once, for 15 minutes, and only from the browser that left.
+
+Answer `null` or `false` only if the service has said no. Fail with `Failure.unreachable` if it says nothing: nobody comes in then either,
+but it does not count as a wrong try, and the page of the connection says what is wrong.
 
 ## A service that keeps files
 

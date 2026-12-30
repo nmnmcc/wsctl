@@ -13,6 +13,7 @@ import { ContactId, CustomerId, PasskeyId, UserId } from "./Ids.ts";
 import { Language } from "./Language.ts";
 import { Money } from "./Money.ts";
 import { inParts } from "./Page.ts";
+import { SecondStepView } from "./SecondSteps.ts";
 import { Device } from "./Sessions.ts";
 import { some } from "./Several.ts";
 import { Email, Line, OptionalLine } from "./Text.ts";
@@ -178,6 +179,8 @@ export const UserView = Schema.Struct({
   /** Since when they have an authenticator. */
   totpSince: Schema.NullOr(Schema.DateTimeUtc),
   passkeys: Schema.Array(Schema.Struct({ id: PasskeyId, name: Schema.String, createdAt: Schema.DateTimeUtc })),
+  /** What they have set up at services that plugins bring. */
+  secondSteps: Schema.Array(Schema.Struct(Struct.pick(SecondStepView.fields, ["id", "name", "service", "createdAt"]))),
   /** Whether they have a PIN for the phone. */
   hasPhonePin: Schema.Boolean,
 });

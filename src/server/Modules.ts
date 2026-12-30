@@ -326,6 +326,7 @@ const askings: { readonly [Kind in AccountKind]: Asking<ModuleOf[Kind]["nature"]
   relay: ownTrial,
   assessor: ownTrial,
   captcha: ownTrial,
+  secondStep: ownTrial,
   bookkeeper: ownTrial,
   connector: ownTrial,
   decider: trialAlone(nobodySays),
@@ -890,7 +891,7 @@ const setUp = Effect.gen(function* () {
 });
 
 /** Whether customers read which modules of a kind there are. */
-const isOpen = (kind: PlainKind) => kind === "authority";
+const isOpen = (kind: PlainKind) => kind === "authority" || kind === "secondStep";
 
 const known = Effect.gen(function* () {
   const registry = yield* Registry;

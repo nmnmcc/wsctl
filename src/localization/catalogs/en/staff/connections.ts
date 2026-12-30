@@ -18,6 +18,7 @@ export const connections = {
     rateSource: "Exchange rates",
     assessor: "Fraud checks",
     captcha: "Captchas",
+    secondStep: "Second steps",
     connector: "Other systems",
     decider: "Rules",
   },

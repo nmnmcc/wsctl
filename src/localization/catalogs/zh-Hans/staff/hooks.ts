@@ -442,6 +442,8 @@ export const hooks: StaffTexts["hooks"] = {
     AccountFileRemoved: "已删除账户文件",
     PasskeyAdded: "已添加通行密钥",
     PasskeyRemoved: "已删除通行密钥",
+    SecondStepAdded: "已添加外部服务的两步验证",
+    SecondStepRemoved: "已删除外部服务的两步验证",
     RecoveryCodesRenewed: "已生成新的恢复码",
     RecoveryCodeUsed: "已使用恢复码",
     SecondStepsRemoved: "员工已移除第二步验证",

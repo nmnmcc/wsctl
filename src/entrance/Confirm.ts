@@ -1,5 +1,5 @@
 /** The dialog in which whoever is signed in shows again that it is them. It stands in front of every page. */
-import { DateTime, Effect, Redacted, Schema, Stream } from "effect";
+import { Array, DateTime, Effect, Redacted, Schema, Stream } from "effect";
 import { HttpApiClientError } from "effect/http-api";
 import { Command, Component, Subscription, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
@@ -20,13 +20,17 @@ import { Words } from "#components/Words";
 import { CustomerRoute } from "#customer/routes";
 import { Realm } from "#domain/Access";
 import { ConfirmationAnswer } from "#domain/Credentials";
+import { ModuleName } from "#domain/Modules";
 import { PasskeyRequest } from "#domain/Passkeys";
 import { Password, RecoveryCode, TotpCode } from "#domain/Password";
+import { ServiceCode } from "#domain/SecondSteps";
+import { moduleName } from "#localization/Cells";
 import { StaffRoute } from "#staff/routes";
 
 import { Or } from "./Or.ts";
 import { showPasskey } from "./Passkeys.ts";
 import { isSpent, SendAgain, SentCode } from "./SentCode.ts";
+import { firstTyped, othersTyped, Typed, typedLabel, visited } from "./Typed.ts";
 
 /** Nothing on the page changes by it. Without anything to show, the server says what it takes. */
 class Show extends UiHttpApi.CommandService<Show>()("entrance/Show", {
@@ -82,6 +86,13 @@ const RecoveryForm = Form.about("ConfirmingRecovery", Realm, {
   isFleeting: true,
 });
 
+const ServiceForm = Form.about("ConfirmingServiceCode", Schema.Struct({ realm: Realm, service: ModuleName }), {
+  input: Schema.Struct({ code: ServiceCode }),
+  command: Show,
+  args: ({ code }, { realm, service }) => ({ params: { realm }, payload: { atService: { service, code } } }),
+  isFleeting: true,
+});
+
 const Question = ConfirmationAnswer;
 const Message = UiSchema.TaggedEnum({
   Asked: {},
@@ -91,7 +102,7 @@ const Message = UiSchema.TaggedEnum({
   /** Nothing has come of it yet, or the network is gone for a moment. */
   Waited: {},
   PasskeyWanted: { request: PasskeyRequest },
-  Turned: {},
+  Turned: { to: Typed },
   /** The code has not come. */
   CodeWanted: {},
   CodeFailed: { failure: Failure },
@@ -102,6 +113,12 @@ const Message = UiSchema.TaggedEnum({
 
 const none = Redacted.make("");
 
+/** What they can show as their second step. */
+const stepsIn = ({ passkey, ...steps }: typeof ConfirmationAnswer.cases.SecondStep.Type) => ({
+  ...steps,
+  hasPasskeys: passkey !== null,
+});
+
 export const Confirm = Html.component({
   name: "Confirm",
   props: Schema.Struct({ realm: Realm }),
@@ -111,8 +128,8 @@ export const Confirm = Html.component({
     isOpen: Schema.Boolean,
     /** What they confirm. What they show here is not that. */
     purpose: Pursuit,
-    /** Whether they type a recovery code, as they have nothing else at hand. */
-    isRecovering: Schema.Boolean,
+    /** Which code of their second step they type, if any. */
+    typed: Schema.NullOr(Typed),
     /** How far it is with the passkey. */
     passkey: Submission,
     /** How far it is with another code. */
@@ -126,7 +143,7 @@ export const Confirm = Html.component({
       question: null,
       isOpen: false,
       purpose: { operation: null, object: null },
-      isRecovering: false,
+      typed: null,
       passkey: idle,
       another: idle,
     }),
@@ -152,7 +169,7 @@ export const Confirm = Html.component({
                 ...$.model,
                 question: answer,
                 isOpen: true,
-                isRecovering: answer._tag === "SecondStep" && !(answer.hasAuthenticator || answer.passkey !== null),
+                typed: answer._tag === "SecondStep" ? firstTyped(stepsIn(answer)) : null,
                 passkey: idle,
                 another: idle,
               },
@@ -177,7 +194,7 @@ export const Confirm = Html.component({
                   }),
                 ),
               ),
-        Turned: () => ({ ...$.model, isRecovering: !$.model.isRecovering }),
+        Turned: ({ to }) => ({ ...$.model, typed: to }),
         CodeWanted: () =>
           $.set({ ...$.model, another: pending }).run(
             Show.make({ params: { realm }, payload: { another: true } }).pipe(
@@ -196,7 +213,8 @@ export const Confirm = Html.component({
     },
     subscriptions: ({ model: { isOpen, question } }) => [
       isOpen &&
-        question?._tag === "Elsewhere" &&
+        (question?._tag === "Elsewhere" ||
+          (question?._tag === "SecondStep" && Array.isReadonlyArrayNonEmpty(visited(stepsIn(question))))) &&
         Subscription.make("looking", Stream.tick("2 seconds").pipe(Stream.map(() => Message.Looked()))),
       Subscription.make(
         "asked",
@@ -210,13 +228,15 @@ export const Confirm = Html.component({
         ),
       ),
     ],
-    view: (h, { another, isOpen, isRecovering, passkey, purpose, question }) => {
+    view: (h, { another, isOpen, passkey, purpose, question, typed }) => {
       const { words } = h.reads;
       const { realm } = h.props;
       const { confirm: own, elsewhere, second, signIn } = words.messages.entrance;
 
       const back = Button(h, { label: words.messages.common.cancel, onPress: Message.Closed() });
-      const turn = (label: string) => h.div(Button(h, { label, look: "text", onPress: Message.Turned() }));
+      const { SecondStepAt, SignInWith } = realm === "staff" ? StaffRoute : CustomerRoute;
+      // The page stays as it is meanwhile, with all that was typed.
+      const inOtherWindow = { target: "_blank", rel: "external" };
 
       const shown = ConfirmationAnswer.match({
         Confirmed: () => null,
@@ -275,20 +295,75 @@ export const Confirm = Html.component({
             Outcome(h, words, another),
           );
         },
-        Elsewhere: ({ name, slug }) => {
-          const { SignInWith } = realm === "staff" ? StaffRoute : CustomerRoute;
-          return h.div.class("finish").children(
-            // The page stays as it is meanwhile, with all that was typed.
+        Elsewhere: ({ name, slug }) =>
+          h.div.class("finish").children(
             LinkButton(h, {
               label: elsewhere.show(name),
               look: "main",
               href: SignInWith.href({ params: { slug }, search: { do: "confirm" } }),
-            }).attrs({ target: "_blank", rel: "external" }),
+            }).attrs(inOtherWindow),
             back,
-          );
-        },
-        SecondStep: ({ hasAuthenticator, passkey: request }) =>
-          h.div.class("stack").children(
+          ),
+        SecondStep: (answer) => {
+          const asked = stepsIn(answer);
+          const { passkey: request } = answer;
+          const others = Array.map(othersTyped(asked, typed), (to) => {
+            const label = typedLabel(words, to);
+            return h.div(Button(h, { label, look: "text", onPress: Message.Turned({ to }) })).key(label);
+          });
+          const initial = { code: none };
+          const onEmit = {
+            Sent: ({ result }: { readonly result: ConfirmationAnswer }) => Message.Answered({ answer: result }),
+          };
+          const typing = Typed.match({
+            Authenticator: () =>
+              DigitsForm(h, {
+                key: "authenticator",
+                props: { subject: realm, success: null, initial },
+                onEmit,
+                view: (form) => {
+                  const fields = Fields.of(h, words, form);
+                  return fields.form(
+                    fields.digits(fields.cell("code"), { label: second.authenticator }),
+                    ...others,
+                    fields.end(own.confirm, back),
+                  );
+                },
+              }),
+            Service: ({ service }) =>
+              ServiceForm(h, {
+                key: service,
+                props: { subject: { realm, service }, success: null, initial },
+                onEmit,
+                view: (form) => {
+                  const fields = Fields.of(h, words, form);
+                  return fields.form(
+                    fields.password(fields.cell("code"), {
+                      label: typedLabel(words, Typed.cases.Service.make({ service })),
+                      autocomplete: "one-time-code",
+                    }),
+                    ...others,
+                    fields.end(own.confirm, back),
+                  );
+                },
+              }),
+            Recovery: () =>
+              RecoveryForm(h, {
+                key: "recovery",
+                props: { subject: realm, success: null, initial },
+                onEmit,
+                view: (form) => {
+                  const fields = Fields.of(h, words, form);
+                  return fields.form(
+                    fields.password(fields.cell("code"), { label: second.recoveryCode, autocomplete: "off" }),
+                    ...others,
+                    fields.end(own.confirm, back),
+                  );
+                },
+              }),
+          });
+          const visits = visited(asked);
+          return h.div.class("stack").children(
             request !== null &&
               h.div.class("action").children(
                 Button(h, {
@@ -299,37 +374,20 @@ export const Confirm = Html.component({
                 }),
                 Outcome(h, words, passkey),
               ),
-            request !== null && (hasAuthenticator || isRecovering) && Or(h, words),
-            isRecovering
-              ? RecoveryForm(h, {
-                  key: "recovery",
-                  props: { subject: realm, success: null, initial: { code: none } },
-                  onEmit: { Sent: ({ result }) => Message.Answered({ answer: result }) },
-                  view: (form) => {
-                    const fields = Fields.of(h, words, form);
-                    return fields.form(
-                      fields.password(fields.cell("code"), { label: second.recoveryCode, autocomplete: "off" }),
-                      hasAuthenticator && turn(second.authenticator),
-                      fields.end(own.confirm, back),
-                    );
-                  },
-                })
-              : hasAuthenticator
-                ? DigitsForm(h, {
-                    key: "authenticator",
-                    props: { subject: realm, success: null, initial: { code: none } },
-                    onEmit: { Sent: ({ result }) => Message.Answered({ answer: result }) },
-                    view: (form) => {
-                      const fields = Fields.of(h, words, form);
-                      return fields.form(
-                        fields.digits(fields.cell("code"), { label: second.authenticator }),
-                        turn(second.recoveryCode),
-                        fields.end(own.confirm, back),
-                      );
-                    },
-                  })
-                : h.div.class("stack").children(turn(second.recoveryCode), h.div.class("finish").children(back)),
-          ),
+            ...Array.map(visits, (service) =>
+              h.div.key(service).children(
+                LinkButton(h, {
+                  label: elsewhere.show(moduleName(service, words.naming)),
+                  href: SecondStepAt.href({ params: { service }, search: { do: "confirm" } }),
+                }).attrs(inOtherWindow),
+              ),
+            ),
+            (request !== null || Array.isReadonlyArrayNonEmpty(visits)) && typed !== null && Or(h, words),
+            typed === null
+              ? h.div.class("stack").children(...others, h.div.class("finish").children(back))
+              : typing(typed),
+          );
+        },
       });
 
       return Dialog(

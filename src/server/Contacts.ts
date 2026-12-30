@@ -38,7 +38,7 @@ import * as Invitations from "./Invitations.ts";
 import { mail } from "./Jobs.ts";
 import { requireOffered } from "./Languages.ts";
 import { refuse } from "./Ledger.ts";
-import { isTwoStep, meansOf, requireProvenActor, withMeans } from "./Logins.ts";
+import { isTwoStep, meansOf, requireProvenActor, withMeans, withSteps } from "./Logins.ts";
 import { Account, asked, auditAccount, first, known, Office } from "./Operation.ts";
 import * as Payer from "./Payer.ts";
 import { verifyChange, verifyPlace } from "./Places.ts";
@@ -373,7 +373,7 @@ export const list = Effect.gen(function* () {
     orderBy: { name: "asc", id: "asc" },
     columns: { customerId: false },
     with: {
-      user: { columns: { totpSecret: true, passwordHash: true }, with: withMeans },
+      user: { columns: { ...withSteps.columns, passwordHash: true }, with: { ...withSteps.with, ...withMeans } },
       invitation: { columns: { expiresAt: true, inviterId: true } },
     },
   });
@@ -419,8 +419,8 @@ export const members = Effect.gen(function* () {
   const owner = yield* known(
     read.query.users.findFirst({
       where: { id: customer.ownerId },
-      columns: { name: true, email: true, totpSecret: true, lastLoginAt: true },
-      with: { passkeys: { columns: { id: true } } },
+      columns: { ...withSteps.columns, name: true, email: true, lastLoginAt: true },
+      with: withSteps.with,
     }),
   );
   /** What a member asks for, for whoever can answer it: nobody else reads why somebody wants something. */

@@ -819,6 +819,7 @@ export const vocabulary: Messages["vocabulary"] = {
     reboot: "機器已重新啟動",
     reinstall: "機器已重新安裝",
   },
+  stepAudience: { label: "適用於", choices: { everyone: "所有人", staff: "員工", customers: "客戶" } },
   signInWay: {
     password: "密碼",
     passkey: "通行金鑰",
@@ -826,6 +827,7 @@ export const vocabulary: Messages["vocabulary"] = {
     mail: "郵件",
     link: "其他網站的連結",
     totp: "驗證器",
+    second_step: "外部服務的兩步驟驗證",
     recovery_code: "復原碼",
     let_in: "由其他裝置核准",
   },

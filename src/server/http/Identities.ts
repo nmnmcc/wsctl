@@ -1,37 +1,18 @@
-import { Effect, Option } from "effect";
+import { Effect } from "effect";
 import { HttpApiBuilder } from "effect/http-api";
 
-import type { Realm } from "#domain/Access";
-import { CurrentVisitor } from "#domain/api/Access";
 import { Api } from "#domain/api/Api";
 import { Unauthorized } from "#domain/Errors";
-import type { Person } from "#domain/Person";
 
 import * as Connections from "../Connections.ts";
 import * as FirstOrders from "../FirstOrders.ts";
 import * as Identities from "../Identities.ts";
 import { inquiry, operation } from "../Operation.ts";
-import * as Sessions from "../Sessions.ts";
 import * as SignInServices from "../SignInServices.ts";
 import { explained } from "./Elsewhere.ts";
-import { asStranger, enter, goOn, keepUnderWay, sessionIn, underWay } from "./Entrance.ts";
-import { keep, note } from "./Notes.ts";
+import { asStranger, enter, goOn, keepUnderWay, underWay } from "./Entrance.ts";
+import { away, keep, note, signedIn } from "./Notes.ts";
 import { told } from "./Orders.ts";
-
-/** Who is signed in in the browser, as only they may connect an account there to themselves, or show there that it is them. */
-const signedIn = Effect.fnUntraced(function* (realm: Realm) {
-  const token = yield* sessionIn(realm);
-  const { ip } = yield* CurrentVisitor;
-  const person: Option.Option<Person> =
-    realm === "staff"
-      ? Option.map(yield* Sessions.staffOf(token, ip), ({ id }) => ({ _tag: "Admin", id }))
-      : Option.map(yield* Sessions.userOf(token), ({ id }) => ({ _tag: "User", id }));
-  return Option.getOrNull(Option.map(person, (known) => ({ person: known, token })));
-});
-
-/** Has the browser keep the note for the way, and answers where that begins. */
-const away = <E, R>(departure: Effect.Effect<{ readonly note: string; readonly url: string }, E, R>) =>
-  Effect.flatMap(departure, ({ note: text, url }) => Effect.as(keep(text), { url }));
 
 export const ElsewhereLive = HttpApiBuilder.group(Api, "elsewhere", (handlers) =>
   handlers.handleAll({

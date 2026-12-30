@@ -128,6 +128,7 @@ export const RecordKind = Schema.Literals([
   "relay",
   "assessor",
   "captcha",
+  "secondStep",
   "bookkeeper",
   "connector",
   "decider",
@@ -724,6 +725,9 @@ export const Activity = Schema.TaggedUnion({
   TotpDisabled: {},
   PasskeyAdded: { name: Text },
   PasskeyRemoved: { name: Text },
+  /** At a service that a plugin brings. */
+  SecondStepAdded: { name: Text },
+  SecondStepRemoved: { name: Text },
   RecoveryCodesRenewed: {},
   RecoveryCodeUsed: {},
   /** Staff let someone in who has lost everything that they could show besides the password. */

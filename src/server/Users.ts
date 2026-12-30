@@ -142,7 +142,7 @@ export const removeIdle = Effect.gen(function* () {
   yield* Erasure.forgetUsers(Array.map(idle, Struct.get("id")));
 }).pipe(Effect.withSpan("Users.removeIdle"));
 
-type Known = typeof users.$inferSelect & Parameters<typeof Logins.meansOf>[0];
+type Known = typeof users.$inferSelect & Parameters<typeof Logins.meansOf>[0] & Parameters<typeof Logins.isTwoStep>[0];
 
 const shown = ({ verifiedAt, ...user }: Known): UserEntry => ({
   ...Struct.pick(user, ["createdAt", "email", "id", "language", "lastLoginAt", "lastLoginIp", "name"]),
@@ -238,7 +238,7 @@ export const list = Effect.fn("Users.list")(function* ({ before, ...selection }:
   const ids = Array.map(entries, Struct.get("id"));
   const found = yield* read.query.users.findMany({
     where: { id: { in: ids } },
-    with: Logins.withMeans,
+    with: { ...Logins.withSteps.with, ...Logins.withMeans },
     orderBy: { id: "desc" },
   });
   const places = Array.groupBy(yield* Sessions.placesOf(ids), Struct.get("userId"));
@@ -263,6 +263,7 @@ export const view = Effect.fn("Users.view")(function* (id: UserId) {
       where: { id },
       with: {
         passkeys: { columns: { id: true, name: true, createdAt: true, isAlone: true }, orderBy: { id: "asc" } },
+        secondSteps: { columns: { id: true, name: true, service: true, createdAt: true }, orderBy: { id: "asc" } },
         identities: Logins.withMeans.identities,
       },
     }),
@@ -275,7 +276,7 @@ export const view = Effect.fn("Users.view")(function* (id: UserId) {
   const lastEntered = yield* SignInLog.lastEntries(id);
   return {
     ...shown(user),
-    ...Struct.pick(user, ["passwordSince", "secondStepsEndAt", "totpSince"]),
+    ...Struct.pick(user, ["passwordSince", "secondSteps", "secondStepsEndAt", "totpSince"]),
     passkeys: Array.map(user.passkeys, Struct.pick(["createdAt", "id", "name"])),
     hasPhonePin: Predicate.isNotNull(user.phonePin),
     accounts: Array.map(accounts, (account) => ({

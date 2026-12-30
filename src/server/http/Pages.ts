@@ -606,7 +606,7 @@ const staff = Effect.flatMap(Effect.tap(inMemory(StaffTexts.load), preloaded(sta
         ? Staff.isOpen(route)
           ? null
           : StaffRoute.SignIn.href({ search: { next: here } })
-        : route._tag === "SignInWith"
+        : Staff.isReturn(route)
           ? null
           : session.needsService
             ? route._tag === "SignIn"

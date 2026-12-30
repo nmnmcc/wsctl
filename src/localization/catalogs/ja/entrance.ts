@@ -31,6 +31,8 @@ export const entrance: Entrance = {
     title: "2 段階認証",
     authenticator: "認証アプリ",
     recoveryCode: "リカバリーコード",
+    at: (service) => `${service} で続ける`,
+    returning: "確認中…",
   },
   /** Signing in with an account at another service. */
   elsewhere: {
@@ -152,6 +154,16 @@ export const entrance: Entrance = {
       added: "パスキーを追加しました",
       question: (name) => `パスキー ${name} を削除`,
       consequence: "このパスキーではログインできなくなります",
+    },
+    steps: {
+      title: "その他の 2 段階認証",
+      none: "その他の 2 段階認証なし",
+      service: "サービス",
+      add: (service) => `${service} を追加`,
+      code: (service) => `${service} のコード`,
+      added: "2 段階認証の手段を追加しました",
+      question: (name) => `2 段階認証の手段 ${name} を削除`,
+      consequence: "この手段ではログインできなくなります",
     },
     codes: {
       title: "リカバリーコード",

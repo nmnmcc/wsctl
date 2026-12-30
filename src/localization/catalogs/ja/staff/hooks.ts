@@ -442,6 +442,8 @@ export const hooks: StaffTexts["hooks"] = {
     AccountFileRemoved: "アカウントのファイルの削除",
     PasskeyAdded: "パスキーの追加",
     PasskeyRemoved: "パスキーの削除",
+    SecondStepAdded: "外部サービスの 2 段階認証の追加",
+    SecondStepRemoved: "外部サービスの 2 段階認証の削除",
     RecoveryCodesRenewed: "リカバリーコードの再作成",
     RecoveryCodeUsed: "リカバリーコードの使用",
     SecondStepsRemoved: "スタッフによる 2 段階目の認証の削除",

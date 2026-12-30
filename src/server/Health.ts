@@ -39,7 +39,7 @@ import * as Extensions from "./Extensions.ts";
 import { Footing } from "./Footing.ts";
 import * as Funds from "./Funds.ts";
 import { Jobs } from "./Jobs.ts";
-import { isTwoStep } from "./Logins.ts";
+import { isTwoStep, withSteps } from "./Logins.ts";
 import * as MailDomains from "./MailDomains.ts";
 import * as MailSending from "./MailSending.ts";
 import * as Modules from "./Modules.ts";
@@ -53,15 +53,16 @@ import * as Stores from "./stores/Stores.ts";
 import * as Usage from "./Usage.ts";
 import { lastUpdate } from "./VersionHistory.ts";
 
-const { activities, admins, failures, moduleLogs, passkeys, products, servers, settingVersions, tlds } = tables;
+const { activities, admins, failures, moduleLogs, passkeys, products, secondSteps, servers, settingVersions, tlds } =
+  tables;
 
 /** Who may do everything, but whoever learns their password may, too. */
 const oneStepOnly = Effect.gen(function* () {
   const { read } = yield* Database;
   const found = yield* read.query.admins.findMany({
     where: { disabled: false, passwordHash: { isNotNull: true } },
-    columns: { totpSecret: true },
-    with: { passkeys: { columns: { id: true } }, role: { columns: { permissions: true } } },
+    columns: withSteps.columns,
+    with: { ...withSteps.with, role: { columns: { permissions: true } } },
   });
   return Array.countBy(found, ({ role, ...admin }) => grants(role.permissions, "all") && !isTwoStep(admin));
 });
@@ -367,6 +368,10 @@ const changes = Effect.gen(function* () {
     .select({ key: max(passkeys.createdAt) })
     .from(passkeys)
     .where(isNotNull(passkeys.adminId));
+  const [{ service } = { service: null }] = yield* read
+    .select({ service: max(secondSteps.createdAt) })
+    .from(secondSteps)
+    .where(isNotNull(secondSteps.adminId));
   const planned = yield* Backups.plannedAt;
   const savedOf = (step: keyof typeof recordsOf) =>
     latest(
@@ -377,7 +382,7 @@ const changes = Effect.gen(function* () {
     );
   return {
     company: version?.at ?? null,
-    security: latest([app, key]),
+    security: latest([app, key, service]),
     backups: planned,
     ...Record.map(recordsOf, (_, step) => savedOf(step)),
   } satisfies Record<Step, DateTime.Utc | null>;

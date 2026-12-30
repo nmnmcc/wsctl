@@ -433,7 +433,7 @@ export const letIns = Effect.fn("Staff.letIns")(function* (id: AdminId) {
   yield* managed(id);
   const person = personOf(id);
   const waiting = yield* LettingIn.list(person);
-  const { passkeys, totpSecret } = yield* Logins.byPerson(person);
+  const { passkeys, secondSteps, totpSecret } = yield* Logins.byPerson(person);
   const { createdAt, ip } = activities;
   const before = yield* first(
     read
@@ -447,7 +447,7 @@ export const letIns = Effect.fn("Staff.letIns")(function* (id: AdminId) {
   return Array.map(waiting, (one) => ({
     ...one,
     before: before ?? null,
-    secondSteps: passkeys.length + (Predicate.isNull(totpSecret) ? 0 : 1),
+    secondSteps: passkeys.length + secondSteps.length + (Predicate.isNull(totpSecret) ? 0 : 1),
     sessions: length,
   }));
 });
@@ -467,7 +467,7 @@ export const adminViews = Effect.fn("Staff.adminViews")(function* (id?: AdminId)
     with: {
       role: { columns: { name: true } },
       departments: { columns: { id: true } },
-      passkeys: { columns: { id: true } },
+      ...Logins.withSteps.with,
       portrait: { columns: { id: true } },
       links: { columns: { expiresAt: true }, where: { purpose: "reset" } },
       identities: {
@@ -485,6 +485,7 @@ export const adminViews = Effect.fn("Staff.adminViews")(function* (id?: AdminId)
     passwordHash,
     portrait,
     role,
+    secondSteps,
     totpSecret,
     ...admin
   }: (typeof found)[number]) => ({
@@ -496,7 +497,7 @@ export const adminViews = Effect.fn("Staff.adminViews")(function* (id?: AdminId)
       Predicate.isNotNull(passwordHash) ||
       Array.isReadonlyArrayNonEmpty(passkeys) ||
       Array.isReadonlyArrayNonEmpty(identities),
-    secondSteps: Logins.secondStepsOf({ passkeys, totpSecret }),
+    secondSteps: Logins.secondStepsOf({ passkeys, secondSteps, totpSecret }),
     services: Array.map(identities, ({ email, provider: { name, rules } }) => ({
       name,
       email,

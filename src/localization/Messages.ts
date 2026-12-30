@@ -46,6 +46,7 @@ import type { ProjectTerms } from "#domain/Projects";
 import type { PursuitStep } from "#domain/Pursuit";
 import type { QuoteWish } from "#domain/Quotes";
 import type { Age, Awaited, ColumnName, Expiring, Movement, ReportName, Source } from "#domain/Reports";
+import type { Audience } from "#domain/SecondSteps";
 import type { Device } from "#domain/Sessions";
 import type { Section } from "#domain/Settings";
 import type { RuleName } from "#domain/SettingsVersions";
@@ -567,6 +568,8 @@ export interface Vocabulary {
   readonly einvoiceFormat: Names<EinvoiceFormat>;
   readonly deliveryState: Names<DeliveryState>;
   readonly submissionState: Names<SubmissionState>;
+  /** Who can set up a second step at a service, for whoever connects that. */
+  readonly stepAudience: { readonly label: string; readonly choices: Names<Audience> };
   /** With what people sign in. */
   readonly signInWay: Names<SignInWay>;
   /** What was wrong when somebody could not. */

@@ -458,6 +458,8 @@ export const hooks: StaffTexts["hooks"] = {
     AccountFileRemoved: "Arquivo de uma conta excluído",
     PasskeyAdded: "Chave de acesso adicionada",
     PasskeyRemoved: "Chave de acesso excluída",
+    SecondStepAdded: "Segunda etapa em um serviço adicionada",
+    SecondStepRemoved: "Segunda etapa em um serviço excluída",
     RecoveryCodesRenewed: "Novos códigos de recuperação gerados",
     RecoveryCodeUsed: "Código de recuperação usado",
     SecondStepsRemoved: "Acesso em duas etapas desativado pela equipe",

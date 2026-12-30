@@ -835,7 +835,7 @@ export const of = <M, Whole extends object>(
 
   const password = (
     cell: Form.Cell<Redacted.Redacted, Whole>,
-    options: Labelled & { readonly autocomplete: "current-password" | "new-password" | "off" },
+    options: Labelled & { readonly autocomplete: "current-password" | "new-password" | "off" | "one-time-code" },
   ) => hidden(cell, options, form.isRequired(cell, nothing), options.autocomplete);
 
   /** A password that someone chooses for themselves, with how hard it is to guess. */
