@@ -102,6 +102,7 @@ export const entrance: Entrance = {
     object: "对象",
     confirm: "确认",
     nothing: "尚未设置密码或通行密钥；重新登录即可确认身份",
+    sentTo: "验证码已发送至",
     again: "重新登录",
   },
   security: {

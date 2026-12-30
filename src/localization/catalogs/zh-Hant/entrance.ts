@@ -102,6 +102,7 @@ export const entrance: Entrance = {
     object: "對象",
     confirm: "確認",
     nothing: "尚未設定密碼或通行金鑰；重新登入即可確認身分",
+    sentTo: "驗證碼已傳送至",
     again: "重新登入",
   },
   security: {

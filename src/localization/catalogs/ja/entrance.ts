@@ -102,6 +102,7 @@ export const entrance: Entrance = {
     object: "対象",
     confirm: "確認する",
     nothing: "パスワードもパスキーも設定されていません。もう一度ログインすると本人確認が完了します",
+    sentTo: "コードの送信先",
     again: "もう一度ログインする",
   },
   security: {
