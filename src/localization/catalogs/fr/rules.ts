@@ -277,6 +277,10 @@ export const rule: Messages["rule"] = {
   module_unavailable:
     "Non pris en charge par le panneau, le bureau d’enregistrement, le serveur de messagerie ou le stockage",
   merchant_differs: "Nouvelle valeur appartenant à un autre compte",
+  mail_server_without_tls: "Serveur de messagerie joint, mais sans TLS dès le début ; STARTTLS peut fonctionner",
+  mail_server_without_starttls:
+    "Serveur de messagerie joint, mais sans STARTTLS ; TLS ou un autre port peut fonctionner",
+  mail_server_silent: "Serveur de messagerie joint, mais sans réponse ; TLS peut fonctionner",
   module_unreachable:
     "Panneau, bureau d’enregistrement, prestataire de paiement, serveur de messagerie, stockage ou autre système injoignable",
   plugin_refused: "Refusé par une extension ; rien de modifié",

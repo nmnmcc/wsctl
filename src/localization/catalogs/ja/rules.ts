@@ -274,6 +274,11 @@ export const rule: Messages["rule"] = {
   module_settings_unfit: "設定または秘密の値が正しくありません",
   module_unavailable: "コントロールパネル、レジストラ、メールサーバーまたはストレージが対応していません",
   merchant_differs: "新しい値は別のアカウントのものです",
+  mail_server_without_tls:
+    "メールサーバーに接続できましたが、最初からの TLS ではありません。STARTTLS なら接続できる可能性があります",
+  mail_server_without_starttls:
+    "メールサーバーに接続できましたが、STARTTLS がありません。TLS または別のポートなら接続できる可能性があります",
+  mail_server_silent: "メールサーバーに接続できましたが、応答がありません。TLS なら接続できる可能性があります",
   module_unreachable:
     "コントロールパネル、レジストラ、決済サービス、メールサーバー、ストレージまたはその他のシステムに接続できません",
   plugin_refused: "プラグインに拒否されました。変更はありません",

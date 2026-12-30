@@ -274,6 +274,9 @@ export const rule: Messages["rule"] = {
   module_settings_unfit: "Configuração ou chave secreta inválida",
   module_unavailable: "Sem suporte do painel, registrador, servidor de e-mail ou armazenamento",
   merchant_differs: "O novo valor pertence a outra conta",
+  mail_server_without_tls: "Servidor de e-mail alcançado, mas sem TLS desde o início; STARTTLS pode funcionar",
+  mail_server_without_starttls: "Servidor de e-mail alcançado, mas sem STARTTLS; TLS ou outra porta pode funcionar",
+  mail_server_silent: "Servidor de e-mail alcançado, mas sem resposta; TLS pode funcionar",
   module_unreachable:
     "Painel, registrador, provedor de pagamento, servidor de e-mail, armazenamento ou outro sistema inacessível",
   plugin_refused: "Recusado por um plugin; nada alterado",

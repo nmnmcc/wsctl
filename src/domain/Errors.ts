@@ -261,6 +261,10 @@ export const ProgramRule = Schema.Literals([
   "change_billed",
   "phone_pin_off",
   "phone_pin_wrong",
+  /** A mail server was reached, but not with the encryption that was chosen for it. */
+  "mail_server_without_tls",
+  "mail_server_without_starttls",
+  "mail_server_silent",
   "module_refused",
   "module_settings_incomplete",
   "module_settings_unfit",

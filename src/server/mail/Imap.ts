@@ -3,23 +3,33 @@ import { Array, Effect, Layer, Option, Order, Predicate, Schema } from "effect";
 import { ImapFlow } from "imapflow";
 
 import { ModuleError, refused, unreachable } from "../modules/ModuleError.ts";
-import { atServer, authOf, explainedBy, type Login, patience } from "./Login.ts";
+import { atServer, authOf, explainedBy, type Login, patience, wrongEncryption } from "./Login.ts";
 import { Mailboxes } from "./Mailboxes.ts";
 
 const Failure = Schema.Struct({
   authenticationFailed: Schema.optional(Schema.Boolean),
   /** What the server said. */
   responseText: Schema.optional(Schema.String),
+  code: Schema.optional(Schema.String),
+  /** That there is no STARTTLS. */
+  tlsFailed: Schema.optional(Schema.Boolean),
   message: Schema.String,
 });
 
-const explain = explainedBy(
-  Failure,
-  ({ authenticationFailed = false, message, responseText }) =>
-    new ModuleError({ reason: authenticationFailed ? "Refused" : "Unreachable", detail: responseText ?? message }),
-);
+const explain = ({ authenticationFailed = false, message, responseText }: typeof Failure.Type) =>
+  new ModuleError({ reason: authenticationFailed ? "Refused" : "Unreachable", detail: responseText ?? message });
 
-const attempt = <A>(run: () => Promise<A>) => Effect.tryPromise({ try: run, catch: explain });
+const attempt = <A>(run: () => Promise<A>) => Effect.tryPromise({ try: run, catch: explainedBy(Failure, explain) });
+
+const connect = (client: ImapFlow, login: Login) =>
+  Effect.tryPromise({
+    try: () => client.connect(),
+    catch: explainedBy(Failure, (failure) => {
+      const { code, message, tlsFailed = false } = failure;
+      const signs = { message, refusesStartTls: tlsFailed, isSilent: code === "GREETING_TIMEOUT" };
+      return Option.getOrElse(wrongEncryption(login, signs), () => explain(failure));
+    }),
+  }).pipe(atServer(login));
 
 /** How many mails are looked at in one go. */
 const most = 50;
@@ -52,7 +62,7 @@ const open = Effect.fn("Imap.open")(function* (login: Login) {
     Effect.sync(() => clientOf(login)),
     (opened) => Effect.ignore(attempt(() => (opened.usable ? opened.logout() : Promise.resolve(opened.close())))),
   );
-  yield* Effect.onInterrupt(atServer(login)(attempt(() => client.connect())), () => Effect.sync(() => client.close()));
+  yield* Effect.onInterrupt(connect(client, login), () => Effect.sync(() => client.close()));
   const { readOnly, uidValidity } = yield* attempt(() => client.mailboxOpen("INBOX"));
   if (readOnly === true) return yield* refused("Nothing can be deleted from this mailbox.");
   return {
