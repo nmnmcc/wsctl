@@ -100,8 +100,7 @@ export const health: StaffTexts["health"] = {
       `ウイルススキャナーが応答しないため、アップロードされたファイルは検査待ちです（${detail}）`,
     VariableUnknown: (names: string) => `wsctl が認識しない、効果のない変数：${names}`,
     DiskFull: (free: string, size: string) => `wsctl のファイルがあるディスクの空きは ${size} のうち ${free} だけです`,
-    BackupDirectoryClosed: (directory: string, detail: string) =>
-      `バックアップ用ディレクトリ ${directory} に書き込めません（${detail}）`,
+    BackupDirectoryClosed: (detail: string) => `バックアップ用ディレクトリに書き込めません（${detail}）`,
     MailServerClosed: (server: string, detail: string) => `メールサーバー ${server} に接続できません（${detail}）`,
     SenderUnproven: (domain: string, records: string) => `${domain} の DNS に ${records} のレコードがありません`,
     SenderDoubted: (domain: string, proofs: string) =>
