@@ -2299,9 +2299,11 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
     Array.filter(domains.entries, ({ name }) => name === "schmidt-und-toechter.org"),
     Effect.fnUntraced(function* ({ id: domainId }) {
       const params = { id: domainId };
-      const domain = yield* staffDomains.get({ params });
-      const expiresOn = CalendarDate.addYears(today, domain.years);
-      yield* staffDomains.edit({ params, payload: { ...domain, status: "active", expiresOn, nextDue: expiresOn } });
+      const { years } = yield* staffDomains.get({ params });
+      yield* staffDomains.recordWork({
+        params,
+        payload: { work: "register", expiresOn: CalendarDate.addYears(today, years) },
+      });
     }),
   );
   // A second order waits for its money.

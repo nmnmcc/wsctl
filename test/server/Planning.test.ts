@@ -5,6 +5,7 @@ import { TestClock } from "effect/testing";
 import * as CalendarDate from "#domain/CalendarDate";
 import type { RoleId } from "#domain/Ids";
 import type { Permission } from "#domain/Permission";
+import { HostName } from "#domain/Text";
 import type { TodoFilter, TodoInput } from "#domain/Todos";
 import { Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
@@ -111,6 +112,8 @@ layer(World.layer, { buildPerTest: true })("What the staff plan", (test) => {
     Effect.gen(function* () {
       const ada = yield* Desk.addAdmin("Ada");
       yield* operation(Writer.use((writer) => writer.update(tables.tlds).set({ registrar: null })));
+      const hosts = Array.map(["ns1.operator.example", "ns2.operator.example"], (host) => HostName.make(host));
+      yield* World.setRules({ nameservers: hosts });
       const { id } = yield* World.addCustomer();
       const { invoice } = yield* World.order(id, { domains: [World.cartDomain("example.com")] });
       yield* World.pay(invoice, "paid");
@@ -132,6 +135,8 @@ layer(World.layer, { buildPerTest: true })("What the staff plan", (test) => {
         expiresOn: "2026-01-16",
         registeredOn: World.begin,
         nextDue: "2026-01-16",
+        // Nobody chose any, and staff read there that it leads to the usual ones.
+        nameservers: hosts,
       });
       World.isWith(yield* inquiry(Domains.staffView(domainId)), { left: null });
       yield* World.work;
