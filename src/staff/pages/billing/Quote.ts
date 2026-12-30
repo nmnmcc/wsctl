@@ -510,6 +510,7 @@ export const Quote = Html.component({
                       Part(h, { title: document.steps }, QuoteSteps(h, words, quote.steps)),
                     recipient._tag === "Customer" &&
                       stage !== "draft" &&
+                      (quote.messages.length > 0 || visit.may("billing.change")) &&
                       Part(
                         h,
                         { title: own.messages, more: quote.isAsked && Status(h, "warn", own.asked) },
