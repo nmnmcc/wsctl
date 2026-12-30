@@ -430,6 +430,7 @@ export const hooks: StaffTexts["hooks"] = {
     ConsentGiven: "已同意接收新聞和優惠",
     ConsentWithdrawn: "已撤回接收新聞和優惠的同意",
     CustomerDataExported: "已匯出客戶資料",
+    CustomerDataSent: "已向客戶提供資料副本",
     NoteAdded: "已新增客戶備註",
     NoteEdited: "已修改客戶備註",
     NoteRemoved: "已刪除客戶備註",

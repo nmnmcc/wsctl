@@ -109,5 +109,11 @@ export const document: Messages["document"] = {
     result: "結果",
     states: { awaited: "確認中", confirmed: "確認済み", unknown: "登録なし", silent: "応答なし" },
   },
+  data: {
+    title: "保存データの写し",
+    about:
+      "各記録の主な項目です。パスワードと秘密情報は含みません。すべての項目は、同じ場所からダウンロードできる JSON ファイルに入っています。",
+    records: "件数",
+  },
   withdrawal,
 };

@@ -1,5 +1,5 @@
 /**
- * Everything that is kept about a customer, as one JSON file. Each part is
+ * Everything that is kept about a customer, and as one JSON file. Each part is
  * some tables with all of their columns but secrets: what is sealed, and
  * whatever is named a password, a secret or a token, so that a column that is
  * added later is in the file unless it is one of those. What staff noted for
@@ -82,7 +82,7 @@ const {
 } = tables;
 
 /** A table of a part, and which of its rows are the customer's. */
-interface Source {
+export interface Source {
   readonly table: Table;
   readonly mine: SQL;
   /** The names of its columns that are told. Without that it is all but secrets and what staff noted there. */
@@ -164,10 +164,7 @@ const remarksOn = (table: Table, customer: AnyColumn, id: CustomerId): Source =>
   };
 };
 
-const sourcesOf = (
-  id: CustomerId,
-  { projects: areShown, projectsShown }: KeptSettings,
-): Readonly<Record<DataPart, Readonly<Record<string, Source>>>> => {
+const sourcesOf = (id: CustomerId, { projects: areShown, projectsShown }: KeptSettings) => {
   const own = (table: Table, customer: AnyColumn) => ({ table, mine: sql`${customer} = ${id}` });
   const invoicesOf = sql`select ${invoices.id} from ${invoices} where ${invoices.customerId} = ${id}`;
   const quotesOf = sql`select ${quotes.id} from ${quotes} where ${quotes.customerId} = ${id}`;
@@ -402,8 +399,40 @@ const sourcesOf = (
       // How likely a service took a fraud to be.
       orderAssessments: of(orderAssessments, orderAssessments.orderId, ordersOf),
     },
-  };
+  } satisfies Readonly<Record<DataPart, Readonly<Record<string, Source>>>>;
 };
+
+/** Where everything is that is kept about the customer, and which rows of it are theirs. */
+export const sources = Effect.gen(function* () {
+  const { customer } = yield* Account;
+  const { settings } = yield* Office;
+  return sourcesOf(customer.id, settings);
+});
+
+/** What each part is about. The rest of it says more of these, so they alone tell how much there is. */
+const mainOf = ({
+  activity,
+  billing,
+  domains: names,
+  mails,
+  notes,
+  orders: ordered,
+  profile,
+  projects: planned,
+  services: running,
+  support,
+}: Effect.Success<typeof sources>): Readonly<Record<DataPart, ReadonlyArray<Source>>> => ({
+  profile: [profile.customer, profile.contacts],
+  orders: [ordered.orders],
+  services: [running.services],
+  domains: [names.domains],
+  billing: [billing.invoices, billing.corrections, billing.quotes, billing.transactions],
+  support: [support.tickets],
+  projects: [planned.projects],
+  mails: [mails.mails],
+  activity: [activity.activities],
+  notes: Record.values(notes),
+});
 
 const Rows = Schema.Struct({ rows: Schema.Array(Schema.Unknown) });
 
@@ -420,26 +449,37 @@ const rowsOf = Effect.fnUntraced(function* ({ mine, row, table, told = plainOf(t
   return (yield* Effect.orDie(decodeRows(found))).rows;
 });
 
-/** How much staff noted about the customer for themselves. */
-export const noted = Effect.gen(function* () {
+/** How much there is of each part. */
+export const counts = Effect.gen(function* () {
   const { read } = yield* Database;
-  const { customer } = yield* Account;
-  const { settings } = yield* Office;
-  const counts = yield* Effect.forEach(Record.values(sourcesOf(customer.id, settings).notes), ({ mine, table }) =>
-    read.$count(sql`${table}`, mine),
+  const main = mainOf(yield* sources);
+  return yield* Effect.all(
+    Record.map(main, (each) =>
+      Effect.map(
+        Effect.forEach(each, ({ mine, table }) => read.$count(sql`${table}`, mine)),
+        Number.sumAll,
+      ),
+    ),
   );
-  return Number.sumAll(counts);
-}).pipe(Effect.withSpan("CustomerData.noted"));
+}).pipe(Effect.withSpan("CustomerData.counts"));
 
-/** Some parts of what is kept about the customer as a file. Who asked for it is in the log. */
+/** Writes into the log who takes which parts. The file is named after whom it is about. */
+export const taken = Effect.fn("CustomerData.taken")(function* (parts: ReadonlyArray<DataPart>) {
+  const { customer } = yield* Account;
+  const { today } = yield* Office;
+  yield* auditAccount({ _tag: "CustomerDataExported", parts });
+  return `${String.replace(/[^\p{L}\p{M}\p{N}._]+/gu, "-")(customer.name)}-${today}`;
+});
+
+/** Some parts of what is kept about the customer, with all that is known of each record. */
 export const file = Effect.fn("CustomerData.file")(function* (parts: ReadonlyArray<DataPart>) {
   const { customer } = yield* Account;
-  const { now, settings, today } = yield* Office;
-  yield* auditAccount({ _tag: "CustomerDataExported", parts });
-  const sources = sourcesOf(customer.id, settings);
+  const { now } = yield* Office;
+  const named = yield* taken(parts);
+  const kept: Readonly<Record<DataPart, Readonly<Record<string, Source>>>> = yield* sources;
   const written = yield* Effect.forEach(parts, (part) =>
     Effect.map(
-      Effect.forEach(Record.toEntries(sources[part]), ([name, source]) =>
+      Effect.forEach(Record.toEntries(kept[part]), ([name, source]) =>
         Effect.map(rowsOf(source), (rows) => [name, rows] as const),
       ),
       (each) => [part, Record.fromEntries(each)] as const,
@@ -453,7 +493,7 @@ export const file = Effect.fn("CustomerData.file")(function* (parts: ReadonlyArr
     }),
   );
   return {
-    name: `${String.replace(/[^\p{L}\p{M}\p{N}._]+/gu, "-")(customer.name)}-${today}.json`,
+    name: `${named}.json`,
     type: "application/json",
     content: new TextEncoder().encode(content),
   };

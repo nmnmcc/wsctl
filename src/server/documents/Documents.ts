@@ -22,6 +22,7 @@ import { Base64 } from "effect/encoding";
 import * as Amount from "#domain/Amount";
 import { codeOf } from "#domain/BankTransfers";
 import * as CalendarDate from "#domain/CalendarDate";
+import type { DataPart } from "#domain/CustomerData";
 import type { Printed } from "#domain/CustomFields";
 import type { Period } from "#domain/Cycle";
 import { type InvoicesInFile, mostInFile, type OwnInvoicesInFile } from "#domain/Documents";
@@ -49,6 +50,7 @@ import * as BankTransfers from "../BankTransfers.ts";
 import * as Books from "../Books.ts";
 import * as Corrections from "../Corrections.ts";
 import { standard } from "../Currencies.ts";
+import * as CustomerData from "../CustomerData.ts";
 import { atOnce, Database, type Failure } from "../database/Database.ts";
 import { given } from "../database/Search.ts";
 import * as Electronic from "../Electronic.ts";
@@ -74,8 +76,9 @@ import type { Storage } from "../stores/Storage.ts";
 import * as Support from "../Support.ts";
 import { type Wording, wordingFor } from "../Wording.ts";
 import { cii } from "./Cii.ts";
+import * as DataTables from "./DataTables.ts";
 import { Printer } from "./Printer.ts";
-import type { Fact, Sheet } from "./Sheet.ts";
+import { type Fact, type Printable, type Sheet, tabled } from "./Sheet.ts";
 
 /** Where paper has the format “Letter”, by the data of Unicode. Everywhere else it is A4. */
 const lettered = HashSet.fromIterable(String.split("BZ CA CL CO CR GT MX NI PA PH PR SV US VE", " "));
@@ -229,23 +232,33 @@ const fileName = String.replace(/[^\p{L}\p{M}\p{N}._]+/gu, "-");
 /** The name of a file of print. */
 export const printName = (name: string): string => `${fileName(name)}.pdf`;
 
-/** Prints sheets into one file, which carries the e-invoice of a document that is a Factur-X. */
-const printed = Effect.fnUntraced(function* (
-  name: string,
-  sheets: Array.NonEmptyReadonlyArray<Sheet>,
-  electronic: Description | null,
-) {
+/** All that a file is printed from. */
+interface Ready {
+  readonly name: string;
+  readonly printable: Printable;
+}
+
+/** Prints what is ready. It takes its time, so nobody waits for that with an account that is locked. */
+export const print = Effect.fnUntraced(function* ({ name, printable }: Ready) {
   const printer = yield* Printer;
   return {
     name: printName(name),
     type: "application/pdf",
-    content: yield* printer.print({
-      stationery: yield* stationery,
-      sheets,
-      facturX: electronic?.format === "facturx" ? cii(electronic) : null,
-    }),
+    content: yield* printer.print(printable),
   } satisfies Enclosure;
 });
+
+/** Sheets for one file, which carries the e-invoice of a document that is a Factur-X. */
+const ready = Effect.fnUntraced(function* (
+  name: string,
+  sheets: Array.NonEmptyReadonlyArray<Sheet>,
+  electronic: Description | null,
+) {
+  const facturX = electronic?.format === "facturx" ? cii(electronic) : null;
+  return { name, printable: { stationery: yield* stationery, sheets, facturX } } satisfies Ready;
+});
+
+const printed = (...all: Parameters<typeof ready>) => Effect.flatMap(ready(...all), print);
 
 /** The name that the operator wants for the file of a document. */
 export const nameOf = (
@@ -450,26 +463,21 @@ export const invoiceSheet = Effect.fn("Documents.invoiceSheet")(function* (id: I
     },
     sums,
     aside: awaited === null ? null : asideOf(document.payTo, awaited),
-    further: Array.isReadonlyArrayEmpty(payments)
-      ? null
-      : {
-          title: document.payments,
-          table: {
-            columns: [
-              { title: document.day, kind: "word" },
-              { title: document.method, kind: "word" },
-              { title: document.reference, kind: "text" },
-              { title: document.amount, kind: "number" },
-            ],
-            rows: Array.map(payments, (moved) => [
-              format.day(moved.paidOn),
-              wayOf(moved, messages, naming),
-              moved.reference,
-              money(moved.amount),
-            ]),
-            total: null,
-          },
-        },
+    further: tabled(
+      document.payments,
+      [
+        { title: document.day, kind: "word" },
+        { title: document.method, kind: "word" },
+        { title: document.reference, kind: "text" },
+        { title: document.amount, kind: "number" },
+      ],
+      Array.map(payments, (moved) => [
+        format.day(moved.paidOn),
+        wayOf(moved, messages, naming),
+        moved.reference,
+        money(moved.amount),
+      ]),
+    ),
     notes: titled(document.notes, Array.join(Array.filter([notes, awaited?.text ?? ""], String.isNonEmpty), "\n\n")),
     acceptAt: "",
     signing: null,
@@ -617,7 +625,7 @@ export const sampleSheet = Effect.fn("Documents.sampleSheet")(function* (kind: S
     },
     sums: sumsOf({ currency, subtotal: listed, taxes: [], taxInclusive: false, total: listed }, wording),
     aside: isInvoice && settings.documentsNameAccount ? asideOf(document.payTo, awaited) : null,
-    further: null,
+    further: [],
     notes: null,
     acceptAt: "",
     signing: null,
@@ -721,20 +729,22 @@ export const correctionSheet = Effect.fn("Documents.correctionSheet")(function* 
     ),
     aside: null,
     // What the invoice comes to with everything that corrects it, what was paid of it, and what is left.
-    further: {
-      title: document.corrected,
-      table: {
-        columns: [
-          { title: headed(messages, document.invoice, invoice.number ?? ""), kind: "text" },
-          { title: document.amount, kind: "number" },
-        ],
-        rows: [
-          [document.total, format.money({ amount: invoice.total, currency })],
-          ...Array.map(Array.dropRight(settled, 1), ({ label, value }) => [label, value]),
-        ],
-        total: Option.getOrNull(Option.map(left, ({ label, value }) => [label, value])),
+    further: [
+      {
+        title: document.corrected,
+        table: {
+          columns: [
+            { title: headed(messages, document.invoice, invoice.number ?? ""), kind: "text" },
+            { title: document.amount, kind: "number" },
+          ],
+          rows: [
+            [document.total, format.money({ amount: invoice.total, currency })],
+            ...Array.map(Array.dropRight(settled, 1), ({ label, value }) => [label, value]),
+          ],
+          total: Option.getOrNull(Option.map(left, ({ label, value }) => [label, value])),
+        },
       },
-    },
+    ],
     notes: null,
     acceptAt: "",
     signing: null,
@@ -817,20 +827,15 @@ export const quoteSheet = Effect.fn("Documents.quoteSheet")(function* (id: Quote
     },
     sums: sumsOf(own, wording),
     aside: Array.isReadonlyArrayEmpty(planned) ? null : { title: document.schedule, rows: planned, code: "" },
-    further: Array.isReadonlyArrayEmpty(own.steps)
-      ? null
-      : {
-          title: document.steps,
-          table: {
-            columns: [
-              { title: document.step, kind: "text" },
-              { title: document.begins, kind: "text" },
-              { title: document.takes, kind: "word" },
-            ],
-            rows: Array.map(own.steps, ({ begins, name, takes }) => [name, begins, takes]),
-            total: null,
-          },
-        },
+    further: tabled(
+      document.steps,
+      [
+        { title: document.step, kind: "text" },
+        { title: document.begins, kind: "text" },
+        { title: document.takes, kind: "word" },
+      ],
+      Array.map(own.steps, ({ begins, name, takes }) => [name, begins, takes]),
+    ),
     notes: titled(document.notes, own.notes),
     acceptAt: page === null ? "" : document.field(document.acceptOnline, `${page.host}${page.pathname}`),
     // Whoever accepts an order reads on its page what the lines do not say of it, so nobody signs only these.
@@ -918,7 +923,7 @@ const statementSheet = Effect.fn("Documents.statementSheet")(function* (filter: 
       { label: own.closing, value: format.money(closing), isTotal: true },
     ],
     aside: null,
-    further: null,
+    further: [],
     notes: null,
     acceptAt: "",
     signing: null,
@@ -1017,7 +1022,7 @@ const receiptSheet = Effect.fn("Documents.receiptSheet")(function* (
       { label: document.total, value: money(Amount.sum(amount, refunded)), isTotal: true },
     ],
     aside: null,
-    further: null,
+    further: [],
     notes: null,
     acceptAt: "",
     signing: null,
@@ -1074,7 +1079,7 @@ export const ticketPdf = Effect.fn("Documents.ticketPdf")(function* (id: TicketI
         items: null,
         sums: [],
         aside: null,
-        further: null,
+        further: [],
         notes: null,
         acceptAt: "",
         signing: null,
@@ -1150,13 +1155,60 @@ export const taxIdPdf = Effect.gen(function* () {
     },
     sums: [],
     aside: null,
-    further: null,
+    further: [],
     notes: null,
     acceptAt: "",
     signing: null,
     talk: [],
   });
 }).pipe(atOnce, Effect.withSpan("Documents.taxIdPdf"));
+
+/** Some parts of what is kept about the customer, for people to read. Who asked for it is in the log. */
+export const dataSheet = Effect.fn("Documents.dataSheet")(function* (parts: ReadonlyArray<DataPart>) {
+  const { customer } = yield* Account;
+  const { settings, today } = yield* Office;
+  const name = yield* CustomerData.taken(parts);
+  const wording = yield* accountWording;
+  const { format, messages } = wording;
+  const { data, day } = messages.document;
+  const { column } = messages.report;
+  const { language } = customer;
+  const buyer = Issuing.buyerOf(customer);
+  const seller = Issuing.sellerOf(settings, language);
+  const counts = yield* CustomerData.counts;
+  const sheet = {
+    ...(yield* letterhead({ buyer, seller, language, settings, wording })),
+    ...(yield* DataTables.read(parts, wording, seller.name)),
+    day: today,
+    title: data.title,
+    number: "",
+    heading: data.title,
+    mark: "",
+    facts: [
+      { label: day, value: format.day(today) },
+      { label: column.email, value: customer.email },
+      ...(customer.phone === null ? [] : [{ label: column.phone, value: format.phone(customer.phone) }]),
+      { label: column.language, value: format.language(language) },
+      ...buyerFacts(buyer, wording),
+    ],
+    subject: "",
+    introduction: data.about,
+    items: {
+      columns: [
+        { title: column.contents, kind: "text" },
+        { title: data.records, kind: "number" },
+      ],
+      rows: Array.map(parts, (part) => [messages.vocabulary.dataPart[part], format.number(counts[part])]),
+      total: null,
+    },
+    sums: [],
+    aside: null,
+    notes: null,
+    acceptAt: "",
+    signing: null,
+  } satisfies Sheet;
+  return yield* ready(name, [sheet], null);
+});
 
 /** The document of an invoice of the account. */
 export const ownInvoicePdf = (id: InvoiceId) => Effect.flatMap(Account, ({ customer }) => invoicePdf(id, customer.id));

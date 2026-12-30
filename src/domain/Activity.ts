@@ -329,6 +329,8 @@ export const Activity = Schema.TaggedUnion({
   StatementSendingChosen: { every: Schema.NullOr(StatementRhythm) },
   /** Staff took what is kept about the customer as a file. */
   CustomerDataExported: { parts: Schema.Array(DataPart) },
+  /** Staff gave the customer a copy, which they can load for some days. */
+  CustomerDataSent: { parts: Schema.Array(DataPart), until: CalendarDate },
   PayMethodKept: { label: Text },
   /** They are charged in this order from now on. */
   PayMethodsArranged: { methods: Schema.Array(Text) },

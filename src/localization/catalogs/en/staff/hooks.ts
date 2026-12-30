@@ -437,6 +437,7 @@ export const hooks = {
     ConsentGiven: "Consent to news and offers given",
     ConsentWithdrawn: "Consent to news and offers withdrawn",
     CustomerDataExported: "Data of a customer exported",
+    CustomerDataSent: "Copy of the data released to a customer",
     NoteAdded: "Note about a customer added",
     NoteEdited: "Note about a customer changed",
     NoteRemoved: "Note about a customer deleted",

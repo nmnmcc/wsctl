@@ -320,6 +320,8 @@ export const activity: Messages["activity"] = (format, inWords) => ({
         : "Extratos da conta enviados todo trimestre",
   CustomerDataExported: ({ parts }) =>
     `Dados da conta exportados: ${format.list(Array.map(parts, (part) => vocabulary.dataPart[part]))}`,
+  CustomerDataSent: ({ parts, until }) =>
+    `Cópia dos dados liberada até ${format.day(until)}: ${format.list(Array.map(parts, (part) => vocabulary.dataPart[part]))}`,
   PayMethodKept: ({ label }) => `Forma de pagamento ${label} salva`,
   PayMethodsArranged: ({ methods }) => `As formas de pagamento são cobradas nesta ordem: ${format.list(methods)}`,
   ChargingChosen: () => "Cobrança automática das faturas alterada",

@@ -430,6 +430,7 @@ export const hooks: StaffTexts["hooks"] = {
     ConsentGiven: "お知らせとご案内の受け取りへの同意",
     ConsentWithdrawn: "お知らせとご案内の受け取りへの同意の撤回",
     CustomerDataExported: "顧客データの書き出し",
+    CustomerDataSent: "顧客へのデータの写しの公開",
     NoteAdded: "顧客についてのメモの追加",
     NoteEdited: "顧客についてのメモの変更",
     NoteRemoved: "顧客についてのメモの削除",

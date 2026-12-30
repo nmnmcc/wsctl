@@ -291,6 +291,8 @@ export const activity: Messages["activity"] = (format, inWords) => ({
         : "取引明細書の送信を四半期ごとに設定",
   CustomerDataExported: ({ parts }) =>
     `アカウントのデータを書き出し：${format.list(Array.map(parts, (part) => vocabulary.dataPart[part]))}`,
+  CustomerDataSent: ({ parts, until }) =>
+    `データの写しを ${format.day(until)} まで公開：${format.list(Array.map(parts, (part) => vocabulary.dataPart[part]))}`,
   PayMethodKept: ({ label }) => `お支払い方法 ${label} を保存`,
   PayMethodsArranged: ({ methods }) => `お支払い方法の決済順を変更：${format.list(methods)}`,
   ChargingChosen: () => "請求書の自動決済の設定を変更",

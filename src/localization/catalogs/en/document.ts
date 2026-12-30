@@ -112,5 +112,11 @@ export const document: Messages["document"] = {
     result: "Result",
     states: { awaited: "Being checked", confirmed: "Confirmed", unknown: "Unknown", silent: "No response" },
   },
+  data: {
+    title: "Copy of stored data",
+    about:
+      "The main facts of each record, without passwords and secrets. Every detail is in the JSON file, which can be downloaded in the same place.",
+    records: "Entries",
+  },
   withdrawal,
 };

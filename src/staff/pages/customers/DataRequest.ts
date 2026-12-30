@@ -14,7 +14,16 @@ import { Day, Facts, Moment, Notice } from "#components/Show";
 import { DataRequestBadge } from "#components/Status";
 import { Words } from "#components/Words";
 import * as CalendarDate from "#domain/CalendarDate";
-import { type DataRequestView, ErasureGround, ErasureRefusal, Postponement, Telling } from "#domain/DataRequests";
+import { DataPart, openParts } from "#domain/CustomerData";
+import {
+  type DataRequestView,
+  ErasureGround,
+  ErasureRefusal,
+  loadableUntil,
+  Postponement,
+  Telling,
+  usualDays,
+} from "#domain/DataRequests";
 import { DataRequestId } from "#domain/Ids";
 
 import { commands, queries } from "../../Client.ts";
@@ -83,36 +92,45 @@ export const DataRequest = Html.component({
       const { format, messages } = words;
       const { vocabulary } = messages;
       const { customers, titles } = texts;
-      const { requests: own } = customers;
+      const { data, requests: own } = customers;
       const { params, search } = h.props.route;
       const back = StaffRoute.DataRequest.href({ params });
       const formAt = (form: NonNullable<typeof search.form>) =>
         StaffRoute.DataRequest.href({ params, search: { form } });
       const onEmit = { Sent: () => Message.Finished() };
 
-      const telling = ({ customer, notes }: DataRequestView) =>
+      const telling = ({ counts, customer }: DataRequestView) =>
         TellForm(h, {
           key: "tell",
-          props: { subject: params.id, initial: { words: "", withNotes: false }, success: own.told },
+          props: { subject: params.id, initial: { words: "", parts: openParts, days: usualDays }, success: own.told },
           onEmit,
           view: (form) => {
             const fields = Fields.of(h, words, form);
             return fields.form(
               fields.area(fields.cell("words"), { label: own.message, hint: own.tellHint }),
-              notes > 0 &&
-                fields.checkbox(fields.cell("withNotes"), {
-                  label: own.withNotes,
-                  hint: own.notes(format.number(notes)),
-                }),
-              notes > 0 &&
+              fields.checks(fields.cell("parts"), {
+                label: data.title,
+                options: Array.map(DataPart.literals, (value) => ({
+                  value,
+                  label: vocabulary.dataPart[value],
+                  ...(value === "notes" ? { about: data.others } : {}),
+                  end: format.number(counts[value]),
+                })),
+              }),
+              counts.notes > 0 &&
                 h.p.children(
                   h.a
                     .attr(
                       "href",
-                      StaffRoute.CustomerProfile.href({ params: customer, search: { form: "data", parts: "notes" } }),
+                      StaffRoute.CustomerProfile.href({
+                        params: customer,
+                        search: { form: "data", parts: "notes", way: "download" },
+                      }),
                     )
                     .children(own.readNotes),
                 ),
+              Array.isReadonlyArrayNonEmpty(form.whole.value.parts) &&
+                fields.integer(fields.cell("days"), { label: data.days, unit: data.unit }),
               fields.finish(own.tell, back),
             );
           },
@@ -170,6 +188,10 @@ export const DataRequest = Html.component({
         const { answered, answeredBy, askedAt, customer, dueOn, erasesOn, grounds, kind, latest, postponedFor, state } =
           request;
         const isWaiting = state === "waiting";
+        const copy =
+          answered?.answer._tag === "Told" && Array.isReadonlyArrayNonEmpty(answered.answer.parts)
+            ? answered.answer
+            : null;
         const onward = isWaiting && kind === "erasure" && erasing(request);
         const mayPostpone = isWaiting && dueOn < latest;
         // An address can ask for a form that the request has no use for.
@@ -235,9 +257,10 @@ export const DataRequest = Html.component({
                           : null,
                       ],
                       [
-                        own.withNotes,
-                        answered.answer._tag === "Told" && answered.answer.withNotes ? messages.common.yes : null,
+                        data.title,
+                        copy === null ? null : format.list(Array.map(copy.parts, (part) => vocabulary.dataPart[part])),
                       ],
+                      [data.until, copy === null ? null : Moment(h, words, loadableUntil(answered.at, copy))],
                     ]),
                     answered.answer._tag !== "Withdrawn" &&
                       answered.answer.words !== "" &&

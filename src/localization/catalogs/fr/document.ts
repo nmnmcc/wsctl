@@ -118,5 +118,11 @@ export const document: Messages["document"] = {
     result: "Résultat",
     states: { awaited: "Vérification en cours", confirmed: "Confirmé", unknown: "Inconnu", silent: "Sans réponse" },
   },
+  data: {
+    title: "Copie des données conservées",
+    about:
+      "L’essentiel de chaque enregistrement, sans mots de passe ni secrets. Tous les détails figurent dans le fichier JSON, disponible au même endroit.",
+    records: "Entrées",
+  },
   withdrawal,
 };

@@ -311,6 +311,8 @@ export const activity: Messages["activity"] = (format, inWords) => ({
         : "Kontoauszüge werden jedes Quartal versandt",
   CustomerDataExported: ({ parts }) =>
     `Kontodaten exportiert: ${format.list(Array.map(parts, (part) => vocabulary.dataPart[part]))}`,
+  CustomerDataSent: ({ parts, until }) =>
+    `Kopie der Daten bis ${format.day(until)} freigegeben: ${format.list(Array.map(parts, (part) => vocabulary.dataPart[part]))}`,
   PayMethodKept: ({ label }) => `Zahlungsmittel ${label} gespeichert`,
   PayMethodsArranged: ({ methods }) => `Zahlungsmittel werden in dieser Reihenfolge belastet: ${format.list(methods)}`,
   ChargingChosen: () => "Automatische Abbuchung von Rechnungen geändert",

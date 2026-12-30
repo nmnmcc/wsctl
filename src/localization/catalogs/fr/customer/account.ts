@@ -132,12 +132,14 @@ export const account: CustomerTexts["account"] = {
   },
   data: {
     copy: "Copie de toutes les données",
-    copyHint: "Tout ce qui est conservé sur ce compte dans un fichier JSON, sans mots de passe ni secrets",
+    copyHint:
+      "Tout ce qui est conservé sur ce compte, sans mots de passe ni secrets ; le PDF contient l’essentiel, le fichier JSON tous les détails",
     about: "Copie, informations et effacement",
     show: "Voir",
-    download: "Télécharger",
-    withNotes: "Télécharger avec les notes internes",
-    notesUntil: (day: string) => `Notes internes disponibles jusqu’au ${day}`,
+    download: "Télécharger (JSON)",
+    pdf: "Télécharger (PDF)",
+    given: "Copie transmise par l’assistance",
+    until: (day: string) => `Disponible jusqu’au ${day}`,
     requests: "Demandes",
     none: "Aucune demande",
     access: "Demander des informations",

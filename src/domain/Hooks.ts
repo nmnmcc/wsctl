@@ -345,6 +345,7 @@ export const needsOfEvent = {
   TaxIdConfirmed: "customers",
   TaxIdUnknown: "customers",
   CustomerDataExported: "customers",
+  CustomerDataSent: "customers",
   NoteAdded: "customers",
   NoteEdited: "customers",
   NoteRemoved: "customers",

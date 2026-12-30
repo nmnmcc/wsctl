@@ -446,6 +446,7 @@ export const hooks: StaffTexts["hooks"] = {
     ConsentGiven: "Consentimento para novidades e ofertas dado",
     ConsentWithdrawn: "Consentimento para novidades e ofertas retirado",
     CustomerDataExported: "Dados de um cliente exportados",
+    CustomerDataSent: "Cópia dos dados liberada para um cliente",
     NoteAdded: "Nota sobre um cliente adicionada",
     NoteEdited: "Nota sobre um cliente alterada",
     NoteRemoved: "Nota sobre um cliente excluída",

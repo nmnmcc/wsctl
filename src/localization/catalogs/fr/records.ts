@@ -318,6 +318,8 @@ export const activity: Messages["activity"] = (format, inWords) => ({
         : "Envoi d’un relevé de compte chaque trimestre",
   CustomerDataExported: ({ parts }) =>
     `Export des données du compte : ${format.list(Array.map(parts, (part) => vocabulary.dataPart[part]))}`,
+  CustomerDataSent: ({ parts, until }) =>
+    `Copie des données mise à disposition jusqu’au ${format.day(until)} : ${format.list(Array.map(parts, (part) => vocabulary.dataPart[part]))}`,
   PayMethodKept: ({ label }) => `Enregistrement du moyen de paiement ${label}`,
   PayMethodsArranged: ({ methods }) => `Les moyens de paiement sont débités dans cet ordre : ${format.list(methods)}`,
   ChargingChosen: () => "Modification du prélèvement automatique des factures",

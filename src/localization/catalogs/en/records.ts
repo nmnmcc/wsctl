@@ -226,6 +226,8 @@ export const activity: Messages["activity"] = (format, inWords) => ({
         : "Turned on quarterly statements of account",
   CustomerDataExported: ({ parts }) =>
     `Exported account data: ${format.list(Array.map(parts, (part) => vocabulary.dataPart[part]))}`,
+  CustomerDataSent: ({ parts, until }) =>
+    `Released a copy of the data until ${format.day(until)}: ${format.list(Array.map(parts, (part) => vocabulary.dataPart[part]))}`,
   PayMethodKept: ({ label }) => `Saved the payment method ${label}`,
   PayMethodsArranged: ({ methods }) => `Changed the order of the payment methods: ${format.list(methods)}`,
   ChargingChosen: () => "Changed how invoices are charged",

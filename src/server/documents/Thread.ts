@@ -1,8 +1,8 @@
 /**
  * Prints documents in a thread of its own. The program does not start without
- * the fonts for it. What people have said to each other can be long, and is
- * printed one at a time: there is a second thread as long as it is needed, so
- * no invoice waits for that.
+ * the fonts for it. What people have said to each other can be long, as can all
+ * that is kept about somebody. Those are printed one at a time: there is a
+ * second thread as long as it is needed, so no invoice waits for that.
  */
 import { Worker } from "node:worker_threads";
 
@@ -33,12 +33,12 @@ export const layer = Layer.effect(
   Printer,
   Effect.gen(function* () {
     const press = yield* RpcClient.make(Press);
-    const conversations = yield* Semaphore.make(1);
+    const long = yield* Semaphore.make(1);
     return Printer.of({
       print: Effect.fn("Printer.print")(function* (printable) {
-        const isConversation = Array.some(printable.sheets, ({ talk }) => Array.isReadonlyArrayNonEmpty(talk));
+        const isLong = Array.some(printable.sheets, ({ further, talk }) => further.length > 1 || talk.length > 0);
         const printing = Effect.orDie(press.Print(printable));
-        const { pdf, unknown } = yield* isConversation ? conversations.withPermit(printing) : printing;
+        const { pdf, unknown } = yield* isLong ? long.withPermit(printing) : printing;
         if (Array.isReadonlyArrayNonEmpty(unknown)) {
           yield* Effect.logWarning("No font has some characters of a document", {
             document: printable.sheets[0].number,

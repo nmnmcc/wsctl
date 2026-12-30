@@ -81,6 +81,7 @@ const usual: Words = {
   "consents.question.request": "What the address of the page has, to which the application has led.",
   "arrivals.view.request": "What the address of the page has, to which the application has led.",
   "partings.view.request": "What the address of the page has, to which the application has led.",
+  "customerData.document.parts": "The parts that are wanted, with commas between them.",
   "customerData.file.parts": "The parts that are wanted, with commas between them.",
   "domains.renewals.domains": "Only these domains, by their IDs.",
   "look.texts.area": "Only texts of this part of the pages for customers.",

@@ -422,6 +422,23 @@ const rowsOf = Effect.fnUntraced(function* ({ columns, ...wanted }: ExportConten
   return yield* tableOf(columnsOf(wanted.kind, columns), values, sql`${from} order by ${order}`);
 });
 
+/** Some columns of all records of a kind of which something is true, whatever else they are. */
+export const those = Effect.fn("Exports.those")(function* (
+  kind: ExportKind,
+  columns: ReadonlyArray<ExportColumn>,
+  which: SQL,
+) {
+  const { settings, today } = yield* Office;
+  const {
+    columns: values,
+    from,
+    order,
+  }: Query<ExportKind> = inside(DateTime.zoneToString(settings.timeZone), today)[kind];
+  return yield* Stream.runCollect(
+    yield* tableOf(columnsOf(kind, columns), values, sql`${from} where ${which} order by ${order}`),
+  );
+});
+
 const countOf = Effect.fnUntraced(function* (wanted: Pick<ExportContents, "filters" | "kind">) {
   const { from } = yield* foundBy(wanted);
   const counted = yield* Stream.runCollect(yield* tableOf([["rows", "Count"]], { rows: sql`count(*)` }, from));

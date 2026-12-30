@@ -200,7 +200,7 @@ export const letters: LetterWords = {
     closesOn: "關閉日期",
     erasedOn: "資料清除日期",
     answeredBy: "回覆期限",
-    notesUntil: "內部備註可下載至",
+    dataUntil: "資料可下載至",
     request: "請求",
     actor: "操作人",
     amount: "金額",

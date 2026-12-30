@@ -17,7 +17,7 @@ import { StaffCorrectionFilter } from "#domain/Corrections";
 import { Kind } from "#domain/Costs";
 import { SignInPart } from "#domain/Credentials";
 import { CreditFilter, CreditHoldingFilter, CreditMoveFilter } from "#domain/Credit";
-import { DataQuery } from "#domain/CustomerData";
+import { DataQuery, DataWay } from "#domain/CustomerData";
 import { CustomerProductFilter } from "#domain/CustomerProducts";
 import { Cycle } from "#domain/Cycle";
 import { TaskTopic } from "#domain/DailyRules";
@@ -344,6 +344,8 @@ export const StaffRoute = Route.union({
     search: {
       ...TaxIdCheckFilter.fields,
       ...DataQuery.fields,
+      /** How a copy of the data leaves. */
+      way: Schema.optionalKey(DataWay),
       /**
        * What is in front of the page: a new contact or one that is there, another address for the mails, what authorities have
        * said of the tax number, or a copy of the data.

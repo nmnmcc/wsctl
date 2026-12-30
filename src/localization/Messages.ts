@@ -360,6 +360,14 @@ export interface DocumentWords {
     /** What is known of a number, or that the authority did not answer. */
     readonly states: Readonly<Record<TaxIdState | "silent", string>>;
   };
+  /** What is kept about a customer, for people to read. */
+  readonly data: {
+    readonly title: string;
+    /** What it has, and where the rest is. */
+    readonly about: string;
+    /** How much there is of each part. */
+    readonly records: string;
+  };
   /** What private customers read of their right to withdraw from a contract, in its confirmation as before they order. */
   readonly withdrawal: {
     /**

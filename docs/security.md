@@ -1200,7 +1200,9 @@ Which law applies to you, and what your privacy notice has to say, wsctl does no
 **Stored data** in the profile of an account is for its owner. It shows what they have asked for and what you answered, which
 they get by mail as well. Before it gives away the copy, and before it sends a request or takes one back, it asks them who they are:
 
-- **Copy of all data** is the same JSON file that staff can load, at once and without anybody of yours. It leaves out what
+- **Copy of all data** is what staff can load as well, at once and without anybody of yours: a PDF for people to read, with the
+  main facts of each order, invoice, ticket or mail and what was said in tickets and projects, and a JSON file with every
+  detail for a program. It leaves out what
   staff noted for themselves: notes, to-dos, internal answers in tickets with their files, notes in projects with their
   files, the tags of tickets, fields that only staff see, mails to staff, and remarks on services, domains, quotes,
   payments and disputes. It leaves out as well what the pages of the customer do not show them: drafts of invoices and
@@ -1211,9 +1213,9 @@ they get by mail as well. Before it gives away the copy, and before it sends a r
   Each download is in the activity log, and the owner gets a mail about it, as that is what somebody who has taken over an
   account would want.
 - **Request information** asks you for what the file does not say: whom you gave data to, what for, how long you keep it, or
-  what was noted. You answer with a text, and can **Release internal notes**: then the customer can load with the file
-  for 30 days all that it leaves out otherwise, and what is added to that in those days. Read it before, as a note about
-  one customer can tell of another person.
+  what was noted. You answer with a text and tick what the customer can load with it, for 14 days unless you say otherwise.
+  **Internal notes** are only in a copy if you tick them. Read them before, as a note about one customer can tell of another
+  person. What is added in those days is in the copy too, as it is made when the customer loads it.
 - **Request erasure** asks you to erase everything. Whoever closes their account can ask for it with the same form, as they cannot
   get in afterwards.
 
@@ -1227,6 +1229,14 @@ day on which it is erased. As soon as there is a day the customer gets a mail wi
 asked for it and was not told. If you cannot do it yet, **Decline** names the reasons. wsctl ticks what it sees itself:
 services, domains or orders that are active, and invoices, payouts or disputes that are open. The mail also says that they can turn
 to an authority or a court, as the GDPR wants it (article 12 (4)).
+
+Who asks for their data on the phone or in a letter gets the same. **Copy of data** in the profile of a customer says how
+much there is of each part. **Send link** asks for the day on which they asked, and shows by when they have to be answered.
+The link leads to **Stored data** in their account, so only its owner can load the copy, after signing in and saying once
+more who they are. The mail goes to the address of the account and to no other. wsctl keeps this as a request of that
+day that you have answered, so you can show later that you did. If a request waits already, the page leads to it.
+**Download** is for whoever has no way in any more, such as after their account was closed: then you have to make sure yourself
+that it gets to the right person. Both are in the activity log.
 
 ### Erasing a customer
 

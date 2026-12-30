@@ -2,14 +2,16 @@
  * What customers want to have done with everything that is kept about them, as the law gives them a right to it: to be
  * told what of it they cannot load themselves, or to have it erased. Each request has a day by which it is answered.
  */
-import { Array, Schema, Struct } from "effect";
+import { Array, DateTime, Schema, Struct } from "effect";
 
 import * as CalendarDate from "./CalendarDate.ts";
+import { DataCounts, DataPart } from "./CustomerData.ts";
 import { CustomerId, DataRequestId } from "./Ids.ts";
 import { inParts } from "./Page.ts";
 import { fitting } from "./Problem.ts";
 import { CustomerName } from "./Reference.ts";
-import { Body, Notes } from "./Text.ts";
+import { some } from "./Several.ts";
+import { Body, Email, Notes } from "./Text.ts";
 
 /** To be told what staff know of them besides, or to have everything erased. */
 export const DataRequestKind = Schema.Literals(["access", "erasure"]);
@@ -26,8 +28,19 @@ export const ErasureGround = Schema.Literals([
 ]);
 export type ErasureGround = typeof ErasureGround.Type;
 
-/** For so long somebody can load what staff noted about them, once they were given it. */
-export const releasedFor = 30;
+/** A copy that staff give out: these parts of what is kept, and for how many days the customer can load them. */
+const Copy = {
+  /** Also what staff noted for themselves, which no customer can load otherwise. */
+  parts: Schema.UniqueArray(DataPart),
+  days: Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 90 })),
+};
+
+/** Until when a copy can be loaded that went with an answer. */
+export const loadableUntil = (answeredAt: DateTime.Utc, { days }: { readonly days: number }): DateTime.Utc =>
+  DateTime.add(answeredAt, { days });
+
+/** For so many days a copy can be loaded unless staff say otherwise. */
+export const usualDays = 14;
 
 /** How many times as long as usual a request can take at most, as the law of the European Union has it. */
 const longest = 3;
@@ -38,8 +51,8 @@ export const lastDayOf = (askedOn: CalendarDate.CalendarDate, days: number): Cal
 
 /** How a request came to its end by what somebody said. That data are erased is said by the account alone. */
 export const DataAnswer = Schema.TaggedUnion({
-  /** Staff have told what was asked for, and perhaps let the customer load what they had noted. */
-  Told: { words: Notes, withNotes: Schema.Boolean },
+  /** Staff have told what was asked for, and perhaps given out a copy. */
+  Told: { words: Notes, ...Copy },
   Declined: { grounds: Schema.Array(ErasureGround), words: Notes },
   /** Its customer does not want it any more. */
   Withdrawn: {},
@@ -102,6 +115,14 @@ const request = {
 export const OwnDataRequest = Schema.Struct(request);
 export type OwnDataRequest = typeof OwnDataRequest.Type;
 
+/** A copy that staff have given out, by the request with which they did, and until when it can be loaded. */
+export const GivenCopy = Schema.Struct({
+  id: DataRequestId,
+  parts: Schema.Array(DataPart),
+  until: Schema.DateTimeUtc,
+});
+export type GivenCopy = typeof GivenCopy.Type;
+
 /** What somebody can do about what is kept about them. */
 export const OwnData = Schema.Struct({
   /** Within so many days a request is answered. */
@@ -110,15 +131,15 @@ export const OwnData = Schema.Struct({
   open: Schema.Array(DataRequestKind),
   /** The latest first. */
   requests: Schema.Array(OwnDataRequest),
-  /** Until when they can load what staff noted as well. */
-  notesUntil: Schema.NullOr(Schema.DateTimeUtc),
+  /** What staff have given out that can still be loaded, the latest first. */
+  copies: Schema.Array(GivenCopy),
 });
 export type OwnData = typeof OwnData.Type;
 
-/** Whether the file has what staff noted, for whoever was given it. */
+/** Which copy somebody loads of what is kept about them. */
 export const OwnFileQuery = Schema.Struct({
-  /** Whether what staff noted for themselves is in it as well, which only they allow, and for 30 days. */
-  notes: Schema.optionalKey(Schema.Literal("yes")),
+  /** The copy that staff have given out with this request. Without one, it is everything but what staff noted for themselves. */
+  request: Schema.optionalKey(DataRequestId),
 });
 export type OwnFileQuery = typeof OwnFileQuery.Type;
 
@@ -133,8 +154,8 @@ export const DataRequestView = Schema.Struct({
   latest: CalendarDate.CalendarDate,
   /** What of the account speaks against erasing it now. */
   grounds: Schema.Array(ErasureGround),
-  /** How much staff have noted that only they see. */
-  notes: Schema.Int,
+  /** How much is kept about the customer. */
+  counts: DataCounts,
 });
 export type DataRequestView = typeof DataRequestView.Type;
 
@@ -156,10 +177,31 @@ export type DataRequestEntry = typeof DataRequestEntry.Type;
 /** What staff tell somebody who has asked what they know. */
 export const Telling = Schema.Struct({
   words: Notes,
-  /** Whether what staff noted about the customer can be loaded for some days. */
-  withNotes: Schema.Boolean,
+  /** Parts of what is kept that the customer can load for some days. There may be none, as they can load most of it anyway. */
+  ...Copy,
 });
 export type Telling = typeof Telling.Type;
+
+/** A copy that staff give out to somebody who has asked for it elsewhere, such as on the phone or in a letter. */
+export const DataSending = Schema.Struct({
+  ...Telling.fields,
+  parts: some(DataPart),
+  /** The day on which they asked, from which the time for the answer runs. */
+  askedOn: CalendarDate.CalendarDate,
+});
+export type DataSending = typeof DataSending.Type;
+
+/** What staff know before they give a copy out. */
+export const DataSurvey = Schema.Struct({
+  counts: DataCounts,
+  /** Within so many days somebody is answered who has asked. */
+  days: Schema.Int,
+  /** Where the customer hears that there is a copy. */
+  email: Email,
+  /** A request that waits for an answer, with which the copy goes. */
+  waiting: Schema.NullOr(DataRequestId),
+});
+export type DataSurvey = typeof DataSurvey.Type;
 
 /** Why nothing is erased now. The law wants a reason. */
 export const ErasureRefusal = Schema.Struct({
