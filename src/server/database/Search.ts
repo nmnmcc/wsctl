@@ -79,6 +79,7 @@ export const searchable = {
   project: ({ title }: Columns<"title">) => joined(title),
   payMethod: ({ label }: Columns<"label">) => joined(label),
   promotion: ({ code, notes }: Columns<"code" | "notes">) => joined(code, notes),
+  trackingLink: ({ name, slug }: Columns<"name" | "slug">) => joined(name, slug),
   quote: ({ number, prospect, subject }: Columns<"number" | "prospect" | "subject">) =>
     joined(number, subject, sql`${prospect} ->> 'name'`, sql`${prospect} ->> 'email'`),
   server: ({ hostname, ip, name }: Columns<"hostname" | "ip" | "name">) => joined(name, hostname, ip),

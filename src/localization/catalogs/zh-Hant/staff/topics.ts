@@ -36,6 +36,7 @@ export const topics: StaffTexts["topics"] = {
   Extras: "附加服務, 選項",
   Extensions: "TLD, 網域價格, 註冊",
   Promotions: "優惠碼, 優惠券, 折扣",
+  TrackingLinks: "推廣, 點擊, 訪客, UTM",
   PriceChanges: "漲價, 調價, 價目表",
   Health: "狀態, 監控, 失敗的工作, 錯誤",
   Backups: "還原, 復原",

@@ -58,6 +58,7 @@ export const fields = {
   hooks_name_taken: ["name"],
   iban_wrong: ["number", "account"],
   identity_providers_slug_taken: ["slug"],
+  tracking_links_slug_taken: ["slug"],
   invoice_items_credited: ["amount"],
   language_not_offered: ["language"],
   mail_filters_taken: ["value"],

@@ -475,3 +475,6 @@ export type SettingsPlanId = typeof SettingsPlanId.Type;
 
 export const TrialId = id().pipe(Schema.brand("TrialId"));
 export type TrialId = typeof TrialId.Type;
+
+export const TrackingLinkId = id().pipe(Schema.brand("TrackingLinkId"));
+export type TrackingLinkId = typeof TrackingLinkId.Type;

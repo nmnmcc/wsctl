@@ -8,6 +8,7 @@ export const titles: CustomerTexts["titles"] = {
   DomainSearch: "尋找網域",
   Whois: "WHOIS",
   Referral: "推廣連結",
+  TrackingLink: "連結",
   Checkout: "結帳",
   SignIn: "登入",
   Register: "註冊",

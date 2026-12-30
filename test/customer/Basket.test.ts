@@ -1,5 +1,5 @@
 import { assert, describe, it, layer } from "@effect/vitest";
-import { Array, DateTime, Effect, Latch, Layer, Redacted, Ref, Schema, Struct } from "effect";
+import { Array, Context, DateTime, Effect, Latch, Layer, Queue, Redacted, Ref, Schema, Struct } from "effect";
 import { HttpClient, HttpClientRequest, HttpClientResponse } from "effect/http";
 import { KeyValueStore } from "effect/persistence";
 import { TestClock } from "effect/testing";
@@ -8,7 +8,7 @@ import { Html } from "effect/ui/html";
 import { HtmlLocator, HtmlPlay } from "effect/ui/html/testing";
 import { TestHost } from "effect/ui/testing";
 
-import { Agree, Basket, Change, changing, type Contents, empty, Keep } from "#customer/Basket";
+import { Agree, Basket, broughtBy, Change, changing, type Contents, empty, Keep } from "#customer/Basket";
 import { clients } from "#customer/Client";
 import type { CartDomain, KeptDomain } from "#domain/Cart";
 import { ProductId } from "#domain/Ids";
@@ -67,138 +67,189 @@ const anew = (id: string, ...items: ReadonlyArray<NewItem>) =>
 /** What there is of products, whatever the basket calls each. */
 const productsIn = ({ items }: Contents): ReadonlyArray<NewItem> => Array.map(items, Struct.omit(["id"]));
 
-layer(Keep.layer.pipe(Layer.provideMerge(KeyValueStore.layerMemory)), { buildPerTest: true })("The basket", (test) => {
-  test.effect("is there again when someone comes back", () =>
-    Effect.gen(function* () {
-      const filled = yield* keep(both);
-      assert.deepStrictEqual(yield* keep(null), filled);
-      assert.deepStrictEqual(productsIn(filled), [plan]);
-      assert.deepStrictEqual(filled.domains, [domain("ada.com")]);
-    }),
-  );
+/** The calls that the browser makes by itself, one after another. */
+class Calls extends Context.Service<Calls, Queue.Queue<string>>()("test/Calls") {
+  static readonly layer = Layer.effect(this, Queue.unbounded<string>());
+}
+const counting = clients.pipe(
+  Layer.provide(
+    Layer.effect(
+      HttpClient.HttpClient,
+      Effect.map(Calls, (calls) =>
+        HttpClient.make((request) =>
+          Effect.as(
+            Queue.offer(calls, `${request.method} ${new URL(request.url).pathname}`),
+            HttpClientResponse.fromWeb(request, new Response(null, { status: 204 })),
+          ),
+        ).pipe(HttpClient.mapRequest(HttpClientRequest.prependUrl("https://billing.example"))),
+      ),
+    ),
+  ),
+  Layer.provideMerge(Calls.layer),
+);
 
-  test.effect("has one of each domain, as it was last chosen", () =>
-    Effect.gen(function* () {
-      yield* keep(both);
-      const next = Change.cases.Added.make({ items: [], domains: [domain("bob.com"), domain("ada.com", 2)] });
-      const { domains } = yield* keep(next);
-      assert.deepStrictEqual(domains, [domain("ada.com", 2), domain("bob.com")]);
-    }),
-  );
+layer(Keep.layer.pipe(Layer.provideMerge(Layer.merge(KeyValueStore.layerMemory, counting))), { buildPerTest: true })(
+  "The basket",
+  (test) => {
+    test.effect("is there again when someone comes back", () =>
+      Effect.gen(function* () {
+        const filled = yield* keep(both);
+        assert.deepStrictEqual(yield* keep(null), filled);
+        assert.deepStrictEqual(productsIn(filled), [plan]);
+        assert.deepStrictEqual(filled.domains, [domain("ada.com")]);
+      }),
+    );
 
-  test.effect("has what a link puts in once, however often it is followed", () =>
-    Effect.gen(function* () {
-      const linked = Change.cases.Added.make({ items: [plan], domains: [domain("ada.com")], isOnce: true });
-      yield* keep(linked);
-      assert.lengthOf((yield* keep(linked)).items, 1);
-      const other = { ...plan, product: { ...plan.product, quantity: 2 } };
-      const { domains, items } = yield* keep(Change.cases.Added.make({ items: [other], domains: [], isOnce: true }));
-      assert.deepStrictEqual([items.length, domains.length], [2, 1]);
-      // Whoever presses the button once more wants one more.
-      assert.lengthOf((yield* keep(both)).items, 3);
-    }),
-  );
+    test.effect("has one of each domain, as it was last chosen", () =>
+      Effect.gen(function* () {
+        yield* keep(both);
+        const next = Change.cases.Added.make({ items: [], domains: [domain("bob.com"), domain("ada.com", 2)] });
+        const { domains } = yield* keep(next);
+        assert.deepStrictEqual(domains, [domain("ada.com", 2), domain("bob.com")]);
+      }),
+    );
 
-  test.effect("loses one thing at a time, which can come back as it was", () =>
-    Effect.gen(function* () {
-      yield* keep(both);
-      const { items } = yield* keep(both);
-      assert.lengthOf(items, 2);
-      const [first, second] = items;
-      assert(first !== undefined && second !== undefined);
-      const once = yield* keep(Change.cases.ItemRemoved.make({ id: first.id }));
-      assert.deepStrictEqual(once.items, [second]);
-      const less = { ...second, product: { ...second.product, quantity: 2 } };
-      const changed = yield* keep(Change.cases.Put.make({ items: [less, first], domains: [] }));
-      assert.deepStrictEqual(changed.items, [less, first]);
-      const none = yield* keep(Change.cases.DomainRemoved.make({ name: HostName.make("ada.com") }));
-      assert.deepStrictEqual(none.domains, []);
-    }),
-  );
+    test.effect("has what a link puts in once, however often it is followed", () =>
+      Effect.gen(function* () {
+        const linked = Change.cases.Added.make({ items: [plan], domains: [domain("ada.com")], isOnce: true });
+        yield* keep(linked);
+        assert.lengthOf((yield* keep(linked)).items, 1);
+        const other = { ...plan, product: { ...plan.product, quantity: 2 } };
+        const { domains, items } = yield* keep(Change.cases.Added.make({ items: [other], domains: [], isOnce: true }));
+        assert.deepStrictEqual([items.length, domains.length], [2, 1]);
+        // Whoever presses the button once more wants one more.
+        assert.lengthOf((yield* keep(both)).items, 3);
+      }),
+    );
 
-  test.effect("takes another domain in the place of one, also for the product that is set up with it", () =>
-    Effect.gen(function* () {
-      const [old, next] = [domain("ada.com"), domain("ada.org")];
-      const hosted: NewItem = { ...plan, product: { ...plan.product, domain: old.name } };
-      yield* keep(Change.cases.Added.make({ items: [hosted, plan], domains: [old, domain("bob.com")] }));
-      const swapped = yield* keep(Change.cases.Replaced.make({ name: old.name, by: next }));
-      assert.deepStrictEqual(swapped.domains, [next, domain("bob.com")]);
-      assert.deepStrictEqual(
-        Array.map(swapped.items, ({ product }) => product.domain),
-        [next.name, null],
-      );
-      // One that is in the basket already is there once.
-      const { domains } = yield* keep(Change.cases.Replaced.make({ name: next.name, by: domain("bob.com", 2) }));
-      assert.deepStrictEqual(domains, [domain("bob.com", 2)]);
-    }),
-  );
+    test.effect("loses one thing at a time, which can come back as it was", () =>
+      Effect.gen(function* () {
+        yield* keep(both);
+        const { items } = yield* keep(both);
+        assert.lengthOf(items, 2);
+        const [first, second] = items;
+        assert(first !== undefined && second !== undefined);
+        const once = yield* keep(Change.cases.ItemRemoved.make({ id: first.id }));
+        assert.deepStrictEqual(once.items, [second]);
+        const less = { ...second, product: { ...second.product, quantity: 2 } };
+        const changed = yield* keep(Change.cases.Put.make({ items: [less, first], domains: [] }));
+        assert.deepStrictEqual(changed.items, [less, first]);
+        const none = yield* keep(Change.cases.DomainRemoved.make({ name: HostName.make("ada.com") }));
+        assert.deepStrictEqual(none.domains, []);
+      }),
+    );
 
-  test.effect("has a product as it was configured last, in its place, and no domain that nothing is for any more", () =>
-    Effect.gen(function* () {
-      const [old, next] = [domain("ada.com"), domain("ada.org", 2)];
-      const hosted = (name: KeptDomain): NewItem => ({ ...plan, product: { ...plan.product, domain: name.name } });
-      const { items } = yield* keep(
-        Change.cases.Added.make({ items: [hosted(old), plan], domains: [old, domain("bob.com")] }),
-      );
-      const [first, second] = items;
-      assert(first !== undefined && second !== undefined);
-      const moved = yield* keep({ ...anew(first.id, hosted(next)), domains: [next] });
-      assert.deepStrictEqual(moved.items, [{ id: first.id, ...hosted(next) }, second]);
-      assert.deepStrictEqual(moved.domains, [domain("bob.com"), next]);
+    test.effect("takes another domain in the place of one, also for the product that is set up with it", () =>
+      Effect.gen(function* () {
+        const [old, next] = [domain("ada.com"), domain("ada.org")];
+        const hosted: NewItem = { ...plan, product: { ...plan.product, domain: old.name } };
+        yield* keep(Change.cases.Added.make({ items: [hosted, plan], domains: [old, domain("bob.com")] }));
+        const swapped = yield* keep(Change.cases.Replaced.make({ name: old.name, by: next }));
+        assert.deepStrictEqual(swapped.domains, [next, domain("bob.com")]);
+        assert.deepStrictEqual(
+          Array.map(swapped.items, ({ product }) => product.domain),
+          [next.name, null],
+        );
+        // One that is in the basket already is there once.
+        const { domains } = yield* keep(Change.cases.Replaced.make({ name: next.name, by: domain("bob.com", 2) }));
+        assert.deepStrictEqual(domains, [domain("bob.com", 2)]);
+      }),
+    );
 
-      // Both are for the domain, which stays for the one that is not changed.
-      const shared = yield* keep(anew(second.id, hosted(next), plan));
-      assert.deepStrictEqual(productsIn(shared), [hosted(next), hosted(next), plan]);
-      const once = yield* keep(anew(first.id, plan));
-      assert.deepStrictEqual(once.domains, [domain("bob.com"), next]);
-      const none = yield* keep(anew(second.id, plan));
-      assert.deepStrictEqual(none.domains, [domain("bob.com")]);
-    }),
-  );
+    test.effect(
+      "has a product as it was configured last, in its place, and no domain that nothing is for any more",
+      () =>
+        Effect.gen(function* () {
+          const [old, next] = [domain("ada.com"), domain("ada.org", 2)];
+          const hosted = (name: KeptDomain): NewItem => ({ ...plan, product: { ...plan.product, domain: name.name } });
+          const { items } = yield* keep(
+            Change.cases.Added.make({ items: [hosted(old), plan], domains: [old, domain("bob.com")] }),
+          );
+          const [first, second] = items;
+          assert(first !== undefined && second !== undefined);
+          const moved = yield* keep({ ...anew(first.id, hosted(next)), domains: [next] });
+          assert.deepStrictEqual(moved.items, [{ id: first.id, ...hosted(next) }, second]);
+          assert.deepStrictEqual(moved.domains, [domain("bob.com"), next]);
 
-  test.effect("never leaves with the browser what a registry was told of someone", () =>
-    Effect.gen(function* () {
-      const told: CartDomain = { ...domain("ada.us"), answers: { us_nexus: Redacted.make("C11") } };
-      yield* keep(Change.cases.Added.make({ items: [], domains: [told] }));
-      assert.deepStrictEqual((yield* keep(null)).domains, [domain("ada.us")]);
-      const { get } = yield* KeyValueStore.KeyValueStore;
-      assert.notInclude(yield* get("wsctl-cart"), "C11");
-    }),
-  );
+          // Both are for the domain, which stays for the one that is not changed.
+          const shared = yield* keep(anew(second.id, hosted(next), plan));
+          assert.deepStrictEqual(productsIn(shared), [hosted(next), hosted(next), plan]);
+          const once = yield* keep(anew(first.id, plan));
+          assert.deepStrictEqual(once.domains, [domain("bob.com"), next]);
+          const none = yield* keep(anew(second.id, plan));
+          assert.deepStrictEqual(none.domains, [domain("bob.com")]);
+        }),
+    );
 
-  test.effect("drops what does not fit any more and keeps the rest", () =>
-    Effect.gen(function* () {
-      const storage = yield* KeyValueStore.KeyValueStore;
-      yield* storage.set(
-        "wsctl-cart",
-        `{
+    test.effect("never leaves with the browser what a registry was told of someone", () =>
+      Effect.gen(function* () {
+        const told: CartDomain = { ...domain("ada.us"), answers: { us_nexus: Redacted.make("C11") } };
+        yield* keep(Change.cases.Added.make({ items: [], domains: [told] }));
+        assert.deepStrictEqual((yield* keep(null)).domains, [domain("ada.us")]);
+        const { get } = yield* KeyValueStore.KeyValueStore;
+        assert.notInclude(yield* get("wsctl-cart"), "C11");
+      }),
+    );
+
+    test.effect("drops what does not fit any more and keeps the rest", () =>
+      Effect.gen(function* () {
+        const storage = yield* KeyValueStore.KeyValueStore;
+        yield* storage.set(
+          "wsctl-cart",
+          `{
           "items": [{ "product": "of an earlier version" }, ${encoded}],
           "domains": [7],
           "promotion": "not a code!",
           "referral": { "code": "ada" }
         }`,
-      );
-      assert.deepStrictEqual(yield* keep(null), { ...empty, items: [{ id: "one", ...plan }], isUntold: true });
-      yield* storage.set("wsctl-cart", "nothing that anyone can read");
-      assert.deepStrictEqual(yield* keep(null), empty);
-    }),
-  );
+        );
+        assert.deepStrictEqual(yield* keep(null), { ...empty, items: [{ id: "one", ...plan }], isUntold: true });
+        yield* storage.set("wsctl-cart", "nothing that anyone can read");
+        assert.deepStrictEqual(yield* keep(null), empty);
+      }),
+    );
 
-  test.effect("remembers who brought someone for a while, also after they have ordered", () =>
-    Effect.gen(function* () {
-      const until = DateTime.add(yield* DateTime.now, { days: 90 });
-      const referral = { code: Line.make("ada"), until };
-      yield* keep(both);
-      yield* keep(Change.cases.PromotionChosen.make({ promotion: PromotionCode.make("WELCOME") }));
-      yield* keep(Change.cases.Referred.make({ referral }));
-      assert.deepStrictEqual(yield* keep(Change.cases.Ordered.make({})), { ...empty, referral });
-      yield* TestClock.adjust("89 days");
-      assert.deepStrictEqual((yield* keep(null)).referral, referral);
-      yield* TestClock.adjust("1 day");
-      assert.strictEqual((yield* keep(null)).referral, null);
-    }),
-  );
-});
+    test.effect("remembers who brought someone for a while, also after they have ordered", () =>
+      Effect.gen(function* () {
+        const until = DateTime.add(yield* DateTime.now, { days: 90 });
+        const referral = { code: Line.make("ada"), until };
+        yield* keep(both);
+        yield* keep(Change.cases.PromotionChosen.make({ promotion: PromotionCode.make("WELCOME") }));
+        yield* keep(Change.cases.Referred.make({ referral }));
+        assert.deepStrictEqual(yield* keep(Change.cases.Ordered.make({})), { ...empty, referral });
+        yield* TestClock.adjust("89 days");
+        assert.deepStrictEqual((yield* keep(null)).referral, referral);
+        yield* TestClock.adjust("1 day");
+        assert.strictEqual((yield* keep(null)).referral, null);
+      }),
+    );
+
+    test.effect("counts for the last link that somebody has followed, and tells it once that they begin a cart", () =>
+      Effect.gen(function* () {
+        const calls = yield* Calls;
+        const until = DateTime.add(yield* DateTime.now, { days: 30 });
+        const followed = (slug: string) => Change.cases.Followed.make({ link: { slug: Slug.make(slug), until } });
+        yield* keep(followed("flyer"));
+        assert.deepStrictEqual(broughtBy(yield* keep(followed("newsletter"))), {
+          referrer: null,
+          link: Slug.make("newsletter"),
+        });
+        yield* keep(both);
+        assert.strictEqual(yield* Queue.take(calls), "POST /api/tracking-links/newsletter/carts");
+        yield* keep(both);
+        // Whoever orders again within the time does so because of the same link.
+        assert.strictEqual(broughtBy(yield* keep(Change.cases.Ordered.make({}))).link, "newsletter");
+        yield* keep(both);
+        yield* keep(followed("flyer"));
+        yield* keep(both);
+        assert.strictEqual(yield* Queue.take(calls), "POST /api/tracking-links/flyer/carts");
+        assert.strictEqual(yield* Queue.size(calls), 0);
+        yield* TestClock.adjust("30 days");
+        assert.deepStrictEqual(broughtBy(yield* keep(null)), { referrer: null });
+      }),
+    );
+  },
+);
 
 const full = new KeyValueStore.KeyValueStoreError({ message: "The browser keeps nothing", method: "set" });
 const refusing = Layer.succeed(
@@ -213,7 +264,7 @@ const refusing = Layer.succeed(
   }),
 );
 
-layer(Keep.layer.pipe(Layer.provide(refusing)))("A browser that keeps nothing", (test) => {
+layer(Keep.layer.pipe(Layer.provide(Layer.merge(refusing, counting))))("A browser that keeps nothing", (test) => {
   test.effect("still has a basket as long as the page is open", () =>
     Effect.gen(function* () {
       const filled = yield* keep(both);

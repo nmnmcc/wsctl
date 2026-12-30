@@ -1692,7 +1692,7 @@ export const order = (
   id: CustomerId,
   cart: Partial<Cart>,
   referrer: string | null = null,
-  payer?: Placement["payer"],
+  others: Partial<Placement> = {},
 ) =>
   onAccount(
     id,
@@ -1710,7 +1710,7 @@ export const order = (
       gateway: null,
       notes: "",
       referrer,
-      ...(payer === undefined ? {} : { payer }),
+      ...others,
     }),
   );
 

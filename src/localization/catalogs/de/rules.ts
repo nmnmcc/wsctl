@@ -61,6 +61,7 @@ export const rule: Messages["rule"] = {
   change_billed: "Nächster Zeitraum bereits mit einem anderen Tarif berechnet",
   affiliates_one_per_customer: "Konto bereits im Partnerprogramm",
   affiliates_code_taken: "Code bereits vergeben",
+  tracking_links_slug_taken: "Adresse bereits von einem anderen Link verwendet",
   invoice_items_funds: "Verkauftes Guthaben ohne Preis oder mit Steuer",
   invoices_final: "Rechnung ausgestellt; Korrektur nur mit Rechnungskorrektur oder Nachbelastung",
   invoices_total: "Gesamtbetrag der Rechnung unter null",
