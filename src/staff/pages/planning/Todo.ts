@@ -12,7 +12,6 @@ import { Log } from "#components/Log";
 import * as More from "#components/More";
 import { Opening } from "#components/Opening";
 import { Page } from "#components/Page";
-import { Pager } from "#components/Pager";
 import { Detail, Figures, Part } from "#components/Record";
 import { Day, Recent } from "#components/Show";
 import { Table } from "#components/Table";
@@ -27,6 +26,7 @@ import { commands, queries } from "../../Client.ts";
 import { HitLink, relatedOf } from "../../Hits.ts";
 import { Give } from "../../Offline.ts";
 import { Deed } from "../../Outbox.ts";
+import { Pager } from "../../Pager.ts";
 import { recordQueries } from "../../RecordField.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
@@ -186,8 +186,13 @@ export const Todo = Html.component({
                 what: activityText(words, activity),
               })),
             ),
-            Pager(h, search.log, found, (more) =>
-              StaffRoute.Todo.href({ params, search: more.before === undefined ? {} : { log: more.before } }),
+            Pager(
+              h,
+              search.log,
+              found,
+              (more) => StaffRoute.Todo.href({ params, search: more.before === undefined ? {} : { log: more.before } }),
+              // The list of all of them can stand beside it.
+              { about: texts.logs.views.Activity },
             ),
           ),
         ),

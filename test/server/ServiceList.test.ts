@@ -103,6 +103,7 @@ layer(World.layer, { buildPerTest: true })("The list of services", (test) => {
       const service = yield* World.running(customerId, plan, { products: [{ ...World.cartProduct(plan), addons }] });
       // Staff let the service itself go on in any case.
       yield* change(service.id, { overdueExempt: true });
+      yield* World.liveThrough("2025-02-01");
       yield* World.liveThrough("2025-02-16");
       const stopsOn = CalendarDate.make("2025-02-18");
       World.isWith(yield* nextOf(service.id), { status: "active", stopsOn });

@@ -50,7 +50,7 @@ export const CustomerActions = Html.component({
       const { id, isMain, owner, status } = h.props;
       const look = isMain ? "main" : "side";
       const { billing, titles } = texts;
-      const { access, call, credit, customer: own, erase, merge, state } = texts.customers;
+      const { access, call, credit, customer: own, erase, merge, state, statement } = texts.customers;
       const { account, bill, sell, support } = own.groups;
       const params = { id };
       const search = { customer: id };
@@ -70,6 +70,7 @@ export const CustomerActions = Html.component({
           href: StaffRoute.Customer.href({ params, search: { form: "look" } }),
           label: own.act,
           icon: "switch",
+          group: account,
         },
         page({
           href: StaffRoute.NewService.href({ params }),
@@ -125,6 +126,12 @@ export const CustomerActions = Html.component({
           icon: "payment",
           group: bill,
         },
+        page({
+          href: StaffRoute.CustomerStatement.href({ params }),
+          label: statement.open,
+          icon: "send",
+          group: bill,
+        }),
         page({
           href: StaffRoute.NewTicket.href({ search }),
           label: titles.NewTicket,

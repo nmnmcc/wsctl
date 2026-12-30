@@ -10,7 +10,6 @@ import { List } from "#components/List";
 import { Loaded } from "#components/Loaded";
 import { Opening } from "#components/Opening";
 import { Page } from "#components/Page";
-import { Pager } from "#components/Pager";
 import { Head } from "#components/Record";
 import { Several } from "#components/Several";
 import { Day, Status, Breaking } from "#components/Show";
@@ -24,6 +23,7 @@ import { counted } from "#localization/Counted";
 import { addresses, queries } from "../../Client.ts";
 import { ForWhom } from "../../ForWhom.ts";
 import { CustomerLink, serviceTitle } from "../../Links.ts";
+import { countOf, Pager } from "../../Pager.ts";
 import { StaffRoute } from "../../routes.ts";
 import { SavedViews } from "../../SavedViews.ts";
 import { Selection } from "../../Selection.ts";
@@ -127,6 +127,23 @@ export const Services = Html.component({
         ];
       };
 
+      const tabs = stateViews(words, {
+        names: {
+          pending: states.pending,
+          failed: states.failed,
+          suspending: states.suspending,
+          suspended: states.suspended,
+          ending: states.ending,
+        },
+        counts: Option.getOrElse(counts, () => ({})),
+        all: Option.getOrUndefined(Option.map(counts, Struct.get("all"))),
+        now: filter.status,
+        href: (status) =>
+          StaffRoute.Services.href({
+            search: { ...Struct.omit(filter, ["before", "status"]), ...(status && { status }) },
+          }),
+      });
+
       return Page(h, {
         props: { title: titles.Services },
         view: (page) =>
@@ -157,22 +174,7 @@ export const Services = Html.component({
             SavedViews(h, {
               props: {
                 label: own.state,
-                tabs: stateViews(words, {
-                  names: {
-                    pending: states.pending,
-                    failed: states.failed,
-                    suspending: states.suspending,
-                    suspended: states.suspended,
-                    ending: states.ending,
-                  },
-                  counts: Option.getOrElse(counts, () => ({})),
-                  all: Option.getOrUndefined(Option.map(counts, Struct.get("all"))),
-                  now: filter.status,
-                  href: (status) =>
-                    StaffRoute.Services.href({
-                      search: { ...Struct.omit(filter, ["before", "status"]), ...(status && { status }) },
-                    }),
-                }),
+                tabs,
                 list: "Services",
                 asked: { _tag: "Services", filter: Struct.omit(filter, ["before"]) },
                 parts,
@@ -236,8 +238,12 @@ export const Services = Html.component({
                     ],
                   }),
                 ),
-                Pager(h, filter.before, services, (more) =>
-                  StaffRoute.Services.href({ search: { ...Struct.omit(filter, ["before"]), ...more } }),
+                Pager(
+                  h,
+                  filter.before,
+                  services,
+                  (more) => StaffRoute.Services.href({ search: { ...Struct.omit(filter, ["before"]), ...more } }),
+                  { all: countOf(tabs) },
                 ),
               ),
             ),

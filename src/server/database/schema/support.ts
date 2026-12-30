@@ -449,6 +449,22 @@ export const objections = snakeCase.table(
   (t) => [index().on(t.ticketId)],
 );
 
+/** The tickets in which it was agreed that an invoice is left alone. There is one for each invoice at most: the last. */
+export const heldTickets = snakeCase.table(
+  "held_tickets",
+  {
+    invoiceId: uuid()
+      .$type<InvoiceId>()
+      .primaryKey()
+      .references(() => invoices.id, { onDelete: "cascade" }),
+    ticketId: uuid()
+      .$type<TicketId>()
+      .notNull()
+      .references(() => tickets.id, { onDelete: "cascade" }),
+  },
+  (t) => [index().on(t.ticketId)],
+);
+
 /**
  * What someone has begun to write in a ticket and not sent yet, for each window in which they write. One without a text
  * stays for as long as the others, so that an older state of it that arrives later does not bring the text back.

@@ -10,7 +10,6 @@ import { List } from "#components/List";
 import { Loaded } from "#components/Loaded";
 import { Opening } from "#components/Opening";
 import { Page } from "#components/Page";
-import { Pager } from "#components/Pager";
 import { currencies } from "#components/Profile";
 import { Head, Part } from "#components/Record";
 import { Several } from "#components/Several";
@@ -18,11 +17,13 @@ import { Table } from "#components/Table";
 import { type Wording, Words } from "#components/Words";
 import * as Amount from "#domain/Amount";
 import type { Money } from "#domain/Money";
+import type { ViewConditions } from "#domain/SavedViews";
 import { gatewayChoices, wayOf } from "#localization/Cells";
 
 import { addresses, queries } from "../../Client.ts";
 import { ForWhom } from "../../ForWhom.ts";
 import { CustomerLink, InvoiceNumber } from "../../Links.ts";
+import { Pager } from "../../Pager.ts";
 import { StaffRoute } from "../../routes.ts";
 import { SavedViews } from "../../SavedViews.ts";
 import { Selection } from "../../Selection.ts";
@@ -144,6 +145,7 @@ export const Transactions = Html.component({
           );
         });
 
+      const listed: ViewConditions = { _tag: "Transactions", filter };
       return Page(h, {
         props: { title: titles.Transactions },
         view: (page) =>
@@ -186,7 +188,7 @@ export const Transactions = Html.component({
                     }),
                 }),
                 list: "Transactions",
-                asked: { _tag: "Transactions", filter },
+                asked: listed,
                 parts: [stateCondition("state", disputes.state, states), ...parts],
                 saving,
               },
@@ -241,8 +243,12 @@ export const Transactions = Html.component({
                     ],
                   }),
                 ),
-                Pager(h, before, transactions, (more) =>
-                  StaffRoute.Transactions.href({ search: { ...filter, ...more } }),
+                Pager(
+                  h,
+                  before,
+                  transactions,
+                  (more) => StaffRoute.Transactions.href({ search: { ...filter, ...more } }),
+                  { asked: listed },
                 ),
                 sums(),
               ),

@@ -5,7 +5,9 @@ import * as Amount from "#domain/Amount";
 import { CalendarDate } from "#domain/CalendarDate";
 import type { CustomerId, InvoiceId } from "#domain/Ids";
 import * as Rate from "#domain/Rate";
+import { CountryCode } from "#domain/Text";
 import * as Billing from "#server/Billing";
+import * as CorrectionPreviews from "#server/CorrectionPreviews";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import * as InvoiceList from "#server/InvoiceList";
@@ -47,6 +49,7 @@ const replace = (
     return yield* operation(
       Billing.withOwnerOf(id)(
         Rewriting.replace(id, {
+          notify: true,
           due: CalendarDate.make("2025-01-20"),
           notes,
           reason,
@@ -100,6 +103,54 @@ layer(World.layer, { buildPerTest: true })("An invoice that takes the place of a
     }),
   );
 
+  test.effect("names whom staff say, with their taxes, and the account stays as it is", () =>
+    Effect.gen(function* () {
+      yield* World.setRules({ taxes: true });
+      yield* operation(World.addTax("AT", 20_000));
+      const { id: customerId } = yield* World.addCustomer();
+      const old = yield* raise(customerId, [1000]);
+      const { lines } = yield* view(old.id);
+      const written = {
+        due: World.begin,
+        notes: "",
+        reason: "Moved",
+        lines: Array.map(lines, Struct.pick(["amount", "description", "id", "taxable"])),
+        buyer: {
+          name: "Lee Kim",
+          company: "Lee GmbH",
+          address: { country: CountryCode.make("AT"), area: "" },
+          taxId: "ATU12345675",
+        },
+      };
+      const seen = yield* CorrectionPreviews.of(old.id, { _tag: "Replace", ...written, notify: true });
+      assert.strictEqual(seen.note.number, "CN-1");
+      assert(seen.replacement !== null);
+      World.isWith(seen.replacement, { number: "INV-2", total: World.dollars(1200) });
+      assert.deepStrictEqual(seen.consequences, [{ _tag: "CreditNote", number: "CN-1", of: World.dollars(1000) }]);
+      World.isWith(seen.replacement.buyer, { company: "Lee GmbH", country: "AT", taxId: "ATU12345675" });
+      World.isWith(yield* view(old.id), { status: "unpaid", replacedBy: null });
+
+      const told = yield* telling(
+        operation(Billing.withOwnerOf(old.id)(Rewriting.replace(old.id, { ...written, notify: false }))),
+      );
+      assert.deepStrictEqual(told, []);
+      const { replacedBy } = yield* view(old.id);
+      const { buyer, total } = yield* view((yield* known(Effect.succeed(replacedBy ?? undefined))).id);
+      assert.deepStrictEqual([buyer.company, total], ["Lee GmbH", World.dollars(1200)]);
+      const { read } = yield* Database;
+      const account = yield* known(read.query.customers.findFirst({ where: { id: customerId } }));
+      assert.notStrictEqual(account.company, "Lee GmbH");
+      const nowhere = { ...written.buyer, address: { country: CountryCode.make("US"), area: "ZZ" } };
+      const other = yield* raise(customerId, [1000]);
+      assert.strictEqual(
+        yield* answerOf(
+          CorrectionPreviews.of(other.id, { _tag: "Replace", ...written, lines: [], buyer: nowhere, notify: false }),
+        ),
+        "address_area_unknown",
+      );
+    }),
+  );
+
   test.effect("is paid with what was paid for the old one, and the service goes on as if nothing had happened", () =>
     Effect.gen(function* () {
       // Credit is only used where somebody says so.
@@ -138,6 +189,7 @@ layer(World.layer, { buildPerTest: true })("An invoice that takes the place of a
       const replaced = operation(
         Billing.withOwnerOf(id)(
           Rewriting.replace(id, {
+            notify: true,
             due: World.begin,
             notes: "",
             reason: "",
@@ -239,7 +291,11 @@ layer(World.layer, { buildPerTest: true })("A draft", (test) => {
       const { lines } = yield* view(draft.id);
       const ids = Array.map(lines, Struct.get("id"));
       const split = (chosen: typeof ids) =>
-        operation(Billing.withOwnerOf(draft.id)(Rewriting.split(draft.id, { lines: chosen })));
+        operation(
+          Billing.withOwnerOf(draft.id)(
+            Rewriting.split(draft.id, { due: CalendarDate.make("2025-01-20"), lines: chosen }),
+          ),
+        );
       assert.strictEqual(yield* answerOf(split(ids)), "draft_keeps_no_line");
       const id = yield* split(ids.slice(0, 1));
       World.isWith(yield* view(draft.id), { status: "draft", total: World.dollars(1216) });
@@ -248,7 +304,11 @@ layer(World.layer, { buildPerTest: true })("A draft", (test) => {
       assert.strictEqual(yield* answerOf(split(ids.slice(0, 1))), "NotFound");
       const issued = yield* raise(customerId, [100, 100]);
       const others = Array.map((yield* view(issued.id)).lines, Struct.get("id"));
-      const late = operation(Billing.withOwnerOf(issued.id)(Rewriting.split(issued.id, { lines: others.slice(0, 1) })));
+      const late = operation(
+        Billing.withOwnerOf(issued.id)(
+          Rewriting.split(issued.id, { due: CalendarDate.make("2025-01-20"), lines: others.slice(0, 1) }),
+        ),
+      );
       assert.strictEqual(yield* answerOf(late), "invoice_not_draft");
     }),
   );

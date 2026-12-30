@@ -49,7 +49,7 @@ const debit = (id: InvoiceId, amount: number) =>
   );
 
 const cancel = (id: InvoiceId) =>
-  operation(Billing.withOwnerOf(id)(Billing.cancel(id, { time: null, reason: "Issued twice" })));
+  operation(Billing.withOwnerOf(id)(Billing.cancel(id, { time: null, reason: "Issued twice", notify: true })));
 
 const found = (filter: StaffCorrectionFilter) =>
   Effect.map(inquiry(CorrectionList.list(filter)), ({ entries }) => entries);
@@ -114,6 +114,7 @@ layer(World.layer, { buildPerTest: true })("Credit notes and debit notes of all 
       yield* World.onAccount(
         ada,
         Rewriting.replace(invoice.id, {
+          notify: true,
           due: World.begin,
           notes: "",
           reason: "Other name",

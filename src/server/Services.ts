@@ -476,16 +476,18 @@ export const isMade = ({ appliedOn }: Pick<Unpaid, "appliedOn">): boolean => Pre
 
 /**
  * Since when a line of an unpaid invoice is late, if the service has what it is
- * for. The time of a service is late since the day up to which that is paid.
- * What has no time to come, such as a service that is paid for once, a change
- * that was made, what was used or what a deposit has left, is late when its
- * invoice is.
+ * for. That is late when its invoice is. The time of a service is not late
+ * before the day up to which it is paid either.
  */
 export const lateSince = (
   { nextDue }: Pick<Service, "nextDue">,
   { appliedOn, dueOn, kind }: Pick<Unpaid, "appliedOn" | "dueOn" | "kind">,
 ): CalendarDate.CalendarDate | null =>
-  kind === "service" ? (nextDue ?? dueOn) : kind === "usage" || kind === "rest" || isMade({ appliedOn }) ? dueOn : null;
+  kind === "service"
+    ? CalendarDate.max(nextDue ?? dueOn, dueOn)
+    : kind === "usage" || kind === "rest" || isMade({ appliedOn })
+      ? dueOn
+      : null;
 
 /** Takes back the time that lines were to pay for. What is paid for once has none, and is owed for with its invoice. */
 export const retract = Effect.fn("Services.retract")(function* (id: ServiceId, lines: ReadonlyArray<Invoices.Item>) {

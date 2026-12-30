@@ -4,8 +4,9 @@
  * one that is wrong is replaced, and a credit note takes the old one back.
  */
 import { eq, inArray } from "drizzle-orm";
-import { Array, Effect, HashSet, Option, Order, pipe, Predicate, Result, String, Struct } from "effect";
+import { Array, Effect, Function, HashSet, Option, Order, pipe, Predicate, Result, String, Struct } from "effect";
 
+import type { Buyer } from "#domain/Accounts";
 import * as Amount from "#domain/Amount";
 import * as CalendarDate from "#domain/CalendarDate";
 import { restOf } from "#domain/Corrections";
@@ -21,8 +22,10 @@ import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import * as Holds from "./Holds.ts";
 import * as Invoices from "./Invoices.ts";
+import * as Issuing from "./Issuing.ts";
 import * as Ledger from "./Ledger.ts";
 import { Account, accountWording, among, auditAccount, Office } from "./Operation.ts";
+import { verifyChange } from "./Places.ts";
 import * as Taxes from "./Taxes.ts";
 
 /** Writes a draft with the lines of an invoice. It sells nothing twice: its lines are only words and amounts. */
@@ -65,14 +68,14 @@ const subjectOf = (item: Invoices.Item) => ({
  * Ends an invoice that others take the place of. The time that it paid for is
  * due again until the new one is paid. Answers what it held, which is credit now.
  */
-const giveUp = Effect.fnUntraced(function* (invoice: Ledger.Invoice, reason: string) {
+const giveUp = Effect.fnUntraced(function* (invoice: Ledger.Invoice, reason: string, isAnnounced: boolean) {
   if (invoice.status === "paid") {
     const correctionId = yield* Corrections.creditAll(invoice, reason, "withdrawn");
-    yield* Invoices.announce("CreditNoteIssued", correctionId);
+    if (isAnnounced) yield* Invoices.announce("CreditNoteIssued", correctionId);
     yield* Ledger.settle(yield* Ledger.again(invoice), "InvoiceReduced");
     yield* Billing.dueAgain(Corrections.billedOf(invoice));
   } else {
-    yield* Invoices.withdraw(invoice, "withdrawn", reason);
+    yield* Invoices.withdraw(invoice, "withdrawn", reason, isAnnounced);
   }
   return Ledger.heldBy(invoice);
 });
@@ -96,30 +99,50 @@ const refer = Effect.fnUntraced(function* (old: ReadonlyArray<Ledger.Invoice>, i
   yield* writer.update(commissions).set({ invoiceId: id }).where(inArray(commissions.id, earned));
 });
 
+/** Has invoices written to somebody else than the account says, with their taxes. The account stays as it is. */
+const writtenTo =
+  (payer: Issuing.Payer) =>
+  <A, E, R>(work: Effect.Effect<A, E, R>) =>
+    Effect.updateService(work, Account, (account) => ({
+      ...account,
+      customer: { ...account.customer, ...payer, payerId: null },
+    }));
+
+/** Somebody at a place that there is. What is said of the account itself stays as it is, whatever that is. */
+const named = Effect.fnUntraced(function* ({ address, ...buyer }: Buyer) {
+  const { customer } = yield* Account;
+  const now = yield* Issuing.payerOf(customer);
+  return { ...buyer, address: yield* verifyChange(address, now.address) };
+});
+
 /** Issues an invoice in place of others, and pays it with what they held. */
 const replaceAll = Effect.fnUntraced(function* (
   old: Array.NonEmptyReadonlyArray<Ledger.Invoice>,
   bill: Pick<Invoices.Bill, "due" | "lines" | "notes" | "purchaseOrder">,
   reason: string,
+  { notify, payer }: { readonly notify: boolean; readonly payer?: Issuing.Payer | undefined } = { notify: true },
 ) {
   const writer = yield* Writer;
   const { messages } = yield* accountWording;
   const held = yield* Effect.forEach(old, (invoice) =>
-    giveUp(invoice, reason === "" ? messages.invoice.replaced : reason),
+    giveUp(invoice, reason === "" ? messages.invoice.replaced : reason, notify),
   );
-  const draft = yield* Invoices.raise({
-    ...bill,
-    draft: true,
-    // Nobody is charged for something that they only ordered, so all of it has to be owed.
-    owed: Array.every(old, ({ owed }) => owed),
-    gateway: old[0].gateway ?? undefined,
-  });
+  const written = payer === undefined ? Function.identity : writtenTo(payer);
+  const draft = yield* written(
+    Invoices.raise({
+      ...bill,
+      draft: true,
+      // Nobody is charged for something that they only ordered, so all of it has to be owed.
+      owed: Array.every(old, ({ owed }) => owed),
+      gateway: old[0].gateway ?? undefined,
+    }),
+  );
   yield* writer
     .update(tables.invoices)
     .set({ lateFeeAdded: Array.some(old, ({ lateFeeAdded }) => lateFeeAdded) })
     .where(eq(tables.invoices.id, draft.id));
   yield* refer(old, draft.id);
-  const invoice = yield* Invoices.publish(draft.id, true, Amount.sumAll(held));
+  const invoice = yield* written(Invoices.publish(draft.id, notify, Amount.sumAll(held)));
   yield* Effect.forEach(
     old,
     (each) => auditAccount({ _tag: "InvoiceReplaced", ...Ledger.reference(each), by: Ledger.nameOf(invoice) }),
@@ -177,12 +200,12 @@ export const relieve = Effect.fn("Rewriting.relieve")(function* () {
 });
 
 /**
- * Issues an invoice again as it should have been, with the taxes and the
- * address of today. What was paid for the old one pays the new one.
+ * Issues an invoice again as it should have been, with the taxes of today. What
+ * was paid for the old one pays the new one.
  */
 export const replace = Effect.fn("Rewriting.replace")(function* (
   id: InvoiceId,
-  { due, lines, notes, reason }: InvoiceReplacement,
+  { buyer, due, lines, notes, notify, reason }: InvoiceReplacement,
 ) {
   const invoice = yield* Ledger.invoiceOf(id);
   if (!invoice.isFinal) return yield* Ledger.refuse("invoice_not_final");
@@ -201,6 +224,7 @@ export const replace = Effect.fn("Rewriting.replace")(function* (
     [invoice],
     { due, lines: written, notes, purchaseOrder: invoice.purchaseOrder },
     reason,
+    { notify, payer: buyer === undefined ? undefined : yield* named(buyer) },
   );
   const kept = HashSet.fromIterable(Array.map(lines, Struct.get("id")));
   yield* Billing.rebillAll(Array.filter(billed, (item) => !HashSet.has(kept, item.id)));
@@ -231,7 +255,7 @@ export const merge = Effect.fn("Rewriting.merge")(function* ({ invoices: ids }: 
 });
 
 /** Moves chosen lines of a draft to a draft of their own. */
-export const split = Effect.fn("Rewriting.split")(function* (id: InvoiceId, { lines }: InvoiceSplit) {
+export const split = Effect.fn("Rewriting.split")(function* (id: InvoiceId, { due, lines }: InvoiceSplit) {
   const writer = yield* Writer;
   const draft = yield* Ledger.invoiceOf(id);
   if (draft.status !== "draft") return yield* Ledger.refuse("invoice_not_draft");
@@ -239,7 +263,7 @@ export const split = Effect.fn("Rewriting.split")(function* (id: InvoiceId, { li
   if (lines.length === draft.items.length) return yield* Ledger.refuse("draft_keeps_no_line");
   const other = yield* Invoices.raise({
     lines: [],
-    due: draft.dueOn,
+    due,
     notes: draft.notes,
     purchaseOrder: draft.purchaseOrder,
     gateway: draft.gateway ?? undefined,

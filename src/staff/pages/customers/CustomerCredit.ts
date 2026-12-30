@@ -6,7 +6,6 @@ import { Html } from "effect/ui/html";
 import { Front } from "#components/Front";
 import { Loaded } from "#components/Loaded";
 import { Opening } from "#components/Opening";
-import { Pager } from "#components/Pager";
 import { Facts, Recent } from "#components/Show";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
@@ -14,6 +13,7 @@ import { CreditReason } from "#domain/Credit";
 
 import { queries } from "../../Client.ts";
 import { changerOf } from "../../Crediting.ts";
+import { Pager } from "../../Pager.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
