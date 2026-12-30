@@ -2,7 +2,7 @@
 import { eq } from "drizzle-orm";
 import { Array, Effect, HashMap, HashSet, Number, Option, Order, pipe, Record, String, Struct } from "effect";
 
-import * as CalendarDate from "#domain/CalendarDate";
+import type * as CalendarDate from "#domain/CalendarDate";
 import {
   isRegardless,
   isSkippable,
@@ -35,6 +35,7 @@ import * as tables from "./database/schema/index.ts";
 import * as Domains from "./Domains.ts";
 import * as Holds from "./Holds.ts";
 import * as Ledger from "./Ledger.ts";
+import * as Leniency from "./Leniency.ts";
 import * as Metering from "./Metering.ts";
 import { Account, accountMoney, asked, auditAccount, ofAccount, Office, operation, withAccount } from "./Operation.ts";
 import * as Orders from "./Orders.ts";
@@ -367,16 +368,8 @@ const postponeOne = Effect.fnUntraced(function* (
     return yield* Services.withOwnerOf(serviceId)(
       Effect.gen(function* () {
         const service = yield* Services.serviceOf(serviceId);
-        const { overdueExempt, remindsWhileSpared, spareUntil } = service;
         const day = yield* later;
-        yield* task === "terminate"
-          ? Postponements.put(task, { serviceId }, day)
-          : Services.spare(serviceId, {
-              overdueExempt,
-              spareUntil: CalendarDate.addDays(day, -1),
-              // Its customer still hears of the invoice, unless staff have said before that they do not.
-              remindsWhileSpared: spareUntil === null || remindsWhileSpared,
-            });
+        yield* task === "terminate" ? Postponements.put(task, { serviceId }, day) : Leniency.spare(service, day);
         yield* told({ _tag: "Service", id: serviceId }, (yield* Services.reference(service)).service);
       }),
     );

@@ -1,6 +1,6 @@
 /** From a cart to services, domains and the invoice that pays for them. */
 import { and, eq, exists, inArray, sql, type SQLWrapper } from "drizzle-orm";
-import { Array, Effect, HashMap, Option, Order, pipe, Predicate, Redacted, Result, String, Struct } from "effect";
+import { Array, Effect, HashMap, Option, Order, pipe, Predicate, Redacted, Ref, Result, String, Struct } from "effect";
 
 import type { CustomerSession } from "#domain/Access";
 import * as Amount from "#domain/Amount";
@@ -74,6 +74,7 @@ import * as CustomFields from "./CustomFields.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { after, given, inAnyLanguage, matching, searchable } from "./database/Search.ts";
+import * as Decisions from "./Decisions.ts";
 import * as Domains from "./Domains.ts";
 import * as Failures from "./Failures.ts";
 import * as Invoices from "./Invoices.ts";
@@ -179,7 +180,7 @@ const addService = Effect.fnUntraced(function* (
   const writer = yield* Writer;
   const { customer } = yield* Account;
   const { today } = yield* Office;
-  const { anchorDay, cycle, domain, lines, period, product, quantity } = priced;
+  const { anchorDay, cycle, decided, domain, lines, period, product, quantity } = priced;
   if (sshKey !== undefined && !(yield* PanelChoices.takesKey(product))) {
     return yield* new Refused({ rule: "field_unknown", part: "sshKey" });
   }
@@ -211,6 +212,7 @@ const addService = Effect.fnUntraced(function* (
             "promotionId",
             "quantity",
             "recurringAmount",
+            "regularPrice",
           ]),
           customerId: customer.id,
           ...record,
@@ -235,6 +237,7 @@ const addService = Effect.fnUntraced(function* (
     parentId,
     productId: product.id,
     domain,
+    decided,
     lines: Array.map(lines, (line): Invoices.Line => ({ ...line, serviceId: id })),
   };
 });
@@ -293,7 +296,8 @@ const addDomain = Effect.fnUntraced(function* (
 ) {
   const writer = yield* Writer;
   const { customer } = yield* Account;
-  const { item, tld, extras, firstAmount, firstDiscount, inclusion, premium, recurringAmount, period, line } = priced;
+  const { item, tld, decided, extras, firstAmount, firstDiscount, inclusion, premium, recurringAmount, period, line } =
+    priced;
   const own = Array.filter(hostings, ({ domain }) => domain === item.name);
   const { registrar, tld: extension } = tld;
   const { values } = yield* RegistryFields.answeredAt({ registrar, extension }, {}, item.answers ?? {});
@@ -343,7 +347,7 @@ const addDomain = Effect.fnUntraced(function* (
   if (leadsTo !== undefined) {
     yield* SiteLeads.order({ id, name: item.name, registrar, extras: item.extras }, leadsTo);
   }
-  return { id, lines: [{ ...line, domainId: id }, ...extraLines] satisfies ReadonlyArray<Invoices.Line> };
+  return { id, decided, line: { ...line, domainId: id }, extras: extraLines };
 });
 
 const addDomains = Effect.fnUntraced(function* (
@@ -414,15 +418,32 @@ export const wantedIn = Effect.fnUntraced(function* (priced: OrderedCart) {
   };
 });
 
+/** Has what something costs at first contain its shares of what was added to the cart or taken off it. */
+const addShares = Effect.fnUntraced(function* (
+  table: typeof tables.domains | typeof tables.services,
+  id: DomainId | ServiceId,
+  shares: ReadonlyArray<Pricing.Share>,
+) {
+  if (Array.isReadonlyArrayEmpty(shares)) return;
+  const writer = yield* Writer;
+  const sum = Amount.sumAll(Array.map(shares, Struct.get("amount")));
+  yield* writer
+    .update(table)
+    .set({ firstAmount: sql`${table.firstAmount} + ${sum}` })
+    .where(eq(table.id, id));
+});
+
 /** Records what comes of a cart that is priced: services and domains that wait to be set up, and the lines for them. */
 export const book = Effect.fn("Orders.book")(function* (
   {
+    adjustments,
     domains,
     products,
     promotion,
     renewals,
     renewalsForOthers,
     renewedServices,
+    shares,
     totals,
   }: Omit<Renewals.PricedCart, "taxInclusive" | "taxes">,
   { asking, beginsAtOnce, change, gateway, isPaid, link, notes, ...wishes }: Booking,
@@ -456,6 +477,44 @@ export const book = Effect.fn("Orders.book")(function* (
   const services = Array.flatten(yield* Effect.forEach(products, (item) => addItem(ordered, item)));
   const hostings = Array.filter(services, ({ parentId }) => Predicate.isNull(parentId));
   const registered = yield* addDomains(ordered, domains, wishes, hostings);
+  const sharesOf = yield* Ref.make(shares);
+  const nextShares = Ref.modify(sharesOf, (left) => [left[0] ?? [], Array.drop(left, 1)]);
+  // Each share is billed right after what it is for.
+  const serviceLines = yield* Effect.forEach(
+    services,
+    Effect.fnUntraced(function* ({ id: serviceId, lines }) {
+      const own = yield* nextShares;
+      yield* addShares(tables.services, serviceId, own);
+      return [...lines, ...Array.map(own, (share): Invoices.Line => ({ ...share, serviceId }))];
+    }),
+  );
+  const domainLines = yield* Effect.forEach(
+    registered,
+    Effect.fnUntraced(function* ({ extras, id: domainId, line }) {
+      const own = yield* nextShares;
+      yield* addShares(tables.domains, domainId, own);
+      const ofExtras = yield* Effect.forEach(extras, (extra) =>
+        Effect.map(nextShares, (theirs) => [
+          extra,
+          ...Array.map(theirs, (share): Invoices.Line => ({ ...share, domainExtraId: extra.domainExtraId })),
+        ]),
+      );
+      return [line, ...Array.map(own, (share): Invoices.Line => ({ ...share, domainId })), ...Array.flatten(ofExtras)];
+    }),
+  );
+  yield* Decisions.record([
+    ...Array.flatMap(services, ({ decided, id: serviceId }) =>
+      decided === null ? [] : [{ ...decided, orderId: order.id, serviceId }],
+    ),
+    ...Array.flatMap(registered, ({ decided, id: domainId }) =>
+      decided === null ? [] : [{ ...decided, orderId: order.id, domainId }],
+    ),
+    ...Array.map(adjustments, ({ amount, ...one }) => ({
+      ...one,
+      orderId: order.id,
+      decision: { _tag: "Cart", amount } as const,
+    })),
+  ]);
   yield* Renewals.prepare({ renewals, renewedServices });
   const forOthers = yield* RenewalsForOthers.order(renewalsForOthers);
   yield* OrderReview.assess(order.id);
@@ -465,8 +524,8 @@ export const book = Effect.fn("Orders.book")(function* (
     services,
     domains: Array.map(registered, Struct.get("id")),
     lines: [
-      ...Array.flatMap(services, Struct.get("lines")),
-      ...Array.flatMap(registered, Struct.get("lines")),
+      ...Array.flatten(serviceLines),
+      ...Array.flatten(domainLines),
       ...Array.flatMap(renewals, Struct.get("lines")),
       ...Array.map(renewedServices, Struct.get("line")),
       ...forOthers,
@@ -1090,7 +1149,9 @@ const bills = ({ customer: { money: currency }, invoice }: Details) => {
     if (Array.isReadonlyArrayEmpty(own)) return null;
     const sumOf = (some: typeof own) => Amount.sumAll(Array.map(some, Struct.get("amount")));
     const [taken, charged] = Array.partition(own, (line) =>
-      line.kind === "promo" ? Result.succeed(line) : Result.fail(line),
+      line.kind === "promo" || (line.kind === "adjustment" && line.amount < 0)
+        ? Result.succeed(line)
+        : Result.fail(line),
     );
     const tax = Amount.sumAll(Array.map(own, Struct.get("tax")));
     return {

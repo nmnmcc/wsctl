@@ -31,9 +31,9 @@ export const taxName = (
   return taxesIn(words, texts, taxInclusive ? texts.taxed(tax) : tax, taxedIn);
 };
 
-/** What a promotion takes off, if it counts, what the taxes are, and what the credit of the account pays. */
+/** What a promotion takes off, if it counts, what else changes the sum, what the taxes are, and what the credit of the account pays. */
 export const Changes = <M>(h: Html.H<M>, words: Wording, texts: StoreTexts, quote: CartQuote) => {
-  const { credit, currency, promotion, taxedIn, taxes, total } = quote;
+  const { adjustments, credit, currency, promotion, taxedIn, taxes, total } = quote;
   const money = (amount: Amount.Amount) => words.format.money({ amount, currency });
   return [
     promotion !== null &&
@@ -42,6 +42,7 @@ export const Changes = <M>(h: Html.H<M>, words: Wording, texts: StoreTexts, quot
         ...(Array.isReadonlyArrayNonEmpty(promotion.lowers) ? [words.format.list(promotion.lowers)] : []),
         ...(promotion.rate === null ? [] : [words.format.rate(promotion.rate)]),
       ]),
+    ...Array.map(adjustments, ({ amount, reason }, index) => Entry(h, `adjustment ${index}`, reason, money(amount))),
     ...Array.map(taxes, (tax, index) =>
       Entry(h, `tax ${index}`, taxName(words, texts, quote, tax), money(tax.amount)).class("faint"),
     ),

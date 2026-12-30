@@ -1,9 +1,9 @@
 /** Files in a directory of the machine: those that lie nowhere else, and copies on a disk that is mounted for them. */
 import { Array, DateTime, Effect, FileSystem, Option, Path, type PlatformError, Schema, Stream } from "effect";
 
+import type { Listed, Place } from "../modules/FileStore.ts";
 import { ModuleError, refused } from "../modules/ModuleError.ts";
 import * as Shell from "../Shell.ts";
-import type { Listed, Place } from "./Storage.ts";
 
 const Coded = Schema.Struct({ code: Schema.String });
 

@@ -187,7 +187,7 @@ layer(services, { buildPerTest: true })("The trade over HTTP", (test) => {
         "/servers",
         `/servers/${server.id}`,
         "/gateways",
-        "/registrars",
+        "/connection-offers?kind=registrar",
         "/currencies",
         "/tax-rules",
       ];
@@ -337,7 +337,11 @@ layer(services, { buildPerTest: true })("The trade over HTTP", (test) => {
         [`/services/${service.id}/addons`, "GET"],
         [`/domains/${domain.id}`, "GET"],
         [`/domains/${domain.id}/information`, "GET"],
-        [`/domains/${domain.id}/nameservers`, "PUT", { nameservers: ["ns1.example.net", "ns2.example.net"] }],
+        [
+          `/domains/${domain.id}/nameservers`,
+          "PUT",
+          { nameservers: ["ns1.example.net", "ns2.example.net"], copiesMissing: false },
+        ],
         [`/domains/${domain.id}/lock`, "PUT", { isLocked: false }],
         [`/domains/${domain.id}/auth-code`, "POST"],
         [`/domains/${domain.id}/renewal`, "PUT", { isAutomatic: false }],

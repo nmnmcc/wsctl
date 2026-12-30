@@ -17,7 +17,9 @@ export const connections = {
     authority: "Tax authorities",
     rateSource: "Exchange rates",
     assessor: "Fraud checks",
+    captcha: "Captchas",
     connector: "Other systems",
+    decider: "Rules",
   },
   /** What is left at a registrar, and what is to be paid from it soon. */
   funds: {

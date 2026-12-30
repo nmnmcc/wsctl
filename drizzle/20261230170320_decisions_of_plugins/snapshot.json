@@ -1,0 +1,1110 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "3b529265-c75e-4ccf-bdcf-be1cdefd2203",
+  "prevIds": [
+    "77dd19de-29fc-47f1-a85f-a989b223ed16",
+    "b95bc761-7b47-45b3-bbc4-f2151f23c26d"
+  ],
+  "footprints": [
+    {
+      "statementType": "alter_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "invoice_item_kind"
+      ],
+      "writes": [
+        "s|enum|public.invoice_item_kind"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "decisions"
+      ],
+      "writes": [
+        "s|tbl|public.decisions",
+        "n|tbl|public.decisions",
+        "e|tbl|public.decisions",
+        "n|rel|public.decisions",
+        "n|type|public.decisions",
+        "n|rel|public.decisions_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "quote_changes",
+        "previous_regular_price"
+      ],
+      "writes": [
+        "s|col|public.quote_changes.previous_regular_price",
+        "n|col|public.quote_changes.previous_regular_price",
+        "e|col|public.quote_changes.previous_regular_price"
+      ],
+      "reads": [
+        "n|tbl|public.quote_changes",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "quote_changes",
+        "regular_price"
+      ],
+      "writes": [
+        "s|col|public.quote_changes.regular_price",
+        "n|col|public.quote_changes.regular_price",
+        "e|col|public.quote_changes.regular_price"
+      ],
+      "reads": [
+        "n|tbl|public.quote_changes",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "quote_changes",
+        "decided"
+      ],
+      "writes": [
+        "s|col|public.quote_changes.decided",
+        "n|col|public.quote_changes.decided",
+        "e|col|public.quote_changes.decided"
+      ],
+      "reads": [
+        "n|tbl|public.quote_changes",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "services",
+        "regular_price"
+      ],
+      "writes": [
+        "s|col|public.services.regular_price",
+        "n|col|public.services.regular_price",
+        "e|col|public.services.regular_price"
+      ],
+      "reads": [
+        "n|tbl|public.services",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "upgrades",
+        "previous_regular_price"
+      ],
+      "writes": [
+        "s|col|public.upgrades.previous_regular_price",
+        "n|col|public.upgrades.previous_regular_price",
+        "e|col|public.upgrades.previous_regular_price"
+      ],
+      "reads": [
+        "n|tbl|public.upgrades",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "upgrades",
+        "regular_price"
+      ],
+      "writes": [
+        "s|col|public.upgrades.regular_price",
+        "n|col|public.upgrades.regular_price",
+        "e|col|public.upgrades.regular_price"
+      ],
+      "reads": [
+        "n|tbl|public.upgrades",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "decisions",
+        "decisions_customer_id_index"
+      ],
+      "writes": [
+        "s|idx|public.decisions_customer_id_index",
+        "n|idx|public.decisions_customer_id_index",
+        "e|idx|public.decisions_customer_id_index",
+        "n|rel|public.decisions_customer_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.decisions",
+        "n|sch|public",
+        "n|col|public.decisions.customer_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "decisions",
+        "decisions_order_id_index"
+      ],
+      "writes": [
+        "s|idx|public.decisions_order_id_index",
+        "n|idx|public.decisions_order_id_index",
+        "e|idx|public.decisions_order_id_index",
+        "n|rel|public.decisions_order_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.decisions",
+        "n|sch|public",
+        "n|col|public.decisions.order_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "decisions",
+        "decisions_invoice_id_index"
+      ],
+      "writes": [
+        "s|idx|public.decisions_invoice_id_index",
+        "n|idx|public.decisions_invoice_id_index",
+        "e|idx|public.decisions_invoice_id_index",
+        "n|rel|public.decisions_invoice_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.decisions",
+        "n|sch|public",
+        "n|col|public.decisions.invoice_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "decisions",
+        "decisions_service_id_index"
+      ],
+      "writes": [
+        "s|idx|public.decisions_service_id_index",
+        "n|idx|public.decisions_service_id_index",
+        "e|idx|public.decisions_service_id_index",
+        "n|rel|public.decisions_service_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.decisions",
+        "n|sch|public",
+        "n|col|public.decisions.service_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "decisions",
+        "decisions_domain_id_index"
+      ],
+      "writes": [
+        "s|idx|public.decisions_domain_id_index",
+        "n|idx|public.decisions_domain_id_index",
+        "e|idx|public.decisions_domain_id_index",
+        "n|rel|public.decisions_domain_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.decisions",
+        "n|sch|public",
+        "n|col|public.decisions.domain_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "decisions",
+        "decisions_created_at_index"
+      ],
+      "writes": [
+        "s|idx|public.decisions_created_at_index",
+        "n|idx|public.decisions_created_at_index",
+        "e|idx|public.decisions_created_at_index",
+        "n|rel|public.decisions_created_at_index"
+      ],
+      "reads": [
+        "n|tbl|public.decisions",
+        "n|sch|public",
+        "n|col|public.decisions.created_at"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "decisions"
+      ],
+      "writes": [
+        "s|fk|public.decisions.decisions_customer_id_customers_id_fkey",
+        "n|fk|public.decisions.decisions_customer_id_customers_id_fkey",
+        "e|fk|public.decisions.decisions_customer_id_customers_id_fkey",
+        "n|con|public.decisions.decisions_customer_id_customers_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.decisions",
+        "n|sch|public",
+        "n|tbl|public.customers",
+        "n|sch|public",
+        "n|col|public.decisions.customer_id",
+        "n|col|public.customers.id",
+        "e|uniqueness|public.customers.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "decisions"
+      ],
+      "writes": [
+        "s|fk|public.decisions.decisions_order_id_orders_id_fkey",
+        "n|fk|public.decisions.decisions_order_id_orders_id_fkey",
+        "e|fk|public.decisions.decisions_order_id_orders_id_fkey",
+        "n|con|public.decisions.decisions_order_id_orders_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.decisions",
+        "n|sch|public",
+        "n|tbl|public.orders",
+        "n|sch|public",
+        "n|col|public.decisions.order_id",
+        "n|col|public.orders.id",
+        "e|uniqueness|public.orders.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "decisions"
+      ],
+      "writes": [
+        "s|fk|public.decisions.decisions_invoice_id_invoices_id_fkey",
+        "n|fk|public.decisions.decisions_invoice_id_invoices_id_fkey",
+        "e|fk|public.decisions.decisions_invoice_id_invoices_id_fkey",
+        "n|con|public.decisions.decisions_invoice_id_invoices_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.decisions",
+        "n|sch|public",
+        "n|tbl|public.invoices",
+        "n|sch|public",
+        "n|col|public.decisions.invoice_id",
+        "n|col|public.invoices.id",
+        "e|uniqueness|public.invoices.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "decisions"
+      ],
+      "writes": [
+        "s|fk|public.decisions.decisions_service_id_services_id_fkey",
+        "n|fk|public.decisions.decisions_service_id_services_id_fkey",
+        "e|fk|public.decisions.decisions_service_id_services_id_fkey",
+        "n|con|public.decisions.decisions_service_id_services_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.decisions",
+        "n|sch|public",
+        "n|tbl|public.services",
+        "n|sch|public",
+        "n|col|public.decisions.service_id",
+        "n|col|public.services.id",
+        "e|uniqueness|public.services.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "decisions"
+      ],
+      "writes": [
+        "s|fk|public.decisions.decisions_domain_id_domains_id_fkey",
+        "n|fk|public.decisions.decisions_domain_id_domains_id_fkey",
+        "e|fk|public.decisions.decisions_domain_id_domains_id_fkey",
+        "n|con|public.decisions.decisions_domain_id_domains_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.decisions",
+        "n|sch|public",
+        "n|tbl|public.domains",
+        "n|sch|public",
+        "n|col|public.decisions.domain_id",
+        "n|col|public.domains.id",
+        "e|uniqueness|public.domains.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "decisions"
+      ],
+      "writes": [
+        "s|fk|public.decisions.decisions_currency_currencies_code_fkey",
+        "n|fk|public.decisions.decisions_currency_currencies_code_fkey",
+        "e|fk|public.decisions.decisions_currency_currencies_code_fkey",
+        "n|con|public.decisions.decisions_currency_currencies_code_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.decisions",
+        "n|sch|public",
+        "n|tbl|public.currencies",
+        "n|sch|public",
+        "n|col|public.decisions.currency",
+        "n|col|public.currencies.code",
+        "e|uniqueness|public.currencies.code"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "services"
+      ],
+      "writes": [
+        "s|ck|public.services.services_regular_price",
+        "n|ck|public.services.services_regular_price",
+        "e|ck|public.services.services_regular_price",
+        "n|con|public.services.services_regular_price"
+      ],
+      "reads": [
+        "n|tbl|public.services",
+        "n|sch|public",
+        "n|col|public.services.regular_price",
+        "n|col|public.services.promotion_id"
+      ]
+    },
+    {
+      "statementType": "alter_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "invoice_items"
+      ],
+      "writes": [
+        "s|ck|public.invoice_items.invoice_items_service"
+      ],
+      "reads": [
+        "n|tbl|public.invoice_items",
+        "n|sch|public",
+        "n|col|public.invoice_items.service_id",
+        "n|col|public.invoice_items.kind",
+        "e|col|public.invoice_items.service_id",
+        "e|col|public.invoice_items.kind"
+      ],
+      "sqlHash": "530423713e190e78"
+    },
+    {
+      "statementType": "alter_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "invoice_items"
+      ],
+      "writes": [
+        "s|ck|public.invoice_items.invoice_items_domain"
+      ],
+      "reads": [
+        "n|tbl|public.invoice_items",
+        "n|sch|public",
+        "n|col|public.invoice_items.domain_id",
+        "n|col|public.invoice_items.kind",
+        "e|col|public.invoice_items.domain_id",
+        "e|col|public.invoice_items.kind"
+      ],
+      "sqlHash": "4234517627549254"
+    },
+    {
+      "statementType": "alter_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "invoice_items"
+      ],
+      "writes": [
+        "s|ck|public.invoice_items.invoice_items_domain_extra"
+      ],
+      "reads": [
+        "n|tbl|public.invoice_items",
+        "n|sch|public",
+        "n|col|public.invoice_items.domain_extra_id",
+        "n|col|public.invoice_items.kind",
+        "e|col|public.invoice_items.domain_extra_id",
+        "e|col|public.invoice_items.kind"
+      ],
+      "sqlHash": "caf074fbf0aec8a1"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "decisions",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "decisions",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "uuidv7()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "decisions",
+        "name": "customer_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "decisions",
+        "name": "order_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "decisions",
+        "name": "invoice_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "decisions",
+        "name": "service_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "decisions",
+        "name": "domain_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "decisions",
+        "name": "by",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "decisions",
+        "name": "reason",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "decisions",
+        "name": "decision",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "decisions",
+        "name": "currency",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "decisions",
+        "name": "created_at",
+        "type": "timestamptz",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quote_changes",
+        "name": "previous_regular_price",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quote_changes",
+        "name": "regular_price",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quote_changes",
+        "name": "decided",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'[]'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "services",
+        "name": "regular_price",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "upgrades",
+        "name": "previous_regular_price",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "upgrades",
+        "name": "regular_price",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "decisions",
+        "name": "decisions_customer_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "customer_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "decisions",
+        "name": "decisions_order_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "order_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "decisions",
+        "name": "decisions_invoice_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "invoice_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "decisions",
+        "name": "decisions_service_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "service_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "decisions",
+        "name": "decisions_domain_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "domain_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "decisions",
+        "name": "decisions_created_at_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "created_at",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "decisions",
+        "name": "decisions_customer_id_customers_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "customer_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "customers",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "decisions",
+        "name": "decisions_order_id_orders_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "order_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "orders",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "decisions",
+        "name": "decisions_invoice_id_invoices_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "invoice_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "invoices",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "decisions",
+        "name": "decisions_service_id_services_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "service_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "services",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "decisions",
+        "name": "decisions_domain_id_domains_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "domain_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "domains",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "decisions",
+        "name": "decisions_currency_currencies_code_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "currency"
+        ],
+        "schemaTo": "public",
+        "tableTo": "currencies",
+        "columnsTo": [
+          "code"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "decisions",
+        "name": "decisions_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "decisions",
+        "name": "decisions_about",
+        "value": "num_nonnulls(\"order_id\", \"invoice_id\", \"service_id\", \"domain_id\") > 0",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "services",
+        "name": "services_regular_price",
+        "value": "\"regular_price\" is null or (\"regular_price\" >= 0 and \"promotion_id\" is not null)",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"public\",\"invoice_item_kind\"]",
+      "set": {
+        "values": [
+          "service",
+          "setup",
+          "rest",
+          "promo",
+          "adjustment",
+          "domain_register",
+          "domain_transfer",
+          "domain_renew",
+          "domain_late",
+          "domain_extra",
+          "domain_renew_other",
+          "upgrade",
+          "usage",
+          "late_fee",
+          "funds",
+          "manual"
+        ]
+      }
+    },
+    {
+      "op": "alter",
+      "key": "checks\u0000[\"public\",\"invoice_items\",\"invoice_items_service\"]",
+      "set": {
+        "value": "\"service_id\" is null or \"kind\"::text in ('service', 'setup', 'rest', 'promo', 'adjustment')"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "checks\u0000[\"public\",\"invoice_items\",\"invoice_items_domain\"]",
+      "set": {
+        "value": "\"domain_id\" is null or \"kind\"::text in ('domain_register', 'domain_transfer', 'domain_renew', 'domain_late', 'adjustment')"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "checks\u0000[\"public\",\"invoice_items\",\"invoice_items_domain_extra\"]",
+      "set": {
+        "value": "\"domain_extra_id\" is null or \"kind\"::text in ('domain_extra', 'adjustment')"
+      }
+    }
+  ]
+}

@@ -54,12 +54,14 @@ const withPlain: Readonly<Record<WithPlain, PgTable>> = {
   payoutRequests: tables.payoutRequests,
   payouts: tables.payouts,
   prices: tables.prices,
+  quoteChanges: tables.quoteChanges,
   quoteItems: tables.quoteItems,
   services: tables.services,
   settlements: tables.settlements,
   tldFees: tables.tldFees,
   tldPrices: tables.tldPrices,
   transactions: tables.transactions,
+  upgrades: tables.upgrades,
 };
 
 /** Whether the rows of a table say in which currency they are, themselves or by a record to which they belong. */

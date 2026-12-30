@@ -64,6 +64,7 @@ export const topics = {
   Blocks: "banned, blacklist, IP addresses",
   Captcha: "captcha, spam, robots",
   ApiKeys: "tokens, integrations, programs",
+  Decisions: "hooks, price overrides, exceptions",
   Plugins: "modules, extensions",
   Departments: "support teams, email pipe",
   ReplyTimes: "SLA, deadlines, working hours",

@@ -25,8 +25,8 @@ export const Target = Schema.TaggedUnion({
     /** The fingerprint of the key of the server, so that no other server gets the copies. */
     hostKey: HostKey,
   },
-  /** A bucket of the file storage. The copies lie under `backups/` there. */
-  Bucket: { storeId: StoreId },
+  /** A store of the file storage. The copies lie in the folder `backups` there. */
+  Store: { storeId: StoreId },
   /** The directory that `WSCTL_BACKUP_DIR` names on the machine of wsctl, such as a disk that is mounted for them. */
   Directory: {},
 });

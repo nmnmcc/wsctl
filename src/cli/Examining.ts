@@ -74,7 +74,7 @@ const onMachine = (finding: Finding): string | null =>
   Match.value(finding).pipe(
     Match.tag("ClocksApart", () => "Let both machines set their clocks by NTP"),
     Match.tag("BackupDirectoryClosed", () => "Mount it, or correct WSCTL_BACKUP_DIR"),
-    Match.tag("DiskFull", () => "Make room there, or choose a bucket for the files"),
+    Match.tag("DiskFull", () => "Make room there, or choose a store for the files"),
     Match.tag(
       "MailServerClosed",
       () => "Look at that server, or correct WSCTL_SMTP_HOST, WSCTL_SMTP_PORT, WSCTL_SMTP_USER and WSCTL_SMTP_PASSWORD",

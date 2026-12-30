@@ -1,8 +1,8 @@
 /**
  * How often somebody was turned away by a block, how often people were asked to show that they are there, how it ended
  * that other programs sent them here to sign in, how other services did with which they sign in, and how often own
- * websites asked the store, why codes of promotions did not count, which files were downloaded, and from which networks
- * somebody was turned away by whatever keeps programs out. Programs bring this about by the thousand, so it is counted
+ * websites asked the store, why codes of promotions did not count, which files were downloaded, what plugins could not do, and from which
+ * networks somebody was turned away by whatever keeps programs out. Programs bring this about by the thousand, so it is counted
  * here and written down together every few seconds: being refused makes the database work for nobody.
  */
 import { and, eq, inArray, isNotNull, lt, sql } from "drizzle-orm";
@@ -26,7 +26,15 @@ import type { SignInEnd } from "#domain/Applications";
 import { type Defence, toldDays } from "#domain/Blocks";
 import { addDays, type CalendarDate, ofInstant } from "#domain/CalendarDate";
 import type { CaptchaPlace } from "#domain/Captcha";
-import type { ApplicationId, BlockId, DownloadVersionId, IdentityProviderId, PromotionId } from "#domain/Ids";
+import type {
+  ApplicationId,
+  BlockId,
+  CustomerId,
+  DownloadVersionId,
+  IdentityProviderId,
+  PromotionId,
+} from "#domain/Ids";
+import type { ModuleName } from "#domain/Modules";
 import { networkOfStranger } from "#domain/Network";
 import type { PromotionRefusal } from "#domain/Promotions";
 
@@ -87,6 +95,17 @@ interface Answers {
 }
 
 const unanswered: Answers = { worked: 0, workedAt: null, failed: 0, failedAt: null, trouble: null };
+
+/** What a module was asked to do where nothing is written into the log of calls, and could not do. */
+class Failed extends Data.Class<{ readonly module: ModuleName; readonly action: string }> {}
+
+/** What it was asked the last time that it could not, for whom, and what it said instead. */
+interface Lapse {
+  readonly customerId: CustomerId | null;
+  readonly request: string;
+  readonly response: string;
+  readonly createdAt: DateTime.Utc;
+}
 
 /** What was counted of a key, with one more. */
 const another = <Key, Count>(
@@ -307,6 +326,25 @@ const writeTurned = Effect.fnUntraced(function* (counted: ReadonlyArray<readonly
   yield* writer.delete(turnedAway).where(and(inArray(turnedAway.day, Array.dedupe(days)), eq(turnedAway.times, 0)));
 });
 
+/** They stand with all other calls of modules. An order that comes to nothing for it is undone, and this is not. */
+const writeLapses = Effect.fnUntraced(function* (counted: ReadonlyArray<readonly [Failed, Lapse]>) {
+  const writer = yield* Writer;
+  const { customers, moduleLogs } = tables;
+  const ids = Array.flatMap(counted, ([, { customerId }]) => Array.fromNullishOr(customerId));
+  // Whoever is gone by now is named nowhere any more.
+  const there = yield* writer
+    .select({ id: customers.id })
+    .from(customers)
+    .where(inArray(customers.id, ids))
+    .for("key share");
+  const rows = Array.flatMap(counted, ([{ action, module }, lapse]) =>
+    lapse.customerId === null || Array.some(there, ({ id }) => id === lapse.customerId)
+      ? [{ ...lapse, module, action, matters: [], failed: true }]
+      : [],
+  );
+  if (Array.isReadonlyArrayNonEmpty(rows)) yield* writer.insert(moduleLogs).values(rows);
+});
+
 /** Of what was long ago it is enough to know from which countries it came. */
 const forgetNetworks = Effect.fnUntraced(function* (today: CalendarDate) {
   const writer = yield* Writer;
@@ -366,6 +404,8 @@ export class Tallies extends Context.Service<
     readonly turnAway: (by: Defence, ip: string) => Effect.Effect<void>;
     /** Counts that somebody was asked for a solved puzzle, which has turned them away unless it is solved after all. */
     readonly puzzle: (asked: Asked, state: "asked" | "solved") => Effect.Effect<void>;
+    /** Keeps what a module could not do. Of many times within a few seconds, the last one is enough. */
+    readonly lapse: (module: ModuleName, action: string, last: Omit<Lapse, "createdAt">) => Effect.Effect<void>;
     /** Writes down what was counted. */
     readonly write: Effect.Effect<void>;
     /** Forgets what is old on a day on which nothing is counted, which whatever is written down does otherwise. */
@@ -383,6 +423,7 @@ export class Tallies extends Context.Service<
       const asking = MutableHashMap.empty<string, Hits>();
       const loaded = MutableHashMap.empty<DownloadVersionId, Hits>();
       const refused = MutableHashMap.empty<Refused, Hits>();
+      const lapsed = MutableHashMap.empty<Failed, Lapse>();
       const turned = MutableHashMap.empty<Turned, number>();
       const scope = yield* Effect.scope;
       const oneByOne = yield* Semaphore.make(1);
@@ -397,6 +438,7 @@ export class Tallies extends Context.Service<
         const askings = yield* taken(asking);
         const loads = yield* taken(loaded);
         const refusals = yield* taken(refused);
+        const lapses = yield* taken(lapsed);
         const turnings = yield* taken(turned);
         const all: ReadonlyArray<ReadonlyArray<unknown>> = [
           hits,
@@ -406,6 +448,7 @@ export class Tallies extends Context.Service<
           askings,
           loads,
           refusals,
+          lapses,
           turnings,
         ];
         const { transaction } = yield* Database;
@@ -419,6 +462,7 @@ export class Tallies extends Context.Service<
               writeAskings(askings),
               writeLoads(loads),
               writeRefusals(refusals),
+              writeLapses(lapses),
               writeTurned(turnings),
               Effect.flatMap(dayNow, forgetOld),
             ],
@@ -462,6 +506,10 @@ export class Tallies extends Context.Service<
         load: (version) => oneMore(loaded, version),
         signIn: (applicationId, end) => oneMore(sent, new SignIns({ applicationId, end })),
         refuse: (promotionId, rule) => oneMore(refused, new Refused({ promotionId, rule })),
+        lapse: (module, action, last) =>
+          Effect.map(DateTime.now, (createdAt) => {
+            MutableHashMap.set(lapsed, new Failed({ module, action }), { ...last, createdAt });
+          }),
         check: (place, how) =>
           another(checked, place, { asked: 0, passed: 0 }, (before) => ({ ...before, [how]: before[how] + 1 })),
         answer: (providerId, trouble) =>

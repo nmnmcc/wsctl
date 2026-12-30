@@ -887,7 +887,8 @@ export const checkout = Effect.fn("Payments.checkout")(function* (
  * none, and nobody is debited for somebody whom the banks do not know.
  */
 export const saveGateway = (input: ModuleInput) =>
-  Modules.saveGateway(
+  Modules.saveIf(
+    "gateway",
     input,
     Effect.fnUntraced(function* (opened) {
       const creditor = "debits" in opened ? opened.debits.creditor : undefined;

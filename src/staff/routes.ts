@@ -25,6 +25,7 @@ import { PostponableId, ScheduleFilter } from "#domain/DailySchedule";
 import { DailyEntryFilter, DailyFilter, DailyTask } from "#domain/DailyWork";
 import { DataRequestFilter } from "#domain/DataRequests";
 import { DebitFilter } from "#domain/Debits";
+import { DecisionFilter } from "#domain/Decisions";
 import { DisputeFilter } from "#domain/Disputes";
 import { DomainFindingFilter } from "#domain/DomainFindings";
 import { StaffDomainFilter } from "#domain/Domains";
@@ -1125,6 +1126,8 @@ export const StaffRoute = Route.union({
     /** The form in front of it: its details, or another secret. */
     search: { do: Schema.optionalKey(Schema.Literals(["edit", "secret"])) },
   }),
+  /** Which plugins decide what, and what they have decided. */
+  Decisions: Route.make("/admin/decisions", { search: DecisionFilter.fields }),
   Plugins: Route.make("/admin/plugins", {
     search: {
       /** Only those that do not come with wsctl, that are on, or of which a newer version is out. */
@@ -1523,6 +1526,7 @@ export const needs: Readonly<Record<Tag, Need | ReadonlyArray<Permission> | "any
   IdentityProvider: "settings",
   NewApplication: "settings.change",
   Application: "settings",
+  Decisions: "settings",
   Plugins: "settings",
 
   MailDomains: "settings",

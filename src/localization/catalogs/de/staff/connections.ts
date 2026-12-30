@@ -17,7 +17,9 @@ export const connections: StaffTexts["connections"] = {
     authority: "Steuerbehörden",
     rateSource: "Wechselkurse",
     assessor: "Betrugsprüfung",
+    captcha: "Captchas",
     connector: "Andere Systeme",
+    decider: "Regeln",
   },
   funds: {
     balance: "Guthaben",

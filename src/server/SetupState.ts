@@ -91,7 +91,10 @@ export const view = Effect.gen(function* () {
     ownWords: Array.flatMap(Language.literals, (language) => Record.keys(settings.ownWords[language] ?? {})).length,
     numbers: Array.map(yield* Numbers.list(), Struct.get("written")),
     currencies: Array.map(yield* Currencies.list, Struct.get("code")),
-    captcha: (yield* Captcha.view).kind,
+    captcha: yield* Effect.map(Captcha.view, ({ places, service }) => ({
+      isAsked: Array.isReadonlyArrayNonEmpty(places),
+      service,
+    })),
     plugins: { on: on.length, all: plugins.length },
     files: (yield* Stores.total).files,
     staff: yield* staff,

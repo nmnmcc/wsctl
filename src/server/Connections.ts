@@ -25,7 +25,14 @@ import { realmOf } from "#domain/Identities";
 import type { ApplicationId, HookId, IdentityProviderId, MailAccountId } from "#domain/Ids";
 import type { Language } from "#domain/Language";
 import { isByConsent } from "#domain/MailAccounts";
-import type { AccountKind, ModuleInput, ModuleName, ModuleSettings, ModuleView } from "#domain/Modules";
+import {
+  type AccountKind,
+  type ModuleInput,
+  type ModuleName,
+  type ModuleSettings,
+  type ModuleView,
+  PlainKind,
+} from "#domain/Modules";
 import { mailDomainOf } from "#domain/Text";
 
 import * as Applications from "./Applications.ts";
@@ -152,6 +159,20 @@ const callsOf = Effect.fnUntraced(function* (module: ModuleName) {
   return { call, succeededAt: good?.createdAt ?? null };
 });
 
+/** The last time that rules had no answer within a day. They note nothing else, so that is all that tells how they do. */
+const lapseOf = Effect.fnUntraced(function* (module: ModuleName) {
+  const { read } = yield* Database;
+  const { now } = yield* Office;
+  const lapse = yield* read.query.moduleLogs.findFirst({
+    where: { module, failed: true, createdAt: { gt: DateTime.subtract(now, { days: 1 }) } },
+    columns: { createdAt: true, response: true, took: true },
+    orderBy: { id: "desc" },
+  });
+  const call: Sign | null =
+    lapse === undefined ? null : { at: lapse.createdAt, trouble: lapse.response, took: lapse.took };
+  return { call, succeededAt: null };
+});
+
 type Tested = Effect.Success<typeof tests>;
 
 /** How something that is on does, by what is wrong with it and when it has done its part the last time. */
@@ -165,24 +186,29 @@ const standingOf = Effect.fnUntraced(function* (
   tested: Tested,
 ) {
   const connection = { _tag: "Module", kind, name } as const;
-  const { call, succeededAt } = yield* callsOf(name);
+  const { call, succeededAt } = yield* isMute ? lapseOf(name) : callsOf(name);
   const { passedAt, test } = tested(connection);
   const { answered, trouble } = toldBy([test, call]);
   const known = { trouble, succeededAt: latest([passedAt, succeededAt]) };
   return {
     ...known,
     what: { ...connection, label, isMute },
-    state: !enabled ? "off" : isMute ? "on" : stateBy(known),
+    state: !enabled ? "off" : isMute && trouble === null ? "on" : stateBy(known),
     answered,
   } satisfies Standing;
 });
 
 const isSetUp = ({ settings }: ModuleView) => settings !== null;
 
-/** The accounts at modules of a kind. What was never set up is no connection yet. */
-const modules = <E, R>(kind: AccountKind, list: Effect.Effect<ReadonlyArray<ModuleView>, E, R>, tested: Tested) =>
-  Effect.flatMap(list, (views) =>
-    Effect.forEach(Array.filter(views, isSetUp), (view) => standingOf(kind, view, tested)),
+/** The accounts at modules of some kinds. What was never set up is no connection yet. */
+const modules = (kinds: ReadonlyArray<AccountKind>, tested: Tested) =>
+  Effect.map(
+    Effect.forEach(kinds, (kind) =>
+      Effect.flatMap(Modules.list(kind), (views) =>
+        Effect.forEach(Array.filter(views, isSetUp), (view) => standingOf(kind, view, tested)),
+      ),
+    ),
+    Array.flatten,
   );
 
 const mails = (tested: Tested) =>
@@ -317,19 +343,12 @@ const urgency: Readonly<Record<ConnectionState, number>> = {
 export const standing = Effect.gen(function* () {
   const tested = yield* tests;
   const all: ReadonlyArray<Standing> = [
-    ...(yield* modules("gateway", Modules.gatewayList, tested)),
-    ...(yield* modules("registrar", Modules.registrarList, tested)),
+    ...(yield* modules(["gateway", "registrar"], tested)),
     ...(yield* mails(tested)),
     ...(yield* hooks),
     ...(yield* signIns(tested)),
     ...(yield* applications(tested)),
-    ...(yield* modules("accessPoint", Modules.accessPointList, tested)),
-    ...(yield* modules("bookkeeper", Modules.bookkeeperList, tested)),
-    ...(yield* modules("authority", Modules.authorityList, tested)),
-    ...(yield* modules("rateSource", Modules.rateSourceList, tested)),
-    ...(yield* modules("relay", Modules.relayList, tested)),
-    ...(yield* modules("assessor", Modules.assessorList, tested)),
-    ...(yield* modules("connector", Modules.connectorList, tested)),
+    ...(yield* modules(PlainKind.literals, tested)),
   ];
   return Array.sortWith(yield* withEnds(Effect.succeed(all)), ({ state }) => urgency[state], Order.Number);
 });
@@ -658,20 +677,10 @@ export const signIn = Effect.fn("Connections.signIn")(function* (id: IdentityPro
   } satisfies SignInConnection;
 });
 
-const saves = {
-  gateway: Payments.saveGateway,
-  registrar: Modules.saveRegistrar,
-  authority: Modules.saveAuthority,
-  accessPoint: Modules.saveAccessPoint,
-  rateSource: Modules.saveRateSource,
-  relay: Modules.saveRelay,
-  assessor: Modules.saveAssessor,
-  bookkeeper: Modules.saveBookkeeper,
-  connector: Modules.saveConnector,
-} as const;
-
 /** Sets up an account, or changes it. */
-export const save = Effect.fn("Connections.save")((kind: AccountKind, input: ModuleInput) => saves[kind](input));
+export const save = Effect.fn("Connections.save")((kind: AccountKind, input: ModuleInput) =>
+  kind === "gateway" ? Payments.saveGateway(input) : Modules.save(kind, input),
+);
 
 /** Tests settings that a form has, without a word of it in the log of the tests, as nobody uses them yet. */
 export const attempt = Effect.fn("Connections.attempt")(

@@ -41,7 +41,7 @@ const priced = Effect.fnUntraced(function* (id: ServiceId, { addons, ...change }
         ...(changed === null || changed.due <= 0
           ? []
           : [{ amount: changed.due, ...Struct.pick(changed.product, ["taxable", "taxClassId"]) }]),
-        ...Array.flatMap(items, Pricing.linesOf),
+        ...Array.flatMap(items, (item) => Array.flatMap(Pricing.servicesOf(item), Struct.get("lines"))),
       ];
   return { changed, isFree, items, lines, situation };
 });
@@ -115,6 +115,9 @@ export const decide = Effect.fn("ServiceChanges.decide")(function* (id: ServiceI
       renewals: [],
       renewalsForOthers: [],
       renewedServices: [],
+      // What plugins add to a cart or take off it is about that alone.
+      adjustments: [],
+      shares: [],
       totals: Tax.compute(situation.buyer.taxes, lines),
     },
     {
@@ -127,6 +130,7 @@ export const decide = Effect.fn("ServiceChanges.decide")(function* (id: ServiceI
     },
   );
   const { order } = booked;
+  if (changed !== null) yield* Upgrades.recordDecided(situation, changed, order.id);
   yield* HeldOrders.confirmRight(order);
   if (isFree) {
     yield* Effect.forEach(booked.services, (service) => Services.paid(service.id), { discard: true });

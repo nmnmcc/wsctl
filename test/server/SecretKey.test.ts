@@ -8,12 +8,14 @@ import {
   ConfigProvider,
   Context,
   Effect,
+  Exit,
   Layer,
   Option,
   Predicate,
   Record,
   Redacted,
   Ref,
+  Stream,
   Struct,
 } from "effect";
 import { HttpRouter, HttpServer, HttpServerRequest, HttpServerResponse } from "effect/http";
@@ -46,8 +48,10 @@ import { Vault } from "#server/security/Vault";
 import * as Servers from "#server/Servers";
 import * as Services from "#server/Services";
 import * as Sessions from "#server/Sessions";
+import * as Stores from "#server/stores/Stores";
 
 import { addAdmin } from "../support/desk.ts";
+import * as S3 from "../support/s3.ts";
 import * as World from "../support/world.ts";
 
 const checkOf = (customerId: CustomerId): Job => ({ _tag: "TaxId", customerId, number: "XI123456789" });
@@ -159,6 +163,34 @@ layer(services, { buildPerTest: true })("Without the key of its secrets", (test)
         },
       });
       assert.deepStrictEqual(yield* gateway, Option.some(true));
+    }),
+  );
+
+  test.effect("staff enter a store for files again, whose files are then found as before", () =>
+    Effect.gen(function* () {
+      const settings = {
+        ...S3.keys,
+        endpoint: "https://s3.eu-central-1.example",
+        region: "eu-central-1",
+        pathStyle: false,
+        bucket: "wsctl-files",
+        prefix: "",
+      };
+      const id = yield* Stores.add({ name: "Frankfurt", service: "s3", settings });
+      const file = { storeId: id, storedAs: "a" };
+      yield* Stores.write(file, Stream.make(new TextEncoder().encode("One")));
+      yield* loseKey;
+      const [store] = (yield* inquiry(Stores.view)).stores;
+      World.isWith(store, { name: "Frankfurt", settings: null, secrets: [] });
+      const read = Stream.mkString(Stream.decodeText(Stores.contentOf(file)));
+      assert.isTrue(Exit.isFailure(yield* Effect.exit(read)));
+
+      World.isWith(
+        yield* Effect.flip(Stores.edit(id, { name: "Frankfurt", settings: Struct.omit(settings, ["secretKey"]) })),
+        { rule: "module_settings_incomplete", part: "settings.secretKey" },
+      );
+      yield* Stores.edit(id, { name: "Frankfurt", settings });
+      assert.strictEqual(yield* read, "One");
     }),
   );
 

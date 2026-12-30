@@ -34,6 +34,7 @@ import { Backend } from "#server/http/Backend";
 import * as Faults from "#server/http/Faults";
 import * as Pages from "#server/http/Pages";
 import { traced } from "#server/http/Protocol";
+import * as Modules from "#server/Modules";
 import * as Observability from "#server/Observability";
 import { inquiry, known, operation } from "#server/Operation";
 import * as Search from "#server/Search";
@@ -186,17 +187,18 @@ layer(services)("A page", (test) => {
       assert.include(yield* policy, "frame-src 'self';");
       assert.notInclude(yield* policy, "https://");
       yield* operation(
-        Captcha.save({
-          kind: "turnstile",
-          places: ["signIn"],
-          who: "visitors",
-          siteKey: "1x00000000000000000000AA",
-          secret: Redacted.make("1x0000000000000000000000000000000AA"),
+        Modules.save("captcha", {
+          name: "turnstile",
+          enabled: true,
+          settings: { siteKey: "1x00000000000000000000AA", secret: "1x0000000000000000000000000000000AA" },
         }),
       );
       assert.include(yield* policy, "script-src 'self' https://challenges.cloudflare.com;");
       assert.include(yield* policy, "frame-src 'self' https://challenges.cloudflare.com;");
       assert.notInclude(yield* policy, "hcaptcha");
+      // Where nobody is asked, nothing of the service is let in.
+      yield* operation(Captcha.save({ places: [], who: "visitors" }));
+      assert.notInclude(yield* policy, "https://");
     }),
   );
 

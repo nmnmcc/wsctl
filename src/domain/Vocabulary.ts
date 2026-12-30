@@ -114,6 +114,8 @@ export const InvoiceItemKind = Schema.Literals([
   /** What a deposit has left of the price of a service. The deposit gives it its time, and this is late when its invoice is. */
   "rest",
   "promo",
+  /** What a plugin has added to a cart or taken off it, as far as that is for one of the things in it. */
+  "adjustment",
   "domain_register",
   "domain_transfer",
   "domain_renew",

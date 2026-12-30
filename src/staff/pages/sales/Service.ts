@@ -40,6 +40,7 @@ import { Visit } from "../../Visit.ts";
 import { ListWatched, watchEntryOf } from "../../Watch.ts";
 import { wayText } from "../billing/InvoiceState.ts";
 import { UnpaidInvoices } from "../billing/UnpaidInvoices.ts";
+import { DecisionsOf } from "../logs/DecisionParts.ts";
 import { TroubleText } from "../logs/TroubleText.ts";
 import { AtServer, Attempts, FailedFigures } from "./FailedSetup.ts";
 import { GetCourse, GetService } from "./GetService.ts";
@@ -438,6 +439,7 @@ export const Service = Html.component({
                       ),
                     ),
                   ),
+                DecisionsOf(h, { props: { kind: "Service", id } }),
                 !isInTrouble && history,
               ),
               ServiceForms(h, {

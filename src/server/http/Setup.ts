@@ -118,16 +118,6 @@ export const SetupLive = HttpApiBuilder.group(Api, "setup", (handlers) =>
     arrangeWays: ({ payload }) => operation(Ways.arrange(payload)),
     saveWay: ({ params, payload }) => operation(Ways.save(params.gateway, payload)),
     panels: () => inquiry(Modules.panelList),
-    registrars: () => inquiry(Modules.registrarList),
-
-    authorities: () => inquiry(Modules.authorityList),
-    accessPoints: () => inquiry(Modules.accessPointList),
-    rateSources: () => inquiry(Modules.rateSourceList),
-    relays: () => inquiry(Modules.relayList),
-    assessors: () => inquiry(Modules.assessorList),
-    bookkeepers: () => inquiry(Modules.bookkeeperList),
-    connectors: () => inquiry(Modules.connectorList),
-
     currencies: () => inquiry(Currencies.list),
     addCurrency: ({ payload }) => operation(Currencies.add(payload)),
     editCurrency: ({ params, payload }) => operation(Currencies.edit(params.code, payload)),

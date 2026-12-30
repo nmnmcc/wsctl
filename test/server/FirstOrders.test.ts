@@ -104,7 +104,7 @@ const shop = Effect.gen(function* () {
   yield* World.setRules({ companyAddress: addressIn("DE"), companyTaxId: "DE111111111", taxes: true });
   yield* World.addTax("DE", 19_000);
   yield* World.addTax("AT", 20_000);
-  yield* Modules.saveAuthority({ name: "vies", enabled: true, settings: {} });
+  yield* Modules.save("authority", { name: "vies", enabled: true, settings: {} });
 });
 
 const questions = World.Outside.use(({ calls }) =>

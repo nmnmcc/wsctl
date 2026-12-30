@@ -34,7 +34,7 @@ const asked = World.Outside.use(({ calls }) =>
 
 /** Has a service know rates besides the bank, or not any more. */
 const use = (enabled: boolean) =>
-  Modules.saveRateSource({
+  Modules.save("rateSource", {
     name: "open-exchange-rates",
     enabled,
     settings: { appId: Redacted.make("a1b2") },

@@ -46,6 +46,7 @@ import { Registry } from "./plugins/Registry.ts";
 import * as Tokens from "./security/Tokens.ts";
 import type { Vault } from "./security/Vault.ts";
 import type { Site } from "./Site.ts";
+import type { Tallies } from "./Tallies.ts";
 
 export type Invoice = typeof tables.invoices.$inferSelect & {
   readonly items: ReadonlyArray<typeof tables.invoiceItems.$inferSelect>;
@@ -100,6 +101,7 @@ type Delivering = (
   | Registry
   | SecureRandom.SecureRandom
   | Site
+  | Tallies
   | Vault
   | Writer
 >;

@@ -55,12 +55,16 @@ import { termsOf } from "./Terms.ts";
 
 /** What a line is for. Its kind says what it names. */
 type Subject =
-  | { readonly kind: "service" | "setup" | "rest" | "promo"; readonly serviceId: ServiceId; readonly moves?: true }
   | {
-      readonly kind: "domain_register" | "domain_transfer" | "domain_renew" | "domain_late";
+      readonly kind: "service" | "setup" | "rest" | "promo" | "adjustment";
+      readonly serviceId: ServiceId;
+      readonly moves?: true;
+    }
+  | {
+      readonly kind: "domain_register" | "domain_transfer" | "domain_renew" | "domain_late" | "adjustment";
       readonly domainId: DomainId;
     }
-  | { readonly kind: "domain_extra"; readonly domainExtraId: DomainExtraId }
+  | { readonly kind: "adjustment" | "domain_extra"; readonly domainExtraId: DomainExtraId }
   | { readonly kind: "upgrade"; readonly upgradeId: UpgradeId }
   | { readonly kind: "domain_renew_other"; readonly renewalForOtherId: RenewalForOtherId }
   | { readonly kind: "usage"; readonly meterId: MeterId }

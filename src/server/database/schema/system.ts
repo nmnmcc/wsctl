@@ -58,6 +58,7 @@ import type { LookFileKind, LookFileType } from "#domain/Look";
 import { Examination } from "#domain/MailDomains";
 import { Matter } from "#domain/Matter";
 import { Draft, Drafts, type Topic } from "#domain/Message";
+import type { ModuleName } from "#domain/Modules";
 import { Permission } from "#domain/Permission";
 import type { PictureType } from "#domain/Pictures";
 import { AnyReport } from "#domain/Reports";
@@ -79,7 +80,8 @@ import {
   SignInNotice,
 } from "#domain/Vocabulary";
 
-import { address, bytes, day, id, instant, ipAddress, json, network, occasion, sealed } from "../columns.ts";
+import { bytes, day, id, instant, ipAddress, json, network, occasion, sealed } from "../columns.ts";
+import { fileServices } from "./drivers.ts";
 
 export const deliveryStatus = pgEnum("delivery_status", DeliveryStatus.literals);
 
@@ -601,27 +603,23 @@ export const templateVersions = snakeCase.table(
   (t) => [index().on(t.templateId, t.language, t.id), index().on(t.adminId)],
 );
 
-/**
- * A bucket of an object store that files can lie in. Its bucket and its
- * prefix stay as they are, as they say where its files are.
- */
+/** A place for files at a service that a plugin brings. */
 export const stores = snakeCase.table(
   "stores",
   {
     id: id<StoreId>(),
     name: text().notNull(),
-    endpoint: address().notNull(),
-    region: text().notNull(),
-    bucket: text().notNull(),
-    prefix: text().notNull(),
-    pathStyle: boolean().notNull(),
-    accessKey: text().notNull(),
-    secretKey: sealed("store").notNull(),
+    service: text()
+      .$type<ModuleName>()
+      .notNull()
+      .references(() => fileServices.name),
+    /** What the service asks for, as JSON. */
+    settings: sealed("store").notNull(),
     createdAt: instant()
       .notNull()
       .default(sql`now()`),
   },
-  (t) => [unique("stores_name_taken").on(t.name)],
+  (t) => [unique("stores_name_taken").on(t.name), index().on(t.service)],
 );
 
 export const fileKind = pgEnum("file_kind", FileKind.literals);

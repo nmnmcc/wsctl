@@ -901,6 +901,25 @@ dialog::backdrop {
   background: var(--scrim);
 }
 
+/* What a service asks whoever may be a program. It is not ours, and as large as it wants to be. */
+.person-check {
+  padding: 1rem;
+
+  /* What the service asks next opens beside it, below which this has to stay. So it brings its own backdrop. */
+  &:not(:modal) {
+    position: fixed;
+    inset: 0;
+    z-index: 5;
+    margin: auto;
+    block-size: fit-content;
+    box-shadow: 0 0 0 100vmax var(--scrim);
+  }
+
+  > .button {
+    margin-block-start: 1rem;
+  }
+}
+
 /* A form or a question, at the end of the window. Whoever answers still sees what it is about. */
 .front {
   position: fixed;

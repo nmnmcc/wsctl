@@ -1,0 +1,25 @@
+{
+  "name": "@nmnmcc/wsctl-patience",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Late fees and suspensions that wait for wsctl: for customers who pay, and over weekends.",
+  "keywords": [
+    "wsctl-plugin"
+  ],
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "devDependencies": {
+    "@effect/vitest": "catalog:",
+    "@nmnmcc/wsctl": "workspace:^",
+    "drizzle-orm": "catalog:",
+    "effect": "catalog:"
+  },
+  "peerDependencies": {
+    "@nmnmcc/wsctl": "workspace:^",
+    "drizzle-orm": "catalog:",
+    "effect": "catalog:"
+  }
+}

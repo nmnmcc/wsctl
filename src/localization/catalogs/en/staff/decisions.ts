@@ -1,0 +1,28 @@
+/** What plugins decide in place of wsctl, and what they have decided. */
+export const decisions = {
+  who: "Who decides",
+  what: "Decision",
+  plugins: "Plugins",
+  nobody: "No plugin",
+  off: "Off",
+  lately: "Last 30 days",
+  made: "Latest decisions",
+  by: "Decided by plugins",
+  plugin: "Plugin",
+  about: "Record",
+  decided: "Decided",
+  empty: "No plugin has decided anything yet",
+  instead: (usual: string) => `instead of ${usual}`,
+  withSetup: (price: string, setup: string) => `${price} and ${setup} for setup`,
+  withRenewal: (first: string, renewal: string) => `${first}, then ${renewal} for each renewal`,
+  until: (day: string) => `Waits until ${day}`,
+  points: {
+    Product: "Price of a product",
+    Domain: "Price of a domain",
+    Change: "Price of a change of plan",
+    Cart: "Total of an order",
+    Commission: "Commission of an affiliate",
+    LateFee: "Late fee",
+    Suspension: "Suspension of a service",
+  },
+};

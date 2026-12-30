@@ -1,4 +1,4 @@
-/** Where files lie: buckets of object stores, and which kind of file goes where. */
+/** Where files lie: stores at the services of others, and which kind of file goes where. */
 import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
 
 import { NotFound, Refused } from "../Errors.ts";
@@ -16,8 +16,8 @@ const file = { storedAs: StoredAs };
 export class StoresApi extends HttpApiGroup.make("stores")
   .add(
     /**
-     * The buckets, and for each kind of file where it goes and how many of its files lie elsewhere still. Besides, whether
-     * a scanner looks at files.
+     * The stores, the services at which there can be some, and for each kind of file where it goes and how many of its
+     * files lie elsewhere still. Besides, whether a scanner looks at files.
      */
     HttpApiEndpoint.get("files", "/files", { success: FilesView, error }),
     /** The files that nobody can load because of what the scanner says of them, and what each belongs to, the latest first. */
@@ -27,17 +27,17 @@ export class StoresApi extends HttpApiGroup.make("stores")
       error,
     }),
     /**
-     * Adds a place for files. A bucket is only saved once wsctl has written, read, listed and removed a file there.
+     * Adds a store for files. It is only saved once wsctl has written, read, listed and removed a file there.
      * Whoever says where files go gets all of them, so that needs a role that may do everything.
      */
     HttpApiEndpoint.post("addStore", "/stores", { payload: StoreInput, success: StoreId, error })
       .annotate(NeedsOfStaff, "all")
       .middleware(Confirmed),
-    /** Changes a bucket. A secret that is left out stays. */
+    /** Changes a store. Where its files lie stays, and so does a secret that is left out. */
     HttpApiEndpoint.put("editStore", "/stores/:id", { params: store, payload: StoreEdit, error })
       .annotate(NeedsOfStaff, "all")
       .middleware(Confirmed),
-    /** Removes a place for files. Only a bucket in which no file lies, and into which none goes, can be removed. */
+    /** Removes a store. Only one in which no file lies, and into which none goes, can be removed. */
     HttpApiEndpoint.delete("removeStore", "/stores/:id", { params: store, error }).annotate(
       NeedsOfStaff,
       "settings.delete",

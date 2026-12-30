@@ -500,7 +500,7 @@ export const unusedLines = Effect.fn("Services.unusedLines")(function* (id: Serv
   const { read } = yield* Database;
   const { invoiceItems: items, invoices, upgrades } = tables;
   const isOf = [
-    and(eq(items.serviceId, id), inArray(items.kind, ["service", "rest", "promo"])),
+    and(eq(items.serviceId, id), inArray(items.kind, ["service", "rest", "promo", "adjustment"])),
     inArray(items.upgradeId, read.select({ id: upgrades.id }).from(upgrades).where(eq(upgrades.serviceId, id))),
   ];
   const lines = yield* Effect.forEach(isOf, (condition) =>

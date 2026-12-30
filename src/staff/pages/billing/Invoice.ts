@@ -39,6 +39,7 @@ import { NotesAbout } from "../../NotesAbout.ts";
 import { CorrectionKind, StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
+import { DecisionsOf } from "../logs/DecisionParts.ts";
 import { ProjectsOf } from "../projects/ProjectsOf.ts";
 import { CorrectionForms, correctionsOf } from "./CorrectionForms.ts";
 import { Deliveries } from "./Deliveries.ts";
@@ -556,6 +557,7 @@ export const Invoice = Html.component({
               invoice.notes !== "" && Part(h, { title: document.notes }, h.p.class("written").children(invoice.notes)),
               invoice.einvoice === "peppol" && Deliveries(h, { props: { invoiceId: invoice.id } }),
               ProjectsOf(h, { props: { of: { _tag: "Invoice", invoiceId: invoice.id } } }),
+              DecisionsOf(h, { props: { kind: "Invoice", id: invoice.id } }),
               History(h, { props: { kind: "Invoice", id: invoice.id } }),
             );
             const isWritten = open?._tag === "correction" || open?._tag === "edit";

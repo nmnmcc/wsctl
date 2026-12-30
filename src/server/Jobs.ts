@@ -89,6 +89,7 @@ const laneOf = Job.match({
   Reimburse: (): Lane => "work",
   RefundCredit: (): Lane => "work",
   Assess: (): Lane => "work",
+  Earn: (): Lane => "work",
   // Programs for accounting take few requests at once.
   Submit: (): Lane => "books",
   RenewForOther: (): Lane => "work",
@@ -463,6 +464,10 @@ export const submit = (submissionId: SubmissionId, invoiceId: InvoiceId) =>
 /** Has a service asked how likely an order is a fraud. */
 export const assessOrder = (orderId: OrderId) =>
   Jobs.use((jobs) => jobs.offer({ _tag: "Assess", orderId }, { id: `assess:${orderId}` }));
+
+/** Has a commission given that nobody can decide about now. */
+export const earnLater = ({ invoiceId, serviceId }: { readonly invoiceId: InvoiceId; readonly serviceId: ServiceId }) =>
+  Jobs.use((jobs) => jobs.offer({ _tag: "Earn", invoiceId, serviceId }, { id: `earn:${invoiceId}:${serviceId}` }));
 
 /** Asks an authority about every number that waits for an answer. */
 export const askAuthorityAll = (authority: AuthorityName) =>

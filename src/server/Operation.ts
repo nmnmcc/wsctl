@@ -15,7 +15,7 @@ import type { Activity } from "#domain/Activity";
 import { Address } from "#domain/Address";
 import type * as Amount from "#domain/Amount";
 import { type CalendarDate, ofInstant } from "#domain/CalendarDate";
-import { Forbidden, NotFound, reasonOf, Refused } from "#domain/Errors";
+import { Forbidden, isRefused, NotFound, reasonOf, Refused } from "#domain/Errors";
 import { type ActivityId, type CustomerId, HookId, type UserId } from "#domain/Ids";
 import type { Money } from "#domain/Money";
 import type { Person } from "#domain/Person";
@@ -191,8 +191,6 @@ export const among = <A extends { readonly id: string }>(
     Effect.fromOption,
     Effect.mapError(() => new NotFound()),
   );
-
-const isRefused = Schema.is(Refused);
 
 /** Says which part of what was sent it is that is refused, so that people find what they have to change. */
 export const inPart =
