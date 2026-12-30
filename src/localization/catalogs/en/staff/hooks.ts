@@ -217,6 +217,7 @@ export const hooks = {
     ChangePlanned: "Plan change scheduled for a renewal",
     ChangeWithdrawn: "Plan change withdrawn",
     DomainActed: "Domain changed at its registrar",
+    RegistrantSettled: "Change of registrant completed or declined",
     ZoneChanged: "DNS records of a domain changed",
     DomainEdited: "Domain edited by staff",
     TransferPrepared: "Transfer code of a domain added",

@@ -403,7 +403,11 @@ export const extensionOf = (name: HostName): Option.Option<Extension> =>
     Option.flatMap(Schema.decodeOption(Extension)),
   );
 
-/** Whether a name is under a generic top-level domain. Those of countries have two letters, or stand for others than a to z. */
+/**
+ * Whether the rules for generic domains hold for a name, which are the same everywhere. The registries of countries, whose
+ * extensions have two letters, have their own. Which are those of countries among the others in their own letters, the name does
+ * not say.
+ */
 export const isGeneric = (name: HostName): boolean => {
   const top = Array.lastNonEmpty(String.split(name, "."));
   return top.length > 2 && !String.startsWith("xn--")(top);

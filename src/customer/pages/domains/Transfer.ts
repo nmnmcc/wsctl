@@ -11,7 +11,7 @@ import { type Effect, Effects } from "#components/Effects";
 import { Page } from "#components/Page";
 import { Figures, Head, Part } from "#components/Record";
 import * as Revealed from "#components/Revealed";
-import { Day, Status } from "#components/Show";
+import { Day, Notice, Status } from "#components/Show";
 import { Stages } from "#components/Stages";
 import { Words } from "#components/Words";
 import { DomainId } from "#domain/Ids";
@@ -77,8 +77,9 @@ export const Transfer = Html.component({
       const { texts, visit, words } = h.reads;
       const { format } = words;
       const { overview, parts, transfer: own } = texts.domains;
+      const { transferable } = words.messages.registry;
       const { domain } = h.props;
-      const { actions, autoRenew, expiresOn, handover, id, name, recurring, registrant, status } = domain;
+      const { actions, autoRenew, expiresOn, handover, id, movableFrom, name, recurring, registrant, status } = domain;
       const rights = rightsOf(visit, domain);
       const { can, may } = rights;
       const host = format.host(name);
@@ -152,6 +153,7 @@ export const Transfer = Html.component({
                   Part(
                     h,
                     { title: own.elsewhere },
+                    movableFrom !== null && Notice(h, "warn", transferable(format.day(movableFrom))),
                     isLocked === true
                       ? h.p.class("faint").children(own.lockedFirst)
                       : TransferCode(h, {

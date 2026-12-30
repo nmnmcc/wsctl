@@ -504,6 +504,10 @@ export const activity: Messages["activity"] = (format, inWords) => ({
     `Domaine ${format.host(domain)} proposé à ${to} jusqu’au ${format.day(until)}`,
   DomainOfferWithdrawn: ({ domain, to }) => `Retrait de la proposition du domaine ${format.host(domain)} à ${to}`,
   DomainOfferDeclined: ({ domain, to }) => `Reprise du domaine ${format.host(domain)} refusée : ${to}`,
+  RegistrantSettled: ({ domain, isAgreed }) =>
+    isAgreed
+      ? `Changement de titulaire du domaine ${format.host(domain)} terminé`
+      : `Titulaire du domaine ${format.host(domain)} conservé, faute d’accord`,
   DomainActed: ({ domain, action }) =>
     ({
       register: `Enregistrement du domaine ${format.host(domain)}`,

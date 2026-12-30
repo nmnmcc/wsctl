@@ -618,14 +618,14 @@ layer(database())("Namecheap", (it) => {
         getContacts: contacts,
         setContacts: ok('<DomainSetContactResult Domain="example.co.uk" IsSuccess="true" />'),
       });
-      yield* extra(registrar.contacts).set(name, registration.contacts, {});
+      yield* extra(registrar.contacts).set(name, registration.contacts, {}, false);
       assert.deepStrictEqual(yield* lastCall, [
         "setContacts",
         { DomainName: name, RegistrantNexus: "C11", ...inTheirRoles },
       ]);
       const american = Registrar.HostName.make("example.us");
       const fields = valuesOf({ us_nexus: "C12", us_purpose: "P3" });
-      yield* extra(registrar.contacts).set(american, registration.contacts, fields);
+      yield* extra(registrar.contacts).set(american, registration.contacts, fields, false);
       assert.deepStrictEqual(yield* lastCall, [
         "setContacts",
         { DomainName: american, RegistrantNexus: "C12", RegistrantPurpose: "P3", ...inTheirRoles },

@@ -1617,8 +1617,8 @@ From one IP address, 60 domains can be looked at in a minute.
 
 Whoever chooses **Transfer** instead, or presses it in the search, sees at once whether the domain can move. wsctl asks the
 registry whether it is locked, when it was registered and transferred last, and when it expires. Generic extensions keep a
-domain where it is for 60 days after either of the two. As long as something is in the way, the page says what, and the order
-cannot go on. Where the registry does not tell, it goes on without the table.
+domain where it is for 60 days after either of the two. As long as something is in the way, the page says what, or from which
+day on the domain can move, and the order cannot go on. Where the registry does not tell, it goes on without the table.
 
 Most registries want a **transfer code**, also called auth code or EPP code, which the present provider gives. The order does
 not wait for it. If it is missing once everything else is settled, the customer gets a mail, and their order and the page of the domain

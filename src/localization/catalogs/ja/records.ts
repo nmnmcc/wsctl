@@ -431,6 +431,10 @@ export const activity: Messages["activity"] = (format, inWords) => ({
     `${to} にドメイン ${format.host(domain)} の譲渡を申し出（${format.day(until)} まで）`,
   DomainOfferWithdrawn: ({ domain, to }) => `${to} へのドメイン ${format.host(domain)} の譲渡の申し出を取り消し`,
   DomainOfferDeclined: ({ domain, to }) => `ドメイン ${format.host(domain)} の譲受を辞退：${to}`,
+  RegistrantSettled: ({ domain, isAgreed }) =>
+    isAgreed
+      ? `ドメイン ${format.host(domain)} の登録者の変更を完了`
+      : `同意が得られず、ドメイン ${format.host(domain)} の登録者を維持`,
   DomainActed: ({ domain, action }) =>
     ({
       register: `ドメイン ${format.host(domain)} を登録`,

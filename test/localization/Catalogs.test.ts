@@ -222,6 +222,7 @@ const samples: Readonly<Record<string, ReadonlyArray<Schema.Json>>> = {
   to: ["Aoi Tanaka", { _tag: "Colleague", id, name: "Aoi Tanaka" }],
   title: ["Contract 2026"],
   score: [72],
+  isAgreed: [true, false],
   isHeld: [true, false],
   todo: ["store.example"],
   left: [{ work: "renew", domain: "store.example" }],

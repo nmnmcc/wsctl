@@ -104,7 +104,7 @@ import { PayoutAccount, PayoutOutcome, PayoutSource } from "#domain/Payouts";
 import { Named } from "#domain/Purchases";
 import { Prospect, QuoteStep, QuoteWish, ToldAcceptance } from "#domain/Quotes";
 import type { Rate } from "#domain/Rate";
-import { Registrant } from "#domain/Registrant";
+import { Registrant, RegistrantChange } from "#domain/Registrant";
 import { RegistryValues } from "#domain/RegistryFields";
 import { type LeavingDoubt, Relocation, type RelocationStep } from "#domain/Relocations";
 import { CustomItem } from "#domain/Services";
@@ -1155,6 +1155,10 @@ export const domains = snakeCase.table(
     /** What the registrar asks if the registry wants more for this name than for others, as it was accepted. */
     premium: json(PremiumCosts),
     registrant: json(Registrant).$type<PlacedRegistrant>().notNull(),
+    /** That somebody still has to agree to that registrant, and whom its registry has until then. */
+    registrantChange: json(RegistrantChange),
+    /** The first day on which another registrar can get it, by the rules for generic domains. */
+    movableFrom: day(),
     nameservers: json(Schema.Array(HostName)).notNull(),
     /** The hosting that was ordered with it, to whose name servers it goes once both are there, as nobody has named others. */
     hostingId: uuid()
@@ -1194,6 +1198,7 @@ export const domains = snakeCase.table(
     check("domains_ordered", sql`${t.orderId} is null or ${t.orderedYears} is not null`),
     check("domains_amounts", sql`${t.firstAmount} >= 0 and ${t.recurringAmount} >= 0`),
     check("domains_premium_yearly", sql`${t.premium} is null or ${t.years} = 1`),
+    check("domains_registrant_change", sql`${t.registrantChange} is null or ${t.registrar} is not null`),
     check("domains_language", sql`${t.language} is null or ${t.name} ~ '(^|[.])xn--'`),
   ],
 );

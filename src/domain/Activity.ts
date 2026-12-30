@@ -469,6 +469,8 @@ export const Activity = Schema.TaggedUnion({
 
   DomainEdited: { ...Domain, changes: Schema.optionalKey(Schema.Array(DomainChange)) },
   DomainActed: { ...Domain, action: DomainAction },
+  /** Whoever had to agree to another registrant has done so, or the domain keeps the one that it had. */
+  RegistrantSettled: { ...Domain, isAgreed: Schema.Boolean },
   /** The records tell what a domain had before, so that it can be had again. */
   ZoneChanged: { ...Domain, ...ZoneChange.fields },
   /** Its transfer can begin, or begin again after it came to nothing. */

@@ -1,0 +1,112 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "de45395a-a42d-4834-8889-0cc0a54d4291",
+  "prevIds": [
+    "0f745aba-0f95-44e3-914c-874694106c36",
+    "5996ab62-fe7b-444d-8c7e-66ef7a36310a"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "domains",
+        "registrant_change"
+      ],
+      "writes": [
+        "s|col|public.domains.registrant_change",
+        "n|col|public.domains.registrant_change",
+        "e|col|public.domains.registrant_change"
+      ],
+      "reads": [
+        "n|tbl|public.domains",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "domains",
+        "movable_from"
+      ],
+      "writes": [
+        "s|col|public.domains.movable_from",
+        "n|col|public.domains.movable_from",
+        "e|col|public.domains.movable_from"
+      ],
+      "reads": [
+        "n|tbl|public.domains",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "domains"
+      ],
+      "writes": [
+        "s|ck|public.domains.domains_registrant_change",
+        "n|ck|public.domains.domains_registrant_change",
+        "e|ck|public.domains.domains_registrant_change",
+        "n|con|public.domains.domains_registrant_change"
+      ],
+      "reads": [
+        "n|tbl|public.domains",
+        "n|sch|public",
+        "n|col|public.domains.registrant_change",
+        "n|col|public.domains.registrar"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "domains",
+        "name": "registrant_change",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "domains",
+        "name": "movable_from",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "domains",
+        "name": "domains_registrant_change",
+        "value": "\"registrant_change\" is null or \"registrar\" is not null",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

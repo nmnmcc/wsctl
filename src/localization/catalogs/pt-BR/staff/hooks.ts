@@ -226,6 +226,7 @@ export const hooks: StaffTexts["hooks"] = {
     ChangePlanned: "Mudança de plano prevista para a renovação",
     ChangeWithdrawn: "Mudança de plano retirada",
     DomainActed: "Domínio alterado no registrador",
+    RegistrantSettled: "Troca de titular concluída ou recusada",
     ZoneChanged: "Registros DNS de um domínio alterados",
     DomainEdited: "Domínio editado pela equipe",
     TransferPrepared: "Código de transferência de domínio informado",

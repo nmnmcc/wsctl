@@ -9,7 +9,7 @@ import { type Delegation, needOfDomainAction } from "#domain/Domains";
 import type { Refused } from "#domain/Errors";
 import type { DomainId } from "#domain/Ids";
 import type { OwnDomainView } from "#domain/OwnDomains";
-import type { ContactsInput } from "#domain/Registrant";
+import type { ContactsChange } from "#domain/Registrant";
 import type { SigningInput } from "#domain/Signing";
 import type {
   ForwardsChange,
@@ -69,7 +69,7 @@ const atRegistrar = <E2, R2>(
       at(id, (subject) => Management.setLock(subject, payload.isLocked)),
     showAuthCode: ({ params: { id } }: Asked) => Effect.map(at(id, Management.authCode), (code) => ({ code })),
     contacts: ({ params: { id } }: Asked) => at(id, Management.contacts),
-    setContacts: ({ params: { id }, payload }: Told<ContactsInput>) =>
+    setContacts: ({ params: { id }, payload }: Told<ContactsChange>) =>
       at(id, (subject) => Management.setContacts(subject, payload)),
     verification: ({ params: { id } }: Asked) => at(id, Management.verification),
     resendVerification: ({ params: { id } }: Asked) => at(id, Management.resendVerification),

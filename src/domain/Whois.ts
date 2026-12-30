@@ -68,8 +68,15 @@ export interface TransferCheck {
   readonly day: CalendarDate | null;
   /** What the registry says that keeps the name. */
   readonly hindrances: ReadonlyArray<string>;
+  /** The first day on which it no longer keeps the name. Nothing if it does not, or if nobody knows. */
+  readonly from: CalendarDate | null;
   readonly isPassed: boolean;
 }
+
+/** The first day on which a name can go to another registrar that was registered or came to its present one on some day. */
+export const movableAfter = (name: HostName, day: CalendarDate): CalendarDate | null =>
+  // The registry of a country has rules of its own.
+  isGeneric(name) ? addDays(day, settling) : null;
 
 /** Whether a name can go to another registrar today, as far as its registry tells. */
 export const transferChecks = (
@@ -78,15 +85,13 @@ export const transferChecks = (
 ): ReadonlyArray<TransferCheck> => {
   const byStatus = (check: "expiry" | "lock", day: CalendarDate | null, hindering: ReadonlyArray<string>) => {
     const hindrances = Array.intersection(statuses, hindering);
-    return { check, day, hindrances, isPassed: Array.isReadonlyArrayEmpty(hindrances) };
+    return { check, day, hindrances, from: null, isPassed: Array.isReadonlyArrayEmpty(hindrances) };
   };
-  const byDay = (check: "registered" | "transferred", day: CalendarDate | null) => ({
-    check,
-    day,
-    hindrances: [],
-    // The registry of a country has rules of its own.
-    isPassed: day === null || !isGeneric(name) || !isAfter(addDays(day, settling), today),
-  });
+  const byDay = (check: "registered" | "transferred", day: CalendarDate | null) => {
+    const from = day === null ? null : movableAfter(name, day);
+    const isPassed = from === null || !isAfter(from, today);
+    return { check, day, hindrances: [], from: isPassed ? null : from, isPassed };
+  };
   return [
     byStatus("lock", null, locks),
     byDay("registered", registeredOn),
@@ -94,6 +99,12 @@ export const transferChecks = (
     byStatus("expiry", expiresOn, endings),
   ];
 };
+
+/** The first day on which nothing that ends by itself keeps a name any more. Nothing if there is no such thing. */
+export const movableOn = (checks: ReadonlyArray<TransferCheck>): CalendarDate | null =>
+  Array.reduce(checks, checks[0]?.from ?? null, (latest, { from }) =>
+    from === null || (latest !== null && isAfter(latest, from)) ? latest : from,
+  );
 
 /** Whether a name cannot go to another registrar today. Where its registry does not tell, the present one has the last word. */
 export const cannotMove = (record: DomainRecord, today: CalendarDate): boolean =>

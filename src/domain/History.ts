@@ -90,6 +90,7 @@ export const needsOfHistory = {
   ChangeWithdrawn: "services",
 
   DomainActed: "domains",
+  RegistrantSettled: "domains",
   ZoneChanged: "domains",
   AutoRenewChanged: "domains",
   DomainExtraOrdered: "domains",

@@ -418,6 +418,10 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   DomainOffered: ({ domain, to, until }) => `向 ${to} 移交域名 ${format.host(domain)}，接受期限 ${format.day(until)}`,
   DomainOfferWithdrawn: ({ domain, to }) => `取消向 ${to} 移交域名 ${format.host(domain)}`,
   DomainOfferDeclined: ({ domain, to }) => `拒绝接受域名 ${format.host(domain)} 的移交：${to}`,
+  RegistrantSettled: ({ domain, isAgreed }) =>
+    isAgreed
+      ? `域名 ${format.host(domain)} 的注册人变更已完成`
+      : `未获同意，域名 ${format.host(domain)} 的注册人保持不变`,
   DomainActed: ({ domain, action }) =>
     ({
       register: `注册域名 ${format.host(domain)}`,

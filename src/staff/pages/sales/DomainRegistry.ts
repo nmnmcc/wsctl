@@ -57,7 +57,9 @@ const known = {
 /** The switches of a domain, which act at once. */
 export const DomainSettings = Html.component({
   name: "DomainSettings",
-  props: Schema.Struct(Struct.pick(StaffDomainView.fields, ["actions", "autoRenew", "id", "name", "status"])),
+  props: Schema.Struct(
+    Struct.pick(StaffDomainView.fields, ["actions", "autoRenew", "id", "movableFrom", "name", "status"]),
+  ),
   model: Schema.Null,
   message: Schema.Never,
   reads: { words: Words, texts: Texts },
@@ -75,7 +77,7 @@ export const DomainSettings = Html.component({
     view: (h) => {
       const { texts, words } = h.reads;
       const { domain: own } = texts.sales;
-      const { actions, autoRenew, id, name, status } = h.props;
+      const { actions, autoRenew, id, movableFrom, name, status } = h.props;
       const host = words.format.host(name);
       const isLocked = Option.getOrNull(AsyncResult.value(h.queries.information))?.isLocked ?? null;
       const canSign = Array.contains(actions, "sign");
@@ -103,7 +105,12 @@ export const DomainSettings = Html.component({
           isLocked !== null && {
             key: "lock",
             name: own.lock,
-            about: isLocked ? "" : own.unlockConsequence,
+            about:
+              movableFrom !== null
+                ? words.messages.registry.transferable(words.format.day(movableFrom))
+                : isLocked
+                  ? ""
+                  : own.unlockConsequence,
             end: LockSwitch(h, {
               props: {
                 subject: id,

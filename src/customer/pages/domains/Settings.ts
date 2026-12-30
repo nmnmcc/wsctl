@@ -5,6 +5,7 @@ import { Component } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import { GetSigning, signingLine } from "#components/domain/Signing";
+import { awaitedText } from "#components/domain/Verification";
 import { SettingLines } from "#components/Lines";
 import { Part } from "#components/Record";
 import { Words } from "#components/Words";
@@ -60,7 +61,7 @@ export const Settings = Html.component({
       const { common } = words.messages;
       const { settings: own } = texts.domains;
       const { domain, isWhole } = h.props;
-      const { extras, id, name, nameservers, outlook, registrant } = domain;
+      const { extras, id, movableFrom, name, nameservers, outlook, registrant } = domain;
       const { can, may } = rightsOf(visit, domain);
       const host = words.format.host(name);
       const { session } = visit;
@@ -70,7 +71,11 @@ export const Settings = Html.component({
         key: "lock",
         name: own.lock,
         about:
-          isLocked === null && AsyncResult.isFailure(h.queries.information) ? words.messages.registry.unanswered : "",
+          isLocked === null && AsyncResult.isFailure(h.queries.information)
+            ? words.messages.registry.unanswered
+            : movableFrom === null
+              ? ""
+              : words.messages.registry.transferable(words.format.day(movableFrom)),
         end:
           isLocked !== null &&
           LockSwitch(h, {
@@ -121,28 +126,23 @@ export const Settings = Html.component({
 
       const signing = can("sign") && signingLine(h, words, domain, h.queries.signing);
 
-      const { isChanging, isVerified } = Option.getOrElse(AsyncResult.value(h.queries.verification), () => ({
-        isChanging: false,
+      const { change, isVerified } = Option.getOrElse(AsyncResult.value(h.queries.verification), () => ({
+        change: null,
         isVerified: null,
       }));
       const link = (what: string, href: string) =>
         h.a.attrs({ href, "aria-label": common.about(common.edit, what) }).children(common.edit);
-      const email = (isWhole || isVerified !== null || isChanging) && {
+      const email = (isWhole || isVerified !== null || change !== null) && {
         key: "email",
         name: own.email,
         about: Array.join(
-          [
-            registrant.email,
-            ...(isChanging
-              ? [own.changing]
-              : isVerified === null
-                ? []
-                : [isVerified ? own.confirmed : own.unconfirmed]),
-          ],
+          change === null
+            ? [registrant.email, ...(isVerified === null ? [] : [isVerified ? own.confirmed : own.unconfirmed])]
+            : [own.changing, awaitedText(words, change)],
           " · ",
         ),
         end:
-          isChanging || isVerified === false
+          change !== null || isVerified === false
             ? ResendButton(h, {
                 props: {
                   subject: id,

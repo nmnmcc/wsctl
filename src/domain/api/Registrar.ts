@@ -5,7 +5,7 @@ import { HttpApiEndpoint, HttpApiSchema } from "effect/http-api";
 import { Delegation, DomainOutcome, DomainsChange, Information, ManyDomains, Verification } from "../Domains.ts";
 import { NotFound, Refused, TooMany } from "../Errors.ts";
 import { DomainId } from "../Ids.ts";
-import { ContactsInput, DomainContacts } from "../Registrant.ts";
+import { ContactsChange, DomainContacts } from "../Registrant.ts";
 import { Signing, SigningInput } from "../Signing.ts";
 import {
   Compared,
@@ -124,7 +124,7 @@ export const registrarWork = [
 /** Changes who holds it. Where the operator looks after all domains, customers only change the registrant. */
 export const setContacts = HttpApiEndpoint.put("setContacts", "/domains/:id/contacts", {
   params,
-  payload: ContactsInput,
+  payload: ContactsChange,
   error,
 }).middleware(Confirmed);
 

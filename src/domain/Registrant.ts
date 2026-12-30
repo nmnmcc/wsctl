@@ -1,5 +1,5 @@
 /** Who a domain is registered for. Registries want names in two parts, where a person has two. */
-import { Array, Equal, Option, pipe, Schema, String } from "effect";
+import { Array, Equal, Option, pipe, Schema, String, Struct } from "effect";
 
 import { Address, type Whereabouts } from "./Address.ts";
 import { Phone, reachable } from "./Phone.ts";
@@ -36,11 +36,68 @@ export const ContactsInput = Schema.Struct({ registrant: Registrant, admin: Own,
 export type ContactsInput = typeof ContactsInput.Type;
 type Written = typeof ContactsInput.Encoded;
 
+/** The contacts that a domain shall have, and what whoever has it says to the lock that may follow. */
+export const ContactsChange = Schema.Struct({
+  ...ContactsInput.fields,
+  /**
+   * Whether the domain is not to be locked against transfers because somebody else becomes its registrant. Whoever has it says
+   * so before the change. It counts only where `onNewRegistrant` says that the lock can be refused.
+   */
+  refusesLock: Schema.optionalKey(Schema.Boolean),
+});
+export type ContactsChange = typeof ContactsChange.Type;
+
+/** Whoever has a domain now, and whoever is to have it. */
+export const Party = Schema.Literals(["former", "next"]);
+export type Party = typeof Party.Type;
+
+/** What a registrar does when somebody else becomes the registrant of a domain: another name, organization or email address. */
+export const RegistrantTerms = Schema.Struct({
+  /** Whom it asks by email to agree. Nobody if it agrees in their place, and only tells both of them. */
+  asks: Schema.Array(Party),
+  /** The lock against transfers that follows. Nothing if there is none. */
+  lock: Schema.NullOr(
+    Schema.Struct({
+      days: Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 365 })),
+      /** Whether whoever has the domain can refuse it before the change. */
+      canBeRefused: Schema.Boolean,
+    }),
+  ),
+});
+export type RegistrantTerms = typeof RegistrantTerms.Type;
+
+/** What ICANN asks of every registrar for generic domains, unless it does more for its customers. */
+export const usualTerms: RegistrantTerms = { asks: Party.literals, lock: { days: 60, canBeRefused: false } };
+
+/** Who a registrant is, as it is written. Whoever changes any of this makes the domain somebody else's. */
+export const Identity = Schema.Struct({
+  givenName: Schema.String,
+  familyName: Schema.String,
+  organization: Schema.String,
+  email: Schema.String,
+});
+export type Identity = typeof Identity.Type;
+export const identity = Struct.keys(Identity.fields);
+
+export const isSamePerson = (one: Identity, other: Identity): boolean =>
+  Equal.equals(Struct.pick(one, identity), Struct.pick(other, identity));
+
+/** A new registrant that somebody still has to agree to. */
+export const RegistrantChange = Schema.Struct({
+  /** Whom the registry still has, as it writes them. */
+  former: Identity,
+  /** For how many days the domain is locked once it is done. Nothing without a lock. */
+  lock: Schema.NullOr(Schema.Int),
+});
+export type RegistrantChange = typeof RegistrantChange.Type;
+
 /** The contacts that a domain has, as whoever changes them begins with. */
 export const DomainContacts = Schema.Struct({
   contacts: Schema.toEncoded(ContactsInput),
   /** Whether the other roles can have contacts of their own. */
   hasOthers: Schema.Boolean,
+  /** What follows if it gets another registrant. Nothing as long as no registrar has it. */
+  onNewRegistrant: Schema.NullOr(RegistrantTerms),
 });
 export type DomainContacts = typeof DomainContacts.Type;
 

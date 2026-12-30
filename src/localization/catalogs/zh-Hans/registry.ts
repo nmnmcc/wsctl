@@ -69,15 +69,23 @@ export const registry: RegistryWords = {
     others: "其他联系人",
     also: "同时用于",
     changes: { title: "变更", field: "字段", before: "原值", after: "新值" },
-    effects: { consent: "确认（如有要求）", lock: "转移锁", lockedFor: "最长 60 天" },
+    effects: {
+      consent: "确认（如有要求）",
+      notice: "通知",
+      lock: "转移锁",
+      lockedFor: (days) => `最长 ${days.text} 天`,
+      refuse: "拒绝转移锁",
+    },
     saved: "联系人已保存",
   },
   verification: {
     waiting: (email) => `${email} 未验证；15 天内不验证，域名将停用`,
     changing: "注册人变更等待同意",
+    until: (day) => `截止 ${day}`,
     resend: "重新发送",
     sent: "邮件已发送",
   },
+  transferable: (day) => `自 ${day} 起可转移`,
   /** The records of a domain as a file that other name servers read. */
   zone: {
     import: "导入",

@@ -6,16 +6,18 @@ import { Array, Effect, Equal, Match, Option, Predicate, Record, Schema, Struct 
 import { RateLimiter } from "effect/persistence";
 
 import type { Answers } from "#domain/CustomFields";
-import type { Arrival, Delegation, DomainOutcome, DomainsChange } from "#domain/Domains";
+import type { Arrival, Delegation, DomainOutcome, DomainsChange, Verification } from "#domain/Domains";
 import { reasonOf, Refused } from "#domain/Errors";
 import { isAmong, parting, type Passages } from "#domain/ForwardConsents";
 import {
   apart,
   Contacts,
+  type ContactsChange,
   type ContactsInput,
   type DomainContacts,
   type InRoles,
   inRoles,
+  isSamePerson,
   onlyRegistrant,
   Registrant,
 } from "#domain/Registrant";
@@ -52,6 +54,7 @@ import { NameServers } from "./modules/NameServers.ts";
 import { auditAccount, inPart, inquiry, ofAccount, Office, operation, withAccount } from "./Operation.ts";
 import { type PlacedRegistrant, verifyRegistrant } from "./Places.ts";
 import { abilitiesOf } from "./plugins/Registry.ts";
+import * as Registrants from "./Registrants.ts";
 import { allow, byHand, consult, domainAt, inState, offered, perform, type Subject } from "./Registrars.ts";
 import * as RegistryFields from "./RegistryFields.ts";
 import * as Signing from "./Signing.ts";
@@ -149,31 +152,58 @@ export const contacts = Effect.fn("Management.contacts")(function* (subject: Sub
   const { contact, hasOthers } = yield* inquiry(operator);
   if (Predicate.isNull(registrar) || Domains.isExpected(domain)) {
     const recorded = yield* Effect.orDie(written(registrant));
-    return { contacts: { registrant: recorded, ...nobodyElse }, hasOthers: false } satisfies DomainContacts;
+    return {
+      contacts: { registrant: recorded, ...nobodyElse },
+      hasOthers: false,
+      onNewRegistrant: null,
+    } satisfies DomainContacts;
   }
-  const recorded = yield* consult(subject, "get contacts", allow("contacts"), (opened, { name }) =>
-    Effect.flatMap(offered(opened.contacts), ({ get }) => get(name)),
+  const { recorded, terms } = yield* consult(subject, "get contacts", allow("contacts"), (opened, { name }, nature) =>
+    Effect.flatMap(offered(opened.contacts), ({ get }) =>
+      Effect.map(get(name), (known) => ({ recorded: known, terms: Registrants.termsOf(name, nature) })),
+    ),
   );
   const usual = Predicate.isNull(contact) ? null : yield* Effect.orDie(written(contact));
   return {
     contacts: hasOthers ? apart(recorded, usual) : { registrant: recorded.registrant, ...nobodyElse },
     hasOthers,
+    onNewRegistrant: terms,
   } satisfies DomainContacts;
 });
 
 /** Has the registrar give a domain these contacts, and what its registry asks beside them. */
-export const applyContacts = (subject: Subject, input: InRoles<PlacedRegistrant>) =>
+export const applyContacts = (subject: Subject, input: InRoles<PlacedRegistrant>, refusesLock = false) =>
   perform(subject, {
     name: "contacts",
-    begin: ({ name, registryValues }) =>
-      Effect.map(operator, ({ contact, hasOthers }) => ({
-        name,
-        registryValues,
-        all: inRoles(hasOthers ? input : onlyRegistrant(input.registrant), contact),
-      })),
-    ask: (registrar, { all, name, registryValues }) =>
-      Effect.flatMap(offered(registrar.contacts), ({ set }) => set(name, all, registryValues)),
-    record: ({ id }) => Domains.update(id, { registrant: input.registrant }),
+    begin: ({ arrival, name, registrant, registryValues }) =>
+      Effect.gen(function* () {
+        const { contact, hasOthers } = yield* operator;
+        const next = yield* Effect.orDie(written(input.registrant));
+        return {
+          name,
+          registryValues,
+          all: inRoles(hasOthers ? input : onlyRegistrant(input.registrant), contact),
+          next,
+          // One that came from another registrar may have had somebody else there.
+          isAnother: arrival.hasNewRegistrant || !isSamePerson(yield* Effect.orDie(written(registrant)), next),
+        };
+      }),
+    ask: (registrar, { all, isAnother, name, next, registryValues }) =>
+      Effect.gen(function* () {
+        const { get, set } = yield* offered(registrar.contacts);
+        const before = isAnother ? yield* get(name) : null;
+        yield* set(name, all, registryValues, refusesLock);
+        return before === null ? null : yield* Registrants.begun(registrar, name, before, next);
+      }),
+    record: (domain, begun) =>
+      Effect.gen(function* () {
+        const { arrival, id } = domain;
+        yield* Domains.update(id, {
+          registrant: input.registrant,
+          arrival: { ...arrival, hasNewRegistrant: false },
+        });
+        if (begun !== null) yield* Registrants.begin(domain, begun, refusesLock);
+      }),
   });
 
 const placedOrNone = (part: keyof ContactsInput, contact: Registrant | null) =>
@@ -187,14 +217,14 @@ const placed = ({ admin, billing, registrant, tech }: ContactsInput) =>
     billing: placedOrNone("billing", billing),
   });
 
-export const setContacts = Effect.fn("Management.setContacts")(function* (subject: Subject, input: ContactsInput) {
+export const setContacts = Effect.fn("Management.setContacts")(function* (subject: Subject, input: ContactsChange) {
   const kept = yield* placed(input);
   const domain = yield* domainAt(subject);
   yield* Domains.isExpected(domain)
     ? prepare(subject, "contacts", { hasNewRegistrant: true }, { registrant: kept.registrant })
     : Predicate.isNull(domain.registrar)
       ? byHand(subject, "contacts", ({ id }) => Domains.update(id, { registrant: kept.registrant }))
-      : applyContacts(subject, kept);
+      : applyContacts(subject, kept, input.refusesLock);
 });
 
 /** Tells the registry of a domain what it asks, with the contacts that it has already. */
@@ -215,7 +245,8 @@ const applyAnswers = (subject: Subject, answers: Answers) =>
             refused("The registrar has contacts that are incomplete. Enter the contacts of the domain first."),
           ),
         );
-        yield* set(name, all, values);
+        // The registrant stays who they are, so that nothing is locked.
+        yield* set(name, all, values, false);
         return values;
       }),
     record: ({ id }, values) => Domains.update(id, { registryValues: values }),
@@ -398,13 +429,21 @@ export const applyForwards = (subject: Subject) =>
     record: () => Effect.void,
   });
 
-/** Whether the registrant has proven that they read their mail, and whether somebody has to agree to a new one. */
+/** Whether the registrant has proven that they read their mail, and who still has to agree to a new one. */
 export const verification = (subject: Subject) =>
-  consult(subject, "get verification", allow("verification"), (registrar, { name }) =>
-    Effect.flatMap(offered(registrar.verification), ({ get }) => get(name)),
+  consult(subject, "get verification", allow("verification"), (registrar, domain) =>
+    Effect.gen(function* () {
+      const { get } = yield* offered(registrar.verification);
+      const { change, isVerified } = yield* get(domain.name);
+      return {
+        isVerified,
+        change:
+          change === null ? null : { until: change.until, waitsFor: Registrants.awaited(domain, change.waitsFor) },
+      } satisfies Verification;
+    }),
   );
 
-/** Has the registrar ask the registrant once more. */
+/** Has the registrar ask once more whoever has not answered yet. */
 export const resendVerification = (subject: Subject) =>
   perform(subject, {
     name: "verification",

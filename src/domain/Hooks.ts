@@ -226,6 +226,7 @@ export const needsOfEvent = {
   ChangePlanned: "services",
   ChangeWithdrawn: "services",
   DomainActed: "services",
+  RegistrantSettled: "services",
   ZoneChanged: "services",
   DomainEdited: "services",
   TransferPrepared: "services",

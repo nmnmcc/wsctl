@@ -210,6 +210,7 @@ export const hooks: StaffTexts["hooks"] = {
     ChangePlanned: "已计划在续费时变更套餐",
     ChangeWithdrawn: "已撤回套餐变更",
     DomainActed: "域名在注册商处已变更",
+    RegistrantSettled: "注册人变更已完成或被拒绝",
     ZoneChanged: "域名的 DNS 记录已更改",
     DomainEdited: "员工修改了域名",
     TransferPrepared: "已填写域名的转移码",
