@@ -45,8 +45,9 @@ Do not let both systems work on the same customers. Both would write invoices an
 
 ### On the page
 
-**Settings → Imports → New import** takes the files, and says what is in each by its name. For one with another name you choose
-its **Contents**. If there is a [plan](#the-plan), add it with them. Then say how the files are written:
+**Settings → Imports → New import** takes the files, and says what is in each by its name, also where another system calls it
+otherwise, such as `transactions.csv` for payments. For one with another name you choose its **Contents**, without which nothing
+can be tried. If there is a [plan](#the-plan), add it with them. Then say how the files are written:
 
 - **Source** is a name for the other system. Keep it when you import again.
 - **Dates**, **Amounts** and **Time zone** are how the files write days and numbers, and where the clock was that their times are

@@ -31,6 +31,7 @@ export const imports = {
   files: "Files",
   name: "File",
   contents: "Contents",
+  contentsOpen: "Contents required for each file before a trial",
   file: {
     customers: "Customers",
     contacts: "Contacts",

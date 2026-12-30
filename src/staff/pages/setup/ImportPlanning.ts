@@ -2,7 +2,7 @@
  * The plan of an import as a form holds it. What the files call or write otherwise is a list there, and an entry of it can
  * wait for somebody to say what it means here.
  */
-import { Array, pipe, Predicate, Record, Result, Schema, SchemaTransformation } from "effect";
+import { Array, Option, pipe, Predicate, Record, Result, Schema, SchemaTransformation, String } from "effect";
 
 import { DayOrder, DecimalMark, ImportFile, ImportPlan, type ImportReport } from "#domain/Imports";
 
@@ -28,6 +28,30 @@ const Held = Schema.Struct({
 type Held = typeof Held.Type;
 
 type Written = typeof ImportPlan.Encoded;
+
+/** What other systems call the files that they write, without what is no letter. */
+const alsoFiles: Readonly<Record<ImportFile, ReadonlyArray<string>>> = {
+  customers: ["clients", "users"],
+  contacts: [],
+  services: ["hosting"],
+  domains: [],
+  invoices: [],
+  lines: ["invoicelines", "invoiceitems", "lineitems"],
+  payments: ["transactions"],
+  tickets: [],
+  messages: ["replies", "ticketreplies", "ticketmessages"],
+};
+
+/** The records that a file has by its name, unless another one has them already. */
+export const kindNamed = (name: string, taken: ReadonlyArray<ImportFile | null>): ImportFile | null => {
+  const word = pipe(name, String.toLowerCase, String.replace(/\.csv$/u, ""), String.replaceAll(/[^\p{L}]/gu, ""));
+  return Option.getOrNull(
+    Array.findFirst(
+      ImportFile.literals,
+      (kind) => (word === kind || Array.contains(alsoFiles[kind], word)) && !Array.contains(taken, kind),
+    ),
+  );
+};
 
 /** The entries by a name of each, with what is made of those that share it. */
 const under = <A, B>(

@@ -3,7 +3,7 @@ import { assert, describe, it } from "@effect/vitest";
 import { Result, Schema } from "effect";
 
 import { ImportPlan } from "#domain/Imports";
-import { freeFor, PlanInput, type PlanValues, withUnknown } from "#staff/pages/setup/ImportPlanning";
+import { freeFor, kindNamed, PlanInput, type PlanValues, withUnknown } from "#staff/pages/setup/ImportPlanning";
 
 // oxlint-disable-next-line effecttsgo/schema-sync -- What tests write here is a plan.
 const planOf = Schema.decodeSync(ImportPlan);
@@ -31,7 +31,18 @@ const held: PlanValues = {
   same: ["1042"],
 };
 
+const named = (name: string) => kindNamed(name, []);
+
 describe("The plan of an import", () => {
+  it("knows the records in a file by its name, also by the one that other systems give it", () => {
+    assert.strictEqual(named("customers.csv"), "customers");
+    assert.strictEqual(named("Transactions.CSV"), "payments");
+    assert.strictEqual(named("Ticket Replies.csv"), "messages");
+    assert.strictEqual(named("constructor.csv"), null);
+    // Whoever has two of them says which one is meant.
+    assert.strictEqual(kindNamed("clients.csv", ["customers"]), null);
+  });
+
   it("is in its form what it is in its file", () => {
     assert.deepStrictEqual(Schema.encodeResult(PlanInput)(plan), Result.succeed(held));
     assert.deepStrictEqual(Schema.decodeResult(PlanInput)(held), Result.succeed(plan));

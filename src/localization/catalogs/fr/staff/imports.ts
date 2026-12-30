@@ -26,6 +26,7 @@ export const imports: StaffTexts["imports"] = {
   files: "Fichiers",
   name: "Fichier",
   contents: "Contenu",
+  contentsOpen: "Contenu de chaque fichier obligatoire avant un essai",
   file: {
     customers: "Clients",
     contacts: "Contacts",

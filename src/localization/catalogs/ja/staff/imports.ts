@@ -23,6 +23,7 @@ export const imports: StaffTexts["imports"] = {
   files: "ファイル",
   name: "ファイル",
   contents: "内容",
+  contentsOpen: "試行の前に各ファイルの内容の指定が必要",
   file: {
     customers: "顧客",
     contacts: "担当者",
