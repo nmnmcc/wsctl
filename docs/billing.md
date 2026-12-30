@@ -838,7 +838,7 @@ of these are true:
 wsctl asks the authorities that are switched on in **Settings → Tax authorities**. It asks as soon as a number is
 entered, and again when the last answer is older than 30 days. **Until a number is confirmed, taxes are charged.** A
 customer sees in the account and at the checkout what is known about the number. If an authority does not know it, they
-get a mail. Nobody is told anything while the authority does not answer: wsctl tries again for some hours, then shows it
+get a mail. No customer is told anything while the authority does not answer: wsctl tries again for some hours, then shows it
 in **Operations → Status → Health**, and asks again with the next daily work.
 
 Somebody who orders for the first time does not have to wait for that. wsctl asks while they fill in the checkout, and the
@@ -849,7 +849,9 @@ the sum with taxes, and that is what they are charged. The answer is kept with t
 Each answer is kept, with the name and address that the authority has for the number, and with a reference that proves
 your question if your own VAT number is in **Settings → Company details**. You find them under **Details** of the customer, with **VAT number checks** beside **Billing**,
 where you can ask again as well, and where you read which taxes the customer pays now and on which day the authority is asked
-again. Nobody can change them. The customer reads on each invoice without tax for this reason
+again. A day on which the authority did not answer stands there as well, and changes nothing about the last answer. Nobody can
+change any of this. **PDF** makes one document of it, in the language of your installation, for an audit that asks why you
+charged no tax. The customer reads on each invoice without tax for this reason
 what the authority has last said about the number that is on it: whether it is valid, when that was checked, and the registered name.
 
 What was charged only because the authority had not answered yet is given back. As soon as it confirms the number, a credit

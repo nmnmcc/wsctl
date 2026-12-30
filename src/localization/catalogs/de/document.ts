@@ -116,5 +116,21 @@ export const document: Messages["document"] = {
     given: "Angegeben",
     missing: "Fehlt noch",
   },
+  taxIds: {
+    title: "Prüfungen der USt-IdNr.",
+    customer: "Kundenkonto",
+    authority: "Behörde",
+    registered: "Eingetragen auf",
+    reference: "Aktenzeichen",
+    checkedAt: "Gefragt am",
+    result: "Ergebnis",
+    states: { awaited: "Wird geprüft", confirmed: "Bestätigt", unknown: "Unbekannt", silent: "Keine Antwort" },
+  },
+  data: {
+    title: "Kopie der gespeicherten Daten",
+    about:
+      "Das Wichtigste aus jedem Datensatz, ohne Passwörter und Geheimnisse. Alle Einzelheiten stehen in der JSON-Datei, die an derselben Stelle abrufbar ist.",
+    records: "Einträge",
+  },
   withdrawal,
 };

@@ -1,11 +1,13 @@
 /** What is known about the number of a customer, in a word. */
 import type { Html } from "effect/ui/html";
 
-import { Status, type Mood } from "#components/Show";
+import { type Mood, Status } from "#components/Show";
+import type { Wording } from "#components/Words";
 import type { TaxIdState } from "#domain/TaxId";
-import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
-const moods: Readonly<Record<TaxIdState, Mood>> = { awaited: "warn", confirmed: "good", unknown: "bad" };
+type Known = TaxIdState | "silent";
 
-export const TaxIdBadge = <M>(h: Html.H<M>, { customers }: StaffTexts, state: TaxIdState) =>
-  Status(h, moods[state], customers.taxIds.state[state]);
+const moods: Readonly<Record<Known, Mood>> = { awaited: "warn", confirmed: "good", unknown: "bad", silent: "bad" };
+
+export const TaxIdBadge = <M>(h: Html.H<M>, { messages }: Wording, state: Known) =>
+  Status(h, moods[state], messages.document.taxIds.states[state]);

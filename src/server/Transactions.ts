@@ -30,6 +30,7 @@ import {
 import * as Ahead from "./Ahead.ts";
 import * as Consequences from "./Consequences.ts";
 import { Database, Writer } from "./database/Database.ts";
+import { narrowed } from "./database/Narrowed.ts";
 import * as tables from "./database/schema/index.ts";
 import { after, given, matching, searchable } from "./database/Search.ts";
 import { contentsOf } from "./InvoiceContents.ts";
@@ -335,21 +336,18 @@ const meant = Effect.fnUntraced(function* (filter: TransactionSumsFilter) {
   const { currency, customerId, from, gateway, invoiceId, reference, search, state, until } = filter;
   const { allocations, customers, invoices, transactions } = tables;
   const shares = read.select({ id: allocations.transactionId }).from(allocations);
-  const isIn = state === undefined ? undefined : (yield* states)[state];
+  const isIn = yield* states;
   return (of: Columns) =>
     and(
       customerId === undefined ? undefined : eq(of.customerId, customerId),
       from === undefined ? undefined : gte(of.paidOn, from),
       until === undefined ? undefined : lte(of.paidOn, until),
-      gateway === undefined ? undefined : eq(of.gateway, gateway),
+      narrowed(gateway, (one) => eq(of.gateway, one)),
       reference === undefined ? undefined : eq(of.reference, reference),
-      isIn?.(of),
-      currency === undefined
-        ? undefined
-        : inArray(
-            of.customerId,
-            read.select({ id: customers.id }).from(customers).where(eq(customers.currency, currency)),
-          ),
+      narrowed(state, (one) => isIn[one](of)),
+      narrowed(currency, (one) =>
+        inArray(of.customerId, read.select({ id: customers.id }).from(customers).where(eq(customers.currency, one))),
+      ),
       invoiceId === undefined
         ? undefined
         : exists(shares.where(and(eq(allocations.transactionId, of.id), eq(allocations.invoiceId, invoiceId)))),

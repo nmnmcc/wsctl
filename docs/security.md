@@ -144,7 +144,9 @@ the address of the account and its contacts.
 In **Customers → People** staff see everyone who can sign in: which accounts they get into and as what, with what they sign in,
 whether two-step sign-in is on, whether their address is confirmed, and when and from where they last signed in. The list has
 [views](operating.md#saved-views) of those without two-step sign-in, those whose address is not confirmed, those who get into no
-open account, and those whose last try to sign in within 30 days was refused. The page of each has what they may do in these accounts and when they were last in
+open account, those whose last try to sign in within 30 days was refused, and those who have never signed in. **Export** makes a
+file for a spreadsheet of all that the list shows, or of those that are chosen in it. It needs **Export people**, as it has
+addresses of people, and the [log keeps who took one](operating.md#exports). The page of each has what they may do in these accounts and when they were last in
 them, the last times that they signed in or tried to, with the IP address, the [country of its network](#who-was-turned-away) and the device, and
 all places where they are signed in now. Tries that failed one after the other from the same place are one line. There staff also sign them out, in one
 place or everywhere, send links for a new password and take two-step sign-in away from whoever
@@ -843,7 +845,8 @@ changed the role, and when:
 - **Change** is for everything that has no permission of its own, and **Delete** for what is then gone.
 - **Read-only** chooses **View** everywhere, with the reports, the disputes, the balances at payment providers and all projects.
 - For customers: **Close accounts**, **Sign-in and contacts**, who can sign in and who gets mails, which covers owners, addresses and
-  second steps, and **Act as customer**, which is to [be in their account](#staff-in-the-account-of-a-customer) for a while.
+  second steps, **Act as customer**, which is to [be in their account](#staff-in-the-account-of-a-customer) for a while, and
+  **Export people**, which is to take those who sign in away as a file.
 - For billing: **Refunds**, **View disputes**, **Respond to disputes**, **Give up disputes**, and **Provider balances**, what payment
   providers hold for you.
 - For services and domains: **Passwords and transfer codes**, to see and set them and to get into panels, which is also needed to hand one to
@@ -1198,7 +1201,9 @@ Which law applies to you, and what your privacy notice has to say, wsctl does no
 **Stored data** in the profile of an account is for its owner. It shows what they have asked for and what you answered, which
 they get by mail as well. Before it gives away the copy, and before it sends a request or takes one back, it asks them who they are:
 
-- **Copy of all data** is the same JSON file that staff can load, at once and without anybody of yours. It leaves out what
+- **Copy of all data** is what staff can load as well, at once and without anybody of yours: a PDF for people to read, with the
+  main facts of each order, invoice, ticket or mail and what was said in tickets and projects, and a JSON file with every
+  detail for a program. It leaves out what
   staff noted for themselves: notes, to-dos, internal answers in tickets with their files, notes in projects with their
   files, the tags of tickets, fields that only staff see, mails to staff, and remarks on services, domains, quotes,
   payments and disputes. It leaves out as well what the pages of the customer do not show them: drafts of invoices and
@@ -1209,9 +1214,9 @@ they get by mail as well. Before it gives away the copy, and before it sends a r
   Each download is in the activity log, and the owner gets a mail about it, as that is what somebody who has taken over an
   account would want.
 - **Request information** asks you for what the file does not say: whom you gave data to, what for, how long you keep it, or
-  what was noted. You answer with a text, and can **Release internal notes**: then the customer can load with the file
-  for 30 days all that it leaves out otherwise, and what is added to that in those days. Read it before, as a note about
-  one customer can tell of another person.
+  what was noted. You answer with a text and tick what the customer can load with it, for 14 days unless you say otherwise.
+  **Internal notes** are only in a copy if you tick them. Read them before, as a note about one customer can tell of another
+  person. What is added in those days is in the copy too, as it is made when the customer loads it.
 - **Request erasure** asks you to erase everything. Whoever closes their account can ask for it with the same form, as they cannot
   get in afterwards.
 
@@ -1225,6 +1230,14 @@ day on which it is erased. As soon as there is a day the customer gets a mail wi
 asked for it and was not told. If you cannot do it yet, **Decline** names the reasons. wsctl ticks what it sees itself:
 services, domains or orders that are active, and invoices, payouts or disputes that are open. The mail also says that they can turn
 to an authority or a court, as the GDPR wants it (article 12 (4)).
+
+Who asks for their data on the phone or in a letter gets the same. **Copy of data** in the profile of a customer says how
+much there is of each part. **Send link** asks for the day on which they asked, and shows by when they have to be answered.
+The link leads to **Stored data** in their account, so only its owner can load the copy, after signing in and saying once
+more who they are. The mail goes to the address of the account and to no other. wsctl keeps this as a request of that
+day that you have answered, so you can show later that you did. If a request waits already, the page leads to it.
+**Download** is for whoever has no way in any more, such as after their account was closed: then you have to make sure yourself
+that it gets to the right person. Both are in the activity log.
 
 ### Erasing a customer
 

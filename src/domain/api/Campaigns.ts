@@ -33,7 +33,7 @@ import { CampaignId, ConditionSetId, CustomerId, FollowUpId, MailId } from "../I
 import { Page } from "../Page.ts";
 import { Receipt, ReceiptFilter, ReceiptSelection } from "../Receipts.ts";
 import { Line } from "../Text.ts";
-import { AreaOfStaff, NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
+import { AreaOfStaff, NeedsOfStaff, StaffAccess, StaffIdentity, TakesAway } from "./Access.ts";
 
 const error = [Refused, NotFound];
 const campaign = { id: CampaignId };
@@ -64,7 +64,7 @@ export class CampaignsApi extends HttpApiGroup.make("campaigns")
       query: ReceiptSelection,
       success: csv,
       error,
-    }),
+    }).annotate(TakesAway, "recipients"),
     /** How many customers a campaign would go to now, how many it passes over, and which languages they read. */
     HttpApiEndpoint.get("readership", "/campaigns/:id/readership", { params: campaign, success: Readership, error }),
     /** Whom a campaign would go to now, whom it passes over and why, or who was left out. */

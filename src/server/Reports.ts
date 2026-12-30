@@ -38,7 +38,7 @@ import * as DailyHistory from "./DailyHistory.ts";
 import { Database } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import * as Modules from "./Modules.ts";
-import { Office } from "./Operation.ts";
+import { audit, Office, officeWording } from "./Operation.ts";
 import { isToCheck } from "./OrderStates.ts";
 import * as PluginReports from "./PluginReports.ts";
 import { queries, type Question } from "./ReportQueries.ts";
@@ -195,6 +195,12 @@ export const file = Effect.fn("Reports.file")(function* (
     type: "text/csv; charset=utf-8",
     content: encode(Array.map(columns, Struct.get("label")), rows, wording, yield* Modules.named),
   };
+});
+
+/** Writes into the log that somebody takes the file of a report. */
+export const noteFile = Effect.fn("Reports.noteFile")(function* (name: AnyReport) {
+  const described = yield* describedIn(yield* officeWording);
+  yield* audit({ _tag: "ReportDownloaded", report: described(name).title });
 });
 
 /** What the rows of a report are taken together by, and of which kind the number is that comes out. */

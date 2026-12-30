@@ -181,7 +181,9 @@ export const CompanyStep = Html.component({
                       { label: own.taxes },
                       fields.text(cell("companyTaxId"), {
                         ...taxIdField(at.country, said("companyTaxId")),
-                        ...(registered === null ? {} : { unit: texts.customers.taxIds.state[registered.state] }),
+                        ...(registered === null
+                          ? {}
+                          : { unit: words.messages.document.taxIds.states[registered.state] }),
                       }),
                       taxes.value !== null &&
                         fields.rate(Form.at({ ...taxes, value: taxes.value }, "rate"), { label: own.rate }),

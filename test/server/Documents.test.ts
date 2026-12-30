@@ -245,7 +245,7 @@ layer(world, { buildPerTest: true })("The document of", (test) => {
           ["Noch zu zahlen", "104,00 $", true],
         ],
       );
-      assert.strictEqual(sheet.further?.table.rows.length, 1);
+      assert.strictEqual(sheet.further[0]?.table.rows.length, 1);
       assert.strictEqual(sheet.notes?.text, "Danke!");
     }),
   );
@@ -600,8 +600,8 @@ layer(world, { buildPerTest: true })("The document of", (test) => {
         title: "見積書",
         subject: "新しいウェブサイト",
       });
-      assert.strictEqual(sheet.further?.title, "スケジュール");
-      assert.deepStrictEqual(sheet.further?.table.rows, [["Copy", "Payment", "2 days"]]);
+      assert.strictEqual(sheet.further[0]?.title, "スケジュール");
+      assert.deepStrictEqual(sheet.further[0]?.table.rows, [["Copy", "Payment", "2 days"]]);
       assert.include(sheet.buyer, "青木商店");
       assert.deepStrictEqual(sheet.items?.rows, [["デザイン\n三案まで", "3", "￥10,000", "10%", "￥27,000"]]);
       assert.strictEqual(sheet.introduction, "ご提案いたします。");
@@ -705,11 +705,11 @@ layer(world, { buildPerTest: true })("The document of", (test) => {
       );
       const sheet = yield* sheetOf(correctionPdf(note));
       World.isWith(factsOf(sheet), { Reason: "Two hours only" });
-      assert.deepStrictEqual(sheet.further?.table.rows, [
+      assert.deepStrictEqual(sheet.further[0]?.table.rows, [
         ["Total", "US$100.00"],
         [`Credit note ${sheet.number}`, "−US$40.00"],
       ]);
-      assert.deepStrictEqual(sheet.further?.table.total, ["Balance due", "US$60.00"]);
+      assert.deepStrictEqual(sheet.further[0]?.table.total, ["Balance due", "US$60.00"]);
       // The made-up one for the settings looks like it: without a quantity, and with a minus before the amount.
       const sample = yield* inquiry(sampleSheet("CreditNote"));
       assert.deepStrictEqual(sample.items.columns, sheet.items?.columns);
@@ -870,7 +870,7 @@ const sample: Sheet = {
   items: { columns, rows: [["Hosting", "$10.00"]], total: null },
   sums: [{ label: "Total", value: "$10.00", isTotal: true }],
   aside: null,
-  further: null,
+  further: [],
   notes: null,
   acceptAt: "",
   signing: null,

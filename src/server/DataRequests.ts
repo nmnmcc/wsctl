@@ -7,24 +7,29 @@ import { and, eq, isNull, ne, or, sql } from "drizzle-orm";
 import { Array, DateTime, Effect, Option, Predicate, Struct } from "effect";
 
 import * as CalendarDate from "#domain/CalendarDate";
-import { DataPart } from "#domain/CustomerData";
+import { ClockTime, momentAt } from "#domain/ClockTime";
+import { type DataPart, nothingKept, openParts } from "#domain/CustomerData";
 import {
   type DataAnswer,
   type DataRequestFilter,
   DataRequestKind,
   type DataRequestView,
+  type DataSending,
+  type DataSurvey,
   type DataWish,
   type ErasureGround,
   type ErasureRefusal,
+  type GivenCopy,
   lastDayOf,
+  loadableUntil,
   type OwnData,
   type OwnDataRequest,
   type OwnFileQuery,
   type Postponement,
-  releasedFor,
   stateOf,
   type Telling,
 } from "#domain/DataRequests";
+import { NotFound } from "#domain/Errors";
 import type { DataRequestId } from "#domain/Ids";
 import { oneMore, pageOf } from "#domain/Page";
 import { OpenDomainStatus, OpenServiceStatus } from "#domain/Vocabulary";
@@ -76,28 +81,24 @@ export const isOpen = and(
   )})`,
 );
 
-/** Until when the customer can load what staff noted. */
-const notesUntil = Effect.gen(function* () {
-  const { read } = yield* Database;
-  const { customer } = yield* Account;
-  const { now } = yield* Office;
-  const found = yield* read.query.dataRequests.findFirst({
-    where: { customerId: customer.id, RAW: ({ answer }) => sql`${answer} ->> 'withNotes' = 'true'` },
-    columns: { answeredAt: true },
-    orderBy: { answeredAt: "desc" },
-  });
-  const until = found?.answeredAt == null ? null : DateTime.add(found.answeredAt, { days: releasedFor });
-  return until !== null && DateTime.isGreaterThan(until, now) ? until : null;
-});
+/** The copy that staff have given out with a request, as long as it can be loaded. */
+const copyOf =
+  (now: DateTime.Utc) =>
+  ({ answer, answeredAt, id }: Pick<Stored, "answer" | "answeredAt" | "id">): Option.Option<GivenCopy> => {
+    if (answer?._tag !== "Told" || answeredAt === null || Array.isReadonlyArrayEmpty(answer.parts))
+      return Option.none();
+    const until = loadableUntil(answeredAt, answer);
+    return DateTime.isGreaterThan(until, now) ? Option.some({ id, parts: answer.parts, until }) : Option.none();
+  };
 
 /** What the customer can do about what is kept, and what they have asked for. */
 export const own = Effect.gen(function* () {
   const { read } = yield* Database;
   const { customer } = yield* Account;
-  const { settings } = yield* Office;
+  const { now, settings } = yield* Office;
   const found = yield* read.query.dataRequests.findMany({
     where: { customerId: customer.id },
-    orderBy: { id: "desc" },
+    orderBy: { createdAt: "desc", id: "desc" },
   });
   return {
     days: settings.answerDataWithin,
@@ -106,25 +107,38 @@ export const own = Effect.gen(function* () {
       (kind) => !Array.some(found, (request) => request.kind === kind && request.answer === null),
     ),
     requests: Array.map(found, (request) => entryOf(request, customer)),
-    notesUntil: yield* notesUntil,
+    copies: Array.getSomes(Array.map(found, copyOf(now))),
   } satisfies OwnData;
 }).pipe(Effect.withSpan("DataRequests.own"));
 
 /**
- * What the customer loads of what is kept about them. Whoever has got into the account of somebody else wants nothing
- * more than that, so its owner gets a mail about it.
+ * Makes a file for the customer of what is kept about them: of all that they can load anyway, or of a copy that staff
+ * have given out. Whoever has got into the account of somebody else wants nothing more than that, so its owner gets a
+ * mail about it.
  */
-export const load = Effect.fn("DataRequests.load")(function* ({ notes }: OwnFileQuery) {
+export const load = Effect.fn("DataRequests.load")(function* <A, E, R>(
+  { request }: OwnFileQuery,
+  make: (parts: ReadonlyArray<DataPart>) => Effect.Effect<A, E, R>,
+) {
   yield* requireProvenActor;
+  const { read } = yield* Database;
   const { customer } = yield* Account;
   const { now } = yield* Office;
   yield* Limits.allow(["data", customer.id], { limit: 10, window: "1 day" });
-  const withNotes = Predicate.isNotUndefined(notes);
-  if (withNotes) yield* asked(Effect.map(notesUntil, (until) => until ?? undefined));
+  const parts =
+    request === undefined
+      ? openParts
+      : yield* read.query.dataRequests
+          .findFirst({ where: { id: request, customerId: customer.id } })
+          .pipe(
+            asked,
+            Effect.map(copyOf(now)),
+            Effect.flatMap(
+              Option.match({ onNone: () => new NotFound(), onSome: ({ parts: released }) => Effect.succeed(released) }),
+            ),
+          );
   yield* mailCustomer(customer.id, { _tag: "DataLoaded", customerId: customer.id, at: now });
-  return yield* CustomerData.file(
-    withNotes ? DataPart.literals : Array.filter(DataPart.literals, (part) => part !== "notes"),
-  );
+  return yield* make(parts);
 });
 
 /** Asks staff for something, unless that waits already. Answers with the request that was made for it. */
@@ -200,13 +214,67 @@ export const withdraw = Effect.fn("DataRequests.withdraw")(function* (id: DataRe
   return yield* auditAccount({ _tag: "DataRequestWithdrawn", kind });
 });
 
-/** Tells the customer what they wanted to know, and lets them load what staff noted if that is wanted. */
-export const tell = Effect.fn("DataRequests.tell")(function* (id: DataRequestId, telling: Telling) {
-  const { customerId, kind } = yield* waiting(id, "access");
+/** Answers a request with what staff say, and with a copy if they give one out. */
+const answer = Effect.fnUntraced(function* (id: DataRequestId, telling: Telling) {
+  const { customer } = yield* Account;
+  const { now, settings } = yield* Office;
   yield* close(id, { _tag: "Told", ...telling });
-  yield* mailCustomer(customerId, { _tag: "DataTold", dataRequestId: id });
+  yield* mailCustomer(customer.id, { _tag: "DataTold", dataRequestId: id });
+  if (Array.isReadonlyArrayEmpty(telling.parts)) return;
+  const until = CalendarDate.ofInstant(DateTime.setZone(loadableUntil(now, telling), settings.timeZone));
+  yield* auditAccount({ _tag: "CustomerDataSent", parts: telling.parts, until });
+});
+
+/** Tells the customer what they wanted to know. */
+export const tell = Effect.fn("DataRequests.tell")(function* (id: DataRequestId, telling: Telling) {
+  const { kind } = yield* waiting(id, "access");
+  yield* answer(id, telling);
   return yield* auditAccount({ _tag: "DataRequestAnswered", kind, isGranted: true });
 });
+
+/** Gives a copy to a customer who has asked for it elsewhere. That they did is kept with the day, and with this answer. */
+export const send = Effect.fn("DataRequests.send")(function* ({ askedOn, ...telling }: DataSending) {
+  const writer = yield* Writer;
+  const { customer } = yield* Account;
+  const { now, settings, today } = yield* Office;
+  if (customer.status === "closed") return yield* refuse("account_closed");
+  if (askedOn > today) return yield* refuse("data_asked_in_future");
+  const made = yield* first(
+    writer
+      .insert(dataRequests)
+      .values({
+        customerId: customer.id,
+        kind: "access",
+        words: "",
+        dueOn: CalendarDate.addDays(askedOn, settings.answerDataWithin),
+        // Nobody noted the hour. At noon it is the same day for almost everybody who reads it elsewhere.
+        createdAt:
+          askedOn === today ? now : DateTime.toUtc(momentAt(askedOn, ClockTime.make("12:00"), settings.timeZone)),
+      })
+      .onConflictDoNothing()
+      .returning({ id: dataRequests.id }),
+  );
+  if (made === undefined) return yield* refuse("data_request_waiting");
+  yield* answer(made.id, telling);
+  return made.id;
+});
+
+/** What staff know before they give out a copy. */
+export const survey = Effect.gen(function* () {
+  const { read } = yield* Database;
+  const { customer } = yield* Account;
+  const { settings } = yield* Office;
+  const found = yield* read.query.dataRequests.findFirst({
+    where: { customerId: customer.id, kind: "access", answer: { isNull: true } },
+    columns: { id: true },
+  });
+  return {
+    counts: yield* CustomerData.counts,
+    days: settings.answerDataWithin,
+    email: customer.email,
+    waiting: found?.id ?? null,
+  } satisfies DataSurvey;
+}).pipe(Effect.withSpan("DataRequests.survey"));
 
 /** Says to the customer why nothing is erased now. */
 export const decline = Effect.fn("DataRequests.decline")(function* (id: DataRequestId, refusal: ErasureRefusal) {
@@ -270,8 +338,8 @@ export const view = Effect.fn("DataRequests.view")(function* (id: DataRequestId)
   );
   const isErased = customer.status === "erased";
   const about = isErased
-    ? { grounds: [], notes: 0 }
-    : yield* ofAccount(customer.id)(Effect.all({ grounds, notes: CustomerData.noted }));
+    ? { grounds: [], counts: nothingKept }
+    : yield* ofAccount(customer.id)(Effect.all({ grounds, counts: CustomerData.counts }));
   return {
     ...entryOf(found, customer),
     customer: Struct.pick(customer, ["id", "name"]),

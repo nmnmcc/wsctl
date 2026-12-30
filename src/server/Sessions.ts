@@ -261,6 +261,16 @@ export const isNowhere = (today: CalendarDate): SQL | undefined =>
     sql`not exists (select from ${contacts} inner join ${customers} on ${and(isPlaceOf(users.id, today), isStillOpen)})`,
   );
 
+/** The names of the open accounts that somebody gets into, in one text: of those that are their own, and of the others. */
+export const namesOfPlaces = (today: CalendarDate) => {
+  const names = sql`string_agg(${customers.name}, ', ' order by ${customers.name}, ${customers.id})`;
+  return {
+    own: sql`(select ${names} from ${customers} where ${and(eq(customers.ownerId, users.id), isStillOpen)})`,
+    others: sql`(select ${names} from ${contacts} inner join ${customers} on ${customers.id} = ${contacts.customerId}
+      where ${and(isPlaceOf(users.id, today), isStillOpen, sql`${customers.ownerId} is distinct from ${users.id}`)})`,
+  };
+};
+
 /** The accounts that someone can choose from, in the order of their names. */
 export const memberships = Effect.fn("Sessions.memberships")(function* (userId: UserId) {
   const { read } = yield* Database;

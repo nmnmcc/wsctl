@@ -41,6 +41,7 @@ export const permissions = {
     "customers.close": "Close accounts",
     "customers.access": "Sign-in and contacts",
     "customers.act": "Act as customer",
+    "customers.export": "Export people",
     "billing.refunds": "Refunds",
     "billing.disputes": "View disputes",
     "billing.disputes.answer": "Respond to disputes",

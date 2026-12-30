@@ -4,16 +4,19 @@ import { AsyncResult } from "effect/reactivity";
 import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
+import { DownloadButton } from "#components/Button";
 import { Filter, FilterChoice, FilterSpan, FilterText } from "#components/Filter";
+import { List } from "#components/List";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
-import { Recent, Status } from "#components/Show";
-import { Table } from "#components/Table";
+import { Head } from "#components/Record";
+import { Several } from "#components/Several";
+import { Breaking, Recent, Status } from "#components/Show";
 import { Words } from "#components/Words";
-import { OwnWay, type UserCounts, type UserCountsFilter } from "#domain/Users";
+import { OwnWay, type UserCounts, type UserCountsFilter, type UsersInFile } from "#domain/Users";
 
-import { queries } from "../../Client.ts";
-import { CustomerLink, UserLink } from "../../Links.ts";
+import { addresses, queries } from "../../Client.ts";
+import { CustomerLink } from "../../Links.ts";
 import { countOf, Pager } from "../../Pager.ts";
 import { StaffRoute } from "../../routes.ts";
 import { SavedViews } from "../../SavedViews.ts";
@@ -57,7 +60,12 @@ export const Users = Html.component({
       const { common, document, entrance, vocabulary } = words.messages;
       const { fields, list, people: own } = texts.customers;
       const { before, saving, ...filter } = h.props.route.search;
-      const states = { unverified: own.emailUnverified, unattached: own.none, refused: own.refused };
+      const states = {
+        unverified: own.emailUnverified,
+        unattached: own.none,
+        refused: own.refused,
+        silent: own.silent,
+      };
       const counts = AsyncResult.value(h.queries.counts);
       const now: Part = Struct.pick(filter, ["state", "twoStep"]);
       const tab = (name: keyof UserCounts, label: string, part: Part) => ({
@@ -95,12 +103,22 @@ export const Users = Html.component({
         tab("unverified", states.unverified, { state: "unverified" }),
         tab("unattached", states.unattached, { state: "unattached" }),
         tab("refused", states.refused, { state: "refused" }),
+        tab("silent", states.silent, { state: "silent" }),
       ];
+      const mayExport = visit.may("customers.export");
+      const fileOf = (which: UsersInFile) =>
+        DownloadButton(h, visit.site, {
+          label: texts.reports.exports.export,
+          path: addresses.users.file({ query: which }),
+        });
       return Page(h, {
         props: { title: texts.titles.Users },
         view: (page) =>
           h.section.class("stack").children(
-            page.title(h.h1),
+            Head(h, {
+              title: page.title(h.h1),
+              actions: [mayExport && fileOf(filter)],
+            }),
             SavedViews(h, {
               props: {
                 label: list.status,
@@ -114,63 +132,80 @@ export const Users = Html.component({
             Filter(h, ...parts),
             Loaded(h, words, h.queries.users, (users) =>
               h.div.class("stack").children(
-                Table(h, words, {
-                  rows: users.entries,
-                  key: ({ id }) => id,
-                  empty: { text: Struct.keys(filter).length === 0 ? common.nothing : common.notFound, add: null },
-                  columns: [
-                    {
-                      name: fields.name,
-                      cell: (user) =>
-                        h.div.children(UserLink(h, visit, user), h.div.class("faint small").children(user.email)),
-                    },
-                    {
-                      name: own.accounts,
-                      cell: ({ accountCount, accounts }) =>
-                        accountCount === 0
-                          ? null
-                          : h.div.children(
-                              Array.map(accounts, (account) =>
-                                h.div.key(account.id).children(CustomerLink(h, words, visit, account)),
+                Several(
+                  h,
+                  words,
+                  {
+                    rows: users.entries,
+                    name: ({ name }) => name,
+                    actions: mayExport
+                      ? (chosen) => [
+                          Array.isReadonlyArrayNonEmpty(chosen) &&
+                            fileOf({ users: Array.map(chosen, Struct.get("id")) }),
+                        ]
+                      : false,
+                  },
+                  List(h, words, {
+                    label: texts.titles.Users,
+                    rows: users.entries,
+                    name: ({ name }) => name,
+                    href: ({ id }) => StaffRoute.User.href({ params: { id } }),
+                    empty: Struct.keys(filter).length === 0 ? common.nothing : common.notFound,
+                    first: { name: fields.name },
+                    about: (row, { email }) => [row.div.class("faint small").children(Breaking(row, email))],
+                    columns: [
+                      {
+                        name: own.accounts,
+                        cell: (row, { accountCount, accounts }) =>
+                          accountCount === 0
+                            ? null
+                            : row.div.children(
+                                Array.map(accounts, (account) =>
+                                  row.div.key(account.id).children(CustomerLink(row, words, visit, account)),
+                                ),
+                                accountCount > accounts.length &&
+                                  row.div
+                                    .key("others")
+                                    .class("faint small")
+                                    .children(document.others(words.format.count(accountCount - accounts.length))),
                               ),
-                              accountCount > accounts.length &&
-                                h.div
-                                  .key("others")
-                                  .class("faint small")
-                                  .children(document.others(words.format.count(accountCount - accounts.length))),
-                            ),
-                    },
-                    {
-                      name: own.role,
-                      cell: ({ accountCount, accounts }) =>
-                        accountCount === 0
-                          ? null
-                          : words.format.list(
-                              Array.dedupe(Array.map(accounts, ({ isOwner }) => (isOwner ? own.owner : own.contact))),
-                            ),
-                    },
-                    {
-                      name: own.signInWith,
-                      cell: (user) => words.format.list(waysIn(words, user)),
-                    },
-                    {
-                      name: own.twoStep,
-                      cell: ({ isTwoStep }) => (isTwoStep ? Status(h, "good", own.on) : Status(h, "quiet", own.off)),
-                    },
-                    {
-                      name: entrance.signIn.email,
-                      cell: ({ isVerified }) =>
-                        isVerified ? Status(h, "good", own.verified) : Status(h, "warn", own.unverified),
-                    },
-                    {
-                      name: fields.lastLogin,
-                      cell: ({ lastLoginAt, lastLoginIp }) =>
-                        lastLoginAt === null
-                          ? fields.never
-                          : h.div(Recent(h, words, lastLoginAt), h.div.class("faint small").children(lastLoginIp)),
-                    },
-                  ],
-                }),
+                      },
+                      {
+                        name: own.role,
+                        cell: (_, { accountCount, accounts }) =>
+                          accountCount === 0
+                            ? null
+                            : words.format.list(
+                                Array.dedupe(Array.map(accounts, ({ isOwner }) => (isOwner ? own.owner : own.contact))),
+                              ),
+                      },
+                      {
+                        name: own.signInWith,
+                        cell: (_, user) => words.format.list(waysIn(words, user)),
+                      },
+                      {
+                        name: own.twoStep,
+                        cell: (row, { isTwoStep }) =>
+                          isTwoStep ? Status(row, "good", own.on) : Status(row, "quiet", own.off),
+                      },
+                      {
+                        name: entrance.signIn.email,
+                        cell: (row, { isVerified }) =>
+                          isVerified ? Status(row, "good", own.verified) : Status(row, "warn", own.unverified),
+                      },
+                      {
+                        name: fields.lastLogin,
+                        cell: (row, { lastLoginAt, lastLoginIp }) =>
+                          lastLoginAt === null
+                            ? fields.never
+                            : row.div.children(
+                                Recent(row, words, lastLoginAt),
+                                row.div.class("faint small").children(lastLoginIp),
+                              ),
+                      },
+                    ],
+                  }),
+                ),
                 Pager(h, before, users, (more) => StaffRoute.Users.href({ search: { ...filter, ...more } }), {
                   all: countOf(tabs),
                 }),

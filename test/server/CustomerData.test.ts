@@ -4,16 +4,21 @@ import { Array, Brand, DateTime, Effect, Record, Redacted, Schema, String } from
 
 import { Activity } from "#domain/Activity";
 import * as Amount from "#domain/Amount";
-import { DataPart } from "#domain/CustomerData";
+import { DataPart, openParts } from "#domain/CustomerData";
 import type { CustomerId } from "#domain/Ids";
+import { messages as en } from "#localization/catalogs/en/index";
 import * as CustomerData from "#server/CustomerData";
+import * as CustomerNotes from "#server/CustomerNotes";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
+import * as Documents from "#server/documents/Documents";
 import * as Invoices from "#server/Invoices";
 import { operation, withAccount } from "#server/Operation";
 import * as PaymentTokens from "#server/security/PaymentTokens";
 import type { Sealed } from "#server/security/Sealed";
+import * as Support from "#server/Support";
 
+import * as Desk from "../support/desk.ts";
 import * as World from "../support/world.ts";
 
 const Written = Schema.Struct({
@@ -74,6 +79,47 @@ layer(World.layer, { buildPerTest: true })("What is kept about a customer", (tes
         Schema.decodeEffect(Schema.fromJsonString(Written))(yield* fileOf(id, ["billing"])),
       );
       assert.deepStrictEqual(Record.keys(some.parts), ["billing"]);
+    }),
+  );
+
+  test.effect("is a document as well, with the main facts of each record", () =>
+    Effect.gen(function* () {
+      const { id } = yield* World.addCustomer();
+      const other = yield* World.addCustomer("Grace Hopper");
+      yield* invoiced(id, 1000);
+      yield* invoiced(other.id, 2000);
+      const plan = yield* World.addProduct({ prices: { monthly: 1000 } });
+      const { order } = yield* World.order(id, { products: [World.cartProduct(plan)] });
+      const departmentId = yield* Desk.addDepartment("Support");
+      const ticket = yield* World.onAccount(
+        id,
+        Support.open({ ...Desk.question, message: "Is **this** all?", departmentId }, []),
+      );
+      yield* World.onAccount(id, CustomerNotes.add({ text: "Pays late", sticky: false }));
+
+      const { name, printable } = yield* World.onAccount(id, Documents.dataSheet(openParts));
+      assert.strictEqual(name, "Ada-Lovelace-2025-01-15");
+      const sheet = printable.sheets[0];
+      assert.deepStrictEqual(
+        Array.map(sheet.items?.rows ?? [], ([part]) => part),
+        Array.map(openParts, (part) => en.vocabulary.dataPart[part]),
+      );
+      const rowsOf = (title: string) =>
+        Array.flatMap(sheet.further, (one) => (one.title === title ? one.table.rows : []));
+      const today = "15 Jan 2025";
+      assert.deepStrictEqual(rowsOf("Orders"), [[order.number, today, "Pending", "US$10.00"]]);
+      assert.deepStrictEqual(rowsOf("Services"), [["Plan 1", "example.com", "Pending", today, "US$10.00"]]);
+      assert.deepStrictEqual(
+        Array.map(rowsOf("Invoices"), ([, ...facts]) => facts),
+        Array.replicate([today, today, "Unpaid", "US$10.00"], 2),
+        "nothing of the other customer",
+      );
+      assert.deepStrictEqual(rowsOf("Tickets"), [[ticket.number, "No mail", "Unanswered", today]]);
+      assert.deepStrictEqual(
+        Array.map(sheet.talk, ({ name: who, text }) => [who, text]),
+        [[`${ticket.number} · Ada Lovelace`, "Is this all?"]],
+      );
+      assert.isFalse(String.includes("Pays late")(yield* Schema.encodeEffect(World.Printed)(printable)));
     }),
   );
 

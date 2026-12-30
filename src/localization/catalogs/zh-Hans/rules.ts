@@ -82,6 +82,7 @@ export const rule: Messages["rule"] = {
   data_request_waiting: "同类请求正在等待答复",
   data_request_over: "请求已答复或已撤回",
   data_request_day: "日期不晚于当前期限，或超出允许范围",
+  data_asked_in_future: "请求日期晚于今天",
   name_differs: "与账户名称不符",
   action_not_offered: "此机器不提供该操作",
   account_has_credit: "账户仍有客户余额",

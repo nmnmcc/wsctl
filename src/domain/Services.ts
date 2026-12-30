@@ -2,6 +2,7 @@
 import { Schema, Struct } from "effect";
 
 import { ServiceAction } from "./Activity.ts";
+import { orAllBut } from "./AllBut.ts";
 import { Price } from "./Amount.ts";
 import { addDays, CalendarDate, isBefore } from "./CalendarDate.ts";
 import { Quantity } from "./Cart.ts";
@@ -811,15 +812,15 @@ export const ServiceCountsFilter = Schema.Struct({
   search: Schema.optionalKey(OptionalLine),
   customerId: Schema.optionalKey(CustomerId),
   orderId: Schema.optionalKey(OrderId),
-  productId: Schema.optionalKey(ProductId),
-  serverId: Schema.optionalKey(ServerId),
-  cycle: Schema.optionalKey(Cycle),
+  productId: Schema.optionalKey(orAllBut(ProductId)),
+  serverId: Schema.optionalKey(orAllBut(ServerId)),
+  cycle: Schema.optionalKey(orAllBut(Cycle)),
 });
 export type ServiceCountsFilter = typeof ServiceCountsFilter.Type;
 
 export const StaffServiceFilter = Schema.Struct({
   ...ServiceCountsFilter.fields,
-  status: Schema.optionalKey(ServiceState),
+  status: Schema.optionalKey(orAllBut(ServiceState)),
   ...inParts(ServiceId),
 });
 export type StaffServiceFilter = typeof StaffServiceFilter.Type;

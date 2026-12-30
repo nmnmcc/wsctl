@@ -18,9 +18,10 @@ import {
 } from "drizzle-orm";
 import { Array, DateTime, Effect, HashMap, Number, Option, Order, Record, Schema, Struct } from "effect";
 
+import { named } from "#domain/AllBut";
 import * as Amount from "#domain/Amount";
 import { addDays, type CalendarDate, ofInstant } from "#domain/CalendarDate";
-import type { CustomerId, InvoiceId } from "#domain/Ids";
+import type { AdminId, CustomerId, InvoiceId } from "#domain/Ids";
 import {
   InvoiceOrder,
   InvoiceShelf,
@@ -33,12 +34,12 @@ import {
 import type { MessageName } from "#domain/Message";
 import { convert } from "#domain/Money";
 import { oneMore } from "#domain/Page";
-import type { WhoseWork } from "#domain/WhoseWork";
 
 import * as Ahead from "./Ahead.ts";
 import { entryOf } from "./Billing.ts";
 import * as Currencies from "./Currencies.ts";
 import { Database } from "./database/Database.ts";
+import { narrowed } from "./database/Narrowed.ts";
 import { ordered } from "./database/Ordered.ts";
 import * as tables from "./database/schema/index.ts";
 import { comingTo, containing, matching, searchable } from "./database/Search.ts";
@@ -80,10 +81,10 @@ const isShelf = Schema.is(InvoiceShelf);
 
 /** The invoices of a status, or of a part of the list. */
 const being = (status: InvoiceSumsFilter["status"], today: CalendarDate): SQL | undefined =>
-  status === undefined ? undefined : isShelf(status) ? shelves(today)[status] : eq(invoices.status, status);
+  narrowed(status, (one) => (isShelf(one) ? shelves(today)[one] : eq(invoices.status, one)));
 
 /** Whether somebody looks after them, and who. */
-const givenTo = Effect.fnUntraced(function* (assignee: WhoseWork) {
+const givenTo = Effect.fnUntraced(function* (assignee: AdminId | "mine" | "nobody") {
   const { read } = yield* Database;
   const among = (which: SQL) =>
     inArray(invoices.id, read.select({ id: assignments.id }).from(assignments).where(which));
@@ -99,6 +100,7 @@ export const meant = Effect.fnUntraced(function* (filter: InvoiceSumsFilter) {
   const { read } = yield* Database;
   const { today } = yield* Office;
   const { assignee, currency, customerId, gateway, issuedFrom, issuedUntil, lateBy, search, serviceId } = filter;
+  const isGiven = assignee === undefined ? undefined : yield* givenTo(named(assignee));
   const paidWith = (name: string) =>
     exists(
       read
@@ -137,10 +139,10 @@ export const meant = Effect.fnUntraced(function* (filter: InvoiceSumsFilter) {
         ),
     issuedFrom === undefined ? undefined : gte(invoices.issuedOn, issuedFrom),
     issuedUntil === undefined ? undefined : lte(invoices.issuedOn, issuedUntil),
-    lateBy === undefined ? undefined : lte(invoices.dueOn, addDays(today, -lateBy)),
-    gateway === undefined ? undefined : or(eq(invoices.gateway, gateway), paidWith(gateway)),
-    currency === undefined ? undefined : eq(customers.currency, currency),
-    assignee === undefined ? undefined : yield* givenTo(assignee),
+    narrowed(lateBy, (one) => lte(invoices.dueOn, addDays(today, -one))),
+    narrowed(gateway, (one) => or(eq(invoices.gateway, one), paidWith(one))),
+    narrowed(currency, (one) => eq(customers.currency, one)),
+    narrowed(assignee, () => isGiven),
     search === undefined || search === "" ? undefined : found(search),
   );
 });

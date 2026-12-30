@@ -2,6 +2,25 @@ import type { Messages } from "../../Messages.ts";
 
 export const vocabulary: Messages["vocabulary"] = {
   answer: { yes: "是", no: "否" },
+  takenList: {
+    customers: "客戶",
+    users: "使用者",
+    domains: "網域",
+    invoices: "帳單",
+    lines: "帳單明細",
+    corrections: "貸項與借項通知單",
+    orders: "訂單",
+    quotes: "報價單",
+    billables: "可計費項目",
+    commissions: "推廣佣金",
+    services: "服務",
+    transactions: "付款與退款",
+    transfers: "佣金轉帳",
+    recipients: "郵件活動的收件人",
+    queue: "待處理",
+    log: "紀錄",
+    books: "分錄",
+  },
   dataPart: {
     profile: "資料和聯絡人",
     orders: "訂單",

@@ -13,7 +13,7 @@ import { CountryCode, Email } from "#domain/Text";
 import * as Accounts from "#server/Accounts";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
-import { invoicePdf } from "#server/documents/Documents";
+import { invoicePdf, taxIdPdf } from "#server/documents/Documents";
 import * as Holds from "#server/Holds";
 import * as Invoices from "#server/Invoices";
 import * as Modules from "#server/Modules";
@@ -221,10 +221,47 @@ layer(World.layer, { buildPerTest: true })("The number of a company in another c
       World.isWith(failure, { job, subject: "ATU12345678" });
       assert.strictEqual(yield* stateOf(id), "awaited");
       World.isTaxed(yield* billed(id), 2000);
+      const nextOn = Effect.map(World.onAccount(id, TaxIds.standing), Struct.get("nextOn"));
+      assert.strictEqual(yield* nextOn, CalendarDate.make("2025-01-16"));
 
       yield* Ref.set(trouble, undefined);
       yield* World.liveThrough("2025-01-16");
       assert.strictEqual(yield* stateOf(id), "confirmed");
+      // However often it was asked in vain, that is kept once for the day.
+      assert.deepStrictEqual(Array.map(yield* checksOf(id), Struct.pick(["isValid", "name", "reference"])), [
+        { isValid: true, name: "Ada Ltd", reference: "DE111111111" },
+        { isValid: null, name: "", reference: "" },
+      ]);
+      assert.strictEqual(yield* nextOn, CalendarDate.make("2025-02-15"));
+    }),
+  );
+
+  test.effect("stays confirmed when the authority does not answer again, which is kept as evidence", () =>
+    Effect.gen(function* () {
+      const { trouble } = yield* World.Outside;
+      yield* shop;
+      yield* knows("ATU12345678");
+      const id = yield* company("ATU12345678");
+      const paper = Effect.map(World.onAccount(id, taxIdPdf), ({ content, name }) => ({
+        name,
+        text: new TextDecoder().decode(content),
+      }));
+      World.isWith(yield* Effect.flip(paper), { _tag: "NotFound" });
+      yield* World.work;
+      yield* Ref.set(trouble, World.unreachable);
+      World.isWith(yield* Effect.flip(TaxIds.checkNow(id)), { _tag: "ModuleError" });
+      World.isWith(yield* Effect.flip(TaxIds.checkNow(id)), { _tag: "ModuleError" });
+      assert.strictEqual(yield* stateOf(id), "confirmed");
+      const { nextOn, policy } = yield* World.onAccount(id, TaxIds.standing);
+      assert.strictEqual(nextOn, CalendarDate.make("2025-02-14"));
+      assert.isTrue(policy.reverseCharge);
+      const { name, text } = yield* paper;
+      assert.include(name, "ATU12345678");
+      for (const said of ["Ada GmbH", "VIES", "DE111111111", "Confirmed", "No response"]) assert.include(text, said);
+
+      // The next day it is asked only about those of whom nothing is known, or not for long.
+      yield* World.liveThrough("2025-01-16");
+      assert.lengthOf(yield* checksOf(id), 2);
     }),
   );
 

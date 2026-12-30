@@ -83,6 +83,7 @@ export const rule: Messages["rule"] = {
   data_request_waiting: "Já há uma solicitação dessas em aberto",
   data_request_over: "Solicitação já respondida ou cancelada",
   data_request_day: "Não é depois do prazo atual ou passa do permitido",
+  data_asked_in_future: "Data da solicitação posterior a hoje",
   name_differs: "Nome diferente do da conta",
   action_not_offered: "Ação indisponível para esta máquina",
   account_has_credit: "Conta ainda tem crédito do cliente",

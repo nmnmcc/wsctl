@@ -1,0 +1,72 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "21ea7bf7-a745-4b01-ae26-fb8fac897849",
+  "prevIds": [
+    "598ba1a4-201f-45f1-8609-61801727d5db",
+    "a46fc271-694f-4348-8e94-6433024239e2",
+    "7a67cf13-bc55-461d-9bd1-361e07f0d503"
+  ],
+  "footprints": [
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "tax_id_checks",
+        "is_valid"
+      ],
+      "writes": [
+        "s|colprop|public.tax_id_checks.is_valid.notNull"
+      ],
+      "reads": [
+        "n|tbl|public.tax_id_checks",
+        "n|sch|public",
+        "n|col|public.tax_id_checks.is_valid"
+      ],
+      "sqlHash": "86960f5e12cbf466"
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "tax_id_checks"
+      ],
+      "writes": [
+        "s|ck|public.tax_id_checks.tax_id_checks_silence",
+        "n|ck|public.tax_id_checks.tax_id_checks_silence",
+        "e|ck|public.tax_id_checks.tax_id_checks_silence",
+        "n|con|public.tax_id_checks.tax_id_checks_silence"
+      ],
+      "reads": [
+        "n|tbl|public.tax_id_checks",
+        "n|sch|public",
+        "n|col|public.tax_id_checks.is_valid",
+        "n|col|public.tax_id_checks.name",
+        "n|col|public.tax_id_checks.address",
+        "n|col|public.tax_id_checks.reference"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tax_id_checks",
+        "name": "tax_id_checks_silence",
+        "value": "\"is_valid\" is not null or \"name\" || \"address\" || \"reference\" = ''",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"tax_id_checks\",\"is_valid\"]",
+      "set": {
+        "notNull": false
+      }
+    }
+  ]
+}

@@ -241,6 +241,7 @@ export const common = {
   any: "All",
   clear: "Clear",
   clearAll: "Clear filters",
+  allBut: (what: string): string => `All but “${what}”`,
   filter: "Filters",
   /** By what a list is in order, where its columns have no heads to press. */
   order: {

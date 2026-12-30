@@ -83,6 +83,7 @@ export const rule: Messages["rule"] = {
   data_request_waiting: "同じ依頼がすでに回答待ちです",
   data_request_over: "回答済み、または取り下げ済みの依頼です",
   data_request_day: "日付が現在の期限以前か、許される最終日より後です",
+  data_asked_in_future: "依頼日が今日より後です",
   name_differs: "アカウントの名前と一致しません",
   action_not_offered: "この操作はこのマシンでは利用できません",
   account_has_credit: "アカウントに顧客の残高があります",

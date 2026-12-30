@@ -83,6 +83,7 @@ export const rule: Messages["rule"] = {
   data_request_waiting: "Eine solche Anfrage läuft bereits",
   data_request_over: "Anfrage bereits beantwortet oder zurückgezogen",
   data_request_day: "Nicht später als bisher oder später als erlaubt",
+  data_asked_in_future: "Tag der Anfrage liegt nach heute",
   name_differs: "Name stimmt nicht mit dem des Kontos überein",
   action_not_offered: "Aktion für diese Maschine nicht verfügbar",
   account_has_credit: "Konto enthält noch Guthaben",

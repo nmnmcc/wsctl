@@ -1,13 +1,13 @@
 /** The lists that staff narrow down and keep: what is in them for whom, who may change them, and who is told of it. */
 import { assert, layer } from "@effect/vitest";
 import { eq } from "drizzle-orm";
-import { Array, DateTime, Effect, Ref } from "effect";
+import { Array, DateTime, Effect, Record, Ref, Result, Schema, SchemaAST } from "effect";
 import { TestClock } from "effect/testing";
 
 import { CalendarDate } from "#domain/CalendarDate";
 import type { AdminId, SavedViewId } from "#domain/Ids";
 import type { Permission } from "#domain/Permission";
-import type { SavedViewInput, ViewConditions, ViewedList } from "#domain/SavedViews";
+import { type SavedViewInput, ViewConditions, type ViewedList } from "#domain/SavedViews";
 import type { ListCondition, ListConditions } from "#domain/TicketConditions";
 import type { TodoInput } from "#domain/Todos";
 import type { IssueKind } from "#domain/Vocabulary";
@@ -358,6 +358,87 @@ layer(World.layer, { buildPerTest: true })("Saved views", (test) => {
     }),
   );
 
+  test.effect("have all that is left where what they name is left out, in every list", () =>
+    Effect.gen(function* () {
+      yield* World.setRules({ projects: true });
+      const ann = yield* addAdmin("Ann");
+      const desk = yield* addDepartment("Desk");
+      const { id: groupId } = yield* World.addGroup("Resellers", {});
+      const productId = yield* World.addProduct({ prices: { monthly: 1000 } });
+      const lena = yield* World.addCustomer("Lena", { groupId });
+      const noah = yield* World.addCustomer("Noah", {
+        address: World.registrant.address,
+      });
+      yield* World.addCustomer("Kim", { status: "closed" });
+      yield* World.running(lena.id, productId, { domains: [World.cartDomain("lena.com")] });
+      yield* World.order(noah.id, { products: [World.cartProduct(productId)] });
+      yield* open(noah.id, desk);
+      yield* operation(Announcements.add(draft)).pipe(asAdmin(ann));
+      yield* issue("outage", "Disk is slow");
+      yield* operation(
+        Todos.add({ title: "Call", text: "", dueOn: null, assigneeId: null, about: null, steps: [] }),
+      ).pipe(asAdmin(ann));
+      const tasks = [{ title: "Copy", assigneeId: ann, dueOn: null, checklist: [] }];
+      yield* operation(Projects.create({ ...blank, title: "Move", tasks }, { id: ann, permissions: ["all"] })).pipe(
+        asAdmin(ann),
+      );
+
+      /** What stands for a value where there is no list of all. */
+      const named: Readonly<Record<string, ReadonlyArray<number | string>>> = {
+        groupId: [groupId],
+        productId: [productId],
+        product: [productId],
+        departmentId: [desk],
+        dueWithin: [0, 40],
+        joinedWithin: [0, 30],
+        lateBy: [0, 7],
+        country: ["GB"],
+        currency: ["USD"],
+        gateway: ["stripe", "banktransfer"],
+        registrar: ["namecheap"],
+        extension: [".com"],
+        month: ["2025-01"],
+        year: ["2025"],
+        tag: ["urgent"],
+      };
+      /** Every value that a part of a filter can have with a sign before it, or an ID. */
+      const valuesIn = (name: string, ast: SchemaAST.AST): ReadonlyArray<number | string> =>
+        SchemaAST.isUnion(ast)
+          ? Array.flatMap(ast.types, (type) => valuesIn(name, type))
+          : SchemaAST.isLiteral(ast)
+            ? [globalThis.String(ast.literal)]
+            : (named[name] ?? [ann]);
+      const count = Effect.fnUntraced(function* (asked: unknown) {
+        return yield* countOf(ann, yield* Schema.decodeUnknownEffect(ViewConditions)(asked));
+      });
+
+      const found = yield* Effect.forEach(
+        Record.toEntries(ViewConditions.cases),
+        Effect.fnUntraced(function* ([_tag, { fields }]) {
+          const all = yield* count({ _tag, filter: {} });
+          const parts = Array.filterMap(Record.toEntries<string, Schema.Top>(fields.filter.fields), ([name, part]) => {
+            const { ast } = Schema.toEncoded(part);
+            const [first, ...rest] = SchemaAST.isUnion(ast) ? ast.types : [];
+            return first !== undefined && SchemaAST.isTemplateLiteral(first)
+              ? Result.succeed({ name, values: Array.flatMap(rest, (type) => valuesIn(name, type)) })
+              : Result.failVoid;
+          });
+          for (const { name, values } of parts)
+            for (const value of values) {
+              const [those, others] = [
+                yield* count({ _tag, filter: { [name]: value } }),
+                yield* count({ _tag, filter: { [name]: `-${value}` } }),
+              ];
+              assert.strictEqual(those + others, all, `${_tag} ${name} ${value}: ${those} and ${others}`);
+            }
+          return Array.isReadonlyArrayEmpty(parts) ? [_tag] : [];
+        }),
+      );
+      // Every list has something that can be left out.
+      assert.deepStrictEqual(Array.flatten(found), []);
+    }),
+  );
+
   test.effect("go on with what takes the place of something that is gone", () =>
     Effect.gen(function* () {
       const desk = yield* addDepartment("Desk");
@@ -367,19 +448,22 @@ layer(World.layer, { buildPerTest: true })("Saved views", (test) => {
       const ticket = yield* open(id, desk);
       yield* keep(ann, { name: "A", conditions: tickets({ _tag: "Status", isNot, ticketStatuses: [gone] }) });
       yield* keep(ann, { name: "B", conditions: { _tag: "Tickets", filter: { status: gone } } });
+      yield* keep(ann, { name: "C", conditions: { _tag: "Tickets", filter: { status: { allBut: gone } } } });
       yield* operation(Filing.edit(ticket.id, { status: gone })).pipe(asAdmin(ann));
-      World.isWith(yield* inquiry(TicketStatuses.uses(gone)), { open: 1, tickets: 1, views: 2 });
+      World.isWith(yield* inquiry(TicketStatuses.uses(gone)), { open: 1, tickets: 1, views: 3 });
       yield* operation(TicketStatuses.remove(gone, { successor: kept }));
       assert.strictEqual((yield* staffView(ann, ticket.id)).status.id, kept);
       assert.deepStrictEqual(yield* countsFor(ann, "Tickets"), [
         ["A", 1],
         ["B", 1],
+        ["C", 0],
       ]);
       yield* operation(Filing.edit(ticket.id, { status: "open" })).pipe(asAdmin(ann));
       yield* operation(TicketStatuses.remove(kept, { successor: "closed" }));
       assert.deepStrictEqual(yield* countsFor(ann, "Tickets"), [
         ["A", 0],
         ["B", 0],
+        ["C", 1],
       ]);
     }),
   );

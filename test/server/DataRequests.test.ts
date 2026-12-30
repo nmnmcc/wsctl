@@ -6,7 +6,7 @@ import { Array, DateTime, Effect, Redacted, String, Struct } from "effect";
 import * as Amount from "#domain/Amount";
 import { CalendarDate } from "#domain/CalendarDate";
 import { FieldKey } from "#domain/CustomFields";
-import type { DataRequestKind } from "#domain/DataRequests";
+import { type DataRequestKind, type DataSending, type OwnFileQuery, usualDays } from "#domain/DataRequests";
 import { type AdminId, type CustomerId, type DataRequestId, MailId } from "#domain/Ids";
 import type { ProjectParts } from "#domain/Projects";
 import * as Rate from "#domain/Rate";
@@ -20,6 +20,7 @@ import * as CustomFields from "#server/CustomFields";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import * as DataRequests from "#server/DataRequests";
+import * as Documents from "#server/documents/Documents";
 import * as Endings from "#server/Endings";
 import * as Invoices from "#server/Invoices";
 import * as Merging from "#server/Merging";
@@ -44,14 +45,25 @@ const byStaff = <A, E, R>(id: DataRequestId, effect: Effect.Effect<A, E, R>) =>
   operation(DataRequests.withOwnerOf(id)(effect));
 
 /** What the customer finds in the file that they load. */
-const loaded = (id: CustomerId, query: { readonly notes?: "yes" } = {}) =>
-  Effect.map(World.onAccount(id, DataRequests.load(query)), ({ content }) => new TextDecoder().decode(content));
+const loaded = (id: CustomerId, query: OwnFileQuery = {}) =>
+  Effect.map(World.onAccount(id, DataRequests.load(query, CustomerData.file)), ({ content }) =>
+    new TextDecoder().decode(content),
+  );
+
+/** What somebody reads on the paper of it, as one text. */
+const readable = Effect.fnUntraced(function* (id: CustomerId, query: OwnFileQuery = {}) {
+  const { name, printable } = yield* World.onAccount(id, DataRequests.load(query, Documents.dataSheet));
+  return { name, sheet: yield* known(Effect.succeed(printable.sheets[0])) };
+});
 
 /** The requests that wait in the queue of somebody of the staff. */
 const queuedFor = (admin: AdminId) =>
   Effect.map(inquiry(Workbench.list({ kind: "DataRequest" })).pipe(Desk.asAdmin(admin)), ({ entries }) =>
     Array.map(entries, ({ id }) => id),
   );
+
+/** An answer in words alone. */
+const without = { parts: [], days: usualDays };
 
 const day = (text: string) => CalendarDate.make(text);
 
@@ -72,8 +84,9 @@ layer(World.layer, { buildPerTest: true })("What is kept about a customer", (tes
       assert.isFalse(String.includes("Pays late")(text));
       yield* World.work;
       assert.strictEqual(yield* World.mailsOf("DataLoaded"), 1);
-      // Whoever was not given it does not learn that there is more.
-      assert.strictEqual(yield* Desk.answerOf(loaded(id, { notes: "yes" })), "NotFound");
+      // A request that nobody has answered gives nothing out.
+      const request = yield* ask(id, "access");
+      assert.strictEqual(yield* Desk.answerOf(loaded(id, { request })), "NotFound");
     }),
   );
 
@@ -259,10 +272,14 @@ layer(World.layer, { buildPerTest: true })("What is kept about a customer", (tes
       assert.deepStrictEqual(yield* queuedFor(admin), [asked]);
       const seen = yield* inquiry(DataRequests.view(asked));
       // The note, and what the log says to staff alone: that it was written, and that something was asked.
-      assert.strictEqual(seen.notes, 3);
+      assert.deepStrictEqual(Struct.pick(seen.counts, ["notes", "profile", "orders"]), {
+        notes: 3,
+        profile: 1,
+        orders: 0,
+      });
       assert.strictEqual(seen.dueOn, "2025-02-12");
 
-      const telling = { words: "Our registrars.", withNotes: true };
+      const telling = { words: "Our registrars.", parts: ["profile" as const, "notes" as const], days: 7 };
       yield* byStaff(asked, DataRequests.tell(asked, telling)).pipe(Desk.asAdmin(admin));
       assert.deepStrictEqual(yield* queuedFor(admin), []);
       assert.strictEqual((yield* inquiry(DataRequests.view(asked))).answeredBy, "Ada");
@@ -270,11 +287,63 @@ layer(World.layer, { buildPerTest: true })("What is kept about a customer", (tes
       yield* World.work;
       assert.strictEqual(yield* World.mailsOf("DataTold"), 1);
 
-      assert.isTrue(String.includes("Pays late")(yield* loaded(id, { notes: "yes" })));
+      assert.deepStrictEqual(Array.map((yield* ownOf(id)).copies, Struct.pick(["id", "parts"])), [
+        { id: asked, parts: telling.parts },
+      ]);
+      const copy = { request: asked };
+      const given = yield* loaded(id, copy);
+      assert.isTrue(String.includes("Pays late")(given));
+      assert.isFalse(String.includes(`"billing"`)(given), "nothing but what was given out");
       assert.isFalse(String.includes("Pays late")(yield* loaded(id)));
-      yield* World.setDay("2025-02-20");
-      assert.isNull((yield* ownOf(id)).notesUntil);
-      assert.strictEqual(yield* Desk.answerOf(loaded(id, { notes: "yes" })), "NotFound");
+      const { sheet } = yield* readable(id, copy);
+      assert.deepStrictEqual(Array.map(sheet.further, Struct.get("title")), ["Profile and contacts", "Internal notes"]);
+      assert.isTrue(String.includes("Pays late")(Array.join(Array.flatten(sheet.further[1]?.table.rows ?? []), " ")));
+
+      const other = yield* World.addCustomer("Grace Hopper");
+      assert.strictEqual(yield* Desk.answerOf(loaded(other.id, copy)), "NotFound");
+      yield* World.setDay("2025-01-23");
+      assert.deepStrictEqual((yield* ownOf(id)).copies, []);
+      assert.strictEqual(yield* Desk.answerOf(loaded(id, copy)), "NotFound");
+    }),
+  );
+
+  test.effect("is sent to whoever asked for it elsewhere, as a request of that day with its answer", () =>
+    Effect.gen(function* () {
+      const { id } = yield* World.addCustomer();
+      const admin = yield* Desk.addAdmin("Ada");
+      const sending = {
+        parts: ["orders" as const, "billing" as const],
+        days: 14,
+        words: "As you asked on the phone.",
+        askedOn: day("2025-01-10"),
+      };
+      const send = (change: Partial<DataSending> = {}) =>
+        World.onAccount(id, DataRequests.send({ ...sending, ...change })).pipe(Desk.asAdmin(admin));
+      assert.strictEqual(yield* Desk.answerOf(send({ askedOn: day("2025-01-16") })), "data_asked_in_future");
+
+      const sent = yield* send();
+      World.isWith(yield* latestOf(id), { id: sent, kind: "access", state: "told", dueOn: day("2025-02-07") });
+      const seen = yield* inquiry(DataRequests.view(sent));
+      assert.strictEqual(seen.answeredBy, "Ada");
+      assert.strictEqual(DateTime.formatIso(seen.askedAt), "2025-01-10T12:00:00.000Z");
+      assert.deepStrictEqual(yield* queuedFor(admin), [], "nothing is left to be answered");
+      assert.deepStrictEqual(
+        Array.map((yield* ownOf(id)).copies, ({ parts, until }) => [parts, DateTime.formatIsoDateUtc(until)]),
+        [[sending.parts, "2025-01-29"]],
+      );
+      yield* World.work;
+      assert.strictEqual(yield* World.mailsOf("DataTold"), 1);
+      const { read } = yield* Database;
+      const logged = yield* read.query.activities.findMany({ where: { customerId: id } });
+      assert.deepInclude(Array.map(logged, Struct.get("activity")), {
+        _tag: "CustomerDataSent",
+        parts: sending.parts,
+        until: day("2025-01-29"),
+      });
+
+      const waiting = yield* ask(id, "access");
+      assert.strictEqual(yield* Desk.answerOf(send()), "data_request_waiting");
+      assert.strictEqual((yield* inquiry(ofAccount(id)(DataRequests.survey))).waiting, waiting);
     }),
   );
 });
@@ -320,7 +389,7 @@ layer(World.layer, { buildPerTest: true })("A request about data", (test) => {
       const refusal = { grounds: ["law" as const], words: "" };
       const answers = [
         byStaff(access, DataRequests.decline(access, refusal)),
-        byStaff(erasure, DataRequests.tell(erasure, { words: "", withNotes: false })),
+        byStaff(erasure, DataRequests.tell(erasure, { words: "", ...without })),
       ];
       assert.deepStrictEqual(yield* Effect.forEach(answers, Desk.answerOf), ["NotFound", "NotFound"]);
     }),
@@ -450,13 +519,13 @@ layer(World.layer, { buildPerTest: true })("A customer who wants to be erased", 
         }),
       );
       yield* byStaff(access, DataRequests.postpone(access, { until: day("2025-03-01"), reason: "Ada is ill" }));
-      yield* byStaff(access, DataRequests.tell(access, { words: "Only Ada.", withNotes: false }));
+      yield* byStaff(access, DataRequests.tell(access, { words: "Only Ada.", ...without }));
       yield* goes(id, "2025-02-01");
       yield* World.liveThrough("2025-02-02");
       const { read } = yield* Database;
       const kept = yield* read.query.dataRequests.findMany({ where: { customerId: id }, orderBy: { id: "asc" } });
       assert.deepStrictEqual(Array.map(kept, Struct.pick(["kind", "words", "postponedFor", "answer"])), [
-        { kind: "access", words: "", postponedFor: "", answer: { _tag: "Told", words: "", withNotes: false } },
+        { kind: "access", words: "", postponedFor: "", answer: { _tag: "Told", words: "", ...without } },
         { kind: "erasure", words: "", postponedFor: null, answer: null },
       ]);
       const { entries } = yield* inquiry(DataRequests.list({ kind: "erasure" }));

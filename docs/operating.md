@@ -249,7 +249,8 @@ Programs have the same in the [API](api.md): `GET /api/staff/queue`, `GET /api/s
 
 **Save current view** beside the views of a list keeps it under a name as you have narrowed it down. What waits, to-dos, customers, people, orders,
 services, domains, invoices, payments, disputes, tickets, projects and their tasks, mailings, products, promotions, help articles, news and network issues have such views. In the form you give the view a name, change its conditions and add others, and
-see how many entries it has. The order of the list is kept as well. **Edit view** changes the one that is open.
+see how many entries it has. A condition says what something **is** or **is not**, and of a day before or after which it does not lie:
+**Status**, **is not**, **Closed** leaves out the closed accounts. The filter above the list then shows **All but “Closed”**. The order of the list is kept as well. **Edit view** changes the one that is open.
 
 A view is yours alone unless you may change settings: then you can also make one for everybody with a role, or for all staff. Everyone
 finds in it what their role may see, no more. **Mine and unassigned** means the work of whoever looks at it.
@@ -676,7 +677,7 @@ A command that cannot do its work says why in a line, or in one line for each th
 
 ## Exports
 
-**Reports → Exports** puts together tables for a spreadsheet: of customers, services, domains and orders, of invoices, their
+**Reports → Exports** puts together tables for a spreadsheet: of customers, the people who sign in, services, domains and orders, of invoices, their
 lines, credit and debit notes, payments and refunds, and of quotes, billable items and commissions of affiliates. An export has a name, the columns that you choose and up to five filters. It is kept, and its file has what is
 there on the day it is downloaded. **Order in the file** says which column comes first: drag them, or use the arrow keys on
 the grip. **Preview** shows the first rows while you choose, and how many there are. Each filter asks one column for a text that it
@@ -697,10 +698,14 @@ semicolon between the fields where the decimal sign is a comma. Days are written
 as a date, and amounts without their currency, which has a column of its own. The file is UTF-8 with the mark by which Excel
 knows it. A text that a spreadsheet would take for a formula begins with an apostrophe.
 
-Saving, changing, downloading and removing an export are in the **Activity log**, and the list says when each was downloaded last and
+Lists have an **Export** of their own, which makes a file of what they show, or of what is chosen in them. Whoever takes one is in the
+**Activity log**, as a file can go where nobody sees it any more: also with a report, the books, the recipients of a campaign,
+the transfers of commission, or many invoices in one PDF. A program that does so with [its key](api.md) is there as well.
+
+Saving, changing, downloading and removing an export are in the **Activity log** too, and the list says when each was downloaded last and
 by whom, or that it went out with a [regular report](#regular-reports). Who may not see the records of a
 kind, such as invoices without **View** of billing, finds no exports of it. Making, changing and removing one needs **Change** of
-that part, and the books belong to billing too.
+that part, and the books belong to billing too. For the people who sign in, all of it needs **Export people**.
 
 ## Regular reports
 

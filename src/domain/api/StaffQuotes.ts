@@ -20,7 +20,7 @@ import {
   StaffQuoteView,
 } from "../Quotes.ts";
 import { Colleague } from "../Support.ts";
-import { AreaOfStaff, NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
+import { AreaOfStaff, NeedsOfStaff, StaffAccess, StaffIdentity, TakesAway } from "./Access.ts";
 import { Download } from "./Files.ts";
 
 const error = [Refused, NotFound];
@@ -39,7 +39,7 @@ export class StaffQuotesApi extends HttpApiGroup.make("staffQuotes")
       query: QuoteSelection,
       success: HttpApiSchema.StreamUint8Array({ contentType: "text/csv" }),
       error,
-    }),
+    }).annotate(TakesAway, "quotes"),
     /** Writes a quote. The customer sees it when it is sent. */
     HttpApiEndpoint.post("add", "/quotes", { payload: QuoteInput, success: QuoteId, error }).annotate(
       NeedsOfStaff,
