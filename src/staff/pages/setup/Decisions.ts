@@ -1,5 +1,6 @@
 /** What plugins decide in place of wsctl: which of them decide what, and what they have decided lately. */
-import { Array, Schema } from "effect";
+import { Array, Option, pipe, Schema } from "effect";
+import { AsyncResult } from "effect/reactivity";
 import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
@@ -11,7 +12,6 @@ import { Empty } from "#components/Show";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { DecisionPoint } from "#domain/Decisions";
-import { moduleName } from "#localization/Cells";
 
 import { queries } from "../../Client.ts";
 import { modulePlace } from "../../Links.ts";
@@ -57,6 +57,11 @@ export const Decisions = Html.component({
       const { decisions: own, titles } = texts;
       const { format, messages } = words;
       const { before, ...filter } = h.props.route.search;
+      const deciders = pipe(
+        Option.getOrElse(AsyncResult.value(h.queries.points), () => []),
+        Array.flatMap(({ modules }) => modules),
+        Array.dedupeWith((one, other) => one.name === other.name),
+      );
 
       return Page(h, {
         props: { title: titles.Decisions },
@@ -78,13 +83,11 @@ export const Decisions = Html.component({
                       cell: ({ modules }) =>
                         Array.isReadonlyArrayNonEmpty(modules)
                           ? h.ol.children(
-                              ...Array.map(modules, ({ enabled, name }) =>
+                              ...Array.map(modules, ({ enabled, label, name }) =>
                                 h.li
                                   .key(name)
                                   .children(
-                                    h.a
-                                      .attr("href", modulePlace.decider(name).href)
-                                      .children(moduleName(name, words.naming)),
+                                    h.a.attr("href", modulePlace.decider(name).href).children(words.translate(label)),
                                     !enabled && h.span.class("faint").children(` ${own.off}`),
                                   ),
                               ),
@@ -112,12 +115,23 @@ export const Decisions = Html.component({
                     value: filter.point,
                     options: Array.map(DecisionPoint.literals, (value) => ({ value, label: own.points[value] })),
                   }),
+                  FilterChoice({
+                    label: own.plugin,
+                    name: "by",
+                    value: filter.by,
+                    options: Array.map(deciders, ({ label, name }) => ({ value: name, label: words.translate(label) })),
+                  }),
                 ),
                 Loaded(h, words, h.queries.decisions, (found) =>
                   h.div.class("stack").children(
                     Array.isReadonlyArrayNonEmpty(found.entries)
                       ? DecisionRows(h, h.reads, { rows: found.entries, isOfOne: false })
-                      : Empty(h, { text: filter.point === undefined ? own.empty : messages.common.notFound }),
+                      : Empty(h, {
+                          text:
+                            filter.point === undefined && filter.by === undefined
+                              ? own.empty
+                              : messages.common.notFound,
+                        }),
                     Pager(h, before, found, (more) => StaffRoute.Decisions.href({ search: { ...filter, ...more } })),
                   ),
                 ),

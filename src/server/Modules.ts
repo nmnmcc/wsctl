@@ -498,9 +498,12 @@ export const formerUntil = Effect.fn("Modules.formerUntil")(function* (kind: Acc
   return former?.until ?? null;
 });
 
-/** Whether wsctl never speaks to it, as when staff enter what has come to an account at a bank. */
+/** Whether no other system is behind it, as when staff enter what has come to an account at a bank, or with rules. */
 const isMuteAs = (kind: AccountKind, name: ModuleName) =>
-  Effect.map(Registry, ({ gateway }) => kind === "gateway" && gateway.get(name)?.nature.means === "transfer");
+  Effect.map(
+    Registry,
+    ({ gateway }) => kind === "decider" || (kind === "gateway" && gateway.get(name)?.nature.means === "transfer"),
+  );
 
 /**
  * What a form shows of a module: its words, its fields, and its settings

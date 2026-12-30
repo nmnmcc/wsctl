@@ -66,7 +66,7 @@ export const ConnectionState = Schema.Literals([
   "good",
   /** Nothing has gone well there yet, nor wrong, so nobody knows whether it works. */
   "unused",
-  /** It is in use, and wsctl never speaks to it itself, as with a bank transfer. So nothing says whether it works. */
+  /** It is in use, and no other system is behind it, as with a bank transfer or with rules of the operator. */
   "on",
   /** It did not answer the last time, or did not pass the last test, and nothing has gone well since. */
   "failing",
@@ -94,7 +94,7 @@ export const ConnectionView = Schema.Struct({
     Module: {
       ...Connection.cases.Module.fields,
       label: Words,
-      /** Whether wsctl never speaks to it, so that there is nothing to test. */
+      /** Whether no other system is behind it, so that there is nothing to test. */
       isMute: Schema.Boolean,
     },
     Mail: {

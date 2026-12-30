@@ -159,6 +159,20 @@ const callsOf = Effect.fnUntraced(function* (module: ModuleName) {
   return { call, succeededAt: good?.createdAt ?? null };
 });
 
+/** The last time that rules had no answer within a day. They note nothing else, so that is all that tells how they do. */
+const lapseOf = Effect.fnUntraced(function* (module: ModuleName) {
+  const { read } = yield* Database;
+  const { now } = yield* Office;
+  const lapse = yield* read.query.moduleLogs.findFirst({
+    where: { module, failed: true, createdAt: { gt: DateTime.subtract(now, { days: 1 }) } },
+    columns: { createdAt: true, response: true, took: true },
+    orderBy: { id: "desc" },
+  });
+  const call: Sign | null =
+    lapse === undefined ? null : { at: lapse.createdAt, trouble: lapse.response, took: lapse.took };
+  return { call, succeededAt: null };
+});
+
 type Tested = Effect.Success<typeof tests>;
 
 /** How something that is on does, by what is wrong with it and when it has done its part the last time. */
@@ -172,14 +186,14 @@ const standingOf = Effect.fnUntraced(function* (
   tested: Tested,
 ) {
   const connection = { _tag: "Module", kind, name } as const;
-  const { call, succeededAt } = yield* callsOf(name);
+  const { call, succeededAt } = yield* isMute ? lapseOf(name) : callsOf(name);
   const { passedAt, test } = tested(connection);
   const { answered, trouble } = toldBy([test, call]);
   const known = { trouble, succeededAt: latest([passedAt, succeededAt]) };
   return {
     ...known,
     what: { ...connection, label, isMute },
-    state: !enabled ? "off" : isMute ? "on" : stateBy(known),
+    state: !enabled ? "off" : isMute && trouble === null ? "on" : stateBy(known),
     answered,
   } satisfies Standing;
 });

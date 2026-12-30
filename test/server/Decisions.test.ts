@@ -16,6 +16,7 @@ import * as Setting from "#plugin/Setting";
 import { Actor } from "#server/Actor";
 import * as Affiliates from "#server/Affiliates";
 import * as Billing from "#server/Billing";
+import * as Connections from "#server/Connections";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import * as DecisionList from "#server/DecisionList";
@@ -25,6 +26,7 @@ import { inquiry, known, ofAccount, operation } from "#server/Operation";
 import * as Promotions from "#server/Promotions";
 import * as Quotes from "#server/Quotes";
 import * as Store from "#server/Store";
+import { Tallies } from "#server/Tallies";
 import * as Upgrades from "#server/Upgrades";
 
 import * as Desk from "../support/desk.ts";
@@ -386,6 +388,7 @@ layer(World.layer.pipe(Layer.provide(Layer.succeed(World.Others, [house]))), { b
         const guest = Effect.provideService(ask, Actor, { _tag: "Guest", ip: "192.0.2.1" });
         const [refused] = (yield* guest).products;
         assert.deepStrictEqual(refused?.refusal, { rule: "decision_failed" });
+        yield* Tallies.use(({ write }) => write);
         const { entries } = yield* inquiry(Logs.calls({ only: "failed" }));
         World.isWith(entries[0], { module: "broken", action: "Product", failed: true });
       }),
@@ -512,6 +515,30 @@ layer(World.layer.pipe(Layer.provide(Layer.succeed(World.Others, [house]))), { b
         assert.deepStrictEqual(yield* about("Service", service?.id ?? "").pipe(Desk.asAdmin(ada)), ["Product"]);
         assert.deepStrictEqual(yield* about("Order", order.id).pipe(Desk.asAdmin(clerk)), ["Cart", "Product"]);
         assert.deepStrictEqual(yield* about("Invoice", invoice.id).pipe(Desk.asAdmin(clerk)), ["not found"]);
+      }),
+    );
+
+    test.effect("is in use as long as nothing is wrong, and failing for a day once it did not come", () =>
+      Effect.gen(function* () {
+        const state = Effect.map(
+          inquiry(Connections.account("decider", named("broken"))),
+          ({ standing }) => standing?.state,
+        );
+        yield* use("broken", { how: "fails" });
+        assert.strictEqual(yield* state, "on");
+        const { id: customerId } = yield* World.addCustomer();
+        World.isWith(yield* Effect.flip(twice(customerId, 1000)), failed);
+        World.isWith(yield* Effect.flip(twice(customerId, 2000)), failed);
+        yield* Tallies.use(({ write }) => write);
+        assert.strictEqual(yield* state, "failing");
+        // However often it was asked in between, it stands there once, with whose order it was.
+        const { entries } = yield* inquiry(Logs.calls({ only: "failed" }));
+        assert.deepStrictEqual(
+          Array.map(entries, ({ customer }) => customer?.id),
+          [customerId],
+        );
+        yield* World.setDay("2025-01-17");
+        assert.strictEqual(yield* state, "on");
       }),
     );
 

@@ -4,11 +4,12 @@
  */
 import { Schema, Struct } from "effect";
 
+import { orAllBut } from "./AllBut.ts";
 import { Amount, Price } from "./Amount.ts";
 import { CalendarDate } from "./CalendarDate.ts";
 import { DecisionId } from "./Ids.ts";
 import { RelatedKind } from "./Matter.ts";
-import { ModuleName } from "./Modules.ts";
+import { ModuleName, Words } from "./Modules.ts";
 import { Currency } from "./Money.ts";
 import { inParts } from "./Page.ts";
 import { CustomerName, DomainName, InvoiceName, OrderName, ServiceName } from "./Reference.ts";
@@ -76,9 +77,9 @@ export type DecisionView = typeof DecisionView.Type;
 export const DecisionFilter = Schema.Struct({
   ...inParts(DecisionId),
   /** Only those about one thing that can be decided. */
-  point: Schema.optionalKey(DecisionPoint),
+  point: Schema.optionalKey(orAllBut(DecisionPoint)),
   /** Only those of one module of a plugin. */
-  by: Schema.optionalKey(ModuleName),
+  by: Schema.optionalKey(orAllBut(ModuleName)),
 });
 export type DecisionFilter = typeof DecisionFilter.Type;
 
@@ -95,6 +96,8 @@ export const DecidingView = Schema.Struct({
   modules: Schema.Array(
     Schema.Struct({
       name: ModuleName,
+      /** What it is called. One that is not set up yet is named nowhere else. */
+      label: Words,
       /** Whether it is asked. One that is not set up or is off is not. */
       enabled: Schema.Boolean,
       /** How often it has decided so in the last thirty days. */

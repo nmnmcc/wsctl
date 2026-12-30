@@ -19,8 +19,9 @@ import * as tables from "./database/schema/index.ts";
 import * as Modules from "./Modules.ts";
 import { type Answers, answers, type Matters, type Party, type Question } from "./modules/Decider.ts";
 import { refused, unreachable } from "./modules/ModuleError.ts";
-import { Account, known, Office, unlessItFails } from "./Operation.ts";
+import { Account, known, Office } from "./Operation.ts";
 import { Registry } from "./plugins/Registry.ts";
+import { Tallies } from "./Tallies.ts";
 
 /** An order waits for the answer, so nobody gets longer for it. */
 const longest = Duration.seconds(2);
@@ -82,17 +83,14 @@ const said = Effect.fnUntraced(function* <Point extends DecisionPoint>(
 
 const Text = Schema.fromJsonString(Schema.Unknown);
 
-/** Notes in the log of calls why a decider has not answered. If what needs the answer is undone, only the log of the program has it. */
-const noted = (name: ModuleName, point: DecisionPoint, question: object) =>
+/** Has the log of calls say why a decider has not answered, also if what needs the answer is undone. */
+const noted = (name: ModuleName, point: DecisionPoint, question: Question<DecisionPoint>) =>
   Effect.fnUntraced(function* (cause: Cause.Cause<unknown>) {
     yield* Effect.logWarning(`${name} has not decided: ${point}`, cause);
     const response = Modules.answerIn(cause);
     if (response === null) return;
     const request = yield* Effect.orDie(Schema.encodeEffect(Text)(question));
-    yield* unlessItFails(
-      Modules.log(Modules.nothing, { module: name, action: point, request, response, failed: true, took: null }),
-      "The log of calls does not say that something was not decided",
-    );
+    yield* Tallies.use(({ lapse }) => lapse(name, point, { customerId: question.party.customer, request, response }));
   });
 
 /** Whether whoever acts is not to read which plugins there are. */

@@ -82,20 +82,28 @@ export const DecisionRows = <M>(
     rows,
     key: ({ id }) => id,
     columns: [
-      { name: own.what, cell: ({ decision }) => own.points[decision._tag] },
-      ...(isOfOne
-        ? []
-        : [
-            {
-              name: texts.titles.Customer,
-              cell: ({ customer }: DecisionView) => CustomerLink(h, words, visit, customer),
-            },
-          ]),
-      { name: own.about, cell: (one) => AboutLink(h, reads, one) },
+      {
+        name: own.what,
+        cell: ({ decision, reason }) =>
+          h.div.children(own.points[decision._tag], h.div.class("faint small").children(words.translate(reason))),
+      },
+      {
+        name: own.about,
+        cell: (one) =>
+          h.div.children(
+            AboutLink(h, reads, one),
+            !isOfOne && h.div.class("small").children(CustomerLink(h, words, visit, one.customer)),
+          ),
+      },
       { name: own.plugin, cell: ({ by }) => moduleName(by, words.naming) },
-      { name: own.reason, cell: ({ reason }) => words.translate(reason) },
-      { name: own.usual, isNumber: true, cell: (one) => comparing(words, texts, one).usual },
-      { name: own.decided, isNumber: true, cell: (one) => comparing(words, texts, one).decided },
+      {
+        name: own.decided,
+        isNumber: true,
+        cell: (one) => {
+          const { decided, usual } = comparing(words, texts, one);
+          return h.div.children(decided, usual !== null && h.div.class("faint small").children(own.instead(usual)));
+        },
+      },
       { name: texts.logs.when, isNumber: true, isShort: true, cell: ({ createdAt }) => Recent(h, words, createdAt) },
     ],
   });

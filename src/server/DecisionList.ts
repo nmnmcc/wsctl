@@ -1,5 +1,5 @@
 /** What plugins have decided, as staff read it, and which of them decide what. */
-import { count, eq, gte, type RelationsFilter, sql } from "drizzle-orm";
+import { and, count, eq, gte, type RelationsFilter, sql } from "drizzle-orm";
 import { Array, DateTime, Effect, Option, Result, Struct } from "effect";
 
 import {
@@ -14,6 +14,7 @@ import { DomainId, InvoiceId, OrderId, ServiceId } from "#domain/Ids";
 import { oneMore, pageOf } from "#domain/Page";
 
 import { Database } from "./database/Database.ts";
+import { narrowed } from "./database/Narrowed.ts";
 import type { relations } from "./database/relations.ts";
 import * as tables from "./database/schema/index.ts";
 import { after, given } from "./database/Search.ts";
@@ -56,8 +57,13 @@ export const list = Effect.fn("DecisionList.list")(function* (filter: DecisionFi
   const entries = yield* found(
     {
       id: after(before),
-      by: given(by),
-      RAW: (row) => given(point === undefined ? undefined : eq(pointOf(row), point)),
+      RAW: (row) =>
+        given(
+          and(
+            narrowed(by, (one) => eq(row.by, one)),
+            narrowed(point, (one) => eq(pointOf(row), one)),
+          ),
+        ),
     },
     oneMore(filter),
   );
@@ -93,10 +99,11 @@ export const points = Effect.gen(function* () {
     .groupBy(decisions.by, point);
   return Array.map(DecisionPoint.literals, (one): DecidingView => ({
     point: one,
-    modules: Array.filterMap(modules.values(), ({ name, nature }) =>
+    modules: Array.filterMap(modules.values(), ({ label, name, nature }) =>
       Array.contains(nature.decides, one)
         ? Result.succeed({
             name,
+            label,
             enabled: Array.contains(enabled, name),
             count: Option.match(
               Array.findFirst(lately, (some) => some.by === name && some.point === one),
