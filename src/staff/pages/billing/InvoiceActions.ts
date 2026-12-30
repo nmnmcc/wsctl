@@ -1,12 +1,12 @@
 /**
  * What staff can do with an invoice now. One button stands out, the two that
  * its state asks for are beside it, and a menu has all others under headings.
+ * What issues a draft stands before them on its page.
  */
 import { Array, Schema, Struct } from "effect";
 import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
-import * as Action from "#components/Action";
 import type { IconName } from "#components/Icon";
 import * as More from "#components/More";
 import { Opening } from "#components/Opening";
@@ -23,11 +23,6 @@ import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { ListWatched, watchEntryOf, watching, WatchRecord } from "../../Watch.ts";
 
-class IssueInvoice extends UiHttpApi.CommandService<IssueInvoice>()("staff/IssueInvoice", {
-  ...commands,
-  group: "staffBilling",
-  endpoint: "issueInvoice",
-}) {}
 class ResendInvoice extends UiHttpApi.CommandService<ResendInvoice>()("staff/ResendInvoice", {
   ...commands,
   group: "staffBilling",
@@ -49,20 +44,11 @@ class RemoveDraft extends UiHttpApi.CommandService<RemoveDraft>()("staff/RemoveD
   endpoint: "removeDraft",
 }) {}
 
-const IssueButton = Action.make("IssueButton", InvoiceId, {
-  command: IssueInvoice,
-  args: (id) => ({ params: { id }, payload: { announce: true } }),
-});
-
 const Subject = Schema.Struct({ id: InvoiceId, customerId: CustomerId });
 const about = ({ id }: typeof Subject.Type) => ({ params: { id } });
 
 const Deeds = More.make("InvoiceDeeds", Subject, {
   ...watching(({ id }: typeof Subject.Type) => ({ _tag: "Invoice", id })),
-  issueQuietly: More.doing({
-    command: IssueInvoice,
-    args: ({ id }: typeof Subject.Type) => ({ params: { id }, payload: { announce: false } }),
-  }),
   resend: More.doing({ command: ResendInvoice, args: about }),
   release: More.doing({ command: ReleaseInvoice, args: about }),
   copy: More.doing({
@@ -143,26 +129,27 @@ export const InvoiceActions = Html.component({
       const recording = opening("payment", own.enter, "payment", collect);
       const copying: More.Entry = { name: "copy", label: own.copy, icon: "copy", group: combine };
 
+      const splitting = isDraft && lines.length > 1 && opening("split", own.split, "copy", combine);
+      const removing: More.Entry = {
+        name: "remove",
+        label: own.remove,
+        icon: "delete",
+        group: correct,
+        doubt: { question: own.remove, consequence: own.removeConsequence },
+      };
+
       /** What its state asks for first. */
-      const first = (): ReadonlyArray<More.Entry | false> => {
-        if (isDraft) return [editing, file];
+      const firstOf = (): ReadonlyArray<More.Entry | false> => {
+        if (isDraft) return [splitting, file, removing];
         if (status === "paid") return [correcting, file];
         if (!isUnpaid) return [file, copying];
         return [ways !== null && recording, hold !== null && releasing, isFinal ? correcting : editing, file];
       };
       const changes: ReadonlyArray<More.Entry | false> = [
-        isDraft && { name: "issueQuietly", label: own.issueQuietly, icon: "mail" },
         (isUnpaid || status === "paid") && resending,
-        (isDraft || (isUnpaid && isProforma)) && editing,
+        isUnpaid && isProforma && editing,
         (isDraft || isUnpaid) && !isFinal && { ...opening("cancel", own.cancel, "close", correct), isBad: true },
-        isDraft && {
-          name: "remove",
-          label: own.remove,
-          icon: "delete",
-          group: correct,
-          isBad: true,
-          doubt: { question: own.remove, consequence: own.removeConsequence },
-        },
+        isDraft && removing,
         reminding,
         isUnpaid && putting,
         (isDraft || isUnpaid) && opening("way", common.payMethods.chooseWay, "payment", collect),
@@ -183,7 +170,7 @@ export const InvoiceActions = Html.component({
           group: combine,
           href: StaffRoute.GatherInvoices.href({ params: { id: customer.id }, search: { chosen: [id] } }),
         },
-        isDraft && lines.length > 1 && opening("split", own.split, "copy", combine),
+        splitting,
         copying,
       ];
       const reads: ReadonlyArray<More.Entry | false> = [
@@ -212,25 +199,28 @@ export const InvoiceActions = Html.component({
         watchEntryOf(texts, h.queries.watched, id),
       ];
       const mayChange = visit.may("billing.change");
-      const all = Array.filter(mayChange ? [...first(), ...reads, ...changes] : reads, (entry) => entry !== false);
+      const first = More.possible(firstOf());
+      const all = mayChange ? [...first, ...More.possible([...reads, ...changes])] : More.possible(reads);
 
       /** What brings the money: nobody is charged while a payment is under way, which staff can only note. */
       const paying = ways === null ? recording : opening("collect", collecting.title, "payment", collect);
 
-      return h.div
-        .class("actions")
-        .children(
-          isDraft && IssueButton(h, { props: { subject: id, label: own.issue, look: "main" } }),
-          isUnpaid && mayChange && Opening(h, { props: { label: paying.label, look: "main", href: paying.href } }),
-          Deeds(h, { props: { subject: { id, customerId: customer.id }, entries: Array.dedupe(all), shown: 3 } }),
-        );
+      return h.div.class("actions").children(
+        isUnpaid && mayChange && Opening(h, { props: { label: paying.label, look: "main", href: paying.href } }),
+        Deeds(h, {
+          props: {
+            subject: { id, customerId: customer.id },
+            entries: Array.dedupe(all),
+            shown: isDraft && mayChange ? first.length : 3,
+          },
+        }),
+      );
     },
   })
   .pipe(
     Component.provide([
       ListWatched.layer,
       WatchRecord.layer,
-      IssueInvoice.layer,
       ResendInvoice.layer,
       ReleaseInvoice.layer,
       CopyInvoice.layer,

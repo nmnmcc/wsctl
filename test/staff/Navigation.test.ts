@@ -22,13 +22,13 @@ const above = (page: string) => aboveAt(`/admin/customers/01981b6c-0000-7000-800
 describe("The menu of staff", () => {
   it("has what is made for a customer below the list that it will be in", () => {
     assert.deepStrictEqual(above("new-order"), Option.some(["Sales", "Orders"]));
-    assert.deepStrictEqual(above("new-invoice"), Option.some(["Billing", "Invoices"]));
+    assert.deepStrictEqual(aboveAt("/admin/invoices/new"), Option.some(["Billing", "Invoices"]));
     assert.deepStrictEqual(above("new-billable"), Option.some(["Billing", "Billable items"]));
     assert.deepStrictEqual(above("new-transaction"), Option.some(["Billing", "Payments"]));
   });
 
   it("has everything else about a customer below the customers", () => {
-    assert.deepStrictEqual(above("renewals"), Option.some(["Customers"]));
+    assert.deepStrictEqual(above("notes"), Option.some(["Customers"]));
   });
 
   it("has every page of the settings below the first one, also by its address", () => {

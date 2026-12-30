@@ -1612,8 +1612,9 @@ div.empty {
     background: var(--surface);
     overflow-wrap: anywhere;
   }
-  /* On a page of its own ground it needs one to lie on. */
-  .sheet-side > & {
+  /* On a page of its own ground it needs one to lie on, as wide as those of what stands below it. */
+  .sheet-side & {
+    margin-inline: -1rem;
     background: var(--head);
 
     & h2 {
@@ -2469,6 +2470,10 @@ a > :has(> .breaking) {
   .entry:has(> * > .line-fields) {
     padding-block: 0 var(--gap-s);
     border: 0;
+
+    legend + & {
+      padding-block-start: var(--gap-s);
+    }
 
     & > .entry-changes {
       margin-block-start: 1.75rem;

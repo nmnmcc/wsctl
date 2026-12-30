@@ -68,8 +68,8 @@ export const billing: StaffTexts["billing"] = {
   invoice: {
     title: (number: string) => `帳單 ${number}`,
     draftTitle: "帳單草稿",
-    issue: "開立並寄送",
-    issueQuietly: "開立但不寄郵件",
+    savedAt: (time: string): string => `${time} 儲存`,
+    useCredit: (amount: string): string => `用餘額抵扣 ${amount}`,
     waiting: "等待付款平台確認",
     enter: "登記付款",
     otherWay: "其他",
@@ -130,6 +130,10 @@ export const billing: StaffTexts["billing"] = {
   },
   newInvoice: {
     save: "儲存草稿",
+    issue: "開立",
+    issueOf: (amount) => `開立 ${amount}`,
+    others: "其他",
+    period: "期間",
   },
   merging: {
     title: "合併帳單",
@@ -152,13 +156,8 @@ export const billing: StaffTexts["billing"] = {
     sentTo: (address: string) => `已寄送至 ${address}`,
   },
   ahead: {
-    none: "沒有可提前出帳的項目",
-    owed: "已在未付帳單上",
-    submit: "立即出帳",
     due: "為到期項目出帳",
     dueNotify: "將帳單以郵件寄給客戶",
-    next: (what, price, day) => `${what}：${price}，自 ${day} 起`,
-    other: (what, price) => `${what}：${price}`,
   },
   billables: {
     edit: "編輯待計費項目",

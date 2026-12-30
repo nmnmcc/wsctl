@@ -65,7 +65,6 @@ export const titles: StaffTexts["titles"] = {
   NewDomain: "录入域名",
   EnterHoldings: "录入服务和域名",
   GatherInvoices: "一次支付多张账单",
-  Renewals: "续费",
   Billables: "待计费项目",
   Billable: "待计费项目",
   NewBillable: "新建待计费项目",

@@ -545,7 +545,6 @@ export const StaffRoute = Route.union({
   Invoices: Route.make("/admin/invoices", {
     search: {
       ...StaffInvoiceFilter.fields,
-      edit: asked,
       /** Those that are overdue stand below their customers. */
       group: Schema.optionalKey(Schema.Literal("customer")),
       /** The form about those that are chosen, which is open in front of the list. */
@@ -554,7 +553,7 @@ export const StaffRoute = Route.union({
     },
   }),
   InvoicesFile: Route.make("/admin/invoices/file", { search: InvoicesInFile.fields }),
-  NewInvoice: Route.make("/admin/customers/:id/new-invoice", { params: { id: CustomerId } }),
+  NewInvoice: Route.make("/admin/invoices/new", { search: { customer: Schema.optionalKey(CustomerId) } }),
   Billables: Route.make("/admin/billables", {
     search: {
       ...BillableFilter.fields,
@@ -571,7 +570,6 @@ export const StaffRoute = Route.union({
     params: { id: BillableId },
     search: { form: Schema.optionalKey(Schema.Literal("edit")) },
   }),
-  Renewals: Route.make("/admin/customers/:id/renewals", { params: { id: CustomerId } }),
   GatherInvoices: Route.make("/admin/customers/:id/joint-payments", {
     params: { id: CustomerId },
     search: {
@@ -1364,7 +1362,6 @@ export const needs: Readonly<Record<Tag, Need | ReadonlyArray<Permission> | "any
   Billables: "billing",
   NewBillable: "billing.change",
   Billable: "billing",
-  Renewals: "billing",
   GatherInvoices: "billing.change",
   Invoice: "billing",
   Corrections: "billing",
@@ -1557,7 +1554,6 @@ const isOfCustomer = Schema.is(
     "CustomerPayMethods",
     "CustomerMails",
     "CustomerMail",
-    "Renewals",
   ]),
 );
 export const customerOn = (route: StaffRoute): CustomerId | null => (isOfCustomer(route) ? route.params.id : null);

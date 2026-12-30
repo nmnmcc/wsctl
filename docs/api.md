@@ -391,9 +391,18 @@ import { Config, Effect } from "effect";
 /** Writes the invoice for an order in your shop. */
 export const bill = Effect.fn(function* (customer: CustomerId, order: number) {
   const wsctl = yield* Client.make({ url: yield* Config.URL("WSCTL_URL"), key: yield* Config.Redacted("WSCTL_KEY") });
-  const lines = [{ description: "Consulting, 2 hours", amount: Amount.make(18000), taxable: true }];
+  const payload = {
+    lines: [{ description: "Consulting, 2 hours", amount: Amount.make(18000), taxable: true }],
+    services: [],
+    domains: [],
+    billables: [],
+    due: CalendarDate.make("2027-01-31"),
+    notes: "",
+    isDraft: false,
+    notify: true,
+  };
   return yield* wsctl.staffBilling
-    .addInvoice({ params: { id: customer }, payload: { due: CalendarDate.make("2027-01-31"), notes: "", lines } })
+    .addInvoice({ params: { id: customer }, payload })
     .pipe(Client.once(`order-${order}`));
 });
 ```

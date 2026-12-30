@@ -18,6 +18,7 @@ import {
   ProductOfferFilter,
 } from "../Billables.ts";
 import { Collected, Collection } from "../Collecting.ts";
+import { Composition } from "../Composing.ts";
 import { Consequences } from "../Consequences.ts";
 import { Correcting, CorrectingPreview } from "../Correcting.ts";
 import {
@@ -58,8 +59,8 @@ import {
 import { InvoiceCourse } from "../InvoiceCourse.ts";
 import {
   DueInvoicing,
-  InvoiceEdit,
-  InvoiceInput,
+  DraftEdit,
+  Issuance,
   InvoiceMerger,
   InvoiceOrder,
   InvoiceReplacement,
@@ -102,7 +103,7 @@ import {
 } from "../Payments.ts";
 import { PayoutPayment, PayoutRefusal, PayoutRequestFilter, PayoutRequestView } from "../Payouts.ts";
 import { DeliveryView } from "../Peppol.ts";
-import { RenewalChoice, UpcomingRenewals } from "../Renewals.ts";
+import { UpcomingRenewals } from "../Renewals.ts";
 import { Refusals, some } from "../Several.ts";
 import { InvoiceSimulation, MovedSuspension, MovedSuspensionFilter } from "../Simulation.ts";
 import { LinesInput, LinesSum } from "../WrittenLines.ts";
@@ -142,11 +143,21 @@ export class StaffBillingApi extends HttpApiGroup.make("staffBilling")
       success: HttpApiSchema.StreamUint8Array({ contentType: "text/csv" }),
       error,
     }),
-    /** Writes a draft. */
+    /**
+     * Puts one invoice together from what waits to be invoiced, what is renewed before its time, and lines of its own, and
+     * issues it or keeps it as a draft.
+     */
     HttpApiEndpoint.post("addInvoice", "/customers/:id/invoices", {
       params: customer,
-      payload: InvoiceInput,
+      payload: Composition,
       success: InvoiceId,
+      error,
+    }).annotate(NeedsOfStaff, "billing.change"),
+    /** Shows such an invoice as it would be issued, with its taxes. It changes nothing. */
+    HttpApiEndpoint.post("previewInvoice", "/customers/:id/invoices/preview", {
+      params: customer,
+      payload: Composition,
+      success: StaffInvoiceView,
       error,
     }).annotate(NeedsOfStaff, "billing.change"),
     /** An invoice with its lines, its payments, and whether it is held. */
@@ -184,19 +195,24 @@ export class StaffBillingApi extends HttpApiGroup.make("staffBilling")
       success: Schema.Array(DeliveryView),
       error,
     }),
-    /** Changes a draft, or a proforma that is not paid. */
-    HttpApiEndpoint.put("editInvoice", "/invoices/:id", { params: invoice, payload: InvoiceEdit, error }).annotate(
-      NeedsOfStaff,
-      "billing.change",
-    ),
+    /**
+     * Changes a draft, or a proforma that is not paid. Answers its ID, which is a new one for a draft that another customer
+     * gets.
+     */
+    HttpApiEndpoint.put("editInvoice", "/invoices/:id", {
+      params: invoice,
+      payload: DraftEdit,
+      success: InvoiceId,
+      error,
+    }).annotate(NeedsOfStaff, "billing.change"),
     /**
      * Issues a draft, which gets its number. If the operator wants that, it is a proforma until it is paid, and can
-     * still change.
+     * still change. Answers its ID, as `editInvoice` does.
      */
     HttpApiEndpoint.post("issueInvoice", "/invoices/:id/issue", {
       params: invoice,
-      /** Whether the customer gets it by mail. */
-      payload: Schema.Struct({ announce: Schema.Boolean }),
+      payload: Issuance,
+      success: InvoiceId,
       error,
     }).annotate(NeedsOfStaff, "billing.change"),
     /** Writes a draft with the same lines. */
@@ -296,12 +312,6 @@ export class StaffBillingApi extends HttpApiGroup.make("staffBilling")
     }),
     /** What the customer keeps, and what will be invoiced for it next. */
     HttpApiEndpoint.get("renewals", "/customers/:id/renewals", { params: customer, success: UpcomingRenewals, error }),
-    /** Invoices the next period of what is chosen before its time, and other things once. */
-    HttpApiEndpoint.post("invoiceAhead", "/customers/:id/renewals", {
-      params: customer,
-      payload: RenewalChoice,
-      error,
-    }).annotate(NeedsOfStaff, "billing.change"),
     /** Invoices at once what the daily work would invoice today. */
     HttpApiEndpoint.post("invoiceDue", "/customers/:id/due-invoices", {
       params: customer,
@@ -348,7 +358,10 @@ export class StaffBillingApi extends HttpApiGroup.make("staffBilling")
       NeedsOfStaff,
       "billing",
     ),
-    /** Shows either as it would be, with its taxes, and says what comes of it. It changes nothing. */
+    /**
+     * Shows the note, and the new invoice if one takes the place of this one, as they would be issued, with their taxes, and
+     * says what comes of it. It changes nothing.
+     */
     HttpApiEndpoint.post("previewCorrection", "/invoices/:id/corrections/preview", {
       params: invoice,
       payload: Correcting,

@@ -215,6 +215,7 @@ export const ProgramRule = Schema.Literals([
   "signature_not_wanted",
   "mail_not_repeatable",
   "draft_keeps_no_line",
+  "draft_not_for_others",
   "billable_recurs",
   "due_day_out_of_reach",
   "handover_day_out_of_reach",

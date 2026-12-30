@@ -27,7 +27,7 @@ import { stateCondition } from "../../States.ts";
 import { Texts } from "../../Texts.ts";
 import { billablesAsked } from "../../Viewed.ts";
 import { Visit } from "../../Visit.ts";
-import { planText } from "./BillableFields.ts";
+import { planText, quantityText } from "./BillableFields.ts";
 import { BillablesActions } from "./ManyBillables.ts";
 
 class ListBillables extends UiHttpApi.QueryService<ListBillables>()("staff/ListBillables", {
@@ -124,8 +124,6 @@ export const Billables = Html.component({
       ];
 
       const sorting = BillableOrder.sorting(route.search);
-      const quantityOf = ({ worth }: BillableEntry) =>
-        worth._tag === "Hours" ? own.worked(format.count(worth.hours)) : format.number(1);
       const priceOf = ({ cost, worth }: BillableEntry) =>
         format.money({ amount: worth._tag === "Hours" ? worth.rate : worth.amount, currency: cost.currency });
 
@@ -207,7 +205,11 @@ export const Billables = Html.component({
                     total: Option.match(sums, { onNone: () => [], onSome: Struct.get("costs") }),
                     columns: [
                       { name: titles.Customer, cell: (_row, { customer }) => customer.name },
-                      { name: document.quantity, isNumber: true, cell: (_row, entry) => quantityOf(entry) },
+                      {
+                        name: document.quantity,
+                        isNumber: true,
+                        cell: (_row, entry) => quantityText({ texts, words }, entry),
+                      },
                       {
                         name: document.unitPrice,
                         isNumber: true,

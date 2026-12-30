@@ -1286,6 +1286,8 @@ export const of = <M, Whole extends object>(
     beside: around("form-beside"),
     /** The rest of a page that has something beside it, where what comes first is no part of the form, such as a search. */
     rest: around("form-rest"),
+    /** What went wrong when it was sent, where what sends it stands somewhere else. */
+    trouble: outcome,
     /** Sends the form, and says what went wrong. */
     submit: (label: string, look?: Look) => h.div.class("stack").children(outcome, sending(label, look)),
     /**

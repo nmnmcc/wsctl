@@ -160,7 +160,6 @@ export const pages = {
     import("./pages/billing/NewBillable.ts").then((file) => file.NewBillable),
   ),
   Billable: Component.lazy("Billable", () => import("./pages/billing/Billable.ts").then((file) => file.Billable)),
-  Renewals: Component.lazy("Renewals", () => import("./pages/billing/Renewals.ts").then((file) => file.Renewals)),
   GatherInvoices: Component.lazy("GatherInvoices", () =>
     import("./pages/billing/GatherInvoices.ts").then((file) => file.GatherInvoices),
   ),
@@ -511,7 +510,6 @@ export const show = <M>(h: Html.H<M>, words: Wording, at: StaffRoute) => {
     Billables: (route) => pages.Billables(h, of(route)),
     NewBillable: (route) => pages.NewBillable(h, of(route)),
     Billable: (route) => pages.Billable(h, of(route)),
-    Renewals: (route) => pages.Renewals(h, of(route)),
     GatherInvoices: (route) => pages.GatherInvoices(h, of(route)),
     Invoice: (route) => pages.Invoice(h, of(route)),
     Corrections: (route) => pages.Corrections(h, of(route)),

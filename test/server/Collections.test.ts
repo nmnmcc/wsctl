@@ -6,7 +6,6 @@ import { Amount, Positive } from "#domain/Amount";
 import { CalendarDate } from "#domain/CalendarDate";
 import { Collection } from "#domain/Collecting";
 import type { CustomerId, InvoiceId } from "#domain/Ids";
-import * as Billing from "#server/Billing";
 import * as Collections from "#server/Collections";
 import * as Credits from "#server/Credits";
 import { Database } from "#server/database/Database";
@@ -30,7 +29,7 @@ const owing = Effect.fnUntraced(function* (token?: Parameters<typeof World.addPa
     customerId,
     Effect.gen(function* () {
       const line = { description: "Work", amount: Amount.make(100_00), taxable: false };
-      const draft = yield* Billing.write({ due: CalendarDate.make("2025-02-01"), notes: "", lines: [line] });
+      const draft = yield* World.draft({ due: CalendarDate.make("2025-02-01"), notes: "", lines: [line] });
       yield* Invoices.publish(draft, false);
       return draft;
     }),

@@ -47,6 +47,7 @@ import * as Amount from "#domain/Amount";
 import { CalendarDate } from "#domain/CalendarDate";
 import type { Cart, CartDomain, CartProduct } from "#domain/Cart";
 import type { Closure } from "#domain/Closing";
+import type { Composition } from "#domain/Composing";
 import { allRights, type Rights } from "#domain/ContactRights";
 import type { Cost } from "#domain/Costs";
 import type { SignIn } from "#domain/Credentials";
@@ -102,6 +103,7 @@ import * as Accounts from "#server/Accounts";
 import { Actor, system } from "#server/Actor";
 import { Arrival } from "#server/Arrivals";
 import * as Blocks from "#server/Blocks";
+import * as Composing from "#server/Composing";
 import * as CustomFields from "#server/CustomFields";
 import * as Daily from "#server/Daily";
 import * as DailyHistory from "#server/DailyHistory";
@@ -1745,6 +1747,10 @@ export const stripeAs =
 
 /** The same with some of it changed, such as the currencies that it takes. */
 export const stripeWith = (changes: Partial<Gateway.Gateway>) => stripeAs((opened) => ({ ...opened, ...changes }));
+
+/** An invoice of the account that staff write by hand, and that is still a draft. */
+export const draft = (written: Pick<Composition, "due" | "lines" | "notes">) =>
+  Composing.compose({ ...written, services: [], domains: [], billables: [], isDraft: true, notify: false });
 
 export const invoiceNow = (id: InvoiceId) =>
   Database.use(({ read }) =>

@@ -440,6 +440,10 @@ export const invoices = snakeCase.table(
     notes: text().notNull().default(""),
     /** The number of the customer's own order, which the invoice names. */
     purchaseOrder: text().notNull().default(""),
+    /** When somebody wrote it last. That is before it was issued. */
+    writtenAt: instant()
+      .notNull()
+      .default(sql`now()`),
     /** The one that took its place. */
     replacedById: uuid()
       .$type<InvoiceId>()

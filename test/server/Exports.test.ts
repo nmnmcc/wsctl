@@ -228,7 +228,7 @@ layer(World.layer, { buildPerTest: true })("Exports", (test) => {
       const { id: customerId } = yield* World.addCustomer();
       const write = Effect.fnUntraced(function* (amount: number, isPublished: boolean) {
         const line = { description: "Work", amount: Amount.Amount.make(amount), taxable: false };
-        const written = Billing.write({ due: CalendarDate.make("2025-02-01"), notes: "", lines: [line] });
+        const written = World.draft({ due: CalendarDate.make("2025-02-01"), notes: "", lines: [line] });
         const id = yield* World.onAccount(customerId, written);
         if (isPublished) yield* World.onAccount(customerId, Invoices.publish(id, false));
         return id;

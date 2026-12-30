@@ -425,20 +425,31 @@ export const paid = Effect.fn("Services.paid")(function* (id: ServiceId) {
 });
 
 /**
- * The unpaid lines about a service: its own, those of its upgrades, with whether these were made already, and those of
- * what it has used.
+ * The lines about a service that are not paid yet, also on a draft: its own, those of its upgrades, with whether these
+ * were made already, and those of what it has used.
  */
-export const unpaidLines = Effect.fn("Services.unpaidLines")(function* (id: ServiceId) {
+export const openLines = Effect.fn("Services.openLines")(function* (id: ServiceId) {
   const { read } = yield* Database;
   const { invoiceItems: items, invoices, upgrades } = tables;
   return yield* read
-    .select({ ...getColumns(items), dueOn: invoices.dueOn, hold: invoices.hold, appliedOn: upgrades.appliedOn })
+    .select({
+      ...getColumns(items),
+      ...Struct.pick(invoices, ["dueOn", "hold", "status"]),
+      appliedOn: upgrades.appliedOn,
+    })
     .from(items)
     .innerJoin(invoices, eq(invoices.id, items.invoiceId))
     .leftJoin(upgrades, eq(upgrades.id, items.upgradeId))
-    .where(and(eq(invoices.status, "unpaid"), eq(items.standing, "billed"), Invoices.linesFor(read, id)));
+    .where(
+      and(inArray(invoices.status, ["draft", "unpaid"]), eq(items.standing, "billed"), Invoices.linesFor(read, id)),
+    );
 });
-type Unpaid = Effect.Success<ReturnType<typeof unpaidLines>>[number];
+type Open = Effect.Success<ReturnType<typeof openLines>>[number];
+
+/** Those that the customer has to pay. */
+export const unpaidLines = Effect.fnUntraced(function* (id: ServiceId) {
+  return Array.filter(yield* openLines(id), ({ status }) => status === "unpaid");
+});
 
 /**
  * What was paid for the time of a service from a day on, by the lines that were paid for it or for changes of it: the part
@@ -472,7 +483,7 @@ export const unusedLines = Effect.fn("Services.unusedLines")(function* (id: Serv
 });
 
 /** Whether a line is for a change that the service has already. */
-export const isMade = ({ appliedOn }: Pick<Unpaid, "appliedOn">): boolean => Predicate.isNotNull(appliedOn);
+export const isMade = ({ appliedOn }: Pick<Open, "appliedOn">): boolean => Predicate.isNotNull(appliedOn);
 
 /**
  * Since when a line of an unpaid invoice is late, if the service has what it is
@@ -481,7 +492,7 @@ export const isMade = ({ appliedOn }: Pick<Unpaid, "appliedOn">): boolean => Pre
  */
 export const lateSince = (
   { nextDue }: Pick<Service, "nextDue">,
-  { appliedOn, dueOn, kind }: Pick<Unpaid, "appliedOn" | "dueOn" | "kind">,
+  { appliedOn, dueOn, kind }: Pick<Open, "appliedOn" | "dueOn" | "kind">,
 ): CalendarDate.CalendarDate | null =>
   kind === "service"
     ? CalendarDate.max(nextDue ?? dueOn, dueOn)
@@ -510,7 +521,7 @@ export const rebill = Effect.fnUntraced(function* (
 
 /** What nobody has to pay any more for a service that ends. What it has used is owed for in any case. */
 export const waivedLines = Effect.fn("Services.waivedLines")(function* (id: ServiceId) {
-  return Array.filter(yield* unpaidLines(id), ({ kind }) => kind !== "usage");
+  return Array.filter(yield* openLines(id), ({ kind }) => kind !== "usage");
 });
 
 /**
@@ -556,7 +567,7 @@ export const isFirstPayment = (
 export const requirePaidOnce = Effect.fn("Services.requirePaidOnce")(function* (service: Service) {
   const owes = yield* Effect.forEach([service, ...(yield* addonsOf(service.id))], (each) =>
     Effect.map(
-      unpaidLines(each.id),
+      openLines(each.id),
       Array.some((line) => isFirstPayment(line, each)),
     ),
   );
@@ -573,7 +584,7 @@ export const pause = Effect.fn("Services.pause")(function* (service: Service) {
     [service, ...(yield* addonsOf(service.id))],
     ({ id }) =>
       Effect.map(
-        unpaidLines(id),
+        openLines(id),
         Array.filter(({ serviceId }) => serviceId === id),
       ),
     messages.invoice.paused,
@@ -587,8 +598,8 @@ export const requireChangeable = Effect.fn("Services.requireChangeable")(functio
   const ids = [service.id, ...(Predicate.isNull(service.parentId) ? [] : [service.parentId])];
   const request = yield* read.query.cancelRequests.findFirst({ where: { serviceId: { in: ids }, done: false } });
   if (request !== undefined) return yield* refuse("cancel_requests_one_open");
-  const unpaid = yield* unpaidLines(service.id);
-  return Array.some(unpaid, (line) => line.kind === "service" || line.kind === "rest" || isMade(line))
+  const open = yield* openLines(service.id);
+  return Array.some(open, (line) => line.kind === "service" || line.kind === "rest" || isMade(line))
     ? yield* refuse("invoice_renewal_exists")
     : undefined;
 });
@@ -661,7 +672,7 @@ const withdrawSurplus = Effect.fnUntraced(function* (service: Service) {
   const { completesOn, registeredOn } = service;
   const endsOn = yield* lastDayOf(service);
   const surplus = Array.filter(
-    yield* unpaidLines(service.id),
+    yield* openLines(service.id),
     ({ kind, periodEnd, periodStart }) =>
       kind === "service" &&
       Predicate.isNotNull(periodStart) &&
@@ -1055,7 +1066,7 @@ export const staffView = Effect.fn("Services.staffView")(function* (id: ServiceI
   const machine = Predicate.isNull(panel) ? [] : (yield* panelOf(panel)).nature.actions;
   const { read } = yield* Database;
   const move = yield* read.query.invoiceItems.findFirst({
-    where: { serviceId: id, moves: true, ...Invoices.unpaid },
+    where: { serviceId: id, moves: true, ...Invoices.open },
     columns: { periodEnd: true },
     with: { invoice: ofInvoice },
   });

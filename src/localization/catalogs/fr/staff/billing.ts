@@ -86,8 +86,8 @@ export const billing: StaffTexts["billing"] = {
   invoice: {
     title: (number: string) => `Facture ${number}`,
     draftTitle: "Brouillon de facture",
-    issue: "Émettre et envoyer",
-    issueQuietly: "Émettre sans e-mail",
+    savedAt: (time: string): string => `Enregistré ${time}`,
+    useCredit: (amount: string): string => `Utiliser le crédit de ${amount}`,
     waiting: "En attente du prestataire de paiement",
     enter: "Enregistrer un paiement",
     otherWay: "Autre",
@@ -150,6 +150,10 @@ export const billing: StaffTexts["billing"] = {
   },
   newInvoice: {
     save: "Enregistrer le brouillon",
+    issue: "Émettre",
+    issueOf: (amount) => `Émettre pour ${amount}`,
+    others: "Autre",
+    period: "Période",
   },
   merging: {
     title: "Regrouper des factures",
@@ -172,13 +176,8 @@ export const billing: StaffTexts["billing"] = {
     sentTo: (address: string) => `Envoyé à ${address}`,
   },
   ahead: {
-    none: "Rien à facturer à l’avance",
-    owed: "Déjà sur une facture impayée",
-    submit: "Facturer maintenant",
     due: "Facturer ce qui est dû",
     dueNotify: "Envoyer les factures au client par e-mail",
-    next: (what, price, day) => `${what} : ${price}, à partir du ${day}`,
-    other: (what, price) => `${what} : ${price}`,
   },
   billables: {
     edit: "Modifier l’élément à facturer",

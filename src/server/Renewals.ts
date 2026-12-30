@@ -352,7 +352,7 @@ export const withBilled = (which: "any" | "paid") => ({
       lines: {
         columns: { periodStart: true, periodEnd: true } as const,
         where: {
-          OR: [Invoices.settled, ...(which === "any" ? [Invoices.unpaid] : [])],
+          OR: [Invoices.settled, ...(which === "any" ? [Invoices.open] : [])],
         },
       },
     },
@@ -1015,10 +1015,7 @@ const agreed = <A>(all: ReadonlyArray<A | null>): A | undefined => {
 
 /** Where everything on an invoice is paid in the same way, so is the invoice. Otherwise customers choose. */
 const wayOf = (parts: ReadonlyArray<Renewed>) => {
-  const wishes = Array.map(
-    Array.filter(parts, ({ lines }) => lines.length > 0),
-    Struct.get("wish"),
-  );
+  const wishes = Array.map(parts, Struct.get("wish"));
   return {
     gateway: agreed(Array.map(wishes, Struct.get("gateway"))),
     payMethodId: agreed(Array.map(wishes, Struct.get("payMethodId"))),
@@ -1029,22 +1026,13 @@ const wayOf = (parts: ReadonlyArray<Renewed>) => {
 const namesOne = (line: Invoices.Line, isMeant: (id: string) => boolean) =>
   Array.some(Record.values<string, unknown>({ ...line }), (value) => Predicate.isString(value) && isMeant(value));
 
-/**
- * Invoices the periods that are chosen of everything and what else there is
- * to invoice: together, or each service with its add-ons and each domain by
- * itself, and what has just come from another account apart from the rest. The
- * customer is mailed the invoices if they are `announced`.
- */
-const renew = Effect.fnUntraced(function* <E, R>(
+/** Bills the periods that are chosen of everything, for invoices that are still to be raised. */
+const periodsBilled = Effect.fnUntraced(function* <E, R>(
   { domains, services }: Kept,
   choose: (repeated: Repeated) => Effect.Effect<ReadonlyArray<Cycle.Period>, E, R>,
-  others: ReadonlyArray<Billables.Beside>,
-  announced: boolean,
 ) {
   const { customer } = yield* Account;
-  const { settings, today } = yield* Office;
   const buyer = yield* Pricing.buyerOf(customer);
-  const { separateInvoices } = yield* termsOf(customer);
   const extensionOf = yield* extensionsOf(domains, buyer);
 
   const renewal = Effect.fnUntraced(function* <F, S>(
@@ -1060,7 +1048,7 @@ const renew = Effect.fnUntraced(function* <E, R>(
       lines: Array.isReadonlyArrayNonEmpty(periods) ? yield* bill(periods) : [],
     };
   });
-  const renewed: ReadonlyArray<Renewed> = [
+  const parts: ReadonlyArray<Renewed> = [
     // Add-ons come after the service that they are for.
     ...(yield* Effect.forEach(Array.sort(services, Order.mapInput(Order.String, mainOf)), (service) =>
       Effect.flatMap(repeated(service), (of) =>
@@ -1077,12 +1065,30 @@ const renew = Effect.fnUntraced(function* <E, R>(
       ),
     )),
   ];
+  return Array.filter(parts, ({ lines }) => lines.length > 0);
+});
 
+/**
+ * Invoices the periods that are chosen of everything and what else there is
+ * to invoice: together, or each service with its add-ons and each domain by
+ * itself, and what has just come from another account apart from the rest. The
+ * customer is mailed the invoices if they are `announced`.
+ */
+const renew = Effect.fnUntraced(function* <E, R>(
+  what: Kept,
+  choose: (repeated: Repeated) => Effect.Effect<ReadonlyArray<Cycle.Period>, E, R>,
+  others: ReadonlyArray<Billables.Beside>,
+  announced: boolean,
+) {
+  const { customer } = yield* Account;
+  const { settings, today } = yield* Office;
+  const { separateInvoices } = yield* termsOf(customer);
+  const all = yield* periodsBilled(what, choose);
   const isMoved = yield* Mergers.movedInto(customer.id);
   const bills = yield* Effect.forEach(
     [false, true],
     Effect.fnUntraced(function* (side) {
-      const own = Array.filter(renewed, ({ about, lines }) => lines.length > 0 && isMoved(about) === side);
+      const own = Array.filter(all, ({ about }) => isMoved(about) === side);
       const beside = Array.filter(others, ({ line }) => namesOne(line, isMoved) === side);
       const parted: ReadonlyArray<Bill> = separateInvoices
         ? [
@@ -1173,19 +1179,23 @@ export const invoiceDue = Effect.fn("Renewals.invoiceDue")(function* ({ notify }
   yield* atLeastOne(yield* invoiceToday(notify));
 });
 
-/** Invoices the next period of what is chosen, however far away it is, and other things once, whatever is planned. */
-export const invoiceAhead = Effect.fn("Renewals.invoiceAhead")(function* (chosen: RenewalChoice) {
+/** Bills the next period of what is chosen, however far away it is, for an invoice that is still to be raised. */
+export const nextOf = Effect.fn("Renewals.nextOf")(function* (chosen: Pick<RenewalChoice, "domains" | "services">) {
   const { domains, services } = yield* kept;
-  const invoices = yield* renew(
+  const parts = yield* periodsBilled(
     {
       services: yield* Effect.forEach(chosen.services, (id) => among(services, id)),
       domains: yield* Effect.forEach(chosen.domains, (id) => among(domains, id)),
     },
     nextPeriod,
-    Array.flatten(yield* Effect.forEach(chosen.billables, Billables.now)),
-    true,
   );
-  yield* atLeastOne(invoices);
+  return { lines: Array.flatMap(parts, Struct.get("lines")), ...wayOf(parts) };
+});
+
+/** Invoices billable items of the account once, whatever is planned. */
+const invoiceNow = Effect.fnUntraced(function* (billables: ReadonlyArray<BillableId>) {
+  const items = Array.flatten(yield* Effect.forEach(billables, Billables.now));
+  yield* atLeastOne(yield* renew({ services: [], domains: [] }, nextPeriod, items, true));
 });
 
 /**
@@ -1209,7 +1219,7 @@ export const invoiceBillables = Effect.fn("Renewals.invoiceBillables")(function*
     Effect.fnUntraced(function* ([customerId, theirs]) {
       const billables = Array.map(theirs, Struct.get("id"));
       const [why] = yield* Several.each([CustomerId.make(customerId)], (id) =>
-        operation(withAccount(id)(invoiceAhead({ services: [], domains: [], billables }))),
+        operation(withAccount(id)(invoiceNow(billables))),
       );
       return why === undefined ? [] : Array.map(billables, (id) => ({ ...why, id }));
     }),
@@ -1229,7 +1239,7 @@ export const charge = Effect.fn("Renewals.charge")(function* (
 ) {
   const plan: PlanInput = invoicing === "next" ? { _tag: "NextInvoice" } : { _tag: "Held" };
   const billables = yield* Effect.forEach(items, (item) => Billables.add({ ...item, plan, note: "" }));
-  if (invoicing === "now") yield* invoiceAhead({ services: [], domains: [], billables });
+  if (invoicing === "now") yield* invoiceNow(billables);
   return billables;
 });
 
@@ -1387,7 +1397,7 @@ export const upcoming = Effect.gen(function* () {
   const money = (amount: Amount.Amount): Money => ({ amount, currency: Struct.pick(currency, ["code", "decimals"]) });
   const { domains, services } = yield* kept;
   const owed = yield* read.query.invoiceItems.findMany({
-    where: { ...Invoices.unpaid, invoice: { ...Invoices.unpaid.invoice, customerId: customer.id } },
+    where: { ...Invoices.open, invoice: { ...Invoices.open.invoice, customerId: customer.id } },
     columns: { serviceId: true, domainId: true },
     with: { invoice: ofInvoice },
     orderBy: { invoiceId: "desc" },
@@ -1420,7 +1430,9 @@ export const upcoming = Effect.gen(function* () {
       ...Struct.pick(domain, ["id", "name", "years"]),
       ...next(domain.id, domain.nextInvoice, domain, { taxable: settings.taxDomains }),
     })),
-    billables: Array.map(billables, ({ description, id, worth }) => ({ id, description, cost: money(costOf(worth)) })),
+    billables: Array.flatMap(billables, ({ description, id, plan, worth }) =>
+      plan === null ? [] : [{ id, description, worth, plan, cost: money(costOf(worth)) }],
+    ),
   } satisfies UpcomingRenewals;
 }).pipe(Effect.withSpan("Renewals.upcoming"));
 

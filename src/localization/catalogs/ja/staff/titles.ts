@@ -65,7 +65,6 @@ export const titles: StaffTexts["titles"] = {
   NewDomain: "ドメインを入力する",
   EnterHoldings: "サービスとドメインを入力する",
   GatherInvoices: "複数の請求書をまとめて支払う",
-  Renewals: "契約の更新",
   Billables: "請求項目",
   Billable: "請求項目",
   NewBillable: "新しい請求項目",

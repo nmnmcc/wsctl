@@ -479,7 +479,7 @@ const byTransfer = Effect.gen(function* () {
     customerId,
     Effect.gen(function* () {
       const line = { description: "Work", amount: Amount.make(1000), taxable: false };
-      const draft = yield* Billing.write({ due: CalendarDate.make("2025-02-01"), notes: "", lines: [line] });
+      const draft = yield* World.draft({ due: CalendarDate.make("2025-02-01"), notes: "", lines: [line] });
       yield* Invoices.publish(draft, false);
       yield* Invoices.chooseWay(draft, "banktransfer");
       return draft;
@@ -637,7 +637,7 @@ const written = (customerId: CustomerId) =>
     customerId,
     Effect.gen(function* () {
       const line = { description: "Work", amount: Amount.make(1000), taxable: false };
-      const draft = yield* Billing.write({ due: CalendarDate.make("2025-02-01"), notes: "", lines: [line] });
+      const draft = yield* World.draft({ due: CalendarDate.make("2025-02-01"), notes: "", lines: [line] });
       yield* Invoices.publish(draft, false);
       return draft;
     }),

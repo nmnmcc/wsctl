@@ -537,7 +537,7 @@ export const staffPlans = Effect.fn("Upgrades.staffPlans")(function* (id: Servic
 /** Withdraws the changes of a service that wait for payment. One that was made stays, and is owed for. */
 export const withdraw = Effect.fn("Upgrades.withdraw")(function* (id: ServiceId) {
   const lines = Array.filter(
-    yield* Services.unpaidLines(id),
+    yield* Services.openLines(id),
     (line) => line.kind === "upgrade" && !Services.isMade(line),
   );
   const { messages } = yield* accountWording;

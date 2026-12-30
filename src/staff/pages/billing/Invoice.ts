@@ -42,6 +42,7 @@ import { ProjectsOf } from "../projects/ProjectsOf.ts";
 import { CorrectionForms, correctionsOf } from "./CorrectionForms.ts";
 import { Deliveries } from "./Deliveries.ts";
 import { DisputeNotice } from "./Disputed.ts";
+import { Draft } from "./Draft.ts";
 import { InvoiceActions } from "./InvoiceActions.ts";
 import { InvoiceForms } from "./InvoiceForms.ts";
 import { InvoiceState, unmatchedOf, wayText } from "./InvoiceState.ts";
@@ -149,7 +150,7 @@ export const Invoice = Html.component({
         if (form === "credit" || form === "debit" || form === "replace") return undefined;
         if (form === "collect") return ways === null ? undefined : { _tag: form, ways };
         const isPossible = {
-          edit: !isFinal && (status === "draft" || status === "unpaid"),
+          edit: !isFinal && status === "unpaid",
           cancel: !isFinal && (status === "draft" || status === "unpaid"),
           split: status === "draft",
           payment: status === "unpaid",
@@ -488,8 +489,7 @@ export const Invoice = Html.component({
                 ],
                 figures: Figures(h, [
                   [titles.Customer, CustomerLink(h, words, visit, customer)],
-                  // A draft has the day on which it was written, and gets the one that counts when it is issued.
-                  [document.invoicedOn, status === "draft" ? null : Day(h, words, issuedOn)],
+                  [document.invoicedOn, Day(h, words, issuedOn)],
                   [document.dueOn, h.span.class(isLate && "late").children(Day(h, words, dueOn))],
                   [
                     document.method,
@@ -506,21 +506,15 @@ export const Invoice = Html.component({
                     status === "unpaid" ? h.span.class(isLate && "late").children(format.money(balance)) : null,
                   ],
                 ]),
-                timeline:
-                  status === "draft"
-                    ? null
-                    : Timeline(h, words, status === "unpaid" ? now : null, [
-                        [document.invoicedOn, issuedOn],
-                        [document.dueOn, dueOn],
-                        [texts.sales.service.steps.declined, declined === undefined ? null : format.dayOf(declined.at)],
-                        ...Array.map(
-                          course?.mails ?? [],
-                          ({ on, step }) => [vocabulary.pursuitStep[step], on] as const,
-                        ),
-                        [own.awaited, waitsUntil(hold)],
-                        [document.paidOn, invoice.paidOn],
-                        ...Array.map(course?.next ?? [], ({ on, step }) => [vocabulary.pursuitStep[step], on] as const),
-                      ]),
+                timeline: Timeline(h, words, status === "unpaid" ? now : null, [
+                  [document.invoicedOn, issuedOn],
+                  [document.dueOn, dueOn],
+                  [texts.sales.service.steps.declined, declined === undefined ? null : format.dayOf(declined.at)],
+                  ...Array.map(course?.mails ?? [], ({ on, step }) => [vocabulary.pursuitStep[step], on] as const),
+                  [own.awaited, waitsUntil(hold)],
+                  [document.paidOn, invoice.paidOn],
+                  ...Array.map(course?.next ?? [], ({ on, step }) => [vocabulary.pursuitStep[step], on] as const),
+                ]),
                 aside: [
                   Array.isReadonlyArrayNonEmpty(invoice.payments) && payments(invoice),
                   Array.isReadonlyArrayNonEmpty(invoice.corrections) && corrections(invoice),
@@ -540,9 +534,18 @@ export const Invoice = Html.component({
             const isWritten = open?._tag === "correction" || open?._tag === "edit";
             return h.div.class("as-is").children(
               // What needs the whole page has nothing to see beside it.
-              isWritten
-                ? h.article.class("stack stack-l").children(Head(h, { ...head, actions: [] }), ...disputed)
-                : whole,
+              status === "draft"
+                ? h.article
+                    .class("stack stack-l")
+                    .children(
+                      Draft(h, { key: invoice.id, props: { invoice }, slots: { title: page.title(h.h1) } }),
+                      NotesAbout(h, { props: { about: { _tag: "Invoice", id: invoice.id } } }),
+                      ProjectsOf(h, { props: { of: { _tag: "Invoice", invoiceId: invoice.id } } }),
+                      History(h, { props: { kind: "Invoice", id: invoice.id } }),
+                    )
+                : isWritten
+                  ? h.article.class("stack stack-l").children(Head(h, { ...head, actions: [] }), ...disputed)
+                  : whole,
               open?._tag === "correction"
                 ? CorrectionForms(h, {
                     key: open.kind,

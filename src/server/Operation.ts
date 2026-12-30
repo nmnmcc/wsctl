@@ -322,7 +322,7 @@ export const audited = (activity: Activity, customerId: CustomerId | null = null
  * itself whenever nobody types would hide there whatever else happens. What has an ID is the same thing under another
  * name too, as that may be what is being typed.
  */
-export const auditWork = Effect.fn("auditWork")(function* (activity: Activity) {
+export const auditWork = Effect.fn("auditWork")(function* (activity: Activity, customerId: CustomerId | null = null) {
   const writer = yield* Writer;
   const actorId = yield* actingAdmin;
   const { activities } = tables;
@@ -335,7 +335,7 @@ export const auditWork = Effect.fn("auditWork")(function* (activity: Activity) {
       activities,
       and(eq(activities.actorId, actorId), gt(activities.createdAt, sql`now() - interval '10 minutes'`), isSame),
     )) > 0;
-  if (!isSaid) yield* audit(activity);
+  if (!isSaid) yield* audit(activity, customerId);
 });
 
 /** Writes into the log what the operation does about someone who signs in, and in which account they are. */

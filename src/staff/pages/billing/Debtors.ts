@@ -60,7 +60,7 @@ export const Debtors = Html.component({
       query: ListDebtors,
       args: ({ props: { route } }) => ({
         query: {
-          ...Struct.omit(route.search, ["before", "edit", "form", "group", "order", "status"]),
+          ...Struct.omit(route.search, ["before", "form", "group", "order", "status"]),
           ...orderIn(route.search),
         },
       }),
@@ -76,7 +76,7 @@ export const Debtors = Html.component({
       const { format, messages } = words;
       const { common, document } = messages;
       const own = texts.billing.invoices;
-      const { edit: _, form: __, ...search } = route.search;
+      const { form: _, ...search } = route.search;
       const nameOf = ({ number }: Debtor["invoices"][number]) => number ?? own.draft;
       return Loaded(h, words, h.queries.debtors, ({ entries, next }) => {
         const rows = Array.flatMap(entries, (debtor) =>

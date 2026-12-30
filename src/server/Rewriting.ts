@@ -142,7 +142,7 @@ const replaceAll = Effect.fnUntraced(function* (
     .set({ lateFeeAdded: Array.some(old, ({ lateFeeAdded }) => lateFeeAdded) })
     .where(eq(tables.invoices.id, draft.id));
   yield* refer(old, draft.id);
-  const invoice = yield* written(Invoices.publish(draft.id, notify, Amount.sumAll(held)));
+  const invoice = yield* written(Invoices.publish(draft.id, notify, { meant: Amount.sumAll(held) }));
   yield* Effect.forEach(
     old,
     (each) => auditAccount({ _tag: "InvoiceReplaced", ...Ledger.reference(each), by: Ledger.nameOf(invoice) }),

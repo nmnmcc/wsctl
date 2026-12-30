@@ -48,7 +48,7 @@ what is late for long on the day after. wsctl can only know of mails that come b
 
 ## What an invoice is
 
-An invoice begins with staff as a **Draft**, which only staff see and can edit, or wsctl issues it at once. When it is
+An invoice begins with staff as a [**Draft**](#drafts), which only staff see and can edit, or wsctl issues it at once. When it is
 issued it gets its number, and from then on **nothing on it changes**: not the number, the lines and the amounts, not
 your name and address or those of the customer, not the custom fields, the tax rates, the notes, the language or the day
 when it is due. It can never be deleted either. The database refuses all of that.
@@ -620,10 +620,41 @@ Without **One unpaid invoice per service**, each period is invoiced at its time,
 service, an add-on or a domain gets no further invoice while one for it is unpaid. As soon as that is paid, the periods that
 were missed follow, one with each daily work.
 
-Staff can invoice earlier: **Renewals** on the page of a customer lists all services, add-ons and domains that go on, with the
-next period and its price. Those that you choose are invoiced at once, for that one period, and are due on the day that it
-begins. What has an unpaid invoice cannot be chosen, so nobody owes two periods because a button was pressed twice. The same
-page has a button for what the daily work would invoice today, for example after you have changed a setting.
+Staff can invoice earlier, with [a new invoice](#a-new-invoice). **Invoice due items** in the menu of a customer does at once what
+the daily work would invoice today, for example after you have changed a setting.
+
+### A new invoice
+
+**New → Invoice** makes one from whatever you want to be paid for. You choose the customer and the due date, and then what is
+on it:
+
+- **Billable items** lists what waits to be invoiced, with its quantity and its plan. What you tick is invoiced now and
+  once, whatever the plan says.
+- **Renewals** lists all services, add-ons and domains that go on, with the next period and its price. What you tick is
+  invoiced for that one period. What is on an unpaid invoice or a draft already cannot be ticked, and the row leads there. So nobody
+  owes two periods because a button was pressed twice.
+- **Other** has lines in words of your own, or with the name and price of a product.
+
+Beside it stands the invoice as the customer would get it, with the taxes, and it follows what you change. **Issue** gives it its
+number and sends it, unless you take away the tick at the address. **Save draft** keeps it for later.
+
+### Drafts
+
+Nobody but staff sees a draft, and what is on it is not invoiced elsewhere. You write on its page, which saves itself as soon as
+you pause: below the title stands when that was last done, or what is not saved yet because something of it is still missing. The
+lines show at once what they come to with the taxes.
+
+You can choose another customer, as long as all lines were written by hand and the customer pays in the same currency. They get
+a new draft with their own taxes and in their language, and the old one is deleted. A draft with a service, a domain or a
+billable item stays with the customer whom that belongs to.
+
+**Issue** gives the draft its number, with all that you have written until then. Beside it you say how:
+
+- **Use credit** pays what the credit of the customer covers. It is on if the customer uses credit for all new invoices. If you turn
+  it off, the credit stays there until you give more of it or somebody pays this invoice with it.
+- **Send email to** … mails the invoice.
+
+If you delete the draft, all that is on it waits to be invoiced again.
 
 ### Work by the hour, and whatever else you are paid for
 
@@ -651,7 +682,7 @@ invoiced. Below stands what all of it comes to, for each currency.
 Tick several items to deal with all of them:
 
 - **Invoice now** gives each customer one invoice for what you chose, at once and once, whatever the plan says. The page of an
-  item has the same button, and **Renewals** on the page of the customer does it together with services and domains.
+  item has the same button. [A new invoice](#a-new-invoice) takes them together with services, domains and other lines.
 - **With the next invoice** and **On a day** plan them. What repeats keeps its days, so these are not there as long as such an item
   is ticked.
 - **Delete** removes what was never on an invoice.
@@ -1833,7 +1864,7 @@ credit once it is paid.
 
 ## Correcting an invoice
 
-A draft or a pro forma invoice can be edited. An invoice cannot, as your customer may have it in their books already. Two
+A [draft](#drafts) or a pro forma invoice can be edited. An invoice cannot, as your customer may have it in their books already. Two
 documents correct it, with numbers, a reason, lines, taxes and a PDF, and they are as final as the invoice itself:
 
 - A **credit note** takes back lines, or parts of their amounts. With an unpaid invoice, the customer owes less. With a paid

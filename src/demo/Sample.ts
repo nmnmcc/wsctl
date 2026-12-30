@@ -17,6 +17,7 @@ import { CalendarEventInput } from "#domain/Calendar";
 import * as CalendarDate from "#domain/CalendarDate";
 import { CampaignInput } from "#domain/Campaigns";
 import { ClockTime } from "#domain/ClockTime";
+import { Composition } from "#domain/Composing";
 import { anyCustomer, anyService } from "#domain/Conditions";
 import { AnnouncementInput, ArticleCounts, ArticleInput, CategoryInput } from "#domain/Content";
 import { CreditNoteInput } from "#domain/Corrections";
@@ -34,7 +35,6 @@ import { besideFiles } from "#domain/Files";
 import { FollowUpInput } from "#domain/FollowUps";
 import { NewHook, unconditional } from "#domain/Hooks";
 import type { DepartmentId, ProductId, TicketId } from "#domain/Ids";
-import { InvoiceInput } from "#domain/Invoices";
 import { MailAccountInput } from "#domain/MailAccounts";
 import { mailSettings } from "#domain/Markdown";
 import { usualSender } from "#domain/Message";
@@ -2565,13 +2565,17 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
 
   const advice = yield* office.staff.staffBilling.addInvoice({
     params: { id },
-    payload: yield* given(InvoiceInput, {
+    payload: yield* given(Composition, {
+      services: [],
+      domains: [],
+      billables: [],
+      lines: [{ description: "Beratung, 2,5 Stunden", amount: 22_500, taxable: true }],
       due: CalendarDate.addDays(today, 14),
       notes: "",
-      lines: [{ description: "Beratung, 2,5 Stunden", amount: 22_500, taxable: true }],
+      isDraft: false,
+      notify: true,
     }),
   });
-  yield* office.staff.staffBilling.issueInvoice({ params: { id: advice }, payload: { announce: true } });
   // Half an hour too much was written down.
   const { lines } = yield* office.staff.staffBilling.invoice({ params: { id: advice } });
   yield* office.staff.staffBilling.addCreditNote({

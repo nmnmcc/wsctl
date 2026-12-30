@@ -68,8 +68,8 @@ export const billing: StaffTexts["billing"] = {
   invoice: {
     title: (number: string) => `請求書 ${number}`,
     draftTitle: "請求書の下書き",
-    issue: "発行して送信する",
-    issueQuietly: "メールなしで発行する",
+    savedAt: (time: string): string => `${time} に保存`,
+    useCredit: (amount: string): string => `残高 ${amount} を使用`,
     waiting: "決済サービスの確認待ち",
     enter: "入金を登録する",
     otherWay: "その他",
@@ -130,6 +130,10 @@ export const billing: StaffTexts["billing"] = {
   },
   newInvoice: {
     save: "下書きを保存",
+    issue: "発行する",
+    issueOf: (amount) => `${amount} で発行する`,
+    others: "その他",
+    period: "期間",
   },
   merging: {
     title: "請求書をまとめる",
@@ -152,13 +156,8 @@ export const billing: StaffTexts["billing"] = {
     sentTo: (address: string) => `${address} に送信しました`,
   },
   ahead: {
-    none: "前もって請求できるものなし",
-    owed: "未払いの請求書に含まれるもの",
-    submit: "今すぐ請求",
     due: "請求時期のものを請求",
     dueNotify: "請求書を顧客にメールで送る",
-    next: (what, price, day) => `${what}：${price}、${day} から`,
-    other: (what, price) => `${what}：${price}`,
   },
   billables: {
     edit: "請求項目を編集",

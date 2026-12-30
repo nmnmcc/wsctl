@@ -71,8 +71,8 @@ export const billing: StaffTexts["billing"] = {
   invoice: {
     title: (number: string) => `Rechnung ${number}`,
     draftTitle: "Rechnungsentwurf",
-    issue: "Ausstellen und senden",
-    issueQuietly: "Ohne E-Mail ausstellen",
+    savedAt: (time: string): string => `Gespeichert ${time}`,
+    useCredit: (amount: string): string => `Guthaben verwenden: ${amount}`,
     waiting: "Bestätigung des Zahlungsanbieters steht aus",
     enter: "Zahlung eintragen",
     otherWay: "Anderes",
@@ -136,6 +136,10 @@ export const billing: StaffTexts["billing"] = {
   },
   newInvoice: {
     save: "Entwurf speichern",
+    issue: "Ausstellen",
+    issueOf: (amount) => `${amount} in Rechnung stellen`,
+    others: "Sonstiges",
+    period: "Zeitraum",
   },
   merging: {
     title: "Rechnungen zusammenfassen",
@@ -158,13 +162,8 @@ export const billing: StaffTexts["billing"] = {
     sentTo: (address: string) => `Gesendet an ${address}`,
   },
   ahead: {
-    none: "Nichts im Voraus zu berechnen",
-    owed: "Auf einer unbezahlten Rechnung",
-    submit: "Jetzt in Rechnung stellen",
     due: "Fälliges in Rechnung stellen",
     dueNotify: "Rechnungen per E-Mail zusenden",
-    next: (what, price, day) => `${what}: ${price}, ab ${day}`,
-    other: (what, price) => `${what}: ${price}`,
   },
   billables: {
     edit: "Abrechnungsposten bearbeiten",

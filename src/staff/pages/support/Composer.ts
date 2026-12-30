@@ -13,11 +13,11 @@ import { Segments } from "#components/Control";
 import * as Fields from "#components/Fields";
 import { Enclosures, Files, packing } from "#components/Files";
 import * as Form from "#components/Form";
-import { Breaking } from "#components/Show";
+import { Breaking, spoken } from "#components/Show";
 import { Outcome, Submit } from "#components/Submission";
 import { told } from "#components/Toasts";
 import { Holding } from "#components/Unsaved";
-import { Words, type Wording } from "#components/Words";
+import { Words } from "#components/Words";
 import { quotesIn } from "#components/Writing";
 import {
   above,
@@ -449,10 +449,6 @@ const Keeper = Html.component({
   },
   view: (h) => h.span.attr("hidden", ""),
 });
-
-/** A moment as one says it on the same day, and later. */
-export const spoken = ({ format, openedAt }: Pick<Wording, "format" | "openedAt">, at: DateTime.Utc) =>
-  format.dayOf(at) === format.dayOf(openedAt) ? format.time(at) : format.instant(at);
 
 /** Where they write, or begin the next message. */
 const Place = Html.ref("Place", "section");

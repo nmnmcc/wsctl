@@ -1815,6 +1815,42 @@ layer(services, {
     }).pipe(Effect.scoped),
   );
 
+  it.effect("put an invoice together for a customer, keep it as a draft that saves itself, and issue it", () =>
+    Effect.gen(function* () {
+      const page = yield* opened(yield* Office);
+      yield* asked(() => page.setViewportSize(wide));
+      const problems = listenTo(page);
+      const main = page.locator("main");
+      yield* asked(() => page.goto(at("/admin/invoices/new"), { waitUntil: "networkidle" }));
+      yield* asked(() => main.getByRole("combobox", { name: "Customer" }).fill("Lena"));
+      yield* asked(() => page.getByRole("option", { name: "Lena Schmidt" }).click());
+      yield* asked(() => main.getByRole("button", { name: "Add line" }).click());
+      yield* asked(() => main.getByRole("textbox", { name: "Description" }).fill("Move of a website"));
+      yield* asked(() => main.getByRole("textbox", { name: "Amount" }).fill("49"));
+      // The invoice beside it follows, with the taxes of the customer.
+      yield* asked(() => main.getByRole("button", { name: "Issue €58.31" }).waitFor());
+      assert.deepStrictEqual(yield* obstacles(page), []);
+      yield* asked(() => main.getByRole("button", { name: "Save draft" }).click());
+
+      yield* asked(() => main.getByRole("heading", { level: 1, name: "Draft invoice" }).waitFor());
+      assert.deepStrictEqual(yield* obstacles(page), []);
+      const notes = main.getByRole("textbox", { name: "Notes" });
+      const saved = page.waitForResponse((answer) => answer.request().method() === "PUT");
+      yield* asked(() => notes.fill("Moved on Monday"));
+      assert.isTrue((yield* asked(() => saved)).ok());
+      yield* asked(() => page.reload({ waitUntil: "networkidle" }));
+      assert.strictEqual(yield* asked(() => notes.inputValue()), "Moved on Monday");
+
+      // What was written a moment ago is on it as well, although it has not saved itself yet.
+      yield* asked(() => main.getByRole("textbox", { name: "Amount" }).fill("50"));
+      yield* asked(() => main.getByRole("switch", { name: "Send email to lena@example.com" }).click());
+      yield* asked(() => main.getByRole("button", { name: "Issue", exact: true }).click());
+      yield* asked(() => main.getByRole("heading", { level: 1, name: /^Invoice INV-/u }).waitFor());
+      yield* asked(() => main.locator(".figures").getByText("€59.50").first().waitFor());
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
   it.effect("let staff give an overdue invoice to somebody, and find what each of them looks after", () =>
     Effect.gen(function* () {
       const page = yield* opened(yield* Office);

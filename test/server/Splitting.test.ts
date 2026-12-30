@@ -854,7 +854,7 @@ layer(World.layer, { buildPerTest: true })("Whatever is done in the seven days",
       case "write":
         yield* World.onAccount(
           id,
-          Billing.write({
+          World.draft({
             due: World.begin,
             notes: "",
             lines: [{ description: name, amount: amount(700), taxable: true }],

@@ -15,6 +15,7 @@ import * as Billables from "../Billables.ts";
 import * as Billing from "../Billing.ts";
 import * as Charging from "../Charging.ts";
 import * as Collections from "../Collections.ts";
+import * as Composing from "../Composing.ts";
 import * as CorrectionList from "../CorrectionList.ts";
 import * as CorrectionPreviews from "../CorrectionPreviews.ts";
 import * as CreditRefunds from "../CreditRefunds.ts";
@@ -187,16 +188,16 @@ export const StaffBillingLive = HttpApiBuilder.group(Api, "staffBilling", (handl
     invoiceSums: ({ query }) => inquiry(InvoiceList.sums(query)),
     invoiceFile: ({ query }) =>
       Effect.flatMap(CurrentStaff, ({ session }) => Effect.map(inquiry(Exports.ofInvoices(query, session)), send)),
-    addInvoice: (request) => change(Billing.write(request.payload))(request),
+    addInvoice: (request) => change(Composing.compose(request.payload))(request),
+    previewInvoice: ({ params, payload }) => Composing.preview(params.id, payload),
     invoice: ({ params }) => inquiry(Billing.staffView(params.id)),
     simulateInvoice: ({ params }) => inquiry(Simulation.simulateInvoice(params.id)),
     movedSuspensions: ({ query }) => inquiry(Simulation.movedSuspensions(query)),
     invoiceCourse: ({ params }) => inquiry(InvoiceCourse.of(params.id)),
     invoiceLog: ({ params, query }) => inquiry(Billing.log(params.id, query.before)),
     deliveries: ({ params }) => inquiry(Peppol.deliveriesOf(params.id)),
-    editInvoice: ({ params, payload }) => operation(Billing.withOwnerOf(params.id)(Billing.edit(params.id, payload))),
-    issueInvoice: ({ params, payload }) =>
-      operation(Billing.withOwnerOf(params.id)(Effect.asVoid(Invoices.publish(params.id, payload.announce)))),
+    editInvoice: ({ params, payload }) => operation(Composing.rewrite(params.id, payload)),
+    issueInvoice: ({ params, payload }) => operation(Composing.issue(params.id, payload)),
     copyInvoice: ({ params }) => operation(Billing.withOwnerOf(params.id)(Rewriting.copy(params.id))),
     replaceInvoice: ({ params, payload }) =>
       operation(Billing.withOwnerOf(params.id)(Rewriting.replace(params.id, payload))),
@@ -222,7 +223,6 @@ export const StaffBillingLive = HttpApiBuilder.group(Api, "staffBilling", (handl
       Several.each(billables, (id) => operation(Billables.withOwnerOf(id)(Billables.plan(id, plan)))),
     productOffers: ({ query }) => inquiry(Billables.offers(query.currency)),
     renewals: read(Renewals.upcoming),
-    invoiceAhead: (request) => change(Renewals.invoiceAhead(request.payload))(request),
     invoiceDue: (request) => change(Renewals.invoiceDue(request.payload))(request),
     removeDraft: ({ params }) => operation(Billing.withOwnerOf(params.id)(Billing.removeDraft(params.id))),
     cancelInvoice: ({ params, payload }) =>

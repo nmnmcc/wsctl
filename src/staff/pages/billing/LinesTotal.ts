@@ -4,7 +4,7 @@ import { AsyncResult } from "effect/reactivity";
 import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
-import { Facts } from "#components/Show";
+import { Reckoning } from "#components/Totals";
 import { Words } from "#components/Words";
 import { Currency } from "#domain/Money";
 import { LinesInput } from "#domain/WrittenLines";
@@ -53,19 +53,15 @@ export const LinesTotal = Html.component({
     view: (h) => {
       const { words } = h.reads;
       const { currency } = h.props;
-      return h.div.attrs({ "aria-live": "polite", "aria-atomic": "true" }).children(
-        Option.getOrNull(
-          Option.map(AsyncResult.value(h.queries.sum), (sum) =>
-            Facts(
-              h,
-              Array.map(
-                [...sumsOf({ ...sum, currency }, words), ...depositOf({ ...sum, currency }, words)],
-                ({ isTotal, label, value }) => [label, isTotal ? h.strong(value) : value],
-              ),
+      return h.div
+        .attrs({ "aria-live": "polite", "aria-atomic": "true" })
+        .children(
+          Option.getOrNull(
+            Option.map(AsyncResult.value(h.queries.sum), (sum) =>
+              Reckoning(h, [...sumsOf({ ...sum, currency }, words), ...depositOf({ ...sum, currency }, words)]),
             ),
           ),
-        ),
-      );
+        );
     },
   })
   .pipe(Component.provide(SumLines.layer));

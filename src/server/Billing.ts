@@ -8,7 +8,6 @@ import { type Hold, isPaying } from "#domain/Hold";
 import type { ActivityId, CustomerId, InvoiceId, PayableId } from "#domain/Ids";
 import type {
   InvoiceEdit,
-  InvoiceInput,
   InvoiceView,
   StaffInvoiceEntry,
   StaffInvoiceView,
@@ -38,6 +37,7 @@ import * as Invoices from "./Invoices.ts";
 import { mailCustomer } from "./Jobs.ts";
 import * as Ledger from "./Ledger.ts";
 import * as Logs from "./Logs.ts";
+import * as Mergers from "./Mergers.ts";
 import {
   Account,
   accountMoney,
@@ -354,6 +354,21 @@ export const waitingOrders = Effect.fn("Billing.waitingOrders")(function* (invoi
 });
 
 /** An invoice as staff see it. */
+/** Whether nothing on an invoice belongs to its customer, such as a service or what was noted for them. */
+export const isForOthers = ({ items }: { readonly items: ReadonlyArray<Pick<Invoices.Item, "billableId" | "kind">> }) =>
+  Array.every(items, ({ billableId, kind }) => kind === "manual" && Predicate.isNull(billableId));
+
+/** What staff see of a draft beside what it says. */
+const beforeIssue = Effect.fnUntraced(function* (draft: Pick<Ledger.Invoice, "id" | "items" | "writtenAt">) {
+  const { customer } = yield* Account;
+  return {
+    writtenAt: draft.writtenAt,
+    credit: yield* accountMoney(yield* Mergers.shareOf(customer.credit, draft)),
+    usesCredit: yield* Invoices.appliesCredit,
+    isForOthers: isForOthers(draft),
+  };
+});
+
 export const staffView = Effect.fn("Billing.staffView")(function* (id: InvoiceId) {
   const invoice = yield* find(id);
   const waiting = yield* waitingOrders(id);
@@ -369,6 +384,7 @@ export const staffView = Effect.fn("Billing.staffView")(function* (id: InvoiceId
     language: invoice.language,
     hold: invoice.hold,
     gateway: invoice.gateway,
+    draft: invoice.status === "draft" ? yield* ofAccount(invoice.customerId)(beforeIssue(invoice)) : null,
     orders: Array.map(invoice.orders, (order) => ({
       ...order,
       isPending: Array.some(waiting, ({ id: each }) => each === order.id),
@@ -404,18 +420,6 @@ export const staffView = Effect.fn("Billing.staffView")(function* (id: InvoiceId
       dispute: disputeAmong(allocation.transaction.disputes, invoice.customer.money),
     })),
   } satisfies StaffInvoiceView;
-});
-
-/** Writes the draft of an invoice for whatever staff want to be paid for. */
-export const write = Effect.fn("Billing.write")(function* ({ due, lines, notes }: InvoiceInput) {
-  const draft = yield* Invoices.raise({
-    due,
-    notes,
-    lines: Array.map(lines, (line) => ({ kind: "manual" as const, ...line })),
-    draft: true,
-    owed: true,
-  });
-  return draft.id;
 });
 
 /**
@@ -498,13 +502,14 @@ export const cancel = Effect.fn("Billing.cancel")(function* (
 
 /**
  * Deletes a draft as if it had never been written, as it was never in the
- * books. An invoice that was issued stays: it is cancelled, or taken back with
- * a credit note.
+ * books. What it billed is invoiced again later. An invoice that was issued
+ * stays: it is cancelled, or taken back with a credit note.
  */
 export const removeDraft = Effect.fn("Billing.removeDraft")(function* (id: InvoiceId) {
   const writer = yield* Writer;
   const invoice = yield* Ledger.invoiceOf(id);
   if (invoice.status !== "draft") return yield* Ledger.refuse("invoices_stay");
+  yield* rebillAll(invoice.items);
   yield* writer.delete(tables.invoices).where(eq(tables.invoices.id, id));
   return yield* auditAccount({ _tag: "DraftDeleted", total: yield* accountMoney(invoice.total) });
 });

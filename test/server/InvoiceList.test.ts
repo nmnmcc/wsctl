@@ -221,7 +221,7 @@ layer(World.layer, { buildPerTest: true })("What the list of invoices comes to",
       yield* pay(yield* invoiceFor(ada.id, 800), 800);
       yield* World.onAccount(
         ada.id,
-        Billing.write({
+        World.draft({
           due: World.begin,
           notes: "",
           lines: [{ description: "", amount: Amount.make(9), taxable: false }],

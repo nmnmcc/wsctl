@@ -229,6 +229,7 @@ export const rule: Messages["rule"] = {
   signature_not_wanted: "Ce fichier n’a plus besoin d’être signé",
   mail_not_repeatable: "E-mail non renvoyable",
   draft_keeps_no_line: "Brouillon sans ligne",
+  draft_not_for_others: "Brouillon avec des services ou des éléments à facturer de son client",
   billable_recurs: "Élément avec ses propres dates de facturation",
   email_not_verified: "Adresse e-mail non confirmée",
   language_not_offered: "Langue non proposée ici",

@@ -22,7 +22,7 @@ const owedBy = (id: CustomerId) =>
   inquiry(ofAccount(id)(OwnInvoices.owed)).pipe(Effect.tap(Schema.decodeEffect(Schema.toType(Owed), exact)));
 
 const write = (due: string, amount: number, ...descriptions: Array.NonEmptyReadonlyArray<string>) =>
-  Billing.write({
+  World.draft({
     due: CalendarDate.make(due),
     notes: "",
     lines: Array.map(descriptions, (description) => ({ description, amount: Amount.make(amount), taxable: false })),

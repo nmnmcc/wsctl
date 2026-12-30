@@ -76,8 +76,8 @@ export const billing = {
   invoice: {
     title: (number: string) => `Invoice ${number}`,
     draftTitle: "Draft invoice",
-    issue: "Issue and send",
-    issueQuietly: "Issue without email",
+    savedAt: (time: string): string => `Saved ${time}`,
+    useCredit: (amount: string): string => `Use credit ${amount}`,
     waiting: "Waiting for the payment provider",
     enter: "Record payment",
     otherWay: "Other",
@@ -142,6 +142,10 @@ export const billing = {
   },
   newInvoice: {
     save: "Save draft",
+    issue: "Issue",
+    issueOf: (amount: string) => `Issue ${amount}`,
+    others: "Other",
+    period: "Period",
   },
   merging: {
     title: "Merge invoices",
@@ -164,13 +168,8 @@ export const billing = {
     sentTo: (address: string) => `Sent to ${address}`,
   },
   ahead: {
-    none: "Nothing to invoice in advance",
-    owed: "On an unpaid invoice",
-    submit: "Invoice now",
     due: "Invoice due items",
     dueNotify: "Email invoices to the customer",
-    next: (what: string, price: string, day: string) => `${what}: ${price}, from ${day}`,
-    other: (what: string, price: string) => `${what}: ${price}`,
   },
   billables: {
     edit: "Edit billable item",

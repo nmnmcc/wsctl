@@ -8,6 +8,7 @@ import { Rate } from "#domain/Rate";
 import type { RenewalChoice } from "#domain/Renewals";
 import * as Billing from "#server/Billing";
 import * as Charging from "#server/Charging";
+import * as Composing from "#server/Composing";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import * as Domains from "#server/Domains";
@@ -271,8 +272,19 @@ layer(World.layer, { buildPerTest: true })("Renewals", (test) => {
       const upcoming = inquiry(ofAccount(id)(Renewals.upcoming));
       const { domains, services } = yield* upcoming;
       const none = { services: [], domains: [], billables: [] };
-      const ahead = (choice: Partial<RenewalChoice>) =>
-        World.onAccount(id, Renewals.invoiceAhead({ ...none, ...choice }));
+      const ahead = (choice: Partial<RenewalChoice>, due = "2026-01-15") =>
+        World.onAccount(
+          id,
+          Composing.compose({
+            ...none,
+            ...choice,
+            lines: [],
+            due: CalendarDate.CalendarDate.make(due),
+            notes: "",
+            isDraft: false,
+            notify: true,
+          }),
+        );
       assert.deepStrictEqual<unknown>(
         Array.map([...services, ...domains], ({ begins, price, unpaid }) => [begins, price.amount, unpaid]),
         [
@@ -301,7 +313,7 @@ layer(World.layer, { buildPerTest: true })("Renewals", (test) => {
       // The daily work goes on from there, and so can staff once it is paid.
       yield* World.pay(invoice, "early");
       World.isWith(yield* World.serviceNow(service.id), { nextDue: "2027-01-15" });
-      yield* ahead({ services: [service.id] });
+      yield* ahead({ services: [service.id] }, "2027-01-15");
       yield* World.liveThrough("2026-01-05");
       assert.deepStrictEqual<unknown>(
         Array.map(yield* World.unpaid(id), ({ dueOn, total }) => [dueOn, total]),

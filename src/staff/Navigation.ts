@@ -475,7 +475,7 @@ const made: ReadonlyArray<Making> = [
     page: "NewInvoice",
     icon: "invoice",
     keys: ["n", "i"],
-    href: forCustomer(StaffRoute.NewInvoice, StaffRoute.Invoices),
+    href: aboutCustomer(StaffRoute.NewInvoice),
   },
   { tag: "NewQuote", page: "NewQuote", icon: "file", keys: ["n", "q"], href: aboutCustomer(StaffRoute.NewQuote) },
   { tag: "NewTicket", page: "NewTicket", icon: "ticket", keys: ["n", "t"], href: aboutCustomer(StaffRoute.NewTicket) },
@@ -648,8 +648,6 @@ const listOf = (route: StaffRoute) => {
       return StaffRoute.Services;
     case "NewDomain":
       return StaffRoute.Domains;
-    case "NewInvoice":
-      return StaffRoute.Invoices;
     case "NewBillable":
       return StaffRoute.Billables;
     case "NewTransaction":

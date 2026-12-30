@@ -26,6 +26,7 @@ import { Visit } from "../../Visit.ts";
 import { CancelFields, timeAtFirst } from "./CancelFields.ts";
 import { CancelInvoice } from "./CancelInvoice.ts";
 import { CollectForm } from "./CollectForm.ts";
+import { EditInvoice } from "./EditInvoice.ts";
 import { HoldingForm } from "./Holding.ts";
 import { InvoiceFields } from "./InvoiceFields.ts";
 import { CancelEffects, PaymentEffects, readPayment } from "./MoneyEffects.ts";
@@ -34,11 +35,6 @@ import { RefundForm } from "./RefundForm.ts";
 import { Reminders } from "./Reminders.ts";
 import { SplitForm } from "./SplitForm.ts";
 
-class EditInvoice extends UiHttpApi.CommandService<EditInvoice>()("staff/EditInvoice", {
-  ...commands,
-  group: "staffBilling",
-  endpoint: "editInvoice",
-}) {}
 class AddPayment extends UiHttpApi.CommandService<AddPayment>()("staff/AddPayment", {
   ...commands,
   group: "staffBilling",

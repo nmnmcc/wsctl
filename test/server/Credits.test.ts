@@ -7,7 +7,6 @@ import { addDays, CalendarDate } from "#domain/CalendarDate";
 import type { CreditCause, CreditChange, CreditHoldingFilter, CreditMoveFilter, CreditReason } from "#domain/Credit";
 import type { CustomerId } from "#domain/Ids";
 import { CurrencyCode, Email } from "#domain/Text";
-import * as Billing from "#server/Billing";
 import * as Credits from "#server/Credits";
 import { Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
@@ -57,7 +56,7 @@ const moved = (filter: CreditMoveFilter = {}) =>
 const drafted = (id: CustomerId, cents: number, due: string) =>
   World.onAccount(
     id,
-    Billing.write({
+    World.draft({
       due: CalendarDate.make(due),
       notes: "",
       lines: [{ description: "Website work", amount: amount(cents), taxable: false }],

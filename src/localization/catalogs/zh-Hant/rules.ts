@@ -225,6 +225,7 @@ export const rule: Messages["rule"] = {
   signature_not_wanted: "此檔案已無需簽署",
   mail_not_repeatable: "此郵件無法重新傳送",
   draft_keeps_no_line: "草稿沒有項目",
+  draft_not_for_others: "草稿含有該客戶的服務或待計費項目",
   billable_recurs: "此項有自己的出帳日期",
   email_not_verified: "電子郵件地址未驗證",
   language_not_offered: "此處不提供該語言",

@@ -64,7 +64,6 @@ export const titles = {
   NewDomain: "Add domain",
   EnterHoldings: "Add services and domains",
   GatherInvoices: "One payment for several invoices",
-  Renewals: "Renewals",
   Billables: "Billable items",
   Billable: "Billable item",
   NewBillable: "New billable item",

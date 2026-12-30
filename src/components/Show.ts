@@ -19,6 +19,10 @@ export const Moment = <M>(h: Html.H<M>, { format }: Wording, at: DateTime.Utc) =
 export const Recent = <M>(h: Html.H<M>, { format, openedAt }: Wording, at: DateTime.Utc) =>
   h.time.attrs({ datetime: DateTime.formatIso(at), title: format.instant(at) }).children(format.recent(at, openedAt));
 
+/** A moment as one says it on the same day, and later. */
+export const spoken = ({ format, openedAt }: Pick<Wording, "format" | "openedAt">, at: DateTime.Utc) =>
+  format.dayOf(at) === format.dayOf(openedAt) ? format.time(at) : format.instant(at);
+
 export const Day = <M>(h: Html.H<M>, { format }: Wording, day: CalendarDate) =>
   h.time.attr("datetime", day).children(format.day(day));
 

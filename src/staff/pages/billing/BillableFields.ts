@@ -40,6 +40,10 @@ export const planText = ({ texts, words }: Reads, { nextOn, plan }: Pick<Billabl
       });
 };
 
+/** How many hours it is, or that it is one thing. */
+export const quantityText = ({ texts, words: { format } }: Reads, { worth }: Pick<BillableEntry, "worth">): string =>
+  worth._tag === "Hours" ? texts.billing.billables.worked(format.count(worth.hours)) : format.number(1);
+
 const tagOf = (plan: WrittenPlan): Tag => plan?._tag ?? "Over";
 
 /** What has a day of its own, and with it what is agreed of its invoice. */

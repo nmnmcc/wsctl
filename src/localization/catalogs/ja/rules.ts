@@ -227,6 +227,7 @@ export const rule: Messages["rule"] = {
   signature_not_wanted: "署名は不要になっています",
   mail_not_repeatable: "再送できないメールです",
   draft_keeps_no_line: "下書きに明細が残りません",
+  draft_not_for_others: "この顧客のサービスまたは請求項目を含む下書きです",
   billable_recurs: "請求日が個別に決まっている項目です",
   email_not_verified: "メールアドレスが未確認です",
   language_not_offered: "この言語には対応していません",

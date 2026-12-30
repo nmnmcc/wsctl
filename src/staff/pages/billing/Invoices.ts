@@ -20,7 +20,6 @@ import { InvoiceStatus } from "#domain/Vocabulary";
 import { gatewayChoices } from "#localization/Cells";
 
 import { addresses, queries } from "../../Client.ts";
-import { ForWhom } from "../../ForWhom.ts";
 import { countOf, Pager } from "../../Pager.ts";
 import { StaffRoute } from "../../routes.ts";
 import { SavedViews } from "../../SavedViews.ts";
@@ -69,12 +68,12 @@ export const Invoices = Html.component({
     invoices: {
       query: ListInvoices,
       args: ({ props: { route } }) =>
-        isGrouped(route.search) ? undefined : { query: Struct.omit(route.search, ["edit", "form", "group", "saving"]) },
+        isGrouped(route.search) ? undefined : { query: Struct.omit(route.search, ["form", "group", "saving"]) },
     },
     sums: {
       query: SumInvoices,
       args: ({ props: { route } }) => ({
-        query: Struct.omit(route.search, ["before", "edit", "form", "group", "order", "saving"]),
+        query: Struct.omit(route.search, ["before", "form", "group", "order", "saving"]),
       }),
     },
   },
@@ -88,7 +87,7 @@ export const Invoices = Html.component({
       const { common, document, vocabulary } = messages;
       const { billing, sales, titles } = texts;
       const own = billing.invoices;
-      const { before, edit, form: _, saving, ...filter } = h.props.route.search;
+      const { before, form: _, saving, ...filter } = h.props.route.search;
       const mayChange = visit.may("billing.change");
       const sums = AsyncResult.value(h.queries.sums);
       /** Only what is unpaid has something ahead of it, and something to pay. */
@@ -185,10 +184,9 @@ export const Invoices = Html.component({
                     label: titles.NewInvoice,
                     look: "main",
                     needs: "billing.change",
-                    href:
-                      filter.customerId === undefined
-                        ? StaffRoute.Invoices.href({ search: { ...filter, edit: "new" } })
-                        : StaffRoute.NewInvoice.href({ params: { id: filter.customerId } }),
+                    href: StaffRoute.NewInvoice.href({
+                      search: filter.customerId === undefined ? {} : { customer: filter.customerId },
+                    }),
                   },
                 }),
                 DownloadButton(h, visit.site, {
@@ -207,7 +205,6 @@ export const Invoices = Html.component({
                 }),
               ],
             }),
-            ForWhom(h, { props: { of: "NewInvoice", isOpen: edit === "new" } }),
             filter.customerId !== undefined && mayChange && forCustomer(filter.customerId),
             // Whichever part is shown, the others say how many of what is looked for are in them.
             SavedViews(h, {

@@ -1657,7 +1657,16 @@ layer(services, { buildPerTest: true })("The API", (test) => {
       const line = { description: "Consulting", amount: 100, taxable: false, quantity: 3 };
       const [quantity] = yield* refusal(
         `/api/staff/customers/${id}/invoices`,
-        posting({ due: "2025-02-01", notes: "", lines: [line] }),
+        posting({
+          services: [],
+          domains: [],
+          billables: [],
+          lines: [line],
+          due: "2025-02-01",
+          notes: "",
+          isDraft: true,
+          notify: false,
+        }),
       );
       assert.strictEqual(quantity?.place, "payload.lines.0.quantity");
       // All that is unknown is told at once, with what is wrong besides.

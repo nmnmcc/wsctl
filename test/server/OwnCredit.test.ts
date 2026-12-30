@@ -7,7 +7,6 @@ import * as Amount from "#domain/Amount";
 import { type CreditChange, type CreditReason, type CreditSelection, PurchasedCredit } from "#domain/Credit";
 import type { CustomerId, InvoiceId } from "#domain/Ids";
 import type { ContactPermission } from "#domain/Vocabulary";
-import * as Billing from "#server/Billing";
 import * as Charging from "#server/Charging";
 import * as Credits from "#server/Credits";
 import { Database, Writer } from "#server/database/Database";
@@ -39,7 +38,7 @@ const grant = (id: CustomerId, amount: number, note = "For the trouble") =>
 const billed = Effect.fnUntraced(function* (id: CustomerId, amount: number) {
   const invoice = yield* World.onAccount(
     id,
-    Billing.write({
+    World.draft({
       due: World.begin,
       notes: "",
       lines: [{ description: "Website work", amount: Amount.Amount.make(amount), taxable: false }],

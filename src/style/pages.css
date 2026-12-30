@@ -1295,6 +1295,10 @@ fieldset:has([value="sharp"]) > .radios {
     border-block-start: 1px solid var(--edge);
   }
 }
+.sum-reckoned > strong {
+  font: 700 var(--size-32) var(--face);
+  letter-spacing: -0.015em;
+}
 .sum [aria-busy="true"] {
   color: var(--dim);
 }

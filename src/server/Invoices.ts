@@ -1,5 +1,5 @@
 /** Raising invoices, changing them before they are final, and taking back what is unpaid. */
-import { and, eq, inArray, notInArray, or } from "drizzle-orm";
+import { and, eq, inArray, notInArray, or, sql } from "drizzle-orm";
 import { Array, Effect, Function, Order, pipe, Predicate, Result, Struct } from "effect";
 
 import * as Amount from "#domain/Amount";
@@ -38,7 +38,17 @@ import * as Issuing from "./Issuing.ts";
 import { mailCustomer } from "./Jobs.ts";
 import * as Ledger from "./Ledger.ts";
 import * as Mergers from "./Mergers.ts";
-import { Account, accountMoney, accountWording, asked, auditAccount, first, known, Office } from "./Operation.ts";
+import {
+  Account,
+  accountMoney,
+  accountWording,
+  asked,
+  auditAccount,
+  auditWork,
+  first,
+  known,
+  Office,
+} from "./Operation.ts";
 import * as Taxes from "./Taxes.ts";
 import * as TaxIdStates from "./TaxIdStates.ts";
 import { termsOf } from "./Terms.ts";
@@ -134,15 +144,20 @@ export const creditAtOnce = Effect.fnUntraced(function* (total: Amount.Amount) {
   return (yield* appliesCredit) ? Amount.min(customer.credit, total) : Amount.zero;
 });
 
-/**
- * Pays an invoice from the customer's credit as far as it goes, if that is
- * wanted for all. What is meant for this invoice is used in any case.
- */
+/** What of the credit of an account is for a new invoice. */
+export interface FromCredit {
+  /** How much is used in any case. */
+  readonly meant?: Amount.Amount;
+  /** Whether all of it is, if somebody has said that of this invoice. Otherwise it is as it is for all. */
+  readonly isUsed?: boolean | undefined;
+}
+
+/** Pays an invoice from the customer's credit as far as it goes. */
 export const payFromCredit = Effect.fn("Invoices.payFromCredit")(function* (
   invoice: Ledger.Invoice,
-  meant: Amount.Amount = Amount.zero,
+  { isUsed, meant = Amount.zero }: FromCredit = {},
 ) {
-  const credit = (yield* appliesCredit) ? yield* Mergers.creditBeside(invoice) : meant;
+  const credit = (isUsed ?? (yield* appliesCredit)) ? yield* Mergers.creditBeside(invoice) : meant;
   return yield* Ledger.useCredit(invoice, Ledger.creditFor(invoice, credit));
 });
 
@@ -163,9 +178,9 @@ export const payOpen = Effect.gen(function* () {
 const present = Effect.fn("Invoices.present")(function* (
   invoice: Ledger.Invoice,
   isAnnounced: boolean,
-  { confirmed, meant }: { readonly meant?: Amount.Amount; readonly confirmed?: OrderId } = {},
+  { confirmed, ...credit }: FromCredit & { readonly confirmed?: OrderId } = {},
 ) {
-  const settled = yield* payFromCredit(invoice, meant);
+  const settled = yield* payFromCredit(invoice, credit);
   if (settled.status === "unpaid" && isAnnounced) {
     yield* mailCustomer(settled.customerId, {
       _tag: "InvoiceCreated",
@@ -253,17 +268,17 @@ export const sellCredit = Effect.fn("Invoices.sellCredit")(function* (amount: Am
   });
 });
 
-/** Issues a draft. Credit can be meant for it. */
+/** Issues a draft. */
 export const publish = Effect.fn("Invoices.publish")(function* (
   id: InvoiceId,
   isAnnounced: boolean,
-  meant?: Amount.Amount,
+  credit?: FromCredit,
 ) {
   const draft = yield* Ledger.invoiceOf(id);
   if (draft.status !== "draft") return yield* Ledger.refuse("invoice_not_draft");
   const invoice = yield* issue(draft);
   yield* auditAccount({ _tag: "InvoiceIssued", ...Ledger.reference(invoice) });
-  return yield* present(invoice, isAnnounced, meant === undefined ? {} : { meant });
+  return yield* present(invoice, isAnnounced, credit);
 });
 
 /** Makes the totals of a draft or proforma those of its lines, which have changed, and settles it. */
@@ -324,14 +339,12 @@ export const edit = Effect.fn("Invoices.edit")(function* ({ id, due, notes, line
     writer
       .update(tables.invoices)
       // Whoever names another day has it charged then.
-      .set({ dueOn: due, notes, ...(due === invoice.dueOn ? {} : { chargeOn: null }) })
+      .set({ dueOn: due, notes, writtenAt: sql`now()`, ...(due === invoice.dueOn ? {} : { chargeOn: null }) })
       .where(eq(tables.invoices.id, id))
   );
-  yield* auditAccount(
-    invoice.status === "draft"
-      ? { _tag: "DraftEdited", invoiceId: id }
-      : { _tag: "InvoiceEdited", ...Ledger.reference(invoice) },
-  );
+  yield* invoice.status === "draft"
+    ? auditWork({ _tag: "DraftEdited", invoiceId: id }, invoice.customerId)
+    : auditAccount({ _tag: "InvoiceEdited", ...Ledger.reference(invoice) });
   return yield* recompute(invoice);
 });
 
@@ -514,7 +527,6 @@ export const settled = {
   OR: [{ standing: "billed" as const, invoice: { status: "paid" as const } }, { standing: "waived" as const }],
 };
 
-/** The lines that somebody has to pay. */
 /** The lines for a service, for changes of it, and for what it has used. */
 export const linesFor = (read: Database["Service"]["read"], id: ServiceId) => {
   const { invoiceItems: items, meters, upgrades } = tables;
@@ -525,7 +537,8 @@ export const linesFor = (read: Database["Service"]["read"], id: ServiceId) => {
   );
 };
 
-export const unpaid = { standing: "billed" as const, invoice: { status: "unpaid" as const } };
+/** The lines that are billed and not paid yet, also those of a draft, which nobody has issued yet. */
+export const open = { standing: "billed" as const, invoice: { status: { in: ["draft" as const, "unpaid" as const] } } };
 
 /** The day on which an invoice is charged next by itself, if something is kept to charge. */
 export const nextCharge = (
@@ -547,10 +560,10 @@ export const nextCharge = (
 /** What can be renewed. */
 export type Renewable = { readonly serviceId: ServiceId } | { readonly domainId: DomainId };
 
-/** Whether an invoice for something waits for its payment. */
+/** Whether an invoice for something waits for its payment, or its draft to be issued. */
 export const isOwed = Effect.fn("Invoices.isOwed")(function* (what: Renewable) {
   const { read } = yield* Database;
-  const line = yield* read.query.invoiceItems.findFirst({ where: { ...what, ...unpaid }, columns: { id: true } });
+  const line = yield* read.query.invoiceItems.findFirst({ where: { ...what, ...open }, columns: { id: true } });
   return Predicate.isNotUndefined(line);
 });
 
@@ -609,7 +622,7 @@ export const uninvoiced = Effect.fn("Invoices.uninvoiced")(function* (
     where: {
       ...what,
       periodStart: { in: Array.map(periods, Struct.get("start")) },
-      OR: [unpaid, { AND: [settled, nextDue === null ? {} : { periodStart: { gt: nextDue } }] }],
+      OR: [open, { AND: [settled, nextDue === null ? {} : { periodStart: { gt: nextDue } }] }],
     },
     columns: { periodStart: true },
   });

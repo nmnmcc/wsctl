@@ -314,10 +314,10 @@ export const retract = Effect.fn("Domains.retract")(function* (id: DomainId, lin
 export const rebill = ({ id, nextInvoice }: Pick<Domain, "id" | "nextInvoice">, lines: ReadonlyArray<Invoices.Item>) =>
   update(id, { nextInvoice: Invoices.resumeAt(nextInvoice, lines) });
 
-/** The unpaid lines about a domain. */
-export const unpaidLines = Effect.fn("Domains.unpaidLines")(function* (id: DomainId) {
+/** The lines about a domain that are not paid yet, also on a draft. */
+export const openLines = Effect.fn("Domains.openLines")(function* (id: DomainId) {
   const { read } = yield* Database;
-  return yield* read.query.invoiceItems.findMany({ where: { domainId: id, invoice: { status: "unpaid" } } });
+  return yield* read.query.invoiceItems.findMany({ where: { domainId: id, ...Invoices.open } });
 });
 
 /** Whether a renewal was billed by itself, or ordered by the customer. */
@@ -328,9 +328,9 @@ export const unpaidRenewals = Effect.fnUntraced(function* ({ id }: Pick<Domain, 
   const { read } = yield* Database;
   return yield* read.query.invoiceItems.findMany({
     where: {
-      ...Invoices.unpaid,
+      ...Invoices.open,
       // A renewal that the customer ordered stays when the automatic one is switched off.
-      ...(origin === "automatic" ? { invoice: { ...Invoices.unpaid.invoice, orders: false } } : {}),
+      ...(origin === "automatic" ? { invoice: { ...Invoices.open.invoice, orders: false } } : {}),
       OR: [
         { domainId: id, kind: { in: ["domain_renew", "domain_late"] } },
         { domainExtra: { domainId: id, status: "active" } },
@@ -383,7 +383,7 @@ export const endExtras = Effect.fnUntraced(function* (id: DomainId) {
   const { read } = yield* Database;
   const { domainExtras } = tables;
   const lines = yield* read.query.invoiceItems.findMany({
-    where: { ...Invoices.unpaid, domainExtra: { domainId: id } },
+    where: { ...Invoices.open, domainExtra: { domainId: id } },
   });
   const { messages } = yield* accountWording;
   yield* Invoices.unbill(lines, messages.invoice.extraEnds);

@@ -65,7 +65,6 @@ export const titles: StaffTexts["titles"] = {
   NewDomain: "Saisir un domaine",
   EnterHoldings: "Saisir des services et des domaines",
   GatherInvoices: "Un paiement pour plusieurs factures",
-  Renewals: "Renouvellements",
   Billables: "Éléments à facturer",
   Billable: "Élément à facturer",
   NewBillable: "Nouvel élément à facturer",
