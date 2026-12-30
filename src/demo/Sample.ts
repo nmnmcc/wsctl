@@ -782,7 +782,7 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
           "zh-Hans": "邮箱账户",
           "zh-Hant": "郵件帳戶",
         },
-        had: [number(3), number(3), number(20)],
+        had: [number(25), number(25), number(100)],
       },
       {
         name: {
@@ -806,7 +806,7 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
           "zh-Hans": "每日备份",
           "zh-Hant": "每日備份",
         },
-        had: [null, null, has],
+        had: [has, has, has],
       },
     ],
   );
