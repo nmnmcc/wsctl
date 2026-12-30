@@ -298,9 +298,12 @@ export const look = Effect.fnUntraced(function* (context: BrowserContext, addres
   return yield* lookIn(yield* windowsOf(context), address);
 }, Effect.scoped);
 
-/** What the server says of a page, which nobody opens for that. */
+/**
+ * What the server says of a page, which nobody opens for that. It closes a connection that was idle for some seconds, which may
+ * be in the moment in which the next question sets out on it. Then it is asked again.
+ */
 const read = Effect.fn("read")(function* (context: BrowserContext, paper: Page, address: string) {
-  const answer = yield* asked(() => context.request.get(address));
+  const answer = yield* asked(() => context.request.get(address, { maxRetries: 3 }));
   const { drawn, links, offers } = yield* contentsOf(paper, yield* asked(() => answer.text()));
   return {
     links: within(links),
@@ -311,7 +314,7 @@ const read = Effect.fn("read")(function* (context: BrowserContext, paper: Page, 
 });
 
 /** How long a walk may take. What hangs fails long before, on its own page. */
-export const walking = 15 * 60_000;
+export const walking = 10 * 60_000;
 
 /** Pages of one kind differ in what state their subject is in, so that more than one of them is worth a look. */
 const ofEachKind = 2;

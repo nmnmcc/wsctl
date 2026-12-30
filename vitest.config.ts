@@ -14,14 +14,20 @@ const together = { isolate: false, setupFiles: ["test/support/unchanged.ts"] };
 
 /** The files that take much longer than the others, with their seconds on a machine of CI. */
 const long = [
-  ["/test/browser/pages/Customers.", 350],
-  // The walks through the pages for staff.
-  ["/test/browser/pages/", 300],
-  ["/test/browser/Desk.", 680],
+  ["/test/browser/pages/StaffSetup.", 400],
+  ["/test/browser/pages/StaffWork.", 350],
+  // The other walks through all pages.
+  ["/test/browser/pages/", 250],
+  ["/test/browser/Desk.", 590],
   ["/test/browser/Services.", 330],
-  ["/test/browser/Demo.", 300],
-  ["/test/browser/Store.", 300],
-  ["/test/browser/Account.", 300],
+  ["/test/browser/Account.", 280],
+  ["/test/browser/Demo.", 270],
+  ["/test/browser/Store.", 260],
+  ["/test/browser/Settings.", 190],
+  ["/test/browser/Overview.", 175],
+  ["/test/browser/Billing.", 155],
+  ["/test/browser/Website.", 155],
+  ["/test/browser/Products.", 135],
 ] as const;
 
 /**
@@ -31,7 +37,7 @@ const long = [
 const weightOf = ({ moduleId, project }: TestSpecification): number =>
   Option.match(
     Array.findFirst(long, ([name]) => String.includes(name)(moduleId)),
-    { onNone: () => (project.name === "browser" ? 80 : 1), onSome: ([, seconds]) => seconds },
+    { onNone: () => (project.name === "browser" ? 60 : 1), onSome: ([, seconds]) => seconds },
   );
 
 /**
