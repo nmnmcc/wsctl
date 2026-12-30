@@ -41,13 +41,13 @@ const under = (above: string) => `<!doctype html>
   </main>
 </html>`;
 
-/** A page with a chart, which has such attributes. */
-const charted = (attributes: string) => `<!doctype html>
+/** A page with a chart, which has such attributes, as has what is around it. */
+const charted = (attributes: string, around = "") => `<!doctype html>
 <html lang="en">
   <title>Sales</title>
   <main>
     <h1>Sales</h1>
-    <figure${attributes}><figcaption>Orders</figcaption><p>12</p></figure>
+    <div${around}><figure${attributes}><figcaption>Orders</figcaption><p>12</p></figure></div>
   </main>
 </html>`;
 
@@ -75,6 +75,9 @@ describe("What keeps people from using a page", () => {
         assert.match(found, /^has no name: .*Orders/u);
         assert.deepStrictEqual(others, []);
         yield* asked(() => page.setContent(charted(' aria-label="Orders"')));
+        assert.deepStrictEqual(yield* obstacles(page), []);
+        // A picture is heard as one, whatever it is made of.
+        yield* asked(() => page.setContent(charted("", ' role="img" aria-label="Sales of a year"')));
         assert.deepStrictEqual(yield* obstacles(page), []);
       }),
     ),
