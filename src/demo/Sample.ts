@@ -666,6 +666,7 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
     quantities: "one",
     setup: "payment",
     requireDomain: false,
+    includedDomain: null,
     temporaryUnder: null,
     nameservers: [],
     taxable: true,
@@ -703,6 +704,7 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
       },
       kind: "hosting",
       requireDomain: true,
+      includedDomain: { extensions: [".com", ".org"], kinds: ["register", "transfer"], cycles: [], lasts: "always" },
       payment: { ...recurring, prices: inEuros(1200) },
     }),
   });

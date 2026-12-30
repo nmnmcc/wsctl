@@ -128,7 +128,7 @@ const writing = ({ currency }: Account["Service"], buyer: Pricing.Buyer) => {
     );
   };
 
-  const ofDomain = ({ extras, item, line, recurringAmount }: Pricing.PricedDomain) => {
+  const ofDomain = ({ extras, inclusion, item, line, recurringAmount }: Pricing.PricedDomain) => {
     const host = format.host(item.name);
     const { taxable } = line;
     return [
@@ -137,7 +137,12 @@ const writing = ({ currency }: Account["Service"], buyer: Pricing.Buyer) => {
           host,
           format.count(item.years),
         ),
-        details: [then(recurringAmount, taxable, format.months(12 * item.years))],
+        details: [
+          ...(inclusion === null
+            ? []
+            : [invoice.includedWith(translate(inclusion.product.name)), vocabulary.inclusionTerm[inclusion.lasts]]),
+          ...(inclusion?.lasts === "always" ? [] : [then(recurringAmount, taxable, format.months(12 * item.years))]),
+        ],
         unitPrice: line.amount,
         taxable,
       }),

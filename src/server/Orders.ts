@@ -235,6 +235,7 @@ const addService = Effect.fnUntraced(function* (
   return {
     id,
     parentId,
+    productId: product.id,
     domain,
     lines: Array.map(lines, (line): Invoices.Line => ({ ...line, serviceId: id })),
   };
@@ -283,7 +284,7 @@ const sealed = (domain: CartDomain) =>
     : Vault.use((vault) => vault.seal("authCode", Redacted.make(domain.authCode ?? "")));
 
 /** A service of an order as far as its domains go to it. */
-type Hosting = Pick<typeof tables.services.$inferSelect, "domain" | "id">;
+type Hosting = Pick<typeof tables.services.$inferSelect, "domain" | "id" | "productId">;
 
 const addDomain = Effect.fnUntraced(function* (
   { isPaid, record }: Ordered,
@@ -294,7 +295,8 @@ const addDomain = Effect.fnUntraced(function* (
 ) {
   const writer = yield* Writer;
   const { customer } = yield* Account;
-  const { item, tld, extras, firstAmount, firstDiscount, premium, recurringAmount, period, line } = priced;
+  const { item, tld, extras, firstAmount, firstDiscount, inclusion, premium, recurringAmount, period, line } = priced;
+  const own = Array.filter(hostings, ({ domain }) => domain === item.name);
   const { registrar, tld: extension } = tld;
   const { values } = yield* RegistryFields.answeredAt({ registrar, extension }, {}, item.answers ?? {});
   const { id } = yield* known(
@@ -322,10 +324,12 @@ const addDomain = Effect.fnUntraced(function* (
           registryValues: values,
           nameservers: item.nameservers,
           hostingId:
-            Array.isReadonlyArrayEmpty(item.nameservers) && leadsTo === undefined
+            Array.isReadonlyArrayEmpty(item.nameservers) && leadsTo === undefined ? (own[0]?.id ?? null) : null,
+          includedIn:
+            inclusion?.lasts === "always"
               ? Option.getOrNull(
                   Option.map(
-                    Array.findFirst(hostings, ({ domain }) => domain === item.name),
+                    Array.findFirst(own, ({ productId }) => productId === inclusion.product.id),
                     Struct.get("id"),
                   ),
                 )

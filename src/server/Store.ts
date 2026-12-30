@@ -35,6 +35,7 @@ import { nameWith, type WantedDomain, wholeName } from "#domain/DomainIdeas";
 import { Refused } from "#domain/Errors";
 import { fits, takes, lengthOf } from "#domain/Extensions";
 import type { CustomerId, ProductGroupId } from "#domain/Ids";
+import type { IncludedDomain } from "#domain/IncludedDomains";
 import type { Currency } from "#domain/Money";
 import { PromotionRefusal } from "#domain/Promotions";
 import * as Rate from "#domain/Rate";
@@ -519,6 +520,18 @@ const termOf = Effect.fnUntraced(function* ({ setup, termDays }: Pricing.Product
   return { endsOn, remindedOn: remindedOn !== null && CalendarDate.isAfter(remindedOn, today) ? remindedOn : null };
 });
 
+/** The domain that comes with a product, as far as somebody can order it for one that is sold. */
+const broughtFrom = (
+  { includedDomain, requireDomain }: Pick<Pricing.Product, "includedDomain" | "requireDomain">,
+  sold: ReadonlyArray<Pick<StoreExtension, "extension">>,
+): IncludedDomain | null => {
+  if (includedDomain === null || !requireDomain) return null;
+  const extensions = Array.filter(includedDomain.extensions, (one) =>
+    Array.some(sold, ({ extension }) => extension === one),
+  );
+  return Array.isReadonlyArrayNonEmpty(extensions) ? { ...includedDomain, extensions } : null;
+};
+
 /** A product by its address, also one that is not listed, with everything that can be chosen for it. */
 export const product = Effect.fn("Store.product")(function* (slug: Slug, visitor: Visitor) {
   const { buyer, currency } = yield* shopperOf(visitor);
@@ -562,6 +575,7 @@ export const product = Effect.fn("Store.product")(function* (slug: Slug, visitor
     }[naming ?? "none"],
     takesKey: yield* PanelChoices.takesKey(found),
     temporaryUnder,
+    includedDomain: broughtFrom(found, extensions),
     term: yield* termOf(found, Predicate.isNull(buyer.id)),
     options: pipe(
       optionsOf(found),

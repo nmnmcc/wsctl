@@ -21,6 +21,7 @@ import type { KeptDomain } from "#domain/Cart";
 import * as Cycle from "#domain/Cycle";
 import { WantedDomain } from "#domain/DomainIdeas";
 import type { StockWaitId } from "#domain/Ids";
+import { comesWith } from "#domain/IncludedDomains";
 import type { Currency } from "#domain/Money";
 import type { FoundDomain, Look, Offer, StoreProduct } from "#domain/Store";
 import { chosenOf, longestAddress, shortestAddress } from "#domain/TemporaryAddress";
@@ -173,9 +174,10 @@ const from = (domain: DomainWritten, source: DomainWritten["source"]): DomainWri
 /** What was found for a name, one of which is taken for the product. One that somebody has may be theirs. */
 const Found = <M, Whole extends object>(
   h: Html.H<M>,
-  { look, product: { sources }, texts, words }: Context,
+  { look, product: { includedDomain, sources }, texts, words }: Context,
   form: Fields.Parts<Whole>,
   cell: Form.Cell<DomainWritten, Whole>,
+  cycle: Cycle.Cycle,
 ) => {
   const { domain } = texts;
   const { format } = words;
@@ -190,9 +192,14 @@ const Found = <M, Whole extends object>(
       ? taking(domain.bring, { source: "transfer", name: host })
       : null;
   };
+  const comes = ({ extension, premium }: FoundDomain) =>
+    includedDomain !== null &&
+    extension !== null &&
+    premium === null &&
+    comesWith(includedDomain, cycle, { extension: extension.extension, kind: "register" });
   return Availability(h, {
     props: { name: wanted, look },
-    view: (found) => h.div(Loaded(h, words, found, (finds) => Finds(h, words, texts, finds, { action }))),
+    view: (found) => h.div(Loaded(h, words, found, (finds) => Finds(h, words, texts, finds, { action, comes }))),
   });
 };
 
@@ -222,6 +229,7 @@ const DomainPart = <M, Whole extends object>(
   fields: Fields.Fields<M, Whole>,
   form: Fields.Parts<Whole>,
   cell: Form.Cell<DomainWritten, Whole>,
+  cycle: Cycle.Cycle,
 ) => {
   const { domains, look, product, texts, words } = context;
   const { domain } = texts;
@@ -274,7 +282,7 @@ const DomainPart = <M, Whole extends object>(
               : { refused: domain.chooseOne }),
         })
       : (address ?? fields.text(Form.at(cell, "name"), { label: domain.name, hint: domain.nameHint })),
-    source === "register" && isWanted(cell.value.wanted) && Found(h, context, form, cell),
+    source === "register" && isWanted(cell.value.wanted) && Found(h, context, form, cell, cycle),
     source === "own" &&
       // One that is ordered as well leads to the product by itself.
       !Array.some(domains, ({ name }) => name === cell.value.name) &&
@@ -546,7 +554,7 @@ export const ChoiceParts = <M, Whole extends object>(
             ),
         );
   return [
-    naming !== null && DomainPart(h, context, fields, form, naming),
+    naming !== null && DomainPart(h, context, fields, form, naming, cycle),
     ...Array.map(few, (option) =>
       h.div
         .key(option.id)

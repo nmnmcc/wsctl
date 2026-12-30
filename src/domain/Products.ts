@@ -6,6 +6,7 @@ import { CalendarDate } from "./CalendarDate.ts";
 import { Nameservers } from "./Cart.ts";
 import { Recurring } from "./Cycle.ts";
 import { OptionGroupId, ProductGroupId, ProductId, ServerId, TemplateId } from "./Ids.ts";
+import { IncludedDomain } from "./IncludedDomains.ts";
 import { Language } from "./Language.ts";
 import { PanelName, PanelPlan } from "./Modules.ts";
 import { Money } from "./Money.ts";
@@ -121,6 +122,8 @@ const parts = {
   taxable: Schema.Boolean,
   /** For how long private customers can withdraw from a contract about it, where the operator grants them that at all. */
   withdrawable: Withdrawable,
+  /** The domain that comes with it at no extra cost, if one does. Add-ons bring none. */
+  includedDomain: Schema.NullOr(IncludedDomain),
   /** What welcomes the customer to it, if not the usual message. */
   welcomeTemplateId: Schema.NullOr(TemplateId),
   /** After how many days it ends by itself; without a number never. */

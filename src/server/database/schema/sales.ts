@@ -1097,6 +1097,10 @@ export const domains = snakeCase.table(
     recurringAmount: bigint({ mode: "number" }).$type<Agreed>().notNull(),
     /** No term that begins up to this day costs more than that because prices change. */
     priceGuaranteedUntil: day(),
+    /** The service with which each of its renewals costs nothing instead, as long as it runs. */
+    includedIn: uuid()
+      .$type<ServiceId>()
+      .references(() => services.id, { onDelete: "set null" }),
     registeredOn: day().notNull(),
     expiresOn: day(),
     /** The day on which it stopped being here: it expired, was deleted early, or moved away. One that never came has none. */
@@ -1141,6 +1145,9 @@ export const domains = snakeCase.table(
   },
   (t) => [
     index("domains_searchable").using("gin", sql`${searchable.domain(t)} gin_trgm_ops`),
+    index()
+      .on(t.includedIn)
+      .where(sql`${t.includedIn} is not null`),
     index().on(t.customerId),
     index().on(t.orderId),
     uniqueIndex("domains_name_taken")

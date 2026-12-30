@@ -41,7 +41,7 @@ const tellingIn = (words: Wording, texts: StaffTexts, around: Around): Telling =
   const { choices, currencies, groups, optionGroups, products } = around;
   const { format, messages, naming, translate } = words;
   const { vocabulary } = messages;
-  const { catalog: common, setup } = texts;
+  const { catalog: common, setup, titles } = texts;
   const own = common.products;
 
   const onOff = (isOn: boolean) => line(isOn ? setup.isOn : setup.isOff);
@@ -136,6 +136,25 @@ const tellingIn = (words: Wording, texts: StaffTexts, around: Around): Telling =
           ],
     kind: named(vocabulary.productKind),
     requireDomain: onOff,
+    includedDomain: (included) =>
+      included === null
+        ? line(setup.isOff)
+        : [
+            { about: titles.Extensions, text: format.list(Array.map(included.extensions, format.host)) },
+            {
+              about: common.promotions.domainKinds,
+              text: format.list(Array.map(included.kinds, (kind) => vocabulary.domainKind[kind])),
+            },
+            ...(Array.isReadonlyArrayEmpty(included.cycles)
+              ? []
+              : [
+                  {
+                    about: common.promotions.cycles,
+                    text: format.list(Array.map(included.cycles, (cycle) => vocabulary.cycle[cycle])),
+                  },
+                ]),
+            { about: own.includedTerm, text: vocabulary.inclusionTerm[included.lasts] },
+          ],
     temporaryUnder: perhaps(format.host),
     nameservers: (hosts) =>
       Array.isReadonlyArrayEmpty(hosts)

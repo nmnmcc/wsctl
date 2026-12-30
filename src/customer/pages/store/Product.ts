@@ -63,9 +63,15 @@ const Described = <M>(h: Html.H<M>, words: Wording, { description }: StoreProduc
 
 /** What there is to know of a product before one configures it. */
 const Told = <M>(h: Html.H<M>, words: Wording, texts: StoreTexts, product: StoreProduct) => {
-  const { description, periods, termDays, traits } = product;
-  const { format } = words;
-  if (description.text === "" && periods === null && termDays === null && Array.isReadonlyArrayEmpty(traits)) {
+  const { description, includedDomain, periods, termDays, traits } = product;
+  const { format, messages } = words;
+  if (
+    description.text === "" &&
+    includedDomain === null &&
+    periods === null &&
+    termDays === null &&
+    Array.isReadonlyArrayEmpty(traits)
+  ) {
     return null;
   }
   return h.div
@@ -83,6 +89,26 @@ const Told = <M>(h: Html.H<M>, words: Wording, texts: StoreTexts, product: Store
         ),
         [texts.year.count, periods === null ? null : format.number(periods)],
         [texts.lasts, termDays === null ? null : format.days(termDays)],
+        [
+          texts.domain.title,
+          includedDomain === null
+            ? null
+            : h.div(
+                messages.invoice.includedWith(product.name.text),
+                h.div
+                  .class("small faint")
+                  .children(
+                    Array.join(
+                      [
+                        format.list(Array.map(includedDomain.extensions, format.host)),
+                        ...Array.map(includedDomain.cycles, (cycle) => messages.vocabulary.cycle[cycle]),
+                        messages.vocabulary.inclusionTerm[includedDomain.lasts],
+                      ],
+                      " · ",
+                    ),
+                  ),
+              ),
+        ],
       ]),
     );
 };

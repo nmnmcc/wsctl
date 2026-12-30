@@ -107,6 +107,7 @@ import * as Fees from "../Fees.ts";
 import * as ForwardConsents from "../ForwardConsents.ts";
 import * as GuestKeys from "../GuestKeys.ts";
 import { tellingOf } from "../hooks/Telling.ts";
+import { termPrice, withIncluded } from "../IncludedDomains.ts";
 import * as Invoices from "../Invoices.ts";
 import { balanceOf, type Invoice, nameOf } from "../Ledger.ts";
 import * as Logs from "../Logs.ts";
@@ -119,7 +120,7 @@ import * as OwnNameservers from "../OwnNameservers.ts";
 import { wayIn } from "../PanelChoices.ts";
 import * as Payables from "../Payables.ts";
 import * as Payments from "../Payments.ts";
-import { agreedFor, withPlanned } from "../PlannedPrices.ts";
+import { withPlanned } from "../PlannedPrices.ts";
 import * as PluginReports from "../PluginReports.ts";
 import * as PriceChanges from "../PriceChanges.ts";
 import * as Pricing from "../Pricing.ts";
@@ -779,6 +780,7 @@ const aboutExpiry = (...statuses: ReadonlyArray<DomainStatus>) =>
     const { customer: payer, ...domain } = yield* asked(
       read.query.domains.findFirst({
         where: { id, status: { in: [...statuses] }, expiresOn: { isNotNull: true } },
+        extras: withIncluded,
         with: { customer: { ...ofPayer, columns: { ...ofPayer.columns, groupId: true } }, ...withPlanned },
       }),
     );
@@ -786,7 +788,7 @@ const aboutExpiry = (...statuses: ReadonlyArray<DomainStatus>) =>
     const late = yield* Domains.lateTerms(domain, yield* Pricing.findExtension(prices, domain.extension));
     const { href } = yield* Site.domainPage(domain.name);
     const { whole } = payerFrom(payer, yield* Taxes.now);
-    const agreed = agreedFor(domain, domain.planned, domain.nextDue);
+    const agreed = termPrice(domain, domain.planned, domain.nextDue);
     const renewal = whole(agreed, { taxable: settings.taxDomains });
     const says = yield* saysTaxes;
     // One that is to be paid says itself what it costs.

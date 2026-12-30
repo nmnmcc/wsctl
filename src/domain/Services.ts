@@ -12,6 +12,7 @@ import { Agreed } from "./Discount.ts";
 import { DomainEntry } from "./Domains.ts";
 import { CertificateState, HostedLook } from "./Hosted.ts";
 import { CustomerId, DomainId, ModuleLogId, OrderId, PayMethodId, ProductId, ServerId, ServiceId } from "./Ids.ts";
+import { AttachedDomain } from "./IncludedDomains.ts";
 import { InvoiceEntry } from "./Invoices.ts";
 import { Language } from "./Language.ts";
 import { ServiceUse } from "./Metering.ts";
@@ -514,6 +515,8 @@ export const ServiceView = Schema.Struct({
   cancellation: Schema.NullOr(CalendarDate),
   /** The registration of its domain, if the customer has that here too, and whether it renews itself. */
   registration: Schema.NullOr(Schema.Struct({ id: DomainId, autoRenew: Schema.Boolean })),
+  /** The domains that it includes, with what each costs once it has ended. */
+  includedDomains: Schema.Array(AttachedDomain),
 });
 export type ServiceView = typeof ServiceView.Type;
 
