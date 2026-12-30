@@ -13,7 +13,7 @@ export const rule: Messages["rule"] = {
   admins_full_access: "Última conta de administrador ativa com acesso total",
   admins_emergency_account: "É necessária ao menos uma conta de emergência com acesso total e acesso em duas etapas",
   roles_name_taken: "Nome já usado por outra função",
-  stores_name_taken: "Nome já usado por outro bucket",
+  stores_name_taken: "Nome já usado por outro armazenamento",
   currencies_pkey: "Moeda já na lista",
   currencies_one_default: "Moeda padrão já definida",
   currencies_default_stays: "Nenhuma outra moeda padrão",
@@ -269,7 +269,6 @@ export const rule: Messages["rule"] = {
   elsewhere_other: "Outra conta foi usada no serviço",
   no_role_there: "Conta corporativa em nenhum grupo com função aqui",
   emergency_unfit: "Conta de emergência só com acesso total e acesso em duas etapas",
-  captcha_incomplete: "Falta a chave do site ou a chave secreta",
   phone_pin_off: "PINs de telefone desativados",
   phone_pin_wrong: "PIN de telefone incorreto",
   module_refused:

@@ -16,10 +16,12 @@ import type { AccessPoint } from "#server/modules/AccessPoint";
 import type { Assessor } from "#server/modules/Assessor";
 import type { Authority, Nature as AuthorityNature } from "#server/modules/Authority";
 import type { Bookkeeper, Nature as BookkeeperNature } from "#server/modules/Bookkeeper";
+import type { CaptchaService, Nature as CaptchaNature } from "#server/modules/Captcha";
 import type { Connector } from "#server/modules/Connector";
 import type { Decider, Nature as DeciderNature } from "#server/modules/Decider";
 import { settingsIn } from "#server/modules/Discretion";
 import type { RateSource } from "#server/modules/ExchangeRates";
+import type { FileStore, Nature as FileStoreNature } from "#server/modules/FileStore";
 import type { Gateway, Nature as GatewayNature } from "#server/modules/Gateway";
 import type { Http } from "#server/modules/Http";
 import type { ModuleError } from "#server/modules/ModuleError";
@@ -112,6 +114,20 @@ export interface RelayKind<S extends Settings = Settings> extends Kind<S, Relay>
  * @since 0.1.0
  */
 export interface AssessorKind<S extends Settings = Settings> extends Kind<S, Assessor> {}
+
+/**
+ * A service that tells people from programs.
+ *
+ * @since 0.1.0
+ */
+export interface CaptchaKind<S extends Settings = Settings> extends Kind<S, CaptchaService>, CaptchaNature {}
+
+/**
+ * A service that keeps files. The operator can have several stores at one, each with settings of its own.
+ *
+ * @since 0.1.0
+ */
+export interface FileStoreKind<S extends Settings = Settings> extends Kind<S, FileStore>, FileStoreNature {}
 
 /**
  * A program for accounting.
@@ -207,6 +223,8 @@ export interface Provides {
   readonly rateSources?: Readonly<Record<string, RateSourceKind>>;
   readonly relays?: Readonly<Record<string, RelayKind>>;
   readonly assessors?: Readonly<Record<string, AssessorKind>>;
+  readonly captchas?: Readonly<Record<string, CaptchaKind>>;
+  readonly fileStores?: Readonly<Record<string, FileStoreKind>>;
   readonly bookkeepers?: Readonly<Record<string, BookkeeperKind>>;
   readonly connectors?: Readonly<Record<string, ConnectorKind>>;
   readonly deciders?: Readonly<Record<string, DeciderKind>>;

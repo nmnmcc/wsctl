@@ -1,15 +1,31 @@
 /** What a plugin brings does what that does which comes with wsctl, and records name nothing that is not there. */
 import { assert, layer } from "@effect/vitest";
-import { Array, Cause, Context, Effect, Exit, Layer, Option, Redacted, Ref, Schema, String, Struct } from "effect";
+import {
+  Array,
+  Cause,
+  Context,
+  Effect,
+  Exit,
+  Layer,
+  Option,
+  Redacted,
+  Ref,
+  Schema,
+  Stream,
+  String,
+  Struct,
+} from "effect";
 import { SqlClient } from "effect/sql";
 
 import { CalendarDate } from "#domain/CalendarDate";
 import { FieldKey } from "#domain/CustomFields";
+import { ModuleName } from "#domain/Modules";
 import { OwnAmount } from "#domain/OwnAmount";
 import { HostName } from "#domain/Text";
 import * as AccessPoint from "#plugin/AccessPoint";
 import * as Connector from "#plugin/Connector";
 import * as Failure from "#plugin/Failure";
+import * as FileStore from "#plugin/FileStore";
 import * as Gateway from "#plugin/Gateway";
 import * as Panel from "#plugin/Panel";
 import * as Plugin from "#plugin/Plugin";
@@ -27,10 +43,11 @@ import * as Enrolment from "#server/plugins/Enrolment";
 import * as Provisioning from "#server/Provisioning";
 import * as Servers from "#server/Servers";
 import * as Store from "#server/Store";
+import * as Stores from "#server/stores/Stores";
 
 import * as World from "../support/world.ts";
 
-/** What the panel and the registrar were told, one after the other. */
+/** What the panel, the registrar and the place for files were told, one after the other. */
 class Told extends Context.Service<Told, Ref.Ref<ReadonlyArray<string>>>()("wsctl/test/Told") {}
 
 const member = {
@@ -41,6 +58,19 @@ const member = {
   required: "always",
   isChangeable: true,
 } as const satisfies Registrar.RegistryField;
+
+const shelfOf = (say: (line: string) => Effect.Effect<void>, folder: string): FileStore.Place => ({
+  title: "Acme",
+  look: Effect.void,
+  write: (name, content) =>
+    Effect.tap(
+      Effect.map(Stream.mkUint8Array(content), ({ length }) => length),
+      () => say(`keep ${folder}${name}`),
+    ),
+  read: () => Stream.make(new TextEncoder().encode("wsctl tries whether it can keep files here.")),
+  remove: (name) => say(`remove ${folder}${name}`),
+  list: Stream.empty,
+});
 
 const acme = (told: Ref.Ref<ReadonlyArray<string>>) => {
   const say = (line: string) => Ref.update(told, Array.append(line));
@@ -62,6 +92,7 @@ const acme = (told: Ref.Ref<ReadonlyArray<string>>) => {
         },
         gateways: { "acme-pay": { label: "Acme Pay", about: "Money for Acme.", pay: "Pay at Acme", settings: {} } },
         accessPoints: { "acme-post": { label: "Acme Post", about: "The post of Acme.", settings: {} } },
+        fileStores: { "acme-shelf": { label: "Acme Shelf", about: "Files at Acme.", settings: {} } },
       },
     },
     provides: {
@@ -132,6 +163,13 @@ const acme = (told: Ref.Ref<ReadonlyArray<string>>) => {
         "acme-post": AccessPoint.make({
           settings: Schema.Struct({}),
           open: () => Failure.unsupported("Nobody writes here."),
+        }),
+      },
+      fileStores: {
+        "acme-shelf": FileStore.make({
+          settings: Schema.Struct({}),
+          where: [],
+          open: () => Effect.succeed({ ...shelfOf(say, ""), folder: (name) => shelfOf(say, `${name}/`) }),
         }),
       },
     },
@@ -230,6 +268,8 @@ const registered = Effect.gen(function* () {
 });
 
 /** Migrates as if the plugin was removed. Says why not, if it is refused. */
+const shelf = { name: "Shelf", service: ModuleName.make("acme-shelf"), settings: {} };
+
 const without = (...forgotten: ReadonlyArray<string>) =>
   SqlClient.SqlClient.use((sql) => Effect.exit(sql.withTransaction(Enrolment.run(bundled, forgotten)))).pipe(
     Effect.map((exit) => (Exit.isFailure(exit) ? Cause.pretty(exit.cause) : "")),
@@ -309,6 +349,16 @@ layer(installed, { buildPerTest: true })("A plugin", (test) => {
       assert.deepStrictEqual(yield* told, ["create example.com at basic", "7 is paid until 2025-02-15", "suspend 7"]);
     }),
   );
+
+  test.effect("that is switched off takes no new store, and keeps files in those that are there", () =>
+    Effect.gen(function* () {
+      const id = yield* Stores.add(shelf);
+      yield* Plugins.switchTo("acme", false);
+      World.isWith(yield* Effect.flip(Stores.add({ ...shelf, name: "Another" })), { rule: "module_unavailable" });
+      yield* Stores.write({ storeId: id, storedAs: "a" }, Stream.make(Uint8Array.of(1)));
+      assert.deepStrictEqual(yield* told, ["keep wsctl-trial", "remove wsctl-trial", "keep a"]);
+    }),
+  );
 });
 
 layer(installed, { buildPerTest: true })("The database", (test) => {
@@ -354,6 +404,18 @@ layer(installed, { buildPerTest: true })("The database", (test) => {
       assert.strictEqual(yield* without("acme-names"), "");
       assert.deepStrictEqual(yield* Enrolment.progress(bundled), { pending: [], gone: [] });
       World.isWith(yield* World.domainNow(domain.id), { registrar: null, status: "transferred_away" });
+    }),
+  );
+
+  test.effect("keeps a service that keeps files until there is no store at it", () =>
+    Effect.gen(function* () {
+      const id = yield* Stores.add(shelf);
+      assert.include(
+        yield* without(),
+        "the service that keeps files acme-shelf of acme (stores for files that need it: 1)",
+      );
+      yield* operation(Stores.remove(id));
+      assert.strictEqual(yield* without(), "");
     }),
   );
 

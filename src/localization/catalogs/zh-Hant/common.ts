@@ -40,7 +40,6 @@ const shape: Readonly<Record<Shape, string>> = {
   pattern: "RE2 語法的正規表示式，不支援反向參照和環視",
   seen_by_customers: "僅客戶可見的欄位可設為必填",
   shown_not_secret: "密碼不能印在帳單上，也不能計入報表",
-  bucket: "僅限字母、數字、點、連字號和底線",
   host_key: "格式：SHA256:…，與 ssh-keygen -l 的輸出一致",
   certificate_fingerprint: "SHA-256：32 組兩位十六進位數，以冒號分隔",
   key_digest: "40 至 128 位十六進位數",

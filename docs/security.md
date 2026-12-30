@@ -1010,19 +1010,24 @@ services. A puzzle is good once, and for ten minutes.
 
 In **Settings → Bot protection** you choose:
 
-- **Method**: the puzzle of wsctl, [hCaptcha](https://www.hcaptcha.com), [Cloudflare
-  Turnstile](https://www.cloudflare.com/application-services/products/turnstile/), or none.
 - The forms: placing an order, searching for domains, making an account, writing without an account or asking for a link to that, opening a ticket,
   and signing in together with asking for a code. An order with which an account is made counts as both.
 - **Applies to**: only visitors who are not signed in, or customers too. Staff, and programs with an API key, are never
   asked.
 
-For hCaptcha or Turnstile, enter the site key and the secret key that the service gives you for your address. Then the
-pages load the script of the service, and the [content security policy](#what-the-pages-allow) allows its addresses, and
-only those of the service that you chose. The service usually decides without a question; otherwise a window shows its
-puzzle. wsctl asks the service whether the answer is good. While wsctl cannot reach the service, or the service fails, visitors
-get the puzzle of wsctl in its place. The service learns the addresses and browsers of the people who are asked; say so in your
-privacy policy.
+Nobody is asked as long as no form is chosen.
+
+A service can take the place of the puzzle: [hCaptcha](https://www.hcaptcha.com), [Cloudflare
+Turnstile](https://www.cloudflare.com/application-services/products/turnstile/), [Google
+reCAPTCHA](https://developers.google.com/recaptcha), or one that [a plugin](plugins.md#a-service-that-tells-people-from-programs)
+brings. Add it under **Connections** with the site key and the secret key that it gives you for your address. wsctl
+tries the secret key before it turns the service on.
+
+From then on the pages load the script of the service, and the [content security policy](#what-the-pages-allow) allows its
+addresses, and only those of the service that is on. hCaptcha and Turnstile usually decide without a question; otherwise a window
+shows theirs. reCAPTCHA always shows its box. wsctl asks the service whether the answer is good. While wsctl cannot reach the
+service, or the service fails, visitors get the puzzle of wsctl in its place, and the page of the connection says that it
+fails. The service learns the addresses and browsers of the people who are asked; say so in your privacy policy.
 
 The page also shows for each form how often somebody was asked in the last seven days, and how often they passed. Whoever did
 not has failed, or has gone. From where they came is in the report about [who was turned away](#who-was-turned-away).
@@ -1090,7 +1095,7 @@ checked, whether it was written as a number, found for a name, or reached by a r
 ## What the pages allow
 
 Pages are plain HTML from wsctl itself. The content security policy forbids scripts, styles, pictures, fonts and frames
-from anywhere else, except from hCaptcha or Turnstile if you [chose one](#people-and-programs). No page can be shown
+from anywhere else, except from the service that tells people from programs if you [use one](#people-and-programs). No page can be shown
 within another one. What people write is always text and never becomes markup.
 
 A request that changes something has to come from a page of wsctl itself, and is refused otherwise. Programs use

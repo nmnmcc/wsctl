@@ -17,6 +17,7 @@ export const connections: StaffTexts["connections"] = {
     authority: "Autoridades fiscais",
     rateSource: "Taxas de câmbio",
     assessor: "Análise antifraude",
+    captcha: "Captchas",
     connector: "Outros sistemas",
     decider: "Regras",
     taxService: "Serviços de impostos",

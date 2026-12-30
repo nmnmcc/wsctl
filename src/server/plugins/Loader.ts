@@ -57,10 +57,12 @@ import type { AccessPoint } from "../modules/AccessPoint.ts";
 import type { Assessor } from "../modules/Assessor.ts";
 import type { AuthorityModule } from "../modules/Authority.ts";
 import type { BookkeeperModule } from "../modules/Bookkeeper.ts";
+import type { CaptchaModule } from "../modules/Captcha.ts";
 import type { ConnectorModule } from "../modules/Connector.ts";
 import type { DeciderModule } from "../modules/Decider.ts";
 import { discreet, settingsIn } from "../modules/Discretion.ts";
 import type { RateSource } from "../modules/ExchangeRates.ts";
+import type { FileStoreModule } from "../modules/FileStore.ts";
 import type { GatewayModule } from "../modules/Gateway.ts";
 import type { ModuleError } from "../modules/ModuleError.ts";
 import type { PanelDriver, PanelModule } from "../modules/Panel.ts";
@@ -171,6 +173,8 @@ const Needed = Schema.Struct({
   rateSources: wordsOf(ModuleWords),
   relays: wordsOf(ModuleWords),
   assessors: wordsOf(ModuleWords),
+  captchas: wordsOf(ModuleWords),
+  fileStores: wordsOf(ModuleWords),
   bookkeepers: wordsOf(ModuleWords),
   connectors: wordsOf(ModuleWords),
   deciders: wordsOf(ModuleWords),
@@ -281,6 +285,36 @@ const rateSources = alike<RateSource>({ shelf: "rateSources", called: "source of
 const relays = alike<Relay>({ shelf: "relays", called: "service that delivers emails" });
 const assessors = alike<Assessor>({ shelf: "assessors", called: "service that assesses orders" });
 
+/** What a policy of a page lets in: one host, or all below one, and nothing that ends the list that it stands in. */
+const letIn = /^https:\/\/(?:\*\.)?[a-z\d-]+(?:\.[a-z\d-]+)+$/;
+
+/** Whether something comes from one of the hosts that a page lets in. */
+const isFrom = (address: string, hosts: ReadonlyArray<string>): boolean => {
+  const origin = URL.canParse(address) ? new URL(address).origin : "";
+  return Array.some(
+    hosts,
+    (host) =>
+      host === origin ||
+      (String.startsWith("https://*.")(host) && String.endsWith(String.replace("https://*", "")(host))(origin)),
+  );
+};
+
+const captchas: Family<Kinds.CaptchaKind, typeof ModuleWords.Type, CaptchaModule> = {
+  shelf: "captchas",
+  called: "service that tells people from programs",
+  wrong: ({ hosts, script }) => [
+    ...Array.map(
+      Array.filter(hosts, (host) => !letIn.test(host)),
+      (host) => `Its widget comes from ${host}, which is no host with https:// before it.`,
+    ),
+    ...(isFrom(script, hosts) ? [] : [`The script ${script} is from none of the hosts of its widget.`]),
+  ],
+  load: (kind, module, _, shared) => {
+    const { hosts, name, opens, options, script } = kind;
+    return Effect.succeed({ ...account(kind, module, shared), nature: { hosts, name, opens, options, script } });
+  },
+};
+
 const bookkeepers: Family<Kinds.BookkeeperKind, typeof ModuleWords.Type, BookkeeperModule> = {
   shelf: "bookkeepers",
   called: "program for accounting",
@@ -334,6 +368,18 @@ const taxServices: Family<Kinds.TaxServiceKind, typeof ModuleWords.Type, TaxServ
   wrong: ({ countries }) => wrongCountries(countries),
   load: (kind, module, _, shared) =>
     Effect.succeed({ ...account(kind, module, shared), nature: { countries: kind.countries } }),
+};
+
+const fileStores: Family<Kinds.FileStoreKind, typeof ModuleWords.Type, FileStoreModule> = {
+  shelf: "fileStores",
+  called: "service that keeps files",
+  wrong: ({ where }, fields) =>
+    Array.map(
+      Array.filter(where, (setting) => !Array.some(fields, ({ name }) => name === setting)),
+      (setting) => `Where its files lie is said by ${setting}, which is no setting.`,
+    ),
+  load: (kind, module, _, shared) =>
+    Effect.succeed({ ...account(kind, module, shared), nature: { where: kind.where } }),
 };
 
 const RegistryFields = Schema.Record(Extension, Schema.Array(RegistryField));
@@ -432,11 +478,13 @@ const families = {
   rateSource: rateSources,
   relay: relays,
   assessor: assessors,
+  captcha: captchas,
   bookkeeper: bookkeepers,
   connector: connectors,
   decider: deciders,
   taxService: taxServices,
   panel: panels,
+  fileStore: fileStores,
 } satisfies Record<ModuleKind, unknown>;
 
 /** What a module of each kind is called where an operator reads of it. */
@@ -633,11 +681,13 @@ const check = (
       gateway: describe(gateways, exported, provides.gateways, words.gateways),
       authority: describe(authorities, exported, provides.authorities, words.authorities),
       panel: describe(panels, exported, provides.panels, words.panels),
+      fileStore: describe(fileStores, exported, provides.fileStores, words.fileStores),
       registrar: describe(registrars, exported, provides.registrars, words.registrars),
       accessPoint: describe(accessPoints, exported, provides.accessPoints, words.accessPoints),
       rateSource: describe(rateSources, exported, provides.rateSources, words.rateSources),
       relay: describe(relays, exported, provides.relays, words.relays),
       assessor: describe(assessors, exported, provides.assessors, words.assessors),
+      captcha: describe(captchas, exported, provides.captchas, words.captchas),
       bookkeeper: describe(bookkeepers, exported, provides.bookkeepers, words.bookkeepers),
       connector: describe(connectors, exported, provides.connectors, words.connectors),
       decider: describe(deciders, exported, provides.deciders, words.deciders),
@@ -821,11 +871,13 @@ export const playing = <E, R, E2, R2>(
           rateSource: playedAs("rateSource"),
           relay: playedAs("relay"),
           assessor: playedAs("assessor"),
+          captcha: playedAs("captcha"),
           bookkeeper: playedAs("bookkeeper"),
           connector: playedAs("connector"),
           decider: playedAs("decider"),
           taxService: playedAs("taxService"),
           panel: over(modules.panel, (module) => ({ ...module, driver: panel(module) })),
+          fileStore: modules.fileStore,
         }),
         Context.add(BroughtReports, yield* BroughtReports),
         Context.add(Listeners, yield* Listeners),
@@ -833,6 +885,9 @@ export const playing = <E, R, E2, R2>(
       );
     }),
   ).pipe(Layer.provide(layer(candidates)));
+
+/** So many are kept open of one module. There is one account at it as a rule, and there can be some stores. */
+const keptOnes = 10;
 
 /**
  * Opens a module once for each of its settings: what it keeps, such as a token
@@ -848,13 +903,20 @@ const keptOpen = <Opened extends object>(
     const own = yield* settingsIn(kind.settings, stored);
     return discreet(yield* discreet({ first: kind.open(stored) }, own).first, own);
   }, Effect.provideContext(shared));
-  const last = MutableRef.make<{ readonly settings: Schema.Json; readonly opened: Opened } | null>(null);
-  return (settings) => {
-    const kept = MutableRef.get(last);
-    return kept !== null && Equal.equals(kept.settings, settings)
-      ? Effect.succeed(kept.opened)
-      : Effect.tap(open(settings), (fresh) => Effect.sync(() => MutableRef.set(last, { settings, opened: fresh })));
-  };
+  const kept = MutableRef.make<ReadonlyArray<{ readonly settings: Schema.Json; readonly opened: Opened }>>([]);
+  return (settings) =>
+    Option.match(
+      Array.findFirst(MutableRef.get(kept), (one) => Equal.equals(one.settings, settings)),
+      {
+        onSome: (one) => Effect.succeed(one.opened),
+        onNone: () =>
+          Effect.tap(open(settings), (fresh) =>
+            Effect.sync(() =>
+              MutableRef.update(kept, (before) => Array.take([{ settings, opened: fresh }, ...before], keptOnes)),
+            ),
+          ),
+      },
+    );
 };
 
 const listenerOf = (listens: Listens, shared: Context.Context<Kinds.Services>): Listener => ({
@@ -909,11 +971,13 @@ export const layer = <E, R>(candidates: Effect.Effect<ReadonlyArray<Candidate>, 
         gateway: loadedAs("gateway"),
         authority: loadedAs("authority"),
         panel: loadedAs("panel"),
+        fileStore: loadedAs("fileStore"),
         registrar: loadedAs("registrar"),
         accessPoint: loadedAs("accessPoint"),
         rateSource: loadedAs("rateSource"),
         relay: loadedAs("relay"),
         assessor: loadedAs("assessor"),
+        captcha: loadedAs("captcha"),
         bookkeeper: loadedAs("bookkeeper"),
         connector: loadedAs("connector"),
         decider: loadedAs("decider"),

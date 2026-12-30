@@ -4,7 +4,7 @@
  * in lists, mails and the log. Every driver is behind this, so that none has
  * to know which of its answers do so.
  */
-import { Array, Effect, Order, Predicate, Record, Redacted, Schema, String } from "effect";
+import { Array, Effect, Order, Predicate, Record, Redacted, Schema, Stream, String } from "effect";
 
 import { hasParts } from "#domain/Parts";
 
@@ -32,6 +32,7 @@ export const without = (known: unknown, text: string): string =>
 
 /** A driver fails with nothing else, as the types of all drivers say. */
 const isCall = (value: unknown): value is Effect.Effect<unknown, ModuleError> => Effect.isEffect(value);
+const isFlow = (value: unknown): value is Stream.Stream<unknown, ModuleError> => Stream.isStream(value);
 
 const isOfModule = Schema.is(ModuleError);
 
@@ -48,25 +49,26 @@ const discreetly = (call: Effect.Effect<unknown, ModuleError>, known: unknown) =
     });
   });
 
+type Around = (
+  call: Effect.Effect<unknown, ModuleError>,
+  given: ReadonlyArray<unknown>,
+) => Effect.Effect<unknown, ModuleError>;
+
+/** What a driver has or answers, with each call in it as `around` makes it. Of a stream, that is how it fails. */
+const within = (value: unknown, around: Around, given: ReadonlyArray<unknown>): unknown => {
+  if (isCall(value)) return around(value, given);
+  if (isFlow(value)) return Stream.catch(value, (error) => Stream.fromEffect(around(Effect.fail(error), given)));
+  return hasParts(value) ? surrounded(value, around) : value;
+};
+
 /** The same driver, with each of its calls as `around` makes it, which learns what the call was given. */
-export const surrounded = <Driver extends object>(
-  driver: Driver,
-  around: (
-    call: Effect.Effect<unknown, ModuleError>,
-    given: ReadonlyArray<unknown>,
-  ) => Effect.Effect<unknown, ModuleError>,
-): Driver =>
+export const surrounded = <Driver extends object>(driver: Driver, around: Around): Driver =>
   new Proxy(driver, {
     get: (target, name) => {
       const member: unknown = Reflect.get(target, name);
-      if (isCall(member)) return around(member, []);
-      if (Predicate.isFunction(member)) {
-        return (...given: ReadonlyArray<unknown>) => {
-          const result: unknown = Reflect.apply(member, undefined, given);
-          return isCall(result) ? around(result, given) : result;
-        };
-      }
-      return hasParts(member) ? surrounded(member, around) : member;
+      return Predicate.isFunction(member)
+        ? (...given: ReadonlyArray<unknown>) => within(Reflect.apply(member, undefined, given), around, given)
+        : within(member, around, []);
     },
   });
 

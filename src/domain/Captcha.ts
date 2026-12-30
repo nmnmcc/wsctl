@@ -3,22 +3,13 @@
  * the thousand: make accounts, try passwords, order with stolen cards, look up
  * domains. The first way needs nobody else: the browser searches for a number
  * that makes a digest begin with enough zeros, which costs it about a second
- * and wsctl one digest to check. hCaptcha and Turnstile can take its place.
+ * and wsctl one digest to check. The widget of a service can take its place,
+ * which a plugin brings.
  */
 import { Schema } from "effect";
 
 import { CalendarDate } from "./CalendarDate.ts";
-import { Secret } from "./Modules.ts";
-import { OptionalLine } from "./Text.ts";
-
-/** How people show it: by a puzzle of wsctl's own, by a service, or not at all. */
-export const CaptchaKind = Schema.Literals(["work", "hcaptcha", "turnstile", "none"]);
-export type CaptchaKind = typeof CaptchaKind.Type;
-
-/** The services that can stand in for the puzzle of wsctl. */
-export const CaptchaService = CaptchaKind.pick(["hcaptcha", "turnstile"]);
-export type CaptchaService = typeof CaptchaService.Type;
-export const isService = Schema.is(CaptchaService);
+import { ModuleName } from "./Modules.ts";
 
 /** Where people are asked. */
 export const CaptchaPlace = Schema.Literals([
@@ -35,26 +26,40 @@ export type CaptchaPlace = typeof CaptchaPlace.Type;
 export const CaptchaWho = Schema.Literals(["visitors", "everybody"]);
 export type CaptchaWho = typeof CaptchaWho.Type;
 
-const captcha = {
-  kind: CaptchaKind,
-  places: Schema.Array(CaptchaPlace),
-  who: CaptchaWho,
-  /** What the service gives for the pages. Anybody may see it. */
-  siteKey: OptionalLine,
-};
+/** Where people are asked, and which of them. In no place at all, nobody is. */
+export const CaptchaInput = Schema.Struct({ places: Schema.Array(CaptchaPlace), who: CaptchaWho });
+export type CaptchaInput = typeof CaptchaInput.Type;
 
-/** As staff see it. The secret of the service never leaves wsctl. */
-export const CaptchaView = Schema.Struct({ ...captcha, hasSecret: Schema.Boolean });
+export const CaptchaView = Schema.Struct({
+  ...CaptchaInput.fields,
+  /** The service whose widget people see. If none is on, they get the puzzle of wsctl. */
+  service: Schema.NullOr(ModuleName),
+});
 export type CaptchaView = typeof CaptchaView.Type;
 
-/** As staff change it. Without a secret, the one there is stays. */
-export const CaptchaInput = Schema.Struct({ ...captcha, secret: Schema.optionalKey(Secret) }).check(
-  Schema.makeFilter(
-    ({ kind, siteKey }) => !isService(kind) || siteKey !== "" || { path: ["siteKey"], issue: "a site key" },
-    { expected: "a site key for the service", problem: { _tag: "Missing" } },
-  ),
-);
-export type CaptchaInput = typeof CaptchaInput.Type;
+/** How the widget of a service comes to be seen. */
+const Opening = Schema.Literals([
+  /** It stays out of sight, and shows what it asks above the page by itself. */
+  "itself",
+  /** It stays out of sight, and says with `before-interactive-callback` that it has something to ask. */
+  "asked",
+  /** People have to click on it. */
+  "always",
+]);
+
+/** The widget of a service, as a browser draws it. */
+export const Widget = Schema.Struct({
+  /** The address of the script of the service. */
+  script: Schema.String,
+  /** What the script puts on the window, such as `turnstile`. It has `render`, which draws a widget. */
+  name: Schema.String,
+  /** What `render` is told beside the site key and what is done with a token. */
+  options: Schema.Record(Schema.String, Schema.Union([Schema.String, Schema.Finite, Schema.Boolean])),
+  opens: Opening,
+  /** What the service gives for the pages. */
+  siteKey: Schema.String,
+});
+export type Widget = typeof Widget.Type;
 
 const checks = {
   /** How often somebody was asked. */
@@ -79,7 +84,7 @@ export const Puzzle = Schema.TaggedUnion({
   /** A number that makes the digest of `challenge.number` begin with `bits` zero bits. */
   Work: { challenge: Schema.String, bits: Schema.Int },
   /** The token that the widget of a service gives. */
-  Widget: { challenge: Schema.String, service: CaptchaService, siteKey: Schema.String },
+  Widget: { challenge: Schema.String, widget: Widget },
 });
 export type Puzzle = typeof Puzzle.Type;
 

@@ -21,8 +21,9 @@ const tables = {
   registrar: "registrars",
   gateway: "gateways",
   accessPoint: "access_points",
+  fileStore: "file_services",
 } as const satisfies Partial<Record<ModuleKind, string>>;
-const Referred = ModuleKind.pick(["panel", "registrar", "gateway", "accessPoint"]);
+const Referred = ModuleKind.pick(["panel", "registrar", "gateway", "accessPoint", "fileStore"]);
 const isReferred = Schema.is(Referred);
 
 /** A driver, or a plugin that listens for what happens by itself. */
@@ -102,6 +103,7 @@ const needsOf = Effect.fnUntraced(function* ({ kind, name }: Part) {
     accessPoint: sql`
       SELECT 'documents on their way that need it' AS what, count(*)::int AS times FROM deliveries
       WHERE access_point = ${name} AND state = 'transit'`,
+    fileStore: sql`SELECT 'stores for files that need it' AS what, count(*)::int AS times FROM stores WHERE service = ${name}`,
   };
   const found = yield* Effect.flatMap(records[kind] ?? Effect.succeed([]), Schema.decodeUnknownEffect(Counts));
   return counted(found);
@@ -135,11 +137,11 @@ const mentions: Partial<Record<Kind, ReadonlyArray<Mention>>> = {
 };
 const mentionsOf = ({ kind }: Part) => mentions[kind] ?? [];
 
-/** Something of which there can be something to forget. A panel is either needed, or nothing is kept of it. */
+/** Something of which there can be something to forget. A panel and a service for files are either needed, or nothing is kept of them. */
 interface Forgettable extends Part {
-  readonly kind: Exclude<Kind, "panel">;
+  readonly kind: Exclude<Kind, "fileStore" | "panel">;
 }
-const isForgettable = (part: Part): part is Forgettable => part.kind !== "panel";
+const isForgettable = (part: Part): part is Forgettable => part.kind !== "panel" && part.kind !== "fileStore";
 
 /** What of something would be lost with it, such as that it was on. */
 const keptOf = Effect.fnUntraced(function* (part: Forgettable) {

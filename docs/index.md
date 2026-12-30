@@ -68,8 +68,8 @@ If you come from another billing system, look here first.
 - **Its [projects](projects.md) are lists of tasks with time.** There are no dependencies between tasks, no Gantt charts and no
   estimates.
 - **It is not released yet.** Until version 0.1.0 is out, you run it [from the source](installation.md#from-the-source).
-- **Its backups are no restore by button.** wsctl makes them every day and keeps them on a server, in a bucket or in a directory, but
-  [restoring one](operating.md#restore) is done by hand, and files in buckets are not in them.
+- **Its backups are no restore by button.** wsctl makes them every day and keeps them on a server, in a file store or in a directory, but
+  [restoring one](operating.md#restore) is done by hand, and files that lie in file stores are not in them.
 - **It speaks OpenID Connect, and neither SAML nor LDAP.** With that customers sign in with Google, Microsoft, GitHub or [another
   service](security.md#with-other-services), and staff with [the account of your
   company](security.md#staff-with-the-account-of-your-company). It learns of a colleague who has left when they sign in the

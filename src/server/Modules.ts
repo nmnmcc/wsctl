@@ -34,6 +34,7 @@ import {
   type AccessPointName,
   AccountKind,
   type AccountView,
+  type FileStoreView,
   type GatewayName,
   type GatewayView,
   Merchant,
@@ -58,6 +59,7 @@ import * as ConnectionTests from "./ConnectionTests.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import * as Debits from "./Debits.ts";
+import type { FileStoreModule } from "./modules/FileStore.ts";
 import type { ByDebit, Gateway, GatewayModule, Nature as GatewayNature } from "./modules/Gateway.ts";
 import { isModuleError, type ModuleError, ofSystem, unreachable } from "./modules/ModuleError.ts";
 import { Occasion } from "./Occasion.ts";
@@ -68,6 +70,7 @@ import { Reach } from "./security/Reach.ts";
 import type { Sealed } from "./security/Sealed.ts";
 import { Vault } from "./security/Vault.ts";
 import { notificationsPage, type Site } from "./Site.ts";
+import { Tallies } from "./Tallies.ts";
 
 const Stored = Schema.Struct({
   enabled: Schema.Boolean,
@@ -79,14 +82,18 @@ const Settings = Schema.fromJsonString(Schema.JsonObject);
 
 type Key = `${AccountKind}:${ModuleName}`;
 
-const settingsIn = Effect.fnUntraced(function* (sealed: Sealed<"plugin">) {
-  const text = yield* Vault.use((vault) => vault.open("plugin", sealed));
+/** For what the settings of a module are sealed: for the account of the operator at it, or for one of the stores there. */
+type Sealing = "plugin" | "store";
+
+/** The settings of a module, as they were before they were sealed. */
+export const settingsIn = Effect.fnUntraced(function* <P extends Sealing>(purpose: P, sealed: Sealed<P>) {
+  const text = yield* Vault.use((vault) => vault.open(purpose, sealed));
   return yield* Effect.orDie(Schema.decodeEffect(Settings)(Redacted.value(text)));
 });
 
-const sealedOf = Effect.fnUntraced(function* (settings: Schema.JsonObject) {
+export const sealedOf = Effect.fnUntraced(function* <P extends Sealing>(purpose: P, settings: Schema.JsonObject) {
   const text = yield* Effect.orDie(Schema.encodeEffect(Settings)(settings));
-  return yield* Vault.use((vault) => vault.seal("plugin", Redacted.make(text)));
+  return yield* Vault.use((vault) => vault.seal(purpose, Redacted.make(text)));
 });
 
 /**
@@ -97,7 +104,7 @@ const unsealed = Effect.fnUntraced(function* (rows: ReadonlyArray<{ readonly val
   const row = Array.head(rows);
   if (Option.isNone(row)) return Option.none();
   const { enabled, merchant = null, sealed } = yield* Effect.orDie(Schema.decodeUnknownEffect(Stored)(row.value.value));
-  return Option.some({ enabled, merchant, settings: yield* settingsIn(sealed) });
+  return Option.some({ enabled, merchant, settings: yield* settingsIn("plugin", sealed) });
 });
 
 /**
@@ -130,6 +137,14 @@ const jsonOf = (settings: ModuleSettings) =>
 
 /** The settings that are addresses, for which the secrets are. */
 const placesIn = (fields: Module["fields"]) => Array.filter(fields, ({ input }) => input._tag === "Address");
+
+/** Whether two addresses lead to the same place, however they are written, such as with a slash at the end or without. */
+const isSamePlace = (one: Schema.Json | undefined, other: Schema.Json | undefined): boolean => {
+  const [first, second] = Array.map([one, other], (value) =>
+    Predicate.isString(value) ? URL.parse(value)?.href : undefined,
+  );
+  return first === undefined || second === undefined ? one === other : first === second;
+};
 
 const isGiven = (value: Schema.Json | undefined): boolean => value !== undefined && value !== null && value !== "";
 
@@ -205,10 +220,12 @@ type Before = Option.Option<Account & { readonly merchant: Merchant | null }>;
  * stay as they are. They stay only as long as they go to the place that they
  * were entered for.
  */
-const completed = (before: Before, given: Schema.JsonObject, module: Module) => {
+const completed = (before: Option.Option<Pick<Account, "settings">>, given: Schema.JsonObject, module: Module) => {
   const places = placesIn(module.fields);
   const kept = Option.match(
-    Option.filter(before, ({ settings }) => Array.every(places, ({ name }) => settings[name] === given[name])),
+    Option.filter(before, ({ settings }) =>
+      Array.every(places, ({ name }) => isSamePlace(settings[name], given[name])),
+    ),
     { onNone: Record.empty<string, Schema.Json>, onSome: ({ settings }) => settings },
   );
   return checked(
@@ -216,6 +233,22 @@ const completed = (before: Before, given: Schema.JsonObject, module: Module) => 
     Record.union(kept, given, (_, value) => value),
   );
 };
+
+/** Settings as a form sends them for a module, checked, and with the secrets that it left out where there were some before. */
+export const accepted = (
+  module: Module,
+  given: ModuleSettings,
+  before: Option.Option<Schema.JsonObject> = Option.none(),
+  /** What stays as it is, whatever is sent. */
+  stay: Schema.JsonObject = {},
+) =>
+  Effect.flatMap(jsonOf(given), (json) =>
+    completed(
+      Option.map(before, (settings) => ({ settings })),
+      Struct.assign(json, stay),
+      module,
+    ),
+  );
 
 /** The module of a plugin that has that name, or none that a stranger could tell from one that is switched off. */
 const moduleIn = <M>(modules: ReadonlyMap<ModuleName, M>, name: ModuleName) =>
@@ -292,6 +325,7 @@ const askings: { readonly [Kind in AccountKind]: Asking<ModuleOf[Kind]["nature"]
   rateSource: trialAlone(({ latest, trial }) => trial ?? Effect.asVoid(latest)),
   relay: ownTrial,
   assessor: ownTrial,
+  captcha: ownTrial,
   bookkeeper: ownTrial,
   connector: ownTrial,
   decider: trialAlone(nobodySays),
@@ -343,7 +377,7 @@ const noteSecrets = Effect.fnUntraced(function* (
   yield* writer.delete(formerSettings).where(eq(formerSettings.account, account));
   if (formerFor === null) return;
   const until = DateTime.addDuration(now, formerFor);
-  yield* writer.insert(formerSettings).values({ account, sealed: yield* sealedOf(former), until });
+  yield* writer.insert(formerSettings).values({ account, sealed: yield* sealedOf("plugin", former), until });
 });
 
 /**
@@ -399,7 +433,7 @@ const saveModule = Effect.fnUntraced(function* <
       // As long as nobody says otherwise, it is the one that it was.
       const isAsBefore = isSame || Option.exists(before, ({ settings }) => Equal.equals(settings, after.settings));
       const merchant = found ?? (isAsBefore ? former : null);
-      const sealed = yield* sealedOf(after.settings);
+      const sealed = yield* sealedOf("plugin", after.settings);
       const value = yield* Effect.orDie(
         Schema.encodeEffect(Stored)({ enabled: after.enabled, sealed, ...(merchant === null ? {} : { merchant }) }),
       );
@@ -506,12 +540,22 @@ const isMuteAs = (kind: AccountKind, name: ModuleName) =>
     ({ gateway }) => kind === "decider" || (kind === "gateway" && gateway.get(name)?.nature.means === "transfer"),
   );
 
-/**
- * What a form shows of a module: its words, its fields, and its settings
- * without the secrets, which are named.
- */
+/** What a form shows of settings that are stored: those that are no secrets, and the names of the secrets. */
+export const shown = Effect.fnUntraced(function* (
+  { secrets }: Pick<AccountModule<unknown, unknown>, "secrets">,
+  settings: Schema.JsonObject,
+) {
+  const open = yield* Effect.orDie(
+    Schema.decodeEffect(Schema.toCodecJson(OpenSettings))(
+      Record.filter(settings, (_, key) => !Array.contains(secrets, key)),
+    ),
+  );
+  return { settings: open, secrets: Array.filter(secrets, (secret) => settings[secret] !== undefined) };
+});
+
+/** What a form shows of a module: its words, its fields, and what is stored of its settings. */
 const moduleView = Effect.fnUntraced(function* (record: AccountKind, module: AccountModule<unknown, unknown>) {
-  const { about, fields, label, name, plugin, secrets } = module;
+  const { about, fields, label, name, plugin } = module;
   const unset: ModuleView = {
     name,
     plugin,
@@ -526,17 +570,7 @@ const moduleView = Effect.fnUntraced(function* (record: AccountKind, module: Acc
   const found = yield* ifReadable(settingsOf(`${record}:${name}`));
   if (Option.isNone(found)) return unset;
   const { enabled, settings } = found.value;
-  const open = yield* Effect.orDie(
-    Schema.decodeEffect(Schema.toCodecJson(OpenSettings))(
-      Record.filter(settings, (_, key) => !Array.contains(secrets, key)),
-    ),
-  );
-  return {
-    ...unset,
-    enabled,
-    settings: open,
-    secrets: Array.filter(secrets, (secret) => Record.has(settings, secret)),
-  } satisfies ModuleView;
+  return { ...unset, enabled, ...(yield* shown(module, settings)) } satisfies ModuleView;
 });
 
 /** Every module of a kind that the plugins bring, set up or not. */
@@ -633,16 +667,41 @@ export const panelList = Effect.gen(function* () {
   }));
 }).pipe(Effect.withSpan("Modules.panelList"));
 
+/** What a service that keeps files asks of whoever has a store there. */
+export const fileStoreView = Effect.fnUntraced(function* (module: FileStoreModule) {
+  const { about, fields, label, name, nature, plugin } = module;
+  const enabled = yield* isOn(plugin);
+  return { name, plugin, label, about, fields, where: nature.where, enabled } satisfies FileStoreView;
+});
+
+/** Every service that keeps files, for whoever adds a store. */
+export const fileStoreList = Effect.flatMap(Registry, ({ fileStore }) =>
+  Effect.forEach([...fileStore.values()], fileStoreView),
+).pipe(Effect.withSpan("Modules.fileStoreList"));
+
 /** What a product tells its panel, checked by the panel and as it is stored. */
 export const checkedPlan = Effect.fn("Modules.checkedPlan")(function* (name: ModuleName, settings: ModuleSettings) {
   const module = yield* moduleIn((yield* Registry).panel, name);
   return yield* checked(module, yield* jsonOf(settings));
 });
 
-/** A panel for something new, such as a server. One whose plugin is off is asked for nothing new. */
-export const panelInUse = Effect.fn("Modules.panelInUse")(function* (name: ModuleName) {
-  const module = yield* moduleIn((yield* Registry).panel, name);
+/** A module for something new, such as a server of a panel. One whose plugin is off is asked for nothing new. */
+const newlyUsed = Effect.fnUntraced(function* <M extends Module>(
+  modules: ReadonlyMap<ModuleName, M>,
+  name: ModuleName,
+) {
+  const module = yield* moduleIn(modules, name);
   return (yield* isOn(module.plugin)) ? module : yield* new Refused({ rule: "module_unavailable" });
+});
+
+/** A panel for a new server. */
+export const panelInUse = Effect.fn("Modules.panelInUse")(function* (name: ModuleName) {
+  return yield* newlyUsed((yield* Registry).panel, name);
+});
+
+/** A service for a new store. */
+export const fileStoreInUse = Effect.fn("Modules.fileStoreInUse")(function* (name: ModuleName) {
+  return yield* newlyUsed((yield* Registry).fileStore, name);
 });
 
 /** What is stored in the open of a plugin, and of a module beside its sealed settings. */
@@ -752,7 +811,7 @@ export const replacedGateway = Effect.fn("Modules.replacedGateway")(function* (n
     }),
   );
   if (Option.isNone(module) || former === undefined) return Option.none();
-  const settings = yield* Effect.option(settingsIn(former.sealed));
+  const settings = yield* Effect.option(settingsIn("plugin", former.sealed));
   if (Option.isNone(settings)) return Option.none();
   const opened = yield* module.value.open(settings.value);
   return isByDebit(opened) ? Option.none() : Option.some(opened);
@@ -848,10 +907,12 @@ const known = Effect.gen(function* () {
       ...Array.flatMap(Array.filter(PlainKind.literals, isOpen), called),
     ],
     closed: [
-      ...Array.map([...registry.panel.values()], ({ label, name }): readonly [ModuleName, Named] => [
-        name,
-        { kind: "panel", label },
-      ]),
+      ...Array.flatMap(["panel", "fileStore"] as const, (kind) =>
+        Array.map([...registry[kind].values()], ({ label, name }): readonly [ModuleName, Named] => [
+          name,
+          { kind, label },
+        ]),
+      ),
       ...Array.map(among("registrar", registry.registrar), ({ label, name, nature }): readonly [ModuleName, Named] => [
         name,
         { kind: "registrar", label, abilities: nature.abilities },
@@ -861,12 +922,12 @@ const known = Effect.gen(function* () {
   };
 });
 
-/** The names of the panels, and of the modules that were ever set up, as the staff read them. */
+/** The names of the panels and of the services for files, and of the modules that were ever set up, as the staff read them. */
 export const named = Effect.map(known, ({ closed, open }) => Record.fromEntries([...open, ...closed])).pipe(
   Effect.withSpan("Modules.named"),
 );
 
-/** What customers read of them: where the operator has servers and domains is known to the staff alone. */
+/** What customers read of them: where the operator has servers, files and domains is known to the staff alone. */
 export const namedOpenly = Effect.map(known, ({ open }) => Record.fromEntries(open)).pipe(
   Effect.withSpan("Modules.namedOpenly"),
 );
@@ -1028,6 +1089,21 @@ export const answerIn = (cause: Cause.Cause<unknown>): string | null => {
     onSuccess: (mistake) => `Fault: ${Predicate.isError(mistake) ? mistake.name : "nothing is said of it"}`,
   });
 };
+
+/**
+ * Has the log of calls say why a module has not done something, where it is not told what goes well. It is said also if
+ * what the module was asked for is undone. The log of the program has what went wrong.
+ */
+export const lapsed = (
+  module: ModuleName,
+  action: string,
+  about: { readonly customerId: CustomerId | null; readonly request: string },
+) =>
+  Effect.fnUntraced(function* (cause: Cause.Cause<unknown>) {
+    yield* Effect.logWarning(`${module} has not answered: ${action}`, cause);
+    const response = answerIn(cause);
+    if (response !== null) yield* Tallies.use(({ lapse }) => lapse(module, action, { ...about, response }));
+  });
 
 /** Keeps in the log what a module was asked to do and how that went, with what it was about. */
 export const logged =

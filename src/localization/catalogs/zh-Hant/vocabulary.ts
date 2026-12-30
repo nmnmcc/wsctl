@@ -146,12 +146,6 @@ export const vocabulary: Messages["vocabulary"] = {
     github: "GitHub",
     oidc: "其他服務（OpenID Connect）",
   },
-  captchaKind: {
-    work: "wsctl 內建的謎題",
-    hcaptcha: "hCaptcha",
-    turnstile: "Cloudflare Turnstile",
-    none: "不使用",
-  },
   panelPage: {
     home: "客戶中心",
     service: "服務詳情",

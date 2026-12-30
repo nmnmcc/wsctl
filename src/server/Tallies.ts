@@ -1,7 +1,7 @@
 /**
  * How often somebody was turned away by a block, how often people were asked to show that they are there, how it ended
  * that other programs sent them here to sign in, how other services did with which they sign in, and how often own
- * websites asked the store, why codes of promotions did not count, which files were downloaded, what a plugin could not decide, and from which
+ * websites asked the store, why codes of promotions did not count, which files were downloaded, what plugins could not do, and from which
  * networks somebody was turned away by whatever keeps programs out. Programs bring this about by the thousand, so it is counted
  * here and written down together every few seconds: being refused makes the database work for nobody.
  */
@@ -26,7 +26,6 @@ import type { SignInEnd } from "#domain/Applications";
 import { type Defence, toldDays } from "#domain/Blocks";
 import { addDays, type CalendarDate, ofInstant } from "#domain/CalendarDate";
 import type { CaptchaPlace } from "#domain/Captcha";
-import type { DecisionPoint } from "#domain/Decisions";
 import type {
   ApplicationId,
   BlockId,
@@ -97,8 +96,8 @@ interface Answers {
 
 const unanswered: Answers = { worked: 0, workedAt: null, failed: 0, failedAt: null, trouble: null };
 
-/** What a plugin was to decide about, and could not. */
-class Undecided extends Data.Class<{ readonly module: ModuleName; readonly point: DecisionPoint }> {}
+/** What a module was asked to do where nothing is written into the log of calls, and could not do. */
+class Failed extends Data.Class<{ readonly module: ModuleName; readonly action: string }> {}
 
 /** What it was asked the last time that it could not, for whom, and what it said instead. */
 interface Lapse {
@@ -328,7 +327,7 @@ const writeTurned = Effect.fnUntraced(function* (counted: ReadonlyArray<readonly
 });
 
 /** They stand with all other calls of modules. An order that comes to nothing for it is undone, and this is not. */
-const writeLapses = Effect.fnUntraced(function* (counted: ReadonlyArray<readonly [Undecided, Lapse]>) {
+const writeLapses = Effect.fnUntraced(function* (counted: ReadonlyArray<readonly [Failed, Lapse]>) {
   const writer = yield* Writer;
   const { customers, moduleLogs } = tables;
   const ids = Array.flatMap(counted, ([, { customerId }]) => Array.fromNullishOr(customerId));
@@ -338,7 +337,7 @@ const writeLapses = Effect.fnUntraced(function* (counted: ReadonlyArray<readonly
     .from(customers)
     .where(inArray(customers.id, ids))
     .for("key share");
-  const rows = Array.flatMap(counted, ([{ module, point: action }, lapse]) =>
+  const rows = Array.flatMap(counted, ([{ action, module }, lapse]) =>
     lapse.customerId === null || Array.some(there, ({ id }) => id === lapse.customerId)
       ? [{ ...lapse, module, action, matters: [], failed: true }]
       : [],
@@ -405,8 +404,8 @@ export class Tallies extends Context.Service<
     readonly turnAway: (by: Defence, ip: string) => Effect.Effect<void>;
     /** Counts that somebody was asked for a solved puzzle, which has turned them away unless it is solved after all. */
     readonly puzzle: (asked: Asked, state: "asked" | "solved") => Effect.Effect<void>;
-    /** Keeps what a plugin could not decide. Of many times within a few seconds, the last one is enough. */
-    readonly lapse: (module: ModuleName, point: DecisionPoint, last: Omit<Lapse, "createdAt">) => Effect.Effect<void>;
+    /** Keeps what a module could not do. Of many times within a few seconds, the last one is enough. */
+    readonly lapse: (module: ModuleName, action: string, last: Omit<Lapse, "createdAt">) => Effect.Effect<void>;
     /** Writes down what was counted. */
     readonly write: Effect.Effect<void>;
     /** Forgets what is old on a day on which nothing is counted, which whatever is written down does otherwise. */
@@ -424,7 +423,7 @@ export class Tallies extends Context.Service<
       const asking = MutableHashMap.empty<string, Hits>();
       const loaded = MutableHashMap.empty<DownloadVersionId, Hits>();
       const refused = MutableHashMap.empty<Refused, Hits>();
-      const lapsed = MutableHashMap.empty<Undecided, Lapse>();
+      const lapsed = MutableHashMap.empty<Failed, Lapse>();
       const turned = MutableHashMap.empty<Turned, number>();
       const scope = yield* Effect.scope;
       const oneByOne = yield* Semaphore.make(1);
@@ -507,9 +506,9 @@ export class Tallies extends Context.Service<
         load: (version) => oneMore(loaded, version),
         signIn: (applicationId, end) => oneMore(sent, new SignIns({ applicationId, end })),
         refuse: (promotionId, rule) => oneMore(refused, new Refused({ promotionId, rule })),
-        lapse: (module, point, last) =>
+        lapse: (module, action, last) =>
           Effect.map(DateTime.now, (createdAt) => {
-            MutableHashMap.set(lapsed, new Undecided({ module, point }), { ...last, createdAt });
+            MutableHashMap.set(lapsed, new Failed({ module, action }), { ...last, createdAt });
           }),
         check: (place, how) =>
           another(checked, place, { asked: 0, passed: 0 }, (before) => ({ ...before, [how]: before[how] + 1 })),

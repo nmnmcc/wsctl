@@ -1339,11 +1339,10 @@ export const quoted = Effect.fn("Pricing.quoted")(function* (
   const services = Array.flatMap(products, servicesOf);
   const ofDomains = Array.flatMap(domains, ({ extras, line }) => [line, ...Array.map(extras, Struct.get("line"))]);
   const places = [
-    ...Array.map(services, ({ firstAmount, period, product: { name, taxable, taxClassId } }): Place => ({
-      name: buyer.wording.translate(name),
+    ...Array.map(services, ({ firstAmount, period, product }): Place => ({
+      name: buyer.wording.translate(product.name),
       amount: firstAmount,
-      taxable,
-      taxClassId,
+      ...Struct.pick(product, ["taxable", "taxClassId"]),
       period,
     })),
     ...Array.flatMap(domains, ({ extras, item, line }) => {

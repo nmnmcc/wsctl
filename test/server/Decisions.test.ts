@@ -28,6 +28,8 @@ import * as Promotions from "#server/Promotions";
 import * as Quotes from "#server/Quotes";
 import * as Store from "#server/Store";
 import { Tallies } from "#server/Tallies";
+import * as TaxClasses from "#server/TaxClasses";
+import * as TaxRules from "#server/TaxRules";
 import * as Upgrades from "#server/Upgrades";
 
 import * as Desk from "../support/desk.ts";
@@ -183,7 +185,11 @@ const nothing = {
 
 const between = (minimum: number, maximum: number) => Schema.Int.check(Schema.isBetween({ minimum, maximum }));
 const Things = Schema.Array(
-  Schema.Struct({ price: between(0, 9999), quantity: between(1, 3), taxable: Schema.Boolean }),
+  Schema.Struct({
+    price: between(0, 9999),
+    quantity: between(1, 3),
+    taxed: Schema.Literals(["no", "usual", "reduced"]),
+  }),
 ).check(Schema.isMinLength(1), Schema.isMaxLength(4));
 const rounding = { taxInclusive: Schema.Boolean, taxPerLine: Schema.Boolean };
 
@@ -191,6 +197,25 @@ const rounding = { taxInclusive: Schema.Boolean, taxPerLine: Schema.Boolean };
 const setTax = Effect.fnUntraced(function* (rate: number) {
   yield* operation(Writer.use((writer) => writer.delete(tables.taxRules)));
   yield* World.addTax(null, rate);
+});
+
+/** Has what is of a new class be taxed at another rate. */
+const reduceTax = Effect.fnUntraced(function* (rate: number) {
+  const { read } = yield* Database;
+  const taxClassId = yield* operation(
+    Effect.flatMap(read.$count(tables.taxClasses), (count) =>
+      TaxClasses.add({ name: `Books ${count}`, code: "", serviceCode: "" }),
+    ),
+  );
+  yield* TaxRules.add({
+    level: 1,
+    name: { en: "Reduced" },
+    taxClassId,
+    country: null,
+    area: null,
+    source: { _tag: "Fixed", rate: Rate.Rate.make(rate) },
+  });
+  return taxClassId;
 });
 
 const failed = { _tag: "Refused", rule: "decision_failed" };
@@ -433,17 +458,32 @@ layer(World.layer.pipe(Layer.provide(Layer.succeed(World.Others, [house]))), { b
 
     test.effect.prop(
       "leaves every invoice right in each sum, however much is taken off or added",
-      { things: Things, less: between(0, 40_000), more: between(0, 5000), rate: between(0, 30_000), ...rounding },
-      ({ less, more, rate, taxInclusive, taxPerLine, things }) =>
+      {
+        things: Things,
+        less: between(0, 40_000),
+        more: between(0, 5000),
+        rate: between(0, 30_000),
+        reduced: between(0, 30_000),
+        ...rounding,
+      },
+      ({ less, more, rate, reduced, taxInclusive, taxPerLine, things }) =>
         Effect.gen(function* () {
           yield* World.setRules({ taxes: true, taxInclusive, taxPerLine });
           yield* setTax(rate);
+          const reducedId = yield* reduceTax(reduced);
           yield* use("counter", { amount: less });
           yield* use("handling", { amount: more });
           const { id: customerId } = yield* World.addCustomer();
-          const products = yield* Effect.forEach(things, ({ price, quantity, taxable }) =>
+          const products = yield* Effect.forEach(things, ({ price, quantity, taxed }) =>
             Effect.map(
-              World.addProduct({ prices: { monthly: price }, values: { quantities: "several", taxable } }),
+              World.addProduct({
+                prices: { monthly: price },
+                values: {
+                  quantities: "several",
+                  taxable: taxed !== "no",
+                  taxClassId: taxed === "reduced" ? reducedId : null,
+                },
+              }),
               (productId) => ({ ...World.cartProduct(productId), domain: null, quantity }),
             ),
           );
@@ -458,8 +498,20 @@ layer(World.layer.pipe(Layer.provide(Layer.succeed(World.Others, [house]))), { b
           const lines = yield* read.query.invoiceItems.findMany({ where: { invoiceId: invoice.id } });
           assert.strictEqual(Amount.sumAll(Array.map(lines, Struct.get("amount"))), wanted);
           assert.strictEqual(taxInclusive ? invoice.total : invoice.subtotal, wanted);
-          assert.strictEqual(invoice.total, invoice.subtotal + Tax.taxesOf(invoice));
-          assert.isAtLeast(Math.min(invoice.subtotal, Tax.taxesOf(invoice)), 0);
+          assert.strictEqual(invoice.total, Amount.sum(invoice.subtotal, Tax.taxesOf(invoice)));
+          // Each tax is charged on what is of its class, with what was added to that or taken off it.
+          for (const [isReduced, classId] of [
+            [true, reducedId],
+            [false, null],
+          ] as const) {
+            const its = Array.filter(lines, ({ taxable, taxClassId }) => taxable && taxClassId === classId);
+            const charged = Array.filter(invoice.charges, ({ name }) => (name.en === "Reduced") === isReduced);
+            const on = Amount.sumAll(
+              Array.flatMap(charged, ({ amount, base }) => (taxInclusive ? [base, amount] : [base])),
+            );
+            assert.strictEqual(on, Amount.sumAll(Array.map(its, Struct.get("amount"))));
+            assert.isTrue(Array.every(charged, ({ amount, base }) => Math.min(amount, base) >= 0));
+          }
           // Each service has cost what its own lines say, and that is never less than nothing.
           for (const { firstAmount, id } of yield* servicesOf(order.id)) {
             const own = Array.filter(lines, ({ serviceId }) => serviceId === id);

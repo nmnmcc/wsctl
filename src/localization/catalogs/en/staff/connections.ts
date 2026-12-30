@@ -17,6 +17,7 @@ export const connections = {
     authority: "Tax authorities",
     rateSource: "Exchange rates",
     assessor: "Fraud checks",
+    captcha: "Captchas",
     connector: "Other systems",
     decider: "Rules",
     taxService: "Tax services",

@@ -1,7 +1,8 @@
 import { assert, layer } from "@effect/vitest";
-import { Array, Effect, HashMap, Option, Order, Redacted, Ref, Stream, String } from "effect";
+import { Array, Effect, HashMap, Option, Order, Redacted, Ref, Stream, String, Struct } from "effect";
 
 import type { StoreId } from "#domain/Ids";
+import type { ModuleSettings } from "#domain/Modules";
 import type { FileKind } from "#domain/StoredFile";
 import type { Homes, StoreInput } from "#domain/Stores";
 import { Email } from "#domain/Text";
@@ -10,10 +11,10 @@ import { Database } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import * as Drafts from "#server/Drafts";
 import * as Look from "#server/Look";
+import type { Place } from "#server/modules/FileStore";
 import { ModuleError } from "#server/modules/ModuleError";
 import { inquiry, operation } from "#server/Operation";
 import * as Projects from "#server/Projects";
-import { type Place, Storage } from "#server/stores/Storage";
 import * as Stores from "#server/stores/Stores";
 import * as Support from "#server/Support";
 
@@ -24,16 +25,19 @@ import * as World from "../../support/world.ts";
 
 const encoder = new TextEncoder();
 
-const bucket = (values: Partial<StoreInput> = {}): StoreInput => ({
-  name: "Frankfurt",
-  endpoint: new URL("https://s3.eu-central-1.example"),
-  region: "eu-central-1",
-  pathStyle: false,
-  accessKey: S3.keys.accessKey,
-  secretKey: S3.keys.secretKey,
-  bucket: "wsctl-files",
-  prefix: "",
-  ...values,
+const endpoint = "https://s3.eu-central-1.example";
+const bucket = (settings: ModuleSettings = {}, name = "Frankfurt"): StoreInput => ({
+  name,
+  service: "s3",
+  settings: {
+    ...S3.keys,
+    endpoint,
+    region: "eu-central-1",
+    pathStyle: false,
+    bucket: "wsctl-files",
+    prefix: "",
+    ...settings,
+  },
 });
 
 const nowhere: Homes = {
@@ -110,11 +114,11 @@ layer(World.layer, { buildPerTest: true })("Stores", (test) => {
       yield* Stores.add(bucket());
       assert.deepStrictEqual(yield* objects, []);
 
-      World.isWith(yield* Effect.flip(Stores.add(bucket({ name: "Guessed", secretKey: Redacted.make("guess") }))), {
+      World.isWith(yield* Effect.flip(Stores.add(bucket({ secretKey: Redacted.make("guess") }, "Guessed"))), {
         rule: "file_not_written",
       });
       yield* setDown(true);
-      World.isWith(yield* Effect.flip(Stores.add(bucket({ name: "Down" }))), { reason: "Unreachable" });
+      World.isWith(yield* Effect.flip(Stores.add(bucket({}, "Down"))), { reason: "Unreachable" });
       yield* setDown(false);
       assert.strictEqual(yield* answerOf(Stores.add(bucket())), "stores_name_taken");
 
@@ -128,7 +132,7 @@ layer(World.layer, { buildPerTest: true })("Stores", (test) => {
 
   test.effect("says which step a bucket does not allow, and what the right to it is called", () =>
     Effect.gen(function* () {
-      const place = (yield* Storage).bucket(bucket());
+      const place = yield* Stores.placeOf(yield* Stores.add(bucket()));
       const denied = new ModuleError({ reason: "Refused", detail: "AccessDenied: No." });
       const without = (values: Partial<Place>) => Effect.flip(Stores.trial({ ...place, ...values }));
       World.isWith(yield* without({ list: Stream.fail(denied) }), {
@@ -145,14 +149,42 @@ layer(World.layer, { buildPerTest: true })("Stores", (test) => {
   test.effect("keeps a secret that is not sent again, and tries what is changed", () =>
     Effect.gen(function* () {
       const id = yield* Stores.add(bucket());
-      const { endpoint, pathStyle, region } = bucket();
-      const reach = { endpoint, pathStyle, region, accessKey: S3.keys.accessKey };
-      World.isWith(yield* Effect.flip(Stores.edit(id, { ...reach, name: "Other", accessKey: "somebody" })), {
-        rule: "file_not_written",
-      });
-      yield* Stores.edit(id, { ...reach, name: "Frankfurt 2" });
+      const { settings } = bucket();
+      const reach = Struct.omit(settings, ["bucket", "prefix", "secretKey"]);
+      World.isWith(
+        yield* Effect.flip(Stores.edit(id, { name: "Other", settings: { ...reach, accessKey: "somebody" } })),
+        { rule: "file_not_written" },
+      );
+      yield* Stores.edit(id, { name: "Frankfurt 2", settings: reach });
       const { stores } = yield* inquiry(Stores.view);
-      World.isWith(stores[0], { name: "Frankfurt 2", accessKey: S3.keys.accessKey, files: 0 });
+      World.isWith(stores[0], {
+        name: "Frankfurt 2",
+        settings: { ...Struct.omit(settings, ["secretKey"]), endpoint: `${endpoint}/` },
+        secrets: ["secretKey"],
+        files: 0,
+      });
+    }),
+  );
+
+  test.effect("leaves the files where they are, and gives a secret to no other server", () =>
+    Effect.gen(function* () {
+      const id = yield* Stores.add(bucket());
+      yield* Stores.edit(id, {
+        name: "Frankfurt",
+        settings: { ...bucket().settings, bucket: "another", prefix: "a/" },
+      });
+      const [store] = (yield* inquiry(Stores.view)).stores;
+      World.isWith(store, { settings: { ...Struct.omit(bucket().settings, ["secretKey"]), endpoint: `${endpoint}/` } });
+
+      const elsewhere = {
+        ...Struct.omit(bucket().settings, ["secretKey"]),
+        endpoint: "https://s3.eu-west-1.example",
+      };
+      World.isWith(yield* Effect.flip(Stores.edit(id, { name: "Frankfurt", settings: elsewhere })), {
+        rule: "module_settings_incomplete",
+        part: "settings.secretKey",
+      });
+      yield* Stores.edit(id, { name: "Frankfurt", settings: { ...elsewhere, secretKey: S3.keys.secretKey } });
     }),
   );
 
@@ -247,7 +279,7 @@ layer(World.layer, { buildPerTest: true })("Stores", (test) => {
 
   test.effect("sends a large file in parts, to a bucket named in the path", () =>
     Effect.gen(function* () {
-      const id = yield* Stores.add(bucket({ endpoint: new URL("http://minio.example:9000"), pathStyle: true }));
+      const id = yield* Stores.add(bucket({ endpoint: "https://minio.example:9000", pathStyle: true }));
       const large = { storeId: id, storedAs: "large" };
       assert.strictEqual(yield* Stores.write(large, megabytes(9)), 9_000_000);
       const size = yield* Stream.runFold(

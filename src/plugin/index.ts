@@ -7,6 +7,7 @@
 export * as AccessPoint from "./AccessPoint.ts";
 export * as Activity from "./Activity.ts";
 export * as Assessor from "./Assessor.ts";
+export * as Captcha from "./Captcha.ts";
 export * as Authority from "./Authority.ts";
 export * as Bookkeeper from "./Bookkeeper.ts";
 export * as Certificates from "./Certificates.ts";
@@ -15,6 +16,7 @@ export * as Customers from "./Customers.ts";
 export * as Decider from "./Decider.ts";
 export * as Domain from "./Domain.ts";
 export * as Failure from "./Failure.ts";
+export * as FileStore from "./FileStore.ts";
 export * as Gateway from "./Gateway.ts";
 export * as Http from "./Http.ts";
 export * as Ids from "#domain/Ids";

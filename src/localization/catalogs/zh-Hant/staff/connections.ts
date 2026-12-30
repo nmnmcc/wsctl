@@ -17,6 +17,7 @@ export const connections: StaffTexts["connections"] = {
     authority: "稅務機關",
     rateSource: "匯率",
     assessor: "詐騙偵測",
+    captcha: "人機驗證",
     connector: "其他系統",
     decider: "規則",
     taxService: "稅額計算",

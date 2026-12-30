@@ -25,7 +25,6 @@ const shapes = {
   document_name: "a name with {{number}}, and otherwise only {{title}}, {{date}} and {{company}}",
   email: "an email address",
   end_after_start: "an end after the beginning",
-  bucket: "the name of a bucket, of letters, digits, dots, hyphens and underscores",
   extension: "a domain extension such as .com",
   choice: "one of the choices",
   field_key: "a name of small letters, digits and underscores that begins with a letter, such as tax_office",

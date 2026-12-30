@@ -1,7 +1,6 @@
 /** What is set up besides the rules of the operator, as short as the first page of the settings says it. */
 import { Schema } from "effect";
 
-import { CaptchaKind } from "./Captcha.ts";
 import { ModuleName } from "./Modules.ts";
 import { SettingsVersion } from "./SettingsVersions.ts";
 import { PagesState } from "./SiteClosings.ts";
@@ -43,7 +42,8 @@ export const SetupState = Schema.Struct({
   /** How many projects are not done. */
   projects: Schema.Int,
   blocks: Schema.Int,
-  captcha: CaptchaKind,
+  /** Whether anybody is asked to show that they are a person, and the service whose widget does it. */
+  captcha: Schema.Struct({ isAsked: Schema.Boolean, service: Schema.NullOr(ModuleName) }),
   /** How many plugins are on, and how many there are. */
   plugins: Schema.Struct({ on: Schema.Int, all: Schema.Int }),
   departments: Schema.Int,

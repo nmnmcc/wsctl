@@ -18,9 +18,8 @@ const Rules = Schema.Array(Schema.Struct({ added: between(0, 100_000), off: betw
   Schema.isMaxLength(4),
 );
 
+const books = TaxClassId.make("01942c3c-5a00-7000-8000-000000000007");
 const day = CalendarDate.make("2025-01-15");
-/** What the first thing is taxed as. The others are of no class. */
-const books = TaxClassId.make("019b3a5e-0000-7000-8000-0000000000c1");
 const placeOf = (cost: number, index: number): Place => ({
   name: `${index}`,
   amount: Amount.Amount.make(cost),
@@ -68,9 +67,9 @@ describe("The shares of what a plugin adds to a cart", () => {
       assert.deepStrictEqual(
         Array.map(
           shares,
-          Array.map(({ amount, taxable, taxClassId }) => [Number.sum(amount, 0), taxable, taxClassId]),
+          Array.map(({ amount, taxable, taxClassId }) => ({ amount: Number.sum(amount, 0), taxable, taxClassId })),
         ),
-        [[[-51, true, books]], [], [[-50, true, null]]],
+        [[{ amount: -51, taxable: true, taxClassId: books }], [], [{ amount: -50, taxable: true, taxClassId: null }]],
       );
     }),
   );

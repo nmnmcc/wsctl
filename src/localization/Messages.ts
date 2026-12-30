@@ -11,7 +11,7 @@ import type { Scope } from "#domain/Applications";
 import type { JournalColumn } from "#domain/Books";
 import type { CalculationColumn } from "#domain/Calculation";
 import type { CampaignStatus } from "#domain/Campaigns";
-import type { CaptchaKind, CaptchaPlace } from "#domain/Captcha";
+import type { CaptchaPlace } from "#domain/Captcha";
 import type { OwnCorrectionColumn } from "#domain/Corrections";
 import type { CreditCause, CreditKind, CreditReason } from "#domain/Credit";
 import type { DataPart } from "#domain/CustomerData";
@@ -451,7 +451,6 @@ export interface Vocabulary {
   readonly term: Names<Term>;
   readonly contactState: Names<ContactState>;
   readonly providerKind: Names<ProviderKind>;
-  readonly captchaKind: Names<CaptchaKind>;
   readonly captchaPlace: Names<CaptchaPlace>;
   readonly scope: Names<Scope>;
   readonly panelPage: Names<PanelPage>;
