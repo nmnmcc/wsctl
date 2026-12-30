@@ -254,7 +254,7 @@ export const hooks: StaffTexts["hooks"] = {
     ClosureWithdrawn: "Encerramento de conta desmarcado",
     ErasurePlanned: "Data de eliminação alterada",
     DataRequested: "Solicitação sobre dados armazenados recebida",
-    DataRequestWithdrawn: "Solicitação sobre dados armazenados retirada",
+    DataRequestWithdrawn: "Solicitação sobre dados armazenados cancelada",
     DataRequestAnswered: "Solicitação sobre dados armazenados respondida",
     DataRequestPostponed: "Solicitação sobre dados armazenados adiada",
     CustomerErased: "Cliente eliminado",

@@ -19,7 +19,7 @@ import { GoingOn, goneTo } from "./GoingOn.ts";
 import { IconName } from "./Icon.ts";
 import { Menu, MenuButton, MenuLink, MenuPart } from "./Menu.ts";
 import { Around } from "./Place.ts";
-import { pursued, Purpose } from "./Purpose.ts";
+import { pursued, Purpose, reached } from "./Purpose.ts";
 import { Rights } from "./Rights.ts";
 import { told } from "./Toasts.ts";
 import { Words } from "./Words.ts";
@@ -34,7 +34,7 @@ const about = {
   /** The heading that it stands under in the menu. Those without one come first. */
   group: Schema.optionalKey(Schema.String),
   /** The key that does the same on the page. Only a menu that is there once has such entries. */
-  shortcut: Schema.optionalKey(Schema.String),
+  shortcut: Schema.optional(Schema.String),
 };
 
 /** A page that it leads to, or something that is done at the server. */
@@ -52,7 +52,7 @@ const Entry = Schema.Union([
     doubt: Schema.optionalKey(Doubt),
     /** Why it cannot be done now. It stays in the menu, which has room for that, so that people know of it. */
     why: Schema.optionalKey(Schema.String),
-    /** What is told once it was done, unless the page shows that by itself. */
+    /** What is told once it was done. Without it, that is said in the words of the entry, as with a button (`Action.ts`). */
     success: Schema.optionalKey(Schema.String),
   }),
 ]);
@@ -233,10 +233,14 @@ export const make = <Subject, SubjectCode, Needs extends Readonly<Record<string,
                 : isGone
                   ? heard.send(GoingOn, goneTo(goal))
                   : heard.run(Follow.make({ href: goal }).pipe(Command.asNoop));
-            const success = Option.flatMap(doneBy(entries, done), (entry) => Option.fromUndefinedOr(entry.success));
-            return Option.match(success, {
+            return Option.match(doneBy(entries, done), {
               onNone: () => next,
-              onSome: (text) => next.send(ToastProvider, told(text)),
+              onSome: ({ doubt, isBad = false, label, success }) => {
+                const deed = doubt?.question ?? label;
+                return success !== undefined || isBad
+                  ? next.send(ToastProvider, told(success ?? $.reads.words.messages.common.carriedOut(deed)))
+                  : next.send(Purpose, reached(deed));
+              },
             });
           },
           Failed: ({ failure }) =>

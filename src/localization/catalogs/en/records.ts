@@ -199,11 +199,11 @@ export const activity: Messages["activity"] = (format, inWords) => ({
       : `Sent a payment link for ${format.list(invoices)} to ${recipient}: ${format.money(amount)}, valid until ${format.day(until)}`,
   PaymentLinkWithdrawn: ({ invoices, recipient }) =>
     recipient === null
-      ? `Withdrew a payment link for ${format.list(invoices)}`
-      : `Withdrew the payment link for ${format.list(invoices)} to ${recipient}`,
+      ? `Revoked a payment link for ${format.list(invoices)}`
+      : `Revoked the payment link for ${format.list(invoices)} to ${recipient}`,
   MethodLinkSent: ({ recipient, until }) =>
     `Sent ${recipient} a link to add a payment method, valid until ${format.day(until)}`,
-  MethodLinkWithdrawn: ({ recipient }) => `Withdrew the link sent to ${recipient} to add a payment method`,
+  MethodLinkWithdrawn: ({ recipient }) => `Revoked the link sent to ${recipient} to add a payment method`,
   PaymentReminded: ({ amount, invoices }) =>
     `Sent a reminder for ${format.list(invoices)}: ${format.money(amount)} to pay`,
   PaymentMissing: ({ invoice: number }) => `Payment for invoice ${number} did not arrive in time`,
@@ -414,7 +414,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   AffiliateResumed: () => "Resumed the affiliate",
   PayoutRequested: ({ account, amount, kind }) =>
     `Requested a payout of ${format.money(amount)} to bank account ${account.ending} (${vocabulary.payoutSource[kind]})`,
-  PayoutWithdrawn: ({ amount }) => `Withdrew the request for a payout of ${format.money(amount)}`,
+  PayoutWithdrawn: ({ amount }) => `Cancelled the request for a payout of ${format.money(amount)}`,
   CreditSentBack: ({ amount, invoice: number, note }) =>
     `Requested a refund of ${format.money(amount)} from credit note ${note} for invoice ${number}`,
   CreditNotSentBack: ({ amount, invoice: number, note }) =>
@@ -520,7 +520,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   ClosureWithdrawn: () => "Cancelled the closing of the account",
   DataRequested: ({ dueOn, kind }) =>
     `Requested: ${vocabulary.dataRequestKind[kind]}; answer due by ${format.day(dueOn)}`,
-  DataRequestWithdrawn: ({ kind }) => `Withdrew the request: ${vocabulary.dataRequestKind[kind]}`,
+  DataRequestWithdrawn: ({ kind }) => `Cancelled the request: ${vocabulary.dataRequestKind[kind]}`,
   DataRequestAnswered: ({ isGranted, kind }) =>
     `${isGranted ? "Answered the request" : "Declined the request"}: ${vocabulary.dataRequestKind[kind]}`,
   DataRequestPostponed: ({ kind, until }) =>

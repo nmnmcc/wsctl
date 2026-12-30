@@ -148,6 +148,9 @@ export const common: Common = {
   },
   undo: "Rückgängig",
   undone: "Rückgängig gemacht",
+  carriedOut: (deed) => `Erledigt: ${deed}`,
+  turnOn: (name) => `„${name}“ einschalten`,
+  turnOff: (name) => `„${name}“ ausschalten`,
   effects: "Auswirkungen",
   moreEffects: (count) => `${count} weitere`,
   late: (days: Count): string =>

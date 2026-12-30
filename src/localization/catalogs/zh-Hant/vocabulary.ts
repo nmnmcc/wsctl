@@ -225,7 +225,7 @@ export const vocabulary: Messages["vocabulary"] = {
     received: "收款",
     returned: "退回",
     commission: "佣金",
-    paidOut: "支出",
+    paidOut: "提取",
     adjusted: "調整",
   },
   documentKind: { invoice: "帳單", proforma: "形式帳單", credit_note: "貸項通知單", debit_note: "借項通知單" },

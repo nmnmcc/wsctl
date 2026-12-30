@@ -37,7 +37,7 @@ export const letters: LetterWords = {
     AccountClosed: "Conta de {{customer}} encerrada",
     DataLoaded: "Dados da conta de {{customer}} baixados",
     DataRequested: "Solicitação recebida: {{event}}",
-    DataRequestWithdrawn: "Solicitação retirada: {{event}}",
+    DataRequestWithdrawn: "Solicitação cancelada: {{event}}",
     DataTold: "Informações sobre seus dados",
     ErasureDeclined: "Dados de {{customer}} não eliminados",
     DataRequestPostponed: "Resposta à sua solicitação até {{dueOn}}",

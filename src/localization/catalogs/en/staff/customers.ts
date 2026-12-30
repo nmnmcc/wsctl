@@ -427,8 +427,8 @@ export const customers = {
     automatic: "Automatic charge",
     sent: "Link sent",
     open: (address: string, day: string) => `Link sent to ${address}, valid until ${day}`,
-    withdraw: "Withdraw",
-    withdrawn: "Link withdrawn",
+    withdraw: "Revoke link",
+    withdrawn: "Link revoked",
   },
   credit: {
     change: "Adjust credit",

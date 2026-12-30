@@ -225,7 +225,7 @@ export const vocabulary: Messages["vocabulary"] = {
     received: "Pagamento recebido",
     returned: "Devolvido",
     commission: "Comissão",
-    paidOut: "Pago ao cliente",
+    paidOut: "Saque",
     adjusted: "Ajuste",
   },
   documentKind: {

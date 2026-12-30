@@ -422,7 +422,7 @@ nobody was invoiced at a new price, it is yours to change:
 
 - **Edit** gives it other prices, another day or another reason. If the mails are out, everybody whom it is for gets a new one, so that it
   counts as many days later again as your notice says.
-- **Withdraw** takes it back.
+- **Withdraw change** takes it back.
 
 Nobody is told that a price stays as it is after all. If the mails are out, [write to these
 customers](mail.md#write-to-customers). **Schedule again** on the page of one that was withdrawn begins another one with the same terms,
@@ -2886,7 +2886,7 @@ is paid with the same button.
 Whoever accepts a quote can give the number of their own order, and so can a company at the checkout. The invoices name
 it as **Purchase order number**, on paper and in electronic invoices, and keep it when they are merged or split.
 
-Staff can **Put on hold**, **Mark as lost** or **Withdraw** a quote that was sent, and the customer can decline it. Then
+For staff a quote that was sent has **Put on hold**, **Mark as lost** and **Withdraw quote**, and the customer can decline it. Then
 nobody can accept it, until it is sent again. One that was accepted cannot change any more.
 
 A quote that was sent can still be changed, and changes for its reader too. If that happens while somebody has it open, they see

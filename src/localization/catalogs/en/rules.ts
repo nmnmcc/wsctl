@@ -80,7 +80,7 @@ export const rule: Messages["rule"] = {
   erasing_too_early: "Erasure possible from tomorrow at the earliest",
   erasure_untold: "Requested by the customer, who has not been told a date for it yet",
   data_request_waiting: "Such a request is already open",
-  data_request_over: "Request already answered or withdrawn",
+  data_request_over: "Request already answered or cancelled",
   data_request_day: "Not later than now, or later than allowed",
   name_differs: "Name differs from that of the account",
   action_not_offered: "Action not available for this machine",

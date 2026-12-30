@@ -114,7 +114,7 @@ export const content = {
     mailed: "Emails",
     underway: "Scheduled",
     replacing: "Withdraw previous version",
-    withdraw: "Withdraw",
+    withdraw: "Withdraw version",
     offer: "Offer again",
     withdrawn: "Withdrawn",
     none: "No version available",

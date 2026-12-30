@@ -380,7 +380,7 @@ export const billing = {
     },
     giveUp: "Mark as lost",
     putOnHold: "Put on hold",
-    withdraw: "Withdraw",
+    withdraw: "Withdraw quote",
     edit: "Edit quote",
     duplicate: "Duplicate",
     remove: "Delete",

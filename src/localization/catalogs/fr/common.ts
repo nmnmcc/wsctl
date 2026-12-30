@@ -148,6 +148,9 @@ export const common: Common = {
   },
   undo: "Annuler",
   undone: "Annulé",
+  carriedOut: (deed) => `Effectué : ${deed}`,
+  turnOn: (name) => `Activer « ${name} »`,
+  turnOff: (name) => `Désactiver « ${name} »`,
   effects: "Effets",
   moreEffects: (count) => `${count} de plus`,
   late: (days: Count): string =>

@@ -21,7 +21,7 @@ that introduces it says the whole name once, and everything else says `wsctl`.
 | en                                   | de                                      | fr                             | pt-BR                     | ja                 | zh-Hans     | zh-Hant       |
 | ------------------------------------ | --------------------------------------- | ------------------------------ | ------------------------- | ------------------ | ----------- | ------------- |
 | account                              | Konto                                   | compte                         | conta                     | アカウント         | 账户        | 帳戶          |
-| contact                              | Kontakt                                 | contact                        | contato                   | 担当者             | 联系人      | 聯絡人        |
+| contact                              | Kontakt                                 | contact                        | contato                   | 連絡先             | 联系人      | 聯絡人        |
 | person (who signs in)                | Person                                  | personne                       | pessoa                    | ユーザー           | 用户        | 使用者        |
 | owner (of an account)                | Kontoinhaber/-in                        | titulaire                      | titular                   | 所有者             | 所有者      | 擁有者        |
 | service                              | Dienst                                  | service                        | serviço                   | サービス           | 服务        | 服務          |
@@ -39,7 +39,7 @@ that introduces it says the whole name once, and everything else says `wsctl`.
 | credit (money that an account holds) | Guthaben                                | crédit                         | crédito                   | 残高               | 余额        | 餘額          |
 | refund                               | Erstattung                              | remboursement                  | reembolso                 | 返金               | 退款        | 退款          |
 | dispute (about a payment)            | Zahlungsanfechtung                      | litige                         | contestação               | 異議申し立て       | 争议        | 爭議          |
-| payout (of credit or commission)     | Auszahlung                              | versement                      | saque                     | 出金               | 提取        | 提取          |
+| payout (of credit or commission)     | Auszahlung                              | retrait                        | saque                     | 出金               | 提取        | 提取          |
 | automatic charge                     | automatische Abbuchung                  | prélèvement automatique        | cobrança automática       | 自動決済           | 自动扣款    | 自動扣款      |
 | receipt                              | Zahlungsbestätigung                     | reçu                           | recibo                    | 領収書             | 收据        | 收據          |
 | tax ID (of any country)              | Steuernummer                            | numéro fiscal                  | número de registro fiscal | 納税者番号         | 税号        | 稅號          |

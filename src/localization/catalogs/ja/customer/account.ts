@@ -152,8 +152,8 @@ export const account: CustomerTexts["account"] = {
     asked: (day: string) => `${day} に請求`,
     send: "請求を送信",
     sent: "請求を送信しました",
-    withdraw: "取り下げる",
-    withdrawn: "請求を取り下げました",
+    withdraw: "依頼を取り下げる",
+    withdrawn: "依頼を取り下げました",
   },
   accounts: {
     none: "アカウントはありません",

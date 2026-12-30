@@ -155,6 +155,11 @@ export const common = {
   /** Takes back what was just done. */
   undo: "Undo",
   undone: "Undone",
+  /** What was done, in the words of the button that was pressed. */
+  carriedOut: (deed: string) => `Done: ${deed}`,
+  /** What a switch does, by its name. */
+  turnOn: (name: string) => `Turn on “${name}”`,
+  turnOff: (name: string) => `Turn off “${name}”`,
   effects: "Effects",
   moreEffects: (count: string) => `${count} more`,
   /** What was to be paid some days ago. */

@@ -23,7 +23,7 @@ export const vocabulary: Messages["vocabulary"] = {
     planned: "Scheduled",
     told: "Answered",
     declined: "Declined",
-    withdrawn: "Withdrawn",
+    withdrawn: "Cancelled",
     erased: "Erased",
   },
   erasureGround: {
@@ -225,7 +225,7 @@ export const vocabulary: Messages["vocabulary"] = {
     received: "Payment received",
     returned: "Returned",
     commission: "Commission",
-    paidOut: "Paid out",
+    paidOut: "Payout",
     adjusted: "Adjustment",
   },
   documentKind: {
@@ -261,7 +261,7 @@ export const vocabulary: Messages["vocabulary"] = {
     withdrawn: "Withdrawn",
     expired: "Expired",
   },
-  payoutState: { waiting: "To be sent", paid: "Sent", declined: "Declined", withdrawn: "Withdrawn" },
+  payoutState: { waiting: "To be sent", paid: "Sent", declined: "Declined", withdrawn: "Cancelled" },
   disputeState: { answer: "Response needed", waits: "Waiting", won: "Won", lost: "Lost" },
   disputeCause: {
     unauthorized: "Payment not authorised",

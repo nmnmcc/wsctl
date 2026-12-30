@@ -36,7 +36,7 @@ export const templates: Pick<Messages["mail"], "title"> = {
     AccountClosed: "Conta encerrada",
     DataLoaded: "Dados da conta baixados",
     DataRequested: "Solicitação sobre dados armazenados recebida",
-    DataRequestWithdrawn: "Solicitação sobre dados armazenados retirada",
+    DataRequestWithdrawn: "Solicitação sobre dados armazenados cancelada",
     DataTold: "Informações sobre dados armazenados",
     ErasureDeclined: "Eliminação de dados recusada",
     DataRequestPostponed: "Solicitação sobre dados armazenados adiada",

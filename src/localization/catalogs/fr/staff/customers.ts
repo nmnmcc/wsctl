@@ -360,7 +360,7 @@ export const customers: StaffTexts["customers"] = {
     ended: (products) => `Fin : ${products}`,
     closed: "Fermé",
     erased: "Données effacées",
-    payout: "Versement de crédit",
+    payout: "Retrait de crédit",
   },
   erase: {
     open: "Effacer le compte",

@@ -28,7 +28,7 @@ export const vocabulary: Messages["vocabulary"] = {
   },
   erasureGround: {
     contract: "Des services, domaines ou commandes sont encore actifs",
-    claims: "Des factures, versements ou litiges sont encore ouverts",
+    claims: "Des factures, retraits ou litiges sont encore ouverts",
     law: "Une autre loi impose de conserver les données",
   },
   cycle: {
@@ -230,7 +230,7 @@ export const vocabulary: Messages["vocabulary"] = {
     received: "Paiement reçu",
     returned: "Restitué",
     commission: "Commission",
-    paidOut: "Versé",
+    paidOut: "Retrait",
     adjusted: "Ajustement",
   },
   documentKind: {
@@ -361,7 +361,7 @@ export const vocabulary: Messages["vocabulary"] = {
     Invoice: "Facture en retard",
     Domain: "Domaine différent",
     Dispute: "Litige",
-    Payout: "Versement à virer",
+    Payout: "Retrait à virer",
     DataRequest: "Demande sur les données",
     Quote: "Message au sujet d’un devis",
     TaxReturn: "Déclaration de taxes à déposer",

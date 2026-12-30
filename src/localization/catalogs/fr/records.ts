@@ -102,8 +102,8 @@ export const credit: Messages["credit"] = () => ({
   WrittenOff: ({ refund }) => `Passé en perte : le remboursement ${refund} comprenait un crédit déjà dépensé`,
   Downgraded: ({ service }) => `Durée inutilisée de ${service}`,
   Commission: () => "Commission d’affiliation",
-  PayoutRequested: () => "À verser sur un compte bancaire",
-  PayoutReturned: () => "Versement non effectué",
+  PayoutRequested: () => "Retrait demandé vers un compte bancaire",
+  PayoutReturned: () => "Retrait non effectué",
   Imported: () => "Repris de l’ancien système",
   Adjusted: ({ note }) => note,
 });
@@ -531,13 +531,13 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   AffiliateStopped: () => "Affilié suspendu",
   AffiliateResumed: () => "Affilié réactivé",
   PayoutRequested: ({ account, amount, kind }) =>
-    `Demande de versement de ${format.money(amount)} sur le compte bancaire ${account.ending} (${vocabulary.payoutSource[kind]})`,
-  PayoutWithdrawn: ({ amount }) => `Annulation de la demande de versement de ${format.money(amount)}`,
+    `Demande de retrait de ${format.money(amount)} vers le compte bancaire ${account.ending} (${vocabulary.payoutSource[kind]})`,
+  PayoutWithdrawn: ({ amount }) => `Annulation de la demande de retrait de ${format.money(amount)}`,
   CreditSentBack: ({ amount, invoice: number, note }) =>
     `Demande de remboursement de ${format.money(amount)} de l’avoir ${note} sur la facture ${number}`,
   CreditNotSentBack: ({ amount, invoice: number, note }) =>
     `Refus du remboursement de ${format.money(amount)} de l’avoir ${note} sur la facture ${number}`,
-  PayoutDeclined: ({ amount, reason }) => `Refus du versement de ${format.money(amount)} : ${reason}`,
+  PayoutDeclined: ({ amount, reason }) => `Refus du retrait de ${format.money(amount)} : ${reason}`,
   CommissionPaid: ({ amount }) => `Versement de ${format.money(amount)} de commission en crédit`,
   CommissionApproved: ({ amount }) => `Validation de ${format.money(amount)} de commission`,
   CommissionReversed: ({ amount }) => `Reprise de ${format.money(amount)} de commission`,
@@ -644,7 +644,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   ClosureWithdrawn: () => "Abandon de la fermeture du compte",
   DataRequested: ({ dueOn, kind }) =>
     `Demande : ${vocabulary.dataRequestKind[kind]} ; réponse avant le ${format.day(dueOn)}`,
-  DataRequestWithdrawn: ({ kind }) => `Demande retirée : ${vocabulary.dataRequestKind[kind]}`,
+  DataRequestWithdrawn: ({ kind }) => `Demande annulée : ${vocabulary.dataRequestKind[kind]}`,
   DataRequestAnswered: ({ isGranted, kind }) =>
     `${isGranted ? "Demande traitée" : "Demande refusée"} : ${vocabulary.dataRequestKind[kind]}`,
   DataRequestPostponed: ({ kind, until }) =>

@@ -630,7 +630,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   ClosureWithdrawn: () => "Encerramento da conta desmarcado",
   DataRequested: ({ dueOn, kind }) =>
     `Solicitação: ${vocabulary.dataRequestKind[kind]}; responder até ${format.day(dueOn)}`,
-  DataRequestWithdrawn: ({ kind }) => `Solicitação retirada: ${vocabulary.dataRequestKind[kind]}`,
+  DataRequestWithdrawn: ({ kind }) => `Solicitação cancelada: ${vocabulary.dataRequestKind[kind]}`,
   DataRequestAnswered: ({ isGranted, kind }) =>
     `${isGranted ? "Solicitação respondida" : "Solicitação recusada"}: ${vocabulary.dataRequestKind[kind]}`,
   DataRequestPostponed: ({ kind, until }) =>
