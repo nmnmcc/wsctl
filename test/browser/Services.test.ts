@@ -680,6 +680,26 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("Customers"
     }).pipe(Effect.scoped),
   );
 
+  it.effect("come to the one address of a website, also where a link knows only its ID", () =>
+    Effect.gen(function* () {
+      const { page, problems } = yield* arriving(lena);
+      yield* go(page, "/orders");
+      yield* asked(() => page.getByRole("row").filter({ hasText: "Starter" }).getByRole("link").first().click());
+      yield* asked(() =>
+        page
+          .locator(`main table a[href^="${at("/services/")}"]`)
+          .first()
+          .click(),
+      );
+      yield* asked(() => page.waitForURL(`**${at("/sites/toechter.example")}`));
+      yield* asked(() => page.getByRole("heading", { level: 1, name: "toechter.example" }).waitFor());
+      // The other one is not among those that were seen.
+      yield* asked(() => page.goBack());
+      yield* asked(() => page.waitForURL(`**${at("/orders/")}*`));
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
   it.effect("are led on from a page that is missing, and are not told what others have", () =>
     Effect.gen(function* () {
       const { page: own } = yield* arriving(lena);
