@@ -784,7 +784,7 @@ layer(services, {
           .first()
           .click(),
       );
-      yield* asked(() => phone.getByRole("link", { name: "Bestellen", exact: true }).waitFor());
+      yield* asked(() => phone.getByRole("link", { name: "Zum Shop", exact: true }).waitFor());
       yield* asked(() => laptop.evaluate(() => window.dispatchEvent(new Event("focus"))));
       yield* asked(() => laptop.getByRole("dialog").getByText("Warenkorb leer").waitFor());
     }).pipe(Effect.scoped),
@@ -993,7 +993,7 @@ layer(services, {
       const problems = listenTo(page);
       const main = page.locator("main");
       const sum = main.locator(".order-sum");
-      yield* asked(() => page.goto(at("/store?promotion=WELCOME"), { waitUntil: "networkidle" }));
+      yield* asked(() => page.goto(at("/store?promotion=WELCOME&currency=EUR"), { waitUntil: "networkidle" }));
       yield* asked(() => main.getByText("Promotion code WELCOME in the cart").waitFor());
 
       const plan = at("/store/web-hosting/starter");
