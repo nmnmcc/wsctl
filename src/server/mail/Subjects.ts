@@ -2640,11 +2640,11 @@ const abouts = {
       enclosures: Array.filter(Array.map(parts, Struct.get("file")), Predicate.isNotNull),
       facts: (wording, { address }) => {
         const { format, messages } = wording;
-        const { entries, gone, tooLarge } = messages.mail.reports;
+        const { entries, ...lacks } = messages.mail.reports;
         const described = describing(messages.report, brought, wording.translate);
         return {
           period: span === null ? format.day(day) : format.span(span),
-          reports: Array.map(parts, ({ isGone, isTooLarge, link, name, sums }) => ({
+          reports: Array.map(parts, ({ lack, link, name, sums }) => ({
             report: name._tag === "Report" ? described(name.name).title : name.name,
             // Who reads the log may not see the figures.
             details: Redacted.make(
@@ -2657,7 +2657,7 @@ const abouts = {
                 messages,
               ),
             ),
-            reason: isGone ? gone : isTooLarge ? tooLarge : "",
+            reason: lack === null ? "" : lacks[lack],
             link: link !== null && Array.contains(comeIn, address) ? link.href : "",
           })),
         };

@@ -702,7 +702,8 @@ and then the job is among the [failed ones](#work-in-the-background).
 Below the reports, **Regular reports** lists all of it, with when it goes out next and when it did last. There you change it,
 send it now, or pause it. What would have gone out in a pause is not sent afterwards, and what was due several times while
 wsctl did not run goes out once. While the plugin of a report is off or removed, the mail says that the report is not available, and the
-server gets no file of it.
+server gets no file of it. The same is so if a plugin makes a mistake with its report: all the rest arrives. The mail says so, and
+the files for the server are among the failed jobs, as that program cannot be told. What is wrong is in the log of wsctl.
 
 Whoever sets it up needs **Change** of the settings, and must be allowed to see every report and every record that goes out. The same
 is true of each colleague who gets it. Whose role no longer has one of them gets no more of these mails, which the list says beside

@@ -363,12 +363,19 @@ export const accountMoney = (amount: Amount.Amount) =>
   Effect.map(Account, ({ currency: { code, decimals } }): Money => ({ amount, currency: { code, decimals } }));
 
 /**
- * Lets something that is done again and again fail without harm to what is done beside it. What went wrong is in the
- * log of the program. Whoever is stopped comes to no handler, so an interruption that one sees is a failure as any
- * other: what a driver or a plugin gives has interrupted itself.
+ * What comes of something that may fail without harm to what is done beside it. What went wrong is in the log of the
+ * program. Whoever is stopped comes to no handler, so an interruption that one sees is a failure as any other: what a
+ * driver or a plugin gives has interrupted itself.
  */
-export const onItsOwn = <A, E, R>(effect: Effect.Effect<A, E, R>, problem: string): Effect.Effect<void, never, R> =>
+export const unlessItFails = <A, E, R>(
+  effect: Effect.Effect<A, E, R>,
+  problem: string,
+): Effect.Effect<Option.Option<A>, never, R> =>
   effect.pipe(
-    Effect.asVoid,
-    Effect.catchCause((cause) => Effect.logError(problem, cause)),
+    Effect.asSome,
+    Effect.catchCause((cause) => Effect.as(Effect.logError(problem, cause), Option.none())),
   );
+
+/** Lets something that is done again and again fail without harm to what is done beside it. */
+export const onItsOwn = <A, E, R>(effect: Effect.Effect<A, E, R>, problem: string): Effect.Effect<void, never, R> =>
+  Effect.asVoid(unlessItFails(effect, problem));
