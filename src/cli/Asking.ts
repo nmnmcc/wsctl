@@ -1,5 +1,5 @@
 /** What a command needs to know: it is said with the command, or asked for one by one, and refused in words for people. */
-import { Array, DateTime, Effect, Match, Option, Redacted, Schema, String } from "effect";
+import { Array, DateTime, Effect, Match, Option, Predicate, type Redacted, Schema, String, Terminal } from "effect";
 import { Flag, Prompt, TerminalCapabilities } from "effect/cli";
 
 import * as Problem from "#domain/Problem";
@@ -84,7 +84,7 @@ export const answer = Effect.fn("Asking.answer")(function* <A>(
 
 /**
  * A secret, which is never a flag, as everyone on the machine could read it in the list of programs. Nobody sees what they
- * type, so they type it twice.
+ * type, so they type it twice, and every try begins with an empty field: what is left in one gets into the next unseen.
  */
 export const secret = Effect.fn("Asking.secret")(function* <A>(
   given: Option.Option<Redacted.Redacted>,
@@ -92,21 +92,21 @@ export const secret = Effect.fn("Asking.secret")(function* <A>(
   { message, variable }: { readonly message: string; readonly variable: string },
 ) {
   const read = (text: Redacted.Redacted) => Effect.mapError(Schema.decodeEffect(schema)(text), wrongWith);
-  const question = Prompt.Password({ message, validate: (text) => Effect.as(read(Redacted.make(text)), text) });
-  const typed = Effect.tap(ask(variable, question), (first) =>
-    ask(
-      variable,
-      Prompt.Password({
-        message: `${message}, once more`,
-        validate: (text) =>
-          isSame(Redacted.make(text), first) ? Effect.succeed(text) : Effect.fail("Not the same as before"),
-      }),
-    ),
-  );
-  const text = Option.isSome(given) ? given.value : yield* typed;
-  return yield* Effect.mapError(
-    read(text),
-    (says) => new Ended({ code: codes.configuration, says: `${variable}: ${says}` }),
+  if (Option.isSome(given)) {
+    return yield* Effect.mapError(
+      read(given.value),
+      (says) => new Ended({ code: codes.configuration, says: `${variable}: ${says}` }),
+    );
+  }
+  const { display } = yield* Terminal.Terminal;
+  return yield* Effect.gen(function* () {
+    const first = yield* ask(variable, Prompt.Password({ message }));
+    const wanted = yield* read(first);
+    const second = yield* ask(variable, Prompt.Password({ message: `${message}, once more` }));
+    return isSame(first, second) ? wanted : yield* Effect.fail("Not the same. Type both again");
+  }).pipe(
+    Effect.tapError((wrong) => (Predicate.isString(wrong) ? Effect.orDie(display(`${wrong}\n`)) : Effect.void)),
+    Effect.retry({ while: Predicate.isString }),
   );
 });
 
