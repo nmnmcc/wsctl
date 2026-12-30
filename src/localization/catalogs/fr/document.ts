@@ -108,5 +108,15 @@ export const document: Messages["document"] = {
     given: "Fourni",
     missing: "Pas encore fourni",
   },
+  taxIds: {
+    title: "Vérifications du numéro de TVA",
+    customer: "Client",
+    authority: "Administration",
+    registered: "Enregistré au nom de",
+    reference: "Référence",
+    checkedAt: "Interrogée le",
+    result: "Résultat",
+    states: { awaited: "Vérification en cours", confirmed: "Confirmé", unknown: "Inconnu", silent: "Sans réponse" },
+  },
   withdrawal,
 };

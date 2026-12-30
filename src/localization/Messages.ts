@@ -54,6 +54,7 @@ import type { ClosedBy, FileKind } from "#domain/StoredFile";
 import type { SubmissionState } from "#domain/Submissions";
 import type { Rating, TicketTurn } from "#domain/Support";
 import type { Suspension } from "#domain/Suspension";
+import type { TaxIdState } from "#domain/TaxId";
 import type { FootPage, MailAction, TemplateName } from "#domain/Templates";
 import type { Term } from "#domain/Terms";
 import type { Unanswered } from "#domain/Unanswered";
@@ -344,6 +345,20 @@ export interface DocumentWords {
     readonly transferCode: string;
     readonly given: string;
     readonly missing: string;
+  };
+  /** What tax authorities have said of the numbers of a customer, on the pages for staff and as evidence on paper. */
+  readonly taxIds: {
+    readonly title: string;
+    readonly customer: string;
+    readonly authority: string;
+    /** Whose number it is. */
+    readonly registered: string;
+    /** What proves to the authority that it was asked. */
+    readonly reference: string;
+    readonly checkedAt: string;
+    readonly result: string;
+    /** What is known of a number, or that the authority did not answer. */
+    readonly states: Readonly<Record<TaxIdState | "silent", string>>;
   };
   /** What private customers read of their right to withdraw from a contract, in its confirmation as before they order. */
   readonly withdrawal: {

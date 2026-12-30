@@ -77,7 +77,7 @@ export const Details = Html.component({
     view: (h) => {
       const { texts, visit, words } = h.reads;
       const { common, entrance } = words.messages;
-      const { fields: own, profile, taxIds } = texts.customers;
+      const { fields: own, profile } = texts.customers;
       const { customer } = h.props;
       const params = { id: customer.id };
       return Loaded(h, words, AsyncResult.all([h.queries.groups, h.queries.contacts]), ([groups, contacts]) =>
@@ -130,7 +130,7 @@ export const Details = Html.component({
                       more:
                         customer.taxId !== "" &&
                         LinkButton(h, {
-                          label: taxIds.title,
+                          label: words.messages.document.taxIds.title,
                           look: "text",
                           href: StaffRoute.CustomerProfile.href({ params, search: { form: "tax" } }),
                         }),

@@ -37,7 +37,7 @@ import { companyAccount, companyCountry, type Settings } from "#domain/Settings"
 import type { SpanFilter } from "#domain/Spans";
 import * as Tax from "#domain/Tax";
 import type { DocumentKind } from "#domain/Vocabulary";
-import { paymentName, wayOf } from "#localization/Cells";
+import { moduleName, paymentName, wayOf } from "#localization/Cells";
 import { wholeLine } from "#localization/Contents";
 import type { Messages } from "#localization/Messages";
 import { shownText } from "#localization/Shown";
@@ -1091,6 +1091,72 @@ export const ticketPdf = Effect.fn("Documents.ticketPdf")(function* (id: TicketI
     null,
   );
 });
+
+/** What tax authorities have said of the numbers of the account, as evidence for whoever asks why no tax was charged. */
+export const taxIdPdf = Effect.gen(function* () {
+  const { read } = yield* Database;
+  const { settings } = yield* Office;
+  const { customer } = yield* Account;
+  const wording = yield* officeWording;
+  const { format, messages, translate } = wording;
+  const { document } = messages;
+  const { states, ...own } = document.taxIds;
+  const checks = yield* read.query.taxIdChecks.findMany({
+    where: { customerId: customer.id },
+    orderBy: { id: "desc" },
+  });
+  if (!Array.isReadonlyArrayNonEmpty(checks)) return yield* new NotFound();
+  const { checkedAt } = checks[0];
+  const naming = { modules: yield* Modules.named, translate };
+  const { company, name } = customer;
+  return yield* publish(null, {
+    ...(yield* letterhead({
+      // The company keeps it, and sends it to nobody.
+      buyer: { name: "", company: "", address: [], country: null, taxId: "" },
+      seller: Issuing.sellerOf(settings, settings.language),
+      language: settings.language,
+      settings,
+      wording,
+    })),
+    day: CalendarDate.ofInstant(DateTime.setZone(checkedAt, settings.timeZone)),
+    title: own.title,
+    number: customer.taxId,
+    heading: own.title,
+    mark: "",
+    facts: [
+      { label: own.customer, value: under(company, name) },
+      ...(customer.taxId === "" ? [] : [taxIdOf(Issuing.buyerOf(customer), messages)]),
+    ],
+    subject: "",
+    introduction: "",
+    items: {
+      columns: [
+        { title: own.checkedAt, kind: "word" },
+        { title: document.taxId.vat, kind: "word" },
+        { title: own.result, kind: "word" },
+        { title: own.registered, kind: "text" },
+        { title: own.authority, kind: "word" },
+        { title: own.reference, kind: "word" },
+      ],
+      rows: Array.map(checks, (check) => [
+        format.instant(check.checkedAt),
+        check.number,
+        states[check.isValid === null ? "silent" : check.isValid ? "confirmed" : "unknown"],
+        under(check.name, check.address),
+        moduleName(check.authority, naming),
+        check.reference,
+      ]),
+      total: null,
+    },
+    sums: [],
+    aside: null,
+    further: null,
+    notes: null,
+    acceptAt: "",
+    signing: null,
+    talk: [],
+  });
+}).pipe(atOnce, Effect.withSpan("Documents.taxIdPdf"));
 
 /** The document of an invoice of the account. */
 export const ownInvoicePdf = (id: InvoiceId) => Effect.flatMap(Account, ({ customer }) => invoicePdf(id, customer.id));

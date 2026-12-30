@@ -10,6 +10,7 @@ import * as Closure from "../Closure.ts";
 import { foreseen } from "../Consequences.ts";
 import * as Contacts from "../Contacts.ts";
 import * as CustomFields from "../CustomFields.ts";
+import { taxIdPdf } from "../documents/Documents.ts";
 import * as Duplicates from "../Duplicates.ts";
 import * as EntryLinks from "../EntryLinks.ts";
 import * as Errands from "../Errands.ts";
@@ -26,9 +27,10 @@ import * as TaxIds from "../TaxIds.ts";
 import * as Timeline from "../Timeline.ts";
 import * as Totals from "../Totals.ts";
 import { permitted } from "./Access.ts";
+import { send } from "./Documents.ts";
 import { explained } from "./Elsewhere.ts";
 import { arriving, keep } from "./Entrance.ts";
-import { send } from "./Sheets.ts";
+import * as Sheets from "./Sheets.ts";
 
 interface Request {
   readonly params: { readonly id: CustomerId };
@@ -62,7 +64,9 @@ export const CustomersLive = HttpApiBuilder.group(Api, "customers", (handlers) =
     restoreDuplicate: ({ params }) => operation(withAccount(params.id)(Duplicates.restore(params.otherId))),
     choices: () => inquiry(Accounts.choices),
     file: ({ query }) =>
-      Effect.flatMap(CurrentStaff, ({ session }) => Effect.map(inquiry(Exports.ofCustomers(query, session)), send)),
+      Effect.flatMap(CurrentStaff, ({ session }) =>
+        Effect.map(inquiry(Exports.ofCustomers(query, session)), Sheets.send),
+      ),
     group: ({ payload: { customers, ...regrouping } }) =>
       Several.each(customers, (id) => operation(withAccount(id)(Regrouping.move(regrouping)))),
     foreseeGrouping: ({ payload: { customers, groupId } }) => inquiry(Regrouping.foresee(customers, groupId)),
@@ -110,6 +114,7 @@ export const CustomersLive = HttpApiBuilder.group(Api, "customers", (handlers) =
     findTaxId: ({ params }) => TaxIds.find(params.number),
     taxStanding: read(TaxIds.standing),
     taxIdChecks: (request) => read(TaxIds.list(request.query))(request),
+    taxIdEvidence: (request) => Effect.flatMap(read(taxIdPdf)(request), send),
     checkTaxId: ({ params }) => explained(TaxIds.checkNow(params.id)),
     cards: ({ query }) => inquiry(Accounts.cards(query.search)),
     card: read(Accounts.card),

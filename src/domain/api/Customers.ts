@@ -341,13 +341,19 @@ export class CustomersApi extends HttpApiGroup.make("customers")
       success: Schema.NullOr(RegisteredTaxId),
       error: Forbidden,
     }).annotate(NeedsOfStaff, "customers.change"),
-    /** Which taxes the customer pays now, or whoever pays for them, and when their number is checked again. */
+    /** Which taxes the customer pays now, or whoever pays for them, and what is known of their number. */
     HttpApiEndpoint.get("taxStanding", "/customers/:id/tax-standing", { params, success: TaxStanding, error }),
-    /** What tax authorities have answered about the numbers of the customer. */
+    /** What tax authorities have answered about the numbers of the customer, and on which days they did not. */
     HttpApiEndpoint.get("taxIdChecks", "/customers/:id/tax-id-checks", {
       params,
       query: TaxIdCheckFilter,
       success: Page(TaxIdCheck),
+      error,
+    }),
+    /** All of that as a PDF in the language of the installation, to prove why no tax was charged. */
+    HttpApiEndpoint.get("taxIdEvidence", "/customers/:id/tax-id-checks/document", {
+      params,
+      success: HttpApiSchema.StreamUint8Array({ contentType: "application/pdf" }),
       error,
     }),
     /** Asks the authority now. */

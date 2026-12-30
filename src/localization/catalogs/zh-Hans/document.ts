@@ -101,5 +101,15 @@ export const document: Messages["document"] = {
     given: "已提供",
     missing: "尚未提供",
   },
+  taxIds: {
+    title: "税号查询记录",
+    customer: "客户",
+    authority: "税务机关",
+    registered: "登记信息",
+    reference: "查询编号",
+    checkedAt: "查询时间",
+    result: "结果",
+    states: { awaited: "核验中", confirmed: "已确认", unknown: "查无此号", silent: "未答复" },
+  },
   withdrawal,
 };

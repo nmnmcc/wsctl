@@ -102,5 +102,15 @@ export const document: Messages["document"] = {
     given: "Angegeben",
     missing: "Fehlt noch",
   },
+  taxIds: {
+    title: "Prüfungen der USt-IdNr.",
+    customer: "Kundenkonto",
+    authority: "Behörde",
+    registered: "Eingetragen auf",
+    reference: "Aktenzeichen",
+    checkedAt: "Gefragt am",
+    result: "Ergebnis",
+    states: { awaited: "Wird geprüft", confirmed: "Bestätigt", unknown: "Unbekannt", silent: "Keine Antwort" },
+  },
   withdrawal,
 };

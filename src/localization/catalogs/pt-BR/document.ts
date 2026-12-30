@@ -104,5 +104,15 @@ export const document: Messages["document"] = {
     given: "Informado",
     missing: "Ainda não informado",
   },
+  taxIds: {
+    title: "Verificações do número de IVA",
+    customer: "Cliente",
+    authority: "Autoridade",
+    registered: "Registrado em nome de",
+    reference: "Referência",
+    checkedAt: "Consultado em",
+    result: "Resultado",
+    states: { awaited: "Em verificação", confirmed: "Confirmado", unknown: "Desconhecido", silent: "Sem resposta" },
+  },
   withdrawal,
 };

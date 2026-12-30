@@ -102,5 +102,15 @@ export const document: Messages["document"] = {
     given: "Provided",
     missing: "Still missing",
   },
+  taxIds: {
+    title: "VAT number checks",
+    customer: "Customer",
+    authority: "Authority",
+    registered: "Registered to",
+    reference: "Reference",
+    checkedAt: "Checked on",
+    result: "Result",
+    states: { awaited: "Being checked", confirmed: "Confirmed", unknown: "Unknown", silent: "No response" },
+  },
   withdrawal,
 };

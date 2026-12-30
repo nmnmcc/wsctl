@@ -85,11 +85,11 @@ export const billingFields = <M, Whole extends object>(
     readonly isCurrencyFinal: boolean;
   },
 ) => {
-  const { fields: own, taxIds } = texts.customers;
+  const { fields: own } = texts.customers;
   return [
     fields.text(Form.at(part, "taxId"), {
       ...taxIdField(country, { label: own.taxId, hint: own.taxIdHint }),
-      ...(state === null ? {} : { unit: taxIds.state[state] }),
+      ...(state === null ? {} : { unit: words.messages.document.taxIds.states[state] }),
     }),
     isCurrencyFinal
       ? Settled(h, words, {

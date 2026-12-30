@@ -1,0 +1,2 @@
+ALTER TABLE "tax_id_checks" ALTER COLUMN "is_valid" DROP NOT NULL;--> statement-breakpoint
+ALTER TABLE "tax_id_checks" ADD CONSTRAINT "tax_id_checks_silence" CHECK ("is_valid" is not null or "name" || "address" || "reference" = '');
