@@ -8,7 +8,6 @@ const plural = pluralOf("en");
 export const billing = {
   overdue: "Overdue",
   pdf: "Open as PDF",
-  manyAsPdf: "Invoices as one PDF",
   fee: "Fee",
   internalNote: "Internal note",
   lines: {
@@ -50,6 +49,21 @@ export const billing = {
     },
     note: "Internal note",
     notify: "Notify the customers by email",
+  },
+  exporting: {
+    title: "Export invoices",
+    size: "Size",
+    zip: (size: string) => `ZIP, ${size}`,
+    have: (some: string, all: string) => `${some} of ${all} have an e-invoice`,
+    most: (count: string) => `Up to ${count} per file`,
+    corrections: "Include credit notes and debit notes",
+    monthly: "Export automatically on the 1st of each month",
+    monthlyHint: (days: string) => `The invoices of the previous month, as a link valid for ${days} days`,
+    recipients: "Recipients",
+    others: "Saved with other conditions or another format",
+    submit: (n: Count) => `Export ${n.text}`,
+    started: "The download starts when the file is ready",
+    saved: "Monthly export saved",
   },
   reminder: {
     title: "Send reminder",

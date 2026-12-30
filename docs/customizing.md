@@ -270,5 +270,4 @@ The **Preview** beside the form draws the first page of an invoice, a quote or a
 what the form says, before anything is saved. It takes the newest one, and the list above it has the last 20. As long as
 there is none, or for staff who may not see billing, the document is made up.
 
-Who files invoices or passes them on takes many in one: **Invoices as one PDF** in the menu of **Billing → Invoices** asks for the days,
-the payment method and the status, and says how many there are. One file can have 500.
+Who files invoices or passes them on takes [many as one file](billing.md#invoices-as-a-file).

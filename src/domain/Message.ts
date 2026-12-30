@@ -466,7 +466,12 @@ export const Message = Schema.TaggedUnion({
   /** Something has come into a view that the reader watches. The names are those of the entries made last. */
   StaffView: { viewId: SavedViewId, count: Schema.Int, names: Schema.Array(Schema.String) },
   /** Reports and exports that go out by themselves, on the day from which their time is counted. */
-  StaffReports: { dispatchId: DispatchId, day: CalendarDate },
+  StaffReports: {
+    dispatchId: DispatchId,
+    day: CalendarDate,
+    /** Where those who do not work here get the invoices that go out with them. */
+    invoices: Schema.NullOr(Link),
+  },
   /** What the daily work has done on a day. */
   StaffSummary: { runId: DailyRunId },
   /** Goes to the addresses that a hook leads to. */

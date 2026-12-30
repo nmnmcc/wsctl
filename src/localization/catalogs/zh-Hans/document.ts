@@ -7,6 +7,13 @@ export const document: Messages["document"] = {
   // A “发票” is issued through the tax authority, which this is not.
   invoice: "账单",
   invoices: () => "账单",
+  fileFormat: "格式",
+  invoiceFiles: {
+    pdf: "PDF，合为一个文件",
+    pdfs: "PDF，每张一个文件",
+    electronic: "电子账单，每张一个文件",
+    csv: "CSV",
+  },
   quote: "报价单",
   proforma: "形式账单",
   receipt: "收据",

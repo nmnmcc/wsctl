@@ -2666,7 +2666,7 @@ const abouts = {
     const { href: link } = yield* Site.staffViewPage(conditions);
     return { facts: ({ format }) => ({ view, count: format.number(count), details: Array.join(names, "\n"), link }) };
   }),
-  StaffReports: Effect.fnUntraced(function* ({ day, dispatchId }) {
+  StaffReports: Effect.fnUntraced(function* ({ day, dispatchId, invoices }) {
     const { comeIn, parts, span } = yield* Dispatches.contentOf(dispatchId, day);
     const modules = yield* Modules.named;
     const brought = yield* PluginReports.views;
@@ -2674,12 +2674,17 @@ const abouts = {
       enclosures: Array.filter(Array.map(parts, Struct.get("file")), Predicate.isNotNull),
       facts: (wording, { address }) => {
         const { format, messages } = wording;
-        const { entries, ...lacks } = messages.mail.reports;
+        const { entries, invoices: _, ...lacks } = messages.mail.reports;
         const described = describing(messages.report, brought, wording.translate);
         return {
           period: span === null ? format.day(day) : format.span(span),
           reports: Array.map(parts, ({ lack, link, name, sums }) => ({
-            report: name._tag === "Report" ? described(name.name).title : name.name,
+            report:
+              name._tag === "Report"
+                ? described(name.name).title
+                : name._tag === "Export"
+                  ? name.name
+                  : messages.mail.reports.invoices,
             // Who reads the log may not see the figures.
             details: Redacted.make(
               valuesOf(
@@ -2692,7 +2697,15 @@ const abouts = {
               ),
             ),
             reason: lack === null ? "" : lacks[lack],
-            link: link !== null && Array.contains(comeIn, address) ? link.href : "",
+            // Who does not work here comes to the invoices alone, with a link of their own.
+            link:
+              link === null
+                ? ""
+                : Array.contains(comeIn, address)
+                  ? link.href
+                  : name._tag === "Invoices" && invoices !== null
+                    ? invoices
+                    : "",
           })),
         };
       },

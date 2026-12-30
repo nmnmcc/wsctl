@@ -4,7 +4,6 @@ import type { StaffTexts } from "../../en/staff/index.ts";
 export const billing: StaffTexts["billing"] = {
   overdue: "期限超過",
   pdf: "PDF で開く",
-  manyAsPdf: "請求書をまとめて PDF",
   fee: "手数料",
   internalNote: "社内メモ",
   lines: {
@@ -46,6 +45,21 @@ export const billing: StaffTexts["billing"] = {
     },
     note: "社内メモ",
     notify: "顧客にメールで知らせる",
+  },
+  exporting: {
+    title: "請求書をエクスポート",
+    size: "サイズ",
+    zip: (size: string) => `ZIP、${size}`,
+    have: (some: string, all: string) => `${all} 件中 ${some} 件に電子請求書あり`,
+    most: (count: string) => `1 ファイルにつき ${count} 件まで`,
+    corrections: "返還請求書と追加請求書を含める",
+    monthly: "毎月 1 日に自動でエクスポート",
+    monthlyHint: (days: string) => `前月分の請求書を、${days} 日間有効なリンクで送信`,
+    recipients: "送信先",
+    others: "別の条件または形式で保存されています",
+    submit: (n: Count) => `${n.text} 件をエクスポート`,
+    started: "ファイルの準備ができ次第、ダウンロードが始まります",
+    saved: "毎月のエクスポートを保存しました",
   },
   reminder: {
     title: "支払いのお願いを送信",

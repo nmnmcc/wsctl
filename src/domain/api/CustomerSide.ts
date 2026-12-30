@@ -7,7 +7,7 @@ import { ConsentsApi, PartingsApi } from "./Applications.ts";
 import { BillingApi } from "./Billing.ts";
 import { ContentApi } from "./Content.ts";
 import { OwnFilesApi } from "./CustomerFiles.ts";
-import { DocumentsApi } from "./Documents.ts";
+import { DocumentsApi, SharedInvoicesApi } from "./Documents.ts";
 import { DomainsApi } from "./Domains.ts";
 import { EntranceApi } from "./Entrance.ts";
 import { ForwardConsentsApi } from "./ForwardConsents.ts";
@@ -46,6 +46,7 @@ const customer = HttpApi.make("customer")
     BillingApi,
     PaymentLinksApi,
     MethodLinksApi,
+    SharedInvoicesApi,
     AffiliateApi,
     AffiliateLinksApi,
   )

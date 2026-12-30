@@ -148,9 +148,6 @@ export const pages = {
   Domain: Component.lazy("Domain", () => import("./pages/sales/Domain.ts").then((file) => file.Domain)),
   EditDomain: Component.lazy("EditDomain", () => import("./pages/sales/EditDomain.ts").then((file) => file.EditDomain)),
   DomainPart: Component.lazy("DomainPart", () => import("./pages/sales/DomainPart.ts").then((file) => file.DomainPart)),
-  InvoicesFile: Component.lazy("InvoicesFile", () =>
-    import("./pages/billing/InvoicesFile.ts").then((file) => file.InvoicesFile),
-  ),
   Invoices: Component.lazy("Invoices", () => import("./pages/billing/Invoices.ts").then((file) => file.Invoices)),
   NewInvoice: Component.lazy("NewInvoice", () =>
     import("./pages/billing/NewInvoice.ts").then((file) => file.NewInvoice),
@@ -505,7 +502,6 @@ export const show = <M>(h: Html.H<M>, words: Wording, at: StaffRoute) => {
     EditDomain: (route) => pages.EditDomain(h, of(route)),
     DomainPart: (route) => pages.DomainPart(h, of(route)),
     Invoices: (route) => pages.Invoices(h, of(route)),
-    InvoicesFile: (route) => pages.InvoicesFile(h, of(route)),
     NewInvoice: (route) => pages.NewInvoice(h, of(route)),
     Billables: (route) => pages.Billables(h, of(route)),
     NewBillable: (route) => pages.NewBillable(h, of(route)),

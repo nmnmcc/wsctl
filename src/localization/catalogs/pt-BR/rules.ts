@@ -145,7 +145,7 @@ export const rule: Messages["rule"] = {
   bank_entry_settled: "Recebimento já conciliado ou ignorado",
   contact_not_member: "Convite do contato ainda não aceito",
   payer_without_address: "Contato sem endereço",
-  documents_too_many: "Mais de 500 faturas para um arquivo",
+  documents_too_many: "Faturas demais para um arquivo",
   watched_too_many: "Mais de 50 domínios monitorados",
   backup_gives_way: "Seria substituído pelo novo backup",
   snapshots_full: "No máximo 3 snapshots por máquina",

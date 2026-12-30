@@ -3,7 +3,7 @@
  * on the same expression that computes its column, so that what a filter
  * finds is what the column shows.
  */
-import { eq, inArray, type SQL, sql, type SQLWrapper, type Table } from "drizzle-orm";
+import { and, eq, inArray, or, type SQL, sql, type SQLWrapper, type Table } from "drizzle-orm";
 import { Array, DateTime, Effect, Option, Record, Stream, Struct } from "effect";
 
 import type { CustomersInFile } from "#domain/Accounts";
@@ -25,7 +25,7 @@ import {
   needsOfExport,
   previewedRows,
 } from "#domain/Exports";
-import type { ExportId } from "#domain/Ids";
+import type { CorrectionId, ExportId, InvoiceId } from "#domain/Ids";
 import type { InvoiceSumsFilter } from "#domain/Invoices";
 import type { OrdersInFile } from "#domain/Orders";
 import type { TransactionSumsFilter } from "#domain/Payments";
@@ -539,6 +539,73 @@ export const ofCorrections = Effect.fn("Exports.ofCorrections")(function* (
     reader,
     inArray(corrections.id, yield* CorrectionList.thoseThatMatch(filter)),
   );
+});
+
+/** What invoices and their corrections have in common, with the columns of both that tell them apart. */
+const ofBoth = [
+  "number",
+  "kind",
+  "invoice",
+  "customer",
+  "email",
+  "country",
+  "vatNumber",
+  "issuedOn",
+  "currency",
+  "subtotal",
+  "taxes",
+  "total",
+] as const;
+
+/**
+ * Some invoices and what corrects them in one table, in the order in which they were issued. The amounts of credit notes
+ * are negative, so that all of them add up.
+ */
+export const ofDocuments = Effect.fn("Exports.ofDocuments")(function* (
+  chosen: { readonly invoices: ReadonlyArray<InvoiceId>; readonly corrections: ReadonlyArray<CorrectionId> },
+  { language, timeZone }: Omit<Reads, "region">,
+) {
+  const { settings, today } = yield* Office;
+  const wording = wordingFor({ language, timeZone, region: companyCountry(settings) }, settings);
+  const queries = zoned(DateTime.zoneToString(settings.timeZone));
+  const values = {
+    ...queries.corrections.columns,
+    number: sql`coalesce(${corrections.number}, ${invoices.number})`,
+    kind: sql`coalesce(${corrections.kind}, 'invoice')`,
+    invoice: sql`case when ${corrections.id} is not null then ${invoices.number} end`,
+    issuedOn: sql`coalesce(${corrections.issuedOn}, ${invoices.issuedOn})`,
+    ...Record.map(
+      {
+        subtotal: queries.invoices.columns.subtotal,
+        taxes: queries.invoices.columns.taxes,
+        total: queries.invoices.columns.total,
+      },
+      (ofInvoice, name) =>
+        sql`case when ${corrections.id} is null then ${ofInvoice} else ${queries.corrections.columns[name]} end`,
+    ),
+  };
+  // Each invoice stands there itself, and once more with each of its corrections.
+  const from = sql`from ${invoices}
+    join ${customers} on ${customers.id} = ${invoices.customerId}
+    join ${currencies} on ${currencies.code} = ${customers.currency}
+    join lateral (select null::uuid as chosen union all
+      select ${corrections.id} from ${corrections} where ${corrections.invoiceId} = ${invoices.id}) either on true
+    left join ${corrections} on ${corrections.id} = either.chosen
+    where ${or(
+      and(sql`either.chosen is null`, inArray(invoices.id, chosen.invoices)),
+      inArray(corrections.id, chosen.corrections),
+    )}
+    order by ${values.issuedOn}, ${corrections.id} is not null, coalesce(${corrections.id}, ${invoices.id})`;
+  return {
+    name: `invoices ${today}.csv`,
+    type: "text/csv; charset=utf-8",
+    content: encode(
+      Array.map(ofBoth, (column) => wording.messages.report.column[column]),
+      yield* tableOf(columnsOf("corrections", ofBoth), values, from),
+      wording,
+      yield* Modules.named,
+    ),
+  };
 });
 
 /** The same of the domains that staff have chosen, or of all that match. */

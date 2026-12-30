@@ -149,6 +149,10 @@ export const methodLinkPage = (token: Redacted.Redacted) =>
 export const methodReturnPage = (token: Redacted.Redacted, gateway: GatewayName) =>
   call(`/api/method-links/${Redacted.value(token)}/return/${gateway}`);
 
+/** Where whoever does not work here gets the invoices of a month. */
+export const sharedInvoicesPage = (token: Redacted.Redacted) =>
+  link(() => CustomerRoute.SharedInvoices.href({ params: { token: Redacted.value(token) } }));
+
 /** A page that hands the browser on to a page of a payment processor, with a form that it posts there. */
 export const forwardPage = (note: string) => call(`/api/forward?note=${note}`);
 
@@ -305,6 +309,9 @@ export const staffMailPage = (id: EmailLogId) => link(() => StaffRoute.LogEntry.
 export const staffCampaignPage = (id: CampaignId) => link(() => StaffRoute.Campaign.href({ params: { id } }));
 export const staffReportPage = (name: AnyReport, span: Span | null) =>
   link(() => StaffRoute.Report.href({ params: { name }, ...(span === null ? {} : { search: span }) }));
+/** The form for a file of invoices, as it is for those that went out. */
+export const staffInvoicesFilePage = (span: Span) =>
+  link(() => StaffRoute.Invoices.href({ search: { form: "export", issuedFrom: span.from, issuedUntil: span.until } }));
 export const staffExportPage = (id: ExportId) => link(() => StaffRoute.Export.href({ params: { id } }));
 export const staffServersPage = link(() => StaffRoute.Servers.href());
 export const staffStoresPage = link(() => StaffRoute.Files.href());

@@ -145,7 +145,7 @@ export const rule: Messages["rule"] = {
   bank_entry_settled: "Zahlungseingang bereits zugeordnet oder ignoriert",
   contact_not_member: "Einladung des Kontakts noch nicht angenommen",
   payer_without_address: "Kontakt ohne Adresse",
-  documents_too_many: "Mehr als 500 Rechnungen für eine Datei",
+  documents_too_many: "Zu viele Rechnungen für eine Datei",
   watched_too_many: "Mehr als 50 beobachtete Domains",
   backup_gives_way: "Würde durch die neue Sicherung ersetzt",
   snapshots_full: "Höchstens 3 Snapshots einer Maschine",

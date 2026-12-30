@@ -6,7 +6,6 @@ const plural = pluralOf("de");
 export const billing: StaffTexts["billing"] = {
   overdue: "Überfällig",
   pdf: "Als PDF öffnen",
-  manyAsPdf: "Rechnungen als ein PDF",
   fee: "Gebühr",
   internalNote: "Interne Notiz",
   lines: {
@@ -48,6 +47,21 @@ export const billing: StaffTexts["billing"] = {
     },
     note: "Interne Notiz",
     notify: "E-Mail an die Kundenkonten senden",
+  },
+  exporting: {
+    title: "Rechnungen exportieren",
+    size: "Größe",
+    zip: (size: string) => `ZIP, ${size}`,
+    have: (some: string, all: string) => `${some} von ${all} mit E-Rechnung`,
+    most: (count: string) => `Höchstens ${count} je Datei`,
+    corrections: "Mit Rechnungskorrekturen und Nachbelastungen",
+    monthly: "Automatisch am 1. jedes Monats exportieren",
+    monthlyHint: (days: string) => `Die Rechnungen des Vormonats, als Link mit ${days} Tagen Gültigkeit`,
+    recipients: "Empfänger",
+    others: "Mit anderen Bedingungen oder anderem Format gespeichert",
+    submit: (n: Count) => `${n.text} exportieren`,
+    started: "Der Download beginnt, sobald die Datei fertig ist",
+    saved: "Monatlicher Export gespeichert",
   },
   reminder: {
     title: "Erinnerung senden",

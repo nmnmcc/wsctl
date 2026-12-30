@@ -25,7 +25,6 @@ import { PostponableId, ScheduleFilter } from "#domain/DailySchedule";
 import { DailyEntryFilter, DailyFilter, DailyTask } from "#domain/DailyWork";
 import { DataRequestFilter } from "#domain/DataRequests";
 import { DisputeFilter } from "#domain/Disputes";
-import { InvoicesInFile } from "#domain/Documents";
 import { DomainFindingFilter, StaffDomainFilter } from "#domain/Domains";
 import { DownloadFilter } from "#domain/Downloads";
 import { DuplicateFilter } from "#domain/Duplicates";
@@ -548,11 +547,10 @@ export const StaffRoute = Route.union({
       /** Those that are overdue stand below their customers. */
       group: Schema.optionalKey(Schema.Literal("customer")),
       /** The form about those that are chosen, which is open in front of the list. */
-      form: Schema.optionalKey(Schema.Literals(["remind", "hold", "assign", "cancel"])),
+      form: Schema.optionalKey(Schema.Literals(["export", "remind", "hold", "assign", "cancel"])),
       saving,
     },
   }),
-  InvoicesFile: Route.make("/admin/invoices/file", { search: InvoicesInFile.fields }),
   NewInvoice: Route.make("/admin/invoices/new", { search: { customer: Schema.optionalKey(CustomerId) } }),
   Billables: Route.make("/admin/billables", {
     search: {
@@ -1362,7 +1360,6 @@ export const needs: Readonly<Record<Tag, Need | ReadonlyArray<Permission> | "any
   Whois: "services",
   DomainPart: "services",
   Invoices: "billing",
-  InvoicesFile: "billing",
   NewInvoice: "billing.change",
   Billables: "billing",
   NewBillable: "billing.change",

@@ -625,7 +625,7 @@ the daily work would invoice today, for example after you have changed a setting
 
 ### A new invoice
 
-**New → Invoice** makes one from whatever you want to be paid for. You choose the customer and the due date, and then what is
+**Invoice** under **New** in the bar at the top makes one from whatever you want to be paid for. You choose the customer and the due date, and then what is
 on it:
 
 - **Billable items** lists what waits to be invoiced, with its quantity and its plan. What you tick is invoiced now and
@@ -1354,6 +1354,29 @@ that line may well have been read.
 **Related** leads to up to five other unpaid invoices of the customer with what is left to pay of each, and says in which format
 the invoice goes out as an e-invoice, if its recipient gets one. **New project** in the menu begins a
 [project](projects.md) that is linked to the invoice.
+
+### Invoices as a file
+
+**Export** above the list of **Billing → Invoices** makes one file of the invoices of some days. The form begins with what the
+list shows, and can be narrowed down by status, payment method and customer. It says how many documents there are, and about how
+large the file would be in each format:
+
+- one PDF with all of them, of up to 500 documents
+- a ZIP archive with a PDF for each
+- a ZIP archive with the e-invoices alone, of those invoices that have one. What is delivered as Factur-X is a PDF, and
+  everything else is XML in the syntax UBL.
+- a CSV file with a line for each
+
+Archives and CSV files have up to 10,000 documents. Drafts are never in a file, and pro forma invoices neither, as they are
+issued again as an invoice once they are paid. With **Include credit notes and debit notes**, those that were issued on
+these days are in it as well, whichever day their invoice is from. In a CSV file the amounts of credit notes are negative, so
+that all amounts of a currency add up.
+
+**Export automatically on the 1st of each month** has the invoices of the month before go to whoever files them, such as your
+tax adviser, under the same conditions and in the same format. It needs the permission to change billing. Recipients who work for you
+come to the form with their link. All others get a link to a page with this one file, for which they need no account. It is
+valid for 60 days, and no longer than they are among the recipients. **Save** changes conditions, format and recipients without a download. The
+mail is among those that go out regularly in **Reports**, where it can be paused or sent at once.
 
 ### Reminders of your own
 

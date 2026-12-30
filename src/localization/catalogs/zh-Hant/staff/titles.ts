@@ -58,7 +58,6 @@ export const titles: StaffTexts["titles"] = {
   Domain: "網域",
   DomainPart: "網域",
   Invoices: "帳單",
-  InvoicesFile: "合併帳單檔案",
   NewInvoice: "新增帳單",
   NewOrder: "新增訂單",
   NewService: "錄入服務",

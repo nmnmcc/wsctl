@@ -20,6 +20,7 @@ import type { ScheduledTask } from "#domain/DailySchedule";
 import type { DailyTask } from "#domain/DailyWork";
 import type { DataRequestKind, DataRequestState, ErasureGround } from "#domain/DataRequests";
 import type { DisputeCause, DisputeOutcome, DisputeState } from "#domain/Disputes";
+import type { InvoiceFormat } from "#domain/Documents";
 import type { Ideas } from "#domain/DomainIdeas";
 import type { Format as EinvoiceFormat } from "#domain/Electronic";
 import type { Obstacle, Rule, Stranger } from "#domain/Errors";
@@ -207,6 +208,9 @@ export interface DocumentWords {
   readonly invoice: string;
   /** So many of them, in front of their numbers and as the name of their file. */
   readonly invoices: (count: Count) => string;
+  readonly fileFormat: string;
+  /** The forms in which many of them are one file. */
+  readonly invoiceFiles: Names<InvoiceFormat>;
   readonly quote: string;
   /** What is an invoice once it is paid. */
   readonly proforma: string;
@@ -562,7 +566,7 @@ export interface MailWords {
   /** The pages below a mail, by what is done there. */
   readonly foot: Names<FootPage>;
   /** What a mail with reports says of each: how many entries it has, and why its file is missing. */
-  readonly reports: Names<"entries" | "gone" | "faulty" | "tooLarge">;
+  readonly reports: Names<"entries" | "invoices" | "gone" | "faulty" | "tooLarge">;
   readonly signInChange: Names<SignInChange>;
   /** What comes next of an order that is not paid yet. */
   readonly onceArrived: string;

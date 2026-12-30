@@ -359,6 +359,8 @@ export const CustomerRoute = Route.union({
   }),
   /** Where to send the money, for whoever pays by themselves. */
   BankTransfer: Route.make("/transfers/:id/:gateway", { params: { id: PayableId, gateway: GatewayName } }),
+  /** The invoices of a month as a file, for whoever has got a link to it from the operator. */
+  SharedInvoices: Route.make("/invoice-files/:token", { params: { token: Schema.String } }),
   /** Where somebody else pays for a customer who has sent them a link. */
   SharedPayment: Route.make("/pay/:token", {
     params: { token: Schema.String },
@@ -461,6 +463,7 @@ const open: ReadonlyArray<Name> = [
   "Invitation",
   "Enter",
   "Unsubscribe",
+  "SharedInvoices",
   "SharedPayment",
   "SharedTransfer",
   "MethodLink",

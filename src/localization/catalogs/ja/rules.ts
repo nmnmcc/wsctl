@@ -145,7 +145,7 @@ export const rule: Messages["rule"] = {
   bank_entry_settled: "この入金は照合済みか、対象外です",
   contact_not_member: "担当者は招待をまだ承諾していません",
   payer_without_address: "担当者に住所がありません",
-  documents_too_many: "1 つのファイルに入れられる 500 件を超えています",
+  documents_too_many: "1 つのファイルに入れられる件数を超えています",
   watched_too_many: "通知を設定できるドメインは 50 件までです",
   backup_gives_way: "新しいバックアップと入れ替わるバックアップです",
   snapshots_full: "スナップショットは 1 台につき 3 つまでです",

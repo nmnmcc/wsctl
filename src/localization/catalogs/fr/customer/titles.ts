@@ -61,6 +61,7 @@ export const titles: CustomerTexts["titles"] = {
   Statement: "Relevé de compte",
   JointPayment: "Payer plusieurs factures",
   BankTransfer: "Virement bancaire",
+  SharedInvoices: "Factures",
   SharedPayment: "Paiement",
   SharedTransfer: "Virement bancaire",
   MethodLink: "Ajouter un moyen de paiement",

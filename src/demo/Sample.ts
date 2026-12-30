@@ -2163,6 +2163,7 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
       hour: 8,
       period: "last_month",
       withFiles: true,
+      invoices: null,
       colleagues: Array.map(yield* office.staff.reports.dispatchRecipients(), ({ id }) => id),
       addresses: ["accountant@example.net"],
       toServer: false,

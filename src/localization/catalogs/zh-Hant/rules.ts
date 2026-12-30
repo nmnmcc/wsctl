@@ -144,7 +144,7 @@ export const rule: Messages["rule"] = {
   bank_entry_settled: "該筆入帳已對應或已忽略",
   contact_not_member: "聯絡人尚未接受邀請",
   payer_without_address: "聯絡人沒有地址",
-  documents_too_many: "單一檔案超過 500 張帳單",
+  documents_too_many: "帳單過多，無法放入一個檔案",
   watched_too_many: "關注的網域超過 50 個",
   backup_gives_way: "新備份會取代此備份",
   snapshots_full: "每台機器最多保留 3 個快照",

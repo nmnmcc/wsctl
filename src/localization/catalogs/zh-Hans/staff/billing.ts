@@ -4,7 +4,6 @@ import type { StaffTexts } from "../../en/staff/index.ts";
 export const billing: StaffTexts["billing"] = {
   overdue: "已逾期",
   pdf: "打开 PDF",
-  manyAsPdf: "账单合并为一个 PDF",
   fee: "手续费",
   internalNote: "内部备注",
   lines: {
@@ -46,6 +45,21 @@ export const billing: StaffTexts["billing"] = {
     },
     note: "内部备注",
     notify: "通过邮件通知客户",
+  },
+  exporting: {
+    title: "导出账单",
+    size: "大小",
+    zip: (size: string) => `ZIP，${size}`,
+    have: (some: string, all: string) => `${all} 张中有 ${some} 张附电子账单`,
+    most: (count: string) => `每个文件最多 ${count} 张`,
+    corrections: "包含贷项与借项通知单",
+    monthly: "每月 1 日自动导出",
+    monthlyHint: (days: string) => `上月的账单，以链接发送，${days} 天内有效`,
+    recipients: "收件人",
+    others: "已保存的条件或格式与此不同",
+    submit: (n: Count) => `导出 ${n.text} 张`,
+    started: "文件准备好后即开始下载",
+    saved: "每月导出已保存",
   },
   reminder: {
     title: "发送提醒",

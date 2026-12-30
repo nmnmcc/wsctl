@@ -144,7 +144,7 @@ export const rule: Messages["rule"] = {
   bank_entry_settled: "该到账已匹配或已忽略",
   contact_not_member: "联系人尚未接受邀请",
   payer_without_address: "联系人没有地址",
-  documents_too_many: "单个文件超过 500 张账单",
+  documents_too_many: "账单过多，无法放入一个文件",
   watched_too_many: "关注的域名超过 50 个",
   backup_gives_way: "新备份会替换此备份",
   snapshots_full: "每台机器最多保留 3 个快照",

@@ -58,7 +58,6 @@ export const titles: StaffTexts["titles"] = {
   Domain: "Domínio",
   DomainPart: "Domínio",
   Invoices: "Faturas",
-  InvoicesFile: "Faturas em um arquivo",
   NewInvoice: "Nova fatura",
   NewOrder: "Novo pedido",
   NewService: "Inserir serviço",

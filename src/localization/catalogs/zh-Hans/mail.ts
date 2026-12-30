@@ -95,6 +95,7 @@ export const mail: Messages["mail"] = {
   },
   reports: {
     entries: "条数",
+    invoices: "账单",
     gone: "插件已停用或移除，此报表无法提供",
     faulty: "插件出错，此报表无法提供；详情见程序日志",
     tooLarge: "文件过大，无法随邮件发送",

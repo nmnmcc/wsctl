@@ -2,7 +2,6 @@ import { inflateSync } from "node:zlib";
 
 import { NodeServices } from "@effect/platform-node";
 import { assert, describe, it, layer, vi } from "@effect/vitest";
-import { eq } from "drizzle-orm";
 import {
   Array,
   Effect,
@@ -36,8 +35,6 @@ import {
   correctionPdf,
   enclosures,
   invoicePdf,
-  invoicesInFile,
-  invoicesPdf,
   ownInvoicePdf,
   ownQuotePdf,
   ownReceiptPdf,
@@ -821,25 +818,6 @@ layer(world, { buildPerTest: true })("The document of", (test) => {
       });
       const { name } = yield* inquiry(invoicePdf(invoice.id));
       assert.strictEqual(name, `Beispiel-GmbH-${sheet.day}-${sheet.number}.pdf`);
-    }),
-  );
-
-  test.effect("many invoices is one file with those that are wanted", () =>
-    Effect.gen(function* () {
-      const { id } = yield* World.addCustomer("Ada");
-      const raise = (due: CalendarDate) => World.onAccount(id, Invoices.raise({ lines: [line("Work", 100)], due }));
-      const [first, second] = [yield* raise(World.begin), yield* raise(World.begin)];
-      yield* operation(
-        Writer.use((writer) =>
-          writer.update(tables.invoices).set({ gateway: "banktransfer" }).where(eq(tables.invoices.id, second.id)),
-        ),
-      );
-      const { sheets } = yield* printedBy(invoicesPdf({}));
-      assert.deepStrictEqual(Array.map(sheets, Struct.get("number")), [first.number, second.number]);
-      assert.strictEqual((yield* sheetOf(invoicesPdf({ gateway: "banktransfer" }))).number, second.number);
-      assert.strictEqual(yield* inquiry(invoicesInFile({ status: "unpaid", from: World.begin })), 2);
-      assert.strictEqual(yield* inquiry(invoicesInFile({ status: "paid" })), 0);
-      yield* missing(inquiry(invoicesPdf({ gateway: "stripe" })));
     }),
   );
 });

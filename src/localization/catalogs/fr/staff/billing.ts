@@ -6,7 +6,6 @@ const plural = pluralOf("fr");
 export const billing: StaffTexts["billing"] = {
   overdue: "En retard",
   pdf: "Ouvrir en PDF",
-  manyAsPdf: "Factures en un seul PDF",
   fee: "Frais",
   internalNote: "Note interne",
   lines: {
@@ -54,6 +53,21 @@ export const billing: StaffTexts["billing"] = {
     },
     note: "Note interne",
     notify: "Informer les clients par e-mail",
+  },
+  exporting: {
+    title: "Exporter des factures",
+    size: "Taille",
+    zip: (size: string) => `ZIP, ${size}`,
+    have: (some: string, all: string) => `${some} sur ${all} avec facture électronique`,
+    most: (count: string) => `${count} au maximum par fichier`,
+    corrections: "Inclure les avoirs et les notes de débit",
+    monthly: "Exporter automatiquement le 1er de chaque mois",
+    monthlyHint: (days: string) => `Les factures du mois précédent, par un lien valable ${days} jours`,
+    recipients: "Destinataires",
+    others: "Enregistré avec d’autres critères ou un autre format",
+    submit: (n: Count) => `Exporter (${n.text})`,
+    started: "Le téléchargement commence dès que le fichier est prêt",
+    saved: "Export mensuel enregistré",
   },
   reminder: {
     title: "Envoyer un rappel",
