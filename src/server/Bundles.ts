@@ -165,19 +165,18 @@ const expectSold = Effect.fnUntraced(function* (
   );
   const { payType } = product;
   if (cycle !== null && (payType === "recurring" ? !Cycle.isRecurring(cycle) : cycle !== payType)) {
-    yield* refuse("cycle_not_offered");
+    return yield* refuse("cycle_not_offered");
   }
   const { services } = yield* Pricing.split(product, quantity);
   // Each part is one thing with a price. Whoever sells it twice adds it twice.
-  if (services > 1) yield* refuse("quantity_not_offered");
+  if (services > 1) return yield* refuse("quantity_not_offered");
   yield* Pricing.chosenFor(
     product,
     { seesHidden: true, wording },
     { choices, cycle: cycle ?? (payType === "recurring" ? "monthly" : payType) },
   );
-  if (!Array.every(addons, (addon) => Array.some(product.addons, ({ id }) => id === addon.productId))) {
-    yield* refuse("addon_not_offered");
-  }
+  const isOffered = Array.every(addons, (addon) => Array.some(product.addons, ({ id }) => id === addon.productId));
+  return isOffered ? undefined : yield* refuse("addon_not_offered");
 });
 
 /** Refuses parts of which one could never be ordered. */
