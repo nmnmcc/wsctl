@@ -4,6 +4,7 @@ import { Array, Number, Option, pipe, Record, Result, Schema, String, Struct } f
 import { choicesOf, Settings } from "#components/Choices";
 import { type KeptCart, KeptDomain, type KeptProduct, CartProduct, languageFor, Quantity } from "#domain/Cart";
 import { Cycle } from "#domain/Cycle";
+import { domainIn } from "#domain/DomainIdeas";
 import { ProductId, StockWaitId } from "#domain/Ids";
 import { isWithin } from "#domain/Options";
 import { NewItem } from "#domain/OwnCart";
@@ -178,7 +179,7 @@ export const usual = (
           source,
           // One that is new is looked for as well, which tells whether somebody can have it.
           wanted: source === "register" ? called : "",
-          name: called === "" && source === "own" ? (inCart ?? "") : called,
+          name: called === "" && source === "own" ? (inCart ?? "") : domainIn(called),
           years: 1,
           authCode: null,
           extras: wish.extra ?? [],

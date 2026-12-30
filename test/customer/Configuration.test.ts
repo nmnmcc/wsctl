@@ -247,6 +247,12 @@ describe("The link to a product", () => {
     assert.deepStrictEqual(wishFor(server("several"), servers), { quantity: 3 });
   });
 
+  it("takes the address of a page for its domain, as the field does", () => {
+    const written = usual(plan, opened({ domain: "own", name: "https://www.my-old-site.example/contact" }));
+    assert.deepInclude(written.domain, { source: "own", name: "my-old-site.example" });
+    assert.deepStrictEqual(usual(server("one"), { name: "www.example.org" }).hosts, ["www.example.org"], "a server");
+  });
+
   it("gives way to what somebody has waited for, and comes before a domain in the cart", () => {
     const kept = { choices: [{ value: OptionValueId.make(id(10)), quantity: 1 }], quantity: 1 };
     assert.strictEqual(usual(plan, { choice: [id(11)] }, kept).options[id(1)]?.value, id(10));
