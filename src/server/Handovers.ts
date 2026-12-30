@@ -5,7 +5,7 @@
 import { and, eq, gte, isNull } from "drizzle-orm";
 import { Array, Effect, Predicate, Struct } from "effect";
 
-import { contactName, type HandoverOffer, type HandoverView, longestOffer } from "#domain/Accounts";
+import { accountName, contactName, type HandoverOffer, type HandoverView, longestOffer } from "#domain/Accounts";
 import * as CalendarDate from "#domain/CalendarDate";
 import { allRights, isCopied, isOver, sets } from "#domain/ContactRights";
 import { NotFound } from "#domain/Errors";
@@ -78,8 +78,8 @@ export const view = Effect.gen(function* () {
     ),
     movesMails: customer.email === owner.email,
     payMethods: Array.map(methods, Struct.get("label")),
-    unpaid: Array.flatMap(unpaid, ({ buyer: { company, name }, number }) =>
-      number === null ? [] : [{ number, buyer: company === "" ? name : company }],
+    unpaid: Array.flatMap(unpaid, ({ buyer, number }) =>
+      number === null ? [] : [{ number, buyer: accountName(buyer) }],
     ),
     offer: offer ?? null,
   } satisfies HandoverView;
@@ -226,7 +226,7 @@ const toPerson = Effect.fnUntraced(function* (userId: UserId) {
 export const listOwn = Effect.fn("Handovers.listOwn")(function* (userId: UserId) {
   return Array.map(yield* toPerson(userId), ({ contact: { customer, id }, until }): OwnInvitation => ({
     id,
-    account: customer.name,
+    account: accountName(customer),
     owner: customer.owner?.name ?? null,
     rights: null,
     until,

@@ -5,7 +5,7 @@
 import { and, eq, isNull } from "drizzle-orm";
 import { Array, DateTime, Duration, Effect, Predicate, Redacted, Struct } from "effect";
 
-import { contactName } from "#domain/Accounts";
+import { accountName, contactName } from "#domain/Accounts";
 import type { CalendarDate } from "#domain/CalendarDate";
 import { couldInvite, invitedFor, isOver, type Standing } from "#domain/ContactRights";
 import { NotFound } from "#domain/Errors";
@@ -156,7 +156,7 @@ export const view = Effect.fn("Invitations.view")(function* (token: Redacted.Red
   const known = yield* read.query.users.findFirst({ where: { email }, columns: { id: true } });
   return {
     _tag: "Open",
-    account: customer.name,
+    account: accountName(customer),
     owner: customer.owner?.name ?? null,
     inviter: inviter === null || inviter.id === customer.ownerId ? null : inviter.name,
     rights,

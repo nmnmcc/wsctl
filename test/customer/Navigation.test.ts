@@ -27,7 +27,8 @@ const person = (accounts: number): UserSession => ({
 
 const session: CustomerSession = {
   id: CustomerId.make("01981b6c-0000-7000-8000-000000000002"),
-  name: "Schmidt & Töchter",
+  name: "Lena Schmidt",
+  company: "Schmidt & Töchter",
   email,
   as: { _tag: "Owner", id, name: "Lena Schmidt" },
   errand: null,

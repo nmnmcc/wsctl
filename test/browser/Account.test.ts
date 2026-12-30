@@ -33,7 +33,7 @@ import { at, consentOf, entryOf, firstOf, newcomer, newsOf, Office, send, servic
 
 const language = (page: Page) => asked(() => page.evaluate("document.documentElement.lang"));
 
-/** The menu at the end of the bar, which is named after the account that the page shows. */
+/** The menu at the end of the bar, which is named after who is signed in and the account that the page shows. */
 const menuOf = (page: Page, account: string) => page.getByRole("button", { name: `Account: ${account}`, exact: true });
 
 /** Where somebody writes a new ticket, and a way from there to another page. */
@@ -1317,7 +1317,7 @@ layer(services, {
       const form = first.locator("dialog[open]");
       yield* asked(() => form.getByLabel("Name", { exact: true }).fill(club));
       yield* asked(() => form.getByRole("button", { name: "Create" }).click());
-      yield* asked(() => menuOf(first, club).waitFor());
+      yield* asked(() => menuOf(first, `Robin · ${club}`).waitFor());
       assert.isTrue(new URL(first.url()).searchParams.has("account"));
 
       // The first of both goes on in the next tab, and is the one that was chosen last from then on.
@@ -1334,7 +1334,7 @@ layer(services, {
       yield* asked(() => menuOf(first, "Robin").waitFor());
       yield* asked(() => menuOf(first, "Robin").click());
       yield* asked(() => first.getByRole("link", { name: club }).click());
-      yield* asked(() => menuOf(first, club).waitFor());
+      yield* asked(() => menuOf(first, `Robin · ${club}`).waitFor());
       yield* asked(() => next.reload({ waitUntil: "networkidle" }));
       yield* asked(() => menuOf(next, "Robin").waitFor());
 
@@ -1344,7 +1344,7 @@ layer(services, {
       yield* asked(() => profile.getByRole("button", { name: "Save" }).click());
       yield* asked(() => first.locator(".toasts .toast", { hasText: "Saved" }).waitFor());
       yield* asked(() => first.reload({ waitUntil: "networkidle" }));
-      yield* asked(() => menuOf(first, renamed).waitFor());
+      yield* asked(() => menuOf(first, `Robin · ${renamed}`).waitFor());
       yield* asked(() => next.reload({ waitUntil: "networkidle" }));
       yield* asked(() => menuOf(next, "Robin").click());
       yield* asked(() => next.getByRole("link", { name: renamed }).waitFor());

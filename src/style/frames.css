@@ -114,9 +114,19 @@
 }
 .account-name {
   max-inline-size: 12rem;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  line-height: 1.25;
+  text-align: start;
+
+  &,
+  & > .menu-about {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  & > .menu-about {
+    display: block;
+    line-height: inherit;
+  }
 }
 .account-who {
   display: grid;

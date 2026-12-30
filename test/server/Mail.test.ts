@@ -319,6 +319,19 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
     }),
   );
 
+  test.effect("name the company of an account to whoever gets into it", () =>
+    Effect.gen(function* () {
+      const { id } = yield* World.addCustomer("Ada Lovelace", { company: "Analytical Engines Ltd" });
+      yield* Post.deliver(toCustomer(id), {
+        _tag: "PermissionsGranted",
+        customerId: id,
+        permissions: ["services"],
+        until: DateTime.makeUnsafe("2025-01-15T21:30:00Z"),
+      });
+      assert.include((yield* Post.onlyLetter).subject, "in the account of Analytical Engines Ltd");
+    }),
+  );
+
   test.effect("tell a new colleague who has invited them, and as what", () =>
     Effect.gen(function* () {
       const ada = yield* Post.addAdmin({ email: email("ada@example.com"), name: "Ada Brandt" });
@@ -485,7 +498,7 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
       yield* World.setRules({ suspendAfter: 4 });
       const { id } = yield* World.addCustomer();
       const { id: serviceId } = yield* World.running(id, yield* World.addProduct({ prices: { monthly: 1000 } }));
-      yield* World.liveThrough("2025-02-19");
+      yield* Effect.forEach(["2025-02-15", "2025-02-19"], World.liveThrough);
       World.isWith(yield* World.serviceNow(serviceId), { status: "suspended" });
       const [invoice] = yield* World.unpaid(id);
       assert.isDefined(invoice);
@@ -496,7 +509,7 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
       assert.lengthOf(told, 1);
       const { subject, text } = yield* Effect.orDie(Effect.fromNullishOr(told[0]));
       assert.match(subject, /suspended until US\$10\.00 is paid$/u);
-      assert.include(text, "Due date: 19 Feb 2025");
+      assert.include(text, "Due date: 15 Feb 2025");
       assert.include(text, "The service resumes as soon as the payment has arrived.");
       assert.include(text, `/invoices/${invoice.id}`);
 

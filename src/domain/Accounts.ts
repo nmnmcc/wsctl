@@ -74,6 +74,10 @@ export const located = <
 export const Profile = located(Schema.Struct(profile));
 export type Profile = typeof Profile.Type;
 
+/** What an account is called to anybody else than its owner: as its company, if it is for one. */
+export const accountName = ({ company, name }: Pick<Buyer, "company" | "name">): string =>
+  company === "" ? name : company;
+
 /** Whoever pays, as invoices name them. Their taxes follow from where they are and from their number. */
 export const Buyer = Schema.Struct(Struct.pick(profile, ["name", "company", "address", "taxId"]));
 export type Buyer = typeof Buyer.Type;

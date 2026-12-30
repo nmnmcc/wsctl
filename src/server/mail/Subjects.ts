@@ -5,6 +5,7 @@
  */
 import { Array, DateTime, Effect, Option, Predicate, Record, Redacted, String, Struct } from "effect";
 
+import { accountName } from "#domain/Accounts";
 import { Activity } from "#domain/Activity";
 import * as Amount from "#domain/Amount";
 import { addDays, CalendarDate, daysUntil, startOfMonth } from "#domain/CalendarDate";
@@ -1232,17 +1233,18 @@ type Uses<Name extends Purpose> = Effect.Effect<About<FactsFor<VariableOf<Name>>
 
 const nameOfAccount = Effect.fnUntraced(function* (id: CustomerId) {
   const { read } = yield* Database;
-  const { name } = yield* asked(read.query.customers.findFirst({ where: { id }, columns: { name: true } }));
-  return name;
+  return accountName(
+    yield* asked(read.query.customers.findFirst({ where: { id }, columns: { company: true, name: true } })),
+  );
 });
 
 /** When an account closes or has closed, with its name. */
 const closingOf = Effect.fnUntraced(function* (id: CustomerId) {
   const { read } = yield* Database;
-  const { closing, name: customer } = yield* asked(
-    read.query.customers.findFirst({ where: { id }, columns: { name: true, closing: true } }),
+  const { closing, ...account } = yield* asked(
+    read.query.customers.findFirst({ where: { id }, columns: { company: true, name: true, closing: true } }),
   );
-  return { customer, ...(yield* asked(Effect.succeed(closing ?? undefined))) };
+  return { customer: accountName(account), ...(yield* asked(Effect.succeed(closing ?? undefined))) };
 });
 
 /** What a customer asked to be done with their data, and by when they hear of it. */
@@ -1349,7 +1351,7 @@ const abouts = {
     const { read } = yield* Database;
     const { customer } = yield* asked(read.query.contacts.findFirst({ where: { id }, with: { customer: true } }));
     return {
-      facts: ({ format }) => ({ customer: customer.name, until: format.instantWithZone(until), link }),
+      facts: ({ format }) => ({ customer: accountName(customer), until: format.instantWithZone(until), link }),
     };
   }),
   InvitationDeclined: Effect.fnUntraced(function* ({ customerId, name: invited }) {

@@ -833,6 +833,7 @@ const findCustomer = Effect.fn("Sessions.customerOf")(function* (digest: Uint8Ar
         customer: {
           id: customers.id,
           name: customers.name,
+          company: customers.company,
           currency: customers.currency,
           timeZone: customers.timeZone,
           gateway: customers.gateway,

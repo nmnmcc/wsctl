@@ -1458,6 +1458,7 @@ export const rightsTo = (...permissions: ReadonlyArray<ContactPermission>): Righ
 export const contactOf = (id: CustomerId, permissions: ReadonlyArray<ContactPermission>): CustomerSession => ({
   id,
   name: "Ada Lovelace",
+  company: "",
   email: Email.make("ada@example.com"),
   as: {
     _tag: "Contact",
