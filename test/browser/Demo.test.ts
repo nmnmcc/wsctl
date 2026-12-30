@@ -518,13 +518,14 @@ layer(host, { timeout: "3 minutes", excludeTestServices: true })("The demo", (it
       assert.deepStrictEqual([...problems, ...(yield* obstacles(page))], []);
 
       // Once a website here has the domain, what its server lacks is copied there before the domain follows.
+      yield* asked(() => page.setViewportSize(wide));
       yield* asked(() => link("Services").click());
       const website = main.locator("tbody tr", { hasText: "Lena Schmidt" });
       yield* asked(() => website.getByRole("link", { name: "Starter", exact: true }).click());
-      yield* asked(() => main.locator("a[href$='/edit']").first().click());
+      yield* asked(() => link("Edit: Billing").click());
       yield* asked(() => main.getByRole("textbox", { name: "Domain" }).fill("toechter.de"));
       yield* asked(() => main.getByRole("button", { name: "Save" }).click());
-      yield* asked(() => main.locator("a[href$='/edit']").first().waitFor());
+      yield* asked(() => office.getByRole("heading", { level: 1, name: "Starter – toechter.de" }).waitFor());
       yield* asked(() => link("Domains").click());
       yield* asked(() => link("toechter.de").first().click());
       yield* asked(() => link("Name servers").click());
