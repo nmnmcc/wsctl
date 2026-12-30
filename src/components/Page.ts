@@ -28,6 +28,8 @@ export const Page = Html.component({
   model: Schema.Null,
   message: Schema.Never,
   reads: { around: Around },
+  // A form without a title of its own is called like its page where somebody confirms what they have asked for.
+  shares: ({ props }) => props.title,
 }).make({
   init: () => null,
   update: ($) => $.model,

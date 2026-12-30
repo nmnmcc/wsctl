@@ -45,6 +45,7 @@ import { SaysWrong } from "./Blamed.ts";
 import { Failure, isDenial } from "./Failure.ts";
 import { GoingOn, goneTo } from "./GoingOn.ts";
 import { isTaking } from "./Insertion.ts";
+import { Page } from "./Page.ts";
 import { pursued, Purpose } from "./Purpose.ts";
 import { Rights } from "./Rights.ts";
 import { SentByKey } from "./SentByKey.ts";
@@ -503,6 +504,7 @@ const build = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R, RO>
               : loses(values, about, submission._tag === "Pending"),
       },
       unsent: { provider: Unsent, optional: true },
+      page: { provider: Page, optional: true },
     },
     shares: { key: Within, value: () => null, schema: Schema.Null, receives: ["Changed"] },
   }).make({
@@ -626,7 +628,7 @@ const build = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R, RO>
                 onSuccess: (decoded) => {
                   const next = $.set({ ...$.model, tried: null, submission: pending }).send(
                     Purpose,
-                    pursued($.reads.unsaved?.title ?? null, names?.(decoded)),
+                    pursued($.reads.unsaved?.title ?? $.reads.page ?? null, names?.(decoded)),
                   );
                   const { subject: about } = $.props;
                   const other = isOtherwise ? argsOtherwise?.(decoded, about) : undefined;
