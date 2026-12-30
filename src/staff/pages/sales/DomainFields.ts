@@ -1,5 +1,5 @@
 /** The fields for the record of a domain, whether it is new or changes. */
-import { Array, Option } from "effect";
+import { Array, Option, Schema } from "effect";
 import type { Html } from "effect/ui/html";
 
 import { nameLanguages } from "#components/domain/NameLanguages";
@@ -7,15 +7,19 @@ import type * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { WayField } from "#components/PayMethods";
 import { RegistrantFields } from "#components/Registrant";
+import { serviceChoice } from "#components/ServiceChoices";
 import type { Wording } from "#components/Words";
 import type { DomainEdit } from "#domain/Domains";
 import { abilitiesIn, canHave } from "#domain/Modules";
 import type { Currency } from "#domain/Money";
 import { noNumber } from "#domain/Problem";
+import type { StaffServiceEntry } from "#domain/Services";
 import { type HostName, isInternational } from "#domain/Text";
-import { DomainExtra, DomainStatus } from "#domain/Vocabulary";
+import { DomainExtra, DomainStatus, OpenServiceStatus } from "#domain/Vocabulary";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 import { registrarChoices } from "#localization/Cells";
+
+const isOpen = Schema.is(OpenServiceStatus);
 
 type Written = Omit<typeof DomainEdit.Encoded, "nextDue"> & { readonly nextDue: string };
 
@@ -26,6 +30,8 @@ export interface Known {
   readonly currency: Currency;
   /** The currency of the registrar, if the registry wants more for this name. Its renewal is priced in that. */
   readonly premium: { readonly currency: string } | null;
+  /** What its customer has, as one of these can include it. */
+  readonly services: ReadonlyArray<StaffServiceEntry>;
 }
 
 export const DomainFields = <M, Whole extends object>(
@@ -34,12 +40,13 @@ export const DomainFields = <M, Whole extends object>(
   texts: StaffTexts,
   fields: Fields.Fields<M, Whole>,
   record: Form.Cell<Written, Whole>,
-  { currency, name, premium }: Known,
+  { currency, name, premium, services }: Known,
 ) => {
   const { vocabulary } = words.messages;
   const { domain: own, domains, ...sales } = texts.sales;
   const extras = Form.at(record, "agreedExtras");
   const renewal = Form.at(record, "premiumRenewal");
+  const included = Form.at(record, "includedIn");
   const abilities = abilitiesIn(words.naming.modules, record.value.registrar);
   const extraField = (extra: DomainExtra) => {
     const others = Array.filter(extras.value, (held) => held.extra !== extra);
@@ -83,6 +90,19 @@ export const DomainFields = <M, Whole extends object>(
       fields.optionalDay(Form.at(record, "priceGuaranteedUntil"), {
         label: words.messages.common.priceGuaranteedUntil,
       }),
+      Array.isReadonlyArrayNonEmpty(services) &&
+        fields.optionalSelect(included, {
+          label: vocabulary.domainField.includedIn,
+          none: words.messages.common.none,
+          // One that has ended stays what it is until somebody chooses another.
+          options: Array.map(
+            Array.filter(
+              services,
+              ({ id, parentId, status }) => (parentId === null && isOpen(status)) || id === included.value,
+            ),
+            (service) => serviceChoice(words, service),
+          ),
+        }),
       premium !== null &&
         fields.decimal(
           { ...renewal, value: renewal.value ?? noNumber },

@@ -5,6 +5,7 @@ import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import { Columns } from "#components/Chart";
+import { Copyable } from "#components/Copyable";
 import { Loaded, LoadedPage } from "#components/Loaded";
 import * as More from "#components/More";
 import { Page } from "#components/Page";
@@ -12,8 +13,10 @@ import { Detail, Figures, Part, PartLink } from "#components/Record";
 import { Facts } from "#components/Show";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
+import { CustomerRoute } from "#customer/routes";
 import { PromotionId } from "#domain/Ids";
 import type { PromotionUse, PromotionView } from "#domain/Promotions";
+import type { SiteView } from "#domain/Site";
 
 import { commands, queries } from "../../Client.ts";
 import { RecordLog } from "../../History.ts";
@@ -65,6 +68,15 @@ const Menu = More.make("PromotionDeeds", PromotionId, {
     backTo: () => StaffRoute.Promotions.href(),
   }),
 });
+
+/** The link that brings the code into the store, to what it is for. */
+const linkWith = ({ url }: Pick<SiteView, "url">, { code, domains }: PromotionView): string => {
+  const search = { promotion: code };
+  return new URL(
+    domains === null ? CustomerRoute.Store.href({ search }) : CustomerRoute.DomainSearch.href({ search }),
+    url,
+  ).href;
+};
 
 /** As many of its orders are shown. The list of orders has them all. */
 const latest = 5;
@@ -192,6 +204,18 @@ export const Promotion = Html.component({
             [own.newCustomersOnly, promotion.newCustomersOnly ? yes : null],
             [own.presentCustomersOnly, promotion.presentCustomersOnly ? yes : null],
             [own.notes, promotion.notes === "" ? null : promotion.notes],
+            // Whoever follows it has the code in the cart.
+            [
+              own.link,
+              Copyable(h, {
+                props: {
+                  text: linkWith(visit.site, promotion),
+                  label: words.messages.common.copyLink,
+                  look: "text",
+                  about: promotion.code,
+                },
+              }),
+            ],
           ]),
         );
       };

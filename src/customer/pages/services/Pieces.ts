@@ -245,7 +245,11 @@ export const Pieces = Html.component({
       });
     const cost = (piece: Piece) =>
       Piece.match(piece, {
-        Domain: () => registration !== null && priceWithTerm(words, registration.recurring, registration.years),
+        Domain: () =>
+          registration !== null &&
+          (registration.inclusion === null
+            ? priceWithTerm(words, registration.recurring, registration.years)
+            : messages.invoice.includedWith(translate(registration.inclusion.service.product))),
         Hosting: () => price(service),
         Certificate: () => null,
         Mail: () => null,

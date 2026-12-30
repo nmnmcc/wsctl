@@ -65,7 +65,7 @@ export const Years = Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 10
 const hasLanguage = (kind: DomainKind, name: HostName): boolean => kind === "register" && isInternational(name);
 
 /** The rule for the language of a domain, whoever writes it down. */
-const languageFits = fitting(
+export const DomainLanguageFits = fitting(
   "language",
   "idn_language",
   ({
@@ -94,14 +94,14 @@ export const KeptDomain = Schema.Struct({
    * registrar is told none.
    */
   language: Schema.NullOr(NameLanguage),
-}).check(languageFits);
+}).check(DomainLanguageFits);
 export type KeptDomain = typeof KeptDomain.Type;
 
 export const CartDomain = Schema.Struct({
   ...KeptDomain.fields,
   /** What the registry of the extension asks. It is only said when the order is placed, as it tells who someone is. */
   answers: Schema.optionalKey(Answers),
-}).check(languageFits);
+}).check(DomainLanguageFits);
 export type CartDomain = typeof CartDomain.Type;
 
 /** The language of a domain as it was chosen, or as it is likely for whoever reads `reader`, where it has one. */

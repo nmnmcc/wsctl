@@ -2,7 +2,7 @@ import { assert, expect, layer } from "@effect/vitest";
 import { Array, Effect, Redacted, String } from "effect";
 
 import type { Purpose, Topic } from "#domain/Message";
-import type { TemplateName } from "#domain/Templates";
+import { TemplateName } from "#domain/Templates";
 import { catalogs } from "#localization/Catalogs";
 import { concealed, type Facts, itemsOf } from "#server/mail/Facts";
 import { compose } from "#server/mail/Letter";
@@ -81,6 +81,21 @@ layer(Post.layer)("Letters", (test) => {
       const page = "https://my.example/login";
       assert.match(own.html, /<p[^>]*>See <a href="([^"]*)"[^>]*>\1<\/a> for all\.<br><a href="\1"[^>]*>Open<\/a>/u);
       assert.include(own.text, `See ${page} for all.\nOpen: ${page}\n`);
+    }),
+  );
+
+  test.effect("name the page that a row leads to, as its address is too long for a telephone", () =>
+    Effect.gen(function* () {
+      const bare = yield* Effect.forEach(TemplateName.literals, (name) =>
+        Effect.map(seen(name), ({ html }) =>
+          Array.map([...String.matchAll(/<td class="line"[^>]*>https?:[^<]*/gu)(html)], ([row]) => `${name}: ${row}`),
+        ),
+      );
+      assert.deepStrictEqual(Array.flatten(bare), []);
+      assert.match(
+        (yield* seen("LastDayAhead")).html,
+        /<td[^>]*>Change plan<\/td><td[^>]*><a href="https:[^"]*"[^>]*>Open<\/a>/u,
+      );
     }),
   );
 

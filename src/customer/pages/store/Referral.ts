@@ -1,5 +1,5 @@
 /** Where the link of an affiliate leads: it is remembered who brought the visitor, who goes on to the store. */
-import { DateTime, Schema } from "effect";
+import { DateTime, Option, pipe, Schema } from "effect";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
@@ -9,7 +9,7 @@ import { NotFound } from "#domain/Errors";
 
 import { Basket, Change, changing } from "../../Basket.ts";
 import { aside } from "../../Client.ts";
-import { CustomerRoute, type ProductPath } from "../../routes.ts";
+import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 
@@ -25,9 +25,16 @@ const Message = UiSchema.TaggedEnum({
   Unknown: {},
 });
 
-const { Product, Store } = Router.navigable(CustomerRoute);
+/** The pages to which the link can lead on. Nothing else in its address leads anywhere. */
+const isInStore = Schema.is(CustomerRoute.subset(["Store", "ProductGroup", "Product", "DomainSearch"]));
 
-const productAt = ([group, , product]: ProductPath) => Product.replace({ params: { group, product } });
+const onwardTo = (address = "") =>
+  pipe(
+    CustomerRoute.parse(address),
+    Option.filter(isInStore),
+    Option.getOrElse(() => CustomerRoute.Store()),
+    (page) => Router.replace(CustomerRoute, page).pipe(Command.asNoop),
+  );
 
 export const Referral = Html.component({
   name: "Referral",
@@ -49,7 +56,7 @@ export const Referral = Html.component({
       ),
     update: ($, message) => {
       const { params, search } = $.props.route;
-      const onward = (search.to === undefined ? Store.replace() : productAt(search.to)).pipe(Command.asNoop);
+      const onward = onwardTo(search.to);
       return Message.match(message, {
         Counted: () => {
           const { openedAt, site } = $.reads.visit;

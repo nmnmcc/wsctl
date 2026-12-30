@@ -485,11 +485,7 @@ export const Checkout = Html.component({
           domains: contents.domains,
           forWhom: { ...forWhom, other: Option.getOrNull(Option.map(who, nameOf)) },
           hrefOf: (name) => CustomerRoute.Checkout.href({ search: { domain: name } }),
-          isPremium: (name) =>
-            Option.exists(
-              Option.flatMap(known, (all) => domainIn(all, name)),
-              ({ premium }) => premium,
-            ),
+          quoted: (name) => Option.flatMap(known, (all) => domainIn(all, name)),
           onPick: (picked) => Message.Picked({ who: picked }),
           onYears: (domain, years) => Message.Changed({ domains: [{ ...domain, years }] }),
           pointing,

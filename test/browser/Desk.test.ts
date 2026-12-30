@@ -1758,7 +1758,7 @@ layer(services, {
       assert.deepStrictEqual(yield* cutOff(page), []);
 
       // Nothing is owed for what is only written.
-      yield* asked(() => parts.getByRole("link", { name: /^Drafts/u }).click());
+      yield* asked(() => parts.getByRole("link", { name: /^Draft/u }).click());
       yield* asked(() => page.waitForURL("**/admin/invoices?status=draft"));
       yield* asked(() => total.waitFor({ state: "detached" }));
       assert.deepStrictEqual(problems, []);

@@ -99,6 +99,8 @@ Not the same as cancelling: the law gives this right, and what was paid goes bac
 | to publish (changes)                             | veröffentlichen                               | publier                             | publicar                   | 公開する                    | 发布                      | 發布                      |
 | version (of what is published)                   | Version                                       | version                             | versão                     | バージョン                  | 版本                      | 版本                      |
 | to withdraw (a version of a file)                | zurückziehen                                  | retirer                             | retirar                    | 提供を終了する              | 下架                      | 下架                      |
+| to revoke (a link that was sent)                 | zurückziehen                                  | annuler                             | cancelar                   | 取り消す                    | 撤销                      | 撤銷                      |
+| to cancel (a request that waits)                 | zurückziehen                                  | annuler                             | cancelar                   | 取り下げる                  | 撤回                      | 撤回                      |
 | to offer again (a withdrawn version)             | wieder anbieten                               | proposer à nouveau                  | oferecer de novo           | 提供を再開する              | 重新上架                  | 重新上架                  |
 | monthly revenue                                  | monatlicher Umsatz                            | chiffre d’affaires mensuel          | receita mensal             | 月間売上                    | 每月收入                  | 每月收入                  |
 | reading (of what is used)                        | Messwert                                      | relevé                              | leitura                    | 測定値                      | 读数                      | 讀數                      |
@@ -206,7 +208,7 @@ A test looks for them in the catalogs, so that one thing does not get two names.
 | `de`               | /-in                                                              | /‑in, with a hyphen at which no line ends     |
 | `zh-Hant`          | 加值(?!稅)                                                        | 儲值                                          |
 | `zh-Hant`          | 控制台                                                            | 控制面板                                      |
-| `zh-Hans`          | 续期                                                              | 续费                                          |
+| `zh-Hans`          | 续期(?!间)                                                        | 续费                                          |
 | `ja`               | クレジット残高                                                    | 残高                                          |
 | `ja`               | 標準の                                                            | 既定の                                        |
 | `ja`               | 無料分                                                            | プラン込みの使用量                            |

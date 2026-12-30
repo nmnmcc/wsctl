@@ -17,6 +17,7 @@ import { LiveDomainStatus, LiveServiceStatus, OpenCustomerStatus, RunningService
 import { isOwnCredit } from "./Books.ts";
 import * as tables from "./database/schema/index.ts";
 import { within } from "./database/Search.ts";
+import { priceOn } from "./IncludedDomains.ts";
 import { countryOf } from "./NetworkCountries.ts";
 import type { Relieved } from "./Taxes.ts";
 import { converted, ownCurrency, worth, worths } from "./Worths.ts";
@@ -483,7 +484,7 @@ const leaves = (question: Question) => {
     select ${domains.customerId}, ${named("Domain", domains.id, domains.name)}, 'domain', to_jsonb(${domains.extension}),
       ${domains.registeredOn}, null,
       ${domains.endedOn}, ${domains.status}::text, null, true,
-      ${due(domains.recurringAmount, sql`${question.areDomainsTaxed}::boolean`, question.relieved)} / (12 * ${domains.years})
+      ${due(priceOn(domains.nextInvoice), sql`${question.areDomainsTaxed}::boolean`, question.relieved)} / (12 * ${domains.years})
     from ${domains}
     join ${customers} on ${customers.id} = ${domains.customerId}
     ${theirGroup}
@@ -628,7 +629,7 @@ export const queries: { readonly [Name in ReportName]: (question: Question) => Q
       where ${isRecurring(services)}
       union all
       select 'domain', to_jsonb(${domains.extension}), ${customers.currency},
-        ${due(domains.recurringAmount, sql`${question.areDomainsTaxed}::boolean`, question.relieved)} / (12 * ${domains.years}) + coalesce((
+        ${due(priceOn(domains.nextInvoice), sql`${question.areDomainsTaxed}::boolean`, question.relieved)} / (12 * ${domains.years}) + coalesce((
           select sum(${due(domainExtras.recurringAmount, sql`${question.areDomainsTaxed}::boolean`, question.relieved)}) / 12
           from ${domainExtras}
           where ${domainExtras.domainId} = ${domains.id} and ${domainExtras.status} = 'active' and ${domainExtras.endsOn} is null
@@ -682,7 +683,7 @@ export const queries: { readonly [Name in ReportName]: (question: Question) => Q
             and (${inArray(services.status, LiveServiceStatus.literals)} or ${services.terminatedOn} is not null)
           union all
           select 'new', 'domain', to_jsonb(${domains.extension}), ${customers.currency},
-            ${due(domains.recurringAmount, sql`${question.areDomainsTaxed}::boolean`, question.relieved)} / (12 * ${domains.years})
+            ${due(priceOn(domains.nextInvoice), sql`${question.areDomainsTaxed}::boolean`, question.relieved)} / (12 * ${domains.years})
           from ${domains}
           join ${customers} on ${customers.id} = ${domains.customerId}
           ${theirGroup}
@@ -785,7 +786,7 @@ export const queries: { readonly [Name in ReportName]: (question: Question) => Q
           and (${services.endsOn} is null or renewal.day < ${services.endsOn})
         union all
         select date_trunc('month', renewal.day)::date, ${customers.currency},
-          ${due(domains.recurringAmount, sql`${question.areDomainsTaxed}::boolean`, question.relieved)}
+          ${due(priceOn(sql`renewal.day`), sql`${question.areDomainsTaxed}::boolean`, question.relieved)}
         from ${domains}
         join ${customers} on ${customers.id} = ${domains.customerId}
         ${theirGroup}

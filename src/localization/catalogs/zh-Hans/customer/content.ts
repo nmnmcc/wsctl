@@ -5,7 +5,6 @@ export const content: CustomerTexts["content"] = {
     title: "标题",
     others: "其他新闻",
     subscribe: "订阅",
-    copyLink: "复制链接",
     mail: "邮件",
     empty: "没有新闻",
     all: "全部",

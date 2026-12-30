@@ -599,6 +599,7 @@ export const sales: StaffTexts["sales"] = {
       unsold: "商店未販售",
       promoted: "優惠活動",
       premium: "溢價網域",
+      included: "包含在服務中",
       planned: "已安排其他調整",
       ending: "生效前結束",
     },

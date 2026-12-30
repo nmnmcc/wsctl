@@ -405,6 +405,10 @@ export const vocabulary: Messages["vocabulary"] = {
     new: "Novidade",
     sale: "Em promoção",
   },
+  inclusionTerm: {
+    first: "Somente o primeiro período",
+    always: "Todos os períodos enquanto o serviço existir",
+  },
   domainExtra: {
     idProtection: "Proteção de identidade",
     records: "Registros DNS",
@@ -497,6 +501,7 @@ export const vocabulary: Messages["vocabulary"] = {
     status: "Status",
     price: "Preço",
     priceGuaranteedUntil: "Preço garantido até",
+    includedIn: "Incluído em",
     years: "Anos por renovação",
     premium: "Renovação premium",
     expiresOn: "Expira em",

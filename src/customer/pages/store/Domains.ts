@@ -12,7 +12,7 @@ import { Loaded } from "#components/Loaded";
 import { Breaking, type Mood, Notice, Status } from "#components/Show";
 import { Table } from "#components/Table";
 import type { Wording } from "#components/Words";
-import type { Amount } from "#domain/Amount";
+import * as Amount from "#domain/Amount";
 import { KeptDomain, languageFor } from "#domain/Cart";
 import type { DomainPrices } from "#domain/Extensions";
 import type { Language } from "#domain/Language";
@@ -37,7 +37,7 @@ import { Trial } from "./Trial.ts";
 
 interface Term {
   readonly years: number;
-  readonly price: Amount;
+  readonly price: Amount.Amount;
 }
 
 /** For how long a domain can be had, and at what price. What has no price is not offered. */
@@ -206,11 +206,14 @@ export const Finds = <M, C extends View.Children<M>[number]>(
   { awaited = [], currency, domains }: Omit<FoundSoFar, "awaited"> & Partial<Pick<FoundSoFar, "awaited">>,
   {
     action,
+    comes = () => false,
     more = null,
     recordOf,
   }: {
     /** Until its registry has answered, it is there but off, so that no row grows with the answer. */
     readonly action: (found: FoundDomain, isAwaited: boolean) => C;
+    /** Whether it costs nothing with the product that it is found for. */
+    readonly comes?: (found: FoundDomain) => boolean;
     /** What is told of each beside its price. */
     readonly more?: "code" | "renewal" | null;
     /** Where it stands who has one, if the page may be left for that. */
@@ -244,7 +247,12 @@ export const Finds = <M, C extends View.Children<M>[number]>(
       },
       {
         name: texts.domain.register,
-        cell: (found) => priceIn(words, texts, currency, found, "register"),
+        cell: (found) => {
+          const price = priceIn(words, texts, currency, found, "register");
+          return price === null || !comes(found)
+            ? price
+            : h.div(texts.included, h.div.class("small faint").children(words.messages.common.priceOtherwise(price)));
+        },
         isNumber: true,
       },
       ...(more === "renewal"
@@ -293,7 +301,15 @@ export const TermChoice = <M>(
   words: Wording,
   texts: StoreTexts,
   look: Look,
-  { kind, name, years }: KeptDomain,
+  {
+    includedYears = null,
+    kind,
+    name,
+    years,
+  }: Pick<KeptDomain, "kind" | "name" | "years"> & {
+    /** The term that costs nothing beside what is ordered with it. */
+    readonly includedYears?: number | null;
+  },
   label: string,
   chosen: (years: number) => M,
 ) =>
@@ -318,7 +334,12 @@ export const TermChoice = <M>(
                 id: `years-${name}`,
                 name: `years-${name}`,
                 label,
-                options: termChoices(words, texts, currency, terms),
+                options: termChoices(
+                  words,
+                  texts,
+                  currency,
+                  Array.map(terms, (term) => (term.years === includedYears ? { ...term, price: Amount.zero } : term)),
+                ),
                 value: `${years}`,
                 isRequired: true,
                 onPick: (value) => Option.getOrUndefined(Option.map(Number.parse(value), chosen)),

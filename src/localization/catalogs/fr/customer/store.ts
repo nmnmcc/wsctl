@@ -55,6 +55,9 @@ export const store: CustomerTexts["store"] = {
     }),
   addons: "Options supplémentaires",
   put: "Ajouter au panier",
+  copyReferral: "Copier le lien d’affiliation",
+  /** Parts of the form in which something is not as the link to the page wants it. */
+  linkedNoMore: (parts: string): string => `Choix du lien qui ne sont plus disponibles : ${parts}`,
   addHosting: "Ajouter un hébergement",
   taxed: (taxes: string): string => `Dont ${taxes}`,
   untaxed: (taxes: string): string => `Plus ${taxes}`,
@@ -252,6 +255,7 @@ export const store: CustomerTexts["store"] = {
     checkOutFor: (amount: string): string => `Finaliser la commande, ${amount}`,
     code: "Code promotionnel",
     codeUsed: (code: string): string => `Code promotionnel ${code}`,
+    codeKept: (code: string): string => `Code promotionnel ${code} dans le panier`,
     apply: "Appliquer",
   },
   checkout: {

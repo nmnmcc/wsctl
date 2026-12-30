@@ -51,6 +51,7 @@ import * as Acceptance from "./Acceptance.ts";
 import * as Accounts from "./Accounts.ts";
 import { actingAdmin, Actor } from "./Actor.ts";
 import * as Authors from "./Authors.ts";
+import * as Carts from "./Carts.ts";
 import * as Consequences from "./Consequences.ts";
 import * as Corrections from "./Corrections.ts";
 import { Database, Writer } from "./database/Database.ts";
@@ -496,7 +497,7 @@ export const quoteOrder = Effect.fn("Quotes.quoteOrder")(function* (customerId: 
     [customerId],
     withAccount(customerId)(Effect.flatMap(HeldOrders.hold(wanted), ({ order }) => HeldOrders.place(order, {}))),
   );
-  return yield* operation(withAccount(customerId)(offerOrder(wanted)));
+  return yield* operation(withAccount(customerId)(Effect.tap(offerOrder(wanted), () => Carts.takeOut(wanted.cart))));
 });
 
 /** The deposit that a quote asks for, if any. */

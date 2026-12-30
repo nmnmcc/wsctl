@@ -10,6 +10,7 @@ import { Reach } from "#domain/Campaigns";
 import { anyService, type Choices } from "#domain/Conditions";
 import { FollowUpInput, Moment, Outlook, topics } from "#domain/FollowUps";
 import { FollowUpId } from "#domain/Ids";
+import { needsConsent } from "#domain/Message";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
 import { commands, queries } from "../../Client.ts";
@@ -57,7 +58,8 @@ type Kind = Typed["_tag"];
 /** The same number of days at another moment, and the services that were named if it has some. */
 const movedTo = (moment: Typed, kind: Kind): Typed => {
   const of = "of" in moment ? moment.of : anyService;
-  return kind === "Registered" ? { _tag: kind, days: moment.days } : { _tag: kind, days: moment.days, of };
+  const { days } = moment;
+  return kind === "Registered" || kind === "CartLeft" ? { _tag: kind, days } : { _tag: kind, days, of };
 };
 
 const readReach = Schema.decodeOption(Reach);
@@ -89,7 +91,15 @@ export const FollowUpInputs = <M, Whole extends typeof FollowUpInput.Encoded>(
     h.div.class("stack").children(
       h.div.class("row").children(
         fields.select(
-          { path: `${moment.path}._tag`, value: value._tag, set: (kind) => moment.set(movedTo(value, kind)) },
+          {
+            path: `${moment.path}._tag`,
+            value: value._tag,
+            // A cart is reminded of only with consent.
+            set: (kind) => ({
+              ...moment.set(movedTo(value, kind)),
+              ...(kind === "CartLeft" && !needsConsent(category.value) ? { kind: "offer" } : {}),
+            }),
+          },
           {
             label: own.moment,
             options: Array.map(Struct.keys(Moment.cases), (kind) => ({ value: kind, label: own.moments[kind] })),

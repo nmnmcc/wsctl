@@ -23,6 +23,7 @@ import { DomainLink } from "../../Links.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
+import { ListCustomerServices } from "../customers/Records.ts";
 import { DomainFields } from "./DomainFields.ts";
 import { GetInformation } from "./DomainRegistry.ts";
 import { GetDomain } from "./GetDomain.ts";
@@ -80,7 +81,19 @@ export const EditDomain = Html.component({
   model: Schema.Null,
   message: Message,
   reads: { words: Words, texts: Texts, visit: Visit },
-  queries: { domain: { query: GetDomain, args: ({ props: { route } }) => ({ params: route.params }) } },
+  queries: {
+    domain: { query: GetDomain, args: ({ props: { route } }) => ({ params: route.params }) },
+    services: {
+      query: ListCustomerServices,
+      args: ({ queries: { domain }, reads: { visit } }) =>
+        Option.getOrUndefined(
+          Option.map(
+            Option.filter(AsyncResult.value(domain), () => visit.may("services")),
+            ({ customer }) => ({ query: { customerId: customer.id } }),
+          ),
+        ),
+    },
+  },
 })
   .make({
     init: () => null,
@@ -113,6 +126,10 @@ export const EditDomain = Html.component({
                 name: domain.name,
                 currency: recurring.currency,
                 premium,
+                services: Option.match(AsyncResult.value(h.queries.services), {
+                  onNone: () => [],
+                  onSome: ({ entries }) => entries,
+                }),
               });
               const status = fields.cell("status");
               const expiresOn = fields.cell("expiresOn");
@@ -189,4 +206,4 @@ export const EditDomain = Html.component({
       });
     },
   })
-  .pipe(Component.provide([GetDomain.layer, GetInformation.layer, ChangeRecord.layer]));
+  .pipe(Component.provide([GetDomain.layer, ListCustomerServices.layer, GetInformation.layer, ChangeRecord.layer]));

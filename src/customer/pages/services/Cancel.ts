@@ -1,5 +1,5 @@
 /** How a customer ends a service: when, what becomes of its domain, and what follows from it. */
-import { Option, Schema } from "effect";
+import { Array, Option, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Command, Component, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
@@ -86,7 +86,11 @@ export const Cancel = Html.component({
             ? [
                 {
                   icon: "domain" as const,
-                  name: own.keepsDomain(format.host(registration.name), format.money(registration.recurring)),
+                  // What the service includes costs something once it has ended.
+                  name: own.keepsDomain(
+                    format.host(registration.name),
+                    format.money(registration.inclusion?.usual ?? registration.recurring),
+                  ),
                   end: format.day(registration.nextDue),
                 },
               ]
@@ -97,6 +101,14 @@ export const Cancel = Html.component({
                   end: format.day(registration.expiresOn ?? registration.nextDue),
                 },
               ]),
+        ...Array.map(
+          Array.filter(service.includedDomains, ({ id: one, isIncluded }) => isIncluded && one !== registration?.id),
+          (one) => ({
+            icon: "domain" as const,
+            name: own.keepsDomain(format.host(one.name), format.money(one.usual)),
+            end: format.day(one.from),
+          }),
+        ),
         service.isShared
           ? { icon: "server", name: own.stays }
           : {

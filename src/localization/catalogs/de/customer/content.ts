@@ -10,7 +10,6 @@ export const content: CustomerTexts["content"] = {
     title: "Titel",
     others: "Weitere Neuigkeiten",
     subscribe: "Abonnieren",
-    copyLink: "Link kopieren",
     mail: "E-Mail",
     empty: "Keine Neuigkeiten",
     all: "Alle",

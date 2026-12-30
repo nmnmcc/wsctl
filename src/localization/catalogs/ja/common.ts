@@ -42,6 +42,7 @@ const shape: Readonly<Record<Shape, string>> = {
   file_extension: "形式：.pdf",
   file_size: "ファイルサイズの上限超過",
   file_type: "対応していないファイル形式",
+  needs_consent: "カートについてのメールには同意が必要なため、お知らせまたは特典のみ",
   idn_language: "言語の指定は a～z 以外の文字を含む新しい名前のみ",
   host: "形式：example.com",
   host_below: "ドメインの下の名前のみ。@ と * は不可",
@@ -201,6 +202,7 @@ export const common: Common = {
   moveUp: "上へ",
   moveDown: "下へ",
   copy: "コピー",
+  copyLink: "リンクをコピー",
   copied: "コピーしました",
   notCopied: "コピーできませんでした",
   back: "戻る",
@@ -273,6 +275,7 @@ export const common: Common = {
     planned: (moment: string): string => `${moment} 開始予定`,
   },
   priceFrom: (price: string, day: string) => `${day} から ${price}`,
+  priceOtherwise: (price: string) => `通常 ${price}`,
   priceGuaranteedUntil: "価格の据え置き期限",
   /** Which days something is about. */
   spans: {

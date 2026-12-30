@@ -83,6 +83,24 @@ layer(World.layer, { buildPerTest: true })("Work by hand", (test) => {
     }),
   );
 
+  test.effect("is in the list once it is left to the staff, be its order paid and looked at or not", () =>
+    Effect.gen(function* () {
+      const admin = yield* Desk.addAdmin("Ada");
+      const { id } = yield* World.addCustomer();
+      const ordered = Effect.fnUntraced(function* (setup: "order" | "payment") {
+        const values = { module: null, moduleSettings: {}, setup };
+        const product = yield* World.addProduct({ prices: { monthly: 1000 }, values });
+        yield* World.order(id, { products: [World.cartProduct(product)] });
+        yield* World.work;
+      });
+      yield* ordered("payment");
+      assert.notInclude(yield* waitingFor(admin), "Service");
+      yield* ordered("order");
+      assert.strictEqual(yield* World.mailsOf("StaffSetup"), 1);
+      assert.include(yield* waitingFor(admin), "Service");
+    }),
+  );
+
   test.effect("is asked of the department that the operator chose for it, once", () =>
     Effect.gen(function* () {
       const department = yield* Desk.addDepartment("Technik");

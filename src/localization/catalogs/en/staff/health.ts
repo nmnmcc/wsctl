@@ -121,8 +121,7 @@ export const health = {
     ScannerSilent: (detail: string) => `Virus scanner not answering; uploaded files wait for their check (${detail})`,
     VariableUnknown: (names: string) => `Unknown to wsctl and without effect: ${names}`,
     DiskFull: (free: string, size: string) => `Only ${free} of ${size} free on the disk with the files of wsctl`,
-    BackupDirectoryClosed: (directory: string, detail: string) =>
-      `Nothing can be written into the directory for backups ${directory} (${detail})`,
+    BackupDirectoryClosed: (detail: string) => `Nothing can be written into the directory for backups (${detail})`,
     MailServerClosed: (server: string, detail: string) => `No access to the mail server ${server} (${detail})`,
     SenderUnproven: (domain: string, records: string) => `No record for ${records} in the DNS of ${domain}`,
     SenderDoubted: (domain: string, proofs: string) => `${proofs} not passed by the last test email from ${domain}`,

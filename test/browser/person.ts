@@ -1131,21 +1131,27 @@ export const unbegun = (page: Page) =>
     (found) => (found === 0 ? [] : ["makes something, and the cursor is in none of its fields"]),
   );
 
-/** Tables and charts of which nobody hears what they are, as they have no name. */
+/**
+ * Tables and charts of which nobody hears what they are, as they have no name. A table takes its own from the heading
+ * above it as soon as the scripts of the page run.
+ */
 const nameless = (page: Page) =>
   Effect.map(
-    asked(() =>
-      page.locator(":is(table, figure):visible:not([aria-hidden=true] *)").evaluateAll((all) =>
-        // oxlint-disable-next-line effecttsgo/prefer-effect-array -- This runs in the page, which does not have it.
-        all.flatMap((part) => {
-          // Browsers call a table by its caption, but not a figure.
-          const caption = part instanceof HTMLTableElement ? part.caption : null;
-          const named = [caption, ...(part.ariaLabelledByElements ?? [])];
-          // oxlint-disable-next-line effecttsgo/prefer-effect-array -- As above.
-          const name = part.ariaLabel ?? named.map((heading) => heading?.textContent ?? "").join(" ");
-          // oxlint-disable-next-line effecttsgo/prefer-effect-string -- Nor this.
-          return name.trim() === "" ? [part.outerHTML] : [];
-        }),
+    Effect.andThen(
+      ready(page),
+      asked(() =>
+        page.locator(":is(table, figure):visible:not([aria-hidden=true] *)").evaluateAll((all) =>
+          // oxlint-disable-next-line effecttsgo/prefer-effect-array -- This runs in the page, which does not have it.
+          all.flatMap((part) => {
+            // Browsers call a table by its caption, but not a figure.
+            const caption = part instanceof HTMLTableElement ? part.caption : null;
+            const named = [caption, ...(part.ariaLabelledByElements ?? [])];
+            // oxlint-disable-next-line effecttsgo/prefer-effect-array -- As above.
+            const name = part.ariaLabel ?? named.map((heading) => heading?.textContent ?? "").join(" ");
+            // oxlint-disable-next-line effecttsgo/prefer-effect-string -- Nor this.
+            return name.trim() === "" ? [part.outerHTML] : [];
+          }),
+        ),
       ),
     ),
     Array.map((html) => `has no name: ${String.takeLeft(200)(html)}`),
