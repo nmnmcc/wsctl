@@ -6,10 +6,11 @@ import { LimitedTask } from "#domain/DailyWork";
 import {
   type CheckName,
   checks,
+  CompanyRule,
   type Finding,
   type Health,
   type Holding,
-  Lacking,
+  type Lacking,
   type Program,
   Step,
   type StepState,
@@ -20,6 +21,7 @@ import type { ModuleView } from "#domain/Modules";
 import { grants } from "#domain/Permission";
 import { keyStateAt } from "#domain/Staff";
 import { ScannerState } from "#domain/Stores";
+import { isUnionOpen } from "#domain/TaxRules";
 
 import packageJson from "../../package.json" with { type: "json" };
 import * as Backups from "./Backups.ts";
@@ -323,9 +325,13 @@ export const firstSteps = Effect.gen(function* () {
     colleagues: read.$count(tables.admins),
     order: read.$count(orders),
   });
-  const lacking = Array.filter(Lacking.literals, (rule) => settings[rule] === null);
+  const rules = yield* read.query.taxRules.findMany({ columns: { area: true, country: true, level: true } });
+  const lacks: Partial<Record<Step, ReadonlyArray<Lacking>>> = {
+    company: Array.filter(CompanyRule.literals, (rule) => settings[rule] === null),
+    taxes: isUnionOpen(rules, settings) ? ["unionTaxes"] : [],
+  };
   const isDone = {
-    company: Array.isReadonlyArrayEmpty(lacking),
+    company: true,
     security: (yield* oneStepOnly) === 0,
     mail: MailSending.isReady(way),
     taxes: settings.taxes && counts.taxes > 0,
@@ -368,10 +374,10 @@ export const firstSteps = Effect.gen(function* () {
             : { _tag: "Count", count: counts[step] };
   return Array.map(Step.literals, (step): StepState => ({
     step,
-    isDone: isDone[step],
+    isDone: isDone[step] && Array.isReadonlyArrayEmpty(lacks[step] ?? []),
     holding: holdingOf(step),
     isTest:
       (step === "payment" || step === "registrar") && Array.some(modules[step], (one) => Array.contains(tests, one)),
-    lacks: step === "company" ? lacking : [],
+    lacks: lacks[step] ?? [],
   }));
 }).pipe(Effect.withSpan("Health.firstSteps"));

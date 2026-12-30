@@ -154,6 +154,7 @@ export const health: StaffTexts["health"] = {
     test: "テストモード",
     /** What of a step is not there yet. */
     lacks: (what) => `未入力：${what}`,
+    unionTaxes: "他の EU 諸国",
     ready: "必須の手順はすべて完了",
     left: (steps: Count) => plural(steps, { other: `必須の手順が残り ${steps.text} 件あります` }),
     go: "はじめの手順を表示",

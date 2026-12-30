@@ -338,6 +338,8 @@ export const ProgramRule = Schema.Literals([
   "price_notice_again",
   "price_notice_short",
   "price_changed",
+  /** The operator does not sell to private customers there. */
+  "country_not_served",
   "price_not_held",
   "price_guaranteed",
   "password_not_held",

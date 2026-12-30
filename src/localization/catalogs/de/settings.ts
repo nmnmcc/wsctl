@@ -221,6 +221,10 @@ export const settings: Messages["settings"] = {
       label: "Selbst geschriebene Positionen besteuern",
       help: "Vorgabe für Positionen, die das Team auf Rechnungen und Angebote schreibt",
     },
+    sellsInUnion: {
+      label: "An Privatkunden in anderen EU-Staaten verkaufen",
+      help: "Unternehmen mit bestätigter USt-IdNr. können immer bestellen",
+    },
 
     registration: { label: "Kontoerstellung" },
     verifyEmail: { label: "Bestätigte E-Mail-Adresse für Bestellungen verlangen" },

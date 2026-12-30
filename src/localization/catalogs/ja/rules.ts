@@ -352,6 +352,7 @@ export const rule: Messages["rule"] = {
   price_notice_short: "顧客への通知が遅すぎます",
   price_notice_again: "顧客に通知済みのため、新しいメールが必要です",
   price_changed: "価格が変更されました",
+  country_not_served: "この国からのご注文には、確認済みの VAT 番号が必要です",
   price_not_held: "価格が日ごとに変わるため、見積書は作成できません",
   price_guaranteed: "価格の据え置き期間中のため、値上げできません",
   password_not_held: "パスワードを含む注文のため、見積書は作成できません",

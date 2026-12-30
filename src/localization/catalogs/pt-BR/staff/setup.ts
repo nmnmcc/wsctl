@@ -1050,6 +1050,10 @@ export const setup: StaffTexts["setup"] = {
     lastAnswer: "Última resposta",
     union: "Adicionar regras da UE",
     ofDestination: "Alíquota de cada país",
+    unionSales: "Pessoas físicas em outros países da UE",
+    unsold: "Sem vendas",
+    unionOpen: (count: Count) =>
+      `Pessoas físicas não pagam impostos em ${count.text} outros países da UE, pois não há regra para eles`,
     unionMissing: "Países que faltam",
     unionUntaxed: "Áreas sem imposto",
     unionAreas: "Ilhas Canárias, Ceuta e Melilla: 0%",

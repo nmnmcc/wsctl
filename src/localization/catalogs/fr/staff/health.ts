@@ -224,6 +224,7 @@ export const health: StaffTexts["health"] = {
     test: "Mode test",
     /** What of a step is not there yet. */
     lacks: (what) => `Il manque : ${what}`,
+    unionTaxes: "autres pays de l’UE",
     ready: "Aucune étape requise en attente",
     left: (steps: Count) =>
       plural(steps, {

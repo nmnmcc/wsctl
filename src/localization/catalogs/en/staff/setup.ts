@@ -1030,6 +1030,10 @@ export const setup = {
     union: "Add EU rules",
     /** Each state gets a rule with the rate that it has published itself. */
     ofDestination: "Rate of each country",
+    unionSales: "Private customers in other EU countries",
+    unsold: "No sales",
+    unionOpen: (count: Count) =>
+      `Private customers pay no taxes in ${count.text} other EU countries, as no rule applies there`,
     unionMissing: "Missing countries",
     unionUntaxed: "Untaxed areas",
     unionAreas: "Canary Islands, Ceuta and Melilla: 0%",

@@ -988,6 +988,10 @@ export const setup: StaffTexts["setup"] = {
     lastAnswer: "Letzte Antwort",
     union: "EU-Regeln hinzufügen",
     ofDestination: "Satz des jeweiligen Landes",
+    unionSales: "Privatkunden in anderen EU-Staaten",
+    unsold: "Kein Verkauf",
+    unionOpen: (count: Count) =>
+      `Privatkunden zahlen in ${count.text} anderen EU-Staaten keine Steuern, da dort keine Regel gilt`,
     unionMissing: "Fehlende Staaten",
     unionUntaxed: "Steuerfreie Gebiete",
     unionAreas: "Kanarische Inseln, Ceuta und Melilla: 0 %",

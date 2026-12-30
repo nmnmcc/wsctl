@@ -1058,6 +1058,10 @@ export const setup: StaffTexts["setup"] = {
     lastAnswer: "Dernière réponse",
     union: "Ajouter les règles de l’UE",
     ofDestination: "Taux de chaque pays",
+    unionSales: "Particuliers des autres pays de l’UE",
+    unsold: "Pas de vente",
+    unionOpen: (count: Count) =>
+      `Aucune taxe pour les particuliers dans ${count.text} autres pays de l’UE, faute de règle`,
     unionMissing: "Pays manquants",
     unionUntaxed: "Territoires sans TVA",
     unionAreas: "Îles Canaries, Ceuta et Melilla : 0 %",

@@ -142,6 +142,7 @@ export const health: StaffTexts["health"] = {
     test: "测试模式",
     /** What of a step is not there yet. */
     lacks: (what) => `缺少：${what}`,
+    unionTaxes: "其他欧盟国家",
     ready: "必需步骤已全部完成",
     left: (steps: Count) => plural(steps, { other: `还有 ${steps.text} 个必需步骤待完成` }),
     go: "查看入门步骤",

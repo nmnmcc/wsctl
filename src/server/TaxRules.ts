@@ -6,6 +6,7 @@ import { Refused } from "#domain/Errors";
 import { database, memberStates, untaxedAreas } from "#domain/EuropeanUnion";
 import type { TaxRuleId } from "#domain/Ids";
 import { type Rate, zero } from "#domain/Rate";
+import { companyCountry } from "#domain/Settings";
 import { type RateSource, ruleAt, type TaxRuleInput, type TaxRuleView, type UnionRules } from "#domain/TaxRules";
 import type { CountryCode } from "#domain/Text";
 import { catalogs } from "#localization/Catalogs";
@@ -18,6 +19,7 @@ import { refused } from "./modules/ModuleError.ts";
 import { StandardRates } from "./modules/StandardRates.ts";
 import { asked, audit, first, inquiry, known, office, operation } from "./Operation.ts";
 import { verifyPlace } from "./Places.ts";
+import * as Settings from "./Settings.ts";
 
 /** Where a rule has its rate from. */
 const sourceOf = ({ follows, rate }: Pick<typeof taxRules.$inferSelect, "follows" | "rate">): RateSource =>
@@ -153,13 +155,20 @@ export const unionProposal = Effect.map(missing, (places) => ({ name: valueAdded
 );
 
 /**
- * Adds a rule for every member state of the European Union that has none, with its own rate or for all of them that of
- * one state. Those that are there stay as they are.
+ * Says what private customers in the other member states of the European Union pay: every state that has no rule gets one,
+ * with its own rate or with that of the state of the operator, or they cannot order. Rules that are there stay as they are.
  */
-export const addUnion = Effect.fn("TaxRules.addUnion")(function* ({ name, rateOf: state }: UnionRules) {
+export const addUnion = Effect.fn("TaxRules.addUnion")(function* ({ name, way }: UnionRules) {
+  if (way === "none") return yield* Effect.asVoid(operation(Settings.save({ sellsInUnion: false })));
+  const { settings } = yield* inquiry(office);
   const rates = yield* published;
-  yield* operation(
+  const home = way === "ours" ? Option.fromNullOr(companyCountry(settings)) : Option.none();
+  if (way === "ours" && !Option.exists(home, (country) => HashMap.has(rates, country))) {
+    return yield* new Refused({ rule: "tax_rate_not_published" });
+  }
+  return yield* operation(
     Effect.gen(function* () {
+      yield* Settings.save({ sellsInUnion: true });
       const writer = yield* Writer;
       const { areas, countries } = yield* missing;
       const states = yield* Effect.forEach(countries, (country) => verifyPlace({ country, area: "" }));
@@ -167,7 +176,7 @@ export const addUnion = Effect.fn("TaxRules.addUnion")(function* ({ name, rateOf
       const rules = [
         ...Array.getSomes(
           Array.map(states, ({ country }) => {
-            const follows = state ?? country;
+            const follows = Option.getOrElse(home, () => country);
             return Option.map(HashMap.get(rates, follows), (rate) => ({ country, area: null, rate, follows }));
           }),
         ),

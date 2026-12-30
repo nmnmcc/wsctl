@@ -31,7 +31,7 @@ interface Place {
   /** The page that has what comes of the step. Whoever may not open it has nothing to do in the step either. */
   readonly tag: StaffRoute["_tag"];
   /** Where the step is done, or, once it is, where there is what came of it. */
-  readonly href: (isDone: boolean) => string;
+  readonly href: (isDone: boolean, lacks: StepState["lacks"]) => string;
 }
 
 /** What is asked for in a step, in front of the list of them. */
@@ -44,7 +44,8 @@ const places: Readonly<Record<Step, Place>> = {
   taxes: {
     icon: "percent",
     tag: "TaxRules",
-    href: () => StaffRoute.TaxRules.href(),
+    href: (_, lacks) =>
+      StaffRoute.TaxRules.href(Array.contains(lacks, "unionTaxes") ? { search: { union: "new" } } : {}),
   },
   currencies: {
     icon: "currency",
@@ -113,7 +114,7 @@ const Steps = <M>(h: Html.H<M>, { texts, visit, words }: Reads, label: string, s
     label,
     Array.map(steps, ({ holding, isDone, isTest, lacks, step }) => {
       const { href, icon, tag } = places[step];
-      const address = href(isDone);
+      const address = href(isDone, lacks);
       return {
         key: step,
         name: own.step[step],
@@ -124,14 +125,19 @@ const Steps = <M>(h: Html.H<M>, { texts, visit, words }: Reads, label: string, s
           ? Status(h, "warn", own.test)
           : isDone
             ? Status(h, "good", own.done)
-            : isRequired(step) &&
-              Status(
-                h,
-                "warn",
-                Array.isReadonlyArrayEmpty(lacks)
-                  ? own.open
-                  : own.lacks(words.format.list(Array.map(lacks, (rule) => texts.settings.setting[rule].label))),
-              ),
+            : Array.isReadonlyArrayNonEmpty(lacks)
+              ? Status(
+                  h,
+                  "warn",
+                  own.lacks(
+                    words.format.list(
+                      Array.map(lacks, (what) =>
+                        what === "unionTaxes" ? own.unionTaxes : texts.settings.setting[what].label,
+                      ),
+                    ),
+                  ),
+                )
+              : isRequired(step) && Status(h, "warn", own.open),
       };
     }),
   );

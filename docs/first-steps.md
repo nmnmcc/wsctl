@@ -58,8 +58,10 @@ charge:
    rule for an area comes before the one for its country, and that before the one for everywhere. The **Sample calculation**
    below the rules shows what a private person and a company in some country pay for one of your products by them.
 
-If you are in the European Union, wsctl can do the second step: **Add EU rules** makes a rule for each
-member state with the rate that it publishes, and [keeps it up to date](billing.md#rates-of-the-european-union).
+If you are in the European Union, a rule for your own country is not enough, as private customers in the other member states
+would pay no taxes. **First steps** calls that missing until you have decided. **Add EU rules** does what you choose there: a rule
+for each member state with the rate that it publishes, which wsctl [keeps up to date](billing.md#rates-of-the-european-union), your
+own rate in all of them, or no sales to private customers there.
 
 Companies in another country can buy without your taxes, because they owe the tax themselves: the reverse charge. For
 that, switch on the authorities that know their numbers in **Settings → Tax authorities**. **VIES** knows those of the

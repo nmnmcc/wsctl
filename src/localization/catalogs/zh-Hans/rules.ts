@@ -348,6 +348,7 @@ export const rule: Messages["rule"] = {
   price_notice_short: "通知客户的时间过晚",
   price_notice_again: "已通知客户，需要另发一封邮件",
   price_changed: "价格已发生变化",
+  country_not_served: "该国家的订单须提供已确认的增值税号",
   price_not_held: "价格每天变动，无法报价",
   price_guaranteed: "仍在价格保证期内，不能涨价",
   password_not_held: "订单含有密码，无法报价",

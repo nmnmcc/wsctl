@@ -149,7 +149,7 @@ export const shopperOf = Effect.fn("Store.shopperOf")(function* ({
     } satisfies Shopper;
   }
   const currency = Struct.pick(yield* Currencies.chosen(wanted), ["code", "decimals"]);
-  const { relief, taxes } = yield* Taxes.of(stranger);
+  const { isServed, relief, taxes } = yield* Taxes.of(stranger);
   return {
     buyer: {
       id: null,
@@ -160,6 +160,7 @@ export const shopperOf = Effect.fn("Store.shopperOf")(function* ({
       terms: { discount: Rate.zero, relief },
       taxes,
       // Who orders registers on the same day.
+      isServed,
       billingDay: Pricing.billingDayOf(settings, today),
       seesHidden: false,
       prices,

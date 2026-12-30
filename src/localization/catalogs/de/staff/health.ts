@@ -190,6 +190,7 @@ export const health: StaffTexts["health"] = {
     test: "Testmodus",
     /** What of a step is not there yet. */
     lacks: (what) => `Fehlt: ${what}`,
+    unionTaxes: "andere EU-Staaten",
     ready: "Keine erforderlichen Schritte offen",
     left: (steps: Count) =>
       plural(steps, {

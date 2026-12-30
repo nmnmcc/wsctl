@@ -26,7 +26,14 @@ const rules = [
 
 const region = (country: string, area = "") => ({ country: CountryCode.make(country), area });
 
-const usual = { companyAddress: region("DE"), taxCompound: false, taxes: true, taxInclusive: true, taxPerLine: false };
+const usual = {
+  companyAddress: region("DE"),
+  sellsInUnion: true,
+  taxCompound: false,
+  taxes: true,
+  taxInclusive: true,
+  taxPerLine: false,
+};
 const reverseCharge = { en: "Reverse charge" };
 
 const at = (country: string, area = ""): Taxed => ({

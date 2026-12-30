@@ -208,7 +208,15 @@ export const RequiredStep = Schema.Literals(["company", "mail", "payment", "prod
 export type RequiredStep = typeof RequiredStep.Type;
 
 /** What of the company has to be known before anybody can become a customer. */
-export const Lacking = Schema.Literals(["companyAddress", "companyEmail"]);
+export const CompanyRule = Schema.Literals(["companyAddress", "companyEmail"]);
+export type CompanyRule = typeof CompanyRule.Type;
+
+/** What a step can still lack while the rest of it is there. */
+export const Lacking = Schema.Literals([
+  ...CompanyRule.literals,
+  /** What private customers in the other member states of the European Union pay, if the company is in it. */
+  "unionTaxes",
+]);
 export type Lacking = typeof Lacking.Type;
 
 /** What there is of what a step is about. */

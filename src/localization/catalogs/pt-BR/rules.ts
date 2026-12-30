@@ -352,6 +352,7 @@ export const rule: Messages["rule"] = {
   price_notice_short: "Clientes seriam avisados tarde demais",
   price_notice_again: "Clientes já avisados; é preciso um novo e-mail",
   price_changed: "Preço alterado nesse meio-tempo",
+  country_not_served: "Pedidos deste país só com número de IVA confirmado",
   price_not_held: "O preço muda de um dia para o outro, por isso não há orçamento",
   price_guaranteed: "Preço garantido, por isso não há aumento",
   password_not_held: "Pedido com senha, por isso não há orçamento",

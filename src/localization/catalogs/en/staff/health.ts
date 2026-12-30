@@ -182,6 +182,7 @@ export const health = {
     test: "Test mode",
     /** What of a step is not there yet. */
     lacks: (what: string): string => `Missing: ${what}`,
+    unionTaxes: "other EU countries",
     ready: "No required steps open",
     left: (steps: Count) =>
       plural(steps, { one: `${steps.text} required step open`, other: `${steps.text} required steps open` }),
