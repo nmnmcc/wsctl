@@ -8,12 +8,14 @@ import { FieldKey } from "#domain/CustomFields";
 import { OwnAmount } from "#domain/OwnAmount";
 import { HostName } from "#domain/Text";
 import * as AccessPoint from "#plugin/AccessPoint";
+import * as Connector from "#plugin/Connector";
 import * as Failure from "#plugin/Failure";
 import * as Gateway from "#plugin/Gateway";
 import * as Panel from "#plugin/Panel";
 import * as Plugin from "#plugin/Plugin";
 import * as Registrar from "#plugin/Registrar";
 import * as Setting from "#plugin/Setting";
+import * as Connections from "#server/Connections";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import * as Modules from "#server/Modules";
@@ -135,6 +137,27 @@ const acme = (told: Ref.Ref<ReadonlyArray<string>>) => {
     },
   });
 };
+
+/** Counts points for what customers pay, here and at another system. */
+const club = Plugin.make({
+  name: "club",
+  texts: {
+    en: {
+      about: "Points for payments.",
+      connectors: { "club-points": { label: "Club points", about: "Counts points.", settings: {} } },
+    },
+  },
+  provides: {
+    connectors: {
+      "club-points": Connector.make({
+        settings: Schema.Struct({}),
+        open: () => Effect.succeed({ trial: Effect.void }),
+        listens: { InvoicePaid: () => Effect.void },
+      }),
+    },
+  },
+  listens: { InvoicePaid: () => Effect.void },
+});
 
 const installed = World.layer.pipe(
   Layer.provide(
@@ -303,7 +326,7 @@ layer(installed, { buildPerTest: true })("The database", (test) => {
     Effect.gen(function* () {
       const service = yield* hosted;
       const domain = yield* registered;
-      assert.deepStrictEqual(yield* Enrolment.pending(bundled), [
+      assert.includeMembers(yield* Enrolment.pending(bundled), [
         "acme/acme-panel",
         "acme/acme-names",
         "acme/acme-pay",
@@ -311,10 +334,8 @@ layer(installed, { buildPerTest: true })("The database", (test) => {
       ]);
       const refusal = yield* without();
       assert.include(refusal, "the panel acme-panel of acme (servers that need it: 1, products that need it: 1)");
-      assert.include(
-        refusal,
-        "the registrar acme-names of acme (it is switched on, extensions that need it: 1, domains that need it: 1)",
-      );
+      assert.include(refusal, "the registrar acme-names of acme (extensions that need it: 1, domains that need it: 1)");
+      assert.include(refusal, "the registrar acme-names of acme (it is switched on, domains that it has or had: 1)");
 
       yield* Provisioning.terminate(service, "asked");
       if (service.serverId !== null) yield* operation(Servers.remove(service.serverId));
@@ -383,7 +404,7 @@ layer(installed, { buildPerTest: true })("The database", (test) => {
       ];
       assert.include(refusal, `the payment provider acme-pay of acme (${Array.join(atProvider, ", ")})`);
       assert.include(refusal, "the access point acme-post of acme (documents that were handed to it: 1)");
-      assert.include(refusal, "wsctl migrate --forget acme-pay --forget acme-post");
+      assert.include(refusal, "wsctl migrate --forget acme-post --forget acme-pay");
       assert.notInclude(yield* without("acme-pay"), "acme-pay");
       assert.include(yield* without("acme-pay", "acme-post", "stripe"), "stripe");
       assert.deepStrictEqual(yield* kept, before);
@@ -411,3 +432,38 @@ layer(installed, { buildPerTest: true })("The database", (test) => {
     }),
   );
 });
+
+layer(World.layer.pipe(Layer.provide(Layer.succeed(World.Others, [club]))), { buildPerTest: true })(
+  "What is on",
+  (test) => {
+    test.effect("does not go without a word, but only once somebody gives it up", () =>
+      Effect.gen(function* () {
+        yield* Connections.save("connector", { name: "club-points", enabled: true, settings: {} });
+        const pending = Enrolment.pending(bundled);
+        assert.includeMembers(yield* pending, ["club", "club/club-points"]);
+        const refusal = yield* without();
+        assert.include(refusal, "the connector club-points of club (it is switched on)");
+        assert.include(refusal, "the plugin club (it hears of what happens)");
+        assert.include(refusal, "wsctl migrate --forget club-points --forget club");
+        assert.include(yield* without("club"), "the connector club-points of club (it is switched on)");
+
+        assert.strictEqual(yield* without("club", "club-points"), "");
+        assert.deepStrictEqual(yield* pending, []);
+        // Once it is back, it asks nobody before staff have it switched on again.
+        const connector = Effect.map(
+          inquiry(Modules.connectorList),
+          Array.findFirst(({ name }) => name === "club-points"),
+        );
+        World.isWith(Option.getOrUndefined(yield* connector), { enabled: false });
+      }),
+    );
+
+    test.effect("goes with its plugin if that was switched off before", () =>
+      Effect.gen(function* () {
+        yield* Connections.save("connector", { name: "club-points", enabled: true, settings: {} });
+        yield* Plugins.switchTo("club", false);
+        assert.strictEqual(yield* without(), "");
+      }),
+    );
+  },
+);

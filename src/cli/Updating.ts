@@ -16,7 +16,7 @@ const placeOf = Effect.fnUntraced(function* (backup: string) {
 
 const forgotten = Flag.String("forget").pipe(
   Flag.withDescription(
-    "A module whose plugin is gone for good. What is kept of it is forgotten, such as the payment methods of customers. Can be given several times",
+    "A plugin that is gone for good, or a module of one. What is kept of it is forgotten, such as the payment methods of customers. Can be given several times",
   ),
   Flag.atLeast(0),
 );

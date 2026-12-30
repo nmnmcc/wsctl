@@ -113,27 +113,29 @@ stands with what it said.
 
 A plugin cannot go while something needs it, as a server without its panel or a domain without its registrar could only
 fail. `wsctl migrate` then changes nothing, names what is in the way, and `wsctl serve` does not start: servers and
-products of a panel, extensions and domains of a registrar, invoices on their way through an access point, and whatever is
-still switched on. Install the plugin again, move them elsewhere or let them end, switch it off, and remove it after
-that.
+products of a panel, extensions and domains of a registrar, and invoices on their way through an access point. Install the
+plugin again, move them elsewhere or let them end, and remove it after that.
 
-Other records can do without the plugin, but would lose what they say of it:
+The rest can do without the plugin, but something would end or be lost:
 
+- what is switched on, such as a connector that tells another system of every payment, and a plugin that [hears of what
+  happens](#hearing-of-what-happens) by itself,
 - the payment methods that customers keep at a provider, and how customers see it, as you have set it up,
 - that a provider was chosen for a customer, a service, a domain or an invoice,
 - at which registrar a domain was that has ended,
 - to which access point a document was handed.
 
 A plugin can also be gone by mistake, as when its name got lost from `WSCTL_PLUGINS`. So `wsctl migrate` changes nothing
-here either, and says how many there are of each. If the plugin is to go for good, name each of its modules that the
-message names:
+here either, and says what it is. As wsctl does not start until that is settled, nothing happens meanwhile that the plugin
+would not hear of. To remove a plugin on purpose, switch it off first. If it is gone already and is not to come back, name it, and each of
+its modules that the message names:
 
 ```bash
 wsctl migrate --forget our-bank
 ```
 
-With Docker, that is `docker compose run --rm migrate migrate --forget our-bank`. The payment methods, and how
-customers see the provider, are then deleted, and the other records name no module any more. Only [going
+With Docker, that is `docker compose run --rm migrate migrate --forget our-bank`. What was switched on is off then, the payment methods and
+how customers see the provider are deleted, and the other records name no module any more. Only [going
 back](operating.md#go-back) to the moment before undoes that. The provider does not hear of it, as nobody can speak to it any
 more. If it is to forget the payment methods as well, remove them on the page of each customer while the plugin is still
 installed.

@@ -1,31 +1,33 @@
 /**
- * Has the database know the drivers that the plugins bring, and no others.
- * What wsctl acts upon refers to them, so no record names a driver that is not
- * there. One that is still needed cannot go: whoever removes a plugin moves
- * what it serves elsewhere and switches its modules off before that. And as a
- * plugin can also be gone by mistake, what is kept of its modules, such as the
- * payment methods of customers, is forgotten only when somebody says so.
+ * Has the database know what the plugins bring, and nothing else. What wsctl
+ * acts upon refers to its driver, so no record names one that is not there. A
+ * driver that is still needed cannot go: whoever removes a plugin moves what it
+ * serves elsewhere before that. And as a plugin can also be gone by mistake,
+ * what was on, such as a connector that tells another system of every payment,
+ * and what is kept, such as the payment methods of customers, is given up only
+ * when somebody says so.
  */
-import { Array, Data, Effect, Schema, Struct } from "effect";
-import { SqlClient } from "effect/sql";
+import { Array, Data, Effect, Record, Schema, Struct } from "effect";
+import { SqlClient, type SqlError, Statement } from "effect/sql";
 
-import { type ModuleKind, ModuleName } from "#domain/Modules";
+import { ModuleKind, ModuleName } from "#domain/Modules";
 import { OpenDomainStatus } from "#domain/Vocabulary";
 
 import { type Candidate, type Checked, fitting, loadable } from "./Loader.ts";
 
-/**
- * The kinds of drivers that records refer to, with their tables. What a tax authority said is kept as evidence only, and
- * nothing asks again of whoever has published a rate or delivered a letter. An order that waits for the word of a service
- * that is gone waits for staff, and documents wait for a program for accounting until it is back.
- */
+/** The kinds of drivers that records refer to, with their tables. All else is in `brought_parts`. */
 const tables = {
   panel: "panels",
   registrar: "registrars",
   gateway: "gateways",
   accessPoint: "access_points",
 } as const satisfies Partial<Record<ModuleKind, string>>;
-type Kind = keyof typeof tables;
+const Referred = ModuleKind.pick(["panel", "registrar", "gateway", "accessPoint"]);
+const isReferred = Schema.is(Referred);
+
+/** A driver, or a plugin that listens for what happens by itself. */
+const Kind = Schema.Literals([...ModuleKind.literals, "plugin"]);
+type Kind = typeof Kind.Type;
 
 /** What each kind is called where an operator reads of it. */
 const called = {
@@ -33,38 +35,59 @@ const called = {
   registrar: "registrar",
   gateway: "payment provider",
   accessPoint: "access point",
+  authority: "tax authority",
+  rateSource: "source of exchange rates",
+  relay: "delivery service",
+  assessor: "service that looks for fraud",
+  bookkeeper: "program for accounting",
+  connector: "connector",
+  plugin: "plugin",
 } satisfies Record<Kind, string>;
 
-const Rows = Schema.Array(Schema.Struct({ name: ModuleName, plugin: ModuleName }));
-
-interface Driver {
-  readonly kind: Kind;
-  readonly name: ModuleName;
-  readonly plugin: ModuleName;
-}
+const Part = Schema.Struct({ kind: Kind, name: ModuleName, plugin: ModuleName });
+type Part = typeof Part.Type;
 
 /** The plugin that brings a driver, and the driver. */
-const written = ({ name, plugin }: Driver) => `${plugin}/${name}`;
+const written = ({ kind, name, plugin }: Part) => (kind === "plugin" ? plugin : `${plugin}/${name}`);
 
-/** The drivers that plugins bring and the database does not know so, and those that it knows and nobody brings. */
-const differing = Effect.fnUntraced(function* (plugins: ReadonlyArray<Checked>) {
+/** All that a plugin brings that can be missed. */
+const partsOf = ({ modules, plugin }: Checked): ReadonlyArray<Part> => {
+  const name = ModuleName.make(plugin.name);
+  return [
+    ...(plugin.listens === undefined ? [] : [{ kind: "plugin" as const, name, plugin: name }]),
+    ...Array.flatMap(ModuleKind.literals, (kind) =>
+      Array.map(modules[kind], (module): Part => ({ kind, name: module.name, plugin: name })),
+    ),
+  ];
+};
+
+/** What the database knows. */
+const enrolled = Effect.gen(function* () {
   const sql = yield* SqlClient.SqlClient;
-  const each = yield* Effect.forEach(Struct.keys(tables), (kind) =>
-    Effect.gen(function* () {
-      const there = Array.flatMap(plugins, ({ modules, plugin }) =>
-        Array.map(modules[kind], ({ name }): Driver => ({ kind, name, plugin: ModuleName.make(plugin.name) })),
-      );
-      const rows = yield* sql`SELECT name, plugin FROM ${sql(tables[kind])} ORDER BY name`.pipe(
-        Effect.flatMap(Schema.decodeUnknownEffect(Rows)),
-      );
-      const known = Array.map(rows, (row): Driver => ({ kind, ...row }));
-      return {
-        added: Array.filter(there, (one) => !Array.some(known, (other) => written(one) === written(other))),
-        gone: Array.filter(known, ({ name }) => !Array.some(there, (other) => other.name === name)),
-      };
-    }),
+  const referred = Array.map(
+    Record.toEntries(tables),
+    ([kind, table]) => sql`SELECT ${kind}::text AS kind, name, plugin FROM ${sql(table)}`,
   );
-  return { added: Array.flatMap(each, Struct.get("added")), gone: Array.flatMap(each, Struct.get("gone")) };
+  const all = [...referred, sql`SELECT kind, name, plugin FROM brought_parts`];
+  return yield* Effect.flatMap(
+    sql`SELECT * FROM (${Statement.join(" UNION ALL ", false)(all)}) AS parts ORDER BY kind, name`,
+    Schema.decodeUnknownEffect(Schema.Array(Part)),
+  );
+});
+
+const isSame = (one: Part) => (other: Part) => one.kind === other.kind && one.name === other.name;
+
+/** What plugins bring and the database does not know so, and what it knows and nobody brings. */
+const differing = Effect.fnUntraced(function* (plugins: ReadonlyArray<Checked>) {
+  const there = Array.flatMap(plugins, partsOf);
+  const known = yield* enrolled;
+  return {
+    added: Array.filter(
+      there,
+      (one) => !Array.some(known, (other) => isSame(one)(other) && one.plugin === other.plugin),
+    ),
+    gone: Array.filter(known, (one) => !Array.some(there, isSame(one))),
+  };
 });
 
 /** The drivers cannot be enrolled before somebody has done or decided what the message says. */
@@ -79,11 +102,11 @@ const counted = (counts: typeof Counts.Type) =>
     ({ times, what }) => `${what}: ${times}`,
   );
 
-/** What a driver that is gone would still have to do. */
-const needsOf = Effect.fnUntraced(function* ({ kind, name, plugin }: Driver) {
+/** What would still have to be done by something that is gone. */
+const needsOf = Effect.fnUntraced(function* ({ kind, name }: Part) {
   const sql = yield* SqlClient.SqlClient;
   const open = sql.in("status", OpenDomainStatus.literals);
-  const records = {
+  const records: Partial<Record<Kind, Effect.Effect<unknown, SqlError.SqlError>>> = {
     panel: sql`
       SELECT 'servers that need it' AS what, count(*)::int AS times FROM servers WHERE module = ${name}
       UNION ALL SELECT 'products that need it', count(*)::int FROM products WHERE module = ${name}`,
@@ -91,16 +114,12 @@ const needsOf = Effect.fnUntraced(function* ({ kind, name, plugin }: Driver) {
       SELECT 'extensions that need it' AS what, count(*)::int AS times FROM tlds WHERE registrar = ${name}
       UNION ALL SELECT 'domains that need it', count(*)::int FROM domains
       WHERE ${name} IN (registrar, ordered_from) AND ${open}`,
-    gateway: sql`SELECT '' AS what, 0 AS times`,
     accessPoint: sql`
       SELECT 'documents on their way that need it' AS what, count(*)::int AS times FROM deliveries
       WHERE access_point = ${name} AND state = 'transit'`,
-  } satisfies Record<Kind, unknown>;
-  const found = yield* Effect.flatMap(records[kind], Schema.decodeUnknownEffect(Counts));
-  const [on] = yield* sql`
-    SELECT FROM settings WHERE key = ${`${kind}:${name}`} AND (value ->> 'enabled')::boolean
-      AND NOT EXISTS (SELECT FROM settings WHERE key = ${`plugin:${plugin}`} AND NOT (value ->> 'enabled')::boolean)`;
-  return [...(on === undefined ? [] : ["it is switched on"]), ...counted(found)];
+  };
+  const found = yield* Effect.flatMap(records[kind] ?? Effect.succeed([]), Schema.decodeUnknownEffect(Counts));
+  return counted(found);
 });
 
 /** Where records name a driver that they can do without. */
@@ -112,8 +131,7 @@ interface Mention {
   readonly isWhole: boolean;
 }
 
-/** Nothing can do without its panel, so there are none of these. */
-const mentions = {
+const mentions: Partial<Record<Kind, ReadonlyArray<Mention>>> = {
   registrar: [
     { table: "domains", column: "registrar", what: "domains that it has or had", isWhole: false },
     { table: "domains", column: "ordered_from", what: "domains that were ordered there", isWhole: false },
@@ -129,31 +147,45 @@ const mentions = {
   accessPoint: [
     { table: "deliveries", column: "access_point", what: "documents that were handed to it", isWhole: false },
   ],
-} satisfies Partial<Record<Kind, ReadonlyArray<Mention>>>;
+};
+const mentionsOf = ({ kind }: Part) => mentions[kind] ?? [];
 
-/** A driver of which something can be forgotten. */
-interface Forgettable extends Driver {
-  readonly kind: keyof typeof mentions;
+/** Something of which there can be something to forget. A panel is either needed, or nothing is kept of it. */
+interface Forgettable extends Part {
+  readonly kind: Exclude<Kind, "panel">;
 }
-const isForgettable = (driver: Driver): driver is Forgettable => driver.kind !== "panel";
+const isForgettable = (part: Part): part is Forgettable => part.kind !== "panel";
 
-/** What would be lost with a driver. */
-const keptOf = Effect.fnUntraced(function* ({ kind, name }: Forgettable) {
+/** What of something would be lost with it, such as that it was on. */
+const keptOf = Effect.fnUntraced(function* (part: Forgettable) {
+  const { kind, name, plugin } = part;
   const sql = yield* SqlClient.SqlClient;
-  const found = yield* Effect.forEach(mentions[kind], ({ column, table, what }) =>
+  // A plugin is on until somebody switches it off, and what it brings once somebody has switched it on.
+  const [used] = yield* sql`
+    SELECT WHERE (
+      ${kind === "plugin"} OR EXISTS (SELECT FROM settings WHERE key = ${`${kind}:${name}`} AND (value ->> 'enabled')::boolean)
+    ) AND NOT EXISTS (SELECT FROM settings WHERE key = ${`plugin:${plugin}`} AND NOT (value ->> 'enabled')::boolean)`;
+  const found = yield* Effect.forEach(mentionsOf(part), ({ column, table, what }) =>
     Effect.flatMap(
       sql`SELECT ${what}::text AS what, count(*)::int AS times FROM ${sql(table)} WHERE ${sql(column)} = ${name}`,
       Schema.decodeUnknownEffect(Counts),
     ),
   );
-  return counted(Array.flatten(found));
+  return [
+    ...(used === undefined ? [] : [kind === "plugin" ? "it hears of what happens" : "it is switched on"]),
+    ...counted(Array.flatten(found)),
+  ];
 });
 
-/** Has no record name a driver any more. */
-const forget = Effect.fnUntraced(function* ({ kind, name }: Forgettable) {
+/**
+ * Has no record name something any more. What a plugin has brought is switched off as well, so that it asks nobody by itself
+ * should it be back one day.
+ */
+const forget = Effect.fnUntraced(function* (part: Forgettable) {
+  const { kind, name } = part;
   const sql = yield* SqlClient.SqlClient;
   yield* Effect.forEach(
-    mentions[kind],
+    mentionsOf(part),
     ({ column, isWhole, table }) => {
       const those = sql`${sql(column)} = ${name}`;
       return isWhole
@@ -162,30 +194,32 @@ const forget = Effect.fnUntraced(function* ({ kind, name }: Forgettable) {
     },
     { discard: true },
   );
+  if (kind === "plugin") return;
+  yield* sql`UPDATE settings SET value = value || '{"enabled":false}' WHERE key = ${`${kind}:${name}`}`;
 });
 
-/** Lines about those drivers of which there is something to say. */
-const linesOn = <D extends Driver, E, R>(
-  drivers: ReadonlyArray<D>,
-  said: (driver: D) => Effect.Effect<ReadonlyArray<string>, E, R>,
+/** Lines about those of which there is something to say. */
+const linesOn = <P extends Part, E, R>(
+  parts: ReadonlyArray<P>,
+  said: (part: P) => Effect.Effect<ReadonlyArray<string>, E, R>,
 ) =>
   Effect.map(
-    Effect.forEach(drivers, (driver) => Effect.map(said(driver), (all) => ({ driver, all }))),
+    Effect.forEach(parts, (part) => Effect.map(said(part), (all) => ({ part, all }))),
     (each) =>
       Array.map(
         Array.filter(each, ({ all }) => Array.isReadonlyArrayNonEmpty(all)),
-        ({ all, driver }) => ({
-          name: driver.name,
-          line: `  the ${called[driver.kind]} ${driver.name} of ${driver.plugin} (${Array.join(all, ", ")})`,
+        ({ all, part: { kind, name, plugin } }) => ({
+          name,
+          line: `  the ${called[kind]} ${kind === "plugin" ? name : `${name} of ${plugin}`} (${Array.join(all, ", ")})`,
         }),
       ),
   );
 
 /**
- * Refuses to let drivers go that something needs, and those of which something is kept, unless they are named. Answers
- * the ones to forget.
+ * Refuses to let anything go that something needs, and what is on or of which something is kept, unless it is named.
+ * Answers what is to be forgotten.
  */
-const dispensable = Effect.fnUntraced(function* (gone: ReadonlyArray<Driver>, named: ReadonlyArray<string>) {
+const dispensable = Effect.fnUntraced(function* (gone: ReadonlyArray<Part>, named: ReadonlyArray<string>) {
   const forgettable = Array.filter(gone, isForgettable);
   const forgotten = Array.filter(forgettable, ({ name }) => Array.contains(named, name));
   const strange = Array.difference(named, Array.map(forgotten, Struct.get("name")));
@@ -194,23 +228,21 @@ const dispensable = Effect.fnUntraced(function* (gone: ReadonlyArray<Driver>, na
   const complaints = [
     ...(Array.isReadonlyArrayEmpty(strange)
       ? []
-      : [
-          `Nothing can be forgotten of ${Array.join(strange, ", ")}: only what is kept of modules whose plugins are gone.`,
-        ]),
+      : [`Nothing can be forgotten of ${Array.join(strange, ", ")}: only what plugins have brought that are gone.`]),
     ...(Array.isReadonlyArrayEmpty(needed)
       ? []
       : [
           "Plugins are gone whose modules are still needed:",
           ...Array.map(needed, Struct.get("line")),
-          "Install them again. Then move what needs these modules elsewhere and switch them off, before you remove them.",
+          "Install them again. Then move what needs these modules elsewhere, before you remove them.",
         ]),
     ...(Array.isReadonlyArrayEmpty(kept)
       ? []
       : [
-          "Plugins are gone, and what is kept of their modules would be lost for good:",
+          "Plugins are gone that were in use, and what is kept of them would be lost for good:",
           ...Array.map(kept, Struct.get("line")),
-          `Install them again, or have this forgotten: wsctl migrate ${Array.join(
-            Array.map(kept, ({ name }) => `--forget ${name}`),
+          `Install them again, or give them up: wsctl migrate ${Array.join(
+            Array.map(Array.dedupe(Array.map(kept, Struct.get("name"))), (name) => `--forget ${name}`),
             " ",
           )}`,
         ]),
@@ -222,9 +254,8 @@ const dispensable = Effect.fnUntraced(function* (gone: ReadonlyArray<Driver>, na
 });
 
 /**
- * Has the database know just the drivers that there are, as a part of a
- * transaction. It forgets what is kept of those that are gone and named, and
- * answers which these were.
+ * Has the database know just what there is, as a part of a transaction. It
+ * forgets what is gone and named, and answers what that was.
  */
 export const run = Effect.fn("Enrolment.run")(function* (
   candidates: ReadonlyArray<Candidate>,
@@ -235,16 +266,21 @@ export const run = Effect.fn("Enrolment.run")(function* (
   const forgotten = yield* dispensable(gone, named);
   yield* Effect.forEach(forgotten, forget, { discard: true });
   for (const { kind, name } of gone) {
-    yield* sql`DELETE FROM ${sql(tables[kind])} WHERE name = ${name}`;
+    yield* isReferred(kind)
+      ? sql`DELETE FROM ${sql(tables[kind])} WHERE name = ${name}`
+      : sql`DELETE FROM brought_parts WHERE kind = ${kind} AND name = ${name}`;
   }
   for (const { kind, name, plugin } of added) {
-    yield* sql`INSERT INTO ${sql(tables[kind])} (name, plugin) VALUES (${name}, ${plugin})
-      ON CONFLICT (name) DO UPDATE SET plugin = excluded.plugin`;
+    yield* isReferred(kind)
+      ? sql`INSERT INTO ${sql(tables[kind])} (name, plugin) VALUES (${name}, ${plugin})
+          ON CONFLICT (name) DO UPDATE SET plugin = excluded.plugin`
+      : sql`INSERT INTO brought_parts (kind, name, plugin) VALUES (${kind}, ${name}, ${plugin})
+          ON CONFLICT (kind, name) DO UPDATE SET plugin = excluded.plugin`;
   }
   return forgotten;
 }, Effect.orDie);
 
-/** The drivers that the tables lack or have too many. They wait for that as tables wait for their migrations. */
+/** What the tables lack or have too much. It waits for that as tables wait for their migrations. */
 export const pending = Effect.fn("Enrolment.pending")(
   function* (candidates: ReadonlyArray<Candidate>) {
     const { added, gone } = yield* differing(fitting(candidates));
