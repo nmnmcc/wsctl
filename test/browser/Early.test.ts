@@ -341,13 +341,15 @@ layer(Layer.provide(Installation.layer, Digest.layerWebCrypto), {
       yield* asked(() => plain.page.locator(link).click());
       yield* asked(() => plain.page.waitForURL("**/login/code?for=password", { waitUntil: "commit" }));
 
-      const { page, release } = yield* opening("/tickets/new");
-      yield* fill(page, { "guest.name": "Ada Lovelace" });
-      yield* asked(() => page.locator(`a[href="${path}/login"]`).filter({ visible: true }).first().click());
+      const context = yield* coming();
+      yield* signedIn(context, "/login", lena);
+      const { page, release } = yield* openingIn(context, `${path}/account`);
+      yield* fill(page, { phone: "030 901820" });
+      yield* asked(() => page.locator(`a[href="${path}/invoices"]`).filter({ visible: true }).first().click());
       yield* asked(() => page.getByText(notice).waitFor());
       release();
       yield* asked(() => page.getByRole("dialog").or(page.getByRole("alertdialog")).waitFor());
-      assert.deepStrictEqual(yield* holds(page, ["guest.name"]), ["Ada Lovelace"]);
+      assert.deepStrictEqual(yield* holds(page, ["phone"]), ["030 901820"]);
     }).pipe(Effect.scoped),
   );
 

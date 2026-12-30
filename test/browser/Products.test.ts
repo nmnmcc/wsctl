@@ -414,7 +414,7 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The produc
       yield* asked(() => row.waitFor());
       assert.include(yield* asked(() => row.innerText()), "€4.00");
 
-      yield* go(page, "/store/web-hosting/business");
+      yield* go(page, "/store/web-hosting/business?currency=EUR");
       yield* seen(page, "From 0 to 50, in steps of 20");
       yield* asked(() => page.getByLabel(/^Room for mail/u).fill("40"));
       yield* asked(() => page.getByText("Room for mail: 40 GB").first().waitFor());

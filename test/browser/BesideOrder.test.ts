@@ -102,7 +102,7 @@ const shopping = Effect.gen(function* () {
 
 /** Goes on to the checkout and chooses to pay by Stripe. */
 const choosing = Effect.fn("choosing")(function* (page: Page) {
-  yield* asked(() => page.goto(at("/store")));
+  yield* asked(() => page.goto(at("/store?currency=EUR")));
   yield* fillCart(page);
   yield* checkOut(page);
   yield* asked(() => page.locator('main form [name="account.address.country"]').selectOption("GB"));
