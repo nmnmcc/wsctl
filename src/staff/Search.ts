@@ -131,7 +131,10 @@ export const SearchField = Html.component({
     return h.div.class("search").children(
       h.a
         .class("search-open")
-        .attrs({ href: page, "aria-keyshortcuts": "Control+K Meta+K /" })
+        .attrs({
+          href: page,
+          "aria-keyshortcuts": Array.join(["Control+K", "Meta+K", ...Array.fromNullishOr(visit.hinted("/"))], " "),
+        })
         .on("click", Message.Opened(), { preventDefault: true })
         .children(Icon(h, "search"), h.span(own.label), h.kbd(withCommand(texts, system, "K"))),
       h.dialog

@@ -102,7 +102,7 @@ export const projects: StaffTexts["projects"] = {
     note: "社内メモ",
     message: "顧客宛てのメッセージ",
     toCustomer: "顧客宛て",
-    mention: "同僚を指名",
+    mention: "同僚をメンション",
     post: "投稿",
     posted: "投稿済み",
     former: "元スタッフ",

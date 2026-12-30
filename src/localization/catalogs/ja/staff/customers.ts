@@ -116,7 +116,7 @@ export const customers: StaffTexts["customers"] = {
     added: "メモを追加済み",
     edit: "メモを編集",
     text: "メモ",
-    mention: "スタッフを指名",
+    mention: "スタッフをメンション",
     stick: "ピン留めする",
     sticky: "ピン留め",
     stickyNote: "ピン留めしたメモ",
@@ -247,7 +247,7 @@ export const customers: StaffTexts["customers"] = {
   people: {
     search: "名前またはメールアドレス",
     owner: "所有者",
-    contact: "担当者",
+    contact: "連絡先",
     accounts: "アカウント",
     none: "開設中のアカウントなし",
     details: "詳細",
@@ -385,13 +385,13 @@ export const customers: StaffTexts["customers"] = {
     done: "アカウントを消去済み",
   },
   contacts: {
-    add: "担当者を追加する",
-    edit: "担当者の編集",
+    add: "連絡先を追加する",
+    edit: "連絡先の編集",
     canSignIn: "ログインを許可",
     copies: "控えを受け取るメール",
     copied: "メールの控え",
     more: "その他の情報",
-    question: (name: string) => `担当者 ${name} を削除する`,
+    question: (name: string) => `連絡先 ${name} を削除する`,
     consequence: "ログインできなくなり、メールも届かなくなります",
     person: "ユーザーを表示する",
     saveAndInvite: "保存して招待する",
@@ -405,7 +405,7 @@ export const customers: StaffTexts["customers"] = {
     handOver: "所有者にする",
     handOverQuestion: (name: string) => `${name} 様を所有者にする`,
     handOverConsequence:
-      "現在の所有者は全権限を持つ担当者として残り、そのお支払い方法は削除されます。新しいお支払い方法が追加されるまで、自動決済は行われません。双方にメールを送信します",
+      "現在の所有者は全権限を持つ連絡先として残り、そのお支払い方法は削除されます。新しいお支払い方法が追加されるまで、自動決済は行われません。双方にメールを送信します",
   },
   taxIds: {
     title: "VAT 番号の照会",
@@ -474,8 +474,8 @@ export const customers: StaffTexts["customers"] = {
     nothing: "未選択",
   },
   requests: {
-    none: "データの請求はありません",
-    kind: "請求",
+    none: "データに関する依頼はありません",
+    kind: "依頼の内容",
     state: "状態",
     open: "対応待ち",
     over: "対応済み",
@@ -503,7 +503,7 @@ export const customers: StaffTexts["customers"] = {
     close: "アカウントを閉鎖して消去する",
     erase: "消去日を設定する",
     told: "回答を送信しました",
-    declined: "請求を拒否しました",
+    declined: "依頼を拒否しました",
     postponed: "回答を延期しました",
   },
   totals: {
@@ -547,7 +547,6 @@ export const customers: StaffTexts["customers"] = {
     former: "変更前",
     next: "変更後",
     mails: "メール",
-    times: (name: string, count: string) => `${name} × ${count}`,
     tell: (count: Count) => `${count.text} 名の顧客にメールで通知する`,
   },
   mailing: {

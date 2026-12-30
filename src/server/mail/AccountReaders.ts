@@ -34,7 +34,7 @@ export interface Reader {
 
 type Contact = typeof tables.contacts.$inferSelect;
 
-type Reading = Pick<Customer, "address" | "language" | "timeZone">;
+export type Reading = Pick<Customer, "address" | "language" | "timeZone">;
 
 export const customerReads = ({ address, language, timeZone }: Reading): Reads => ({
   language,

@@ -1,5 +1,5 @@
 /** Shows a document of the manual. */
-import { HashMap, Option, pipe, String } from "effect";
+import { Array, HashMap, Option, pipe, String } from "effect";
 import { Markdown } from "effect/ui/html";
 
 import { Icon } from "#components/Icon";
@@ -24,6 +24,15 @@ const resolve = (page: Page, files: Files, to: To, url: string): string => {
     onSome: ({ path }) => `${to(path)}${hash}`,
   });
 };
+
+/** What a table is called for whoever goes from one to the next by ear: as the chapter that it stands in, or as the page. */
+const calledBy = (page: Page, chapters: ReadonlyMap<Markdown.Heading, Chapter>, table: Markdown.Table): string =>
+  pipe(
+    Array.takeWhile(page.document.blocks, (block) => block !== table),
+    Array.findLast((block) => block._tag === "Heading"),
+    Option.flatMap((heading) => Option.fromUndefinedOr(chapters.get(heading))),
+    Option.match({ onNone: () => page.title, onSome: ({ text }) => text }),
+  );
 
 /** A name in code of so many signs finds room in a line of a telephone. */
 const mostInLine = 24;
@@ -70,11 +79,13 @@ export const Prose = (
                 .attrs({ type: "button", "aria-label": "Copy", hidden: "" })
                 .children(Icon(h, "copy"), Icon(h, "check")),
           ),
-        Table: (_, _table, header, rows) =>
+        Table: (_, table, header, rows) =>
           h.div
             .class("table")
             .attr("tabindex", "0")
-            .children(h.table.children(h.thead(header), h.tbody(...rows))),
+            .children(
+              h.table.attr("aria-label", calledBy(page, chapters, table)).children(h.thead(header), h.tbody(...rows)),
+            ),
       },
     }),
   );

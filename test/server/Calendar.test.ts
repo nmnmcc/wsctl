@@ -1,5 +1,5 @@
 import { assert, layer } from "@effect/vitest";
-import { Array, Effect, Layer, Redacted, Schema, Struct } from "effect";
+import { Array, Effect, Layer, Predicate, Redacted, Schema, Struct } from "effect";
 import { HttpServer } from "effect/http";
 import { SqlClient } from "effect/sql";
 
@@ -55,7 +55,7 @@ const nameOf: (entry: CalendarEntry) => string = CalendarEntry.match({
   Event: ({ title }) => title,
   Note: ({ title }) => title,
   Work: ({ title }) => title.en ?? "",
-  Due: ({ what }) => (what._tag === "Todo" ? what.title : what._tag),
+  Due: ({ what }) => (what._tag === "Todo" && Predicate.isString(what.title) ? what.title : what._tag),
   TaxReturn: ({ name }) => name,
   Task: ({ task }) => task,
   Service: ({ service }) => service.product.en ?? "",

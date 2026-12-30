@@ -1,6 +1,6 @@
 import { Array } from "effect";
 
-import type { ProjectChange, TicketChange } from "#domain/Activity";
+import type { TicketChange } from "#domain/Activity";
 import type { DailyTask } from "#domain/DailyWork";
 import { endonyms } from "#domain/Language";
 import type { SignUp } from "#domain/Sessions";
@@ -43,7 +43,7 @@ export const invoice: Messages["invoice"] = {
   },
   change: (from, to) => `Wechsel von ${from} zu ${to}`,
   changedOptions: (name) => `Geänderte Optionen von ${name}`,
-  priceThen: (price, cycle) => `Preis danach: ${price}, ${cycle}`,
+  priceThen: (price) => `Preis danach: ${price}`,
   serviceGoesOn: (name) => `Verlängerung: ${name}`,
   domainGoesOn: "Verlängerung",
   usage: (metric, what) => `${metric}: ${what}`,
@@ -108,16 +108,10 @@ export const credit: Messages["credit"] = () => ({
   Adjusted: ({ note }) => note,
 });
 
-/** What was there before is named if there was something. */
 type Said = Parameters<Messages["activity"]>[1];
-const changeText = (said: Said, name: string, { from, to }: Pick<TicketChange, "from" | "to">): string =>
-  from === null && to === null
-    ? name
-    : `${name}: ${from === null ? "" : `${said(from)} → `}${to === null ? "–" : said(to)}`;
-const changed = (said: Said) => (change: TicketChange) =>
-  changeText(said, vocabulary.ticketField[change.field], change);
-const projectChanged = (said: Said) => (change: ProjectChange) =>
-  changeText(said, vocabulary.projectField[change.field], change);
+/** What was there before is named if there was something. */
+const wasAndIs = (said: Said, { from, to }: Pick<TicketChange, "from" | "to">): string =>
+  from === null && to === null ? "" : ` (${from === null ? "" : `${said(from)} → `}${to === null ? "–" : said(to)})`;
 /** All that is different of a record, after what was done to it. An entry from before the log had it says nothing of it. */
 const different = <Change extends Pick<TicketChange, "from" | "to">>(
   said: Said,
@@ -127,7 +121,7 @@ const different = <Change extends Pick<TicketChange, "from" | "to">>(
 ): string =>
   Array.isReadonlyArrayNonEmpty(changes)
     ? `${deed}: ${Array.join(
-        Array.map(changes, (change) => changeText(said, nameOf(change), change)),
+        Array.map(changes, (change) => `${nameOf(change)}${wasAndIs(said, change)}`),
         "; ",
       )}`
     : deed;
@@ -561,7 +555,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   QuoteWithdrawn: ({ quote }) => `Angebot ${quote} zurückgezogen`,
   ProjectCreated: ({ project }) => `Projekt „${project}“ angelegt`,
   ProjectEdited: ({ changes, project }) =>
-    `Projekt „${project}“ bearbeitet: ${Array.join(Array.map(changes, projectChanged(inWords)), "; ")}`,
+    different(inWords, `Projekt „${project}“ bearbeitet`, ({ field }) => vocabulary.projectField[field], changes),
   ProjectDeleted: ({ project }) => `Projekt „${project}“ gelöscht`,
   TaskAdded: ({ project, projectTask: task }) => `Aufgabe „${task}“ zum Projekt „${project}“ hinzugefügt`,
   TaskEdited: ({ project, projectTask: task }) => `Aufgabe „${task}“ im Projekt „${project}“ bearbeitet`,
@@ -602,7 +596,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   TicketMailAdmitted: ({ sender, ticket }) => `E-Mail von ${sender} in Anfrage ${ticket} angenommen`,
   TicketMailDismissed: ({ sender, ticket }) => `E-Mail von ${sender} in Anfrage ${ticket} abgelehnt`,
   TicketEdited: ({ ticket, changes }) =>
-    `Anfrage ${ticket} bearbeitet: ${Array.join(Array.map(changes, changed(inWords)), "; ")}`,
+    different(inWords, `Anfrage ${ticket} bearbeitet`, ({ field }) => vocabulary.ticketField[field], changes),
   TicketFieldsChanged: ({ fields, ticket }) =>
     `${format.list(Array.map(fields, (name) => `„${name}“`))} in Anfrage ${ticket} geändert`,
   TicketFieldPasswordShown: ({ field, ticket }) => `Passwort unter „${field}“ in Anfrage ${ticket} angezeigt`,
@@ -796,7 +790,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   VersionOffered: ({ name, number }) =>
     number === null ? `Version von „${name}“ wieder angeboten` : `Version ${number} von „${name}“ wieder angeboten`,
   IssueCompensated: ({ customers, name, share }) =>
-    `Guthaben zur Netzwerkmeldung „${name}“: ${format.rate(share)} des Monatspreises, Konten: ${format.number(customers)}`,
+    `Guthaben von ${format.rate(share)} des Monatspreises zur Netzwerkmeldung „${name}“, Konten: ${format.number(customers)}`,
   FollowingChanged: () => "Benachrichtigungen zum Netzwerk geändert",
   NameWatched: ({ domain }) => `Beobachtung der Domain ${format.host(domain)} begonnen`,
   NameUnwatched: ({ domain }) => `Beobachtung der Domain ${format.host(domain)} beendet`,
@@ -973,14 +967,5 @@ export const objection: Messages["objection"] = {
 };
 
 export const handWork: Messages["handWork"] = {
-  subject: (action, service) =>
-    ({
-      create: `Einzurichten: ${service}`,
-      suspend: `Zu sperren: ${service}`,
-      unsuspend: `Zu entsperren: ${service}`,
-      terminate: `Zu löschen: ${service}`,
-      change: `Zu ändern: ${service}`,
-    })[action],
   note: "Kein Panel; auf keinem Server wurde etwas geändert",
-  returnDomain: "An den Registrar zurückgeben",
 };

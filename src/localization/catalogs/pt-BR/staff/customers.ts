@@ -56,7 +56,7 @@ export const customers: StaffTexts["customers"] = {
   list: {
     search: "Nome, empresa, e-mail, número, domínio ou registro fiscal",
     status: "Status",
-    fresh: "Novos",
+    fresh: "Novo",
     owing: "Com valor a pagar",
     product: "Usa o produto",
     join: "Adicionar a um grupo",
@@ -564,7 +564,6 @@ export const customers: StaffTexts["customers"] = {
     former: "Antes",
     next: "Depois",
     mails: "E-mails",
-    times: (name: string, count: string) => `${name} × ${count}`,
     tell: (count: Count) =>
       plural(count, {
         one: `Avisar ${count.text} cliente por e-mail`,

@@ -148,7 +148,7 @@ export const logs: StaffTexts["logs"] = {
     note: "Note pour le journal",
     fate: "État du service",
     cancelOrder: "Annuler toute la commande",
-    about: (task: string, subject: string) => `${task} : ${subject}`,
+    about: (task: string, subject: string) => `${task} – ${subject}`,
   },
   mistakes: {
     code: "Code",
@@ -346,7 +346,7 @@ export const logs: StaffTexts["logs"] = {
       amount: "Montant",
       nothing: "Rien de prévu",
       overdueNotice: "Envoyer une relance",
-      about: (task: string, object: string) => `${task} : ${object}`,
+      about: (task: string, object: string) => `${task} – ${object}`,
       /** What an invoice renews, and from which day. */
       from: (names: string, day: string) => `${names}, à partir du ${day}`,
       more: (names: string, count: Count) => `${names} et ${count.text} de plus`,

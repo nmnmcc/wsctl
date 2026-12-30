@@ -22,7 +22,7 @@ export const Log = <M, What extends View.Children<M>[number]>(h: Html.H<M>, all:
           h.li
             .key(key)
             .children(
-              h.span.class("log-what").children(what),
+              h.span.class("log-what").children(Stated(h, what)),
               h.span.class("log-who").children(Stated(h, who)),
               h.time.class("log-when").children(when),
             ),

@@ -114,7 +114,7 @@ export const settings: Messages["settings"] = {
       help: "Sans elle, aucun achat de crédit",
     },
     creditPaidOut: {
-      label: "Versement du crédit",
+      label: "Retrait du crédit",
       help: "Sur demande vers un compte bancaire ; depuis un avoir, aussi vers le moyen de paiement",
     },
     groupLines: {
@@ -261,8 +261,8 @@ export const settings: Messages["settings"] = {
     affiliates: { label: "Programme d’affiliation" },
     commission: { label: "Commission" },
     commissionMaturesAfter: { label: "Délai d’attente" },
-    minimumPayout: { label: "Versement minimal" },
-    commissionToBank: { label: "Versement des commissions sur un compte bancaire" },
+    minimumPayout: { label: "Retrait minimal" },
+    commissionToBank: { label: "Retrait des commissions vers un compte bancaire" },
     commissionRenews: { label: "Commission due pour" },
     affiliatesRememberedFor: { label: "Durée d’attribution" },
     affiliatesJoin: { label: "Inscription libre des clients" },
@@ -324,7 +324,7 @@ export const settings: Messages["settings"] = {
       label: "Renouvellement des domaines expirés",
       help: "Aux frais de l’extension, tant que le registre l’autorise",
     },
-    customersRelease: { label: "Remise de domaines par les clients" },
+    customersRelease: { label: "Transfert vers un autre prestataire par les clients" },
     customersRemove: { label: "Suppression de domaines par les clients" },
     premiumDomains: {
       label: "Vendre des noms premium",

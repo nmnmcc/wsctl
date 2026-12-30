@@ -20,7 +20,6 @@ import type { StoreProduct } from "#domain/Store";
 import * as About from "../../About.ts";
 import { Basket, Change, changing } from "../../Basket.ts";
 import { OpenCart } from "../../CartSheet.ts";
-import * as Navigation from "../../Navigation.ts";
 import { CustomerRoute, type ProductWish } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
@@ -264,7 +263,7 @@ export const Product = Html.component({
             h.section.class("stack stack-l").children(
               h.div.class("stack").children(
                 Path(h, words, [
-                  { label: Navigation.nameOf(texts, visit.session, "Store"), href: CustomerRoute.Store.href() },
+                  { label: texts.titles.Store, href: CustomerRoute.Store.href() },
                   { label: group.name.text, href: section, lang: foreign(words, group.name) },
                 ]),
                 Head(h, {

@@ -3,9 +3,10 @@ import { DateTime } from "effect";
 
 import { Activity } from "#domain/Activity";
 import { CalendarDate } from "#domain/CalendarDate";
-import { ServiceId, TicketId } from "#domain/Ids";
+import { ServiceId, TicketId, TodoId } from "#domain/Ids";
 import type { Language } from "#domain/Language";
 import { LoggedValue } from "#domain/Logged";
+import { HostName } from "#domain/Text";
 import { activityText } from "#localization/ActivityText";
 import { catalogs } from "#localization/Catalogs";
 import * as Words from "#localization/Words";
@@ -55,6 +56,28 @@ describe("An entry of the log about a change", () => {
     // Nobody has written it in French, so it is said as the operator says it.
     assert.include(toldIn("fr", ticket), "Technical help");
     assert.include(toldIn("fr", ticket), catalogs.fr.vocabulary.ticketStatus.open);
+  });
+
+  it("names what wsctl left to the staff as its reader does", () => {
+    const left = Activity.make({
+      _tag: "TodoAdded",
+      todoId: TodoId.make("0192f0c1-2b3c-7d4e-8f5a-6b7c8d9e0f1a"),
+      todo: "xn--tchter-wxa.de",
+      left: { work: "register", domain: HostName.make("xn--tchter-wxa.de") },
+      about: null,
+    });
+    assert.include(toldIn("en", left), "Register töchter.de");
+    assert.include(toldIn("de", left), "töchter.de registrieren");
+    assert.include(toldIn("zh-Hans", left), "注册 töchter.de");
+    const ofService = Activity.make({
+      _tag: "TodoDone",
+      todoId: TodoId.make("0192f0c1-2b3c-7d4e-8f5a-6b7c8d9e0f1a"),
+      todo: "Server 1",
+      left: { work: "suspend", service: "Server 1" },
+      about: null,
+    });
+    assert.include(toldIn("en", ofService), "Suspend Server 1");
+    assert.include(toldIn("fr", ofService), "À suspendre\u202f: Server 1");
   });
 
   it("writes days as its reader does", () => {

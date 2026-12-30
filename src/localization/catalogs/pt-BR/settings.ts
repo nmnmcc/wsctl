@@ -324,7 +324,7 @@ export const settings: Messages["settings"] = {
       label: "Renovação de domínios expirados",
       help: "Pela taxa da extensão, enquanto o registro permitir",
     },
-    customersRelease: { label: "Entrega de domínios pelos clientes" },
+    customersRelease: { label: "Transferência para outro provedor pelos clientes" },
     customersRemove: { label: "Exclusão de domínios pelos clientes" },
     premiumDomains: {
       label: "Vender nomes premium",

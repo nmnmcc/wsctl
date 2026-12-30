@@ -215,7 +215,7 @@ export const customers = {
       next: "New price",
       nowYear: "Old price, 12 months",
       nextYear: "New price, 12 months",
-      unlisted: "Not in the catalog",
+      unlisted: "Not in the catalogue",
       once: (count: Count) =>
         plural(count, {
           one: `${count.text} selected service is not billed in cycles`,
@@ -444,8 +444,8 @@ export const customers = {
     automatic: "Automatic charge",
     sent: "Link sent",
     open: (address: string, day: string) => `Link sent to ${address}, valid until ${day}`,
-    withdraw: "Withdraw",
-    withdrawn: "Link withdrawn",
+    withdraw: "Revoke link",
+    withdrawn: "Link revoked",
   },
   credit: {
     title: "Credit",
@@ -558,7 +558,6 @@ export const customers = {
     former: "Before",
     next: "After",
     mails: "Emails",
-    times: (name: string, count: string) => `${name} × ${count}`,
     tell: (count: Count) =>
       plural(count, {
         one: `Notify ${count.text} customer by email`,

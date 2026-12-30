@@ -38,7 +38,7 @@ export const letters: LetterWords = {
     AccountClosed: "Account of {{customer}} closed",
     DataLoaded: "Account data of {{customer}} downloaded",
     DataRequested: "Request received: {{event}}",
-    DataRequestWithdrawn: "Request withdrawn: {{event}}",
+    DataRequestWithdrawn: "Request cancelled: {{event}}",
     DataTold: "Information about your data",
     ErasureDeclined: "Data of {{customer}} not erased",
     DataRequestPostponed: "Your request will be answered by {{dueOn}}",
@@ -165,7 +165,7 @@ export const letters: LetterWords = {
     StaffView: "{{view}}: {{count}} new",
     StaffReports: "Reports: {{period}}",
     StaffSummary: "Daily work of {{day}}{{#failures}}: {{failures}} failed{{/failures}}",
-    StaffEvent: "Event: {{event}}",
+    StaffEvent: "{{event}}",
     StaffDispute: "Disputed: {{amount}} of {{customer}}",
     StaffDisputeDecided: "Dispute decided: {{amount}} of {{customer}}",
     StaffRefundFailed: "Refund failed: {{customer}}",
@@ -199,7 +199,7 @@ export const letters: LetterWords = {
     account: "Account",
     closesOn: "Closes on",
     erasedOn: "Data erased on",
-    answeredBy: "Answered by",
+    answeredBy: "Answer by",
     notesUntil: "Staff notes available until",
     request: "Request",
     actor: "By",
@@ -323,6 +323,7 @@ export const letters: LetterWords = {
     work: "Work",
   },
   said: {
+    accept_apart: "To accept the quote, reply to this email, call {{company}} or return the quote signed.",
     account_made: "An account has been created with this address.",
     books_stay:
       "Invoices and payments are kept for as long as the law requires. Everything else goes, including your tickets and files.",
@@ -380,7 +381,7 @@ export const letters: LetterWords = {
     old_address: "The previous address can no longer be used to sign in.",
     open_ways:
       "You can sign in with the password, a passkey or a connected service. Without any of these, contact {{company}}.",
-    order_received: "Thank you for the order.",
+    order_received: "Thank you for your order.",
     password_stays: "The password stays as it is until somebody chooses a new one with this link.",
     phone_code:
       "The code proves to {{company}} on the phone that you are the caller. If you have not called, do not give it to anyone, whoever asks for it, and tell {{company}}.",

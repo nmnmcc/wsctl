@@ -93,19 +93,19 @@ export const TicketMenu = Html.component({
         props: {
           subject: { id, sender: requester.email },
           entries: [
-            { ...watchEntry(texts, isWatched), shortcut: ticketKeys.watch },
+            { ...watchEntry(texts, isWatched), shortcut: visit.hinted(ticketKeys.watch) },
             {
               ...(pinned
                 ? { name: "unpin", label: texts.support.tickets.deeds.unpin }
                 : { name: "pin", label: texts.support.tickets.deeds.pin }),
               icon: "flag",
-              shortcut: ticketKeys.pin,
+              shortcut: visit.hinted(ticketKeys.pin),
             },
             mayChange && {
               label: texts.support.plans.add,
               icon: "schedule",
               href: at("plan"),
-              shortcut: ticketKeys.plan,
+              shortcut: visit.hinted(ticketKeys.plan),
             },
             mayChange && { label: own.describe, icon: "edit", href: at("description") },
             mayChange && { label: texts.support.people.title, icon: "team", href: at("people") },
@@ -113,7 +113,7 @@ export const TicketMenu = Html.component({
               label: texts.support.merging.title,
               icon: "switch",
               href: at("merge"),
-              shortcut: ticketKeys.merge,
+              shortcut: visit.hinted(ticketKeys.merge),
             },
             mayChange &&
               replies.length > 1 && {
@@ -142,7 +142,7 @@ export const TicketMenu = Html.component({
                 label: texts.titles.NewBillable,
                 icon: "file",
                 href: at("bill"),
-                shortcut: ticketKeys.bill,
+                shortcut: visit.hinted(ticketKeys.bill),
               },
             visit.sees("NewProject") && {
               label: texts.titles.NewProject,

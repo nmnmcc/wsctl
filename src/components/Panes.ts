@@ -21,10 +21,6 @@ interface Entry {
 const placeOf = (entries: ReadonlyArray<Entry>, open: string | undefined) =>
   Array.findFirstIndex(entries, ({ id }) => id === open);
 
-/** The entry that stands so many places behind the one that is open, or the first if none of them is. */
-export const turnedBy = <A extends Entry>(entries: ReadonlyArray<A>, open: string | undefined, by: number) =>
-  Array.get(entries, Option.match(placeOf(entries, open), { onNone: () => 0, onSome: (index) => index + by }));
-
 /** The entry with which to go on once the one that is open has left the list. */
 export const nextAfter = <A extends Entry>(entries: ReadonlyArray<A>, open: string | undefined) =>
   Option.flatMap(placeOf(entries, open), (index) =>
@@ -69,13 +65,6 @@ export const calledIn = <A extends Entry>(
       nameOf,
     ),
   );
-
-/** The keys that go through the list while one of its entries is open. */
-export const turning = <M>(turned: (by: number) => M) =>
-  HtmlSubscription.shortcuts([
-    { key: "j", message: turned(1), repeat: true },
-    { key: "k", message: turned(-1), repeat: true },
-  ]);
 
 const Message = UiSchema.TaggedEnum({
   Measured: { isWide: Schema.Boolean },

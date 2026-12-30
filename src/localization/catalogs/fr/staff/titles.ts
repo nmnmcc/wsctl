@@ -75,7 +75,7 @@ export const titles: StaffTexts["titles"] = {
   Credits: "Crédit des clients",
   Balances: "Prestataires de paiement",
   Dispute: "Litige",
-  PayoutRequest: "Demande de versement",
+  PayoutRequest: "Demande de retrait",
   Quotes: "Devis",
   NewQuote: "Nouveau devis",
   Quote: "Devis",

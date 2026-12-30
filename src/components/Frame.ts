@@ -6,7 +6,7 @@ import type { Html } from "effect/ui/html";
 import type { SiteView } from "#domain/Site";
 
 import { GoingOn, Renewal } from "./GoingOn.ts";
-import { Purpose } from "./Purpose.ts";
+import { Purpose, Reached } from "./Purpose.ts";
 import * as Toasts from "./Toasts.ts";
 import { Question, Unsaved } from "./Unsaved.ts";
 import type { Wording } from "./Words.ts";
@@ -52,7 +52,7 @@ export const Telling = <M, R>(
                 h,
                 words.messages.common,
                 takingBack,
-                () => [page(), Question(h, { props: { of: "page" } }), Renewal(h, {})] as const,
+                () => [page(), Question(h, { props: { of: "page" } }), Renewal(h, {}), Reached(h, {})] as const,
               ),
           }),
       }),

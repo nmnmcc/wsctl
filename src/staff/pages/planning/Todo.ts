@@ -1,5 +1,5 @@
 /** One thing that the staff have to do: until when, by whom, about what, of what it consists, and what was done with it. */
-import { Array, Schema } from "effect";
+import { Array, Predicate, Schema } from "effect";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
@@ -21,6 +21,7 @@ import { daysUntil } from "#domain/CalendarDate";
 import { TodoId, TodoStepId } from "#domain/Ids";
 import { TodoInput, type TodoView } from "#domain/Todos";
 import { activityText } from "#localization/ActivityText";
+import { todoTitle } from "#localization/TodoTitle";
 
 import { commands, queries } from "../../Client.ts";
 import { HitLink, relatedOf } from "../../Hits.ts";
@@ -132,7 +133,7 @@ export const Todo = Html.component({
         ]);
       };
 
-      const stepsOf = ({ assignee, id, steps, title }: TodoView) =>
+      const stepsOf = ({ assignee, id, steps }: TodoView, title: string) =>
         Part(
           h,
           {
@@ -200,7 +201,8 @@ export const Todo = Html.component({
       );
 
       return LoadedPage(h, words, h.queries.todo, (todo) => {
-        const { about, assignee, doneAt, id, steps, text, title, work } = todo;
+        const { about, assignee, doneAt, id, steps, text, work } = todo;
+        const title = todoTitle(words, todo.title);
         const isDone = doneAt !== null;
         // What wsctl left to the staff ends with its domain, where the day of its expiry is entered.
         const isBound = work !== null && !isDone;
@@ -249,7 +251,7 @@ export const Todo = Html.component({
                   aside: [log],
                 },
                 text !== "" && Part(h, { title: own.details }, h.p.class("written").children(text)),
-                stepsOf(todo),
+                stepsOf(todo, title),
               ),
               Front(h, {
                 props: { name: "form", title: search.form === undefined ? null : own.edit },
@@ -263,6 +265,7 @@ export const Todo = Html.component({
                               subject: id,
                               initial: filled({
                                 ...todo,
+                                title,
                                 assigneeId: assignee?.id ?? null,
                                 about: about === null ? null : relatedOf(about),
                                 steps: Array.map(steps, (step) => ({
@@ -276,7 +279,7 @@ export const Todo = Html.component({
                             view: (form) =>
                               TodoForm(h, h.reads, form, {
                                 back,
-                                work,
+                                isLeft: !Predicate.isString(todo.title),
                                 // Somebody who cannot sign in any more may still have some of it.
                                 colleagues: Array.dedupeWith(
                                   [

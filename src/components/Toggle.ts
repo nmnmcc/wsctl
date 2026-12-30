@@ -9,7 +9,7 @@ import type { Need } from "#domain/Permission";
 import { BareCheck, BareSwitch, Check, Switch } from "./Control.ts";
 import { explain, Failure } from "./Failure.ts";
 import { GoingOn } from "./GoingOn.ts";
-import { pursued, Purpose } from "./Purpose.ts";
+import { pursued, Purpose, turned } from "./Purpose.ts";
 import { Rights } from "./Rights.ts";
 import { told } from "./Toasts.ts";
 import { undoable, undone } from "./Undo.ts";
@@ -67,7 +67,7 @@ export const make = <Subject, SubjectCode, R>(
         const change = { isOn };
         const wish = Wish.wished(now, model, going, change);
         return $.set(wish)
-          .send(Purpose, pursued($.props.label, $.props.about))
+          .send(Purpose, pursued(turned(words, $.props.label, isOn), $.props.about))
           .run(
             turn($.props.subject, isOn).pipe(
               Command.match({

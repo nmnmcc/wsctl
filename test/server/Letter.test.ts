@@ -234,7 +234,11 @@ layer(Post.layer)("Letters", (test) => {
       const body = "加入 {{customer}} 账户，将于 {{day}} 关闭。";
       const told = (customer: string) =>
         composed("Customer", body, () => ({ customer, day: "2026年12月28日" })).pipe(
-          Effect.map(({ html, text }) => [text, html]),
+          Effect.map(({ html, text }) => {
+            // A line may end after every letter of Chinese, but not within the day.
+            assert.include(html, '<span style="white-space: nowrap">2026年12月28日</span>');
+            return [text, String.replaceAll(/<\/?span[^>]*>/gu, "")(html)];
+          }),
         );
       for (const said of yield* told("陈晓")) assert.include(said, "加入陈晓账户，将于 2026年12月28日关闭。");
       for (const said of yield* told("Ada")) assert.include(said, "加入 Ada 账户，将于 2026年12月28日关闭。");

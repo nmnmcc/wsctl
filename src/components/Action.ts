@@ -12,11 +12,14 @@ import { Failure } from "./Failure.ts";
 import type { Sender } from "./Form.ts";
 import { GoingOn, goneTo } from "./GoingOn.ts";
 import { IconName } from "./Icon.ts";
-import { pursued, Purpose } from "./Purpose.ts";
+import { pursued, Purpose, reached, turned } from "./Purpose.ts";
 import { Rights } from "./Rights.ts";
 import { done, failed, idle, Outcome, pending, Submission } from "./Submission.ts";
 import { told } from "./Toasts.ts";
 import { Words } from "./Words.ts";
+
+/** Whether it takes away what it is about, or stands in the line of that, and so goes with it. */
+const isPassing = (look: Look | undefined): boolean => look === "bad" || look === "text";
 
 export const make = <Subject, SubjectCode, Args, Sent, R>(
   name: string,
@@ -64,7 +67,10 @@ export const make = <Subject, SubjectCode, Args, Sent, R>(
       /** What or whom it is about, where others on the page are called the same, or no question says it. It is heard, and named to
        *  whoever has to show again who they are. */
       object: Schema.optionalKey(Schema.String),
-      /** What is told once it was done, unless the page shows that by itself. */
+      /**
+       * What is told once it was done. Without it, that is said in the words of the button: to all where the button goes away
+       * with what it was about, and elsewhere only to those who do not see what has become of the page.
+       */
       success: Schema.optionalKey(Schema.String),
     }),
     model: Schema.Struct({ isOpen: Schema.Boolean, submission: Submission }),
@@ -73,15 +79,18 @@ export const make = <Subject, SubjectCode, Args, Sent, R>(
     reads: { words: Words, rights: Rights },
   }).make({
     init: () => ({ isOpen: false, submission: idle }),
-    update: ($, message) =>
-      Message.match(message, {
+    update: ($, message) => {
+      const { doubt, isOn, label, look, object, subject: whom, success } = $.props;
+      const { words } = $.reads;
+      const { common } = words.messages;
+      const deed = doubt?.question ?? (isOn === undefined ? label : turned(words, label, !isOn));
+      return Message.match(message, {
         Opened: () => ({ isOpen: true, submission: idle }),
         Closed: () => ({ ...$.model, isOpen: false }),
         Pressed: () => {
           if ($.model.submission._tag === "Pending") return $.model;
-          const { doubt, label, object, subject: whom } = $.props;
           return $.set({ isOpen: false, submission: pending })
-            .send(Purpose, pursued(doubt?.question ?? label, object))
+            .send(Purpose, pursued(deed, object))
             .run(
               command.make(args(whom)).pipe(
                 Command.match({
@@ -92,13 +101,16 @@ export const make = <Subject, SubjectCode, Args, Sent, R>(
             );
         },
         Done: ({ result }) => {
-          const { success } = $.props;
           const next = $.set({ isOpen: false, submission: done }).emit(Events.Done({ result }));
-          const said = success === undefined ? next : next.send(ToastProvider, told(success));
-          return backTo === undefined ? said : said.send(GoingOn, goneTo(backTo($.props.subject, result)));
+          const said =
+            success !== undefined || isPassing(look)
+              ? next.send(ToastProvider, told(success ?? common.carriedOut(deed)))
+              : next.send(Purpose, reached(deed));
+          return backTo === undefined ? said : said.send(GoingOn, goneTo(backTo(whom, result)));
         },
         Failed: ({ failure }) => ({ isOpen: false, submission: failed(failure) }),
-      }),
+      });
+    },
     view: (h, { isOpen, submission }) => {
       const { doubt, icon, isBare = false, isOff = false, isOn, label, look = "side", object } = h.props;
       const { rights, words } = h.reads;
@@ -123,7 +135,7 @@ export const make = <Subject, SubjectCode, Args, Sent, R>(
             doubt,
             isOpen,
             // Within a line of a list, a button does not say so itself.
-            isBad: look === "bad" || look === "text",
+            isBad: isPassing(look),
             label,
             onClosed: Message.Closed(),
             onConfirmed: Message.Pressed(),

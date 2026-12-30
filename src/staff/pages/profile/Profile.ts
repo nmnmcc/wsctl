@@ -192,6 +192,14 @@ export const Profile = Html.component({
                               })),
                             }),
                           ),
+                        Part(
+                          h,
+                          { title: texts.frame.keys.title },
+                          fields.checkbox(fields.cell("singleKeys"), {
+                            label: own.singleKeys,
+                            hint: own.singleKeysHint,
+                          }),
+                        ),
                       ),
                       Part(
                         h,

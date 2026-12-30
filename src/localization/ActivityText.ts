@@ -8,6 +8,7 @@ import { named } from "./Counted.ts";
 import type { Format } from "./Format.ts";
 import type { Messages } from "./Messages.ts";
 import { projectStatusName, statusName } from "./Statuses.ts";
+import { todoNamed } from "./TodoTitle.ts";
 import type { Words } from "./Words.ts";
 
 /** What everything that is told of the log needs of its reader. */
@@ -46,10 +47,17 @@ const valueText = (words: LogWords, value: LoggedValue): string => {
   });
 };
 
+/** The same with the names that the reader has for what the log knows by another: a processor, and what wsctl left to the staff. */
+const inWords = (words: LogWords, activity: Activity): Activity =>
+  "gateway" in activity
+    ? { ...activity, gateway: moduleName(activity.gateway, words.naming) }
+    : "todo" in activity
+      ? { ...activity, todo: todoNamed(words, activity) }
+      : activity;
+
 /** What someone did, in the words of the reader. */
 export const activityText = (words: LogWords, activity: Activity): string =>
   Activity.match(
-    // The log keeps the name by which wsctl knows a processor.
-    "gateway" in activity ? { ...activity, gateway: moduleName(activity.gateway, words.naming) } : activity,
+    inWords(words, activity),
     words.messages.activity(words.format, (value) => valueText(words, value)),
   );

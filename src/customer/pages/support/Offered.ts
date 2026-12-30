@@ -82,7 +82,7 @@ export const Offered = Html.component({
         AsyncResult.value(h.queries.product),
         ({ currency, group, isSoldOut, name, offers, slug }) => {
           const [first, ...others] = offers;
-          const price = priceOf(words, store, currency, first);
+          const price = priceOf(words, currency, first);
           return h.div.class("card row-apart").children(
             h.div(
               h.strong.attr("lang", foreign(words, name)).children(name.text),

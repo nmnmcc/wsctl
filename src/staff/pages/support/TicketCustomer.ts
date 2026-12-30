@@ -110,7 +110,7 @@ export const TicketCustomer = Html.component({
               .class("stack stack-s")
               .children(
                 ...Array.map(Array.take(entries, few), (entry) => h.div.key(entry.id).children(...show(entry))),
-                entries.length > few && PartLink(h, words, { href, label: messages.common.all, of }).class("small"),
+                entries.length > few && PartLink(h, words, { href, label: messages.common.seeAll, of }).class("small"),
               );
       };
       const others = Option.match(AsyncResult.value(tickets), {

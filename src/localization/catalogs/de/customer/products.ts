@@ -26,6 +26,5 @@ export const products: CustomerTexts["products"] = {
   turnOff: "Automatische Verlängerung ausschalten",
   turnedOff: "Jedes Produkt endet mit dem bezahlten Zeitraum",
   domainSettings: "Domain-Einstellungen",
-  perYears: (price: string, years: string) => `${price} / ${years} Jahre`,
   newPrice: (price: string) => `Neuer Preis: ${price}`,
 };

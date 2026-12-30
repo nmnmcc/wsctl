@@ -45,6 +45,7 @@ import type { Settings } from "#domain/Settings";
 import * as Tax from "#domain/Tax";
 import { QuoteStage } from "#domain/Vocabulary";
 import { counted } from "#localization/Counted";
+import { priceWithTerm } from "#localization/Priced";
 
 import * as Acceptance from "./Acceptance.ts";
 import * as Accounts from "./Accounts.ts";
@@ -264,14 +265,14 @@ export const offerChange = Effect.fn("Quotes.offerChange")(({ serviceId, ...want
       const writer = yield* Writer;
       const { customer } = yield* Account;
       const { today } = yield* Office;
-      const { format, messages } = yield* accountWording;
+      const wording = yield* accountWording;
       const { change, due, name, recurring, taxable } = yield* Upgrades.offer(serviceId, wanted);
       const { previousDue } = change;
       const usual = CalendarDate.addDays(today, usualDays);
       const last = Predicate.isNull(previousDue) ? usual : CalendarDate.addDays(previousDue, -1);
       const line = {
         description: name,
-        details: messages.invoice.priceThen(format.money(recurring), messages.vocabulary.cycle[change.cycle]),
+        details: wording.messages.invoice.priceThen(priceWithTerm(wording, recurring, change.cycle)),
         quantity: 1,
         unitPrice: due,
         discount: Rate.zero,

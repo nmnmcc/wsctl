@@ -167,7 +167,7 @@ export const User = Html.component({
               visit.sees("Log") &&
               PartLink(h, words, {
                 href: StaffRoute.Log.href({ search: { kind: "Activity", about: params.id } }),
-                label: common.all,
+                label: common.seeAll,
                 of: security.log.title,
               }),
           },
@@ -217,7 +217,7 @@ export const User = Html.component({
                     key: session.id,
                     props: {
                       subject: { id: params.id, sessionId: session.id },
-                      label: common.signOut,
+                      label: common.signOutThere,
                       object: placeName(words, session),
                       look: "text",
                     },

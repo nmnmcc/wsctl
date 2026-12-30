@@ -50,6 +50,7 @@ import { GetSignIn } from "./OwnSignIn.ts";
 import { show } from "./Pages.ts";
 import { GetHealth } from "./pages/overview/Findings.ts";
 import { ListOwnKeys } from "./pages/profile/Keys.ts";
+import { Quiet } from "./Quiet.ts";
 import { needsOf, StaffRoute, usualOn } from "./routes.ts";
 import { FindEverything, SearchField } from "./Search.ts";
 import { SetupColumn } from "./SetupColumn.ts";
@@ -206,6 +207,7 @@ const Frame = Html.component({
       HtmlSubscription.keySequences(
         [
           { key: "/", mod: true, whileTyping: true, message: Message.ToggledKeys({ isOpen: true }) },
+          { key: "?", message: Message.ToggledKeys({ isOpen: true }) },
           ...Array.map(leadingFor(visit.session, model.route), ({ keys, tag }) => ({
             keys,
             message: Message.Pressed({ tag }),
@@ -325,7 +327,9 @@ const Frame = Html.component({
         h,
         null,
         ...Array.map(some, ({ href, icon, keys, tag }) =>
-          MenuLink(h, { label: Navigation.nounOf(texts, tag), icon, href: href(), keys: caps(keys) }).key(tag),
+          MenuLink(h, { label: Navigation.nounOf(texts, tag), icon, href: href(), keys: visit.hinted(caps(keys)) }).key(
+            tag,
+          ),
         ),
       );
     /** What stands at the ends of the ways to their own pages: with what they sign in, and how many keys they have. */
@@ -371,9 +375,9 @@ const Frame = Html.component({
       // Whoever is at the first steps reads it there.
       unopened: route._tag === "FirstSteps" ? null : { text: frame.unopened, page: "FirstSteps" as const },
     }[site.pages];
-
+    const frameOf = () => (session.singleKeys ? h.div.class("office") : h.div.class("office").onMount(Quiet()));
     const office = () =>
-      h.div.class("office").children(
+      frameOf().children(
         ToasterRelay(h, {}),
         skip,
         h.nav

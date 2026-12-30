@@ -1,5 +1,5 @@
 /** What the staff have to do, with all that there is to say of each. */
-import { Array, Option, Schema, Struct } from "effect";
+import { Array, Option, Predicate, Schema, Struct } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
@@ -10,6 +10,7 @@ import { Page } from "#components/Page";
 import { Head } from "#components/Record";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
+import { todoTitle } from "#localization/TodoTitle";
 
 import { queries } from "../../Client.ts";
 import { HitLink } from "../../Hits.ts";
@@ -108,8 +109,13 @@ export const Todos = Html.component({
                           h.div.class("with-box").children(
                             // What wsctl left to the staff ends with its domain.
                             (work === null || doneAt !== null) &&
-                              TodoTick(h, { key: id, props: { id, title, isDone: doneAt !== null } }),
-                            h.a.attr("href", StaffRoute.Todo.href({ params: { id } })).children(title),
+                              TodoTick(h, {
+                                key: id,
+                                props: { id, title: todoTitle(words, title), isDone: doneAt !== null },
+                              }),
+                            h.a
+                              .attr("href", StaffRoute.Todo.href({ params: { id } }))
+                              .children(todoTitle(words, title)),
                           ),
                       },
                       { name: own.about, cell: (todo) => todo.about !== null && HitLink(h, words, todo.about) },
@@ -119,7 +125,10 @@ export const Todos = Html.component({
                         isShort: true,
                         cell: ({ steps }) => Array.isReadonlyArrayNonEmpty(steps) && progressOf(words, steps),
                       },
-                      { name: own.source, cell: ({ author, work }) => (work === null ? author?.name : own.system) },
+                      {
+                        name: own.source,
+                        cell: ({ author, title }) => (Predicate.isString(title) ? author?.name : own.system),
+                      },
                       {
                         name: own.dueOn,
                         isNumber: true,

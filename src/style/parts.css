@@ -1681,6 +1681,11 @@ div.empty {
  * It begins in the next line if it finds room there as a whole, and is divided only if it does not. The line below a link
  * does not reach into such a box by itself.
  */
+/* A day in Chinese and the number of a paper have no line end within. */
+.whole {
+  white-space: nowrap;
+}
+
 .breaking,
 a > :has(> .breaking) {
   text-decoration: inherit;

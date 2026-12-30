@@ -218,7 +218,7 @@ export const setup: StaffTexts["setup"] = {
       passwords: "Mots de passe",
       news: "Nouveautés et offres",
       panel: "Liens dans les panneaux de contrôle",
-      payout: "Versement",
+      payout: "Retrait",
       joining: "Participation",
       projectWork: "Tarif et affichage",
       colors: "Couleurs",

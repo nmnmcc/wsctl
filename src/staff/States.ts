@@ -107,10 +107,10 @@ export const isOver = ({ isExpired, stage }: Pick<QuoteEntry, "isExpired" | "sta
 export const QuoteState = <M>(h: Html.H<M>, { texts, words }: Reads, quote: Pick<QuoteEntry, "isExpired" | "stage">) =>
   isOver(quote) ? Status(h, "quiet", texts.billing.quotes.expired) : QuoteBadge(h, words, quote.stage);
 
-export const publicationStates = ({ catalog, content }: StaffTexts): Readonly<Record<Publication, string>> => ({
+export const publicationStates = ({ content }: StaffTexts): Readonly<Record<Publication, string>> => ({
   draft: content.announcements.draft,
   planned: content.announcements.planned,
-  published: catalog.products.published,
+  published: content.announcements.published,
 });
 
 const publicationMoods = { draft: "quiet", planned: "warn", published: "good" } as const satisfies Record<

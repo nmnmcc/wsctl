@@ -324,7 +324,7 @@ export const settings: Messages["settings"] = {
       label: "Verlängerung abgelaufener Domains",
       help: "Zur Gebühr der Endung, solange die Registry es zulässt",
     },
-    customersRelease: { label: "Übergabe von Domains durch Kundenkonten" },
+    customersRelease: { label: "Wechsel zu einem anderen Anbieter durch Kundenkonten" },
     customersRemove: { label: "Löschen von Domains durch Kundenkonten" },
     premiumDomains: {
       label: "Premium-Namen verkaufen",

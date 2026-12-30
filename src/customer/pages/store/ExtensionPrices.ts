@@ -5,16 +5,14 @@ import type { Html } from "effect/ui/html";
 import { Figures } from "#components/Record";
 import type { Wording } from "#components/Words";
 import type { StoreExtensions } from "#domain/Store";
-
-import type { StoreTexts } from "./Shelf.ts";
+import { priceWithTerm } from "#localization/Priced";
 
 /** So many stand beside each other. */
 const most = 9;
 
 export const ExtensionPrices = <M>(
   h: Html.H<M>,
-  { format }: Wording,
-  { price }: StoreTexts,
+  words: Wording,
   { currency, extensions }: Pick<StoreExtensions, "currency" | "extensions">,
 ) =>
   Figures(
@@ -27,7 +25,7 @@ export const ExtensionPrices = <M>(
             ({ register }) =>
               register === null
                 ? null
-                : ([extension, price.annually(format.money({ amount: register, currency }))] as const),
+                : ([extension, priceWithTerm(words, { amount: register, currency }, "annually")] as const),
           ),
         ),
       ),

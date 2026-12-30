@@ -21,6 +21,7 @@ import { TimelineEntry } from "#domain/Logs";
 import { consentPath, isByConsent, isByToken, waysOf } from "#domain/MailAccounts";
 import type { MailDomain } from "#domain/MailDomains";
 import { addressIn } from "#domain/Site";
+import { answerText } from "#localization/Refusals";
 
 import { commands, queries } from "../../Client.ts";
 import { CustomerLink } from "../../Links.ts";
@@ -133,7 +134,7 @@ export const MailAccount = Html.component({
             title: own.arrivals,
             more: PartLink(h, words, {
               href: StaffRoute.Log.href({ search: { kind: "Incoming", mailAccountId: id } }),
-              label: common.all,
+              label: common.seeAll,
               of: own.arrivals,
             }),
           },
@@ -177,7 +178,7 @@ export const MailAccount = Html.component({
             title: own.undelivered,
             more: PartLink(h, words, {
               href: StaffRoute.Log.href({ search: { kind: "Mail", only: "failed", mailAccountId: id } }),
-              label: common.all,
+              label: common.seeAll,
               of: own.undelivered,
             }),
           },
@@ -203,11 +204,12 @@ export const MailAccount = Html.component({
                 },
                 {
                   name: logs.calls.result,
-                  // What the mail server said is in no language of ours.
                   cell: (mail) =>
                     h.div.children(
                       MailBadge(h, texts, mail),
-                      h.div.class("faint small").children(Breaking(h, mail.returned ?? mail.error ?? "")),
+                      h.div
+                        .class("faint small")
+                        .children(Breaking(h, mail.returned ?? answerText(words.messages, mail.error ?? ""))),
                     ),
                 },
               ],

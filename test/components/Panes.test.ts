@@ -8,7 +8,7 @@ import { TestHost } from "effect/ui/testing";
 
 import { Telling } from "#components/Frame";
 import * as GoingOn from "#components/GoingOn";
-import { nextAfter, Panes, standingOf, turnedBy, withStanding } from "#components/Panes";
+import { nextAfter, Panes, standingOf, withStanding } from "#components/Panes";
 import { Rights } from "#components/Rights";
 import { Words } from "#components/Words";
 
@@ -82,24 +82,11 @@ layer(router.pipe(Layer.provideMerge(TestHost.layer())), { buildPerTest: true })
 });
 
 describe("A list beside what is open of it", () => {
-  it("leads to the next one and back, and stops at its ends", () => {
-    assert.deepStrictEqual(turnedBy(entries, "a", 1), Option.some({ id: "b" }));
-    assert.deepStrictEqual(turnedBy(entries, "c", -1), Option.some({ id: "b" }));
-    assert.deepStrictEqual(turnedBy(entries, "c", 1), nobody);
-    assert.deepStrictEqual(turnedBy(entries, "a", -1), nobody);
-  });
-
-  it("begins at the top once the one that was open is not in it any more", () => {
-    assert.deepStrictEqual(turnedBy(entries, "gone", 1), Option.some({ id: "a" }));
-    assert.deepStrictEqual(turnedBy([], "gone", 1), nobody);
-  });
-
   it("keeps the place of the one that is open and has left it, until another one is open", () => {
     const stood = Option.getOrNull(standingOf(entries, "b"));
     const left = [{ id: "a" }, { id: "c" }, { id: "d" }];
     const kept = withStanding(left, "b", stood);
     assert.deepStrictEqual(kept, [{ id: "a" }, { id: "b" }, { id: "c" }, { id: "d" }]);
-    assert.deepStrictEqual(turnedBy(kept, "b", 1), Option.some({ id: "c" }));
     assert.deepStrictEqual(withStanding(left, "c", stood), left);
     assert.deepStrictEqual(withStanding(entries, "b", stood), entries, "it is not there twice");
     assert.deepStrictEqual(withStanding([], "b", stood), [{ id: "b" }]);

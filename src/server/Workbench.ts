@@ -302,7 +302,7 @@ const sources = Effect.fnUntraced(function* (seen: Sight) {
       since: todos.createdAt,
       assigneeId: todos.assigneeId,
       day: todos.dueOn,
-      said: sql`'title', ${todos.title}, 'step', ${seen.step}`,
+      said: sql`'title', ${Todos.titleIn(todos)}, 'step', ${seen.step}`,
     },
     Failure: {
       id: failures.id,

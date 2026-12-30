@@ -133,7 +133,7 @@ export const CustomerHistory = Html.component({
                       title: titles.CustomerFiles,
                       more: PartLink(h, words, {
                         href: StaffRoute.CustomerFiles.href({ params }),
-                        label: common.all,
+                        label: common.seeAll,
                         of: titles.CustomerFiles,
                       }),
                     },

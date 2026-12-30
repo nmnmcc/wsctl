@@ -82,10 +82,8 @@ export const mail: Messages["mail"] = {
   fault: "Error in wsctl; details in the server log",
   undelivered: (failed, of) => `${failed} of ${of} emails not delivered`,
   taxes: { in: (price) => `${price} incl. tax`, out: (price) => `${price} excl. tax` },
-  repriced: ({ cycle, next, now }) =>
-    cycle === null ? `${next} instead of ${now}` : `${next} instead of ${now} (${cycle})`,
-  anotherCycle: ({ before, begins, cycle, next, now }) =>
-    `${next} (${cycle})${begins === null ? "" : ` from ${begins}`}, instead of ${now} (${before})`,
+  repriced: ({ next, now }) => `${next} instead of ${now}`,
+  anotherCycle: ({ begins, next, now }) => `${next}${begins === null ? "" : ` from ${begins}`}, instead of ${now}`,
   renewal: {
     automatic: (price) => `On, ${price}`,
     paid: "Paid",

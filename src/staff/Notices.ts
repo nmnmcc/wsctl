@@ -15,6 +15,7 @@ import { MentionPlace } from "#domain/Mentions";
 import { Notice, Reading } from "#domain/Notices";
 import { Hit } from "#domain/Search";
 import { activityText } from "#localization/ActivityText";
+import { todoNamed } from "#localization/TodoTitle";
 
 import { commands, queries } from "./Client.ts";
 import { iconOfHit, nounOfHit, shown } from "./Hits.ts";
@@ -169,7 +170,7 @@ export const Notices = Html.component({
           ? {
               icon: "check" as const,
               href: StaffRoute.Todo.href({ params: { id: activity.todoId } }),
-              name: activity.todo,
+              name: todoNamed(words, activity),
             }
           : record !== null
             ? recordOf(record)

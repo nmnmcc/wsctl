@@ -27,6 +27,7 @@ import {
   type CommissionState,
   stateOf,
 } from "#domain/Affiliates";
+import { priceWithTerm } from "#localization/Priced";
 
 import { addresses, commands, queries } from "../../Client.ts";
 import { CustomerRoute } from "../../routes.ts";
@@ -150,7 +151,7 @@ export const Affiliate = Html.component({
               {
                 name: own.price,
                 isNumber: true,
-                cell: ({ cycle, price }) => texts.store.price[cycle](format.money(price)),
+                cell: ({ cycle, price }) => priceWithTerm(words, price, cycle),
               },
               {
                 name: own.rate,
@@ -249,6 +250,7 @@ export const Affiliate = Html.component({
           h.h2(own.visits),
           Columns(
             h,
+            words,
             own.lately(format.number(visits), format.number(orders), format.number(takenBack)),
             Array.map(visitors, ({ count, month }) => ({
               label: format.monthInShort(month),

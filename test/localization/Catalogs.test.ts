@@ -215,7 +215,8 @@ const samples: Readonly<Record<string, ReadonlyArray<Schema.Json>>> = {
   title: ["Contract 2026"],
   score: [72],
   isHeld: [true, false],
-  todo: ["Renew the contract"],
+  todo: ["store.example"],
+  left: [{ work: "renew", domain: "store.example" }],
   total: [money],
   until: ["2026-03-31", null],
   ways: [[], ["password", "totp"]],
@@ -493,6 +494,11 @@ describe("Catalogs", () => {
         }
         const texts = Array.map(told, Struct.get("text"));
         assert.deepStrictEqual(texts, Array.dedupe(texts), language);
+        // Of what a second colon belongs to, a reader has to guess.
+        assert.deepStrictEqual(
+          Array.filter(texts, (text) => String.split(text, /: |：/u).length > 2),
+          [],
+        );
       }
     }
   });

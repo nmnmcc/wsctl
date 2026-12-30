@@ -9,7 +9,7 @@ export const withdrawals: CustomerTexts["withdrawals"] = {
   confirm: "Confirmer la rétractation",
   right: "Droit de rétractation",
   until: "Possible jusqu’au",
-  empty: "Aucun contrat à rétracter",
+  empty: "Aucun contrat ouvrant droit à rétractation",
   made: "Rétractations",
   madeAt: "Envoyée le",
   signIn: "Se connecter pour renoncer à un contrat",

@@ -14,6 +14,8 @@ export const profile = {
     pictureRemove: "Delete picture",
     afterAnswer: "After a reply, open",
     afterAnswers: { stay: "Same ticket", list: "List", next: "Next ticket" },
+    singleKeys: "Single-key shortcuts",
+    singleKeysHint: "Such as A to accept an order; combinations with Ctrl or ⌘ always work",
     notices: "Email notifications",
     ways: { now: "Immediately", digest: "Digest", off: "Off" },
     digestHour: "Digest at",

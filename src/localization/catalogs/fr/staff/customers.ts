@@ -56,7 +56,7 @@ export const customers: StaffTexts["customers"] = {
   list: {
     search: "Nom, entreprise, e-mail, numéro, domaine ou numéro fiscal",
     status: "État",
-    fresh: "Nouveaux",
+    fresh: "Nouveau",
     owing: "Avec un reste à payer",
     product: "Utilise le produit",
     join: "Ajouter à un groupe",
@@ -371,7 +371,7 @@ export const customers: StaffTexts["customers"] = {
     ended: (products) => `Fin : ${products}`,
     closed: "Fermé",
     erased: "Données effacées",
-    payout: "Versement de crédit",
+    payout: "Retrait de crédit",
   },
   erase: {
     open: "Effacer le compte",
@@ -565,7 +565,6 @@ export const customers: StaffTexts["customers"] = {
     former: "Avant",
     next: "Après",
     mails: "E-mails",
-    times: (name: string, count: string) => `${name} × ${count}`,
     tell: (count: Count) =>
       plural(count, {
         one: `Prévenir ${count.text} client par e-mail`,

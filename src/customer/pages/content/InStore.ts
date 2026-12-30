@@ -13,7 +13,6 @@ import { Empty } from "#components/Show";
 import { Words } from "#components/Words";
 import { extensionOf, HostName } from "#domain/Text";
 
-import * as Navigation from "../../Navigation.ts";
 import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
@@ -62,7 +61,7 @@ export const InStore = Html.component({
         .attr("aria-live", "polite")
         .children(
           Array.isReadonlyArrayNonEmpty(lines)
-            ? Part(h, { title: Navigation.nameOf(texts, visit.session, "Store") }, Lines(h, null, lines))
+            ? Part(h, { title: texts.titles.Store }, Lines(h, null, lines))
             : isLastHope &&
                 !AsyncResult.isInitial(h.queries.front) &&
                 Empty(h, { text: words.messages.common.notFound }),

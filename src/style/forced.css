@@ -18,13 +18,17 @@
     color: HighlightText;
     forced-color-adjust: none;
 
-    & * {
+    & :not(.modes-picture) {
       background: none;
       color: inherit;
     }
     &::before {
       background: currentcolor;
     }
+  }
+  /* It shows the colours that pages have for everyone else. */
+  .modes-picture {
+    forced-color-adjust: none;
   }
   /* The one of several shapes that is chosen has an edge, as its ground is gone. */
   .radios > .check:has(:checked)::after {

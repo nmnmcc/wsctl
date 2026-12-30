@@ -8,6 +8,7 @@ import { BareNotice, type Mood, Status } from "#components/Show";
 import type { Wording } from "#components/Words";
 import { type MailState, mailStateOf, type StaffMailEntry, type StaffMailView } from "#domain/MailLog";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
+import { answerText } from "#localization/Refusals";
 
 import { StaffRoute } from "../../routes.ts";
 
@@ -53,7 +54,7 @@ export const mailLine = ({ logs }: StaffTexts, mail: StaffMailEntry) => {
 };
 
 /** What stands against a mail that nobody has got. */
-export const MailTrouble = <M>(h: Html.H<M>, { texts }: Reads, mail: StaffMailView) => {
+export const MailTrouble = <M>(h: Html.H<M>, { texts, words }: Reads, mail: StaffMailView) => {
   const { mails: own } = texts.logs;
   const state = mailStateOf(mail);
   return (
@@ -62,7 +63,7 @@ export const MailTrouble = <M>(h: Html.H<M>, { texts }: Reads, mail: StaffMailVi
       .class("stack")
       .children(
         state === "withheld" && h.p(own.withheld),
-        mail.error !== null && h.p(h.code(mail.error)),
+        mail.error !== null && h.p(h.code(answerText(words.messages, mail.error))),
         mail.returned !== null && h.p(h.code(mail.returned)),
         state !== "returned" &&
           h.div(

@@ -8,6 +8,7 @@ import type { CountryCode } from "#domain/Text";
 import { find, type Found, type InEach, resolve, type Translated } from "#domain/Translated";
 
 import * as Format from "./Format.ts";
+import { withUnits } from "./Unparted.ts";
 
 export interface Reads {
   readonly language: Language;
@@ -38,7 +39,7 @@ export const make = <Messages>({ language, region, timeZone }: Reads, house: Hou
       ),
     }),
     /** A text of the operator in the reader's language, or else in the one that the operator prefers. */
-    translate: (text: Translated): string => resolve(text, preferred),
+    translate: (text: Translated): string => withUnits(resolve(text, preferred)),
     /** The same together with its language, for a page that says where it is another than its own. */
     find: <A>(text: InEach<A>): Found<A> | undefined => find(text, preferred),
   };

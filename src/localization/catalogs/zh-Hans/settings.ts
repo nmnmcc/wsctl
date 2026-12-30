@@ -320,7 +320,7 @@ export const settings: Messages["settings"] = {
       label: "过期域名续费",
       help: "在注册局允许的期限内，按后缀的费用办理",
     },
-    customersRelease: { label: "客户移交域名" },
+    customersRelease: { label: "客户将域名转出到其他服务商" },
     customersRemove: { label: "客户删除域名" },
     premiumDomains: {
       label: "出售溢价域名",

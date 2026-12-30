@@ -15,6 +15,7 @@ import { Base64 } from "effect/encoding";
 import { HttpClientRequest } from "effect/http";
 
 import type { Destination } from "#domain/Hooks";
+import { unanswered } from "#domain/Unanswered";
 
 import type { Telling } from "../hooks/Telling.ts";
 import { without } from "./Discretion.ts";
@@ -171,7 +172,7 @@ export const send = Effect.fn("Channels.send")(function* (destination: Channelle
   const answer = yield* exchange(outward, HttpClientRequest.setHeader(request, "user-agent", "wsctl")).pipe(
     Effect.timeoutOrElse({
       duration: "15 seconds",
-      orElse: () => unreachable("There was no answer within 15 seconds."),
+      orElse: () => unreachable(unanswered("late", { seconds: "15" })),
     }),
   );
   return { ...answer, text: without([destination, parcel.secrets], answer.text) };

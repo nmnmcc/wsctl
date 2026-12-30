@@ -36,7 +36,7 @@ import {
   TodoStepId,
   TransactionId,
 } from "./Ids.ts";
-import { Task } from "./Job.ts";
+import { LeftTitle, Task } from "./Job.ts";
 import { Language } from "./Language.ts";
 import { LoggedValue } from "./Logged.ts";
 import { AccountMatter, Matter, RecordId, Related } from "./Matter.ts";
@@ -233,7 +233,13 @@ export const ProfileChange = changeOf(ProfilePart);
 export type ProfileChange = typeof ProfileChange.Type;
 
 /** The record that it is about is named, so that the history of that has it too. */
-const Todo = { todoId: TodoId, todo: Text, about: Schema.NullOr(Related) };
+const Todo = {
+  todoId: TodoId,
+  todo: Text,
+  /** What it is, if wsctl left it to the staff. */
+  left: Schema.optionalKey(LeftTitle),
+  about: Schema.NullOr(Related),
+};
 const Step = { ...Todo, stepId: TodoStepId, step: Text };
 /** From whom something went to whom, or that nobody had it or has it. */
 const Handed = { from: Schema.NullOr(LoggedValue.cases.Colleague), to: Schema.NullOr(LoggedValue.cases.Colleague) };

@@ -681,7 +681,7 @@ const kept = <E, R>(connection: Connection, trial: Effect.Effect<boolean, E | Mo
     const { result, steps, took } = yield* ConnectionTests.inSteps(trial);
     if (Result.isFailure(result)) {
       if (!Schema.is(ModuleError)(result.failure)) return yield* Effect.fail(result.failure);
-      const detail = ConnectionTests.against(result.failure);
+      const { detail } = result.failure;
       yield* ConnectionTests.keep(connection, detail, took, steps);
       return { _tag: "Fails", detail } satisfies ConnectionTrial;
     }

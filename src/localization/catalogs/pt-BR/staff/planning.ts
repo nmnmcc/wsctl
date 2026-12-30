@@ -34,7 +34,7 @@ export const planning: StaffTexts["planning"] = {
     times: (count, task) => `${count}\u00a0× ${task}`,
     subscription: "Assinar",
     address: "Endereço iCal",
-    addressHint: "Legível sem login",
+    addressHint: "Legível sem entrar na conta",
     endAddress: "Revogar endereço",
     endQuestion: "Revogar o endereço iCal",
     endConsequence: "Os programas de calendário que o usam deixam de receber eventos",
