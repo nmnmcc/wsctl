@@ -4,7 +4,6 @@ import type { Html } from "effect/ui/html";
 
 import type { Money } from "#domain/Money";
 
-import { Stated } from "./Show.ts";
 import type { Wording } from "./Words.ts";
 
 /** Each stands below its own column. These are the last ones, but for `after` others, such as one with buttons. */
@@ -20,7 +19,7 @@ export const TotalRow = <M>(
     h.tr
       .class("totals")
       .children(
-        h.th.attrs({ scope: "row", colspan: `${columns - totals.length - after}` }).children(Stated(h, name)),
+        h.th.attrs({ scope: "row", colspan: `${columns - totals.length - after}` }).children(name),
         ...Array.map(totals, (total, index) => h.td.key(`${index}`).class("number").children(total)),
         after > 0 && h.td.key("after").attr("colspan", `${after}`),
       ),

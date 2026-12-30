@@ -276,7 +276,7 @@ export const Rows = <M, A, const Cells extends ReadonlyArray<Cell<M>>>(
                 .key(label)
                 .class(isTotal && "total")
                 .children(
-                  h.th.attrs({ scope: "row", colspan: `${all.length - 1}` }).children(label),
+                  h.th.attrs({ scope: "row", colspan: `${all.length - 1}` }).children(Stated(h, label)),
                   h.td.class("number").children(value),
                 ),
             ),
