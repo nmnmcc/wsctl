@@ -160,6 +160,23 @@ describe("A price that contains the tax of the operator's country", () => {
   });
 });
 
+const isTaken = (rate: number) =>
+  Option.isSome(
+    Schema.decodeOption(TaxRuleInput)({
+      level: 1,
+      name: { en: "VAT" },
+      country: "ES",
+      area: null,
+      source: { _tag: "Fixed", rate },
+    }),
+  );
+
+describe("The rate of a rule", () => {
+  it("is never more than all of the price", () => {
+    assert.deepStrictEqual(Array.map([0, 21_000, 100_000, 190_000], isTaken), [true, true, true, false]);
+  });
+});
+
 const isAccepted = (place: Pick<TaxRuleInput, "area" | "country">, state = "ES") =>
   Option.isSome(
     Schema.decodeOption(TaxRuleInput)({

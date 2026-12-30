@@ -6,7 +6,7 @@ import { CalendarDate } from "./CalendarDate.ts";
 import { memberStates } from "./EuropeanUnion.ts";
 import { TaxRuleId } from "./Ids.ts";
 import { expects, fitting } from "./Problem.ts";
-import { Rate, zero } from "./Rate.ts";
+import { Rate, Share, zero } from "./Rate.ts";
 import type { Settings } from "./Settings.ts";
 import { isFree, type Level, Policy } from "./Tax.ts";
 import { type Confirmable, confirmed, read } from "./TaxId.ts";
@@ -31,7 +31,7 @@ export const MemberState = CountryCode.check(Schema.makeFilter(isInUnion, expect
  * is for, such as that of a small company that charges the taxes of its own country everywhere.
  */
 export const RateSource = Schema.TaggedUnion({
-  Fixed: { rate: Rate },
+  Fixed: { rate: Share },
   Published: { country: MemberState },
 });
 export type RateSource = typeof RateSource.Type;
