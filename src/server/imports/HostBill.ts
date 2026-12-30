@@ -148,7 +148,7 @@ const customerOf = (client: Entry, currencies: ReadonlyMap<string, string>) => {
 /** Services and their add-ons have IDs of their own, which can be the same. */
 const addonId = (id: string): string => `addon-${id}`;
 
-const serviceOf = (account: Entry) => ({
+const serviceOf = (account: Entry, isEnding: boolean) => ({
   id: text(account, "id"),
   customer: text(account, "client_id"),
   parent: idIn(account, "parent_id"),
@@ -164,6 +164,8 @@ const serviceOf = (account: Entry) => ({
   recurringAmount: text(account, "total"),
   registeredOn: dayIn(account, "date_created"),
   paidUntil: dayIn(account, "next_due"),
+  // It is there for as long as it is paid.
+  endsOn: isEnding ? dayIn(account, "next_due") : "",
   endedOn: dayIn(account, "date_terminated"),
   suspendedFor: text(account, "reason_suspend"),
   notes: text(account, "notes"),
@@ -366,8 +368,8 @@ export const read = Effect.fn("HostBill.read")(function* (access: Access) {
     ({ answer }) => answer,
   );
 
-  const services = Array.flatMap(accounts, ({ account, addons }) => [
-    serviceOf(account),
+  const services = Array.flatMap(accounts, ({ account, addons, isEnding }) => [
+    serviceOf(account, isEnding),
     ...Array.map(addons, (addon) => addonOf(account, addon)),
   ]);
   const holding = {
@@ -402,6 +404,5 @@ export const read = Effect.fn("HostBill.read")(function* (access: Access) {
     extras: Array.filter(domains, ({ domain }) => isYes(domain, "idprotection")).length,
     passwords: Array.filter(clients, (client) => hashIn(client) === "").length,
     uninvoiced: Array.filter(running, ({ account }) => text(account, "autorenew") === "0").length,
-    ending: Array.filter(running, ({ isEnding }) => isEnding).length,
   });
 });

@@ -53,8 +53,21 @@ const named = (written: string): { readonly key: string; readonly name: string }
 };
 
 /** Some texts are HTML. Any other is what it says. */
-const plainly = (written: string): Effect.Effect<string> =>
+export const plainly = (written: string): Effect.Effect<string> =>
   /<[a-z/!][^>]*>/i.test(written) ? Effect.map(textOf(written), String.trim) : Effect.succeed(written);
+
+const cycleNames: Readonly<Record<string, string>> = {
+  "one time": "onetime",
+  "free account": "free",
+  "semi-annually": "semiannually",
+};
+
+/** A cycle by what it is called there. */
+export const cycleNamed = (name: string): string => {
+  const said = String.toLowerCase(name);
+  return cycleNames[said] ?? said;
+};
+export const cycleOf = (entry: Entry): string => cycleNamed(text(entry, "billingcycle"));
 
 const cycles = [
   ["monthly", "m"],
@@ -383,17 +396,19 @@ const fieldsOf = ({ clients, products, services }: Said) => {
   };
 };
 
+const paidIn = (addon: Entry): PayType => {
+  const cycle = cycleOf(addon);
+  return cycle === "free" || cycle === "onetime" ? cycle : "recurring";
+};
+
 /**
  * The add-ons, which are nowhere told but by those that customers have: what most of them are called and pay is what it is
  * called and costs.
  */
-const addonsOf = ({ addons, clients, services }: Said, cycleOf: (entry: Entry) => string) => {
+const addonsOf = ({ addons, clients, services }: Said) => {
   const productBy = new Map(Array.map(services, (service) => [text(service, "id"), productIn(service)] as const));
   const currencyBy = new Map(Array.map(clients, ({ client, id }) => [id, text(client, "currency_code")] as const));
-  const paidIn = (addon: Entry): PayType => {
-    const cycle = cycleOf(addon);
-    return cycle === "free" || cycle === "onetime" ? cycle : "recurring";
-  };
+
   const kept = Array.groupBy(
     Array.filter(addons, (addon) => idIn(addon, "addonid") !== ""),
     (addon) => addonId(text(addon, "addonid")),
@@ -508,9 +523,9 @@ const extensionsOf = ({ domains, tariffs }: Said) => {
 };
 
 /** The files of what is sold, with how many names, kinds and prices somebody has to look at. */
-export const catalogueOf = Effect.fnUntraced(function* (said: Said, cycleOf: (entry: Entry) => string) {
+export const catalogueOf = Effect.fnUntraced(function* (said: Said) {
   const products = yield* productsOf(said);
-  const addons = addonsOf(said, cycleOf);
+  const addons = addonsOf(said);
   const options = optionsOf(said);
   const fields = fieldsOf(said);
   const extensions = extensionsOf(said);

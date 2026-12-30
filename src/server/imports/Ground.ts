@@ -88,6 +88,7 @@ const namedIn = (files: Tables): Readonly<Record<OriginKind, ReadonlyArray<strin
     ...cellsOf(files.products, "id"),
     ...wordsOf(files.products, "parents"),
     ...wordsOf(files.options, "products"),
+    ...wordsOf(files.promotions, "products"),
     ...Array.flatMap(["prices", "fields", "services"] as const, (file) => cellsOf(files[file], "product")),
   ],
   options: [
@@ -95,6 +96,7 @@ const namedIn = (files: Tables): Readonly<Record<OriginKind, ReadonlyArray<strin
     ...Array.flatMap(["values", "prices", "choices"] as const, (file) => cellsOf(files[file], "option")),
   ],
   fields: [...cellsOf(files.fields, "id"), ...cellsOf(files.answers, "field")],
+  announcements: cellsOf(files.announcements, "id"),
   customers: [
     ...cellsOf(files.customers, "id"),
     ...Array.flatMap(
@@ -150,7 +152,7 @@ const things = Effect.gen(function* () {
   const statuses = yield* read.query.ticketStatuses.findMany({ columns: { id: true, name: true, meaning: true } });
   const admins = yield* read.query.admins.findMany({ columns: { id: true, name: true, email: true } });
   const currencies = yield* read.query.currencies.findMany({
-    columns: { code: true, decimals: true, isDefault: true },
+    columns: { code: true, decimals: true, rate: true, isDefault: true },
   });
   const extensions = yield* read.query.tlds.findMany({ columns: { tld: true } });
   // Records refer to the drivers that the database knows, and it knows those of every plugin that is there.

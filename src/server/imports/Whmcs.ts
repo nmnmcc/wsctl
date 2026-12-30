@@ -5,7 +5,7 @@
  * It follows the public reference of that API and nothing else. What an answer lacks is missing in the files, where the
  * check of the import finds it. What the API does not tell, or what wsctl has no place for, is counted.
  */
-import { Array, Effect, Number, Option, Record, Result, String } from "effect";
+import { Array, DateTime, Effect, Number, Option, Record, Result, String } from "effect";
 
 import type { ImportPlan } from "#domain/Imports";
 
@@ -27,17 +27,9 @@ import {
   yes,
 } from "./Answers.ts";
 import { type Access, asking, listed, listIn } from "./whmcs/Asking.ts";
-import { addonId, catalogueOf } from "./whmcs/Catalogue.ts";
-
-const cycles: Readonly<Record<string, string>> = {
-  "One Time": "onetime",
-  "Free Account": "free",
-  "Semi-Annually": "semiannually",
-};
-const cycleOf = (entry: Entry): string => {
-  const cycle = text(entry, "billingcycle");
-  return cycles[cycle] ?? String.toLowerCase(cycle);
-};
+import { addonId, catalogueOf, cycleOf } from "./whmcs/Catalogue.ts";
+import { promotionsOf } from "./whmcs/Promotions.ts";
+import { announcementsOf, repliesOf } from "./whmcs/Texts.ts";
 
 /** A number with the code of its country has a full stop behind that code. */
 const phoneIn = (entry: Entry): string => {
@@ -109,6 +101,27 @@ const contactOf = (contact: Entry) => ({
   ...addressIn(contact),
   copies: having(contact, copied),
 });
+
+/** Which account a contact is of, and their address, by which they are the same. */
+const contactName = (customer: string, email: string): string => `${customer} ${String.toLowerCase(email)}`;
+
+/**
+ * Those who sign in beside the owner of an account. They come as contacts, who can be invited, unless one with their
+ * address is there anyway.
+ */
+const peopleOf = (customer: string, client: Entry, contacts: ReadonlySet<string>) =>
+  Array.flatMap(listIn(client, "users"), (user) => {
+    const email = text(user, "email");
+    return isYes(user, "is_owner") || contacts.has(contactName(customer, email))
+      ? []
+      : [{ id: `user-${customer}-${text(user, "id")}`, customer, email, name: text(user, "name") || email }];
+  });
+
+/** The day from which on a service is not there any more, if its customer wants that: once what is paid is over. */
+const endOf = (service: Entry, request: Entry | undefined) =>
+  request === undefined || !Array.contains(["Active", "Suspended"], text(service, "status"))
+    ? {}
+    : { endsOn: dayIn(service, "nextduedate") || dayIn(request, "date"), endsFor: text(request, "reason") };
 
 const serviceOf = (service: Entry) => ({
   id: text(service, "id"),
@@ -332,7 +345,17 @@ export const read = Effect.fn("Whmcs.read")(function* (access: Access) {
     politely,
   );
   const contacts = yield* listed(ask, "GetContacts", "contacts");
+  const contactNames = new Set(
+    Array.map(contacts, (contact) => contactName(text(contact, "userid"), text(contact, "email"))),
+  );
+  const people = Array.flatMap(accounts, ({ client, id }) => peopleOf(id, client, contactNames));
   const services = yield* listed(ask, "GetClientsProducts", "products");
+  const requests = new Map(
+    Array.map(
+      yield* listed(ask, "GetCancelledPackages", "packages"),
+      (request) => [text(request, "relid"), request] as const,
+    ),
+  );
   const addons = yield* listed(ask, "GetClientsAddons", "addons");
   const domains = yield* listed(ask, "GetClientsDomains", "domains");
   const [issued, drafts] = Array.partition(yield* listed(ask, "GetInvoices", "invoices"), (invoice) =>
@@ -349,8 +372,33 @@ export const read = Effect.fn("Whmcs.read")(function* (access: Access) {
     politely,
   );
 
-  const catalogue = yield* catalogueOf({ products, tariffs, clients: accounts, services, addons, domains }, cycleOf);
-  const serviceRows = [...Array.map(services, serviceOf), ...Array.map(addons, addonOf)];
+  const replies = yield* repliesOf(ask);
+  const announcements = yield* announcementsOf(ask);
+
+  const catalogue = yield* catalogueOf({ products, tariffs, clients: accounts, services, addons, domains });
+  const promotions = listIn(yield* ask("GetPromotions"), "promotions");
+  const offered = promotionsOf(
+    promotions,
+    {
+      products: new Set(Array.map(catalogue.lines.products, ({ id }) => id)),
+      extensions: new Set(Array.map(catalogue.lines.extensions, ({ name }) => name)),
+    },
+    DateTime.formatIsoDateUtc(yield* DateTime.now),
+  );
+  // Of those that lower only some renewals, the price would have to rise after the last.
+  const passing = new Set(
+    Array.map(
+      Array.filter(promotions, (promotion) => isYes(promotion, "recurring") && idIn(promotion, "recurfor") !== ""),
+      (promotion) => text(promotion, "id"),
+    ),
+  );
+  const serviceRows = [
+    ...Array.map(services, (service) => ({
+      ...serviceOf(service),
+      ...endOf(service, requests.get(text(service, "id"))),
+    })),
+    ...Array.map(addons, addonOf),
+  ];
   const holding = {
     services: new Set(Array.map(serviceRows, ({ id }) => id)),
     domains: new Set(Array.map(domains, (domain) => text(domain, "id"))),
@@ -368,7 +416,10 @@ export const read = Effect.fn("Whmcs.read")(function* (access: Access) {
         return name in ownWords ? [] : [{ name, meaning: meanings[name] ?? "" }];
       }),
       customers: Array.map(accounts, ({ row }) => row),
-      contacts: Array.map(contacts, contactOf),
+      promotions: offered.rows,
+      replies,
+      announcements: announcements.rows,
+      contacts: [...Array.map(contacts, contactOf), ...people],
       services: serviceRows,
       domains: Array.map(domains, domainOf),
       invoices: Array.map(invoices, ({ invoice }) => invoiceOf(invoice)),
@@ -389,10 +440,11 @@ export const read = Effect.fn("Whmcs.read")(function* (access: Access) {
       drafts: drafts.length,
       attachments: count(messages, attachedTo),
       kept: Number.sumAll(Array.map(accounts, ({ kept }) => kept)),
-      people: count(
-        Array.map(accounts, ({ client }) => client),
-        (client) => Array.filter(listIn(client, "users"), (user) => !isYes(user, "is_owner")).length,
-      ),
+      people: people.length,
+      lapsed: offered.lapsed,
+      conditional: offered.conditional,
+      reduced: Array.filter(services, (service) => passing.has(text(service, "promoid"))).length,
+      translations: announcements.translations,
       passwords: Array.filter(accounts, ({ row }) => row.passwordHash === "").length,
     },
   );

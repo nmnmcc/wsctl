@@ -100,6 +100,12 @@ const holdings = Effect.fnUntraced(function* ({ domains, services }: Judged) {
     })),
   );
   yield* inParts(sealed, (some) => writer.insert(tables.services).values(some));
+  yield* inParts(
+    Array.flatMap(valuesOf(services), ({ ending, service: { id: serviceId } }) =>
+      ending === null ? [] : [{ serviceId, ...ending, askedBy: "customer" as const }],
+    ),
+    (some) => writer.insert(tables.cancelRequests).values(some),
+  );
   const names = valuesOf(domains);
   yield* inParts(
     Array.map(names, ({ domain }) => domain),

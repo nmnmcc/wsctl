@@ -401,10 +401,14 @@ const toldText: Readonly<Record<Told, string>> = {
   addons:
     "add-ons made of those that customers have, with what most of them pay, as it does not tell which there are: look at products.csv",
   unpriced: "domain extensions with extras such as ID protection, whose prices it does not tell: enter them here",
-  people: "people who sign in beside the owner of an account, left there",
+  people: "people who sign in beside the owner of an account, who come as contacts: invite those who still need access",
   passwords: "accounts of which no password came, whose owners have to choose a new one",
   uninvoiced: "services that are not invoiced there, and will be here",
-  ending: "services that end there with what is paid, and go on here until you cancel them",
+  lapsed: "promotions that are over, used up, worth nothing or for what is gone, left there",
+  conditional:
+    "promotions with conditions that wsctl cannot see to, which stand in their notes: look at them before you let them run",
+  reduced: "services with a promotion that ends with one of their renewals: raise their price here when it does",
+  translations: "translations of news, left there",
   marked: "texts that were written as HTML, now plain ones",
 };
 

@@ -27,10 +27,13 @@ export const isEntry = Predicate.isObject;
  * - `guessed`: custom fields, of which nobody tells what is filled in there
  * - `addons`: products that were made of the add-ons that customers have, as nobody tells which ones there are
  * - `unpriced`: extensions that have extras, of which nobody tells what these cost
- * - `people`: people who sign in to an account beside its owner
+ * - `people`: people who sign in to an account beside its owner, and are contacts without access in the files
  * - `passwords`: accounts of which no password came
  * - `uninvoiced`: services for which the other system writes no invoices, as wsctl will
- * - `ending`: services that end there with what is paid, and go on here
+ * - `lapsed`: promotions that nobody can use any more
+ * - `conditional`: promotions that ask for something to which wsctl has no rule
+ * - `reduced`: services whose promotion ends with one of their renewals, which nobody will know here
+ * - `translations`: news in another language than the original
  * - `marked`: texts that were written as HTML, such as `R&amp;D`, and are plain ones in the files
  */
 export type Told =
@@ -48,7 +51,10 @@ export type Told =
   | "people"
   | "passwords"
   | "uninvoiced"
-  | "ending"
+  | "lapsed"
+  | "conditional"
+  | "reduced"
+  | "translations"
   | "marked";
 
 /** An address in the folder in which the other system is installed. */

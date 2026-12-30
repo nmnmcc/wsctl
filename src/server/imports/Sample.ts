@@ -64,6 +64,33 @@ const lines: Readonly<Record<ImportFile, Lines>> = {
     { extension: ".com", currency: "EUR", term: "2", register: "24.00", renew: "24.00" },
   ],
   fees: [{ extension: ".com", currency: "EUR", idProtection: "3.00", redemption: "80.00" }],
+  promotions: [
+    {
+      code: "WELCOME",
+      kind: "percent",
+      value: "20",
+      recurring: "no",
+      products: "1",
+      endsOn: "2027-12-31",
+      newCustomersOnly: "yes",
+      running: "no",
+    },
+  ],
+  replies: [
+    {
+      name: "Slow website",
+      category: "Hosting",
+      message: "Hello {{name}},\n\nplease send us the address of a slow page.",
+    },
+  ],
+  announcements: [
+    {
+      id: "1",
+      title: "New servers",
+      body: "All websites are on **new servers** now.",
+      publishedAt: "2024-05-02 09:00",
+    },
+  ],
   customers: [
     {
       id: "1",

@@ -10,7 +10,7 @@ import type { ImportFault, ImportRemark } from "#domain/Imports";
 import { ownRegistrant } from "#domain/Registrant";
 import type { Suspension } from "#domain/Suspension";
 import { extensionOf, likelyLanguage } from "#domain/Text";
-import { isBilledService, isLiveDomain, isOpenService, OpenDomainStatus } from "#domain/Vocabulary";
+import { isBilledService, isLiveDomain, isLiveService, isOpenService, OpenDomainStatus } from "#domain/Vocabulary";
 
 import type * as tables from "../database/schema/index.ts";
 import { Office } from "../Operation.ts";
@@ -176,6 +176,11 @@ export const services = Effect.fn("Holdings.services")(function* (
             () => problem("server", { _tag: "Rule", rule: "services_panel" }),
           ),
         });
+        // What has passed meanwhile ends with the next daily work.
+        const ending =
+          record.endsOn === undefined || !isLiveService(status)
+            ? null
+            : { endsOn: CalendarDate.max(record.endsOn, today), reason: record.endsFor ?? "" };
         const suspension: Suspension | null =
           status !== "suspended"
             ? null
@@ -217,8 +222,12 @@ export const services = Effect.fn("Holdings.services")(function* (
           createdAt: noonOf(registeredOn),
         } satisfies NewService;
         return {
-          value: { service, password: record.password, filled: found.filled },
-          remarks: [...gateway.remarks, ...unbilled(record.id, isBilledService(status) ? paidUntil : null)],
+          value: { service, password: record.password, filled: found.filled, ending },
+          remarks: [
+            ...gateway.remarks,
+            ...unbilled(record.id, isBilledService(status) ? paidUntil : null),
+            ...(record.endsOn !== undefined && ending === null ? [{ _tag: "LeftOut" as const, column: "endsOn" }] : []),
+          ],
         };
       });
     };

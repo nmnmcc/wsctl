@@ -1,7 +1,7 @@
 /** What is on sale, as it comes from another system: written as staff would write it, with what customers have tied to it. */
 import { assert, layer } from "@effect/vitest";
 import { eq } from "drizzle-orm";
-import { Array, Effect, Option, Record, Redacted, Struct } from "effect";
+import { Array, DateTime, Effect, Option, Record, Redacted, Struct } from "effect";
 
 import type { ImportReport } from "#domain/Imports";
 import { CurrencyCode, Extension } from "#domain/Text";
@@ -542,6 +542,179 @@ layer(World.layer, { buildPerTest: true })("What is on sale", (it) => {
       assert.strictEqual(row.module, "cpanel");
       assert.deepInclude(row.moduleSettings, { package: "gold" });
       assert.strictEqual((yield* productNamed("Unpacked")).delivery._tag, "Staff");
+    }),
+  );
+
+  it.effect("brings promotions that nobody can use before staff have looked at them", () =>
+    Effect.gen(function* () {
+      const { read } = yield* Database;
+      yield* addDepartment("Support");
+      const report = yield* run({
+        ...sold,
+        promotions: [
+          {
+            code: "spring",
+            kind: "percent",
+            value: "12.5",
+            recurring: "yes",
+            renewals: "2",
+            products: "12 20",
+            notes: "For fairs",
+          },
+          { code: "FIVE", kind: "amount", value: "5.00", cycles: "monthly annually", maxUses: "40", running: "yes" },
+          { code: "NAMES", kind: "price", value: "1.00", currency: "EUR", extensions: ".net", endsOn: "2030-01-01" },
+          { code: "SETUP", kind: "setup", oncePerCustomer: "yes" },
+        ],
+      });
+      assert.deepEqual(problems(report), []);
+      const large = yield* productNamed("Large");
+      const address = yield* productNamed("Own address");
+      const all = yield* read.query.promotions.findMany({ orderBy: { code: "asc" } });
+      assert.deepEqual<unknown>(
+        Array.map(
+          all,
+          Struct.pick(["code", "discount", "isStopped", "recurring", "renewals", "cycles", "maxUses", "domains"]),
+        ),
+        [
+          {
+            code: "FIVE",
+            // As much in every currency.
+            discount: { _tag: "Fixed", amounts: { USD: 500, JPY: 750, EUR: 250 } },
+            isStopped: false,
+            recurring: false,
+            renewals: null,
+            cycles: ["monthly", "annually"],
+            maxUses: 40,
+            domains: null,
+          },
+          {
+            code: "NAMES",
+            discount: { _tag: "Override", amounts: { USD: 200, JPY: 300, EUR: 100 } },
+            isStopped: true,
+            recurring: false,
+            renewals: null,
+            cycles: [],
+            maxUses: null,
+            domains: { extensions: [".net"], kinds: [], years: [] },
+          },
+          {
+            code: "SETUP",
+            discount: { _tag: "FreeSetup" },
+            isStopped: true,
+            recurring: false,
+            renewals: null,
+            cycles: [],
+            maxUses: null,
+            domains: null,
+          },
+          {
+            code: "SPRING",
+            discount: { _tag: "Percent", rate: 12_500 },
+            isStopped: true,
+            recurring: true,
+            renewals: 2,
+            cycles: [],
+            maxUses: null,
+            domains: null,
+          },
+        ],
+      );
+      const spring = called(
+        Array.map(yield* read.query.promotions.findMany({ with: { products: true } }), (one) => ({
+          ...one,
+          name: { en: one.code },
+        })),
+        "SPRING",
+      );
+      assert.sameMembers<unknown>(Array.map(spring.products, Struct.get("id")), [large.id, address.id]);
+
+      assert.deepEqual(
+        yield* wrongWith({
+          promotions: [
+            { code: "A", kind: "percent", value: "120" },
+            { code: "B", kind: "amount" },
+            { code: "C", kind: "setup", products: "99" },
+            { code: "D", kind: "setup", startsOn: "2030-02-01", endsOn: "2030-01-01" },
+            { code: "E", kind: "setup", products: "12", extensions: ".net" },
+          ],
+        }),
+        [
+          ["promotions:2 value", "Field"],
+          ["promotions:3 value", "Field"],
+          ["promotions:4 products", "NoRecord"],
+          ["promotions:5 endsOn", "Field"],
+          ["promotions:6 extensions", "Field"],
+        ],
+      );
+    }),
+  );
+
+  it.effect("brings what staff have written for many", () =>
+    Effect.gen(function* () {
+      const { read } = yield* Database;
+      const texts: Records = {
+        replies: [
+          { name: "Slow", category: "Hosting", message: "Hello {{name}}" },
+          { name: "Strange", message: "Hello {{who}}" },
+        ],
+        announcements: [
+          { id: "1", title: "New servers", body: "They are **fast**.", publishedAt: "2024-05-02 09:00" },
+          { id: "2", title: "New servers", body: "Not yet." },
+        ],
+      };
+      assert.deepEqual(problems(yield* run(texts)), [["replies:3 message", "Rule"]]);
+      const report = yield* run(texts, partly);
+      assert.isTrue(report.isDone);
+      const kept = yield* read.query.cannedReplies.findMany();
+      assert.deepEqual<unknown>(Array.map(kept, Struct.pick(["name", "category", "message"])), [
+        { name: "Slow", category: "Hosting", message: { en: "Hello {{name}}" } },
+      ]);
+      const news = yield* read.query.announcements.findMany({ orderBy: { id: "asc" } });
+      assert.deepEqual<unknown>(
+        Array.map(news, ({ body, publishedAt }) => [
+          body.en,
+          publishedAt === null ? null : DateTime.formatIso(publishedAt),
+        ]),
+        [
+          ["They are **fast**.", "2024-05-02T09:00:00.000Z"],
+          ["Not yet.", null],
+        ],
+      );
+      const again = yield* run(texts, partly);
+      assert.isFalse(again.isDone);
+      assert.lengthOf(yield* read.query.announcements.findMany(), 2);
+    }),
+  );
+
+  it.effect("has services end as was asked for there", () =>
+    Effect.gen(function* () {
+      const { read } = yield* Database;
+      yield* addDepartment("Support");
+      const [hosting] = sold.services;
+      const report = yield* run({
+        ...Struct.omit(sold, ["choices", "answers"]),
+        services: [
+          { ...hosting, endsOn: "2025-02-01", endsFor: "Too expensive" },
+          { ...hosting, id: "102", status: "terminated", endsOn: "2025-02-01", recurringAmount: "7.00" },
+        ],
+      });
+      assert.deepEqual(problems(report), []);
+      assert.deepEqual(remarksOf(report), { "services 102": ["LeftOut"] });
+      const service = yield* costing(1800);
+      const asked = yield* read.query.cancelRequests.findMany();
+      assert.deepEqual<unknown>(
+        Array.map(asked, Struct.pick(["serviceId", "endsOn", "reason", "cause", "askedBy", "done"])),
+        [
+          {
+            serviceId: service.id,
+            endsOn: "2025-02-01",
+            reason: "Too expensive",
+            cause: "wish",
+            askedBy: "customer",
+            done: false,
+          },
+        ],
+      );
     }),
   );
 

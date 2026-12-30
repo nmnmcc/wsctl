@@ -200,6 +200,7 @@ const service = {
   username: "navy",
   password: "panel&password",
   subscriptionid: "",
+  promoid: "1",
   overideautosuspend: 0,
   notes: "",
   customfields: {
@@ -399,6 +400,97 @@ const ticket = {
   },
 };
 
+const promotion = (code: string, values: Entry) => ({
+  id: 1,
+  code,
+  type: "Percentage",
+  recurring: 0,
+  value: 10,
+  cycles: "",
+  appliesto: "",
+  requires: "",
+  requiresexisting: 0,
+  startdate: "0000-00-00",
+  expirationdate: "0000-00-00",
+  maxuses: 0,
+  uses: 1,
+  lifetimepromo: 0,
+  applyonce: 0,
+  newsignups: 0,
+  existingclient: 0,
+  onceperclient: 0,
+  recurfor: 0,
+  upgrades: 0,
+  notes: "",
+  ...values,
+});
+
+const promotions = [
+  promotion("SPRING", {
+    recurring: 1,
+    recurfor: 3,
+    appliesto: "1,A7,99",
+    cycles: "Monthly,Semi-Annually",
+    expirationdate: "2030-05-31",
+    maxuses: 5,
+    onceperclient: 1,
+  }),
+  promotion("TOGETHER", {
+    id: 2,
+    type: "Fixed Amount",
+    value: "2.50",
+    requires: "2",
+    applyonce: 1,
+    notes: "For the fair",
+    appliesto: "D.co.uk",
+  }),
+  promotion("STILL", { id: 3, type: "Free Setup", value: "0.00", newsignups: 1 }),
+  promotion("OVER", { id: 4, expirationdate: "2020-05-31" }),
+  promotion("ALLUSED", { id: 5, maxuses: 3, uses: 3 }),
+  promotion("GONE", { id: 6, appliesto: "99" }),
+  promotion("NOTHING", { id: 7, value: 0 }),
+];
+
+const requests = flat("packages[package]", [
+  { id: "1", date: "2025-01-02 21:27:04", relid: "1", reason: "It is too slow", type: "End of Billing Period" },
+  { id: "2", date: "2024-01-02 21:27:04", relid: "77", reason: "", type: "Immediate" },
+]);
+
+const news = flat("announcements[announcement]", [
+  {
+    id: "1",
+    date: "2016-02-24 21:27:04",
+    title: "New servers",
+    announcement: "<p>They are <b>fast</b>.</p>",
+    published: "1",
+    parentid: "0",
+    language: "",
+  },
+  {
+    id: "2",
+    date: "2016-02-24 21:27:04",
+    title: "Neu",
+    announcement: "Schnell.",
+    published: "1",
+    parentid: "1",
+    language: "german",
+  },
+  {
+    id: "3",
+    date: "2024-02-24 21:27:04",
+    title: "Later",
+    announcement: "Not yet.",
+    published: "",
+    parentid: "0",
+    language: "",
+  },
+]);
+
+const replies: Readonly<Record<string, ReadonlyArray<Entry>>> = {
+  1: [{ name: "Welcome", reply: "Hello [NAME],\r\n\r\nwelcome.\r\n\r\n" }],
+  2: [{ name: "Welcome", reply: "Good day" }],
+};
+
 /** More of them than come at once, which are fewer than are asked for. */
 const contacts = Array.makeBy(251, (index) => ({
   id: index + 1,
@@ -462,6 +554,21 @@ const answers = (asked: URLSearchParams): Entry => {
     GetTransactions: () => ({ totalresults: 1, transactions: { transaction: transactions } }),
     GetContacts: () => ({ totalresults: contacts.length, contacts: { contact: part(contacts) } }),
     GetClientsProducts: () => ({ totalresults: "2", products: { product: [service, old] } }),
+    GetCancelledPackages: () => ({ totalresults: "2", ...requests }),
+    GetPromotions: () => ({ totalresults: promotions.length, promotions: { promotion: promotions } }),
+    GetTicketPredefinedCats: () => ({
+      totalresults: "2",
+      categories: {
+        category: [
+          { id: "1", parentid: "0", name: "Sales" },
+          { id: "2", parentid: "1", name: "Support" },
+        ],
+      },
+    }),
+    GetTicketPredefinedReplies: () => ({
+      predefinedreplies: { predefinedreply: replies[asked.get("catid") ?? ""] ?? [] },
+    }),
+    GetAnnouncements: () => ({ totalresults: "3", ...news }),
     GetClientsAddons: () => ({ totalresults: "2", ...addons }),
     GetClientsDomains: () => ({ totalresults: 1, ...domains }),
     GetInvoices: () => ({ totalresults: invoices.length, invoices: { invoice: part(invoices) } }),
@@ -564,6 +671,26 @@ layer(World.layer, { buildPerTest: true })("The reader of WHMCS", (it) => {
       ]);
       assert.deepEqual(linesOf(files["fees"]), ["extension,currency,grace", ".co.uk,USD,0.00"]);
       assert.deepEqual(linesOf(files["statuses"]), ["name", "Open", "On the road"]);
+      assert.deepEqual(linesOf(files["promotions"]), [
+        "code,kind,value,recurring,renewals,cycles,products,extensions,endsOn,maxUses,oncePerCustomer,newCustomersOnly,notes",
+        "SPRING,percent,10,yes,3,monthly semiannually,1 addon-7,,2030-05-31,4,yes,,",
+        'TOGETHER,amount,2.50,,,,,.co.uk,,,,,"For the fair',
+        "",
+        'requires=2 applyonce=1"',
+        "STILL,setup,,,,,,,,,,yes,",
+      ]);
+      assert.deepEqual(linesOf(files["replies"]), [
+        "name,category,message",
+        'Welcome,Sales,"Hello {{name}},',
+        "",
+        'welcome."',
+        "Welcome (2),Support,Good day",
+      ]);
+      assert.deepEqual(linesOf(files["announcements"]), [
+        "id,title,body,publishedAt",
+        "1,New servers,They are fast.,2016-02-24 21:27:04",
+        "3,Later,Not yet.,",
+      ]);
       // Only whoever charges it knows what to do with that.
       const all = Array.map(Record.values(files), (file) => new TextDecoder().decode(file));
       assert.isFalse(Array.some(all, String.includes("a token of the provider")));
@@ -595,6 +722,10 @@ layer(World.layer, { buildPerTest: true })("The reader of WHMCS", (it) => {
         addons: 1,
         unpriced: 1,
         people: 1,
+        lapsed: 4,
+        conditional: 1,
+        reduced: 2,
+        translations: 1,
         passwords: 0,
         marked: 2,
       });
@@ -614,7 +745,11 @@ layer(World.layer, { buildPerTest: true })("The reader of WHMCS", (it) => {
       });
       World.isWith(grace, { company: "Hopper & Daughters", phone: "+12125550100", lateFeeExempt: true, credit: 500 });
       World.isWith(grace?.address ?? undefined, { area: "NY", lines: ["1 Harbour Road"] });
-      assert.strictEqual(grace?.contacts.length, contacts.length);
+      assert.lengthOf(grace?.contacts ?? [], contacts.length + 1);
+      World.isWith(
+        Option.getOrUndefined(Array.findFirst(grace?.contacts ?? [], ({ email }) => email === "alan@navy.example")),
+        { name: "Alan", rights: null, copies: [] },
+      );
       const [oldest, hosting, more, favour] = yield* read.query.services.findMany({ orderBy: { registeredOn: "asc" } });
       World.isWith(more, { parentId: hosting?.id, recurringAmount: 200, custom: null });
       World.isWith(favour, { parentId: hosting?.id, productId: null });
@@ -630,6 +765,9 @@ layer(World.layer, { buildPerTest: true })("The reader of WHMCS", (it) => {
       World.isWith(productOf(more), { name: { en: "More space" }, status: "draft" });
       assert.lengthOf(hosting?.choices ?? [], 4);
       assert.lengthOf(oldest?.choices ?? [], 1);
+      const ends = yield* read.query.cancelRequests.findMany();
+      assert.lengthOf(ends, 1);
+      World.isWith(ends[0], { serviceId: hosting?.id, endsOn: "2025-02-01", reason: "It is too slow" });
       const [paid, open] = yield* read.query.invoices.findMany({ with: { items: true }, orderBy: { issuedOn: "asc" } });
       World.isWith(paid, { number: "2024-1", status: "paid", total: 1190, tax1: 190, paidOn: "2024-12-20" });
       // It has no number, though others have one: it is only a request for payment.

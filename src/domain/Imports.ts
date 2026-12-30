@@ -30,6 +30,7 @@ import { Money } from "./Money.ts";
 import { NextNumber } from "./Numbering.ts";
 import { PaidCycle } from "./Prices.ts";
 import { ofIssue, Problem } from "./Problem.ts";
+import { PromotionCode } from "./Promotions.ts";
 import * as Rate from "./Rate.ts";
 import { GroupTerms, Terms } from "./Terms.ts";
 import {
@@ -442,6 +443,45 @@ export const columnsFor = (writing: Writing) => {
       grace: maybe(Sum),
       redemption: maybe(Sum),
     }),
+    promotions: Schema.Struct({
+      /** What customers enter to get it. */
+      code: PromotionCode,
+      /** What it takes off: a share in percent, an amount, whatever is above another price, or the setup fee. */
+      kind: Schema.Literals(["percent", "amount", "price", "setup"]),
+      /** The share, the amount or the other price. */
+      value: maybe(Sum),
+      /** Without one, it is the currency in which the operator thinks. In the others it is as much by their rates. */
+      currency: maybe(CurrencyCode),
+      /** Whether renewals cost less too, and how many if not all of them. */
+      recurring: maybe(Answer),
+      renewals: maybe(whole(1, 1_000_000)),
+      /** What it is for. Without any it is for all. One for extensions is for domains, and for no products. */
+      cycles: maybe(inOneField(Schema.UniqueArray(Cycle))),
+      products: maybe(inOneField(Schema.Array(SourceId))),
+      extensions: maybe(inOneField(Schema.UniqueArray(Extension))),
+      startsOn: maybe(Day),
+      endsOn: maybe(Day),
+      /** How often it can still be used. */
+      maxUses: maybe(whole(1, 1_000_000_000)),
+      oncePerCustomer: maybe(Answer),
+      newCustomersOnly: maybe(Answer),
+      presentCustomersOnly: maybe(Answer),
+      /** Whether it can be used at once. Without a word it is stopped until staff have looked at it. */
+      running: maybe(Answer),
+      notes: maybe(Notes),
+    }),
+    replies: Schema.Struct({
+      name: Line,
+      category: maybe(OptionalLine),
+      message: Body,
+    }),
+    announcements: Schema.Struct({
+      id: SourceId,
+      title: Line,
+      body: Body,
+      /** Without a time it is a draft. */
+      publishedAt: maybe(Moment),
+    }),
     customers: Schema.Struct({
       id: SourceId,
       /** Where everything about the account is sent. */
@@ -512,6 +552,9 @@ export const columnsFor = (writing: Writing) => {
       /** The first day that is not paid for. */
       paidUntil: maybe(Day),
       endedOn: maybe(Day),
+      /** The first day on which it is not there any more, if its end is asked for, and why in the words of whoever asked. */
+      endsOn: maybe(Day),
+      endsFor: maybe(Notes),
       /** Why it is suspended, for its customer to read. Without a reason, it is because nobody has paid. */
       suspendedFor: maybe(Line),
       overdueExempt: maybe(Answer),
@@ -663,6 +706,9 @@ export const ImportFile = Schema.Literals([
   "extensions",
   "terms",
   "fees",
+  "promotions",
+  "replies",
+  "announcements",
   "customers",
   "contacts",
   "services",
@@ -716,6 +762,7 @@ const naming: Readonly<Partial<Record<ImportFile, Readonly<Record<string, keyof 
   extensions: { registrar: "registrar" },
   terms: { currency: "currency", group: "group" },
   fees: { currency: "currency", group: "group" },
+  promotions: { currency: "currency" },
   customers: { group: "group", currency: "currency", gateway: "gateway" },
   services: { product: "product", server: "server", gateway: "gateway" },
   domains: { registrar: "registrar", gateway: "gateway" },
@@ -765,6 +812,9 @@ export const ImportKind = ImportFile.pick([
   "options",
   "fields",
   "extensions",
+  "promotions",
+  "replies",
+  "announcements",
   "customers",
   "contacts",
   "services",
@@ -783,6 +833,8 @@ const named = {
   departments: "name",
   statuses: "name",
   extensions: "name",
+  promotions: "code",
+  replies: "name",
 } as const;
 export type NamedKind = keyof typeof named;
 
@@ -795,6 +847,7 @@ export const OriginKind = ImportKind.pick([
   "products",
   "options",
   "fields",
+  "announcements",
   "customers",
   "contacts",
   "services",

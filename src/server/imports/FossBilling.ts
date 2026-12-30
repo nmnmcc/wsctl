@@ -225,6 +225,8 @@ const serviceOf = (order: Entry, { accounts, parents, products, servers }: Known
     status: serviceStatuses[status] ?? status,
     cycle: cycleOf(order, totalOf(order)),
     ...amountsOf(order),
+    // It is there for as long as it is paid.
+    endsOn: !isCanceled(order) && endsWithPeriod(order) ? dayIn(order, "expires_at") : "",
     suspendedFor: status === "suspended" ? text(order, "reason") : "",
     ...(account === undefined
       ? {}
@@ -504,6 +506,5 @@ export const read = Effect.fn("FossBilling.read")(function* (access: Access) {
     extras: Array.filter(domains, ({ domain }) => isYes(domain, "privacy")).length,
     passwords: clients.length,
     uninvoiced: Array.filter(running, (order) => !isDomain(order) && !isInvoiced(order)).length,
-    ending: Array.filter(running, (order) => !isDomain(order) && endsWithPeriod(order)).length,
   });
 });

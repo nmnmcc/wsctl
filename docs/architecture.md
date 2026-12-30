@@ -98,7 +98,7 @@ credit and debit notes, which are the only way to change what there is to pay. T
 
 ## Records from another system
 
-`Imports.ts` takes them over, in one transaction. `imports/Reading.ts` turns files into records. What is sold comes first: `imports/Catalogue.ts`
+`Imports.ts` takes them over, in one transaction. `imports/Reading.ts` turns files into records. What is sold comes first, with promotions, canned replies and news: `imports/Catalogue.ts`
 judges it and has the same operations write it that staff use, so that it is as good as what they enter. Then one module for each kind
 judges the records of customers against what is there and against each other, and writes nothing. Only when all of it is judged does
 `imports/Writing.ts` write them. If one is rejected, the transaction ends without a trace, also of what is sold. A
