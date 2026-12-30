@@ -1,0 +1,557 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "7ac288a4-48ce-43cc-9d58-80cfa937952d",
+  "prevIds": [
+    "b95bc761-7b47-45b3-bbc4-f2151f23c26d",
+    "e528418d-2734-4f7f-addf-d65c10c54070"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "tracking_link_days"
+      ],
+      "writes": [
+        "s|tbl|public.tracking_link_days",
+        "n|tbl|public.tracking_link_days",
+        "e|tbl|public.tracking_link_days",
+        "n|rel|public.tracking_link_days",
+        "n|type|public.tracking_link_days",
+        "n|rel|public.tracking_link_days_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "tracking_links"
+      ],
+      "writes": [
+        "s|tbl|public.tracking_links",
+        "n|tbl|public.tracking_links",
+        "e|tbl|public.tracking_links",
+        "n|rel|public.tracking_links",
+        "n|type|public.tracking_links",
+        "n|rel|public.tracking_links_pkey",
+        "n|rel|public.tracking_links_slug_taken"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "orders",
+        "tracking_link_id"
+      ],
+      "writes": [
+        "s|col|public.orders.tracking_link_id",
+        "n|col|public.orders.tracking_link_id",
+        "e|col|public.orders.tracking_link_id"
+      ],
+      "reads": [
+        "n|tbl|public.orders",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "orders",
+        "orders_tracking_link_id_index"
+      ],
+      "writes": [
+        "s|idx|public.orders_tracking_link_id_index",
+        "n|idx|public.orders_tracking_link_id_index",
+        "e|idx|public.orders_tracking_link_id_index",
+        "n|rel|public.orders_tracking_link_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.orders",
+        "n|sch|public",
+        "n|col|public.orders.tracking_link_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "tracking_links",
+        "tracking_links_promotion_id_index"
+      ],
+      "writes": [
+        "s|idx|public.tracking_links_promotion_id_index",
+        "n|idx|public.tracking_links_promotion_id_index",
+        "e|idx|public.tracking_links_promotion_id_index",
+        "n|rel|public.tracking_links_promotion_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.tracking_links",
+        "n|sch|public",
+        "n|col|public.tracking_links.promotion_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "orders"
+      ],
+      "writes": [
+        "s|fk|public.orders.orders_tracking_link_id_tracking_links_id_fkey",
+        "n|fk|public.orders.orders_tracking_link_id_tracking_links_id_fkey",
+        "e|fk|public.orders.orders_tracking_link_id_tracking_links_id_fkey",
+        "n|con|public.orders.orders_tracking_link_id_tracking_links_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.orders",
+        "n|sch|public",
+        "n|tbl|public.tracking_links",
+        "n|sch|public",
+        "n|col|public.orders.tracking_link_id",
+        "n|col|public.tracking_links.id",
+        "e|uniqueness|public.tracking_links.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "tracking_link_days"
+      ],
+      "writes": [
+        "s|fk|public.tracking_link_days.tracking_link_days_link_id_tracking_links_id_fkey",
+        "n|fk|public.tracking_link_days.tracking_link_days_link_id_tracking_links_id_fkey",
+        "e|fk|public.tracking_link_days.tracking_link_days_link_id_tracking_links_id_fkey",
+        "n|con|public.tracking_link_days.tracking_link_days_link_id_tracking_links_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.tracking_link_days",
+        "n|sch|public",
+        "n|tbl|public.tracking_links",
+        "n|sch|public",
+        "n|col|public.tracking_link_days.link_id",
+        "n|col|public.tracking_links.id",
+        "e|uniqueness|public.tracking_links.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "tracking_links"
+      ],
+      "writes": [
+        "s|fk|public.tracking_links.tracking_links_promotion_id_promotions_id_fkey",
+        "n|fk|public.tracking_links.tracking_links_promotion_id_promotions_id_fkey",
+        "e|fk|public.tracking_links.tracking_links_promotion_id_promotions_id_fkey",
+        "n|con|public.tracking_links.tracking_links_promotion_id_promotions_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.tracking_links",
+        "n|sch|public",
+        "n|tbl|public.promotions",
+        "n|sch|public",
+        "n|col|public.tracking_links.promotion_id",
+        "n|col|public.promotions.id",
+        "e|uniqueness|public.promotions.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "tracking_link_days",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "tracking_links",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "orders",
+        "name": "tracking_link_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tracking_link_days",
+        "name": "link_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tracking_link_days",
+        "name": "day",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tracking_link_days",
+        "name": "visitors",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tracking_link_days",
+        "name": "carts",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tracking_links",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "uuidv7()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tracking_links",
+        "name": "name",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tracking_links",
+        "name": "slug",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tracking_links",
+        "name": "target",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tracking_links",
+        "name": "promotion_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tracking_links",
+        "name": "days",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tracking_links",
+        "name": "created_on",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "orders",
+        "name": "orders_tracking_link_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "tracking_link_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tracking_links",
+        "name": "tracking_links_promotion_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "promotion_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "orders",
+        "name": "orders_tracking_link_id_tracking_links_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "tracking_link_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "tracking_links",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tracking_link_days",
+        "name": "tracking_link_days_link_id_tracking_links_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "link_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "tracking_links",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tracking_links",
+        "name": "tracking_links_promotion_id_promotions_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "promotion_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "promotions",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tracking_link_days",
+        "name": "tracking_link_days_pkey",
+        "columns": [
+          "link_id",
+          "day"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tracking_links",
+        "name": "tracking_links_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tracking_links",
+        "name": "tracking_links_slug_taken",
+        "nameExplicit": true,
+        "columns": [
+          "slug"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tracking_link_days",
+        "name": "tracking_link_days_counted",
+        "value": "\"visitors\" >= 0 and \"carts\" >= 0 and \"visitors\" + \"carts\" > 0",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tracking_links",
+        "name": "tracking_links_days",
+        "value": "\"days\" between 1 and 365",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

@@ -59,14 +59,26 @@ type OrderSelection = Omit<StaffOrderFilter, "before" | "order">;
 
 /** What a filter asks of orders and their invoices. */
 const meant = Effect.fnUntraced(function* (filter: OrderSelection) {
-  const { customerId, labelId, network, payment, placedFrom, placedUntil, promotionId, search, status, ticketId } =
-    filter;
+  const {
+    customerId,
+    labelId,
+    network,
+    payment,
+    placedFrom,
+    placedUntil,
+    promotionId,
+    search,
+    status,
+    ticketId,
+    trackingLinkId,
+  } = filter;
   const { read } = yield* Database;
   const conditions: ReadonlyArray<SQL | undefined> = [
     narrowed(status, (one) => eq(stateNow, one)),
     customerId === undefined ? undefined : eq(orders.customerId, customerId),
     narrowed(labelId, (one) => eq(orders.labelId, one)),
     promotionId === undefined ? undefined : eq(orders.promotionId, promotionId),
+    trackingLinkId === undefined ? undefined : eq(orders.trackingLinkId, trackingLinkId),
     ticketId === undefined
       ? undefined
       : inArray(

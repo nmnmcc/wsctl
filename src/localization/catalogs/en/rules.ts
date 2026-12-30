@@ -62,6 +62,7 @@ export const rule: Messages["rule"] = {
   change_billed: "Next period already billed with another plan",
   affiliates_one_per_customer: "Account already in the affiliate programme",
   affiliates_code_taken: "Code already in use",
+  tracking_links_slug_taken: "Address already used by another link",
   invoice_items_funds: "Credit for sale without a price, or with tax",
   invoices_final: "Issued invoice; corrections only by credit note or debit note",
   invoices_total: "Total of the invoice below zero",

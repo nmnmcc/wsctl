@@ -3,7 +3,7 @@ import { Effect, Option } from "effect";
 
 import type { Amount } from "#domain/Amount";
 import type { WithdrawalRight } from "#domain/ContractWithdrawals";
-import type { PromotionId, UpgradeId } from "#domain/Ids";
+import type { PromotionId, TrackingLinkId, UpgradeId } from "#domain/Ids";
 import { visitorAt } from "#domain/Network";
 
 import { Actor, type ActorKind } from "./Actor.ts";
@@ -28,6 +28,8 @@ export const enter = Effect.fn("Ordering.enter")(function* ({
   /** Whether nobody has to look at it first. */
   readonly isAccepted?: boolean;
   readonly promotionId?: PromotionId | null;
+  /** The link that the customer has followed before. */
+  readonly trackingLinkId?: TrackingLinkId | undefined;
   readonly upgradeId?: UpgradeId;
   readonly notes?: string;
   readonly toTell?: boolean;

@@ -188,6 +188,7 @@ export const records: Messages["records"] = {
   ticketRule: "お問い合わせのルール",
   ticketStatus: "お問い合わせのステータス",
   tld: "ドメイン拡張子",
+  trackingLink: "計測リンク",
   user: "ユーザー",
 };
 

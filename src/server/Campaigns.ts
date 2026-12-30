@@ -68,8 +68,7 @@ import { refuse } from "./Ledger.ts";
 import { checkAll } from "./mail/Template.ts";
 import { admit, hadNews, isReader, isSought } from "./News.ts";
 import { asked, audit, auditWork, first, known, Office, onItsOwn, operation } from "./Operation.ts";
-import * as Promotions from "./Promotions.ts";
-import * as PromotionSales from "./PromotionSales.ts";
+import * as OrderIncome from "./OrderIncome.ts";
 import * as Receipts from "./Receipts.ts";
 import * as Senders from "./Senders.ts";
 import { permitted } from "./Staff.ts";
@@ -272,7 +271,7 @@ const stateOf = Effect.map(
 const orderedWith = (promotionId: PromotionId) =>
   and(
     eq(orders.promotionId, promotionId),
-    Promotions.standing,
+    OrderIncome.standing,
     eq(orders.customerId, recipients.customerId),
     gte(orders.createdAt, recipients.orderedAt),
   );
@@ -443,7 +442,7 @@ export const find = Effect.fn("Campaigns.find")(function* (id: CampaignId) {
     income:
       promotionId === null || !may("reports.promotions")
         ? null
-        : yield* PromotionSales.incomeOf(
+        : yield* OrderIncome.of(
             exists(
               read
                 .select({ one: sql`1` })

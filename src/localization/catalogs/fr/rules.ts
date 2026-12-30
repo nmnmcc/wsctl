@@ -63,6 +63,7 @@ export const rule: Messages["rule"] = {
   change_billed: "Prochaine période déjà facturée avec une autre formule",
   affiliates_one_per_customer: "Compte déjà inscrit au programme d’affiliation",
   affiliates_code_taken: "Code déjà utilisé",
+  tracking_links_slug_taken: "Adresse déjà utilisée par un autre lien",
   invoice_items_funds: "Crédit vendu sans prix ou avec taxe",
   invoices_final: "Facture émise ; correction uniquement par avoir ou note de débit",
   invoices_total: "Total de la facture inférieur à zéro",

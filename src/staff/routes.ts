@@ -113,6 +113,7 @@ import {
   TemplateId,
   TemplateVersionId,
   TicketId,
+  TrackingLinkId,
   TicketReplyId,
   TicketRuleId,
   TimeEntryId,
@@ -156,6 +157,7 @@ import { needOfTemplate, TemplateName } from "#domain/Templates";
 import { CountryCode, CurrencyCode, Extension, Line, OptionalLine, Slug } from "#domain/Text";
 import { TicketStatusId } from "#domain/TicketStatus";
 import { TodoFilter } from "#domain/Todos";
+import { TrackingLinkFilter } from "#domain/TrackingLinks";
 import { TransitionFilter } from "#domain/Transitions";
 import { UserFilter } from "#domain/Users";
 import { DocumentKind, MailKind, ProductStatus, ProviderKind, StaffSource } from "#domain/Vocabulary";
@@ -957,6 +959,14 @@ export const StaffRoute = Route.union({
   }),
   Promotion: Route.make("/admin/promotions/:id", { params: { id: PromotionId } }),
   EditPromotion: Route.make("/admin/promotions/:id/edit", { params: { id: PromotionId } }),
+  /** Links that count who follows them, with the form for a new one in front of them. */
+  TrackingLinks: Route.make("/admin/tracking-links", {
+    search: { ...TrackingLinkFilter.fields, edit: Schema.optionalKey(Schema.Literal("new")) },
+  }),
+  TrackingLink: Route.make("/admin/tracking-links/:id", {
+    params: { id: TrackingLinkId },
+    search: { edit: Schema.optionalKey(Schema.Literal("link")) },
+  }),
   Extensions: Route.make("/admin/extensions", {
     search: {
       show: Schema.optionalKey(ExtensionsShown),
@@ -1456,6 +1466,8 @@ export const needs: Readonly<Record<Tag, Need | ReadonlyArray<Permission> | "any
   NewPromotion: "catalog.change",
   Promotion: "catalog",
   EditPromotion: "catalog.change",
+  TrackingLinks: "catalog",
+  TrackingLink: "catalog",
   Extensions: "catalog",
   ExtensionCosts: "catalog",
   ExtensionPrices: "catalog.change",

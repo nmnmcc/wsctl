@@ -256,6 +256,8 @@ describe("The contract", () => {
       "mandates.view",
       "mandates.give",
       "affiliateLinks.visit",
+      "trackingLinks.follow",
+      "trackingLinks.begin",
       "store.front",
       "store.section",
       "store.product",

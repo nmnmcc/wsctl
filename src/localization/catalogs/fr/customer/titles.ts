@@ -8,6 +8,7 @@ export const titles: CustomerTexts["titles"] = {
   DomainSearch: "Rechercher un nom de domaine",
   Whois: "WHOIS",
   Referral: "Invitation",
+  TrackingLink: "Lien",
   Checkout: "Finaliser la commande",
   SignIn: "Se connecter",
   Register: "Créer un compte",

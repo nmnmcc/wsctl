@@ -118,6 +118,7 @@ import { colleague, seenBy } from "./Support.ts";
 import * as Taxes from "./Taxes.ts";
 import * as TimeToPay from "./TimeToPay.ts";
 import { together } from "./Together.ts";
+import * as TrackingLinks from "./TrackingLinks.ts";
 import * as UsagePrices from "./UsagePrices.ts";
 import * as WithdrawalRights from "./WithdrawalRights.ts";
 
@@ -357,7 +358,7 @@ const addDomains = Effect.fnUntraced(function* (
 /** How an order is recorded, whoever places it. */
 interface Booking
   extends
-    Pick<Placement, "autoRenew" | "beginsAtOnce" | "gateway" | "leadsTo" | "notes" | "registrant">,
+    Pick<Placement, "autoRenew" | "beginsAtOnce" | "gateway" | "leadsTo" | "link" | "notes" | "registrant">,
     Pick<Ordered, "asking"> {
   readonly isPaid: boolean;
 }
@@ -414,7 +415,7 @@ export const book = Effect.fn("Orders.book")(function* (
     renewedServices,
     totals,
   }: Omit<Renewals.PricedCart, "taxInclusive" | "taxes">,
-  { asking, beginsAtOnce, gateway, isPaid, notes, ...wishes }: Booking,
+  { asking, beginsAtOnce, gateway, isPaid, link, notes, ...wishes }: Booking,
 ) {
   const { customer } = yield* Account;
   const { settings } = yield* Office;
@@ -424,6 +425,7 @@ export const book = Effect.fn("Orders.book")(function* (
   const order = yield* Ordering.enter({
     total: totals.total,
     promotionId: promotion?.id ?? null,
+    trackingLinkId: yield* TrackingLinks.idOf(link),
     notes,
     toTell: settings.statistics !== null,
     withdrawal: yield* WithdrawalRights.grant({
@@ -473,7 +475,7 @@ export const admit = Effect.gen(function* () {
 /** What is said of an order that a customer pays for afterwards. */
 interface Entering extends Pick<
   Placement,
-  "autoRenew" | "beginsAtOnce" | "gateway" | "leadsTo" | "notes" | "referrer" | "registrant"
+  "autoRenew" | "beginsAtOnce" | "gateway" | "leadsTo" | "link" | "notes" | "referrer" | "registrant"
 > {
   /** Whether the customer gets the mail that confirms the order. */
   readonly isConfirmed: boolean;
@@ -978,6 +980,7 @@ const details = Effect.fnUntraced(function* (id: OrderId, customerId?: CustomerI
         invoice: ofBill,
         label: true,
         promotion: { columns: { code: true, discount: true } },
+        trackingLink: { columns: { id: true, name: true } },
         services: {
           columns: {
             ...ofService.columns,
@@ -1342,7 +1345,7 @@ const quoteOf = Effect.fnUntraced(function* (id: OrderId) {
 /** An order as staff see it. */
 export const staffView = Effect.fn("Orders.staffView")(function* (id: OrderId) {
   const order = yield* details(id);
-  const { admin, customer, domains, invoice, ip, label, promotion, services, user } = order;
+  const { admin, customer, domains, invoice, ip, label, promotion, services, trackingLink, user } = order;
   const seen = told(order);
   const { settings, today } = yield* Office;
   const { heldFor, keptFor } = yield* goingOn(order);
@@ -1379,6 +1382,7 @@ export const staffView = Effect.fn("Orders.staffView")(function* (id: OrderId) {
       Option.map(Struct.omit(["money"])),
       Option.getOrNull,
     ),
+    trackingLink,
     checks: yield* Judging.checksOf(order),
     payment: yield* Judging.paymentOf(order),
     failures: yield* Failures.about(contained(order)),

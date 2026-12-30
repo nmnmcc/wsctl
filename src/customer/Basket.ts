@@ -13,16 +13,27 @@ import { HtmlSubscription } from "effect/ui/html";
 import { KeptDomain } from "#domain/Cart";
 import { Item, NewItem, type OwnCart } from "#domain/OwnCart";
 import { PromotionCode } from "#domain/Promotions";
-import { HostName, Line } from "#domain/Text";
+import { HostName, Line, Slug } from "#domain/Text";
 
 import { CustomerQuestions } from "./Client.ts";
 
 /** Who brought the customer. After a while it does not count any more. */
 const Referral = Schema.Struct({ code: Line, until: Schema.DateTimeUtc });
 
-/** Nothing stands for what does not fit, such as something that an earlier version of wsctl has kept. */
+/** The link that the customer has followed last, if it is one that counts orders. After a while it does not any more. */
+const Link = Schema.Struct({
+  slug: Slug,
+  until: Schema.DateTimeUtc,
+  /** Whether they have put something into the cart since. */
+  hasBegun: Schema.Boolean,
+});
+
+/** Nothing stands for what does not fit, such as something that an earlier version of wsctl has kept, or did not know. */
 const fittingOrNone = <A, I>(value: Schema.Codec<A, I>) =>
-  Schema.NullOr(value).pipe(Schema.catchDecoding(() => Effect.succeedSome(null)));
+  Schema.NullOr(value).pipe(
+    Schema.catchDecoding(() => Effect.succeedSome(null)),
+    Schema.withDecodingDefaultTypeKey(Effect.succeed(null)),
+  );
 
 /** The entries that do fit. There are none of a kind that an earlier version did not know. */
 const fitting = <A, I>(entry: Schema.Codec<A, I>) =>
@@ -42,6 +53,7 @@ export const Contents = Schema.Struct({
   domains: fitting(KeptDomain),
   promotion: fittingOrNone(PromotionCode),
   referral: fittingOrNone(Referral),
+  link: fittingOrNone(Link),
   /** Whether it was changed and the account of whoever has done that does not know, such as before they signed in. */
   isUntold: Schema.Boolean.pipe(Schema.withDecodingDefaultTypeKey(Effect.succeed(true))),
 });
@@ -52,6 +64,7 @@ export const empty: Contents = {
   domains: [],
   promotion: null,
   referral: null,
+  link: null,
   isUntold: false,
 };
 
@@ -77,6 +90,7 @@ export const Change = UiSchema.TaggedEnum({
   PromotionChosen: { promotion: Schema.NullOr(PromotionCode) },
   /** Nobody has brought the customer, if they say so. */
   Referred: { referral: Schema.NullOr(Referral) },
+  Followed: { link: Schema.Struct(Struct.pick(Link.fields, ["slug", "until"])) },
   Ordered: {},
 });
 export type Change = typeof Change.Type;
@@ -93,6 +107,12 @@ const withAll = <A>(there: ReadonlyArray<A>, put: ReadonlyArray<A>, nameOf: (ent
     ),
   );
 
+/** What an order says of who and what has brought the customer. */
+export const broughtBy = ({ link, referral }: Contents) => ({
+  referrer: referral?.code ?? null,
+  ...(link === null ? {} : { link: link.slug }),
+});
+
 export const countOf = ({ domains, items }: Contents): number => items.length + domains.length;
 
 /** The basket after a change, with an ID for each thing that comes in. */
@@ -103,14 +123,16 @@ export const changed = (contents: Contents, change: Change, ids: ReadonlyArray<s
     domains: withAll(contents.domains, domains, Struct.get("name")),
   });
   return Change.match(change, {
-    Added: ({ domains, isOnce = false, items }) =>
-      put(
+    Added: ({ domains, isOnce = false, items }) => ({
+      ...put(
         Array.filter(
           Array.zipWith(ids, items, (id, item) => ({ id, ...item })),
           ({ product }) => !isOnce || !Array.some(contents.items, (item) => Equal.equals(item.product, product)),
         ),
         domains,
       ),
+      link: contents.link === null ? null : { ...contents.link, hasBegun: true },
+    }),
     Put: ({ domains, items }) => put(items, domains),
     Reconfigured: ({ domains, id, items }) => {
       const before = Option.getOrNull(
@@ -147,8 +169,9 @@ export const changed = (contents: Contents, change: Change, ids: ReadonlyArray<s
     }),
     PromotionChosen: ({ promotion }) => ({ ...contents, promotion }),
     Referred: ({ referral }) => ({ ...contents, referral }),
+    Followed: ({ link }) => ({ ...contents, link: { ...link, hasBegun: false } }),
     // Who brought the customer also counts for what they order next.
-    Ordered: () => ({ ...empty, referral: contents.referral }),
+    Ordered: () => ({ ...empty, ...Struct.pick(contents, ["link", "referral"]) }),
   });
 };
 
@@ -188,6 +211,10 @@ const kept = (store: Effect.Success<typeof keeper>, known: Contents) =>
     }),
   );
 
+/** What still counts of what brought the customer. */
+const lasting = <A extends { readonly until: DateTime.Utc }>(known: A | null, now: DateTime.Utc): A | null =>
+  known !== null && DateTime.isLessThan(now, known.until) ? known : null;
+
 /** Reads what the browser keeps, and changes it on the way. Another tab may have changed it since the last time. */
 export class Keep extends Command.Service<Keep>()("customer/Basket/Keep", {
   args: {
@@ -202,14 +229,15 @@ export class Keep extends Command.Service<Keep>()("customer/Basket/Keep", {
     Effect.gen(function* () {
       const store = yield* keeper;
       const { uuidV4 } = yield* SecureRandom.SecureRandom;
+      const { trackingLinks } = yield* CustomerQuestions;
       return ({ changes, isOwned, known }) =>
         Effect.gen(function* () {
           const now = yield* DateTime.now;
           const found = yield* kept(store, known);
-          const { referral } = found;
           const current = {
             ...found,
-            referral: referral !== null && DateTime.isLessThan(now, referral.until) ? referral : null,
+            referral: lasting(found.referral, now),
+            link: lasting(found.link, now),
           };
           if (Array.isReadonlyArrayEmpty(changes)) return current;
           const next = yield* Effect.reduce(
@@ -230,6 +258,10 @@ export class Keep extends Command.Service<Keep>()("customer/Basket/Keep", {
           };
           // A browser that keeps nothing still has it as long as the page is open.
           yield* Effect.ignore(store.set(key, contents));
+          if (contents.link?.hasBegun === true && current.link?.hasBegun !== true) {
+            // Nobody waits for it, and nobody has to know if it could not be counted.
+            yield* Effect.forkDetach(Effect.ignore(trackingLinks.begin({ params: contents.link })));
+          }
           return contents;
         });
     }),

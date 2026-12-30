@@ -203,7 +203,7 @@ layer(Layer.provideMerge(Post.layer, Layer.provide(enclosures, World.layer)), { 
           isEnclosed: true,
         } as const;
         const wanted = { products: [World.cartProduct(plan)] };
-        const { invoice, order } = yield* World.order(customerId, wanted, null, payer);
+        const { invoice, order } = yield* World.order(customerId, wanted, null, { payer });
         World.isWith(yield* World.invoiceNow(invoice.id), { status: "unpaid", dueOn: "2025-02-14" });
         yield* World.work;
         const { enclosures: files, text } = yield* Post.letterTo(office);
@@ -226,7 +226,7 @@ layer(Layer.provideMerge(Post.layer, Layer.provide(enclosures, World.layer)), { 
         const mailed = share(customerId, [invoice], { recipient: office }).pipe(themselves);
         const payer = { recipient: office, note: "", days: 14, language: "en", isEnclosed: true } as const;
         const wanted = { products: [World.cartProduct(plan)] };
-        const ordered = World.order(customerId, wanted, null, payer).pipe(themselves);
+        const ordered = World.order(customerId, wanted, null, { payer }).pipe(themselves);
         assert.strictEqual(yield* answerOf(mailed), "email_not_verified");
         assert.strictEqual(yield* answerOf(ordered), "email_not_verified");
         const { read } = yield* Database;

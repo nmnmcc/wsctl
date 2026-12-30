@@ -32,7 +32,7 @@ export const wantedFrom = (placement: Placement, handedOn: HandedOn | null): Wan
   }
   return Wanted.cases.Quote.make({
     order: {
-      ...Struct.pick(placement, ["notes", "referrer", "registrant", "total"]),
+      ...Struct.pick(placement, ["link", "notes", "referrer", "registrant", "total"]),
       ...Struct.omit(handedOn, ["_tag"]),
       cart: Struct.pick(placement.cart, ["domains", "products", "promotion"]),
     },

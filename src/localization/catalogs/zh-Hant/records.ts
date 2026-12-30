@@ -187,6 +187,7 @@ export const records: Messages["records"] = {
   ticketRule: "工單規則",
   ticketStatus: "工單狀態",
   tld: "網域後綴",
+  trackingLink: "追蹤連結",
   user: "使用者",
 };
 

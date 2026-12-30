@@ -53,7 +53,7 @@ const HeldOrder = Schema.Struct({
   discount: Rate.Rate,
   /** The day whose prices these are. */
   since: CalendarDate.CalendarDate,
-  ...Struct.pick(OrderToQuote.fields, ["notes", "referrer", "registrant"]),
+  ...Struct.pick(OrderToQuote.fields, ["link", "notes", "referrer", "registrant"]),
 });
 export type HeldOrder = typeof HeldOrder.Type;
 
@@ -167,7 +167,7 @@ export const hold = Effect.fn("HeldOrders.hold")(function* ({
   cart,
   total,
   ...said
-}: Pick<OrderToQuote, "cart" | "notes" | "referrer" | "registrant" | "total">) {
+}: Pick<OrderToQuote, "cart" | "link" | "notes" | "referrer" | "registrant" | "total">) {
   const account = yield* Account;
   const { today } = yield* Office;
   const buyer = yield* Pricing.buyerOf(account.customer);
@@ -372,7 +372,7 @@ export const place = Effect.fn("HeldOrders.place")(function* (
   // A registry may want more for a name by now, and a product may be billed until a fixed day.
   if (changesByDay(priced, buyer)) return yield* Ledger.refuse("price_changed");
   const entered = yield* Orders.enter(priced, {
-    ...Struct.pick(order, ["notes", "referrer", "registrant"]),
+    ...Struct.pick(order, ["link", "notes", "referrer", "registrant"]),
     ...(beginsAtOnce === undefined ? {} : { beginsAtOnce }),
     gateway: null,
     isConfirmed: false,

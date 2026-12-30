@@ -196,6 +196,7 @@ export const records: Messages["records"] = {
   ticketRule: "regra de chamados",
   ticketStatus: "status de chamados",
   tld: "extensão de domínio",
+  trackingLink: "link de rastreamento",
   user: "pessoa",
 };
 

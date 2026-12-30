@@ -87,7 +87,7 @@ export type OrderWay = typeof OrderWay.Type;
 export const Ordering = Schema.Struct({
   ids: Schema.Array(Schema.String),
   cart: KeptCart,
-  ...Struct.pick(Placement.fields, ["referrer", "registrant"]),
+  ...Struct.pick(Placement.fields, ["link", "referrer", "registrant"]),
   total: Amount,
   ways: Schema.Array(OrderWay),
   /** Whether it is what the basket holds, which is empty once that is ordered. */
@@ -158,14 +158,14 @@ const saidOf = <A>(all: Readonly<Record<string, A>>, key: string | undefined) =>
 /** The order as it is placed, with every answer at what it is about. A code that does not count is not a part of it. */
 export const placementOf = (
   { beginsAtOnce, domains, notes, passwords, products, purchaseOrder, way }: typeof OrderInput.Type,
-  { cart, ids, referrer, registrant, total, ways }: typeof Ordering.Type,
+  { cart, ids, registrant, total, ways, ...brought }: Omit<typeof Ordering.Type, "isBasket">,
 ): FirstOrder["order"] => ({
   registrant,
   beginsAtOnce,
   gateway: wayIn(ways, way)?.gateway ?? null,
   notes,
   purchaseOrder,
-  referrer,
+  ...brought,
   total,
   cart: {
     ...cart,
