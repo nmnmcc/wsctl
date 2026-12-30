@@ -293,8 +293,18 @@ const lookIn = Effect.fn("look")(function* ({ heard, other, page }: Windows, add
   return { links: within(links), problems, reloads, offers };
 });
 
-/** The same for a single page. */
+/**
+ * Comes to wsctl with a single page. On the first one a browser tells its time zone, for which the page asks for itself again. If
+ * many did so at once, the answers would take long enough for the browser to complain that what it has loaded is not used.
+ */
+const arrive = Effect.fn("arrive")(function* (context: BrowserContext) {
+  const first = yield* opened(context);
+  yield* asked(() => first.goto(at("/nowhere"), { waitUntil: "networkidle" }));
+}, Effect.scoped);
+
+/** Looks at a single page for the same. */
 export const look = Effect.fnUntraced(function* (context: BrowserContext, address: string) {
+  yield* arrive(context);
   return yield* lookIn(yield* windowsOf(context), address);
 }, Effect.scoped);
 
@@ -341,6 +351,7 @@ export const walk = Effect.fn("walk")(function* (
   const problems = yield* Ref.make<ReadonlyArray<string>>([]);
   const reloads = yield* Ref.make<ReadonlyArray<string>>([]);
   const offering = yield* Ref.make(HashMap.empty<string, string>());
+  yield* arrive(context);
   // They end with the walk, and tell what they did if it fails.
   const scope = yield* Effect.scope;
   const windows = yield* Pool.makeWithTTL({
