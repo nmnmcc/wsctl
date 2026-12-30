@@ -9,6 +9,7 @@ import { type Assigning, needsOfHanding } from "#domain/Workbench";
 
 import * as Calendar from "../Calendar.ts";
 import * as Colleagues from "../Colleagues.ts";
+import * as Done from "../Done.ts";
 import * as Notes from "../Notes.ts";
 import { inquiry, operation } from "../Operation.ts";
 import * as OwnCalendar from "../OwnCalendar.ts";
@@ -59,10 +60,12 @@ export const PlanningLive = HttpApiBuilder.group(Api, "planning", (handlers) =>
     removeEvent: ({ params }) => operation(Calendar.remove(params.id)),
     assignees: ({ query }) => inquiry(Colleagues.able(query.kind ?? "Todo")),
     queue: ({ query }) => inquiry(Workbench.list(query)),
-    queueCounts: ({ query }) => inquiry(Workbench.counts(query)),
+    queueCounts: ({ query }) =>
+      inquiry(Effect.all({ waiting: Workbench.counts(query), done: Done.count }, { concurrency: "unbounded" })),
     queueFile: ({ query }) =>
       Effect.flatMap(CurrentStaff, ({ session }) => Effect.map(inquiry(WorkbenchFile.of(query, session)), send)),
-    queueDone: ({ query }) => inquiry(Workbench.done(query)),
+    queueDone: ({ query }) => inquiry(Done.list(query)),
+    undo: ({ params }) => operation(Done.undo(params.id)),
     assignWork: ({ payload }) => Effect.andThen(mayHand(payload), Workbench.assign(payload)),
     scheduleWork: ({ payload }) => Effect.andThen(mayHand(payload), Workbench.schedule(payload)),
     lookAtQueue: ({ payload }) => operation(Workbench.lookAt(payload.look)),

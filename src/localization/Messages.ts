@@ -5,7 +5,7 @@
  * Whoever calls a message formats its numbers, amounts and dates beforehand.
  * A number that decides the form of a word is passed as a `Count`.
  */
-import type { Activity, HandAction } from "#domain/Activity";
+import type { Activity, HandAction, RecordKind } from "#domain/Activity";
 import type { CommissionColumn, CommissionState, TransferColumn } from "#domain/Affiliates";
 import type { Scope } from "#domain/Applications";
 import type { JournalColumn } from "#domain/Books";
@@ -679,6 +679,8 @@ export interface Messages {
   /** What the log says. */
   /** `said` tells what a field of a record said before, or says now. */
   readonly activity: (format: Format, said: (value: LoggedValue) => string) => Cases<Activity>;
+  /** What one of the things that staff keep in lists is called within a sentence. */
+  readonly records: Readonly<Record<RecordKind, string>>;
   /** With what somebody came. */
   readonly device: (device: Device) => string;
   /** What those are told besides who have hooks lead to a channel or a mail address. */
@@ -754,6 +756,7 @@ export interface SharedMessages extends Pick<
   | "document"
   | "invoice"
   | "objection"
+  | "records"
   | "rule"
   | "statement"
   | "suspension"

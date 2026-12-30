@@ -62,8 +62,8 @@ const other = (href: string, icon: IconName, name: string, about: string): Known
 const known = (texts: StaffTexts, words: Wording, visit: Seeing): ReadonlyArray<Known> => {
   const { session, site } = visit;
   if (session === null) return [];
-  const { frame, search, titles } = texts;
-  const topics: Readonly<Record<string, string | undefined>> = search.topics;
+  const { frame, titles } = texts;
+  const topics: Readonly<Record<string, string | undefined>> = texts.topics;
   const page = ({ href, tag }: Navigation.Entry, icon: IconName, about: string): Known => ({
     href: href(),
     icon,

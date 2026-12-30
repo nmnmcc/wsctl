@@ -121,31 +121,37 @@ export const Shelves = Html.component({
         {
           label: words.messages.common.all,
           count: Option.getOrUndefined(
-            Option.map(counts, (all) => words.format.number(Number.sumAll(Array.map(all, Struct.get("entries"))))),
+            Option.map(counts, ({ waiting }) =>
+              words.format.number(Number.sumAll(Array.map(waiting, Struct.get("entries")))),
+            ),
           ),
           isCurrent: route._tag === "Queue" && now === undefined,
           href: StaffRoute.Queue.href({ search }),
         },
-        ...Array.flatMap(
-          Option.getOrElse(counts, () => []),
-          ({ count, kind }) =>
-            count === 0 && kind !== now && Array.contains(rare, kind)
-              ? []
-              : [
-                  {
-                    label: names(texts)[kind],
-                    count: words.format.number(count),
-                    isCurrent: kind === now,
-                    href:
-                      kind === "Todo"
-                        ? StaffRoute.Todos.href({
-                            search: "groupId" in search ? Struct.omit(search, ["groupId"]) : search,
-                          })
-                        : StaffRoute.Queue.href({ search: { ...search, kind } }),
-                  },
-                ],
+        ...Array.flatMap(Option.match(counts, { onNone: () => [], onSome: Struct.get("waiting") }), ({ count, kind }) =>
+          count === 0 && kind !== now && Array.contains(rare, kind)
+            ? []
+            : [
+                {
+                  label: names(texts)[kind],
+                  count: words.format.number(count),
+                  isCurrent: kind === now,
+                  href:
+                    kind === "Todo"
+                      ? StaffRoute.Todos.href({
+                          search: "groupId" in search ? Struct.omit(search, ["groupId"]) : search,
+                        })
+                      : StaffRoute.Queue.href({ search: { ...search, kind } }),
+                },
+              ],
         ),
-        { label: texts.titles.Done, isCurrent: route._tag === "Done", href: StaffRoute.Done.href() },
+        {
+          label: texts.titles.Done,
+          // Of today, as what was done on another day waits for nobody.
+          count: Option.getOrUndefined(Option.map(counts, ({ done }) => words.format.number(done))),
+          isCurrent: route._tag === "Done",
+          href: StaffRoute.Done.href(),
+        },
       ];
       return SavedViews(h, {
         props: {

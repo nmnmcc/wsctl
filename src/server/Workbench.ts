@@ -4,27 +4,13 @@
  * to look at. What waits is read from the records themselves, so nothing has
  * to be put into the list or taken from it.
  */
-import {
-  and,
-  eq,
-  inArray,
-  isNotNull,
-  isNull,
-  lt,
-  not,
-  notInArray,
-  or,
-  type SQL,
-  sql,
-  type SQLWrapper,
-} from "drizzle-orm";
+import { and, eq, inArray, isNotNull, isNull, lt, not, or, type SQL, sql, type SQLWrapper } from "drizzle-orm";
 import { Array, DateTime, Effect, HashMap, Option, Predicate, Schema, Stream, Struct } from "effect";
 
 import { addDays, CalendarDate } from "#domain/CalendarDate";
 import { reach } from "#domain/DueBy";
 import { NotFound } from "#domain/Errors";
-import type { EventName } from "#domain/Hooks";
-import { ActivityId, type AdminId, TicketId, TodoId } from "#domain/Ids";
+import { type AdminId, TicketId, TodoId } from "#domain/Ids";
 import { Matter, RecordId, Related } from "#domain/Matter";
 import { size } from "#domain/Page";
 import { grants } from "#domain/Permission";
@@ -34,7 +20,6 @@ import { Colleague } from "#domain/Support";
 import { QueueKind, type QueueLook } from "#domain/Vocabulary";
 import {
   type Assigning,
-  type DoneFilter,
   Due,
   needsOfWaiting,
   type Planning,
@@ -57,18 +42,17 @@ import { ordered } from "./database/Ordered.ts";
 import * as tables from "./database/schema/index.ts";
 import { folded, matching, searchable } from "./database/Search.ts";
 import * as DataRequests from "./DataRequests.ts";
+import * as Described from "./Described.ts";
 import { isMissed } from "./Failures.ts";
 import * as Filing from "./Filing.ts";
 import * as Givings from "./Givings.ts";
 import * as InvoiceList from "./InvoiceList.ts";
-import * as Logs from "./Logs.ts";
 import { asked, audit, audited, Office, officeWording, operation } from "./Operation.ts";
 import * as Orders from "./Orders.ts";
 import { isToCheck } from "./OrderStates.ts";
 import * as ReplyTimes from "./ReplyTimes.ts";
 import * as Search from "./Search.ts";
 import * as Several from "./Several.ts";
-import * as Sight from "./Sight.ts";
 import { self } from "./Staff.ts";
 import * as Support from "./Support.ts";
 import * as TaxReturns from "./TaxReturns.ts";
@@ -594,7 +578,7 @@ export const counts = Effect.fn("Workbench.counts")(function* (filter: QueueCoun
         then count(distinct assignee_id) + max((assignee_id is null)::int) else count(*) end)::int as entries
       from waiting group by kind`),
   );
-  const found = yield* Effect.orDie(Schema.decodeUnknownEffect(QueueCounts)(rows));
+  const found = yield* Effect.orDie(Schema.decodeUnknownEffect(QueueCounts.fields.waiting)(rows));
   return Array.map(kinds, (kind) =>
     Option.getOrElse(
       Array.findFirst(found, (one) => one.kind === kind),
@@ -645,6 +629,16 @@ export const matches = Effect.fn("Workbench.matches")(function* ({ kind, ...filt
 
 type Entry = Assigning["entries"][number];
 
+/** Which of some things still wait for the staff. */
+export const waitingAmong = Effect.fn("Workbench.waitingAmong")(function* (entries: ReadonlyArray<Entry>) {
+  const sees = yield* self;
+  const [kinds, ids] = [Array.dedupe(Array.map(entries, Struct.get("kind"))), Array.map(entries, Struct.get("id"))];
+  const seen = Array.filter(kinds, (kind) => maySee(sees, kind));
+  if (Array.isReadonlyArrayEmpty(seen)) return [];
+  const { entries: rows } = yield* rowsOf({ kinds: seen, ids });
+  return Array.map(rows, Struct.get("id"));
+});
+
 /** Something that waits, as the log names it, and who looks after it. It is not there for whoever may not see it, and once it is done. */
 const standing = Effect.fnUntraced(function* ({ id, kind }: Entry) {
   // What a colleague leaves out may still be given to another by them.
@@ -684,23 +678,27 @@ const give = Effect.fnUntraced(function* (entry: Entry, assigneeId: AdminId | nu
   const activityId = yield* audited({
     _tag: "WorkAssigned",
     ...work,
-    from: assignee?.name ?? null,
-    to: to?.name ?? null,
+    entryId: entry.id,
+    from: Described.colleague(assignee),
+    to: Described.colleague(to),
   });
   if (assigneeId !== null) {
     yield* Givings.tell({ to: assigneeId, by: activityId }, { _tag: "StaffWork", activityId, kind: entry.kind });
   }
 });
 
-/** Gives some of what waits to an administrator, or to nobody. What does not wait any more is not missed. */
+/** Gives something that waits to an administrator, or to nobody. */
+export const hand = Effect.fn("Workbench.hand")(({ id, kind }: Entry, assigneeId: AdminId | null) =>
+  kind === "Ticket"
+    ? Filing.edit(TicketId.make(id), { assigneeId })
+    : kind === "Todo"
+      ? Todos.give(TodoId.make(id), assigneeId)
+      : give({ id, kind }, assigneeId),
+);
+
+/** Does so with some of what waits. What does not wait any more is not missed. */
 export const assign = Effect.fn("Workbench.assign")(({ assigneeId, entries }: Assigning) =>
-  Several.each(entries, ({ id, kind }) =>
-    kind === "Ticket"
-      ? operation(Filing.edit(TicketId.make(id), { assigneeId }))
-      : kind === "Todo"
-        ? operation(Todos.give(TodoId.make(id), assigneeId))
-        : operation(give({ id, kind }, assigneeId)),
-  ),
+  Several.each(entries, (entry) => operation(hand(entry, assigneeId))),
 );
 
 /** Gives what waits and somebody had who has left to another, as far as that one may see it, and the rest to nobody. */
@@ -750,36 +748,3 @@ export const standsYet = Effect.gen(function* () {
 
 /** What was said of something that does not wait any more. */
 export const settled = Effect.map(standsYet, (stands) => not(stands));
-
-/** What somebody does so that they get in, or so that nobody else does. That is no work that is done. */
-const ownSignIn: ReadonlyArray<EventName> = [
-  "SignedIn",
-  "SignInFailed",
-  "PersonConfirmed",
-  "PasswordChanged",
-  "PasswordRemoved",
-  "SignInNoticesChosen",
-  "TotpEnabled",
-  "TotpDisabled",
-  "PasskeyAdded",
-  "PasskeyRemoved",
-  "RecoveryCodesRenewed",
-  "RecoveryCodeUsed",
-];
-
-/** What the staff did on a day, the latest first, of what the one who asks may see. */
-export const done = Effect.fn("Workbench.done")(function* ({ adminId, before, day, search }: DoneFilter) {
-  const { today } = yield* Office;
-  const seen = yield* Sight.ofDeeds;
-  return yield* Logs.activities(
-    {
-      actor: "admin",
-      from: day ?? today,
-      until: day ?? today,
-      ...(adminId === undefined ? {} : { adminId }),
-      ...(search === undefined ? {} : { search }),
-      ...(before === undefined ? {} : { before: ActivityId.make(before) }),
-    },
-    (activity) => and(seen(activity), notInArray(sql`${activity} ->> '_tag'`, [...ownSignIn])),
-  );
-});

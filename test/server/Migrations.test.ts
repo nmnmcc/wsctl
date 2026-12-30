@@ -1,9 +1,10 @@
 /** What happens to the tables of an installation that holds something. */
 import { NodeServices } from "@effect/platform-node";
 import { assert, layer } from "@effect/vitest";
-import { Array, Effect, FileSystem, Layer, Path, Record, Schema, String } from "effect";
+import { Array, Effect, FileSystem, Layer, Path, Record, Schema, String, Struct } from "effect";
 import { SqlClient } from "effect/sql";
 
+import { Activity } from "#domain/Activity";
 import { type MailingKind, Message } from "#domain/Message";
 import * as Postgres from "#server/database/Postgres";
 
@@ -140,6 +141,57 @@ layer(Layer.merge(NodeServices.layer, TestDatabase.copying))("Migrations", (test
           })),
         );
         assert.deepStrictEqual(read, offers);
+        // oxlint-disable-next-line effecttsgo/strict-effect-provide -- The database is made within the test.
+      }).pipe(Effect.provide(TestDatabase.layerOf(database)));
+    }),
+  );
+
+  test.effect("tell the log which colleague had something, as far as one of that name is there", () =>
+    Effect.gen(function* () {
+      const former = yield* before("20261230033958_colleagues_in_the_log");
+      const database = yield* TestDatabase.empty;
+
+      yield* Effect.gen(function* () {
+        const sql = yield* SqlClient.SqlClient;
+        yield* sql.withTransaction(Postgres.migrate({ migrationsFolder: former }));
+        const made = sql<{ readonly ada: string; readonly todo: string; readonly step: string }>`
+          with role as (insert into roles (name, permissions) values ('Desk', '["all"]') returning id),
+            ada as (insert into admins (email, name, role_id, language, notices, password_hash, password_since)
+              select 'ada@example.org', 'Ada', id, 'en', '{}', '', now() from role returning id),
+            todo as (insert into todos (title, text) values ('Tea', '') returning id),
+            step as (insert into todo_steps (todo_id, title, position) select id, 'Water', 0 from todo returning id)
+          select ada.id as ada, todo.id as todo, step.id as step from ada, todo, step`;
+        const { ada, step, todo } = yield* Effect.fromOption(Array.head(yield* made));
+        const of = { todoId: todo, todo: "Tea", about: null };
+        const subject = { field: "subject", from: { _tag: "Text", text: "Ada" }, to: { _tag: "Text", text: "Bo" } };
+        const ticket = { _tag: "TicketEdited", ticketId: todo, ticket: "T-1", departmentId: null };
+        yield* Effect.forEach(
+          [
+            { _tag: "TodoHanded", ...of, from: "Ada", to: null },
+            { _tag: "TodoStepDone", ...of, step: "Water" },
+            { ...ticket, changes: [subject, { field: "assignee", from: null, to: { _tag: "Text", text: "Ada" } }] },
+            { _tag: "TodoHanded", ...of, from: null, to: "Grace" },
+          ],
+          (activity) =>
+            Effect.flatMap(
+              Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown))(activity),
+              (json) => sql`insert into activities (activity, actor) values (${json}::jsonb, 'system')`,
+            ),
+        );
+
+        yield* sql.withTransaction(Postgres.migrations);
+        const known = { _tag: "Colleague", id: ada, name: "Ada" };
+        const logged = yield* sql<{ readonly id: string; readonly activity: unknown }>`
+          select id, activity from activities order by id`;
+        assert.deepStrictEqual(Array.map(logged, Struct.get("activity")), [
+          { _tag: "TodoHanded", ...of, from: known, to: null },
+          { _tag: "TodoStepDone", ...of, step: "Water", stepId: step },
+          { ...ticket, changes: [subject, { field: "assignee", from: null, to: known }] },
+          // Nobody of that name is there any more.
+          { _tag: "TodoHanded", ...of, from: null, to: { _tag: "Colleague", id: logged[3]?.id, name: "Grace" } },
+        ]);
+        const isRead = Schema.is(Schema.toEncoded(Schema.toCodecJson(Activity)));
+        assert.isTrue(Array.every(logged, ({ activity }) => isRead(activity)));
         // oxlint-disable-next-line effecttsgo/strict-effect-provide -- The database is made within the test.
       }).pipe(Effect.provide(TestDatabase.layerOf(database)));
     }),

@@ -233,9 +233,14 @@ which a bank waits for an answer. The colleague is told [at the bell](#what-you-
 is about and whose, the amount, the reason, who looks after it, until when, and since when it waits. Each late invoice has a row of
 its own there.
 
-**Done** lists what the staff did on a day, from the activity log, with the way to what it was done with. How they sign in
-themselves is not in it. Programs have the same in the [API](api.md):
-`GET /api/staff/queue`, `GET /api/staff/queue/file` and `GET /api/staff/queue/done`.
+**Done** lists what the staff did on a day, from the activity log: when, with what and whose, what was done, and by whom.
+**Action** shows only one kind of it, with how often each was done, and the way from there leads to the entry of the log. How
+they sign in themselves is not in it. **Undo** takes back what was done by mistake: a to-do or one of its steps that was ticked,
+work that was given to somebody else, and a note that was changed. It is there as long as nothing newer was done with the same
+thing, for whoever may do the work, and what is taken back is in the log as well.
+
+Programs have the same in the [API](api.md): `GET /api/staff/queue`, `GET /api/staff/queue/file`,
+`GET /api/staff/queue/done` and `POST /api/staff/queue/done/{id}/undo`.
 
 ### Saved views
 

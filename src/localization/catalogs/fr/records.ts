@@ -1,6 +1,6 @@
 import { Array } from "effect";
 
-import type { ProjectChange, RecordKind, TicketChange } from "#domain/Activity";
+import type { ProjectChange, TicketChange } from "#domain/Activity";
 import type { DailyTask } from "#domain/DailyWork";
 import { endonyms } from "#domain/Language";
 import type { ContactPermission, ServerCheck, SignInNotice, SignInWay } from "#domain/Vocabulary";
@@ -132,7 +132,7 @@ const different = <Change extends Pick<TicketChange, "from" | "to">>(
       )}`
     : deed;
 
-const records: Readonly<Record<RecordKind, string>> = {
+export const records: Messages["records"] = {
   admin: "compte d’administration",
   affiliate: "compte d’affiliation",
   announcement: "annonce",
@@ -770,8 +770,10 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   TodoEdited: ({ todo }) => `Modification de la tâche « ${todo} »`,
   TodoHanded: ({ from, to, todo }) => {
     if (to === null)
-      return from === null ? `Tâche « ${todo} » laissée à toute l’équipe` : `Tâche « ${todo} » retirée à ${from}`;
-    return from === null ? `Tâche « ${todo} » confiée à ${to}` : `Tâche « ${todo} » transférée de ${from} à ${to}`;
+      return from === null ? `Tâche « ${todo} » laissée à toute l’équipe` : `Tâche « ${todo} » retirée à ${from.name}`;
+    return from === null
+      ? `Tâche « ${todo} » confiée à ${to.name}`
+      : `Tâche « ${todo} » transférée de ${from.name} à ${to.name}`;
   },
   TodoDone: ({ todo }) => `Tâche « ${todo} » marquée comme terminée`,
   TodoReopened: ({ todo }) => `Tâche « ${todo} » marquée comme non terminée`,
@@ -841,8 +843,10 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   WorkAssigned: ({ from, kind, subject, to }) => {
     const work = `${vocabulary.queueKind[kind]} (${subject})`;
     if (to === null)
-      return from === null ? `Travail laissé à toute l’équipe : ${work}` : `Travail retiré à ${from} : ${work}`;
-    return from === null ? `Travail confié à ${to} : ${work}` : `Travail transféré de ${from} à ${to} : ${work}`;
+      return from === null ? `Travail laissé à toute l’équipe : ${work}` : `Travail retiré à ${from.name} : ${work}`;
+    return from === null
+      ? `Travail confié à ${to.name} : ${work}`
+      : `Travail transféré de ${from.name} à ${to.name} : ${work}`;
   },
   WorkScheduled: ({ dueOn, kind, subject }) =>
     dueOn === null

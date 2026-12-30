@@ -353,7 +353,11 @@ layer(World.layer, { buildPerTest: true })("What the staff plan", (test) => {
           Array.map(entries, ({ activity }) => activity._tag),
           ["TodoDone", "TodoHanded", "TodoStepDone", "TodoAdded"],
         );
-        World.isWith(entries[1]?.activity, { from: null, to: "Bo", todo: "Call them" });
+        World.isWith(entries[1]?.activity, {
+          from: null,
+          to: World.colleague(bo, "Bo"),
+          todo: "Call them",
+        });
         World.isWith(entries[2]?.activity, { step: "Find the number" });
         const history = yield* inquiry(Timeline.of("Customer", customerId, {}));
         assert.isTrue(

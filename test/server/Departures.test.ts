@@ -106,7 +106,7 @@ layer(Post.layer, { buildPerTest: true })("A colleague who leaves", (test) => {
       const { events } = yield* Desk.staffView(ada, ticket.id);
       assert.deepInclude(
         Array.flatMap(events, ({ activity }) => (activity._tag === "TicketEdited" ? activity.changes : [])),
-        { field: "assignee", from: World.written("Grace"), to: World.written("Ada") },
+        { field: "assignee", from: World.colleague(grace, "Grace"), to: World.colleague(ada, "Ada") },
       );
       const { entries } = yield* inquiry(Logs.activities({ adminId: ada }));
       assert.include(

@@ -1445,7 +1445,7 @@ const stepsIn = (places: ReadonlyArray<{ readonly id: DepartmentId; readonly nam
     departmentId,
   }: Pick<Extract<Activity, { readonly _tag: "TicketEdited" }>, "changes" | "departmentId">) => [
     ...Array.flatMap(changes, ({ field, to }): ReadonlyArray<TicketStep> =>
-      field === "assignee" && to?._tag === "Text" ? [{ _tag: "Assigned", name: to.text }] : [],
+      field === "assignee" && to?._tag === "Colleague" ? [{ _tag: "Assigned", name: to.name }] : [],
     ),
     ...Array.flatMap(places, ({ id, name }): ReadonlyArray<TicketStep> =>
       id === departmentId ? [{ _tag: "Moved", department: name }] : [],
@@ -1910,11 +1910,7 @@ const answered = Effect.fnUntraced(function* (
     columns: { id: true, name: true },
   });
   const called = (who: AdminId | null) =>
-    pipe(
-      Array.findFirst(both, (one) => one.id === who),
-      Option.map(({ name }) => Described.text(name)),
-      Option.getOrNull,
-    );
+    Described.colleague(Option.getOrNull(Array.findFirst(both, (one) => one.id === who)));
   yield* update(id, { assigneeId: taker });
   const changes = [{ field: "assignee", from: called(ticket.assigneeId), to: called(taker) } as const];
   // Those who watch the ticket hear of the answer already.

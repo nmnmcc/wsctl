@@ -1,6 +1,6 @@
 import { Array } from "effect";
 
-import type { ProjectChange, RecordKind, TicketChange } from "#domain/Activity";
+import type { ProjectChange, TicketChange } from "#domain/Activity";
 import type { DailyTask } from "#domain/DailyWork";
 import { endonyms } from "#domain/Language";
 import type { ContactPermission, ServerCheck, SignInNotice, SignInWay } from "#domain/Vocabulary";
@@ -123,7 +123,7 @@ const different = <Change extends Pick<TicketChange, "from" | "to">>(
       )}`
     : deed;
 
-const records: Readonly<Record<RecordKind, string>> = {
+export const records: Messages["records"] = {
   admin: "管理者",
   affiliate: "アフィリエイト",
   announcement: "お知らせ",
@@ -670,8 +670,10 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   TodoEdited: ({ todo }) => `タスク「${todo}」を編集`,
   TodoHanded: ({ from, to, todo }) => {
     if (to === null)
-      return from === null ? `タスク「${todo}」の担当を解除` : `タスク「${todo}」を ${from} の担当から解除`;
-    return from === null ? `タスク「${todo}」を ${to} に割り当て` : `タスク「${todo}」を ${from} から ${to} に引き継ぎ`;
+      return from === null ? `タスク「${todo}」の担当を解除` : `タスク「${todo}」を ${from.name} の担当から解除`;
+    return from === null
+      ? `タスク「${todo}」を ${to.name} に割り当て`
+      : `タスク「${todo}」を ${from.name} から ${to.name} に引き継ぎ`;
   },
   TodoDone: ({ todo }) => `タスク「${todo}」を完了に変更`,
   TodoReopened: ({ todo }) => `タスク「${todo}」を未完了に変更`,
@@ -730,8 +732,10 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   JobRetried: ({ task, subject }) => `失敗した処理を再実行：${vocabulary.task[task]}（${subject}）`,
   WorkAssigned: ({ from, kind, subject, to }) => {
     const work = `${vocabulary.queueKind[kind]}（${subject}）`;
-    if (to === null) return from === null ? `作業の担当を解除：${work}` : `作業を ${from} の担当から解除：${work}`;
-    return from === null ? `作業を ${to} に割り当て：${work}` : `作業を ${from} から ${to} に引き継ぎ：${work}`;
+    if (to === null) return from === null ? `作業の担当を解除：${work}` : `作業を ${from.name} の担当から解除：${work}`;
+    return from === null
+      ? `作業を ${to.name} に割り当て：${work}`
+      : `作業を ${from.name} から ${to.name} に引き継ぎ：${work}`;
   },
   WorkScheduled: ({ dueOn, kind, subject }) =>
     dueOn === null

@@ -1,6 +1,6 @@
 import { Array } from "effect";
 
-import type { ProjectChange, RecordKind, TicketChange } from "#domain/Activity";
+import type { ProjectChange, TicketChange } from "#domain/Activity";
 import type { DailyTask } from "#domain/DailyWork";
 import { endonyms } from "#domain/Language";
 import type { ContactPermission, ServerCheck, SignInNotice, SignInWay } from "#domain/Vocabulary";
@@ -129,7 +129,7 @@ const different = <Change extends Pick<TicketChange, "from" | "to">>(
       )}`
     : deed;
 
-const records: Readonly<Record<RecordKind, string>> = {
+export const records: Messages["records"] = {
   admin: "Administrationskonto",
   affiliate: "Partnerkonto",
   announcement: "Ankündigung",
@@ -749,8 +749,12 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   TodoEdited: ({ todo }) => `Aufgabe „${todo}“ bearbeitet`,
   TodoHanded: ({ from, to, todo }) => {
     if (to === null)
-      return from === null ? `Aufgabe „${todo}“ für alle freigegeben` : `Aufgabe „${todo}“ von ${from} zurückgenommen`;
-    return from === null ? `Aufgabe „${todo}“ an ${to} übergeben` : `Aufgabe „${todo}“ von ${from} an ${to} übergeben`;
+      return from === null
+        ? `Aufgabe „${todo}“ für alle freigegeben`
+        : `Aufgabe „${todo}“ von ${from.name} zurückgenommen`;
+    return from === null
+      ? `Aufgabe „${todo}“ an ${to.name} übergeben`
+      : `Aufgabe „${todo}“ von ${from.name} an ${to.name} übergeben`;
   },
   TodoDone: ({ todo }) => `Aufgabe „${todo}“ als erledigt markiert`,
   TodoReopened: ({ todo }) => `Aufgabe „${todo}“ als nicht erledigt markiert`,
@@ -818,8 +822,10 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   WorkAssigned: ({ from, kind, subject, to }) => {
     const work = `${vocabulary.queueKind[kind]} (${subject})`;
     if (to === null)
-      return from === null ? `Arbeit für alle freigegeben: ${work}` : `Arbeit von ${from} zurückgenommen: ${work}`;
-    return from === null ? `Arbeit an ${to} übergeben: ${work}` : `Arbeit von ${from} an ${to} übergeben: ${work}`;
+      return from === null ? `Arbeit für alle freigegeben: ${work}` : `Arbeit von ${from.name} zurückgenommen: ${work}`;
+    return from === null
+      ? `Arbeit an ${to.name} übergeben: ${work}`
+      : `Arbeit von ${from.name} an ${to.name} übergeben: ${work}`;
   },
   WorkScheduled: ({ dueOn, kind, subject }) =>
     dueOn === null

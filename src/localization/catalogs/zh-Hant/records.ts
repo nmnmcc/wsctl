@@ -1,6 +1,6 @@
 import { Array } from "effect";
 
-import type { ProjectChange, RecordKind, TicketChange } from "#domain/Activity";
+import type { ProjectChange, TicketChange } from "#domain/Activity";
 import type { DailyTask } from "#domain/DailyWork";
 import { endonyms } from "#domain/Language";
 import type { ContactPermission, ServerCheck, SignInNotice, SignInWay } from "#domain/Vocabulary";
@@ -123,7 +123,7 @@ const different = <Change extends Pick<TicketChange, "from" | "to">>(
       )}`
     : deed;
 
-const records: Readonly<Record<RecordKind, string>> = {
+export const records: Messages["records"] = {
   admin: "管理員",
   affiliate: "推廣帳戶",
   announcement: "公告",
@@ -652,8 +652,10 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   TodoEdited: ({ todo }) => `修改待辦事項「${todo}」`,
   TodoHanded: ({ from, to, todo }) => {
     if (to === null)
-      return from === null ? `取消待辦事項「${todo}」的負責人` : `取消由 ${from} 負責的待辦事項「${todo}」`;
-    return from === null ? `將待辦事項「${todo}」指派給 ${to}` : `將待辦事項「${todo}」從 ${from} 轉交給 ${to}`;
+      return from === null ? `取消待辦事項「${todo}」的負責人` : `取消由 ${from.name} 負責的待辦事項「${todo}」`;
+    return from === null
+      ? `將待辦事項「${todo}」指派給 ${to.name}`
+      : `將待辦事項「${todo}」從 ${from.name} 轉交給 ${to.name}`;
   },
   TodoDone: ({ todo }) => `將待辦事項「${todo}」標示為已完成`,
   TodoReopened: ({ todo }) => `將待辦事項「${todo}」標示為未完成`,
@@ -708,8 +710,8 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   JobRetried: ({ task, subject }) => `重試失敗的工作：${vocabulary.task[task]}（${subject}）`,
   WorkAssigned: ({ from, kind, subject, to }) => {
     const work = `${vocabulary.queueKind[kind]}（${subject}）`;
-    if (to === null) return from === null ? `取消了工作的負責人：${work}` : `取消由 ${from} 負責的工作：${work}`;
-    return from === null ? `將工作指派給 ${to}：${work}` : `將工作從 ${from} 轉交給 ${to}：${work}`;
+    if (to === null) return from === null ? `取消了工作的負責人：${work}` : `取消由 ${from.name} 負責的工作：${work}`;
+    return from === null ? `將工作指派給 ${to.name}：${work}` : `將工作從 ${from.name} 轉交給 ${to.name}：${work}`;
   },
   WorkScheduled: ({ dueOn, kind, subject }) =>
     dueOn === null

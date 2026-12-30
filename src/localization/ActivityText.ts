@@ -22,6 +22,7 @@ const valueText = (words: LogWords, value: LoggedValue): string => {
   const { vocabulary } = messages;
   return LoggedValue.match(value, {
     Text: ({ text }) => text,
+    Colleague: ({ name }) => name,
     Texts: ({ texts }) => format.list(texts),
     Name: ({ name }) => naming.translate(name),
     Host: ({ host }) => format.host(host),

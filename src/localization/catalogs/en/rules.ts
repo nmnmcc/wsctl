@@ -197,6 +197,7 @@ export const rule: Messages["rule"] = {
   domain_not_available: "Domain no longer available",
   domain_not_in_state: "Not possible with the current status of the domain",
   todo_ends_with_domain: "Ends only once the domain is recorded as done",
+  undo_overtaken: "Cannot be undone, as something newer was done with it",
   domain_key_unseen: "Name servers do not sign with this key",
   domain_signed:
     "New name servers lack the key of the domain; turn off DNSSEC first, change the name servers a day later",

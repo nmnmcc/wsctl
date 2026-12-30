@@ -17,6 +17,7 @@ import * as Colleagues from "./Colleagues.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { after, given, matching, searchable } from "./database/Search.ts";
+import * as Described from "./Described.ts";
 import * as Domains from "./Domains.ts";
 import * as Givings from "./Givings.ts";
 import * as Logs from "./Logs.ts";
@@ -199,7 +200,12 @@ const hand = Effect.fnUntraced(function* (todo: Found, assigneeId: AdminId | nul
   const writer = yield* Writer;
   const to = assigneeId === null ? null : yield* Colleagues.requireAble(assigneeId, "Todo");
   yield* writer.update(todos).set({ assigneeId }).where(eq(todos.id, id));
-  return yield* audited({ _tag: "TodoHanded", ...said(todo), from: assignee?.name ?? null, to: to?.name ?? null });
+  return yield* audited({
+    _tag: "TodoHanded",
+    ...said(todo),
+    from: Described.colleague(assignee),
+    to: Described.colleague(to),
+  });
 });
 
 const handOver = Effect.fnUntraced(function* (todo: Found, assigneeId: AdminId | null) {
@@ -294,7 +300,7 @@ export const settleStep = Effect.fn("Todos.settleStep")(function* (id: TodoId, s
     .update(todoSteps)
     .set({ doneAt: isDone ? now : null })
     .where(eq(todoSteps.id, stepId));
-  yield* audit({ _tag: isDone ? "TodoStepDone" : "TodoStepReopened", ...said(todo), step: step.title });
+  yield* audit({ _tag: isDone ? "TodoStepDone" : "TodoStepReopened", ...said(todo), stepId, step: step.title });
 });
 
 export const remove = Effect.fn("Todos.remove")(function* (id: TodoId) {

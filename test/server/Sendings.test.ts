@@ -196,7 +196,7 @@ layer(World.layer, { buildPerTest: true })("An answer", (test) => {
       assert.strictEqual(assignee?.name, "Ann");
       assert.deepInclude(
         Array.flatMap(events, ({ activity }) => (activity._tag === "TicketEdited" ? activity.changes : [])),
-        { field: "assignee", from: World.written("Eve"), to: World.written("Ann") },
+        { field: "assignee", from: World.colleague(eve, "Eve"), to: World.colleague(ann, "Ann") },
       );
     }),
   );

@@ -58,6 +58,7 @@ import type { NewDownload } from "#domain/Downloads";
 import type { DomainFees, ExtensionEdit } from "#domain/Extensions";
 import type { Handover } from "#domain/Holdings";
 import {
+  type AdminId,
   ContactId,
   CustomerId,
   type DomainId,
@@ -2100,6 +2101,9 @@ export const atRegistrar = (name: HostName, values: Partial<RegisteredDomain>) =
 
 /** What the log keeps of a field that says what somebody has written. */
 export const written = (text: string) => ({ _tag: "Text", text }) as const;
+
+/** What the log keeps of a field that says who of the staff it is. */
+export const colleague = (id: AdminId, name: string) => ({ _tag: "Colleague", id, name }) as const;
 
 /** What the registrar knows of a domain. */
 export const knownAt = (name: HostName) =>

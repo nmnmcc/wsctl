@@ -1,5 +1,5 @@
 /** The pages for staff, with what stands around each of them. */
-import { Array, Layer, Number, Option, Record, Schema } from "effect";
+import { Array, Layer, Number, Option, Record, Schema, Struct } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html, HtmlHead, HtmlSubscription } from "effect/ui/html";
@@ -223,7 +223,7 @@ const Frame = Html.component({
     const here = Navigation.hereIn(sections, route);
     const waiting = waitingOf(
       Option.getOrElse(AsyncResult.value(h.queries.counts), () => ({})),
-      Option.getOrElse(AsyncResult.value(h.queries.queue), Array.empty),
+      Option.match(AsyncResult.value(h.queries.queue), { onNone: () => [], onSome: Struct.get("waiting") }),
     );
     /** How much waits on some pages. */
     const countOf = (pages: ReadonlyArray<Pick<Navigation.Entry, "tag">>) =>

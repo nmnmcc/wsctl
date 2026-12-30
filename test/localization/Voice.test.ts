@@ -19,8 +19,8 @@ const spoken: Readonly<Record<Language, RegExp>> = {
 /** A question, a call, or the end of a sentence. An abbreviation ends with a full stop, too. */
 const sentence = /[!?](?:\s|$)|[！？]|。$|(?<!\b(?:Min|Std|Nr|IdNr|MwSt|No|etc|usw))(?<=[\p{L}\d)”»])\.$/u;
 
-/** These are read by whoever gets a mail or a document, and the ideas are parts of names. */
-const letters = /^(?:document|ideas|index|letters|mail|statement|templates|withdrawal)\.ts$/u;
+/** These are read by whoever gets a mail or a document, the ideas are parts of names, and by topics pages are looked for. */
+const letters = /^(?:document|ideas|index|letters|mail|staff\/topics|statement|templates|withdrawal)\.ts$/u;
 
 /** A mail is called so, and does not welcome whoever reads its name. */
 const nameOfMail = /welcome e?mails?|e-mail de bienvenue|欢迎邮件|歡迎郵件/giu;
