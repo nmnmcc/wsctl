@@ -639,7 +639,7 @@ export const setup: StaffTexts["setup"] = {
     lasted: "Dauer",
     ongoing: "Dauert an",
     certificate: "Zertifikat",
-    valid: "Geprüft",
+    mustBeValid: "Muss gültig sein",
     unproven: "Nicht geprüft",
     stored: "Gespeichert",
     all: "Alle",

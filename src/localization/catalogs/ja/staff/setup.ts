@@ -620,7 +620,7 @@ export const setup: StaffTexts["setup"] = {
     lasted: "継続時間",
     ongoing: "継続中",
     certificate: "証明書",
-    valid: "検証済み",
+    mustBeValid: "有効であることが必須",
     unproven: "未検証",
     stored: "保存済み",
     all: "すべて",

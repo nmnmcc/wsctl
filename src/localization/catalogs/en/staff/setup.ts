@@ -670,7 +670,7 @@ export const setup = {
     lasted: "Duration",
     ongoing: "Ongoing",
     certificate: "Certificate",
-    valid: "Verified",
+    mustBeValid: "Must be valid",
     unproven: "Not verified",
     stored: "Stored",
     all: "All",

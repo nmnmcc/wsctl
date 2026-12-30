@@ -709,7 +709,7 @@ export const setup: StaffTexts["setup"] = {
     lasted: "Durée",
     ongoing: "En cours",
     certificate: "Certificat",
-    valid: "Vérifié",
+    mustBeValid: "Doit être valide",
     unproven: "Non vérifié",
     stored: "Enregistré",
     all: "Tous",

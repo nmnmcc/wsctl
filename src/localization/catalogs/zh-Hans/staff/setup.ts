@@ -620,7 +620,7 @@ export const setup: StaffTexts["setup"] = {
     lasted: "持续时间",
     ongoing: "进行中",
     certificate: "证书",
-    valid: "已验证",
+    mustBeValid: "必须有效",
     unproven: "未验证",
     stored: "已保存",
     all: "全部",
