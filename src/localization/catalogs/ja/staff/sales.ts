@@ -114,7 +114,6 @@ export const sales: StaffTexts["sales"] = {
     entered: (count: Count) => plural(count, { other: `${count.text} 件を入力しました` }),
     left: "入力できなかった項目",
     none: "入力する項目なし",
-    listed: "価格表どおり",
     aligns: "パッケージを再適用",
     mails: "顧客にメールで通知",
     hides: "残りを非表示にする",

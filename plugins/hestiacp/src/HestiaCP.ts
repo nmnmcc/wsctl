@@ -30,6 +30,8 @@ const later = [14, 15, 16, 17, 20];
 const ExitCode = Schema.FiniteFromString.check(Schema.isInt());
 
 /** HestiaCP writes every value as a text. */
+const Megabytes = Schema.FiniteFromString;
+
 const User = Schema.Struct({
   NAME: Schema.String,
   PACKAGE: Schema.String,
@@ -37,9 +39,9 @@ const User = Schema.Struct({
   ROLE: Schema.String,
   SUSPENDED: Schema.String,
   DATE: Schema.String,
+  U_DISK: Schema.optionalKey(Megabytes),
 });
 
-const Megabytes = Schema.FiniteFromString;
 const none = "unlimited";
 const Limit = Schema.Union([Schema.Literal(none), Megabytes]);
 /** A database in the list of a user. */
@@ -232,7 +234,7 @@ const accountsOf = Effect.fn("HestiaCP.accounts")(function* (http: Http.Http["Se
   const customers = Array.filter(Record.toEntries(users), ([, { ROLE }]) => ROLE === "user");
   return yield* Effect.forEach(
     customers,
-    ([username, { CONTACT, DATE, NAME, PACKAGE, SUSPENDED }]) =>
+    ([username, { CONTACT, DATE, NAME, PACKAGE, SUSPENDED, U_DISK }]) =>
       Effect.map(read(Domains, "v-list-web-domains", username, "json"), (domains): Panel.Listed => {
         const first = Array.head(Predicate.isIterable(domains) ? [] : Record.toEntries(domains));
         return {
@@ -246,6 +248,7 @@ const accountsOf = Effect.fn("HestiaCP.accounts")(function* (http: Http.Http["Se
           ip: Option.match(first, { onNone: () => "", onSome: ([, { IP }]) => IP }),
           suspended: SUSPENDED === "yes",
           since: Panel.dayIn(DATE),
+          ...(U_DISK === undefined ? {} : { usedMegabytes: U_DISK }),
           reseller: null,
           data: {},
         };

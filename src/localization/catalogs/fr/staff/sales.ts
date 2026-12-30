@@ -129,7 +129,6 @@ export const sales: StaffTexts["sales"] = {
       }),
     left: "Non saisis",
     none: "Plus rien à saisir",
-    listed: "Selon le tarif",
     aligns: "Réappliquer le forfait",
     mails: "Prévenir les clients par e-mail",
     hides: "Masquer les autres",

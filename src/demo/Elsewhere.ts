@@ -284,6 +284,7 @@ const panel = Effect.map(
               ip: "",
               suspended: isSuspended,
               since: since ?? null,
+              usedMegabytes: 180 + 40 * String.length(username),
               reseller: null,
               data: {},
             })),

@@ -487,14 +487,14 @@ layer(database())("cPanel", (it) => {
         listaccts: accepted(
           '{"acct":[' +
             '{"user":"joshop","domain":"example.com","email":"jo@example.org","plan":"reseller_basic",' +
-            '"ip":"192.0.2.10","suspended":0,"unix_startdate":1700000000,"owner":"root"},' +
+            '"ip":"192.0.2.10","suspended":0,"unix_startdate":1700000000,"owner":"root","diskused":"6144M"},' +
             '{"user":"bo","domain":"bo.example","email":"*unknown*","plan":"agency_small",' +
-            '"ip":"192.0.2.11","suspended":1,"unix_startdate":1600000000,"owner":"agency"}]}',
+            '"ip":"192.0.2.11","suspended":1,"unix_startdate":1600000000,"owner":"agency","diskused":"unknown"}]}',
         ),
       });
       const all = yield* driver.accounts?.(server) ?? Effect.die("There is no list.");
       assert.deepStrictEqual(yield* calls, [
-        ["listaccts", { want: "user,domain,email,plan,ip,suspended,unix_startdate,owner" }],
+        ["listaccts", { want: "user,domain,email,plan,ip,suspended,unix_startdate,owner,diskused" }],
       ]);
       assert.deepStrictEqual(all, [
         {
@@ -508,6 +508,7 @@ layer(database())("cPanel", (it) => {
           ip: "192.0.2.10",
           suspended: false,
           since: Domain.CalendarDate.make("2023-11-14"),
+          usedMegabytes: 6144,
           reseller: null,
           data: {},
         },

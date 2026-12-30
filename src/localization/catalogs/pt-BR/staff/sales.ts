@@ -129,7 +129,6 @@ export const sales: StaffTexts["sales"] = {
       }),
     left: "Não inseridos",
     none: "Nada mais a inserir",
-    listed: "Conforme a tabela",
     aligns: "Reaplicar pacote",
     mails: "Avisar clientes por e-mail",
     hides: "Ocultar os demais",

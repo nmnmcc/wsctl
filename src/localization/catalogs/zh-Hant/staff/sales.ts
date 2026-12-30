@@ -114,7 +114,6 @@ export const sales: StaffTexts["sales"] = {
     entered: (count: Count) => plural(count, { other: `已錄入 ${count.text} 項` }),
     left: "未錄入",
     none: "沒有待錄入的物件",
-    listed: "依價目表",
     aligns: "重新套用方案",
     mails: "以電子郵件通知客戶",
     hides: "隱藏其餘物件",

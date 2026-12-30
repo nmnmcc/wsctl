@@ -456,7 +456,7 @@ layer(database())("Virtualmin", (it) => {
     Effect.gen(function* () {
       const { driver, programs } = yield* playing({
         "list-domains": listing(
-          shown("example.com"),
+          shown("example.com", { "Server byte quota used": "6442450944" }),
           shown("example.net", {
             ID: "175318297467890",
             Description: "",
@@ -481,6 +481,7 @@ layer(database())("Virtualmin", (it) => {
         ip: "192.0.2.10",
         suspended: false,
         since: Domain.CalendarDate.make("2025-04-02"),
+        usedMegabytes: 6144,
         reseller: null,
         data: {},
       });

@@ -452,7 +452,7 @@ layer(database())("HestiaCP", (it) => {
       const { commands, driver } = yield* playing({
         "v-list-users": users(
           userIn("admin", { ROLE: "admin", CONTACT: "admin@example.net" }),
-          userIn("joshop", { PACKAGE: "gold" }),
+          userIn("joshop", { PACKAGE: "gold", U_DISK: "6144" }),
           userIn("bo", { NAME: "", CONTACT: "", SUSPENDED: "yes", DATE: "" }),
           userIn("dns", { ROLE: "dns-cluster" }),
         ),
@@ -466,8 +466,9 @@ layer(database())("HestiaCP", (it) => {
           plan: "gold",
           ip: "192.0.2.10",
           since: Domain.CalendarDate.make("2025-04-02"),
+          usedMegabytes: 6144,
         }),
-        listed("bo", { suspended: true }),
+        listed("bo", { suspended: true, usedMegabytes: 0 }),
       ]);
       assert.deepStrictEqual(Array.map(yield* commands, Array.take(2)), [
         ["v-list-users", "json"],

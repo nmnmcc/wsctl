@@ -107,11 +107,12 @@ const resellerSet = (filter: string, values: string) =>
   `<reseller><set><filter>${filter}</filter><values><gen-info>${values}</gen-info></values></set></reseller>`;
 
 /** What Plesk tells of a subscription. */
-const subscription = (id: string, info: string, ftpLogin: string, planGuid: string) =>
+const subscription = (id: string, info: string, ftpLogin: string, planGuid: string, used = "") =>
   done(
     `<id>${id}</id><data><gen_info>${info}</gen_info>` +
       `<hosting><vrt_hst><property><name>ftp_login</name><value>${ftpLogin}</value></property>` +
       "<property><name>php</name><value>true</value></property></vrt_hst></hosting>" +
+      `<disk_usage>${used}</disk_usage>` +
       `<subscriptions><subscription><locked>false</locked><plan><plan-guid>${planGuid}</plan-guid></plan>` +
       "</subscription></subscriptions></data>",
   );
@@ -425,6 +426,7 @@ layer(database())("An account of Plesk", (it) => {
               "<status>0</status><owner-id>7</owner-id><dns_ip_address>192.0.2.10</dns_ip_address>",
             "jo",
             "g1",
+            "<httpdocs>5368709120</httpdocs><mailboxes>1073741824</mailboxes>",
           ) +
           subscription(
             "13",
@@ -465,6 +467,7 @@ layer(database())("An account of Plesk", (it) => {
           ip: "192.0.2.10",
           suspended: false,
           since: Domain.CalendarDate.make("2023-10-12"),
+          usedMegabytes: 6144,
           reseller: null,
           data: { webspaceId: "12" },
         },
@@ -480,6 +483,7 @@ layer(database())("An account of Plesk", (it) => {
           ip: "192.0.2.11",
           suspended: true,
           since: Domain.CalendarDate.make("2024-02-29"),
+          usedMegabytes: 0,
           reseller: "agency",
           data: { webspaceId: "13" },
         },
@@ -491,6 +495,7 @@ layer(database())("An account of Plesk", (it) => {
           plan: "Agency",
           suspended: false,
           since: Domain.CalendarDate.make("2022-01-01"),
+          usedMegabytes: 0,
           data: { webspaceId: "14" },
         },
       ]);

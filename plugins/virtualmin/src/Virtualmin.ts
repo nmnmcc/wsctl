@@ -158,6 +158,8 @@ const madeOn = (seconds: number) =>
 
 const listedOf = ({ name, values }: (typeof Listing.Type)["data"][number]): Panel.Listed => {
   const created = numberIn(valueOf(values, "created_unix_time"));
+  // It tells that only where it has quotas.
+  const used = numberIn(valueOf(values, "server_byte_quota_used"));
   return {
     id: valueOf(values, "id") ?? name,
     username: valueOf(values, "username") ?? "",
@@ -170,6 +172,7 @@ const listedOf = ({ name, values }: (typeof Listing.Type)["data"][number]): Pane
     ip: String.split(" ")(valueOf(values, "ip_address") ?? "")[0],
     suspended: Record.has(values, "disabled"),
     since: created === null ? null : madeOn(created),
+    ...(used === null ? {} : { usedMegabytes: megabytesOf(used) }),
     reseller: valueOf(values, "reseller") ?? null,
     data: {},
   };

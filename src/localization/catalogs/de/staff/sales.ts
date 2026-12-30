@@ -117,7 +117,6 @@ export const sales: StaffTexts["sales"] = {
       plural(count, { one: `${count.text} Eintrag übernommen`, other: `${count.text} Einträge übernommen` }),
     left: "Nicht eingetragen",
     none: "Nichts mehr einzutragen",
-    listed: "Laut Preisliste",
     aligns: "Paket erneut anwenden",
     mails: "E-Mail an das Kundenkonto senden",
     hides: "Übrige ausblenden",

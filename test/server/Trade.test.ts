@@ -19,7 +19,7 @@ import { InvoiceName } from "#domain/Reference";
 import { OwnServiceEntry, OwnServiceView } from "#domain/Services";
 import { CartQuote } from "#domain/Store";
 import { Email } from "#domain/Text";
-import { ChangeQuote, StaffPlans } from "#domain/Upgrades";
+import { StaffChangeQuote, StaffPlans } from "#domain/Upgrades";
 import type { ContactPermission } from "#domain/Vocabulary";
 import { Database } from "#server/database/Database";
 import { Backend } from "#server/http/Backend";
@@ -235,8 +235,8 @@ layer(services, { buildPerTest: true })("The trade over HTTP", (test) => {
       const path = `/staff/services/${service.id}`;
       const { plans } = yield* read(StaffPlans)(`${path}/plans`, admin);
       const change = { productId: large, cycle: "monthly", quantity: 1, choices: [], starts: "paid" };
-      const quote = yield* read(ChangeQuote)(`${path}/quotes`, admin, "POST", change);
-      assert.strictEqual(quote.due.amount, 2000);
+      const quote = yield* read(StaffChangeQuote)(`${path}/quotes`, admin, "POST", change);
+      assert.strictEqual(quote.change?.due.amount, 2000);
       assert.deepStrictEqual(
         Array.map(plans, ({ due, options, product: { id } }) => ({ id, due: due?.amount ?? null, options })),
         [

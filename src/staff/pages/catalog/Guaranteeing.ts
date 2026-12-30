@@ -11,7 +11,7 @@ import { Close } from "#components/Front";
 import { told } from "#components/Toasts";
 import { Words } from "#components/Words";
 import { Refused } from "#domain/Errors";
-import { HoldingsOrder, HoldingsRefusals, HoldingsWork } from "#domain/Holdings";
+import { HoldingsOrder, HoldingsRefusals, HoldingsWork, oneOfThem } from "#domain/Holdings";
 
 import { recordQueries, RecordField } from "../../RecordField.ts";
 import { Texts } from "../../Texts.ts";
@@ -20,7 +20,7 @@ import { WorkOnHoldings } from "../sales/ManyHoldings.ts";
 const Input = Schema.Struct({
   ...HoldingsOrder.fields,
   work: HoldingsWork.cases.GuaranteePrice,
-});
+}).check(oneOfThem);
 
 const GuaranteeForm = Form.make("GuaranteeForm", {
   input: Input,

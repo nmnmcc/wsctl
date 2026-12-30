@@ -102,6 +102,8 @@ const Listing = Schema.Struct({
         unix_startdate: Schema.Int,
         /** Who has it: root, a reseller, or the account itself. */
         owner: Schema.String,
+        /** Such as 6144M. */
+        diskused: Schema.optionalKey(Schema.String),
       }),
     ),
   }),
@@ -153,6 +155,9 @@ const Size = Schema.TemplateLiteralParser([
     }),
   ),
 );
+
+/** One size that cannot be read keeps nobody from the list. */
+const sizeIn = Schema.decodeUnknownOption(Size);
 
 const Summary = Schema.Struct({
   data: Schema.Struct({
@@ -557,7 +562,7 @@ export const cpanel = Panel.make({
         .ask("listaccts", { want: Array.join(Struct.keys(Listing.fields.data.fields.acct.value.fields), ",") }, Listing)
         .pipe(
           Effect.map(({ data }) =>
-            Array.map(data.acct, ({ domain, email, ip, owner, plan, suspended, unix_startdate, user }) => ({
+            Array.map(data.acct, ({ diskused, domain, email, ip, owner, plan, suspended, unix_startdate, user }) => ({
               id: user,
               username: user,
               domain: Panel.hostIn(domain),
@@ -568,6 +573,7 @@ export const cpanel = Panel.make({
               ip,
               suspended: suspended === 1,
               since: Domain.Days.ofInstant(DateTime.makeZonedUnsafe(unix_startdate * 1000, { timeZone: "UTC" })),
+              ...Option.match(sizeIn(diskused), { onNone: () => ({}), onSome: (usedMegabytes) => ({ usedMegabytes }) }),
               reseller: Array.contains(["root", server.username, user], owner) ? null : owner,
               data: {},
             })),

@@ -115,7 +115,6 @@ export const sales = {
     entered: (count: Count) => plural(count, { one: `${count.text} item added`, other: `${count.text} items added` }),
     left: "Not added",
     none: "Nothing left to add",
-    listed: "As listed",
     aligns: "Set the package again",
     mails: "Notify customers by email",
     hides: "Hide the others",

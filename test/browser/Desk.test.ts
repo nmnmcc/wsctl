@@ -3067,7 +3067,7 @@ layer(services, {
       const backups = page.getByLabel(/^Hourly backups/u);
       const later = page.locator("label.check", { hasText: "With the renewal" });
       yield* asked(() => backups.check());
-      yield* asked(() => page.getByRole("cell", { name: "Hourly backups" }).waitFor());
+      yield* asked(() => page.getByRole("rowheader", { name: "Hourly backups" }).waitFor());
       yield* asked(() => page.getByRole("button", { name: /^Issue invoice for /u }).waitFor());
       yield* asked(() => later.waitFor({ state: "detached" }));
       assert.strictEqual(yield* asked(() => page.getByRole("button", { name: "Save as quote" }).count()), 0);

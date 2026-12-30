@@ -1,5 +1,5 @@
 /** One table of what servers and registrars have and no record here knows, in which staff say whose it is. */
-import { Array, Option, pipe, Predicate, Schema, Struct } from "effect";
+import { Array, Option, pipe, Predicate, Result, Schema, String, Struct } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Command, Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
@@ -19,13 +19,23 @@ import { Outcome, Submit } from "#components/Submission";
 import { Rows, Table } from "#components/Table";
 import { told as toastOf } from "#components/Toasts";
 import { type Wording, Words } from "#components/Words";
+import { isRecurring } from "#domain/Cycle";
 import { Refused } from "#domain/Errors";
-import { Entries, EntriesResult, type Entry, Thing, type Unentered, type UnenteredView } from "#domain/Unentered";
+import { noNumber } from "#domain/Problem";
+import {
+  Entries,
+  EntriesResult,
+  type Entry,
+  Thing,
+  type Unentered,
+  type UnenteredView,
+  UsualQuestion,
+} from "#domain/Unentered";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 import { moduleName } from "#localization/Cells";
 import { answerText } from "#localization/Refusals";
 
-import { commands, outside } from "../../Client.ts";
+import { commands, outside, queries } from "../../Client.ts";
 import { ChosenCustomer, CustomerField, customerQueries } from "../../CustomerField.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
@@ -34,6 +44,11 @@ class FindUnentered extends UiHttpApi.QueryService<FindUnentered>()("staff/FindU
   ...outside,
   group: "unentered",
   endpoint: "find",
+}) {}
+class FindUsual extends UiHttpApi.QueryService<FindUsual>()("staff/FindUsualTerms", {
+  ...queries,
+  group: "unentered",
+  endpoint: "usual",
 }) {}
 class EnterAll extends UiHttpApi.CommandService<EnterAll>()("staff/EnterAll", {
   ...commands,
@@ -122,6 +137,47 @@ const begun = (one: Unentered, products: UnenteredView["products"]): Draft => {
   };
 };
 
+const read = Schema.decodeOption(UsualQuestion);
+
+/** What is asked about something that is ticked, as soon as it is known whose it is. */
+const questionOf = (one: Unentered | null, entry: Draft): UsualQuestion | null => {
+  const { customerId } = entry;
+  return Option.getOrNull(
+    read(
+      entry._tag === "Domain"
+        ? { _tag: "Domain", customerId, name: entry.name, expiresOn: one?._tag === "Domain" ? one.expiresOn : null }
+        : {
+            _tag: "Service",
+            customerId,
+            productId: entry.productId,
+            cycle: entry.cycle,
+            since: one?._tag === "Account" ? one.account.since : null,
+          },
+    ),
+  );
+};
+
+/** Finds what something is entered with as long as nobody writes anything else. */
+const Usual = Html.component({
+  name: "UsualTerms",
+  props: Schema.Struct({ question: Schema.NullOr(UsualQuestion) }),
+  model: Schema.Null,
+  message: Schema.Never,
+  queries: {
+    usual: {
+      query: FindUsual,
+      args: ({ props: { question } }) => (question === null ? undefined : { payload: question }),
+    },
+  },
+}).make({
+  init: () => null,
+  update: ($) => $.model,
+  parts: ({ queries: { usual } }) => ({ usual: Option.getOrNull(AsyncResult.value(usual)) }),
+});
+
+/** Whether something is billed again. */
+const isBilled = (entry: Draft) => entry._tag === "Domain" || isRecurring(entry.cycle);
+
 /** A product with one of its cycles, which are chosen together. */
 const planKey = ({ cycle, productId }: { readonly cycle: string; readonly productId: string }) =>
   productId === "" ? "" : `${productId} ${cycle}`;
@@ -166,7 +222,12 @@ const EntryTable = <M>(
     if (Predicate.isNumber(row)) return [addedAs(row), ""];
     const name = calledOf(words, row);
     if (row._tag === "Domain") return [name, row.expiresOn === null ? "" : own.until(format.day(row.expiresOn))];
-    return [name, row.account.domain === null ? "" : row.account.username];
+    const { domain, usedMegabytes, username } = row.account;
+    const told = [
+      domain === null ? "" : username,
+      usedMegabytes === undefined ? "" : format.fileSize(usedMegabytes * 2 ** 20),
+    ];
+    return [name, Array.join(Array.filter(told, String.isNonEmpty), " · ")];
   };
   const sourceOf = (row: Row): readonly [name: string, more: string] => {
     if (Predicate.isNumber(row)) return [own.byHand, ""];
@@ -219,6 +280,14 @@ const EntryTable = <M>(
   const ticked = <A>(row: Row, draw: (cell: Form.Cell<Draft, Whole>) => A): A | null =>
     Option.getOrNull(Option.map(cellOf(row), draw));
   const box = h.div.class("cell-field");
+  /** What stands in a field is what is entered, whether staff have written it or not. */
+  const usualFor = (row: Row, { value }: Form.Cell<Draft, Whole>) => ({
+    key: keyOfRow(row),
+    props: { question: questionOf(Predicate.isNumber(row) ? null : row, value) },
+  });
+  /** What is not billed again has neither a day nor a price for that. */
+  const billed = <A>(row: Row, draw: (cell: Form.Cell<Draft, Whole>) => A) =>
+    ticked(row, (cell) => (isBilled(cell.value) ? draw(cell) : null));
 
   return Table(h, words, {
     rows,
@@ -262,25 +331,41 @@ const EntryTable = <M>(
       {
         name: sales.nextDue,
         cell: (row) =>
-          ticked(row, (cell) => box.children(fields.optionalDay(Form.at(cell, "nextDue"), { label: sales.nextDue }))),
+          billed(row, (cell) => {
+            const { path, set, value } = Form.at(cell, "nextDue");
+            return box.children(
+              Usual(h, {
+                ...usualFor(row, cell),
+                view: ({ usual }) =>
+                  fields.day({ path, value: value ?? usual?.nextDue ?? "", set }, { label: sales.nextDue }),
+              }),
+            );
+          }),
       },
       {
         name: sales.price,
         cell: (row) =>
-          ticked(row, (cell) =>
-            box.children(
-              ChosenCustomer(h, {
-                key: keyOfRow(row),
-                props: { chosen: cell.value.customerId },
-                view: ({ card }) =>
-                  fields.optionalAmount(
-                    Form.at(cell, "price"),
-                    Option.match(AsyncResult.value(card), { onNone: () => currency, onSome: Struct.get("currency") }),
-                    { label: sales.price, none: own.listed },
-                  ),
+          billed(row, (cell) => {
+            const { path, set, value } = Form.at(cell, "price");
+            return box.children(
+              Usual(h, {
+                ...usualFor(row, cell),
+                view: ({ usual }) =>
+                  ChosenCustomer(h, {
+                    props: { chosen: cell.value.customerId },
+                    view: ({ card }) =>
+                      fields.amount(
+                        { path, value: value ?? usual?.price?.amount ?? noNumber, set },
+                        Option.match(AsyncResult.value(card), {
+                          onNone: () => currency,
+                          onSome: Struct.get("currency"),
+                        }),
+                        { label: sales.price },
+                      ),
+                  }),
               }),
-            ),
-          ),
+            );
+          }),
       },
     ],
   });
@@ -306,7 +391,8 @@ export const EnterHoldings = Html.component({
     },
     view: (h, { left }) => {
       const { texts, words } = h.reads;
-      const { format, naming } = words;
+      const { format, messages, naming } = words;
+      const { common } = messages;
       const { titles } = texts;
       const own = texts.sales.unentered;
 
@@ -324,6 +410,17 @@ export const EnterHoldings = Html.component({
                 view: (form) => {
                   const fields = Fields.of(h, words, form);
                   const entries = stillIn(form.whole.value.entries, Array.map(all.found, thingOf));
+                  // What was written of those that are ticked already stays.
+                  const [byHand, told] = Array.partition(entries, (entry) =>
+                    entry._tag === "Other" ? Result.succeed(entry) : Result.fail(entry),
+                  );
+                  const areAll = told.length === all.found.length;
+                  const each = Array.map(all.found, (one) =>
+                    Option.getOrElse(
+                      Array.findFirst(told, (entry) => keyOf(entry) === keyOf(thingOf(one))),
+                      () => begun(one, all.products),
+                    ),
+                  );
                   return fields.sections(
                     h.section.class("stack").children(
                       Head(h, {
@@ -370,7 +467,20 @@ export const EnterHoldings = Html.component({
                           ),
                         ).attr("role", "status"),
                     ),
-                    h.div.class("parts", "entering").children(EntryTable(h, { texts, words }, form, all)),
+                    h.div
+                      .class("parts", "entering")
+                      .children(
+                        Array.isReadonlyArrayNonEmpty(all.found) &&
+                          h.div
+                            .class("row")
+                            .children(
+                              form.changes(
+                                Button(h, { label: areAll ? common.several.none : common.several.all, look: "text" }),
+                                { ...form.whole.value, entries: [...(areAll ? [] : each), ...byHand] },
+                              ),
+                            ),
+                        EntryTable(h, { texts, words }, form, all),
+                      ),
                     h.section
                       .class("stack")
                       .children(
@@ -418,4 +528,4 @@ export const EnterHoldings = Html.component({
       );
     },
   })
-  .pipe(Component.provide([FindUnentered.layer, EnterAll.layer, Hide.layer, customerQueries]));
+  .pipe(Component.provide([FindUnentered.layer, FindUsual.layer, EnterAll.layer, Hide.layer, customerQueries]));
