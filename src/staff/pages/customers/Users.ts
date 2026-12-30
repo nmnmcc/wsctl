@@ -7,7 +7,6 @@ import { Html } from "effect/ui/html";
 import { Filter, FilterChoice, FilterSpan, FilterText } from "#components/Filter";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
-import { Pager } from "#components/Pager";
 import { Recent, Status } from "#components/Show";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
@@ -15,6 +14,7 @@ import { type ListedUser, OwnWay, type UserCounts, type UserCountsFilter } from 
 
 import { queries } from "../../Client.ts";
 import { CustomerLink, UserLink } from "../../Links.ts";
+import { countOf, Pager } from "../../Pager.ts";
 import { StaffRoute } from "../../routes.ts";
 import { SavedViews } from "../../SavedViews.ts";
 import { stateCondition } from "../../States.ts";
@@ -92,6 +92,13 @@ export const Users = Html.component({
         ...Array.flatMap(theirs, (way) => (way === "service" ? [] : [vocabulary.signInWay[way]])),
         ...signInWith,
       ];
+      const tabs = [
+        tab("all", common.all, {}),
+        tab("oneStep", own.oneStep, { twoStep: "off" }),
+        tab("unverified", states.unverified, { state: "unverified" }),
+        tab("unattached", states.unattached, { state: "unattached" }),
+        tab("refused", states.refused, { state: "refused" }),
+      ];
       return Page(h, {
         props: { title: texts.titles.Users },
         view: (page) =>
@@ -100,13 +107,7 @@ export const Users = Html.component({
             SavedViews(h, {
               props: {
                 label: list.status,
-                tabs: [
-                  tab("all", common.all, {}),
-                  tab("oneStep", own.oneStep, { twoStep: "off" }),
-                  tab("unverified", states.unverified, { state: "unverified" }),
-                  tab("unattached", states.unattached, { state: "unattached" }),
-                  tab("refused", states.refused, { state: "refused" }),
-                ],
+                tabs,
                 list: "Users",
                 asked: { _tag: "Users", filter },
                 parts: [stateCondition("state", list.status, states), ...parts],
@@ -173,7 +174,9 @@ export const Users = Html.component({
                     },
                   ],
                 }),
-                Pager(h, before, users, (more) => StaffRoute.Users.href({ search: { ...filter, ...more } })),
+                Pager(h, before, users, (more) => StaffRoute.Users.href({ search: { ...filter, ...more } }), {
+                  all: countOf(tabs),
+                }),
               ),
             ),
           ),

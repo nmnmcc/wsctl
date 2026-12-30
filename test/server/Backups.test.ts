@@ -494,7 +494,8 @@ layer(Layer.provideMerge(SftpServer.layer, World.layer), { buildPerTest: true })
       const { isDown } = yield* S3.ObjectStore;
       yield* Backups.attempt(target);
       yield* Ref.set(isDown, true);
-      World.isWith(yield* Effect.flip(Backups.attempt(target)), { reason: "Unreachable" });
+      const failed = yield* Effect.flip(Backups.attempt(target));
+      World.isWith(failed, { reason: "Unreachable", system: "Backups" });
       World.isWith(yield* inquiry(Backups.view), { target: null, place: null, nextAt: null });
       yield* Ref.set(isDown, false);
       const restoredOn = CalendarDate.make("2025-01-10");

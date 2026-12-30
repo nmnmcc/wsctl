@@ -21,7 +21,7 @@ import {
   Struct,
 } from "effect";
 
-import { CalendarDate } from "./CalendarDate.ts";
+import { CalendarDate, ofInstant } from "./CalendarDate.ts";
 import { Cycle } from "./Cycle.ts";
 import { Rule } from "./Errors.ts";
 import { AdminId, CustomerId, ImportId } from "./Ids.ts";
@@ -161,6 +161,24 @@ const momentOf = (text: string, { days, zone }: Writing): Option.Option<DateTime
 };
 
 /**
+ * The day of a text that has one. Whether a time stands behind it changes nothing about that, unless the time says that it
+ * is of another clock: then it is the day on the clock there.
+ */
+const dayOf = (text: string, writing: Writing): string => {
+  const found = String.trim(text);
+  if (!clock.test(found) && !withOffset.test(found)) return isoDay(text, writing.days);
+  return Option.match(momentOf(text, writing), {
+    onNone: () => text,
+    onSome: (moment) => ofInstant(DateTime.setZone(moment, writing.zone)),
+  });
+};
+
+const noDay = /^(?:0000\D00\D00|00\D00\D0000)(?:[\sT]+00:00(?::00)?)?$/;
+
+/** Whether nothing stands in a field. Some databases write a day that is none in zeros. */
+export const isEmpty = (cell: string): boolean => String.isEmpty(cell) || noDay.test(String.trim(cell));
+
+/**
  * What can separate thousands beside either mark for decimals. Groups have three digits, and in India two before the last
  * one. So `4.99` is no number where a comma stands before the decimals, and never `499`.
  */
@@ -202,7 +220,7 @@ const address = {
 
 /** The columns of each file, with what may stand in them. */
 export const columnsFor = (writing: Writing) => {
-  const Day = reading((text) => isoDay(text, writing.days)).pipe(Schema.decodeTo(CalendarDate));
+  const Day = reading((text) => dayOf(text, writing)).pipe(Schema.decodeTo(CalendarDate));
   const Figure = Schema.String.check(
     Schema.makeFilter((text) => Option.isSome(plain(text, writing.decimal)), {
       expected: `an amount such as 12${writing.decimal}50`,
@@ -220,7 +238,7 @@ export const columnsFor = (writing: Writing) => {
   );
   const Percent = Schema.String.pipe(
     Schema.decodeTo(
-      Rate.Rate,
+      Rate.Share,
       SchemaTransformation.transform({
         decode: (text) =>
           pipe(
@@ -405,6 +423,8 @@ export const columnsFor = (writing: Writing) => {
       paidOn: Day,
       /** Negative if it was paid back. */
       amount: Sum,
+      /** What was paid back, for files that have a column of its own for that. */
+      refund: maybe(Sum),
       /** What the payment provider kept of it. */
       fee: maybe(Sum),
       /** The payment that is paid back. Without it, one of the same invoice that is large enough. */

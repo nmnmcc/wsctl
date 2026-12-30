@@ -752,6 +752,14 @@ common tax area. The list shows your own country and those where you have custom
 which opens and closes. A company that sells less than that charges everyone the tax of its own country: choose its rate in place of
 the **Rate of each country**, and all of the rules get it.
 
+If you do not sell to private customers in the other member states at all, choose **No sales**. That switches off
+**Sell to private customers in other EU countries**, and nobody there can order in the store unless their VAT number was
+[confirmed](#reverse-charge). The checkout tells them so. Staff can still enter orders for them, and services that they have
+already are renewed as before.
+
+As long as you do sell there and a member state has no rule, private customers in it pay no taxes. The page says of how many states
+that is true, the **Sample calculation** shows what one of them pays, and **First steps** calls the taxes unfinished.
+
 Such a rule has a **Published rate** as its **Source**, that of its own country or of yours. With a **Fixed rate** it keeps what
 you enter. wsctl asks for the rates when you save the rule, and then each day before it issues invoices. A rate that has changed is in the **Activity log**, and counts for the
 invoices that are written from then on. If nobody answers, the invoices of the day have the rates of the day before, and
@@ -1224,8 +1232,7 @@ difference: what arrives in your bank account, and its gain or loss of exchange,
 
 A bank debit or a transfer is under way for days. Stripe, PayPal, Mollie and GoCardless tell wsctl when one begins, and
 the invoice then shows **Payment under way** for at most 14 days, or as many as **Wait for a payment under way** in **Settings →
-Billing flow** says. For a payment that only you know of, staff open the
-invoice, choose **Await payment** and the day until which they wait for it. A customer who pays by bank transfer
+Billing flow** says. For a payment that only you know of, staff [put the invoice on hold](#invoices-on-hold). A customer who pays by bank transfer
 can announce the transfer: the invoice then shows **Awaiting transfer**, and wsctl waits as many days as **Wait for announced
 transfers** in **Settings → Invoices** says, seven at first, and never shorter than until the invoice is due. If that is empty, customers cannot announce any. Announcing it once more does not make
 the wait longer, and as long as nothing has arrived they can take it back. In the meantime
@@ -1312,10 +1319,8 @@ Tick some invoices to do something to all of them. A bar at the lower edge has t
 | **One payment for several invoices** | unpaid, of one customer    | Leads to the form that makes a [link](#when-somebody-else-pays) for them |
 | **Suspend services**                 | overdue, for a service     | Their late services are suspended now, and customers are told            |
 | **Send again**                       | unpaid or paid             | Each customer gets the mail about the invoice, or the receipt, again     |
-| **Extend due date**                  | unpaid                     | All get the same later day                                               |
-| **Await payment**                    | unpaid                     | All wait until the same day                                              |
+| **Put on hold**                      | unpaid                     | As [below](#invoices-on-hold), with the same day for all                 |
 | **Assign**                           | overdue                    | A colleague looks after them, or nobody does any more                    |
-| **Hand over to collection**          | unpaid and not on hold     | As [below](#debts-that-somebody-else-collects)                           |
 | **Cancel invoices**                  | drafts or unpaid           | With one reason for all of them                                          |
 | **Merge invoices**                   | unpaid, of one customer    | As [with others](#copies-parts-and-one-for-several)                      |
 | **Open as PDF**                      | all that have a number     | One file with all of them                                                |
@@ -1358,11 +1363,24 @@ before. wsctl finds them out by doing all of it and taking it back again, so the
 changes meanwhile. An invoice that is paid, on its way or in collection cannot be reminded of, and neither can one that the
 customer objects to or whose charge they have postponed.
 
-### Debts that somebody else collects
+### Invoices on hold
 
-**Hand over to collection** takes an invoice out of the automatic work: it is not reminded of, not charged and gets no late
-fee. Services that it is for are still suspended and deleted. The customer sees that it is in collection and can still pay
-it, and staff find all such invoices under **On hold**.
+**Put on hold** leaves an unpaid invoice alone. Meanwhile it is not reminded of, not charged and gets no late fee, and
+nothing that it is for is suspended or deleted. There are three kinds:
+
+| Type                | Until when                                            | What changes on the invoice              |
+| ------------------- | ----------------------------------------------------- | ---------------------------------------- |
+| **Later due date**  | The new day, from which reminders and notices restart | Only the day until which it can be paid  |
+| **Awaited payment** | The day by which the money should have arrived        | Nothing. After that day, all goes on     |
+| **Collection**      | No end, until you choose **Recall from collection**   | Nothing. The customer can still pay here |
+
+You can name the ticket in which this was agreed, which then links to the invoice and back. An internal note is kept
+as a [note](operating.md#notes) about the invoice. With **Send email to** the customer hears of it as well: the new day, the
+day until which you wait, or that somebody else collects the debt. Before you press the button, the form says on which day
+reminders and charges go on, and to which day each suspension moves.
+
+What was suspended before stays suspended. A payment that a provider has told of cannot be replaced by another hold before
+it has arrived or failed. Staff find all that is on hold under **On hold**.
 
 ### Late fee
 
@@ -1386,8 +1404,9 @@ that somebody wanted to buy. These stay:
 
 A service is suspended when
 
-- its **Next due date** was at least so many days ago as **Suspend unpaid services** says,
-- the customer was invoiced for that time and has not paid, nor is a payment under way, and
+- its **Next due date** and the due date of the invoice for that time were both at least so many days ago as **Suspend unpaid
+  services** says,
+- that invoice is neither paid nor [on hold](#invoices-on-hold), and
 - neither the customer nor the group is marked as **No suspension when overdue**, nor the service as **Never suspend for
   non-payment**, or with a day until which it is not suspended.
 
@@ -1893,21 +1912,24 @@ and asks the provider for the refund. If the provider rejects it, the credit is 
 [job](operating.md#work-in-the-background) that failed says why. What came by a transfer does not go back like this: for that there is the
 [payout to a bank account](#payouts-to-a-bank-account).
 
-All of this is in the menu on the page of the invoice, under **Correct**.
+All of this is on one page, which **Correct** on the page of the invoice opens: **Reduce** issues a credit note over the
+amounts that you write beside its lines, **Charge more** a debit note, **Replace** another invoice, and **Cancel** a credit
+note over all of it.
 
-**Cancel invoice**, and a credit note over lines for a service or a domain, ask what becomes of the time that the lines
-were for: **Invoice again**, because otherwise nobody would ever pay for it, or **Free of charge**. If an order still
+To cancel, and to take back lines for a service or a domain, you choose what becomes of the time that the lines were for: **Invoice again**, because otherwise nobody would ever pay for it, or **Free of charge**. If an order still
 waits for the invoice that you cancel, **Cancel order** is chosen at first: what was never set up goes with the invoice, and
 what runs already is invoiced again. That needs the right to change orders. What was paid towards a cancelled invoice
 becomes credit. Before you press the button, the form says what comes of it.
 
-If more than a line is wrong, such as the address or the tax, **Replace with corrected invoice** does it in one step.
-You change what has to be different, and wsctl issues a new invoice with the next number and the address and the taxes
-of today, takes the old one back with a credit note, and pays the new one with what was paid for the old one. Services,
-orders and quotes belong to the new one from then on.
+If more than a line is wrong, such as the address or the tax, **Replace** does it in one step. The form begins with the
+details of the customer as they are now, and says below each what the old invoice had instead. You change what has to be
+different, and wsctl issues a new invoice with the next number and the taxes for that address, takes the old one back with
+a credit note, and pays the new one with what was paid for the old one. Services, orders and quotes belong to the new one from
+then on. Other details than those of the customer are on this invoice alone, so change the account as well if they are to stay.
+A tax ID that was not confirmed for the customer takes no taxes off.
 
-Only the day until which an invoice can be paid is yours to change without a document: **Extend due date** sets a later
-one. The invoice keeps the day that it says, and reminders, late fees and suspension go by the later one.
+Only the day until which an invoice can be paid is yours to change without a document: **Put on hold** with **Later due
+date** sets a later one. The invoice keeps the day that it says, and reminders, late fees and suspension go by the later one.
 
 ### When a customer objects
 
@@ -1932,7 +1954,7 @@ Without the setting, customers write a ticket as about anything else.
 
 - **Duplicate** writes a draft with the same lines. It sells nothing twice: a line for a service is only a text and an amount
   there.
-- **Split** moves chosen lines of a draft to a draft of their own.
+- **Split** moves chosen lines of a draft to a draft of their own, with its own due date, and shows what both come to.
 - **Delete draft** takes a draft away as if it had never been written. It needs the permission to **Delete** in billing.
   Only a draft can be deleted: an invoice that was issued is cancelled or taken back with a credit note, and a payment
   is [taken out of the books](#refunds).

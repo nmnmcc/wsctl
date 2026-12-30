@@ -45,6 +45,7 @@ import * as Merging from "#server/Merging";
 import { inquiry, known, ofAccount, operation } from "#server/Operation";
 import * as Reports from "#server/Reports";
 import { Vault } from "#server/security/Vault";
+import * as Sequences from "#server/Sequences";
 import * as Staff from "#server/Staff";
 
 import { jsonOf, origin } from "../support/calls.ts";
@@ -499,12 +500,13 @@ layer(world, { buildPerTest: true })("An import", (it) => {
       const secret = yield* known(Effect.succeed(first?.password ?? undefined));
       assert.strictEqual(Redacted.value(yield* (yield* Vault).open("service", secret)), "panel password");
 
-      const [refunded, paid, unpaid, ...others] = yield* read.query.invoices.findMany({
+      const [refunded, withdrawn, paid, unpaid, ...others] = yield* read.query.invoices.findMany({
         where: { number: { isNotNull: true } },
         with: { items: { orderBy: { id: "asc" } }, allocations: true },
         orderBy: { issuedOn: "asc" },
       });
       assert.deepEqual(others, []);
+      World.isWith(withdrawn, { number: "53", proforma: "53", status: "cancelled", isFinal: false });
       World.isWith(refunded, { number: "A-52", status: "refunded", total: 800, paid: 0, paidOn: "2024-06-02" });
       assert.deepEqual(
         Array.sort(Array.map(refunded?.allocations ?? [], Struct.get("amount")), Order.Number),
@@ -587,6 +589,10 @@ layer(world, { buildPerTest: true })("An import", (it) => {
       const [bill, ...more] = yield* World.unpaid(grace.id);
       assert.deepEqual(more, []);
       World.isWith(bill, { number: "A-51" });
+      // Those that were brought along have no number from here.
+      const counted = Array.map(yield* inquiry(Sequences.all()), ({ document, issued: given }) => [document, given]);
+      assert.deepInclude(counted, ["invoice", 0]);
+      assert.deepInclude(counted, ["proforma", 0]);
       const invoice = yield* known(Effect.succeed(bill));
       yield* World.pay(invoice, "in time");
       World.isWith(yield* World.invoiceNow(invoice.id), { status: "paid", past: "open" });
@@ -855,7 +861,7 @@ layer(world, { buildPerTest: true })("An import", (it) => {
           issued("1", {}),
           issued("2", vat),
           issued("3", { status: "unpaid", credit: "10.00" }),
-          issued("4", { number: "" }),
+          issued("4", { number: "P-4", proforma: "P-4" }),
           issued("5", { number: "N-1" }),
           issued("6", { total: "ten" }),
         ],
@@ -913,6 +919,75 @@ layer(world, { buildPerTest: true })("An import", (it) => {
     }),
   );
 
+  it.effect("calls an invoice without a number by its ID, or its request for payment where others have one", () =>
+    Effect.gen(function* () {
+      yield* setUp;
+      const unpaid = { status: "unpaid", number: "", paidOn: "" };
+      const namesHere = Database.use(({ read }) =>
+        read.query.invoices.findMany({ columns: { number: true, proforma: true }, orderBy: { id: "asc" } }),
+      );
+      const none = yield* run({
+        customers: [customer],
+        invoices: [issued("4", { number: "" }), issued("5", unpaid), issued("6", { ...unpaid, proforma: "P-6" })],
+      });
+      assert.deepEqual(problems(none), []);
+      const without = [
+        { number: "4", proforma: null },
+        { number: "5", proforma: null },
+        { number: "P-6", proforma: "P-6" },
+      ];
+      assert.deepEqual(yield* namesHere, without);
+
+      const some = yield* run({
+        customers: [customer],
+        invoices: [issued("7", {}), issued("8", unpaid), issued("9", { number: "" })],
+      });
+      assert.deepEqual(problems(some), []);
+      assert.deepEqual(yield* namesHere, [
+        ...without,
+        { number: "N-7", proforma: null },
+        { number: "8", proforma: "8" },
+        { number: "9", proforma: null },
+      ]);
+    }),
+  );
+
+  it.effect("takes what was paid back from a column of its own", () =>
+    Effect.gen(function* () {
+      yield* setUp;
+      const done = yield* Imports.perform(
+        {
+          ...written({ customers: [customer], invoices: [issued("1", {}), issued("2", { status: "refunded" })] }),
+          payments: bytes(
+            Array.join(
+              [
+                "ID,Client ID,Invoice ID,Date,Amount In,Amount Out,Transaction ID",
+                "1,7,1,2024-03-05,10.00,0.00,a",
+                "2,7,2,2024-03-05,10.00,0.00,b",
+                "3,7,2,2024-03-06,0.00,10.00,c",
+                "4,7,,2024-03-07,,2.00,d",
+              ],
+              "\n",
+            ),
+          ),
+        },
+        plan(),
+        inEarnest,
+      );
+      assert.deepEqual(problems(done), []);
+      assert.deepEqual(done.ignored, []);
+      const moved = yield* Database.use(({ read }) =>
+        read.query.transactions.findMany({ columns: { reference: true, amount: true }, orderBy: { reference: "asc" } }),
+      );
+      assert.deepEqual(moved, [
+        { reference: "a", amount: 1000 },
+        { reference: "b", amount: 1000 },
+        { reference: "c", amount: -1000 },
+        { reference: "d", amount: -200 },
+      ]);
+    }),
+  );
+
   it.effect("reads files as spreadsheets and other systems write them", () =>
     Effect.gen(function* () {
       yield* setUp;
@@ -946,6 +1021,55 @@ layer(world, { buildPerTest: true })("An import", (it) => {
       World.isWith(grace, { name: "Grace", credit: 123_450 });
       assert.strictEqual(DateTime.formatIsoDate(DateTime.makeUnsafe(ken?.createdAt ?? 0)), "2019-04-01");
       World.isWith(yield* read.query.services.findFirst(), { status: "active", recurringAmount: 1000 });
+    }),
+  );
+
+  it.effect("reads the days of a database that writes a time behind each, and zeros where there is none", () =>
+    Effect.gen(function* () {
+      yield* setUp;
+      const never = "0000-00-00 00:00:00";
+      const paid = {
+        ...issued("1", { paidOn: "2024-05-06 09:12:00" }),
+        issuedOn: "2024-05-01 00:00:00",
+        dueOn: "0000-00-00",
+      };
+      const report = yield* run({
+        customers: [{ ...customer, credit: "0" }],
+        invoices: [paid, { ...issued("2", { status: "unpaid", paidOn: never }), issuedOn: "2024-06-01 00:00:00" }],
+        lines: [
+          { invoice: "1", description: "Hosting", amount: "10.00" },
+          { invoice: "2", description: "Hosting", amount: "10.00" },
+        ],
+        payments: [{ id: "1", customer: "7", invoice: "1", paidOn: "2024-05-06 09:12:00", amount: "10.00" }],
+      });
+      assert.deepEqual(problems(report), []);
+      const { read } = yield* Database;
+      const found = yield* read.query.invoices.findMany({
+        columns: { number: true, status: true, issuedOn: true, paidOn: true },
+        orderBy: { issuedOn: "asc" },
+      });
+      assert.deepEqual(found, [
+        {
+          number: "N-1",
+          status: "paid",
+          issuedOn: CalendarDate.make("2024-05-01"),
+          paidOn: CalendarDate.make("2024-05-06"),
+        },
+        { number: "N-2", status: "unpaid", issuedOn: CalendarDate.make("2024-06-01"), paidOn: null },
+      ]);
+      const missing = yield* run(
+        {
+          customers: [{ ...named("9", "Ada"), registeredOn: never }],
+          services: [{ id: "1", customer: "9", name: "X", status: "active", cycle: "monthly", registeredOn: never }],
+        },
+        trial,
+      );
+      assert.deepEqual(
+        Array.flatMap(missing.entries, ({ problems: all }) =>
+          Array.map(all, ({ column, fault }) => ({ column, fault })),
+        ),
+        [{ column: "registeredOn", fault: { _tag: "Field", problem: { _tag: "Missing" }, value: never } }],
+      );
     }),
   );
 

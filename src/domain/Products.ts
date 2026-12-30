@@ -66,15 +66,19 @@ export const Feature = Schema.Struct({
 });
 export type Feature = typeof Feature.Type;
 
-/** What is set up of a product, and where. */
-export const Delivery = Schema.TaggedUnion({
-  /** There is nothing to set up, or staff do it. */
+const ways = {
+  /** Staff set it up. A service waits until they say that it is, and only then its customer hears that it is ready. */
   Staff: {},
+  /** There is nothing to set up, as with a support plan. A service runs as soon as its time has come. */
+  Nothing: {},
   /** An account of its own at a panel, on a server of the group, or on any if the group is empty. */
   Account: { plan: PanelPlan, serverGroup: OptionalLine },
   /** A change of the account that the service has that it is for. Only an add-on is set up like this. */
   Feature: { feature: Feature },
-});
+} as const;
+
+/** What is set up of a product, and where. */
+export const Delivery = Schema.TaggedUnion(ways);
 export type Delivery = typeof Delivery.Type;
 
 /** Products that each stand in a list once, with what is said of each there. */
@@ -220,8 +224,8 @@ export const ProductStart = Schema.Struct({
   /** Where it is sold: in a group of the store that is there, in a new one at its end, or as an add-on with others. */
   place: Schema.TaggedUnion({ ...shelves, Addon: { parents: Schema.UniqueArray(ProductId) } }),
   kind: ProductKind,
-  /** The account that it gets at a panel, on any server that has the panel. Without it, staff set up what is ordered. */
-  plan: Schema.NullOr(PanelPlan),
+  /** What sets it up: a panel, staff, or nothing as it needs nothing. A change of another account is said later. */
+  delivery: Schema.TaggedUnion(Struct.omit(ways, ["Feature"])),
   /** What it costs in the default currency. In every other one it costs as much by the exchange rate. */
   price: Price,
   cycle: PaidCycle,
@@ -333,6 +337,8 @@ export const ProductEntry = Schema.Struct({
   servers: Schema.Array(Schema.Struct({ id: ServerId, name: Schema.String })),
   /** What it changes in the account of the service that it is for, if it does that instead of having one. */
   feature: Schema.NullOr(Schema.String),
+  /** Whether there is nothing to set up. Without this, staff set up what has neither a panel nor a feature. */
+  needsNothing: Schema.Boolean,
   /** The products that it can be added to. */
   parents: Schema.Array(ProductId),
   payType: PayType,

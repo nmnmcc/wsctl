@@ -608,6 +608,8 @@ export const services = snakeCase.table(
     setup: setup(),
     /** Whether its customer gets a mail once it is set up. */
     isWelcomed: boolean().notNull().default(true),
+    /** Since when the staff know that they have to set it up, if nothing else does. They are told once. */
+    leftToStaffAt: instant(),
     /**
      * Whether its account is still with the user of the customer who had it before, at a panel where a customer is one user.
      * Until it has gone over, nobody is signed in there for it.

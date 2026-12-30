@@ -4,7 +4,7 @@ import { Array, Option, Record, Schema, String } from "effect";
 import { Address } from "#domain/Address";
 import { Phone } from "#domain/Phone";
 import { nameOf, namesOf } from "#domain/Registrant";
-import { Extension, HostName, Line, Reading, Slug, slugOf } from "#domain/Text";
+import { Description, Extension, HostName, Line, Reading, Slug, slugOf } from "#domain/Text";
 import { resolve, TranslatedLine } from "#domain/Translated";
 import { countries, linesOf } from "#server/Places";
 
@@ -31,6 +31,18 @@ const parts = (whole: string, country: string) => {
   const { familyName, givenName } = namesOf(whole, country);
   return [familyName, givenName];
 };
+
+describe("What a line of an invoice is for", () => {
+  it("has the options of a service below its name", () => {
+    const isOne = Schema.is(Description);
+    assert.deepStrictEqual(Array.map(["VPS S\n· System: Debian 13", "Work", " \n", ""], isOne), [
+      true,
+      true,
+      false,
+      false,
+    ]);
+  });
+});
 
 describe("Text", () => {
   it("takes domain names in every script and keeps them as registries do", () => {

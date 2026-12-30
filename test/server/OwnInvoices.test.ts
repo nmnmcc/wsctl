@@ -148,7 +148,7 @@ layer(World.layer, { buildPerTest: true })("The invoices of a customer", (test) 
         Array.map(fromCredit, Struct.get("amount")),
       );
       assert.deepStrictEqual(yield* moved, [500]);
-      yield* operation(Billing.withOwnerOf(invoice)(Billing.cancel(invoice, { time: null, reason: "" })));
+      yield* operation(Billing.withOwnerOf(invoice)(Billing.cancel(invoice, { time: null, reason: "", notify: true })));
       assert.deepStrictEqual(yield* moved, [500, -500]);
     }),
   );

@@ -121,6 +121,11 @@ export const mail: Messages["mail"] = {
     let_in: "connexion autorisée depuis un autre appareil, sans la deuxième étape",
   },
   onceArrived: "La mise en service suit dès réception du paiement.",
+  respite: {
+    Later: (day) => `échéance reportée au ${day}`,
+    Payment: (day) => `paiement attendu jusqu’au ${day}`,
+    Collections: () => "confiée au recouvrement",
+  },
   withoutPassword:
     "Le compte n’a pas de mot de passe. Pour vous connecter, faites-vous envoyer un code à cette adresse.",
   disputeOutcome: {

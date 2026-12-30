@@ -8,7 +8,7 @@ import { Stated } from "./Show.ts";
 import type { Wording } from "./Words.ts";
 
 /** What is not given has a type of its own, or it would need anything there is. */
-type Content<M> = View.Children<M>[number];
+export type Content<M> = View.Children<M>[number];
 
 /** The top of the page, with the ways to those that share its place. It has one button that stands out at most, and the menu has what is not needed every day. */
 export const Head = <

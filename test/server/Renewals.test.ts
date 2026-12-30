@@ -336,7 +336,7 @@ layer(World.layer, { buildPerTest: true })("Renewals", (test) => {
       assert.strictEqual(yield* refused("2025-03-01"), "invoice_renewal_exists");
 
       // Nothing has moved if the customer does not want it.
-      yield* World.onAccount(id, Billing.cancel(first.id, { time: "rebilled", reason: "" }));
+      yield* World.onAccount(id, Billing.cancel(first.id, { time: "rebilled", reason: "", notify: true }));
       yield* World.setDay("2025-02-05");
       yield* World.onAccount(id, Renewals.invoice);
       const [renewal] = yield* World.unpaid(id);

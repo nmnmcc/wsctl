@@ -116,13 +116,13 @@ const Whereabouts = <M>(
   h: Html.H<M>,
   { format, messages, naming }: Wording,
   { catalog: { products: own } }: StaffTexts,
-  { feature, module, packageName, servers }: ProductEntry,
+  { feature, module, needsNothing, packageName, servers }: ProductEntry,
 ) => {
   const [first, ...rest] = Array.map(servers, ({ name }) => name);
   const more = rest.length + 1 - mostServers;
   return h.div.children(
     first === undefined
-      ? (feature ?? (module === null ? own.noPanel : moduleName(module, naming)))
+      ? (feature ?? (module === null ? (needsNothing ? own.nothing : own.noPanel) : moduleName(module, naming)))
       : format.list([
           first,
           ...Array.take(rest, mostServers - 1),

@@ -1,6 +1,9 @@
 import { assert, describe, it } from "@effect/vitest";
 import { Array, Effect, Option, Record, Redacted } from "effect";
 
+import type { Encryption } from "#domain/MailAccounts";
+import { isModuleError, refusalOf } from "#server/modules/ModuleError";
+
 import * as Imap from "../support/imap.ts";
 
 const token = { _tag: "Token", secret: Redacted.make("token") } as const;
@@ -8,6 +11,12 @@ const password = { _tag: "Password", secret: Redacted.make("pass word") } as con
 const mailbox = { user: "help@example.com", secret: "pass word", mails: { 4: "From: a\r\n\r\nHello", 9: "Second" } };
 
 const failure = <A, E, R>(effect: Effect.Effect<A, E, R>) => Effect.flip(Effect.scoped(effect));
+
+/** What is told of a server that begins without encryption. */
+const remedyFor = (encryption: Encryption) =>
+  Effect.map(failure(Imap.open(mailbox, password, encryption)), (error) =>
+    isModuleError(error) ? refusalOf(error).rule : null,
+  );
 
 describe("Imap", () => {
   it.live("reads mails, the oldest first, and deletes only the one it is told to", () =>
@@ -61,6 +70,13 @@ describe("Imap", () => {
       assert.isTrue(yield* opened.isOpen);
       assert.isTrue(Option.isSome(yield* opened.read(4, 1000)));
     }).pipe(Effect.scoped),
+  );
+
+  it.live("says which encryption to try if the server speaks another one", () =>
+    Effect.gen(function* () {
+      assert.strictEqual(yield* remedyFor("implicit"), "mail_server_without_tls");
+      assert.strictEqual(yield* remedyFor("starttls"), "mail_server_without_starttls");
+    }),
   );
 
   it.live("says whether it was refused or not answered", () =>

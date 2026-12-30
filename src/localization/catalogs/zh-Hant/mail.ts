@@ -119,6 +119,11 @@ export const mail: Messages["mail"] = {
     let_in: "由其他裝置核准的登入，未經第二步驗證",
   },
   onceArrived: "入帳後即為您開通。",
+  respite: {
+    Later: (day) => `到期日改為 ${day}`,
+    Payment: (day) => `等待入帳，截至 ${day}`,
+    Collections: () => "已委託催收",
+  },
   withoutPassword: "該帳戶沒有密碼。登入時，可讓系統向此地址傳送驗證碼。",
   disputeOutcome: {
     won: "爭議結果對您有利，款項歸您所有。",

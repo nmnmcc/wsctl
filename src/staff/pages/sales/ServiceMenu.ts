@@ -69,7 +69,7 @@ export const ServiceDeeds = More.make("ServiceDeeds", ServiceId, {
   remove: More.doing({ command: RemoveService, args: about, backTo: () => StaffRoute.Services.href() }),
 }).pipe(Component.provide([WatchRecord.layer, WorkAtPanel.layer, RemoveService.layer]));
 
-type Form = "end" | "handover" | "password" | "server" | "suspend";
+type Form = "end" | "hand" | "handover" | "password" | "server" | "suspend";
 
 /** The entries that stand beside the menu, and those in it. What is not possible now is not there. */
 export const entriesOf = (
@@ -96,7 +96,7 @@ export const entriesOf = (
 ): { readonly front: ReadonlyArray<More.Entry>; readonly rest: ReadonlyArray<More.Entry> } => {
   const { sales, titles } = texts;
   const own = sales.service;
-  const { cancellation, customer, failedSetup, id, nextDue, panel, parent, sharedWith, status } = service;
+  const { cancellation, customer, failedSetup, id, isByHand, nextDue, panel, parent, sharedWith, status } = service;
   const can = new Set(service.actions);
   const mayChange = visit.may("services.change");
   const mayWork = visit.may("services.commands");
@@ -117,6 +117,9 @@ export const entriesOf = (
       icon: "check",
       isMain: true,
     };
+  const reporting: More.Entry | false = mayWork &&
+    isByHand &&
+    status === "pending" && { ...asking("hand", { label: own.failed.byHand, icon: "check" }), isMain: true };
   const resuming: More.Entry | false = mayWork &&
     can.has("unsuspend") && { name: "unsuspend", label: own.unsuspend, icon: "check", isMain: true };
   const writing: More.Entry | false = visit.sees("NewMail") && {
@@ -139,7 +142,7 @@ export const entriesOf = (
   const mayEnd = mayChange && isLive;
 
   return {
-    front: More.possible([creating, resuming, isSuspended && writing, showsChange && changing]),
+    front: More.possible([creating, reporting, resuming, isSuspended && writing, showsChange && changing]),
     rest: More.possible([
       maySecret &&
         can.has("password") &&

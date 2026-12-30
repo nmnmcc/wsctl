@@ -448,6 +448,7 @@ export const customers: StaffTexts["customers"] = {
     download: "ダウンロード（PDF）",
     send: "メールで送信",
     sent: "送信済み",
+    open: "取引明細を送信",
   },
   data: {
     about: "パスワード、秘密情報、お問い合わせの添付ファイルを除く",

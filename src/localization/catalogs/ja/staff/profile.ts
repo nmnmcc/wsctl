@@ -24,7 +24,7 @@ export const profile: StaffTexts["profile"] = {
       tickets: "お問い合わせの新しいメッセージ",
       orders: "新しい注文と見積書への回答",
       cancellations: "解約申請",
-      todos: "手作業が必要なドメインの処理",
+      todos: "手作業が必要な処理",
       summary: "日次処理の結果",
       customers: "顧客による登録情報の変更",
       failures: "失敗した処理",

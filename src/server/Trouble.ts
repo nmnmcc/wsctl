@@ -9,6 +9,9 @@ import { ModuleError } from "./modules/ModuleError.ts";
 export const troubleOf = (cause: Cause.Cause<unknown>): Trouble => {
   const error = Option.getOrUndefined(Cause.findErrorOption(cause));
   if (Schema.is(Refused)(error)) return { _tag: "Rule", rule: error.rule, detail: error.detail ?? null };
-  if (Schema.is(ModuleError)(error)) return { _tag: "Elsewhere", detail: error.detail };
+  if (Schema.is(ModuleError)(error)) {
+    const { detail, remedy } = error;
+    return remedy === undefined ? { _tag: "Elsewhere", detail } : { _tag: "Rule", rule: remedy, detail: null };
+  }
   return { _tag: "Fault" };
 };

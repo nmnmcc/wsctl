@@ -121,6 +121,11 @@ export const mail: Messages["mail"] = {
     let_in: "Anmeldung von einem anderen Gerät freigegeben, ohne zweiten Schritt",
   },
   onceArrived: "Die Einrichtung folgt, sobald die Zahlung eingegangen ist.",
+  respite: {
+    Later: (day) => `nun fällig am ${day}`,
+    Payment: (day) => `Zahlung erwartet bis ${day}`,
+    Collections: () => "ans Inkasso übergeben",
+  },
   withoutPassword: "Das Konto hat kein Passwort. Zum Anmelden lassen Sie sich einen Code an diese Adresse senden.",
   disputeOutcome: {
     won: "Die Zahlungsanfechtung ist zu Ihren Gunsten entschieden. Das Geld bleibt bei Ihnen.",

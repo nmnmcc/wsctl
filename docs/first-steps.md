@@ -16,7 +16,8 @@ restored](operating.md#changing-the-settings).
 address and the postal address of your company, a way for mails to leave, a way to pay, and a product. Each one asks for what
 it needs in front of the list, and leads to the next as soon as you save. Below them is what you may need later. Do not put off
 the [backups](operating.md#backups) among it for long. A step is done once there is what it is about, wherever you entered it, and
-one that you have begun says what it still lacks. Each says what there is of it by now, such as the names of the payment providers,
+one that you have begun says what it still lacks: a server counts once it has let wsctl in, and domain extensions once one of
+them has a price. Each says what there is of it by now, such as the names of the payment providers,
 and **Test mode** as long as one of them only pretends to take money. Until the four are done, those that are left stand at the top of
 **Settings**, and **Workbench → To do** reminds you of them.
 
@@ -58,8 +59,10 @@ charge:
    rule for an area comes before the one for its country, and that before the one for everywhere. The **Sample calculation**
    below the rules shows what a private person and a company in some country pay for one of your products by them.
 
-If you are in the European Union, wsctl can do the second step: **Add EU rules** makes a rule for each
-member state with the rate that it publishes, and [keeps it up to date](billing.md#rates-of-the-european-union).
+If you are in the European Union, a rule for your own country is not enough, as private customers in the other member states
+would pay no taxes. **First steps** calls that missing until you have decided. **Add EU rules** does what you choose there: a rule
+for each member state with the rate that it publishes, which wsctl [keeps up to date](billing.md#rates-of-the-european-union), your
+own rate in all of them, or no sales to private customers there.
 
 Companies in another country can buy without your taxes, because they owe the tax themselves: the reverse charge. For
 that, switch on the authorities that know their numbers in **Settings → Tax authorities**. **VIES** knows those of the
@@ -108,8 +111,9 @@ its **Cost per month** in your currency, the report **Servers: income and cost**
 what its running services bring in a month, at your exchange rates, and says from how many services on the cost is earned
 and what a full server would leave.
 
-Without a server, staff set up services by hand and note it in wsctl. With a **Department for manual work** in
-**Settings → Orders and services**, wsctl asks them in a ticket each time.
+Without a server, [staff set up services by hand](integrations.md#panels) and say so in wsctl, and the customer hears that the
+service is ready only then. It waits for them in **Workbench → To do**. With a **Department for manual work** in
+**Settings → Orders and services**, wsctl also asks them in a ticket each time.
 
 ## 7. A product
 
@@ -119,7 +123,7 @@ Without a server, staff set up services by hand and note it in wsctl. With a **D
    [draft](billing.md#changes-of-a-product), which only staff see until you press **Put on sale**. Groups are the sections
    of the store, and **New group** makes one together with the product. If a server of yours has a panel, choose it as well, and say what the plan is called
    there. In your other currencies the product costs as much by their exchange rate, until you enter prices of their
-   own.
+   own. A product without a panel is set up by staff, unless you choose **None, nothing to set up**.
 2. The page of the product has everything else, under **Content**, **Prices**, **Setup** and **Extras and changes**. What
    matters most:
 

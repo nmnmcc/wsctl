@@ -403,7 +403,7 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The produc
       const row = page.getByRole("row", { name: /^Storage/u });
       const storage = page.getByRole("link", { name: "More storage, 10 GB", exact: true });
       const backups = page.getByRole("link", { name: "Hourly backups", exact: true });
-      yield* asked(() => page.getByLabel("Setup", { exact: true }).selectOption({ label: "None (manual)" }));
+      yield* asked(() => page.getByLabel("Setup", { exact: true }).selectOption({ label: "None, nothing to set up" }));
       yield* asked(() => backups.waitFor({ state: "detached" }));
       yield* asked(() => storage.waitFor());
       yield* asked(() => row.waitFor({ state: "detached" }));

@@ -10,6 +10,7 @@ import { ServiceConditions } from "./Conditions.ts";
 import { PermissionRequest, Permissions } from "./ContactRights.ts";
 import { DisputeOutcome } from "./Disputes.ts";
 import { Rule } from "./Errors.ts";
+import { RespiteKind } from "./Hold.ts";
 import {
   ActivityId,
   AdminId,
@@ -254,6 +255,8 @@ export const Message = Schema.TaggedUnion({
   InvoiceOverdue: { invoiceId: InvoiceId, notice: Schema.Int },
   /** The services of an unpaid invoice are suspended on another day than its customer was told, which was the one here. */
   SuspensionMoved: { invoiceId: InvoiceId, was: Schema.NullOr(CalendarDate) },
+  /** Staff leave an unpaid invoice alone, and want its customer to know. */
+  InvoiceHeld: { invoiceId: InvoiceId, respite: RespiteKind },
   /** With the last payment for it, if it was not paid from the credit alone. */
   InvoicePaid: { invoiceId: InvoiceId, transactionId: Schema.optionalKey(TransactionId) },
   /** A payment was begun that takes some days, such as a bank debit. */
@@ -463,6 +466,8 @@ export const Message = Schema.TaggedUnion({
   StaffFailure: { failureId: FailureId },
   /** Somebody has to do something. */
   StaffTodo: { todoId: TodoId },
+  /** Somebody has to set up a service, as no panel does it. */
+  StaffSetup: { serviceId: ServiceId },
   /** Something has come into a view that the reader watches. The names are those of the entries made last. */
   StaffView: { viewId: SavedViewId, count: Schema.Int, names: Schema.Array(Schema.String) },
   /** Reports and exports that go out by themselves, on the day from which their time is counted. */
@@ -547,6 +552,7 @@ export const noticeOf = {
   StaffReplyDue: "tickets",
   StaffFailure: "failures",
   StaffTodo: "todos",
+  StaffSetup: "todos",
   StaffSummary: "summary",
   StaffDispute: "disputes",
   StaffDisputeDecided: "disputes",
@@ -625,6 +631,7 @@ const mails = {
   InvoiceReminder: ["invoice", "billing"],
   InvoiceOverdue: ["invoice", "billing"],
   SuspensionMoved: ["invoice", "billing"],
+  InvoiceHeld: ["invoice", "billing"],
   InvoicePaid: ["invoice", "billing"],
   PaymentPending: ["invoice", "billing"],
   PaymentFailed: ["invoice", "billing"],
@@ -738,6 +745,7 @@ const mails = {
   StaffDigest: ["staff", "logs"],
   StaffFailure: ["staff", "logs"],
   StaffTodo: ["staff", "services"],
+  StaffSetup: ["staff", "services"],
   StaffView: ["staff", "all"],
   // It can have figures of any area.
   StaffReports: ["staff", "all"],

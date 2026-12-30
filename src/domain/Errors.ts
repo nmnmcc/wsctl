@@ -261,6 +261,10 @@ export const ProgramRule = Schema.Literals([
   "change_billed",
   "phone_pin_off",
   "phone_pin_wrong",
+  /** A mail server was reached, but not with the encryption that was chosen for it. */
+  "mail_server_without_tls",
+  "mail_server_without_starttls",
+  "mail_server_silent",
   "module_refused",
   "module_settings_incomplete",
   "module_settings_unfit",
@@ -338,6 +342,8 @@ export const ProgramRule = Schema.Literals([
   "price_notice_again",
   "price_notice_short",
   "price_changed",
+  /** The operator does not sell to private customers there. */
+  "country_not_served",
   "price_not_held",
   "price_guaranteed",
   "password_not_held",

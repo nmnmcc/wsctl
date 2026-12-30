@@ -86,6 +86,7 @@ const shapes = {
   statement_columns: "a column with the day, and one with the amount, or two with what came and what went",
   six_weeks: "a span of at most six weeks",
   slug: "letters, digits and hyphens",
+  some_amount: "an amount for one line or more",
   some_action: "at least one thing to do",
   some_language: "a text in at least one language",
   some_member: "at least one product or customer group",

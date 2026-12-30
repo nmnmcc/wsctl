@@ -555,7 +555,10 @@ export class SetupApi extends HttpApiGroup.make("setup")
       .middleware(Confirmed),
     /** The states of the European Union and the untaxed parts of them for which there is no rule yet, and a name for it. */
     HttpApiEndpoint.get("unionTaxRules", "/tax-rules/european-union", { success: UnionProposal, error }),
-    /** Adds a rule for each of them with a published rate, its own or that of one state for all, which it follows from then on. */
+    /**
+     * Says what private customers in the other member states pay. Each of these gets a rule with a published rate, its own or
+     * that of the state of the operator, which it follows from then on, or private customers there can order nothing.
+     */
     HttpApiEndpoint.post("addUnionTaxRules", "/tax-rules/european-union", { payload: UnionRules, error }).annotate(
       NeedsOfStaff,
       "settings.change",

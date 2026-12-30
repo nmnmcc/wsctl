@@ -2048,7 +2048,7 @@ export const runningCloudMachine = machineAt(
   "api.hetzner.cloud",
 );
 
-/** Puts an add-on on sale for a product. Nothing sets it up, unless the values say so. */
+/** Puts an add-on on sale for a product. There is nothing to set up, unless the values say so. */
 export const addAddon = (
   productId: ProductId,
   price: number,
@@ -2063,7 +2063,14 @@ export const addAddon = (
         first(
           writer
             .insert(tables.products)
-            .values({ name: { en: "Backups" }, kind: "other", payType: "recurring", setup: "payment", ...values })
+            .values({
+              name: { en: "Backups" },
+              kind: "other",
+              payType: "recurring",
+              setup: "payment",
+              needsNothing: (values.module ?? values.feature ?? null) === null,
+              ...values,
+            })
             .returning({ id: tables.products.id }),
         ),
       );

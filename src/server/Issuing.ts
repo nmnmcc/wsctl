@@ -2,7 +2,8 @@
 import { eq } from "drizzle-orm";
 import { Array, Effect, Equal, Predicate, Struct } from "effect";
 
-import { contactName, type Profile } from "#domain/Accounts";
+import { type Buyer, contactName } from "#domain/Accounts";
+import type { Whereabouts } from "#domain/Address";
 import * as CalendarDate from "#domain/CalendarDate";
 import type { ContactId } from "#domain/Ids";
 import type { Language } from "#domain/Language";
@@ -18,7 +19,7 @@ import * as Electronic from "./Electronic.ts";
 import type { Invoice } from "./Ledger.ts";
 import * as Numbers from "./Numbers.ts";
 import { Account, known, Office } from "./Operation.ts";
-import { companyLines, postalOf } from "./Places.ts";
+import { companyLines, type Placed, postalOf } from "./Places.ts";
 import * as Submissions from "./Submissions.ts";
 import { termsOf } from "./Terms.ts";
 
@@ -31,10 +32,13 @@ export const sellerOf = (settings: Settings, language: Language): Party => ({
   address: companyLines(settings, language),
 });
 
-export type Payer = Pick<Profile, "address" | "company" | "name" | "taxId">;
+/** Whoever pays, at a place that there is. */
+export interface Payer extends Omit<Buyer, "address"> {
+  readonly address: Placed<Whereabouts> | null;
+}
 
 /** Whoever buys, as a document names them now. */
-export const buyerOf = ({ address, company, name, taxId }: Payer): Party => ({
+export const buyerOf = ({ address, company, name, taxId }: Buyer): Party => ({
   name,
   company,
   taxId,

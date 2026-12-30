@@ -6,7 +6,6 @@ import { Html } from "effect/ui/html";
 import { Filter, FilterChoice } from "#components/Filter";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
-import { Pager } from "#components/Pager";
 import { Head } from "#components/Record";
 import { Recent } from "#components/Show";
 import { Table } from "#components/Table";
@@ -15,6 +14,7 @@ import { differencesOf } from "#localization/Cells";
 
 import { queries } from "../../Client.ts";
 import { CustomerLink, DomainLink } from "../../Links.ts";
+import { Pager } from "../../Pager.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";

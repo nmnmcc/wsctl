@@ -479,6 +479,8 @@ const usual = {
   taxLateFees: setting(Schema.Boolean, false),
   /** Whether a line that staff write by hand is taxed, until they say otherwise at the line. */
   taxWrittenLines: setting(Schema.Boolean, true),
+  /** Whether private customers in the other member states of the European Union can order. */
+  sellsInUnion: setting(Schema.Boolean, true),
 
   /** Who can make an account: everyone, whoever orders something, or nobody but staff for them. */
   registration: setting(RegistrationMode, "open"),
@@ -855,6 +857,7 @@ export const sectionOf: Readonly<
   taxDomains: "taxes",
   taxLateFees: "taxes",
   taxWrittenLines: "taxes",
+  sellsInUnion: "taxes",
   registration: "accounts",
   verifyEmail: "accounts",
   requiredFields: "accounts",

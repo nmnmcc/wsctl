@@ -8,6 +8,7 @@ export const health: StaffTexts["health"] = {
     well: "全部正常",
     fine: "正常",
     check: {
+      BackupDirectoryClosed: "備份目錄",
       SecretsLost: "已儲存機密的金鑰",
       KeyReplaced: "已儲存機密的舊金鑰",
       ServerSilent: "伺服器",
@@ -90,6 +91,7 @@ export const health: StaffTexts["health"] = {
     ScannerSilent: (detail: string) => `病毒掃描程式沒有回應；上傳的檔案正在等待掃描（${detail}）`,
     VariableUnknown: (names: string) => `wsctl 無法辨識且不起作用的變數：${names}`,
     DiskFull: (free: string, size: string) => `wsctl 檔案所在磁碟共 ${size}，僅剩 ${free}`,
+    BackupDirectoryClosed: (directory: string, detail: string) => `無法寫入備份目錄 ${directory}（${detail}）`,
     MailServerClosed: (server: string, detail: string) => `無法連線到郵件伺服器 ${server}（${detail}）`,
     SenderUnproven: (domain: string, records: string) => `${domain} 的 DNS 中沒有 ${records} 紀錄`,
     SenderDoubted: (domain: string, proofs: string) => `${domain} 的上一封測試郵件未通過 ${proofs}`,
@@ -142,6 +144,15 @@ export const health: StaffTexts["health"] = {
     test: "測試模式",
     /** What of a step is not there yet. */
     lacks: (what) => `缺少：${what}`,
+    missing: { unionTaxes: "其他歐盟國家", serverAnswer: "連線", extensionPrice: "價格" },
+    count: {
+      taxes: (count: Count) => plural(count, { other: `${count.text} 條規則` }),
+      server: (count: Count) => plural(count, { other: `${count.text} 台伺服器` }),
+      product: (count: Count) => plural(count, { other: `${count.text} 個產品` }),
+      extensions: (count: Count) => plural(count, { other: `${count.text} 個網域後綴` }),
+      colleagues: (count: Count) => plural(count, { other: `${count.text} 人` }),
+      order: (count: Count) => plural(count, { other: `${count.text} 筆訂單` }),
+    },
     ready: "必要步驟已全部完成",
     left: (steps: Count) => plural(steps, { other: `還有 ${steps.text} 個必要步驟待完成` }),
     go: "查看入門步驟",

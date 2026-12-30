@@ -29,6 +29,12 @@ const written = (purpose: TemplateName | Topic, ...body: ReadonlyArray<string>) 
     }),
   );
 
+/** What a list of mails shows of such words, which stands before the mail itself. */
+const previewed = (body: string) =>
+  Effect.map(written("Customer", "{{greeting}}", "", body), ({ html }) =>
+    Array.headNonEmpty(String.split(html, "</div>")),
+  );
+
 /** Words of the operator with facts that somebody else has made. */
 const composed = (purpose: Purpose, body: string, factsOf: (wording: Wording) => Facts) =>
   inquiry(
@@ -137,6 +143,14 @@ layer(Post.layer)("Letters", (test) => {
         (yield* written("Customer", "# New rooms", "", "We move.")).html,
         /<h1[^>]*>New rooms<\/h1>\n<p>We move/,
       );
+    }),
+  );
+
+  test.effect("begin their preview with a capital letter, unless wsctl begins it", () =>
+    Effect.gen(function* () {
+      assert.include(yield* previewed("we move."), "We move.");
+      assert.include(yield* previewed("wsctl sent this email."), "wsctl sent this email.");
+      assert.include(yield* previewed("wsctlx sent this email."), "Wsctlx sent this email.");
     }),
   );
 

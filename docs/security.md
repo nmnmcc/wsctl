@@ -449,7 +449,7 @@ what somebody can do there without showing who they are is up to the panel.
 The [reference of the API](api.md) says it at each call. A program with a key is not asked, as whoever made the key was. Who
 came in by a [link from a portal](api.md#lead-someone-in-from-a-portal) has shown nothing but the link, and confirms first that it is them.
 
-Passkeys belong to the host name in `WSCTL_URL`. If you move wsctl to another, they do not work there, and people need
+Passkeys belong to the host name in `WSCTL_URL`. If that is an IP address, browsers make none, and no page offers one. If you move wsctl to another, they do not work there, and people need
 their password, an authenticator or a recovery code.
 
 ### How long, and where

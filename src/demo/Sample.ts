@@ -661,7 +661,8 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
     slug: "help",
   });
   const product = {
-    delivery: { _tag: "Staff" },
+    // Nobody has to set up anything here, as no panel answers.
+    delivery: { _tag: "Nothing" },
     suspendsParent: false,
     quantities: "one",
     setup: "payment",
@@ -842,7 +843,7 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
       name: { en: "Shop", ja: "ショップ", fr: "Boutique", "pt-BR": "Loja", "zh-Hans": "商店版", "zh-Hant": "商店版" },
       place: { _tag: "Group", id: hosting.id },
       kind: "hosting",
-      plan: null,
+      delivery: { _tag: "Staff" },
       price: 2400,
       cycle: "monthly",
       status: "draft",
@@ -872,6 +873,7 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
         "zh-Hant": "我們將您的網站從其他服務商搬遷過來。",
       },
       kind: "other",
+      delivery: { _tag: "Staff" },
       parents: withHosting,
       payment: { _tag: "Onetime", prices: [{ currency: "EUR", cycle: "onetime", price: 4900, setupFee: 0 }] },
       stock: 3,

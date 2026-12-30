@@ -26,7 +26,14 @@ const rules = [
 
 const region = (country: string, area = "") => ({ country: CountryCode.make(country), area });
 
-const usual = { companyAddress: region("DE"), taxCompound: false, taxes: true, taxInclusive: true, taxPerLine: false };
+const usual = {
+  companyAddress: region("DE"),
+  sellsInUnion: true,
+  taxCompound: false,
+  taxes: true,
+  taxInclusive: true,
+  taxPerLine: false,
+};
 const reverseCharge = { en: "Reverse charge" };
 
 const at = (country: string, area = ""): Taxed => ({
@@ -150,6 +157,23 @@ describe("A price that contains the tax of the operator's country", () => {
       return charged(Amount.make(11_550), { discount: Rate.zero, relief }, { taxable: true });
     };
     assert.deepStrictEqual(Array.map([true, false], net), [10_000, 10_043]);
+  });
+});
+
+const isTaken = (rate: number) =>
+  Option.isSome(
+    Schema.decodeOption(TaxRuleInput)({
+      level: 1,
+      name: { en: "VAT" },
+      country: "ES",
+      area: null,
+      source: { _tag: "Fixed", rate },
+    }),
+  );
+
+describe("The rate of a rule", () => {
+  it("is never more than all of the price", () => {
+    assert.deepStrictEqual(Array.map([0, 21_000, 100_000, 190_000], isTaken), [true, true, true, false]);
   });
 });
 

@@ -201,6 +201,7 @@ const tellingIn = (words: Wording, texts: StaffTexts, { currencies, departments 
     taxDomains: onOff,
     taxLateFees: onOff,
     taxWrittenLines: onOff,
+    sellsInUnion: onOff,
 
     registration: named(setup.registration),
     verifyEmail: onOff,

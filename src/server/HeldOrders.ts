@@ -167,6 +167,7 @@ export const hold = Effect.fn("HeldOrders.hold")(function* ({
   const account = yield* Account;
   const { today } = yield* Office;
   const buyer = yield* Pricing.buyerOf(account.customer);
+  yield* Pricing.admitBuyer(buyer, cart);
   const { domains, products, totals } = yield* Renewals.cart(
     { ...cart, renewals: [], renewedServices: [], renewedNames: [] },
     buyer,

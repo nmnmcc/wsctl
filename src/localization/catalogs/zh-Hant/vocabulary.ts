@@ -239,6 +239,7 @@ export const vocabulary: Messages["vocabulary"] = {
     Objection: "查核中",
     Collections: "已委託催收",
   },
+  respite: { Later: "延長付款期限", Payment: "等待付款", Collections: "委託催收" },
   commissionState: { maturing: "待確認", payable: "可提取", takenBack: "已收回" },
   commissionFor: { first: "首次付款", every: "首次付款和續費" },
   quoteWish: { Change: "申請修改", Again: "重新申請" },
@@ -656,7 +657,6 @@ export const vocabulary: Messages["vocabulary"] = {
   },
   task: {
     create: "開通服務",
-    createSilently: "開通服務（不傳送歡迎郵件）",
     change: "變更服務方案",
     suspendOverdue: "暫停逾期的服務",
     unsuspendPaid: "恢復已付款的服務",

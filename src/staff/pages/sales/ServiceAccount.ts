@@ -12,7 +12,7 @@ import { lookFacts, LookWarnings } from "#components/HostedLook";
 import { Loaded } from "#components/Loaded";
 import { Part } from "#components/Record";
 import * as Revealed from "#components/Revealed";
-import { Facts } from "#components/Show";
+import { Facts, Status } from "#components/Show";
 import { Words } from "#components/Words";
 import { ServiceId } from "#domain/Ids";
 import { measures } from "#domain/Metering";
@@ -22,6 +22,7 @@ import { toldText } from "#localization/Measures";
 
 import { commands, queries } from "../../Client.ts";
 import { ServerLink } from "../../Links.ts";
+import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { GetUsage } from "./GetService.ts";
@@ -87,7 +88,7 @@ export const ServiceAccount = Html.component({
       const { catalog, sales, titles } = texts;
       const own = sales.service;
       const { abilities, service } = h.props;
-      const { account, hasPassword, id, ip, panel, server, sshKey, username } = service;
+      const { account, hasPassword, id, ip, isPasswordLost, panel, server, sshKey, username } = service;
       // What a machine is and uses now is told with what can be done to it.
       const isMachine = abilities.machine;
       const look = Option.getOrNull(AsyncResult.value(h.queries.look));
@@ -137,9 +138,20 @@ export const ServiceAccount = Html.component({
             [sales.username, username === "" ? null : h.code(username)],
             [
               own.storedPassword,
-              hasPassword
-                ? StoredPassword(h, { props: { id, label: own.showPassword, object: own.storedPassword } })
-                : null,
+              !hasPassword
+                ? null
+                : isPasswordLost
+                  ? h.div.children(
+                      Status(h, "bad", words.messages.rule.secret_lost),
+                      abilities.password !== null &&
+                        visit.may("services.passwords") &&
+                        h.div(
+                          h.a
+                            .attr("href", StaffRoute.Service.href({ params: { id }, search: { form: "password" } }))
+                            .children(own.password),
+                        ),
+                    )
+                  : StoredPassword(h, { props: { id, label: own.showPassword, object: own.storedPassword } }),
             ],
             [words.messages.machine.sshKey, sshKey === null ? null : h.code(sshKey.key)],
             [sales.ip, isMachine || ip === "" ? null : h.code(ip)],

@@ -2,9 +2,10 @@
   "type": "diff",
   "version": "10",
   "dialect": "postgres",
-  "id": "444adc32-1e1d-4fbb-9e16-fd196ec316dc",
+  "id": "19b82029-b527-423f-9766-455eaf938c69",
   "prevIds": [
-    "46dc0cc1-47ac-49e5-95c0-05a50940447a"
+    "482a1281-97ed-4893-96e4-e10933552f70",
+    "54edcd9f-4c29-4568-9a6e-ac706d65a6b4"
   ],
   "footprints": [
     {
@@ -24,6 +25,42 @@
         "n|rel|public.carts_user_id_key"
       ],
       "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "products",
+        "included_domain"
+      ],
+      "writes": [
+        "s|col|public.products.included_domain",
+        "n|col|public.products.included_domain",
+        "e|col|public.products.included_domain"
+      ],
+      "reads": [
+        "n|tbl|public.products",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "domains",
+        "included_in"
+      ],
+      "writes": [
+        "s|col|public.domains.included_in",
+        "n|col|public.domains.included_in",
+        "e|col|public.domains.included_in"
+      ],
+      "reads": [
+        "n|tbl|public.domains",
         "n|sch|public"
       ]
     },
@@ -65,6 +102,26 @@
         "n|tbl|public.carts",
         "n|sch|public",
         "n|col|public.carts.changed_at"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "domains",
+        "domains_included_in_index"
+      ],
+      "writes": [
+        "s|idx|public.domains_included_in_index",
+        "n|idx|public.domains_included_in_index",
+        "e|idx|public.domains_included_in_index",
+        "n|rel|public.domains_included_in_index"
+      ],
+      "reads": [
+        "n|tbl|public.domains",
+        "n|sch|public",
+        "n|col|public.domains.included_in"
       ]
     },
     {
@@ -112,6 +169,29 @@
         "n|col|public.customers.id",
         "e|uniqueness|public.customers.id"
       ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "domains"
+      ],
+      "writes": [
+        "s|fk|public.domains.domains_included_in_services_id_fkey",
+        "n|fk|public.domains.domains_included_in_services_id_fkey",
+        "e|fk|public.domains.domains_included_in_services_id_fkey",
+        "n|con|public.domains.domains_included_in_services_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.domains",
+        "n|sch|public",
+        "n|tbl|public.services",
+        "n|sch|public",
+        "n|col|public.domains.included_in",
+        "n|col|public.services.id",
+        "e|uniqueness|public.services.id"
+      ]
     }
   ],
   "deltas": [
@@ -122,6 +202,22 @@
         "name": "carts",
         "isRlsEnabled": false,
         "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "products",
+        "name": "included_domain",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
       }
     },
     {
@@ -208,6 +304,22 @@
       "op": "create",
       "row": {
         "schema": "public",
+        "table": "domains",
+        "name": "included_in",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
         "table": "carts",
         "name": "carts_customer_id_index",
         "nameExplicit": false,
@@ -254,6 +366,29 @@
       "op": "create",
       "row": {
         "schema": "public",
+        "table": "domains",
+        "name": "domains_included_in_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "included_in",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": "\"included_in\" is not null",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
         "table": "carts",
         "name": "carts_user_id_users_id_fkey",
         "nameExplicit": false,
@@ -287,6 +422,26 @@
         ],
         "onUpdate": "NO ACTION",
         "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "domains",
+        "name": "domains_included_in_services_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "included_in"
+        ],
+        "schemaTo": "public",
+        "tableTo": "services",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
         "entityType": "fks"
       }
     },

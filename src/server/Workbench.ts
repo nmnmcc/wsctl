@@ -190,7 +190,7 @@ const sources = Effect.fnUntraced(function* (seen: Sight) {
       about: related("Service", services.id),
       customerId: services.customerId,
       text: searchable.service(services),
-      since: services.createdAt,
+      since: sql`coalesce(${services.leftToStaffAt}, ${services.createdAt})`,
     },
     Cancellation: {
       id: cancelRequests.id,

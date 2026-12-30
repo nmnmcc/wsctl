@@ -55,6 +55,7 @@ import * as Internet from "#server/modules/Internet";
 import * as Undici from "#server/modules/Undici";
 import * as Observability from "#server/Observability";
 import { operation } from "#server/Operation";
+import * as Outages from "#server/Outages";
 import { everyCurrency } from "#server/Places";
 import { PluginReleases } from "#server/PluginReleases";
 import * as Installed from "#server/plugins/Installed";
@@ -374,9 +375,10 @@ const plugins = Command.make("plugins", {}, () => pluginsReport).pipe(
 
 const installed = Requirements.after(Requirements.withoutPages, atWork);
 
-/** Reading another system and writing a sample need no installation. */
-/** The web, for a command that needs no installation. */
-const web = Layer.provide(Undici.layer, Layer.provide(Reach.layer, NodeDns.layer));
+/** The web, for a command that needs no installation. It ends when the system that it reads does not answer. */
+const web = Layer.provide(Undici.layer, Layer.provide(Reach.layer, NodeDns.layer)).pipe(
+  Layer.merge(Layer.succeed(Outages.GoesOn, false)),
+);
 
 const importing = Command.make("import").pipe(
   Command.withDescription("Import the customers of another system, with all that belongs to them"),

@@ -11,7 +11,6 @@ import { List } from "#components/List";
 import { Loaded } from "#components/Loaded";
 import { Opening } from "#components/Opening";
 import { Page } from "#components/Page";
-import { Pager } from "#components/Pager";
 import { Head } from "#components/Record";
 import { Several, work } from "#components/Several";
 import { Tag } from "#components/Show";
@@ -25,6 +24,7 @@ import { commands, queries } from "../../Client.ts";
 import { HitLink, kindNames } from "../../Hits.ts";
 import { Give } from "../../Offline.ts";
 import { Deed } from "../../Outbox.ts";
+import { countOf, Pager } from "../../Pager.ts";
 import { recordQueries } from "../../RecordField.ts";
 import { ListRoleNames } from "../../Roles.ts";
 import { StaffRoute } from "../../routes.ts";
@@ -103,6 +103,12 @@ export const Notes = Html.component({
         }),
       });
 
+      const views = [
+        viewed(messages.common.all, undefined, found && found.counts.others + found.counts.author),
+        viewed(own.shared, "others", found?.counts.others),
+        viewed(own.reader.Self, "author", found?.counts.author),
+      ];
+
       return Page(h, {
         props: { title: titles.Notes },
         view: (page) =>
@@ -119,11 +125,7 @@ export const Notes = Html.component({
                 }),
               ],
             }),
-            Views(h, titles.Notes, [
-              viewed(messages.common.all, undefined, found && found.counts.others + found.counts.author),
-              viewed(own.shared, "others", found?.counts.others),
-              viewed(own.reader.Self, "author", found?.counts.author),
-            ]),
+            Views(h, titles.Notes, views),
             Filter(
               h,
               FilterText({ label: own.search, name: "search", value: filter.search }),
@@ -185,7 +187,9 @@ export const Notes = Html.component({
                     ],
                   }),
                 ),
-                Pager(h, before, notes, (more) => StaffRoute.Notes.href({ search: { ...filter, ...more } })),
+                Pager(h, before, notes, (more) => StaffRoute.Notes.href({ search: { ...filter, ...more } }), {
+                  all: countOf(views),
+                }),
               ),
             ),
             Front(h, {

@@ -10,6 +10,7 @@ import { FilledField } from "./CustomFields.ts";
 import { Cycle, Recurring } from "./Cycle.ts";
 import { Agreed } from "./Discount.ts";
 import { DomainEntry } from "./Domains.ts";
+import { Rule } from "./Errors.ts";
 import { CertificateState, HostedLook } from "./Hosted.ts";
 import { CustomerId, DomainId, ModuleLogId, OrderId, PayMethodId, ProductId, ServerId, ServiceId } from "./Ids.ts";
 import { AttachedDomain } from "./IncludedDomains.ts";
@@ -298,6 +299,10 @@ export const PanelAbilities = Schema.Struct({
   actions: Schema.Array(MachineAction),
 });
 export type PanelAbilities = typeof PanelAbilities.Type;
+
+/** The same for staff, who learn why nothing can be done there, if wsctl cannot even begin to ask the panel. */
+export const PanelStanding = Schema.Struct({ ...PanelAbilities.fields, obstacle: Schema.NullOr(Rule) });
+export type PanelStanding = typeof PanelStanding.Type;
 
 /** How much of something a service uses, and how much it may. */
 export const Reading = Schema.Struct({
@@ -652,8 +657,6 @@ export const FailedSetup = Schema.Struct({
   attempts: Schema.Int,
   /** The last of them, the latest first. */
   latest: Schema.Array(SetupAttempt),
-  /** Whether the customer was to be told by mail once it is set up. */
-  isWelcomed: Schema.Boolean,
 });
 export type FailedSetup = typeof FailedSetup.Type;
 
@@ -669,7 +672,7 @@ export const SetupInput = Schema.Struct({
   password: Schema.optionalKey(Secret),
   /** Left out if it shall stay. */
   domain: Schema.optionalKey(Schema.NullOr(HostName)),
-  /** Whether the customer is told by mail once it is set up. Without this, as it was when it was tried before. */
+  /** Whether the customer is told by mail once it is set up. Without this, as its order says. */
   isMailed: Schema.optionalKey(Schema.Boolean),
 });
 export type SetupInput = typeof SetupInput.Type;
@@ -720,6 +723,8 @@ export const StaffServiceView = Schema.Struct({
   promotion: Schema.NullOr(Schema.String),
   terminatedOn: Schema.NullOr(CalendarDate),
   hasPassword: Schema.Boolean,
+  /** Whether nobody can read that password any more, as it was sealed with a key that is gone. It needs a new one. */
+  isPasswordLost: Schema.Boolean,
   ...Leniency.fields,
   /** Since when it is suspended, if it is and that is known. */
   suspendedOn: Schema.NullOr(CalendarDate),
@@ -744,6 +749,13 @@ export const StaffServiceView = Schema.Struct({
   sharedWith: Schema.NullOr(ServiceName),
   /** Why it is not set up although that was tried. */
   failedSetup: Schema.NullOr(FailedSetup),
+  /**
+   * Whether the staff set it up, as neither a panel does it nor there is nothing to do. It waits until they say that they
+   * have, and only then its customer hears of it.
+   */
+  isByHand: Schema.Boolean,
+  /** Whether its customer is told by mail once it is set up, as its order says. */
+  isWelcomed: Schema.Boolean,
   /** What can be done as it is now, at its panel or without one. */
   actions: Schema.Array(ServiceAction),
 });

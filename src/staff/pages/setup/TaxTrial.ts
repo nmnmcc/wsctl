@@ -12,10 +12,12 @@ import { Status } from "#components/Show";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { Amount } from "#domain/Amount";
+import { memberStates } from "#domain/EuropeanUnion";
 import { ProductId } from "#domain/Ids";
 import { Currency } from "#domain/Money";
 import { PaidCycle } from "#domain/Prices";
-import { taxation, TaxRuleView } from "#domain/TaxRules";
+import { zero } from "#domain/Rate";
+import { isInUnion, isOtherState, taxation, TaxRuleView, unruledStates } from "#domain/TaxRules";
 import { buyers, paid } from "#domain/TaxTrial";
 import { CountryCode } from "#domain/Text";
 import { countries } from "#localization/Names";
@@ -30,6 +32,7 @@ const others = 2;
 /** What decides the taxes besides the rules. */
 export const Calculation = Schema.Struct({
   taxes: Schema.Boolean,
+  sellsInUnion: Schema.Boolean,
   taxCompound: Schema.Boolean,
   taxInclusive: Schema.Boolean,
   taxPerLine: Schema.Boolean,
@@ -104,12 +107,21 @@ export const TaxTrial = Html.component({
             Array.filter((other) => other !== home.country),
             Array.take(others),
           );
+          /** A company in the European Union sees what somebody in another state of it pays, whether a rule says so or not. */
+          const isAbroad = (state: string | null) => state !== null && isOtherState(home.country, state);
+          const neighbour =
+            isInUnion(home.country) && !Array.some(frequent, isAbroad)
+              ? Array.take(Array.filter(memberStates, isAbroad), 1)
+              : [];
+          const usualPlaces = [...frequent, ...neighbour];
+          const unruled = unruledStates(rules, home.country);
           const elsewhere =
-            country === undefined ? frequent : Array.filter([country], (other) => other !== home.country);
+            country === undefined ? usualPlaces : Array.filter([country], (other) => other !== home.country);
           const taxes = taxation(rules, { ...calculation, companyAddress: home }, {});
 
           const tried = Array.map(buyers(home.country, [home.country, ...elsewhere]), (buyer) => ({
             ...buyer,
+            isSold: calculation.sellsInUnion || buyer.kind === "checked" || !isAbroad(buyer.country),
             ...paid(taxes, buyer.country === home.country ? { ...buyer, area: home.area } : buyer, price),
           }));
 
@@ -130,7 +142,7 @@ export const TaxTrial = Html.component({
                 label: messages.common.country,
                 name: "country",
                 value: country,
-                none: format.list(Array.map([home.country, ...frequent], (code) => format.country(code))),
+                none: format.list(Array.map([home.country, ...usualPlaces], (code) => format.country(code))),
                 options: countries(format, places.countries),
               }),
             ),
@@ -142,15 +154,24 @@ export const TaxTrial = Html.component({
                 { name: titles.Customer, cell: (row) => own.buyers[row.kind](format.country(row.country)) },
                 {
                   name: own.rule,
-                  cell: ({ policy }) => taxesText(words, policy),
+                  cell: ({ country: at, isSold, kind, policy }) =>
+                    !isSold
+                      ? own.unsold
+                      : kind !== "checked" && Array.contains(unruled, at)
+                        ? Status(h, "warn", taxesText(words, policy) ?? format.rate(zero))
+                        : taxesText(words, policy),
                 },
-                { name: own.net, isNumber: true, cell: ({ totals }) => money(totals.subtotal) },
+                { name: own.net, isNumber: true, cell: ({ isSold, totals }) => isSold && money(totals.subtotal) },
                 {
                   name: own.tax,
                   isNumber: true,
-                  cell: ({ totals: { tax1, tax2 } }) => money(Amount.make(tax1 + tax2)),
+                  cell: ({ isSold, totals: { tax1, tax2 } }) => isSold && money(Amount.make(tax1 + tax2)),
                 },
-                { name: own.total, isNumber: true, cell: ({ totals }) => h.strong(money(totals.total)) },
+                {
+                  name: own.total,
+                  isNumber: true,
+                  cell: ({ isSold, totals }) => isSold && h.strong(money(totals.total)),
+                },
               ],
             }),
           );

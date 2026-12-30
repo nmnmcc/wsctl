@@ -185,7 +185,8 @@ Otherwise set a new key and have wsctl go on with that one:
 wsctl reseal
 ```
 
-After that all pages open, and what needs a lost secret says so. `wsctl doctor`, **Status** and the log of `serve` say how much is
+After that all pages open, and what needs a lost secret says so. The page of a service, too, has everything but what its panel
+would tell, and says at its password that it is lost. `wsctl doctor`, **Status** and the log of `serve` say how much is
 lost. You would enter the credentials of panels, registrars, payment providers,
 mail accounts and buckets and the destinations of notifications anew, make a new key for the backups, set new passwords
 for services, and remove two-step sign-in from everyone who has an authenticator. Invoices and everything else, passkeys

@@ -10,7 +10,6 @@ import { List } from "#components/List";
 import { Loaded } from "#components/Loaded";
 import { Opening } from "#components/Opening";
 import { Page } from "#components/Page";
-import { Pager } from "#components/Pager";
 import { Head } from "#components/Record";
 import { Several } from "#components/Several";
 import { Day, Moment } from "#components/Show";
@@ -18,6 +17,7 @@ import { Views } from "#components/Views";
 import { Words } from "#components/Words";
 
 import { addresses, queries } from "../../Client.ts";
+import { countOf, Pager } from "../../Pager.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Selection } from "../../Selection.ts";
 import { isOver, QuoteState, stateViews } from "../../States.ts";
@@ -73,6 +73,24 @@ export const Quotes = Html.component({
       const stages = vocabulary.quoteStage;
       const senders = Option.getOrElse(AsyncResult.value(h.queries.senders), Array.empty);
 
+      const tabs = stateViews(words, {
+        names: {
+          delivered: stages.delivered,
+          draft: stages.draft,
+          accepted: stages.accepted,
+          lost: stages.lost,
+          on_hold: stages.on_hold,
+          withdrawn: stages.withdrawn,
+        },
+        counts: Option.getOrElse(counts, () => ({})),
+        all: Option.getOrUndefined(Option.map(counts, Struct.get("all"))),
+        now: search.stage,
+        href: (stage) =>
+          StaffRoute.Quotes.href({
+            search: { ...Struct.omit(filter, ["stage"]), ...(stage === undefined ? {} : { stage }) },
+          }),
+      });
+
       return Page(h, {
         props: { title: titles.Quotes },
         view: (page) =>
@@ -96,27 +114,7 @@ export const Quotes = Html.component({
                 }),
               ],
             }),
-            Views(
-              h,
-              sales.state,
-              stateViews(words, {
-                names: {
-                  delivered: stages.delivered,
-                  draft: stages.draft,
-                  accepted: stages.accepted,
-                  lost: stages.lost,
-                  on_hold: stages.on_hold,
-                  withdrawn: stages.withdrawn,
-                },
-                counts: Option.getOrElse(counts, () => ({})),
-                all: Option.getOrUndefined(Option.map(counts, Struct.get("all"))),
-                now: search.stage,
-                href: (stage) =>
-                  StaffRoute.Quotes.href({
-                    search: { ...Struct.omit(filter, ["stage"]), ...(stage === undefined ? {} : { stage }) },
-                  }),
-              }),
-            ),
+            Views(h, sales.state, tabs),
             Filter(
               h,
               FilterText({ label: own.search, name: "search", value: search.search }),
@@ -185,7 +183,9 @@ export const Quotes = Html.component({
                     ],
                   }),
                 ),
-                Pager(h, before, quotes, (more) => StaffRoute.Quotes.href({ search: { ...filter, ...more } })),
+                Pager(h, before, quotes, (more) => StaffRoute.Quotes.href({ search: { ...filter, ...more } }), {
+                  all: countOf(tabs),
+                }),
               ),
             ),
           ),

@@ -7,7 +7,7 @@ import { AddressFields, blankAddress } from "#components/Address";
 import type * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import type { Wording } from "#components/Words";
-import type { Lacking } from "#domain/Health";
+import type { CompanyRule } from "#domain/Health";
 import { misfits, Section, sectionOf, SettingsForm } from "#domain/Settings";
 import type { RuleName } from "#domain/SettingsVersions";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
@@ -75,7 +75,7 @@ export const SafeguardsForm = Form.about("SafeguardsForm", About, {
   otherwise: SaveSafeguards,
 });
 /** Without them the first step stays open, so it does not end without them. */
-const demanded = (rule: Lacking) =>
+const demanded = (rule: CompanyRule) =>
   Schema.makeFilter(
     (rules: SettingsForm) => rules[rule] !== null || { path: [rule], issue: new SchemaIssue.MissingKey(undefined) },
     { expected: "a value", problem: { _tag: "Missing" } },
