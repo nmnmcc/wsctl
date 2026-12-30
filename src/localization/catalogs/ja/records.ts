@@ -40,8 +40,9 @@ export const invoice: Messages["invoice"] = {
   domainGoesOn: "ドメインの更新",
   usage: (metric, what) => `${metric}：${what}`,
   used: {
-    average: (used, included) => `1 日あたりの平均：${used}${included === null ? "" : `（うち ${included} まで無料）`}`,
-    sum: (used, included) => `使用量：${used}${included === null ? "" : `（うち ${included} まで無料）`}`,
+    average: (used, included) =>
+      `1 日あたりの平均：${used}${included === null ? "" : `（うち ${included} はプラン込み）`}`,
+    sum: (used, included) => `使用量：${used}${included === null ? "" : `（うち ${included} はプラン込み）`}`,
   },
   charged: (quantity, price, part, amount) =>
     `${quantity} × ${price}${part === null ? "" : ` × 月の ${part}`} = ${amount}`,

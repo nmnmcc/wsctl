@@ -12,6 +12,7 @@ export const content = {
     state: "Status",
     draft: "Draft",
     planned: "Scheduled",
+    published: "Published",
     about: "Linked to",
     places: "Shown in",
     feedHint: "Only announcements for everyone",

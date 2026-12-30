@@ -469,7 +469,7 @@ export const setup: StaffTexts["setup"] = {
     accessPoint: "アクセスポイント",
   },
   numbers: {
-    document: "文書",
+    document: "書類",
     format: "形式",
     restarts: "振り直し",
     next: "次の番号",
@@ -1282,7 +1282,7 @@ export const setup: StaffTexts["setup"] = {
       fields: "カスタム項目",
       greeting: "宛名",
       holdings: "サービスとドメイン",
-      included: "無料分",
+      included: "プラン込みの使用量",
       invited: "招待された人",
       invoice: "請求書番号",
       invoices: "未払いの請求書",

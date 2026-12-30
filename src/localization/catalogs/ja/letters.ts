@@ -83,7 +83,7 @@ export const letters: LetterWords = {
     ServiceChanged: `サービスの変更：${service}`,
     PricesChanged: "{{day}} からの新しい料金",
     DiscountChanged: "次回の請求書からの新しい料金",
-    UsageWarning: `無料分の {{share}} を使用：${service}`,
+    UsageWarning: `プラン込みの使用量の {{share}} を使用：${service}`,
     UsageLimitReached: `上限 {{limit}} に到達：${service}`,
     CancellationReceived: `解約の受付：${service}`,
     ServiceEnding: `サービスの終了予定 {{endsOn}}：${service}`,
@@ -241,7 +241,7 @@ export const letters: LetterWords = {
     heldBack: "承認待ち",
     holder: "口座名義",
     holdings: alike("サービスとドメイン"),
-    included: "無料分",
+    included: "プラン込みの使用量",
     incoming: "受信メール",
     invited: "招待した方",
     inviter: "招待者",
@@ -321,6 +321,8 @@ export const letters: LetterWords = {
     work: "作業",
   },
   said: {
+    accept_apart:
+      "お見積もりを承諾される場合は、このメールへの返信、{{company}} へのお電話、または署名した見積書の返送でお知らせください。",
     account_made: "このアドレスでアカウントを作成しました。",
     books_stay:
       "請求書と支払いの記録は、法律で定められた期間保管されます。お問い合わせやファイルを含め、それ以外はすべて消去されます。",
@@ -328,7 +330,7 @@ export const letters: LetterWords = {
     apart: "別のメールに記載（1 回だけ表示）",
     ask_code:
       "コードは、コードを申請したブラウザーでのみ使えます。{{company}} がコードをお尋ねすることはありません。誰にも教えないでください。",
-    beyond: "無料分を超えた使用量には、プランの料金がかかります。",
+    beyond: "プラン込みの使用量を超えた分には、プランの料金がかかります。",
     new_server: "ドメインの DNS を他社で管理している場合は、そちらで新しいアドレスを設定してください。",
     blocked:
       "それまでは、このネットワークからパスワードでログインできません。ご自身や同僚によるものでない場合は、ネットワークをより長くブロックしてください。",

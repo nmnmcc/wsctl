@@ -320,6 +320,7 @@ export const letters: LetterWords = {
     work: "工作內容",
   },
   said: {
+    accept_apart: "如需接受報價，請回覆此郵件、致電 {{company}}，或寄回已簽名的報價單。",
     account_made: "已使用此電子郵件地址建立帳戶。",
     books_stay: "帳單和付款紀錄會依法律規定的期限保留。其他內容全部清除，包括您的工單和檔案。",
     reviewed: "您可以就這項決定向主管的資料保護機關申訴，或向法院提起訴訟。",

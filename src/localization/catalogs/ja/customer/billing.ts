@@ -141,7 +141,7 @@ export const billing: CustomerTexts["billing"] = {
     after: "追加後の残高",
     turnedOn: "新しい請求書は残高で支払われます",
     turnedOff: "残高は選択したときだけ使用されます",
-    bought: (year) => `${year} 年の追加`,
+    bought: (year) => `${year} 年の購入額`,
     used: (year) => `${year} 年の使用`,
     earned: (year) => `${year} 年の報酬`,
     limit: "残高の上限",

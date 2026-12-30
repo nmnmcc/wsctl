@@ -19,7 +19,6 @@ export const billing: StaffTexts["billing"] = {
     search: "Nummer, Name oder Betrag",
     hold: "Zurückgestellt",
     draft: "Entwurf",
-    drafts: "Entwürfe",
     views: "Teile der Liste",
     ended: (method: string) => `${method}, abgelaufen`,
     next: "Geplant",

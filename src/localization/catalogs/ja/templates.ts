@@ -80,7 +80,7 @@ export const templates: Pick<Messages["mail"], "title"> = {
     ServiceChanged: "サービスの変更",
     PricesChanged: "新しい料金",
     DiscountChanged: "新しい割引",
-    UsageWarning: "無料分の消費",
+    UsageWarning: "プラン込みの使用量の消費",
     UsageLimitReached: "使用料金の上限到達",
     CancellationReceived: "解約の受付",
     ServiceEnding: "サービス終了の予告",

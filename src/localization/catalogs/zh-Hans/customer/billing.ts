@@ -141,7 +141,7 @@ export const billing: CustomerTexts["billing"] = {
     after: "新余额",
     turnedOn: "新账单将自动使用余额",
     turnedOff: "余额仅在选择时使用",
-    bought: (year) => `${year} 年充值`,
+    bought: (year) => `${year} 年自行充值`,
     used: (year) => `${year} 年抵扣`,
     earned: (year) => `${year} 年佣金`,
     limit: "余额上限",

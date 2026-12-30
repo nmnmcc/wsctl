@@ -320,6 +320,7 @@ export const letters: LetterWords = {
     work: "Work",
   },
   said: {
+    accept_apart: "To accept the quote, reply to this email, call {{company}} or return the quote signed.",
     account_made: "An account has been created with this address.",
     books_stay:
       "Invoices and payments are kept for as long as the law requires. Everything else goes, including your tickets and files.",

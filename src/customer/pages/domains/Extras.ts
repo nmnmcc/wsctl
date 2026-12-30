@@ -102,7 +102,7 @@ export const Extras = Html.component({
               name: own.term,
               cell: ({ has }) =>
                 has === null
-                  ? format.span({ from: words.today, until: nextDue })
+                  ? format.period({ start: words.today, end: nextDue })
                   : has.endsOn === null
                     ? vocabulary.extraStatus[has.status]
                     : own.endsOn(format.day(has.endsOn)),

@@ -12,7 +12,7 @@ import { Database } from "#server/database/Database";
 import * as Management from "#server/Management";
 import { known, operation } from "#server/Operation";
 import * as Payments from "#server/Payments";
-import { companyLines, countries, placeOf, readAddress, verifyChange, verifyPlace } from "#server/Places";
+import { companyLines, countries, linesOf, placeOf, readAddress, verifyChange, verifyPlace } from "#server/Places";
 import * as Settings from "#server/Settings";
 
 import { answerOf } from "../support/desk.ts";
@@ -125,6 +125,19 @@ describe("The address of the company", () => {
     assert.strictEqual(linesFor("ja", abroad), "〒100-0005 東京都千代田区丸の内1-1-1");
     assert.strictEqual(linesFor("de", null), "〒100-0005 東京都千代田区丸の内1-1-1");
     assert.strictEqual(linesFor("de", abroad), "1-1-1 Marunouchi, Chiyoda-ku, Tokyo, 100-0005");
+  });
+
+  it("stands apart from the name of its country, in whatever script that is", () => {
+    assert.strictEqual(
+      inOneLine(["1-1-1 Marunouchi", "Tokyo 100-0005", "日本"]),
+      "1-1-1 Marunouchi, Tokyo 100-0005, 日本",
+    );
+    assert.strictEqual(inOneLine(["〒100-0005", "東京都", "日本"]), "〒100-0005 東京都日本");
+  });
+
+  it("has the state of Brazil behind a stroke with room on both sides", () => {
+    const paulista = { ...at("BR", "01310-100"), area: "SP", locality: "São Paulo", lines: ["Avenida Paulista 1000"] };
+    assert.include(linesOf(paulista), "São Paulo - SP");
   });
 });
 

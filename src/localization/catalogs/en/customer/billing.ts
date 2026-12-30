@@ -151,7 +151,7 @@ export const billing = {
     after: "New credit",
     turnedOn: "Credit pays new invoices",
     turnedOff: "Credit is only used when selected",
-    bought: (year: string) => `Added in ${year}`,
+    bought: (year: string) => `Purchased in ${year}`,
     used: (year: string) => `Used in ${year}`,
     earned: (year: string) => `Commissions in ${year}`,
     limit: "Maximum credit",

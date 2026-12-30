@@ -67,7 +67,7 @@ export const customers: StaffTexts["customers"] = {
   list: {
     search: "Nom, entreprise, e-mail, numéro, domaine ou numéro fiscal",
     status: "État",
-    fresh: "Nouveaux",
+    fresh: "Nouveau",
     owing: "Avec un reste à payer",
     product: "Utilise le produit",
     join: "Ajouter à un groupe",

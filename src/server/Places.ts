@@ -60,8 +60,14 @@ const nameOf = (type: string | undefined, usualName: PartName): PartName =>
 /** What people call the postcode where the data have a name for it that nobody there uses. */
 const postcodes: Readonly<Record<string, PartName>> = { BR: "cep" };
 
-/** How people write an address where the data have it otherwise: in Japan the prefecture and the rest stand together. */
-const formats: Readonly<Record<string, string>> = { JP: "〒%Z%n%S%A%n%O%n%N" };
+/**
+ * How people write an address where the data have it otherwise: in Japan the prefecture and the rest stand together, and in
+ * Brazil the state has room on both sides of the stroke before it.
+ */
+const formats: Readonly<Record<string, string>> = {
+  BR: "%O%n%N%n%A%n%D%n%C - %S%n%Z",
+  JP: "〒%Z%n%S%A%n%O%n%N",
+};
 
 /** How the addresses of a country are written, as the data of the package have it. */
 export const placeOf = (country: CountryCode): Place => {

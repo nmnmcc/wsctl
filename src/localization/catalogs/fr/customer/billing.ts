@@ -144,7 +144,7 @@ export const billing: CustomerTexts["billing"] = {
     after: "Nouveau crédit",
     turnedOn: "Les nouvelles factures sont payées avec le crédit",
     turnedOff: "Le crédit n’est utilisé que sur demande",
-    bought: (year) => `Ajouté en ${year}`,
+    bought: (year) => `Achats en ${year}`,
     used: (year) => `Utilisé en ${year}`,
     earned: (year) => `Commissions en ${year}`,
     limit: "Crédit maximal",

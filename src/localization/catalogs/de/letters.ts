@@ -227,7 +227,7 @@ export const letters: LetterWords = {
     dueOn: "Fällig am",
     earned: "Verdiente Provision",
     email: "E-Mail-Adresse",
-    ending: "Endet auf",
+    ending: "Letzte Zeichen",
     endsAt: "Ende",
     endsOn: "Ende",
     event: "Ereignis",
@@ -235,7 +235,7 @@ export const letters: LetterWords = {
     expiresOn: "Registriert bis",
     failures: "Fehlgeschlagen",
     file: "Datei",
-    firstDue: "Zuerst fällig am",
+    firstDue: "Erste Fälligkeit",
     formerDay: "Bisheriges Sperrdatum",
     heldBack: "Wartet auf Freigabe",
     holder: "Kontoinhaber/‑in",
@@ -305,7 +305,7 @@ export const letters: LetterWords = {
     status: "Stand",
     subject: "Betreff",
     suspendOn: "Sperrung am",
-    takenBackUntil: "Zurückzunehmen bis",
+    takenBackUntil: "Rückgängig machen möglich bis",
     task: "Aufgabe",
     taxId: "USt-IdNr.",
     time: "Dauer",
@@ -320,6 +320,8 @@ export const letters: LetterWords = {
     work: "Arbeit",
   },
   said: {
+    accept_apart:
+      "Um das Angebot anzunehmen, antworten Sie auf diese E-Mail, rufen Sie {{company}} an oder senden Sie das Angebot unterschrieben zurück.",
     account_made: "Mit dieser Adresse wurde ein Konto angelegt.",
     books_stay:
       "Rechnungen und Zahlungen werden so lange aufbewahrt, wie das Gesetz es verlangt. Alles andere wird gelöscht, auch Ihre Anfragen und Dateien.",

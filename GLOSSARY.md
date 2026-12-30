@@ -56,7 +56,7 @@ that introduces it says the whole name once, and everything else says `wsctl`.
 | IP address                           | IP-Adresse                              | adresse IP                     | endereço IP               | IP アドレス        | IP 地址     | IP 位址       |
 | due                                  | fällig                                  | à payer                        | com vencimento            | お支払い期限       | 到期付款    | 到期付款      |
 | usage (of what is paid for by it)    | Verbrauch                               | consommation                   | uso                       | 使用量             | 用量        | 用量          |
-| included amount                      | enthaltene Menge                        | quantité incluse               | quantidade incluída       | 無料分             | 包含用量    | 包含用量      |
+| included amount                      | enthaltene Menge                        | quantité incluse               | quantidade incluída       | プラン込みの使用量 | 包含用量    | 包含用量      |
 | usage limit                          | Verbrauchsgrenze                        | limite de consommation         | limite de uso             | 使用料金の上限     | 用量上限    | 用量上限      |
 | step (of a price)                    | Stufe                                   | palier                         | faixa                     | 段階               | 阶梯        | 階梯          |
 | disk space                           | Speicherplatz                           | espace disque                  | espaço em disco           | ディスク容量       | 磁盘空间    | 磁碟空間      |
@@ -209,6 +209,9 @@ A test looks for them in the catalogs, so that one thing does not get two names.
 | `zh-Hans`          | 续期                                                              | 续费                                          |
 | `ja`               | クレジット残高                                                    | 残高                                          |
 | `ja`               | 標準の                                                            | 既定の                                        |
+| `ja`               | 無料分                                                            | プラン込みの使用量                            |
+| `ja`               | 文書(?!館)                                                        | 書類                                          |
+| `zh-Hans`          | 清除(?:客户)?资料\|资料清除                                       | 清除数据，数据清除                            |
 | `en`               | (?<!/)\b[Cc]atalog\b(?!\.ts)                                      | catalogue                                     |
 | `en`               | [Cc]enter\b                                                       | centre                                        |
 | `zh-Hans`          | 域名名称                                                          | 域名                                          |

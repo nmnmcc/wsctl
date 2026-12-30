@@ -151,7 +151,7 @@ export const titles: StaffTexts["titles"] = {
   ChangeExtensions: "拡張子の一括変更",
   ExtensionCategories: "拡張子のカテゴリー",
   Settings: "設定",
-  Numbers: "文書の番号",
+  Numbers: "書類の番号",
   Servers: "サーバー",
   NewMailAccount: "新しいメールアカウント",
   MailAccount: "メールアカウント",

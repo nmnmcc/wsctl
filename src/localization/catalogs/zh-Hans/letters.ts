@@ -195,7 +195,7 @@ export const letters: LetterWords = {
   label: {
     account: "账户",
     closesOn: "关闭日期",
-    erasedOn: "资料清除日期",
+    erasedOn: "数据清除日期",
     answeredBy: "答复期限",
     notesUntil: "内部备注可下载至",
     request: "请求",
@@ -320,6 +320,7 @@ export const letters: LetterWords = {
     work: "工作内容",
   },
   said: {
+    accept_apart: "如需接受报价，请回复此邮件、致电 {{company}}，或寄回已签字的报价单。",
     account_made: "已使用此电子邮箱创建账户。",
     books_stay: "账单和付款记录会按法律规定的期限保留。其他内容全部清除，包括您的工单和文件。",
     reviewed: "您可以就这项决定向主管的数据保护机构投诉，或向法院提起诉讼。",

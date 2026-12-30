@@ -21,7 +21,6 @@ export const billing = {
     search: "Number, customer or amount",
     hold: "On hold",
     draft: "Draft",
-    drafts: "Drafts",
     views: "Parts of the list",
     ended: (method: string) => `${method}, expired`,
     next: "Scheduled",

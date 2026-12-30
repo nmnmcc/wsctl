@@ -320,6 +320,8 @@ export const letters: LetterWords = {
     work: "Trabalho",
   },
   said: {
+    accept_apart:
+      "Para aceitar o orçamento, responda a este e-mail, ligue para {{company}} ou devolva o orçamento assinado.",
     account_made: "Uma conta foi criada com este endereço.",
     books_stay:
       "As faturas e os pagamentos são mantidos pelo tempo que a lei exige. Todo o resto é eliminado, inclusive seus chamados e arquivos.",

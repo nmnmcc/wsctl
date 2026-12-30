@@ -6,7 +6,7 @@ import { chromium, type Page } from "playwright-core";
 import { lena, staffEmail } from "#demo/Sample";
 
 import { Installation } from "./installation.ts";
-import { asked, browsers, listenTo, narrow, opened, settled, signIn, visitor, wide } from "./person.ts";
+import { asked, browsers, listenTo, narrow, opened, settled, signIn, thereAre, visitor, wide } from "./person.ts";
 import { at, services } from "./walk.ts";
 
 const sides = [
@@ -71,6 +71,25 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The pages"
         }),
       );
       assert.deepStrictEqual(Array.flatten(wrong), []);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("show what each theme looks like, also to whoever has their system draw them in a few colours", () =>
+    Effect.gen(function* () {
+      const { url } = yield* Installation;
+      const context = yield* visitor(yield* browsers, { baseURL: url, viewport: wide, forcedColors: "active" });
+      yield* signIn(context, url, "customer", lena);
+      const page = yield* opened(context);
+      yield* asked(() => page.goto(at("/"), { waitUntil: "networkidle" }));
+      yield* asked(() => page.locator("header button:has(.account)").click());
+      const pictures = page.locator(".modes-picture:visible");
+      yield* thereAre(pictures, 3);
+      const drawn = yield* asked(() =>
+        // oxlint-disable-next-line effecttsgo/prefer-effect-array -- This runs in the page, which does not have it.
+        pictures.evaluateAll((all) => all.map((each) => getComputedStyle(each).backgroundImage)),
+      );
+      assert.lengthOf(Array.dedupe(drawn), 3);
+      assert.notInclude(drawn, "none");
     }).pipe(Effect.scoped),
   );
 

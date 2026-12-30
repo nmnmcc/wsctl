@@ -11,6 +11,7 @@ export const content: StaffTexts["content"] = {
     state: "状態",
     draft: "下書き",
     planned: "公開予定",
+    published: "公開中",
     about: "関連付け",
     places: "表示場所",
     feedHint: "全員向けのお知らせのみ",

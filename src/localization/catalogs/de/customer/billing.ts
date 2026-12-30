@@ -141,7 +141,7 @@ export const billing: CustomerTexts["billing"] = {
     after: "Neues Guthaben",
     turnedOn: "Neue Rechnungen werden mit Guthaben bezahlt",
     turnedOff: "Guthaben wird nur auf Wunsch verwendet",
-    bought: (year) => `Aufgeladen ${year}`,
+    bought: (year) => `Aufladungen ${year}`,
     used: (year) => `Verwendet ${year}`,
     earned: (year) => `Provisionen ${year}`,
     limit: "Höchstes Guthaben",

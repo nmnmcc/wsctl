@@ -41,6 +41,16 @@ const under = (above: string) => `<!doctype html>
   </main>
 </html>`;
 
+/** A page with a chart, which has such attributes. */
+const charted = (attributes: string) => `<!doctype html>
+<html lang="en">
+  <title>Sales</title>
+  <main>
+    <h1>Sales</h1>
+    <figure${attributes}><figcaption>Orders</figcaption><p>12</p></figure>
+  </main>
+</html>`;
+
 describe("What keeps people from using a page", () => {
   it.live("is what lies over a button, unless it is a message that goes by itself", () =>
     Effect.scoped(
@@ -60,14 +70,11 @@ describe("What keeps people from using a page", () => {
     Effect.scoped(
       Effect.gen(function* () {
         const page = yield* opened(yield* visitor(yield* browsers, { viewport: wide }));
-        const chart = (name: string) =>
-          `<!doctype html><html lang="en"><title>Sales</title><main><h1>Sales</h1>
-          <figure${name}><figcaption>Orders</figcaption><p>12</p></figure></main></html>`;
-        yield* asked(() => page.setContent(chart("")));
+        yield* asked(() => page.setContent(charted("")));
         const [found = "", ...others] = yield* obstacles(page);
         assert.match(found, /^has no name: .*Orders/u);
         assert.deepStrictEqual(others, []);
-        yield* asked(() => page.setContent(chart(' aria-label="Orders"')));
+        yield* asked(() => page.setContent(charted(' aria-label="Orders"')));
         assert.deepStrictEqual(yield* obstacles(page), []);
       }),
     ),

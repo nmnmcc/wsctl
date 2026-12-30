@@ -66,7 +66,7 @@ export const rule: Messages["rule"] = {
   invoices_total: "請求書の合計が 0 未満です",
   invoices_transition: "請求書の現在の状態では操作できません",
   invoices_number_taken: "次の番号は別の請求書で使われています",
-  corrections_number_taken: "次の番号は別の文書で使われています",
+  corrections_number_taken: "次の番号は別の書類で使われています",
   invoice_items_credited: "明細の残額を超えています",
   transactions_refund_limit: "返金額が支払額を超えています",
   transactions_reference_taken: "参照番号は別の取引で使われています",

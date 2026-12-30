@@ -304,7 +304,7 @@ export const sales: StaffTexts["sales"] = {
   services: {
     search: "Client, domaine ou nom d’utilisateur",
     /** Where services are that have the status of others. */
-    states: { failed: "Échec de la mise en place", suspending: "À suspendre", ending: "Bientôt terminés" },
+    states: { failed: "Échec de la mise en place", suspending: "À suspendre", ending: "Bientôt terminé" },
     stops: "Suspension ou fin",
   },
   service: {
