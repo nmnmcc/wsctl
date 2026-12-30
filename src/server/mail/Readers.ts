@@ -1,5 +1,5 @@
 /** Who gets a message, and how they read. */
-import { Array, Boolean, Effect, Option, Order, Predicate, Schema } from "effect";
+import { Array, Boolean, Effect, Option, Order, pipe, Predicate, Schema } from "effect";
 
 import { mayHearOf } from "#domain/Access";
 import { kindsOfAccount } from "#domain/Accounts";
@@ -46,6 +46,16 @@ type Contact = typeof tables.contacts.$inferSelect;
 
 type Reading = Pick<Customer, "address" | "language" | "timeZone">;
 
+/** The accounts of somebody: those that they own, and those into which others let them. */
+interface Accounts {
+  readonly owned: ReadonlyArray<Pick<Customer, "address">>;
+  readonly contacts: ReadonlyArray<{ readonly customer: Pick<Customer, "address"> }>;
+}
+const withAccounts = {
+  owned: { columns: { address: true }, orderBy: { id: "asc" } },
+  contacts: { columns: { id: true }, with: { customer: { columns: { address: true } } }, orderBy: { id: "asc" } },
+} as const;
+
 const customerReads = ({ address, language, timeZone }: Reading): Reads => ({
   language,
   region: address?.country ?? null,
@@ -71,11 +81,24 @@ const contactOf = ({ customerId, email, language, name, rights }: Contact, custo
   getsIn: rights !== null && includes(rights.permissions, "services.access"),
 });
 
-/** People read for themselves in their own language. They have no other conventions than the operator. */
-const userOf = ({ email, language, name }: User, settings: Settings): Reader => ({
+/**
+ * People read for themselves in their own language, and live where the first of their accounts is. Whoever has none, or
+ * has said no address there, has no other conventions than the operator.
+ */
+const userOf = ({ contacts, email, language, name, owned }: User & Accounts, settings: Settings): Reader => ({
   address: email,
   name,
-  reads: { language, region: companyCountry(settings), timeZone: null },
+  reads: {
+    language,
+    region:
+      pipe(
+        [...owned, ...Array.map(contacts, ({ customer }) => customer)],
+        Array.findFirst(({ address }) => address !== null),
+        Option.flatMapNullishOr(({ address }) => address?.country),
+        Option.getOrNull,
+      ) ?? companyCountry(settings),
+    timeZone: null,
+  },
   customerId: null,
   getsIn: false,
 });
@@ -259,7 +282,7 @@ const ofPerson = Person.match({
   User: Effect.fnUntraced(function* ({ id }) {
     const { read } = yield* Database;
     const { settings } = yield* Office;
-    return [userOf(yield* asked(read.query.users.findFirst({ where: { id } })), settings)];
+    return [userOf(yield* asked(read.query.users.findFirst({ where: { id }, with: withAccounts })), settings)];
   }),
 });
 
@@ -342,8 +365,12 @@ const ofProspect = Effect.fnUntraced(function* (id: QuoteId) {
 });
 
 /** Whoever makes an account at an address, or pays for a customer, of whom nothing else is known. */
-const ofStranger = (address: Email, language: Language, timeZone: string | null = null): ReadonlyArray<Reader> => [
-  { address, name: null, reads: { language, region: null, timeZone }, customerId: null, getsIn: false },
+const ofStranger = (
+  address: Email,
+  language: Language,
+  { region = null, timeZone = null }: Partial<Pick<Reads, "region" | "timeZone">> = {},
+): ReadonlyArray<Reader> => [
+  { address, name: null, reads: { language, region, timeZone }, customerId: null, getsIn: false },
 ];
 
 /** Whoever follows the network without an account, and an address that is asked whether somebody there wants to. */
@@ -532,7 +559,7 @@ export const readersOf = Effect.fn("Mail.readersOf")(function* (
         ofPerson(person),
         Array.map((reader) => ({ ...reader, address })),
       ),
-    Newcomer: ({ email, language, timeZone }) => Effect.succeed(ofStranger(email, language, timeZone)),
+    Newcomer: ({ email, language, ...browser }) => Effect.succeed(ofStranger(email, language, browser)),
     Contact: ({ id }) => ofContact(id),
     Addresses: ({ customerId, to }) => ofAddresses(to, customerId, subject),
     Payer: ({ language, to }) => Effect.succeed(ofStranger(to, language)),

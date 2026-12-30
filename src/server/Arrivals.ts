@@ -9,6 +9,7 @@ import { Base64Url } from "effect/encoding";
 
 import type { Person } from "#domain/Person";
 import { type Device, deviceOf } from "#domain/Sessions";
+import type { CountryCode } from "#domain/Text";
 
 import type { Login } from "./Logins.ts";
 import { Vault } from "./security/Vault.ts";
@@ -22,11 +23,13 @@ interface Arriving {
   readonly before: ReadonlyArray<typeof Visit.Type>;
   /** Which clocks it goes by, if it says so. */
   readonly timeZone: string | null;
+  /** The region by whose conventions its pages are written. */
+  readonly region: CountryCode | null;
 }
 
 /** What comes from no browser says nothing of itself. */
 export const Arrival = Context.Reference<Arriving>("wsctl/server/Arrival", {
-  defaultValue: () => ({ device: deviceOf(""), before: [], timeZone: null }),
+  defaultValue: () => ({ device: deviceOf(""), before: [], timeZone: null, region: null }),
 });
 
 /** Whom a browser knows: who they are, and since when it has to have been used to count as theirs. */
@@ -74,7 +77,7 @@ export const read = Effect.fnUntraced(function* (userAgent: string, clocks: stri
 });
 
 /** The note of a browser with which somebody has signed in now. */
-export const noted = Effect.fnUntraced(function* ({ before }: Arriving, { id }: Person) {
+export const noted = Effect.fnUntraced(function* ({ before }: Pick<Arriving, "before">, { id }: Person) {
   const at = yield* DateTime.now;
   const others = Array.filter(before, (visit) => visit.id !== id);
   const text = yield* Effect.orDie(Schema.encodeEffect(Note)(Array.takeRight([...others, { id, at }], most)));

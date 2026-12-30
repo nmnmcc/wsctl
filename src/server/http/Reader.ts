@@ -107,7 +107,10 @@ export const readingOf = (
     Option.map(calledToday),
   );
   const language = account?.language ?? languageOf(request, settings.language, own, offered);
-  const region = account?.region ?? regionFor(tags, language);
+  // The region that a browser names is about how somebody writes, and who reads English is anywhere.
+  const country = account?.region ?? Option.getOrNull(wishOf("country", wishes.country, request, own));
+  // Where they are says how they write as long as nothing else does.
+  const region = account?.region ?? regionFor(tags, language) ?? country;
   return {
     language,
     region,
@@ -115,8 +118,7 @@ export const readingOf = (
     timeZone: Option.getOrElse(ownTime, () => DateTime.zoneToString(settings.timeZone)),
     isOwnTime: Option.isSome(ownTime),
     currency: Option.getOrNull(wishOf("currency", wishes.currency, request, own)),
-    // The region that a browser names is about how somebody writes, and who reads English is anywhere.
-    country: account?.region ?? Option.getOrNull(wishOf("country", wishes.country, request, own)),
+    country,
     prices: Option.getOrNull(wishOf("prices", wishes.prices, request, own)),
     mode: modeOf(request),
   };

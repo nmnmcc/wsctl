@@ -319,6 +319,27 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
     }),
   );
 
+  test.effect("are written to a person alone by the conventions of the country of their account", () =>
+    Effect.gen(function* () {
+      yield* World.setRules({ companyAddress: { ...pune, country: CountryCode.make("US") }, timeZone: "UTC" });
+      const { id, ownerId } = yield* World.addCustomer("Ada", { address: pune });
+      const { ownerId: stranger } = yield* World.addCustomer("Grace");
+      const textFor = Effect.fnUntraced(function* (recipient: Recipient) {
+        yield* Post.clear;
+        yield* Post.deliver(recipient, {
+          _tag: "PermissionsGranted",
+          customerId: id,
+          permissions: ["services"],
+          until: DateTime.makeUnsafe("2025-01-15T21:30:00Z"),
+        });
+        return (yield* Post.onlyLetter).text;
+      });
+      assert.include(yield* textFor({ _tag: "Person", person: { _tag: "User", id: ownerId } }), "15 Jan 2025");
+      // Nobody knows where these are.
+      assert.include(yield* textFor({ _tag: "Person", person: { _tag: "User", id: stranger } }), "Jan 15, 2025");
+    }),
+  );
+
   test.effect("name the company of an account to whoever gets into it", () =>
     Effect.gen(function* () {
       const { id } = yield* World.addCustomer("Ada Lovelace", { company: "Analytical Engines Ltd" });

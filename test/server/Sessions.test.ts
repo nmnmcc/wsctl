@@ -47,6 +47,7 @@ const begin = (
       device: firefox,
       before: Array.map(by, (id) => ({ id, at })),
       timeZone,
+      region: null,
     }),
   );
 

@@ -2224,6 +2224,7 @@ export const knowing = ({ id }: Person) =>
     device: deviceOf(""),
     before: [{ id, at: DateTime.makeUnsafe("9999-01-01T00:00:00Z") }],
     timeZone: null,
+    region: null,
   });
 
 /** Chooses a password with the link from a mail, on a page in some language. */

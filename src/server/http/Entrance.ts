@@ -22,6 +22,7 @@ import * as SecondSteps from "../SecondSteps.ts";
 import * as Sessions from "../Sessions.ts";
 import * as SignIns from "../SignIns.ts";
 import { told } from "./Orders.ts";
+import { readingOf } from "./Reader.ts";
 
 const cookies = { customer: customerCookie, staff: staffCookie };
 
@@ -37,12 +38,14 @@ export const keep = Effect.fnUntraced(function* (realm: Realm, token: Redacted.R
 
 /** With what somebody comes, as their browser tells it. */
 const arrival = Effect.gen(function* () {
-  const { cookies: kept, headers } = yield* HttpServerRequest.HttpServerRequest;
-  return yield* Arrivals.read(
-    headers["user-agent"] ?? "",
-    kept[cookieNames.timeZone] ?? "",
+  const request = yield* HttpServerRequest.HttpServerRequest;
+  const { settings } = yield* office;
+  const seen = yield* Arrivals.read(
+    request.headers["user-agent"] ?? "",
+    request.cookies[cookieNames.timeZone] ?? "",
     yield* HttpApiBuilder.securityDecode(knownCookie),
   );
+  return { ...seen, region: readingOf(request, settings, null).region };
 });
 
 /** Has the browser keep who has signed in with it, for as long as browsers keep anything. */
