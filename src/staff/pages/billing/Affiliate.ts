@@ -10,7 +10,6 @@ import { Loaded, LoadedPage } from "#components/Loaded";
 import * as More from "#components/More";
 import { Opening } from "#components/Opening";
 import { Page } from "#components/Page";
-import { Pager } from "#components/Pager";
 import { Detail, Figures, Part } from "#components/Record";
 import { Day, Facts, Status } from "#components/Show";
 import { Table } from "#components/Table";
@@ -22,6 +21,7 @@ import { Refusals } from "#domain/Several";
 
 import { commands, queries } from "../../Client.ts";
 import { CustomerLink, InvoiceNumber, ServiceLink, serviceTitle } from "../../Links.ts";
+import { Pager } from "../../Pager.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
@@ -158,7 +158,7 @@ export const Affiliate = Html.component({
                     params,
                     search: next.before === undefined ? {} : { brought: next.before },
                   }),
-                { name: "brought" },
+                { about: own.brought },
               ),
             ),
           ),
@@ -240,7 +240,7 @@ export const Affiliate = Html.component({
                     params,
                     search: next.before === undefined ? {} : { commissions: next.before },
                   }),
-                { name: "commissions" },
+                { about: own.commissions },
               ),
             ),
           ),
@@ -271,7 +271,7 @@ export const Affiliate = Html.component({
                     params,
                     search: next.before === undefined ? {} : { payouts: next.before },
                   }),
-                { name: "payouts" },
+                { about: own.payouts },
               ),
             ),
           ),

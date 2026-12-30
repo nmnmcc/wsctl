@@ -9,7 +9,6 @@ import { Front } from "#components/Front";
 import { Loaded } from "#components/Loaded";
 import { Opening } from "#components/Opening";
 import { Page } from "#components/Page";
-import { Pager } from "#components/Pager";
 import { Head } from "#components/Record";
 import { Empty, Status } from "#components/Show";
 import { Table } from "#components/Table";
@@ -20,6 +19,7 @@ import { BankEntryId } from "#domain/Ids";
 import { moduleName } from "#localization/Cells";
 
 import { queries } from "../../Client.ts";
+import { Pager } from "../../Pager.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Selection } from "../../Selection.ts";
 import { Texts } from "../../Texts.ts";

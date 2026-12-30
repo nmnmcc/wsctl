@@ -1,65 +1,76 @@
 /**
- * Credit notes and debit notes before they are issued, also those for money that goes back: what would be on them, and
- * what would come of them.
+ * What corrects an invoice before it is issued, also the credit notes for money that goes back: what would be on it, and
+ * what would come of it.
  */
 import { Array, Effect } from "effect";
 
 import * as Amount from "#domain/Amount";
-import { Consequence, type CorrectionPreview } from "#domain/Consequences";
-import { CorrectionInput } from "#domain/Corrections";
+import { Consequence } from "#domain/Consequences";
+import { Correcting, type CorrectingPreview } from "#domain/Correcting";
+import type { OwnCorrectionView } from "#domain/Corrections";
 import type { InvoiceId, TransactionId } from "#domain/Ids";
 import type { Refund } from "#domain/Payments";
 
 import * as Billing from "./Billing.ts";
+import { Database } from "./database/Database.ts";
 import * as Ledger from "./Ledger.ts";
-import { accountMoney } from "./Operation.ts";
+import { accountMoney, known } from "./Operation.ts";
 import * as OwnCorrections from "./OwnCorrections.ts";
 import * as Payables from "./Payables.ts";
 import * as Payments from "./Payments.ts";
+import * as Rewriting from "./Rewriting.ts";
 import * as Transactions from "./Transactions.ts";
+import * as Withdrawals from "./Withdrawals.ts";
 
-/** What is left to pay of an invoice, unless it was withdrawn or is not to be paid. */
-const leftOf = ({ status, ...invoice }: Ledger.Invoice): Amount.Amount =>
-  status === "unpaid" ? Ledger.balanceOf(invoice) : Amount.zero;
+const creditNoteOf = ({ amount, number }: OwnCorrectionView): Consequence => ({
+  _tag: "CreditNote",
+  number,
+  of: { ...amount, amount: Amount.negate(amount.amount) },
+});
 
-/** Issues a correction as in earnest, reads it as its customer would, and takes it back. */
-export const of = Effect.fn("CorrectionPreviews.of")(function* (id: InvoiceId, input: CorrectionInput) {
-  const customerId = yield* Payables.ownerOf(id);
+/** Corrects an invoice as in earnest, reads both as they are then, and takes it back. */
+export const of = Effect.fn("CorrectionPreviews.of")(function* (id: InvoiceId, input: Correcting) {
   const { consequences, seen } = yield* Transactions.witnessed(
-    customerId,
+    yield* Payables.ownerOf(id),
     [id],
     Effect.gen(function* () {
+      const { read } = yield* Database;
+      const waiting = yield* Billing.waitingOrders(id);
       const before = yield* Ledger.invoiceOf(id);
-      const note = yield* OwnCorrections.view(
-        yield* CorrectionInput.match(input, {
-          Credit: (written) => Billing.credit(id, written),
-          Debit: (written) => Billing.debit(id, written),
-        }),
+      if (!before.isFinal) return yield* Ledger.refuse("invoice_not_final");
+      const replacementId = yield* Correcting.match(input, {
+        Credit: (written) => Effect.as(Billing.credit(id, written), null),
+        Debit: (written) => Effect.as(Billing.debit(id, written), null),
+        Replace: (written) => Rewriting.replace(id, written),
+        Cancel: (written) => Effect.as(Withdrawals.cancelInvoice(id, written), null),
+      });
+      const note = yield* known(
+        read.query.corrections.findFirst({ where: { invoiceId: id }, columns: { id: true }, orderBy: { id: "desc" } }),
       );
-      const after = yield* Ledger.invoiceOf(id);
       return {
-        note,
-        // What is taken back is on the note. Whoever writes one wants to know what is left.
-        settled:
-          before.status === "unpaid" && after.status !== "cancelled"
-            ? ({
-                _tag: "Settled",
-                invoice: note.invoice ?? { id, number: after.number, status: after.status },
-                from: yield* accountMoney(leftOf(before)),
-                to: yield* accountMoney(leftOf(after)),
-              } as const)
-            : null,
+        note: yield* OwnCorrections.view(note.id),
+        invoice: yield* Billing.staffView(id),
+        replacement: replacementId === null ? null : yield* Billing.staffView(replacementId),
+        orders: yield* Withdrawals.cancelledAmong(waiting),
       };
     }),
   );
-  const { note, settled } = seen;
+  const { orders, ...documents } = seen;
   return {
-    note,
-    consequences:
-      settled === null
-        ? consequences
-        : [settled, ...Array.filter(consequences, (each) => !Consequence.guards.Relief(each))],
-  } satisfies CorrectionPreview;
+    ...documents,
+    consequences: [
+      ...orders,
+      ...(seen.replacement === null ? [] : [creditNoteOf(seen.note)]),
+      // What becomes of the invoice itself is on it, as the new one is there to see.
+      ...Array.filter(
+        consequences,
+        (each) =>
+          !("invoice" in each && each.invoice.id === id) &&
+          !Consequence.guards.Mails(each) &&
+          !Consequence.guards.Bill(each),
+      ),
+    ],
+  } satisfies CorrectingPreview;
 });
 
 /** What it would bring with it to pay something back. The payment provider is not asked for that. */

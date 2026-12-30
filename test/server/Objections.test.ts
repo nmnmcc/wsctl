@@ -140,6 +140,7 @@ layer(World.layer, { buildPerTest: true })("An objection to an invoice", (test) 
       yield* World.onAccount(
         customerId,
         Rewriting.replace(id, {
+          notify: true,
           due: invoice.dueOn,
           notes: "",
           reason: "",

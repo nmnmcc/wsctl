@@ -76,7 +76,7 @@ const note = (id: InvoiceId, amount: number, reference: string) =>
   );
 
 const cancel = (id: InvoiceId, time: "rebilled" | "waived" | null = null) =>
-  operation(Billing.withOwnerOf(id)(Billing.cancel(id, { time, reason: "" })));
+  operation(Billing.withOwnerOf(id)(Billing.cancel(id, { time, reason: "", notify: true })));
 
 const remove = (id: InvoiceId) => operation(Billing.withOwnerOf(id)(Billing.removeDraft(id)));
 

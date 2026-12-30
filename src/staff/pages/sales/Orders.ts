@@ -11,7 +11,6 @@ import { type Column, List } from "#components/List";
 import { Loaded } from "#components/Loaded";
 import { Opening } from "#components/Opening";
 import { Page } from "#components/Page";
-import { Pager } from "#components/Pager";
 import { beside, calledIn, opening, Panes, standingOf, withStanding } from "#components/Panes";
 import { Head } from "#components/Record";
 import { PatchAddress } from "#components/Searching";
@@ -28,6 +27,7 @@ import { placesName } from "#localization/Purchases";
 import { addresses, queries } from "../../Client.ts";
 import { ForWhom } from "../../ForWhom.ts";
 import { CustomerLink } from "../../Links.ts";
+import { countOf, Pager } from "../../Pager.ts";
 import { OrderForm, StaffRoute } from "../../routes.ts";
 import { SavedViews } from "../../SavedViews.ts";
 import { Selection } from "../../Selection.ts";
@@ -328,8 +328,12 @@ export const Orders = Html.component({
                     OrdersActions(h, { props: { route: h.props.route, chosen, labels } }),
                 ],
               };
-              const pager = Pager(h, before, { entries, next }, (more) =>
-                StaffRoute.Orders.href({ search: { ...whole, ...more } }),
+              const pager = Pager(
+                h,
+                before,
+                { entries, next },
+                (more) => StaffRoute.Orders.href({ search: { ...whole, ...more } }),
+                { all: countOf([ofAll, ...ofStates]) },
               );
               const selection = Selection(h, {
                 props: {

@@ -10,7 +10,6 @@ import { type Column, List } from "#components/List";
 import { Loaded } from "#components/Loaded";
 import { Opening } from "#components/Opening";
 import { Page } from "#components/Page";
-import { Pager } from "#components/Pager";
 import { Head } from "#components/Record";
 import { Several } from "#components/Several";
 import { Breaking, Day, Recent, Status } from "#components/Show";
@@ -32,6 +31,7 @@ import { CustomerStatus } from "#domain/Vocabulary";
 
 import { addresses, queries } from "../../Client.ts";
 import { GroupTag } from "../../Links.ts";
+import { countOf, Pager } from "../../Pager.ts";
 import { StaffRoute } from "../../routes.ts";
 import { SavedViews } from "../../SavedViews.ts";
 import { Texts } from "../../Texts.ts";
@@ -396,8 +396,12 @@ export const Customers = Html.component({
                           ],
                         }),
                       ),
-                      Pager(h, before, { entries, next }, (more) =>
-                        StaffRoute.Customers.href({ search: { ...filter, ...more } }),
+                      Pager(
+                        h,
+                        before,
+                        { entries, next },
+                        (more) => StaffRoute.Customers.href({ search: { ...filter, ...more } }),
+                        { all: countOf(tabs) },
                       ),
                     ),
                   ),

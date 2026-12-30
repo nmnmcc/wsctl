@@ -12,7 +12,6 @@ import { List } from "#components/List";
 import { Loaded } from "#components/Loaded";
 import { Opening } from "#components/Opening";
 import { Page } from "#components/Page";
-import { Pager } from "#components/Pager";
 import { beside, calledIn, nextAfter, Panes, standingOf, withStanding } from "#components/Panes";
 import { Head } from "#components/Record";
 import { PatchAddress } from "#components/Searching";
@@ -28,6 +27,7 @@ import { needsOfHanding, QueueEntry, QueueOrder, Waiting } from "#domain/Workben
 
 import { addresses, commands, queries } from "../../Client.ts";
 import { UnsentList } from "../../Offline.ts";
+import { Pager } from "../../Pager.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
@@ -42,7 +42,7 @@ import { aboutOf, customerOf, DueText, placeOf, stateOf } from "./Entries.ts";
 import { ChoiceOfDue, ChoiceOfWhose, WhoseCondition } from "./Narrowing.ts";
 import { Preview } from "./Preview.ts";
 import { Former, QueueActions, ScheduleWork } from "./QueueActions.ts";
-import { askedOf, KindChoice, refetchInterval, Shelves } from "./Shelves.ts";
+import { askedOf, KindChoice, listedIn, refetchInterval, Shelves } from "./Shelves.ts";
 import { StaffOnline } from "./StaffOnline.ts";
 
 class ListQueue extends UiHttpApi.QueryService<ListQueue>()("staff/ListQueue", {
@@ -293,7 +293,7 @@ export const Queue = Html.component({
                   !hasBeside && { name: titles.Customer, cell: (_row, entry) => customerOf(reads, entry) },
                   !hasBeside && { name: texts.sales.state, cell: (row, entry) => stateOf(row, reads, entry) },
                   !hasBeside && { name: todos.assignee, cell: (_row, { assignee }) => assignee?.name ?? null },
-                  !hasBeside && { name: own.since, cell: (row, { since }) => Recent(row, words, since) },
+                  !hasBeside && { name: own.since, isShort: true, cell: (row, { since }) => Recent(row, words, since) },
                   {
                     name: todos.dueOn,
                     by: "due",
@@ -303,7 +303,9 @@ export const Queue = Html.component({
                 ],
               }),
             ),
-            Pager(h, before, { entries, next }, (more) => StaffRoute.Queue.href({ search: { ...filter, ...more } })),
+            Pager(h, before, { entries, next }, (more) => StaffRoute.Queue.href({ search: { ...filter, ...more } }), {
+              asked: listedIn(route),
+            }),
           ),
         );
 

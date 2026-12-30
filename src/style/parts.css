@@ -343,6 +343,36 @@
     display: none;
   }
 }
+/* A page that is one long form can be sent from wherever one is in it. */
+.form-head {
+  display: grid;
+  gap: var(--gap-m);
+}
+@media (width >= 37.5rem) and (height >= 40rem) {
+  .form-page > .form-head {
+    position: sticky;
+    inset-block-start: var(--bar);
+    z-index: 2;
+    margin: -0.75rem calc(-1 * var(--margin));
+    padding: 0.75rem var(--margin);
+    background: var(--base);
+  }
+}
+/* A small window has no room for more than the buttons. */
+@media (width < 37.5rem) or (height < 40rem) {
+  .form-page > .form-head,
+  .form-page > .form-head > .head {
+    display: contents;
+  }
+  .form-page > .form-head > .head > .head-actions {
+    position: sticky;
+    inset-block-start: var(--bar);
+    z-index: 2;
+    margin: -0.5rem calc(-1 * var(--margin));
+    padding: 0.5rem var(--margin);
+    background: var(--base);
+  }
+}
 .action {
   display: inline-grid;
   gap: var(--gap-s);
@@ -459,6 +489,19 @@
     scroll-snap-align: center;
     box-shadow: inset 0 -4px var(--main);
     font-weight: 700;
+  }
+}
+/* It fades out where it goes on. */
+:is(.views, .segments, .within):is([data-before], [data-after]) {
+  --before: 0rem;
+  --after: 0rem;
+  mask-image: linear-gradient(to right, transparent, #000 var(--before), #000 calc(100% - var(--after)), transparent);
+
+  &[data-before] {
+    --before: 3rem;
+  }
+  &[data-after] {
+    --after: 3rem;
   }
 }
 /* No view of its own, but the way to keep one. */
@@ -1569,6 +1612,20 @@ div.empty {
     background: var(--surface);
     overflow-wrap: anywhere;
   }
+  /* On a page of its own ground it needs one to lie on. */
+  .sheet-side > & {
+    background: var(--head);
+
+    & h2 {
+      font: 700 var(--size-24) var(--face);
+    }
+  }
+  /* A whole document is a small picture of one. */
+  & .facts > * {
+    padding-block: 0.125rem;
+    border: 0;
+    font: 400 var(--size-14) var(--face);
+  }
 }
 /* What comes of something that is about to be done: what it is, and beside it how much, when or for whom. */
 .effects {
@@ -2375,6 +2432,65 @@ a > :has(> .breaking) {
 .entry-fields {
   display: grid;
   gap: var(--gap-m);
+}
+/* A line of an invoice: what it is for, and beside it how much. The first says what the fields of all are called. */
+.line-room {
+  container: lines / inline-size;
+}
+.line-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--gap-m);
+  align-items: end;
+
+  & > :first-child {
+    grid-column: 1 / -1;
+  }
+  & > :last-child {
+    padding-block-end: 0.75rem;
+  }
+}
+@container lines (width >= 26rem) {
+  .line-fields {
+    grid-template-columns: minmax(0, 1fr) 8.5rem auto;
+    align-items: start;
+
+    & > :first-child {
+      grid-column: auto;
+    }
+    & > :last-child {
+      padding: 0;
+    }
+    /* The name of the box is the head of a column, as those of the others are. */
+    & .check {
+      flex-direction: column-reverse;
+      gap: 0.75rem;
+      font: 700 var(--size-14) var(--face);
+    }
+  }
+  fieldset:has(> .entry > * > .line-fields) {
+    gap: var(--gap-s);
+  }
+  .entry:has(> * > .line-fields) {
+    padding-block: 0 var(--gap-s);
+    border: 0;
+
+    & > .entry-changes {
+      margin-block-start: 1.75rem;
+    }
+    & + & {
+      /* They keep their width, so that all rows have the same columns. */
+      & :is(.field-label, .check-text) {
+        flex: none;
+        block-size: 0;
+        margin: 0;
+        overflow: hidden;
+      }
+      & > .entry-changes {
+        margin-block-start: 0.25rem;
+      }
+    }
+  }
 }
 /* In a form like a list each of its fields is a row as the others, and what is done with it stands where hints do. */
 @container (width >= 41rem) {

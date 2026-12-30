@@ -261,6 +261,7 @@ export const vocabulary: Messages["vocabulary"] = {
     Objection: "Under review",
     Collections: "In collection",
   },
+  respite: { Later: "Later due date", Payment: "Awaited payment", Collections: "Collection" },
   commissionState: { maturing: "Pending", payable: "Payable", takenBack: "Reversed" },
   commissionFor: { first: "First payment", every: "First payment and renewals" },
   quoteWish: { Change: "Change requested", Again: "Requested again" },

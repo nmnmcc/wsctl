@@ -9,7 +9,6 @@ import { LinkButton } from "#components/Button";
 import { Loaded, LoadedPage } from "#components/Loaded";
 import * as More from "#components/More";
 import { Page } from "#components/Page";
-import { Pager } from "#components/Pager";
 import { Detail, Figures, Part } from "#components/Record";
 import { Day, Facts, Status } from "#components/Show";
 import { Table } from "#components/Table";
@@ -22,6 +21,7 @@ import { answerText } from "#localization/Refusals";
 
 import { commands, queries } from "../../Client.ts";
 import { CustomerLink, ServiceLink } from "../../Links.ts";
+import { Pager } from "../../Pager.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";

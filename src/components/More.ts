@@ -79,6 +79,9 @@ const Done = { name: Schema.String, refused: Refused };
 /** The page that comes after it, if that is another one, and whether the subject is gone. */
 const After = { next: Schema.NullOr(Schema.String), isGone: Schema.Boolean };
 
+/** With more entries than this under several headings the menu has two columns, so that all of it is in sight. */
+const mostInColumn = 10;
+
 const refusedIn = (sent: unknown) => (Schema.is(Refused)(sent) ? sent : []);
 
 const Message = UiSchema.TaggedEnum({
@@ -284,6 +287,7 @@ export const make = <Subject, SubjectCode, Needs extends Readonly<Record<string,
                 .attrs(entry.isFile === true ? file : {}),
         );
         const groups = Array.dedupe(Array.map(rest, ({ group = "" }) => group));
+        const isWide = rest.length > mostInColumn && groups.length > 2;
         const menu = h.id("menu");
         const item = (entry: Entry) => {
           const { icon, isBad = false, label: what, shortcut } = entry;
@@ -309,7 +313,7 @@ export const make = <Subject, SubjectCode, Needs extends Readonly<Record<string,
               props: { id: menu, label, icon: "more" },
               slots: {
                 button: null,
-                entries: h.div.children(
+                entries: h.div.class(isWide && "menu-wide").children(
                   ...Array.map(groups, (group) =>
                     MenuPart(
                       h,

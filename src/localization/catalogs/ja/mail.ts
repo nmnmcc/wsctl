@@ -119,6 +119,11 @@ export const mail: Messages["mail"] = {
     let_in: "別の端末によるブラウザーの許可（2 段階目なし）",
   },
   onceArrived: "ご入金を確認した後、設定を行います。",
+  respite: {
+    Later: (day) => `お支払い期限の変更：${day}`,
+    Payment: (day) => `ご入金予定：${day} まで`,
+    Collections: () => "債権回収の委託",
+  },
   withoutPassword: "このアカウントにパスワードはありません。ログインの際は、このアドレスにコードをお送りします。",
   disputeOutcome: {
     won: "異議申し立てについて、貴社の主張が認められました。代金はそのまま受け取れます。",

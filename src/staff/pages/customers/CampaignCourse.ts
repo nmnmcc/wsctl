@@ -11,7 +11,6 @@ import { Close, Front } from "#components/Front";
 import { Loaded } from "#components/Loaded";
 import { Opening } from "#components/Opening";
 import { Page } from "#components/Page";
-import { Pager } from "#components/Pager";
 import { Detail, Figures, Part } from "#components/Record";
 import { Facts, Moment, Recent } from "#components/Show";
 import { Table } from "#components/Table";
@@ -28,6 +27,7 @@ import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 import { answerText } from "#localization/Refusals";
 
 import { addresses, commands, queries } from "../../Client.ts";
+import { Pager } from "../../Pager.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";

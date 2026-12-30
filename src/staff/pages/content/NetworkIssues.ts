@@ -9,15 +9,16 @@ import { Heading } from "#components/Editing";
 import { Filter, FilterChoice, FilterSpan, FilterText } from "#components/Filter";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
-import { Pager } from "#components/Pager";
 import { Status, Recent } from "#components/Show";
 import { IssueBadge } from "#components/Status";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { IssueStage, type NetworkIssueRecord } from "#domain/IssueRecords";
+import type { ViewConditions } from "#domain/SavedViews";
 import { IssueKind } from "#domain/Vocabulary";
 
 import { queries } from "../../Client.ts";
+import { Pager } from "../../Pager.ts";
 import { StaffRoute } from "../../routes.ts";
 import { SavedViews } from "../../SavedViews.ts";
 import { stateCondition } from "../../States.ts";
@@ -107,6 +108,7 @@ export const NetworkIssues = Html.component({
         }),
       ];
 
+      const listed: ViewConditions = { _tag: "NetworkIssues", filter };
       return Page(h, {
         props: { title: titles.NetworkIssues },
         view: (page) =>
@@ -121,7 +123,7 @@ export const NetworkIssues = Html.component({
                     ...Array.map(IssueStage.literals, (stage) => view(stage, own.stages[stage])),
                   ],
                   list: "NetworkIssues",
-                  asked: { _tag: "NetworkIssues", filter },
+                  asked: listed,
                   parts: [stateCondition("stage", own.status, own.stages), ...parts],
                   saving,
                 },
@@ -152,8 +154,12 @@ export const NetworkIssues = Html.component({
                       { name: setup.servers.lasted, isNumber: true, cell: lasted },
                     ],
                   }),
-                  Pager(h, before, issues, (search) =>
-                    StaffRoute.NetworkIssues.href({ search: { ...filter, ...search } }),
+                  Pager(
+                    h,
+                    before,
+                    issues,
+                    (search) => StaffRoute.NetworkIssues.href({ search: { ...filter, ...search } }),
+                    { asked: listed },
                   ),
                 ),
               ),

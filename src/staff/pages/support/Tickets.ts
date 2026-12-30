@@ -14,7 +14,7 @@ import { List } from "#components/List";
 import { Loaded } from "#components/Loaded";
 import { Opening } from "#components/Opening";
 import { Page } from "#components/Page";
-import { type Found, Pager } from "#components/Pager";
+import type { Found } from "#components/Pager";
 import { beside, calledIn, nextAfter, Panes, standingOf, withStanding } from "#components/Panes";
 import { Head } from "#components/Record";
 import { PatchAddress } from "#components/Searching";
@@ -26,12 +26,14 @@ import { undoable, undone } from "#components/Undo";
 import { Choices } from "#components/Views";
 import { Words } from "#components/Words";
 import type { TicketId } from "#domain/Ids";
+import type { ViewConditions } from "#domain/SavedViews";
 import { type Requester, StaffTicketEntry, type TicketFilter } from "#domain/Support";
 import { statusName } from "#localization/Statuses";
 
 import { Answering } from "../../Answering.ts";
 import { queries } from "../../Client.ts";
 import { CustomerLink } from "../../Links.ts";
+import { Pager } from "../../Pager.ts";
 import { StaffRoute } from "../../routes.ts";
 import { SavedViews } from "../../SavedViews.ts";
 import { Selection } from "../../Selection.ts";
@@ -283,9 +285,14 @@ export const Tickets = Html.component({
       const parts = [text, ...choicesOf(FilterChoice({ ...choice, value: status, options: states }))];
       const shown = Struct.omit(route.search, ["form", "open", "saving"]);
       const { tickets: result } = h.queries;
+      const listed: ViewConditions = { _tag: "Tickets", filter: Struct.omit(filter, ["before"]) };
       const pager = (found: Found<TicketId>) =>
-        Pager(h, before, found, (more) =>
-          StaffRoute.Tickets.href({ search: { ...Struct.omit(shown, ["before"]), ...more } }),
+        Pager(
+          h,
+          before,
+          found,
+          (more) => StaffRoute.Tickets.href({ search: { ...Struct.omit(shown, ["before"]), ...more } }),
+          { asked: listed },
         );
 
       const brief = (at: DateTime.Utc) => format.recent(at, words.openedAt);
@@ -515,7 +522,7 @@ export const Tickets = Html.component({
                 label: own.states,
                 tabs,
                 list: "Tickets",
-                asked: { _tag: "Tickets", filter: Struct.omit(filter, ["before"]) },
+                asked: listed,
                 parts,
                 ...looks,
                 saving: route.search.saving,

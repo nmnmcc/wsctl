@@ -10,6 +10,7 @@ import { ServiceConditions } from "./Conditions.ts";
 import { PermissionRequest, Permissions } from "./ContactRights.ts";
 import { DisputeOutcome } from "./Disputes.ts";
 import { Rule } from "./Errors.ts";
+import { RespiteKind } from "./Hold.ts";
 import {
   ActivityId,
   AdminId,
@@ -249,6 +250,8 @@ export const Message = Schema.TaggedUnion({
   InvoiceOverdue: { invoiceId: InvoiceId, notice: Schema.Int },
   /** The services of an unpaid invoice are suspended on another day than its customer was told, which was the one here. */
   SuspensionMoved: { invoiceId: InvoiceId, was: Schema.NullOr(CalendarDate) },
+  /** Staff leave an unpaid invoice alone, and want its customer to know. */
+  InvoiceHeld: { invoiceId: InvoiceId, respite: RespiteKind },
   /** With the last payment for it, if it was not paid from the credit alone. */
   InvoicePaid: { invoiceId: InvoiceId, transactionId: Schema.optionalKey(TransactionId) },
   /** A payment was begun that takes some days, such as a bank debit. */
@@ -620,6 +623,7 @@ const mails = {
   InvoiceReminder: ["invoice", "billing"],
   InvoiceOverdue: ["invoice", "billing"],
   SuspensionMoved: ["invoice", "billing"],
+  InvoiceHeld: ["invoice", "billing"],
   InvoicePaid: ["invoice", "billing"],
   PaymentPending: ["invoice", "billing"],
   PaymentFailed: ["invoice", "billing"],

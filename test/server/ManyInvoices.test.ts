@@ -80,7 +80,7 @@ layer(World.layer, { buildPerTest: true })("Several invoices", (test) => {
       assert.deepStrictEqual(Array.map(yield* Billing.onEach([unpaid, paid], put), Struct.get("id")), [paid]);
 
       const refused = yield* Billing.onEach([paid, unpaid, draft], (each) =>
-        Billing.cancel(each, { reason: "Ordered twice", time: "rebilled" }),
+        Billing.cancel(each, { reason: "Ordered twice", time: "rebilled", notify: true }),
       );
       assert.deepStrictEqual(Array.map(refused, Struct.get("id")), [paid]);
       assert.deepStrictEqual(yield* Effect.forEach([paid, unpaid, draft], statusOf), [

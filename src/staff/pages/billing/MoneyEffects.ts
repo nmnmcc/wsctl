@@ -107,7 +107,7 @@ export const CancelEffects = Html.component({
   queries: {
     found: {
       query: ForeseeCancellation,
-      args: ({ props: { id, time } }) => ({ params: { id }, payload: { time, reason: "" } }),
+      args: ({ props: { id, time } }) => ({ params: { id }, payload: { time, reason: "", notify: false } }),
     },
   },
 })

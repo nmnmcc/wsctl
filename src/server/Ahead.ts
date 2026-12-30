@@ -132,6 +132,12 @@ export const lateServices = ({ dueOn, items }: Pick<Pursued, "dueOn" | "items">)
     return Predicate.isNull(since) ? [] : [{ service, since }];
   });
 
+/** Somebody else pursues it for as long as that takes, so that wsctl sends and charges nothing, and stops nothing. */
+const isLeft = ({ hold }: Pick<Pursued, "hold">) => hold !== null && waitsUntil(hold) === null;
+
+/** Those of the services that are suspended or ended for the invoice. */
+const stoppable = (invoice: Pursued) => (isLeft(invoice) ? [] : lateServices(invoice));
+
 /** Whether nothing of a customer is ever suspended because it is not paid. */
 const isExempt = ({ customer }: Pick<Pursued, "customer">) => holds("overdueExempt", customer, customer.group);
 
@@ -164,7 +170,7 @@ export interface Stop {
 const suspensions = (invoice: Pursued, suspendAfter: number | null): ReadonlyArray<Stop> =>
   isSpared(invoice)
     ? []
-    : Array.flatMap(lateServices(invoice), ({ service, since }) => {
+    : Array.flatMap(stoppable(invoice), ({ service, since }) => {
         if (service.status !== "active") return [];
         const { id, parent, parentId, product } = service;
         // Some services do not run without an add-on.
@@ -205,7 +211,7 @@ const terminations = (
 ): ReadonlyArray<Deletion> => {
   if (terminateAfter === null || invoice.customer.isUnreached) return [];
   const until = waitsUntil(invoice.hold);
-  return Array.flatMap(lateServices(invoice), ({ service, since }) => {
+  return Array.flatMap(stoppable(invoice), ({ service, since }) => {
     if (!isSuspended(service)) return [];
     const { customerId, id, postponements, remindedOf } = service;
     const late = movedBy(postponements, "terminate")(lateBy(since, terminateAfter));
@@ -247,9 +253,6 @@ const cancellations = (
 const daysOf = Array.map(({ on }: Stop) => on);
 
 const byDay = Order.mapInput(Order.String, ({ on }: Planned) => on);
-
-/** Somebody else pursues it, so that wsctl sends and charges nothing. */
-const isLeft = ({ hold }: Pick<Pursued, "hold">) => hold !== null && waitsUntil(hold) === null;
 
 /** The first day on which something is done about it. While the money for it is waited for, nothing is. */
 const resumedOn = ({ hold }: Pick<Pursued, "hold">, today: CalendarDate.CalendarDate): CalendarDate.CalendarDate => {
@@ -336,7 +339,7 @@ export const plan = (
   const { deletionNoticeBefore, suspendAfter, terminateAfter } = settings;
   const ends = isSpared(invoice)
     ? []
-    : Array.flatMap(lateServices(invoice), ({ service, since }) =>
+    : Array.flatMap(stoppable(invoice), ({ service, since }) =>
         service.status === "active" || isSuspended(service)
           ? Array.map(suspensionDay(service, since, suspendAfter), (suspension) => ({
               suspension,

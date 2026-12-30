@@ -118,6 +118,11 @@ export const mail: Messages["mail"] = {
     let_in: "acesso autorizado por outro dispositivo, sem a segunda etapa",
   },
   onceArrived: "Ativaremos o serviço assim que o pagamento for confirmado.",
+  respite: {
+    Later: (day) => `vencimento adiado para ${day}`,
+    Payment: (day) => `pagamento aguardado até ${day}`,
+    Collections: () => "enviada para cobrança externa",
+  },
   withoutPassword: "A conta não tem senha. Para entrar, peça que um código seja enviado a este endereço.",
   disputeOutcome: {
     won: "A contestação foi decidida a seu favor. O dinheiro fica com você.",

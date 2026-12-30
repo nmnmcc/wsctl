@@ -8,7 +8,6 @@ import { LinkButton } from "#components/Button";
 import { Filter, FilterChoice, FilterSpan, FilterText } from "#components/Filter";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
-import { Pager } from "#components/Pager";
 import { Head } from "#components/Record";
 import { Empty } from "#components/Show";
 import { Views } from "#components/Views";
@@ -19,6 +18,7 @@ import { ActorKind } from "#domain/Vocabulary";
 import { moduleName } from "#localization/Cells";
 
 import { addresses } from "../../Client.ts";
+import { Pager } from "../../Pager.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";

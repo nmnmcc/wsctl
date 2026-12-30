@@ -8,7 +8,6 @@ import { LinkIconButton } from "#components/Button";
 import { Filter, FilterChoice } from "#components/Filter";
 import { LoadedPage } from "#components/Loaded";
 import { Page } from "#components/Page";
-import { Pager } from "#components/Pager";
 import { Figures, Head, Part } from "#components/Record";
 import { Moment, Status, Recent } from "#components/Show";
 import { Table } from "#components/Table";
@@ -18,6 +17,7 @@ import { DailyRunId } from "#domain/Ids";
 
 import { queries } from "../../Client.ts";
 import { CustomerLink } from "../../Links.ts";
+import { Pager } from "../../Pager.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";

@@ -49,6 +49,7 @@ export const templates: Pick<Messages["mail"], "title"> = {
     InvoiceReminder: "お支払い期限のお知らせ",
     InvoiceOverdue: "お支払い期限超過のお知らせ",
     SuspensionMoved: "停止予定日の変更のお知らせ",
+    InvoiceHeld: "請求書の保留のお知らせ",
     InvoicePaid: "ご入金の確認",
     PaymentPending: "入金待ちのお知らせ",
     PaymentFailed: "自動決済の失敗",

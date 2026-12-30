@@ -843,7 +843,7 @@ layer(World.layer, { buildPerTest: true })("Whatever is done in the seven days",
         return yield* withInvoice((invoiceId) => World.pay({ customerId: id, id: invoiceId }, name, 100));
       case "cancel":
         return yield* withInvoice((invoiceId) =>
-          World.onAccount(id, Billing.cancel(invoiceId, { reason: "", time: "waived" })),
+          World.onAccount(id, Billing.cancel(invoiceId, { reason: "", time: "waived", notify: true })),
         );
       case "order":
         yield* World.order(id, { products: [World.cartProduct(plan)] });
