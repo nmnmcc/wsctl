@@ -20,4 +20,6 @@ CREATE INDEX "canned_files_store_id_index" ON "canned_files" ("store_id");--> st
 CREATE INDEX "canned_files_stored_as_index" ON "canned_files" ("stored_as") WHERE "scan" ->> '_tag' <> 'Passed';--> statement-breakpoint
 CREATE INDEX "sending_files_closed" ON "sending_files" ("stored_as") WHERE "scan" ->> '_tag' <> 'Passed';--> statement-breakpoint
 ALTER TABLE "canned_files" ADD CONSTRAINT "canned_files_canned_reply_id_canned_replies_id_fkey" FOREIGN KEY ("canned_reply_id") REFERENCES "canned_replies"("id") ON DELETE CASCADE;--> statement-breakpoint
-ALTER TABLE "canned_files" ADD CONSTRAINT "canned_files_store_id_stores_id_fkey" FOREIGN KEY ("store_id") REFERENCES "stores"("id");
+ALTER TABLE "canned_files" ADD CONSTRAINT "canned_files_store_id_stores_id_fkey" FOREIGN KEY ("store_id") REFERENCES "stores"("id");--> statement-breakpoint
+CREATE TRIGGER note_change AFTER INSERT OR UPDATE OR DELETE OR TRUNCATE ON "canned_files"
+  FOR EACH STATEMENT EXECUTE FUNCTION note_change();
