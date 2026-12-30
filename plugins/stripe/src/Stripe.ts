@@ -314,6 +314,13 @@ const keptBy = ({
   return method !== null && usage(method.type) === "off_session" ? keptOf(customer, method) : null;
 };
 
+/** What Stripe calls each kind of what it keeps, and the only currency in which it is debited, if there is one. */
+const kindsAt = {
+  card: { type: "card", currency: null },
+  sepa: { type: "sepa_debit", currency: "EUR" },
+  ach: { type: "us_bank_account", currency: "USD" },
+} as const satisfies Record<Gateway.KeptKind, unknown>;
+
 /** The ways to pay that are kept if they are used, as the operator wants it. Others are offered all the same. */
 const keeping = {
   card: { setup_future_usage: "off_session" },
@@ -404,6 +411,18 @@ const Owner = Schema.Struct({
   id: Schema.String,
   business_profile: Schema.NullOr(Schema.Struct({ name: Schema.NullOr(Schema.String) })),
   settings: Schema.Struct({ dashboard: Schema.Struct({ display_name: Schema.NullOr(Schema.String) }) }),
+});
+
+/** Whether customers can use a way to pay at the moment. */
+const Offered = Schema.optionalKey(Schema.NullOr(Schema.Struct({ available: Schema.Boolean })));
+
+/** The ways to pay that somebody has chosen in the Dashboard. The usual ones are those of wsctl, as it names no others. */
+const Configuration = Schema.Struct({
+  is_default: Schema.Boolean,
+  application: Schema.optionalKey(Schema.NullOr(Schema.String)),
+  card: Offered,
+  sepa_debit: Offered,
+  us_bank_account: Offered,
 });
 
 /** What Stripe holds: what it can pay out, and what is still on its way, in each currency. */
@@ -791,6 +810,7 @@ const events = [
 export const stripe = Gateway.make({
   settings: Settings,
   means: "card",
+  charges: true,
   notifications: {
     events,
     before: "webhookSecret",
@@ -1134,15 +1154,41 @@ export const stripe = Gateway.make({
           : yield* Failure.refused("The payment is for something else.");
       }),
 
-      keep: Effect.fn("Stripe.keep")(function* ({ cancelUrl, currency, customer, onPage, returnUrl }) {
+      kinds: Effect.fn("Stripe.kinds")(function* (currency) {
+        const { data } = yield* get(listOf(Configuration), "/payment_method_configurations", { limit: 100 });
+        const usual = Array.findFirst(
+          data,
+          ({ application, is_default: isDefault }) => isDefault && Predicate.isNullish(application),
+        );
+        return Array.filter(Struct.keys(kindsAt), (kind) => {
+          const { currency: only, type } = kindsAt[kind];
+          return (
+            (only === null || only === currency) &&
+            Option.exists(usual, (configuration) => configuration[type]?.available === true)
+          );
+        });
+      }),
+
+      keep: Effect.fn("Stripe.keep")(function* ({ cancelUrl, currency, customer, kinds, onPage, returnUrl }) {
         const payer = yield* customerOf(customer);
         const metadata = { wsctl: customer.id };
+        // They narrow down what is switched on at Stripe, so that one that was switched off since does no harm.
+        const allowed =
+          kinds === undefined
+            ? {}
+            : // Stripe counts what is in a list.
+              {
+                allowed_payment_method_types: Record.fromEntries(
+                  Array.map(kinds, (kind, index) => [`${index}`, kindsAt[kind].type]),
+                ),
+              };
         if (isEmbedded && onPage) {
           const intent = yield* post(Secret, "/setup_intents", {
             customer: payer,
             usage: "off_session",
             metadata,
             automatic_payment_methods: { enabled: true },
+            ...allowed,
           });
           return embedded(customer, "setup", returnUrl, intent);
         }
@@ -1156,6 +1202,7 @@ export const stripe = Gateway.make({
           success_url: returnAddress(returnUrl),
           cancel_url: cancelUrl.href,
           setup_intent_data: { metadata },
+          ...allowed,
         });
         return { _tag: "Redirect", url };
       }),

@@ -328,6 +328,7 @@ export const StaffBillingLive = HttpApiBuilder.group(Api, "staffBilling", (handl
     waysToPay: read(Ways.tried),
     payMethodKeepers: read(Payments.keepersFor("staff")),
     methodLink: read(MethodLinks.view),
+    methodKinds: ({ params }) => Payments.kindsFor(params.id),
     sendMethodLink: (request) => change(MethodLinks.send(request.payload))(request),
     withdrawMethodLink: change(MethodLinks.withdraw),
     keepPayMethod: ({ params, payload }) =>

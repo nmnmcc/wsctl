@@ -415,6 +415,10 @@ export const GatewayView = Schema.Struct({
   currencies: Schema.NullOr(Schema.Array(CurrencyCode)),
   /** Whether customers can keep payment methods with the account, which are charged by themselves. */
   keeps: Schema.Boolean,
+  /** Whether that is possible with an account there at all, however it is set up. */
+  charges: Schema.Boolean,
+  /** Whether it is an account for tests, where nothing is paid or registered in truth. Only one that says so is known. */
+  isTest: Schema.NullOr(Schema.Boolean),
 });
 export type GatewayView = typeof GatewayView.Type;
 
@@ -425,8 +429,6 @@ export type Merchant = typeof Merchant.Type;
 /** A module of any kind with the account there. What only payment providers have is `null` for the others. */
 export const AccountView = Schema.Struct({
   ...GatewayView.fields,
-  /** Whether it is an account for tests, where nothing is paid or registered in truth. Only one that says so is known. */
-  isTest: Schema.NullOr(Schema.Boolean),
   /** What the account is called at the payment provider, if that has said so. */
   merchant: Schema.NullOr(Schema.String),
 });
@@ -480,6 +482,10 @@ export const planNamed = ({ fields, name, plan }: Pick<PanelView, "fields" | "na
 /** The settings of an account as a form sends them. The plugin checks them, and secrets that are left out stay. */
 export const AccountInput = Schema.Struct({ enabled: Schema.Boolean, settings: ModuleSettings });
 export type AccountInput = typeof AccountInput.Type;
+
+/** Accounts at several payment providers, by the names of these. */
+export const GatewayAccounts = Schema.Record(GatewayName, AccountInput);
+export type GatewayAccounts = typeof GatewayAccounts.Type;
 
 /** The same with the module that it is for. */
 export const ModuleInput = Schema.Struct({ name: ModuleName, ...AccountInput.fields });

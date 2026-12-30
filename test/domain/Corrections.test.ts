@@ -109,6 +109,16 @@ describe("Credit notes", () => {
       }),
   );
 
+  it("take back what is left of an invoice of which only taxes are left", () => {
+    // Of a few cents the net amount can be gone before the taxes are.
+    const left = { subtotal: Amount.zero, tax1: Amount.Amount.make(1), tax2: Amount.Amount.make(1) };
+    const { lines, totals } = creditFor(Amount.Amount.make(1), { ...left, total: Amount.Amount.make(2) }, false, [
+      Amount.zero,
+    ]);
+    assert.deepStrictEqual(totals, { subtotal: 0, tax1: 1, tax2: 0, total: 1 });
+    assert.deepStrictEqual(lines, [Amount.zero]);
+  });
+
   it("leave a discount no larger than it was", () => {
     const lines = Array.map([1000, -333, 250], (amount) => Amount.Amount.make(amount));
     const left = Tax.compute(

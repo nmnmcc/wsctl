@@ -24,6 +24,7 @@ export const frame = {
     proposals: "Proposed paid work deleted",
     customer: (name: string) => `New customer ${name}`,
     renewal: (service: string, day: string) => `Invoice for ${service}, ${day}`,
+    billing: (day: string) => `Invoice on ${day}`,
   },
   /** What else belongs to the thing that a page is about. */
   related: "Related",
@@ -68,7 +69,9 @@ export const frame = {
     todo: "To-do",
     event: "Event",
     note: "Note",
+    unentered: "Import from servers and registrars",
   },
+  manual: "Manual",
   /** On a page that whoever looks may not see. */
   forbidden: {
     needed: "Permission needed",
@@ -99,6 +102,7 @@ export const frame = {
   /** What a number beside a link means, for whoever does not see where it stands. */
   waiting: (count: string) => `Waiting: ${count}`,
   closed: "Customer pages closed",
+  unopened: "Customer pages not open yet",
   /** While somebody sees everything as another role does. */
   looking: {
     as: (role: string) => `Role ${role}, read-only`,

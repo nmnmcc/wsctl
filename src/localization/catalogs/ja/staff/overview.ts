@@ -51,6 +51,7 @@ export const overview: StaffTexts["overview"] = {
     system: "システム",
     unread: "未読",
     numbered: (kind, number) => `${kind} ${number}`,
+    latestNumber: "最後の番号",
     said: (who, what) => `${who}：${what}`,
     dailyWork: (day) => `日次処理、${day}`,
     /** Of a network issue that they look after. */

@@ -247,6 +247,28 @@ layer(World.layer, { buildPerTest: true })("What the list of invoices comes to",
       assert.deepStrictEqual(yield* told({ currency: "JPY" }), one);
       assert.deepStrictEqual(yield* told({ search: "nobody" }), none);
       assert.deepStrictEqual(yield* found({ status: "overdue", lateBy: 2 }), [partly]);
+
+      // Beside each currency stands what all of it is worth, with the rate by which that is so.
+      const { late: overdue, rates, worth } = yield* inquiry(InvoiceList.sums({ status: "overdue" }));
+      assert.deepStrictEqual(rates, [{ code: yen.currency, rate: 150 }]);
+      assert.deepStrictEqual(worth, World.dollars(2500 + 3333));
+      assert.deepStrictEqual(overdue, { customers: 2, since: World.begin, suspendsOn: null });
+      const { late: nothing } = yield* inquiry(InvoiceList.sums({ search: "nobody" }));
+      assert.isNull(nothing);
+    }),
+  );
+
+  test.effect("says when the first service is suspended for one of them", () =>
+    Effect.gen(function* () {
+      const { id } = yield* World.addCustomer();
+      yield* World.running(id, yield* World.addProduct({ prices: { monthly: 1000 } }));
+      yield* World.liveThrough("2025-02-08");
+      yield* World.setDay("2025-02-16");
+      const { late } = yield* inquiry(InvoiceList.sums({ status: "overdue" }));
+      const [due, suspendsOn] = [CalendarDate.make("2025-02-15"), CalendarDate.make("2025-02-18")];
+      assert.deepStrictEqual(late, { customers: 1, since: due, suspendsOn });
+      const { late: more } = yield* inquiry(InvoiceList.sums({ lateBy: 1, customerId: id }));
+      assert.deepStrictEqual(more, late);
     }),
   );
 });

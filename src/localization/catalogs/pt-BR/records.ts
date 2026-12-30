@@ -1,11 +1,13 @@
 import { Array } from "effect";
 
-import type { RecordKind, TicketChange } from "#domain/Activity";
+import type { TicketChange } from "#domain/Activity";
 import type { DailyTask } from "#domain/DailyWork";
 import { endonyms } from "#domain/Language";
+import type { SignUp } from "#domain/Sessions";
 import type { ContactPermission, ServerCheck, SignInNotice, SignInWay } from "#domain/Vocabulary";
 import { outlineOf } from "#domain/Zone";
 
+import { firstWay } from "../../FirstWays.ts";
 import type { Format } from "../../Format.ts";
 import { listed } from "../../Listed.ts";
 import type { Messages } from "../../Messages.ts";
@@ -127,7 +129,7 @@ const different = <Change extends Pick<TicketChange, "from" | "to">>(
       )}`
     : deed;
 
-const records: Readonly<Record<RecordKind, string>> = {
+export const records: Messages["records"] = {
   admin: "conta de administrador",
   affiliate: "conta de afiliado",
   announcement: "aviso",
@@ -206,6 +208,12 @@ const asked = ({ list }: Format, checks: ReadonlyArray<ServerCheck>): string =>
 /** With what somebody signed in, if that is known. */
 const signedInWith = ({ list }: Format, ways: ReadonlyArray<SignInWay>): string =>
   Array.isReadonlyArrayEmpty(ways) ? "" : ` (${list(Array.map(ways, (way) => vocabulary.signInWay[way]))})`;
+
+/** With what somebody signed up, and which website had led them here. */
+const signedUpWith = ({ host }: Format, { from, way }: SignUp): string => {
+  const name = firstWay(way, vocabulary.signInWay);
+  return from === null ? name : `${name}, via ${host(from)}`;
+};
 
 /** What somebody has mails about that concerns how they sign in. */
 const noticed = ({ list }: Format, notices: ReadonlyArray<SignInNotice>): string =>
@@ -619,7 +627,8 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   TicketsClaimed: ({ tickets }) => `Chamados anteriores à conta assumidos: ${format.list(tickets)}`,
   TicketClosed: ({ ticket }) => `Chamado ${ticket} encerrado`,
   TicketReopened: ({ ticket }) => `Chamado ${ticket} reaberto`,
-  AccountCreated: () => "Conta criada",
+  AccountCreated: ({ signUp }) =>
+    signUp === undefined ? "Conta criada" : `Conta criada (${signedUpWith(format, signUp)})`,
   AccountClosed: () => "Conta encerrada",
   ClosurePlanned: ({ closesOn, erasesOn }) =>
     erasesOn === null
@@ -756,11 +765,21 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   TodoEdited: ({ todo }) => `Tarefa “${todo}” editada`,
   TodoHanded: ({ from, to, todo }) => {
     if (to === null)
-      return from === null ? `Tarefa “${todo}” deixada para toda a equipe` : `Tarefa “${todo}” retirada de ${from}`;
-    return from === null ? `Tarefa “${todo}” atribuída a ${to}` : `Tarefa “${todo}” passada de ${from} para ${to}`;
+      return from === null
+        ? `Tarefa “${todo}” deixada para toda a equipe`
+        : `Tarefa “${todo}” retirada de ${from.name}`;
+    return from === null
+      ? `Tarefa “${todo}” atribuída a ${to.name}`
+      : `Tarefa “${todo}” passada de ${from.name} para ${to.name}`;
   },
   TodoDone: ({ todo }) => `Tarefa “${todo}” marcada como concluída`,
   TodoReopened: ({ todo }) => `Tarefa “${todo}” marcada como não concluída`,
+  TodoStepHanded: ({ from, step, to, todo }) => {
+    if (to === null) return `Etapa “${step}” devolvida a quem faz a tarefa “${todo}”`;
+    return from === null
+      ? `Etapa “${step}” da tarefa “${todo}” atribuída a ${to.name}`
+      : `Etapa “${step}” da tarefa “${todo}” passada de ${from.name} para ${to.name}`;
+  },
   TodoStepDone: ({ step, todo }) => `Etapa “${step}” da tarefa “${todo}” marcada como concluída`,
   TodoStepReopened: ({ step, todo }) => `Etapa “${step}” da tarefa “${todo}” marcada como não concluída`,
   TodoRemoved: ({ todo }) => `Tarefa “${todo}” excluída`,
@@ -824,8 +843,12 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   WorkAssigned: ({ from, kind, subject, to }) => {
     const work = `${vocabulary.queueKind[kind]} (${subject})`;
     if (to === null)
-      return from === null ? `Trabalho deixado para toda a equipe: ${work}` : `Trabalho retirado de ${from}: ${work}`;
-    return from === null ? `Trabalho atribuído a ${to}: ${work}` : `Trabalho passado de ${from} para ${to}: ${work}`;
+      return from === null
+        ? `Trabalho deixado para toda a equipe: ${work}`
+        : `Trabalho retirado de ${from.name}: ${work}`;
+    return from === null
+      ? `Trabalho atribuído a ${to.name}: ${work}`
+      : `Trabalho passado de ${from.name} para ${to.name}: ${work}`;
   },
   WorkScheduled: ({ dueOn, kind, subject }) =>
     dueOn === null

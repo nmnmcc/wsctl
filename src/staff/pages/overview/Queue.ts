@@ -10,7 +10,6 @@ import { explain, Failure } from "#components/Failure";
 import { Filter, FilterChoice, FilterOrder, FilterText } from "#components/Filter";
 import { List } from "#components/List";
 import { Loaded } from "#components/Loaded";
-import { Opening } from "#components/Opening";
 import { Page } from "#components/Page";
 import { beside, calledIn, nextAfter, Panes, standingOf, withStanding } from "#components/Panes";
 import { Head } from "#components/Record";
@@ -28,7 +27,7 @@ import { needsOfHanding, QueueEntry, QueueOrder, Waiting } from "#domain/Workben
 import { addresses, commands, queries } from "../../Client.ts";
 import { UnsentList } from "../../Offline.ts";
 import { Pager } from "../../Pager.ts";
-import { StaffRoute } from "../../routes.ts";
+import { ofNewTodo, StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { GetCounts } from "../../Waiting.ts";
@@ -36,6 +35,7 @@ import { ListGroups } from "../customers/Groups.ts";
 import { ListAssignees } from "../planning/Assignees.ts";
 import { AssignWork } from "../planning/Assigning.ts";
 import { FinishButton, Finishing } from "../planning/Finishing.ts";
+import { NewTodo, NewTodoButton } from "../planning/NewTodo.ts";
 import { draftLabel } from "../setup/Parts.ts";
 import { GetFirstSteps } from "./Counts.ts";
 import { aboutOf, customerOf, DueText, placeOf, stateOf } from "./Entries.ts";
@@ -57,9 +57,11 @@ class LookAtQueue extends UiHttpApi.CommandService<LookAtQueue>()("staff/LookAtQ
   endpoint: "lookAtQueue",
 }) {}
 
-/** An entry as the server knows it. Several invoices in one are given away one by one, where they are listed. */
-const referenceOf = ({ assignee, id, planned, what }: QueueEntry) =>
-  Waiting.guards.Invoices(what) ? Option.none() : Option.some({ id, kind: what._tag, assignee, planned });
+/** An entry as the server knows it: several invoices in one are all of them. There is nothing if they are too many for that. */
+const referencesOf = ({ assignee, id, planned, what }: QueueEntry) =>
+  Waiting.guards.Invoices(what)
+    ? Array.map(what.each ?? [], (invoice) => ({ ...invoice, kind: "Invoice" as const, assignee }))
+    : [{ id, kind: what._tag, assignee, planned }];
 
 const entriesOf = (found: AsyncResult.AsyncResult<{ readonly entries: ReadonlyArray<QueueEntry> }, unknown>) =>
   Option.match(AsyncResult.value(found), { onNone: () => [], onSome: Struct.get("entries") });
@@ -69,7 +71,7 @@ const standing = (found: Parameters<typeof entriesOf>[0], open: string | undefin
 
 /** What an address says of the list itself, and not of what stands in front of it or beside it. */
 const listed = (search: Extract<StaffRoute, { readonly _tag: "Queue" }>["search"]) =>
-  Struct.omit(search, ["form", "open", "saving"]);
+  Struct.omit(search, ["form", "open", "saving", ...Struct.keys(ofNewTodo)]);
 
 /** What is told of several of them, whichever they are. */
 const ofSeveral = "queue";
@@ -180,14 +182,15 @@ export const Queue = Html.component({
       const { queue: own } = overview;
       const { todos } = planning;
       const { route } = h.props;
-      const { before, form: _, open: opened, saving: __, ...filter } = route.search;
+      const { open: opened } = route.search;
+      const { before, ...filter } = listed(route.search);
       // Whoever comes by a link to an entry sees that one, whatever they have chosen for themselves.
       const look = opened === undefined ? (wished ?? visit.session?.queueLook ?? "list") : "beside";
       const sorting = QueueOrder.sorting(route.search);
 
       const left = pipe(
         AsyncResult.value(h.queries.steps),
-        Option.map((steps) => stepsLeft(steps).length),
+        Option.map(({ steps }) => stepsLeft(steps).length),
         Option.getOrElse(() => 0),
       );
       const counts = AsyncResult.value(h.queries.counts);
@@ -198,7 +201,7 @@ export const Queue = Html.component({
 
       /** Whether they may give it away, and say until when it has to be done. */
       const isTheirs = (entry: QueueEntry) =>
-        Option.exists(referenceOf(entry), ({ kind }) => {
+        Array.some(referencesOf(entry), ({ kind }) => {
           const need = needsOfHanding[kind];
           return need === "any" || visit.may(need);
         });
@@ -228,7 +231,7 @@ export const Queue = Html.component({
       const conditions = [search, KindChoice(texts, filter.kind), WhoseCondition(texts, colleagues), ...rest];
 
       const actions = (chosen: ReadonlyArray<QueueEntry>) => {
-        const references = Array.getSomes(Array.map(chosen, referenceOf));
+        const references = Array.flatMap(chosen, referencesOf);
         const [only, ...others] = chosen;
         const done = Array.flatMap(chosen, ({ id, what }) => (Waiting.guards.Todo(what) ? [TodoId.make(id)] : []));
         return [
@@ -316,9 +319,7 @@ export const Queue = Html.component({
             Head(h, {
               title: page.title(h.h1),
               actions: [
-                Opening(h, {
-                  props: { label: titles.NewTodo, href: StaffRoute.Todos.href({ search: { edit: "new" } }) },
-                }),
+                NewTodoButton(h, { props: { route } }),
                 DownloadButton(h, visit.site, {
                   label: texts.reports.exports.export,
                   path: addresses.planning.queueFile({ query: Struct.omit(askedOf(filter), ["order"]) }),
@@ -408,6 +409,7 @@ export const Queue = Html.component({
                   }),
             ),
             StaffOnline(h, {}),
+            NewTodo(h, { props: { route } }),
           ),
       });
     },

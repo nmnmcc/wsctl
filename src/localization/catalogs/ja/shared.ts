@@ -5,7 +5,7 @@ import { common } from "./common.ts";
 import { document } from "./document.ts";
 import { entrance } from "./entrance.ts";
 import { metering } from "./metering.ts";
-import { activity, credit, device, invoice, objection, suspension } from "./records.ts";
+import { activity, credit, device, invoice, objection, records, suspension } from "./records.ts";
 import { registry } from "./registry.ts";
 import { denial, rule } from "./rules.ts";
 import { statement } from "./statement.ts";
@@ -27,6 +27,7 @@ export const shared: SharedMessages = closely({
   },
   siteClosing: {
     title: "メンテナンス",
+    unopened: "公開準備中",
     start: "開始",
     end: "終了",
     planned: (when) => `メンテナンス：${when}`,
@@ -61,6 +62,7 @@ export const shared: SharedMessages = closely({
     on: (state, days) => `${state}：${days}`,
   },
   objection,
+  records,
   registry,
   rights: {
     role: "役割",

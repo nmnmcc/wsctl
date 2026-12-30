@@ -1610,6 +1610,9 @@ A dash stands where the provider does not tell. Under **In transit and held** is
 out yet and each dispute that holds money, with the fee and a link to it in wsctl. Whoever may not see disputes sees
 of those only the reference.
 
+So that staff can choose [which kinds of payment method](billing.md#kept-payment-methods) a customer may leave, a restricted
+key has to be able to read the payment method configurations.
+
 A restricted key of Stripe has to be able to read the balance, its transactions, its settings and disputes. Without the
 first there is no balance at all, and without one of the others only what comes from it is missing. To know what Stripe
 [sends to your bank](billing.md#transfers-that-your-bank-tells-of), wsctl has to be able to read the payouts as well.

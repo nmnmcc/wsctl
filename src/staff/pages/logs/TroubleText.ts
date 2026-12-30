@@ -4,8 +4,8 @@ import type { Html } from "effect/ui/html";
 
 import { Stated } from "#components/Show";
 import type { Wording } from "#components/Words";
+import type { FailureEntry } from "#domain/Failures";
 import type { Task } from "#domain/Job";
-import type { FailureEntry } from "#domain/Logs";
 import { Trouble } from "#domain/Trouble";
 import type { LogWords } from "#localization/ActivityText";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";

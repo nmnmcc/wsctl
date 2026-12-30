@@ -297,18 +297,18 @@ layer(World.layer, { buildPerTest: true })("The rates of the European Union", (t
     }),
   );
 
-  /** Whether nothing is left to be said about taxes, and what is. */
-  const taxesDone = Effect.map(inquiry(Health.firstSteps), (steps) =>
-    Array.flatMap(steps, ({ isDone, lacks, step }) => (step === "taxes" ? [isDone, ...lacks] : [])),
+  /** What is left to be said about the company. */
+  const lacks = Effect.map(inquiry(Health.firstSteps), ({ steps }) =>
+    Array.flatMap(steps, (one) => (one.step === "company" ? one.lacks : [])),
   );
 
   test.effect("leave something to say as long as private customers in other states pay nothing", () =>
     Effect.gen(function* () {
       yield* shop;
       yield* addRule("DE", 19_000);
-      assert.deepStrictEqual(yield* taxesDone, [false, "unionTaxes"]);
+      assert.include(yield* lacks, "unionTaxes");
       yield* TaxRules.addUnion({ name: { en: "VAT" }, way: "ours" });
-      assert.deepStrictEqual(yield* taxesDone, [true]);
+      assert.notInclude(yield* lacks, "unionTaxes");
       assert.includeMembers([...(yield* rules)], ["AT 19000 *", "DE 19000", "FR 19000 *"]);
     }),
   );
@@ -320,7 +320,7 @@ layer(World.layer, { buildPerTest: true })("The rates of the European Union", (t
       yield* shop;
       yield* addRule("DE", 19_000);
       yield* TaxRules.addUnion({ name: { en: "VAT" }, way: "none" });
-      assert.deepStrictEqual(yield* taxesDone, [true]);
+      assert.notInclude(yield* lacks, "unionTaxes");
       assert.deepStrictEqual(yield* rules, ["DE 19000"]);
 
       const product = yield* World.addProduct({ prices: { monthly: 1000 } });

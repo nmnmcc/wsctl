@@ -1,10 +1,10 @@
 /** What staff have to know of an invoice first, and how it is to be paid. */
 import type { Html } from "effect/ui/html";
 
-import { Status } from "#components/Show";
+import { Day, Status } from "#components/Show";
 import { InvoiceBadge } from "#components/Status";
 import type { Wording } from "#components/Words";
-import type { InvoiceWay, StaffInvoiceEntry } from "#domain/Invoices";
+import type { InvoiceWay, LastMail, StaffInvoiceEntry } from "#domain/Invoices";
 import type { CustomerName } from "#domain/Reference";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 import { moduleName } from "#localization/Cells";
@@ -18,6 +18,14 @@ export const InvoiceState = <M>(
   { billing }: StaffTexts,
   { isDisputed, ...invoice }: Pick<StaffInvoiceEntry, "dueOn" | "hold" | "isDisputed" | "status">,
 ) => (isDisputed ? Status(h, "bad", billing.disputes.disputed) : InvoiceBadge(h, words, invoice));
+
+/** What its customer has heard of it last, and when. */
+export const LastMailText = <M>(
+  h: Html.H<M>,
+  words: Wording,
+  { billing: { invoices } }: StaffTexts,
+  { on, what }: LastMail,
+) => h.span.children(Day(h, words, on), " ", invoices.sent[what]);
 
 /** Where money is matched that is probably from a customer, beside what they have not paid. */
 export const unmatchedOf = ({ id, name }: typeof CustomerName.Type): string =>

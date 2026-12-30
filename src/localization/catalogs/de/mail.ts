@@ -85,6 +85,7 @@ export const mail: Messages["mail"] = {
   undelivered: (failed, of) => `${failed} von ${of} E-Mails nicht zugestellt`,
   taxes: { in: (price) => `${price} inkl. Steuern`, out: (price) => `${price} zzgl. Steuern` },
   repriced: ({ next, now }) => `${next} statt ${now}`,
+  anotherCycle: ({ begins, next, now }) => `${next}${begins === null ? "" : ` ab ${begins}`} statt ${now}`,
   renewal: {
     automatic: (price) => `Ein, ${price}`,
     paid: "Bezahlt",

@@ -6,8 +6,7 @@ import { InvoiceId } from "./Ids.ts";
 import { Addressee } from "./Job.ts";
 import { GatewayName } from "./Modules.ts";
 import { Money } from "./Money.ts";
-import { LinkDays } from "./PaymentLinks.ts";
-import { mostGathered } from "./Payments.ts";
+import { KeptKind, mostGathered } from "./Payments.ts";
 import { Email } from "./Text.ts";
 
 /** A payment method that staff ask a customer for. */
@@ -15,9 +14,14 @@ export const MethodLinkInput = Schema.Struct({
   /** Who of the account gets a mail with the link. */
   to: Addressee,
   /** For how many days the link is good. */
-  days: LinkDays,
+  days: Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 60 })),
   /** With which payment providers it can be kept. Whoever has the link chooses one of them. */
   gateways: Schema.Array(GatewayName).check(Schema.isMinLength(1), Schema.isUnique()),
+  /**
+   * Which kinds of payment method can be left where a provider keeps more than one. Nothing if everything can that the
+   * providers keep.
+   */
+  kinds: Schema.NullOr(Schema.Array(KeptKind).check(Schema.isMinLength(1), Schema.isUnique())),
   /** Unpaid invoices that are charged to it as soon as it is kept. */
   invoices: Schema.Array(InvoiceId).check(Schema.isMaxLength(mostGathered), Schema.isUnique()),
   /** Whether it is charged before those that are kept already. */
@@ -38,6 +42,10 @@ export const MethodLinkView = Schema.Struct({
   isAutomatic: Schema.Boolean,
 });
 export type MethodLinkView = typeof MethodLinkView.Type;
+
+/** A payment provider that keeps several kinds of payment method for a customer, and which. */
+export const KeepingKinds = Schema.Struct({ gateway: GatewayName, kinds: Schema.Array(KeptKind) });
+export type KeepingKinds = typeof KeepingKinds.Type;
 
 /** What whoever has a link sees. */
 export const MethodRequest = Schema.TaggedUnion({

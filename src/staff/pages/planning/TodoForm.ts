@@ -29,6 +29,7 @@ export const TodoForm = <M>(
   const { texts, words } = reads;
   const { todos: own } = texts.planning;
   const fields = Fields.of(h, words, form);
+  const people = Array.map(colleagues, ({ id, name }) => ({ value: id, label: name }));
   return fields.form(
     !isLeft && fields.text(fields.cell("title"), { label: own.what }),
     fields.area(fields.cell("text"), { label: own.details, rows: 4 }),
@@ -37,16 +38,24 @@ export const TodoForm = <M>(
       fields.optionalSelect(fields.cell("assigneeId"), {
         label: own.assignee,
         none: own.nobody,
-        options: Array.map(colleagues, ({ id, name }) => ({ value: id, label: name })),
+        options: people,
       }),
     ),
     !isLeft && RecordField(h, reads, form, fields.cell("about"), { label: own.about }),
     fields.entries(fields.cell("steps"), {
       label: own.steps,
       add: own.addStep,
-      blank: { title: "" },
+      blank: { title: "", assigneeId: null },
       isOrdered: true,
-      entry: (step) => fields.text(Form.at(step, "title"), { label: own.step }),
+      entry: (step) =>
+        h.div.class("columns").children(
+          fields.text(Form.at(step, "title"), { label: own.step }),
+          fields.optionalSelect(Form.at(step, "assigneeId"), {
+            label: own.assignee,
+            none: own.sameAsTodo,
+            options: people,
+          }),
+        ),
     }),
     fields.finish(words.messages.common.save, back),
   );

@@ -55,7 +55,7 @@ import {
 } from "#domain/api/Protocol";
 import { openapiPath } from "#domain/api/StaffSide";
 import { Denial } from "#domain/Errors";
-import { codeOf } from "#domain/Logs";
+import { codeOf } from "#domain/Mistakes";
 import { deviceOf } from "#domain/Sessions";
 import { addressIn } from "#domain/Site";
 import { catalogs } from "#localization/Catalogs";

@@ -1,0 +1,143 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "bb2add6d-462d-4032-86a3-b4a00f5d1b8e",
+  "prevIds": [
+    "4f4bd49e-144c-4d43-81d1-eac8058d10fa"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "email_logs",
+        "html"
+      ],
+      "writes": [
+        "s|col|public.email_logs.html",
+        "n|col|public.email_logs.html",
+        "e|col|public.email_logs.html"
+      ],
+      "reads": [
+        "n|tbl|public.email_logs",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "email_logs",
+        "head"
+      ],
+      "writes": [
+        "s|col|public.email_logs.head",
+        "n|col|public.email_logs.head",
+        "e|col|public.email_logs.head"
+      ],
+      "reads": [
+        "n|tbl|public.email_logs",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "email_logs",
+        "returned_at"
+      ],
+      "writes": [
+        "s|col|public.email_logs.returned_at",
+        "n|col|public.email_logs.returned_at",
+        "e|col|public.email_logs.returned_at"
+      ],
+      "reads": [
+        "n|tbl|public.email_logs",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "alter_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "email_logs"
+      ],
+      "writes": [
+        "s|ck|public.email_logs.email_logs_returned"
+      ],
+      "reads": [
+        "n|tbl|public.email_logs",
+        "n|sch|public",
+        "n|col|public.email_logs.returned",
+        "n|col|public.email_logs.returned_at",
+        "n|col|public.email_logs.sent_at",
+        "e|col|public.email_logs.returned",
+        "e|col|public.email_logs.sent_at"
+      ],
+      "sqlHash": "3a389127f5187a84"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "email_logs",
+        "name": "html",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "email_logs",
+        "name": "head",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "email_logs",
+        "name": "returned_at",
+        "type": "timestamptz",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "checks\u0000[\"public\",\"email_logs\",\"email_logs_returned\"]",
+      "set": {
+        "value": "(\"returned\" is null) = (\"returned_at\" is null) and (\"returned\" is null or \"sent_at\" is not null)"
+      }
+    }
+  ]
+}

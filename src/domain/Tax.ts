@@ -104,7 +104,7 @@ export const byLine = (policy: Policy, lines: ReadonlyArray<Line>): ReadonlyArra
   const { tax1, tax2 } = compute(policy, lines);
   const taxes = Amount.sum(tax1, tax2);
   const parts = Array.map(lines, ({ amount, taxable }) => (taxable ? amount : Amount.zero));
-  return taxes === 0 ? Array.map(lines, () => Amount.zero) : Amount.shares(taxes, parts, Amount.sumAll(parts));
+  return Amount.shares(taxes, parts, Amount.sumAll(parts));
 };
 
 /** What is to be paid for each line with its taxes, so that all of it is the total that `compute` says. */

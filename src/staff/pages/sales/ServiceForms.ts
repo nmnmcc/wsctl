@@ -143,10 +143,10 @@ export const ServiceForms = Html.component({
                         end: own.suspension.stops,
                       } as const,
                     ]),
-                ...(isMailed ? [mailTo(words, frame.consequences.mails, course.readers?.all ?? [])] : []),
                 ...(isBilled
                   ? []
                   : [{ icon: "renew", name: titles.Invoices, end: own.suspension.noInvoices } as const]),
+                ...(isMailed ? [mailTo(words, frame.consequences.mails, course.readers?.all ?? [])] : []),
                 ...Array.map(addons, (addon) => ({
                   icon: "suspend" as const,
                   name: serviceTitle(words, texts, addon),

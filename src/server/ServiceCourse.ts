@@ -15,7 +15,7 @@ import { Database } from "./database/Database.ts";
 import { naming } from "./database/Search.ts";
 import * as Ledger from "./Ledger.ts";
 import { nameOf, whoActed } from "./Logs.ts";
-import { addressesOf } from "./mail/Readers.ts";
+import { addressesOf } from "./mail/AccountReaders.ts";
 import { Account, accountMoney, Office } from "./Operation.ts";
 import * as Orders from "./Orders.ts";
 import * as Outlook from "./Outlook.ts";

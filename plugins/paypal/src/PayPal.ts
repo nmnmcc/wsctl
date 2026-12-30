@@ -337,6 +337,7 @@ const events = [
 export const paypal = Gateway.make({
   settings: Settings,
   means: "online",
+  charges: true,
   notifications: {
     events,
     before: "webhookId",

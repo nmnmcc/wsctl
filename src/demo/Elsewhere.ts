@@ -38,6 +38,7 @@ import { PayableId } from "#domain/Ids";
 import { MachineConnections } from "#domain/Machines";
 import { notificationsPath } from "#domain/Modules";
 import { Money } from "#domain/Money";
+import * as Outgoing from "#domain/Outgoing";
 import { Rate } from "#domain/Rate";
 import { Fingerprint } from "#domain/Servers";
 import { addressIn } from "#domain/Site";
@@ -564,7 +565,13 @@ const assessor: Assessor = {
 const bundledPlayed = Loader.playing(
   Effect.succeed(bundled),
   Effect.map(Effect.all({ panel, processor, registry }), (played) => ({
-    gateway: Record.fromEntries(Array.map(processors, (name) => [name, played.processor])),
+    gateway: {
+      ...Record.fromEntries(Array.map(processors, (name) => [name, played.processor])),
+      stripe: {
+        ...played.processor,
+        kinds: (currency) => Effect.succeed(currency === "EUR" ? ["card", "sepa"] : ["card"]),
+      },
+    },
     authority: { vies: authority, hmrc: authority },
     panel: played.panel,
     registrar: registrarsOf(play(played.registry)),
@@ -686,9 +693,20 @@ const bodyOf = ({ body }: HttpClientRequest.HttpClientRequest): string =>
 /** Programs and chats, which take everything that they are told. */
 const listening = HttpClient.make((request) => Effect.succeed(HttpClientResponse.fromWeb(request, new Response("ok"))));
 
+/** In which countries the networks of the sample are registered, in the form in which the registries list all there are. */
+const networks = Array.join(
+  [
+    "nro|*|ipv4|*|2|summary",
+    "apnic|JP|ipv4|203.0.113.0|256|20200101|assigned",
+    "ripencc|DE|ipv4|198.51.100.0|256|20200101|assigned",
+  ],
+  "\n",
+);
+
 /**
  * The channels are reached as their plugins reach them, programs and chats
- * take what they are told, and whatever else is not played here is out of reach.
+ * take what they are told, the registries have their list, and whatever else
+ * is not played here is out of reach.
  */
 const http = Layer.effect(
   Http,
@@ -697,9 +715,11 @@ const http = Layer.effect(
       HttpClient.make((request, url) =>
         Option.match(Option.fromNullishOr(hosts.get(url.host)), {
           onNone: () =>
-            Effect.fail(
-              new HttpClientError.HttpClientError({ reason: new HttpClientError.TransportError({ request }) }),
-            ),
+            url.origin === Outgoing.registries
+              ? Effect.succeed(HttpClientResponse.fromWeb(request, new Response(networks)))
+              : Effect.fail(
+                  new HttpClientError.HttpClientError({ reason: new HttpClientError.TransportError({ request }) }),
+                ),
           onSome: (channel) => {
             const received: Received = {
               method: request.method,

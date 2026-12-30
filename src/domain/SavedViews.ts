@@ -23,6 +23,7 @@ import { StaffServiceFilter } from "./Services.ts";
 import { TicketFilter } from "./Support.ts";
 import { Line } from "./Text.ts";
 import { ListConditions } from "./TicketConditions.ts";
+import { TodoFilter } from "./Todos.ts";
 import { TransitionFilter } from "./Transitions.ts";
 import { UserSelection } from "./Users.ts";
 import { ListedKind, QueueFilter } from "./Workbench.ts";
@@ -39,6 +40,8 @@ export const ViewConditions = Schema.TaggedUnion({
   Queue: {
     filter: Schema.Struct({ ...asking(QueueFilter.fields), kind: Schema.optionalKey(ListedKind) }),
   },
+  /** What the staff have written down to do, whether it is done or not. */
+  Todos: { filter: Schema.Struct(Struct.omit(asking(TodoFilter.fields), ["about"])) },
   Customers: { filter: Schema.Struct(asking(CustomerFilter.fields)) },
   /** The people who sign in on the side of customers. */
   Users: { filter: Schema.Struct(asking(UserSelection.fields)) },
@@ -82,6 +85,7 @@ export type ViewedList = typeof ViewedList.Type;
 /** What somebody must be allowed to see to have views of a list. Everybody has a queue. */
 export const needsOfView: Readonly<Record<ViewedList, Permission | "any">> = {
   Queue: "any",
+  Todos: "any",
   Customers: "customers",
   Users: "customers",
   Orders: "orders",

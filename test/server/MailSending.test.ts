@@ -46,9 +46,8 @@ const state = inquiry(MailSending.state);
 const alone = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
   Effect.flatMap(Mailer, (mailer) => Effect.provideService(effect, Mailer, { ...mailer, usual: null }));
 
-const isMailDone = Effect.map(
-  inquiry(Health.firstSteps),
-  Array.some(({ isDone, step }) => step === "mail" && isDone),
+const isMailDone = Effect.map(inquiry(Health.firstSteps), ({ steps }) =>
+  Array.some(steps, ({ isDone, step }) => step === "mail" && isDone),
 );
 
 /** Has a service of a plugin deliver the mails, or not any more. */

@@ -137,7 +137,10 @@ layer(services, { buildPerTest: true })("A new installation", (test) => {
 
       assert.deepStrictEqual(yield* linkOf(token), { _tag: "Done" });
       World.isWith(yield* jsonOf(yield* follow(token)), { _tag: "Refused", rule: "link_expired" });
-      assert.strictEqual((yield* page("/")).status, 200);
+      // Customers come in once staff say so, and not before.
+      const closed = yield* page("/");
+      assert.strictEqual(closed.status, 503);
+      assert.include(yield* Effect.promise(() => closed.text()), "Not open yet");
       yield* TestClock.adjust("1 hour");
       yield* Fiber.join(running);
       assert.lengthOf(yield* tokens, 1);

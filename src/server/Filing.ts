@@ -136,7 +136,7 @@ const described = Effect.fnUntraced(function* (id: TicketId) {
       where: { id },
       with: {
         state: stateShown,
-        assignee: named,
+        assignee: { columns: { id: true, name: true } },
         contact: { columns: { name: true, email: true } },
         customer: named,
         department: named,
@@ -152,7 +152,7 @@ const described = Effect.fnUntraced(function* (id: TicketId) {
     department: Name.make({ name: department.name }),
     status: TicketStatus.make({ status: state.id, name: state.name }),
     priority: Priority.make({ priority }),
-    assignee: Described.text(assignee?.name ?? null),
+    assignee: Described.colleague(assignee),
     service:
       service === undefined || service === null
         ? null

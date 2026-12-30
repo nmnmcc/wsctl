@@ -483,8 +483,9 @@ and `Registrar.isRenewed` whether it has its years.
 ## A payment provider
 
 `Gateway.make` takes the settings, how customers pay through it (`means`: `transfer`, `online`, `card` or `debit`,
-which an invoice names, and an e-invoice as a transfer to the operator or as a payment through a service), what staff
-switch on at the provider for its notifications, and `open`, which gives the provider for settings. It has either `checkout` or,
+which an invoice names, and an e-invoice as a transfer to the operator or as a payment through a service), with `charges`
+whether an account there can charge what customers keep, what staff switch on at the provider for its notifications, and
+`open`, which gives the provider for settings. It has either `checkout` or,
 if customers pay by themselves and staff enter what arrives, `instructions`. What it can do besides, it says by having it:
 
 | Function or value                            | What it does                                                                                                                                                                                                                                                                                                                    |

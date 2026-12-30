@@ -9,6 +9,7 @@ import { Base64Url } from "effect/encoding";
 
 import type { Person } from "#domain/Person";
 import { type Device, deviceOf } from "#domain/Sessions";
+import { HostName } from "#domain/Text";
 
 import type { Login } from "./Logins.ts";
 import { Vault } from "./security/Vault.ts";
@@ -22,11 +23,13 @@ interface Arriving {
   readonly before: ReadonlyArray<typeof Visit.Type>;
   /** Which clocks it goes by, if it says so. */
   readonly timeZone: string | null;
+  /** The other website that has led somebody here, if the page says so. */
+  readonly from: HostName | null;
 }
 
 /** What comes from no browser says nothing of itself. */
 export const Arrival = Context.Reference<Arriving>("wsctl/server/Arrival", {
-  defaultValue: () => ({ device: deviceOf(""), before: [], timeZone: null }),
+  defaultValue: () => ({ device: deviceOf(""), before: [], timeZone: null, from: null }),
 });
 
 /** Whom a browser knows: who they are, and since when it has to have been used to count as theirs. */
@@ -59,8 +62,18 @@ const most = 20;
 
 const Note = Schema.fromJsonString(Schema.Array(Visit));
 
-/** Reads what a browser sends along: what it says of itself, by which clocks it goes, and its note, if it has one. */
-export const read = Effect.fnUntraced(function* (userAgent: string, clocks: string, note: Redacted.Redacted) {
+/** What a browser sends along. What it does not say is empty. */
+interface Sent {
+  /** What it says of itself. */
+  readonly userAgent: string;
+  /** By which clocks it goes. */
+  readonly clocks: string;
+  readonly note: Redacted.Redacted;
+  /** The name of the website that has led to the page. */
+  readonly from: string;
+}
+
+export const read = Effect.fnUntraced(function* ({ clocks, from, note, userAgent }: Sent) {
   const sealed = Option.filter(Result.getSuccess(Base64Url.decode(Redacted.value(note))), (bytes) => bytes.length > 0);
   const opened = Option.isNone(sealed)
     ? Option.none()
@@ -70,6 +83,7 @@ export const read = Effect.fnUntraced(function* (userAgent: string, clocks: stri
     device: deviceOf(userAgent),
     before: Option.getOrElse(before, () => []),
     timeZone: Option.isSome(DateTime.zoneFromString(clocks)) ? clocks : null,
+    from: Option.getOrNull(Schema.decodeOption(HostName)(from)),
   };
 });
 

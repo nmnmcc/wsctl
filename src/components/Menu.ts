@@ -9,6 +9,7 @@ import { Html } from "effect/ui/html";
 
 import { IconButton, Look } from "./Button.ts";
 import { Icon, IconName } from "./Icon.ts";
+import { type Mood, Status } from "./Show.ts";
 import { Walking } from "./Walking.ts";
 import { Words } from "./Words.ts";
 
@@ -92,6 +93,8 @@ interface Said {
   readonly keys?: string | undefined;
   /** What stands at its end, such as how many there are. */
   readonly end?: string | undefined;
+  /** How what it leads to is. It stands at the end as well. */
+  readonly state?: { readonly mood: Mood; readonly text: string } | undefined;
   /** Whether it is what is shown now. */
   readonly isCurrent?: boolean | undefined;
 }
@@ -106,12 +109,14 @@ const inside = <M>(
     label,
     shortcut,
     keys = shortcut === undefined ? undefined : String.toUpperCase(shortcut),
+    state,
   }: Said,
 ) =>
   [
     icon !== undefined && Icon(h, icon),
     h.span.class("menu-text").children(label, about !== undefined && h.span.class("field-hint").children(about)),
     end !== undefined && h.span.class("menu-end").children(end),
+    state !== undefined && h.span.class("menu-end").children(Status(h, state.mood, state.text)),
     keys !== undefined && h.span.class("menu-end menu-keys").children(keys),
     isCurrent && h.span.class("menu-end").children(Icon(h, "check")),
   ] as const;

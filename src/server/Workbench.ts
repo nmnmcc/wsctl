@@ -4,36 +4,22 @@
  * to look at. What waits is read from the records themselves, so nothing has
  * to be put into the list or taken from it.
  */
-import {
-  and,
-  eq,
-  inArray,
-  isNotNull,
-  isNull,
-  lt,
-  not,
-  notInArray,
-  or,
-  type SQL,
-  sql,
-  type SQLWrapper,
-} from "drizzle-orm";
+import { and, eq, inArray, isNotNull, isNull, lt, not, or, type SQL, sql, type SQLWrapper } from "drizzle-orm";
 import { Array, DateTime, Effect, HashMap, Option, Predicate, Schema, Stream, Struct } from "effect";
 
 import { addDays, CalendarDate } from "#domain/CalendarDate";
 import { reach } from "#domain/DueBy";
 import { NotFound } from "#domain/Errors";
-import type { EventName } from "#domain/Hooks";
-import { ActivityId, type AdminId, TicketId, TodoId } from "#domain/Ids";
+import { type AdminId, TicketId, TodoId } from "#domain/Ids";
 import { Matter, RecordId, Related } from "#domain/Matter";
 import { size } from "#domain/Page";
 import { grants } from "#domain/Permission";
 import { Hit } from "#domain/Search";
+import { mostAtOnce } from "#domain/Several";
 import { Colleague } from "#domain/Support";
 import { QueueKind, type QueueLook } from "#domain/Vocabulary";
 import {
   type Assigning,
-  type DoneFilter,
   Due,
   needsOfWaiting,
   type Planning,
@@ -47,6 +33,7 @@ import {
   Waiting,
 } from "#domain/Workbench";
 
+import * as Ahead from "./Ahead.ts";
 import * as Colleagues from "./Colleagues.ts";
 import * as Currencies from "./Currencies.ts";
 import { Database, Writer } from "./database/Database.ts";
@@ -55,18 +42,17 @@ import { ordered } from "./database/Ordered.ts";
 import * as tables from "./database/schema/index.ts";
 import { folded, matching, searchable } from "./database/Search.ts";
 import * as DataRequests from "./DataRequests.ts";
+import * as Described from "./Described.ts";
 import { isMissed } from "./Failures.ts";
 import * as Filing from "./Filing.ts";
 import * as Givings from "./Givings.ts";
 import * as InvoiceList from "./InvoiceList.ts";
-import * as Logs from "./Logs.ts";
 import { asked, audit, audited, Office, officeWording, operation } from "./Operation.ts";
 import * as Orders from "./Orders.ts";
 import { isToCheck } from "./OrderStates.ts";
 import * as ReplyTimes from "./ReplyTimes.ts";
 import * as Search from "./Search.ts";
 import * as Several from "./Several.ts";
-import * as Sight from "./Sight.ts";
 import { self } from "./Staff.ts";
 import * as Support from "./Support.ts";
 import * as TaxReturns from "./TaxReturns.ts";
@@ -136,6 +122,8 @@ const currencyOfCustomer = sql`(select jsonb_build_object('code', ${currencies.c
 interface Sight {
   readonly ticket: SQL | undefined;
   readonly todo: SQL | undefined;
+  /** What of a to-do they have to do, if that is not all of it. */
+  readonly step: SQL;
 }
 
 /** The moment at which a day is over, where the operator is. */
@@ -314,8 +302,7 @@ const sources = Effect.fnUntraced(function* (seen: Sight) {
       since: todos.createdAt,
       assigneeId: todos.assigneeId,
       day: todos.dueOn,
-      said: sql`'title', case when ${todos.work} is null then to_jsonb(${todos.title})
-        else jsonb_build_object('work', ${todos.work}, 'domain', ${todos.title}) end`,
+      said: sql`'title', ${Todos.titleIn(todos)}, 'step', ${seen.step}`,
     },
     Failure: {
       id: failures.id,
@@ -358,13 +345,14 @@ const waiting = Effect.fnUntraced(function* ({ assignee, due, groupId, ids, kind
   const all: Readonly<Record<QueueKind, Source>> = yield* sources({
     ticket: yield* Support.isSeen,
     todo: (yield* Todos.seeing)(todos),
+    step: Todos.stepFor(todos, me),
   });
   const zone = DateTime.zoneToString(settings.timeZone);
   const endOf = endIn(settings.timeZone);
   const rows = Array.map(kinds, (kind) => {
     const source = all[kind];
     const { assigneeId = assignments.assigneeId, at = nothing, day = nothing, id, said, worth = nothing } = source;
-    const isMine = sql`${assigneeId} = ${me}`;
+    const isOf = (who: AdminId) => (kind === "Todo" ? Todos.isOf(todos, who) : sql`${assigneeId} = ${who}`);
     const isNobodys = sql`${assigneeId} is null`;
     // What others want to have by a moment does not wait for the day that staff have set.
     const moment = sql`case when ${assignments.dueOn} is null
@@ -384,10 +372,10 @@ const waiting = Effect.fnUntraced(function* ({ assignee, due, groupId, ids, kind
         assignee === undefined
           ? undefined
           : assignee === "mine"
-            ? or(isMine, isNobodys)
+            ? or(isOf(me), isNobodys)
             : assignee === "nobody"
               ? isNobodys
-              : sql`${assigneeId} = ${assignee}`,
+              : isOf(assignee),
         or(matching(search, source.text), matching(search, searchable.customer(customers))),
       )}`;
   });
@@ -404,22 +392,40 @@ const waiting = Effect.fnUntraced(function* ({ assignee, due, groupId, ids, kind
   )`;
 });
 
-/** The invoices as one entry for each administrator who looks after some, as there can be more of them than of all else. */
-const gathered = Effect.map(
-  Currencies.standard,
-  ({ code, decimals, rate }) => sql`
+/**
+ * The invoices as one entry for each administrator who looks after some, as there can be more of them than of all else. All
+ * of them are late, so that it is due once something comes of that: when staff want it done, or when a service is suspended.
+ */
+const gathered = Effect.gen(function* () {
+  const { code, decimals, rate } = yield* Currencies.standard;
+  const { settings } = yield* Office;
+  const stops = yield* Ahead.suspensionsAhead();
+  const endOf = endIn(settings.timeZone);
+  return sql`
     select id, about, assignee_id, at, day, planned, due, since, what from waiting where kind <> 'Invoice'
     union all
     -- A single one is there as itself.
-    select (array_agg(id order by due, id))[1], case when count(*) = 1 then (array_agg(about))[1] end, assignee_id,
-      null, min(day), case when count(*) = 1 then min(planned) end, min(due), min(since),
-      case when count(*) = 1 then (array_agg(what))[1] else jsonb_build_object(
-        '_tag', 'Invoices', 'count', count(*), 'customers', count(distinct customer_id),
+    select first, case when count = 1 then about end, assignee_id, null, day, case when count = 1 then planned end,
+      ${endOf(sql`day`)}, since,
+      case when count = 1 then what else jsonb_build_object(
+        '_tag', 'Invoices', 'count', count, 'customers', customers, 'each', each,
         'total', jsonb_build_object(
-          'amount', round(sum(worth) * ${rate}::numeric * 10 ^ ${decimals}::int),
+          'amount', round(worth * ${rate}::numeric * 10 ^ ${decimals}::int),
           'currency', jsonb_build_object('code', ${code}::text, 'decimals', ${decimals}::int))) end
-    from waiting where kind = 'Invoice' group by assignee_id`,
-);
+    from (
+      select (array_agg(waiting.id order by due, waiting.id))[1] as first, (array_agg(about))[1] as about, assignee_id,
+        (array_agg(what))[1] as what, count(*) as count, count(distinct customer_id) as customers, sum(worth) as worth,
+        min(planned) as planned, min(since) as since,
+        case when count(*) = 1 then min(day) else coalesce(least(min(planned), min(stops.day_of_stop)), min(day)) end as day,
+        case when count(*) <= ${mostAtOnce}
+          then jsonb_agg(jsonb_build_object('id', waiting.id, 'planned', planned) order by due, waiting.id) end as each
+      from waiting left join unnest(
+        ${sql.param(Array.map(stops, ({ id }) => id))}::uuid[],
+        ${sql.param(Array.map(stops, ({ on }) => on))}::date[]
+      ) as stops (invoice_id, day_of_stop) on stops.invoice_id = waiting.id
+      where kind = 'Invoice' group by assignee_id
+    ) as late`;
+});
 
 /** What is due comes first, and then the rest by its age. No day until which something is due is that far away. */
 const place = sql`coalesce(extract(epoch from due), 1e11 + extract(epoch from since))`;
@@ -581,7 +587,7 @@ export const counts = Effect.fn("Workbench.counts")(function* (filter: QueueCoun
         then count(distinct assignee_id) + max((assignee_id is null)::int) else count(*) end)::int as entries
       from waiting group by kind`),
   );
-  const found = yield* Effect.orDie(Schema.decodeUnknownEffect(QueueCounts)(rows));
+  const found = yield* Effect.orDie(Schema.decodeUnknownEffect(QueueCounts.fields.waiting)(rows));
   return Array.map(kinds, (kind) =>
     Option.getOrElse(
       Array.findFirst(found, (one) => one.kind === kind),
@@ -632,6 +638,16 @@ export const matches = Effect.fn("Workbench.matches")(function* ({ kind, ...filt
 
 type Entry = Assigning["entries"][number];
 
+/** Which of some things still wait for the staff. */
+export const waitingAmong = Effect.fn("Workbench.waitingAmong")(function* (entries: ReadonlyArray<Entry>) {
+  const sees = yield* self;
+  const [kinds, ids] = [Array.dedupe(Array.map(entries, Struct.get("kind"))), Array.map(entries, Struct.get("id"))];
+  const seen = Array.filter(kinds, (kind) => maySee(sees, kind));
+  if (Array.isReadonlyArrayEmpty(seen)) return [];
+  const { entries: rows } = yield* rowsOf({ kinds: seen, ids });
+  return Array.map(rows, Struct.get("id"));
+});
+
 /** Something that waits, as the log names it, and who looks after it. It is not there for whoever may not see it, and once it is done. */
 const standing = Effect.fnUntraced(function* ({ id, kind }: Entry) {
   // What a colleague leaves out may still be given to another by them.
@@ -671,23 +687,27 @@ const give = Effect.fnUntraced(function* (entry: Entry, assigneeId: AdminId | nu
   const activityId = yield* audited({
     _tag: "WorkAssigned",
     ...work,
-    from: assignee?.name ?? null,
-    to: to?.name ?? null,
+    entryId: entry.id,
+    from: Described.colleague(assignee),
+    to: Described.colleague(to),
   });
   if (assigneeId !== null) {
     yield* Givings.tell({ to: assigneeId, by: activityId }, { _tag: "StaffWork", activityId, kind: entry.kind });
   }
 });
 
-/** Gives some of what waits to an administrator, or to nobody. What does not wait any more is not missed. */
+/** Gives something that waits to an administrator, or to nobody. */
+export const hand = Effect.fn("Workbench.hand")(({ id, kind }: Entry, assigneeId: AdminId | null) =>
+  kind === "Ticket"
+    ? Filing.edit(TicketId.make(id), { assigneeId })
+    : kind === "Todo"
+      ? Todos.give(TodoId.make(id), assigneeId)
+      : give({ id, kind }, assigneeId),
+);
+
+/** Does so with some of what waits. What does not wait any more is not missed. */
 export const assign = Effect.fn("Workbench.assign")(({ assigneeId, entries }: Assigning) =>
-  Several.each(entries, ({ id, kind }) =>
-    kind === "Ticket"
-      ? operation(Filing.edit(TicketId.make(id), { assigneeId }))
-      : kind === "Todo"
-        ? operation(Todos.give(TodoId.make(id), assigneeId))
-        : operation(give({ id, kind }, assigneeId)),
-  ),
+  Several.each(entries, (entry) => operation(hand(entry, assigneeId))),
 );
 
 /** Gives what waits and somebody had who has left to another, as far as that one may see it, and the rest to nobody. */
@@ -727,7 +747,11 @@ export const lookAt = Effect.fn("Workbench.lookAt")(function* (queueLook: QueueL
 
 /** What was said of something that still waits. */
 export const standsYet = Effect.gen(function* () {
-  const all: Readonly<Record<QueueKind, Source>> = yield* sources({ ticket: undefined, todo: undefined });
+  const all: Readonly<Record<QueueKind, Source>> = yield* sources({
+    ticket: undefined,
+    todo: undefined,
+    step: nothing,
+  });
   const ids = Array.map(QueueKind.literals, (kind) => {
     const { from, id, where } = all[kind];
     return sql`select ${id} from ${from} where ${where ?? sql`true`}`;
@@ -737,36 +761,3 @@ export const standsYet = Effect.gen(function* () {
 
 /** What was said of something that does not wait any more. */
 export const settled = Effect.map(standsYet, (stands) => not(stands));
-
-/** What somebody does so that they get in, or so that nobody else does. That is no work that is done. */
-const ownSignIn: ReadonlyArray<EventName> = [
-  "SignedIn",
-  "SignInFailed",
-  "PersonConfirmed",
-  "PasswordChanged",
-  "PasswordRemoved",
-  "SignInNoticesChosen",
-  "TotpEnabled",
-  "TotpDisabled",
-  "PasskeyAdded",
-  "PasskeyRemoved",
-  "RecoveryCodesRenewed",
-  "RecoveryCodeUsed",
-];
-
-/** What the staff did on a day, the latest first, of what the one who asks may see. */
-export const done = Effect.fn("Workbench.done")(function* ({ adminId, before, day, search }: DoneFilter) {
-  const { today } = yield* Office;
-  const seen = yield* Sight.ofDeeds;
-  return yield* Logs.activities(
-    {
-      actor: "admin",
-      from: day ?? today,
-      until: day ?? today,
-      ...(adminId === undefined ? {} : { adminId }),
-      ...(search === undefined ? {} : { search }),
-      ...(before === undefined ? {} : { before: ActivityId.make(before) }),
-    },
-    (activity) => and(seen(activity), notInArray(sql`${activity} ->> '_tag'`, [...ownSignIn])),
-  );
-});

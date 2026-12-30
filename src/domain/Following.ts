@@ -1,6 +1,7 @@
 /** Who gets mails about the state of the network, and about what of it. */
-import { Schema } from "effect";
+import { Array, Schema } from "effect";
 
+import { addDays, type CalendarDate, isBefore, max } from "./CalendarDate.ts";
 import { ContactId, ServerId } from "./Ids.ts";
 import { Language } from "./Language.ts";
 import { BrowserChoice, PushAddress } from "./Pushes.ts";
@@ -15,6 +16,24 @@ export const usualNews: ReadonlyArray<NetworkNews> = ["outage", "maintenance"];
 
 /** So many days before planned work begins, it is told of again. */
 export const daysAhead: ReadonlyArray<number> = [7, 1];
+
+/**
+ * On which days mails about planned work go out, if it is written down today: at once if that is wanted, and again
+ * before it begins. What begins so soon that one of these days is over is told of the next time that the daily work is done.
+ */
+export const mailDaysOf = ({
+  isMailed,
+  startsOn,
+  today,
+}: {
+  readonly startsOn: CalendarDate;
+  readonly today: CalendarDate;
+  readonly isMailed: boolean;
+}): ReadonlyArray<CalendarDate> => {
+  if (isBefore(startsOn, today)) return isMailed ? [today] : [];
+  const before = Array.map(daysAhead, (days) => max(addDays(startsOn, -days), today));
+  return Array.dedupe(isMailed ? [today, ...before] : before);
+};
 
 /** Somebody of an account: its owner, or one of its contacts. */
 const Person = Schema.Union([Schema.Literal("owner"), ContactId]);

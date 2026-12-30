@@ -295,6 +295,7 @@ export const hooks: StaffTexts["hooks"] = {
     TodoHanded: "Tarefa da equipe atribuída",
     TodoDone: "Tarefa da equipe concluída",
     TodoReopened: "Tarefa da equipe marcada como não concluída",
+    TodoStepHanded: "Etapa de uma tarefa atribuída",
     TodoStepDone: "Etapa de uma tarefa concluída",
     TodoStepReopened: "Etapa de uma tarefa marcada como não concluída",
     TodoRemoved: "Tarefa da equipe excluída",

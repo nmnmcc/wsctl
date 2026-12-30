@@ -5,8 +5,8 @@
 import { eq, sql } from "drizzle-orm";
 import { Array, Effect, String } from "effect";
 
+import type { JobAttempt } from "#domain/Failures";
 import type { FailureId } from "#domain/Ids";
-import type { JobAttempt } from "#domain/Logs";
 
 import { Writer } from "./database/Database.ts";
 import { attempts } from "./database/schema/index.ts";

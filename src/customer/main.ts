@@ -16,6 +16,7 @@ import { CustomerVisit } from "#domain/Site";
 import { StaffRoute } from "#staff/routes";
 
 import { App } from "./App.ts";
+import { introducing } from "./CameFrom.ts";
 import { clients as sideClients } from "./Client.ts";
 import { pages } from "./Pages.ts";
 import { CustomerRoute } from "./routes.ts";
@@ -32,6 +33,7 @@ const page = Effect.gen(function* () {
     StaffRoute.setBase(base);
     PictureRoute.setBase(base);
   });
+  const introduce = yield* introducing;
   yield* keeping(visit);
 
   const { made, showing } = yield* readerOf(CustomerVisit, visit, (seen) =>
@@ -47,7 +49,12 @@ const page = Effect.gen(function* () {
     yield* takeOver(pages, route, hydrated);
   });
   const clients = Layer.mergeAll(sideClients, RegistrarClient.forCustomers, SharedClient.layer).pipe(
-    Layer.provide(Layer.effect(HttpClient.HttpClient, Effect.map(HttpClient.HttpClient, saying(visit)))),
+    Layer.provide(
+      Layer.effect(
+        HttpClient.HttpClient,
+        Effect.map(HttpClient.HttpClient, visit.person === null ? introduce : saying(visit)),
+      ),
+    ),
     Layer.provide(
       http(
         base,

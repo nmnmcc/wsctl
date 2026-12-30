@@ -34,6 +34,8 @@ export const billing: StaffTexts["billing"] = {
     noWay: "Kein Zahlungsmittel hinterlegt",
     unmatched: "Nicht zugeordneter Eingang",
     worth: "Summe, umgerechnet",
+    since: "Früheste Fälligkeit",
+    suspendsOn: "Nächste Sperrung",
   },
   holding: {
     title: "Zurückstellen",

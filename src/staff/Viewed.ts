@@ -7,10 +7,12 @@ import type { StaffOrderFilter } from "#domain/Orders";
 import type { ProjectFilter } from "#domain/Projects";
 import { ViewConditions } from "#domain/SavedViews";
 import type { TicketFilter } from "#domain/Support";
+import type { TodoFilter } from "#domain/Todos";
 import type { TransitionFilter } from "#domain/Transitions";
 import type { WhoseWork } from "#domain/WhoseWork";
 
-import { StaffRoute } from "./routes.ts";
+import { whoseOf } from "./pages/overview/Narrowing.ts";
+import { ofNewTodo, StaffRoute } from "./routes.ts";
 
 /** Whose work an address asks for. Without a word of it, it is what the one who looks has, and what nobody has. */
 const whoseIn = (assignee: WhoseWork | undefined) =>
@@ -29,6 +31,8 @@ export const addressOf = (conditions: ViewConditions, { as, ...form }: Beyond = 
   ViewConditions.match(conditions, {
     Queue: ({ filter: { assignee, ...filter } }) =>
       StaffRoute.Queue.href({ search: { ...filter, ...whoseIn(assignee), ...form } }),
+    Todos: ({ filter: { assignee, ...filter } }) =>
+      StaffRoute.Todos.href({ search: { ...filter, ...whoseIn(assignee), ...form } }),
     Customers: ({ filter }) => StaffRoute.Customers.href({ search: { ...filter, ...form } }),
     Users: ({ filter }) => StaffRoute.Users.href({ search: { ...filter, ...form } }),
     Orders: ({ filter }) => StaffRoute.Orders.href({ search: { status: "any", ...filter, ...form } }),
@@ -54,6 +58,12 @@ export const addressOf = (conditions: ViewConditions, { as, ...form }: Beyond = 
   });
 
 type Shown<Page extends StaffRoute["_tag"]> = Extract<StaffRoute, { readonly _tag: Page }>["search"];
+
+/** What the list of to-dos is asked, whatever stands in front of it. */
+export const todosAsked = ({ assignee, ...shown }: Shown<"Todos">): Omit<TodoFilter, "about"> => ({
+  ...Struct.omit(shown, ["saving", ...Struct.keys(ofNewTodo)]),
+  ...whoseOf(assignee),
+});
 
 /** What the list of tickets is asked: what waits for staff. Whoever looks for something, or for the tickets of a customer, wants all. */
 export const ticketsAsked = ({ status, ...shown }: Shown<"Tickets">): TicketFilter => {

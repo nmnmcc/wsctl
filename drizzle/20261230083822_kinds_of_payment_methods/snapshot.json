@@ -1,0 +1,49 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "7a67cf13-bc55-461d-9bd1-361e07f0d503",
+  "prevIds": [
+    "bb2add6d-462d-4032-86a3-b4a00f5d1b8e",
+    "482a1281-97ed-4893-96e4-e10933552f70",
+    "54edcd9f-4c29-4568-9a6e-ac706d65a6b4"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "method_links",
+        "kinds"
+      ],
+      "writes": [
+        "s|col|public.method_links.kinds",
+        "n|col|public.method_links.kinds",
+        "e|col|public.method_links.kinds"
+      ],
+      "reads": [
+        "n|tbl|public.method_links",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "method_links",
+        "name": "kinds",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

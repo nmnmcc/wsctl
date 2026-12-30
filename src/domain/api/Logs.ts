@@ -18,10 +18,10 @@ import {
   DailyTaskHistory,
 } from "../DailyWork.ts";
 import { NotFound, Refused } from "../Errors.ts";
-import { Health, StepState } from "../Health.ts";
+import { FailureEntry } from "../Failures.ts";
+import { FirstSteps, Health } from "../Health.ts";
 import { DailyRunId, FailureId } from "../Ids.ts";
 import {
-  FailureEntry,
   FailureFilter,
   FailureView,
   HistoryFilter,
@@ -33,11 +33,13 @@ import {
 } from "../Logs.ts";
 import { RecordId, RelatedKind, Watchable } from "../Matter.ts";
 import { Notice, Reading } from "../Notices.ts";
+import { Numbered, NumberedKind } from "../Numbered.ts";
 import { Page } from "../Page.ts";
 import { Income, Overview } from "../Reports.ts";
 import { Found, Hit, Search, SearchFilter, SearchList } from "../Search.ts";
 import { Present } from "../Staff.ts";
 import { SystemView } from "../Systems.ts";
+import { Line } from "../Text.ts";
 import { Step, Trend } from "../Trend.ts";
 import { AreaOfStaff, NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
 
@@ -166,6 +168,12 @@ export class OverviewApi extends HttpApiGroup.make("overview")
       success: Hit,
       error,
     }).annotate(NeedsOfStaff, "any"),
+    /** Whether there is something with a number that people use for it, and which number the newest of its kind has. */
+    HttpApiEndpoint.get("numbered", "/numbers/:kind/:number", {
+      params: { kind: NumberedKind, number: Line },
+      success: Numbered,
+      error,
+    }).annotate(NeedsOfStaff, "any"),
     /**
      * What happened to a record, the newest first: who did what with it, what other systems were asked for it, which
      * mails were about it, and which work for it was given up. Whoever may not read the logs gets only what was done, as
@@ -193,7 +201,7 @@ export class OverviewApi extends HttpApiGroup.make("overview")
      */
     HttpApiEndpoint.post("checkSystems", "/health/checks", { error }).annotate(NeedsOfStaff, "settings.change"),
     /** What is done, and what is still to be done, until customers can come. */
-    HttpApiEndpoint.get("firstSteps", "/first-steps", { success: Schema.Array(StepState), error }).annotate(
+    HttpApiEndpoint.get("firstSteps", "/first-steps", { success: FirstSteps, error }).annotate(
       NeedsOfStaff,
       "settings",
     ),

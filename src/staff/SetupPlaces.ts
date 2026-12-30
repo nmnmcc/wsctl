@@ -20,6 +20,9 @@ const rulesAt: Contents = ({ settings }, { rules }) =>
     Array.map((rule) => settings.setting[rule].label),
   );
 
+/** All that is set at a place. */
+export const contentsAt: Contents = (texts, place) => [...othersAt(texts, place), ...rulesAt(texts, place)];
+
 const placesWith = (contentsOf: Contents) => (texts: StaffTexts, groups: ReadonlyArray<SetupGroup>, text: string) =>
   placesIn(
     Array.map(groups, ({ group, places }) => ({
@@ -35,7 +38,7 @@ const placesWith = (contentsOf: Contents) => (texts: StaffTexts, groups: Readonl
   );
 
 /** The groups with the places that have every word of a text, and what of their contents has it. */
-export const placesFound = placesWith((texts, place) => [...othersAt(texts, place), ...rulesAt(texts, place)]);
+export const placesFound = placesWith(contentsAt);
 
 /** The same where the rules stand beside them by themselves. */
 export const placesBesideRules = placesWith(othersAt);

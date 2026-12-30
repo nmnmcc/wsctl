@@ -2,22 +2,20 @@
 import { Schema } from "effect";
 
 import { Year } from "./CalendarDate.ts";
-import { EmailLogId, MailId } from "./Ids.ts";
+import { EmailLogId } from "./Ids.ts";
 import { Language } from "./Language.ts";
-import { MessageName } from "./Message.ts";
 import { OwnMatter } from "./OwnMatter.ts";
-import { CustomerName } from "./Reference.ts";
 import { Email, OptionalLine } from "./Text.ts";
 import { OwnMailKind } from "./Vocabulary.ts";
 
-const entry = { id: EmailLogId, subject: Schema.String, createdAt: Schema.DateTimeUtc };
+export const mailFields = { id: EmailLogId, subject: Schema.String, createdAt: Schema.DateTimeUtc };
 
 /**
  * A mail in the list of those that somebody finds in an account. One to people of the account stands there once, whoever
  * of them got it. One about how somebody signs in is there for that person only.
  */
 export const MailEntry = Schema.Struct({
-  ...entry,
+  ...mailFields,
   recipients: Schema.Array(Email),
   kind: OwnMailKind,
   /** The thing that it is about, if it is about one that the account has and that whoever reads may see. */
@@ -46,7 +44,7 @@ export const MailSummary = Schema.Struct({
 });
 export type MailSummary = typeof MailSummary.Type;
 
-const content = {
+export const mailContent = {
   language: Language,
   /** Without what is secret in it, such as a password. */
   body: Schema.String,
@@ -54,47 +52,8 @@ const content = {
 
 export const MailView = Schema.Struct({
   ...MailEntry.fields,
-  ...content,
+  ...mailContent,
   /** Whether it can be sent again. One that lets its reader in, or that is about how they sign in, cannot. */
   isRepeatable: Schema.Boolean,
 });
 export type MailView = typeof MailView.Type;
-
-/** A mail to one of its readers in the log of the staff, which also has those that could not be sent. */
-export const StaffMailEntry = Schema.Struct({
-  ...entry,
-  /** What was sent. It is the same for all who got it at once, each of whom has an entry. */
-  mailId: MailId,
-  recipient: Email,
-  /** Whose account it is about. */
-  customer: Schema.NullOr(CustomerName),
-  message: MessageName,
-  sentAt: Schema.NullOr(Schema.DateTimeUtc),
-  /** Why it is not sent. Without a reason the operator had stopped all mails. */
-  error: Schema.NullOr(Schema.String),
-  /** Why a mail server gave it back after it had been sent, so that nobody has it. */
-  returned: Schema.NullOr(Schema.String),
-});
-export type StaffMailEntry = typeof StaffMailEntry.Type;
-
-/** Whether a mail has left, and has not come back. One is withheld while the operator has stopped all mails. */
-export const MailState = Schema.Literals(["sent", "returned", "failed", "withheld"]);
-export type MailState = typeof MailState.Type;
-
-export const mailStateOf = ({
-  error,
-  returned,
-  sentAt,
-}: Pick<StaffMailEntry, "error" | "returned" | "sentAt">): MailState =>
-  returned !== null ? "returned" : sentAt !== null ? "sent" : error !== null ? "failed" : "withheld";
-
-export const StaffMailView = Schema.Struct({
-  ...StaffMailEntry.fields,
-  ...content,
-  /**
-   * The languages in which it can go out once more. There are none if it had a link or a code for one person alone, or
-   * is not about an account.
-   */
-  languages: Schema.Array(Language),
-});
-export type StaffMailView = typeof StaffMailView.Type;

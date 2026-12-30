@@ -1,0 +1,2 @@
+ALTER TABLE "todo_steps" ADD COLUMN "assignee_id" uuid;--> statement-breakpoint
+ALTER TABLE "todo_steps" ADD CONSTRAINT "todo_steps_assignee_id_admins_id_fkey" FOREIGN KEY ("assignee_id") REFERENCES "admins"("id") ON DELETE SET NULL;

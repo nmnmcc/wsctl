@@ -25,6 +25,7 @@ export const frame: StaffTexts["frame"] = {
     proposals: "Trabalhos pagos propostos excluídos",
     customer: (name: string) => `Novo cliente ${name}`,
     renewal: (service: string, day: string) => `Fatura de ${service}, ${day}`,
+    billing: (day: string) => `Fatura em ${day}`,
   },
   related: "Relacionados",
   areas: {
@@ -65,7 +66,9 @@ export const frame: StaffTexts["frame"] = {
     todo: "Tarefa",
     event: "Evento",
     note: "Nota",
+    unentered: "Trazer de servidores e registradores",
   },
+  manual: "Manual",
   forbidden: {
     needed: "Permissão necessária",
     role: "Função",
@@ -93,6 +96,7 @@ export const frame: StaffTexts["frame"] = {
   },
   waiting: (count) => `Pendentes: ${count}`,
   closed: "Páginas dos clientes fechadas",
+  unopened: "Páginas dos clientes ainda não abertas",
   looking: {
     as: (role) => `Função ${role}, somente leitura`,
     end: "Sair",

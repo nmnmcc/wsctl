@@ -183,7 +183,7 @@ layer(Post.layer, { buildPerTest: true })("Filing", (test) => {
       const answered = yield* staffView(admin, ticket.id);
       World.isWith(answered, { assignee: { id: admin, name: "Grace" } });
       assert.deepStrictEqual(Array.flatten(changesOf(answered)), [
-        { field: "assignee", from: null, to: World.written("Grace") },
+        { field: "assignee", from: null, to: World.colleague(admin, "Grace") },
       ]);
     }),
   );

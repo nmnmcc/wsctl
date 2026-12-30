@@ -170,7 +170,7 @@ layer(World.layer, { buildPerTest: true })("A file of invoices", (test) => {
         companyTaxId: "DE123456789",
         companyEmail: "rechnung@beispiel.example",
         invoiceContact: "Buchhaltung",
-        invoicePhone: "+49 30 1234567",
+        companyPhone: "+49301234567",
         bankAccount: "DE02120300000000202051",
         bankCode: "BYLADEM1001",
         untaxedCategory: "E",

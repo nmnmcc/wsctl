@@ -83,7 +83,7 @@ export const Erasing = Html.component({
                   goes(own.tickets, gone.tickets),
                   goes(own.mails, gone.mails),
                   goes(own.papers, gone.papers),
-                  goes(titles.CustomerPayMethods, gone.payMethods),
+                  goes(texts.customers.payMethods.title, gone.payMethods),
                   goes(own.log, gone.activities),
                   ...(copiesUntil === null
                     ? []

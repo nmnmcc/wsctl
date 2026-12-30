@@ -59,6 +59,7 @@ import type { NewDownload } from "#domain/Downloads";
 import type { DomainFees, ExtensionEdit } from "#domain/Extensions";
 import type { Handover } from "#domain/Holdings";
 import {
+  type AdminId,
   ContactId,
   CustomerId,
   type DomainId,
@@ -100,7 +101,7 @@ import type { Translated } from "#domain/Translated";
 import type { ContactPermission, ExchangeBy } from "#domain/Vocabulary";
 import type { Plugin } from "#plugin/Plugin";
 import * as Accounts from "#server/Accounts";
-import { Actor, system } from "#server/Actor";
+import { Actor, inPerson, system } from "#server/Actor";
 import { Arrival } from "#server/Arrivals";
 import * as Blocks from "#server/Blocks";
 import * as Composing from "#server/Composing";
@@ -125,6 +126,7 @@ import * as Ledger from "#server/Ledger";
 import * as Machines from "#server/Machines";
 import { Mailboxes } from "#server/mail/Mailboxes";
 import { type Letter, Mailer, type Route } from "#server/mail/Mailer";
+import { fileOf } from "#server/mail/Mime";
 import * as Modules from "#server/Modules";
 import type * as AccessPoint from "#server/modules/AccessPoint";
 import type * as Assessor from "#server/modules/Assessor";
@@ -162,6 +164,7 @@ import { Vault } from "#server/security/Vault";
 import * as Sessions from "#server/Sessions";
 import { keep as keepVersion } from "#server/Settings";
 import { Site } from "#server/Site";
+import * as SiteClosings from "#server/SiteClosings";
 import * as Staff from "#server/Staff";
 import * as Ssh from "#server/stores/Ssh";
 import { Storage } from "#server/stores/Storage";
@@ -943,6 +946,7 @@ const mailer = (outside: Outer) => {
   const { letters, returned, routes } = outside;
   return Mailer.of({
     usual: { address: "mail.example.com:587", from: Email.make("billing@example.com") },
+    file: fileOf,
     check: (route) => called(outside, `check ${(route._tag === "Relay" ? route.relay : route).from}`),
     send: (route, letter) =>
       Effect.gen(function* () {
@@ -2139,6 +2143,9 @@ export const atRegistrar = (name: HostName, values: Partial<RegisteredDomain>) =
 /** What the log keeps of a field that says what somebody has written. */
 export const written = (text: string) => ({ _tag: "Text", text }) as const;
 
+/** What the log keeps of a field that says who of the staff it is. */
+export const colleague = (id: AdminId, name: string) => ({ _tag: "Colleague", id, name }) as const;
+
 /** What the registrar knows of a domain. */
 export const knownAt = (name: HostName) =>
   Outside.use(({ domains }) => Effect.map(Ref.get(domains), (all) => Option.getOrThrow(HashMap.get(all, name))));
@@ -2156,12 +2163,12 @@ export const leaveLease = (subject: string, minutesAgo: number) =>
     ),
   );
 
-/** Makes the installation ready with its first administrator, who may do everything. */
+/** Makes the installation ready with its first administrator, who may do everything and has opened it for customers. */
 export const installed = (
   administrator: Omit<Parameters<typeof Installations.install>[0]["administrator"], "language">,
 ) =>
   Effect.gen(function* () {
-    const id = yield* Installations.install({
+    const made = yield* Installations.install({
       companyName: "Analytical Hosting",
       companyTaxId: "",
       language: "en",
@@ -2169,7 +2176,9 @@ export const installed = (
       currency: usd,
       administrator: { ...administrator, language: "en" },
     });
-    return { _tag: "Admin", id: Option.getOrThrow(id) } satisfies Person;
+    const id = Option.getOrThrow(made);
+    yield* Effect.provideService(operation(SiteClosings.end()), Actor, inPerson(id));
+    return { _tag: "Admin", id } satisfies Person;
   });
 
 /** What somebody new says of themselves, unless a test says something else. */
@@ -2214,7 +2223,11 @@ export const comeUnproven = Effect.fnUntraced(function* ({ email, password: chos
   const passwordHash = yield* (yield* Passwords).hash(chosen);
   return yield* operation(
     Effect.gen(function* () {
-      const { person } = yield* Accounts.welcome({ ...newcomer, email }, { passwordHash, verifiedAt: null });
+      const { person } = yield* Accounts.welcome(
+        { ...newcomer, email },
+        { passwordHash, verifiedAt: null },
+        { way: { _tag: "Password" }, from: null },
+      );
       return { person, token: yield* Sessions.begin(person, ["password"]) };
     }),
   );
@@ -2232,6 +2245,7 @@ export const knowing = ({ id }: Person) =>
     device: deviceOf(""),
     before: [{ id, at: DateTime.makeUnsafe("9999-01-01T00:00:00Z") }],
     timeZone: null,
+    from: null,
   });
 
 /** Chooses a password with the link from a mail, on a page in some language. */

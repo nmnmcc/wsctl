@@ -15,7 +15,13 @@ export const ProofTable = <M>(
   h: Html.H<M>,
   words: Wording,
   { setup }: StaffTexts,
-  { address, domain, records, service, trial }: MailDomain,
+  {
+    address,
+    domain,
+    records,
+    service,
+    trial,
+  }: Pick<MailDomain, "address" | "domain" | "records" | "service" | "trial">,
 ) => {
   const { mailAccounts: own, mailDomains } = setup;
   const inDns = (record: SenderRecord | undefined) => {
@@ -49,7 +55,10 @@ export const ProofTable = <M>(
         },
       },
       { name: mailDomains.dns, isShort: true, cell: ({ record }) => inDns(record) },
-      { name: mailDomains.held, isShort: true, cell: ({ proof }) => held(proof) },
+      // As long as no mail was sent there is nothing to read in one.
+      ...(trial === null
+        ? []
+        : [{ name: mailDomains.held, isShort: true, cell: (row: (typeof rows)[number]) => held(row.proof) }]),
     ],
   });
 };

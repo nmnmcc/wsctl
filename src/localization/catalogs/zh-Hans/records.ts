@@ -1,11 +1,13 @@
 import { Array } from "effect";
 
-import type { RecordKind, TicketChange } from "#domain/Activity";
+import type { TicketChange } from "#domain/Activity";
 import type { DailyTask } from "#domain/DailyWork";
 import { endonyms } from "#domain/Language";
+import type { SignUp } from "#domain/Sessions";
 import type { ContactPermission, ServerCheck, SignInNotice, SignInWay } from "#domain/Vocabulary";
 import { outlineOf } from "#domain/Zone";
 
+import { firstWay } from "../../FirstWays.ts";
 import type { Format } from "../../Format.ts";
 import { listed } from "../../Listed.ts";
 import type { Messages } from "../../Messages.ts";
@@ -118,7 +120,7 @@ const different = <Change extends Pick<TicketChange, "from" | "to">>(
       )}`
     : deed;
 
-const records: Readonly<Record<RecordKind, string>> = {
+export const records: Messages["records"] = {
   admin: "管理员",
   affiliate: "推广账户",
   announcement: "公告",
@@ -197,6 +199,12 @@ const asked = ({ list }: Format, checks: ReadonlyArray<ServerCheck>): string =>
 /** With what somebody signed in, if that is known. */
 const signedInWith = ({ list }: Format, ways: ReadonlyArray<SignInWay>): string =>
   Array.isReadonlyArrayEmpty(ways) ? "" : `（${list(Array.map(ways, (way) => vocabulary.signInWay[way]))}）`;
+
+/** With what somebody signed up, and which website had led them here. */
+const signedUpWith = ({ host }: Format, { from, way }: SignUp): string => {
+  const name = firstWay(way, vocabulary.signInWay);
+  return from === null ? name : `${name}，来自 ${host(from)}`;
+};
 
 /** What somebody has mails about that concerns how they sign in. */
 const noticed = ({ list }: Format, notices: ReadonlyArray<SignInNotice>): string =>
@@ -536,7 +544,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   TicketsClaimed: ({ tickets }) => `接管开户前的工单：${format.list(tickets)}`,
   TicketClosed: ({ ticket }) => `关闭工单 ${ticket}`,
   TicketReopened: ({ ticket }) => `重新打开工单 ${ticket}`,
-  AccountCreated: () => "创建账户",
+  AccountCreated: ({ signUp }) => (signUp === undefined ? "创建账户" : `创建账户（${signedUpWith(format, signUp)}）`),
   AccountClosed: () => "关闭账户",
   ClosurePlanned: ({ closesOn, erasesOn }) =>
     erasesOn === null
@@ -655,11 +663,20 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   TodoAdded: ({ todo }) => `添加待办事项“${todo}”`,
   TodoEdited: ({ todo }) => `修改待办事项“${todo}”`,
   TodoHanded: ({ from, to, todo }) => {
-    if (to === null) return from === null ? `取消待办事项“${todo}”的负责人` : `取消由 ${from} 负责的待办事项“${todo}”`;
-    return from === null ? `将待办事项“${todo}”分配给 ${to}` : `将待办事项“${todo}”从 ${from} 转交给 ${to}`;
+    if (to === null)
+      return from === null ? `取消待办事项“${todo}”的负责人` : `取消由 ${from.name} 负责的待办事项“${todo}”`;
+    return from === null
+      ? `将待办事项“${todo}”分配给 ${to.name}`
+      : `将待办事项“${todo}”从 ${from.name} 转交给 ${to.name}`;
   },
   TodoDone: ({ todo }) => `将待办事项“${todo}”标记为已完成`,
   TodoReopened: ({ todo }) => `将待办事项“${todo}”标记为未完成`,
+  TodoStepHanded: ({ from, step, to, todo }) => {
+    if (to === null) return `待办事项“${todo}”的步骤“${step}”不再单独指定负责人`;
+    return from === null
+      ? `将待办事项“${todo}”的步骤“${step}”分配给 ${to.name}`
+      : `将待办事项“${todo}”的步骤“${step}”从 ${from.name} 转交给 ${to.name}`;
+  },
   TodoStepDone: ({ step, todo }) => `将待办事项“${todo}”的步骤“${step}”标记为已完成`,
   TodoStepReopened: ({ step, todo }) => `将待办事项“${todo}”的步骤“${step}”标记为未完成`,
   TodoRemoved: ({ todo }) => `删除待办事项“${todo}”`,
@@ -711,8 +728,8 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   JobRetried: ({ task, subject }) => `重试失败的任务：${vocabulary.task[task]}（${subject}）`,
   WorkAssigned: ({ from, kind, subject, to }) => {
     const work = `${vocabulary.queueKind[kind]}（${subject}）`;
-    if (to === null) return from === null ? `取消了工作的负责人：${work}` : `取消由 ${from} 负责的工作：${work}`;
-    return from === null ? `将工作分配给 ${to}：${work}` : `将工作从 ${from} 转交给 ${to}：${work}`;
+    if (to === null) return from === null ? `取消了工作的负责人：${work}` : `取消由 ${from.name} 负责的工作：${work}`;
+    return from === null ? `将工作分配给 ${to.name}：${work}` : `将工作从 ${from.name} 转交给 ${to.name}：${work}`;
   },
   WorkScheduled: ({ dueOn, kind, subject }) =>
     dueOn === null

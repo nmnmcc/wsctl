@@ -9,14 +9,14 @@ import { Breaking, Stated } from "./Show.ts";
 import { told } from "./Toasts.ts";
 import { Words } from "./Words.ts";
 
-const Message = UiSchema.TaggedEnum({ Pressed: {}, Tried: { isCopied: Schema.Boolean } });
+const Message = UiSchema.TaggedEnum({ Pressed: {}, Copied: {}, NotCopied: {} });
 
-/**
- * Copies a text, and answers whether it did. Browsers let only pages with a secure connection do so, and only soon after a
- * press.
- */
+/** Copies a text, and says whether it could. Browsers let only pages with a secure connection do so. */
 export const Copy = Command.make("Copy", { args: { text: Schema.String } }, ({ text }) =>
-  Effect.tryPromise({ try: () => navigator.clipboard.writeText(text), catch: () => null }).pipe(Effect.isSuccess),
+  Effect.tryPromise({ try: () => navigator.clipboard.writeText(text), catch: () => false }).pipe(
+    Effect.as(true),
+    Effect.catch(Effect.succeed),
+  ),
 );
 
 export const Copyable = Html.component({
@@ -46,13 +46,11 @@ export const Copyable = Html.component({
     Pressed: ($) =>
       $.run(
         Copy.make({ text: $.props.copied ?? $.props.text }).pipe(
-          Command.map((isCopied) => Message.Tried({ isCopied })),
+          Command.map((isCopied) => (isCopied ? Message.Copied() : Message.NotCopied())),
         ),
       ),
-    Tried: ($, { isCopied }) =>
-      isCopied
-        ? $.set({ outcome: "copied" }).send(ToastProvider, told($.reads.words.messages.common.copied))
-        : { outcome: "notCopied" },
+    Copied: ($) => $.set({ outcome: "copied" }).send(ToastProvider, told($.reads.words.messages.common.copied)),
+    NotCopied: () => ({ outcome: "notCopied" }),
   },
   view: (h, { outcome }) => {
     const { common } = h.reads.words.messages;

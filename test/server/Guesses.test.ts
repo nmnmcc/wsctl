@@ -264,7 +264,7 @@ layer(World.layer, { buildPerTest: true })("A stranger", (test) => {
     Effect.gen(function* () {
       const { person } = yield* World.comeUnproven({ email: ada, password }).pipe(at(afar));
       const before = [{ id: person.id, at: yield* DateTime.now }];
-      const theirs = Effect.provideService(Arrival, { device: deviceOf(""), before, timeZone: null });
+      const theirs = Effect.provideService(Arrival, { device: deviceOf(""), before, timeZone: null, from: null });
       yield* TestClock.adjust("1 minute");
       const token = yield* request();
       const step = yield* Entrance.enterCode(token, yield* World.lastCode);

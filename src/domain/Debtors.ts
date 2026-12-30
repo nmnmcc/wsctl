@@ -11,18 +11,10 @@ import { ordering } from "./Page.ts";
 import { CustomerName } from "./Reference.ts";
 import { Email } from "./Text.ts";
 
-/** The latest mail about an invoice that its customer got. */
-export const LastMail = Schema.Struct({
-  what: Schema.Literals(["invoice", "reminder", "notice"]),
-  on: CalendarDate,
-});
-export type LastMail = typeof LastMail.Type;
-
-/** An overdue invoice, with what it is for and what its customer has heard of it. */
+/** An overdue invoice, with what it is for. */
 export const OverdueInvoice = Schema.Struct({
   ...StaffInvoiceEntry.fields,
   contents: Schema.Array(InvoiceContent),
-  last: Schema.NullOr(LastMail),
 });
 export type OverdueInvoice = typeof OverdueInvoice.Type;
 

@@ -36,6 +36,8 @@ export const billing = {
     noWay: "No payment method",
     unmatched: "Unmatched payment",
     worth: "Total, converted",
+    since: "Earliest due date",
+    suspendsOn: "Next suspension",
   },
   holding: {
     title: "Put on hold",

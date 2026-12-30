@@ -5,7 +5,7 @@
  * Whoever calls a message formats its numbers, amounts and dates beforehand.
  * A number that decides the form of a word is passed as a `Count`.
  */
-import type { Activity, HandAction } from "#domain/Activity";
+import type { Activity, HandAction, RecordKind } from "#domain/Activity";
 import type { CommissionColumn, CommissionState, TransferColumn } from "#domain/Affiliates";
 import type { Scope } from "#domain/Applications";
 import type { JournalColumn } from "#domain/Books";
@@ -389,7 +389,6 @@ export interface StatementWords {
   readonly balance: string;
   /** Says what a negative balance means. */
   readonly inFavour: string;
-  readonly empty: string;
   readonly change: (format: Format) => Cases<Change>;
   /** What a payment provider kept of a payment. */
   readonly fee: (payment: string) => string;
@@ -560,10 +559,16 @@ export interface MailWords {
   readonly item: (description: string, amount: string) => string;
   /** What something was and what it is now. */
   readonly changed: (before: string, after: string) => string;
-  /** What a price becomes. */
   /** A price, and whether the taxes are in it. */
   readonly taxes: Readonly<Record<"in" | "out", (price: string) => string>>;
+  /** What a price becomes. */
   readonly repriced: (price: { readonly now: string; readonly next: string }) => string;
+  /** What a price becomes in another cycle, and the day from which that is so, if there is one yet. */
+  readonly anotherCycle: (price: {
+    readonly now: string;
+    readonly next: string;
+    readonly begins: string | null;
+  }) => string;
   /** What becomes of a domain that expires if nobody does anything. */
   readonly renewal: {
     readonly automatic: (price: string) => string;
@@ -699,6 +704,8 @@ export interface Messages {
   /** What the log says. */
   /** `said` tells what a field of a record said before, or says now. */
   readonly activity: (format: Format, said: (value: LoggedValue) => string) => Cases<Activity>;
+  /** What one of the things that staff keep in lists is called within a sentence. */
+  readonly records: Readonly<Record<RecordKind, string>>;
   /** With what somebody came. */
   readonly device: (device: Device) => string;
   /** What those are told besides who have hooks lead to a channel or a mail address. */
@@ -772,6 +779,7 @@ export interface SharedMessages extends Pick<
   | "document"
   | "invoice"
   | "objection"
+  | "records"
   | "rule"
   | "statement"
   | "suspension"
@@ -791,6 +799,8 @@ export interface SharedMessages extends Pick<
   /** While the pages for customers are closed, and before that. */
   readonly siteClosing: {
     readonly title: string;
+    /** Instead of it before the operator has opened the pages for the first time. */
+    readonly unopened: string;
     readonly start: string;
     readonly end: string;
     readonly planned: (when: string) => string;

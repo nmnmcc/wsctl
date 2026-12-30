@@ -3,7 +3,7 @@ import { eq } from "drizzle-orm";
 import { Array, DateTime, Effect, Option, Redacted, Result, Schema, String, Struct } from "effect";
 import { TestClock } from "effect/testing";
 
-import type { AccountOpening, ContactInput } from "#domain/Accounts";
+import type { AccountOpening, ContactInput, CustomerEdit } from "#domain/Accounts";
 import { Refused } from "#domain/Errors";
 import type { ContactId, CustomerId, UserId } from "#domain/Ids";
 import { Rate } from "#domain/Rate";
@@ -135,6 +135,10 @@ layer(World.layer, { buildPerTest: true })("People who sign in", (test) => {
       assert.deepStrictEqual(first.accounts, [{ id: ada.id, name: "Ada Lovelace", company: "", isOwner: false }]);
       assert.strictEqual(first.accountCount, 1);
       assert.deepStrictEqual(first.ways, ["password"]);
+      // The page of the account says the same of them, and of its owner, who has not signed in yet.
+      const [member] = yield* inquiry(ofAccount(ada.id)(Contacts.list));
+      World.isWith(member, { ways: first.ways, signInWith: first.signInWith });
+      World.isWith((yield* inquiry(ofAccount(ada.id)(Accounts.staffView))).owner, { ways: [], signInWith: [] });
 
       assert.deepStrictEqual(yield* named({ state: "unattached" }), ["Grace Hopper"]);
       assert.deepStrictEqual(yield* named({ way: "password" }), ["Charles Babbage"]);
@@ -206,6 +210,32 @@ layer(World.layer, { buildPerTest: true })("People who sign in", (test) => {
       // Without the contact the account pays for itself again.
       yield* World.onAccount(id, Contacts.remove(payer));
       World.isWith((yield* invoiced).buyer, { name: "Ada Lovelace" });
+    }),
+  );
+
+  test.effect("have their details changed with who pays for them, all of it or nothing", () =>
+    Effect.gen(function* () {
+      const { id } = yield* World.addCustomer();
+      const other = yield* World.addCustomer("Grace Hopper");
+      const { address } = World.registrant;
+      const payer = yield* World.onAccount(id, Contacts.add({ ...contact, rights: null, address }));
+      const foreign = yield* World.onAccount(other.id, Contacts.add({ ...contact, rights: null, address }));
+      const edit = (values: CustomerEdit) => outcome(World.onAccount(id, Contacts.editAccount(values)));
+      const now = Effect.map(inquiry(ofAccount(id)(Accounts.staffView)), ({ name, company, payer: paid }) => ({
+        name,
+        company,
+        payerId: paid?.id ?? null,
+      }));
+
+      assert.strictEqual(yield* edit({ company: "Engines Ltd", payerId: payer }), "done");
+      const whole = { name: "Ada Lovelace", company: "Engines Ltd", payerId: payer };
+      assert.deepStrictEqual(yield* now, whole);
+      assert.strictEqual(yield* edit({ company: "Looms Ltd", payerId: foreign }), "NotFound");
+      assert.deepStrictEqual(yield* now, whole);
+      assert.strictEqual(yield* edit({ name: "Ada King" }), "done");
+      assert.deepStrictEqual(yield* now, { ...whole, name: "Ada King" });
+      assert.strictEqual(yield* edit({ payerId: null }), "done");
+      assert.isNull((yield* now).payerId);
     }),
   );
 

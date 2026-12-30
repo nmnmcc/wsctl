@@ -196,6 +196,7 @@ export const rule: Messages["rule"] = {
   domain_not_available: "網域已無法註冊",
   domain_not_in_state: "網域目前狀態不允許此操作",
   todo_ends_with_domain: "需先在網域處登記完成",
+  undo_overtaken: "之後又有新的變更，無法復原",
   domain_key_unseen: "名稱伺服器未使用此金鑰簽署",
   domain_signed: "新的名稱伺服器沒有該網域的金鑰；先關閉 DNSSEC，一天後再更改名稱伺服器",
   domain_of_website: "已是該網站的網域",

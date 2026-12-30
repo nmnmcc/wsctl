@@ -240,6 +240,7 @@ const settingsOf = (values: Readonly<Record<string, unknown>>) =>
 export const authorizenet = Gateway.make({
   settings: Settings,
   means: "card",
+  charges: true,
   notifications: {
     events: [
       "net.authorize.payment.authcapture.created",

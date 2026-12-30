@@ -40,6 +40,8 @@ export const billing: StaffTexts["billing"] = {
     noWay: "Aucun moyen de paiement",
     unmatched: "Paiement non rapproché",
     worth: "Total converti",
+    since: "Première échéance",
+    suspendsOn: "Prochaine suspension",
   },
   holding: {
     title: "Mettre en attente",

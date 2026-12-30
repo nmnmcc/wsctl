@@ -9,6 +9,7 @@ import type { SignInWay } from "#domain/Vocabulary";
 
 import * as Accounts from "./Accounts.ts";
 import { Actor, asThemselves, columns } from "./Actor.ts";
+import { Arrival } from "./Arrivals.ts";
 import * as Identities from "./Identities.ts";
 import { inquiry, operation, withAccount } from "./Operation.ts";
 import * as Orders from "./Orders.ts";
@@ -42,8 +43,13 @@ const orderFor = <E, R>(
 export const place = Effect.fn("FirstOrders.place")(function* (first: FirstOrder) {
   yield* prepare(first);
   const { account, order } = first;
+  const { from } = yield* Arrival;
   return yield* orderFor(
-    Accounts.welcome({ ...account, cart: order.cart }, { passwordHash: null, verifiedAt: null }),
+    Accounts.welcome(
+      { ...account, cart: order.cart },
+      { passwordHash: null, verifiedAt: null },
+      { way: { _tag: "Mail" }, from },
+    ),
     order,
     [],
   );

@@ -127,7 +127,7 @@ export const Credits = Html.component({
                   }).attrs({ rel: "external", download: "" }),
               ],
             }),
-            ForWhom(h, { props: { of: "CustomerCredit", isOpen: edit === "new" } }),
+            ForWhom(h, { props: { of: "CustomerBilling", isOpen: edit === "new" } }),
             Loaded(h, words, h.queries.sums, (sums) =>
               h.ul.class("tiles").children(
                 ...Array.map(
@@ -164,7 +164,7 @@ export const Credits = Html.component({
               FilterOrder(sorting, {
                 name: titles.Customer,
                 changedOn: own.changedOn,
-                credit: titles.CustomerCredit,
+                credit: texts.customers.credit.title,
               }),
             ),
             Loaded(h, words, h.queries.holdings, ({ entries, next, sums }) => {
@@ -178,7 +178,7 @@ export const Credits = Html.component({
                     label: titles.Credits,
                     rows,
                     name: nameOf,
-                    href: ({ id }) => StaffRoute.CustomerCredit.href({ params: { id } }),
+                    href: ({ id }) => StaffRoute.CustomerBilling.href({ params: { id } }),
                     sorting,
                     empty: isNarrowed ? common.notFound : own.none,
                     first: { name: titles.Customer, by: "name" },
@@ -196,7 +196,7 @@ export const Credits = Html.component({
                       },
                       { name: own.next, cell: (_, entry) => use(entry) },
                       {
-                        name: titles.CustomerCredit,
+                        name: texts.customers.credit.title,
                         by: "credit",
                         isNumber: true,
                         cell: (_, entry) => format.money(entry.credit),

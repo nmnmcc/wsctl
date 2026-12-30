@@ -27,7 +27,15 @@ import * as World from "./World.ts";
 
 /** Nobody looks at the pages yet, and nobody reads the mails and their documents. */
 const unseen = Layer.mergeAll(
-  Layer.succeed(Mailer, Mailer.of({ usual: null, send: () => Effect.void, check: () => Effect.void })),
+  Layer.succeed(
+    Mailer,
+    Mailer.of({
+      usual: null,
+      send: () => Effect.void,
+      check: () => Effect.void,
+      file: () => Effect.succeed(new Uint8Array()),
+    }),
+  ),
   Layer.succeed(
     Printer,
     Printer.of({

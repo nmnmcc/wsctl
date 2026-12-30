@@ -286,6 +286,7 @@ export const hooks = {
     TodoHanded: "To-do assigned",
     TodoDone: "To-do done",
     TodoReopened: "To-do marked as not done",
+    TodoStepHanded: "Step of a to-do assigned",
     TodoStepDone: "Step of a to-do done",
     TodoStepReopened: "Step of a to-do marked as not done",
     TodoRemoved: "To-do deleted",

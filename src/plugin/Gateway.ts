@@ -38,6 +38,7 @@ export type {
   Instructions,
   Keeping,
   Kept,
+  KeptKind,
   Means,
   Notification,
   Payable,
@@ -85,6 +86,7 @@ export {
  * @since 0.1.0
  */
 export const make = <S extends Settings>({
+  charges = false,
   notifications,
   open,
   settings,
@@ -93,6 +95,8 @@ export const make = <S extends Settings>({
 }: {
   readonly settings: S;
   readonly means: Means;
+  /** Whether an account there can have `charge`, if it is set up like that. Staff read it before they set up one. */
+  readonly charges?: boolean;
   /** What the operator switches on at the provider, if it notifies of events that are chosen there. */
   readonly notifications?: Told;
   /** What the provider wants to read back from a notification that was taken, if not an empty answer. */
@@ -100,6 +104,7 @@ export const make = <S extends Settings>({
   readonly open: (settings: S["Type"]) => Effect.Effect<Gateway, ModuleError, Services>;
 }): GatewayKind<S> => ({
   ...nature,
+  charges,
   settings,
   notifications: notifications ?? null,
   taken: taken ?? null,

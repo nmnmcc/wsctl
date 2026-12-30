@@ -50,7 +50,7 @@ export const CustomerActions = Html.component({
       const { id, isMain, owner, status } = h.props;
       const look = isMain ? "main" : "side";
       const { billing, titles } = texts;
-      const { access, call, credit, customer: own, erase, merge, state, statement } = texts.customers;
+      const { access, call, credit, customer: own, data, erase, merge, state, statement } = texts.customers;
       const { account, bill, sell, support } = own.groups;
       const params = { id };
       const search = { customer: id };
@@ -115,13 +115,13 @@ export const CustomerActions = Html.component({
           group: bill,
         },
         bills && {
-          href: StaffRoute.CustomerCredit.href({ params, search: { form: "credit" } }),
+          href: StaffRoute.CustomerBilling.href({ params, search: { form: "credit" } }),
           label: credit.change,
           icon: "payment",
           group: bill,
         },
         page({
-          href: StaffRoute.CustomerStatement.href({ params }),
+          href: StaffRoute.CustomerBilling.href({ params }),
           label: statement.open,
           icon: "send",
           group: bill,
@@ -153,7 +153,7 @@ export const CustomerActions = Html.component({
             success: access.resetSent,
           },
         {
-          href: StaffRoute.Todos.href({ search: { edit: "new", of: "Customer", about: id } }),
+          href: StaffRoute.Queue.href({ search: { edit: "new", of: "Customer", about: id } }),
           label: titles.NewTodo,
           icon: "check",
           group: support,
@@ -208,8 +208,11 @@ export const CustomerActions = Html.component({
           }),
         !isOpen && ReturnButton(h, { props: { subject: id, label: state.open, look } }),
         !isOpen &&
-          visit.sees("CustomerData") &&
-          LinkButton(h, { label: titles.CustomerData, href: StaffRoute.CustomerData.href({ params }) }),
+          visit.may("customers.close") &&
+          LinkButton(h, {
+            label: data.title,
+            href: StaffRoute.CustomerProfile.href({ params, search: { form: "data" } }),
+          }),
         CustomerMenu(h, { props: { subject: { id, ownerId: owner.id }, entries, shown: writing === false ? 0 : 1 } }),
       );
     },

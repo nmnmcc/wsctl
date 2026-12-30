@@ -32,6 +32,8 @@ export const settings: Messages["settings"] = {
   setting: {
     companyName: { label: "公司名稱" },
     companyEmail: { label: "公司電子郵件地址" },
+    companyPhone: { label: "公司電話" },
+    companyWebsite: { label: "公司網站" },
     companyAddress: { label: "公司地址" },
     companyAddressAbroad: { label: "公司地址（拉丁字母）", help: "向其他語言的讀者顯示" },
     companyTaxId: { label: "稅務編號" },
@@ -335,7 +337,6 @@ export const settings: Messages["settings"] = {
     invoiceFormat: { label: "帳單格式" },
     companyRegistration: { label: "商業登記號碼" },
     invoiceContact: { label: "帳單聯絡人" },
-    invoicePhone: { label: "帳單聯絡電話" },
     bankAccount: { label: "IBAN 或帳號", help: "留空則為銀行轉帳所用帳戶" },
     bankCode: { label: "BIC" },
     bankAccountHolder: { label: "帳戶持有人", help: "留空則為公司名稱" },

@@ -26,6 +26,7 @@ import type { CaptchaPlace } from "#domain/Captcha";
 import { type Period, Rhythm } from "#domain/Dispatches";
 import { InvoiceSelection } from "#domain/Documents";
 import { ExportColumn, type ExportKind, Filter } from "#domain/Exports";
+import { JobAttempt } from "#domain/Failures";
 import { Attempt, DeliveryStatus, Event, EventName, HookConditions } from "#domain/Hooks";
 import {
   AdminId,
@@ -53,7 +54,6 @@ import {
 } from "#domain/Ids";
 import { Names, Task } from "#domain/Job";
 import type { Language } from "#domain/Language";
-import { JobAttempt } from "#domain/Logs";
 import type { LookFileKind, LookFileType } from "#domain/Look";
 import { Examination } from "#domain/MailDomains";
 import { Matter } from "#domain/Matter";
@@ -425,6 +425,8 @@ export const siteClosings = snakeCase.table(
     announcedFor: integer().notNull(),
     text: json(TranslatedNotes).notNull(),
     url: json(WebAddress),
+    /** Whether the installation began with it, so that nobody has seen the pages before. */
+    isFirst: boolean().notNull().default(false),
     adminId: uuid()
       .$type<AdminId>()
       .references(() => admins.id, { onDelete: "set null" }),
@@ -435,6 +437,9 @@ export const siteClosings = snakeCase.table(
   (t) => [
     index().on(t.startsAt),
     index().on(t.adminId),
+    uniqueIndex("site_closings_first")
+      .on(t.isFirst)
+      .where(sql`${t.isFirst}`),
     check("site_closings_end", sql`${t.endsAt} is null or ${t.endsAt} >= ${t.startsAt}`),
   ],
 );

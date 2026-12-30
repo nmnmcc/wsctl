@@ -19,7 +19,7 @@ import { queries } from "../../Client.ts";
 import { Pager } from "../../Pager.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
-import { unmatchedOf, wayText } from "./InvoiceState.ts";
+import { LastMailText, unmatchedOf, wayText } from "./InvoiceState.ts";
 import { InvoicesActions } from "./ManyInvoices.ts";
 
 class ListDebtors extends UiHttpApi.QueryService<ListDebtors>()("staff/ListDebtors", {
@@ -131,8 +131,7 @@ export const Debtors = Html.component({
                 },
                 {
                   name: own.last,
-                  cell: (row, { last }) =>
-                    last && row.span.children(Day(row, words, last.on), " ", own.sent[last.what]),
+                  cell: (row, { last }) => last && LastMailText(row, words, texts, last),
                 },
                 {
                   name: own.next,

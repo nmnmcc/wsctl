@@ -6,15 +6,19 @@ import { texts } from "#localization/catalogs/en/staff/index";
 import * as Navigation from "#staff/Navigation";
 import { StaffRoute } from "#staff/routes";
 
-const sections = Navigation.sectionsFor(
-  { permissions: ["all"], needsSecondStep: false, needsService: false },
-  { projects: true },
-);
+const ada = { name: "Ada", permissions: ["all"], needsSecondStep: false, needsService: false } as const;
+const sections = Navigation.sectionsFor(ada, { projects: true });
 
 /** What stands above the title of a page: the names of the pages on the way to it. */
 const aboveAt = (address: string) =>
   Option.map(StaffRoute.parse(address), (route) =>
     Array.map(Navigation.above(texts, Navigation.hereIn(sections, route), route), ({ label }) => label),
+  );
+
+/** The name that a page shares with others, and those of them to which it does not lead itself. */
+const sharedAt = (address: string) =>
+  Option.map(StaffRoute.parse(address), (route) =>
+    Navigation.sharedBy(texts, Navigation.hereIn(sections, route), route, ada),
   );
 
 const above = (page: string) => aboveAt(`/admin/customers/01981b6c-0000-7000-8000-000000000001/${page}`);
@@ -29,6 +33,16 @@ describe("The menu of staff", () => {
 
   it("has everything else about a customer below the customers", () => {
     assert.deepStrictEqual(above("notes"), Option.some(["Customers"]));
+  });
+
+  it("calls the views of what waits by one name, and has each to-do below theirs", () => {
+    for (const address of ["/admin", "/admin/todos", "/admin/done"]) {
+      assert.deepStrictEqual(sharedAt(address), Option.some({ name: texts.titles.Queue, pages: [] }));
+      assert.deepStrictEqual(aboveAt(address), Option.some([]));
+    }
+    const todo = "/admin/todos/01981b6c-0000-7000-8000-000000000001";
+    assert.deepStrictEqual(sharedAt(todo), Option.some(null));
+    assert.deepStrictEqual(aboveAt(todo), Option.some(["Workbench", "To do", "To-do list"]));
   });
 
   it("has every page of the settings below the first one, also by its address", () => {

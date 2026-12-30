@@ -1,11 +1,13 @@
 import { Array } from "effect";
 
-import type { RecordKind, TicketChange } from "#domain/Activity";
+import type { TicketChange } from "#domain/Activity";
 import type { DailyTask } from "#domain/DailyWork";
 import { endonyms } from "#domain/Language";
+import type { SignUp } from "#domain/Sessions";
 import type { ContactPermission, ServerCheck, SignInNotice, SignInWay } from "#domain/Vocabulary";
 import { outlineOf } from "#domain/Zone";
 
+import { firstWay } from "../../FirstWays.ts";
 import type { Format } from "../../Format.ts";
 import { listed } from "../../Listed.ts";
 import type { Messages } from "../../Messages.ts";
@@ -124,7 +126,7 @@ const different = <Change extends Pick<TicketChange, "from" | "to">>(
       )}`
     : deed;
 
-const records: Readonly<Record<RecordKind, string>> = {
+export const records: Messages["records"] = {
   admin: "Administrationskonto",
   affiliate: "Partnerkonto",
   announcement: "Ankündigung",
@@ -203,6 +205,12 @@ const asked = ({ list }: Format, checks: ReadonlyArray<ServerCheck>): string =>
 /** With what somebody signed in, if that is known. */
 const signedInWith = ({ list }: Format, ways: ReadonlyArray<SignInWay>): string =>
   Array.isReadonlyArrayEmpty(ways) ? "" : ` (${list(Array.map(ways, (way) => vocabulary.signInWay[way]))})`;
+
+/** With what somebody signed up, and which website had led them here. */
+const signedUpWith = ({ host }: Format, { from, way }: SignUp): string => {
+  const name = firstWay(way, vocabulary.signInWay);
+  return from === null ? name : `${name}, über ${host(from)}`;
+};
 
 /** What somebody has mails about that concerns how they sign in. */
 const noticed = ({ list }: Format, notices: ReadonlyArray<SignInNotice>): string =>
@@ -615,7 +623,8 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   TicketsClaimed: ({ tickets }) => `Anfragen aus der Zeit vor dem Konto übernommen: ${format.list(tickets)}`,
   TicketClosed: ({ ticket }) => `Anfrage ${ticket} geschlossen`,
   TicketReopened: ({ ticket }) => `Anfrage ${ticket} wieder geöffnet`,
-  AccountCreated: () => "Konto angelegt",
+  AccountCreated: ({ signUp }) =>
+    signUp === undefined ? "Konto angelegt" : `Konto angelegt (${signedUpWith(format, signUp)})`,
   AccountClosed: () => "Konto geschlossen",
   ClosurePlanned: ({ closesOn, erasesOn }) =>
     erasesOn === null
@@ -757,11 +766,21 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   TodoEdited: ({ todo }) => `Aufgabe „${todo}“ bearbeitet`,
   TodoHanded: ({ from, to, todo }) => {
     if (to === null)
-      return from === null ? `Aufgabe „${todo}“ für alle freigegeben` : `Aufgabe „${todo}“ von ${from} zurückgenommen`;
-    return from === null ? `Aufgabe „${todo}“ an ${to} übergeben` : `Aufgabe „${todo}“ von ${from} an ${to} übergeben`;
+      return from === null
+        ? `Aufgabe „${todo}“ für alle freigegeben`
+        : `Aufgabe „${todo}“ von ${from.name} zurückgenommen`;
+    return from === null
+      ? `Aufgabe „${todo}“ an ${to.name} übergeben`
+      : `Aufgabe „${todo}“ von ${from.name} an ${to.name} übergeben`;
   },
   TodoDone: ({ todo }) => `Aufgabe „${todo}“ als erledigt markiert`,
   TodoReopened: ({ todo }) => `Aufgabe „${todo}“ als nicht erledigt markiert`,
+  TodoStepHanded: ({ from, step, to, todo }) => {
+    if (to === null) return `Schritt „${step}“ der Aufgabe „${todo}“ wieder bei der Aufgabe belassen`;
+    return from === null
+      ? `Schritt „${step}“ der Aufgabe „${todo}“ an ${to.name} übergeben`
+      : `Schritt „${step}“ der Aufgabe „${todo}“ von ${from.name} an ${to.name} übergeben`;
+  },
   TodoStepDone: ({ step, todo }) => `Schritt „${step}“ der Aufgabe „${todo}“ als erledigt markiert`,
   TodoStepReopened: ({ step, todo }) => `Schritt „${step}“ der Aufgabe „${todo}“ als nicht erledigt markiert`,
   TodoRemoved: ({ todo }) => `Aufgabe „${todo}“ gelöscht`,
@@ -826,8 +845,10 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   WorkAssigned: ({ from, kind, subject, to }) => {
     const work = `${vocabulary.queueKind[kind]} (${subject})`;
     if (to === null)
-      return from === null ? `Arbeit für alle freigegeben: ${work}` : `Arbeit von ${from} zurückgenommen: ${work}`;
-    return from === null ? `Arbeit an ${to} übergeben: ${work}` : `Arbeit von ${from} an ${to} übergeben: ${work}`;
+      return from === null ? `Arbeit für alle freigegeben: ${work}` : `Arbeit von ${from.name} zurückgenommen: ${work}`;
+    return from === null
+      ? `Arbeit an ${to.name} übergeben: ${work}`
+      : `Arbeit von ${from.name} an ${to.name} übergeben: ${work}`;
   },
   WorkScheduled: ({ dueOn, kind, subject }) =>
     dueOn === null

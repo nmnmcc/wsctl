@@ -7,6 +7,8 @@ import { Missing } from "#components/Missing";
 import type { Wording } from "#components/Words";
 import { pageKey } from "#domain/SecretAddress";
 
+import { LatestNumber } from "./LatestNumber.ts";
+import { numberedAt } from "./Numbered.ts";
 import { StaffRoute } from "./routes.ts";
 
 export const pages = {
@@ -45,32 +47,17 @@ export const pages = {
   CustomerNotes: Component.lazy("CustomerNotes", () =>
     import("./pages/customers/CustomerNotes.ts").then((file) => file.CustomerNotes),
   ),
-  CustomerContacts: Component.lazy("CustomerContacts", () =>
-    import("./pages/customers/CustomerContacts.ts").then((file) => file.CustomerContacts),
-  ),
   MergeCustomers: Component.lazy("MergeCustomers", () =>
     import("./pages/customers/MergeCustomers.ts").then((file) => file.MergeCustomers),
   ),
   EndCustomer: Component.lazy("EndCustomer", () =>
     import("./pages/customers/EndCustomer.ts").then((file) => file.EndCustomer),
   ),
-  CustomerTaxId: Component.lazy("CustomerTaxId", () =>
-    import("./pages/customers/CustomerTaxId.ts").then((file) => file.CustomerTaxId),
-  ),
-  CustomerCredit: Component.lazy("CustomerCredit", () =>
-    import("./pages/customers/CustomerCredit.ts").then((file) => file.CustomerCredit),
+  CustomerBilling: Component.lazy("CustomerBilling", () =>
+    import("./pages/customers/CustomerBilling.ts").then((file) => file.CustomerBilling),
   ),
   CustomerProducts: Component.lazy("CustomerProducts", () =>
     import("./pages/customers/CustomerProducts.ts").then((file) => file.CustomerProducts),
-  ),
-  CustomerPayMethods: Component.lazy("CustomerPayMethods", () =>
-    import("./pages/customers/CustomerPayMethods.ts").then((file) => file.CustomerPayMethods),
-  ),
-  CustomerStatement: Component.lazy("CustomerStatement", () =>
-    import("./pages/customers/CustomerStatement.ts").then((file) => file.CustomerStatement),
-  ),
-  CustomerData: Component.lazy("CustomerData", () =>
-    import("./pages/customers/CustomerData.ts").then((file) => file.CustomerData),
   ),
   DataRequests: Component.lazy("DataRequests", () =>
     import("./pages/customers/DataRequests.ts").then((file) => file.DataRequests),
@@ -422,6 +409,7 @@ export const pages = {
   FirstSteps: Component.lazy("FirstSteps", () =>
     import("./pages/overview/FirstSteps.ts").then((file) => file.FirstSteps),
   ),
+  FirstStep: Component.lazy("FirstStep", () => import("./pages/overview/FirstStep.ts").then((file) => file.FirstStep)),
   Automation: Component.lazy("Automation", () => import("./pages/logs/Automation.ts").then((file) => file.Automation)),
   DailyWork: Component.lazy("DailyWork", () => import("./pages/logs/DailyWork.ts").then((file) => file.DailyWork)),
   DailyRun: Component.lazy("DailyRun", () => import("./pages/logs/DailyRun.ts").then((file) => file.DailyRun)),
@@ -455,17 +443,12 @@ export const show = <M>(h: Html.H<M>, words: Wording, at: StaffRoute) => {
     CustomerHistory: (route) => pages.CustomerHistory(h, of(route)),
     CustomerNotes: (route) => pages.CustomerNotes(h, of(route)),
     CustomerFiles: (route) => pages.CustomerFiles(h, of(route)),
-    CustomerContacts: (route) => pages.CustomerContacts(h, of(route)),
-    CustomerCredit: (route) => pages.CustomerCredit(h, of(route)),
+    CustomerBilling: (route) => pages.CustomerBilling(h, of(route)),
     CustomerProducts: (route) => pages.CustomerProducts(h, of(route)),
-    CustomerPayMethods: (route) => pages.CustomerPayMethods(h, of(route)),
-    CustomerStatement: (route) => pages.CustomerStatement(h, of(route)),
-    CustomerData: (route) => pages.CustomerData(h, of(route)),
     DataRequests: (route) => pages.DataRequests(h, of(route)),
     DataRequest: (route) => pages.DataRequest(h, of(route)),
     MergeCustomers: (route) => pages.MergeCustomers(h, of(route)),
     EndCustomer: (route) => pages.EndCustomer(h, of(route)),
-    CustomerTaxId: (route) => pages.CustomerTaxId(h, of(route)),
     CustomerMails: (route) => pages.CustomerMails(h, of(route)),
     CustomerMail: (route) => pages.CustomerMail(h, of(route)),
     CustomerGroups: (route) => pages.CustomerGroups(h, of(route)),
@@ -646,13 +629,17 @@ export const show = <M>(h: Html.H<M>, words: Wording, at: StaffRoute) => {
     Note: (route) => pages.Note(h, of(route)),
     Search: (route) => pages.Search(h, of(route)),
     Health: (route) => pages.Health(h, of(route)),
-    FirstSteps: (route) => pages.FirstSteps(h, of(route)),
+    FirstSteps: () => pages.FirstSteps(h, { key, fallback }),
+    FirstStep: (route) => pages.FirstStep(h, of(route)),
     Automation: (route) => pages.Automation(h, of(route)),
     DailyWork: (route) => pages.DailyWork(h, of(route)),
     DailyRun: (route) => pages.DailyRun(h, of(route)),
     DailyTasks: (route) => pages.DailyTasks(h, of(route)),
     DailyTask: (route) => pages.DailyTask(h, of(route)),
     Failure: (route) => pages.Failure(h, of(route)),
-    NotFound: () => Missing(h, { key }),
+    NotFound: (route) => {
+      const sought = numberedAt(route);
+      return Missing(h, { key, slots: { known: sought === null ? null : LatestNumber(h, { props: sought }) } });
+    },
   });
 };

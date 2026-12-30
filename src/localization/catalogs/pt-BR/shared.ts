@@ -4,7 +4,7 @@ import { common } from "./common.ts";
 import { document } from "./document.ts";
 import { entrance } from "./entrance.ts";
 import { metering } from "./metering.ts";
-import { activity, credit, device, invoice, objection, suspension } from "./records.ts";
+import { activity, credit, device, invoice, objection, records, suspension } from "./records.ts";
 import { registry } from "./registry.ts";
 import { denial, rule } from "./rules.ts";
 import { statement } from "./statement.ts";
@@ -26,6 +26,7 @@ export const shared: SharedMessages = {
   },
   siteClosing: {
     title: "Manutenção",
+    unopened: "Ainda não aberto",
     start: "Início",
     end: "Fim",
     planned: (when) => `Manutenção: ${when}`,
@@ -60,6 +61,7 @@ export const shared: SharedMessages = {
     on: (state, days) => `${state}: ${days}`,
   },
   objection,
+  records,
   registry,
   rights: {
     role: "Função",
