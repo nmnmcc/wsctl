@@ -77,7 +77,7 @@ layer(World.layer, { buildPerTest: true })("What a provider sends to the bank", 
       for (const id of [one, two]) World.isWith(yield* view(id), { settlement, arrival: null });
       World.isWith(yield* view(other), { settlement: null });
 
-      assert.deepStrictEqual(yield* arrives([arrival]), { entered: 1, matched: 1 });
+      assert.deepStrictEqual(yield* arrives([arrival]), { entered: 1, matched: 1, returned: 0 });
       const [entry] = (yield* inquiry(BankEntries.list({ state: "matched" }))).entries;
       World.isWith(entry, {
         payment: null,

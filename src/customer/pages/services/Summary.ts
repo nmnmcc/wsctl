@@ -12,11 +12,10 @@ import { limitIn } from "#components/Metering";
 import { Page } from "#components/Page";
 import { Figures, Head, Part } from "#components/Record";
 import { Day, Facts, Moment, Status } from "#components/Show";
-import { LeadingBadge, ServiceBadge } from "#components/Status";
+import { LeadingBadge, OwnServiceBadge } from "#components/Status";
 import { type Event, Timeline } from "#components/Timeline";
 import { Words } from "#components/Words";
 import type { CalendarDate } from "#domain/CalendarDate";
-import { isPaying } from "#domain/Hold";
 import { isUseful } from "#domain/Machines";
 import { OwnServiceView } from "#domain/Services";
 import { Suspension } from "#domain/Suspension";
@@ -49,7 +48,7 @@ import { Pieces } from "./Pieces.ts";
 import { GetBackups, GetMachine, GetMetering, GetUsage } from "./Queries.ts";
 import { ReinstallForm } from "./ReinstallForm.ts";
 import { ReverseForm } from "./ReverseForm.ts";
-import { partsOf, rightsOf } from "./Rights.ts";
+import { partsOf, rightsOf, websiteAt } from "./Rights.ts";
 import { ServiceFiles } from "./ServiceFiles.ts";
 import { ServiceIssues } from "./ServiceIssues.ts";
 import { Meters } from "./Used.ts";
@@ -108,6 +107,7 @@ export const Summary = Html.component({
       const has = (part: (typeof parts)[number]) => Array.contains(parts, part);
       const title = titleOf(words, service);
       const isLive = isLiveService(status);
+      const seenAt = websiteAt(service);
       const machine = Option.getOrNull(AsyncResult.value(h.queries.machine));
       /** The address that gets another name. */
       const named = Array.findFirst(
@@ -141,7 +141,7 @@ export const Summary = Html.component({
         later === null
           ? null
           : format.list(Array.map(later.prices, ({ cycle, price }) => priceWithTerm(words, price, cycle)));
-      const isPayable = owed !== null && !isPaying(owed.hold);
+      const payable = owed === null ? null : payLink(owed);
 
       const state = isEnding
         ? Status(h, "warn", lastDay === null ? own.endsNow : texts.home.endsOn(format.day(lastDay)))
@@ -151,14 +151,14 @@ export const Summary = Html.component({
             ? Status(h, "quiet", messages.machine.off)
             : ownEnd !== null && status === "active"
               ? Status(h, "warn", texts.home.endsOn(format.day(ownEnd)))
-              : ServiceBadge(h, words, status);
+              : OwnServiceBadge(h, words, service);
 
       /** What people come to the page for as it stands now. */
       const first =
-        status === "suspended" && suspension?._tag === "Overdue" && isPayable
+        status === "suspended" && suspension?._tag === "Overdue" && owed !== null && payable !== null
           ? LinkButton(h, {
               label: texts.billing.invoice.payAmount(format.money(owed.balance)),
-              href: payLink(owed.id),
+              href: payable,
               look: "main",
             })
           : isEnding && lastDay !== null && rights.keeps
@@ -253,7 +253,7 @@ export const Summary = Html.component({
                 messages.common.payMethods.method,
                 outlook === null || outlook.method === null ? null : Charged(h, words, outlook.method, words.today),
               ],
-              [own.resumes, dayOf(service.resumesOn)],
+              [own.resumes, service.runsOncePaid ? own.runsOncePaid : dayOf(service.resumesOn)],
               [own.deletion, dayOf(deletedOn)],
             ])
           : isEnding
@@ -450,10 +450,8 @@ export const Summary = Html.component({
                 isAstray
                   ? may("services.change") &&
                     LookButton(h, { props: { subject: id, label: pieces.check, success: pieces.checked } })
-                  : isWebsite &&
-                    status === "active" &&
-                    domain !== null &&
-                    LinkButton(h, { label: own.visit, href: `https://${domain}` }).attrs({
+                  : seenAt !== null &&
+                    LinkButton(h, { label: own.visit, href: seenAt }).attrs({
                       rel: "external noopener",
                       target: "_blank",
                     }),
@@ -463,8 +461,8 @@ export const Summary = Html.component({
             isWebsite && Tabs(h, words, texts, rights, service),
             isLive && awaitedChange !== null && AwaitedChange(h, words, texts, rights, awaitedChange, false),
             isLive && ServiceIssues(h, { props: { id } }),
-            Running(h, { props: { about: id } }),
             figures,
+            Running(h, { props: { about: id } }),
             Timeline(h, words, isLive ? vocabulary.serviceStatus[status] : null, events),
             isAstray && look !== null && Checks(h, words, texts, service, look),
             isAstray &&

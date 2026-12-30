@@ -4,6 +4,7 @@ export * from "./calls.ts";
 export * from "./catalog.ts";
 export * from "./customers.ts";
 export * from "./daily.ts";
+export * from "./debits.ts";
 export * from "./drivers.ts";
 export * from "./fields.ts";
 export * from "./imports.ts";

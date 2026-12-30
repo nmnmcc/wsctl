@@ -164,6 +164,8 @@ export const StatementOutcome = Schema.Struct({
   entered: Schema.Int,
   /** How many of them were matched by themselves. */
   matched: Schema.Int,
+  /** How many debits came back that the operator has collected through their own bank. */
+  returned: Schema.Int,
 });
 export type StatementOutcome = typeof StatementOutcome.Type;
 

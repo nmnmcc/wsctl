@@ -965,8 +965,9 @@ with its price and the day until which it is paid or valid. A line of days has w
 the plan, the next payment, and when the certificate and the domain end.
 
 - **Before it runs**, the page shows how far its order is: payment, review and setup, and who has the next step.
-- **While it is suspended** for an unpaid invoice, the page leads to paying that one, and names the day on which the service
-  is deleted with all its data.
+- **While it is suspended** for an unpaid invoice, the page leads to paying that one, says that it runs again as soon as the
+  payment arrives, and names the day on which the service is deleted with all its data. The mail about it says the same,
+  with the amount and where to send it.
 - **Once it is cancelled**, the page names its last day, and has **Withdraw cancellation** until then.
 
 Beside it are the mailboxes, [the backups](integrations.md#the-backups-of-a-website), the use of the last twelve months, the sign-in details and the plan, as far as [the
@@ -1133,7 +1134,8 @@ in another way while it waits. An account cannot be erased while a payout waits.
 ### Kept payment methods
 
 Cards and bank accounts are kept at Stripe and Authorize.net, mandates at GoCardless and Mollie, and PayPal accounts at
-PayPal, and never at wsctl. Stripe, PayPal, Mollie and Authorize.net keep them only if **Keep payment methods for
+PayPal, and never at wsctl. Only the mandates for [debits through your own
+bank](integrations.md#sepa-debits-through-your-own-bank) are kept here. Stripe, PayPal, Mollie and Authorize.net keep them only if **Keep payment methods for
 renewals** is on there. A customer gives one when paying at Stripe, or without paying with **Add** on their page of
 payment methods, where they also choose its name, its place among the others and its address. While nothing keeps payment
 methods, customers do not have this page in their navigation, and it says that each invoice is paid by itself.
@@ -1284,7 +1286,8 @@ difference: what arrives in your bank account, and its gain or loss of exchange,
 
 ### Payments that take some days
 
-A bank debit or a transfer is under way for days. Stripe, PayPal, Mollie and GoCardless tell wsctl when one begins, and
+A bank debit or a transfer is under way for days. Stripe, PayPal, Mollie and GoCardless tell wsctl when one begins, it knows of [its
+own debits](#debits-through-your-own-bank) anyway, and
 the invoice then shows **Payment under way** for at most 14 days, or as many as **Wait for a payment under way** in **Settings →
 Billing flow** says. For a payment that only you know of, staff [put the invoice on hold](#invoices-on-hold). A customer who pays by bank transfer
 can announce the transfer: the invoice then shows **Awaiting transfer**, and wsctl waits as many days as **Wait for announced
@@ -1300,13 +1303,41 @@ provider says that it failed, the customer gets a mail as well and everything go
 last day, everything goes on as well, and the log says so. A service that was suspended before runs again only when the money
 is there.
 
+### Debits through your own bank
+
+With [SEPA debits through your own bank](integrations.md#sepa-debits-through-your-own-bank), wsctl takes the place of the
+payment provider, and you hand in the files. They are in **Billing → Payments → Direct debits**.
+
+1. An invoice is paid with a mandate, by the customer or because it is due. The customer gets a mail with the amount and the
+   day on which it is taken, which is as many days away as the mandate says, and never a day on which banks are closed. The
+   invoice shows **Payment under way**.
+2. Two bank days before, the daily work makes a file of all debits that are due then. It waits for you in [**Workbench → To
+   do**](operating.md#what-waits), which says until when the bank takes it. Load it down, upload it in the online banking of your bank, and choose **Mark as handed in**.
+3. On the day itself, the daily work books the payments. Your bank writes one sum with the name of the file, and once
+   you [read in its statement](#transfers-that-your-bank-tells-of) wsctl recognizes it.
+
+If nobody has handed a file in by then, its debits go into a new one for the next day on which it is possible. Whoever wants it
+sooner or later makes a file under **Waiting for a file** with a day of their own. **Leave out** takes a debit out before it is in a file: the invoice
+is owed as before. A debit is left out by itself if its invoice was paid in another way in the meantime, or if the mandate has ended.
+
+A bank account may be empty or closed, and its holder can have the money back for eight weeks without a reason. The statement of
+your bank says so, and with automatic matching wsctl notes it by itself. Otherwise choose **Record return** beside the debit, and
+the reason. If the money was not booked yet, the invoice is unpaid again and the customer gets a mail. If it was, the payment is taken
+back as a lost [dispute](#disputes-and-payments-taken-back). An account that takes no debits, or a mandate that the holder
+denies, is removed from the kept payment methods, so that it is not tried again. The fees of your bank are not booked.
+
+A mandate that nobody has used for three years is over, as the rules of SEPA say. wsctl keeps an ended mandate for 14 months after its
+last debit, also when its customer is [erased](security.md#erasing-a-customer), as the bank can ask for it for that long. One that was
+never used is deleted at once then.
+
 ### Transfers that your bank tells of
 
 wsctl reads the statements that your bank lets you download: open **Billing → Payments → Bank payments** and choose **Upload
 statement**. It takes the formats CAMT.052, CAMT.053 and CAMT.054 of ISO 20022, MT940 of SWIFT, and tables in CSV, up to 10
 MB. Before anything is kept you see which account and which days the file is about, how many payments are new, and how many
 were imported before. So the days of two files may overlap. What went out of the account is only counted and never kept, as
-your wages and your rent are nobody's business in billing.
+your wages and your rent are nobody's business in billing. Only a [debit that came back](#debits-through-your-own-bank) is noted, if
+wsctl has collected it.
 
 Choose one of the first formats if your bank has them, as they say all of themselves. A table has other columns at every bank, so
 wsctl guesses from their names and from what is in them what each one means, and shows it with an example:
@@ -1566,7 +1597,8 @@ names that their registry has already, of any length.
 offers: single characters such as `äöüß`, and whole scripts such as Cyrillic or Han. If you choose neither, only the letters a to z,
 digits and hyphens are left. The store names them beside the extension, and marks names that have others.
 
-A **label** (popular, new, sale) draws attention to an extension in the store. **Categories**, such as countries, let
+A **label** (popular, new, sale) draws attention to an extension in the store. **Sale** is only seen where a registration costs less
+than the renewal for as many years, so that everybody sees what is reduced. **Categories**, such as countries, let
 customers narrow the list down. You name them in every language in **Extension categories**, say which extensions are in each,
 and put them into the order in which the store shows them. An extension can be in several.
 
@@ -2496,6 +2528,17 @@ then customers find it only at a service that they have. Staff can add it to any
 have one, and what they bring in within a month. Options count there as they cost now, since a service has one price for all of it. It can be narrowed to those of one product, and to the add-ons that a panel, the account of the service or your staff set up, or
 that are in one state.
 
+## Recommended products
+
+**Recommended products**, below **Extras and changes** of a product, are those that the store shows beside it: on its own page, in the
+cart of whoever has put it there, and on the page of the order for the rest of the day on which it was placed. Each has its
+price, and a sentence of yours that says why it goes well with it. Without such a sentence it has the beginning of its description.
+
+- Three are shown at most, in your order. With several products in the cart, the first of each comes before the second of any.
+- What is in the cart, what is sold out or not for sale, and what the customer has already, also if it is only ordered, is left out.
+- An add-on needs no recommendation. The store offers it with the product.
+- They are not shown at the checkout, where nothing is to lead away from the order.
+
 ## The end of a service
 
 With **Cancellation by customers**, customers end a service by themselves, at once or at the end of the time that is
@@ -2613,6 +2656,10 @@ The box says what follows from it, and is empty until they tick it:
 The confirmation of the order has the instructions and what they have ticked, so leave the mail **Order confirmation** on. A customer who
 accepts a [quote for an order or a change](#a-quote-for-a-change-of-a-service) is asked there. For an order that costs nothing now and
 later, nobody has to be asked.
+
+Once the order is accepted, the pages of the customer say **Waiting until** with that day wherever they show the order, a service or a
+domain of it, and the mail about the payment has the day too. A new domain is neither registered nor reserved before then,
+which they read beside the box and until the order starts.
 
 What waits gets the time that it was paid for from the day on which it starts. An order that [staff place](#orders-that-staff-place)
 does not wait. With **Immediate start requested** you say that they have asked you for it. Without that, all of the money goes back

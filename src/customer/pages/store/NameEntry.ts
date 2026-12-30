@@ -1,5 +1,5 @@
 /** The field for one more domain, which says at once whether that can be a name. */
-import { Array, Match, Option, pipe, Result, Schema, String } from "effect";
+import { Array, Match, Option, pipe, Result, Schema } from "effect";
 import { UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 import { FormFocusInvalid } from "effect/ui/kit";
@@ -8,6 +8,7 @@ import { Button } from "#components/Button";
 import { TextField } from "#components/Control";
 import { Untouch } from "#components/Untouched";
 import { Words } from "#components/Words";
+import { domainIn } from "#domain/DomainIdeas";
 import * as Problem from "#domain/Problem";
 import { HostName } from "#domain/Text";
 
@@ -33,7 +34,7 @@ export const NameEntry = Html.component({
     Typed: (_, { name }) => ({ typed: name, isTried: false }),
     Tried: ($) => {
       const { typed } = $.model;
-      return Result.match(read(String.trim(typed)), {
+      return Result.match(read(domainIn(typed)), {
         onFailure: () => $.set({ typed, isTried: true }).run(FormFocusInvalid.make({ ref: Root })),
         // The field is there for the next one. That it is blank by then is nothing that somebody has done wrong.
         onSuccess: (name) =>
@@ -48,7 +49,7 @@ export const NameEntry = Html.component({
     const { domain } = texts.store;
     const { common } = words.messages;
     const problem = pipe(
-      Result.getFailure(read(String.trim(typed))),
+      Result.getFailure(read(domainIn(typed))),
       Option.filter(() => isTried),
       Option.flatMap(({ issue }) => Array.head([...Problem.ofIssue(issue).values()])),
       Option.map(Match.valueTags(common.problem(words.format))),

@@ -7,6 +7,7 @@ import type { DisputeState } from "#domain/Disputes";
 import type { FeeStanding } from "#domain/Fees";
 import type { HoldKind } from "#domain/Hold";
 import type { CertificateState, Leading } from "#domain/Hosted";
+import type { OrderCourse } from "#domain/OrderCourse";
 import type { PayoutState } from "#domain/Payouts";
 import type { DeliveryState } from "#domain/Peppol";
 import type { ProjectStatus } from "#domain/Projects";
@@ -157,7 +158,7 @@ export const QuoteBadge = badge<QuoteStage>((names) => names.quoteStage, {
   withdrawn: "quiet",
 });
 
-export const OwnOrderBadge = badge<OwnOrderStatus>((names) => names.ownOrderStatus, {
+const OwnOrderBadge = badge<OwnOrderStatus>((names) => names.ownOrderStatus, {
   pending: "warn",
   active: "good",
   cancelled: "quiet",
@@ -192,6 +193,29 @@ export const DomainBadge = badge<DomainStatus>((names) => names.domainStatus, {
   transferred_away: "quiet",
   fraud: "bad",
 });
+
+/** The day on which something begins that waits for it. Nobody has to do anything about that. */
+export const WaitingBadge = <M>(h: Html.H<M>, { format, messages }: Wording, until: CalendarDate) =>
+  Status(h, "info", messages.common.waitsUntil(format.day(until)));
+
+/** How something stands that was ordered, or the day on which it begins if it waits for that and for nothing else. */
+const unlessWaiting =
+  <State extends string>(show: <M>(h: Html.H<M>, words: Wording, state: State) => ReturnType<typeof Status<M>>) =>
+  <M>(
+    h: Html.H<M>,
+    words: Wording,
+    { status, waitsUntil }: { readonly status: State; readonly waitsUntil: CalendarDate | null },
+  ) =>
+    waitsUntil === null ? show(h, words, status) : WaitingBadge(h, words, waitsUntil);
+
+export const OwnServiceBadge = unlessWaiting(ServiceBadge);
+export const OwnDomainBadge = unlessWaiting(DomainBadge);
+
+const orderBadge = unlessWaiting(OwnOrderBadge);
+
+/** The same of an order. It is not done as long as something in it is still to come. */
+export const OrderCourseBadge = <M>(h: Html.H<M>, words: Wording, { isUnderWay, status, waitsUntil }: OrderCourse) =>
+  orderBadge(h, words, { status: isUnderWay ? "pending" : status, waitsUntil });
 
 const moodOf: Readonly<Record<TicketMeaning, Mood>> = {
   waiting: "warn",

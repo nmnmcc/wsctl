@@ -47,6 +47,7 @@ import {
   optionGroupProducts,
   orders,
   productAddons,
+  productRecommendations,
   products,
   productTraits,
   productTrials,
@@ -172,6 +173,7 @@ const columnsOf = Effect.fnUntraced(function* (input: ProductEdit) {
     addons: _addons,
     optionGroups: _options,
     parents: _parents,
+    recommended: _recommended,
     upgrades: _upgrades,
     delivery,
     payment,
@@ -189,7 +191,7 @@ const columnsOf = Effect.fnUntraced(function* (input: ProductEdit) {
   };
 });
 
-/** Connects a product with what can be had with it, and with what it can be changed to. */
+/** Connects a product with what can be had with it, with what it can be changed to, and with what goes well with it. */
 const connect = Effect.fnUntraced(function* (productId: ProductId, input: ProductEdit) {
   const writer = yield* Writer;
   yield* writer
@@ -211,6 +213,18 @@ const connect = Effect.fnUntraced(function* (productId: ProductId, input: Produc
     yield* writer
       .insert(optionGroupProducts)
       .values(Array.map(input.optionGroups, (groupId) => ({ productId, groupId })));
+  }
+  yield* writer.delete(productRecommendations).where(eq(productRecommendations.productId, productId));
+  const recommended = input.place === null ? [] : Array.filter(input.recommended, ({ id }) => id !== productId);
+  if (recommended.length > 0) {
+    yield* writer.insert(productRecommendations).values(
+      Array.map(recommended, ({ id: recommendedId, reason }, position) => ({
+        productId,
+        recommendedId,
+        position,
+        reason,
+      })),
+    );
   }
 });
 
@@ -266,6 +280,7 @@ export const view = Effect.fn("Products.view")(function* (id: ProductId) {
         ownAddons: true,
         ownParents: true,
         optionGroups: { columns: { id: true } },
+        recommended: { orderBy: { position: "asc" } },
       },
     }),
   );
@@ -310,6 +325,7 @@ export const view = Effect.fn("Products.view")(function* (id: ProductId) {
     addons: Array.map(product.ownAddons, ({ addonId, atOrder }) => ({ id: addonId, atOrder })),
     parents: Array.map(product.ownParents, ({ atOrder, productId }) => ({ id: productId, atOrder })),
     optionGroups: Array.map(product.optionGroups, Struct.get("id")),
+    recommended: Array.map(product.recommended, ({ reason, recommendedId }) => ({ id: recommendedId, reason })),
   } satisfies ProductView;
 });
 
@@ -421,6 +437,7 @@ export const addPlain = Effect.fn("Products.addPlain")(function* ({
     addons: [],
     parents: Array.map(parents, (parent) => ({ id: parent, atOrder: true })),
     optionGroups: [],
+    recommended: [],
   });
 });
 

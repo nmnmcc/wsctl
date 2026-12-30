@@ -129,6 +129,9 @@ export class Herald extends Context.Service<
   { readonly tell: (news: News) => Effect.Effect<void, Failure, Writer | Office> }
 >()("wsctl/server/Herald") {}
 
+/** Where nothing really happens, nobody hears of it. */
+export const unheard = Herald.of({ tell: () => Effect.void });
+
 interface Claimed {
   /** Is done at the beginning of the transaction. */
   readonly begun: Effect.Effect<void, Failure, Writer>;

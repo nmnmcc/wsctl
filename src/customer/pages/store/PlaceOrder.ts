@@ -13,7 +13,7 @@ import { SiteLead } from "#domain/SiteLeads";
 import { CustomerClient } from "../../Client.ts";
 import { losing, ordering } from "./BesideOrder.ts";
 import { HandedOn } from "./HandOn.ts";
-import { ChosenWay, Ordering, OrderInput, placementOf, wayChosen } from "./Ordering.ts";
+import { ChosenWay, orderedIn, Ordering, OrderInput, placementOf, wayChosen } from "./Ordering.ts";
 
 export const Wanted = Schema.TaggedUnion({
   Order: { placement: Schema.toType(Placement) },
@@ -83,6 +83,7 @@ export const OrderForm = Form.about(
       way: handedOn === null ? wayChosen(told.ways, order) : null,
       isBasket: told.isBasket,
     }),
+    keeps: (whole) => orderedIn(Form.at(whole, "order")),
     loses: ({ order }, { ways }, isUnderway) => losing(wayChosen(ways, order), isUnderway),
   },
 );

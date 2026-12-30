@@ -33,6 +33,7 @@ import * as Corrections from "./Corrections.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { after, given, naming } from "./database/Search.ts";
+import * as Debits from "./Debits.ts";
 import * as DomainExtras from "./DomainExtras.ts";
 import * as Domains from "./Domains.ts";
 import * as Electronic from "./Electronic.ts";
@@ -143,10 +144,14 @@ export const entryOf = (
 };
 
 /** The payment that is waited for. Nobody but the customer knows of a transfer, so it has no name yet. */
-export const awaitedOf = (hold: Hold | null): UnderWay | null => {
-  if (hold?._tag === "Transfer") return { gateway: hold.gateway, reference: null, until: hold.until };
-  return hold?._tag === "Payment" ? Struct.pick(hold, ["gateway", "reference", "until"]) : null;
-};
+export const awaitedOf = Effect.fnUntraced(function* (hold: Hold | null) {
+  if (hold?._tag === "Transfer") {
+    return { gateway: hold.gateway, reference: null, on: null, until: hold.until } satisfies UnderWay;
+  }
+  if (hold?._tag !== "Payment") return null;
+  const on = hold.reference === null ? null : yield* Debits.dayOf(hold.reference);
+  return { ...Struct.pick(hold, ["gateway", "reference", "until"]), on } satisfies UnderWay;
+});
 
 const find = Effect.fnUntraced(function* (id: InvoiceId, customerId?: CustomerId) {
   const { read } = yield* Database;

@@ -61,6 +61,9 @@ const both = Change.cases.Added.make({ items: [plan], domains: [domain("ada.com"
 const keep = (change: Change | null, known = empty, isOwned = false) =>
   Keep.make({ changes: Array.fromNullishOr(change), known, isOwned }).effect;
 
+const anew = (id: string, ...items: ReadonlyArray<NewItem>) =>
+  Change.cases.Reconfigured.make({ id, items, domains: [] });
+
 /** What there is of products, whatever the basket calls each. */
 const productsIn = ({ items }: Contents): ReadonlyArray<NewItem> => Array.map(items, Struct.omit(["id"]));
 
@@ -127,6 +130,29 @@ layer(Keep.layer.pipe(Layer.provideMerge(KeyValueStore.layerMemory)), { buildPer
       // One that is in the basket already is there once.
       const { domains } = yield* keep(Change.cases.Replaced.make({ name: next.name, by: domain("bob.com", 2) }));
       assert.deepStrictEqual(domains, [domain("bob.com", 2)]);
+    }),
+  );
+
+  test.effect("has a product as it was configured last, in its place, and no domain that nothing is for any more", () =>
+    Effect.gen(function* () {
+      const [old, next] = [domain("ada.com"), domain("ada.org", 2)];
+      const hosted = (name: KeptDomain): NewItem => ({ ...plan, product: { ...plan.product, domain: name.name } });
+      const { items } = yield* keep(
+        Change.cases.Added.make({ items: [hosted(old), plan], domains: [old, domain("bob.com")] }),
+      );
+      const [first, second] = items;
+      assert(first !== undefined && second !== undefined);
+      const moved = yield* keep({ ...anew(first.id, hosted(next)), domains: [next] });
+      assert.deepStrictEqual(moved.items, [{ id: first.id, ...hosted(next) }, second]);
+      assert.deepStrictEqual(moved.domains, [domain("bob.com"), next]);
+
+      // Both are for the domain, which stays for the one that is not changed.
+      const shared = yield* keep(anew(second.id, hosted(next), plan));
+      assert.deepStrictEqual(productsIn(shared), [hosted(next), hosted(next), plan]);
+      const once = yield* keep(anew(first.id, plan));
+      assert.deepStrictEqual(once.domains, [domain("bob.com"), next]);
+      const none = yield* keep(anew(second.id, plan));
+      assert.deepStrictEqual(none.domains, [domain("bob.com")]);
     }),
   );
 

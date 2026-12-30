@@ -175,7 +175,9 @@ export const ProductFields = <M, Whole extends object>(
     // Nothing is written as long as nobody has changed anything.
     const complete = { ...settings, value: { ...settingsOf(options, []), ...settings.value } };
     return h.div.class("stack").children(
-      ...Array.map(options, (option) => h.div.key(option.id).children(ChoiceField(words, fields, complete, option))),
+      ...Array.map(options, (option) =>
+        h.div.key(option.id).children(ChoiceField(words, fields, complete, [], option)),
+      ),
       ...Array.map(addons, ({ id: addonId, name, price, quantities }) => {
         const extra: Form.Cell<(typeof extras)[string], Whole> = {
           path: `${item.path}.extras.${addonId}`,

@@ -40,8 +40,10 @@ export const AccountMenu = Html.component({
     /** What the entries that are added name to close it. */
     id: Schema.String,
     realm: Realm,
-    /** Who is signed in, or the account in which they are. */
+    /** Who is signed in. */
     name: Schema.String,
+    /** What the account is called in which they are, unless that is their own name. */
+    account: Schema.optionalKey(Schema.String),
     /** Their address, and what they may do if that is not the same for everyone. Without it only the button names them. */
     about: Schema.optionalKey(Schema.String),
     /** The address of the picture that stands for them, if there is one. */
@@ -88,22 +90,24 @@ export const AccountMenu = Html.component({
         Stayed: () => ({ isAsking: false }),
       }),
     view: (h, { isAsking }) => {
-      const { about, doubt = null, hasSignOut, id, links, mode, name, picture } = h.props;
+      const { about, account, doubt = null, hasSignOut, id, links, mode, name, picture } = h.props;
       const { common } = h.reads.words.messages;
+      const said = about ?? account;
       const menu = Menu(h, {
-        props: { id, label: common.accountOf(name) },
+        props: { id, label: common.accountOf(account === undefined ? name : `${name} · ${account}`) },
         onEmit: { Opened: () => Message.Opened() },
         slots: {
-          button: h.span
-            .class("account")
-            .children(
-              picture === undefined ? Icon(h, "customer") : h.img.attrs({ src: picture, alt: "" }),
-              h.span.class("account-name").children(name),
-              Icon(h, "down"),
-            ),
+          button: h.span.class("account").children(
+            picture === undefined ? Icon(h, "customer") : h.img.attrs({ src: picture, alt: "" }),
+            h.span
+              .class("account-name")
+              // The space keeps the two apart for whoever hears them.
+              .children(name, " ", account !== undefined && h.span.class("menu-about").children(account)),
+            Icon(h, "down"),
+          ),
           entries: [
-            about !== undefined &&
-              h.div.class("account-who").children(h.strong(name), h.span.class("menu-about").children(about)),
+            said !== undefined &&
+              h.div.class("account-who").children(h.strong(name), h.span.class("menu-about").children(said)),
             MenuPart(h, null, ...Array.map(links, (link) => MenuLink(h, link).key(link.href))),
             h.fieldset.class("menu-part modes").children(
               Legend(h, "menu-title", common.appearance),

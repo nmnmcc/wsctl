@@ -15,6 +15,7 @@ import type { DomainExtra } from "#domain/Vocabulary";
 import { refusalText } from "#localization/Refusals";
 
 import { Change, type Contents } from "../../Basket.ts";
+import { CustomerRoute } from "../../routes.ts";
 import { domainIn, type Priced, productIn, type QuotedDomain, type QuotedProduct } from "./Priced.ts";
 import type { StoreTexts } from "./Shelf.ts";
 
@@ -41,6 +42,8 @@ export interface Line<R extends Removable = Removal> {
   readonly amount: string | null;
   /** Why it cannot be ordered, if it cannot. */
   readonly refusal: string | null;
+  /** Where the part that begins here is chosen in another way, if it can be. */
+  readonly edit: string | null;
   /** Nothing for a fee, which goes with what it is for. */
   readonly removal: R | null;
 }
@@ -61,8 +64,9 @@ const ofItem = (
 ): ReadonlyArray<Line> => {
   const { format, messages } = words;
   const { cycle: cycles } = messages.vocabulary;
-  const { id, name, product } = item;
+  const { id, name, product, shelf } = item;
   const address = addressOf(words, item);
+  const edit = shelf === null ? null : CustomerRoute.Product.href({ params: shelf, search: { item: id } });
   const back = Change.Put({ items: [item], domains: [] });
   const without = (addonId: ProductId): Change =>
     Change.Put({
@@ -88,6 +92,7 @@ const ofItem = (
           cycle: cycles[product.cycle],
           amount: null,
           refusal: refusal === null ? null : refusalText(refusal, messages),
+          edit,
           removal: { name: told(name.text), out: Change.ItemRemoved({ id }), back },
         },
       ]
@@ -105,6 +110,7 @@ const ofItem = (
             cycle: cycles[cycle],
             amount: format.money({ amount, currency }),
             refusal: null,
+            edit: index === 0 ? edit : null,
             removal: isFirstOf(left, index, (one) => one.addonId === addonId)
               ? { name: told(called), out: addonId === null ? Change.ItemRemoved({ id }) : without(addonId), back }
               : null,
@@ -125,6 +131,7 @@ const ofDomain = (
   const cycle = cart.years(format.count(years));
   const back = Change.Put({ items: [], domains: [domain] });
   const out = Change.DomainRemoved({ name });
+  const edit = CustomerRoute.Checkout.href({ search: { domain: name } });
   const without = (extra: DomainExtra): Change =>
     Change.Put({ items: [], domains: [{ ...domain, extras: Array.filter(extras, (one) => one !== extra) }] });
   return currency === null || Array.isReadonlyArrayEmpty(lines)
@@ -138,6 +145,7 @@ const ofDomain = (
           cycle,
           amount: null,
           refusal: refusal === null ? null : refusalText(refusal, messages),
+          edit: null,
           removal: { name: host, out, back },
         },
       ]
@@ -152,6 +160,7 @@ const ofDomain = (
           cycle,
           amount: format.money({ amount, currency }),
           refusal: null,
+          edit: extra === null ? edit : null,
           removal: { name: called, out: extra === null ? out : without(extra), back },
         })),
       );
@@ -214,6 +223,7 @@ export const linesOf = (
       cycle: cycle === null ? "" : messages.vocabulary.cycle[cycle],
       amount: format.money({ amount, currency }),
       refusal: null,
+      edit: null,
       removal: null,
     }),
   );

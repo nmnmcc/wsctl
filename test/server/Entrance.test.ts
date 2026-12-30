@@ -3,7 +3,7 @@ import { eq } from "drizzle-orm";
 import { Array, Effect, Option, Redacted, Schema, String, Struct } from "effect";
 import { TestClock } from "effect/testing";
 
-import type { CodeRequest, SecondStep } from "#domain/Credentials";
+import type { CodeRequest, Confirmation, SecondStep } from "#domain/Credentials";
 import { Refused } from "#domain/Errors";
 import type { PasskeyCreated } from "#domain/Passkeys";
 import type { Person } from "#domain/Person";
@@ -87,6 +87,67 @@ const course = (email: Email) =>
 
 /** Asks for a code from somewhere else. */
 const requestFrom = (ip: string, email = ada) => outcome(request(email).pipe(at(ip)));
+
+/** What a browser of somebody shows again, or what it has to show. */
+const confirm = (session: Redacted.Redacted, shown: Confirmation = {}) => Entrance.confirm(session, shown);
+
+const isConfirmed = (session: Redacted.Redacted) => inquiry(Sessions.isConfirmed(session));
+
+layer(World.layer, { buildPerTest: true })("Whoever is signed in without a password", (test) => {
+  /** Somebody who signs in with codes only. Answers two sessions of theirs that have lasted for a while. */
+  const start = Effect.gen(function* () {
+    const { person } = yield* register();
+    yield* operation(
+      Effect.flatMap(Logins.hold(person), (login) => Logins.change(login, { passwordHash: null, passwordSince: null })),
+    );
+    const { token } = yield* withCode();
+    const { token: second } = yield* withCode();
+    yield* TestClock.adjust("11 minutes");
+    assert.isFalse(yield* isConfirmed(token));
+    return { token, second };
+  });
+
+  test.effect("shows with a code from a mail that it is still them, and stays signed in", () =>
+    Effect.gen(function* () {
+      const { second, token } = yield* start;
+      const asked = yield* confirm(token);
+      World.isWith(asked, { _tag: "Code", email: ada });
+      const code = yield* World.lastCode;
+      // Asking once more says the same, and sends nothing.
+      assert.deepStrictEqual(yield* confirm(token), asked);
+      assert.strictEqual(Redacted.value(yield* World.lastCode), Redacted.value(code));
+
+      assert.strictEqual(yield* outcome(confirm(token, { code: another(code) })), "code_wrong 4");
+      // It is good for this session only, and is no way in for anybody else.
+      assert.strictEqual(yield* outcome(confirm(second, { code })), "sign_in_expired");
+      assert.strictEqual(yield* outcome(Entrance.enterCode(token, code)), "sign_in_expired");
+      assert.isFalse(yield* isConfirmed(token));
+
+      assert.deepStrictEqual(yield* confirm(token, { code }), { _tag: "Confirmed" });
+      assert.isTrue(yield* isConfirmed(token));
+      assert.isTrue(yield* isIn(token));
+      assert.isFalse(yield* isConfirmed(second));
+      yield* TestClock.adjust("11 minutes");
+      assert.strictEqual(yield* outcome(confirm(token, { code })), "sign_in_expired");
+    }).pipe(at(here)),
+  );
+
+  test.effect("gets another code when the first does not arrive, after which that is worth nothing", () =>
+    Effect.gen(function* () {
+      const { token } = yield* start;
+      yield* confirm(token);
+      const lost = yield* World.lastCode;
+      yield* TestClock.adjust("1 minute");
+      yield* confirm(token, { another: true });
+      const code = yield* World.lastCode;
+      // The same digits may come twice.
+      if (Redacted.value(lost) !== Redacted.value(code)) {
+        assert.strictEqual(yield* outcome(confirm(token, { code: lost })), "code_wrong 4");
+      }
+      assert.deepStrictEqual(yield* confirm(token, { code }), { _tag: "Confirmed" });
+    }).pipe(at(here)),
+  );
+});
 
 layer(World.layer, { buildPerTest: true })("A code from a mail", (test) => {
   test.effect("lets in whoever asked for it, once", () =>

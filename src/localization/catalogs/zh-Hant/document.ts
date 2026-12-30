@@ -94,6 +94,14 @@ export const document: Messages["document"] = {
     bank: "銀行",
     reference: "轉帳備註",
   },
+  mandate: {
+    title: "SEPA 直接扣款授權書",
+    agreement: (creditor) =>
+      `提交本授權書即表示您授權：(A) ${creditor} 向您的銀行發出從您的帳戶扣款的指示；(B) 您的銀行依照 ${creditor} 的指示從您的帳戶扣款。根據您與銀行之間協議的條款，您有權要求銀行退款。退款須在帳戶扣款之日起 8 週內提出。`,
+    notice: (days) => `每次扣款前至少 ${days.text} 天，您會收到註明金額和日期的郵件。`,
+    creditorId: "債權人識別碼",
+    reference: "授權編號",
+  },
   page: (page, pages) => `第 ${page} 頁，共 ${pages} 頁`,
   ticket: "工單",
   openedAt: "建立時間",

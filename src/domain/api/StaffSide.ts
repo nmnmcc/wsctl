@@ -12,6 +12,7 @@ import { CustomerDataApi, DataRequestsApi } from "./CustomerData.ts";
 import { CustomerFilesApi } from "./CustomerFiles.ts";
 import { CustomerNotesApi } from "./CustomerNotes.ts";
 import { CustomersApi } from "./Customers.ts";
+import { DebitsApi } from "./Debits.ts";
 import { StaffDocumentsApi } from "./Documents.ts";
 import { EntranceApi } from "./Entrance.ts";
 import { FieldsApi } from "./Fields.ts";
@@ -110,7 +111,7 @@ const staff = HttpApi.make("staff")
   .add(ProjectsApi, ProjectSetupApi)
   .add(CustomerNotesApi, CustomerFilesApi)
   .add(FieldsApi)
-  .add(ImportsApi, BankApi);
+  .add(ImportsApi, BankApi, DebitsApi);
 
 const side: Inside<"staff", GroupsOf<typeof staff>> = inside(staff);
 

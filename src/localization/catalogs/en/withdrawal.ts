@@ -34,6 +34,7 @@ export const withdrawal: Messages["document"]["withdrawal"] = {
   confirmed: (request) => `You stated with this order: “${request}”`,
   waits:
     "Performance begins after the withdrawal period, as you did not request an earlier start. You can request it on the page of the order.",
+  unreserved: (names) => `Neither registered nor reserved until then: ${names}`,
   subject: "Withdrawal from",
   refund: "Refund",
   provider: "To the original payment method",

@@ -3,8 +3,9 @@ import { and, eq, ne, type SQL } from "drizzle-orm";
 import { Array, BigDecimal, Effect, Function, Option, Predicate, Schema, String, Struct } from "effect";
 
 import { DomainAction } from "#domain/Activity";
+import * as Amount from "#domain/Amount";
 import * as CalendarDate from "#domain/CalendarDate";
-import type { Agreed } from "#domain/Discount";
+import type { Agreed, Taxable } from "#domain/Discount";
 import type { DomainFacts } from "#domain/DomainFindings";
 import {
   comesBy,
@@ -21,6 +22,7 @@ import type { CustomerId, DomainId, ServiceId } from "#domain/Ids";
 import { HandWork } from "#domain/Job";
 import type { ExpiryMessage } from "#domain/Message";
 import { Ability, type RegistrarName } from "#domain/Modules";
+import type { Money } from "#domain/Money";
 import { oneMore, pageOf } from "#domain/Page";
 import { filledWith } from "#domain/RegistryFields";
 import type { Settings } from "#domain/Settings";
@@ -53,6 +55,33 @@ export type Extra = typeof tables.domainExtras.$inferSelect;
 export type Domain = typeof tables.domains.$inferSelect & { readonly extras: ReadonlyArray<Extra> };
 
 export const withExtras = { extras: { where: { status: { ne: "ended" } }, orderBy: { id: "asc" } } } as const;
+
+/** The extras that are paid for again with their domain. */
+export const renewedExtras = <One extends Pick<Extra, "endsOn" | "recurringAmount" | "status">>({
+  extras,
+}: {
+  readonly extras: ReadonlyArray<One>;
+}): ReadonlyArray<One> =>
+  Array.filter(
+    extras,
+    ({ endsOn, recurringAmount, status }) => status === "active" && Predicate.isNull(endsOn) && recurringAmount > 0,
+  );
+
+/** What a renewal comes to for its customer: the name at some price, the extras that go on with it, and the taxes. */
+const wholeRenewal =
+  (
+    { dueOf, total }: Pick<ReturnType<typeof payerFrom>, "dueOf" | "total">,
+    what: Taxable,
+    domain: Pick<Domain, "extras" | "years">,
+  ) =>
+  (agreed: Agreed): Money =>
+    total([
+      { amount: dueOf(agreed, what), ...what },
+      ...Array.map(renewedExtras(domain), ({ recurringAmount }) => ({
+        amount: Amount.times(dueOf(recurringAmount, what), domain.years),
+        ...what,
+      })),
+    ]);
 
 const find = (id: DomainId, among: (domain: typeof tables.domains) => SQL | undefined) =>
   Effect.gen(function* () {
@@ -296,12 +325,29 @@ export const beginPaid = Effect.fn("Domains.beginPaid")(function* (id: DomainId)
   }
 });
 
+/** Whether nobody has paid yet for the first years of a domain, which its invoice counts from the day of the order. */
+const isUnpaidYet = ({ nextDue, registeredOn }: Pick<Domain, "nextDue" | "registeredOn">): boolean =>
+  nextDue === registeredOn;
+
+/**
+ * Has the years of a domain begin so many days later, or earlier again, as its order waits. As long as nobody has paid for
+ * them, the day up to which it is paid for stays what its invoice begins with.
+ */
+export const delay = Effect.fn("Domains.delay")(function* (id: DomainId, days: number) {
+  const domain = yield* domainFrom(id);
+  yield* update(id, {
+    nextInvoice: CalendarDate.addDays(domain.nextInvoice, days),
+    ...(isUnpaidYet(domain) ? {} : { nextDue: CalendarDate.addDays(domain.nextDue, days) }),
+  });
+});
+
 /** Gives a domain the time that is paid for, and has its registrar do the same. */
 export const paid = Effect.fn("Domains.paid")(function* (id: DomainId) {
   const { read } = yield* Database;
   const domain = yield* domainFrom(id);
   const lines = yield* read.query.invoiceItems.findMany({ where: { domainId: id, ...Invoices.settled } });
-  const days = Invoices.advance(domain, lines);
+  const waited = isUnpaidYet(domain) ? yield* WithdrawalRights.waitedOf(domain.orderId) : 0;
+  const days = Invoices.advanceLate(domain, lines, waited);
   yield* update(id, days);
   yield* beginPaid(id);
   if (awaitsRenewal({ ...domain, ...days })) yield* registrar(id, "renew");
@@ -565,7 +611,7 @@ const select = Effect.fnUntraced(function* ({ before, customerId, endsBefore, id
       gateway: true,
     },
     extras: withIncluded,
-    with: { customer: ofPayer, ...withIncluding },
+    with: { ...withExtras, ...withIncluding, customer: ofPayer, order: WithdrawalRights.ofWait },
     orderBy: { id: "desc" },
     limit: oneMore({ limit }),
   });
@@ -582,27 +628,31 @@ const entriesOf = Effect.fnUntraced(function* (
   allowed: ReadonlyArray<DomainAction>,
   reader: "customer" | "staff",
 ) {
+  const { settings } = yield* Office;
   const taxation = yield* Taxes.now;
   const what = yield* taxed;
   return yield* Effect.forEach(found, (one) => {
     const { customer: payer, kind, recurringAmount } = one;
     const domain = Struct.omit(one, [
       "customer",
+      "extras",
       "includedUntil",
       "including",
       "kind",
       "nextInvoice",
+      "order",
       "recurringAmount",
     ]);
     return Effect.map(offeredAt(domain.registrar), (isOffered): StaffDomainEntry => {
-      const { customer, due, whole } = payerFrom(payer, taxation);
-      const costs = (agreed: Agreed) => (reader === "customer" ? whole : due)(agreed, what);
+      const { customer, due, ...paying } = payerFrom(payer, taxation);
+      const costs = reader === "customer" ? wholeRenewal(paying, what, one) : (agreed: Agreed) => due(agreed, what);
       const together = Array.filter(
         TogetherAction.literals,
         (action) => Array.contains(allowed, action) && isOffered(action) && isInState(action, { ...domain, kind }),
       );
       return {
         ...domain,
+        waitsUntil: WithdrawalRights.waitsUntil(one, settings),
         recurring: costs(nextPrice(one)),
         inclusion: inclusionOf(one, costs(recurringAmount)),
         customer,
@@ -652,7 +702,7 @@ const details = Effect.fnUntraced(function* (
         ...withPlanned,
         ...withIncluding,
         customer: ofPayer,
-        order: ofOrder,
+        order: { columns: { ...ofOrder.columns, ...WithdrawalRights.ofWait.columns } },
         notices: {
           columns: { domainId: false, mailId: false },
           with: {
@@ -663,12 +713,15 @@ const details = Effect.fnUntraced(function* (
       },
     }),
   );
-  const { customer, due: agreedNow, money, whole } = payerFrom(domain.customer, yield* Taxes.now);
+  const { customer, due: agreedNow, money, whole, ...paying } = payerFrom(domain.customer, yield* Taxes.now);
+  const what = yield* taxed;
   // Customers read what they pay in the end, and staff what was agreed.
   const due = customerId === undefined ? agreedNow : whole;
-  const what = yield* taxed;
+  const renewalFor =
+    customerId === undefined ? (agreed: Agreed) => agreedNow(agreed, what) : wholeRenewal(paying, what, domain);
+  const { settings } = yield* Office;
   const isOffered = yield* offeredAt(domain.registrar);
-  const inclusion = inclusionOf(domain, due(domain.recurringAmount, what));
+  const inclusion = inclusionOf(domain, renewalFor(domain.recurringAmount));
   const own: DomainView = {
     ...Struct.pick(domain, [
       "id",
@@ -679,11 +732,12 @@ const details = Effect.fnUntraced(function* (
       "autoRenew",
       "years",
       "kind",
-      "order",
       "registeredOn",
       "registrant",
       "priceGuaranteedUntil",
     ]),
+    order: domain.order === null ? null : Struct.pick(domain.order, ["id", "number"]),
+    waitsUntil: WithdrawalRights.waitsUntil(domain, settings),
     nameservers: (isExpected(domain) ? domain.arrival.nameservers : null) ?? domain.nameservers,
     hostNameservers: yield* OwnNameservers.ofDomain({ ...domain, customerId: customer.id }),
     registryFields: filledWith(yield* RegistryFields.askedAt(domain), domain.registryValues),
@@ -695,10 +749,10 @@ const details = Effect.fnUntraced(function* (
     })),
     isPremium: Predicate.isNotNull(domain.premium),
     postal: linesOf(domain.registrant.address),
-    recurring: due(nextPrice(domain), what),
+    recurring: renewalFor(nextPrice(domain)),
     inclusion,
     // Nobody pays a new price for what costs nothing.
-    planned: inclusion === null ? plannedView(domain.planned, (agreed) => due(agreed, what)) : null,
+    planned: inclusion === null ? plannedView(domain.planned, renewalFor) : null,
     actions: Array.filter(
       actions,
       (action) => isOffered(action) && isInState(action, domain) && isPaidFor(action, domain),

@@ -157,6 +157,9 @@ export const methodReturnPage = (token: Redacted.Redacted, gateway: GatewayName)
 export const sharedInvoicesPage = (token: Redacted.Redacted) =>
   link(() => CustomerRoute.SharedInvoices.href({ params: { token: Redacted.value(token) } }));
 
+/** Where a customer lets the operator take money from their bank account. */
+export const mandatePage = (token: string) => link(() => CustomerRoute.Mandate.href({ params: { token } }));
+
 /** A page that hands the browser on to a page of a payment processor, with a form that it posts there. */
 export const forwardPage = (note: string) => call(`/api/forward?note=${note}`);
 
@@ -190,7 +193,8 @@ export const membersPage = linkWithin(() => CustomerRoute.Members.href());
 export const memberPage = (id: ContactId) => linkWithin(() => CustomerRoute.Member.href({ params: { id } }));
 export const contactsPage = linkWithin(() => CustomerRoute.Contacts.href());
 export const homePage = linkWithin(() => CustomerRoute.Home.href());
-export const servicesPage = linkWithin(() => CustomerRoute.Services.href());
+/** Websites, other services and domains, all of which a mail can be about. */
+export const productsPage = linkWithin(() => CustomerRoute.Products.href());
 export const servicePage = (id: ServiceId) => linkWithin(() => CustomerRoute.Service.href({ params: { id } }));
 /** Where its customer chooses another plan for a service. */
 export const planPage = (id: ServiceId) =>

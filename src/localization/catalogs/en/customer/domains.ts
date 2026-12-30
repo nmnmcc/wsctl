@@ -176,7 +176,10 @@ export const domains = {
     unlockConsequence: "Can be moved with the transfer code",
     stages: { unlock: "Unlock", code: "Transfer code", request: "Order at the new provider", done: "Done" },
     code: "Transfer code",
-    showCode: "Show",
+    showCode: "Show transfer code",
+    /** Where nothing here can show it. */
+    askCode: "Request transfer code",
+    elsewhere: "Move to another provider",
     lockedFirst: "Only while not locked",
     mailed: (email: string) => `Sent by the registrar to ${email}`,
     records: "DNS records here stop working",

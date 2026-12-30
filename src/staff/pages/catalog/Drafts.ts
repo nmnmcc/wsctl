@@ -51,7 +51,7 @@ export const partsOn = {
     "farewellTemplateId",
     "suspendsParent",
   ],
-  ProductMatch: ["upgrades", "addons", "parents", "optionGroups"],
+  ProductMatch: ["upgrades", "addons", "parents", "optionGroups", "recommended"],
 } as const satisfies Record<string, ReadonlyArray<ProductPart>>;
 
 export const EditingTab = Schema.Literals(Struct.keys(partsOn));
@@ -113,6 +113,7 @@ export const partNames = ({
     addons: own.addons,
     parents: catalog.forProducts,
     optionGroups: titles.OptionGroups,
+    recommended: own.recommended,
   };
 };
 

@@ -3,8 +3,9 @@ import { assert, layer } from "@effect/vitest";
 import { Effect, String } from "effect";
 import type { Page } from "playwright-core";
 
-import { asked, listenTo, opened, thereAre, wide } from "./person.ts";
-import { at, firstOf, Office, services } from "./walk.ts";
+import { Installation } from "./installation.ts";
+import { asked, browsers, listenTo, opened, thereAre, visitor, wide } from "./person.ts";
+import { at, fillCart, firstOf, looks, Office, services } from "./walk.ts";
 
 const go = (page: Page, address: string) => asked(() => page.goto(at(address), { waitUntil: "networkidle" }));
 const press = (page: Page, name: string) => asked(() => page.getByRole("button", { name, exact: true }).click());
@@ -94,6 +95,46 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The produc
       yield* go(page, "/store/web-hosting/agency");
       yield* asked(() => page.getByRole("heading", { name: "Business", exact: true }).waitFor());
       assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("are recommended beside others with a reason, on the page of these and in the cart", () =>
+    Effect.gen(function* () {
+      const { url } = yield* Installation;
+      const page = yield* opened(yield* Office);
+      const problems = listenTo(page);
+      yield* asked(() => page.setViewportSize(wide));
+      yield* go(page, "/admin/products?search=starter");
+      yield* follow(page, "Starter");
+      yield* follow(page, "Extras and changes");
+      yield* press(page, "Add recommendation");
+      yield* asked(() =>
+        page.locator(".menu-body:popover-open").getByRole("button", { name: "VPS S", exact: true }).click(),
+      );
+      yield* fill(page, "recommended.0.reason.en", "For what needs a server of its own");
+      yield* looks(page, problems);
+      yield* asked(() => page.setViewportSize(wide));
+      yield* press(page, "Save");
+      yield* follow(page, "Publish 1 change");
+      yield* press(page, "Publish 1 change");
+      yield* asked(() => page.getByText("Unpublished", { exact: true }).waitFor({ state: "detached" }));
+
+      const visitors = yield* visitor(yield* browsers, { baseURL: url, locale: "en" });
+      const shop = yield* opened(visitors);
+      const wrong = listenTo(shop);
+      yield* go(shop, "/store/web-hosting/starter");
+      const beside = shop.locator("main section", {
+        has: shop.getByRole("heading", { name: "Goes well with it", exact: true }),
+      });
+      yield* asked(() => beside.getByText("For what needs a server of its own", { exact: true }).waitFor());
+      yield* looks(shop, wrong);
+      yield* fillCart(shop);
+      const cart = shop.getByRole("dialog", { name: "Cart" });
+      yield* asked(() => cart.getByText("For what needs a server of its own", { exact: true }).waitFor());
+      yield* looks(shop, wrong);
+      yield* asked(() => cart.getByRole("link", { name: "VPS S", exact: true }).click());
+      yield* asked(() => shop.waitForURL("**/store/virtual-servers/vps-s"));
+      assert.deepStrictEqual([...problems, ...wrong], []);
     }).pipe(Effect.scoped),
   );
 
@@ -265,11 +306,17 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The produc
       yield* press(page, "Save");
       yield* seen(page, "Suspension at €20.00");
       yield* follow(page, "Enter a reading");
-      yield* asked(() => page.getByRole("dialog").getByLabel("Disk space").fill("20480"));
-      yield* asked(() => page.getByRole("dialog").getByLabel("Mailboxes").fill("30"));
+      yield* asked(() => page.getByRole("dialog").getByLabel("Disk space").fill("204800"));
+      yield* asked(() => page.getByRole("dialog").getByLabel("Mailboxes").fill("138"));
       yield* press(page, "Save");
-      yield* asked(() => part.getByRole("cell", { name: "20 GB", exact: true }).waitFor());
-      yield* asked(() => part.getByRole("cell", { name: "30", exact: true }).waitFor());
+      yield* seen(page, "Usage saved");
+      // With figures in it, there is still room for all of its columns.
+      yield* go(page, `/admin/services/${id}`);
+      yield* asked(() =>
+        part.getByRole("columnheader", { name: "Unit price", exact: true }).waitFor({ timeout: 5000 }),
+      );
+      yield* asked(() => part.getByRole("cell", { name: "200 GB", exact: true }).waitFor());
+      yield* asked(() => part.getByRole("cell", { name: "138", exact: true }).waitFor());
       assert.deepStrictEqual(problems, []);
     }).pipe(Effect.scoped),
   );
@@ -418,7 +465,7 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The produc
       yield* asked(() => row.waitFor());
       assert.include(yield* asked(() => row.innerText()), "€4.00");
 
-      yield* go(page, "/store/web-hosting/business");
+      yield* go(page, "/store/web-hosting/business?currency=EUR");
       yield* seen(page, "From 0 to 50, in steps of 20");
       yield* asked(() => page.getByLabel(/^Room for mail/u).fill("40"));
       yield* asked(() => page.getByText("Room for mail: 40 GB").first().waitFor());

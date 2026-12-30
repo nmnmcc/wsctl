@@ -24,6 +24,7 @@ import { TaskTopic } from "#domain/DailyRules";
 import { PostponableId, ScheduleFilter } from "#domain/DailySchedule";
 import { DailyEntryFilter, DailyFilter, DailyTask } from "#domain/DailyWork";
 import { DataRequestFilter } from "#domain/DataRequests";
+import { DebitFilter } from "#domain/Debits";
 import { DisputeFilter } from "#domain/Disputes";
 import { DomainFindingFilter } from "#domain/DomainFindings";
 import { StaffDomainFilter } from "#domain/Domains";
@@ -60,6 +61,8 @@ import {
   CustomerNoteId,
   DailyRunId,
   DataRequestId,
+  DebitFileId,
+  DebitId,
   DepartmentId,
   DispatchId,
   DisputeId,
@@ -612,6 +615,20 @@ export const StaffRoute = Route.union({
       find: Schema.optionalKey(OptionalLine),
       do: Schema.optionalKey(Schema.Literal("upload")),
     },
+  }),
+  Debits: Route.make("/admin/debits", {
+    search: {
+      state: DebitFilter.fields.state,
+      before: DebitFilter.fields.before,
+      /** The files before this one. */
+      files: Schema.optionalKey(DebitFileId),
+      /** The one of which somebody notes that it came back. */
+      returned: Schema.optionalKey(DebitId),
+    },
+  }),
+  DebitFile: Route.make("/admin/debits/files/:id", {
+    params: { id: DebitFileId },
+    search: { before: DebitFilter.fields.before, returned: Schema.optionalKey(DebitId) },
   }),
   NewTransaction: Route.make("/admin/customers/:id/new-transaction", {
     params: { id: CustomerId },
@@ -1380,6 +1397,8 @@ export const needs: Readonly<Record<Tag, Need | ReadonlyArray<Permission> | "any
   Corrections: "billing",
   Transactions: "billing",
   BankEntries: "billing",
+  Debits: "billing",
+  DebitFile: "billing",
   NewTransaction: "billing",
   Transaction: "billing",
   Disputes: "billing.disputes",

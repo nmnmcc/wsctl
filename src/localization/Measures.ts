@@ -25,14 +25,16 @@ export const limitText = (
 export const usedText = ({ format }: { readonly format: Format }, metric: Metric, used: Quantity): string =>
   measures[metric].isSize ? format.quantity(used) : format.number(used / thousandths);
 
-/** What one of it costs. What is counted says by its name of what. */
+/** What one of it costs: each month, unless it is all that went through. What is counted says by its name of what. */
 export const unitPriceText = (
-  { format, messages }: { readonly format: Format; readonly messages: Pick<SharedMessages, "metering"> },
+  { format, messages }: { readonly format: Format; readonly messages: Pick<SharedMessages, "metering" | "vocabulary"> },
   metric: Metric,
   { currency, price }: { readonly price: UnitPrice; readonly currency: Currency },
 ): string => {
   const each = format.unitPrice(price, currency);
-  return measures[metric].isSize ? messages.metering.perUnit(each, format.unitOfQuantity) : each;
+  const { comesTo, isSize } = measures[metric];
+  const unit = isSize ? messages.metering.perUnit(each, format.unitOfQuantity) : each;
+  return comesTo === "average" ? messages.vocabulary.price.monthly(unit) : unit;
 };
 
 type Wording = Pick<Words<Pick<Messages, "vocabulary">>, "format" | "messages" | "translate">;

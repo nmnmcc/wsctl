@@ -20,6 +20,7 @@ whatever it says it does. Install only plugins whose source you have read, or wh
 | Package                             | Brings                                        |
 | ----------------------------------- | --------------------------------------------- |
 | `@nmnmcc/wsctl-bank-transfer`       | Bank transfer                                 |
+| `@nmnmcc/wsctl-sepa-debit`          | SEPA direct debit through the own bank        |
 | `@nmnmcc/wsctl-stripe`              | Stripe                                        |
 | `@nmnmcc/wsctl-paypal`              | PayPal                                        |
 | `@nmnmcc/wsctl-gocardless`          | GoCardless                                    |
@@ -490,7 +491,9 @@ and `Registrar.isRenewed` whether it has its years.
 which an invoice names, and an e-invoice as a transfer to the operator or as a payment through a service), with `charges`
 whether an account there can charge what customers keep, what staff switch on at the provider for its notifications, and
 `open`, which gives the provider for settings. It has either `checkout` or,
-if customers pay by themselves and staff enter what arrives, `instructions`. What it can do besides, it says by having it:
+if customers pay by themselves and staff enter what arrives, `instructions`. If the operator collects the money by SEPA debits
+through their own bank, it is nothing but `debits`: who takes the money, and how many days before customers hear of it. wsctl does
+[all the rest](billing.md#debits-through-your-own-bank) itself. What it can do besides, it says by having it:
 
 | Function or value                            | What it does                                                                                                                                                                                                                                                                                                                    |
 | -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

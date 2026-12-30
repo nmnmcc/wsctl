@@ -81,7 +81,7 @@ layer(World.layer, { buildPerTest: true })("The page of a payment", (test) => {
       const month = CalendarDate.make("2025-02-15");
       assert.deepStrictEqual(Array.map(view.paidFor, Struct.pick(["next", "state", "until"])), [
         {
-          state: { _tag: "Service", status: "active" },
+          state: { _tag: "Service", status: "active", waitsUntil: null },
           until: month,
           next: { day: month, price: World.dollars(1000) },
         },

@@ -24,7 +24,6 @@ import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { CorrectionState } from "./CorrectionState.ts";
-import { InvoiceViews } from "./InvoiceViews.ts";
 
 class ListCorrections extends UiHttpApi.QueryService<ListCorrections>()("customer/ListCorrections", {
   ...queries,
@@ -79,7 +78,6 @@ export const Corrections = Html.component({
                 }),
               ],
             }),
-            InvoiceViews(h, texts, "Corrections"),
             Option.isSome(summary) &&
               Figures(h, [
                 [own.credited(year), format.money(summary.value.credited)],

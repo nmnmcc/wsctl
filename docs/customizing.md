@@ -89,7 +89,8 @@ Customers who are signed in see [an overview of what they have](billing.md#the-f
 
 **Store** in the menu leads to the list of everything that is on sale, with a tab for each product group. Above it, visitors
 choose where they are, in which currency they read prices, and whether these are **With taxes** or **Without taxes**. As long as
-they have not chosen, the country is that of your company, and the prices are as you have entered them. Their browser remembers the
+they have not chosen, the country is that of your company, the currency is the one of the country if you have it, and the prices
+are as you have entered them. A country that they give at the checkout holds in the store as well. Their browser remembers the
 choice for a year. Below the list stands [which taxes](billing.md#taxes) come to the prices or are in them, or that there are none.
 Customers who are signed in see the currency and the taxes of their account.
 
@@ -129,7 +130,8 @@ somebody has already can be transferred in the same step, or stay where they are
 Beside the form stands the order as it is configured: what is due now, and what comes when after that. **12-month total** opens what
 all of it costs in the first year, item by item, beside the same in another cycle, and on which days it is paid. Renewals are told
 with the taxes of today. **Checkout** goes on at once, and **Add to cart** is for whoever wants more than that. The cart opens in
-front of every page, with one line for each thing that is paid for. What is taken out can be put back for some seconds.
+front of every page, with one line for each thing that is paid for. The pencil beside a product leads back to its configuration,
+filled in as it was, and **Update cart** puts it in the same place again. What is taken out can be put back for some seconds.
 
 ### The cart and the checkout
 
@@ -235,7 +237,8 @@ today and the code to copy into your pages: the script, which belongs once into 
 The script asks the store from the browser, so only the addresses that you name there under **Company websites** get its
 answers, once that is published. The list says whether their pages have asked yet, how often in the last 30 days, and when
 the last time was. The script writes text only, never markup, in the language of the page as far as wsctl
-has it, and the currency is the usual one unless `data-wsctl-currency` names another. The price is that of the shortest
+has it, and the currency is the one of your country, or your default one if you do not have that, unless `data-wsctl-currency`
+names another. The price is that of the shortest
 period, unless `data-wsctl-cycle` names another, such as `annually`. The block of a product can show its name or its
 description as well, with `data-wsctl-name` or `data-wsctl-description` in place of `data-wsctl-price`. The form and the
 links are plain HTML and need no script.

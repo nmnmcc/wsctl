@@ -4,7 +4,13 @@ import { Array } from "effect";
 import { type CustomerNeed, isOnErrand, mayAccess } from "#domain/Access";
 import { type OwnServiceView, ServicePart } from "#domain/Services";
 import type { CustomerVisit } from "#domain/Site";
-import { type ContactPermission, isLiveService, isRunningService } from "#domain/Vocabulary";
+import {
+  type ContactPermission,
+  type DomainStatus,
+  isLiveDomain,
+  isLiveService,
+  isRunningService,
+} from "#domain/Vocabulary";
 
 /** What somebody may do in the account whose pages they see. */
 const allowedTo =
@@ -61,6 +67,19 @@ export const rightsOf = (
   };
 };
 export type ServiceRights = ReturnType<typeof rightsOf>;
+
+/** Where one sees a website. Nobody does as long as its domain is still to be registered, or leads to where it comes from. */
+export const websiteAt = ({
+  domain,
+  isWebsite,
+  registration,
+  status,
+}: Pick<OwnServiceView, "domain" | "isWebsite" | "status"> & {
+  readonly registration: { readonly status: DomainStatus } | null;
+}): string | null =>
+  isWebsite && status === "active" && domain !== null && (registration === null || isLiveDomain(registration.status))
+    ? `https://${domain}`
+    : null;
 
 /** The pages beside the first one that have something to show. */
 export const partsOf = (

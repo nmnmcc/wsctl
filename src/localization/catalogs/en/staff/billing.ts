@@ -1,5 +1,6 @@
 import type { BankEntryState, StatementColumn } from "#domain/BankEntries";
 import type { BillableShelf, Step } from "#domain/Billables";
+import type { DebitFileState, DebitReturn, DebitState } from "#domain/Debits";
 
 import { type Count, pluralOf } from "../../../Plural.ts";
 
@@ -260,6 +261,43 @@ export const billing = {
     sums: "Total",
     net: "Net",
   },
+  debits: {
+    none: "No direct debits",
+    states: {
+      waiting: "Waiting for a file",
+      filed: "In a file",
+      taken: "Collected",
+      returned: "Returned",
+      dropped: "Left out",
+    } satisfies Readonly<Record<DebitState, string>>,
+    reasons: {
+      funds: "Not enough money",
+      account: "Account closed or wrong",
+      mandate: "No valid mandate",
+      objection: "Refund demanded by the account holder",
+      other: "Other reason",
+    } satisfies Readonly<Record<DebitReturn, string>>,
+    files: { made: "To hand in", handedIn: "At the bank", collected: "Collected" } satisfies Readonly<
+      Record<DebitFileState, string>
+    >,
+    day: "Debit date",
+    dueOn: "Not before",
+    handInBy: "Hand in by",
+    allFiles: "Debit files",
+    account: "Debited account",
+    debits: "Direct debits",
+    returned: "Returned",
+    waiting: "Waiting for a file",
+    create: "Create file",
+    download: "Download file",
+    handedIn: "Mark as handed in",
+    discard: "Discard file",
+    question: (name: string) => `Discard ${name}`,
+    consequence: "Its direct debits wait for another file",
+    leaveOut: "Leave out",
+    giveBack: "Record return",
+    reason: "Reason",
+  },
   bank: {
     upload: "Upload statement",
     none: "No bank payments",
@@ -319,6 +357,8 @@ export const billing = {
     automaticHint: "If number, payer and amount agree",
     byHand: "Manual",
     importing: (n: Count) => plural(n, { one: `Import ${n.text} payment`, other: `Import ${n.text} payments` }),
+    cameBack: (count: Count) =>
+      plural(count, { one: `${count.text} direct debit returned`, other: `${count.text} direct debits returned` }),
     entered: (fresh: Count, matched: Count) => `${fresh.text} imported, ${matched.text} matched`,
   },
   money: {

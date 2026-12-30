@@ -68,6 +68,7 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The pages"
           at("/pay/token"),
           at("/invoice-files/token"),
           at("/payment-method/token"),
+          at("/mandate/token"),
           at("/consent/stopped?why=address"),
         ]);
         const context = yield* visitor(browser, { baseURL: url, locale: "de" });

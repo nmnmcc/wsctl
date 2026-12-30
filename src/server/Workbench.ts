@@ -7,6 +7,7 @@
 import { and, eq, inArray, isNotNull, isNull, lt, not, or, type SQL, sql, type SQLWrapper } from "drizzle-orm";
 import { Array, DateTime, Effect, HashMap, Option, Predicate, Schema, Stream, Struct } from "effect";
 
+import * as Amount from "#domain/Amount";
 import { addDays, CalendarDate } from "#domain/CalendarDate";
 import { reach } from "#domain/DueBy";
 import { NotFound } from "#domain/Errors";
@@ -42,6 +43,7 @@ import { ordered } from "./database/Ordered.ts";
 import * as tables from "./database/schema/index.ts";
 import { folded, matching, searchable } from "./database/Search.ts";
 import * as DataRequests from "./DataRequests.ts";
+import { inEuros } from "./Debits.ts";
 import * as Described from "./Described.ts";
 import { isMissed } from "./Failures.ts";
 import * as Filing from "./Filing.ts";
@@ -66,6 +68,8 @@ const {
   currencies,
   customers,
   dataRequests,
+  debitFiles,
+  debits,
   disputes,
   domainFindings,
   domains,
@@ -132,6 +136,7 @@ const endIn = (zone: DateTime.TimeZone) => (day: SQLWrapper) =>
 
 /** Where each kind of what waits is. */
 const sources = Effect.fnUntraced(function* (seen: Sight) {
+  const { currency: euro } = inEuros(Amount.zero);
   const { settings, today } = yield* Office;
   const filings = yield* TaxReturns.waiting;
   const endOf = endIn(settings.timeZone);
@@ -263,6 +268,22 @@ const sources = Effect.fnUntraced(function* (seen: Sight) {
       since: quotes.askedAt,
       said: sql`'wish', (select ${quoteMessages.wish} -> '_tag' from ${quoteMessages}
         where ${quoteMessages.quoteId} = ${quotes.id} order by ${quoteMessages.id} desc limit 1)`,
+    },
+    DebitFile: {
+      id: debitFiles.id,
+      from: sql`${debitFiles}`,
+      where: isNull(debitFiles.handedInAt),
+      about: nothing,
+      customerId: nothing,
+      text: folded(debitFiles.name),
+      since: debitFiles.madeAt,
+      day: debitFiles.handInBy,
+      said: sql`'name', ${debitFiles.name},
+        'count', (select count(*) from ${debits} where ${debits.fileId} = ${debitFiles.id}),
+        'total', jsonb_build_object(
+          'amount', (select sum(${debits.amount}) from ${debits} where ${debits.fileId} = ${debitFiles.id}),
+          'currency', jsonb_build_object('code', ${euro.code}::text, 'decimals', ${euro.decimals}::int)
+        )`,
     },
     TaxReturn: {
       id: taxReturns.id,
@@ -454,7 +475,16 @@ const entryOf = (besides?: SQL) => sql`jsonb_build_object(
 const isRelated = Schema.is(Related);
 
 /** Something that waits although the record is gone that it is about, or is not for everybody who sees it. */
-const isLoose = Waiting.isAnyOf(["Todo", "Failure", "Invoices", "Payout", "DataRequest", "Permission", "TaxReturn"]);
+const isLoose = Waiting.isAnyOf([
+  "Todo",
+  "Failure",
+  "Invoices",
+  "Payout",
+  "DataRequest",
+  "Permission",
+  "DebitFile",
+  "TaxReturn",
+]);
 
 const rowsOf = Effect.fnUntraced(function* (
   wanted: Wanted,
@@ -661,7 +691,7 @@ const standing = Effect.fnUntraced(function* ({ id, kind }: Entry) {
     ? what.subject
     : Waiting.guards.Permission(what)
       ? what.asker.name
-      : Waiting.guards.TaxReturn(what)
+      : Waiting.guards.TaxReturn(what) || Waiting.guards.DebitFile(what)
         ? what.name
         : yield* Option.match(record, { onNone: () => Effect.succeed(""), onSome: nameOf });
   return { assignee, work: { kind, about, subject } };

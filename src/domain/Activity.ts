@@ -297,6 +297,11 @@ export const Activity = Schema.TaggedUnion({
   BankEntriesIgnored: { count: Schema.Int },
   /** They are to be matched after all. */
   BankEntriesReopened: { count: Schema.Int },
+  /** Debits were put into a file for the bank. */
+  DebitFileMade: { name: Text, count: Schema.Int, amount: Money },
+  DebitFileHandedIn: { name: Text },
+  /** The bank never got it, and what was in it waits for another one. */
+  DebitFileWithdrawn: { name: Text },
   /** Several invoices can be paid at once. */
   InvoicesGathered: { invoices: Schema.Array(Text), amount: Money },
   /** Somebody else can pay some invoices with a link, which was sent to nobody if there is no recipient. */

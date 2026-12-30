@@ -6,6 +6,7 @@ import { Price } from "./Amount.ts";
 import { addDays, CalendarDate, isBefore } from "./CalendarDate.ts";
 import { Quantity } from "./Cart.ts";
 import { Choices } from "./Choice.ts";
+import { waitsUntil } from "./ContractWithdrawals.ts";
 import { FilledField } from "./CustomFields.ts";
 import { Cycle, Recurring } from "./Cycle.ts";
 import { Agreed } from "./Discount.ts";
@@ -387,6 +388,7 @@ export const ServiceEntry = Schema.Struct({
   /** The service that it is an add-on for. */
   parentId: Schema.NullOr(ServiceId),
   status: ServiceStatus,
+  waitsUntil,
   quantity: Schema.Int,
   cycle: Cycle,
   /** What each period costs. A customer reads it with the taxes, and staff read what was agreed. */
@@ -560,6 +562,8 @@ export const OwnServiceView = Schema.Struct({
   abilities: PanelAbilities,
   /** The operating system that was chosen for it, which is not among the options then. */
   system: Schema.NullOr(ChosenOption),
+  /** Whether it is suspended for a debt and runs again by itself once that is paid. */
+  runsOncePaid: Schema.Boolean,
   /** Whether it could not be set up at once, which the operator knows. */
   isDelayed: Schema.Boolean,
   /** Whether wsctl keeps its password and tells it to whoever asks, if they may get into its panel. */

@@ -67,6 +67,8 @@ export const Waiting = Schema.TaggedUnion({
   DataRequest: { request: DataRequestKind },
   /** A customer has written about a quote, and nobody has answered. */
   Quote: { wish: Schema.NullOr(Schema.Literals(["Change", "Again"])) },
+  /** Debits that are to be handed in at the bank, a day before they are taken. */
+  DebitFile: { name: Schema.String, count: Schema.Int, total: Money },
   /** The oldest period of a tax return that is over and not filed yet. */
   TaxReturn: { name: Schema.String, span: Span },
   /** A colleague asks for what their role does not let them do. */
@@ -109,6 +111,7 @@ export const needsOfWaiting: Readonly<Record<QueueKind, Permission | "any">> = {
   Payout: "billing",
   DataRequest: "customers.close",
   Quote: "billing",
+  DebitFile: "billing",
   TaxReturn: "billing",
   Permission: "admins",
   Todo: "any",
@@ -127,6 +130,7 @@ export const needsOfHanding: typeof needsOfWaiting = {
   Payout: "billing.change",
   DataRequest: "customers.close",
   Quote: "billing.change",
+  DebitFile: "billing.change",
   TaxReturn: "billing.change",
   Permission: "admins.change",
   Todo: "any",
@@ -145,6 +149,7 @@ export const ListedKind = QueueKind.pick([
   "Payout",
   "DataRequest",
   "Quote",
+  "DebitFile",
   "TaxReturn",
   "Permission",
   "Failure",

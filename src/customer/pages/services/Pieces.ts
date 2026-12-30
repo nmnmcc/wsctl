@@ -6,7 +6,7 @@ import { Html } from "effect/ui/html";
 
 import { Part } from "#components/Record";
 import { Breaking, Status } from "#components/Show";
-import { CertificateBadge, DomainBadge, LeadingBadge, ServiceBadge } from "#components/Status";
+import { CertificateBadge, LeadingBadge, OwnDomainBadge, OwnServiceBadge } from "#components/Status";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import type { CalendarDate } from "#domain/CalendarDate";
@@ -146,7 +146,7 @@ export const Pieces = Html.component({
     const halted = service.status === "suspended" ? service.suspendedOn : null;
     const isHalted = service.status === "suspended";
     const ending = isHalted
-      ? ServiceBadge(h, words, service.status)
+      ? OwnServiceBadge(h, words, service)
       : lastDay === null
         ? null
         : Status(h, "warn", texts.services.service.asked);
@@ -217,14 +217,14 @@ export const Pieces = Html.component({
               )
             : seen !== null
               ? LeadingBadge(h, words, seen.leading)
-              : registration !== null && DomainBadge(h, words, registration.status),
-        Hosting: () => ending ?? ServiceBadge(h, words, service.status),
+              : registration !== null && OwnDomainBadge(h, words, registration),
+        Hosting: () => ending ?? OwnServiceBadge(h, words, service),
         Certificate: () => seen !== null && CertificateBadge(h, words, seen.certificateState),
         Mail: () => ending,
         Backups: () => ending,
         Addon: (which) => {
           const addon = addonIn(which);
-          return addon !== null && (ending ?? ServiceBadge(h, words, addon.status));
+          return addon !== null && (ending ?? OwnServiceBadge(h, words, addon));
         },
       });
     const since = halted !== null && format.day(halted);

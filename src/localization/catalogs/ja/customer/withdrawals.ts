@@ -17,9 +17,13 @@ export const withdrawals: CustomerTexts["withdrawals"] = {
   received: "撤回を受け付けました",
   instructions: "撤回に関する説明",
   waiting: "撤回期間の終了後に開始",
+  starts: (day) => `${day} に開始`,
   beginNow: "今すぐ開始",
   begun: "開始を請求しました",
-  otherwise: "チェックしない場合、撤回期間の終了後に開始します",
+  otherwise: (day, unreserved) =>
+    unreserved === null
+      ? `チェックしない場合、最短で ${day} に開始します`
+      : `チェックしない場合、最短で ${day} に開始します。それまで登録も確保もされないドメイン：${unreserved}`,
   must: "この注文に必要です",
   order: (order) => `注文 ${order}`,
   exempt: (names) => `撤回権なし：${names}`,

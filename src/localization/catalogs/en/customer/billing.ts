@@ -64,7 +64,10 @@ export const billing = {
     pending: "Payment under way",
     /** Beside it, for whoever has left the page of the provider without paying. */
     payAgain: "Pay again",
+    awaitedUntil: "Payment awaited until",
+    takenOn: "Debit date",
     awaited: "Payment under way, may take a few days",
+    awaitedOn: (day: string) => `Payment under way, debited on ${day}`,
     failed: "Payment failed",
     payAmount: (amount: string) => `Pay ${amount}`,
     noWay: "No payment method for this invoice",
@@ -97,11 +100,16 @@ export const billing = {
     },
     transfer: {
       code: "QR code for banking apps",
+      /** What a telephone that cannot scan itself does with it. */
+      picture: "Send code to an app",
       announce: "Transfer made",
       /** What comes of pressing that button. */
       onceAnnounced: (button: string): string => `After “${button}”`,
       /** What does not happen until a day, as the money is waited for. */
       spared: "No reminder, charge or suspension until",
+      /** The same if what is paid for is suspended already. */
+      sparedSuspended: "No reminder or charge until",
+      suspended: "Suspension ends once the transfer has arrived, which can take a few days",
       withdraw: "Transfer not made",
       until: "Transfer due by",
       details: "Transfer details",
@@ -163,6 +171,14 @@ export const billing = {
     between: (minimum: string, maximum: string) => `From ${minimum} to ${maximum}`,
     empty: "No changes",
   },
+  mandate: {
+    holder: "Account holder",
+    creditor: "Payee",
+    first: "First debit",
+    on: (number: string, amount: string, day: string) => `${number}: ${amount} on ${day}`,
+    give: "Give mandate",
+    over: "Page expired",
+  },
   payMethods: {
     left: "Payment method saved",
     chargedNow: "Charged right away",
@@ -219,7 +235,7 @@ export const billing = {
     search: "Number or subject",
     ask: "Request a quote",
     askAgain: "Request again",
-    asked: "Reply pending",
+    asked: (company: string) => `Waiting for ${company}`,
     sentOn: "Sent",
     version: "Version",
     about: "Description",

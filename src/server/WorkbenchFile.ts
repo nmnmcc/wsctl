@@ -72,6 +72,7 @@ const saidOf = (wording: Wording, { contents, record, what }: QueueEntry): Said 
       contents: record?._tag === "Quote" ? record.subject : "",
       reason: wish === null ? "" : vocabulary.quoteWish[wish],
     }),
+    DebitFile: ({ name, total }) => ({ subject: name, amount: total }),
     TaxReturn: ({ name, span }) => ({ subject: name, contents: format.span(span) }),
     Permission: ({ asker }) => ({ subject: asker.name }),
     Todo: ({ title }) => ({ subject: todoTitle(wording, title), contents: subject }),

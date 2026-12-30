@@ -5,9 +5,10 @@ import type { Html } from "effect/ui/html";
 import { Part } from "#components/Record";
 import { Notice, Status } from "#components/Show";
 import { Stages } from "#components/Stages";
-import { InvoiceBadge } from "#components/Status";
+import { InvoiceBadge, WaitingBadge } from "#components/Status";
 import { Table } from "#components/Table";
 import type { Wording } from "#components/Words";
+import type { CalendarDate } from "#domain/CalendarDate";
 import type { OrderView } from "#domain/Orders";
 import type { DomainDirection } from "#domain/Store";
 import type { CustomerTexts } from "#localization/catalogs/en/customer/index";
@@ -36,6 +37,7 @@ export const Progress = <M>(
     missing = null,
     operator,
     order,
+    waitsUntil,
     what,
   }: {
     readonly order: Placed;
@@ -45,6 +47,8 @@ export const Progress = <M>(
     readonly last: string;
     /** The same as a task. */
     readonly what: string;
+    /** The day on which that begins, if it waits for one. */
+    readonly waitsUntil: CalendarDate | null;
     /** What the customer still has to say for it. */
     readonly missing?: string | null;
     /** Whether the operator has failed at it, and knows that. */
@@ -97,7 +101,13 @@ export const Progress = <M>(
       what,
       by: operator,
       state:
-        stage !== "setup" || missing !== null ? waiting : isDelayed ? () => Status(h, "warn", own.delayed) : underWay,
+        waitsUntil !== null
+          ? () => WaitingBadge(h, words, waitsUntil)
+          : stage !== "setup" || missing !== null
+            ? waiting
+            : isDelayed
+              ? () => Status(h, "warn", own.delayed)
+              : underWay,
     },
     ...Option.match(Array.last(directions), {
       onNone: () => [],

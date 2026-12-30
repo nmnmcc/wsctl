@@ -581,6 +581,29 @@ export const productAddons = snakeCase.table(
   ],
 );
 
+/** The products that the store shows beside a product, as they go well with it. */
+export const productRecommendations = snakeCase.table(
+  "product_recommendations",
+  {
+    productId: uuid()
+      .$type<ProductId>()
+      .notNull()
+      .references(() => products.id, { onDelete: "cascade" }),
+    recommendedId: uuid()
+      .$type<ProductId>()
+      .notNull()
+      .references(() => products.id, { onDelete: "cascade" }),
+    position: integer().notNull(),
+    /** Why, as customers read it. */
+    reason: json(MaybeLine).notNull().default({}),
+  },
+  (t) => [
+    primaryKey({ columns: [t.productId, t.recommendedId] }),
+    index().on(t.recommendedId),
+    check("product_recommendations_other", sql`${t.productId} <> ${t.recommendedId}`),
+  ],
+);
+
 /** Configurable options that some products share. */
 export const optionGroups = snakeCase.table("option_groups", {
   id: id<OptionGroupId>(),

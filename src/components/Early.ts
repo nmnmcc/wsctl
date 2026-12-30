@@ -112,8 +112,11 @@ export type UnsentMark = "data-unsent";
     const marked = [...document.querySelectorAll<HTMLFormElement>(`form[${unsentMark}]`)];
     if (marked.length === 0) return;
     try {
-      const drawer: InBrowser | null = JSON.parse(window.localStorage.getItem(unsentKey) ?? "null");
-      for (const { name, texts, until } of drawer?.forms ?? []) {
+      // That of a stranger is gone with the window.
+      const drawers: ReadonlyArray<InBrowser | null> = [window.localStorage, window.sessionStorage].map((storage) =>
+        JSON.parse(storage.getItem(unsentKey) ?? "null"),
+      );
+      for (const { name, texts, until } of drawers.flatMap((drawer) => drawer?.forms ?? [])) {
         const form = marked.find((one) => one.getAttribute(unsentMark) === name);
         if (form === undefined || until <= Date.now()) continue;
         for (const [path, text] of Object.entries(texts)) {

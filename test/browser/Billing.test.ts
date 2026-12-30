@@ -15,7 +15,7 @@ import { ReceivedPayment } from "#domain/Payments";
 
 import { Installation } from "./installation.ts";
 import { owing } from "./owing.ts";
-import { asked, browsers, entryIn, listenTo, obstacles, opened, signIn, visitor, wide } from "./person.ts";
+import { asked, browsers, entryIn, listenTo, narrow, obstacles, opened, signIn, visitor, wide } from "./person.ts";
 import { at, firstUnpaid, Office, services } from "./walk.ts";
 
 layer(services, {
@@ -270,6 +270,12 @@ layer(services, {
       yield* asked(() => theirs.locator("main [name=email]").fill("books@example.net"));
       yield* asked(() => theirs.locator("main .button-main").click());
       yield* asked(() => theirs.waitForURL("**/pay/*/transfer/banktransfer"));
+      // A telephone cannot scan what it shows itself, so its apps get the code as a picture.
+      yield* asked(() => theirs.setViewportSize(narrow));
+      const picture = theirs.waitForEvent("download");
+      yield* asked(() => theirs.getByRole("button", { name: "Send code to an app" }).click());
+      assert.strictEqual((yield* asked(() => picture)).suggestedFilename(), "qr-code.png");
+      yield* asked(() => theirs.setViewportSize(wide));
       yield* asked(() => theirs.locator("main .button-main").click());
       yield* asked(() => theirs.locator("main .head .status").waitFor());
       yield* asked(() => theirs.goto(address, { waitUntil: "networkidle" }));
@@ -615,6 +621,7 @@ layer(services, {
       yield* asked(() => main.locator("textarea[name=message]").fill("Does mail go on meanwhile?"));
       yield* asked(() => main.locator("aside form button[type=submit]").click());
       yield* asked(() => main.locator(".message").filter({ hasText: "Does mail go on meanwhile?" }).waitFor());
+      assert.strictEqual(yield* asked(() => main.locator("textarea[name=message]").inputValue()), "", "sent once");
 
       const { pathname } = new URL(page.url());
       yield* asked(() => page.goto(`${pathname}?form=change`, { waitUntil: "networkidle" }));

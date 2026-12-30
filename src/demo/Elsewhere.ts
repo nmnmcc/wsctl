@@ -195,6 +195,12 @@ const spaceIn = ({ username }: Panel.Held): SpaceUse => {
   };
 };
 
+/** What the plans of the sample hold, as the store says it. */
+const allowances = {
+  starter: { disk: 10_240, websites: 1, mailboxes: 25 },
+  business: { disk: 51_200, websites: 10, mailboxes: 100 },
+};
+
 const panel = Effect.map(
   Effect.all([Elsewhere, Site, Effect.context<SecureRandom.SecureRandom>()]),
   ([{ accounts }, { url }, random]) => {
@@ -215,12 +221,15 @@ const panel = Effect.map(
       change: ({ options, username }) => change(username, { plan: options["package"] ?? plan }),
       setPassword: ({ username }) => Effect.asVoid(known(accounts.get(username))),
       usage: ({ username }) =>
-        Effect.succeed({
-          // It differs between accounts, and stays the same for each.
-          disk: { used: 400 + (Math.abs(Hash.string(username)) % 4000), limit: 10_240 },
-          websites: { used: 1, limit: 5 },
-          mailboxes: { used: Math.abs(Hash.string(username)) % 9, limit: 25 },
-          databases: { used: Math.abs(Hash.string(username)) % 3, limit: 10 },
+        Effect.map(known(accounts.get(username)), ({ plan: held }) => {
+          const { disk, mailboxes, websites } = held === "business" ? allowances.business : allowances.starter;
+          return {
+            // It differs between accounts, and stays the same for each.
+            disk: { used: 400 + (Math.abs(Hash.string(username)) % 4000), limit: disk },
+            websites: { used: 1, limit: websites },
+            mailboxes: { used: Math.abs(Hash.string(username)) % 9, limit: mailboxes },
+            databases: { used: Math.abs(Hash.string(username)) % 3, limit: 10 },
+          };
         }),
       login: ({ username }) => Effect.succeed(new URL(addressIn({ url: url.href }, path.panel(username)))),
     });

@@ -12,6 +12,9 @@ const shape: Readonly<Record<Shape, string>> = {
   account_number: "4 bis 8 Ziffern",
   affiliate_code: "3 bis 20 Zeichen: a bis z, 0 bis 9",
   iban: "Prüfziffer der IBAN stimmt nicht",
+  sepa_iban: "Keine IBAN eines SEPA-Landes, oder die Prüfziffer stimmt nicht",
+  bank_letters: "Lateinische, griechische oder kyrillische Buchstaben erforderlich",
+  address_needed: "Anschrift erforderlich bei Konten außerhalb des Europäischen Wirtschaftsraums",
   area_with_country: "Region ohne Land",
   whole_account: "Alles, da einige Rechte das ganze Konto betreffen",
   whole_member_state: "Steuersätze nur für ganze Mitgliedstaaten der Europäischen Union veröffentlicht",
@@ -100,7 +103,7 @@ const shape: Readonly<Record<Shape, string>> = {
   unique: "Jeder Eintrag nur einmal",
   secure_address: "Format: https://…",
   word: "Ein Wort, ohne Leerzeichen und Kommas",
-  vat_number: "Format: DE123456789",
+  vat_number: "USt-IdNr. in falschem Format",
   leitweg_id: "Format: 04011000-1234512345-06, mit passenden Prüfziffern",
   bic: "Format: BYLADEM1001, 8 oder 11 Buchstaben und Ziffern",
   peppol_id: "Peppol-ID des Kontos fehlt",
@@ -159,6 +162,7 @@ export const common: Common = {
   moreEffects: (count) => `${count} weitere`,
   late: (days: Count): string =>
     plural(days, { one: `${days.text} Tag überfällig`, other: `${days.text} Tage überfällig` }),
+  waitsUntil: (day) => `Wartet bis ${day}`,
   about: (what, name) => `${what}: ${name}`,
   opened: "Geöffnet",
   numbers: {

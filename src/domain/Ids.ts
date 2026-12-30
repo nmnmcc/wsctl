@@ -402,6 +402,12 @@ export type BankAccountId = typeof BankAccountId.Type;
 
 export const BankEntryId = id().pipe(Schema.brand("BankEntryId"));
 export type BankEntryId = typeof BankEntryId.Type;
+export const MandateId = id().pipe(Schema.brand("MandateId"));
+export type MandateId = typeof MandateId.Type;
+export const DebitId = id().pipe(Schema.brand("DebitId"));
+export type DebitId = typeof DebitId.Type;
+export const DebitFileId = id().pipe(Schema.brand("DebitFileId"));
+export type DebitFileId = typeof DebitFileId.Type;
 export const SettlementId = id().pipe(Schema.brand("SettlementId"));
 export type SettlementId = typeof SettlementId.Type;
 

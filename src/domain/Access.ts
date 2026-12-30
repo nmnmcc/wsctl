@@ -76,6 +76,8 @@ export const CustomerSession = Schema.Struct({
   id: CustomerId,
   /** The name and the address of the account. */
   name: Schema.String,
+  /** The company that it is for. Empty if it is for a person. */
+  company: Schema.String,
   email: Email,
   /** As whom it is worked in, which decides what there is to see and to do. */
   as: Schema.TaggedUnion({

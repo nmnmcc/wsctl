@@ -1884,10 +1884,6 @@ a > :has(> .breaking) {
     & td[data-name]:lang(ja)::before {
       word-break: auto-phrase;
     }
-    /* What is paid neither by the month nor by the year says itself when. */
-    & td:has(> .price-other)::before {
-      content: "";
-    }
     /* Buttons and fields are higher than the name beside them. */
     & td:has(.order, .cell-had, .box) {
       align-items: center;

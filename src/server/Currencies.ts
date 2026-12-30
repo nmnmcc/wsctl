@@ -4,7 +4,7 @@
  */
 import { and, type Column, count, eq, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
-import { Array, Effect, HashMap, Number, Option, Predicate, Result, Struct } from "effect";
+import { Array, Effect, HashMap, Number, Option, pipe, Predicate, Result, Struct } from "effect";
 
 import * as Amount from "#domain/Amount";
 import { Charge } from "#domain/Charge";
@@ -23,7 +23,7 @@ import { convert, type Quoted } from "#domain/Money";
 import { converting, inAnother, type OwnAmount, worth } from "#domain/OwnAmount";
 import { PaidCycle } from "#domain/Prices";
 import * as Rate from "#domain/Rate";
-import type { CurrencyCode } from "#domain/Text";
+import type { CountryCode, CurrencyCode } from "#domain/Text";
 
 import { remembering } from "./database/Changes.ts";
 import { Database, Writer } from "./database/Database.ts";
@@ -32,7 +32,7 @@ import * as Modules from "./Modules.ts";
 import { bank, ExchangeRates, joinedBy, type Quote, type RateSource } from "./modules/ExchangeRates.ts";
 import { asked, audit, first, inquiry, KeptSettings, known, Office, office, operation } from "./Operation.ts";
 import * as OwnAmounts from "./OwnAmounts.ts";
-import { everyCurrency, expectCurrency } from "./Places.ts";
+import { currencies as localCurrencies, everyCurrency, expectCurrency } from "./Places.ts";
 import * as Settings from "./Settings.ts";
 
 const { currencies, prices, tldFees, tldPrices, usagePrices } = tables;
@@ -64,15 +64,26 @@ export const list = remembering<ReadonlyArray<typeof currencies.$inferSelect>>()
 
 type Currency = Effect.Success<typeof list>[number];
 
-/** The currency in which somebody wants to see prices, if it is on offer, or else the default one. */
-export const chosen = Effect.fn("Currencies.chosen")(function* (wanted: CurrencyCode | undefined) {
+/**
+ * The currency in which somebody sees prices: the one that they want, or else what is paid with in the country where they
+ * are, if it is on offer, or else the default one. There is none before wsctl is set up.
+ */
+export const preferred = Effect.fn("Currencies.preferred")(function* (
+  wanted: CurrencyCode | null | undefined,
+  country: CountryCode | null = null,
+) {
   const all = yield* list;
-  const found = Option.orElse(
-    Array.findFirst(all, ({ code }) => code === wanted),
-    () => Array.head(all),
+  const offered = (one: CurrencyCode | null | undefined) => Array.findFirst(all, ({ code }) => code === one);
+  return pipe(
+    offered(wanted),
+    Option.orElse(() => offered(country === null ? null : localCurrencies[country])),
+    Option.orElse(() => Array.head(all)),
   );
-  return yield* known(Effect.succeed(Option.getOrUndefined(found)));
 });
+
+/** The same where something is on sale, which needs one. */
+export const chosen = (wanted: CurrencyCode | null | undefined, country: CountryCode | null = null) =>
+  known(Effect.map(preferred(wanted, country), Option.getOrUndefined));
 
 /** Those beside the default one. */
 export const others = Effect.map(

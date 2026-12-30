@@ -46,7 +46,7 @@ export const TransferEntry = <M>(
       const fields = Fields.of(h, words, form);
       const written = fields.cell("name");
       return fields.form(
-        fields.text(written, { label: domain.name, hint: domain.nameHint }),
+        fields.domain(written, { label: domain.name, hint: domain.nameHint }),
         RegistryRecord(h, {
           key: "checks",
           props: { name: written.value },
@@ -105,7 +105,7 @@ export const RecordEntry = <M>(h: Html.H<M>, words: Wording, { domain }: StoreTe
     view: (form) => {
       const fields = Fields.of(h, words, form);
       return fields.form(
-        fields.text(fields.cell("name"), { label: domain.name, hint: domain.nameHint }),
+        fields.domain(fields.cell("name"), { label: domain.name, hint: domain.nameHint }),
         fields.submit(words.messages.common.search),
       );
     },

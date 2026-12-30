@@ -1,6 +1,7 @@
 /** The pages about one service: a website, a server, or anything else that a customer has. */
-import { Array, Schema } from "effect";
-import { Component } from "effect/ui";
+import { Array, Effect, Option, Schema, Stream } from "effect";
+import { AsyncResult } from "effect/reactivity";
+import { Command, Component, Subscription, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import { LoadedPage } from "#components/Loaded";
@@ -13,7 +14,7 @@ import * as Navigation from "../../Navigation.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { Denied } from "../account/Denied.ts";
-import { hrefOf, ServiceRoute } from "./Address.ts";
+import { hrefOf, movedTo, ServiceRoute } from "./Address.ts";
 import { Backups } from "./Backups.ts";
 import { Cancel } from "./Cancel.ts";
 import { titleOf } from "./Frame.ts";
@@ -80,11 +81,13 @@ const Asked = Html.component({
   },
 });
 
+const Message = UiSchema.TaggedEnum({ Found: { service: OwnServiceView } });
+
 export const Service = Html.component({
   name: "Service",
   props: Schema.Struct({ route: ServiceRoute }),
   model: Schema.Null,
-  message: Schema.Never,
+  message: Message,
   reads: { words: Words },
   queries: {
     service: {
@@ -101,7 +104,24 @@ export const Service = Html.component({
 })
   .make({
     init: () => null,
-    update: ($) => $.model,
+    update: {
+      Found: ($, { service }) => {
+        const address = movedTo($.props.route, service);
+        return address === null ? $.model : $.run(address.pipe(Command.asNoop));
+      },
+    },
+    subscriptions: ({ props: { route }, queries: { service } }) =>
+      Option.match(
+        Option.filter(AsyncResult.value(service), (found) => movedTo(route, found) !== null),
+        {
+          onNone: () => [],
+          onSome: (found) => [
+            Subscription.make("moved", [found.id], () =>
+              Stream.fromEffect(Effect.succeed(Message.Found({ service: found }))),
+            ),
+          ],
+        },
+      ),
     view: (h) => {
       const { route } = h.props;
       const found = route._tag === "Service" || route._tag === "ServicePart" ? h.queries.service : h.queries.site;

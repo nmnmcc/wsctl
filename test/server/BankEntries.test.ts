@@ -128,7 +128,7 @@ layer(World.layer, { buildPerTest: true })("A statement", (test) => {
         },
       ]);
       assert.deepStrictEqual(yield* all, []);
-      assert.deepStrictEqual(yield* enter(first, byItself), { entered: 3, matched: 0 });
+      assert.deepStrictEqual(yield* enter(first, byItself), { entered: 3, matched: 0, returned: 0 });
 
       const next: ReadonlyArray<Line> = [...first, { name: "Ada", amount: "5.00", text: "Again", on: "2025-01-13" }];
       World.isWith((yield* look(next)).accounts[0], {
@@ -136,8 +136,8 @@ layer(World.layer, { buildPerTest: true })("A statement", (test) => {
         known: 3,
         former: { gateway: "banktransfer", isAutomatic: true },
       });
-      assert.deepStrictEqual(yield* enter(next), { entered: 1, matched: 0 });
-      assert.deepStrictEqual(yield* enter(next), { entered: 0, matched: 0 });
+      assert.deepStrictEqual(yield* enter(next), { entered: 1, matched: 0, returned: 0 });
+      assert.deepStrictEqual(yield* enter(next), { entered: 0, matched: 0, returned: 0 });
 
       // What went away is nobody's business here.
       const kept = yield* all;
@@ -188,6 +188,7 @@ layer(World.layer, { buildPerTest: true })("A statement", (test) => {
       assert.deepStrictEqual(yield* asStaff(BankEntries.enter(first, { ...byHand, layout })), {
         entered: 1,
         matched: 0,
+        returned: 0,
       });
       World.isWith(yield* from("Ada"), { text: "INV-1", bookedOn: "2025-01-13" });
 
@@ -221,7 +222,7 @@ layer(World.layer, { buildPerTest: true })("Money at a bank", (test) => {
         ],
         byItself,
       );
-      assert.deepStrictEqual(outcome, { entered: 5, matched: 1 });
+      assert.deepStrictEqual(outcome, { entered: 5, matched: 1, returned: 0 });
       const { payment, state } = yield* from("LOVELACE ADA");
       assert.strictEqual(state, "matched");
       assert(payment !== null);
@@ -261,7 +262,7 @@ layer(World.layer, { buildPerTest: true })("Money at a bank", (test) => {
       const { payable } = yield* World.invoiceNow(three.id);
       const next = (day: string): Line => ({ name: "Estate", account, amount: "47.50", text: three.number, on: day });
       assert.strictEqual(payable, 5000);
-      assert.deepStrictEqual(yield* enter([next("2025-01-15")], byItself), { entered: 1, matched: 1 });
+      assert.deepStrictEqual(yield* enter([next("2025-01-15")], byItself), { entered: 1, matched: 1, returned: 0 });
       World.isWith(yield* World.invoiceNow(three.id), { status: "paid", credit: 250 });
 
       // Whoever takes the word back is asked again.
@@ -272,7 +273,7 @@ layer(World.layer, { buildPerTest: true })("Money at a bank", (test) => {
       yield* match(ada, [last], { invoices: [share(four.id, 100)] });
       const five = yield* invoiceFor(ada, 200);
       const again = { name: "Estate", account, amount: "2.00", text: five.number };
-      assert.deepStrictEqual(yield* enter([again], byItself), { entered: 1, matched: 0 });
+      assert.deepStrictEqual(yield* enter([again], byItself), { entered: 1, matched: 0, returned: 0 });
     }),
   );
 
@@ -527,7 +528,7 @@ layer(served, { buildPerTest: true })("The bank over HTTP", (test) => {
       const content = yield* ask("billing.change", "bank-statements/content", form());
       assert.include(yield* Effect.promise(() => content.text()), '"fresh":1');
       const entered = yield* ask("billing.change", "bank-statements", whole);
-      assert.deepStrictEqual(yield* Effect.promise(() => entered.json()), { entered: 1, matched: 1 });
+      assert.deepStrictEqual(yield* Effect.promise(() => entered.json()), { entered: 1, matched: 1, returned: 0 });
       World.isWith(yield* World.invoiceNow(invoiceId), { status: "paid" });
       const counted = yield* ask("billing", "bank-entries/counts");
       assert.deepStrictEqual(yield* Effect.promise(() => counted.json()), { open: 0, matched: 1, ignored: 0 });

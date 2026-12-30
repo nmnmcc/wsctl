@@ -4,7 +4,7 @@ import type { Html } from "effect/ui/html";
 
 import { Part } from "#components/Record";
 import { Status } from "#components/Show";
-import { DomainBadge, ServiceBadge } from "#components/Status";
+import { OwnDomainBadge, OwnServiceBadge } from "#components/Status";
 import { Table } from "#components/Table";
 import type { Wording } from "#components/Words";
 import * as Amount from "#domain/Amount";
@@ -121,10 +121,11 @@ export const OrderContents = <M>(
               return Status(h, of.isMade ? "good" : "quiet", of.isMade ? own.made : own.unmade);
             }
             if (of.status === null) return null;
-            if (of._tag !== "Domain") return ServiceBadge(h, words, of.status);
+            const waitsUntil = of.status === "pending" ? order.waitsUntil : null;
+            if (of._tag !== "Domain") return OwnServiceBadge(h, words, { status: of.status, waitsUntil });
             return of.lacksCode
               ? Status(h, "warn", words.messages.rule.auth_code_required)
-              : DomainBadge(h, words, of.status);
+              : OwnDomainBadge(h, words, { status: of.status, waitsUntil });
           },
         },
         {

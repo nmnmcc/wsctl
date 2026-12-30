@@ -66,6 +66,8 @@ export const UnderWay = Schema.Struct({
   /** How it is made and what its processor calls it, as far as anybody told. */
   gateway: Schema.NullOr(Schema.String),
   reference: Schema.NullOr(Schema.String),
+  /** The day on which it is taken from a bank account, if the operator does that themselves. */
+  on: Schema.NullOr(CalendarDate),
   /** The last day on which it is waited for. Then everything goes on. */
   until: CalendarDate,
 });
@@ -84,6 +86,8 @@ export const OwnInvoiceEntry = Schema.Struct({
   usesCredit: Schema.Boolean,
   /** What is charged for it by itself, and when. Nothing if the customer pays it by hand. */
   charge: Schema.NullOr(Charge),
+  /** The payment that is under way, if one is. */
+  awaited: Schema.NullOr(UnderWay),
   /** The day on which the first service on it is suspended if nobody pays until then. */
   suspendsOn: Schema.NullOr(CalendarDate),
 });
@@ -183,8 +187,6 @@ export const OwnInvoiceView = Schema.Struct({
   ...OwnInvoiceEntry.fields,
   /** The orders that it is the first payment of. */
   orders: Schema.Array(OrderName),
-  /** The payment that is under way, if one is. */
-  awaited: Schema.NullOr(UnderWay),
   /** The days to which its customer can move the next charge, from the one on which it would be by itself. */
   movable: Schema.NullOr(ChargeSpan),
   /** Whether the customer has said that it is wrong, or could. Null if the operator takes that as any other ticket. */

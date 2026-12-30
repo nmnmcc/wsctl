@@ -79,6 +79,7 @@ import * as DailyHistory from "./DailyHistory.ts";
 import type { Subject } from "./DailyHistory.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
+import * as DebitFiles from "./DebitFiles.ts";
 import * as DomainExtras from "./DomainExtras.ts";
 import * as Domains from "./Domains.ts";
 import * as DownloadVersions from "./DownloadVersions.ts";
@@ -325,6 +326,9 @@ const costs = atOnce({
     ),
   ),
 });
+
+/** The debits that the operator collects through their own bank. */
+const ownDebits = atOnce({ due: Effect.map(DebitFiles.due, onlyCounted), act: DebitFiles.daily });
 
 /** What the payment providers have sent to the bank. One that does not answer is asked again on the next day. */
 const sentToBank = atOnce({
@@ -1464,6 +1468,7 @@ const parts = {
   tax_rates: taxRates,
   exchange_rates: exchangeRates,
   costs,
+  debits: ownDebits,
   settlements: sentToBank,
   reprice: premiumPrices,
   price_change: priceChanges,

@@ -265,6 +265,10 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   BankStatementRead: ({ account, count }) => `导入 ${account} 的银行对账单：${format.number(count)} 笔新到账`,
   BankEntriesIgnored: ({ count }) => `忽略 ${format.number(count)} 笔银行到账`,
   BankEntriesReopened: ({ count }) => `重新打开 ${format.number(count)} 笔银行到账`,
+  DebitFileMade: ({ amount, count, name }) =>
+    `创建扣款文件 ${name}：${format.number(count)} 笔直接扣款，${format.money(amount)}`,
+  DebitFileHandedIn: ({ name }) => `将扣款文件 ${name} 提交给银行`,
+  DebitFileWithdrawn: ({ name }) => `作废扣款文件 ${name}`,
   InvoicesGathered: ({ amount, invoices }) => `将 ${format.list(invoices)} 合并为一笔 ${format.money(amount)} 的付款`,
   PaymentLinkMade: ({ amount, invoices, recipient, until }) =>
     recipient === null

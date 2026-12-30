@@ -31,6 +31,7 @@ import * as Unsent from "#components/Unsent";
 import { Views } from "#components/Views";
 import { catalog, Words } from "#components/Words";
 import { actorIn, mayAccess } from "#domain/Access";
+import { accountName } from "#domain/Accounts";
 import type { FramePart } from "#domain/Front";
 import { CustomerVisit, Mode } from "#domain/Site";
 import type { Found } from "#domain/Translated";
@@ -410,7 +411,12 @@ const Frame = Html.component({
                   props: {
                     id: h.id("account"),
                     realm: "customer",
-                    name: whose.name,
+                    ...(session === null
+                      ? { name: whose.name }
+                      : {
+                          name: session.as.name,
+                          ...(accountName(session) === session.as.name ? {} : { account: accountName(session) }),
+                        }),
                     links:
                       errand === null
                         ? [{ label: titles.Security, icon: "lock", href: CustomerRoute.Security.href() }]

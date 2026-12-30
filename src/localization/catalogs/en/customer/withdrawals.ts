@@ -20,9 +20,14 @@ export const withdrawals = {
   received: "Withdrawal received",
   instructions: "Instructions on withdrawal",
   waiting: "Starts after the withdrawal period",
+  starts: (day: string): string => `Starts on ${day}`,
   beginNow: "Start now",
   begun: "Start requested",
-  otherwise: "Otherwise the order starts after the withdrawal period",
+  /** Beside the box, with the new domains that somebody else can still take until then, if there are any. */
+  otherwise: (day: string, unreserved: string | null): string =>
+    unreserved === null
+      ? `Otherwise the order starts on ${day} at the earliest`
+      : `Otherwise the order starts on ${day} at the earliest. Neither registered nor reserved until then: ${unreserved}`,
   must: "Needed for this order",
   order: (order: string): string => `Order ${order}`,
   /** What of an order nobody can withdraw from. */

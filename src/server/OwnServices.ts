@@ -27,7 +27,7 @@ import * as Hosted from "./Hosted.ts";
 import * as Invoices from "./Invoices.ts";
 import * as Ledger from "./Ledger.ts";
 import * as Metering from "./Metering.ts";
-import { Account, accountMoney, asked, known } from "./Operation.ts";
+import { Account, accountMoney, asked, known, Office } from "./Operation.ts";
 import * as Orders from "./Orders.ts";
 import * as Outlook from "./Outlook.ts";
 import * as PanelChoices from "./PanelChoices.ts";
@@ -66,6 +66,7 @@ const find = Effect.fnUntraced(function* ({ before, ids, limit, search, status }
       firstAmount: true,
     },
     with: {
+      ...Services.ofEntry.with,
       product: { columns: { ...ofProduct.columns, taxable: true, kind: true } },
       customer: ofPayer,
       addons: {
@@ -202,6 +203,7 @@ const leftFor = Effect.fnUntraced(function* (products: ReadonlyArray<ProductId>)
 });
 
 const entriesOf = Effect.fnUntraced(function* (found: ReadonlyArray<Found>) {
+  const { settings } = yield* Office;
   const taxation = yield* Taxes.now;
   const opened = yield* Provisioning.openTo(found);
   const sites = yield* sitesOf(Array.filter(Array.map(found, Struct.get("domain")), Predicate.isNotNull));
@@ -210,8 +212,8 @@ const entriesOf = Effect.fnUntraced(function* (found: ReadonlyArray<Found>) {
   );
   return Array.map(found, (service): OwnServiceEntry => {
     const { whole, ...paying } = payerFrom(service.customer, taxation);
-    const own = Services.entryOf(service, { due: whole });
-    const addons = Array.map(service.addons, (addon) => Services.entryOf(addon, { due: whole }));
+    const own = Services.entryOf(service, { due: whole }, settings);
+    const addons = Array.map(service.addons, (addon) => Services.entryOf(addon, { due: whole }, settings));
     return {
       ...own,
       isWebsite: isWebsite(service),
@@ -279,6 +281,7 @@ const deletionAfter = (endsOn: CalendarDate.CalendarDate | null, keptFor: number
 /** A service of the account with all that its page tells whoever asks. What is invoiced is for those who see the invoices. */
 export const view = Effect.fn("OwnServices.view")(function* (session: CustomerSession, id: ServiceId) {
   const { read } = yield* Database;
+  const { settings } = yield* Office;
   const service = yield* Services.serviceOf(id);
   const { registration, server, ...own } = Struct.omit(yield* Services.view(id), ["planned"]);
   const [entry] = yield* those([id]);
@@ -305,6 +308,7 @@ export const view = Effect.fn("OwnServices.view")(function* (session: CustomerSe
     later: yield* laterFor(id),
     awaitedChange: yield* awaitedChange(session, id),
     abilities: yield* Provisioning.abilitiesOf(service),
+    runsOncePaid: Services.isSuspendedOverdue(service) && settings.unsuspendWhenPaid,
     isDelayed: service.status === "pending" && (yield* Failures.isGivenUp(id)),
     hasPassword: yield* Provisioning.tellsPassword(service),
     isMetered: yield* Metering.isCounted(id),

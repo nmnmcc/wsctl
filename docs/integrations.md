@@ -1181,6 +1181,10 @@ domain. Sending it needs the permission **Passwords and transfer codes**.
 A domain of the United Kingdom goes to another provider without a transfer code: whoever has it hands it over to the tag of
 the new one. Customers can do that by themselves, unless you switch off **Transfer to another provider by customers**.
 
+Any other domain goes with its transfer code, which customers read on its page **Transfer** as soon as the domain is unlocked.
+Where no registrar can tell the code, such as for a domain that you register by hand, the page has a button that asks for it
+in a ticket.
+
 Some registrars delete a domain before it expires. Its website and its mail stop at once, and nothing is refunded for it. At first only staff can do that, as nobody gets it back for sure. **Deletion of
 domains by customers** allows it to customers as well.
 
@@ -1523,6 +1527,31 @@ arrived, and one that the customer takes back at their bank, take the payment ba
 later, the dispute is **Won**, and the payment is back. A mandate that the customer cancels at their bank is
 removed from the kept payment methods. A refund is booked when GoCardless has paid it.
 
+### SEPA debits through your own bank
+
+A plugin that comes with wsctl collects euros from bank accounts without a payment provider in between: wsctl keeps the
+mandates and writes the file, and your bank does the rest. You need an account at a bank within SEPA that takes files of
+debits (SEPA Core, pain.008.001.08), and a creditor identifier, which the central bank of your country gives you.
+
+1. In **Settings → Payment providers**, choose **New connection** and then **SEPA direct debit**. Enter your name as the bank
+   has it, the creditor identifier and the IBAN on which the money is to arrive, and the BIC only if your bank wants it.
+2. Choose under **Notice in days** how long before each debit customers hear of it, from 1 to 14. The words of the mandate say
+   this number. Without an agreement it would be 14.
+
+Who pays with it gives a mandate first, on a page of wsctl: the name of the account holder and the IBAN, and their address if
+one of the two banks is outside the European Economic Area, as in Switzerland or the United Kingdom. They read the words
+that the European Payments Council has for it, in their language. wsctl keeps these words with the moment and the IP address, in
+case a bank asks for the mandate, and the account number encrypted. The mandate is a [kept payment
+method](billing.md#kept-payment-methods) from then on, and renewals are taken with it. If you change the creditor
+identifier, all mandates are over, and customers give new ones.
+
+What becomes of the debits, and what you do about them, is in [Debits through your own
+bank](billing.md#debits-through-your-own-bank).
+
+wsctl takes a debit only in euros, and only with mandates that were given on its page, none on paper. It does not read the
+report of your bank about a file that it refused (pain.002): the bank shows you what was wrong with it. Paying back is a
+transfer that you make and [note](billing.md#refunds) in wsctl.
+
 ### Providers in China
 
 The plugins for China take payments where customers pay by scanning a code with their phone, or in the app of their
@@ -1605,7 +1634,8 @@ that the money went back.
 Enter the account holder and the account number, which is an IBAN or whatever banks in your country ask for. The bank, the BIC
 and **Further instructions**, in every language that your customers read, are for whoever needs them. An IBAN with a mistake
 in it is not saved. The customer sees each of them with the amount and the number of the invoice as reference, and can copy each by
-itself. For an amount in euros to an IBAN there is a QR code as well, which banking apps in Europe read.
+itself. For an amount in euros to an IBAN there is a QR code as well, which banking apps in Europe read. A phone, which cannot
+scan its own screen, hands the code to the app as a picture.
 
 The same account is on the invoice and in each mail that asks for the money, with the reference and the further instructions, unless
 the customer has chosen another way to pay or is charged automatically. E-invoices name it, and commissions are paid from it, so you

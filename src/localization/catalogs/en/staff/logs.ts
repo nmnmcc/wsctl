@@ -163,6 +163,7 @@ export const logs = {
       tax_rates: "Apply the published tax rates",
       exchange_rates: "Update exchange rates",
       costs: "Read the costs of domain extensions from the registrars",
+      debits: "Prepare direct debits and record those collected",
       settlements: "Read payouts from the payment providers",
       reprice: "Update the prices of premium domains",
       price_change: "Announce new prices and publish them in the store",

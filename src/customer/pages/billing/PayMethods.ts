@@ -26,7 +26,7 @@ import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { ChargingRules, GetCharging } from "./Charging.ts";
 import { KeepMethod } from "./KeepMethod.ts";
-import { payLink } from "./PayLink.ts";
+import { waysToPay } from "./PayLink.ts";
 import { RemoveMethod } from "./RemoveMethod.ts";
 import { ChargesTable, ListScheduled } from "./Scheduled.ts";
 import { ListPayMethods } from "./Way.ts";
@@ -233,7 +233,7 @@ export const PayMethods = Html.component({
                             Option.match(Array.head(paid), {
                               onNone: () => null,
                               onSome: ({ id }) =>
-                                LinkButton(h, { label: invoices.pay, look: "text", href: payLink(id) }),
+                                LinkButton(h, { label: invoices.pay, look: "text", href: waysToPay(id) }),
                             }),
                         ),
                     },

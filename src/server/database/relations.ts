@@ -183,6 +183,7 @@ export const relations = defineRelations(schema, (r) => ({
     prices: r.many.prices(),
     usageTerms: r.many.usageTerms(),
     exchanges: r.many.productUpgrades({ from: r.products.id, to: r.productUpgrades.productId }),
+    recommended: r.many.productRecommendations({ from: r.products.id, to: r.productRecommendations.productId }),
     addons: r.many.products({
       from: r.products.id.through(r.productAddons.productId),
       to: r.products.id.through(r.productAddons.addonId),
@@ -441,6 +442,17 @@ export const relations = defineRelations(schema, (r) => ({
     restores: r.many.transactions({ from: r.transactions.id, to: r.transactions.restoreOf }),
     restored: r.one.transactions({ from: r.transactions.restoreOf, to: r.transactions.id }),
     takenIn: r.one.currencies({ from: r.transactions.takenCurrency, to: r.currencies.code }),
+  },
+  mandates: {
+    customer: r.one.customers({ from: r.mandates.customerId, to: r.customers.id }),
+  },
+  debits: {
+    customer: r.one.customers({ from: r.debits.customerId, to: r.customers.id, optional: false }),
+    mandate: r.one.mandates({ from: r.debits.mandateId, to: r.mandates.id }),
+    file: r.one.debitFiles({ from: r.debits.fileId, to: r.debitFiles.id }),
+  },
+  debitFiles: {
+    debits: r.many.debits({ from: r.debitFiles.id, to: r.debits.fileId }),
   },
   bankEntries: {
     account: r.one.bankAccounts({ from: r.bankEntries.accountId, to: r.bankAccounts.id, optional: false }),

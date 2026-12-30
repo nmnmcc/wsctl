@@ -49,7 +49,7 @@ export const mail: Messages["mail"] = {
     see_files: "檢視檔案",
     see_quote: "查看報價單",
     see_service: "查看服務",
-    see_services: "查看服務",
+    see_products: "查看產品",
     see_mail: "查看郵件",
     see_campaign: "開啟郵件活動",
     see_servers: "查看伺服器",
@@ -123,6 +123,8 @@ export const mail: Messages["mail"] = {
     let_in: "由其他裝置核准的登入，未經第二步驗證",
   },
   onceArrived: "入帳後即為您開通。",
+  runsOncePaid: "入帳後服務即恢復。銀行轉帳可能需要幾天。",
+  leavesBefore: "如不接受新價格，請在該日之前於產品頁面取消服務或關閉續費。",
   respite: {
     Later: (day) => `到期日改為 ${day}`,
     Payment: (day) => `等待入帳，截至 ${day}`,

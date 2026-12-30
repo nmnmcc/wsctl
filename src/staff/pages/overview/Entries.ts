@@ -5,7 +5,7 @@ import type { Html } from "effect/ui/html";
 import { Day, Moment, Status } from "#components/Show";
 import { DataRequestBadge, DisputeBadge, InvoiceBadge } from "#components/Status";
 import type { Wording } from "#components/Words";
-import { DataRequestId, DisputeId, FailureId, PayoutRequestId, TaxReturnId, TodoId } from "#domain/Ids";
+import { DataRequestId, DebitFileId, DisputeId, FailureId, PayoutRequestId, TaxReturnId, TodoId } from "#domain/Ids";
 import { customerOf as customerIn } from "#domain/Search";
 import { type Due, type QueueEntry, Waiting } from "#domain/Workbench";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
@@ -54,6 +54,7 @@ export const placeOf = (
       href: StaffRoute.DataRequest.href({ params: { id: DataRequestId.make(id) } }),
     }),
     Quote: () => found,
+    DebitFile: ({ name }) => ({ name, href: StaffRoute.DebitFile.href({ params: { id: DebitFileId.make(id) } }) }),
     TaxReturn: ({ name, span: { from } }) => ({
       name,
       href: StaffRoute.TaxReturns.href({ search: { open: TaxReturnId.make(id), from } }),
@@ -93,6 +94,7 @@ export const aboutOf = ({ texts, words }: Reads, { contents, record, what }: Que
     Payout: () => "",
     DataRequest: () => "",
     Quote: () => about,
+    DebitFile: ({ total }) => format.money(total),
     TaxReturn: ({ span }) => format.span(span),
     Permission: ({ needs }) => neededNames(texts, words, needs),
     Todo: ({ step }) => joined(named, step === null ? "" : texts.planning.todos.ownStep(step)),
@@ -124,6 +126,7 @@ export const stateOf = <M>(h: Html.H<M>, { texts, words }: Reads, { record, what
     Payout: ({ source }) => words.messages.vocabulary.payoutSource[source],
     DataRequest: () => DataRequestBadge(h, words, "waiting"),
     Quote: ({ wish }) => (wish === null ? null : words.messages.vocabulary.quoteWish[wish]),
+    DebitFile: () => null,
     TaxReturn: () => null,
     Permission: () => null,
     Todo: () => texts.planning.todos.open,

@@ -276,6 +276,7 @@ layer(World.layer, { buildPerTest: true })("Processors and registrars", (test) =
         })),
         [
           { name: "banktransfer", plugin: "bank-transfer", enabled: false, settings: null, secrets: [] },
+          { name: "sepadebit", plugin: "sepa-debit", enabled: false, settings: null, secrets: [] },
           {
             name: "stripe",
             plugin: "stripe",

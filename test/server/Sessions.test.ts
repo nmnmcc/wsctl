@@ -47,12 +47,13 @@ const begin = (
       device: firefox,
       before: Array.map(by, (id) => ({ id, at })),
       timeZone,
+      region: null,
       from: null,
     }),
   );
 
 /** What comes from a browser that says nothing. */
-const silent = { userAgent: "", clocks: "", note: Redacted.make(""), from: "" };
+const silent = { userAgent: "", clocks: "", note: Redacted.make(""), from: "", region: null };
 
 /** Who has used a browser before, by its note. */
 const readers = (note: Redacted.Redacted) =>

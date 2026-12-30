@@ -24,13 +24,14 @@ import {
   type StaffServiceView,
   type Usage,
 } from "#domain/Services";
+import type { Settings } from "#domain/Settings";
 import {
   isBilledService,
   isLiveService,
   isOpenService,
   isRunningService,
-  LiveDomainStatus,
   LiveServiceStatus,
+  OpenDomainStatus,
   OpenServiceStatus,
   RunningServiceStatus,
   ServiceField,
@@ -271,17 +272,16 @@ const followPrice = Effect.fnUntraced(function* (id: ServiceId) {
   yield* follow({ serviceId: id }, service, yield* comingOf(service));
 });
 
-/** Puts the time of a service off by the days since it stood still, until today or an earlier day. */
-const postpone = Effect.fnUntraced(function* (
-  { completesOn, id, nextDue, nextInvoice, registeredOn }: Service,
-  since: CalendarDate.CalendarDate,
-  until: CalendarDate.CalendarDate | null = null,
+/** Moves all days of a service on by so many, or back. That up to which it is paid for can be told apart from the others. */
+const shift = Effect.fnUntraced(function* (
+  { completesOn, id, nextDue, nextInvoice }: Service,
+  days: number,
+  /** For how many days that one moves. */
+  { paid = days }: { readonly paid?: number } = {},
 ) {
   const writer = yield* Writer;
-  const { today } = yield* Office;
-  const days = CalendarDate.daysUntil(CalendarDate.max(since, registeredOn), CalendarDate.min(until ?? today, today));
-  if (Predicate.isNull(nextDue) || days <= 0) return;
-  const due = CalendarDate.addDays(nextDue, days);
+  if (Predicate.isNull(nextDue)) return;
+  const due = CalendarDate.addDays(nextDue, paid);
   const { cancelRequests } = tables;
   // What was to end with the time that is paid for still does.
   yield* writer
@@ -299,6 +299,31 @@ const postpone = Effect.fnUntraced(function* (
     })
     .where(eq(tables.services.id, id));
   yield* followPrice(id);
+});
+
+/** Puts the time of a service off by the days since it stood still, until today or an earlier day. */
+const postpone = Effect.fnUntraced(function* (
+  service: Service,
+  since: CalendarDate.CalendarDate,
+  until: CalendarDate.CalendarDate | null = null,
+) {
+  const { today } = yield* Office;
+  const from = CalendarDate.max(since, service.registeredOn);
+  const days = CalendarDate.daysUntil(from, CalendarDate.min(until ?? today, today));
+  if (days > 0) yield* shift(service, days);
+});
+
+/** Whether nobody has paid yet for the first time of a service, which its invoice counts from the day of the order. */
+const isUnpaidYet = ({ nextDue, registeredOn }: Pick<Service, "nextDue" | "registeredOn">): boolean =>
+  nextDue === registeredOn;
+
+/**
+ * Has the time of a service begin so many days later, or earlier again, as its order waits. As long as nobody has paid
+ * for it, the day up to which it is paid for stays what its invoice begins with.
+ */
+export const delay = Effect.fn("Services.delay")(function* (id: ServiceId, days: number) {
+  const service = yield* serviceFrom(id);
+  yield* shift(service, days, isUnpaidYet(service) ? { paid: 0 } : {});
 });
 
 /**
@@ -345,13 +370,6 @@ export const update = Effect.fnUntraced(function* (id: ServiceId, values: Values
   // No renewal comes any more that could bring another plan.
   if (!goesOn || values.nextInvoice === null) yield* PlannedChanges.giveUp(id);
   if (before !== undefined) yield* Metering.follow(id, before);
-});
-
-/** Moves the time that is paid for of a service that had to wait, so that its customer gets all of it. */
-export const beginLate = Effect.fn("Services.beginLate")(function* (id: ServiceId) {
-  const service = yield* serviceFrom(id);
-  const { nextDue, registeredOn } = service;
-  if (Predicate.isNotNull(nextDue) && nextDue > registeredOn) yield* postpone(service, registeredOn);
 });
 
 type Dates = Pick<Service, "completesOn" | "endsOn" | "nextDue">;
@@ -402,14 +420,16 @@ export const relieve = Effect.fn("Services.relieve")(function* (lines: ReadonlyA
 });
 
 /** Gives a service the time that is paid for. Answers whether that reaches until today, which it does if it has no time. */
-const giveTime = Effect.fnUntraced(function* ({ anchorDay, completesOn, id, nextDue, nextInvoice, status }: Service) {
+const giveTime = Effect.fnUntraced(function* (service: Service) {
   const { read } = yield* Database;
+  const { anchorDay, completesOn, id, nextDue, nextInvoice, orderId, status } = service;
   const { today } = yield* Office;
   if (Predicate.isNull(nextDue) || Predicate.isNull(nextInvoice)) return true;
   const lines = yield* read.query.invoiceItems.findMany({
     where: { serviceId: id, kind: "service", ...Invoices.settled },
   });
-  const days = Invoices.advance({ nextDue, nextInvoice }, lines);
+  const waited = isUnpaidYet(service) ? yield* WithdrawalRights.waitedOf(orderId) : 0;
+  const days = Invoices.advanceLate({ nextDue, nextInvoice }, lines, waited);
   // What it becomes with a renewal is paid for as often as that says.
   const isCompleted = isPaidInFull({ completesOn, nextDue: days.nextDue }) && !(yield* PlannedChanges.isComing(id));
   yield* update(id, {
@@ -625,15 +645,16 @@ export const requireChangeable = Effect.fn("Services.requireChangeable")(functio
     : undefined;
 });
 
-/** The registration of the domain of a service, if its customer has that here too. */
+/** The registration of the domain of a service, if its customer has that here too, or has ordered it. */
 export const registrationOf = Effect.fnUntraced(function* ({
   customerId,
   domain,
 }: Pick<Service, "customerId" | "domain">) {
   if (Predicate.isNull(domain)) return undefined;
   const { read } = yield* Database;
+  // The database sees to it that no account has a name twice among those that go on.
   return yield* read.query.domains.findFirst({
-    where: { customerId, name: domain, status: { in: [...LiveDomainStatus.literals] } },
+    where: { customerId, name: domain, status: { in: [...OpenDomainStatus.literals] } },
     columns: { id: true, autoRenew: true },
   });
 });
@@ -894,10 +915,11 @@ export const ofEntry = {
     completesOn: true,
     endsOn: true,
   },
-  with: { product: { columns: { ...ofProduct.columns, taxable: true } } },
+  with: { order: WithdrawalRights.ofWait, product: { columns: { ...ofProduct.columns, taxable: true } } },
 } as const;
 
 type Listed = Pick<Service, keyof typeof ofEntry.columns> &
+  Parameters<typeof WithdrawalRights.waitsUntil>[0] &
   Parameters<typeof serviceName>[0] &
   Parameters<typeof itemTaxable>[0];
 
@@ -908,8 +930,13 @@ export const nextPayment = (service: Dates & Pick<Service, "status">) => {
   return isBilledService(status) && !isPaidInFull(service) && !isOver ? nextDue : null;
 };
 
-export const entryOf = (service: Listed, { due }: Pick<ReturnType<typeof payerFrom>, "due">): ServiceEntry => ({
+export const entryOf = (
+  service: Listed,
+  { due }: Pick<ReturnType<typeof payerFrom>, "due">,
+  settings: Settings,
+): ServiceEntry => ({
   ...Struct.pick(service, ["parentId", "status", "quantity", "cycle"]),
+  waitsUntil: WithdrawalRights.waitsUntil(service, settings),
   ...serviceName(service),
   recurring: due(service.recurringAmount, itemTaxable(service)),
   nextDue: nextPayment(service),
@@ -976,7 +1003,7 @@ const details = Effect.fnUntraced(function* (id: ServiceId, customerId?: Custome
           },
         },
         customer: ofPayer,
-        order: ofOrder,
+        order: { columns: { ...ofOrder.columns, ...WithdrawalRights.ofWait.columns } },
         server: { columns: { hostname: true, ip: true, name: true, nameservers: true, publicName: true } },
         promotion: { columns: { code: true } },
         ...withPlanned,
@@ -1002,10 +1029,10 @@ const details = Effect.fnUntraced(function* (id: ServiceId, customerId?: Custome
   const [ending] = cancelRequests;
   const [change] = upgrades;
   const own: ServiceView = {
-    ...entryOf(rest, paying),
+    ...entryOf(rest, paying, settings),
+    order: rest.order === null ? null : Struct.pick(rest.order, ["id", "number"]),
     ...Struct.pick(rest, [
       "productId",
-      "order",
       "priceGuaranteedUntil",
       "registeredOn",
       "completesOn",
@@ -1033,7 +1060,7 @@ const details = Effect.fnUntraced(function* (id: ServiceId, customerId?: Custome
     parent: Predicate.isNull(parent) ? null : serviceName(parent),
     quantities: rest.product?.quantities ?? "one",
     addons: Array.map(addons, (addon) => ({
-      ...entryOf(addon, paying),
+      ...entryOf(addon, paying, settings),
       planned: plannedView(addon.planned, (agreed) => paying.due(agreed, itemTaxable(addon))),
     })),
     // What was planned for its price is about the plan that it has now.

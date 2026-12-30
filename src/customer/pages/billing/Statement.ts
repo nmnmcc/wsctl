@@ -17,7 +17,6 @@ import { addresses, queries } from "../../Client.ts";
 import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
-import { InvoiceViews } from "./InvoiceViews.ts";
 import { SendingForm } from "./SendingForm.ts";
 
 class GetStatement extends UiHttpApi.QueryService<GetStatement>()("customer/GetStatement", {
@@ -89,7 +88,6 @@ export const Statement = Html.component({
                   }),
               },
             }),
-            InvoiceViews(h, texts, "Statement"),
             Filter(
               h,
               FilterSpan({

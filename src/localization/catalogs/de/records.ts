@@ -287,6 +287,13 @@ export const activity: Messages["activity"] = (format, inWords) => ({
       one: `${format.number(count)} Zahlungseingang der Bank wieder geöffnet`,
       other: `${format.number(count)} Zahlungseingänge der Bank wieder geöffnet`,
     }),
+  DebitFileMade: ({ amount, count, name }) =>
+    plural(format.count(count), {
+      one: `Lastschriftdatei ${name} erstellt: ${format.number(count)} Lastschrift, ${format.money(amount)}`,
+      other: `Lastschriftdatei ${name} erstellt: ${format.number(count)} Lastschriften, ${format.money(amount)}`,
+    }),
+  DebitFileHandedIn: ({ name }) => `Lastschriftdatei ${name} bei der Bank eingereicht`,
+  DebitFileWithdrawn: ({ name }) => `Lastschriftdatei ${name} verworfen`,
   InvoicesGathered: ({ amount, invoices }) =>
     `${format.list(invoices)} für eine Zahlung über ${format.money(amount)} zusammengestellt`,
   PaymentLinkMade: ({ amount, invoices, recipient, until }) =>

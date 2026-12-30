@@ -216,6 +216,7 @@ export const products = Effect.fn("Wares.products")(function* (shop: Shop, files
               addons: [],
               parents: Array.map(Array.dedupe(found.parents), (parent) => ({ id: parent, atOrder: true })),
               optionGroups: [],
+              recommended: [],
               stock: record.stock ?? null,
               status: record.status ?? "draft",
             };

@@ -167,6 +167,8 @@ export const pages = {
   Transactions: Component.lazy("Transactions", () =>
     import("./pages/billing/Transactions.ts").then((file) => file.Transactions),
   ),
+  Debits: Component.lazy("Debits", () => import("./pages/billing/Debits.ts").then((file) => file.Debits)),
+  DebitFile: Component.lazy("DebitFile", () => import("./pages/billing/DebitFile.ts").then((file) => file.DebitFile)),
   BankEntries: Component.lazy("BankEntries", () =>
     import("./pages/billing/BankEntries.ts").then((file) => file.BankEntries),
   ),
@@ -495,6 +497,8 @@ export const show = <M>(h: Html.H<M>, words: Wording, at: StaffRoute) => {
     NewTransaction: (route) => pages.NewTransaction(h, of(route)),
     Transaction: (route) => pages.Transaction(h, of(route)),
     Transactions: (route) => pages.Transactions(h, of(route)),
+    Debits: (route) => pages.Debits(h, of(route)),
+    DebitFile: (route) => pages.DebitFile(h, of(route)),
     BankEntries: (route) => pages.BankEntries(h, of(route)),
     Disputes: (route) => pages.Disputes(h, of(route)),
     Dispute: (route) => pages.Dispute(h, of(route)),

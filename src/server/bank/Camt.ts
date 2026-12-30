@@ -50,6 +50,8 @@ const isBooked = (entry: Xml.Element) => {
   return status === "" || status === "BOOK";
 };
 
+const isNamed = (reference: string): boolean => named(reference) !== "";
+
 /** What one payment says of whoever paid and for what. In a booking of one, some of it stands beside the payment. */
 const detailsOf = (entry: Xml.Element, payment: Xml.Element, came: boolean) => {
   const party = came ? "Dbtr" : "Cdtr";
@@ -57,7 +59,8 @@ const detailsOf = (entry: Xml.Element, payment: Xml.Element, came: boolean) => {
   const account = ["RltdPties", `${party}Acct`, "Id"];
   const written = Array.map(at(payment, "RmtInf", "Ustrd"), textIn);
   const references = Array.map(at(payment, "RmtInf", "Strd", "CdtrRefInf", "Ref"), textIn);
-  const text = oneLine(Array.join([...written, ...references], " "));
+  const back = came ? [] : [textAt(payment, ["Refs", "EndToEndId"]), textAt(payment, ["RtrInf", "Rsn", "Cd"])];
+  const text = oneLine(Array.join([...written, ...references, ...Array.filter(back, isNamed)], " "));
   return {
     party: textAt(payment, [...parties, "Nm"], [...parties, "Pty", "Nm"]),
     partyAccount: accountNumber(textAt(payment, [...account, "IBAN"], [...account, "Othr", "Id"])),
@@ -79,6 +82,12 @@ const movementsOf = (entry: Xml.Element, currency: CurrencyCode): Option.Option<
     const came = (textAt(entry, ["CdtDbtInd"]) === "CRDT") !== (textAt(entry, ["RvslInd"]) === "true");
     const signed = (amount: Amount.Amount) => (came ? amount : Amount.negate(amount));
     const reference = named(textAt(entry, ["AcctSvcrRef"]));
+    const file = textAt(entry, ["NtryDtls", "Btch", "PmtInfId"], ["NtryDtls", "Btch", "MsgId"]);
+    // What the operator has collected with a file of debits is in the books by each of them, and is one sum here.
+    if (came && textAt(entry, ["BkTxCd", "Domn", "Fmly", "Cd"]) === "IDDT" && file !== "") {
+      const text = oneLine(`${file} ${textAt(entry, ["AddtlNtryInf"])}`);
+      return Array.of({ reference, bookedOn, amount: total, party: "", partyAccount: "", text });
+    }
     const payments = at(entry, "NtryDtls", "TxDtls");
     const amounts = Array.getSomes(
       Array.map(payments, (payment) => moneyAt(payment, currency, ["Amt"], ["AmtDtls", "TxAmt", "Amt"])),

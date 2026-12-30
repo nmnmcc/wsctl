@@ -268,6 +268,10 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   BankStatementRead: ({ account, count }) => `${account} の銀行明細を取り込み（新しい入金 ${format.number(count)} 件）`,
   BankEntriesIgnored: ({ count }) => `銀行の入金 ${format.number(count)} 件を対象外に設定`,
   BankEntriesReopened: ({ count }) => `銀行の入金 ${format.number(count)} 件を未照合に戻す`,
+  DebitFileMade: ({ amount, count, name }) =>
+    `口座振替ファイル ${name} を作成（${format.number(count)} 件、${format.money(amount)}）`,
+  DebitFileHandedIn: ({ name }) => `口座振替ファイル ${name} を銀行に提出`,
+  DebitFileWithdrawn: ({ name }) => `口座振替ファイル ${name} を破棄`,
   InvoicesGathered: ({ amount, invoices }) => `${format.list(invoices)} を ${format.money(amount)} の 1 回払いに統合`,
   PaymentLinkMade: ({ amount, invoices, recipient, until }) =>
     recipient === null

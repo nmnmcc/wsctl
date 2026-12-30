@@ -298,6 +298,7 @@ layer(World.layer, { buildPerTest: true })("What waits for the staff", (test) =>
         "Invoice",
         "Payout",
         "Quote",
+        "DebitFile",
         "TaxReturn",
         "Todo",
       ]);
@@ -324,6 +325,7 @@ layer(World.layer, { buildPerTest: true })("What waits for the staff", (test) =>
         "Invoice",
         "Payout",
         "Quote",
+        "DebitFile",
         "TaxReturn",
         "Todo",
       ]);

@@ -66,6 +66,7 @@ export const titles: CustomerTexts["titles"] = {
   SharedTransfer: "银行转账",
   MethodLink: "添加付款方式",
   CodeLink: "转移码",
+  Mandate: "SEPA 直接扣款",
   PayMethods: "付款方式",
   Quotes: "报价单",
   Quote: "报价单",

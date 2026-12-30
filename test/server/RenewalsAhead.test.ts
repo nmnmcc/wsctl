@@ -8,7 +8,7 @@ import { PromotionCode } from "#domain/Promotions";
 import { Rate } from "#domain/Rate";
 import { type DaysAhead, earliest } from "#domain/Renewals";
 import { CartQuote } from "#domain/Store";
-import { Writer } from "#server/database/Database";
+import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import * as Endings from "#server/Endings";
 import { inquiry, ofAccount, operation } from "#server/Operation";
@@ -317,6 +317,10 @@ layer(World.layer, { buildPerTest: true })("A renewal ahead of time", (test) => 
       assert.isTrue(Predicate.isNotNullish(change));
       yield* renew(id, service.id);
       assert.deepStrictEqual(yield* linesOf(id), ["1000 from 2025-02-15 to 2025-03-15"]);
+      // Nobody has taken it back.
+      const { read } = yield* Database;
+      const notes = yield* read.query.corrections.findMany({ columns: { reason: true } });
+      assert.deepStrictEqual(notes, [{ reason: "Not paid" }]);
     }),
   );
 });

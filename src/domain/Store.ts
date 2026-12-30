@@ -43,7 +43,10 @@ import { DomainExtra, DomainKind, ExtensionLabel, OptionKind, PayType, Quantitie
 /** How someone looks at the store. Customers see it in the currency of their account. */
 export const Look = Schema.Struct({
   language: Language,
-  /** The currency that a visitor has chosen before. One that is not on offer any more is the default one. */
+  /**
+   * The currency that a visitor has chosen before. Without it, or if it is not on offer any more, that is the one of the
+   * country, or the default one if that is not on offer either.
+   */
   currency: Schema.optionalKey(CurrencyCode),
   /** Where a visitor is, which decides the taxes. Without it, that is the country of the operator. */
   country: Schema.optionalKey(CountryCode),
@@ -236,6 +239,22 @@ export const StoreProduct = Schema.Struct({
   usage: Schema.Array(UsageOffer),
 });
 export type StoreProduct = typeof StoreProduct.Type;
+
+/** What goes well with some products, for whoever looks at them or orders them. */
+export const Recommended = Schema.Struct({
+  currency: Currency,
+  taxes: ListedTaxes,
+  products: Schema.Array(
+    Schema.Struct({
+      ...product,
+      /** The address of the section in which it is sold. */
+      group: Slug,
+      /** Why it goes well with one of them, if the operator says so. */
+      reason: Schema.NullOr(FoundText),
+    }),
+  ),
+});
+export type Recommended = typeof Recommended.Type;
 
 /** Records of the domain name system that have to change before a domain leads to a product. */
 export const DomainDirection = Schema.Struct({

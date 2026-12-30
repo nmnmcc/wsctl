@@ -7,7 +7,12 @@ import { Dialog } from "./Dialog.ts";
 import type { Wording } from "./Words.ts";
 
 /** What people are asked before it is done, and what follows from it if the question does not say that already. */
-export const Doubt = Schema.Struct({ question: Schema.String, consequence: Schema.optional(Schema.String) });
+export const Doubt = Schema.Struct({
+  question: Schema.String,
+  consequence: Schema.optional(Schema.String),
+  /** Whether nothing is lost by it, as with an order. The look of a button within a line of a list does not say so. */
+  isHarmless: Schema.optionalKey(Schema.Boolean),
+});
 export type Doubt = typeof Doubt.Type;
 
 /** What the way back is called. Beside something that cancels an order or a service, nobody would know which of both does that. */

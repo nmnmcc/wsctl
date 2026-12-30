@@ -102,6 +102,7 @@ export const entrance: Entrance = {
     object: "Betrifft",
     confirm: "Bestätigen",
     nothing: "Weder Passwort noch Passkey eingerichtet; eine neue Anmeldung bestätigt die Identität",
+    sentTo: "Code gesendet an",
     again: "Neu anmelden",
   },
   security: {

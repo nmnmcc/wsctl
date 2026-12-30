@@ -161,12 +161,20 @@ const books = [
 const evidence = [tables.dataRequests];
 
 /**
+ * What was taken from their bank account. They can have it back for thirteen months, and so long their bank may ask who let
+ * it be taken. After that the daily work forgets it.
+ */
+const taken = [tables.debits, tables.mandates];
+
+const staying = [...books, ...evidence, ...taken];
+
+/**
  * Forgets the mails about what stays of an account. One to staff names what it is about and not whose that is, and says
  * in its words who the customer was.
  */
 const forgetMailsAbout = Effect.fnUntraced(function* (customerId: CustomerId) {
   const writer = yield* Writer;
-  const staying = yield* Effect.forEach([...books, ...evidence], (table) =>
+  const kept = yield* Effect.forEach(staying, (table) =>
     "id" in table
       ? writer
           .select({ id: sql<string>`${table.id}::text` })
@@ -174,7 +182,7 @@ const forgetMailsAbout = Effect.fnUntraced(function* (customerId: CustomerId) {
           .where(eq(table.customerId, customerId))
       : Effect.succeed([]),
   );
-  const ids = Array.map(Array.flatten(staying), Struct.get("id"));
+  const ids = Array.map(Array.flatten(kept), Struct.get("id"));
   if (!Array.isReadonlyArrayNonEmpty(ids)) return;
   yield* Effect.forEach(
     [tables.emailLogs, tables.digestEntries],
@@ -422,10 +430,10 @@ export const erase = Effect.fn("Erasure.erase")(function* (withUsers: boolean) {
         then jsonb_set(${dataRequests.answer}, '{words}', '""') else ${dataRequests.answer} end`,
     })
     .where(eq(dataRequests.customerId, customerId));
-  const staying = sql.param(Array.map([...books, ...evidence], getTableName));
+  const names = sql.param(Array.map(staying, getTableName));
   const gone = yield* writer
     .select({ id: sql<string>`gone.id` })
-    .from(sql`sweep_account(${customerId}, ${staying}::text[]::regclass[]) as gone(id)`);
+    .from(sql`sweep_account(${customerId}, ${names}::text[]::regclass[]) as gone(id)`);
   const trimmed = yield* trim(customerId);
   yield* forgetUsers(Array.map(lone, Struct.get("id")));
   yield* forgetCopies([customerId, ...Array.map(gone, Struct.get("id")), ...trimmed]);
@@ -459,12 +467,14 @@ const trim = Effect.fnUntraced(function* (customerId: CustomerId) {
     creditEntries,
     invoiceItems,
     invoices,
+    mandates,
     origins,
     payouts,
     referrals,
     taxIdChecks,
     transactions,
   } = tables;
+  const { now } = yield* Office;
   const drafts = yield* deleteOwned(
     invoices,
     customerId,
@@ -510,6 +520,12 @@ const trim = Effect.fnUntraced(function* (customerId: CustomerId) {
         .where(and(eq(invoices.customerId, customerId), isNotNull(invoices.number))),
     ),
   );
+  // A mandate with which nothing was taken proves nothing.
+  yield* deleteOwned(mandates, customerId, isNull(mandates.lastUsedOn));
+  yield* writer
+    .update(mandates)
+    .set({ endedAt: now })
+    .where(and(eq(mandates.customerId, customerId), isNull(mandates.endedAt)));
   return [...drafts, ...work];
 });
 

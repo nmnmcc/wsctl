@@ -2,6 +2,7 @@ import { assert, layer } from "@effect/vitest";
 import { eq } from "drizzle-orm";
 import { Array, Effect, Schema, Stream, String, Struct } from "effect";
 
+import { Amount } from "#domain/Amount";
 import { CalendarDate } from "#domain/CalendarDate";
 import type { CustomerId, DomainId, ServiceId } from "#domain/Ids";
 import { Rate } from "#domain/Rate";
@@ -10,10 +11,12 @@ import { ContactPermission } from "#domain/Vocabulary";
 import { Actor } from "#server/Actor";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
+import * as DomainExtras from "#server/DomainExtras";
 import * as Endings from "#server/Endings";
 import { inquiry, known, ofAccount, operation } from "#server/Operation";
 import * as Orders from "#server/Orders";
 import * as Outlook from "#server/Outlook";
+import * as OwnDomains from "#server/OwnDomains";
 
 import * as World from "../support/world.ts";
 
@@ -183,6 +186,31 @@ layer(World.layer, { buildPerTest: true })("What is paid for again and again", (
       // What ends today is not paid for again.
       yield* World.onAccount(id, end(service.id, "immediate"));
       assert.strictEqual((yield* outlookOf(id)).count, 0);
+    }),
+  );
+
+  test.effect("says what a domain costs again while an extra waits for its payment, and names that beside it", () =>
+    Effect.gen(function* () {
+      yield* World.charge({ idProtection: Amount.make(365) });
+      const { customer, domain } = yield* World.holding();
+      const { id } = customer;
+      const before = yield* only(id);
+      World.isWith(before, { price: World.dollars(1200), invoice: null });
+      yield* World.setDay("2025-12-16");
+      const ordered = yield* World.onAccount(id, DomainExtras.order(domain.id, "idProtection"));
+      assert(ordered !== undefined);
+      World.isWith(yield* only(id), { price: World.dollars(1200), invoice: null, isAhead: true });
+      const seenOf = (permissions: ReadonlyArray<ContactPermission>) =>
+        inquiry(ofAccount(id)(OwnDomains.view(World.contactOf(id, permissions), domain.id)));
+      const [waiting, ...others] = (yield* seenOf(ContactPermission.literals)).owedExtras;
+      assert.deepStrictEqual(others, []);
+      World.isWith(waiting ?? undefined, { extra: "idProtection", price: World.dollars(30) });
+      assert.strictEqual(waiting?.invoice.id, ordered.id);
+      assert.deepStrictEqual((yield* seenOf(["domains"])).owedExtras, []);
+
+      yield* World.pay(ordered, "extra");
+      World.isWith(yield* only(id), { price: World.dollars(1565) });
+      World.isWith(yield* seenOf(ContactPermission.literals), { recurring: World.dollars(1565), owedExtras: [] });
     }),
   );
 

@@ -106,6 +106,7 @@ const plan = (values: Partial<ProductInput> = {}) =>
       addons: [],
       parents: [],
       optionGroups: [],
+      recommended: [],
       ...values,
     } satisfies ProductInput;
   });
@@ -208,12 +209,14 @@ layer(World.layer, { buildPerTest: true })("The catalogue", (test) => {
     }),
   );
 
-  test.effect("asks what the order of a server usually asks, by fields that staff can change", () =>
+  test.effect("has fields for the name servers of a server, which nobody is asked until staff want that", () =>
     Effect.gen(function* () {
       const id = yield* operation(Products.add(yield* plan({ kind: "server" })));
-      const asked = yield* inquiry(CustomFields.askedFields({ _tag: "Product", productId: id }, "first"));
+      const asked = inquiry(CustomFields.askedFields({ _tag: "Product", productId: id }, "first"));
+      assert.deepStrictEqual(yield* asked, []);
+      yield* operation(Writer.use((writer) => writer.update(tables.fields).set({ enabled: true })));
       assert.deepStrictEqual(
-        Array.map(asked, ({ key, name }) => [key, name.de]),
+        Array.map(yield* asked, ({ key, name }) => [key, name.de]),
         [
           ["ns1_prefix", "Präfix des ersten Nameservers"],
           ["ns2_prefix", "Präfix des zweiten Nameservers"],
@@ -245,6 +248,7 @@ layer(World.layer, { buildPerTest: true })("The catalogue", (test) => {
         upgrades: [],
         addons: [],
         optionGroups: [],
+        recommended: [],
       });
       assert.strictEqual(edited.stock, 3, "a stock that was left out stays");
       assert.strictEqual(yield* Database.use(({ read }) => read.$count(tables.prices)), 5, "prices of the others");

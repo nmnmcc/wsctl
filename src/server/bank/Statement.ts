@@ -19,6 +19,7 @@ export interface Movement {
   /** Whoever paid, or was paid. */
   readonly party: string;
   readonly partyAccount: string;
+  /** What was written with it. Of money that went away it also has what both banks call it, and why it was taken back. */
   readonly text: string;
 }
 

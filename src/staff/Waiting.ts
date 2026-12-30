@@ -31,6 +31,7 @@ const placeOf: Readonly<Partial<globalThis.Record<QueueKind, StaffRoute["_tag"]>
   Dispute: "Disputes",
   DataRequest: "DataRequests",
   Quote: "Quotes",
+  DebitFile: "Debits",
   TaxReturn: "TaxReturns",
 };
 

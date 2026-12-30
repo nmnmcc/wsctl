@@ -58,13 +58,14 @@ import * as ConnectionSecrets from "./ConnectionSecrets.ts";
 import * as ConnectionTests from "./ConnectionTests.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
+import * as Debits from "./Debits.ts";
 import type { AccessPoint } from "./modules/AccessPoint.ts";
 import type { Assessor } from "./modules/Assessor.ts";
 import type { Authority } from "./modules/Authority.ts";
 import type { Bookkeeper } from "./modules/Bookkeeper.ts";
 import type { Connector } from "./modules/Connector.ts";
 import type { RateSource } from "./modules/ExchangeRates.ts";
-import type { Gateway, GatewayModule, Nature as GatewayNature } from "./modules/Gateway.ts";
+import type { ByDebit, Gateway, GatewayModule, Nature as GatewayNature } from "./modules/Gateway.ts";
 import { isModuleError, type ModuleError, ofSystem, unreachable } from "./modules/ModuleError.ts";
 import type { Registrar } from "./modules/Registrar.ts";
 import type { Relay } from "./modules/Relay.ts";
@@ -794,6 +795,9 @@ export const offeredOf = Effect.fnUntraced(function* (record: AccountKind, modul
   );
 });
 
+/** Whether the plugin says only who takes the money, and wsctl does the rest. */
+const isByDebit = (opened: Gateway): opened is ByDebit => !("checkout" in opened || "instructions" in opened);
+
 const openGateway = Effect.fnUntraced(function* (
   name: GatewayName,
   isWanted: (module: Module, settings: { readonly enabled: boolean }) => Effect.Effect<boolean, never, Database>,
@@ -803,7 +807,8 @@ const openGateway = Effect.fnUntraced(function* (
   const found = yield* settingsOf(`gateway:${name}`);
   if (Option.isNone(found) || !(yield* isWanted(module.value, found.value)))
     return yield* new Refused({ rule: "gateway_disabled" });
-  return yield* module.value.open(found.value.settings);
+  const opened = yield* module.value.open(found.value.settings);
+  return isByDebit(opened) ? yield* Debits.processorOf(name, opened) : opened;
 });
 
 /** A payment provider that is in use, for a new payment. */
@@ -837,7 +842,9 @@ export const replacedGateway = Effect.fn("Modules.replacedGateway")(function* (n
   );
   if (Option.isNone(module) || former === undefined) return Option.none();
   const settings = yield* Effect.option(settingsIn(former.sealed));
-  return Option.isNone(settings) ? Option.none() : Option.some(yield* module.value.open(settings.value));
+  if (Option.isNone(settings)) return Option.none();
+  const opened = yield* module.value.open(settings.value);
+  return isByDebit(opened) ? Option.none() : Option.some(opened);
 });
 
 /** The registrars that domains can go to. */

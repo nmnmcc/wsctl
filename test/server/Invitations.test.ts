@@ -97,6 +97,17 @@ layer(World.layer, { buildPerTest: true })("An invitation", (test) => {
     }),
   );
 
+  test.effect("names the company of the account, where whoever is invited may not know its owner", () =>
+    Effect.gen(function* () {
+      const { id: customerId } = yield* World.addCustomer("Ada Lovelace", { company: "Analytical Engines Ltd" });
+      const { link } = yield* invite(customerId);
+      World.isWith(yield* seen(link), { account: "Analytical Engines Ltd", owner: "Ada Lovelace" });
+      const { token } = yield* follow(link).pipe(asGuest);
+      const session = yield* Effect.flatMap(Sessions.customerOf(token, ""), Effect.fromOption);
+      World.isWith(session, { name: "Ada Lovelace", company: "Analytical Engines Ltd" });
+    }),
+  );
+
   test.effect("is accepted with a passkey, which comes with codes for the day on which it is lost", () =>
     Effect.gen(function* () {
       const { id: customerId } = yield* World.addCustomer();

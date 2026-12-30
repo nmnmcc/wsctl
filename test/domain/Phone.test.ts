@@ -15,6 +15,8 @@ import * as Problem from "#domain/Problem";
 import { Registrant } from "#domain/Registrant";
 import { Settings, SettingsForm } from "#domain/Settings";
 
+import { hanako } from "../support/people.ts";
+
 const Person = reachable(
   Schema.Struct({
     phone: Schema.NullOr(Phone),
@@ -33,32 +35,6 @@ const kept = (phone: string, country: string | null) =>
 const misshapen: Problem.Problem = { _tag: "Misshapen", shape: "phone" };
 
 const number = Phone.make("+81312345678");
-
-/** Somebody in Japan, with all that any form asks of a person. */
-const hanako = {
-  name: "山田花子",
-  reading: "ヤマダハナコ",
-  givenName: "花子",
-  familyName: "山田",
-  company: "",
-  organization: "",
-  email: "hanako@example.com",
-  phone: "03-1234-5678",
-  address: {
-    country: "JP",
-    area: "13",
-    locality: "",
-    district: "",
-    postcode: "150-0001",
-    sortingCode: "",
-    lines: ["渋谷区神宮前1-2-3"],
-  },
-  taxId: "",
-  language: "ja",
-  timeZone: null,
-  marketing: "none",
-  currency: "JPY",
-} as const;
 
 describe("A telephone number", () => {
   it("is taken as it is dialled in the country of the address", () => {

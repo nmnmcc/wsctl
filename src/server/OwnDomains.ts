@@ -37,6 +37,7 @@ export const view = Effect.fn("OwnDomains.view")(function* (session: CustomerSes
   return {
     ...domain,
     outlook: yield* Outlook.ofDomain(session, id),
+    owedExtras: yield* Outlook.extrasOf(session, domain),
     late: yield* Renewals.phases(id),
     website,
     redirectsAt: leadsOn ? website.id : null,

@@ -21,7 +21,7 @@ import { zero } from "#domain/Amount";
 import * as CalendarDate from "#domain/CalendarDate";
 import { isReceived } from "#domain/Electronic";
 import { InvoiceId } from "#domain/Ids";
-import type { OwnInvoiceView } from "#domain/Invoices";
+import type { OwnInvoiceView, UnderWay } from "#domain/Invoices";
 import { isLate } from "#domain/Reference";
 import { addressIn } from "#domain/Site";
 import { clocksOf, orUtc } from "#domain/Zones";
@@ -42,7 +42,7 @@ import { ObjectionForm } from "./Objection.ts";
 import { OpenLinks } from "./OpenLinks.ts";
 import { OutcomeNotice, outcomeOf } from "./Outcome.ts";
 import { AwaitPayment, canBePaid, GetInvoice } from "./OwnInvoice.ts";
-import { payLink } from "./PayLink.ts";
+import { waysToPay } from "./PayLink.ts";
 import { Payment } from "./Payment.ts";
 import { PurchaseLinks } from "./PurchaseLinks.ts";
 import { ShareForm } from "./ShareForm.ts";
@@ -109,10 +109,13 @@ export const Invoice = Html.component({
 
       /** What became of the last attempt, and what stands in the way of the next one. */
       const notice = (invoice: OwnInvoiceView) => {
-        if (invoice.hold === "Payment") return Notice(h, "info", own.awaited);
+        if (invoice.hold === "Payment") {
+          const on = invoice.awaited?.on ?? null;
+          return Notice(h, "info", on === null ? own.awaited : own.awaitedOn(format.day(on)));
+        }
         if (invoice.status !== "unpaid") return null;
         const outcome = outcomeOf(payment, invoice);
-        if (outcome !== null) return OutcomeNotice(h, texts, { outcome, again: payLink(invoice.id) });
+        if (outcome !== null) return OutcomeNotice(h, texts, { outcome, again: waysToPay(invoice.id) });
         return invoice.hold !== null || canBePaid(invoice) ? null : Notice(h, "info", own.noWay);
       };
 
@@ -161,6 +164,12 @@ export const Invoice = Html.component({
           if (late) return lateText(words, dueOn);
           return isUnpaid ? vocabulary.invoiceStatus.unpaid : null;
         };
+        const arrivalOf = ({ on, until }: UnderWay): ReadonlyArray<Event> => {
+          if (on !== null) return [[own.takenOn, on]];
+          // Money that is waited for until the invoice is due has no other day.
+          if (until === dueOn) return [];
+          return [[invoice.hold === "Transfer" ? own.transfer.until : own.awaitedUntil, until]];
+        };
         const events: ReadonlyArray<Event> = [
           [document.invoicedOn, invoice.issuedOn],
           // Once nothing is to be paid any more, nothing is due.
@@ -170,8 +179,7 @@ export const Invoice = Html.component({
           ...(isCancelled
             ? Array.map(corrections, ({ issuedOn }): Event => [vocabulary.invoiceStatus.cancelled, issuedOn])
             : []),
-          // Money that is waited for until the invoice is due has no other day.
-          ...(awaited === null || awaited.until === dueOn ? [] : [[own.transfer.until, awaited.until] as const]),
+          ...(awaited === null ? [] : arrivalOf(awaited)),
           ...Array.map(invoice.steps, ({ on, step }): Event => [vocabulary.pursuitStep[step], on]),
         ];
         return Page(h, {
@@ -186,7 +194,7 @@ export const Invoice = Html.component({
                   isPayable &&
                     LinkButton(h, {
                       label: own.payAmount(format.money(invoice.balance)),
-                      href: payLink(id),
+                      href: waysToPay(id),
                       look: "main",
                     }),
                   isPayable &&

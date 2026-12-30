@@ -95,6 +95,18 @@ export const document: Messages["document"] = {
     bank: "Bank",
     reference: "Payment reference",
   },
+  mandate: {
+    title: "SEPA direct debit mandate",
+    agreement: (creditor) =>
+      `By giving this mandate, you authorise (A) ${creditor} to send instructions to your bank to debit your account and (B) your bank to debit your account in accordance with the instructions from ${creditor}. You are entitled to a refund from your bank under the terms and conditions of your agreement with your bank. A refund must be claimed within 8 weeks starting from the date on which your account was debited.`,
+    notice: (days) =>
+      plural(days, {
+        one: `${days.text} day before each debit at the latest, you receive an email with its amount and date.`,
+        other: `${days.text} days before each debit at the latest, you receive an email with its amount and date.`,
+      }),
+    creditorId: "Creditor identifier",
+    reference: "Mandate reference",
+  },
   page: (page, pages) => `Page ${page} of ${pages}`,
   ticket: "Ticket",
   openedAt: "Opened",

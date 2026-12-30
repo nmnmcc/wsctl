@@ -447,9 +447,10 @@ export const Payment = Html.component({
           shown === null &&
           now > 0 &&
           Effects(h, words, [
-            way === null
-              ? { icon: "payment", name: document.credit, end: money(Amount.negate(now)) }
-              : taking(way, { ...balance, amount: now }, words),
+            ...(fromCredit > 0
+              ? [{ icon: "payment" as const, name: document.credit, end: money(Amount.negate(fromCredit)) }]
+              : []),
+            ...(way === null ? [] : [taking(way, { ...balance, amount: now }, words)]),
             // Only of what is paid at once it is sure that nothing else is charged.
             ...(charge !== null && (way === null || "payMethodId" in way.by)
               ? [{ icon: "schedule" as const, name: own.chargeOn(format.day(charge.day)), end: own.chargeOff }]

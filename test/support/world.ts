@@ -1467,6 +1467,7 @@ export const rightsTo = (...permissions: ReadonlyArray<ContactPermission>): Righ
 export const contactOf = (id: CustomerId, permissions: ReadonlyArray<ContactPermission>): CustomerSession => ({
   id,
   name: "Ada Lovelace",
+  company: "",
   email: Email.make("ada@example.com"),
   as: {
     _tag: "Contact",
@@ -2245,6 +2246,7 @@ export const knowing = ({ id }: Person) =>
     device: deviceOf(""),
     before: [{ id, at: DateTime.makeUnsafe("9999-01-01T00:00:00Z") }],
     timeZone: null,
+    region: null,
     from: null,
   });
 

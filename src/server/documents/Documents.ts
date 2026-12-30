@@ -17,6 +17,7 @@ import {
   String,
   Struct,
 } from "effect";
+import type { SecureRandom } from "effect/crypto";
 import { Base64 } from "effect/encoding";
 
 import * as Amount from "#domain/Amount";
@@ -60,7 +61,7 @@ import { textOf } from "../mail/Facts.ts";
 import { facts } from "../mail/Samples.ts";
 import { fill } from "../mail/Template.ts";
 import * as Modules from "../Modules.ts";
-import { Account, accountWording, asked, inquiry, Office, ofAccount } from "../Operation.ts";
+import { Account, accountWording, asked, type Herald, inquiry, Office, ofAccount } from "../Operation.ts";
 import * as OwnAccount from "../OwnAccount.ts";
 import * as Payables from "../Payables.ts";
 import * as PaymentLinks from "../PaymentLinks.ts";
@@ -1150,8 +1151,9 @@ const ofMoney = Effect.fnUntraced(function* (id: TransactionId) {
 export const enclosures = Layer.effect(
   Enclosures,
   Effect.gen(function* () {
-    const services = yield* Effect.context<Database | Printer | Registry | Site.Site | Storage | Vault>();
-    type Reading<A> = Effect.Effect<A, NotFound | Failure, Database | Office | Registry | Site.Site | Storage | Vault>;
+    type Sources = Database | Herald | Registry | SecureRandom.SecureRandom | Site.Site | Storage | Vault;
+    const services = yield* Effect.context<Printer | Sources>();
+    type Reading<A> = Effect.Effect<A, NotFound | Failure, Office | Sources>;
     const made = (documents: Reading<ReadonlyArray<Issued>>) =>
       Effect.zipWith(Office, documents, (office, found) =>
         Effect.forEach(found, filesOf).pipe(

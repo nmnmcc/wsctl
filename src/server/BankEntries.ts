@@ -30,12 +30,14 @@ import { companyCountry } from "#domain/Settings";
 
 import * as Files from "./bank/Files.ts";
 import * as Recognising from "./bank/Recognising.ts";
+import { returnsIn } from "./bank/Returns.ts";
 import * as Sheet from "./bank/Sheet.ts";
 import { firstOf, type Movement, type Statement } from "./bank/Statement.ts";
 import * as Corrections from "./Corrections.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { after, given, matching, searchable } from "./database/Search.ts";
+import * as DebitFiles from "./DebitFiles.ts";
 import * as Invoices from "./Invoices.ts";
 import { mailCustomer } from "./Jobs.ts";
 import * as Ledger from "./Ledger.ts";
@@ -632,12 +634,13 @@ export const enter = Effect.fn("BankEntries.enter")(function* (
   file: Uint8Array,
   { layout, ...reading }: StatementInput,
 ) {
-  const { ids, sent } = yield* operation(
+  const { ids, sent, statements } = yield* operation(
     Effect.gen(function* () {
       yield* requireProvider(reading.gateway);
-      const kept = yield* Effect.forEach(yield* statementsIn(file, layout), (statement) => keep(statement, reading));
+      const found = yield* statementsIn(file, layout);
+      const kept = yield* Effect.forEach(found, (statement) => keep(statement, reading));
       const all = Array.flatten(kept);
-      return { ids: all, sent: yield* Settlements.recognise(inArray(bankEntries.id, all)) };
+      return { statements: found, ids: all, sent: yield* Settlements.recognise(inArray(bankEntries.id, all)) };
     }),
   );
   const matched = reading.isAutomatic
@@ -645,7 +648,14 @@ export const enter = Effect.fn("BankEntries.enter")(function* (
         matchAlone(id).pipe(Effect.catchTag(["NotFound", "Refused"], () => Effect.succeed(false))),
       )
     : [];
+  const returned = yield* Effect.forEach(reading.isAutomatic ? returnsIn(statements) : [], ({ id, reason }) =>
+    // One statement tells it, and so may the next, and staff may have noted it before.
+    Effect.catchTag(Effect.as(DebitFiles.giveBack(id, reason), true), ["NotFound", "Refused"], () =>
+      Effect.succeed(false),
+    ),
+  );
   return {
+    returned: Array.filter(returned, Boolean).length,
     entered: ids.length,
     matched: Array.intersection(ids, sent).length + Array.filter(matched, Boolean).length,
   } satisfies StatementOutcome;

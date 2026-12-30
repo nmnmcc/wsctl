@@ -46,6 +46,7 @@ type Carried =
   | "installation"
   | "keeping"
   | "known"
+  | "mandate"
   | "passkey"
   | "puzzle"
   | "recoveryCodes"

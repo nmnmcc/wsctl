@@ -11,7 +11,7 @@ import { Installation } from "./installation.ts";
 import { asked, browsers, giveDevice, listenTo, obstacles, opened, signIn, visitor } from "./person.ts";
 import { at, send, services } from "./walk.ts";
 
-const account = "Lena Schmidt";
+const account = "Schmidt & Töchter GmbH";
 
 /** The menu at the end of the bar, which is named after the account that the page shows. */
 const menuOf = (page: Page) => page.locator(".bar-end").getByRole("button", { name: account });

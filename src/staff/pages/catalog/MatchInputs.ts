@@ -1,4 +1,4 @@
-/** What goes with a product: those that it can be changed to, what can be had with it, and its options. */
+/** What goes with a product: those that it can be changed to, what can be had with it, its options, and what is recommended. */
 import { Array, Option, pipe } from "effect";
 import type { Html } from "effect/ui/html";
 
@@ -366,5 +366,49 @@ export const MatchInputs = <M>(
     );
   };
 
-  return [exchanges(), extras(place === null ? "parents" : "addons"), options()] as const;
+  /** What the store shows beside it, in the order in which it does. */
+  const recommendations = () => {
+    const list = fields.cell("recommended");
+    const rows = rowsOf(list);
+    return Part(
+      h,
+      {
+        title: own.recommended,
+        more: addingTo(
+          "recommended",
+          own.addRecommendation,
+          list,
+          (one) => one.place !== null,
+          ({ id }): Values["recommended"][number] => ({ id, reason: {} }),
+        ),
+      },
+      Table(h, words, {
+        rows,
+        key: ({ entry }) => entry.value.id,
+        empty: { add: null },
+        columns: [
+          name,
+          state,
+          {
+            name: own.recommendedFor,
+            cell: ({ entry, index }) =>
+              h.div.class("cell-field cell-wide").children(
+                fields.translated(Form.at(entry, "reason"), {
+                  label: messages.common.about(own.recommendedFor, fields.numberOf(index)),
+                }),
+              ),
+          },
+          { name: null, cell: ({ index }) => fields.placing(list, index, true) },
+        ],
+      }),
+      marks(["recommended"]),
+    );
+  };
+
+  return [
+    exchanges(),
+    extras(place === null ? "parents" : "addons"),
+    options(),
+    place !== null && recommendations(),
+  ] as const;
 };

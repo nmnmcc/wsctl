@@ -34,7 +34,7 @@ import { charged, type Fees, type Taxable } from "#domain/Discount";
 import { nameWith, type WantedDomain, wholeName } from "#domain/DomainIdeas";
 import { Refused } from "#domain/Errors";
 import { fits, takes, lengthOf } from "#domain/Extensions";
-import type { CustomerId, ProductGroupId } from "#domain/Ids";
+import type { CustomerId, ProductGroupId, ProductId } from "#domain/Ids";
 import type { IncludedDomain } from "#domain/IncludedDomains";
 import type { Currency } from "#domain/Money";
 import { PromotionRefusal } from "#domain/Promotions";
@@ -53,6 +53,7 @@ import {
   type Look,
   type Narrowing,
   type Offer,
+  type Recommended,
   type StoreExtension,
   type StoreExtensions,
   type StoreExtra,
@@ -74,7 +75,7 @@ import {
   type Slug,
 } from "#domain/Text";
 import type { Found, Translated } from "#domain/Translated";
-import { SoldProductStatus } from "#domain/Vocabulary";
+import { OpenServiceStatus, SoldProductStatus } from "#domain/Vocabulary";
 import { cannotMove } from "#domain/Whois";
 import { quantityText } from "#localization/Measures";
 
@@ -131,7 +132,7 @@ interface Shopper {
 /** As long as somebody has not said where they are, they pay what people in the country of the operator do. */
 export const unknown: Taxed = { address: null, taxId: "", confirmedTaxId: null, taxExempt: false };
 
-/** A visitor pays in the currency that they have chosen, if it is on offer, and a customer in that of the account. */
+/** A visitor pays in the currency that they have chosen, or in that of the place, and a customer in that of the account. */
 export const shopperOf = Effect.fn("Store.shopperOf")(function* ({
   customerId,
   language,
@@ -152,7 +153,8 @@ export const shopperOf = Effect.fn("Store.shopperOf")(function* ({
       currency: Struct.pick(money, ["code", "decimals"]),
     } satisfies Shopper;
   }
-  const currency = Struct.pick(yield* Currencies.chosen(wanted), ["code", "decimals"]);
+  const place = stranger.address?.country ?? companyCountry(settings);
+  const currency = Struct.pick(yield* Currencies.chosen(wanted, place), ["code", "decimals"]);
   const { isServed, relief, taxes } = yield* Taxes.of(stranger);
   return {
     buyer: {
@@ -168,7 +170,7 @@ export const shopperOf = Effect.fn("Store.shopperOf")(function* ({
       billingDay: Pricing.billingDayOf(settings, today),
       seesHidden: false,
       prices,
-      country: stranger.address?.country ?? companyCountry(settings),
+      country: place,
     },
     currency,
   } satisfies Shopper;
@@ -597,6 +599,60 @@ export const product = Effect.fn("Store.product")(function* (slug: Slug, visitor
   } satisfies StoreProduct;
 });
 
+const mostRecommended = 3;
+
+/**
+ * What goes well with some products. The best for each of them comes before the second best for any. What is among them,
+ * what is sold out, and what the account has already is left out.
+ */
+export const recommended = Effect.fn("Store.recommended")(function* (ids: ReadonlyArray<ProductId>, visitor: Visitor) {
+  const { read } = yield* Database;
+  const { buyer, currency } = yield* shopperOf(visitor);
+  const chosen = yield* read.query.productRecommendations.findMany({
+    where: { productId: { in: [...ids] }, recommendedId: { notIn: [...ids] } },
+    orderBy: { position: "asc", productId: "asc" },
+  });
+  const wanted = Array.dedupeWith(chosen, (one, other) => one.recommendedId === other.recommendedId);
+  const wantedIds = Array.map(wanted, Struct.get("recommendedId"));
+  const products = yield* Pricing.findProducts(wantedIds, buyer.currency);
+  const owned =
+    buyer.id === null
+      ? []
+      : yield* read.query.services.findMany({
+          columns: { productId: true },
+          where: {
+            customerId: buyer.id,
+            productId: { in: wantedIds },
+            status: { in: [...OpenServiceStatus.literals] },
+          },
+        });
+  const isSold = Schema.is(SoldProductStatus);
+  const maybeTextOf = maybeTextFor(buyer);
+  return {
+    currency,
+    taxes: taxesFor(buyer),
+    products: pipe(
+      Array.flatMap(wanted, ({ reason, recommendedId }) =>
+        Array.flatMap(products, (one) => {
+          const { group, id, status } = one;
+          return id === recommendedId &&
+            group !== null &&
+            isSold(status) &&
+            !Array.some(owned, ({ productId }) => productId === id)
+            ? Array.map(Option.toArray(entryOf(one, buyer)), (entry) => ({
+                ...entry,
+                group: group.slug,
+                reason: maybeTextOf(reason),
+              }))
+            : [];
+        }),
+      ),
+      Array.filter(({ isSoldOut }) => !isSoldOut),
+      Array.take(mostRecommended),
+    ),
+  } satisfies Recommended;
+});
+
 /** Why a name of an extension on sale could not be registered here, even if it is free. */
 const hindrance = (name: HostName, extension: StoreExtension): DomainState | null =>
   !fits(name, extension)
@@ -606,6 +662,13 @@ const hindrance = (name: HostName, extension: StoreExtension): DomainState | nul
       : takes(name, extension.letters)
         ? null
         : "letters";
+
+/** The label of an extension. A sale is one only where somebody pays less at first than later. */
+const labelOf = ({ label, prices }: Pick<Pricing.OfferedExtension, "label" | "prices">) =>
+  label === "sale" &&
+  !Array.some(prices, ({ register, renew }) => register !== null && renew !== null && register < renew)
+    ? null
+    : label;
 
 export const extensionsFor = Effect.fnUntraced(function* (buyer: Viewer) {
   const { settings } = yield* Office;
@@ -620,7 +683,8 @@ export const extensionsFor = Effect.fnUntraced(function* (buyer: Viewer) {
       const { registrar } = extension;
       return {
         extension: extension.tld,
-        ...Struct.pick(extension, ["authCodeRequired", "label", "shortest", "longest", "letters"]),
+        ...Struct.pick(extension, ["authCodeRequired", "shortest", "longest", "letters"]),
+        label: labelOf({ label: extension.label, prices }),
         international: yield* Pricing.isInternationalAt(settings, registrar),
         categories: Array.map(extension.categories, Struct.get("id")),
         extras: Array.map(yield* Pricing.extrasAt(registrar, extension), ({ extra, price }) => ({

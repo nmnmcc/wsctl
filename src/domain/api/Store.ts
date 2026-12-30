@@ -2,6 +2,7 @@
 import { Schema } from "effect";
 import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema } from "effect/http-api";
 
+import { mostOthers } from "../Cart.ts";
 import { WithdrawalTerms } from "../ContractWithdrawals.ts";
 import { WantedDomain } from "../DomainIdeas.ts";
 import { ListedNames } from "../DomainList.ts";
@@ -18,6 +19,7 @@ import {
   Look,
   Narrowing,
   QuoteRequest,
+  Recommended,
   StoreExtensions,
   Storefront,
   StoreProduct,
@@ -39,6 +41,15 @@ export class StoreApi extends HttpApiGroup.make("store")
     HttpApiEndpoint.get("section", "/groups/:slug", { params, query: ListLook, success: StoreSection, error }),
     /** A product with its prices and everything that can be chosen. */
     HttpApiEndpoint.get("product", "/products/:slug", { params, query: Look, success: StoreProduct, error }),
+    /**
+     * What the operator recommends beside some products, three at most. What is among these, is sold out, or belongs to the
+     * account already is left out.
+     */
+    HttpApiEndpoint.get("recommended", "/recommendations", {
+      query: { ...ListLook.fields, products: Schema.ArrayEnsure(ProductId).check(Schema.isMaxLength(mostOthers)) },
+      success: Recommended,
+      error,
+    }),
     /**
      * What the records of a domain say that somebody has elsewhere, and what they have to say for a product. A kind is
      * missing if that is known only once the product is set up, or if a name below a domain has no such records.

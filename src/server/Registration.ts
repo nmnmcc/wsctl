@@ -57,11 +57,17 @@ import { Vault } from "./security/Vault.ts";
 import * as SiteLeads from "./SiteLeads.ts";
 import * as Whois from "./Whois.ts";
 
+/** Where a new domain is to lead. */
+const destinationOf = Effect.fnUntraced(function* (domain: Domains.Domain) {
+  // Only the registrar itself leads a domain on to a website.
+  if (yield* SiteLeads.isOrdered(domain.id)) return [];
+  const chosen = domain.arrival.nameservers ?? domain.nameservers;
+  return Array.isReadonlyArrayNonEmpty(chosen) ? chosen : yield* OwnNameservers.ofDomain(domain);
+});
+
 /** What the registrar is told of a new domain. */
 const orderOf = Effect.fnUntraced(function* (domain: Domains.Domain) {
   const { settings, today } = yield* Office;
-  const isLedOn = yield* SiteLeads.isOrdered(domain.id);
-  const chosen = domain.arrival.nameservers ?? domain.nameservers;
   return {
     ...Struct.pick(domain, ["name", "years"]),
     idProtection: Domains.has(domain, "idProtection"),
@@ -70,8 +76,7 @@ const orderOf = Effect.fnUntraced(function* (domain: Domains.Domain) {
     language: domain.language,
     // It was asked when the domain was ordered, but another registrar may do it now.
     fields: (yield* RegistryFields.answeredAt(domain, domain.registryValues, {})).values,
-    // Only the registrar itself leads a domain on to a website.
-    nameservers: isLedOn ? [] : chosen.length > 0 ? chosen : yield* OwnNameservers.ofDomain(domain),
+    nameservers: yield* destinationOf(domain),
     /** When the domain will expire, as long as the registrar does not say so. */
     expiresOn: CalendarDate.addYears(today, domain.years),
   };
@@ -397,8 +402,9 @@ export const recordWork = Effect.fn("Registration.recordWork")(function* (id: Do
     transferFailure: null,
     ...(work === "register" ? { registeredOn: today } : {}),
   });
-  // Staff read on its page where it was to lead.
-  if (Predicate.isNotNull(domain.arrival.nameservers)) yield* Management.ledTo(domain, domain.arrival.nameservers);
+  // Staff read on its page where it was to lead. One that moved here leads where it did, unless others are wanted.
+  const hosts = work === "register" ? yield* destinationOf(domain) : domain.arrival.nameservers;
+  if (Predicate.isNotNull(hosts)) yield* Management.ledTo(domain, hosts);
   yield* Failures.settleRegistration(id);
   yield* Domains.settle(id);
   yield* mailCustomer(domain.customerId, { _tag: news[work], domainId: id });

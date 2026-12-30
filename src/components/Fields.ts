@@ -18,6 +18,7 @@ import type { View } from "effect/ui";
 import type { Html } from "effect/ui/html";
 
 import * as Amount from "#domain/Amount";
+import { domainIn } from "#domain/DomainIdeas";
 import type { FileLimits } from "#domain/Files";
 import { endonyms, Language } from "#domain/Language";
 import { finerDecimals, thousandths, UnitPrice } from "#domain/Metering";
@@ -65,6 +66,7 @@ import { type Ready, type Tools, Writing } from "./Writing.ts";
 
 /** A text that stands as it is. */
 const plain: Form.Notation<string> = { read: identity, show: identity };
+const domains: Form.Notation<string> = { read: domainIn, show: identity };
 
 /** What a form gives to whoever draws it. */
 export interface Parts<Whole> {
@@ -321,6 +323,10 @@ export const of = <M, Whole extends object>(
       ...Struct.pick(options, ["autocomplete", "unit"]),
     });
 
+  /** The name of a domain. Whoever pastes the address of a page means the domain in it. */
+  const domain = (cell: Form.Cell<string, Whole>, options: Leading) =>
+    inNotation(cell, domains, options, form.isRequired(cell, ""), { type: "text" });
+
   /** A text that is null as long as there is none. */
   const optionalText = ({ path, set, value }: Form.Cell<string | null, Whole>, options: Texted) =>
     text({ path, value: value ?? "", set: (next) => set(next === "" ? null : next) }, options);
@@ -564,16 +570,10 @@ export const of = <M, Whole extends object>(
 
   /** Each line is an entry of its own. */
   const lines = (cell: Form.Cell<ReadonlyArray<string>, Whole>, options: Texted & { readonly rows?: number }) =>
-    inNotation(
-      cell,
-      {
-        show: Array.join("\n"),
-        read: (written) => pipe(String.split("\n")(written), Array.map(String.trim), Array.filter(String.isNonEmpty)),
-      },
-      options,
-      form.isRequired(cell, []),
-      { rows: options.rows ?? 2, autocomplete: options.autocomplete },
-    );
+    inNotation(cell, Form.inLines, options, form.isRequired(cell, []), {
+      rows: options.rows ?? 2,
+      autocomplete: options.autocomplete,
+    });
 
   /** A day, in the calendar of the browser. */
   const day = <Day extends string | null>(
@@ -1348,6 +1348,7 @@ export const of = <M, Whole extends object>(
       ...children: C
     ) => grouped(cell.path, options, form.isRequired(cell, []), ...children),
     text,
+    domain,
     optionalText,
     area,
     files,

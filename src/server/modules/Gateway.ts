@@ -14,6 +14,7 @@ import type { Address } from "#domain/Address";
 import type { Holdings } from "#domain/Balances";
 import type { Payee } from "#domain/BankTransfers";
 import type { CalendarDate } from "#domain/CalendarDate";
+import type { Creditor } from "#domain/Debits";
 import type { Evidence, EvidenceKind } from "#domain/Disputes";
 import type { FileLimits } from "#domain/Files";
 import type { CustomerId, PayableId } from "#domain/Ids";
@@ -119,6 +120,8 @@ export type Event =
       readonly _tag: "Pending";
       readonly payableId: PayableId;
       readonly reference: string;
+      /** The day by which it is known what became of it, if that is known already. */
+      readonly until?: CalendarDate;
     }
   | {
       readonly _tag: "Failed";
@@ -249,6 +252,13 @@ export interface Settlement {
   readonly payments: ReadonlyArray<string>;
 }
 
+/** Who takes debits through their own bank, and how. */
+export interface DebitTerms {
+  readonly creditor: Creditor;
+  /** So many days before money is taken the customer is told how much it is, as they agree to with the mandate. */
+  readonly noticeDays: number;
+}
+
 /** What an account at a provider can do besides having the customer pay now. */
 export interface Abilities {
   /** The form of the provider that it shows on the pages, if it does. wsctl knows what each loads. */
@@ -368,7 +378,21 @@ export interface ByHand extends Abilities {
   readonly instructions: Instructions;
 }
 
-export type Gateway = Processor | ByHand;
+/** Debits that the operator collects through their own bank. wsctl keeps the mandates, and staff hand in what it gathers. */
+export interface ByDebit extends Abilities {
+  readonly debits: DebitTerms;
+}
+
+/** What a plugin opens. */
+export type Gateway = Processor | ByHand | ByDebit;
+
+/** wsctl itself, as the processor of such debits. */
+export interface OwnProcessor extends Processor {
+  readonly debits: DebitTerms;
+}
+
+/** What wsctl makes of it: whatever is no way to pay by hand has a processor. */
+export type Opened = Processor | ByHand | OwnProcessor;
 
 export type { Means };
 

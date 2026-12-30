@@ -1,4 +1,7 @@
+import { pluralOf } from "../../../Plural.ts";
 import type { CustomerTexts } from "../../en/customer/index.ts";
+
+const plural = pluralOf("fr");
 
 export const orders: CustomerTexts["orders"] = {
   order: "Numéro",
@@ -8,7 +11,6 @@ export const orders: CustomerTexts["orders"] = {
   search: "Numéro, contenu",
   contents: "Contenu",
   product: "Produit",
-  placed: "Commande",
   /** Said on the day of the order. */
   received: "Commande reçue",
   /** What the money of a transfer is waited for. */
@@ -18,6 +20,12 @@ export const orders: CustomerTexts["orders"] = {
   empty: "Aucune commande",
   title: (number: string) => `Commande ${number}`,
   onceArrived: "Mise en service dès réception du paiement",
+  onceWaited: (days) =>
+    plural(days, {
+      one: `Mise en service ${days.text} jour après réception du paiement`,
+      many: `Mise en service ${days.text} jours après réception du paiement`,
+      other: `Mise en service ${days.text} jours après réception du paiement`,
+    }),
   setup: "Mise en service",
   review: "Vérification",
   checking: "En attente",
@@ -27,7 +35,6 @@ export const orders: CustomerTexts["orders"] = {
   cancel: "Annuler la commande",
   withInvoice: "La facture est également annulée",
   cancelled: "Commande annulée",
-  givenUp: "Annulation automatique",
   made: "Effectué",
   unmade: "Pas encore effectué",
   otherWay: "Changer de moyen de paiement",

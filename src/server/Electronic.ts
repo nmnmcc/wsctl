@@ -4,7 +4,7 @@
  */
 import { Array, Effect, Predicate, Result, String } from "effect";
 
-import type { Buyer } from "#domain/Accounts";
+import { accountName, type Buyer } from "#domain/Accounts";
 import type { Whereabouts } from "#domain/Address";
 import * as Amount from "#domain/Amount";
 import type { CalendarDate } from "#domain/CalendarDate";
@@ -61,8 +61,8 @@ export const sellerOf = (settings: Settings): SellerSource => ({
   peppolId: settings.peppolId,
 });
 
-const buyerOf = ({ address, company, name, taxId }: Buyer, email: string, receiving: Receiving): BuyerSource => ({
-  name: company === "" ? name : company,
+const buyerOf = ({ address, taxId, ...buyer }: Buyer, email: string, receiving: Receiving): BuyerSource => ({
+  name: accountName(buyer),
   taxId,
   address: address === null ? null : placed(address),
   email,

@@ -49,7 +49,7 @@ export const mail: Messages["mail"] = {
     see_files: "Voir les fichiers",
     see_quote: "Voir le devis",
     see_service: "Voir le service",
-    see_services: "Voir les services",
+    see_products: "Voir les produits",
     see_mail: "Voir l’e-mail",
     see_campaign: "Ouvrir la campagne",
     see_servers: "Voir les serveurs",
@@ -124,6 +124,9 @@ export const mail: Messages["mail"] = {
     let_in: "connexion autorisée depuis un autre appareil, sans la deuxième étape",
   },
   onceArrived: "Nous procéderons à la mise en service dès réception du paiement.",
+  runsOncePaid: "Le service reprend dès réception du paiement. Un virement peut prendre quelques jours.",
+  leavesBefore:
+    "Pour éviter le nouveau prix : résilier avant ce jour ou désactiver le renouvellement, sur la page du produit.",
   respite: {
     Later: (day) => `échéance reportée au ${day}`,
     Payment: (day) => `paiement attendu jusqu’au ${day}`,

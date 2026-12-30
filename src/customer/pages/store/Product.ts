@@ -23,10 +23,11 @@ import { OpenCart } from "../../CartSheet.ts";
 import { CustomerRoute, type ProductWish } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
-import { Configuration, lackingOf, Subject, usual, wantedOf } from "./Configuration.ts";
+import { again, Configuration, lackingOf, Subject, usual, wantedOf } from "./Configuration.ts";
 import { ConfigurationFields } from "./ConfigurationFields.ts";
 import { FreeOrder, isOrderedAtOnce } from "./FreeOrder.ts";
 import { OrderStages } from "./OrderPart.ts";
+import { openedIn } from "./Priced.ts";
 import {
   FollowDomains,
   GetAffiliate,
@@ -38,6 +39,7 @@ import {
   ShowProduct,
   ShowWait,
 } from "./Queries.ts";
+import { Recommendations } from "./Recommendations.ts";
 import type { StoreTexts } from "./Shelf.ts";
 import { SoldOut } from "./SoldOut.ts";
 import { StraightOn } from "./StraightOn.ts";
@@ -51,7 +53,8 @@ const ConfigurationForm = Form.about("ConfigurationForm", Subject, {
 });
 
 const Message = UiSchema.TaggedEnum({
-  Configured: { wanted: Wanted, leadsTo: Configuration.fields.leadsTo },
+  /** What is in the cart by the ID of `item` is had like that from now on. */
+  Configured: { wanted: Wanted, leadsTo: Configuration.fields.leadsTo, item: Schema.NullOr(Schema.String) },
   /** Whoever orders says that nobody has recommended it. */
   Unreferred: {},
 });
@@ -160,10 +163,11 @@ export const Product = Html.component({
   .make({
     init: () => null,
     update: {
-      Configured: ($, { leadsTo, wanted }) =>
-        $.send(Basket, changing(Change.Added(wanted))).run(
-          (leadsTo === "cart" ? OpenCart.make() : Checkout.push()).pipe(Command.asNoop),
-        ),
+      Configured: ($, { item, leadsTo, wanted }) =>
+        $.send(
+          Basket,
+          changing(item === null ? Change.Added(wanted) : Change.Reconfigured({ id: item, ...wanted })),
+        ).run((leadsTo === "cart" ? OpenCart.make() : Checkout.push()).pipe(Command.asNoop)),
       Unreferred: ($) => $.send(Basket, changing(Change.Referred({ referral: null }))),
     },
     view: (h) => {
@@ -183,22 +187,28 @@ export const Product = Html.component({
         const linked = Option.getOrNull(AsyncResult.value(h.queries.kept));
         const kept = own?._tag === "Kept" ? own : linked?.productId === id ? linked : null;
         // Until it is known what is kept, there is nothing to configure.
-        const isAwaited = search.kept !== undefined && AsyncResult.isInitial(h.queries.kept);
+        const isAwaited =
+          (search.kept !== undefined && AsyncResult.isInitial(h.queries.kept)) ||
+          (search.item !== undefined && !basket.isRead);
         const isOver = search.kept !== undefined && kept === null && !isAwaited;
         const canOrder = (!isSoldOut || kept !== null) && !isAwaited;
-        const waitId = kept?.id ?? null;
-        const isAtOnce = isOrderedAtOnce(visit, product);
+        const chosen = Option.getOrNull(
+          Array.findFirst(contents.items, (item) => item.id === search.item && item.product.productId === id),
+        );
+        const waitId = kept?.id ?? chosen?.product.waitId ?? null;
+        const isAtOnce = chosen === null && isOrderedAtOnce(visit, product);
         const alone = Array.findFirst(
           contents.domains,
           (domain) => !Array.some(contents.items, (item) => item.product.domain === domain.name),
         );
         const inCart = Option.getOrNull(Option.map(alone, (domain) => format.host(domain.name)));
-        const initial = usual(product, search, kept, inCart);
+        const initial =
+          chosen === null ? usual(product, search, kept, inCart) : again(product, chosen.product, contents.domains);
         const subject = { productId: id, waitId, shelf: { group: group.slug, product: slug }, name, look };
-        const lacking = kept === null ? lackingOf(search, initial) : [];
+        const lacking = kept === null && chosen === null ? lackingOf(search, initial) : [];
         /** What the link has chosen, if nothing is left to be said for the order. */
         const straight =
-          search.to === "checkout" && Array.isReadonlyArrayEmpty(lacking)
+          search.to === "checkout" && chosen === null && Array.isReadonlyArrayEmpty(lacking)
             ? Option.map(Schema.decodeOption(Configuration)(initial), (configuration) =>
                 wantedOf(configuration, subject),
               )
@@ -222,10 +232,11 @@ export const Product = Html.component({
         };
         const form = () =>
           ConfigurationForm(h, {
-            key: waitId ?? id,
+            key: chosen?.id ?? waitId ?? id,
             props: { success: null, subject, initial },
             onEmit: {
-              Sent: ({ result, values }) => Message.Configured({ wanted: result, leadsTo: values.leadsTo }),
+              Sent: ({ result, values }) =>
+                Message.Configured({ wanted: result, leadsTo: values.leadsTo, item: chosen?.id ?? null }),
             },
             view: (parts) =>
               ConfigurationFields(
@@ -236,6 +247,7 @@ export const Product = Html.component({
                   look,
                   product,
                   waitId,
+                  isInCart: chosen !== null,
                   domains: contents.domains,
                   promotion: contents.promotion,
                   link: linkTo,
@@ -305,6 +317,7 @@ export const Product = Html.component({
                     waitId,
                     configuration: initial,
                     here: CustomerRoute.Product.href({ params: route.params, search }),
+                    place: openedIn(visit),
                   },
                 }),
               canOrder &&
@@ -321,6 +334,7 @@ export const Product = Html.component({
                           : h.div.class("stack stack-l").children(Wrong(h, explain(failure, words)), form()),
                     }),
                 }),
+              Recommendations(h, { props: { products: [id] } }),
             ),
         });
       });

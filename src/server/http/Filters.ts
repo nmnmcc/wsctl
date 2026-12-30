@@ -52,6 +52,7 @@ const usual: Words = {
   payment: "Only orders whose first payment stands like this.",
   placedUntil: "The last day on which they were placed.",
   productId: "Only services with this product.",
+  products: "The IDs of the products that it is about.",
   projectId: "Only tasks of this project.",
   readers: "Only what these people can read.",
   record: "The ID of the record here.",
