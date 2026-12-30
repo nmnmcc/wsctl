@@ -157,6 +157,10 @@ export const common: Common = {
   late: (days: Count): string => `逾期 ${days.text} 天`,
   about: (what, name) => `${what}：${name}`,
   opened: "已開啟",
+  numbers: {
+    between: (least, there, most, then) => `最低 ${least}（${there}），最高 ${most}（${then}）`,
+    alike: (value) => `全部相同：${value}`,
+  },
   places: {
     name: "順序",
     up: (name: string) => `上移 ${name}`,

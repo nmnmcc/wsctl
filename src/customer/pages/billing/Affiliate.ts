@@ -253,6 +253,7 @@ export const Affiliate = Html.component({
           h.h2(own.visits),
           Columns(
             h,
+            words,
             own.lately(format.number(visits), format.number(orders), format.number(takenBack)),
             Array.map(visitors, ({ count, month }) => ({
               label: format.monthInShort(month),

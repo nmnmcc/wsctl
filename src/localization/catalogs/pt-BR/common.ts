@@ -164,6 +164,10 @@ export const common: Common = {
     }),
   about: (what, name) => `${what}: ${name}`,
   opened: "Na tela",
+  numbers: {
+    between: (least, there, most, then) => `Mínimo ${least} (${there}), máximo ${most} (${then})`,
+    alike: (value) => `Igual em todos: ${value}`,
+  },
   places: {
     name: "Ordem",
     up: (name: string) => `Mover ${name} para cima`,

@@ -172,6 +172,12 @@ export const common = {
   about: (what: string, name: string) => `${what}: ${name}`,
   /** Beside a list, before the name of what is open now. It is only heard. */
   opened: "Opened",
+  /** What the numbers of a chart come to, each with the name of its bar. It is only heard. */
+  numbers: {
+    between: (least: string, there: string, most: string, then: string) =>
+      `Lowest ${least} (${there}), highest ${most} (${then})`,
+    alike: (value: string) => `The same everywhere: ${value}`,
+  },
   /** The places of things in an order that people make. */
   places: {
     name: "Order",

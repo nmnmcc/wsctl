@@ -755,24 +755,6 @@ const rivals = (page: Page) =>
     (titles) => (titles.length > 1 ? [`has several titles: ${Array.join(titles, " / ")}`] : []),
   );
 
-/** Tables of which nobody hears what they are, as they have no name. */
-const nameless = (page: Page) =>
-  Effect.map(
-    asked(() =>
-      page.locator("table:visible").evaluateAll((all) =>
-        // oxlint-disable-next-line effecttsgo/prefer-effect-array -- This runs in the page, which does not have it.
-        all.flatMap((table) => {
-          const named = [...(table.ariaLabelledByElements ?? [])];
-          // oxlint-disable-next-line effecttsgo/prefer-effect-array -- As above.
-          const name = table.ariaLabel ?? named.map((heading) => heading.textContent).join(" ");
-          // oxlint-disable-next-line effecttsgo/prefer-effect-string -- Nor this.
-          return name.trim() === "" ? [table.outerHTML] : [];
-        }),
-      ),
-    ),
-    Array.map((html) => `has a table without a name: ${String.takeLeft(200)(html)}`),
-  );
-
 /**
  * Parts of a page that have a name and nothing else, as nothing is known yet of what they would tell. What is done with
  * the buttons and fields beside its name is something.
@@ -1008,7 +990,6 @@ export const strays = Effect.fn("strays")(function* (page: Page) {
     ...(yield* rivals(page)),
     ...(yield* namesakes(page)),
     ...(yield* runTogether(page)),
-    ...(yield* nameless(page)),
     ...(yield* hollow(page)),
     ...(yield* vacant(page)),
     ...pipe(
@@ -1149,6 +1130,26 @@ export const unbegun = (page: Page) =>
     (found) => (found === 0 ? [] : ["makes something, and the cursor is in none of its fields"]),
   );
 
+/** Tables and charts of which nobody hears what they are, as they have no name. */
+const nameless = (page: Page) =>
+  Effect.map(
+    asked(() =>
+      page.locator(":is(table, figure):visible:not([aria-hidden=true] *)").evaluateAll((all) =>
+        // oxlint-disable-next-line effecttsgo/prefer-effect-array -- This runs in the page, which does not have it.
+        all.flatMap((part) => {
+          // Browsers call a table by its caption, but not a figure.
+          const caption = part instanceof HTMLTableElement ? part.caption : null;
+          const named = [caption, ...(part.ariaLabelledByElements ?? [])];
+          // oxlint-disable-next-line effecttsgo/prefer-effect-array -- As above.
+          const name = part.ariaLabel ?? named.map((heading) => heading?.textContent ?? "").join(" ");
+          // oxlint-disable-next-line effecttsgo/prefer-effect-string -- Nor this.
+          return name.trim() === "" ? [part.outerHTML] : [];
+        }),
+      ),
+    ),
+    Array.map((html) => `has no name: ${String.takeLeft(200)(html)}`),
+  );
+
 /**
  * What keeps people from using a page, or from reading a mail: what is not accessible, what cannot be pressed, and what
  * does not fit on a small screen. It stays narrow.
@@ -1162,6 +1163,8 @@ export const obstacles = Effect.fn("obstacles")(function* (page: Page, kind: "ma
   );
   const coveredWhenWide = yield* covered(page);
   const astray = yield* adrift(page);
+  // The tables of a mail only place its parts.
+  const uncalled = kind === "mail" ? [] : yield* nameless(page);
   yield* asked(() => page.setViewportSize(narrow));
   const overflow = yield* asked(() => page.evaluate("document.documentElement.scrollWidth > window.innerWidth"));
   const unnamed = yield* headless(page);
@@ -1176,6 +1179,7 @@ export const obstacles = Effect.fn("obstacles")(function* (page: Page, kind: "ma
     ),
     ...Array.map(Array.union(coveredWhenWide, yield* covered(page)), (html) => `lies below something else: ${html}`),
     ...astray,
+    ...uncalled,
     ...unnamed,
     ...together,
     ...(overflow === true ? [`does not fit on a small screen: ${String.takeLeft(200)(yield* beyond(page))}`] : []),

@@ -52,6 +52,7 @@ export const Sales = <M>(
         { title: own.begun },
         Columns(
           h,
+          words,
           format.monthSpan({ from: months[0]?.month ?? today, until: today }),
           Array.map(months, ({ month, services }, index) => ({
             label: format.monthInShort(month),

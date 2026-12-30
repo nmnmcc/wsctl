@@ -108,6 +108,7 @@ export const Promotion = Html.component({
             { title: step === "day" ? own.byDay : own.byMonth },
             Columns(
               h,
+              words,
               titles.Orders,
               Array.map(parts, ({ from, orders: count }) => ({
                 label: step === "day" ? format.dayInShort(from) : format.monthInShort(from),

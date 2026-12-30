@@ -160,6 +160,10 @@ export const common: Common = {
     plural(days, { one: `${days.text} Tag überfällig`, other: `${days.text} Tage überfällig` }),
   about: (what, name) => `${what}: ${name}`,
   opened: "Geöffnet",
+  numbers: {
+    between: (least, there, most, then) => `Niedrigster Wert ${least} (${there}), höchster Wert ${most} (${then})`,
+    alike: (value) => `Überall gleich: ${value}`,
+  },
   places: {
     name: "Reihenfolge",
     up: (name: string) => `${name} nach oben`,

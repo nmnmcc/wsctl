@@ -56,6 +56,23 @@ describe("What keeps people from using a page", () => {
     ),
   );
 
+  it.live("is a chart that a list of all charts has no name for", () =>
+    Effect.scoped(
+      Effect.gen(function* () {
+        const page = yield* opened(yield* visitor(yield* browsers, { viewport: wide }));
+        const chart = (name: string) =>
+          `<!doctype html><html lang="en"><title>Sales</title><main><h1>Sales</h1>
+          <figure${name}><figcaption>Orders</figcaption><p>12</p></figure></main></html>`;
+        yield* asked(() => page.setContent(chart("")));
+        const [found = "", ...others] = yield* obstacles(page);
+        assert.match(found, /^has no name: .*Orders/u);
+        assert.deepStrictEqual(others, []);
+        yield* asked(() => page.setContent(chart(' aria-label="Orders"')));
+        assert.deepStrictEqual(yield* obstacles(page), []);
+      }),
+    ),
+  );
+
   it.live("is not what is half gone while it is looked for", () =>
     Effect.scoped(
       Effect.gen(function* () {
