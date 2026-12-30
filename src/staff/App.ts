@@ -353,14 +353,24 @@ const Frame = Html.component({
     const isOpenToThem = Navigation.maySee(session, route._tag) && Navigation.isThere(site, route._tag);
     /**
      * The first page of the setup has all its places already, and what is about all of them needs the room. So does what
-     * stands beside a picture of it: a mail, and the pages for customers.
+     * stands beside a picture of it: a mail, and the pages for customers. The first steps have a column of their own.
      */
     const hasColumn =
       here?.area === "setup" &&
       Option.isSome(Navigation.setupOf(route)) &&
+      route._tag !== "FirstSteps" &&
+      route._tag !== "FirstStep" &&
       route._tag !== "MailTemplate" &&
       route._tag !== "SitePages" &&
       route._tag !== "OwnTemplate";
+
+    /** Why customers do not see the pages now, and where that is changed. */
+    const closing = {
+      open: null,
+      closed: { text: frame.closed, page: "SiteClosing" as const },
+      // Whoever is at the first steps reads it there.
+      unopened: route._tag === "FirstSteps" ? null : { text: frame.unopened, page: "FirstSteps" as const },
+    }[site.pages];
 
     const office = () =>
       h.div.class("office").children(
@@ -444,7 +454,7 @@ const Frame = Html.component({
                     href: href(),
                     end: ends[tag],
                   })),
-                  { label: texts.overview.notices.settings, icon: "bell", href: Navigation.ownPlaces.notices },
+                  { label: texts.overview.notices.settings, icon: "bell", href: Navigation.ownPlace("notices") },
                 ],
                 mode,
                 hasSignOut: true,
@@ -458,7 +468,7 @@ const Frame = Html.component({
                   MenuLink(h, {
                     label: texts.profile.own.language,
                     icon: "globe",
-                    href: Navigation.ownPlaces.language,
+                    href: Navigation.ownPlace("language"),
                     end: endonyms[session.language],
                   }),
                   MenuButton(h, {
@@ -495,15 +505,15 @@ const Frame = Html.component({
                   onEmit: { Done: () => Message.LookedNormally() },
                 }),
               ),
-          site.isClosed &&
+          closing !== null &&
             h.aside
               .class("notice notice-warn")
-              .attr("aria-label", frame.closed)
+              .attr("aria-label", closing.text)
               .children(
                 Icon(h, "warning"),
-                h.p(frame.closed),
-                Navigation.maySee(session, "SiteClosing") &&
-                  h.a.attr("href", StaffRoute.SiteClosing.href()).children(texts.titles.SiteClosing),
+                h.p(closing.text),
+                Navigation.maySee(session, closing.page) &&
+                  h.a.attr("href", StaffRoute[closing.page].href()).children(texts.titles[closing.page]),
               ),
           here?.area === "setup" &&
             route._tag !== "SettingsDraft" &&

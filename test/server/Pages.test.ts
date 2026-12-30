@@ -38,10 +38,11 @@ import * as Observability from "#server/Observability";
 import { inquiry, known, operation } from "#server/Operation";
 import * as Search from "#server/Search";
 import * as Sessions from "#server/Sessions";
+import * as SiteClosings from "#server/SiteClosings";
 import { StaffRoute } from "#staff/routes";
 
 import * as TestDatabase from "../support/database.ts";
-import { addAdmin, addDepartment, asAdmin, openAsGuest } from "../support/desk.ts";
+import { addAdmin, addColleague, addDepartment, asAdmin, openAsGuest } from "../support/desk.ts";
 import * as World from "../support/world.ts";
 
 /** Nothing is built here, and no browser asks for scripts. */
@@ -84,6 +85,8 @@ const ledTo = Effect.fnUntraced(function* (
   return HttpServerResponse.toWeb(response).headers.get("location");
 });
 
+const tokenOf = (id: AdminId) => operation(Sessions.begin({ _tag: "Admin", id }, ["password"]));
+
 layer(services)("A page", (test) => {
   test.effect("has whoever came in by a link show who they are before it speaks of them to another program", () =>
     Effect.gen(function* () {
@@ -107,7 +110,7 @@ layer(services)("A page", (test) => {
       const { read } = yield* Database;
       const { number } = yield* known(read.query.customers.findFirst({ where: { id } }));
       const admin = yield* addAdmin("Barbara");
-      const token = yield* operation(Sessions.begin({ _tag: "Admin", id: admin }, ["password"]));
+      const token = yield* tokenOf(admin);
       assert.strictEqual(
         yield* ledTo(token, `/admin/customers/${number}`, staffCookie),
         StaffRoute.Customer.href({ params: { id } }),
@@ -117,6 +120,22 @@ layer(services)("A page", (test) => {
       assert.include(page, "Customer 7");
       assert.include(page, "Last number");
       assert.include(page, `${number}`);
+    }),
+  );
+
+  test.effect("of what waits leads to what is missing before customers can come, for whoever may see to it", () =>
+    Effect.gen(function* () {
+      const root = yield* addAdmin("Root");
+      const boss = yield* tokenOf(root);
+      const other = yield* tokenOf(yield* addColleague("Radia", ["support"]));
+      assert.isNull(yield* ledTo(boss, "/admin", staffCookie));
+      yield* operation(SiteClosings.begin);
+      assert.strictEqual(yield* ledTo(boss, "/admin", staffCookie), StaffRoute.FirstSteps.href());
+      // Whoever wants to see something certain does, and nobody is sent to what is not for them.
+      assert.isNull(yield* ledTo(boss, "/admin?due=today", staffCookie));
+      assert.isNull(yield* ledTo(other, "/admin", staffCookie));
+      yield* operation(SiteClosings.end()).pipe(asAdmin(root));
+      assert.isNull(yield* ledTo(boss, "/admin", staffCookie));
     }),
   );
 

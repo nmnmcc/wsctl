@@ -146,6 +146,76 @@
     font: 400 var(--size-14) var(--face);
   }
 }
+/* The two tables of all steps have their columns below each other. */
+@container list (width >= 40em) {
+  .step-tables .list {
+    table-layout: fixed;
+
+    & > thead th {
+      inline-size: 28%;
+
+      &:first-child {
+        inline-size: 20%;
+      }
+      &:nth-child(2) {
+        inline-size: 34%;
+      }
+      &:last-child {
+        inline-size: 18%;
+      }
+    }
+  }
+}
+/* A step of a new installation, with all of them beside it. A small window has the way back to them instead. */
+.stepwise {
+  display: grid;
+  grid-template-columns: 15rem minmax(0, 1fr);
+  gap: var(--sections) var(--between);
+  align-items: start;
+
+  @media (width < 56.25rem) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.step-list {
+  position: sticky;
+  inset-block-start: calc(var(--bar) + 5rem);
+  display: grid;
+  margin-inline: -1rem;
+  background: var(--surface);
+
+  & > * {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding: 0.6875rem 1rem;
+    text-decoration: none;
+
+    & + & {
+      border-block-start: 1px solid var(--line);
+    }
+    &[aria-current] {
+      background: var(--key);
+      font-weight: 700;
+    }
+  }
+  & > a:hover > :first-child {
+    text-decoration: underline 1px;
+    text-underline-offset: 0.25em;
+  }
+  /* The sign alone says it to whoever sees it. */
+  & .status > span {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  @media (width < 56.25rem) {
+    display: none;
+  }
+}
 /* How far one gets: a square for each step there is. */
 .steps {
   display: inline-flex;

@@ -46,7 +46,7 @@ It opens a page that asks in three steps for what wsctl needs:
 
 Then you are signed in, and see the [first steps](first-steps.md). The link works once. After an hour the log has another
 one, until somebody has followed one of them, and the page of the old link says when it ended. Everyone else reads
-meanwhile that the site is not set up yet.
+meanwhile that the site is not set up yet, and after that that it is not open, until you open it.
 
 The pages need a browser of the end of 2025 or later: Chrome or Edge 141, Firefox 145, or Safari 26.2.
 
@@ -292,7 +292,7 @@ wsctl install \
 
 The command ends with the address to sign in at as soon as [`serve` runs](#run-it-as-a-service), which leads to the [first
 steps](first-steps.md). They ask for what `install`
-does not, such as the address of the company. Run a second time, it changes nothing and says that there is an administrator.
+does not, such as the address of the company, and the pages for customers stay closed until you open them there. Run a second time, it changes nothing and says that there is an administrator.
 
 ## Run it as a service
 

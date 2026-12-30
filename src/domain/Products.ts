@@ -211,17 +211,32 @@ const shelves = { Group: { id: ProductGroupId }, NewGroup: { name: TranslatedLin
 export const Shelf = Schema.TaggedUnion(shelves);
 export type Shelf = typeof Shelf.Type;
 
+/** A price in the default currency, and the fee for the setup. */
+const StartPrice = Schema.Struct({ cycle: PaidCycle, price: Price, setupFee: Price });
+/** What is paid once has one price, and everything else one for each cycle in which it can be paid. */
+const StartPrices = Schema.NonEmptyArray(StartPrice).check(
+  Schema.makeFilter(
+    (prices) =>
+      prices.length === 1 ||
+      (Array.every(prices, ({ cycle }) => cycle !== "onetime") &&
+        new Set(Array.map(prices, Struct.get("cycle"))).size === prices.length),
+    expects("unique"),
+  ),
+);
+
 /** What it takes to begin with a product. All else is as with most of them, until staff change it. */
 export const ProductStart = Schema.Struct({
   name: TranslatedLine,
   /** Where it is sold: in a group of the store that is there, in a new one at its end, or as an add-on with others. */
   place: Schema.TaggedUnion({ ...shelves, Addon: { parents: Schema.UniqueArray(ProductId) } }),
   kind: ProductKind,
-  /** The account that it gets at a panel, on any server that has the panel. Without it, staff set up what is ordered. */
+  description: TranslatedNotes,
+  /** The account that it gets at a panel. Without it, staff set up what is ordered. */
   plan: Schema.NullOr(PanelPlan),
+  /** The group of the servers on which it gets one. If it is empty, that is any server that has the panel. */
+  serverGroup: OptionalLine,
   /** What it costs in the default currency. In every other one it costs as much by the exchange rate. */
-  price: Price,
-  cycle: PaidCycle,
+  prices: StartPrices,
   /** Whether it is for sale at once, or a draft that nobody but staff sees. */
   status: StartedStatus,
 });

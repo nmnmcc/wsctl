@@ -24,7 +24,7 @@ const site: SiteView = {
   timeZone: "Europe/Berlin",
   currencies: [euro],
   languages: Language.literals,
-  isClosed: false,
+  pages: "open",
   files: {
     messages: { types: [], megabytes: 1, most: 1 },
     downloads: { types: [], megabytes: 1, most: 1 },

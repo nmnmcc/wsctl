@@ -16,7 +16,7 @@ import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { DraftSettings } from "./SectionForm.ts";
 
-class SendLookFile extends UiHttpApi.CommandService<SendLookFile>()("staff/SendLookFile", {
+export class SendLookFile extends UiHttpApi.CommandService<SendLookFile>()("staff/SendLookFile", {
   ...commands,
   group: "look",
   endpoint: "sendFile",
@@ -36,6 +36,48 @@ const endings: Readonly<Record<LookFileType, string>> = {
   jpeg: ".jpg,.jpeg",
   woff2: ".woff2",
 };
+
+/** What a file is chosen with. */
+export const FileChooser = <M>(
+  h: Html.H<M>,
+  {
+    about,
+    isBusy,
+    kind,
+    label,
+    name,
+    onChosen,
+  }: {
+    readonly kind: LookFileKind;
+    readonly label: string;
+    /** What the button does, with what it is for, as whoever only hears it knows no more. */
+    readonly name: string;
+    /** The ID of what says more about it. */
+    readonly about: string;
+    readonly isBusy: boolean;
+    readonly onChosen: (files: typeof Files.Type) => M;
+  },
+) =>
+  h.label
+    .class("button button-text")
+    .attr("aria-busy", isBusy ? "true" : undefined)
+    .children(
+      label,
+      h.input
+        .class("unseen")
+        .attrs({
+          type: "file",
+          accept: Array.join(
+            Array.map(acceptedTypes[kind], (type) => endings[type]),
+            ",",
+          ),
+          "aria-label": name,
+          "aria-describedby": about,
+        })
+        // It is emptied each time, so that the same file can be chosen again.
+        .value("")
+        .on("change", ({ files }) => onChosen(files)),
+    );
 
 const Named = Schema.NullOr(LookFile);
 const Message = UiSchema.TaggedEnum({
@@ -108,26 +150,14 @@ const LookFileRow = Html.component({
         Outcome(h, words, submission),
       ),
       h.div.class("lines-end").children(
-        h.label
-          .class("button button-text")
-          .attr("aria-busy", isBusy ? "true" : undefined)
-          .children(
-            choosing,
-            h.input
-              .class("unseen")
-              .attrs({
-                type: "file",
-                accept: Array.join(
-                  Array.map(acceptedTypes[kind], (type) => endings[type]),
-                  ",",
-                ),
-                "aria-label": `${label} · ${choosing}`,
-                "aria-describedby": about,
-              })
-              // It is emptied each time, so that the same file can be chosen again.
-              .value("")
-              .on("change", ({ files }) => Message.Chose({ files })),
-          ),
+        FileChooser(h, {
+          kind,
+          label: choosing,
+          name: `${label} · ${choosing}`,
+          about,
+          isBusy,
+          onChosen: (files) => Message.Chose({ files }),
+        }),
         (isWaiting || wanted !== null) &&
           Button(h, {
             label: leaving,

@@ -13,7 +13,7 @@ type Values = typeof SettingsForm.Encoded;
 export const Letterhead = <M>(
   h: Html.H<M>,
   { setup }: StaffTexts,
-  { companyAddress, companyEmail, companyName, companyRegistration, companyTaxId }: Values,
+  { companyAddress, companyEmail, companyName, companyPhone, companyRegistration, companyTaxId }: Values,
 ) =>
   h.aside.class("card stack stays").children(
     h.h2(setup.settings.letterhead),
@@ -29,7 +29,10 @@ export const Letterhead = <M>(
         .class("value-lines")
         .children(
           ...Array.map(
-            Array.filter([companyEmail ?? "", companyTaxId, companyRegistration], String.isNonEmpty),
+            Array.filter(
+              [companyEmail ?? "", companyPhone ?? "", companyTaxId, companyRegistration],
+              String.isNonEmpty,
+            ),
             (line, index) => h.div.key(`${index}`).children(line),
           ),
         ),

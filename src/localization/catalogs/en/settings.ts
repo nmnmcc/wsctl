@@ -32,6 +32,8 @@ export const settings: Messages["settings"] = {
   setting: {
     companyName: { label: "Company name" },
     companyEmail: { label: "Company email address" },
+    companyPhone: { label: "Company phone number" },
+    companyWebsite: { label: "Company website" },
     companyAddress: { label: "Company address" },
     companyAddressAbroad: { label: "Address in Latin letters", help: "For readers of other languages" },
     companyTaxId: { label: "Tax number" },
@@ -325,7 +327,6 @@ export const settings: Messages["settings"] = {
     invoiceFormat: { label: "Invoice format" },
     companyRegistration: { label: "Trade register number" },
     invoiceContact: { label: "Contact for invoices" },
-    invoicePhone: { label: "Phone for invoices" },
     bankAccount: { label: "IBAN or account number", help: "Empty: the account for bank transfers" },
     bankCode: { label: "BIC" },
     bankAccountHolder: { label: "Account holder", help: "Empty: company name" },

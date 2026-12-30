@@ -294,7 +294,7 @@ export const Notices = Html.component({
             h.div.children(
               h.a
                 .class("button")
-                .attr("href", Navigation.ownPlaces.notices)
+                .attr("href", Navigation.ownPlace("notices"))
                 .on("click", () => Message.Closed({ reading }))
                 .children(Icon(h, "settings"), own.settings),
             ),

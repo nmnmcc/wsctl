@@ -92,6 +92,7 @@ export const frame: StaffTexts["frame"] = {
   },
   waiting: (count) => `未対応：${count} 件`,
   closed: "顧客向けページは閉鎖中",
+  unopened: "顧客向けページは公開準備中",
   looking: {
     as: (role) => `役割 ${role}、閲覧のみ`,
     end: "終了",

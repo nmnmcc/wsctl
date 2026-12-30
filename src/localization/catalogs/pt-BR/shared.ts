@@ -26,6 +26,7 @@ export const shared: SharedMessages = {
   },
   siteClosing: {
     title: "Manutenção",
+    unopened: "Ainda não aberto",
     start: "Início",
     end: "Fim",
     planned: (when) => `Manutenção: ${when}`,

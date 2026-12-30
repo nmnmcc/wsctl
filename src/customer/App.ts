@@ -148,7 +148,7 @@ const Frame = Html.component({
         .attrs({ lang: foreign(words, text), "data-part": part })
         .children(Prose(h, text.text));
     const above = [
-      site.isClosed && Notice(h, "warn", h.p(frame.closedToOthers)),
+      site.pages !== "open" && Notice(h, "warn", h.p(frame.closedToOthers)),
       closingSoon !== null &&
         BareNotice(h, "info").children(
           Icon(h, "schedule"),
@@ -244,7 +244,7 @@ const Frame = Html.component({
           h.header.class("bar").children(brand),
           main.children(
             Page(h, {
-              props: { title: closing.title, isPrivate: true },
+              props: { title: closed.isFirst ? closing.unopened : closing.title, isPrivate: true },
               view: (page) => SiteClosed(h, words, page.title(h.h1), closed),
             }),
           ),

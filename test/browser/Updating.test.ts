@@ -35,17 +35,16 @@ const servingNew = Effect.fnUntraced(function* (env: Environment, directory: str
 });
 
 /**
- * Does what a new installation lacks until customers can come, all in front of one page. Comes back with how much has to
- * be pressed and filled in for that.
+ * Does what a new installation lacks until customers can come, one page after the other, and opens it. Comes back with how
+ * much has to be pressed and filled in for that.
  */
 const takeFirstSteps = Effect.fnUntraced(function* (page: Page, mailPort: number) {
   const pressed = yield* Ref.make(0);
   const filled = yield* Ref.make(0);
-  const front = page.locator("dialog[open]");
-  const within = page.getByRole("list", { name: "First steps" }).or(front);
-  const press = (role: "button" | "link", name: string) =>
+  const main = page.locator("main");
+  const press = (role: "button" | "link" | "switch", name: string) =>
     Effect.andThen(
-      asked(() => within.getByRole(role, { name }).click()),
+      asked(() => main.getByRole(role, { name, exact: true }).click()),
       Ref.update(pressed, Number.increment),
     );
   const choose = (name: string, choice: string) =>
@@ -55,18 +54,21 @@ const takeFirstSteps = Effect.fnUntraced(function* (page: Page, mailPort: number
     );
   const fill = (name: string, value: string) =>
     Effect.andThen(
-      asked(() => front.locator(`[name="${name}"]`).fill(value)),
+      asked(() => main.locator(`[name="${name}"]`).fill(value)),
       Ref.update(filled, Number.increment),
     );
-  /** What the next step asks for is there by itself, and everybody can use it. */
+  /** The next step is there by itself, and everybody can use it. */
   const comes = Effect.fnUntraced(function* (title: string) {
-    yield* asked(() => front.getByRole("heading", { name: title, exact: true }).waitFor());
+    yield* asked(() => main.getByRole("heading", { level: 1, name: title, exact: true }).waitFor());
     // What was saved is said below the page for a while, where the buttons are on a small screen.
     yield* asked(() => page.getByText("Saved", { exact: true }).waitFor({ state: "hidden" }));
     assert.deepStrictEqual(yield* obstacles(page), []);
     yield* asked(() => page.setViewportSize(wide));
   });
 
+  const opening = main.getByRole("button", { name: "Open the store" });
+  yield* asked(() => opening.waitFor());
+  assert.isTrue(yield* asked(() => opening.isDisabled()));
   yield* press("link", "Company");
   yield* comes("Company");
   yield* fill("companyEmail", "office@example.com");
@@ -79,18 +81,19 @@ const takeFirstSteps = Effect.fnUntraced(function* (page: Page, mailPort: number
   yield* fill("secret", "secret");
   yield* press("button", "Save");
   yield* comes("Payment methods");
-  yield* press("link", "Bank transfer");
-  yield* comes("Payment methods");
-  yield* fill("settings.holder", "Example Hosting");
-  yield* fill("settings.account", "DE89 3704 0044 0532 0130 00");
+  yield* press("switch", "Use: Bank transfer");
+  yield* fill("accounts.banktransfer.settings.holder", "Example Hosting");
+  yield* fill("accounts.banktransfer.settings.account", "DE89 3704 0044 0532 0130 00");
   yield* press("button", "Save");
-  yield* comes("New product");
+  yield* comes("Products");
   yield* fill("name.en", "Starter");
   yield* fill("place.name.en", "Web hosting");
-  yield* fill("price", "9.90");
+  yield* fill("prices.0.price", "9.90");
   yield* press("button", "Put on sale");
-  yield* asked(() => page.getByText("No required steps open").waitFor());
+  yield* comes("First steps");
   assert.strictEqual(new URL(page.url()).pathname, "/admin/first-steps");
+  yield* press("button", "Open the store");
+  yield* asked(() => opening.waitFor({ state: "detached" }));
   return { pressed: yield* Ref.get(pressed), filled: yield* Ref.get(filled) };
 });
 
@@ -183,12 +186,17 @@ layer(settled, { excludeTestServices: true })("A browser", (it) => {
             assert.strictEqual(new URL(page.url()).pathname, address);
           }),
         );
-        yield* asked(() => page.goto(`${env.WSCTL_URL}/admin/first-steps`));
+        // Nobody comes in before somebody has opened it.
+        const early = yield* asked(() => late.goto(`${env.WSCTL_URL}/store`));
+        assert.strictEqual(early?.status(), 503);
+        yield* asked(() => late.getByRole("heading", { level: 1, name: "Not open yet" }).waitFor());
+        // What waits is what is still to be done for that.
+        yield* asked(() => page.goto(`${env.WSCTL_URL}/admin`));
+        yield* asked(() => page.waitForURL("**/admin/first-steps"));
         const post = yield* Smtp.start();
         const { filled, pressed } = yield* takeFirstSteps(page, post.port);
         assert.isAtMost(filled, 12);
-        // Two of them are there because no mail server on this machine speaks TLS.
-        assert.isAtMost(pressed - 2, 8);
+        assert.isAtMost(pressed, 8);
         assert.lengthOf(yield* post.proofs, 1);
         yield* asked(() => late.goto(`${env.WSCTL_URL}/store`));
         yield* asked(() => late.getByRole("link", { name: "Starter" }).first().click());

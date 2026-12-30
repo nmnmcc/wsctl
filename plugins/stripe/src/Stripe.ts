@@ -756,6 +756,7 @@ const events = [
 export const stripe = Gateway.make({
   settings: Settings,
   means: "card",
+  charges: true,
   notifications: {
     events,
     before: "webhookSecret",

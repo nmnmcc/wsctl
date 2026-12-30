@@ -1,12 +1,14 @@
 /** Whether wsctl is well, and whether it is ready for customers. */
 import { Array, pipe, Schema, Struct } from "effect";
 
+import { Address } from "./Address.ts";
 import { CalendarDate } from "./CalendarDate.ts";
 import { Connection } from "./Connections.ts";
 import { LimitedTask } from "./DailyWork.ts";
 import { HookId, ServerId } from "./Ids.ts";
 import { SenderProof } from "./MailAccounts.ts";
 import { ModuleName, RegistrarName } from "./Modules.ts";
+import { PagesState } from "./SiteClosings.ts";
 import { Email } from "./Text.ts";
 import { ServerCheck } from "./Vocabulary.ts";
 
@@ -185,21 +187,19 @@ export type Check = typeof Check.Type;
 /** What the command `doctor` tells. */
 export const Examination = Schema.Struct({ checks: Schema.Array(Check) });
 
-/** The way from a new installation to the first customer, in an order in which each step finds what it needs. */
+/** What there is to set up in a new installation, in an order in which each step finds what it needs. */
 export const Step = Schema.Literals([
   "company",
-  "security",
   "mail",
-  "taxes",
-  "currencies",
   "payment",
-  "server",
   "product",
+  "server",
   "registrar",
   "extensions",
-  "backups",
+  "currencies",
   "colleagues",
-  "order",
+  "security",
+  "backups",
 ]);
 export type Step = typeof Step.Type;
 
@@ -213,10 +213,14 @@ export type Lacking = typeof Lacking.Type;
 
 /** What there is of what a step is about. */
 export const Holding = Schema.TaggedUnion({
+  /** What the company is called, and where it is, once that is known. */
+  Company: { name: Schema.String, place: Schema.NullOr(Address) },
   Names: { names: Schema.NonEmptyArray(Schema.String) },
   /** What plugins bring is called differently in each language. */
   Modules: { modules: Schema.NonEmptyArray(ModuleName) },
   Count: { count: Schema.Int },
+  /** Something that is there or not. */
+  Switch: { isOn: Schema.Boolean },
 });
 export type Holding = typeof Holding.Type;
 
@@ -228,8 +232,20 @@ export const StepState = Schema.Struct({
   isTest: Schema.Boolean,
   /** What is missing, if only a part of it is. */
   lacks: Schema.Array(Lacking),
+  /** When something of it was saved the last time, if there is anything and somebody knows. */
+  changedAt: Schema.NullOr(Schema.DateTimeUtc),
 });
 export type StepState = typeof StepState.Type;
+
+/** How far a new installation is. */
+export const FirstSteps = Schema.Struct({
+  /** Whether customers find the pages open. */
+  pages: PagesState,
+  /** Which version of wsctl it is. */
+  version: Schema.String,
+  steps: Schema.Array(StepState),
+});
+export type FirstSteps = typeof FirstSteps.Type;
 
 export const isRequired: (step: Step) => step is RequiredStep = Schema.is(RequiredStep);
 

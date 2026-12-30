@@ -92,6 +92,7 @@ export const frame: StaffTexts["frame"] = {
   },
   waiting: (count) => `待處理：${count}`,
   closed: "客戶頁面已關閉",
+  unopened: "客戶頁面尚未開放",
   looking: {
     as: (role) => `角色 ${role}，唯讀`,
     end: "結束",

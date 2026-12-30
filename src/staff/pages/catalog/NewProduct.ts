@@ -8,6 +8,7 @@ import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Loaded } from "#components/Loaded";
 import { type Wording, Words } from "#components/Words";
+import { zero } from "#domain/Amount";
 import type { CatalogChoices } from "#domain/Catalog";
 import { ProductId } from "#domain/Ids";
 import type { Currency } from "#domain/Money";
@@ -32,18 +33,19 @@ import {
   ShelfFields,
   type Shelves,
 } from "./Parts.ts";
-import { choosingPackage, ListPackageServers, serversOf } from "./ServerPackages.ts";
+import { choosingPackage, groupsOf, ListPackageServers, serversOf } from "./ServerPackages.ts";
 import { TaxNote } from "./TaxNote.ts";
 
-class StartProduct extends UiHttpApi.CommandService<StartProduct>()("staff/StartProduct", {
+export class StartProduct extends UiHttpApi.CommandService<StartProduct>()("staff/StartProduct", {
   ...commands,
   group: "catalog",
   endpoint: "startProduct",
 }) {}
 
-type Values = typeof ProductStart.Encoded;
+export type StartValues = typeof ProductStart.Encoded;
+export type StartPrice = StartValues["prices"][number];
 
-const StartForm = Form.make("StartForm", {
+export const StartForm = Form.make("StartForm", {
   input: ProductStart,
   command: StartProduct,
   args: (payload) => ({ payload }),
@@ -60,21 +62,85 @@ const Beginning = Schema.Struct({
 type Beginning = typeof Beginning.Type;
 
 /** An add-on, or a product in the first group if there is one, that nobody has said anything about yet. */
-const blankStart = ({ groups }: Shelves, { isAddon, status }: Pick<Beginning, "isAddon" | "status">): Values => ({
+export const blankStart = (
+  { groups }: Shelves,
+  { isAddon, status }: Pick<Beginning, "isAddon" | "status">,
+): StartValues => ({
   name: {},
+  description: {},
   kind: isAddon ? "other" : "hosting",
   plan: null,
+  serverGroup: "",
   place: isAddon ? { _tag: "Addon", parents: [] } : newShelf(groups),
-  price: noNumber,
-  cycle: "monthly",
+  prices: [{ cycle: "monthly", price: noNumber, setupFee: zero }],
   status,
 });
+
+/** At which panel it is set up, on which servers there, and as what. A panel without plans asks for all that it has to know. */
+export const planFields = <M>(
+  h: Html.H<M>,
+  words: Wording,
+  { catalog: { products: own } }: StaffTexts,
+  form: Fields.Parts<StartValues>,
+  fields: Fields.Fields<M, StartValues>,
+  { panels, servers }: { readonly panels: CatalogChoices["panels"]; readonly servers: ReadonlyArray<PackageServer> },
+) => {
+  const { value } = form.whole;
+  const { plan, serverGroup } = value;
+  const groups = plan === null ? [] : groupsOf(servers, plan.name);
+  return [
+    fields.optionalSelect(
+      {
+        path: "plan",
+        value: plan?.name ?? null,
+        set: (chosen) => ({
+          ...value,
+          plan: Option.getOrNull(
+            Option.map(
+              Array.findFirst(panels, ({ name }) => name === chosen),
+              blankPlan,
+            ),
+          ),
+          serverGroup: "",
+        }),
+      },
+      {
+        label: own.panel,
+        none: own.noPanel,
+        options: Array.map(panels, ({ label, name }) => ({ value: name, label: words.translate(label) })),
+      },
+    ),
+    Array.isReadonlyArrayNonEmpty(groups) &&
+      fields.optionalSelect(
+        {
+          path: "serverGroup",
+          value: serverGroup === "" ? null : serverGroup,
+          set: (group) => ({ ...value, serverGroup: group ?? "" }),
+        },
+        {
+          label: own.serverGroup,
+          none: own.anyServer,
+          options: Array.map(groups, (group) => ({ value: group, label: group })),
+        },
+      ),
+    plan !== null &&
+      ModuleFields(h, fields, planSettings({ ...fields.cell("plan"), value: plan }), {
+        inputs: Array.flatMap(panels, (panel) => {
+          const { fields: all, name, plan: named } = panel;
+          const asked = named === null ? all : Array.filter(all, (field) => field.name === named);
+          return name === plan.name
+            ? choosingPackage(brought(words, asked), panel, plan, serversOf(servers, { plan, serverGroup }))
+            : [];
+        }),
+      }),
+  ] as const;
+};
 
 const StartInputs = <M>(
   h: Html.H<M>,
   words: Wording,
   texts: StaffTexts,
-  form: Fields.Parts<Values>,
+  form: Fields.Parts<StartValues>,
   {
     back,
     currencies: [currency, ...others],
@@ -97,19 +163,13 @@ const StartInputs = <M>(
   const own = common.products;
   const { cycle, productKind } = words.messages.vocabulary;
   const { groups } = shelves;
-  const { place, plan, status } = form.whole.value;
-
-  /** What the plan is called at the panel. A panel without plans asks for all that it has to know. */
-  const planOf = (chosen: NonNullable<Values["plan"]>) => {
-    const inputs = Array.flatMap(known, (panel) => {
-      const { fields: all, name, plan: named } = panel;
-      const asked = named === null ? all : Array.filter(all, (field) => field.name === named);
-      return name === chosen.name
-        ? choosingPackage(brought(words, asked), panel, chosen, serversOf(servers, { plan: chosen, serverGroup: "" }))
-        : [];
-    });
-    return ModuleFields(h, fields, planSettings({ ...cell("plan"), value: chosen }), { inputs });
-  };
+  const { place, status } = form.whole.value;
+  const {
+    set,
+    value: [first],
+  } = cell("prices");
+  /** One price is enough to begin with. */
+  const price: Form.Cell<StartPrice, StartValues> = { path: "prices.0", value: first, set: (next) => set([next]) };
 
   return fields.form(
     fields.translated(cell("name"), { label: common.name }),
@@ -132,29 +192,7 @@ const StartInputs = <M>(
         label: own.kind,
         options: Array.map(ProductKind.literals, (value) => ({ value, label: productKind[value] })),
       }),
-    place._tag !== "Addon" &&
-      Array.isReadonlyArrayNonEmpty(known) &&
-      fields.optionalSelect(
-        {
-          path: "plan",
-          value: plan?.name ?? null,
-          set: (chosen) => ({
-            ...form.whole.value,
-            plan: Option.getOrNull(
-              Option.map(
-                Array.findFirst(known, ({ name }) => name === chosen),
-                blankPlan,
-              ),
-            ),
-          }),
-        },
-        {
-          label: own.panel,
-          none: own.noPanel,
-          options: Array.map(known, ({ label, name }) => ({ value: name, label: words.translate(label) })),
-        },
-      ),
-    plan !== null && planOf(plan),
+    ...(place._tag === "Addon" ? [] : planFields(h, words, texts, form, fields, { panels: known, servers })),
     ...(place._tag === "Addon"
       ? []
       : ShelfFields(
@@ -166,11 +204,11 @@ const StartInputs = <M>(
         )),
     TaxNote(h, { props: {} }),
     h.div.class("columns").children(
-      fields.amount(cell("price"), currency, {
+      fields.amount(Form.at(price, "price"), currency, {
         label: common.prices.price,
         hint: Array.isReadonlyArrayNonEmpty(others) ? own.priceHint : undefined,
       }),
-      fields.select(cell("cycle"), {
+      fields.select(Form.at(price, "cycle"), {
         label: own.payType,
         options: Array.map(PaidCycle.literals, (value) => ({ value, label: cycle[value] })),
       }),

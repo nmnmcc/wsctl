@@ -17,7 +17,8 @@ import { type Translated, TranslatedLine } from "./Translated.ts";
 export const TaxLevel = Schema.Literals([1, 2]);
 export type TaxLevel = typeof TaxLevel.Type;
 
-const isMemberState = (country: string): boolean => Array.some(memberStates, (state) => state === country);
+/** Whether a country is in the European Union, whose taxes follow the same rules everywhere. */
+export const isMemberState = (country: string): boolean => Array.some(memberStates, (state) => state === country);
 
 /** A country whose usual rate is published. */
 export const MemberState = CountryCode.check(Schema.makeFilter(isMemberState, expects("whole_member_state")));

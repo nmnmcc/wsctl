@@ -1286,10 +1286,8 @@ export const StaffRoute = Route.union({
   }),
   /** With the work that failed before the one that is named. */
   Health: Route.make("/admin/health", { search: { before: Schema.optionalKey(FailureId) } }),
-  /** With what is asked for in one of them, or for one way to pay, in front of it. */
-  FirstSteps: Route.make("/admin/first-steps", {
-    search: { step: Schema.optionalKey(RequiredStep), way: Schema.optionalKey(GatewayName) },
-  }),
+  FirstSteps: Route.make("/admin/first-steps"),
+  FirstStep: Route.make("/admin/first-steps/:step", { params: { step: RequiredStep } }),
   /** With the form in front of it by which a service is set up again, or done without. */
   Failure: Route.make("/admin/health/failures/:id", {
     params: { id: FailureId },
@@ -1530,6 +1528,7 @@ export const needs: Readonly<Record<Tag, Need | ReadonlyArray<Permission> | "any
   Note: "any",
   Health: "logs",
   FirstSteps: "settings",
+  FirstStep: "settings",
   Failure: "logs",
   Automation: "logs",
   DailyWork: "logs",

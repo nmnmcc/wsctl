@@ -1,4 +1,7 @@
-/** Tells the page around a form what the form holds, for what depends on it there. */
+/**
+ * Tells the page around a form what the form holds, for what depends on it there. Within a control of the form it is the
+ * other way round: it tells the form what the page has found or been sent.
+ */
 import { Equal, Schema } from "effect";
 import { UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";

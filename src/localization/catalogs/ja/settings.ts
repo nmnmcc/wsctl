@@ -32,6 +32,8 @@ export const settings: Messages["settings"] = {
   setting: {
     companyName: { label: "会社名" },
     companyEmail: { label: "会社のメールアドレス" },
+    companyPhone: { label: "会社の電話番号" },
+    companyWebsite: { label: "会社のウェブサイト" },
     companyAddress: { label: "会社の住所" },
     companyAddressAbroad: { label: "住所のローマ字表記", help: "ほかの言語で読む方に表示" },
     companyTaxId: { label: "税務上の登録番号" },
@@ -343,7 +345,6 @@ export const settings: Messages["settings"] = {
     invoiceFormat: { label: "請求書の形式" },
     companyRegistration: { label: "商業登記番号" },
     invoiceContact: { label: "請求書の担当者" },
-    invoicePhone: { label: "請求書の電話番号" },
     bankAccount: { label: "IBAN または口座番号", help: "空欄の場合は銀行振込の口座" },
     bankCode: { label: "BIC" },
     bankAccountHolder: { label: "口座名義", help: "空欄の場合は会社名" },

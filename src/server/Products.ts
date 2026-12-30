@@ -1,7 +1,7 @@
 /** The products on sale: what staff see and change of them. */
 import { and, asc, eq, gte, inArray, isNotNull, isNull, lte, ne, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
-import { Array, DateTime, Effect, Option, Order, Predicate, Record, Schema, Struct } from "effect";
+import { Array, DateTime, Effect, Option, Order, Predicate, Record, Result, Schema, Struct } from "effect";
 
 import type { ProductCommissionChoice } from "#domain/Affiliates";
 import * as Amount from "#domain/Amount";
@@ -11,6 +11,7 @@ import type { ProductGroupId, ProductId } from "#domain/Ids";
 import type { Job } from "#domain/Job";
 import { PanelPlan } from "#domain/Modules";
 import { convert } from "#domain/Money";
+import type { PaidCycle } from "#domain/Prices";
 import {
   Delivery,
   inList,
@@ -339,6 +340,7 @@ export const add = Effect.fn("Products.add")(function* (input: ProductInput) {
 
 /** What there is to say of a product that is like most others. */
 interface Plain extends Pick<ProductInput, "delivery" | "kind" | "name" | "requireDomain" | "status"> {
+  readonly description?: ProductInput["description"];
   /** None if it is an add-on. */
   readonly groupId: ProductGroupId | null;
   /** The products that it goes with as an add-on. */
@@ -346,50 +348,59 @@ interface Plain extends Pick<ProductInput, "delivery" | "kind" | "name" | "requi
   readonly payment: Payment;
 }
 
+/** A price in one currency, and the fee for the setup if there is one. */
+interface Plainly<C> {
+  readonly cycle: C;
+  readonly price: Amount.Amount;
+  readonly setupFee?: Amount.Amount;
+}
+
+const worthIn =
+  (own: CurrencyView, currency: CurrencyView) =>
+  <C>({ cycle, price, setupFee = Amount.zero }: Plainly<C>) => ({
+    currency: currency.code,
+    cycle,
+    price: convert(price, own, currency),
+    setupFee: convert(setupFee, own, currency),
+  });
+
 /** What something costs that has prices in one currency. In each of the others it costs what that is worth. */
-export const recurringIn = Effect.fnUntraced(function* (
-  own: CurrencyView,
-  prices: ReadonlyArray<{ readonly cycle: Recurring; readonly price: Amount.Amount }>,
-) {
+export const recurringIn = Effect.fnUntraced(function* (own: CurrencyView, prices: ReadonlyArray<Plainly<Recurring>>) {
+  const all = Array.flatMap(yield* Currencies.list, (currency) => Array.map(prices, worthIn(own, currency)));
+  return Payment.make({ _tag: "Recurring", prices: all, ...usualTerms });
+});
+
+/** The same of something with prices in the default currency, which may also be paid once. */
+const startPayment = Effect.fnUntraced(function* (prices: ReadonlyArray<Plainly<PaidCycle>>) {
+  const own = yield* Currencies.standard;
+  const [once, recurring] = Array.partition(prices, ({ cycle, ...price }) =>
+    cycle === "onetime" ? Result.succeed({ ...price, cycle }) : Result.fail({ ...price, cycle }),
+  );
+  if (Array.isReadonlyArrayEmpty(once)) return yield* recurringIn(own, recurring);
   const currencies = yield* Currencies.list;
   return Payment.make({
-    _tag: "Recurring",
-    prices: Array.flatMap(currencies, (currency) =>
-      Array.map(prices, ({ cycle, price }) => ({
-        currency: currency.code,
-        cycle,
-        price: convert(price, own, currency),
-        setupFee: Amount.zero,
-      })),
-    ),
-    ...usualTerms,
+    _tag: "Onetime",
+    prices: Array.flatMap(currencies, (currency) => Array.map(once, worthIn(own, currency))),
   });
 });
 
-/** The same of something with one price in the default currency, which may also be free or paid once. */
-export const plainPayment = Effect.fnUntraced(function* (cycle: Cycle, price: Amount.Amount) {
-  if (cycle === "free") return Payment.make({ _tag: "Free" });
-  const own = yield* Currencies.standard;
-  if (cycle !== "onetime") return yield* recurringIn(own, [{ cycle, price }]);
-  return Payment.make({
-    _tag: "Onetime",
-    prices: Array.map(yield* Currencies.list, (currency) => ({
-      currency: currency.code,
-      cycle,
-      price: convert(price, own, currency),
-      setupFee: Amount.zero,
-    })),
-  });
-});
+/** The same of something with one price, which may also be free. */
+export const plainPayment = (cycle: Cycle, price: Amount.Amount) =>
+  cycle === "free" ? Effect.succeed(Payment.make({ _tag: "Free" })) : startPayment([{ cycle, price }]);
 
 /** Adds a product that is like most others. Its address in the store follows its name. */
-export const addPlain = Effect.fn("Products.addPlain")(function* ({ groupId, parents = [], ...said }: Plain) {
+export const addPlain = Effect.fn("Products.addPlain")(function* ({
+  description = {},
+  groupId,
+  parents = [],
+  ...said
+}: Plain) {
   const { settings } = yield* Office;
   return yield* add({
     ...said,
     place:
       groupId === null ? null : { groupId, slug: yield* freeSlug(products, resolve(said.name, [settings.language])) },
-    description: {},
+    description,
     suspendsParent: false,
     quantities: "one",
     setup: "payment",
@@ -417,24 +428,26 @@ export const shelfOf = (shelf: Shelf, measures: ReadonlyArray<Metric> = []) =>
 
 /** Begins with a product, in a group that may be new as well, or with an add-on. */
 export const start = Effect.fn("Products.start")(function* ({
-  cycle,
+  description,
   kind,
   name,
   place,
   plan,
-  price,
+  prices,
+  serverGroup,
   status,
 }: ProductStart) {
   return yield* addPlain({
     groupId: place._tag === "Addon" ? null : yield* shelfOf(place),
     parents: place._tag === "Addon" ? place.parents : [],
     name,
+    description,
     kind,
-    delivery: plan === null ? { _tag: "Staff" } : { _tag: "Account", plan, serverGroup: "" },
+    delivery: plan === null ? { _tag: "Staff" } : { _tag: "Account", plan, serverGroup },
     // An account or a machine is reached by a name of its own.
     requireDomain: kind !== "other" && place._tag !== "Addon",
     status,
-    payment: yield* plainPayment(cycle, price),
+    payment: yield* startPayment(prices),
   });
 });
 

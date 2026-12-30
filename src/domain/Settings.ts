@@ -291,6 +291,10 @@ const usual = {
   companyAddress: setting(Schema.NullOr(Address), null),
   /** The same place in Latin letters, for whoever reads another language than people there. */
   companyAddressAbroad: setting(Schema.NullOr(Address), null),
+  /** BT-42 on electronic invoices. */
+  companyPhone: setting(Schema.NullOr(Phone), null),
+  /** The website where the company tells of itself, if that is another one. */
+  companyWebsite: setting(Schema.NullOr(WebAddress), null),
   companyTaxId: setting(OwnTaxId, ""),
   /** For visitors whose language wsctl does not speak, and for what is not translated into another. */
   language: setting(Language, "en"),
@@ -628,9 +632,8 @@ const usual = {
   invoiceFormat: setting(Format, "pdf"),
   /** BT-30: the number of the company in the trade register, which e-invoices need from those without a VAT number. */
   companyRegistration: setting(OptionalLine, ""),
-  /** BT-41 and BT-42: whom buyers can ask about a document. The email address is that of the company. */
+  /** BT-41: whom buyers can ask about a document. The telephone and the email address are those of the company. */
   invoiceContact: setting(OptionalLine, ""),
-  invoicePhone: setting(Schema.NullOr(Phone), null),
   /** BT-84, BT-86 and BT-85: where those transfer the money who pay so. Without a holder it is the company. */
   bankAccount: setting(BankAccount, ""),
   bankCode: setting(Bic, ""),
@@ -682,7 +685,7 @@ const written = Struct.map(rules, whole);
 /** The rules in a form, where each of them has a value. The telephone may be written as it is dialled where the company is. */
 export const SettingsForm = completed(Schema.Struct(written), (form) => ({
   ...form,
-  invoicePhone: form.invoicePhone === null ? null : dialledIn(form.companyAddress?.country, form.invoicePhone),
+  companyPhone: form.companyPhone === null ? null : dialledIn(form.companyAddress?.country, form.companyPhone),
 }));
 export type SettingsForm = typeof SettingsForm.Type;
 
@@ -749,6 +752,8 @@ export const sectionOf: Readonly<
   companyEmail: "company",
   companyAddress: "company",
   companyAddressAbroad: "company",
+  companyPhone: "company",
+  companyWebsite: "company",
   companyTaxId: "company",
   language: "company",
   offeredLanguages: "company",
@@ -946,7 +951,6 @@ export const sectionOf: Readonly<
   invoiceFormat: "einvoicing",
   companyRegistration: "company",
   invoiceContact: "company",
-  invoicePhone: "company",
   bankAccount: "company",
   bankCode: "company",
   bankAccountHolder: "company",

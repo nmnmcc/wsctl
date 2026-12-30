@@ -100,7 +100,7 @@ import type { Translated } from "#domain/Translated";
 import type { ContactPermission, ExchangeBy } from "#domain/Vocabulary";
 import type { Plugin } from "#plugin/Plugin";
 import * as Accounts from "#server/Accounts";
-import { Actor, system } from "#server/Actor";
+import { Actor, inPerson, system } from "#server/Actor";
 import { Arrival } from "#server/Arrivals";
 import * as Blocks from "#server/Blocks";
 import * as CustomFields from "#server/CustomFields";
@@ -161,6 +161,7 @@ import { Vault } from "#server/security/Vault";
 import * as Sessions from "#server/Sessions";
 import { keep as keepVersion } from "#server/Settings";
 import { Site } from "#server/Site";
+import * as SiteClosings from "#server/SiteClosings";
 import * as Staff from "#server/Staff";
 import * as Ssh from "#server/stores/Ssh";
 import { Storage } from "#server/stores/Storage";
@@ -2144,12 +2145,12 @@ export const leaveLease = (subject: string, minutesAgo: number) =>
     ),
   );
 
-/** Makes the installation ready with its first administrator, who may do everything. */
+/** Makes the installation ready with its first administrator, who may do everything and has opened it for customers. */
 export const installed = (
   administrator: Omit<Parameters<typeof Installations.install>[0]["administrator"], "language">,
 ) =>
   Effect.gen(function* () {
-    const id = yield* Installations.install({
+    const made = yield* Installations.install({
       companyName: "Analytical Hosting",
       companyTaxId: "",
       language: "en",
@@ -2157,7 +2158,9 @@ export const installed = (
       currency: usd,
       administrator: { ...administrator, language: "en" },
     });
-    return { _tag: "Admin", id: Option.getOrThrow(id) } satisfies Person;
+    const id = Option.getOrThrow(made);
+    yield* Effect.provideService(operation(SiteClosings.end()), Actor, inPerson(id));
+    return { _tag: "Admin", id } satisfies Person;
   });
 
 /** What somebody new says of themselves, unless a test says something else. */

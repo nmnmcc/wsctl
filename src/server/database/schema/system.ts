@@ -421,6 +421,8 @@ export const siteClosings = snakeCase.table(
     announcedFor: integer().notNull(),
     text: json(TranslatedNotes).notNull(),
     url: json(WebAddress),
+    /** Whether the installation began with it, so that nobody has seen the pages before. */
+    isFirst: boolean().notNull().default(false),
     adminId: uuid()
       .$type<AdminId>()
       .references(() => admins.id, { onDelete: "set null" }),
@@ -431,6 +433,9 @@ export const siteClosings = snakeCase.table(
   (t) => [
     index().on(t.startsAt),
     index().on(t.adminId),
+    uniqueIndex("site_closings_first")
+      .on(t.isFirst)
+      .where(sql`${t.isFirst}`),
     check("site_closings_end", sql`${t.endsAt} is null or ${t.endsAt} >= ${t.startsAt}`),
   ],
 );

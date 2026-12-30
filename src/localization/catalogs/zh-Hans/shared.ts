@@ -27,6 +27,7 @@ export const shared: SharedMessages = closely({
   },
   siteClosing: {
     title: "维护",
+    unopened: "尚未开放",
     start: "开始",
     end: "结束",
     planned: (when) => `维护：${when}`,

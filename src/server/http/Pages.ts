@@ -43,6 +43,7 @@ import * as Customer from "#customer/routes";
 import * as CustomerTexts from "#customer/Texts";
 import { customerCookie, staffCookie } from "#domain/api/Access";
 import { ofInstant } from "#domain/CalendarDate";
+import { stepsLeft } from "#domain/Health";
 import { InvoiceId } from "#domain/Ids";
 import { Language } from "#domain/Language";
 import { inUse } from "#domain/OwnWords";
@@ -141,8 +142,12 @@ interface Side<A extends Place, Viewer, Clients, R, Admitting> {
   readonly preferences: (viewer: Viewer) => Preferences | null;
   /** Where they are sent if a page, whose address is `here`, is not for them. */
   readonly detour: (viewer: Viewer, route: A, here: string) => string | null;
-  /** Where an address leads on to that names something in another way than its page does. */
-  readonly lead: (viewer: Viewer, route: A) => Effect.Effect<string | null, never, Clients>;
+  /** Where an address leads on to that names something in another way than its page does, or whose page has nothing yet. */
+  readonly lead: (
+    viewer: Viewer,
+    route: A,
+    standing: SiteClosings.Standing,
+  ) => Effect.Effect<string | null, never, Clients>;
   /** Where whoever comes before wsctl is set up reads that it is not, if the page does not say it itself. */
   readonly early: (route: A) => string | null;
   /** Where they are sent from a page that turns out to need more than they are, if anywhere. */
@@ -302,7 +307,7 @@ const seenBy = <A extends Place, Viewer, Clients, R, Admitting>(
   Effect.gen(function* () {
     const visit = {
       ...viewer,
-      site: yield* siteView(settings, yield* side.names(viewer), standing.closed !== null),
+      site: yield* siteView(settings, yield* side.names(viewer), standing),
       reading,
       openedAt: yield* DateTime.now,
     };
@@ -335,7 +340,7 @@ const answerOf = <A extends Place, Viewer, Clients, R, Admitting>(whole: Ready<A
 
     const { made: lead } = yield* Backend.inTheNameOf(
       request,
-      Effect.provideContext(side.lead(viewer, route), whole.clients),
+      Effect.provideContext(side.lead(viewer, route, standing), whole.clients),
     );
     if (lead !== null) return elsewhere(lead, 303);
 
@@ -567,8 +572,19 @@ const staff = Effect.flatMap(Effect.tap(inMemory(StaffTexts.load), preloaded(sta
       };
     }),
     preferences: ({ session }) => session,
-    lead: ({ session }, route) => {
-      const sought = session === null ? null : numberedAt(route);
+    lead: ({ session }, route, standing) => {
+      if (session === null) return Effect.succeed(null);
+      // Nothing can wait for whoever has not opened yet, but what is still missing for that does.
+      const isBare = StaffRoute.print(route) === StaffRoute.Queue.href();
+      if (isBare && SiteClosings.stateOf(standing) === "unopened")
+        return StaffQuestions.use(({ overview }) => overview.firstSteps()).pipe(
+          Effect.map(({ steps }) =>
+            Array.isReadonlyArrayNonEmpty(stepsLeft(steps)) ? StaffRoute.FirstSteps.href() : null,
+          ),
+          // Not everybody may set up something.
+          Effect.orElseSucceed(() => null),
+        );
+      const sought = numberedAt(route);
       return sought === null
         ? Effect.succeed(null)
         : StaffQuestions.use(({ overview }) => overview.numbered({ params: sought })).pipe(

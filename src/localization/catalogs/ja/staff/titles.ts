@@ -215,6 +215,7 @@ export const titles: StaffTexts["titles"] = {
   NewNote: "メモを追加",
   Health: "稼働状況",
   FirstSteps: "はじめの手順",
+  FirstStep: "設定の手順",
   Automation: "予定",
   DailyWork: "実行履歴",
   DailyRun: "実行",

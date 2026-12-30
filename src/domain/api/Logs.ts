@@ -18,7 +18,7 @@ import {
   DailyTaskHistory,
 } from "../DailyWork.ts";
 import { NotFound, Refused } from "../Errors.ts";
-import { Health, StepState } from "../Health.ts";
+import { FirstSteps, Health } from "../Health.ts";
 import { DailyRunId, FailureId } from "../Ids.ts";
 import {
   FailureEntry,
@@ -201,7 +201,7 @@ export class OverviewApi extends HttpApiGroup.make("overview")
      */
     HttpApiEndpoint.post("checkSystems", "/health/checks", { error }).annotate(NeedsOfStaff, "settings.change"),
     /** What is done, and what is still to be done, until customers can come. */
-    HttpApiEndpoint.get("firstSteps", "/first-steps", { success: Schema.Array(StepState), error }).annotate(
+    HttpApiEndpoint.get("firstSteps", "/first-steps", { success: FirstSteps, error }).annotate(
       NeedsOfStaff,
       "settings",
     ),

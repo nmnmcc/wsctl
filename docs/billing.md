@@ -1954,7 +1954,7 @@ too, unless their account receives PDF only.
 [Custom fields that are printed](#custom-fields-on-invoices) are in the e-invoice too: those of the customer below the
 notes, as the standard has no place of its own for them, and those of a service as attributes of what its line bills.
 
-What it says of you is in **Settings → Company details**: the number in the trade register, and a contact with phone. The bank
+What it says of you is in **Settings → Company details**: the number in the trade register, your phone number and a contact. The bank
 account is the one that you have entered for [bank transfers](integrations.md#bank-transfer). Only if you offer none, or pay
 commissions from another account, you enter one under **Bank account** there. **Settings → E-invoices** has what e-invoices call
 the lines that your tax rules do not tax, with the reason. The list **Formats** there says for each format whether

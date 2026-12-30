@@ -1180,6 +1180,10 @@ export const activities = snakeCase.table(
     index().on(t.userId, t.id),
     index().on(t.actorId, t.id),
     index().on(t.createdAt),
+    // When records of some kind were saved the last time.
+    index("activities_saved")
+      .on(sql`(${t.activity} ->> 'record')`, t.createdAt)
+      .where(sql`${t.activity} ->> '_tag' = 'RecordSaved'`),
     index("activities_names").using("gin", t.names),
     index("activities_searchable").using("gin", sql`${searchable.activity(t)} gin_trgm_ops`),
     check("activities_actor", sql`(${t.actorId} is not null) = (${t.actor} in ('admin', 'customer'))`),

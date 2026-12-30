@@ -24,6 +24,7 @@ import { commands, queries } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
+import { FindTaxId } from "./FindTaxId.ts";
 import { ListGroups } from "./Groups.ts";
 import {
   AddressInputs,
@@ -45,12 +46,6 @@ class ListFields extends UiHttpApi.QueryService<ListFields>()("staff/ListCustome
   ...queries,
   group: "customers",
   endpoint: "fields",
-}) {}
-
-class FindTaxId extends UiHttpApi.QueryService<FindTaxId>()("staff/FindTaxId", {
-  ...queries,
-  group: "customers",
-  endpoint: "findTaxId",
 }) {}
 
 const AddForm = Form.make("AddForm", {

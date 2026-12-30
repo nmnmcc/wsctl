@@ -210,7 +210,7 @@ export const Queue = Html.component({
 
       const left = pipe(
         AsyncResult.value(h.queries.steps),
-        Option.map((steps) => stepsLeft(steps).length),
+        Option.map(({ steps }) => stepsLeft(steps).length),
         Option.getOrElse(() => 0),
       );
       const counts = AsyncResult.value(h.queries.counts);

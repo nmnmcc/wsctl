@@ -363,6 +363,8 @@ export interface Nature {
   readonly means: Means;
   /** What the button says with which customers pay through it, in every language. */
   readonly pay: Words;
+  /** Whether customers can keep something there that wsctl charges by itself, if the account is set up like that. */
+  readonly charges: boolean;
   /** What the operator switches on at the provider, if it notifies of events that are chosen there. */
   readonly notifications: Told | null;
   readonly taken: Taken | null;

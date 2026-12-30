@@ -15,6 +15,7 @@ import {
   Order,
   pipe,
   Predicate,
+  Record,
   Redacted,
   Result,
   Schema,
@@ -39,7 +40,7 @@ import {
   UserId,
 } from "#domain/Ids";
 import { Language } from "#domain/Language";
-import { GatewayName, type ModuleInput } from "#domain/Modules";
+import { type GatewayAccounts, GatewayName, type ModuleInput } from "#domain/Modules";
 import { convert, type Money } from "#domain/Money";
 import type { MoneyMoved } from "#domain/MoneyMoved";
 import {
@@ -93,7 +94,7 @@ import {
   type Started,
   type Visitor,
 } from "./modules/Gateway.ts";
-import { isRefusal, type ModuleError } from "./modules/ModuleError.ts";
+import { isRefusal, type ModuleError, refusalOf as refusalBy } from "./modules/ModuleError.ts";
 import {
   Account,
   accountMoney,
@@ -892,6 +893,21 @@ export const saveGateway = (input: ModuleInput) =>
         : yield* new Refused({ rule: "gateway_currencies", detail: Array.join(currencies, ", ") });
     }),
   );
+
+/** The same for several providers. What is wrong with one of them says with which. */
+export const saveGateways = Effect.fn("Payments.saveGateways")(function* (accounts: GatewayAccounts) {
+  yield* Effect.forEach(
+    Record.toEntries(accounts),
+    ([name, account]) =>
+      Effect.mapError(saveGateway({ name, ...account }), (error) => {
+        const refusal = error._tag === "ModuleError" ? refusalBy(error) : error;
+        if (refusal._tag !== "Refused") return refusal;
+        const part = Array.join([name, ...Array.fromNullishOr(refusal.part)], ".");
+        return new Refused({ ...Struct.pick(refusal, ["rule", "detail", "system"]), part });
+      }),
+    { discard: true },
+  );
+});
 
 /** A form that the browser posts to a processor, and the language of the page that it is posted from. */
 const Forwarded = Schema.fromJsonString(

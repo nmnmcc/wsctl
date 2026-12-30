@@ -214,6 +214,7 @@ export const titles = {
   NewNote: "New note",
   Health: "Health",
   FirstSteps: "First steps",
+  FirstStep: "Setup step",
   Automation: "Schedule",
   DailyWork: "Runs",
   DailyRun: "Run",

@@ -403,7 +403,7 @@ export const SellerFact = Schema.Literals([
   "companyAddress",
   "companyTaxId",
   "invoiceContact",
-  "invoicePhone",
+  "companyPhone",
   "companyEmail",
   "bankAccount",
   "peppolId",
@@ -440,7 +440,7 @@ const ofSeller: Readonly<Record<Format, ReadonlyArray<OfSeller>>> = {
     { rule: "einvoice_seller_address", fact: "companyAddress", lacks: ({ address }) => !isKnown(address) },
     // BR-DE-2, BR-DE-5, BR-DE-6, BR-DE-7.
     { rule: "einvoice_seller_contact", fact: "invoiceContact", lacks: ({ contact }) => contact.name === "" },
-    { rule: "einvoice_seller_contact", fact: "invoicePhone", lacks: ({ contact }) => contact.phone === "" },
+    { rule: "einvoice_seller_contact", fact: "companyPhone", lacks: ({ contact }) => contact.phone === "" },
     { rule: "einvoice_seller_contact", fact: "companyEmail", lacks: ({ contact }) => contact.email === "" },
   ],
   // PEPPOL-EN16931-R020.

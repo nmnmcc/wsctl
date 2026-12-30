@@ -424,10 +424,7 @@ const own: ReadonlyArray<Linked> = [
 ];
 
 /** Parts of the first of them that are looked for by themselves. */
-export const ownPlaces = {
-  notices: `${StaffRoute.Profile.href()}#notices`,
-  language: `${StaffRoute.Profile.href()}#language`,
-} as const;
+export const ownPlace = (part: "language" | "notices"): string => `${StaffRoute.Profile.href()}#${part}`;
 
 /** Those of them that the administrator may see. */
 export const ownFor = (session: Session): ReadonlyArray<Linked> => Array.filter(own, ({ tag }) => maySee(session, tag));

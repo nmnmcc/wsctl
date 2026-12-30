@@ -215,6 +215,7 @@ export const titles: StaffTexts["titles"] = {
   NewNote: "Neue Notiz",
   Health: "Zustand",
   FirstSteps: "Erste Schritte",
+  FirstStep: "Einrichtungsschritt",
   Automation: "Plan",
   DailyWork: "Durchläufe",
   DailyRun: "Durchlauf",

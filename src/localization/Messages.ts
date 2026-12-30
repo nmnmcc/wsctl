@@ -778,6 +778,8 @@ export interface SharedMessages extends Pick<
   /** While the pages for customers are closed, and before that. */
   readonly siteClosing: {
     readonly title: string;
+    /** Instead of it before the operator has opened the pages for the first time. */
+    readonly unopened: string;
     readonly start: string;
     readonly end: string;
     readonly planned: (when: string) => string;
