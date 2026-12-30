@@ -7,6 +7,7 @@ import type { SignUp } from "#domain/Sessions";
 import type { ContactPermission, ServerCheck, SignInNotice, SignInWay } from "#domain/Vocabulary";
 import { outlineOf } from "#domain/Zone";
 
+import { sidesOf } from "../../Cells.ts";
 import { firstWay } from "../../FirstWays.ts";
 import type { Format } from "../../Format.ts";
 import { listed } from "../../Listed.ts";
@@ -381,6 +382,17 @@ export const activity: Messages["activity"] = (format, inWords) => ({
     `Offered the domain ${format.host(domain)} to ${to}, until ${format.day(until)}`,
   DomainOfferWithdrawn: ({ domain, to }) => `Withdrew the offer of the domain ${format.host(domain)} to ${to}`,
   DomainOfferDeclined: ({ domain, to }) => `Offer of the domain ${format.host(domain)} declined: ${to}`,
+  DomainDifferenceSettled: ({ difference, domain, side }) => {
+    const { found, recorded } = sidesOf(difference, { format, messages: { vocabulary } });
+    const named = vocabulary.domainFact[difference._tag];
+    return side === "registrar"
+      ? `Applied the registrar’s data for the domain ${format.host(domain)}: ${named}, ${found} instead of ${recorded}`
+      : `Kept the recorded data of the domain ${format.host(domain)}: ${named}, ${recorded} instead of ${found}`;
+  },
+  CodeLinkSent: ({ domain, to, until }) =>
+    `Sent ${to} a link to the transfer code of ${format.host(domain)}, valid until ${format.day(until)}`,
+  CodeLinkWithdrawn: ({ domain, to }) =>
+    `Revoked the link sent to ${to} to the transfer code of ${format.host(domain)}`,
   DomainActed: ({ domain, action }) =>
     ({
       register: `Registered ${format.host(domain)}`,
@@ -766,6 +778,8 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   },
   HostedLooksOrdered: ({ names }) =>
     `Requested a new check of ${plural(format.count(names), { one: `${format.number(names)} domain name`, other: `${format.number(names)} domain names` })}`,
+  DomainSyncsOrdered: ({ domains }) =>
+    `Requested a sync of ${plural(format.count(domains), { one: `${format.number(domains)} domain`, other: `${format.number(domains)} domains` })} with the registrars`,
   FileHomeChanged: ({ fileKind, store }) =>
     `Changed the file storage: ${vocabulary.fileKind[fileKind]} → ${store ?? "this server"}`,
   FilesMoved: ({ fileKind, files }) =>

@@ -13,6 +13,7 @@ import { BankLive } from "./Bank.ts";
 import { BillingLive, StaffBillingLive } from "./Billing.ts";
 import { CampaignsLive, FollowUpsLive } from "./Campaigns.ts";
 import { CatalogLive } from "./Catalog.ts";
+import { CodeLinksLive } from "./CodeLinks.ts";
 import { ComparisonLive } from "./Comparison.ts";
 import { ConnectionsLive } from "./Connections.ts";
 import { ContentLive, StaffContentLive } from "./Content.ts";
@@ -113,6 +114,7 @@ export const layer = HttpApiBuilder.layer(Api).pipe(
     PasswordLinksLive,
     StaffServicesLive,
     DomainsLive,
+    CodeLinksLive,
     StaffDomainsLive,
     PriceChangesLive,
     ConnectionsLive,

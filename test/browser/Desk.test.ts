@@ -2868,6 +2868,26 @@ layer(services, {
     }).pipe(Effect.scoped),
   );
 
+  it.effect("renew a domain for its customer, for as many years as they choose", () =>
+    Effect.gen(function* () {
+      const office = yield* Office;
+      const page = yield* opened(office);
+      const problems = listenTo(page);
+      yield* asked(() => page.setViewportSize(wide));
+      const { id } = yield* firstOf(office, "domains?search=schmidt-und-toechter.org");
+      yield* asked(() => page.goto(at(`/admin/domains/${id}`), { waitUntil: "networkidle" }));
+      yield* asked(() => page.locator("main .head").getByRole("link", { name: "Renew", exact: true }).click());
+      const form = page.locator("dialog[open]");
+      yield* asked(() => form.getByRole("radio", { name: /^2 years/u }).check());
+      yield* asked(() => form.getByRole("status").getByText("Invoice").first().waitFor());
+      assert.deepStrictEqual(yield* obstacles(page), []);
+      yield* asked(() => page.setViewportSize(wide));
+      yield* asked(() => form.getByRole("button", { name: /^Renew for/u }).click());
+      yield* asked(() => form.waitFor({ state: "detached" }));
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
   it.effect("give the domains that are chosen other name servers, and unlock none before somebody is certain", () =>
     Effect.gen(function* () {
       const { url } = yield* Installation;

@@ -105,6 +105,7 @@ export const letters: LetterWords = {
     DomainFree: "{{domain}}, verfügbar",
     DomainOffered: "{{customer}} bietet Ihnen die Domain {{domain}} an",
     DomainOfferDeclined: "{{invited}} übernimmt {{domain}} nicht",
+    TransferCodeSent: "Transfercode für {{domain}}",
     DomainExpiring: "{{domain}}, läuft am {{expiresOn}} ab",
     DomainExpired: "{{domain}}, am {{expiresOn}} abgelaufen",
     DomainEnded: "{{domain}}, nicht mehr verlängerbar",
@@ -406,6 +407,8 @@ export const letters: LetterWords = {
     transfer_stopped: "Die Domain bleibt beim bisherigen Registrar. Der Transfer kann jederzeit neu beginnen.",
     transfer_code:
       "Den Code gibt der bisherige Registrar, dort heißt er auch Auth-Code oder EPP-Code. Dort darf keine Transfersperre eingeschaltet sein.",
+    code_shown:
+      "Der Transfercode steht auf der Seite hinter dem Link. Eine Anmeldung ist nicht nötig. Mit dem Code lässt sich die Domain zu einem anderen Anbieter übertragen, geben Sie den Link also nicht weiter.",
     transfer_consent:
       "Der Transfer kann einige Tage dauern. Der bisherige Registrar fragt möglicherweise per E-Mail nach Ihrer Zustimmung.",
     unknown: "Wenn Sie davon nichts wissen, wenden Sie sich sofort an {{company}}.",

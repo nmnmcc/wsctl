@@ -29,6 +29,7 @@ const {
   billables,
   cancelRequests,
   carts,
+  codeLinks,
   contacts,
   contractWithdrawals,
   corrections,
@@ -300,6 +301,7 @@ const sourcesOf = (
     domains: {
       domains: suspects.domains.shown,
       watchedNames: own(watchedNames, watchedNames.customerId),
+      codeLinks: own(codeLinks, codeLinks.customerId),
       // Who was asked whether mail may be forwarded to them. What is in the links is not kept.
       forwardConsents: own(forwardConsents, forwardConsents.customerId),
     },

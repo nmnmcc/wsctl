@@ -35,6 +35,7 @@ export const mail: Messages["mail"] = {
     see_domain: "ドメインを表示",
     order_domain: "ドメインを登録",
     see_offer: "申し出を表示",
+    show_code: "認証コードを表示",
     order_product: "注文する",
     see_failures: "失敗した処理を表示",
     see_invoice: "請求書を表示",

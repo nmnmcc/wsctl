@@ -1320,6 +1320,7 @@ const outdated = Effect.gen(function* () {
   const {
     digestEntries,
     domainFindings: findings,
+    codeLinks,
     domainOffers,
     downloadVersions,
     fieldValues,
@@ -1371,6 +1372,7 @@ const outdated = Effect.gen(function* () {
     [downloadVersions, lt(downloadVersions.keptUntil, now)],
     [postponements, lte(postponements.until, today)],
     [domainOffers, lt(domainOffers.until, today)],
+    [codeLinks, lt(codeLinks.until, today)],
     [methodLinks, lt(methodLinks.until, today)],
     [leases, lt(leases.until, sql`now()`)],
     // A payment that began on the last day may take some weeks.
@@ -1401,7 +1403,7 @@ const outdated = Effect.gen(function* () {
     // What nobody has gone on with for so long nobody will send.
     [ticketDrafts, lt(ticketDrafts.changedAt, ago(90))],
     [carts, lt(carts.changedAt, ago(keptDays))],
-    [findings, sql`${findings.isTaken} and ${lt(findings.foundAt, old)}`],
+    [findings, lt(findings.decidedAt, old)],
   ];
   return { missed: yield* Retention.outdated, unmissed };
 });

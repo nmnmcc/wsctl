@@ -2,7 +2,7 @@
  * What the registry of an extension says of a name: whether somebody has it, since when and until when. Whoever wants
  * one that is taken can have it watched, and is told once it is free.
  */
-import { Array, Match, Schema } from "effect";
+import { Array, Match, Option, Order, pipe, Schema } from "effect";
 
 import { addDays, CalendarDate, isAfter } from "./CalendarDate.ts";
 import { HostName, isGeneric } from "./Text.ts";
@@ -56,7 +56,8 @@ export const WatchedName = Schema.Struct({ name: HostName, since: Schema.DateTim
 export type WatchedName = typeof WatchedName.Type;
 
 /** What hinders a registry from letting a name go to another registrar, in its words. */
-const locks = ["client transfer prohibited", "server transfer prohibited", "pending transfer"];
+const moving = "pending transfer";
+const locks = ["client transfer prohibited", "server transfer prohibited", moving];
 const endings = ["redemption period", "pending delete"];
 
 /** So many days after its registration or its last transfer a name stays where it is, by the rules of ICANN. */
@@ -94,6 +95,24 @@ export const transferChecks = (
     byStatus("expiry", expiresOn, endings),
   ];
 };
+
+/** The last day on which a name stays where it is, as it was registered or transferred lately. Nothing if it may go. */
+export const settlesUntil = (
+  record: Extract<DomainRecord, { readonly _tag: "Registered" }>,
+  today: CalendarDate,
+): CalendarDate | null =>
+  pipe(
+    transferChecks(record, today),
+    Array.filter(({ check, isPassed }) => (check === "registered" || check === "transferred") && !isPassed),
+    Array.flatMap(({ day }) => (day === null ? [] : [addDays(day, settling)])),
+    Array.sortBy(Order.String),
+    Array.last,
+    Option.getOrNull,
+  );
+
+/** Whether the registry is about to give a name to another registrar. */
+export const isMoving = (record: DomainRecord): boolean =>
+  record._tag === "Registered" && Array.contains(record.statuses, moving);
 
 /** Whether a name cannot go to another registrar today. Where its registry does not tell, the present one has the last word. */
 export const cannotMove = (record: DomainRecord, today: CalendarDate): boolean =>

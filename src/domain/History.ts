@@ -98,6 +98,8 @@ export const needsOfHistory = {
   DomainOffered: "domains",
   DomainOfferWithdrawn: "domains",
   DomainOfferDeclined: "domains",
+  CodeLinkSent: "domains",
+  CodeLinkWithdrawn: "domains",
 } as const satisfies Partial<Record<Activity["_tag"], ContactPermission>>;
 
 export const HistoryKind = Schema.Literals(Struct.keys(needsOfHistory));

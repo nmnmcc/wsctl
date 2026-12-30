@@ -9,10 +9,10 @@ import { Array, Effect, Redacted } from "effect";
 import * as CalendarDate from "#domain/CalendarDate";
 import { NotFound } from "#domain/Errors";
 import type { PayMethodId } from "#domain/Ids";
-import type { Addressee } from "#domain/Job";
 import { type MethodLinkInput, type MethodLinkView, MethodRequest } from "#domain/MethodLinks";
 import type { GatewayName } from "#domain/Modules";
 
+import * as Addressees from "./Addressees.ts";
 import * as Charging from "./Charging.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
@@ -67,19 +67,6 @@ export const view = Effect.gen(function* () {
   } satisfies MethodLinkView;
 }).pipe(Effect.withSpan("MethodLinks.view"));
 
-/** Somebody of the account, as they read their mails. */
-const readerOf = Effect.fnUntraced(function* (to: Addressee) {
-  const { read } = yield* Database;
-  const { customer } = yield* Account;
-  if (to._tag === "Owner") return { email: customer.email, language: customer.language };
-  return yield* asked(
-    read.query.contacts.findFirst({
-      columns: { email: true, language: true },
-      where: { id: to.id, customerId: customer.id },
-    }),
-  );
-});
-
 /** Asks somebody of the account for a payment method, in a mail with a link. The one from before is good no more. */
 export const send = Effect.fn("MethodLinks.send")(function* ({ days, invoices, to, ...terms }: MethodLinkInput) {
   const writer = yield* Writer;
@@ -91,7 +78,7 @@ export const send = Effect.fn("MethodLinks.send")(function* ({ days, invoices, t
   if (!Array.every(terms.gateways, (gateway) => Array.contains(offered, gateway))) {
     return yield* Ledger.refuse("gateway_disabled");
   }
-  const { email: recipient, language } = yield* readerOf(to);
+  const { email: recipient, language } = yield* Addressees.readerOf(to);
   const jointPaymentId = Array.isReadonlyArrayEmpty(invoices) ? null : yield* Payables.join({ invoices });
   const { digest, token } = yield* Tokens.make;
   const until = CalendarDate.addDays(today, days);

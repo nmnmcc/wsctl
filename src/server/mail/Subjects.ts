@@ -14,6 +14,7 @@ import { type Cycle, isRecurring } from "#domain/Cycle";
 import type { DailyCount } from "#domain/DailyWork";
 import { releasedFor } from "#domain/DataRequests";
 import type { Agreed, Taxable } from "#domain/Discount";
+import type { FindingSide } from "#domain/DomainFindings";
 import { NotFound } from "#domain/Errors";
 import { daysOf } from "#domain/Extensions";
 import { heardIn } from "#domain/Hearing";
@@ -82,7 +83,7 @@ import {
 } from "#domain/Vocabulary";
 import { activityText } from "#localization/ActivityText";
 import { permissionsIn } from "#localization/Allowed";
-import { cellText, differencesOf, moduleName, paidWith, paymentName } from "#localization/Cells";
+import { cellText, changeOf, moduleName, paidWith, paymentName } from "#localization/Cells";
 import { counted, named as namedFor } from "#localization/Counted";
 import { disputeReason } from "#localization/Disputed";
 import { usedText } from "#localization/Measures";
@@ -2088,6 +2089,16 @@ const abouts = {
     Effect.map(aboutDomain({ domainId }), ({ facts }) => ({
       facts: (wording) => ({ domain: facts(wording).domain, invited }),
     })),
+  TransferCodeSent: Effect.fnUntraced(function* ({ domainId: id, link }) {
+    const { read } = yield* Database;
+    // It may be taken back before the mail is written.
+    const { domain, until } = yield* asked(
+      read.query.codeLinks.findFirst({ where: { domainId: id }, with: { domain: { columns: { name: true } } } }),
+    );
+    return {
+      facts: ({ format }) => ({ domain: format.host(domain.name), validUntil: format.day(until), link }),
+    };
+  }),
   DomainFree: ({ name }) =>
     Effect.map(Site.searchPage(name), ({ href: link }) => ({
       facts: ({ format }) => ({ domain: format.host(name), link }),
@@ -2589,7 +2600,7 @@ const abouts = {
     const { read } = yield* Database;
     const found = yield* read.query.domainFindings.findMany({
       where: { toldOn: day },
-      columns: { found: true, isTaken: true, recorded: true },
+      columns: { difference: true, side: true },
       with: { domain: { columns: { name: true } } },
       orderBy: { id: "asc" },
       limit: mostFindings + 1,
@@ -2597,30 +2608,28 @@ const abouts = {
     if (!Array.isReadonlyArrayNonEmpty(found)) return yield* new NotFound();
     const { href: link } = yield* Site.staffFindingsPage;
     const told = Array.take(found, mostFindings);
-    const [open, taken] = [Array.filter(told, (one) => !one.isTaken), Array.filter(told, (one) => one.isTaken)];
+    const of = (side: FindingSide | null) => Array.filter(told, (one) => one.side === side);
     return {
       facts: (wording) => {
         const { format, messages } = wording;
         const { findings, item } = messages.mail;
-        const below = (title: string, some: typeof open) =>
+        const below = (title: string, some: typeof told) =>
           some.length === 0
             ? []
             : [
                 Array.join(
                   [
                     title,
-                    ...Array.flatMap(some, ({ domain, ...finding }) =>
-                      Array.map(differencesOf(finding, wording), ({ change }) =>
-                        item(format.host(domain.name), change),
-                      ),
+                    ...Array.map(some, ({ difference, domain }) =>
+                      item(format.host(domain.name), changeOf(difference, wording)),
                     ),
                   ],
                   "\n",
                 ),
               ];
         const parts = [
-          ...below(findings.open, open),
-          ...below(findings.taken, taken),
+          ...below(findings.open, of(null)),
+          ...below(findings.taken, of("registrar")),
           ...(found.length > mostFindings ? [findings.more] : []),
         ];
         return { items: Array.join(parts, "\n\n"), link };

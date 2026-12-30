@@ -33,7 +33,8 @@ import { CreditCause, CreditReason, CreditRefundOutcome } from "#domain/Credit";
 import { Printed } from "#domain/CustomFields";
 import type { Agreed } from "#domain/Discount";
 import { DisputeCause, DisputeState, Evidence, EvidenceKind } from "#domain/Disputes";
-import { Arrival, asOrdered, DomainFacts, TransferCourse } from "#domain/Domains";
+import { DomainDifference, DomainFact, FindingSide } from "#domain/DomainFindings";
+import { Arrival, asOrdered, TransferCourse } from "#domain/Domains";
 import { Description } from "#domain/Electronic";
 import { Hold } from "#domain/Hold";
 import { Certificate, CertificateState, Leading } from "#domain/Hosted";
@@ -164,6 +165,8 @@ export const leading = pgEnum("leading", Leading.literals);
 export const certificateState = pgEnum("certificate_state", CertificateState.literals);
 export const orderStatus = pgEnum("order_status", OrderStatus.literals);
 export const assessmentState = pgEnum("assessment_state", AssessmentState.literals);
+export const domainFact = pgEnum("domain_fact", DomainFact.literals);
+export const findingSide = pgEnum("finding_side", FindingSide.literals);
 export const quoteStage = pgEnum("quote_stage", QuoteStage.literals);
 export const serviceStatus = pgEnum("service_status", ServiceStatus.literals);
 
@@ -1176,7 +1179,7 @@ export const domains = snakeCase.table(
   ],
 );
 
-/** Where a registrar knew something else of a domain than what was recorded, and whether the record follows it. */
+/** Where a registrar knew something else of a domain than what was recorded, and which side was right. */
 export const domainFindings = snakeCase.table(
   "domain_findings",
   {
@@ -1185,18 +1188,21 @@ export const domainFindings = snakeCase.table(
       .$type<DomainId>()
       .notNull()
       .references(() => domains.id, { onDelete: "cascade" }),
-    recorded: json(DomainFacts).notNull(),
-    found: json(DomainFacts).notNull(),
-    isTaken: boolean().notNull(),
+    fact: domainFact().notNull(),
+    difference: json(DomainDifference).notNull(),
+    /** Nothing as long as staff have to decide. */
+    side: findingSide(),
     foundAt: instant().notNull(),
+    decidedAt: instant(),
     /** The day on which staff were told. */
     toldOn: day(),
   },
   (t) => [
     index().on(t.domainId),
     uniqueIndex("domain_findings_one_open")
-      .on(t.domainId)
-      .where(sql`not ${t.isTaken}`),
+      .on(t.domainId, t.fact)
+      .where(sql`${t.side} is null`),
+    check("domain_findings_decided", sql`(${t.side} is null) = (${t.decidedAt} is null)`),
     index("domain_findings_untold")
       .on(t.id)
       .where(sql`${t.toldOn} is null`),
@@ -1297,6 +1303,28 @@ export const domainOffers = snakeCase.table(
     until: day().notNull(),
   },
   (t) => [index().on(t.email)],
+);
+
+/** A link with which somebody reads the transfer code of a domain. A new one takes the place of the one before. */
+export const codeLinks = snakeCase.table(
+  "code_links",
+  {
+    domainId: uuid()
+      .$type<DomainId>()
+      .primaryKey()
+      .references(() => domains.id, { onDelete: "cascade" }),
+    /** Whose domain it was then. As soon as somebody else has it, the link shows nothing. */
+    customerId: uuid()
+      .$type<CustomerId>()
+      .notNull()
+      .references(() => customers.id, { onDelete: "cascade" }),
+    digest: bytes().notNull(),
+    /** Who has got a mail with it. */
+    recipient: text().$type<Email>().notNull(),
+    /** The last day on which it is good. */
+    until: day().notNull(),
+  },
+  (t) => [uniqueIndex().on(t.digest), index().on(t.customerId)],
 );
 
 /**

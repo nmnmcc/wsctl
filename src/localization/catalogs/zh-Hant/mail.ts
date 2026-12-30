@@ -35,6 +35,7 @@ export const mail: Messages["mail"] = {
     see_domain: "查看網域",
     order_domain: "註冊網域",
     see_offer: "查看移交",
+    show_code: "顯示轉移碼",
     order_product: "立即訂購",
     see_failures: "查看失敗的工作",
     see_invoice: "查看帳單",

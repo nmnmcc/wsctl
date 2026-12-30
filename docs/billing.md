@@ -1741,7 +1741,12 @@ the name is not watched any more then. What an account watches stands above the 
 extensions that are on sale, and people who have [not confirmed their address](security.md#whose-an-address-is) cannot add one.
 
 The registry is asked at the RDAP server that IANA lists for the extension, unless the extension has [its own
-server](integrations.md#domains-without-a-registrar). Staff look up any name in **Sales → Domains → Look up a domain**.
+server](integrations.md#domains-without-a-registrar).
+
+Staff look up names in **Sales → Domains → Look up a domain**, several at once with commas between them. A name without an
+extension is tried with those in **Extensions**, or with the first ones of the store. Each line says whether the name is
+free, what the registrar asks for the first year and what customers pay for it. **Register** opens a new order with the
+name, and **WHOIS** shows what the registry says of one that somebody has.
 
 ## Extras of domains
 
@@ -1780,6 +1785,14 @@ A renewal that was invoiced already is withdrawn when the customer orders anothe
 order is withdrawn, the domain is invoiced as usual again. If the domain renews automatically and nothing else is in the order,
 its invoice is charged to a [kept payment method](#kept-payment-methods) like that of any renewal.
 
+Staff do it with **Renew** on the page of a domain. Its form has the years with their prices, and says before what comes of
+it: the fee of an expired domain, which unpaid invoice goes, and when the registrar is asked. The customer gets the invoice by
+mail or without one, or whoever may bill has it charged at once to a payment method that is kept. The registrar is asked as soon as the
+invoice is paid. Prices of the list hold there too, so give the domain another price with **Edit domain** if it is to have one.
+
+**Costs** on the page of a domain has what its next renewal costs, line by line with the taxes, and names the extras that it
+could still have.
+
 ## Domains that expire
 
 A domain that is not renewed goes through two periods at its registry, which can be as long as nothing. wsctl knows how
@@ -1800,6 +1813,13 @@ fee. Where there is no invoice, because the domain does not renew automatically,
 it](#domains-paid-ahead). Nobody is charged automatically for a redemption: the customer pays that invoice, or loses the
 domain. When the last day is over, the renewal is taken off its invoice, or the invoice is cancelled if nothing else is
 on it, the domain is **Expired**, and the customer gets a mail.
+
+**Expiry notices** on the page of a domain has every mail that wsctl sent about it: to whom, when, and whether it came back.
+Once the domain has expired, those that are still to come are there too, down to the one that says that it is lost.
+**Download** makes a file of it, as registries may ask for the proof.
+
+Most registrars put name servers of their own in place of those of an expired domain. wsctl notices that when it looks [where
+domains lead](integrations.md#where-domains-lead), and the page of the domain says that its website and its mail have stopped.
 
 **Settings → Domains → Renewal of expired domains** switches all of that off. The store shows until when and for which
 fee a domain can still be renewed beside the prices of its extension, as ICANN demands.

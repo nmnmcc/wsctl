@@ -1,5 +1,5 @@
 /** The people and the files of an account, for whoever writes to it. */
-import { Array, Option, Schema } from "effect";
+import { Array, Option, Schema, Struct } from "effect";
 import { UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
@@ -36,6 +36,13 @@ export const Belonging = Html.component({
 
 /** How a form tells the people of an account apart. */
 export const keyOf = (one: (typeof Addressee)["Encoded"]) => (one._tag === "Owner" ? "owner" : one.id);
+
+/** Whom a form means by one of these. */
+export const addresseeOf = (people: ReadonlyArray<Addressed>, key: string): Option.Option<Addressee> =>
+  Option.map(
+    Array.findFirst(people, ({ addressee }) => keyOf(addressee) === key),
+    Struct.get("addressee"),
+  );
 
 /** Each of them as a choice, with the address, as that is what may not work. */
 export const peopleIn = ({ customers }: StaffTexts, people: ReadonlyArray<Addressed>) =>

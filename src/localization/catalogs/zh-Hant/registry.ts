@@ -33,6 +33,7 @@ export const registry: RegistryWords = {
     prices: "各階段價格",
     renewal: "續費",
     fee: "費用",
+    renewFor: (amount: string) => `續費 ${amount}`,
   },
   person: {
     givenName: "名字",
@@ -61,11 +62,8 @@ export const registry: RegistryWords = {
       tech: "技術聯絡人",
       billing: "付款聯絡人",
     },
-    other: {
-      admin: "另設管理聯絡人",
-      tech: "另設技術聯絡人",
-      billing: "另設帳單聯絡人",
-    },
+    roles: { role: "角色", source: "來源" },
+    sources: { own: "單獨指定", registrant: "註冊人", settings: "設定" },
     others: "其他聯絡人",
     also: "同時用於",
     changes: { title: "變更", field: "欄位", before: "原值", after: "新值" },
@@ -221,6 +219,10 @@ export const registry: RegistryWords = {
     remove: "刪除網域",
     question: (domain) => `刪除 ${domain}`,
     consequence: "網站與郵件立即停止；不退款，無法復原",
+    affected: "網站與郵件",
+    stops: "立即停止",
+    refund: "退款",
+    final: "無法復原",
   },
   asked: {
     title: "註冊局要求的資訊",

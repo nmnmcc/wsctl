@@ -267,6 +267,8 @@ describe("The contract", () => {
       "forwardConsents.answer",
       "passwordLinks.view",
       "passwordLinks.follow",
+      "codeLinks.view",
+      "codeLinks.read",
       "elsewhere.setOut",
       "elsewhere.setOutToJoin",
       "elsewhere.setOutToConfirm",
@@ -350,6 +352,7 @@ describe("The contract", () => {
       "users.sendPhoneCode",
       "users.comparePhonePin",
       "staffServices.signIn",
+      "staffDomains.withdrawCodeLink",
       "setup.draftSafeguards",
       "holdings.foreseeHandover",
       "backups.makeCopy",
@@ -436,7 +439,7 @@ describe("The contract", () => {
 
   it("asks again who somebody is before it answers with a secret", () => {
     const unguarded = Array.filter(all, ({ isGuarded, isRevealing }) => isRevealing && !isGuarded);
-    // These are for whoever has just made something, or shows a link that works once, and open nothing else.
+    // These are for whoever has just made something, or shows a link that was mailed to them, and open nothing else.
     assert.deepStrictEqual(Array.map(unguarded, Struct.get("name")), [
       "entrance.register",
       "entrance.resetPassword",
@@ -446,6 +449,7 @@ describe("The contract", () => {
       "tickets.open",
       "guestTickets.open",
       "passwordLinks.follow",
+      "codeLinks.read",
     ]);
   });
 

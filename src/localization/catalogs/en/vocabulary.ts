@@ -409,6 +409,11 @@ export const vocabulary: Messages["vocabulary"] = {
     first: "First term only",
     always: "Every term while the service runs",
   },
+  domainFact: {
+    expiresOn: "Expiry date",
+    status: "Status",
+    nameservers: "Name servers",
+  },
   domainExtra: {
     idProtection: "ID protection",
     records: "DNS records",

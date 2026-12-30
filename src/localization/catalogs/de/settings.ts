@@ -311,8 +311,8 @@ export const settings: Messages["settings"] = {
     syncDomainsEvery: { label: "Domains prüfen alle" },
     syncComingEvery: { label: "Laufende Domains prüfen alle" },
     followRegistrars: {
-      label: "Angaben der Registrare übernehmen",
-      help: "Sonst warten Abweichungen unter Vertrieb → Domains auf das Team",
+      label: "Automatisch übernommene Angaben der Registrare",
+      help: "Andere Abweichungen warten unter Vertrieb → Domains → Abweichungen bei Registraren",
     },
     internationalNames: {
       label: "Namen in anderen Schriften verkaufen",

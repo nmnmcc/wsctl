@@ -172,6 +172,17 @@ const soldAmong = Effect.fnUntraced(function* (extensions: ReadonlyArray<Extensi
   });
 });
 
+/** What the first year of each costs the operator, in the own currency, as far as that is known. */
+export const firstYears = Effect.fn("ExtensionPrices.firstYears")(function* (extensions: ReadonlyArray<Extension>) {
+  const all = yield* books;
+  return HashMap.fromIterable(
+    Array.flatMap(yield* soldAmong(extensions), (one) => {
+      const { register } = costsIn(all, one, all.own);
+      return register === null ? [] : [[one.tld, register] as const];
+    }),
+  );
+});
+
 /** Extensions that are sold here or that a registrar has. */
 const subjectsOf = Effect.fnUntraced(function* ({ extensions, registrar }: Omit<ExtensionPricing, "rule">) {
   const { read } = yield* Database;

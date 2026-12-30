@@ -5,7 +5,7 @@ import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import * as Action from "#components/Action";
-import { Leaving } from "#components/domain/Leaving";
+import { Releasing, Removing } from "#components/domain/Leaving";
 import { type Effect, Effects } from "#components/Effects";
 import { Page } from "#components/Page";
 import { Figures, Head, Part } from "#components/Record";
@@ -76,7 +76,7 @@ export const Transfer = Html.component({
       const { format } = words;
       const { overview, parts, transfer: own } = texts.domains;
       const { domain } = h.props;
-      const { actions, autoRenew, expiresOn, handover, id, name, recurring, registrant } = domain;
+      const { autoRenew, expiresOn, handover, id, name, recurring, registrant } = domain;
       const rights = rightsOf(visit, domain);
       const { can } = rights;
       const host = format.host(name);
@@ -162,7 +162,8 @@ export const Transfer = Html.component({
                         }),
                   ),
                 handover !== null && HandOver(h, { props: { id, offer: handover.offer } }),
-                (can("release") || can("removal")) && Leaving(h, { props: { id, name, actions } }),
+                can("release") && Releasing(h, { props: { id, name } }),
+                can("removal") && Removing(h, { props: { id, name, currency: recurring.currency } }),
               ),
               h.aside
                 .class("stack stack-l")

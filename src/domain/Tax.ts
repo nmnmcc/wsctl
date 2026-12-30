@@ -2,6 +2,7 @@
 import { Array, pipe, Record, Schema, Struct } from "effect";
 
 import * as Amount from "./Amount.ts";
+import { Money } from "./Money.ts";
 import * as Rate from "./Rate.ts";
 import { type Translated, TranslatedNotes } from "./Translated.ts";
 
@@ -155,6 +156,16 @@ export const Shares = Schema.Struct({
   taxInclusive: Schema.Boolean,
 });
 export type Shares = typeof Shares.Type;
+
+/** What an invoice would come to. */
+export const Invoiced = Schema.Struct({
+  due: Money,
+  /** The same less the taxes, if the prices contain them. */
+  subtotal: Money,
+  taxes: Shares.fields.taxes,
+  taxInclusive: Shares.fields.taxInclusive,
+});
+export type Invoiced = typeof Invoiced.Type;
 
 /** The same of several sums together. Null if some contain their taxes and others do not, as no reader could follow that. */
 export const together = (all: Array.NonEmptyReadonlyArray<Shares>): Shares | null => {

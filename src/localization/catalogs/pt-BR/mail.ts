@@ -35,6 +35,7 @@ export const mail: Messages["mail"] = {
     see_domain: "Ver domínio",
     order_domain: "Registrar domínio",
     see_offer: "Ver oferta",
+    show_code: "Mostrar código de transferência",
     order_product: "Contratar agora",
     see_failures: "Ver tarefas com falha",
     see_invoice: "Ver fatura",

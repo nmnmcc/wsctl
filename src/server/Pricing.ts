@@ -63,7 +63,7 @@ import * as tables from "./database/schema/index.ts";
 import * as Search from "./database/Search.ts";
 import type { Content } from "./Invoices.ts";
 import { refuse } from "./Ledger.ts";
-import { first, inPart, known, Office } from "./Operation.ts";
+import { accountMoney, first, inPart, known, Office } from "./Operation.ts";
 import { abilitiesOf, registrarOf } from "./plugins/Registry.ts";
 import * as Premiums from "./Premiums.ts";
 import { standing } from "./Promotions.ts";
@@ -1203,6 +1203,20 @@ export const quoted = Effect.fn("Pricing.quoted")(function* (
     taxes: Tax.charges(buyer.taxes, lines, buyer.wording.translate),
     taxInclusive: buyer.taxes.inclusive,
   };
+});
+
+/** What an invoice of the account with some lines would come to. */
+export const invoiced = Effect.fnUntraced(function* (
+  { taxes, wording }: Pick<Buyer, "taxes" | "wording">,
+  lines: ReadonlyArray<Tax.Line>,
+) {
+  const { subtotal, total } = Tax.compute(taxes, lines);
+  return {
+    due: yield* accountMoney(total),
+    subtotal: yield* accountMoney(subtotal),
+    taxes: Tax.charges(taxes, lines, wording.translate),
+    taxInclusive: taxes.inclusive,
+  } satisfies Tax.Invoiced;
 });
 
 /** Prices a cart that is ordered as a whole or not at all. */

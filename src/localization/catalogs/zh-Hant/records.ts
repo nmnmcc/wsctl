@@ -7,6 +7,7 @@ import type { SignUp } from "#domain/Sessions";
 import type { ContactPermission, ServerCheck, SignInNotice, SignInWay } from "#domain/Vocabulary";
 import { outlineOf } from "#domain/Zone";
 
+import { sidesOf } from "../../Cells.ts";
 import { firstWay } from "../../FirstWays.ts";
 import type { Format } from "../../Format.ts";
 import { listed } from "../../Listed.ts";
@@ -411,6 +412,16 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   DomainOffered: ({ domain, to, until }) => `向 ${to} 移交網域 ${format.host(domain)}，接受期限 ${format.day(until)}`,
   DomainOfferWithdrawn: ({ domain, to }) => `取消向 ${to} 移交網域 ${format.host(domain)}`,
   DomainOfferDeclined: ({ domain, to }) => `拒絕接受網域 ${format.host(domain)} 的移交：${to}`,
+  DomainDifferenceSettled: ({ difference, domain, side }) => {
+    const { found, recorded } = sidesOf(difference, { format, messages: { vocabulary } });
+    const named = vocabulary.domainFact[difference._tag];
+    return side === "registrar"
+      ? `網域 ${format.host(domain)} 採用註冊商的資料：${named}，${recorded} → ${found}`
+      : `網域 ${format.host(domain)} 保留本機紀錄：${named}，${recorded}（註冊商為 ${found}）`;
+  },
+  CodeLinkSent: ({ domain, to, until }) =>
+    `已將網域 ${format.host(domain)} 的轉移碼連結寄送至 ${to}，有效期限至 ${format.day(until)}`,
+  CodeLinkWithdrawn: ({ domain, to }) => `撤銷了寄送至 ${to} 的網域 ${format.host(domain)} 轉移碼連結`,
   DomainActed: ({ domain, action }) =>
     ({
       register: `註冊網域 ${format.host(domain)}`,
@@ -756,6 +767,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
       : `完成部分每日工作，其中 ${format.number(failures)} 項失敗：${dailyTasks(format, tasks)}`;
   },
   HostedLooksOrdered: ({ names }) => `重新檢查 ${format.number(names)} 個網域`,
+  DomainSyncsOrdered: ({ domains }) => `請求與註冊商同步 ${format.number(domains)} 個網域`,
   FileHomeChanged: ({ fileKind, store }) =>
     `變更檔案的存放位置：${vocabulary.fileKind[fileKind]} → ${store ?? "本伺服器"}`,
   FilesMoved: ({ fileKind, files }) => `移動 ${format.number(files)} 個檔案：${vocabulary.fileKind[fileKind]}`,

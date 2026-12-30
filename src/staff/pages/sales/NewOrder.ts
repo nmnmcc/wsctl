@@ -21,7 +21,6 @@ import type { CustomerCard } from "#domain/Accounts";
 import { isOrderable } from "#domain/Cart";
 import { CustomerId, OrderId, QuoteId, TicketId } from "#domain/Ids";
 import { endonyms } from "#domain/Language";
-import { hasEnded } from "#domain/Payments";
 import { type Assortment, SaleToQuote, Sold } from "#domain/Selling";
 import type { TicketName } from "#domain/Support";
 import { refusalText } from "#localization/Refusals";
@@ -35,6 +34,7 @@ import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { GetTicket } from "../support/Ticket.ts";
 import { GetAssortment } from "./Assortment.ts";
+import { InvoicingField } from "./InvoicingField.ts";
 import { lacksDomain, OrderInput, saleOf, soFar, type Written } from "./OrderInput.ts";
 import { OrderSum, Quoted, QuoteOrder, totalOf } from "./OrderSum.ts";
 import {
@@ -92,13 +92,6 @@ const Message = UiSchema.TaggedEnum({
   Quoted: { id: QuoteId },
 });
 
-type Billed = Written["invoicing"];
-
-/** What is chosen, by one name for each. No payment method is called like the others. */
-const nameOf = (invoicing: Billed): string => (invoicing._tag === "Charged" ? invoicing.payMethodId : invoicing._tag);
-const namedBy = (name: string): Billed =>
-  name === "Sent" || name === "Silent" || name === "None" ? { _tag: name } : { _tag: "Charged", payMethodId: name };
-
 const { NewOrder: here, Order: address, Quote: quoteAddress } = Router.navigable(StaffRoute);
 
 export const NewOrder = Html.component({
@@ -129,7 +122,12 @@ export const NewOrder = Html.component({
     init: () => null,
     update: {
       // What was asked for in a ticket is nothing for somebody else.
-      Chosen: ($, { id }) => $.run(here.replace({ search: { customer: id } }).pipe(Command.asNoop)),
+      Chosen: ($, { id }) =>
+        $.run(
+          here
+            .replace({ search: { customer: id, ...Struct.pick($.props.route.search, ["domain"]) } })
+            .pipe(Command.asNoop),
+        ),
       Quoted: ($, { id }) => $.run(quoteAddress.push({ params: { id } }).pipe(Command.asNoop)),
       Ordered: ($, { id, refusal }) => {
         const { texts, words } = $.reads;
@@ -144,7 +142,7 @@ export const NewOrder = Html.component({
       const { format, messages } = words;
       const { sales, titles } = texts;
       const own = sales.sell;
-      const { customer: id, ticket: ticketId } = h.props.route.search;
+      const { customer: id, domain: wanted, ticket: ticketId } = h.props.route.search;
 
       /** For whom it is, which decides about the currency, the prices and the taxes. */
       const forWhom = (
@@ -183,11 +181,13 @@ export const NewOrder = Html.component({
       ) => {
         const { contact, currency, extensions, payMethods, products } = assortment;
         const scene = { id: customer.id, words, texts, currency, extensions };
+        /** Domains are registered for somebody, who is most likely the customer. */
+        const ownerOf = (known: typeof contact) => registrantOf(known, visit.site.companyCountry);
         const initial: Written = {
           products: [],
-          domains: [],
+          domains: wanted === undefined ? [] : [{ ...blankDomain, name: wanted }],
           reduction: null,
-          registrant: null,
+          registrant: wanted === undefined ? null : ownerOf(contact),
           gateway: null,
           notes: "",
           remark: "",
@@ -228,17 +228,13 @@ export const NewOrder = Html.component({
             const registrant = fields.cell("registrant");
             const domains: Form.Cell<Written["domains"], typeof whole> = {
               ...fields.cell("domains"),
-              // Domains are registered for somebody, who is most likely the customer.
               set: (next) => ({
                 ...whole,
                 domains: next,
-                registrant: Array.isReadonlyArrayEmpty(next)
-                  ? null
-                  : (whole.registrant ?? registrantOf(contact, visit.site.companyCountry)),
+                registrant: Array.isReadonlyArrayEmpty(next) ? null : (whole.registrant ?? ownerOf(contact)),
               }),
             };
             const chosen = fields.cell("products");
-            const invoicing = fields.cell("invoicing");
             // An order has a product or a domain. As long as it has neither, both are asked for.
             const isEmpty = Array.isReadonlyArrayEmpty(whole.products) && Array.isReadonlyArrayEmpty(whole.domains);
             return Quoted(h, {
@@ -310,30 +306,10 @@ export const NewOrder = Html.component({
                         quoted: cart === null ? null : priced,
                       }),
                       h.section.class("stack").children(
-                        fields.radios(
-                          {
-                            path: "invoicing._tag",
-                            value: nameOf(invoicing.value),
-                            set: (name) => invoicing.set(namedBy(name)),
-                          },
-                          {
-                            label: titles.Invoice,
-                            options: [
-                              // One that has expired is refused by most banks, but not by all.
-                              ...Array.map(payMethods, (method) => ({
-                                value: method.id,
-                                label: own.charging(
-                                  hasEnded(method, words.today)
-                                    ? texts.billing.invoices.ended(method.label)
-                                    : method.label,
-                                ),
-                              })),
-                              { value: "Sent", label: own.invoicings.Sent },
-                              { value: "Silent", label: own.invoicings.Silent },
-                              { value: "None", label: own.invoicings.None, about: own.invoicingHint },
-                            ],
-                          },
-                        ),
+                        InvoicingField(fields, words, texts, fields.cell("invoicing"), {
+                          methods: payMethods,
+                          ways: ["Sent", "Silent", "None"],
+                        }),
                         WayField(fields, words, fields.cell("gateway")),
                       ),
                       h.section

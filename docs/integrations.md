@@ -1087,17 +1087,33 @@ once, and **Undo** in the message below takes them back. **DNS and email**, **Na
 pages of their own beside it, as far as the registrar can do that. **Costs** has what a renewal comes to with everything that the
 domain has besides its name.
 
+**DNS and email** has the records, who takes the mail of the domain, and what is forwarded. **Incoming email** changes the records for
+it: to the mailboxes on the server of its hosting service, to the registrar, which forwards the mail, or to other servers, which you
+name. Like every change of the records it waits on the page until you publish it.
+
+**Contacts** has a list of the roles that a registry knows, who has each, and where that comes from: the registrant has all of them,
+unless **Settings → Domains → Contact for all domains** names somebody. **Edit** enters another contact for one role, and
+**Remove** takes that back.
+
+**Name servers** has those below the name of the domain itself with their addresses, and how many domains of the customer use each. **Edit** gives one
+other addresses.
+
 The page of a domain says which name servers it has: those that the registrar tells, or else those that were entered in
 wsctl, or else those that [the daily look](#where-domains-lead) found. Whoever changes them, a customer or staff, chooses
 whose they are: yours, which are those that [a new domain would get](billing.md#name-servers); those of the registrar, if it keeps records for the domain; or those of another provider, which are
 entered. If the registrar answers for the domain now, the form says how many records have no effect after that, and **Check**
 [compares them](#dns-records-and-email-forwarding).
 
-If a registrar knows another expiry date, state or other name servers than wsctl, because somebody renewed the domain
-elsewhere or moved it away, the record follows, with **Apply changes found at registrars**. Without it the differences wait
-for staff in **Sales → Domains → Differences at registrars**, and **Apply** there brings the record in line. Either
-way the list keeps what was found, and staff who want **Differences at registrars** in their profile get a summary once
-a day. A year that was added elsewhere has not been paid for here: the domain is billed for it as usual.
+If a registrar knows another expiry date, status or other name servers than wsctl, because somebody renewed the domain
+elsewhere or moved it away, the record follows. **Data applied from registrars automatically** in the settings says for
+which of the three it does so. The others wait for staff in **Sales → Domains → Differences at registrars**. Choose in
+each line what is right, and then **Apply**: what the registrar says goes into the record, or the record stays. Name
+servers that stay are written to the registrar again. An expiry date or a status cannot be written there, so wsctl only
+keeps its record, and does not ask again about the same difference. What nobody has chosen stays open.
+
+The list keeps what was decided, and staff who want **Differences at registrars** in their profile get a summary once a
+day. A year that was added elsewhere has not been paid for here: the domain is billed for it as usual, and the line says
+how much its next invoice comes to. **Sync** asks the registrars about all domains at once, without waiting for the next time.
 
 If a registration or a transfer comes to nothing, **Operations → Status → Health** has an entry with the reason
 that the registrar gives, and the customer of a transfer gets a mail with it. Remove the cause, such as a lock at the
@@ -1153,10 +1169,19 @@ like your own fields](fields.md#what-registries-ask), as far as the registrar of
 
 ### Leaving
 
+**Transfer** on the page of a domain has all that lets it go. At the top it says how far a transfer to another provider is, as far as
+the registry tells: not started, code sent, or in progress. Below that are the lock, the code, the last transfer, and until when
+a domain with a generic extension stays where it is, which is for 60 days after its registration and after each transfer.
+
+**Send transfer code** mails somebody of the account a link that is good for as many days as you say, with which they see the
+code without signing in. The mail itself never has the code. The link shows it as often as it is asked for, up to 20 times a day,
+and the log says from which address. It ends with **Revoke link**, with the next link, and as soon as another customer has the
+domain. Sending it needs the permission **Passwords and transfer codes**.
+
 A domain of the United Kingdom goes to another provider without a transfer code: whoever has it hands it over to the tag of
 the new one. Customers can do that by themselves, unless you switch off **Transfer to another provider by customers**.
 
-Some registrars delete a domain before it expires. At first only staff can do that, as nobody gets it back for sure. **Deletion of
+Some registrars delete a domain before it expires. Its website and its mail stop at once, and nothing is refunded for it. At first only staff can do that, as nobody gets it back for sure. **Deletion of
 domains by customers** allows it to customers as well.
 
 ### Notices of expiry

@@ -1,26 +1,30 @@
 /** A domain: what state it is in, who it belongs to, and what can be done with it here and at its registrar. */
-import { Array, Option, Schema, Struct } from "effect";
+import { Array, type DateTime, Option, pipe, Predicate, Schema, Struct } from "effect";
 import { Command, Component, Router, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
+import { DownloadButton } from "#components/Button";
 import { keptFacts, withGaps } from "#components/CustomFields";
 import { endsOf, LatePrices, phaseOf } from "#components/domain/Late";
 import { LoadedPage } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { PartyLines } from "#components/PartyLines";
 import { Detail, Figures, Part, PartLink } from "#components/Record";
-import { Breaking, Day, Facts, Notice, Recent } from "#components/Show";
+import { Breaking, Day, Facts, Notice, Recent, Status } from "#components/Show";
 import { DomainBadge } from "#components/Status";
 import { Table } from "#components/Table";
 import { Timeline } from "#components/Timeline";
 import { Words } from "#components/Words";
 import * as Amount from "#domain/Amount";
+import { type CalendarDate, daysUntil } from "#domain/CalendarDate";
 import type { DomainNotice } from "#domain/Domains";
 import type { Money } from "#domain/Money";
 import { nameOf } from "#domain/Registrant";
 import { isLiveDomain } from "#domain/Vocabulary";
 import { moduleName } from "#localization/Cells";
+import { sumsOf } from "#localization/Sums";
 
+import { addresses } from "../../Client.ts";
 import { CustomerBeside } from "../../CustomerBar.ts";
 import { History } from "../../History.ts";
 import { CustomerLink, OrderLink, ServiceLink } from "../../Links.ts";
@@ -34,6 +38,7 @@ import { headOf, HostLines } from "./DomainFrame.ts";
 import { DomainLook } from "./DomainLook.ts";
 import { DomainRegistry, DomainSettings } from "./DomainRegistry.ts";
 import { GetDomain } from "./GetDomain.ts";
+import { proofsOf } from "./NoticeProofs.ts";
 
 /** What a renewal costs of something, if it goes on. */
 interface Cost {
@@ -43,15 +48,14 @@ interface Cost {
   readonly amount: Money | null;
 }
 
-type Mail = DomainNotice["mails"][number];
-/** Stands for the mails of a notice that is not sent yet. */
-const unsent: Mail = { recipient: "", sentAt: null, error: null, returned: null };
-
-/** Each reader of a notice is a proof of its own. */
-const proofsOf = ({ mails, ...notice }: DomainNotice) => {
-  const proofs: ReadonlyArray<Mail> = Array.isReadonlyArrayEmpty(mails) ? [unsent] : mails;
-  return Array.map(proofs, (mail) => ({ ...notice, mail }));
-};
+/** A notice about the expiry, for somebody who got it or still to come. */
+interface Told extends Pick<DomainNotice, "days" | "expiresOn" | "message"> {
+  readonly key: string;
+  readonly recipient: string;
+  readonly when: CalendarDate | DateTime.Utc;
+  /** What became of it, once it was written. */
+  readonly mail: DomainNotice["mails"][number] | null;
+}
 
 const Message = UiSchema.TaggedEnum({ Finished: {} });
 
@@ -83,13 +87,39 @@ export const Domain = Html.component({
       return LoadedPage(h, words, h.queries.domain, (domain) => {
         const { actions, customer, expiresOn, id, inclusion, order, recurring, registrant, registrar } = domain;
         const name = format.host(domain.name);
-        const proofs = Array.flatMap(domain.notices, proofsOf);
 
         const isLive = isLiveDomain(domain.status);
         const phase = phaseOf(domain);
         /** The last day of all stages, while it is in one of them. */
         const renewableUntil =
           phase === null ? null : Option.getOrNull(Option.map(Array.last(domain.late), Struct.get("until")));
+        const told: ReadonlyArray<Told> = [
+          // Before it expires the course says when the next one comes.
+          ...(phase === null || expiresOn === null
+            ? []
+            : Array.map(Array.reverse(domain.noticesAhead), ({ message, on }) => ({
+                key: `${message} ${on}`,
+                message,
+                expiresOn,
+                days: daysUntil(expiresOn, on),
+                recipient: "",
+                when: on,
+                mail: null,
+              }))),
+          ...Array.map(Array.flatMap(domain.notices, proofsOf), ({ createdAt, id: notice, mail, ...about }) => ({
+            ...Struct.pick(about, ["days", "expiresOn", "message"]),
+            key: `${notice} ${mail.recipient}`,
+            recipient: mail.recipient,
+            when: mail.sentAt ?? createdAt,
+            mail,
+          })),
+        ];
+        /** What was seen of it. Once it has expired, that says what its customer is missing. */
+        const Seen = () =>
+          isLive &&
+          visit.site.looksAtDomains &&
+          DomainLook(h, { props: { id, expired: phase === null ? null : domain.nameservers } });
+        const { due, subtotal, taxInclusive, taxes } = domain.renewal;
         /** The domain and what it has beside its name, for the time that a renewal pays for. */
         const costs: Array.NonEmptyReadonlyArray<Cost> = [
           { key: "domain", name: titles.Domain, state: vocabulary.domainStatus[domain.status], amount: recurring },
@@ -102,6 +132,13 @@ export const Domain = Html.component({
                 ? { ...yearly, amount: Amount.times(yearly.amount, domain.years) }
                 : null,
           })),
+          // One that is about to end is there already, and can be had again.
+          ...pipe(
+            domain.extrasLeft,
+            Array.map(Struct.get("extra")),
+            Array.filter((extra) => !Array.some(domain.extras, (one) => one.extra === extra)),
+            Array.map((extra) => ({ key: extra, name: vocabulary.domainExtra[extra], state: own.isOff, amount: null })),
+          ),
         ];
         const { notices, ...head } = headOf(h, domain, null);
 
@@ -161,7 +198,10 @@ export const Domain = Html.component({
                   ]),
                   timeline: Timeline(h, words, isLive ? vocabulary.domainStatus[domain.status] : null, [
                     [sales.orderedOn, domain.registeredOn],
-                    [own.expiryNotice, domain.noticeOn],
+                    [
+                      own.expiryNotice,
+                      pipe(Array.head(domain.noticesAhead), Option.map(Struct.get("on")), Option.getOrNull),
+                    ],
                     ...(domain.coming === null
                       ? []
                       : [[own.invoiceOf(format.money(domain.coming.amount)), domain.coming.on] as const]),
@@ -212,12 +252,13 @@ export const Domain = Html.component({
                   ],
                 },
                 phase !== null && LatePrices(h, words, domain.late, phase),
+                phase !== null && Seen(),
                 Array.contains(actions, "sync")
                   ? DomainRegistry(h, { props: domain })
                   : // Without a registrar that tells them, there is only what staff have noted.
                     Array.isReadonlyArrayNonEmpty(domain.nameservers) &&
                       Part(h, { title: own.nameservers }, HostLines(h, domain.nameservers)),
-                isLive && visit.site.looksAtDomains && DomainLook(h, { props: { id } }),
+                phase === null && Seen(),
                 Array.isReadonlyArrayNonEmpty(domain.registryFields) &&
                   h.section.class("stack").children(
                     h.div.class("row-apart").children(
@@ -244,43 +285,56 @@ export const Domain = Html.component({
                       {
                         name: own.renewal,
                         isNumber: true,
-                        cell: ({ amount }) => amount && format.money(amount),
+                        cell: ({ amount }) => (amount === null ? "–" : format.money(amount)),
                       },
                     ],
                     sums:
-                      costs.length === 1
+                      costs.length === 1 && Array.isReadonlyArrayEmpty(taxes)
                         ? []
-                        : [
+                        : sumsOf(
                             {
-                              label: messages.document.total,
-                              value: format.money({
-                                ...recurring,
-                                amount: Amount.sumAll(
-                                  Array.flatMap(costs, ({ amount }) => (amount === null ? [] : [amount.amount])),
-                                ),
-                              }),
-                              isTotal: false,
+                              currency: due.currency,
+                              subtotal: subtotal.amount,
+                              taxes,
+                              taxInclusive,
+                              total: due.amount,
                             },
-                          ],
+                            words,
+                          ),
                   }),
                 ),
-                Array.isReadonlyArrayNonEmpty(proofs) &&
-                  h.section.class("stack").children(
-                    h.h2(own.notices.title),
+                Array.isReadonlyArrayNonEmpty(told) &&
+                  Part(
+                    h,
+                    {
+                      title: own.notices.title,
+                      // Registries ask for the proof.
+                      more:
+                        Array.isReadonlyArrayNonEmpty(domain.notices) &&
+                        DownloadButton(h, visit.site, {
+                          label: logs.mails.download,
+                          look: "text",
+                          path: addresses.staffDomains.noticeFile({ params: { id } }),
+                        }),
+                    },
                     Table(h, words, {
-                      rows: proofs,
-                      key: ({ id: notice, mail }) => `${notice} ${mail.recipient}`,
+                      rows: told,
+                      key: ({ key }) => key,
                       empty: { text: own.notices.none, add: null },
                       columns: [
                         { name: own.notices.message, cell: ({ message }) => own.notices.about[message] },
                         { name: domains.expiresOn, cell: (notice) => Day(h, words, notice.expiresOn) },
                         { name: own.notices.days, cell: ({ days }) => format.number(days), isNumber: true },
-                        { name: logs.mails.to, cell: ({ mail }) => mail.recipient },
+                        { name: logs.mails.to, cell: ({ recipient }) => recipient },
                         {
                           name: logs.when,
-                          cell: ({ createdAt, mail }) => Recent(h, words, mail.sentAt ?? createdAt),
+                          cell: ({ when }) => (Predicate.isString(when) ? Day(h, words, when) : Recent(h, words, when)),
                         },
-                        { name: logs.calls.result, cell: ({ mail }) => MailBadge(h, texts, mail) },
+                        {
+                          name: logs.calls.result,
+                          cell: ({ mail }) =>
+                            mail === null ? Status(h, "quiet", own.notices.planned) : MailBadge(h, texts, mail),
+                        },
                       ],
                     }),
                   ),

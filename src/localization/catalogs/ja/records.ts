@@ -7,6 +7,7 @@ import type { SignUp } from "#domain/Sessions";
 import type { ContactPermission, ServerCheck, SignInNotice, SignInWay } from "#domain/Vocabulary";
 import { outlineOf } from "#domain/Zone";
 
+import { sidesOf } from "../../Cells.ts";
 import { firstWay } from "../../FirstWays.ts";
 import type { Format } from "../../Format.ts";
 import { listed } from "../../Listed.ts";
@@ -423,6 +424,17 @@ export const activity: Messages["activity"] = (format, inWords) => ({
     `${to} にドメイン ${format.host(domain)} の譲渡を申し出（${format.day(until)} まで）`,
   DomainOfferWithdrawn: ({ domain, to }) => `${to} へのドメイン ${format.host(domain)} の譲渡の申し出を取り消し`,
   DomainOfferDeclined: ({ domain, to }) => `ドメイン ${format.host(domain)} の譲受を辞退：${to}`,
+  DomainDifferenceSettled: ({ difference, domain, side }) => {
+    const { found, recorded } = sidesOf(difference, { format, messages: { vocabulary } });
+    const named = vocabulary.domainFact[difference._tag];
+    return side === "registrar"
+      ? `ドメイン ${format.host(domain)} にレジストラの情報を反映：${named}、${recorded} → ${found}`
+      : `ドメイン ${format.host(domain)} の記録を維持：${named}、${recorded}（レジストラ側は ${found}）`;
+  },
+  CodeLinkSent: ({ domain, to, until }) =>
+    `ドメイン ${format.host(domain)} の認証コードへのリンクを ${to} に送信、${format.day(until)} まで有効`,
+  CodeLinkWithdrawn: ({ domain, to }) =>
+    `${to} に送ったドメイン ${format.host(domain)} の認証コードへのリンクを取り消し`,
   DomainActed: ({ domain, action }) =>
     ({
       register: `ドメイン ${format.host(domain)} を登録`,
@@ -783,6 +795,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
       : `日次処理の一部を完了（${format.number(failures)} 件失敗）：${dailyTasks(format, tasks)}`;
   },
   HostedLooksOrdered: ({ names }) => `${format.number(names)} 件のドメイン名を再確認`,
+  DomainSyncsOrdered: ({ domains }) => `${format.number(domains)} 件のドメインのレジストラとの同期を依頼`,
   FileHomeChanged: ({ fileKind, store }) =>
     `ファイルの保存先を変更：${vocabulary.fileKind[fileKind]} → ${store ?? "このサーバー"}`,
   FilesMoved: ({ fileKind, files }) => `${format.number(files)} 件のファイルを移動：${vocabulary.fileKind[fileKind]}`,

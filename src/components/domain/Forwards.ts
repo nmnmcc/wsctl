@@ -34,7 +34,12 @@ const filled = Form.filled(ForwardsInput);
 
 export const Forwards = Html.component({
   name: "DomainForwards",
-  props: Schema.Struct({ id: DomainId, name: HostName }),
+  props: Schema.Struct({
+    id: DomainId,
+    name: HostName,
+    /** Whether they are what the page is there for, or stand below something else. */
+    isMain: Schema.Boolean,
+  }),
   model: Schema.Null,
   message: Schema.Never,
   reads: { words: Words },
@@ -45,7 +50,7 @@ export const Forwards = Html.component({
     update: ($) => $.model,
     view: (h) => {
       const { words } = h.reads;
-      const { id, name } = h.props;
+      const { id, isMain, name } = h.props;
       const { registry } = words.messages;
       const own = registry.forwards;
 
@@ -85,7 +90,7 @@ export const Forwards = Html.component({
                             fields.text(Form.at(line, "target"), { label: own.target, type: "email" }),
                           ),
                     }),
-                    fields.save(),
+                    fields.save(isMain ? "main" : "side"),
                   );
                 },
               }),

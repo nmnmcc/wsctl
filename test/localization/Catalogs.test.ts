@@ -9,6 +9,7 @@ import { CreditReason } from "#domain/Credit";
 import { PostponableTask } from "#domain/DailySchedule";
 import { DataRequestKind } from "#domain/DataRequests";
 import { DisputeState } from "#domain/Disputes";
+import { FindingSide } from "#domain/DomainFindings";
 import { Rule } from "#domain/Errors";
 import { HoldKind } from "#domain/Hold";
 import { Task } from "#domain/Job";
@@ -94,6 +95,11 @@ const samples: Readonly<Record<string, ReadonlyArray<Schema.Json>>> = {
     { browser: null, system: null },
   ],
   document: DocumentKind.literals,
+  difference: [
+    { _tag: "expiresOn", recorded: "2026-03-01", found: "2027-03-01" },
+    { _tag: "status", recorded: "active", found: "transferred_away" },
+    { _tag: "nameservers", recorded: [], found: ["ns1.example.net", "ns2.example.net"] },
+  ],
   domain: ["xn--bcher-kva.example"],
   due: ["2026-03-01"],
   dueOn: ["2026-03-01", null],
@@ -187,6 +193,7 @@ const samples: Readonly<Record<string, ReadonlyArray<Schema.Json>>> = {
   server: ["One"],
   sessions: [1, 3],
   service: ["example.org"],
+  side: FindingSide.literals,
   signUp: [
     { way: { _tag: "Service", name: "Example ID" }, from: "example.org" },
     { way: { _tag: "Passkey" }, from: null },
@@ -260,6 +267,7 @@ const inWords = HashSet.make(
   "cause",
   "checks",
   "isHeld",
+  "side",
   "choice",
   "connection",
   "day",

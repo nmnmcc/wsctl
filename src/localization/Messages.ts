@@ -21,6 +21,7 @@ import type { DailyTask } from "#domain/DailyWork";
 import type { DataRequestKind, DataRequestState, ErasureGround } from "#domain/DataRequests";
 import type { DisputeCause, DisputeOutcome, DisputeState } from "#domain/Disputes";
 import type { InvoiceFormat } from "#domain/Documents";
+import type { DomainFact } from "#domain/DomainFindings";
 import type { Ideas } from "#domain/DomainIdeas";
 import type { Format as EinvoiceFormat } from "#domain/Electronic";
 import type { Obstacle, Rule, Stranger } from "#domain/Errors";
@@ -472,6 +473,8 @@ export interface Vocabulary {
   readonly domainStatus: Names<DomainStatus>;
   readonly inclusionTerm: Names<InclusionTerm>;
   readonly domainExtra: Names<DomainExtra>;
+  /** What is known of a domain here and at its registrar. */
+  readonly domainFact: Names<DomainFact>;
   readonly extensionLabel: Names<ExtensionLabel>;
   readonly extraStatus: Names<ExtraStatus>;
   readonly ticketStatus: Names<UsualTicketStatus>;

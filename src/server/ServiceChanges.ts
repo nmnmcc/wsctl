@@ -77,7 +77,7 @@ export const quote = Effect.fn("ServiceChanges.quote")(function* (id: ServiceId,
     } satisfies StaffChangeQuote;
   }
   const { changed, isFree, items, lines, situation } = yield* priced(id, asked);
-  const invoice = yield* Upgrades.invoiced(situation, lines);
+  const invoice = yield* Pricing.invoiced(situation.buyer, lines);
   return {
     change: changed === null ? null : yield* Upgrades.shown(situation, changed),
     addons: yield* Effect.forEach(items, (item) => shownAddon(item, situation.buyer, isFree)),

@@ -85,7 +85,7 @@ export const Domains = Html.component({
       const own = sales.domains;
       const { edit, saving } = h.props.route.search;
       const filter = filterOf(h.props.route.search);
-      const { customerId, orderId } = filter;
+      const { customerId, nameserver, orderId } = filter;
       const kept = Struct.omit(filter, ["before", "status"]);
       const states: Readonly<Record<DomainStanding, string>> = {
         ...vocabulary.domainStatus,
@@ -219,7 +219,7 @@ export const Domains = Html.component({
                 expiresOn: own.expiresOn,
               }),
             ),
-            Selection(h, { props: { customerId, by: [orderId], whole: StaffRoute.Domains.href() } }),
+            Selection(h, { props: { customerId, by: [orderId, nameserver], whole: StaffRoute.Domains.href() } }),
             Loaded(h, words, h.queries.domains, ({ entries, next }) =>
               h.div.class("stack").children(
                 Several(

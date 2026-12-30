@@ -366,6 +366,8 @@ export const Message = Schema.TaggedUnion({
   DomainOffered: { domainId: DomainId, until: CalendarDate },
   /** Nobody there wants it. */
   DomainOfferDeclined: { domainId: DomainId, invited: Schema.String },
+  /** Staff send the code with which the domain goes to another provider. Only the page behind the link has it. */
+  TransferCodeSent: { domainId: DomainId, link: Link },
   /** Before a domain expires, after it has, and when nobody can renew it any more. */
   DomainExpiring: { domainId: DomainId },
   DomainExpired: { domainId: DomainId },
@@ -710,6 +712,7 @@ const mails = {
   DomainFree: ["domain", "services"],
   DomainOffered: ["domain", "services"],
   DomainOfferDeclined: ["domain", "services"],
+  TransferCodeSent: ["domain", "services"],
   DomainExpiring: ["domain", "services"],
   DomainExpired: ["domain", "services"],
   DomainEnded: ["domain", "services"],

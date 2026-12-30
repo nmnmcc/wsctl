@@ -1,13 +1,14 @@
 /** The name servers that are called like a domain itself. */
-import { Array, Schema } from "effect";
-import { Component, UiHttpApi } from "effect/ui";
+import { Array, Option, Schema, Struct } from "effect";
+import { Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import { DomainId } from "#domain/Ids";
 import { HostName } from "#domain/Text";
-import { HostInput, HostLabel } from "#domain/Zone";
+import { hostBelow, HostInput, HostLabel } from "#domain/Zone";
 
 import * as Action from "../Action.ts";
+import { Button } from "../Button.ts";
 import * as Fields from "../Fields.ts";
 import * as Form from "../Form.ts";
 import { Loaded } from "../Loaded.ts";
@@ -44,6 +45,12 @@ const RemoveButton = Action.make("RemoveHostButton", Schema.Struct({ id: DomainI
   args: (params) => ({ params }),
 });
 
+const Message = UiSchema.TaggedEnum({
+  /** One of the list gets other addresses. */
+  Chosen: { label: HostLabel },
+  Left: {},
+});
+
 export const Hosts = Html.component({
   name: "DomainHosts",
   props: Schema.Struct({
@@ -51,25 +58,31 @@ export const Hosts = Html.component({
     name: HostName,
     /** Whether they are what the page is there for, or stand below something else. */
     isMain: Schema.Boolean,
+    /** Where a list of domains is that use a name server, whose name comes behind it, for whoever can see one. */
+    listAt: Schema.NullOr(Schema.String),
   }),
-  model: Schema.Null,
-  message: Schema.Never,
+  model: Schema.Struct({ edited: Schema.NullOr(HostLabel) }),
+  message: Message,
   reads: { words: Words },
   queries: { hosts: { query: GetHosts, args: ({ props: { id } }) => ({ params: { id } }) } },
 })
   .make({
-    init: () => null,
-    update: ($) => $.model,
-    view: (h) => {
+    init: () => ({ edited: null }),
+    update: {
+      Chosen: (_, { label }) => ({ edited: label }),
+      Left: () => ({ edited: null }),
+    },
+    view: (h, { edited }) => {
       const { words } = h.reads;
-      const { id, isMain, name } = h.props;
+      const { id, isMain, listAt, name } = h.props;
       const look = isMain ? "main" : "side";
       const { common, registry } = words.messages;
       const own = registry.hosts;
       const domain = words.format.host(name);
 
-      return h.div.class("beside").children(
-        Loaded(h, words, h.queries.hosts, ({ hosts }) =>
+      return Loaded(h, words, h.queries.hosts, ({ hosts }) => {
+        const known = Option.getOrNull(Array.findFirst(hosts ?? [], ({ label }) => label === edited));
+        return h.div.class("beside").children(
           hosts === null
             ? Part(
                 h,
@@ -102,42 +115,71 @@ export const Hosts = Html.component({
                           ...Array.map(addresses, (address) => h.div.key(address).children(h.code(address))),
                         ),
                     },
-                    { name: own.domains, isNumber: true, cell: ({ domains }) => words.format.number(domains) },
+                    {
+                      name: own.domains,
+                      isNumber: true,
+                      cell: ({ domains, label }) =>
+                        listAt === null || domains === 0
+                          ? words.format.number(domains)
+                          : h.a
+                              .attr("href", `${listAt}${encodeURIComponent(hostBelow(label, name))}`)
+                              .children(words.format.number(domains)),
+                    },
                     {
                       name: null,
                       cell: ({ domains, label }) =>
-                        RemoveButton(h, {
-                          key: label,
-                          props: {
-                            subject: { id, label },
-                            label: common.remove,
-                            look: "text",
-                            // They could not be reached any more.
-                            isOff: domains > 0,
-                            doubt: { question: own.question(`${label}.${domain}`), consequence: own.consequence },
-                          },
-                        }),
+                        h.div.class("actions").children(
+                          Button(h, { label: common.edit, look: "text", onPress: Message.Chosen({ label }) }).attr(
+                            "aria-label",
+                            common.about(common.edit, `${label}.${domain}`),
+                          ),
+                          RemoveButton(h, {
+                            key: label,
+                            props: {
+                              subject: { id, label },
+                              label: common.remove,
+                              look: "text",
+                              // They could not be reached any more.
+                              isOff: domains > 0,
+                              doubt: { question: own.question(`${label}.${domain}`), consequence: own.consequence },
+                            },
+                          }),
+                        ),
                     },
                   ],
                 }),
               ),
-        ),
-        Part(
-          h,
-          { title: own.add },
-          HostForm(h, {
-            props: { subject: id, initial: { label: "", addresses: [] }, success: own.saved },
-            view: (form) => {
-              const fields = Fields.of(h, words, form);
-              return fields.form(
-                fields.text(fields.cell("label"), { label: own.name, hint: own.labelHint, unit: `.${domain}` }),
-                fields.lines(fields.cell("addresses"), { label: own.addressLines, hint: own.addressHint }),
-                fields.submit(common.add, look),
-              );
-            },
-          }),
-        ),
-      );
+          Part(
+            h,
+            { title: known === null ? own.add : `${known.label}.${domain}` },
+            HostForm(h, {
+              key: known === null ? "new" : `edit ${known.label}`,
+              props: {
+                subject: id,
+                initial: known === null ? { label: "", addresses: [] } : Struct.pick(known, ["addresses", "label"]),
+                success: own.saved,
+              },
+              onEmit: { Sent: () => Message.Left() },
+              view: (form) => {
+                const fields = Fields.of(h, words, form);
+                return fields.form(
+                  known === null &&
+                    fields.text(fields.cell("label"), { label: own.name, hint: own.labelHint, unit: `.${domain}` }),
+                  fields.lines(fields.cell("addresses"), { label: own.addressLines, hint: own.addressHint }),
+                  known === null
+                    ? fields.submit(common.add, look)
+                    : h.div
+                        .class("row")
+                        .children(
+                          fields.submit(common.save, look),
+                          Button(h, { label: common.cancel, onPress: Message.Left() }),
+                        ),
+                );
+              },
+            }),
+          ),
+        );
+      });
     },
   })
   .pipe(Component.provide([GetHosts.layer, SetHost.layer, RemoveHost.layer]));

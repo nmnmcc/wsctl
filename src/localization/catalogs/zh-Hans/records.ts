@@ -7,6 +7,7 @@ import type { SignUp } from "#domain/Sessions";
 import type { ContactPermission, ServerCheck, SignInNotice, SignInWay } from "#domain/Vocabulary";
 import { outlineOf } from "#domain/Zone";
 
+import { sidesOf } from "../../Cells.ts";
 import { firstWay } from "../../FirstWays.ts";
 import type { Format } from "../../Format.ts";
 import { listed } from "../../Listed.ts";
@@ -410,6 +411,16 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   DomainOffered: ({ domain, to, until }) => `向 ${to} 移交域名 ${format.host(domain)}，接受期限 ${format.day(until)}`,
   DomainOfferWithdrawn: ({ domain, to }) => `取消向 ${to} 移交域名 ${format.host(domain)}`,
   DomainOfferDeclined: ({ domain, to }) => `拒绝接受域名 ${format.host(domain)} 的移交：${to}`,
+  DomainDifferenceSettled: ({ difference, domain, side }) => {
+    const { found, recorded } = sidesOf(difference, { format, messages: { vocabulary } });
+    const named = vocabulary.domainFact[difference._tag];
+    return side === "registrar"
+      ? `域名 ${format.host(domain)} 采用注册商的数据：${named}，${recorded} → ${found}`
+      : `域名 ${format.host(domain)} 保留本地记录：${named}，${recorded}（注册商为 ${found}）`;
+  },
+  CodeLinkSent: ({ domain, to, until }) =>
+    `已将域名 ${format.host(domain)} 的转移码链接发送至 ${to}，有效期至 ${format.day(until)}`,
+  CodeLinkWithdrawn: ({ domain, to }) => `撤销了发送至 ${to} 的域名 ${format.host(domain)} 转移码链接`,
   DomainActed: ({ domain, action }) =>
     ({
       register: `注册域名 ${format.host(domain)}`,
@@ -755,6 +766,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
       : `完成部分每日任务，其中 ${format.number(failures)} 项失败：${dailyTasks(format, tasks)}`;
   },
   HostedLooksOrdered: ({ names }) => `重新检查 ${format.number(names)} 个域名`,
+  DomainSyncsOrdered: ({ domains }) => `请求与注册商同步 ${format.number(domains)} 个域名`,
   FileHomeChanged: ({ fileKind, store }) =>
     `更改文件的存放位置：${vocabulary.fileKind[fileKind]} → ${store ?? "本服务器"}`,
   FilesMoved: ({ fileKind, files }) => `移动 ${format.number(files)} 个文件：${vocabulary.fileKind[fileKind]}`,

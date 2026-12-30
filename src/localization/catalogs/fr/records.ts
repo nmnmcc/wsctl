@@ -7,6 +7,7 @@ import type { SignUp } from "#domain/Sessions";
 import type { ContactPermission, ServerCheck, SignInNotice, SignInWay } from "#domain/Vocabulary";
 import { outlineOf } from "#domain/Zone";
 
+import { sidesOf } from "../../Cells.ts";
 import { firstWay } from "../../FirstWays.ts";
 import type { Format } from "../../Format.ts";
 import { listed } from "../../Listed.ts";
@@ -492,6 +493,17 @@ export const activity: Messages["activity"] = (format, inWords) => ({
     `Domaine ${format.host(domain)} proposé à ${to} jusqu’au ${format.day(until)}`,
   DomainOfferWithdrawn: ({ domain, to }) => `Retrait de la proposition du domaine ${format.host(domain)} à ${to}`,
   DomainOfferDeclined: ({ domain, to }) => `Reprise du domaine ${format.host(domain)} refusée : ${to}`,
+  DomainDifferenceSettled: ({ difference, domain, side }) => {
+    const { found, recorded } = sidesOf(difference, { format, messages: { vocabulary } });
+    const named = vocabulary.domainFact[difference._tag];
+    return side === "registrar"
+      ? `Données du bureau d’enregistrement reprises pour le domaine ${format.host(domain)} : ${named}, ${found} au lieu de ${recorded}`
+      : `Données enregistrées du domaine ${format.host(domain)} conservées : ${named}, ${recorded} au lieu de ${found}`;
+  },
+  CodeLinkSent: ({ domain, to, until }) =>
+    `Lien vers le code de transfert du domaine ${format.host(domain)} envoyé à ${to}, valable jusqu’au ${format.day(until)}`,
+  CodeLinkWithdrawn: ({ domain, to }) =>
+    `Lien vers le code de transfert du domaine ${format.host(domain)} envoyé à ${to} annulé`,
   DomainActed: ({ domain, action }) =>
     ({
       register: `Enregistrement du domaine ${format.host(domain)}`,
@@ -906,6 +918,8 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   },
   HostedLooksOrdered: ({ names }) =>
     `Nouvel examen de ${plural(format.count(names), { one: `${format.number(names)} nom de domaine`, many: `${format.number(names)} de noms de domaine`, other: `${format.number(names)} noms de domaine` })} demandé`,
+  DomainSyncsOrdered: ({ domains }) =>
+    `Synchronisation de ${plural(format.count(domains), { one: `${format.number(domains)} domaine`, many: `${format.number(domains)} de domaines`, other: `${format.number(domains)} domaines` })} avec les bureaux d’enregistrement demandée`,
   FileHomeChanged: ({ fileKind, store }) =>
     `Emplacement des fichiers modifié : ${vocabulary.fileKind[fileKind]} → ${store ?? "ce serveur"}`,
   FilesMoved: ({ fileKind, files }) =>

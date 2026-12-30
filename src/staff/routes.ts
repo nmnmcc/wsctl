@@ -25,7 +25,8 @@ import { PostponableId, ScheduleFilter } from "#domain/DailySchedule";
 import { DailyEntryFilter, DailyFilter, DailyTask } from "#domain/DailyWork";
 import { DataRequestFilter } from "#domain/DataRequests";
 import { DisputeFilter } from "#domain/Disputes";
-import { DomainFindingFilter, StaffDomainFilter } from "#domain/Domains";
+import { DomainFindingFilter } from "#domain/DomainFindings";
+import { StaffDomainFilter } from "#domain/Domains";
 import { DownloadFilter } from "#domain/Downloads";
 import { DuplicateFilter } from "#domain/Duplicates";
 import { ExportKind } from "#domain/Exports";
@@ -148,7 +149,7 @@ import { KeyFilter } from "#domain/Staff";
 import { TicketFilter } from "#domain/Support";
 import { TaxIdCheckFilter } from "#domain/TaxId";
 import { needOfTemplate, TemplateName } from "#domain/Templates";
-import { CountryCode, CurrencyCode, Extension, Line, OptionalLine, Slug } from "#domain/Text";
+import { CountryCode, CurrencyCode, Extension, HostName, Line, OptionalLine, Slug } from "#domain/Text";
 import { TicketStatusId } from "#domain/TicketStatus";
 import { TodoFilter } from "#domain/Todos";
 import { TransitionFilter } from "#domain/Transitions";
@@ -244,7 +245,7 @@ const ofTemplate = {
 };
 
 /** What a page of its own is about, of a domain at its registrar. */
-export const StaffDomainPart = Schema.Literals(["records", "forwards", "servers", "contacts", "leaving"]);
+export const StaffDomainPart = Schema.Literals(["records", "servers", "contacts", "leaving"]);
 export type StaffDomainPart = typeof StaffDomainPart.Type;
 
 export const StaffRoute = Route.union({
@@ -461,7 +462,12 @@ export const StaffRoute = Route.union({
   }),
   /** What a customer asked for in a ticket is ordered from there. */
   NewOrder: Route.make("/admin/orders/new", {
-    search: { customer: Schema.optionalKey(CustomerId), ticket: Schema.optionalKey(TicketId) },
+    search: {
+      customer: Schema.optionalKey(CustomerId),
+      ticket: Schema.optionalKey(TicketId),
+      /** A name that was found to be free. */
+      domain: Schema.optionalKey(HostName),
+    },
   }),
   Order: Route.make("/admin/orders/:id", {
     params: { id: OrderId },
@@ -532,12 +538,20 @@ export const StaffRoute = Route.union({
   NewDomain: Route.make("/admin/customers/:id/new-domain", { params: { id: CustomerId } }),
   Domain: Route.make("/admin/domains/:id", {
     params: { id: DomainId },
-    search: { form: Schema.optionalKey(Schema.Literals(["done", "handover", "recall", "registry"])) },
+    search: { form: Schema.optionalKey(Schema.Literals(["done", "handover", "recall", "registry", "renew"])) },
   }),
   EditDomain: Route.make("/admin/domains/:id/edit", { params: { id: DomainId } }),
   DomainFindings: Route.make("/admin/domain-findings", { search: DomainFindingFilter.fields }),
   /** What the registry says of any name. */
-  Whois: Route.make("/admin/whois", { search: { name: Schema.optionalKey(Schema.String) } }),
+  Whois: Route.make("/admin/whois", {
+    search: {
+      /** One name or more, with commas between them. */
+      name: Schema.optionalKey(Schema.String),
+      extensions: Schema.optionalKey(Schema.String),
+      /** Of which of them it is said what its registry knows. */
+      record: Schema.optionalKey(HostName),
+    },
+  }),
   DomainPart: Route.make("/admin/domains/:id/:part", {
     params: { id: DomainId, part: StaffDomainPart },
     search: { form: Schema.optionalKey(Schema.Literal("import")) },

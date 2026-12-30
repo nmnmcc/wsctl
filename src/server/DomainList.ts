@@ -39,7 +39,7 @@ const standing = (now: DomainStanding, today: CalendarDate.CalendarDate): SQL | 
   if (now === "late") return inArray(domains.status, LateStage.literals);
   if (now === "differing") {
     return sql`exists (select from ${domainFindings}
-      where ${domainFindings.domainId} = ${domains.id} and not ${domainFindings.isTaken})`;
+      where ${domainFindings.domainId} = ${domains.id} and ${domainFindings.side} is null)`;
   }
   if (now === "elsewhere") return Hosted.isElsewhere.domain;
   if (now === "unsafe") return Hosted.isUnsafe.domain;
@@ -60,13 +60,14 @@ type DomainSelection = Omit<StaffDomainFilter, "before" | "order">;
 const meant = Effect.fnUntraced(function* (filter: DomainSelection) {
   const { read } = yield* Database;
   const { today } = yield* Office;
-  const { customerId, endsBefore, extension, orderId, registrar, renewal, search, status } = filter;
+  const { customerId, endsBefore, extension, nameserver, orderId, registrar, renewal, search, status } = filter;
   const theirs = matching(search, searchable.customer(customers));
   return and(
     customerId === undefined ? undefined : eq(domains.customerId, customerId),
     orderId === undefined ? undefined : eq(domains.orderId, orderId),
     registrar === undefined ? undefined : eq(domains.registrar, registrar),
     extension === undefined ? undefined : eq(domains.extension, extension),
+    nameserver === undefined ? undefined : sql`${domains.nameservers} @> jsonb_build_array(${nameserver}::text)`,
     renewal === undefined ? undefined : eq(domains.autoRenew, renewal === "automatic"),
     status === undefined ? undefined : standing(status, today),
     endsBefore === undefined
@@ -87,12 +88,12 @@ const meant = Effect.fnUntraced(function* (filter: DomainSelection) {
 /** What a filter asks of the names from elsewhere, that is of their services. */
 const meantOutside = Effect.fnUntraced(function* (filter: DomainSelection) {
   const { read } = yield* Database;
-  const { customerId, endsBefore, extension, orderId, registrar, renewal, search, status } = filter;
+  const { customerId, endsBefore, extension, nameserver, orderId, registrar, renewal, search, status } = filter;
   const theirs = matching(search, searchable.customer(customers));
   return and(
     Hosted.isExternal,
     // Of these nothing is known here, so none of them is what was asked for.
-    Array.every([endsBefore, orderId, registrar, renewal], Predicate.isUndefined) ? undefined : nothing,
+    Array.every([endsBefore, nameserver, orderId, registrar, renewal], Predicate.isUndefined) ? undefined : nothing,
     customerId === undefined ? undefined : eq(services.customerId, customerId),
     extension === undefined
       ? undefined
@@ -198,7 +199,7 @@ const listed = Effect.fnUntraced(function* (ids: ReadonlyArray<DomainId>) {
   const those = yield* Domains.staffThose(ids);
   const sights = yield* Hosted.sightsOf(ids);
   const differing = yield* read.query.domainFindings.findMany({
-    where: { domainId: { in: [...ids] }, isTaken: false },
+    where: { domainId: { in: [...ids] }, side: { isNull: true } },
     columns: { domainId: true },
   });
   return Array.map(those, (domain) =>

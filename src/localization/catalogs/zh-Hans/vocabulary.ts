@@ -392,6 +392,11 @@ export const vocabulary: Messages["vocabulary"] = {
     first: "仅首个期限",
     always: "服务存续期间的每个期限",
   },
+  domainFact: {
+    expiresOn: "到期日",
+    status: "状态",
+    nameservers: "域名服务器",
+  },
   domainExtra: {
     idProtection: "注册信息保护",
     records: "DNS 记录",

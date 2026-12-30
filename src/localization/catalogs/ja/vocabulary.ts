@@ -398,6 +398,11 @@ export const vocabulary: Messages["vocabulary"] = {
     first: "初回の期間のみ",
     always: "サービスの利用中はすべての期間",
   },
+  domainFact: {
+    expiresOn: "有効期限",
+    status: "状態",
+    nameservers: "ネームサーバー",
+  },
   domainExtra: {
     idProtection: "登録者情報の非公開",
     records: "DNS レコード",

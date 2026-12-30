@@ -105,6 +105,7 @@ export const letters: LetterWords = {
     DomainFree: "{{domain}} は登録可能です",
     DomainOffered: "{{customer}} 様からのドメイン {{domain}} の譲渡のお申し出",
     DomainOfferDeclined: "{{invited}} 様が {{domain}} の譲受を辞退されました",
+    TransferCodeSent: "{{domain}} の認証コード",
     DomainExpiring: "{{domain}} の有効期限：{{expiresOn}}",
     DomainExpired: "{{domain}} の期限切れ（{{expiresOn}}）",
     DomainEnded: "{{domain}} は更新できなくなりました",
@@ -403,6 +404,8 @@ export const letters: LetterWords = {
     transfer_stopped: "ドメインは現在のレジストラに残ります。移管はいつでもやり直せます。",
     transfer_code:
       "認証コード（Auth コード、EPP コードとも呼ばれます）は、現在のレジストラから取得できます。ドメインのロックは解除しておく必要があります。",
+    code_shown:
+      "認証コードはリンク先のページに表示されます。ログインは必要ありません。コードがあればドメインを他社へ移管できるため、リンクをほかの人に渡さないでください。",
     transfer_consent:
       "移管には数日かかることがあります。現在のレジストラから、同意を求めるメールが届くことがあります。",
     unknown: "お心当たりがない場合は、すぐに {{company}} にご連絡ください。",

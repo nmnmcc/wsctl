@@ -695,7 +695,7 @@ interface Answer extends Pick<Registration.Availability, "costs"> {
 }
 
 /** What is on sale for a visitor who looks for a name, and how names for which more is asked are priced. */
-const counterFor = (visitor: Visitor) =>
+export const counterFor = (visitor: Visitor) =>
   inquiry(
     Effect.gen(function* () {
       const { read } = yield* Database;

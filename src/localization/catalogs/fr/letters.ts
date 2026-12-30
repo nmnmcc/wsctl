@@ -105,6 +105,7 @@ export const letters: LetterWords = {
     DomainFree: "{{domain}}, disponible",
     DomainOffered: "{{customer}} vous propose de reprendre le domaine {{domain}}",
     DomainOfferDeclined: "{{invited}} ne reprend pas {{domain}}",
+    TransferCodeSent: "Code de transfert de {{domain}}",
     DomainExpiring: "{{domain}}, expire le {{expiresOn}}",
     DomainExpired: "{{domain}}, expiré le {{expiresOn}}",
     DomainEnded: "{{domain}}, renouvellement devenu impossible",
@@ -405,6 +406,8 @@ export const letters: LetterWords = {
       "Le domaine reste chez son bureau d’enregistrement actuel. Le transfert peut recommencer à tout moment.",
     transfer_code:
       "Le code vient du bureau d’enregistrement actuel, où il s’appelle aussi code d’autorisation ou code EPP. Le domaine ne doit pas y être verrouillé.",
+    code_shown:
+      "Le code de transfert se trouve sur la page à laquelle mène le lien. Aucune connexion n’est nécessaire. Ce code suffit pour transférer le domaine chez un autre prestataire : ne partagez pas le lien.",
     transfer_consent:
       "Le transfert peut prendre plusieurs jours. Le bureau d’enregistrement actuel peut demander votre accord par e-mail.",
     unknown: "Si vous n’êtes pas au courant, contactez immédiatement {{company}}.",

@@ -3,9 +3,10 @@ import { Schema, Struct } from "effect";
 
 import { Whereabouts } from "./Address.ts";
 import { Price } from "./Amount.ts";
-import { CartAddon, CartDomain, CartProduct, extrasOf, isOrderable } from "./Cart.ts";
+import { CartAddon, CartDomain, CartProduct, extrasOf, isOrderable, Years } from "./Cart.ts";
 import { Cycle } from "./Cycle.ts";
 import { Agreed } from "./Discount.ts";
+import { Renewable } from "./Domains.ts";
 import { Reason } from "./Errors.ts";
 import { PayMethodId, TicketId } from "./Ids.ts";
 import { GatewayName } from "./Modules.ts";
@@ -114,6 +115,24 @@ export const Sale = Schema.Struct({
   ticketId: Schema.optionalKey(TicketId),
 });
 export type Sale = typeof Sale.Type;
+
+/** For how many years staff can renew a domain today or from when on, what that costs its customer, and what can be charged for it. */
+export const RenewalChoices = Schema.Struct({
+  ...Struct.pick(Renewable.fields, ["from", "offers"]),
+  /** The fee that is in each of these prices, if the domain has expired. */
+  fee: Schema.NullOr(Money),
+  /** Only for those with `billing.change`. */
+  payMethods: Schema.Array(KeptMethod),
+});
+export type RenewalChoices = typeof RenewalChoices.Type;
+
+/** The renewal of a domain that staff order for its customer. */
+export const DomainRenewal = Schema.Struct({
+  years: Years,
+  /** What becomes of the invoice. The domain is renewed once it is paid. */
+  invoicing: Schema.Union([Invoicing.cases.Sent, Invoicing.cases.Silent, Invoicing.cases.Charged]),
+});
+export type DomainRenewal = typeof DomainRenewal.Type;
 
 /** What staff would sell to a customer, for a quote. Once that is accepted, all of it is ordered as it was written. */
 export const SaleToQuote = Schema.Struct(Struct.pick(Sale.fields, ["cart", "notes", "registrant", "remark"]));

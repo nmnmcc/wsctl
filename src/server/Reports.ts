@@ -1,5 +1,5 @@
 /** Reports about the business as tables and as files, and the numbers that the staff see first. */
-import { and, between, eq, lt, lte, notExists, or, type SQL, sql, type SQLWrapper } from "drizzle-orm";
+import { and, between, eq, isNull, lt, lte, notExists, or, type SQL, sql, type SQLWrapper } from "drizzle-orm";
 import { Array, DateTime, Effect, HashMap, Match, Option, Record, Schema, Stream, String, Struct } from "effect";
 
 import * as Amount from "#domain/Amount";
@@ -421,7 +421,7 @@ export const overview = Effect.gen(function* () {
         ? Effect.all({
             cancelRequests: read.$count(cancelRequests, eq(cancelRequests.done, false)),
             pendingServices: read.$count(services, eq(services.status, "pending")),
-            domainFindings: read.$count(domainFindings, eq(domainFindings.isTaken, false)),
+            domainFindings: read.$count(domainFindings, isNull(domainFindings.side)),
             activeServices: read.$count(services, eq(services.status, "active")),
             activeDomains: read.$count(domains, eq(domains.status, "active")),
           })

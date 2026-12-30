@@ -102,6 +102,7 @@ export const templates: Pick<Messages["mail"], "title"> = {
     DomainFree: "关注的域名可注册",
     DomainOffered: "向另一位客户移交域名",
     DomainOfferDeclined: "域名移交被拒绝",
+    TransferCodeSent: "已发送转移码",
     DomainExpiring: "域名即将到期",
     DomainExpired: "域名已到期",
     DomainEnded: "域名无法再续费",

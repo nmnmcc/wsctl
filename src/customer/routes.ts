@@ -398,6 +398,8 @@ export const CustomerRoute = Route.union({
     params: { token: Schema.String },
     search: { kept: Schema.optional(KeptOutcome) },
   }),
+  /** Where somebody reads the transfer code of a domain, which staff have sent them as a link. */
+  CodeLink: Route.make("/transfer-code/:token", { params: { token: Schema.String } }),
   SharedTransfer: Route.make("/pay/:token/transfer/:gateway", {
     params: { token: Schema.String, gateway: GatewayName },
   }),
@@ -494,6 +496,7 @@ const open: ReadonlyArray<Name> = [
   "SharedPayment",
   "SharedTransfer",
   "MethodLink",
+  "CodeLink",
   "NewTicket",
   "LostTicket",
   "Ticket",

@@ -5,6 +5,7 @@ import { Array, BigDecimal, Effect, Function, Option, Predicate, Schema, String,
 import { DomainAction } from "#domain/Activity";
 import * as CalendarDate from "#domain/CalendarDate";
 import type { Agreed } from "#domain/Discount";
+import type { DomainFacts } from "#domain/DomainFindings";
 import {
   comesBy,
   expiresThen,
@@ -413,6 +414,17 @@ export const notify = Effect.fn("Domains.notify")(function* (
   yield* writer.insert(tables.domainNotices).values({ domainId, mailId, message, expiresOn, days });
 });
 
+/** Has the record of a domain that is here say what its registrar knows. */
+export const followRegistrar = Effect.fn("Domains.followRegistrar")(function* (
+  domain: Domain,
+  { expiresOn, nameservers, status }: DomainFacts,
+) {
+  yield* update(domain.id, { ...(Predicate.isNull(expiresOn) ? {} : expiring(domain, expiresOn)), nameservers });
+  if (status === domain.status) return;
+  if (status === "cancelled" || status === "transferred_away") yield* ended(domain, status);
+  else yield* update(domain.id, { status });
+});
+
 /** Records that a domain cannot be renewed here any more. Nothing more is billed for it. */
 export const ended = Effect.fn("Domains.ended")(function* (
   domain: Domain,
@@ -736,5 +748,16 @@ export const staffView = Effect.fn("Domains.staffView")(function* (id: DomainId)
           currency: domain.premium.renew.currency,
         },
     left: yield* DomainWork.leftOf(id),
-  } satisfies Omit<StaffDomainView, "coming" | "late" | "noticeOn" | "website">;
+  } satisfies Omit<
+    StaffDomainView,
+    | "codeLink"
+    | "coming"
+    | "extrasLeft"
+    | "isRenewable"
+    | "late"
+    | "mailServer"
+    | "noticesAhead"
+    | "renewal"
+    | "website"
+  >;
 });

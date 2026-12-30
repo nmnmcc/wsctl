@@ -35,6 +35,7 @@ export const registry: RegistryWords = {
     prices: "Preço por data",
     renewal: "Renovação",
     fee: "Taxa",
+    renewFor: (amount: string) => `Renovar por ${amount}`,
   },
   person: {
     givenName: "Nome",
@@ -63,11 +64,8 @@ export const registry: RegistryWords = {
       tech: "Contato técnico",
       billing: "Contato de cobrança",
     },
-    other: {
-      admin: "Outro contato administrativo",
-      tech: "Outro contato técnico",
-      billing: "Outro contato de cobrança",
-    },
+    roles: { role: "Função", source: "Origem" },
+    sources: { own: "Contato próprio", registrant: "Titular", settings: "Configurações" },
     others: "Outros contatos",
     also: "Também para",
     changes: { title: "Alterações", field: "Campo", before: "Antes", after: "Depois" },
@@ -228,6 +226,10 @@ export const registry: RegistryWords = {
     remove: "Excluir o domínio",
     question: (domain) => `Excluir ${domain}`,
     consequence: "Sites e e-mails param na hora; sem reembolso, definitivo",
+    affected: "Sites e e-mails",
+    stops: "Param na hora",
+    refund: "Reembolso",
+    final: "Definitivo",
   },
   asked: {
     title: "Dados para o registro",

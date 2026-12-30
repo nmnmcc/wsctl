@@ -65,6 +65,7 @@ export const titles: CustomerTexts["titles"] = {
   SharedPayment: "Zahlung",
   SharedTransfer: "Überweisung",
   MethodLink: "Zahlungsmittel hinzufügen",
+  CodeLink: "Transfercode",
   PayMethods: "Zahlungsmittel",
   Quotes: "Angebote",
   Quote: "Angebot",

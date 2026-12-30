@@ -697,16 +697,31 @@ export const sales = {
     registrar: "Registrar",
   },
   whois: {
-    name: "Domain name",
+    names: "Domains",
+    extensions: "Extensions",
+    cost: "Cost",
+    firstYear: "First year",
+    register: "Register",
+    states: { available: "Available", premium: "Premium", taken: "Registered", unknown: "Unknown" },
+    noNames: (what: string) => `Not a domain name: ${what}`,
     record: "Registry data (WHOIS)",
   },
   findings: {
     none: "No differences",
-    difference: "Difference",
-    onlyOpen: "Undecided",
-    state: "Record",
-    isTaken: "Applied",
-    take: "Apply",
+    open: "Open",
+    settled: "Done",
+    found: "Found",
+    decided: "Decided",
+    toBill: "Next invoice",
+    apply: "Apply",
+    applyAll: (count: string) => `Apply ${count}`,
+    sync: "Sync",
+    synced: "Sync started",
+    lastSync: "Last sync",
+    domains: "Domains",
+    differences: "Differences",
+    follows: "Apply the registrar’s data automatically",
+    turned: { on: "Applied automatically", off: "Decided by staff" },
   },
   domain: {
     /** What was seen of it when it was looked at. */
@@ -715,6 +730,10 @@ export const sales = {
       mail: "Email",
       again: "Check again",
       checked: "Checked",
+      /** What an expired domain had and has no more. */
+      stopped: "Stopped",
+      /** Its name servers, by others of the registrar. */
+      takenOver: "Replaced after expiry",
       /** How many of all its name servers do. */
       answering: (count: Count, all: string) =>
         plural(count, { one: `${count.text} of ${all} answers`, other: `${count.text} of ${all} answer` }),
@@ -724,6 +743,12 @@ export const sales = {
     tabs: { dns: "DNS and email", leaving: "Transfer" },
     comparison: { field: "Field", here: "In wsctl", same: "Same" },
     costs: { title: "Costs", term: "Period" },
+    /** Which servers take the mail of a domain. */
+    receiving: {
+      title: "Incoming email",
+      here: (server: string) => `Mailboxes on ${server}`,
+      other: "Other mail servers",
+    },
     /** The records at the registrar, and what becomes of each once it is published. */
     records: {
       value: "Value",
@@ -755,6 +780,8 @@ export const sales = {
       none: "No notices",
       message: "Notice",
       days: "Days from expiry",
+      /** Of one that is still to come. */
+      planned: "Scheduled",
       about: { DomainExpiring: "Expires soon", DomainExpired: "Expired", DomainEnded: "No longer renewable" },
     },
     noRegistrar: "No registrar; manual registration and renewal",
@@ -775,6 +802,15 @@ export const sales = {
     unlockConsequence: "Anyone with the transfer code can move the domain",
     authCode: "Transfer code",
     showAuthCode: "Show transfer code",
+    leaving: {
+      title: "Transfer out",
+      states: { idle: "Not started", sent: "Code sent", going: "In progress" },
+      restriction: "60-day restriction",
+      until: (day: string) => `Until ${day}`,
+      none: "None",
+      last: "Last transfer",
+      send: "Send transfer code",
+    },
     mailed: "Emailed to the registrant",
     editHint: "At the registrar, only the extras change",
     byHand: "None (manual)",

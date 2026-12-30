@@ -262,25 +262,10 @@ const price = Effect.fn("Upgrades.price")(function* (
 });
 type Priced = Effect.Success<ReturnType<typeof price>>;
 
-/** What an invoice with some lines would come to. */
-export const invoiced = Effect.fnUntraced(function* (
-  { buyer: { taxes } }: Pick<Situation, "buyer">,
-  lines: ReadonlyArray<Tax.Line>,
-) {
-  const { translate } = yield* accountWording;
-  const { subtotal, total } = Tax.compute(taxes, lines);
-  return {
-    due: yield* accountMoney(total),
-    subtotal: yield* accountMoney(subtotal),
-    taxes: Tax.charges(taxes, lines, translate),
-    taxInclusive: taxes.inclusive,
-  };
-});
-
 /** What a change comes to with the taxes: an invoice for it, or the credit notes over what was paid. */
 const settled = Effect.fnUntraced(function* (situation: Situation, { back, due: asked, product }: Priced) {
   if (Array.isReadonlyArrayEmpty(back)) {
-    return yield* invoiced(situation, [{ amount: asked, taxable: product.taxable }]);
+    return yield* Pricing.invoiced(situation.buyer, [{ amount: asked, taxable: product.taxable }]);
   }
   const { taxes } = situation.buyer;
   const { translate } = yield* accountWording;
@@ -955,7 +940,7 @@ const billed = Effect.fnUntraced(function* (
   line: ChangeLine,
   beginsAtOnce: boolean | undefined,
 ) {
-  const { due: total } = yield* invoiced(situation, [line]);
+  const { due: total } = yield* Pricing.invoiced(situation.buyer, [line]);
   const withdrawal = yield* WithdrawalRights.grant({
     beginsAtOnce,
     isFree: false,
@@ -1130,7 +1115,7 @@ export const addonOffers = Effect.fn("Upgrades.addonOffers")(
     return yield* Effect.forEach(addons, ({ addon, cycle, fees }) =>
       Effect.gen(function* () {
         const { amount, period } = Pricing.join(service, cycle, today).first(fees.price);
-        const { due: atOnce } = yield* invoiced(situation, [
+        const { due: atOnce } = yield* Pricing.invoiced(situation.buyer, [
           { amount: Amount.sum(amount, fees.setup), taxable: addon.taxable },
         ]);
         return {

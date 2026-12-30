@@ -12,7 +12,7 @@ import { UsageOffer } from "./Metering.ts";
 import { Money } from "./Money.ts";
 import { Range } from "./Options.ts";
 import { InvoiceName, ProductName } from "./Reference.ts";
-import { Charged } from "./Tax.ts";
+import { Invoiced } from "./Tax.ts";
 import { MaybeLine, TranslatedLine, TranslatedNotes } from "./Translated.ts";
 import { usually } from "./Usual.ts";
 import { ChangeStart, OptionKind, Quantities } from "./Vocabulary.ts";
@@ -144,15 +144,6 @@ export const CycleShare = Schema.Struct({
 });
 export type CycleShare = typeof CycleShare.Type;
 
-/** What an invoice comes to. */
-const Invoiced = {
-  due: Money,
-  /** The same less the taxes, if the prices contain them. */
-  subtotal: Money,
-  taxes: Schema.Array(Charged),
-  taxInclusive: Schema.Boolean,
-};
-
 /** What a change costs. */
 export const ChangeQuote = Schema.Struct({
   product: ProductName,
@@ -168,7 +159,7 @@ export const ChangeQuote = Schema.Struct({
   charge: Money,
   /** How both come about, cycle by cycle. What is paid once has no days. */
   shares: Schema.Struct({ credit: Schema.Array(CycleShare), charge: Schema.Array(CycleShare) }),
-  ...Invoiced,
+  ...Invoiced.fields,
   /** What is to be paid for the change, with the taxes on it. If it is negative, the customer gets it as credit. */
   due: Money,
   /** The time that is paid for. */
@@ -206,7 +197,7 @@ export const StaffChangeQuote = Schema.Struct({
    * The invoice for all of it, if there is one. What a cheaper plan gives back is not in it, as that becomes credit whether
    * the invoice is paid or not.
    */
-  invoice: Schema.NullOr(Schema.Struct(Invoiced)),
+  invoice: Schema.NullOr(Invoiced),
 });
 export type StaffChangeQuote = typeof StaffChangeQuote.Type;
 

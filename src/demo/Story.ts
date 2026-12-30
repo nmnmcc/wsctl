@@ -15,7 +15,8 @@ import { IssueSummaryInput, IssueUpdateInput, NetworkIssueInput } from "#domain/
 import { Placement } from "#domain/Orders";
 import { usualWay } from "#domain/Payments";
 import { Cancellation } from "#domain/Services";
-import { CurrencyCode, type HostName, Slug } from "#domain/Text";
+import { Publication } from "#domain/SettingsVersions";
+import { CurrencyCode, HostName, Slug } from "#domain/Text";
 import type { ChangeStart } from "#domain/Vocabulary";
 import { ForwardsChange, ZoneChange } from "#domain/Zone";
 import * as Inbound from "#server/Inbound";
@@ -23,7 +24,7 @@ import * as Inbound from "#server/Inbound";
 import * as Bank from "./Bank.ts";
 import { type Browser, given, open, signIn } from "./Browser.ts";
 import * as Company from "./Company.ts";
-import { Channels, pay, putEarlier, question, scan, suspiciousAt } from "./Elsewhere.ts";
+import { Channels, Elsewhere, pay, putEarlier, question, scan, suspiciousAt } from "./Elsewhere.ts";
 import { furnish, people, placeHosting, signUp, staffEmail, unwanted } from "./Sample.ts";
 import { passDay, settled, wait } from "./Time.ts";
 import { World } from "./World.ts";
@@ -636,6 +637,28 @@ const reconsider = Effect.fnUntraced(function* ({ staff: { catalog, staffService
   yield* settled;
 });
 
+/**
+ * Somebody renews a domain and leads it elsewhere without wsctl, whose operator wants to decide about both. The
+ * registrars are asked in the night after.
+ */
+const stray = Effect.fnUntraced(function* ({ staff: { setup, staffDomains } }: Browser) {
+  yield* setup.saveSettings({
+    payload: yield* given(Publication, {
+      note: "Decide about differences at the registrar",
+      followRegistrars: ["status"],
+    }),
+  });
+  const { domains } = yield* Elsewhere;
+  const { entries } = yield* staffDomains.list({ query: { status: "active" } });
+  const { name } = yield* Effect.fromOption(Array.findFirst(entries, ({ registrar }) => registrar !== null));
+  const known = yield* Effect.flatMap(domains.get(name), Effect.fromOption);
+  yield* domains.set(name, {
+    ...known,
+    expiresOn: CalendarDate.addYears(known.expiresOn, 1),
+    nameservers: [HostName.make("ns1.elsewhere.example"), HostName.make("ns2.elsewhere.example")],
+  });
+});
+
 /** Somebody does not recognize a payment on the statement of their card, and staff have some days to answer the bank. */
 const contest = Effect.fnUntraced(function* ({ staff: { staffBilling } }: Browser) {
   const { entries } = yield* staffBilling.transactions({ query: { gateway: "stripe" } });
@@ -668,6 +691,7 @@ export const live = Effect.gen(function* () {
       if (Option.isSome(newcomer)) yield* arrive(newcomer.value);
       yield* bookTransfers(office);
       if (day === badDay) yield* struggle(office);
+      if (day === days - 1) yield* stray(office);
       yield* settled;
     }),
   );

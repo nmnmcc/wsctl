@@ -12,6 +12,7 @@ import { PostponableTask } from "./DailySchedule.ts";
 import { SomeTasks } from "./DailyWork.ts";
 import { DataRequestKind } from "./DataRequests.ts";
 import { DisputeState } from "./Disputes.ts";
+import { DomainDifference, FindingSide } from "./DomainFindings.ts";
 import { HoldKind } from "./Hold.ts";
 import {
   ArticleId,
@@ -474,6 +475,11 @@ export const Activity = Schema.TaggedUnion({
   DomainOffered: { ...Domain, to: Text, until: CalendarDate },
   DomainOfferWithdrawn: { ...Domain, to: Text },
   DomainOfferDeclined: { ...Domain, to: Text },
+  /** Staff say whether the record or the registrar is right about something. */
+  DomainDifferenceSettled: { ...Domain, difference: DomainDifference, side: FindingSide },
+  /** Staff send somebody of the account a link to the transfer code, or take it back. */
+  CodeLinkSent: { ...Domain, to: Text, until: CalendarDate },
+  CodeLinkWithdrawn: { ...Domain, to: Text },
   AutoRenewChanged: { ...Domain, on: Schema.Boolean },
   DomainExtraOrdered: { ...Domain, extra: DomainExtra },
   DomainExtraEnded: { ...Domain, extra: DomainExtra, endsOn: CalendarDate },
@@ -907,6 +913,7 @@ export const Activity = Schema.TaggedUnion({
   DailyWorkDone: { day: CalendarDate, tasks: Schema.NullOr(SomeTasks), failures: Schema.Int },
   /** Staff had the names of hosting services and domains looked at before their day. */
   HostedLooksOrdered: { names: Schema.Int },
+  DomainSyncsOrdered: { domains: Schema.Int },
   /** Files of a kind go into another store from then on, or onto the machine itself without one. */
   FileHomeChanged: { fileKind: FileKind, store: Schema.NullOr(Text) },
   /** Files that lay elsewhere were moved where their kind goes. */

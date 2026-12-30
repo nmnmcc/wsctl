@@ -7,6 +7,7 @@ import type { SignUp } from "#domain/Sessions";
 import type { ContactPermission, ServerCheck, SignInNotice, SignInWay } from "#domain/Vocabulary";
 import { outlineOf } from "#domain/Zone";
 
+import { sidesOf } from "../../Cells.ts";
 import { firstWay } from "../../FirstWays.ts";
 import type { Format } from "../../Format.ts";
 import { listed } from "../../Listed.ts";
@@ -478,6 +479,17 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   DomainOffered: ({ domain, to, until }) => `Domain ${format.host(domain)} bis ${format.day(until)} ${to} angeboten`,
   DomainOfferWithdrawn: ({ domain, to }) => `Angebot der Domain ${format.host(domain)} an ${to} zurückgenommen`,
   DomainOfferDeclined: ({ domain, to }) => `Übernahme der Domain ${format.host(domain)} abgelehnt: ${to}`,
+  DomainDifferenceSettled: ({ difference, domain, side }) => {
+    const { found, recorded } = sidesOf(difference, { format, messages: { vocabulary } });
+    const named = vocabulary.domainFact[difference._tag];
+    return side === "registrar"
+      ? `Angaben des Registrars für die Domain ${format.host(domain)} übernommen: ${named}, ${found} statt ${recorded}`
+      : `Eingetragene Angaben der Domain ${format.host(domain)} beibehalten: ${named}, ${recorded} statt ${found}`;
+  },
+  CodeLinkSent: ({ domain, to, until }) =>
+    `Link zum Transfercode der Domain ${format.host(domain)} an ${to} gesendet, gültig bis ${format.day(until)}`,
+  CodeLinkWithdrawn: ({ domain, to }) =>
+    `Link zum Transfercode der Domain ${format.host(domain)} an ${to} zurückgezogen`,
   DomainActed: ({ domain, action }) =>
     ({
       register: `Domain ${format.host(domain)} registriert`,
@@ -883,6 +895,8 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   },
   HostedLooksOrdered: ({ names }) =>
     `Erneute Prüfung von ${plural(format.count(names), { one: `${format.number(names)} Domainnamen`, other: `${format.number(names)} Domainnamen` })} angestoßen`,
+  DomainSyncsOrdered: ({ domains }) =>
+    `Abgleich von ${plural(format.count(domains), { one: `${format.number(domains)} Domain`, other: `${format.number(domains)} Domains` })} mit den Registraren angestoßen`,
   FileHomeChanged: ({ fileKind, store }) =>
     `Ablageort von Dateien geändert: ${vocabulary.fileKind[fileKind]} → ${store ?? "dieser Server"}`,
   FilesMoved: ({ fileKind, files }) =>
