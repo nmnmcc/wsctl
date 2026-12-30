@@ -282,8 +282,8 @@ What an order says before you decide:
 
 The number of the order leads to its own page. There a line of time says when the order was placed, paid and accepted, how it
 stands today, and when something in it is next to be paid for. **Source** says who placed it, from where, with which promotion,
-and who gets a commission for it. The menu at the IP address leads to all orders from there and blocks it, which needs the
-permission to change settings. In IPv6 that is the network of one customer. **Activity log** has what was done with the order,
+after which [tracking link](#tracking-links), and who gets a commission for it. The menu at the IP address leads to all orders
+from there and blocks it, which needs the permission to change settings. In IPv6 that is the network of one customer. **Activity log** has what was done with the order,
 with its payments and with what could not be set up.
 
 Once the order is accepted, **Items** says of each thing how it stands, on which server or with which registrar it is, and what
@@ -719,8 +719,8 @@ Nothing is invoiced for a service whose end was asked for, and nothing for an ac
 
 With **Charge taxes** on, wsctl looks for the [tax rules](first-steps.md#2-taxes) that fit the address of the customer.
 There are two levels, for countries where two taxes are due. On each level the most specific rule counts: one for the
-area before one for the country before one for everywhere. As long as the address of a customer is not known, they count
-as someone at the address of your company.
+[tax class](#tax-classes) before one for everything, and then one for the area before one for the country before one for
+everywhere. As long as the address of a customer is not known, they count as someone at the address of your company.
 
 So do visitors until they choose a country, which they can beside the list of products, a product and a search for domains.
 From then on their browser remembers it, and the checkout begins with it. Without a choice they are asked there, and what they
@@ -757,6 +757,42 @@ the taxes. Staff read what was agreed.
 Customers read in **Profile** which taxes they pay. Before they save another country, area or tax ID there, they see the
 taxes and what they pay each month with them, as it is and as it will be, and on which day the first invoice says so.
 Invoices that are issued stay as they are.
+
+### Tax classes
+
+Where not everything has the same rate, or where an authority wants to read what kind of thing you sell, make a
+**tax class** in **Settings → Taxes**: a name for your staff, and its **Classification code**, if there is one. Then
+choose the class where the box **Taxable** is: in the payment settings of a product, an add-on or a domain extension,
+for several extensions at once, for a billable item, and for a line that staff write on an invoice or a quote. What has
+no class is taxed as everything else.
+
+- A tax rule can be for one class. It comes before every rule for everything, wherever that one applies: a rule for
+  books everywhere also counts in a country with a rule of its own. So one state can tax hosting and another not, or a
+  country have a reduced rate. What has a class for which no rule is, only has the code.
+- An invoice, a quote or a credit note with several rates has the rate beside each line, and below them the sum of each
+  tax with the amount that it is charged on. The same tax at the same rate stands there once, whatever classes it is
+  for.
+- The code stands below each line of the invoice, and in its [e-invoice](#e-invoices). In India it is the **HSN/SAC**,
+  such as 998315 for hosting. It is fixed when the invoice is issued.
+- Prices that include taxes include those of the class, so what is left for a customer who pays none depends on it.
+- The [books](operating.md#books-for-your-accountant) have what was sold at each rate on the account for that rate.
+- A class stays as long as anything is of it. Deleting it takes its rules with it. Invoices keep their taxes and codes.
+
+### Goods and services tax of India
+
+India has one tax that goes to two places. For a rule for all of India, choose **GST, divided by state** and enter the
+whole rate, such as 18 %. wsctl does the rest by the state in the address of your company and the one of the customer:
+
+- Within a state, half is charged as CGST and half as SGST. In Andaman and Nicobar, Chandigarh, Dadra and Nagar Haveli
+  and Daman and Diu, Ladakh and Lakshadweep it is UTGST.
+- From one state to another, all of it is IGST. So it is if your company is outside of India.
+- Customers abroad pay none, unless a rule says so. A rule for everywhere with a rate of 0 % puts the words on the
+  invoice that an export needs, such as “Supply meant for export under letter of undertaking without payment of
+  integrated tax”.
+
+With a **Tax ID**, which is your GSTIN, in the details of your company, invoices and credit notes also say the place of
+supply, as the state with its number, such as Karnataka (29), and whether the buyer owes the tax. An invoice number of
+India has at most 16 characters: mind that when you choose [how numbers look](#numbers).
 
 ### Rates of the European Union
 
@@ -2052,6 +2088,10 @@ with it, so that both say the same to the cent and the file never changes. Staff
 **XML (UBL)** and as **XML (CII)**, for the invoice and each of its credit and debit notes. Customers download it there
 too, unless their account receives PDF only.
 
+The code of a [tax class](#tax-classes) is in the lines of the e-invoice, with the name of the list that it is from:
+eight digits are from the Combined Nomenclature, four or six from the Harmonised System, and everything else, such as a
+CPA or a SAC, from a list for statistics.
+
 [Custom fields that are printed](#custom-fields-on-invoices) are in the e-invoice too: those of the customer below the
 notes, as the standard has no place of its own for them, and those of a service as attributes of what its line bills.
 
@@ -2759,6 +2799,30 @@ waits for the next day, and a commission until the rule can say what it is.
 **Settings → Decisions by plugins** shows who decides what, in the order in which they are asked. The first that has an answer decides, and only what
 several of them add to an order or take off it adds up. Below it are all decisions: whose, about what, by which plugin, why, and what it would have been
 without. The pages of an order, an invoice, a service and a domain have those about them under **Decided by plugins**.
+
+## Tracking links
+
+**Products → Tracking links** tells you what a flyer, an advertisement or a newsletter has brought. **New tracking link** makes a
+link of its own for each of them:
+
+- **Address** is what the link ends with. `spring` gives `https://my.example.com/l/spring`, which is short enough to print.
+- **Leads to** is the page that opens: the path of any page of the store, also with [everything
+  chosen](customizing.md#links-into-the-store), or the address of a page anywhere else, such as your own website.
+- A **Promotion** puts its code into the cart of whoever follows the link, as long as the code can be used.
+- **Days in which orders count** says for how long what somebody orders is counted for the link that they have followed.
+
+The page of a link shows the visitors of each day, how many of them have put something into their cart, and their orders: how
+many, how many of them are paid, what was ordered, and what that costs. As with promotions, amounts are in the default currency
+and without the taxes that are added to prices, and only staff who may see reports see them. An order has the link under
+**Source**, and the list of orders can show those of one link.
+
+If somebody follows several such links, the last one counts. It stands beside the link of an
+[affiliate](#affiliates), so an order can count for both. For a link of your own and an affiliate at once, have it lead to the link
+of the affiliate, such as `/a/lena`.
+
+wsctl counts each visitor once a day, and does not keep who it was. Only the browser of the visitor remembers the link, until it
+does not count any more. Programs that only fetch the page, such as search engines, are not counted. If the address of a link changes, the old one leads
+to the store and counts nothing. A link that is deleted takes its figures with it, and the orders stay.
 
 ## Who pays
 

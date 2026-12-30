@@ -12,6 +12,7 @@ import type { ImportRemark, RowOf } from "#domain/Imports";
 import type { Money } from "#domain/Money";
 import { pursuedUntil } from "#domain/Pursuit";
 import * as Rate from "#domain/Rate";
+import * as Tax from "#domain/Tax";
 import { isOpenService, OpenDomainStatus } from "#domain/Vocabulary";
 import { catalogs } from "#localization/Catalogs";
 
@@ -328,16 +329,24 @@ export const money = Effect.fn("Money.money")(function* (
                 amount: amountIn(judging("lines", each.line), owner.decimals)("amount", amount),
                 subject: isUnpaid ? subjectOf(owner, each) : Result.succeed(null),
               });
-              return { ...own, description, taxable: taxed ?? taxes !== 0 };
+              return { ...own, description, taxable: taxed ?? taxes !== 0, taxClassId: null };
             }),
           ),
         ),
       });
       const isBare = Array.isReadonlyArrayEmpty(written);
       const lines: ReadonlyArray<
-        Pick<NewItem, "amount" | "description" | "taxable"> & { readonly subject: Subject | null }
+        Pick<NewItem, "amount" | "description" | "taxClassId" | "taxable"> & { readonly subject: Subject | null }
       > = isBare
-        ? [{ amount: subtotal, description: words.document.pastLine, taxable: taxes !== 0, subject: null }]
+        ? [
+            {
+              amount: subtotal,
+              description: words.document.pastLine,
+              taxable: taxes !== 0,
+              taxClassId: null,
+              subject: null,
+            },
+          ]
         : written;
       const sum = totalOf(lines);
       const isInclusive = sum !== subtotal && sum === total;
@@ -370,6 +379,13 @@ export const money = Effect.fn("Money.money")(function* (
       const ordered = Array.filterMap(lines, ({ subject }) =>
         subject?._tag === "Service" ? Result.succeed(subject.service.status === "pending") : Result.failVoid,
       );
+      const named = (amount: Amount.Amount, rate: Rate.Rate, name = words.document.anyTax): Tax.Level => ({
+        name: amount === 0 && rate === 0 ? {} : { [settings.language]: name },
+        rate,
+      });
+      const levels = { tax1: named(tax1, rate1, record.tax1Name), tax2: named(tax2, rate2, record.tax2Name) };
+      // Which of the two it was shows in what came out.
+      const compound = isNearer(tax2, Rate.of(Amount.sum(base, tax1), rate2), Rate.of(base, rate2));
       const invoice = {
         id: invoiceId,
         customerId: owner.id,
@@ -385,15 +401,10 @@ export const money = Effect.fn("Money.money")(function* (
         seller: Issuing.sellerOf(settings, owner.language),
         buyer: Issuing.buyerOf(owner),
         subtotal,
-        tax1,
-        tax2,
+        charges: base > 0 ? Tax.charging({ ...levels, compound }, base, [tax1, tax2]) : [],
         total,
-        tax1Name: tax1 === 0 && rate1 === 0 ? {} : { [settings.language]: record.tax1Name ?? words.document.anyTax },
-        tax2Name: tax2 === 0 && rate2 === 0 ? {} : { [settings.language]: record.tax2Name ?? words.document.anyTax },
-        tax1Rate: rate1,
-        tax2Rate: rate2,
-        // Which of the two it was shows in what came out.
-        taxCompound: isNearer(tax2, Rate.of(Amount.sum(base, tax1), rate2), Rate.of(base, rate2)),
+        taxes: { ...levels, classes: [] },
+        taxCompound: compound,
         taxInclusive: isInclusive,
         groupsLines: false,
         taxPerLine: false,
@@ -414,13 +425,14 @@ export const money = Effect.fn("Money.money")(function* (
           invoice,
           credit: settling,
           shares,
-          lines: Array.map(lines, ({ amount, description, subject, taxable }) => ({
+          lines: Array.map(lines, ({ amount, description, subject, taxable, taxClassId }) => ({
             subject,
             item: {
               kind: "manual" as const,
               description,
               amount,
               taxable,
+              taxClassId,
               standing: isClosed ? ("withdrawn" as const) : ("billed" as const),
             },
           })),

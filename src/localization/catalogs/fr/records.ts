@@ -193,11 +193,13 @@ export const records: Messages["records"] = {
   settings: "paramètres",
   taskList: "liste de tâches",
   taxRule: "règle de taxe",
+  taxClass: "classe de taxe",
   taxReturn: "déclaration de taxes",
   template: "modèle d’e-mail",
   ticketRule: "règle pour les demandes",
   ticketStatus: "statut de demande",
   tld: "extension de domaine",
+  trackingLink: "lien de suivi",
   user: "personne",
 };
 

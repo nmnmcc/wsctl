@@ -36,7 +36,9 @@ const invoiceFor = (customerId: CustomerId, amount: number) =>
     World.onAccount(
       customerId,
       Invoices.raise({
-        lines: [{ kind: "manual", description: "Work", amount: Amount.Amount.make(amount), taxable: false }],
+        lines: [
+          { kind: "manual", description: "Work", amount: Amount.Amount.make(amount), taxable: false, taxClassId: null },
+        ],
         due: World.begin,
       }),
     ),
@@ -570,7 +572,9 @@ layer(World.layer, { buildPerTest: true })("What comes of a payment for one invo
       const { id } = yield* World.onAccount(
         customer.id,
         Invoices.raise({
-          lines: [{ kind: "manual", description: "Work", amount: Amount.Amount.make(1000), taxable: false }],
+          lines: [
+            { kind: "manual", description: "Work", amount: Amount.Amount.make(1000), taxable: false, taxClassId: null },
+          ],
           due: on("2025-01-29"),
           owed: true,
         }),

@@ -37,6 +37,7 @@ const raise = (customerId: CustomerId, amounts: ReadonlyArray<number>) =>
         description: `Work for ${amount}`,
         amount: cents(amount),
         taxable: true,
+        taxClassId: null,
       })),
       due: World.begin,
       owed: true,
@@ -59,7 +60,7 @@ const debit = (id: InvoiceId, amount: number, due = "2025-02-01") =>
   operation(
     Billing.withOwnerOf(id)(
       Billing.debit(id, {
-        lines: [{ description: "Travel", amount: Amount.Positive.make(amount), taxable: true }],
+        lines: [{ description: "Travel", amount: Amount.Positive.make(amount), taxable: true, taxClassId: null }],
         reason: "Forgotten",
         due: CalendarDate.make(due),
         notify: false,

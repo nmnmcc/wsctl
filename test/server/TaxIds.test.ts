@@ -8,6 +8,7 @@ import { Amount } from "#domain/Amount";
 import { CalendarDate } from "#domain/CalendarDate";
 import { receivesAsUsual } from "#domain/Electronic";
 import type { CustomerId } from "#domain/Ids";
+import { taxesOf } from "#domain/Tax";
 import { CountryCode, Email } from "#domain/Text";
 import * as Accounts from "#server/Accounts";
 import { Database, Writer } from "#server/database/Database";
@@ -83,7 +84,7 @@ const billed = (id: CustomerId) =>
   World.onAccount(
     id,
     Invoices.raise({
-      lines: [{ kind: "manual", description: "Work", amount: Amount.make(10_000), taxable: true }],
+      lines: [{ kind: "manual", description: "Work", amount: Amount.make(10_000), taxable: true, taxClassId: null }],
       due: CalendarDate.make("2025-02-01"),
     }),
   );
@@ -97,7 +98,7 @@ layer(World.layer, { buildPerTest: true })("The number of a company in another c
       yield* knows("ATU12345678");
       const id = yield* company("atu 123 456 78");
       assert.strictEqual(yield* stateOf(id), "awaited");
-      World.isWith(yield* billed(id), { tax1: 2000, total: 12_000, reverseCharge: false });
+      World.isTaxed(yield* billed(id), 2000, { total: 12_000, reverseCharge: false });
       const standing = Effect.map(World.onAccount(id, TaxIds.standing), ({ nextOn, policy }) => [
         nextOn,
         policy.reverseCharge,
@@ -108,7 +109,7 @@ layer(World.layer, { buildPerTest: true })("The number of a company in another c
       assert.strictEqual(yield* stateOf(id), "confirmed");
       assert.deepStrictEqual(yield* standing, [CalendarDate.make("2025-02-14"), true]);
       const invoice = yield* billed(id);
-      World.isWith(invoice, { tax1: 0, total: 10_000, reverseCharge: true });
+      World.isTaxed(invoice, 0, { total: 10_000, reverseCharge: true });
       const { content } = yield* inquiry(invoicePdf(invoice.id));
       assert.include(new TextDecoder().decode(content), "Steuerschuldnerschaft des Leistungsempfängers");
 
@@ -156,7 +157,7 @@ layer(World.layer, { buildPerTest: true })("The number of a company in another c
       const id = yield* company("ATU99999999");
       yield* World.work;
       assert.strictEqual(yield* stateOf(id), "unknown");
-      World.isWith(yield* billed(id), { tax1: 2000, reverseCharge: false });
+      World.isTaxed(yield* billed(id), 2000, { reverseCharge: false });
       yield* enter(id, "ATU99999999");
       yield* World.work;
       assert.lengthOf(yield* checksOf(id), 2);
@@ -197,7 +198,7 @@ layer(World.layer, { buildPerTest: true })("The number of a company in another c
       yield* World.liveThrough("2025-02-20");
       assert.lengthOf(yield* checked, 2);
       assert.strictEqual(yield* stateOf(id), "unknown");
-      World.isWith(yield* billed(id), { tax1: 2000 });
+      World.isTaxed(yield* billed(id), 2000);
       assert.strictEqual(yield* World.mailsOf("TaxIdUnknown"), 1);
 
       yield* World.liveThrough("2025-03-25");
@@ -219,7 +220,7 @@ layer(World.layer, { buildPerTest: true })("The number of a company in another c
       const [failure] = yield* failures;
       World.isWith(failure, { job, subject: "ATU12345678" });
       assert.strictEqual(yield* stateOf(id), "awaited");
-      World.isWith(yield* billed(id), { tax1: 2000 });
+      World.isTaxed(yield* billed(id), 2000);
       const nextOn = Effect.map(World.onAccount(id, TaxIds.standing), Struct.get("nextOn"));
       assert.strictEqual(yield* nextOn, CalendarDate.make("2025-01-16"));
 
@@ -370,15 +371,23 @@ layer(World.layer, { buildPerTest: true })("An invoice with taxes, written while
       const [old, now, ...more] = yield* allOf(id);
       assert.lengthOf(more, 0);
       World.isWith(old, { status: "refunded", total: 1200, replacedById: now?.id });
-      assert.deepStrictEqual(Array.map(old?.corrections ?? [], Struct.pick(["kind", "total", "tax1", "reason"])), [
-        {
-          kind: "credit_note",
-          total: 1200,
-          tax1: 200,
-          reason: "USt-IdNr. bestätigt, Steuerschuldnerschaft des Leistungsempfängers",
-        },
-      ]);
-      World.isWith(now, { status: "paid", total: 1000, tax1: 0, reverseCharge: true });
+      assert.deepStrictEqual(
+        Array.map(old?.corrections ?? [], ({ charges, kind, reason, total }) => ({
+          kind,
+          total,
+          taxes: taxesOf({ charges }),
+          reason,
+        })),
+        [
+          {
+            kind: "credit_note",
+            total: 1200,
+            taxes: 200,
+            reason: "USt-IdNr. bestätigt, Steuerschuldnerschaft des Leistungsempfängers",
+          },
+        ],
+      );
+      World.isWith(now, { status: "paid", total: 1000, subtotal: 1000, reverseCharge: true });
       assert.strictEqual(yield* World.creditOf(id), 200);
 
       // What was ordered goes on as if nothing had happened.
@@ -428,7 +437,7 @@ layer(World.layer, { buildPerTest: true })("An invoice with taxes, written while
       const id = yield* company("ATU12345678");
       const product = yield* World.addProduct({ prices: { monthly: 1190 } });
       const { invoice } = yield* World.order(id, { products: [World.cartProduct(product)] });
-      World.isWith(invoice, { total: 1190, subtotal: 992, tax1: 198 });
+      World.isTaxed(invoice, 198, { total: 1190, subtotal: 992 });
       yield* World.pay(invoice, "one");
       yield* World.work;
       const [, now] = yield* allOf(id);

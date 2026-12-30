@@ -25,7 +25,12 @@ const write = (due: string, amount: number, ...descriptions: Array.NonEmptyReado
   Billing.write({
     due: CalendarDate.make(due),
     notes: "",
-    lines: Array.map(descriptions, (description) => ({ description, amount: Amount.make(amount), taxable: false })),
+    lines: Array.map(descriptions, (description) => ({
+      description,
+      amount: Amount.make(amount),
+      taxable: false,
+      taxClassId: null,
+    })),
   });
 
 const invoiceFor = (id: CustomerId, due: string, amount: number, ...about: Array.NonEmptyReadonlyArray<string>) =>

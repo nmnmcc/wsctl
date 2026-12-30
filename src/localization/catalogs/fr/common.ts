@@ -17,6 +17,7 @@ const shape: Readonly<Record<Shape, string>> = {
   address_needed: "Adresse requise pour les comptes hors de l’Espace économique européen",
   area_with_country: "État ou province sans pays",
   whole_account: "Tout, certains droits portant sur l’ensemble du compte",
+  whole_india: "La taxe de l’Inde est une seule règle, pour la première taxe de tout le pays",
   whole_member_state: "Taux publiés uniquement pour les États membres entiers de l’Union européenne",
   cart_filled: "Rien à commander",
   erased_after: "Avant la fermeture du compte",

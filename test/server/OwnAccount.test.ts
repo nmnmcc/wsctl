@@ -29,7 +29,9 @@ const billed = (
   World.onAccount(
     customerId,
     Invoices.raise({
-      lines: [{ kind: "manual", description: "Work", amount: Amount.Amount.make(1489), taxable: false }],
+      lines: [
+        { kind: "manual", description: "Work", amount: Amount.Amount.make(1489), taxable: false, taxClassId: null },
+      ],
       due: CalendarDate.make("2025-02-01"),
       ...(gateway === undefined ? {} : { gateway }),
       owed,
@@ -71,7 +73,7 @@ layer(Post.layer, { buildPerTest: true })("The bank account of the operator", (t
       const { id, number } = yield* billed(customerId);
       assert.include(yield* printed(invoicePdf(id)), `EUR14.89\\n\\n\\n${number}`);
 
-      const added = { description: "Travel", amount: Amount.Positive.make(500), taxable: false };
+      const added = { description: "Travel", amount: Amount.Positive.make(500), taxable: false, taxClassId: null };
       yield* operation(
         Billing.withOwnerOf(id)(
           Billing.debit(id, {

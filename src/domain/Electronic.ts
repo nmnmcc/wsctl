@@ -14,12 +14,13 @@ import * as Amount from "./Amount.ts";
 import * as CalendarDate from "./CalendarDate.ts";
 import { leavesOne } from "./CheckDigits.ts";
 import type { Rule } from "./Errors.ts";
+import type { TaxClassId } from "./Ids.ts";
 import { LeitwegId } from "./LeitwegId.ts";
 import type * as Modules from "./Modules.ts";
 import { ParticipantId } from "./Peppol.ts";
 import { expects, fitting } from "./Problem.ts";
 import * as Rate from "./Rate.ts";
-import type * as Tax from "./Tax.ts";
+import * as Tax from "./Tax.ts";
 import { read } from "./TaxId.ts";
 import { Code, CountryCode, CurrencyCode, OptionalLine } from "./Text.ts";
 import type { DocumentKind } from "./Vocabulary.ts";
@@ -60,6 +61,13 @@ export const identifiers: Readonly<Record<Format, { readonly customization: stri
     process: "urn:fdc:peppol.eu:2017:poacc:billing:01:1.0",
   },
 };
+
+/**
+ * The list that a code is from, as UNTDID 7143 names it. The Combined Nomenclature of the Union has eight digits, of which
+ * the first six are those of the customs of the world. All others are of a list for statistics.
+ */
+export const listOf = (code: string): "CG" | "HS" | "TSP" =>
+  /^\d{8}$/u.test(code) ? "TSP" : /^(?!99)\d{4}(?:\d{2})?$/u.test(code) ? "HS" : "CG";
 
 /** The two syntaxes of EN 16931: UBL 2.1 of OASIS, and the Cross Industry Invoice of UN/CEFACT. */
 export const Syntax = Schema.Literals(["ubl", "cii"]);
@@ -215,6 +223,8 @@ export type Payment = typeof Payment.Type;
 export const Line = Schema.Struct({
   /** BT-153. */
   name: Schema.String,
+  /** BT-158, the code of what it is in a list of goods and services. Empty if it has none. */
+  code: Schema.String,
   /** BT-129, of the unit C62, which counts pieces. */
   quantity: Schema.Literals([1, -1]),
   /** BT-131, and the price BT-146 without its sign. */
@@ -345,6 +355,8 @@ export interface Source {
     readonly description: string;
     readonly amount: Amount.Amount;
     readonly taxable: boolean;
+    readonly taxClassId: TaxClassId | null;
+    readonly code: string;
     readonly attributes: Line["attributes"];
     /** The days that a line pays for, up to the end, which is not among them. */
     readonly period: { readonly start: CalendarDate.CalendarDate; readonly end: CalendarDate.CalendarDate } | null;
@@ -487,22 +499,36 @@ const specifications: Readonly<Record<Format, ReadonlyArray<readonly [Rule, (des
     ],
   };
 
-type Classified = Source["lines"][number] & { readonly category: Category };
+type Classified = Source["lines"][number] & Pick<Line, "category" | "rate">;
+
+/** What is charged at a rate. Taxes of the same rate are one for the standard, whatever they are called. */
+const taxAt = ({ charges }: Tax.Totals, rate: Rate.Rate): Amount.Amount =>
+  Amount.sumAll(
+    Array.map(
+      Array.filter(charges, (charge) => charge.level === 1 && charge.rate === rate),
+      Struct.get("amount"),
+    ),
+  );
 
 /** The net amounts of the lines: what prices that contain the tax come to without it, in exact sums. */
 const netsOf = ({ policy, totals }: Source, lines: ReadonlyArray<Classified>): ReadonlyArray<Amount.Amount> => {
   const amounts = Array.map(lines, Struct.get("amount"));
-  if (!policy.inclusive || totals.tax1 === 0) return amounts;
-  const taxed = Array.map(
-    Array.filter(lines, ({ category }) => category === "S"),
-    Struct.get("amount"),
+  if (!policy.inclusive) return amounts;
+  const nets = new Map(
+    Array.flatMap(Array.dedupe(Array.map(lines, Struct.get("rate"))), (rate) => {
+      const alike = Array.filter(
+        Array.map(lines, (line, at) => ({ ...line, at })),
+        (line) => line.rate === rate,
+      );
+      const taxed = Array.map(alike, Struct.get("amount"));
+      const gross = Amount.sumAll(taxed);
+      return Array.zip(
+        Array.map(alike, Struct.get("at")),
+        Amount.shares(Amount.subtract(gross, taxAt(totals, rate)), taxed, gross),
+      );
+    }),
   );
-  const gross = Amount.sumAll(taxed);
-  const nets = Amount.shares(Amount.subtract(gross, totals.tax1), taxed, gross);
-  const [, all] = Array.mapAccum(lines, 0, (next, { amount, category }) =>
-    category === "S" ? [next + 1, nets[next] ?? amount] : [next, amount],
-  );
-  return all;
+  return Array.map(amounts, (amount, at) => nets.get(at) ?? amount);
 };
 
 /** What is said of a category without tax: the code of the reason in VATEX, and the reason in words. */
@@ -564,40 +590,45 @@ export const lackingFor = (
 export const describe = (source: Source): Result.Result<Description, Rule> => {
   const { currency, format, policy, totals } = source;
   if (currency.decimals > 2) return Result.fail("einvoice_currency");
-  if (policy.tax2.rate > 0) return Result.fail("einvoice_second_tax");
-  const untaxed = source.untaxed.category;
-  const categoryOf = ({ taxable }: Source["lines"][number]): Category | null =>
-    taxable && policy.reverseCharge ? "AE" : taxable && policy.tax1.rate > 0 ? "S" : untaxed;
-  const classified = Array.filterMap(source.lines, (line) =>
-    Result.fromNullishOr(categoryOf(line), () => undefined).pipe(Result.map((category) => ({ ...line, category }))),
+  const taxed = Array.map(source.lines, (line) => ({
+    ...line,
+    ...(line.taxable ? Tax.levelsOf(policy, line.taxClassId) : { tax1: Tax.none, tax2: Tax.none }),
+  }));
+  if (Array.some(taxed, ({ tax2 }) => tax2.rate > 0)) return Result.fail("einvoice_second_tax");
+  const categoryOf = ({ tax1, taxable }: (typeof taxed)[number]): Category | null =>
+    taxable && policy.reverseCharge ? "AE" : tax1.rate > 0 ? "S" : source.untaxed.category;
+  const classified = Array.filterMap(taxed, (line) =>
+    Result.fromNullishOr(categoryOf(line), () => undefined).pipe(
+      Result.map((category): Classified => ({ ...line, category, rate: line.tax1.rate })),
+    ),
   );
   if (classified.length < source.lines.length) return Result.fail("einvoice_untaxed_category");
   const lines = Array.zipWith(
     classified,
     netsOf(source, classified),
-    ({ attributes, category, description, period }, net): Line => ({
+    ({ attributes, category, code, description, period, rate }, net): Line => ({
       name: description,
+      code,
       attributes,
       quantity: net < 0 ? -1 : 1,
       net,
       category,
-      rate: category === "S" ? policy.tax1.rate : Rate.zero,
+      rate,
       period:
         period === null || period.end <= period.start ? null : { ...period, end: CalendarDate.addDays(period.end, -1) },
     }),
   );
-  const known = Array.map(classified, Struct.get("category"));
   const subtotals = pipe(
-    Array.dedupe(known),
-    Array.map((category): Subtotal => ({
+    Array.dedupeWith(lines, (one, other) => one.category === other.category && one.rate === other.rate),
+    Array.map(({ category, rate }): Subtotal => ({
       category,
-      rate: category === "S" ? policy.tax1.rate : Rate.zero,
-      taxable: netOf({ lines: Array.filter(lines, (line) => line.category === category) }),
-      tax: category === "S" ? totals.tax1 : Amount.zero,
+      rate,
+      taxable: netOf({ lines: Array.filter(lines, (line) => line.category === category && line.rate === rate) }),
+      tax: rate === 0 ? Amount.zero : taxAt(totals, rate),
       ...reasonOf(category, source),
     })),
   );
-  const isOutside = Array.contains(known, "O");
+  const isOutside = Array.some(lines, ({ category }) => category === "O");
   const description: Description = {
     format,
     type: typeCodes[source.kind],

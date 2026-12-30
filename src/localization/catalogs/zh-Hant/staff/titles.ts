@@ -140,6 +140,8 @@ export const titles: StaffTexts["titles"] = {
   NewPromotion: "新增優惠活動",
   EditPromotion: "編輯優惠活動",
   Promotion: "優惠活動",
+  TrackingLinks: "追蹤連結",
+  TrackingLink: "追蹤連結",
   Extensions: "網域後綴",
   NewExtension: "新增網域後綴",
   Extension: "網域後綴",

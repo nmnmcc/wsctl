@@ -26,12 +26,14 @@ import { isUnionOpen, type TaxRuleView, unruledStates } from "#domain/TaxRules";
 import { commands } from "../../Client.ts";
 import { modulePlace } from "../../Links.ts";
 import { StaffRoute } from "../../routes.ts";
+import { classNamed } from "../../TaxField.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { At, State } from "./ConnectionParts.ts";
 import { GetSettingsDraft, GetUnionRules, ListConnections, ListOffers, ListTaxRules } from "./Parts.ts";
 import { DraftSettings, filled as filledRules, SaveSettings, saying, SectionForm } from "./SectionForm.ts";
 import { SectionHead } from "./SectionHead.ts";
+import { TaxClasses } from "./TaxClasses.ts";
 import { AddForm, blank, EditForm, filled, layers, ruleFields, unionFields, UnionForm } from "./TaxRuleForms.ts";
 import { TaxTrial } from "./TaxTrial.ts";
 
@@ -111,37 +113,40 @@ export const TaxRules = Html.component({
       const own = setup.taxRules;
       const { format, language, translate } = words;
       const { common } = words.messages;
-      const { country, edit, product, states, union } = h.props.route.search;
+      const { class: ofClass, country, edit, product, states, union } = h.props.route.search;
       const levels = { 1: own.first, 2: own.second };
       const said = saying(texts);
 
-      const placeOf = ({ area, country: at, id }: TaxRuleView) => {
+      const placeOf = ({ area, country: at, id, taxClassId }: TaxRuleView) => {
         const link = h.a.attr("href", StaffRoute.TaxRules.href({ search: { edit: id } }));
-        return at === null
-          ? link.children(own.everywhere)
-          : h.div.children(
-              h.div(link.children(format.country(at))),
-              area !== null &&
-                PlaceForm(h, {
-                  key: id,
-                  props: { country: Option.some(at), language },
-                  view: ({ place }) =>
-                    h.div.class("faint small").children(
-                      pipe(
-                        place,
-                        Option.flatMap(({ areas }) => Array.findFirst(areas, ({ code }) => code === area)),
-                        Option.match({ onNone: () => area, onSome: ({ name }) => name }),
-                      ),
-                    ),
-                }),
-            );
+        const kind = classNamed(visit, taxClassId);
+        return h.div.children(
+          h.div(link.children(at === null ? own.everywhere : format.country(at))),
+          at !== null &&
+            area !== null &&
+            PlaceForm(h, {
+              key: id,
+              props: { country: Option.some(at), language },
+              view: ({ place }) =>
+                h.div.class("faint small").children(
+                  pipe(
+                    place,
+                    Option.flatMap(({ areas }) => Array.findFirst(areas, ({ code }) => code === area)),
+                    Option.match({ onNone: () => area, onSome: ({ name }) => name }),
+                  ),
+                ),
+            }),
+          kind !== null && h.div.class("faint small").children(kind),
+        );
       };
       const sourceOf = ({ country: at, source }: TaxRuleView) =>
         source._tag === "Fixed"
           ? own.fixed
-          : source.country === at
-            ? own.published
-            : own.publishedIn(format.country(source.country));
+          : source._tag === "Divided"
+            ? own.divided
+            : source.country === at
+              ? own.published
+              : own.publishedIn(format.country(source.country));
 
       const list = (all: ReadonlyArray<TaxRuleView>, home: string | null) => {
         const isUnfolded = states === "all";
@@ -356,7 +361,13 @@ export const TaxRules = Html.component({
                 Option.match(Array.head(visit.site.currencies), {
                   onNone: () => null,
                   onSome: (currency) => {
-                    const around = { currency, rules, home: companyAddress, settings: now };
+                    const around = {
+                      currency,
+                      rules,
+                      home: companyAddress,
+                      settings: now,
+                      taxClasses: visit.taxClasses,
+                    };
                     return h.div.class("stack stack-l").children(
                       Editing(h, edit, rules, {
                         adding: {
@@ -393,6 +404,7 @@ export const TaxRules = Html.component({
                         },
                       }),
                       Part(h, { title: own.rules }, list(rules, home)),
+                      TaxClasses(h, { props: ofClass === undefined ? {} : { edit: ofClass } }),
                       !now.taxes && Notice(h, "warn", h.span(own.areOff)),
                       isUnionOpen(rules, now) &&
                         Notice(

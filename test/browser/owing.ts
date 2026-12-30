@@ -21,7 +21,7 @@ export const invoiced = (staff: Browser["staff"], id: CustomerId, amounts: Reado
           payload: yield* given(InvoiceInput, {
             due: today,
             notes: "",
-            lines: [{ description: "Beratung", amount, taxable: false }],
+            lines: [{ description: "Beratung", amount, taxable: false, taxClassId: null }],
           }),
         });
         yield* staff.staffBilling.issueInvoice({ params: { id: invoiceId }, payload: { announce: false } });

@@ -14,7 +14,7 @@ import * as Currencies from "./Currencies.ts";
 import { Database } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { asked, Office } from "./Operation.ts";
-import { isRecurring, itemTaxable, monthly } from "./ReportQueries.ts";
+import { isRecurring, itemTaxed, monthly } from "./ReportQueries.ts";
 import * as Taxes from "./Taxes.ts";
 import { worth } from "./Worths.ts";
 
@@ -34,7 +34,7 @@ const agreed = Effect.fnUntraced(function* (id?: ProductId) {
       isListed,
       services: count(),
       /** In the default currency, for a month. */
-      worth: sql`sum(${worth(monthly(services, itemTaxable, { relieved: yield* Taxes.relieved }))})`.mapWith(Number),
+      worth: sql`sum(${worth(monthly(services, itemTaxed, { relieved: yield* Taxes.relieved }))})`.mapWith(Number),
     })
     .from(services)
     .innerJoin(products, eq(products.id, services.productId))
@@ -69,7 +69,7 @@ const optionIncomes = Effect.gen(function* () {
   return yield* read
     .select({
       id: groupId,
-      worth: sql`sum(${worth(monthly(agreedNow, itemTaxable, { relieved: yield* Taxes.relieved }))})`.mapWith(Number),
+      worth: sql`sum(${worth(monthly(agreedNow, itemTaxed, { relieved: yield* Taxes.relieved }))})`.mapWith(Number),
     })
     .from(services)
     .crossJoin(sql`lateral jsonb_array_elements(${services.choices}) as choice`)

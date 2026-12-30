@@ -426,6 +426,16 @@ export const OrderWork = Html.component({
                   }),
             ],
             [titles.Affiliate, order.affiliate === null ? none : CustomerLink(h, words, visit, order.affiliate)],
+            [
+              titles.TrackingLink,
+              order.trackingLink === null
+                ? null
+                : visit.sees("TrackingLink")
+                  ? h.a
+                      .attr("href", StaffRoute.TrackingLink.href({ params: { id: order.trackingLink.id } }))
+                      .children(order.trackingLink.name)
+                  : order.trackingLink.name,
+            ],
             [own.label, order.label === null ? none : LabelTag(h, order.label)],
           ]),
         );

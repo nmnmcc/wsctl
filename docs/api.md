@@ -147,7 +147,7 @@ it](billing.md#taxes): wsctl adds the tax to every line that is `taxable`.
 ```bash
 INVOICE=$(curl --silent "$WSCTL/api/staff/customers/$CUSTOMER/invoices" --header "Authorization: Bearer $KEY" --json '{
   "due": "2030-01-31", "notes": "",
-  "lines": [{ "description": "Consulting, 2 hours", "amount": 18000, "taxable": true }]
+  "lines": [{ "description": "Consulting, 2 hours", "amount": 18000, "taxable": true, "taxClassId": null }]
 }' | jq --raw-output .)
 
 curl "$WSCTL/api/staff/invoices/$INVOICE/issue" --header "Authorization: Bearer $KEY" --json '{ "announce": true }'
@@ -359,7 +359,7 @@ does it once and answers both alike:
 curl "$WSCTL/api/staff/customers/$CUSTOMER/invoices" --header "Authorization: Bearer $KEY" \
   --header "Idempotency-Key: order-1024" --json '{
     "due": "2030-01-31", "notes": "",
-    "lines": [{ "description": "Order 1024 in the shop", "amount": 2500, "taxable": true }]
+    "lines": [{ "description": "Order 1024 in the shop", "amount": 2500, "taxable": true, "taxClassId": null }]
   }'
 ```
 
@@ -441,9 +441,12 @@ import { Config, Effect } from "effect";
 /** Writes the invoice for an order in your shop. */
 export const bill = Effect.fn(function* (customer: CustomerId, order: number) {
   const wsctl = yield* Client.make({ url: yield* Config.URL("WSCTL_URL"), key: yield* Config.Redacted("WSCTL_KEY") });
-  const lines = [{ description: "Consulting, 2 hours", amount: Amount.make(18000), taxable: true }];
+  const line = { description: "Consulting, 2 hours", amount: Amount.make(18000), taxable: true, taxClassId: null };
   return yield* wsctl.staffBilling
-    .addInvoice({ params: { id: customer }, payload: { due: CalendarDate.make("2027-01-31"), notes: "", lines } })
+    .addInvoice({
+      params: { id: customer },
+      payload: { due: CalendarDate.make("2027-01-31"), notes: "", lines: [line] },
+    })
     .pipe(Client.once(`order-${order}`));
 });
 ```

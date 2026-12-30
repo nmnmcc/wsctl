@@ -4,7 +4,7 @@
  * refuses, or could not be told for hours, is given up, which tells the staff, who have it done again.
  */
 import { and, eq, sql } from "drizzle-orm";
-import { Array, DateTime, Effect, Function, Option, Schema, Stream, Struct } from "effect";
+import { Array, DateTime, Effect, Function, Option, Result, Schema, Stream, Struct } from "effect";
 
 import * as Amount from "#domain/Amount";
 import * as CalendarDate from "#domain/CalendarDate";
@@ -12,11 +12,10 @@ import { Refused } from "#domain/Errors";
 import type { SubmissionId } from "#domain/Ids";
 import type { BookkeeperName } from "#domain/Modules";
 import { grants } from "#domain/Permission";
-import type * as Rate from "#domain/Rate";
 import { type EarlierDocuments, mostSubmitted, type SubmittedDocuments } from "#domain/Submissions";
 import { WebAddress } from "#domain/Text";
 
-import { dayIn, documents } from "./Books.ts";
+import { Charging, dayIn, documents, salesOf } from "./Books.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import * as Documents from "./documents/Documents.ts";
@@ -55,44 +54,36 @@ const documentOf = ({
 /** The number of the document that a submission is about, by which staff know it. */
 export const numberOf = (id: SubmissionId) => Effect.map(find(id), (found) => documentOf(found).number);
 
-const Charged = Schema.Struct({
-  charges: Schema.Struct({
-    total: Amount.Amount,
-    tax1: Amount.Amount,
-    tax2: Amount.Amount,
-    funds: Amount.Amount,
-    untaxed: Amount.Amount,
-  }),
-});
-
-const decodeCharged = Schema.decodeUnknownEffect(Charged);
+const decodeCharging = Schema.decodeUnknownEffect(Schema.Struct({ charging: Schema.Struct(Charging) }));
 
 /** What a document says in amounts. Those of a credit note are negative in the books, and have no sign on the document. */
 const chargesOf = Effect.fnUntraced(function* ({ correction, correctionId, invoiceId }: Found) {
   const { stream } = yield* Database;
   const rows = yield* Stream.runCollect(
     stream(sql`with ${documents(null)}
-      select jsonb_build_object('total', total, 'tax1', tax1, 'tax2', tax2, 'funds', funds, 'untaxed', untaxed) as charges
+      select jsonb_build_object('total', total, 'charges', charges, 'funds', funds, 'untaxed', untaxed) as charging
       from documents where id = ${correctionId ?? invoiceId}`),
   );
   const row = yield* known(Effect.succeed(rows[0]));
-  const { funds, tax1, tax2, total, untaxed } = (yield* Effect.orDie(decodeCharged(row))).charges;
+  const { charging } = yield* Effect.orDie(decodeCharging(row));
+  const { second, sold, untaxed } = salesOf(charging);
   const told = correction?.kind === "credit_note" ? Amount.negate : Function.identity<Amount.Amount>;
-  return { total: told(total), tax1: told(tax1), tax2: told(tax2), funds: told(funds), untaxed: told(untaxed) };
+  return {
+    total: told(charging.total),
+    funds: told(charging.funds),
+    sold: Array.map(sold, ({ net, rate, tax }) => ({ percent: rate / 1000, amount: told(net), tax: told(tax) })),
+    second: told(second),
+    untaxed: told(untaxed),
+  };
 });
-
-const taxOf = (rate: Rate.Rate, amount: Amount.Amount) => ({ percent: rate / 1000, amount });
 
 /** What a program is told of a document. What is taxed at no rate at all is sold without taxes. */
 const billOf = Effect.fnUntraced(function* (found: Found) {
   const { correction, invoice } = found;
-  const { funds, tax1, tax2, total, untaxed } = yield* chargesOf(found);
-  const taxes = Array.filter(
-    [taxOf(invoice.tax1Rate, tax1), taxOf(invoice.tax2Rate, tax2)],
-    ({ amount }) => amount !== 0,
+  const { funds, second, sold, total, untaxed } = yield* chargesOf(found);
+  const [taxed, free] = Array.partition(sold, (part) =>
+    invoice.reverseCharge || part.percent > 0 ? Result.succeed(part) : Result.fail(part),
   );
-  const rest = Amount.subtract(total, Amount.sumAll([tax1, tax2, funds, untaxed]));
-  const isTaxed = invoice.reverseCharge || Array.isReadonlyArrayNonEmpty(taxes);
   return {
     ...documentOf(found),
     corrects: correction === null ? null : invoice.number,
@@ -100,9 +91,9 @@ const billOf = Effect.fnUntraced(function* (found: Found) {
     dueOn: correction === null ? invoice.dueAsIssued : null,
     currency: Struct.pick(invoice.customer.money, ["code", "decimals"]),
     total,
-    taxed: isTaxed ? rest : Amount.zero,
-    taxes,
-    untaxed: isTaxed ? untaxed : Amount.sum(untaxed, rest),
+    taxed,
+    secondTax: second,
+    untaxed: Amount.sumAll([untaxed, ...Array.map(free, Struct.get("amount"))]),
     advance: funds,
     isReverseCharge: invoice.reverseCharge,
     seller: invoice.seller.country,

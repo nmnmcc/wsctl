@@ -42,7 +42,7 @@ const billed = Effect.fnUntraced(function* (id: CustomerId, amount: number) {
     Billing.write({
       due: World.begin,
       notes: "",
-      lines: [{ description: "Website work", amount: Amount.Amount.make(amount), taxable: false }],
+      lines: [{ description: "Website work", amount: Amount.Amount.make(amount), taxable: false, taxClassId: null }],
     }),
   );
   yield* World.onAccount(id, Invoices.publish(invoice, false));

@@ -35,6 +35,7 @@ import * as SetupState from "../SetupState.ts";
 import * as Several from "../Several.ts";
 import * as SiteClosings from "../SiteClosings.ts";
 import * as Systems from "../Systems.ts";
+import * as TaxClasses from "../TaxClasses.ts";
 import * as TaxRules from "../TaxRules.ts";
 import * as Ways from "../Ways.ts";
 import * as Websites from "../Websites.ts";
@@ -129,6 +130,11 @@ export const SetupLive = HttpApiBuilder.group(Api, "setup", (handlers) =>
     addTaxRule: ({ payload }) => explained(TaxRules.add(payload)),
     editTaxRule: ({ params, payload }) => explained(TaxRules.edit(params.id, payload)),
     removeTaxRule: ({ params }) => operation(TaxRules.remove(params.id)),
+
+    taxClasses: () => inquiry(TaxClasses.list),
+    addTaxClass: ({ payload }) => operation(TaxClasses.add(payload)),
+    editTaxClass: ({ params, payload }) => operation(TaxClasses.edit(params.id, payload)),
+    removeTaxClass: ({ params }) => operation(TaxClasses.remove(params.id)),
 
     blocks: () => inquiry(Blocks.list),
     addBlock: ({ payload }) => operation(Blocks.add(payload)),

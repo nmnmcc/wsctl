@@ -5,6 +5,7 @@ import { Array, Effect, Number, Schema } from "effect";
 import * as Amount from "#domain/Amount";
 import { CalendarDate } from "#domain/CalendarDate";
 import type { Adjustment } from "#domain/Decisions";
+import { TaxClassId } from "#domain/Ids";
 import { ModuleName } from "#domain/Modules";
 import { catalogs } from "#localization/Catalogs";
 import { type Place, shared } from "#server/Pricing";
@@ -17,11 +18,13 @@ const Rules = Schema.Array(Schema.Struct({ added: between(0, 100_000), off: betw
   Schema.isMaxLength(4),
 );
 
+const books = TaxClassId.make("01942c3c-5a00-7000-8000-000000000007");
 const day = CalendarDate.make("2025-01-15");
 const placeOf = (cost: number, index: number): Place => ({
   name: `${index}`,
   amount: Amount.Amount.make(cost),
   taxable: index % 2 === 0,
+  taxClassId: index === 0 ? books : null,
   period: { start: day, end: day },
 });
 
@@ -64,9 +67,9 @@ describe("The shares of what a plugin adds to a cart", () => {
       assert.deepStrictEqual(
         Array.map(
           shares,
-          Array.map(({ amount, taxable }) => ({ amount: Number.sum(amount, 0), taxable })),
+          Array.map(({ amount, taxable, taxClassId }) => ({ amount: Number.sum(amount, 0), taxable, taxClassId })),
         ),
-        [[{ amount: -51, taxable: true }], [], [{ amount: -50, taxable: true }]],
+        [[{ amount: -51, taxable: true, taxClassId: books }], [], [{ amount: -50, taxable: true, taxClassId: null }]],
       );
     }),
   );

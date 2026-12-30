@@ -43,7 +43,9 @@ const setting = Effect.gen(function* () {
   const work = yield* World.onAccount(
     customerId,
     Invoices.raise({
-      lines: [{ kind: "manual", description: "Work", amount: Amount.Amount.make(500), taxable: false }],
+      lines: [
+        { kind: "manual", description: "Work", amount: Amount.Amount.make(500), taxable: false, taxClassId: null },
+      ],
       due: World.begin,
     }),
   );
@@ -137,7 +139,9 @@ layer(World.layer, { buildPerTest: true })("The page of a payment", (test) => {
       const other = yield* World.onAccount(
         customerId,
         Invoices.raise({
-          lines: [{ kind: "manual", description: "Later", amount: Amount.Amount.make(100), taxable: false }],
+          lines: [
+            { kind: "manual", description: "Later", amount: Amount.Amount.make(100), taxable: false, taxClassId: null },
+          ],
           due: World.begin,
         }),
       );

@@ -38,6 +38,7 @@ export const topics = {
   Extras: "upsell, extra services",
   Extensions: "TLD, domain prices, registration",
   Promotions: "coupons, vouchers, discounts",
+  TrackingLinks: "campaigns, clicks, visitors, UTM",
   PriceChanges: "increase, price list",
   Health: "status, monitoring, failed jobs, errors",
   Backups: "restore, dump",

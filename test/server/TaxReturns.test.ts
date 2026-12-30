@@ -43,7 +43,9 @@ const billed = (id: CustomerId, value: number) =>
   World.onAccount(
     id,
     Invoices.raise({
-      lines: [{ kind: "manual", description: "Work", amount: Amount.Amount.make(value), taxable: true }],
+      lines: [
+        { kind: "manual", description: "Work", amount: Amount.Amount.make(value), taxable: true, taxClassId: null },
+      ],
       due: World.begin,
     }),
   );

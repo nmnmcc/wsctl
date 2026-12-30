@@ -51,8 +51,8 @@ const invoice = (id: CustomerId, value = 100_00) =>
     id,
     Invoices.raise({
       lines: [
-        { kind: "manual", description: "Work", amount: Amount.make(value), taxable: true },
-        { kind: "manual", description: "Stamps", amount: Amount.make(5_00), taxable: false },
+        { kind: "manual", description: "Work", amount: Amount.make(value), taxable: true, taxClassId: null },
+        { kind: "manual", description: "Stamps", amount: Amount.make(5_00), taxable: false, taxClassId: null },
       ],
       due: CalendarDate.make("2025-01-29"),
       owed: true,
@@ -112,8 +112,8 @@ layer(World.layer, { buildPerTest: true })("A program for accounting", (test) =>
         dueOn: CalendarDate.make("2025-01-29"),
         currency: { code: euro, decimals: 2 },
         total: Amount.make(125_00),
-        taxed: Amount.make(100_00),
-        taxes: [{ percent: 20, amount: Amount.make(20_00) }],
+        taxed: [{ percent: 20, amount: Amount.make(100_00), tax: Amount.make(20_00) }],
+        secondTax: zero,
         untaxed: Amount.make(5_00),
         advance: zero,
         isReverseCharge: false,
@@ -146,8 +146,8 @@ layer(World.layer, { buildPerTest: true })("A program for accounting", (test) =>
         corrects: number,
         dueOn: null,
         total: 60_00,
-        taxed: 50_00,
-        taxes: [{ percent: 20, amount: 10_00 }],
+        taxed: [{ percent: 20, amount: 50_00, tax: 10_00 }],
+        secondTax: 0,
         untaxed: 0,
       });
     }),
@@ -160,7 +160,7 @@ layer(World.layer, { buildPerTest: true })("A program for accounting", (test) =>
       const { id } = yield* World.addCustomer("Ada", { currency: euro });
       yield* invoice(id);
       yield* minute;
-      World.isWith((yield* bills)[0]?.bill, { total: 105_00, taxed: 0, taxes: [], untaxed: 105_00, buyer: null });
+      World.isWith((yield* bills)[0]?.bill, { total: 105_00, taxed: [], secondTax: 0, untaxed: 105_00, buyer: null });
     }),
   );
 

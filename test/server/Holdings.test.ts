@@ -313,6 +313,7 @@ layer(Post.layer, { buildPerTest: true })("A handover", (test) => {
           description: "Moving the site",
           terms: { _tag: "Fixed", unitPrice: Amount.Price.make(4000), quantity: 1, invoicing: "next" },
           taxable: true,
+          taxClassId: null,
           offer: { details: "", dueOn: null },
         }),
       ).pipe(asAdmin(ann));

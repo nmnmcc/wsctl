@@ -76,7 +76,7 @@ const invoiceFor = (customerId: CustomerId) =>
     customerId,
     Effect.map(
       Invoices.raise({
-        lines: [{ kind: "manual", description: "Work", amount: Amount.make(1000), taxable: false }],
+        lines: [{ kind: "manual", description: "Work", amount: Amount.make(1000), taxable: false, taxClassId: null }],
         due: CalendarDate.make("2025-02-10"),
       }),
       ({ id }) => id,

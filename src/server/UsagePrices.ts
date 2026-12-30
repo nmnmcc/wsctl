@@ -153,11 +153,11 @@ export const tariffsOf = Effect.fn("UsagePrices.tariffsOf")(function* (id: Produ
 
 /** What somebody pays for the use of a product who orders it now. */
 export const offersFor = Effect.fn("UsagePrices.offersFor")(function* (
-  { id, taxable }: Pick<typeof tables.products.$inferSelect, "id" | "taxable">,
+  { id, ...product }: Pick<typeof tables.products.$inferSelect, "id" | "taxClassId" | "taxable">,
   { currency, terms }: Pick<Buyer, "currency" | "terms">,
 ) {
   return Array.map(yield* tariffsOf(id, currency), ({ metric, tariff }) => ({
     metric,
-    tariff: tariffFor(tariff, terms, { taxable }),
+    tariff: tariffFor(tariff, terms, product),
   })) satisfies ReadonlyArray<UsageOffer>;
 });

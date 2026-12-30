@@ -95,6 +95,7 @@ import type { Settings } from "#domain/Settings";
 import type { SiteBackup } from "#domain/SiteBackups";
 import type { SiteMail } from "#domain/SiteMail";
 import type { SiteRedirect } from "#domain/SiteRedirects";
+import { type Policy, taxesOf, type Totals } from "#domain/Tax";
 import { CountryCode, CurrencyCode, Email, Extension, HostName, Slug } from "#domain/Text";
 import type { Translated } from "#domain/Translated";
 import type { ContactPermission, ExchangeBy } from "#domain/Vocabulary";
@@ -1211,6 +1212,13 @@ const config = ConfigProvider.layer(
 export const isWith = (record: object | undefined, values: Readonly<Record<string, unknown>>) =>
   assert.deepInclude<Readonly<Record<string, unknown>>>({ ...record }, values);
 
+/** The same of what is taxed, with all that it is charged in taxes. */
+export const isTaxed = (
+  document: Pick<Totals, "charges"> | undefined,
+  tax: number,
+  values: Readonly<Record<string, unknown>> = {},
+) => isWith(document && { ...document, tax: taxesOf(document) }, { tax, ...values });
+
 /** What staff do to suspend a service. Unless a test says otherwise, it is billed as usual, and its customer gets a mail. */
 export const suspending = (note: string, terms: Partial<StaffSuspension> = {}): PanelWork =>
   PanelWork.cases.Suspend.make({ note, remark: "", resumesOn: null, isBilled: true, isMailed: true, ...terms });
@@ -1254,6 +1262,7 @@ export const anExtension = (values: Partial<ExtensionEdit> = {}): ExtensionEdit 
   cost: null,
   label: null,
   categories: [],
+  taxClassId: null,
   graceDays: null,
   redemptionDays: null,
   renewDaysBefore: null,
@@ -1562,11 +1571,21 @@ const pricesOf = (prices: Plan["prices"]) =>
       : Result.succeed({ currency: usd, cycle, price: Amount.Amount.make(prices[cycle]), setupFee: Amount.zero }),
   );
 
+/** What an invoice keeps of the taxes that its lines were charged. */
+export const taxedBy = ({ compound, inclusive, perLine, reverseCharge, ...policy }: Policy) => ({
+  taxes: policy,
+  taxCompound: compound,
+  taxInclusive: inclusive,
+  taxPerLine: perLine,
+  reverseCharge,
+});
+
 /** A tax on what people in a country pay, or everywhere. */
 export const addTax = (country: string | null, rate: number, name: Translated = { en: "VAT" }) =>
   TaxRules.add({
     level: 1,
     name,
+    taxClassId: null,
     country: country === null ? null : CountryCode.make(country),
     area: null,
     source: { _tag: "Fixed", rate: Rate.Rate.make(rate) },
@@ -1697,7 +1716,7 @@ export const order = (
   id: CustomerId,
   cart: Partial<Cart>,
   referrer: string | null = null,
-  payer?: Placement["payer"],
+  others: Partial<Placement> = {},
 ) =>
   onAccount(
     id,
@@ -1715,7 +1734,7 @@ export const order = (
       gateway: null,
       notes: "",
       referrer,
-      ...(payer === undefined ? {} : { payer }),
+      ...others,
     }),
   );
 

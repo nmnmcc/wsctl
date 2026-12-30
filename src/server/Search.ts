@@ -156,7 +156,7 @@ export const places = {
         where: { id: { in: Array.map(ids, (id) => ServiceId.make(id)) } },
         columns: { id: true, domain: true, custom: true, status: true, cycle: true, recurringAmount: true },
         extras: { hasFailed },
-        with: { product: { columns: { ...ofProduct.columns, taxable: true } }, customer: ofPayer },
+        with: { product: { columns: { ...ofProduct.columns, taxable: true, taxClassId: true } }, customer: ofPayer },
       });
       const taxation = yield* Taxes.now;
       return Array.map(
@@ -184,9 +184,11 @@ export const places = {
         with: { customer: ofPayer },
       });
       const taxation = yield* Taxes.now;
+      const taxedAs = yield* Taxes.ofDomains;
       return Array.map(found, ({ customer: payer, recurringAmount, ...domain }) => {
         const { customer, due } = payerFrom(payer, taxation);
-        return [domain.id, { _tag: "Domain", ...domain, recurring: due(recurringAmount, { taxable: true }), customer }];
+        const recurring = due(recurringAmount, taxedAs(domain.name));
+        return [domain.id, { _tag: "Domain", ...domain, recurring, customer }];
       });
     }),
   }),

@@ -24,7 +24,7 @@ const on = (day: string) => CalendarDate.make(day);
 const paid = Effect.fnUntraced(function* (reference: string, amount: number) {
   const { id: customerId } = yield* World.addCustomer(reference);
   const lines = [
-    { kind: "manual", description: "Work", amount: World.dollars(amount).amount, taxable: false },
+    { kind: "manual", description: "Work", amount: World.dollars(amount).amount, taxable: false, taxClassId: null },
   ] as const;
   const { id } = yield* World.onAccount(customerId, Invoices.raise({ lines, due: World.begin }));
   yield* World.tell({

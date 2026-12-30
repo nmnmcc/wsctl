@@ -46,6 +46,7 @@ import { StaffServicesApi } from "./StaffServices.ts";
 import { DeskApi, StaffTicketsApi } from "./StaffTickets.ts";
 import { StaffStatementsApi } from "./Statements.ts";
 import { StoresApi } from "./Stores.ts";
+import { StaffTrackingLinksApi } from "./TrackingLinks.ts";
 import { TrialsApi } from "./Trials.ts";
 import { UnenteredApi } from "./Unentered.ts";
 import { UsersApi } from "./Users.ts";
@@ -87,6 +88,7 @@ const staff = HttpApi.make("staff")
   .add(
     StaffBillingApi,
     StaffAffiliatesApi,
+    StaffTrackingLinksApi,
     LogsApi,
     DecisionsApi,
     OverviewApi,

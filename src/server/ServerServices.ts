@@ -14,7 +14,7 @@ import { Database } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { asked, Office } from "./Operation.ts";
 import { inOwn } from "./ProductSales.ts";
-import { isRecurring, itemName, itemTaxable, monthly } from "./ReportQueries.ts";
+import { isRecurring, itemName, itemTaxed, monthly } from "./ReportQueries.ts";
 import * as Taxes from "./Taxes.ts";
 import { worth } from "./Worths.ts";
 
@@ -31,7 +31,7 @@ export const byProduct = Effect.fn("ServerServices.byProduct")(function* (id: Se
   const { read } = yield* Database;
   const money = yield* inOwn;
   const parent = alias(services, "parent");
-  const earned = sql`sum(${worth(monthly(services, itemTaxable, { relieved: yield* Taxes.relieved }))})
+  const earned = sql`sum(${worth(monthly(services, itemTaxed, { relieved: yield* Taxes.relieved }))})
     filter (where ${isRecurring(services)})`;
   const found = yield* read
     .select({
@@ -69,7 +69,7 @@ export const incomesOf = Effect.fn("ServerServices.incomesOf")(function* (ids: R
   const found = yield* read
     .select({
       id: services.id,
-      worth: sql`${worth(monthly(services, itemTaxable, { relieved: yield* Taxes.relieved }))}`.mapWith(
+      worth: sql`${worth(monthly(services, itemTaxed, { relieved: yield* Taxes.relieved }))}`.mapWith(
         globalThis.Number,
       ),
     })

@@ -1,0 +1,902 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "2fddb389-b826-4662-9d7a-5f179217ba60",
+  "prevIds": [
+    "b95bc761-7b47-45b3-bbc4-f2151f23c26d",
+    "e528418d-2734-4f7f-addf-d65c10c54070"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "tax_classes"
+      ],
+      "writes": [
+        "s|tbl|public.tax_classes",
+        "n|tbl|public.tax_classes",
+        "e|tbl|public.tax_classes",
+        "n|rel|public.tax_classes",
+        "n|type|public.tax_classes",
+        "n|rel|public.tax_classes_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "products",
+        "tax_class_id"
+      ],
+      "writes": [
+        "s|col|public.products.tax_class_id",
+        "n|col|public.products.tax_class_id",
+        "e|col|public.products.tax_class_id"
+      ],
+      "reads": [
+        "n|tbl|public.products",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "tax_rules",
+        "tax_class_id"
+      ],
+      "writes": [
+        "s|col|public.tax_rules.tax_class_id",
+        "n|col|public.tax_rules.tax_class_id",
+        "e|col|public.tax_rules.tax_class_id"
+      ],
+      "reads": [
+        "n|tbl|public.tax_rules",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "tax_rules",
+        "divided"
+      ],
+      "writes": [
+        "s|col|public.tax_rules.divided",
+        "n|col|public.tax_rules.divided",
+        "e|col|public.tax_rules.divided"
+      ],
+      "reads": [
+        "n|tbl|public.tax_rules",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "tlds",
+        "tax_class_id"
+      ],
+      "writes": [
+        "s|col|public.tlds.tax_class_id",
+        "n|col|public.tlds.tax_class_id",
+        "e|col|public.tlds.tax_class_id"
+      ],
+      "reads": [
+        "n|tbl|public.tlds",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "billables",
+        "tax_class_id"
+      ],
+      "writes": [
+        "s|col|public.billables.tax_class_id",
+        "n|col|public.billables.tax_class_id",
+        "e|col|public.billables.tax_class_id"
+      ],
+      "reads": [
+        "n|tbl|public.billables",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "corrections",
+        "charges"
+      ],
+      "writes": [
+        "s|col|public.corrections.charges",
+        "n|col|public.corrections.charges",
+        "e|col|public.corrections.charges"
+      ],
+      "reads": [
+        "n|tbl|public.corrections",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "invoice_items",
+        "tax_class_id"
+      ],
+      "writes": [
+        "s|col|public.invoice_items.tax_class_id",
+        "n|col|public.invoice_items.tax_class_id",
+        "e|col|public.invoice_items.tax_class_id"
+      ],
+      "reads": [
+        "n|tbl|public.invoice_items",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "invoice_items",
+        "code"
+      ],
+      "writes": [
+        "s|col|public.invoice_items.code",
+        "n|col|public.invoice_items.code",
+        "e|col|public.invoice_items.code"
+      ],
+      "reads": [
+        "n|tbl|public.invoice_items",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "invoices",
+        "taxes"
+      ],
+      "writes": [
+        "s|col|public.invoices.taxes",
+        "n|col|public.invoices.taxes",
+        "e|col|public.invoices.taxes"
+      ],
+      "reads": [
+        "n|tbl|public.invoices",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "invoices",
+        "charges"
+      ],
+      "writes": [
+        "s|col|public.invoices.charges",
+        "n|col|public.invoices.charges",
+        "e|col|public.invoices.charges"
+      ],
+      "reads": [
+        "n|tbl|public.invoices",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "quote_items",
+        "tax_class_id"
+      ],
+      "writes": [
+        "s|col|public.quote_items.tax_class_id",
+        "n|col|public.quote_items.tax_class_id",
+        "e|col|public.quote_items.tax_class_id"
+      ],
+      "reads": [
+        "n|tbl|public.quote_items",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "ticket_fees",
+        "tax_class_id"
+      ],
+      "writes": [
+        "s|col|public.ticket_fees.tax_class_id",
+        "n|col|public.ticket_fees.tax_class_id",
+        "e|col|public.ticket_fees.tax_class_id"
+      ],
+      "reads": [
+        "n|tbl|public.ticket_fees",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "recreate_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "tax_rules",
+        "tax_rules_region_taken"
+      ],
+      "writes": [
+        "s|idx|public.tax_rules_region_taken",
+        "n|idx|public.tax_rules_region_taken",
+        "e|idx|public.tax_rules_region_taken",
+        "n|rel|public.tax_rules_region_taken"
+      ],
+      "reads": [
+        "n|tbl|public.tax_rules",
+        "n|sch|public",
+        "n|col|public.tax_rules.level"
+      ],
+      "sharedWrites": [],
+      "sqlHash": "fa7307e5ad5cfb01"
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "tax_classes",
+        "tax_classes_name_taken"
+      ],
+      "writes": [
+        "s|idx|public.tax_classes_name_taken",
+        "n|idx|public.tax_classes_name_taken",
+        "e|idx|public.tax_classes_name_taken",
+        "n|rel|public.tax_classes_name_taken"
+      ],
+      "reads": [
+        "n|tbl|public.tax_classes",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "products"
+      ],
+      "writes": [
+        "s|fk|public.products.products_tax_class_id_tax_classes_id_fkey",
+        "n|fk|public.products.products_tax_class_id_tax_classes_id_fkey",
+        "e|fk|public.products.products_tax_class_id_tax_classes_id_fkey",
+        "n|con|public.products.products_tax_class_id_tax_classes_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.products",
+        "n|sch|public",
+        "n|tbl|public.tax_classes",
+        "n|sch|public",
+        "n|col|public.products.tax_class_id",
+        "n|col|public.tax_classes.id",
+        "e|uniqueness|public.tax_classes.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "tax_rules"
+      ],
+      "writes": [
+        "s|fk|public.tax_rules.tax_rules_tax_class_id_tax_classes_id_fkey",
+        "n|fk|public.tax_rules.tax_rules_tax_class_id_tax_classes_id_fkey",
+        "e|fk|public.tax_rules.tax_rules_tax_class_id_tax_classes_id_fkey",
+        "n|con|public.tax_rules.tax_rules_tax_class_id_tax_classes_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.tax_rules",
+        "n|sch|public",
+        "n|tbl|public.tax_classes",
+        "n|sch|public",
+        "n|col|public.tax_rules.tax_class_id",
+        "n|col|public.tax_classes.id",
+        "e|uniqueness|public.tax_classes.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "tlds"
+      ],
+      "writes": [
+        "s|fk|public.tlds.tlds_tax_class_id_tax_classes_id_fkey",
+        "n|fk|public.tlds.tlds_tax_class_id_tax_classes_id_fkey",
+        "e|fk|public.tlds.tlds_tax_class_id_tax_classes_id_fkey",
+        "n|con|public.tlds.tlds_tax_class_id_tax_classes_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.tlds",
+        "n|sch|public",
+        "n|tbl|public.tax_classes",
+        "n|sch|public",
+        "n|col|public.tlds.tax_class_id",
+        "n|col|public.tax_classes.id",
+        "e|uniqueness|public.tax_classes.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "billables"
+      ],
+      "writes": [
+        "s|fk|public.billables.billables_tax_class_id_tax_classes_id_fkey",
+        "n|fk|public.billables.billables_tax_class_id_tax_classes_id_fkey",
+        "e|fk|public.billables.billables_tax_class_id_tax_classes_id_fkey",
+        "n|con|public.billables.billables_tax_class_id_tax_classes_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.billables",
+        "n|sch|public",
+        "n|tbl|public.tax_classes",
+        "n|sch|public",
+        "n|col|public.billables.tax_class_id",
+        "n|col|public.tax_classes.id",
+        "e|uniqueness|public.tax_classes.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "quote_items"
+      ],
+      "writes": [
+        "s|fk|public.quote_items.quote_items_tax_class_id_tax_classes_id_fkey",
+        "n|fk|public.quote_items.quote_items_tax_class_id_tax_classes_id_fkey",
+        "e|fk|public.quote_items.quote_items_tax_class_id_tax_classes_id_fkey",
+        "n|con|public.quote_items.quote_items_tax_class_id_tax_classes_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.quote_items",
+        "n|sch|public",
+        "n|tbl|public.tax_classes",
+        "n|sch|public",
+        "n|col|public.quote_items.tax_class_id",
+        "n|col|public.tax_classes.id",
+        "e|uniqueness|public.tax_classes.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "ticket_fees"
+      ],
+      "writes": [
+        "s|fk|public.ticket_fees.ticket_fees_tax_class_id_tax_classes_id_fkey",
+        "n|fk|public.ticket_fees.ticket_fees_tax_class_id_tax_classes_id_fkey",
+        "e|fk|public.ticket_fees.ticket_fees_tax_class_id_tax_classes_id_fkey",
+        "n|con|public.ticket_fees.ticket_fees_tax_class_id_tax_classes_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.ticket_fees",
+        "n|sch|public",
+        "n|tbl|public.tax_classes",
+        "n|sch|public",
+        "n|col|public.ticket_fees.tax_class_id",
+        "n|col|public.tax_classes.id",
+        "e|uniqueness|public.tax_classes.id"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "tax_rules"
+      ],
+      "writes": [
+        "s|ck|public.tax_rules.tax_rules_divided",
+        "n|ck|public.tax_rules.tax_rules_divided",
+        "e|ck|public.tax_rules.tax_rules_divided",
+        "n|con|public.tax_rules.tax_rules_divided"
+      ],
+      "reads": [
+        "n|tbl|public.tax_rules",
+        "n|sch|public",
+        "n|col|public.tax_rules.divided",
+        "n|col|public.tax_rules.country",
+        "n|col|public.tax_rules.area",
+        "n|col|public.tax_rules.level",
+        "n|col|public.tax_rules.follows"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "tax_classes",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "products",
+        "name": "tax_class_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tax_classes",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "uuidv7()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tax_classes",
+        "name": "name",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tax_classes",
+        "name": "code",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "''",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tax_rules",
+        "name": "tax_class_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tax_rules",
+        "name": "divided",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tlds",
+        "name": "tax_class_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "billables",
+        "name": "tax_class_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "corrections",
+        "name": "charges",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "invoice_items",
+        "name": "tax_class_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "invoice_items",
+        "name": "code",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "''",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "invoices",
+        "name": "taxes",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "invoices",
+        "name": "charges",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quote_items",
+        "name": "tax_class_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ticket_fees",
+        "name": "tax_class_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tax_classes",
+        "name": "tax_classes_name_taken",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "lower(\"name\")",
+            "isExpression": true,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "products",
+        "name": "products_tax_class_id_tax_classes_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "tax_class_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "tax_classes",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tax_rules",
+        "name": "tax_rules_tax_class_id_tax_classes_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "tax_class_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "tax_classes",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tlds",
+        "name": "tlds_tax_class_id_tax_classes_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "tax_class_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "tax_classes",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "billables",
+        "name": "billables_tax_class_id_tax_classes_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "tax_class_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "tax_classes",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quote_items",
+        "name": "quote_items_tax_class_id_tax_classes_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "tax_class_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "tax_classes",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ticket_fees",
+        "name": "ticket_fees_tax_class_id_tax_classes_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "tax_class_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "tax_classes",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tax_classes",
+        "name": "tax_classes_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tax_rules",
+        "name": "tax_rules_divided",
+        "value": "not \"divided\" or (\"country\" is not null and \"country\" = 'IN' and \"area\" is null and \"level\" = 1 and \"follows\" is null)",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "indexes\u0000[\"public\",\"tax_rules_region_taken\"]",
+      "set": {
+        "columns": [
+          {
+            "value": "level",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "coalesce(\"tax_class_id\"::text, '')",
+            "isExpression": true,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "coalesce(\"country\", '')",
+            "isExpression": true,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "lower(coalesce(\"area\", ''))",
+            "isExpression": true,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ]
+      }
+    }
+  ]
+}

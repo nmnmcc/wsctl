@@ -60,9 +60,12 @@ export const document: Messages["document"] = {
   others: (count) => `mais ${count.text}`,
   valueAddedTax: "IVA",
   anyTax: "Imposto",
+  code: "Código",
+  supplyPlace: "Local da prestação",
   past: "Esta é uma cópia de uma fatura emitida pelo nosso sistema anterior.",
   pastLine: "Conforme a fatura emitida pelo nosso sistema anterior",
   reverseCharge: "Autoliquidação do IVA (reverse charge)",
+  onReverseCharge: "Reverse charge",
   total: "Total",
   deposit: (share) => `Entrada de ${share}, ao aceitar`,
   rest: (days) =>

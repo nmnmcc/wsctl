@@ -360,6 +360,9 @@ export type TaxIdCheckId = typeof TaxIdCheckId.Type;
 export const TaxRuleId = id().pipe(Schema.brand("TaxRuleId"));
 export type TaxRuleId = typeof TaxRuleId.Type;
 
+export const TaxClassId = id().pipe(Schema.brand("TaxClassId"));
+export type TaxClassId = typeof TaxClassId.Type;
+
 export const FormerPasswordId = id().pipe(Schema.brand("FormerPasswordId"));
 export type FormerPasswordId = typeof FormerPasswordId.Type;
 export const LetInId = id().pipe(Schema.brand("LetInId"));
@@ -478,3 +481,6 @@ export type SettingsPlanId = typeof SettingsPlanId.Type;
 
 export const TrialId = id().pipe(Schema.brand("TrialId"));
 export type TrialId = typeof TrialId.Type;
+
+export const TrackingLinkId = id().pipe(Schema.brand("TrackingLinkId"));
+export type TrackingLinkId = typeof TrackingLinkId.Type;

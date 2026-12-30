@@ -88,6 +88,7 @@ export const frame: StaffTexts["frame"] = {
     pictures: "沒有圖片",
     priceChanges: "沒有價格調整",
     promotions: "沒有優惠活動",
+    trackingLinks: "沒有追蹤連結",
     replies: "沒有預設回覆",
     rules: "沒有規則",
     texts: "沒有文字",

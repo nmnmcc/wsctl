@@ -18,7 +18,7 @@ import type { Term } from "#domain/Reports";
 import { Database } from "./database/Database.ts";
 import * as Domains from "./Domains.ts";
 import * as Held from "./Held.ts";
-import { asked, Office } from "./Operation.ts";
+import { asked } from "./Operation.ts";
 import { ofPayer, payerFrom } from "./Reference.ts";
 import * as ServiceList from "./ServiceList.ts";
 import * as Taxes from "./Taxes.ts";
@@ -103,7 +103,7 @@ export const summary = Effect.fn("CustomerProducts.summary")(function* (
   customerId: CustomerId,
   selection: CustomerProductSelection,
 ) {
-  const { settings } = yield* Office;
+  const taxedAs = yield* Taxes.ofDomains;
   const { due, money } = yield* payerOf(customerId);
   const held = yield* all(customerId);
   const { search } = selection;
@@ -113,9 +113,9 @@ export const summary = Effect.fn("CustomerProducts.summary")(function* (
   const paid = Array.flatMap(held, (each) => {
     const term = termIn(each);
     const months = monthsIn(term);
-    const taxable = each._tag === "Domain" ? settings.taxDomains : each.taxable;
+    const what = each._tag === "Domain" ? taxedAs(each.name) : each.taxed;
     return each.due?.isAutomatic === true && months !== null && each.recurringAmount > 0
-      ? [{ term, months, amount: due(each.recurringAmount, { taxable }).amount }]
+      ? [{ term, months, amount: due(each.recurringAmount, what).amount }]
       : [];
   });
   const terms = Array.dedupe(Array.map(Array.sortWith(paid, Struct.get("months"), Order.Number), Struct.get("term")));

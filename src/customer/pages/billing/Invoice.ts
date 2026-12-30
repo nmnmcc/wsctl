@@ -3,13 +3,14 @@ import { Array, DateTime, Schema } from "effect";
 import { Command, Component, Router, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
+import { BelowLine, RateColumn } from "#components/BilledLine";
 import { DownloadButton, LinkButton } from "#components/Button";
 import { ElectronicLinks } from "#components/Electronic";
 import { Front } from "#components/Front";
 import { LoadedPage } from "#components/Loaded";
 import * as More from "#components/More";
 import { Page } from "#components/Page";
-import { FieldLines, PartyLines } from "#components/PartyLines";
+import { PartyLines } from "#components/PartyLines";
 import { Detail, Figures, Part } from "#components/Record";
 import { Day, Facts, Moment, Notice, Recent, Status } from "#components/Show";
 import { InvoiceBadge, lateText } from "#components/Status";
@@ -358,6 +359,7 @@ export const Invoice = Html.component({
                       [document.purchaseOrder, invoice.purchaseOrder],
                       [document.billTo, PartyLines(h, words, invoice.buyer, invoice.fields)],
                       [own.issuer, PartyLines(h, words, invoice.seller)],
+                      [document.supplyPlace, invoice.supplyPlace],
                       [
                         own.files,
                         isReceived(invoice.einvoice)
@@ -441,9 +443,10 @@ export const Invoice = Html.component({
                       cell: (line) =>
                         h.div.children(
                           isCancelled ? h.s(line.description) : line.description,
-                          FieldLines(h, words, line.fields),
+                          BelowLine(h, words, line, invoice.seller),
                         ),
                     },
+                    ...RateColumn(words, lines),
                     {
                       name: document.amount,
                       cell: ({ amount }) => {

@@ -190,11 +190,13 @@ export const records: Messages["records"] = {
   settings: "Einstellungen",
   taskList: "Aufgabenliste",
   taxRule: "Steuerregel",
+  taxClass: "Steuerklasse",
   taxReturn: "Steuererklärung",
   template: "E-Mail-Vorlage",
   ticketRule: "Regel für Anfragen",
   ticketStatus: "Status für Anfragen",
   tld: "Domainendung",
+  trackingLink: "Tracking-Link",
   user: "Person",
 };
 

@@ -1,8 +1,9 @@
 /** What the lists and views read of the records that others belong to. */
 import { sql } from "drizzle-orm";
+import { Struct } from "effect";
 
 import type { Amount } from "#domain/Amount";
-import { type Agreed, due, type Taxable, type Terms } from "#domain/Discount";
+import { type Agreed, due, type Terms } from "#domain/Discount";
 import type { OpenDispute } from "#domain/Disputes";
 import { type HoldKind, isPaying } from "#domain/Hold";
 import type { BankAccountId } from "#domain/Ids";
@@ -53,13 +54,13 @@ export const payerFrom = ({ group, id, money: currency, name, ...taxed }: Payer,
   const terms: Terms = { discount: group?.discount ?? Rate.zero, relief };
   /** What an invoice for all of it comes to, with its taxes. */
   const total = (lines: ReadonlyArray<Tax.Line>): Money => ({ amount: Tax.compute(policy, lines).total, currency });
-  const dueOf = (agreed: Agreed, what: Taxable) => due(agreed, terms, what);
+  const dueOf = (agreed: Agreed, what: Tax.Taxable) => due(agreed, terms, what);
   return {
     customer: { id, name },
     money: (amount: Amount): Money => ({ amount, currency }),
-    due: (agreed: Agreed, what: Taxable): Money => ({ amount: dueOf(agreed, what), currency }),
+    due: (agreed: Agreed, what: Tax.Taxable): Money => ({ amount: dueOf(agreed, what), currency }),
     /** The same as customers read it in their own account: what they pay in the end, with the taxes. */
-    whole: (agreed: Agreed, what: Taxable): Money => total([{ amount: dueOf(agreed, what), taxable: what.taxable }]),
+    whole: (agreed: Agreed, what: Tax.Taxable): Money => total([{ ...what, amount: dueOf(agreed, what) }]),
     dueOf,
     total,
   };
@@ -94,14 +95,14 @@ interface Item {
   readonly product: Pick<typeof ProductName.Type, "name"> | null;
 }
 
-/** Whether a service is taxed: as its product is, or as staff have written it. */
+/** What a service is taxed as: what its product is, or as staff have written it. */
 export const itemTaxable = ({
   custom,
   product,
 }: {
   readonly custom: CustomItem | null;
-  readonly product: Taxable | null;
-}) => custom ?? product ?? { taxable: true };
+  readonly product: Tax.Taxable | null;
+}): Tax.Taxable => Struct.pick(custom ?? product ?? { taxable: true, taxClassId: null }, ["taxable", "taxClassId"]);
 
 /** What a service is called. It is one of the products or something else, and the database sees to that. */
 export const itemName = ({ custom, product }: Item): Translated => (custom ?? product)?.name ?? {};

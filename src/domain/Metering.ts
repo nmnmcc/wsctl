@@ -12,11 +12,12 @@ import { Array, Option, pipe, Schema, Struct } from "effect";
 
 import * as Amount from "./Amount.ts";
 import * as CalendarDate from "./CalendarDate.ts";
-import { charged, type Taxable, type Terms } from "./Discount.ts";
+import { charged, type Terms } from "./Discount.ts";
 import { MeterId } from "./Ids.ts";
 import { Money } from "./Money.ts";
 import { expects } from "./Problem.ts";
 import { InvoiceMention } from "./Reference.ts";
+import type * as Tax from "./Tax.ts";
 import { CurrencyCode } from "./Text.ts";
 import { Metric } from "./Vocabulary.ts";
 
@@ -115,7 +116,7 @@ export const UsagePrices = Schema.Record(Metric, Schema.NullOr(UsagePrice));
 export type UsagePrices = typeof UsagePrices.Type;
 
 /** What a customer is charged of the prices in the list, with their discount and without taxes that they do not pay. */
-export const tariffFor = (tariff: Tariff, terms: Terms, what: Taxable): Tariff => ({
+export const tariffFor = (tariff: Tariff, terms: Terms, what: Tax.Taxable): Tariff => ({
   ...tariff,
   steps: Array.map(tariff.steps, ({ from, price }) => ({
     from,

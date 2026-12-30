@@ -112,7 +112,7 @@ const serviceOf = (order: OrderId) =>
 
 /** A plan that customers pay for by the month, and for being set up. */
 const plan = Effect.gen(function* () {
-  const id = yield* World.addProduct({ prices: { monthly: 1000 }, values: { taxable: true } });
+  const id = yield* World.addProduct({ prices: { monthly: 1000 }, values: { taxable: true, taxClassId: null } });
   yield* operation(
     Writer.use((writer) =>
       writer
@@ -399,7 +399,10 @@ layer(World.layer, { buildPerTest: true })("A contract from which a private cust
   test.effect("pays with what has come for the rest of an order first, and foretells to the cent what is left", () =>
     Effect.gen(function* () {
       const { id } = yield* consumer;
-      const productId = yield* World.addProduct({ prices: { monthly: 333 }, values: { taxable: true } });
+      const productId = yield* World.addProduct({
+        prices: { monthly: 333 },
+        values: { taxable: true, taxClassId: null },
+      });
       const { invoice, order } = yield* place(id, { products: Array.replicate(World.cartProduct(productId), 3) }, true);
       yield* payOnline(invoice, "card-1", 700);
       const { parts } = yield* view(id, order.id);
@@ -426,7 +429,10 @@ layer(World.layer, { buildPerTest: true })("A contract from which a private cust
   test.effect("can be withdrawn from in parts, which come to no more than all of it", () =>
     Effect.gen(function* () {
       const { id } = yield* consumer;
-      const productId = yield* World.addProduct({ prices: { monthly: 333 }, values: { taxable: true } });
+      const productId = yield* World.addProduct({
+        prices: { monthly: 333 },
+        values: { taxable: true, taxClassId: null },
+      });
       const { invoice, order } = yield* place(id, { products: Array.replicate(World.cartProduct(productId), 3) }, true);
       yield* World.pay(invoice, "transfer-1");
       yield* World.work;
@@ -480,7 +486,7 @@ layer(World.layer, { buildPerTest: true })("A contract from which a private cust
     Effect.gen(function* () {
       const { id } = yield* consumer;
       const productId = yield* plan;
-      const addon = yield* World.addAddon(productId, 200, 0, "monthly", { taxable: true });
+      const addon = yield* World.addAddon(productId, 200, 0, "monthly", { taxable: true, taxClassId: null });
       const { invoice, order } = yield* place(id, { products: [World.cartProduct(productId)] }, true);
       yield* World.pay(invoice, "transfer-1");
       yield* World.work;
@@ -607,7 +613,11 @@ layer(World.layer, { buildPerTest: true })("The right to withdraw from a contrac
     Effect.gen(function* () {
       const { id } = yield* consumer;
       const small = yield* plan;
-      const large = yield* World.addProduct({ prices: { monthly: 4100 }, package: "large", values: { taxable: true } });
+      const large = yield* World.addProduct({
+        prices: { monthly: 4100 },
+        package: "large",
+        values: { taxable: true, taxClassId: null },
+      });
       yield* World.makeExchangeable(small, large);
       const { invoice, order } = yield* place(id, { products: [World.cartProduct(small)] }, true);
       yield* World.pay(invoice, "transfer-1");

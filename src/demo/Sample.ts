@@ -76,8 +76,10 @@ import {
 import { TaxReturnInput } from "#domain/TaxReturns";
 import { TaxRuleInput } from "#domain/TaxRules";
 import { OwnTemplateInput } from "#domain/Templates";
+import { Slug } from "#domain/Text";
 import { TicketRuleInput } from "#domain/TicketRules";
 import { TodoInput } from "#domain/Todos";
+import { TrackingLinkInput } from "#domain/TrackingLinks";
 import type { InEach } from "#domain/Translated";
 import { type ExtensionLabel, NewsPlace } from "#domain/Vocabulary";
 
@@ -333,7 +335,7 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
     ],
     ({ rate, ...rule }) =>
       Effect.flatMap(
-        given(TaxRuleInput, { level: 1, area: null, source: { _tag: "Fixed", rate }, ...rule }),
+        given(TaxRuleInput, { level: 1, area: null, taxClassId: null, source: { _tag: "Fixed", rate }, ...rule }),
         (payload) => setup.addTaxRule({ payload }),
       ),
   );
@@ -671,6 +673,7 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
     temporaryUnder: null,
     nameservers: [],
     taxable: true,
+    taxClassId: null,
     withdrawable: "throughout",
     status: "listed",
     welcomeTemplateId: null,
@@ -1141,6 +1144,7 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
         acceptanceRequired: false,
         label: labels[extension] ?? null,
         categories: [extension.length === 2 ? countries : everywhere],
+        taxClassId: null,
         graceDays: null,
         redemptionDays: null,
         renewDaysBefore: null,
@@ -1191,6 +1195,14 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
     notes: "",
   };
   const today = yield* Company.today;
+  const promotionId = yield* catalog.addPromotion({
+    payload: yield* given(PromotionInput, {
+      ...promotion,
+      code: "WELCOME",
+      discount: { _tag: "Percent", rate: 10_000 },
+      maxUses: 100,
+    }),
+  });
   const promotions: ReadonlyArray<typeof PromotionInput.Encoded> = [
     {
       ...promotion,
@@ -1198,7 +1210,6 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
       discount: { _tag: "Percent", rate: 50_000 },
       domains: { extensions: [], kinds: ["transfer"], years: [] },
     },
-    { ...promotion, code: "WELCOME", discount: { _tag: "Percent", rate: 10_000 }, maxUses: 100 },
     {
       ...promotion,
       code: "BUSINESS",
@@ -1214,6 +1225,14 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
   ];
   yield* Effect.forEach(promotions, (one) =>
     Effect.flatMap(given(PromotionInput, one), (payload) => catalog.addPromotion({ payload })),
+  );
+  const link = { promotionId: null, days: 30 };
+  const links: ReadonlyArray<typeof TrackingLinkInput.Encoded> = [
+    { ...link, name: "Flyer at the trade fair", slug: "fair", target: "/domain-search" },
+    { ...link, name: "Newsletter in spring", slug: "spring", target: "/store", promotionId },
+  ];
+  yield* Effect.forEach(links, (one) =>
+    Effect.flatMap(given(TrackingLinkInput, one), (payload) => staff.staffTrackingLinks.add({ payload })),
   );
   return { machine, migration, starter, storage, shop };
 });
@@ -2284,9 +2303,14 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
     address: people[0].address,
   };
   const placement = { gateway: "banktransfer", notes: "", referrer: null, registrant: null } as const;
+  // The newsletter has brought her.
+  const link = "spring";
+  yield* visitor.customer.trackingLinks.follow({ params: { slug: Slug.make(link) } });
+  yield* visitor.customer.trackingLinks.begin({ params: { slug: Slug.make(link) } });
   const placed = yield* visitor.customer.orders.place({
     payload: yield* given(Placement, {
       ...placement,
+      link,
       registrant,
       notes: "Please start on Monday.",
       cart: {
@@ -2520,6 +2544,7 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
       description: "Neue Startseite",
       terms: { _tag: "Hours", hours: 8, rate: 6000 },
       taxable: true,
+      taxClassId: null,
       offer: { details: "Entwurf, Umsetzung und eine Runde mit Änderungen.", dueOn: null },
     }),
   });
@@ -2610,7 +2635,7 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
     payload: yield* given(InvoiceInput, {
       due: CalendarDate.addDays(today, 14),
       notes: "",
-      lines: [{ description: "Beratung, 2,5 Stunden", amount: 22_500, taxable: true }],
+      lines: [{ description: "Beratung, 2,5 Stunden", amount: 22_500, taxable: true, taxClassId: null }],
     }),
   });
   yield* office.staff.staffBilling.issueInvoice({ params: { id: advice }, payload: { announce: true } });
@@ -2652,6 +2677,7 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
       description: "Pflege der Websites",
       worth: { _tag: "Hours", hours: 1.5, rate: 9000 },
       taxable: true,
+      taxClassId: null,
       plan: { _tag: "NextInvoice" },
       note: "",
     }),
@@ -2689,6 +2715,7 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
           unitPrice: 4900,
           discount: 10_000,
           taxable: true,
+          taxClassId: null,
         },
       ],
       deposit: { share: 30_000, restAfter: 14 },
@@ -2736,6 +2763,7 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
           unitPrice: 9000,
           discount: 10_000,
           taxable: true,
+          taxClassId: null,
           product: { productId: machine, cycle: "annually", domain: null },
         },
       ],

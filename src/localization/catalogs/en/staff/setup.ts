@@ -1000,6 +1000,9 @@ export const setup = {
     published: "Published rate",
     /** The rate that this member state of the European Union has published. */
     publishedIn: (country: string) => `Published rate: ${country}`,
+    /** The tax of India, which is one for the buyer and two or one on the invoice. */
+    divided: "GST, divided by state",
+    dividedHint: "Within the same state as CGST and SGST or UTGST, to other states as IGST",
     rate: "Rate",
     range: (least: string, most: string) => `${least} to ${most}`,
     /** Stands in one row for the states in which no customer is. */
@@ -1034,6 +1037,20 @@ export const setup = {
     unionUntaxed: "Untaxed areas",
     unionAreas: "Canary Islands, Ceuta and Melilla: 0%",
     unionAdd: (count: Count) => `Add rules: ${count.text}`,
+    /** What is taxed otherwise than the rest, or has a code for the authorities. */
+    classes: {
+      title: "Tax classes",
+      one: "Tax class",
+      add: "New tax class",
+      edit: "Edit tax class",
+      empty: "No tax classes: all products are taxed alike",
+      none: "None",
+      everything: "Everything",
+      nameHint: "For staff only, such as “Books”",
+      code: "Classification code",
+      codeHint: "HSN or SAC in India, commodity code elsewhere. Invoices state it",
+      removal: "The tax rules for it are deleted as well",
+    },
   },
   plugins: {
     type: "Type",

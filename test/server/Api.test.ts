@@ -256,6 +256,8 @@ describe("The contract", () => {
       "mandates.view",
       "mandates.give",
       "affiliateLinks.visit",
+      "trackingLinks.follow",
+      "trackingLinks.begin",
       "store.front",
       "store.section",
       "store.product",
@@ -1724,7 +1726,7 @@ layer(services, { buildPerTest: true })("The API", (test) => {
       const [filter] = yield* refusal(`/api/staff/invoices?customer=${id}`);
       assert.strictEqual(filter?.place, "query.customer");
       assert.include(filter?.message, "customerId");
-      const line = { description: "Consulting", amount: 100, taxable: false, quantity: 3 };
+      const line = { description: "Consulting", amount: 100, taxable: false, taxClassId: null, quantity: 3 };
       const [quantity] = yield* refusal(
         `/api/staff/customers/${id}/invoices`,
         posting({ due: "2025-02-01", notes: "", lines: [line] }),

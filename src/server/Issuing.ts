@@ -1,11 +1,12 @@
 /** How a document becomes final: it gets its number, and says who issues and who pays it as they are then. */
 import { eq } from "drizzle-orm";
-import { Array, Effect, Equal, Predicate, Struct } from "effect";
+import { Array, Effect, Equal, Option, Predicate, Struct } from "effect";
 
 import { type Buyer, contactName } from "#domain/Accounts";
 import type { Whereabouts } from "#domain/Address";
 import * as CalendarDate from "#domain/CalendarDate";
 import type { ContactId } from "#domain/Ids";
+import { india, supplyOf } from "#domain/IndianTax";
 import type { Language } from "#domain/Language";
 import type { Party } from "#domain/Party";
 import { chargedFirst } from "#domain/Pursuit";
@@ -19,8 +20,9 @@ import * as Electronic from "./Electronic.ts";
 import type { Invoice } from "./Ledger.ts";
 import * as Numbers from "./Numbers.ts";
 import { Account, known, Office } from "./Operation.ts";
-import { companyLines, type Placed, postalOf } from "./Places.ts";
+import { areaName, companyLines, type Placed, postalOf } from "./Places.ts";
 import * as Submissions from "./Submissions.ts";
+import * as TaxClasses from "./TaxClasses.ts";
 import { termsOf } from "./Terms.ts";
 
 /** The operator as a document in a language names them now. */
@@ -29,8 +31,16 @@ export const sellerOf = (settings: Settings, language: Language): Party => ({
   company: "",
   taxId: settings.companyTaxId,
   country: companyCountry(settings),
+  area: settings.companyAddress?.area ?? "",
   address: companyLines(settings, language),
 });
+
+/** The state in which something is supplied, with its number, as a tax invoice of India names it. Empty anywhere else. */
+export const supplyPlaceOf = ({ buyer, seller }: Readonly<Record<"buyer" | "seller", Party>>): string =>
+  Option.match(supplyOf(seller, buyer), {
+    onNone: () => "",
+    onSome: ({ number, state }) => `${areaName(india, state)} (${number})`,
+  });
 
 /** Whoever pays, at a place that there is. */
 export interface Payer extends Omit<Buyer, "address"> {
@@ -43,6 +53,7 @@ export const buyerOf = ({ address, company, name, taxId }: Buyer): Party => ({
   company,
   taxId,
   country: address?.country ?? null,
+  area: address?.area ?? "",
   address: postalOf(address),
 });
 
@@ -78,8 +89,9 @@ const serviceOf = ({ kind, serviceId }: Invoice["items"][number]) => (kind === "
 
 /**
  * Writes the custom fields that an invoice prints on it and on its lines for
- * services, as they are now. Like the names of who sells and who buys, they
- * are part of what it says, so that no later answer changes it.
+ * services, and the codes of what these sell, as they are now. Like the names
+ * of who sells and who buys, they are part of what it says, so that nothing
+ * changes it later.
  */
 export const fillIn = Effect.fn("Issuing.fillIn")(function* (invoice: Invoice) {
   const writer = yield* Writer;
@@ -91,14 +103,16 @@ export const fillIn = Effect.fn("Issuing.fillIn")(function* (invoice: Invoice) {
   if (!Equal.equals(invoice.fields, ofCustomer)) {
     yield* writer.update(invoices).set({ fields: ofCustomer }).where(eq(invoices.id, invoice.id));
   }
+  const codeOf = yield* TaxClasses.codes;
   const items = yield* Effect.forEach(
     invoice.items,
     Effect.fnUntraced(function* (item) {
       const serviceId = serviceOf(item);
       const fields = serviceId === null ? [] : ofService(serviceId);
-      if (Equal.equals(item.fields, fields)) return item;
-      yield* writer.update(invoiceItems).set({ fields }).where(eq(invoiceItems.id, item.id));
-      return { ...item, fields };
+      const code = codeOf(item.taxClassId);
+      if (item.code === code && Equal.equals(item.fields, fields)) return item;
+      yield* writer.update(invoiceItems).set({ code, fields }).where(eq(invoiceItems.id, item.id));
+      return { ...item, code, fields };
     }),
   );
   return { ...invoice, fields: ofCustomer, items } satisfies Invoice;

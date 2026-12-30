@@ -9,6 +9,7 @@ import { isRecurring } from "#domain/Cycle";
 import * as Discount from "#domain/Discount";
 import { amountOf, type OwnQuoteAcceptance, type QuoteInput, type QuoteLine } from "#domain/Quotes";
 import * as Rate from "#domain/Rate";
+import type * as Tax from "#domain/Tax";
 import type { Totals } from "#domain/Tax";
 import { during, named } from "#localization/Counted";
 
@@ -31,12 +32,12 @@ export const productIn = ({ cycle, domain, productId }: Pick<Item, "cycle" | "do
 export const keptOf = (product: QuoteLine["product"]) => product ?? { productId: null, cycle: null, domain: null };
 
 /** What is read with the lines of a quote, to know what each comes to. */
-export const ofItem = { product: { columns: { quantities: true, taxable: true } } } as const;
+export const ofItem = { product: { columns: { quantities: true, taxable: true, taxClassId: true } } } as const;
 
 /** Staff sell as many services as they like, also of what the store sells one by one. */
 const isScaling = ({ quantities }: Pick<Pricing.Product, "quantities">) => quantities === "scaling";
 
-type Priced = Pick<Item, "discount" | "quantity" | "taxable" | "unitPrice">;
+type Priced = Pick<Item, "discount" | "quantity" | "taxClassId" | "taxable" | "unitPrice">;
 
 /** An amount for each of some services, which are together what all of them cost. */
 const each = (amount: Amount.Amount, services: number) => Amount.allocate(amount, Array.replicate(1, services));
@@ -48,11 +49,13 @@ const each = (amount: Amount.Amount, services: number) => Amount.allocate(amount
 export const billedAs = ({
   product,
   taxable,
+  taxClassId,
   ...line
 }: Priced & { readonly product: Pick<Pricing.Product, "quantities"> | null }) =>
   Array.map(each(amountOf(line), product === null || isScaling(product) ? 1 : line.quantity), (amount) => ({
     amount,
     taxable,
+    taxClassId,
   }));
 
 /** What each further period costs of all that a line sells, with what a buyer pays less by now. The discount is for the first. */
@@ -62,7 +65,7 @@ export const renewalOf = (
     product,
     quantity,
     unitPrice,
-  }: Pick<Item, "cycle" | "quantity" | "unitPrice"> & { readonly product: Discount.Taxable | null },
+  }: Pick<Item, "cycle" | "quantity" | "unitPrice"> & { readonly product: Tax.Taxable | null },
   terms: Discount.Terms,
 ) =>
   product === null || cycle === null || !isRecurring(cycle)
@@ -74,7 +77,7 @@ const price = Effect.fnUntraced(function* (
   line: Pick<Item, "description"> & Priced & { readonly product: NonNullable<QuoteLine["product"]> },
   buyer: Pricing.Buyer,
 ) {
-  const { description, product: wanted, quantity: many, taxable, unitPrice } = line;
+  const { description, product: wanted, quantity: many, unitPrice } = line;
   const { wording } = buyer;
   const product = yield* Pricing.findProduct(wanted.productId, buyer.currency);
   if (product === undefined) return yield* refuse("product_not_available");
@@ -111,7 +114,7 @@ const price = Effect.fnUntraced(function* (
       ...content,
       description: during(wording, named(wording, description, { domain: wanted.domain, quantity }), content.period),
       amount,
-      taxable,
+      ...Struct.pick(line, ["taxable", "taxClassId"]),
       parts: [],
     })),
   }));

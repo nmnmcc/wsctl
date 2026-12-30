@@ -31,12 +31,13 @@ select 5 * (service - 1) + month as number, (service + 1) / 2 as customer, servi
 from generate_series(1, 20000) service, generate_series(1, 5) month;
 
 insert into invoices (id, customer_id, owed, number, status, issued_on, due_on, due_as_issued, paid_on, language, seller, buyer, subtotal,
-  tax1, tax2, total, tax1_name, tax2_name, tax1_rate, tax2_rate, tax_compound, tax_inclusive,
+  taxes, charges, total, tax_compound, tax_inclusive,
   groups_lines, tax_per_line, reverse_charge, paid, gateway, created_at)
 select pg_temp.id(bills.number), pg_temp.id(customer), true, 'INV-' || (100000 + bills.number),
   case when bills.paid then 'paid'::invoice_status else 'unpaid' end, bills.issued_on, bills.issued_on + 44, bills.issued_on + 44,
-  case when bills.paid then bills.issued_on end, 'en', pattern.seller, pattern.buyer, 500, 95, 0, 595, pattern.tax1_name,
-  pattern.tax2_name, 19000, 0, false, false, true, false, false,
+  case when bills.paid then bills.issued_on end, 'en', pattern.seller, pattern.buyer, 500, pattern.taxes,
+  jsonb_build_array(jsonb_build_object('level', 1, 'name', pattern.taxes -> 'tax1' -> 'name', 'rate', 19000, 'base', 500, 'amount', 95)),
+  595, false, false, true, false, false,
   case when bills.paid then 595 else 0 end, 'banktransfer', issued_at
 from bills, invoices pattern where pattern.number = 'INV-1';
 

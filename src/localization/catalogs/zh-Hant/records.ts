@@ -184,11 +184,13 @@ export const records: Messages["records"] = {
   settings: "設定",
   taskList: "任務清單",
   taxRule: "稅務規則",
+  taxClass: "稅務類別",
   taxReturn: "稅務申報",
   template: "郵件範本",
   ticketRule: "工單規則",
   ticketStatus: "工單狀態",
   tld: "網域後綴",
+  trackingLink: "追蹤連結",
   user: "使用者",
 };
 

@@ -67,9 +67,9 @@ import type { Content } from "./Invoices.ts";
 import { refuse } from "./Ledger.ts";
 import type { Item, Matters } from "./modules/Decider.ts";
 import { first, inPart, known, Office } from "./Operation.ts";
+import { standing } from "./OrderIncome.ts";
 import { abilitiesOf, registrarOf } from "./plugins/Registry.ts";
 import * as Premiums from "./Premiums.ts";
-import { standing } from "./Promotions.ts";
 import * as Reach from "./Reach.ts";
 import * as Services from "./Services.ts";
 import * as Stock from "./Stock.ts";
@@ -161,6 +161,7 @@ export const findProducts = Effect.fn("Pricing.findProducts")(function* (
           quantities: true,
           stock: true,
           taxable: true,
+          taxClassId: true,
           status: true,
         },
         where: { status: { in: [...SoldProductStatus.literals] } },
@@ -207,7 +208,7 @@ const add = (self: Discount.Fees, that: Discount.Fees): Discount.Fees => ({
 export const charged = (
   { price, setup }: Discount.Fees,
   { terms }: Pick<Buyer, "terms">,
-  what: Pick<Product, "taxable">,
+  what: Pick<Product, "taxClassId" | "taxable">,
 ): Discount.Fees => ({
   price: Discount.charged(price, terms, what),
   setup: Discount.charged(setup, terms, what),
@@ -661,7 +662,7 @@ const priced = Effect.fn("Pricing.product")(function* (
   const lessenedBy = Amount.sum(lessened.price, lessened.setup);
   const begun = charged({ price: amount, setup: fees.setup }, buyer, product);
   const lowered = applied?.recurring === true && off.price > 0;
-  const { taxable } = product;
+  const taxed = Struct.pick(product, ["taxable", "taxClassId"]);
   const name = wording.translate(product.name);
   const charge = (price: Amount.Amount) => charged({ price, setup: Amount.zero }, buyer, product).price;
   const lines: ReadonlyArray<Content & { readonly kind: "promo" | "service" | "setup" }> = [
@@ -669,7 +670,7 @@ const priced = Effect.fn("Pricing.product")(function* (
       kind: "service",
       description: Array.join([during(wording, named(wording, name, wanted), period), ...listed.labels], "\n· "),
       amount: begun.price,
-      taxable,
+      ...taxed,
       period,
       parts: Proration.explained(
         Proration.named(named(wording, name, wanted), Proration.charged(shares, begun.price, charge)),
@@ -677,7 +678,7 @@ const priced = Effect.fn("Pricing.product")(function* (
     },
     ...(begun.setup === 0
       ? []
-      : [{ kind: "setup" as const, description: words.setupFee(name), amount: begun.setup, taxable }]),
+      : [{ kind: "setup" as const, description: words.setupFee(name), amount: begun.setup, ...taxed }]),
     ...(applied === undefined || lessenedBy === 0
       ? []
       : [
@@ -685,7 +686,7 @@ const priced = Effect.fn("Pricing.product")(function* (
             kind: "promo" as const,
             description: words.promotion(applied.code, name),
             amount: Amount.negate(lessenedBy),
-            taxable,
+            ...taxed,
             period,
           },
         ]),
@@ -836,7 +837,7 @@ export const extraLine = Effect.fnUntraced(function* (
   { extra, name, period }: { readonly extra: DomainExtra; readonly name: HostName; readonly period: Cycle.Period },
   amount: Amount.Amount,
 ) {
-  const { settings } = yield* Office;
+  const taxedAs = yield* Taxes.ofDomains;
   return {
     kind: "domain_extra",
     description: during(
@@ -845,7 +846,7 @@ export const extraLine = Effect.fnUntraced(function* (
       period,
     ),
     amount,
-    taxable: settings.taxDomains,
+    ...taxedAs(name),
     period,
   } as const;
 });
@@ -861,9 +862,9 @@ const premiumsOf = Effect.fnUntraced(function* (items: ReadonlyArray<CartDomain>
   );
   const pricesOf = yield* Premiums.pricer;
   const to = yield* known(read.query.currencies.findFirst({ where: { code: currency } }));
-  return HashMap.filterMap(costs, (asked) => {
-    const prices = pricesOf(asked, to);
-    return Predicate.isNull(prices) ? Result.failVoid : Result.succeed({ costs: asked, ...prices });
+  return HashMap.filterMap(costs, (asked, name) => {
+    const prices = Option.flatMapNullishOr(extensionOf(name), (extension) => pricesOf(extension, asked, to));
+    return Option.isNone(prices) ? Result.failVoid : Result.succeed({ costs: asked, ...prices.value });
   });
 });
 
@@ -966,7 +967,7 @@ const pricedDomain = Effect.fn("Pricing.domain")(function* (
     first: inclusion === null ? settled.first : Amount.zero,
     renewal: Discount.agree(settled.renewal),
   };
-  const what = { taxable: settings.taxDomains };
+  const what = (yield* Taxes.ofExtensions)(tld.tld);
   // What the registry asks more for costs the operator more as well.
   const applied =
     premium === null && promotion !== undefined && namesDomain(promotion, item, tld.tld) ? promotion : undefined;
@@ -1188,12 +1189,9 @@ export type PricedItem = Effect.Success<ReturnType<typeof pricedItem>>;
 const servicesOf = (item: PricedItem): ReadonlyArray<PricedService> =>
   Array.flatten(Array.replicate([item, ...item.addons], item.services));
 
-/** Something in a cart that a share of an adjustment is for. */
-export interface Place {
+/** Something in a cart that a share of an adjustment is for, with what it costs at first. */
+export interface Place extends Tax.Line {
   readonly name: string;
-  /** What it costs at first. */
-  readonly amount: Amount.Amount;
-  readonly taxable: boolean;
   readonly period: Cycle.Period | undefined;
 }
 
@@ -1220,11 +1218,14 @@ export const shared = (
       const isFree = Array.every(costs, (cost) => cost === 0);
       // What is added to things that cost nothing is divided equally.
       const parts = Amount.allocate(whole, isFree ? Array.map(costs, () => 1) : costs);
-      return Array.map(Array.zip(Array.zip(places, before), parts), ([[{ name, period, taxable }, own], amount]) => {
-        if (amount === 0) return own;
-        const description = messages.invoice.adjustment(translate(reason), name);
-        return [...own, { kind: "adjustment", description, amount, taxable, period } as const];
-      });
+      return Array.map(
+        Array.zip(Array.zip(places, before), parts),
+        ([[{ name, period, taxable, taxClassId }, own], amount]) => {
+          if (amount === 0) return own;
+          const description = messages.invoice.adjustment(translate(reason), name);
+          return [...own, { kind: "adjustment", description, amount, taxable, taxClassId, period } as const];
+        },
+      );
     },
   );
 
@@ -1338,10 +1339,10 @@ export const quoted = Effect.fn("Pricing.quoted")(function* (
   const services = Array.flatMap(products, servicesOf);
   const ofDomains = Array.flatMap(domains, ({ extras, line }) => [line, ...Array.map(extras, Struct.get("line"))]);
   const places = [
-    ...Array.map(services, ({ firstAmount, period, product: { name, taxable } }): Place => ({
-      name: buyer.wording.translate(name),
+    ...Array.map(services, ({ firstAmount, period, product }): Place => ({
+      name: buyer.wording.translate(product.name),
       amount: firstAmount,
-      taxable,
+      ...Struct.pick(product, ["taxable", "taxClassId"]),
       period,
     })),
     ...Array.flatMap(domains, ({ extras, item, line }) => {
@@ -1352,6 +1353,7 @@ export const quoted = Effect.fn("Pricing.quoted")(function* (
   const adjustments = given.adjustments ?? (yield* adjustmentsOf({ products, domains, places, promotion }, buyer));
   const shares = shared(adjustments, places, buyer.wording);
   const lines = [...Array.flatMap(services, Struct.get("lines")), ...ofDomains, ...Array.flatten(shares), ...renewed];
+  const totals = Tax.compute(buyer.taxes, lines);
   return {
     adjustments,
     /** What of the adjustments each thing gets: the services in the order in which they are recorded, then each domain and its extras. */
@@ -1359,8 +1361,8 @@ export const quoted = Effect.fn("Pricing.quoted")(function* (
     products: eachProduct,
     domains: eachDomain,
     promotion: yield* unused,
-    totals: Tax.compute(buyer.taxes, lines),
-    taxes: Tax.charges(buyer.taxes, lines, buyer.wording.translate),
+    totals,
+    taxes: Tax.charges(totals, buyer.wording.translate),
     taxInclusive: buyer.taxes.inclusive,
   };
 });

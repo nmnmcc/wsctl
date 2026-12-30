@@ -21,6 +21,7 @@ import { moduleName } from "#localization/Cells";
 import { commands, queries } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
+import { Visit } from "../../Visit.ts";
 import { ExtensionInputs } from "./ExtensionForm.ts";
 import {
   GetCatalogChoices,
@@ -88,7 +89,7 @@ export const Extension = Html.component({
   /** In which currency, and for the customers of which group prices are shown. At first it is the default currency, and everyone. */
   model: Schema.Struct({ currency: Schema.NullOr(Schema.String), group: Schema.NullOr(Schema.String) }),
   message: Message,
-  reads: { words: Words, texts: Texts },
+  reads: { words: Words, texts: Texts, visit: Visit },
   queries: {
     extension: { query: GetExtension, args: ({ props: { route } }) => ({ params: route.params }) },
     currencies: { query: ListCurrencies, args: () => ({}) },
@@ -104,7 +105,7 @@ export const Extension = Html.component({
       GroupPicked: ($, { group }) => $.set({ ...$.model, group: group === everyone ? null : group }),
     },
     view: (h, model) => {
-      const { texts, words } = h.reads;
+      const { texts, visit, words } = h.reads;
       const { catalog, titles } = texts;
       const { format, messages, naming } = words;
       const own = catalog.extensions;
@@ -229,6 +230,7 @@ export const Extension = Html.component({
                       entry: entry.value,
                       shown: shown.value,
                       picks: picks(shown.value.currency.code),
+                      taxClasses: visit.taxClasses,
                     }),
                 }),
             ),

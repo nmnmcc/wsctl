@@ -119,6 +119,7 @@ import { colleague, seenBy } from "./Support.ts";
 import * as Taxes from "./Taxes.ts";
 import * as TimeToPay from "./TimeToPay.ts";
 import { together } from "./Together.ts";
+import * as TrackingLinks from "./TrackingLinks.ts";
 import * as UsagePrices from "./UsagePrices.ts";
 import * as WithdrawalRights from "./WithdrawalRights.ts";
 
@@ -361,7 +362,7 @@ const addDomains = Effect.fnUntraced(function* (
 /** How an order is recorded, whoever places it. */
 interface Booking
   extends
-    Pick<Placement, "autoRenew" | "beginsAtOnce" | "gateway" | "leadsTo" | "notes" | "registrant">,
+    Pick<Placement, "autoRenew" | "beginsAtOnce" | "gateway" | "leadsTo" | "link" | "notes" | "registrant">,
     Pick<Ordered, "asking"> {
   readonly isPaid: boolean;
 }
@@ -435,7 +436,7 @@ export const book = Effect.fn("Orders.book")(function* (
     shares,
     totals,
   }: Omit<Renewals.PricedCart, "taxInclusive" | "taxes">,
-  { asking, beginsAtOnce, gateway, isPaid, notes, ...wishes }: Booking,
+  { asking, beginsAtOnce, gateway, isPaid, link, notes, ...wishes }: Booking,
 ) {
   const { customer } = yield* Account;
   const { settings } = yield* Office;
@@ -445,6 +446,7 @@ export const book = Effect.fn("Orders.book")(function* (
   const order = yield* Ordering.enter({
     total: totals.total,
     promotionId: promotion?.id ?? null,
+    trackingLinkId: yield* TrackingLinks.idOf(link),
     notes,
     toTell: settings.statistics !== null,
     withdrawal: yield* WithdrawalRights.grant({
@@ -532,7 +534,7 @@ export const admit = Effect.gen(function* () {
 /** What is said of an order that a customer pays for afterwards. */
 interface Entering extends Pick<
   Placement,
-  "autoRenew" | "beginsAtOnce" | "gateway" | "leadsTo" | "notes" | "referrer" | "registrant"
+  "autoRenew" | "beginsAtOnce" | "gateway" | "leadsTo" | "link" | "notes" | "referrer" | "registrant"
 > {
   /** Whether the customer gets the mail that confirms the order. */
   readonly isConfirmed: boolean;
@@ -978,17 +980,22 @@ const ofBill = {
     dueOn: true,
     hold: true,
     reverseCharge: true,
-    tax1Name: true,
-    tax1Rate: true,
-    tax2Name: true,
-    tax2Rate: true,
+    taxes: true,
     taxCompound: true,
     taxInclusive: true,
     taxPerLine: true,
   },
   with: {
     items: {
-      columns: { about: true, kind: true, amount: true, taxable: true, periodStart: true, periodEnd: true },
+      columns: {
+        about: true,
+        kind: true,
+        amount: true,
+        taxable: true,
+        taxClassId: true,
+        periodStart: true,
+        periodEnd: true,
+      },
       // What a debit note added is about something else.
       where: { correctionId: { isNull: true } },
       with: {
@@ -1032,6 +1039,7 @@ const details = Effect.fnUntraced(function* (id: OrderId, customerId?: CustomerI
         invoice: ofBill,
         label: true,
         promotion: { columns: { code: true, discount: true } },
+        trackingLink: { columns: { id: true, name: true } },
         services: {
           columns: {
             ...ofService.columns,
@@ -1060,6 +1068,7 @@ const details = Effect.fnUntraced(function* (id: OrderId, customerId?: CustomerI
                 serverGroup: true,
                 setup: true,
                 taxable: true,
+                taxClassId: true,
               },
             },
             server: ofServer,
@@ -1268,16 +1277,16 @@ const renewsOn = ({ domains, services, status }: Details, today: CalendarDate.Ca
 /** What the customer pays then, with the taxes of today. */
 const nextOf = Effect.fnUntraced(function* (order: Details) {
   const { customer } = yield* Account;
-  const { settings, today } = yield* Office;
+  const { today } = yield* Office;
   const on = renewsOn(order, today);
   if (on === null) return null;
   const { relief, taxes } = yield* Taxes.ofAccount(customer);
   const terms = { discount: order.customer.group?.discount ?? Rate.zero, relief };
-  const line = (agreed: Discount.Agreed, times: number, what: Discount.Taxable) => ({
+  const line = (agreed: Discount.Agreed, times: number, what: Tax.Taxable) => ({
     ...what,
     amount: Amount.times(Discount.due(agreed, terms, what), times),
   });
-  const ofDomains = { taxable: settings.taxDomains };
+  const taxedAs = yield* Taxes.ofDomains;
   const lines = [
     ...Array.flatMap(order.services, (service) =>
       renewalOf(service) === on ? [line(service.recurringAmount, 1, itemTaxable(service))] : [],
@@ -1285,8 +1294,10 @@ const nextOf = Effect.fnUntraced(function* (order: Details) {
     ...Array.flatMap(order.domains, (domain) =>
       renewalOfDomain(domain) === on
         ? [
-            line(domain.recurringAmount, 1, ofDomains),
-            ...Array.map(domain.extras, ({ recurringAmount: yearly }) => line(yearly, domain.years, ofDomains)),
+            line(domain.recurringAmount, 1, taxedAs(domain.name)),
+            ...Array.map(domain.extras, ({ recurringAmount: yearly }) =>
+              line(yearly, domain.years, taxedAs(domain.name)),
+            ),
           ]
         : [],
     ),
@@ -1331,7 +1342,7 @@ export const note = Effect.fn("Orders.note")(function* (id: OrderId, { notes }: 
 
 /** What the things in an order cost from now on, where they are, and what was chosen with them. */
 const goingOn = Effect.fnUntraced(function* ({ customer, domains, services }: Details) {
-  const { settings } = yield* Office;
+  const taxedAs = yield* Taxes.ofDomains;
   const chosen = yield* Services.chosenAmong(Array.map(services, Struct.get("choices")));
   const { due } = payerFrom(customer, yield* Taxes.now);
   const stoppable = Array.map(yield* Effect.filter(domains, Domains.isStoppable), Struct.get("id"));
@@ -1341,10 +1352,10 @@ const goingOn = Effect.fnUntraced(function* ({ customer, domains, services }: De
       options: chosen(service.choices),
       recurring: renewalOf(service) === null ? null : due(service.recurringAmount, itemTaxable(service)),
     }),
-    heldFor: ({ id, recurringAmount, registrar, status: now }: Details["domains"][number]) => ({
+    heldFor: ({ id, name, recurringAmount, registrar, status: now }: Details["domains"][number]) => ({
       registrar,
       isStoppable: Array.contains(stoppable, id),
-      recurring: isOpenDomain(now) ? due(recurringAmount, { taxable: settings.taxDomains }) : null,
+      recurring: isOpenDomain(now) ? due(recurringAmount, taxedAs(name)) : null,
     }),
   };
 });
@@ -1395,7 +1406,7 @@ const quoteOf = Effect.fnUntraced(function* (id: OrderId) {
 /** An order as staff see it. */
 export const staffView = Effect.fn("Orders.staffView")(function* (id: OrderId) {
   const order = yield* details(id);
-  const { admin, customer, domains, invoice, ip, label, promotion, services, user } = order;
+  const { admin, customer, domains, invoice, ip, label, promotion, services, trackingLink, user } = order;
   const seen = told(order);
   const { settings, today } = yield* Office;
   const { heldFor, keptFor } = yield* goingOn(order);
@@ -1432,6 +1443,7 @@ export const staffView = Effect.fn("Orders.staffView")(function* (id: OrderId) {
       Option.map(Struct.omit(["money"])),
       Option.getOrNull,
     ),
+    trackingLink,
     checks: yield* Judging.checksOf(order),
     payment: yield* Judging.paymentOf(order),
     failures: yield* Failures.about(contained(order)),

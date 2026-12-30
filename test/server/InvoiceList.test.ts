@@ -52,7 +52,7 @@ const invoiceFor = (customerId: CustomerId, amount: number, due = "2025-02-01") 
     customerId,
     Effect.map(
       Invoices.raise({
-        lines: [{ kind: "manual", description: "Work", amount: Amount.make(amount), taxable: false }],
+        lines: [{ kind: "manual", description: "Work", amount: Amount.make(amount), taxable: false, taxClassId: null }],
         due: CalendarDate.make(due),
       }),
       ({ id }) => id,
@@ -224,7 +224,7 @@ layer(World.layer, { buildPerTest: true })("What the list of invoices comes to",
         Billing.write({
           due: World.begin,
           notes: "",
-          lines: [{ description: "", amount: Amount.make(9), taxable: false }],
+          lines: [{ description: "", amount: Amount.make(9), taxable: false, taxClassId: null }],
         }),
       );
       yield* World.setDay("2025-01-17");

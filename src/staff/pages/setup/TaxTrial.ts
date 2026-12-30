@@ -17,7 +17,8 @@ import { ProductId } from "#domain/Ids";
 import { Currency } from "#domain/Money";
 import { PaidCycle } from "#domain/Prices";
 import { zero } from "#domain/Rate";
-import { isInUnion, isOtherState, taxation, TaxRuleView, unruledStates } from "#domain/TaxRules";
+import { levelsOf, taxesOf } from "#domain/Tax";
+import { applied, isInUnion, isOtherState, taxation, TaxRuleView, unruledStates } from "#domain/TaxRules";
 import { buyers, paid } from "#domain/TaxTrial";
 import { CountryCode } from "#domain/Text";
 import { countries } from "#localization/Names";
@@ -77,11 +78,11 @@ export const TaxTrial = Html.component({
         ({ places, products }) => {
           /** What has a price at all, with the one of its shortest cycle. */
           const priced = Array.getSomes(
-            Array.map(products, ({ id, name, prices }) =>
+            Array.map(products, ({ id, name, prices, taxClassId }) =>
               pipe(
                 PaidCycle.literals,
                 Array.findFirst((cycle) => Array.findFirst(prices, (each) => each.cycle === cycle)),
-                Option.map(({ price }) => ({ id, name: translate(name), price })),
+                Option.map(({ price }) => ({ id, name: translate(name), price, taxClassId })),
               ),
             ),
           );
@@ -91,11 +92,11 @@ export const TaxTrial = Html.component({
             Array.findFirst(priced, ({ id }) => id === product),
             () => Array.head(priced),
           );
-          const price = Option.match(chosen, {
+          const { price, taxClassId } = Option.getOrElse(chosen, () => ({
             // Without products it is told by something that costs a hundred.
-            onNone: () => Amount.make(100 * 10 ** currency.decimals),
-            onSome: (found) => found.price,
-          });
+            price: Amount.make(100 * 10 ** currency.decimals),
+            taxClassId: null,
+          }));
           /** Those where most customers are. */
           const frequent = pipe(
             rules,
@@ -117,12 +118,12 @@ export const TaxTrial = Html.component({
           const unruled = unruledStates(rules, home.country);
           const elsewhere =
             country === undefined ? usualPlaces : Array.filter([country], (other) => other !== home.country);
-          const taxes = taxation(rules, { ...calculation, companyAddress: home }, {});
+          const taxes = taxation(Array.map(rules, applied), { ...calculation, companyAddress: home }, {});
 
           const tried = Array.map(buyers(home.country, [home.country, ...elsewhere]), (buyer) => ({
             ...buyer,
             isSold: calculation.sellsInUnion || buyer.kind === "checked" || !isAbroad(buyer.country),
-            ...paid(taxes, buyer.country === home.country ? { ...buyer, area: home.area } : buyer, price),
+            ...paid(taxes, buyer.country === home.country ? { ...buyer, area: home.area } : buyer, price, taxClassId),
           }));
 
           return Part(
@@ -154,18 +155,21 @@ export const TaxTrial = Html.component({
                 { name: titles.Customer, cell: (row) => own.buyers[row.kind](format.country(row.country)) },
                 {
                   name: own.rule,
-                  cell: ({ country: at, isSold, kind, policy }) =>
-                    !isSold
+                  cell: ({ country: at, isSold, kind, policy }) => {
+                    const { reverseCharge } = policy;
+                    const paidTaxes = taxesText(words, { reverseCharge, ...levelsOf(policy, taxClassId) });
+                    return !isSold
                       ? own.unsold
                       : kind !== "checked" && Array.contains(unruled, at)
-                        ? Status(h, "warn", taxesText(words, policy) ?? format.rate(zero))
-                        : taxesText(words, policy),
+                        ? Status(h, "warn", paidTaxes ?? format.rate(zero))
+                        : paidTaxes;
+                  },
                 },
                 { name: own.net, isNumber: true, cell: ({ isSold, totals }) => isSold && money(totals.subtotal) },
                 {
                   name: own.tax,
                   isNumber: true,
-                  cell: ({ isSold, totals: { tax1, tax2 } }) => isSold && money(Amount.make(tax1 + tax2)),
+                  cell: ({ isSold, totals }) => isSold && money(taxesOf(totals)),
                 },
                 {
                   name: own.total,

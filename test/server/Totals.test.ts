@@ -26,7 +26,9 @@ const raised = (id: CustomerId, amount: number, due: string, draft = false) =>
   World.onAccount(
     id,
     Invoices.raise({
-      lines: [{ kind: "manual", description: "Work", amount: Amount.Amount.make(amount), taxable: false }],
+      lines: [
+        { kind: "manual", description: "Work", amount: Amount.Amount.make(amount), taxable: false, taxClassId: null },
+      ],
       due: CalendarDate.make(due),
       draft,
     }),

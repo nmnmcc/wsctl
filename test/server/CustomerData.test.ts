@@ -36,7 +36,9 @@ const invoiced = (id: CustomerId, amount: number) =>
   World.onAccount(
     id,
     Invoices.raise({
-      lines: [{ kind: "manual", description: "Work", amount: Amount.Amount.make(amount), taxable: false }],
+      lines: [
+        { kind: "manual", description: "Work", amount: Amount.Amount.make(amount), taxable: false, taxClassId: null },
+      ],
       due: World.begin,
     }),
   );

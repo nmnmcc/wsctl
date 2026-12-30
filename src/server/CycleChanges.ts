@@ -102,7 +102,7 @@ export const toldOf = Effect.fnUntraced(function* (customerId: CustomerId, ids: 
   return yield* read.query.services.findMany({
     where: { id: { in: [...ids] }, customerId },
     columns: { ...ofService.columns, quantity: true, recurringAmount: true },
-    with: { product: { columns: { ...ofProduct.columns, taxable: true } }, customer: ofPayer },
+    with: { product: { columns: { ...ofProduct.columns, taxable: true, taxClassId: true } }, customer: ofPayer },
     orderBy: { id: "asc" },
   });
 });

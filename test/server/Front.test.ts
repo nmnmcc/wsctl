@@ -413,7 +413,13 @@ layer(services)("What visitors find", (test) => {
 const writtenFor = Effect.fnUntraced(function* (address: Address, staff: Readonly<Record<string, string>>) {
   yield* World.setRules({ companyAddress: address });
   const { id } = yield* World.addCustomer("Ada", { address });
-  const work = { kind: "manual" as const, description: "Work", amount: Amount.Amount.make(100), taxable: true };
+  const work = {
+    kind: "manual" as const,
+    description: "Work",
+    amount: Amount.Amount.make(100),
+    taxable: true,
+    taxClassId: null,
+  };
   const invoice = yield* World.onAccount(id, Invoices.raise({ lines: [work], due: World.begin }));
   const { content } = yield* inquiry(invoicePdf(invoice.id));
   const { sheets } = yield* Schema.decodeEffect(World.Printed)(new TextDecoder().decode(content));

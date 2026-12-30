@@ -88,6 +88,7 @@ export const frame: StaffTexts["frame"] = {
     pictures: "Nenhuma imagem",
     priceChanges: "Nenhuma alteração de preço",
     promotions: "Nenhuma promoção",
+    trackingLinks: "Nenhum link de rastreamento",
     replies: "Nenhuma resposta pronta",
     rules: "Nenhuma regra",
     texts: "Nenhum texto",

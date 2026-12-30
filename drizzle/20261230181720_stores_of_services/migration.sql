@@ -18,4 +18,5 @@ ALTER TABLE "stores" DROP COLUMN "path_style";--> statement-breakpoint
 ALTER TABLE "stores" DROP COLUMN "access_key";--> statement-breakpoint
 ALTER TABLE "stores" DROP COLUMN "secret_key";--> statement-breakpoint
 CREATE INDEX "stores_service_index" ON "stores" ("service");--> statement-breakpoint
-ALTER TABLE "stores" ADD CONSTRAINT "stores_service_file_services_name_fkey" FOREIGN KEY ("service") REFERENCES "file_services"("name");
+ALTER TABLE "stores" ADD CONSTRAINT "stores_service_file_services_name_fkey" FOREIGN KEY ("service") REFERENCES "file_services"("name");--> statement-breakpoint
+CREATE TRIGGER note_change AFTER INSERT OR UPDATE OR DELETE OR TRUNCATE ON "file_services" FOR EACH STATEMENT EXECUTE FUNCTION note_change();

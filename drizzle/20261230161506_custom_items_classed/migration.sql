@@ -1,0 +1,2 @@
+ALTER TABLE "services" ADD COLUMN "tax_class_id" uuid GENERATED ALWAYS AS ((custom ->> 'taxClassId')::uuid) STORED;--> statement-breakpoint
+ALTER TABLE "services" ADD CONSTRAINT "services_tax_class_id_tax_classes_id_fkey" FOREIGN KEY ("tax_class_id") REFERENCES "tax_classes"("id");

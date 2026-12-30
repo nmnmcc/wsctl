@@ -15,6 +15,7 @@ import { commands } from "../../Client.ts";
 import { ListProductOffers } from "../../ProductField.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
+import { Visit } from "../../Visit.ts";
 import { BillableFields } from "./BillableFields.ts";
 import { GetBillablePayer } from "./BillablePayer.ts";
 
@@ -40,7 +41,7 @@ export const EditBillable = Html.component({
   model: Schema.Null,
   message: Message,
   events: Events,
-  reads: { words: Words, texts: Texts },
+  reads: { words: Words, texts: Texts, visit: Visit },
   queries: {
     payer: { query: GetBillablePayer, args: ({ props }) => ({ params: { id: props.billable.customer.id } }) },
   },
@@ -49,9 +50,12 @@ export const EditBillable = Html.component({
     init: () => null,
     update: { Sent: ($) => $.emit(Events.Saved()) },
     view: (h) => {
-      const { texts, words } = h.reads;
+      const { texts, visit, words } = h.reads;
       const { customer, id, plan, ...billable } = h.props.billable;
-      const before = filled({ ...Struct.pick(billable, ["description", "note", "taxable", "worth"]), plan });
+      const before = filled({
+        ...Struct.pick(billable, ["description", "note", "taxable", "taxClassId", "worth"]),
+        plan,
+      });
       return Loaded(h, words, h.queries.payer, (payer) =>
         EditForm(h, {
           props: { subject: id, initial: before },
@@ -62,12 +66,13 @@ export const EditBillable = Html.component({
               Facts(h, [[texts.titles.Customer, customer.name]]),
               BillableFields(
                 h,
-                { texts, words },
+                { texts, visit, words },
                 form,
                 {
                   description: fields.cell("description"),
                   worth: fields.cell("worth"),
                   taxable: fields.cell("taxable"),
+                  taxClassId: fields.cell("taxClassId"),
                   plan: fields.cell("plan"),
                   note: fields.cell("note"),
                 },

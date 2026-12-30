@@ -140,6 +140,8 @@ export const titles: StaffTexts["titles"] = {
   NewPromotion: "Neuer Aktionscode",
   EditPromotion: "Aktionscode bearbeiten",
   Promotion: "Aktionscode",
+  TrackingLinks: "Tracking-Links",
+  TrackingLink: "Tracking-Link",
   Extensions: "Domainendungen",
   NewExtension: "Neue Domainendung",
   Extension: "Domainendung",

@@ -136,6 +136,7 @@ const home: Readonly<Record<Tag, { readonly area: Area | null; readonly of: Tag 
   Whois: { area: null, of: "DomainSearch" },
   Checkout: { area: null, of: "Store" },
   Referral: null,
+  TrackingLink: null,
   SharedPayment: null,
   SharedTransfer: null,
   Mandate: null,

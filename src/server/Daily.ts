@@ -499,7 +499,7 @@ const priceChanges = atOnce({
 const premiumPrices = part({
   find: Database.use(({ read }) =>
     read.query.domains.findMany({
-      columns: { id: true, customerId: true, premium: true },
+      columns: { id: true, customerId: true, extension: true, premium: true },
       where: { premium: { isNotNull: true }, status: { in: [...LiveDomainStatus.literals] } },
     }),
   ),

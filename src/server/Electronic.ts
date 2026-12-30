@@ -72,10 +72,10 @@ const buyerOf = ({ address, taxId, ...buyer }: Buyer, email: string, receiving: 
 });
 
 /** A line as a document has it, with the days that it pays for, up to the end. */
-export interface Line {
+export interface Line extends Tax.Line {
   readonly description: string;
-  readonly amount: Amount.Amount;
-  readonly taxable: boolean;
+  /** The code of its tax class, as the document has it. */
+  readonly code: string;
   readonly fields: ReadonlyArray<Printed>;
   readonly period: { readonly start: CalendarDate; readonly end: CalendarDate } | null;
 }
@@ -94,7 +94,7 @@ interface Document extends Pick<Source, "dueOn" | "issuedOn" | "kind" | "note" |
 }
 
 /** The invoice whose taxes, language, way to pay and fields of the customer a document has. */
-type Billed = Pick<Invoice, "fields" | "gateway" | "groupsLines" | "language" | "purchaseOrder">;
+type Billed = Pick<Invoice, "fields" | "gateway" | "groupsLines" | "language" | "purchaseOrder" | "seller">;
 
 /**
  * The description of a document, or the rule that it would break. For an account that receives the PDF alone, there is

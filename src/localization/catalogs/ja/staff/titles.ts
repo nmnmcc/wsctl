@@ -140,6 +140,8 @@ export const titles: StaffTexts["titles"] = {
   NewPromotion: "プロモーションの登録",
   EditPromotion: "プロモーションの編集",
   Promotion: "プロモーション",
+  TrackingLinks: "計測リンク",
+  TrackingLink: "計測リンク",
   Extensions: "ドメイン拡張子",
   NewExtension: "ドメイン拡張子の登録",
   Extension: "ドメイン拡張子",

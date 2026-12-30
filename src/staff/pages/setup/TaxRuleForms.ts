@@ -11,12 +11,15 @@ import type { Wording } from "#components/Words";
 import type { Address } from "#domain/Address";
 import { Amount } from "#domain/Amount";
 import { TaxRuleId } from "#domain/Ids";
+import { india } from "#domain/IndianTax";
 import type { Currency } from "#domain/Money";
 import { noNumber } from "#domain/Problem";
 import { Rate } from "#domain/Rate";
 import type { SettingsForm } from "#domain/Settings";
 import { charges } from "#domain/Tax";
+import type { TaxClassName } from "#domain/TaxClasses";
 import {
+  applied,
   MemberState,
   taxation,
   TaxRuleInput,
@@ -72,6 +75,7 @@ export const filled = Form.filled(TaxRuleInput);
 export const blank: Values = {
   name: {},
   source: { _tag: "Fixed", rate: noNumber },
+  taxClassId: null,
   country: null,
   area: null,
   level: 1,
@@ -83,45 +87,56 @@ export interface Around {
   readonly currency: Currency;
   readonly rules: ReadonlyArray<TaxRuleView>;
   readonly settings: SettingsForm;
+  readonly taxClasses: ReadonlyArray<TaxClassName>;
 }
 
 const isMemberState = Schema.is(MemberState);
 
-/** In place of the code of a country: a rate that somebody enters. */
-const entered = "entered";
+/** In place of the code of a country: a rate that somebody enters, and one that is divided between the union and the states. */
+const entered = "Fixed";
+const divided = "Divided";
+
+/** What the tax of India is called, whose parts have names of their own on invoices. */
+const indian = { en: "GST" };
 
 export const ruleFields = <M>(
   h: Html.H<M>,
   words: Wording,
   { setup }: StaffTexts,
   form: Fields.Parts<Values>,
-  { currency, home, rules, settings }: Around,
+  { currency, home, rules, settings, taxClasses }: Around,
 ) => {
   const own = setup.taxRules;
   const { format, language, translate } = words;
   const { common } = words.messages;
   const fields = Fields.of(h, words, form);
-  const { area, country, level } = form.whole.value;
+  const { area, country, level, taxClassId } = form.whole.value;
   const { path, set, value: source } = fields.cell("source");
 
   /** The rate that a state has here already. That of another one is only known once it was asked for. */
   const rateNow =
-    source._tag === "Fixed"
+    source._tag !== "Published"
       ? Option.some(source.rate)
       : pipe(
           Array.findFirst(rules, (rule) => rule.source._tag === "Published" && rule.source.country === source.country),
           Option.map(({ rate }) => rate),
         );
-  const follows = source._tag === "Fixed" ? null : source.country;
+  const follows = source._tag === "Published" ? source.country : null;
   /** Its own rate and the one of the operator, as far as anybody publishes them. */
   const offered = area === null ? Array.dedupe(Array.filter([country, home?.country, follows], isMemberState)) : [];
+
+  const mayDivide = country === india && area === null && level === 1;
 
   /** What a person there would pay for something that costs a hundred, by the rule as it stands in the form. */
   const trial = () => {
     const draft = Option.flatMap(rateNow, (entry) =>
       Option.all({
         rate: Schema.decodeOption(Rate)(entry),
-        rule: Schema.decodeOption(TaxRuleInput)({ ...form.whole.value, source: { _tag: "Fixed", rate: entry } }),
+        rule: Schema.decodeOption(TaxRuleInput)(
+          source._tag === "Published"
+            ? { ...form.whole.value, source: { _tag: "Fixed", rate: entry } }
+            : form.whole.value,
+        ),
       }),
     );
     if (Option.isNone(draft)) return null;
@@ -130,11 +145,16 @@ export const ruleFields = <M>(
     if (at === undefined) return null;
     const price = Amount.make(100 * 10 ** currency.decimals);
     const money = (amount: Amount) => format.money({ amount, currency });
-    const { policy, totals } = paid(
+    const { totals } = paid(
       // It comes before those that are there, so that it counts and not the one whose place it takes.
-      taxation([{ ...rule, rate }, ...rules], { ...settings, taxes: true, companyAddress: home }, {}),
+      taxation(
+        Array.map([{ ...rule, rate }, ...rules], applied),
+        { ...settings, taxes: true, companyAddress: home },
+        {},
+      ),
       { country: at, kind: "person", area: rule.area ?? "" },
       price,
+      rule.taxClassId,
     );
     return h.section
       .class("stack")
@@ -143,7 +163,7 @@ export const ruleFields = <M>(
         Facts(h, [
           [own.net, money(totals.subtotal)],
           ...Array.map(
-            charges(policy, [{ amount: price, taxable: true }], translate, totals),
+            charges(totals, translate),
             (tax) => [`${tax.name} ${format.rate(tax.rate)}`, money(tax.amount)] as const,
           ),
           [own.total, h.strong(money(totals.total))],
@@ -162,10 +182,30 @@ export const ruleFields = <M>(
         ? next !== null && isMemberState(next)
           ? { _tag: "Published", country: next }
           : { _tag: "Fixed", rate: noNumber }
-        : source,
+        : source._tag === "Divided" && next !== india
+          ? { _tag: "Fixed", rate: source.rate }
+          : source,
   });
+  const sourced = (next: string): Values => {
+    const rate = Option.getOrElse(rateNow, () => noNumber);
+    return next === divided
+      ? { ...form.whole.value, name: indian, source: { _tag: "Divided", rate } }
+      : {
+          ...form.whole.value,
+          source: next === entered ? { _tag: "Fixed", rate } : { _tag: "Published", country: next },
+        };
+  };
 
   return fields.form(
+    Array.isReadonlyArrayNonEmpty(taxClasses) &&
+      fields.optionalSelect<string>(
+        { path: "taxClassId", value: taxClassId, set: (next) => ({ ...form.whole.value, taxClassId: next }) },
+        {
+          label: own.classes.one,
+          none: own.classes.everything,
+          options: Array.map(taxClasses, ({ id, name }) => ({ value: id, label: name })),
+        },
+      ),
     PlaceForm(h, {
       props: { country: Schema.decodeUnknownOption(CountryCode)(country), language },
       view: ({ codes, place }) =>
@@ -192,47 +232,45 @@ export const ruleFields = <M>(
         ),
     }),
     h.div.class("columns").children(
-      Array.isReadonlyArrayNonEmpty(offered) &&
-        fields.select(
-          {
-            path,
-            value: follows ?? entered,
-            set: (next) =>
-              set(
-                next === entered
-                  ? { _tag: "Fixed", rate: Option.getOrElse(rateNow, () => noNumber) }
-                  : { _tag: "Published", country: next },
-              ),
-          },
+      (mayDivide || Array.isReadonlyArrayNonEmpty(offered)) &&
+        fields.select<string>(
+          { path, value: follows ?? source._tag, set: sourced },
           {
             label: own.source,
+            hint: source._tag === "Divided" ? own.dividedHint : undefined,
             options: [
               { value: entered, label: own.fixed },
+              ...(mayDivide ? [{ value: divided, label: own.divided }] : []),
               ...Array.map(offered, (code) => ({ value: code, label: own.publishedIn(format.country(code)) })),
             ],
           },
         ),
-      source._tag === "Fixed" &&
+      source._tag !== "Published" &&
         fields.rate(
           { path: `${path}.rate`, value: source.rate, set: (rate) => set({ ...source, rate }) },
           { label: own.rate },
         ),
     ),
-    fields.translated(fields.cell("name"), { label: setup.name, hint: own.nameHint }),
-    fields.radios(
-      {
-        path: "level",
-        value: level === 1 ? "1" : "2",
-        set: (next) => ({ ...form.whole.value, level: next === "1" ? 1 : 2 }),
-      },
-      {
-        label: own.level,
-        options: [
-          { value: "1", label: own.first },
-          { value: "2", label: own.second },
-        ],
-      },
-    ),
+    // Its parts have the names and the levels that the law gives them.
+    ...(source._tag === "Divided"
+      ? []
+      : [
+          fields.translated(fields.cell("name"), { label: setup.name, hint: own.nameHint }),
+          fields.radios(
+            {
+              path: "level",
+              value: level === 1 ? "1" : "2",
+              set: (next) => ({ ...form.whole.value, level: next === "1" ? 1 : 2 }),
+            },
+            {
+              label: own.level,
+              options: [
+                { value: "1", label: own.first },
+                { value: "2", label: own.second },
+              ],
+            },
+          ),
+        ]),
     trial(),
     fields.finish(common.save, StaffRoute.TaxRules.href()),
   );

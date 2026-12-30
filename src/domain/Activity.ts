@@ -184,12 +184,14 @@ export const RecordKind = Schema.Literals([
   "staffNote",
   "store",
   "taskList",
+  "taxClass",
   "taxRule",
   "taxReturn",
   "template",
   "ticketRule",
   "ticketStatus",
   "tld",
+  "trackingLink",
   "user",
 ]);
 export type RecordKind = typeof RecordKind.Type;

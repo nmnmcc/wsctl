@@ -24,6 +24,7 @@ const line = (amount: number): Invoices.Line => ({
   description: `Work for ${amount}`,
   amount: amountOf(amount),
   taxable: true,
+  taxClassId: null,
 });
 const raise = (customerId: CustomerId, amounts: ReadonlyArray<number>, bill: Partial<Invoices.Bill> = {}) =>
   World.onAccount(
@@ -53,9 +54,11 @@ const replace = (
           due: CalendarDate.make("2025-01-20"),
           notes,
           reason,
-          lines: Array.flatMap(lines, ({ amount, description, id: item, taxable }, index) => {
+          lines: Array.flatMap(lines, ({ amount, description, id: item, taxable, taxClassId }, index) => {
             const changed = change(amount, index);
-            return changed === undefined ? [] : [{ id: item, description, taxable, amount: amountOf(changed) }];
+            return changed === undefined
+              ? []
+              : [{ id: item, description, taxable, taxClassId, amount: amountOf(changed) }];
           }),
         }),
       ),
@@ -114,7 +117,7 @@ layer(World.layer, { buildPerTest: true })("An invoice that takes the place of a
         due: World.begin,
         notes: "",
         reason: "Moved",
-        lines: Array.map(lines, Struct.pick(["amount", "description", "id", "taxable"])),
+        lines: Array.map(lines, Struct.pick(["amount", "description", "id", "taxable", "taxClassId"])),
         buyer: {
           name: "Lee Kim",
           company: "Lee GmbH",
@@ -193,7 +196,7 @@ layer(World.layer, { buildPerTest: true })("An invoice that takes the place of a
             due: World.begin,
             notes: "",
             reason: "",
-            lines: [{ description: "Something else", amount: amountOf(10), taxable: false }],
+            lines: [{ description: "Something else", amount: amountOf(10), taxable: false, taxClassId: null }],
           }),
         ),
       );

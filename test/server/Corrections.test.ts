@@ -8,6 +8,7 @@ import { Consequence } from "#domain/Consequences";
 import type { CreditNoteInput } from "#domain/Corrections";
 import type { CustomerId, InvoiceId } from "#domain/Ids";
 import { Rate } from "#domain/Rate";
+import { taxesOf } from "#domain/Tax";
 import { CurrencyCode } from "#domain/Text";
 import * as Billing from "#server/Billing";
 import * as CorrectionPreviews from "#server/CorrectionPreviews";
@@ -32,6 +33,7 @@ const line = (amount: number, taxable = true): Invoices.Line => ({
   description: `Work for ${amount}`,
   amount: amountOf(amount),
   taxable,
+  taxClassId: null,
 });
 
 const vat = (rate: number, rules: Parameters<typeof World.setRules>[0] = {}) =>
@@ -73,7 +75,7 @@ const debit = (id: InvoiceId, amount: number, due = "2025-02-01", notify = false
   operation(
     Billing.withOwnerOf(id)(
       Billing.debit(id, {
-        lines: [{ description: "Travel", amount: Amount.Positive.make(amount), taxable: true }],
+        lines: [{ description: "Travel", amount: Amount.Positive.make(amount), taxable: true, taxClassId: null }],
         reason: "Forgotten",
         due: CalendarDate.make(due),
         notify,
@@ -172,8 +174,7 @@ layer(World.layer, { buildPerTest: true })("What an issued invoice says", (test)
             issuedOn: World.begin,
             reason: "",
             subtotal: amountOf(10),
-            tax1: amountOf(0),
-            tax2: amountOf(0),
+            charges: [],
             total: amountOf(10),
           }),
         ),
@@ -447,7 +448,7 @@ layer(World.layer, { buildPerTest: true })("Money that goes back", (test) => {
       const { read } = yield* Database;
       const notes = yield* read.query.corrections.findMany();
       assert.deepStrictEqual(
-        [Amount.sumAll(Array.map(notes, Struct.get("tax1"))), Amount.sumAll(Array.map(notes, Struct.get("total")))],
+        [Amount.sumAll(Array.map(notes, taxesOf)), Amount.sumAll(Array.map(notes, Struct.get("total")))],
         [amountOf(200), amountOf(1200)],
       );
     }),
@@ -530,7 +531,7 @@ layer(World.layer, { buildPerTest: true })("A proforma", (test) => {
       const { id } = yield* raise(customerId, [1000]);
       assert.strictEqual(yield* answerOf(credit(id, [100])), "invoice_not_final");
       assert.strictEqual(yield* answerOf(debit(id, 100)), "invoice_not_final");
-      const work = { description: "Less work", amount: amountOf(700), taxable: false };
+      const work = { description: "Less work", amount: amountOf(700), taxable: false, taxClassId: null };
       const edited = { due: CalendarDate.make("2025-02-01"), notes: "", lines: [work] };
       yield* operation(Billing.withOwnerOf(id)(Billing.edit(id, edited)));
       World.isWith(yield* World.invoiceNow(id), { total: 700, number: "PF-1", dueOn: "2025-02-01" });
@@ -686,7 +687,7 @@ layer(World.layer, { buildPerTest: true })("A correction that is not issued yet"
 
       const added = yield* CorrectionPreviews.of(id, {
         _tag: "Debit",
-        lines: [{ description: "Travel", amount: Amount.Positive.make(100), taxable: true }],
+        lines: [{ description: "Travel", amount: Amount.Positive.make(100), taxable: true, taxClassId: null }],
         reason: "Forgotten",
         due: CalendarDate.make("2025-02-01"),
         notify: false,

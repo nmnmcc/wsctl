@@ -29,6 +29,7 @@ import * as Reach from "./Reach.ts";
 import { invoiceName, ofProduct, serviceName } from "./Reference.ts";
 import * as Renewals from "./Renewals.ts";
 import * as Services from "./Services.ts";
+import * as Taxes from "./Taxes.ts";
 import * as Upgrades from "./Upgrades.ts";
 
 /** What waits for its payment for something that is renewed. */
@@ -203,7 +204,7 @@ const findServices = Effect.fnUntraced(function* (id?: ServiceId) {
       NOT: { OR: [isLeaving, { parent: isLeaving }] },
     },
     with: {
-      product: { columns: { ...ofProduct.columns, taxable: true } },
+      product: { columns: { ...ofProduct.columns, taxable: true, taxClassId: true } },
       cancelRequests: request,
       parent: { columns: { id: true, billingPausedOn: true }, with: { cancelRequests: request } },
     },
@@ -354,6 +355,7 @@ const domains = Effect.fnUntraced(function* (lines: ReadonlyArray<Line>, buyer: 
     orderBy: { id: "asc" },
   });
   const extensionOf = yield* Renewals.extensionsOf(all, buyer);
+  const taxedAs = yield* Taxes.ofDomains;
   const invoicedOn = yield* Renewals.invoicedOn;
   const last = yield* reached;
   return yield* Effect.forEach(
@@ -363,7 +365,7 @@ const domains = Effect.fnUntraced(function* (lines: ReadonlyArray<Line>, buyer: 
       const extension = yield* extensionOf(domain);
       const linesFor = (period: Cycle.Period) =>
         Renewals.domainLines(domain, extension, buyer, {
-          amount: due(termPrice(domain, planned, period.start), buyer.terms, { taxable: settings.taxDomains }),
+          amount: due(termPrice(domain, planned, period.start), buyer.terms, taxedAs(name)),
           period,
           years,
         });
@@ -427,13 +429,13 @@ const monthsOf = Renewing.match({ Service: ({ cycle }) => Cycle.monthsOf(cycle),
 /** What a month of all that renews itself comes to for somebody, however often it is invoiced, and the taxes among it. */
 export const monthFor = Effect.fn("Outlook.monthFor")(function* (buyer: Pricing.Buyer) {
   const all = [...Array.flatten(yield* services([], buyer)), ...(yield* domains([], buyer))];
-  const monthly = (part: "tax1" | "tax2" | "total") =>
+  const monthly = (part: (next: Tax.Totals) => Amount.Amount) =>
     pipe(
       Array.filter(all, Struct.get("isAutomatic")),
-      Array.map(({ next, what }) => next[part] / monthsOf(what)),
+      Array.map(({ next, what }) => part(next) / monthsOf(what)),
       Number.sumAll,
     );
-  return { taxes: rounded(monthly("tax1") + monthly("tax2")), total: rounded(monthly("total")) };
+  return { taxes: rounded(monthly(Tax.taxesOf)), total: rounded(monthly(Struct.get("total"))) };
 });
 
 /** What the account pays for again, as far as whoever asks may see it. */
@@ -513,7 +515,7 @@ export const costOf = Effect.fn("Outlook.costOf")(function* (id: ServiceId) {
   if (Option.isNone(own)) return { cost: null, next: null };
   const together = Array.filter(all, (service) => service.cycle === own.value.cycle && !isEnding(service));
   const parts = Array.getSomes(yield* Effect.forEach(together, (each) => priced(each, buyer, false)));
-  const { tax1, tax2, total } = Tax.compute(buyer.taxes, Array.map(parts, Struct.get("next")));
+  const totals = Tax.compute(buyer.taxes, Array.map(parts, Struct.get("next")));
   const known = Array.flatten(yield* services([], buyer, id));
   const [next] = Option.match(
     Array.findFirst(known, ({ what }) => what.id === id),
@@ -522,7 +524,7 @@ export const costOf = Effect.fn("Outlook.costOf")(function* (id: ServiceId) {
   return {
     cost: Array.isReadonlyArrayEmpty(parts)
       ? null
-      : { total: yield* accountMoney(total), taxes: yield* accountMoney(Amount.sum(tax1, tax2)) },
+      : { total: yield* accountMoney(totals.total), taxes: yield* accountMoney(Tax.taxesOf(totals)) },
     next: next === undefined ? null : { ...next, amount: yield* accountMoney(next.amount) },
   };
 });

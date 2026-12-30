@@ -35,4 +35,5 @@ ALTER TABLE "decisions" ADD CONSTRAINT "decisions_currency_currencies_code_fkey"
 ALTER TABLE "services" ADD CONSTRAINT "services_regular_price" CHECK ("regular_price" is null or ("regular_price" >= 0 and "promotion_id" is not null));--> statement-breakpoint
 ALTER TABLE "invoice_items" DROP CONSTRAINT "invoice_items_service", ADD CONSTRAINT "invoice_items_service" CHECK ("service_id" is null or "kind"::text in ('service', 'setup', 'rest', 'promo', 'adjustment'));--> statement-breakpoint
 ALTER TABLE "invoice_items" DROP CONSTRAINT "invoice_items_domain", ADD CONSTRAINT "invoice_items_domain" CHECK ("domain_id" is null or "kind"::text in ('domain_register', 'domain_transfer', 'domain_renew', 'domain_late', 'adjustment'));--> statement-breakpoint
-ALTER TABLE "invoice_items" DROP CONSTRAINT "invoice_items_domain_extra", ADD CONSTRAINT "invoice_items_domain_extra" CHECK ("domain_extra_id" is null or "kind"::text in ('domain_extra', 'adjustment'));
+ALTER TABLE "invoice_items" DROP CONSTRAINT "invoice_items_domain_extra", ADD CONSTRAINT "invoice_items_domain_extra" CHECK ("domain_extra_id" is null or "kind"::text in ('domain_extra', 'adjustment'));--> statement-breakpoint
+CREATE TRIGGER note_change AFTER INSERT OR UPDATE OR DELETE OR TRUNCATE ON "decisions" FOR EACH STATEMENT EXECUTE FUNCTION note_change();

@@ -168,9 +168,10 @@ export const BooksEntry = Schema.Struct({
   customer: Schema.Struct({ id: CustomerId, name: Schema.String }),
   /** Whether it was handed over. */
   isHanded: Schema.Boolean,
-  /** Empty as long as its rate has no account. */
+  /** Empty as long as one of its rates has no account. */
   postings: Schema.Array(Posting),
-  unplaced: Schema.NullOr(Schema.Struct({ ...Unplaced.fields, amount: Money })),
+  /** What it sells at such rates, with the taxes. */
+  unplaced: Schema.Array(Schema.Struct({ ...Unplaced.fields, amount: Money })),
 });
 export type BooksEntry = typeof BooksEntry.Type;
 

@@ -67,10 +67,8 @@ type Subject =
     >;
 
 /** The words and the price of a line, and the time it pays for. */
-export interface Content {
+export interface Content extends Tax.Line {
   readonly description: string;
-  readonly amount: Amount.Amount;
-  readonly taxable: boolean;
   readonly period?: Period | undefined;
   /** What the service is that it bills, if that is not what it is now. */
   readonly about?: Named | null | undefined;
@@ -116,11 +114,20 @@ const addLines = Effect.fn("Invoices.addLines")(function* (invoiceId: InvoiceId,
 });
 
 /** What a line says, for another invoice. */
-export const contentOf = ({ amount, description, parts, periodEnd, periodStart, taxable }: Item): Content => ({
+export const contentOf = ({
+  amount,
+  description,
+  parts,
+  periodEnd,
+  periodStart,
+  taxable,
+  taxClassId,
+}: Item): Content => ({
   amount,
   description,
   parts,
   taxable,
+  taxClassId,
   period:
     Predicate.isNull(periodStart) || Predicate.isNull(periodEnd) ? undefined : { start: periodStart, end: periodEnd },
 });
@@ -209,10 +216,7 @@ export const raise = Effect.fn("Invoices.raise")(function* (bill: Bill) {
           status: "draft",
           issuedOn: today,
           dueOn: CalendarDate.max(bill.due, today),
-          tax1Name: policy.tax1.name,
-          tax1Rate: policy.tax1.rate,
-          tax2Name: policy.tax2.name,
-          tax2Rate: policy.tax2.rate,
+          taxes: Struct.pick(policy, ["tax1", "tax2", "classes"]),
           taxCompound: policy.compound,
           taxInclusive: policy.inclusive,
           groupsLines: settings.groupLines && !separateLines,
@@ -251,7 +255,7 @@ export const sellCredit = Effect.fn("Invoices.sellCredit")(function* (amount: Am
   const { today } = yield* Office;
   const { messages } = yield* accountWording;
   return yield* raise({
-    lines: [{ kind: "funds", description: messages.invoice.funds, amount, taxable: false }],
+    lines: [{ kind: "funds", description: messages.invoice.funds, amount, taxable: false, taxClassId: null }],
     due: today,
     announce,
   });
@@ -482,7 +486,7 @@ const lateFeeOf = Effect.fnUntraced(function* (
   }
   const { reliefFor } = yield* Taxes.now;
   const terms = { discount: Rate.zero, relief: reliefFor(Corrections.policyOf(invoice)) };
-  return charged(amount, terms, { taxable: settings.taxLateFees });
+  return charged(amount, terms, { taxable: settings.taxLateFees, taxClassId: null });
 });
 
 /** Adds the fee for paying late to what is unpaid, once. */
@@ -502,6 +506,7 @@ export const addLateFee = Effect.fn("Invoices.addLateFee")(function* (id: Invoic
     description: messages.invoice.lateFee,
     amount,
     taxable: settings.taxLateFees,
+    taxClassId: null,
   } as const;
   yield* auditAccount({ _tag: "LateFeeAdded", ...Ledger.reference(invoice), fee: yield* accountMoney(amount) });
   if (invoice.isFinal) {
