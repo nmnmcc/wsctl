@@ -9,6 +9,7 @@ import {
   getTableColumns,
   gte,
   inArray,
+  isNull,
   lt,
   max,
   notExists,
@@ -35,7 +36,7 @@ import {
   type PlannedMail,
   topics,
 } from "#domain/FollowUps";
-import { type CustomerId, type FollowUpId, type MailId, ServiceId } from "#domain/Ids";
+import { type CustomerId, type FollowUpId, type InvoiceId, type MailId, ServiceId } from "#domain/Ids";
 import { AccountMatter } from "#domain/Matter";
 import type { About } from "#domain/Message";
 import { pageOf, size } from "#domain/Page";
@@ -55,7 +56,7 @@ import * as Receipts from "./Receipts.ts";
 import { ofService, serviceName } from "./Reference.ts";
 import * as Senders from "./Senders.ts";
 
-const { admins, customers, followUpMails: mails, followUps, orders, services } = tables;
+const { admins, customers, followUpMails: mails, followUps, invoices, orders, services } = tables;
 
 type FollowUp = typeof followUps.$inferSelect;
 
@@ -255,12 +256,13 @@ export const turn = Effect.fn("FollowUps.turn")(function* (id: FollowUpId, enabl
   yield* change(followUp, { enabled });
 });
 
-/** What a mail is to go out for, to whom and when. A service is there if the mail is about it. */
+/** What a mail is to go out for, to whom and when. A service or an invoice is there if the mail is about it. */
 interface Occurrence {
   readonly customerId: CustomerId;
   readonly event: string;
   readonly on: CalendarDate;
   readonly serviceId: ServiceId | null;
+  readonly invoiceId: InvoiceId | null;
 }
 
 interface Asking extends Pick<FollowUp, "conditions" | "kind" | "since"> {
@@ -286,11 +288,20 @@ const comingUp = Effect.fnUntraced(function* ({ conditions, id, kind, since }: A
             .where(and(eq(mails.followUpId, id), eq(mails.event, event))),
         );
   /** What each of them has. A day that was missed is made up for today. */
-  const row = (event: SQL<string>, day: SQLWrapper, shift: number, serviceId: SQLWrapper = sql`null::uuid`) => ({
+  const row = (
+    event: SQL<string>,
+    day: SQLWrapper,
+    shift: number,
+    {
+      invoiceId = sql`null::uuid`,
+      serviceId = sql`null::uuid`,
+    }: Partial<Record<"invoiceId" | "serviceId", SQLWrapper>> = {},
+  ) => ({
     customerId: customers.id,
     event: event.as("event"),
     on: sql<CalendarDate>`greatest(${day} - ${shift}::int, ${today}::date)`.mapWith(mails.dueOn).as("on"),
     serviceId: sql<ServiceId | null>`${serviceId}`.as("service_id"),
+    invoiceId: sql<InvoiceId | null>`${invoiceId}`.as("invoice_id"),
   });
   const aboutService = Effect.fnUntraced(function* (
     event: SQL<string>,
@@ -299,10 +310,39 @@ const comingUp = Effect.fnUntraced(function* ({ conditions, id, kind, since }: A
   ) {
     const isMeant = yield* ofServices(of);
     return read
-      .select(row(event, day, shift, services.id))
+      .select(row(event, day, shift, { serviceId: services.id }))
       .from(customers)
       .innerJoin(services, eq(services.customerId, customers.id))
       .where(and(isDue, isIn(day, shift), isMeant, isFor, isNew(event)))
+      .as("coming");
+  });
+  const aboutOrder = Effect.fnUntraced(function* (
+    days: number,
+    isDue: SQL | undefined,
+    of: ServiceConditions,
+    about: { readonly invoiceId?: SQLWrapper } = {},
+  ) {
+    const event = sql<string>`${orders.id}::text`;
+    const isMeant = yield* ofServices(of);
+    const having = read
+      .select({ one: sql`1` })
+      .from(services)
+      .where(and(eq(services.orderId, orders.id), isMeant));
+    return read
+      .select(row(event, orders.placedOn, -days, about))
+      .from(customers)
+      .innerJoin(orders, eq(orders.customerId, customers.id))
+      .leftJoin(invoices, eq(invoices.id, orders.invoiceId))
+      .where(
+        and(
+          isDue,
+          isIn(orders.placedOn, -days),
+          // Nothing that is asked of services is true of an order without any as well.
+          isMeant === undefined ? undefined : exists(having),
+          isFor,
+          isNew(event),
+        ),
+      )
       .as("coming");
   });
   return yield* Moment.match(moment, {
@@ -317,29 +357,11 @@ const comingUp = Effect.fnUntraced(function* ({ conditions, id, kind, since }: A
           .as("coming"),
       );
     },
-    Ordered: Effect.fnUntraced(function* ({ days, of }) {
-      const event = sql<string>`${orders.id}::text`;
-      const isMeant = yield* ofServices(of);
-      const having = read
-        .select({ one: sql`1` })
-        .from(services)
-        .where(and(eq(services.orderId, orders.id), isMeant));
-      return read
-        .select(row(event, orders.placedOn, -days))
-        .from(customers)
-        .innerJoin(orders, eq(orders.customerId, customers.id))
-        .where(
-          and(
-            eq(orders.status, "active"),
-            isIn(orders.placedOn, -days),
-            // Nothing that is asked of services is true of an order without any as well.
-            isMeant === undefined ? undefined : exists(having),
-            isFor,
-            isNew(event),
-          ),
-        )
-        .as("coming");
-    }),
+    Ordered: ({ days, of }) => aboutOrder(days, eq(orders.status, "active"), of),
+    Unpaid: ({ days, of }) =>
+      aboutOrder(days, and(eq(orders.status, "pending"), eq(invoices.status, "unpaid"), isNull(invoices.hold)), of, {
+        invoiceId: invoices.id,
+      }),
     Renewal: ({ days, of }) =>
       aboutService(
         sql<string>`${services.id} || ' ' || ${services.nextDue}`,
@@ -452,6 +474,7 @@ export const send = Effect.fn("FollowUps.send")(function* ({
   customerId,
   event,
   followUp,
+  invoiceId,
   on: dueOn,
   serviceId,
 }: Effect.Success<typeof due>[number]) {
@@ -471,7 +494,12 @@ export const send = Effect.fn("FollowUps.send")(function* ({
         yield* writer.update(mails).set({ sentAt: null, passedOver: "news" }).where(eq(mails.mailId, mailId));
         return;
       }
-      const matter = serviceId === null ? null : AccountMatter.cases.Service.make({ id: serviceId });
+      const matter =
+        serviceId !== null
+          ? AccountMatter.cases.Service.make({ id: serviceId })
+          : invoiceId !== null
+            ? AccountMatter.cases.Invoice.make({ id: invoiceId })
+            : null;
       const about: About = matter ?? { _tag: "Customer", id: customerId };
       const message = { _tag: "Custom", draft, about, templateId: null, sender, kind } as const;
       yield* mailKept(mailId, customerId, substitute === null ? message : { ...message, substitute });

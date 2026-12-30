@@ -132,6 +132,7 @@ export const campaigns: StaffTexts["campaigns"] = {
     moments: {
       Registered: "Dias depois do cadastro",
       Ordered: "Dias depois de um pedido aceito",
+      Unpaid: "Dias depois de um pedido ainda não pago",
       Renewal: "Dias antes de uma renovação",
       Ended: "Dias depois do fim de um serviço",
     },
@@ -150,6 +151,12 @@ export const campaigns: StaffTexts["campaigns"] = {
           one: `${count.text} dia depois de um pedido`,
           many: `${count.text} de dias depois de um pedido`,
           other: `${count.text} dias depois de um pedido`,
+        }),
+      Unpaid: (count: Count) =>
+        plural(count, {
+          one: `${count.text} dia depois de um pedido não pago`,
+          many: `${count.text} de dias depois de um pedido não pago`,
+          other: `${count.text} dias depois de um pedido não pago`,
         }),
       Renewal: (count: Count) =>
         plural(count, {

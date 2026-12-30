@@ -1,6 +1,6 @@
 /** Mails that go out by themselves: who gets one next, what became of the others, and who answered. */
 import { assert, layer } from "@effect/vitest";
-import { Array, DateTime, Effect } from "effect";
+import { Array, DateTime, Effect, Struct } from "effect";
 
 import { anyCustomer, anyService } from "#domain/Conditions";
 import type { FollowUpInput, FollowUpPlan, Moment } from "#domain/FollowUps";
@@ -8,8 +8,9 @@ import type { FollowUpId } from "#domain/Ids";
 import { RecordId } from "#domain/Matter";
 import { usualSender } from "#domain/Message";
 import * as FollowUps from "#server/FollowUps";
+import * as Holds from "#server/Holds";
 import * as Incoming from "#server/Incoming";
-import { inquiry, known, operation } from "#server/Operation";
+import { inquiry, known, operation, withAccount } from "#server/Operation";
 
 import * as Desk from "../support/desk.ts";
 import * as Post from "../support/mail.ts";
@@ -66,6 +67,39 @@ layer(Post.layer, { buildPerTest: true })("The plan of a follow-up", (test) => {
       yield* World.liveThrough("2025-01-17");
       assert.deepStrictEqual(yield* planOf(id), ["2025-01-21 Grace"]);
       assert.deepStrictEqual(yield* historyOf(id), [["2025-01-17", "Alan", "sent", null]]);
+    }),
+  );
+
+  test.effect("asks for the money of an order only as long as it is missing, and leads to its invoice", () =>
+    Effect.gen(function* () {
+      const plan = yield* World.addProduct({ prices: { monthly: 1000 } });
+      const other = yield* World.addProduct({ prices: { monthly: 1000 } });
+      const ordering = Effect.fnUntraced(function* (name: string, product: typeof plan = plan) {
+        const { id: customerId, email } = yield* World.addCustomer(name);
+        const { invoice } = yield* World.order(customerId, { products: [World.cartProduct(product)] });
+        return { email, invoice };
+      });
+      const draft = { en: { subject: "Still there?", body: "{{greeting}}\n\n{{invoice}}: {{balance}}\n\n{{link}}" } };
+      const of = { ...anyService, products: [plan] };
+      const id = yield* operation(FollowUps.add(input({ _tag: "Unpaid", days: 3, of }, { draft })));
+      const grace = yield* ordering("Grace");
+      const alan = yield* ordering("Alan");
+      const ada = yield* ordering("Ada");
+      yield* ordering("Mary", other);
+      assert.deepStrictEqual(yield* planOf(id), ["2025-01-18 Grace", "2025-01-18 Alan", "2025-01-18 Ada"]);
+
+      yield* World.pay(alan.invoice, "alan");
+      yield* operation(withAccount(ada.invoice.customerId)(Holds.put(ada.invoice.id, { _tag: "Collections" })));
+      yield* Post.clear;
+      yield* World.liveThrough("2025-01-18");
+      assert.deepStrictEqual(yield* historyOf(id), [["2025-01-18", "Grace", "sent", null]]);
+      const asking = Array.filter(yield* Post.letters, ({ subject }) => subject === "Still there?");
+      assert.deepStrictEqual(Array.map(asking, Struct.get("recipient")), [grace.email]);
+      assert.include(asking[0]?.text, `/invoices/${grace.invoice.id}`);
+
+      // Each order brings one mail, however long it stays unpaid.
+      yield* World.liveThrough("2025-01-19");
+      assert.lengthOf(yield* historyOf(id), 1);
     }),
   );
 

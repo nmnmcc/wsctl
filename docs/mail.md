@@ -508,8 +508,14 @@ A follow-up goes out with the [daily work](operating.md#the-daily-work), a numbe
 
 - after somebody has registered,
 - after an order with services that you name was accepted,
+- after an order with services that you name was placed that is still unpaid,
 - before a service that you name is renewed, or
 - after a service that you name has ended, whether it was deleted or cancelled.
+
+A mail about an unpaid order can name its invoice, and `{{link}}` in it leads there, so that the customer can pay at once. It is
+for a word of your own, such as whether something stood in the way: the
+[reminders](billing.md#a-renewal-from-invoice-to-suspension) of invoices go out besides. Whoever has paid by that day, has said
+that the money is on its way, or has promised a day does not get it.
 
 Each customer gets it once for each such event: once per order, once per renewal, once per service that ended. It applies
 from the day on which you turn it on; what happened before is not made up for, also when you turn it off and on again. If
