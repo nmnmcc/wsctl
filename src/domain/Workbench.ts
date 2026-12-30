@@ -5,11 +5,11 @@ import { CalendarDate } from "./CalendarDate.ts";
 import { DataRequestKind } from "./DataRequests.ts";
 import { DisputeCause } from "./Disputes.ts";
 import { DueBy } from "./DueBy.ts";
-import { AdminId, CustomerGroupId } from "./Ids.ts";
+import { ActivityId, AdminId, CustomerGroupId } from "./Ids.ts";
 import { Task } from "./Job.ts";
 import { RecordId } from "./Matter.ts";
 import { Money } from "./Money.ts";
-import { ordering } from "./Page.ts";
+import { inParts, ordering } from "./Page.ts";
 import { PayoutSource } from "./Payouts.ts";
 import { Need, type Permission } from "./Permission.ts";
 import { Purchases } from "./Purchases.ts";
@@ -205,6 +205,6 @@ export const DoneFilter = Schema.Struct({
   search: Schema.optionalKey(OptionalLine),
   adminId: Schema.optionalKey(AdminId),
   day: Schema.optionalKey(CalendarDate),
-  before: Schema.optionalKey(RecordId),
+  ...inParts(ActivityId),
 });
 export type DoneFilter = typeof DoneFilter.Type;

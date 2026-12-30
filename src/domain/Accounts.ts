@@ -412,7 +412,7 @@ export type CustomerFilter = typeof CustomerFilter.Type;
 
 /** Which customers a file is about: those whom staff have chosen, or all that match. */
 export const CustomersInFile = Schema.Struct({
-  ...Struct.omit(CustomerFilter.fields, ["before", "order"]),
+  ...Struct.omit(CustomerFilter.fields, ["before", "limit", "order"]),
   customers: Schema.optionalKey(some(CustomerId)),
 });
 export type CustomersInFile = typeof CustomersInFile.Type;

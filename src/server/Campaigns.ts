@@ -53,7 +53,7 @@ import {
 import { eachOf } from "#domain/Conditions";
 import type { CampaignId, CustomerId, MailId, PromotionId } from "#domain/Ids";
 import { needsConsent } from "#domain/Message";
-import { pageOf, size } from "#domain/Page";
+import { oneMore, pageOf } from "#domain/Page";
 import type { Receipt, ReceiptFilter, ReceiptSelection } from "#domain/Receipts";
 import { variablesOf } from "#domain/Templates";
 import type { Halt } from "#domain/Trouble";
@@ -218,7 +218,7 @@ export const readership = Effect.fn("Campaigns.readership")(function* (id: Campa
 /** Those who would get a campaign now, those who are passed over, or those who were left out. */
 export const readers = Effect.fn("Campaigns.readers")(function* (
   id: CampaignId,
-  { before, kind, search }: ReaderFilter,
+  { before, kind, limit, search }: ReaderFilter,
 ) {
   const { read } = yield* Database;
   const campaign = yield* asked(read.query.campaigns.findFirst({ ...reading, where: { id } }));
@@ -249,7 +249,8 @@ export const readers = Effect.fn("Campaigns.readers")(function* (
         ),
       )
       .orderBy(desc(customers.id))
-      .limit(size + 1),
+      .limit(oneMore({ limit })),
+    { limit },
   );
   return {
     ...page,
@@ -373,8 +374,9 @@ export const list = Effect.fn("Campaigns.list")(function* ({ before, stage, ...f
         RAW: (row) => isSought(row, filter),
       },
       orderBy: { id: "desc" },
-      limit: size + 1,
+      limit: oneMore(filter),
     }),
+    filter,
   );
   const progressOf = yield* progressesOf(Array.map(page.entries, Struct.get("id")));
   return {
@@ -457,7 +459,7 @@ export const find = Effect.fn("Campaigns.find")(function* (id: CampaignId) {
 /** Those whom a campaign is for, or those of them of whom something is true. */
 export const receipts = Effect.fn("Campaigns.receipts")(function* (
   id: CampaignId,
-  { before, only, state: wanted }: ReceiptFilter,
+  { before, limit, only, state: wanted }: ReceiptFilter,
 ) {
   const { read } = yield* Database;
   const campaign = yield* asked(
@@ -487,8 +489,8 @@ export const receipts = Effect.fn("Campaigns.receipts")(function* (
       ),
     )
     .orderBy(sql`${recipients.customerId} desc`)
-    .limit(size + 1);
-  const page = pageOf(found);
+    .limit(oneMore({ limit }));
+  const page = pageOf(found, { limit });
   const mailIds = Array.map(page.entries, Struct.get("mailId"));
   const nameOf = yield* Receipts.namesOf(Array.map(page.entries, Struct.get("id")));
   const logOf = yield* Receipts.logsOf(mailIds);
@@ -531,8 +533,7 @@ export const allReceipts = (id: CampaignId, filter: ReceiptSelection) =>
   Stream.paginate(undefined, (before: CustomerId | undefined) =>
     Effect.map(
       receipts(id, { ...filter, ...(before === undefined ? {} : { before }) }),
-      ({ entries, isLast }) =>
-        [entries, isLast ? Option.none() : Option.map(Array.last(entries), (receipt) => receipt.id)] as const,
+      ({ entries, next }) => [entries, Option.fromNullOr(next)] as const,
     ),
   );
 

@@ -21,7 +21,7 @@ import {
   type OwnInvoiceView,
   type Scheduled,
 } from "#domain/Invoices";
-import { pageOf, size } from "#domain/Page";
+import { oneMore, pageOf, size } from "#domain/Page";
 import type { Receivers } from "#domain/Payments";
 import { firstCharge } from "#domain/Pursuit";
 import type { Cell } from "#domain/Reports";
@@ -174,7 +174,7 @@ const find = Effect.fnUntraced(function* (filter: OwnInvoiceFilter, limit?: numb
 
 /** The invoices of the account, the newest first. */
 export const list = Effect.fn("OwnInvoices.list")(function* (filter: OwnInvoiceFilter) {
-  return pageOf(yield* find(filter, size + 1));
+  return pageOf(yield* find(filter, oneMore(filter)), filter);
 });
 
 /** What was tried to pay an invoice in vain, the latest first. */

@@ -25,7 +25,7 @@ import {
   TransactionId,
 } from "#domain/Ids";
 import { type Related, RelatedKind } from "#domain/Matter";
-import { size } from "#domain/Page";
+import { oneMore, pageOf } from "#domain/Page";
 import { grants } from "#domain/Permission";
 import {
   Closeness,
@@ -598,7 +598,7 @@ const changed = Effect.fnUntraced(function* (ids: Ids) {
 const Counted = Schema.Struct({ kind: HitKind, count: Schema.Int });
 
 /** All that is found, in parts, with how much there is of each kind. */
-export const list = Effect.fn("Search.list")(function* ({ before, kind, q }: SearchFilter) {
+export const list = Effect.fn("Search.list")(function* ({ before, kind, limit, q }: SearchFilter) {
   const search = String.trim(q);
   const kinds = yield* kindsFor(search);
   if (Array.isReadonlyArrayEmpty(kinds)) return { counts: [], entries: [], next: null } satisfies SearchList;
@@ -618,10 +618,11 @@ export const list = Effect.fn("Search.list")(function* ({ before, kind, q }: Sea
   );
   const found = yield* rowsOf(
     sql`${all} select kind, id, closeness from candidates where ${isAsked}
-      order by closeness, ${byKind}, id desc limit ${size + 1}`,
+      order by closeness, ${byKind}, id desc limit ${oneMore({ limit })}`,
     Candidate,
   );
-  const part = Array.take(found, size);
+  const { entries: part } = pageOf(found, { limit });
+  const last = part.length < found.length ? Array.last(part) : Option.none();
   const [entries, changes] = [yield* loaded(part), yield* changed(Array.map(part, Struct.get("id")))];
   return {
     counts,
@@ -629,11 +630,6 @@ export const list = Effect.fn("Search.list")(function* ({ before, kind, q }: Sea
       const changedAt = changes.get(id);
       return changedAt === undefined ? [] : [{ hit, changedAt }];
     }),
-    next:
-      found.length <= size
-        ? null
-        : Option.getOrNull(
-            Option.map(Array.last(part), ({ closeness: fits, id, kind: last }) => [fits, "~", last, "~", id] as const),
-          ),
+    next: Option.getOrNull(Option.map(last, ({ closeness: fits, id, kind: of }) => [fits, "~", of, "~", id] as const)),
   } satisfies SearchList;
 });

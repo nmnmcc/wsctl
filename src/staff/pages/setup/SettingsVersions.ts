@@ -288,7 +288,8 @@ export const SettingsVersions = Html.component({
             : list(Array.map(rules, (rule) => texts.settings.setting[rule].label));
 
       const needed = AsyncResult.all({ state: h.queries.state, versions: h.queries.versions });
-      return LoadedPage(h, words, needed, ({ state, versions: { entries, isLast } }) => {
+      return LoadedPage(h, words, needed, ({ state, versions }) => {
+        const { entries } = versions;
         const shown = search.number ?? Option.getOrUndefined(Option.map(Array.head(entries), ({ number }) => number));
         return Page(h, {
           props: { title: titles.SettingsVersions },
@@ -321,12 +322,7 @@ export const SettingsVersions = Html.component({
                             end: Day(h, words, words.format.dayOf(entry.publishedAt)),
                           })),
                         ),
-                        Pager(
-                          h,
-                          search.before,
-                          { entries: Array.map(entries, ({ number }) => ({ id: number })), isLast },
-                          (more) => StaffRoute.SettingsVersions.href({ search: more }),
-                        ),
+                        Pager(h, search.before, versions, (more) => StaffRoute.SettingsVersions.href({ search: more })),
                       ),
                     entry: Version(h, {
                       key: `${shown}`,

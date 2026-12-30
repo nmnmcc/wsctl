@@ -1,7 +1,7 @@
 /** The client of the API for other programs, with wsctl at the other end. */
 import { NodeHttpServer } from "@effect/platform-node";
 import { assert, layer } from "@effect/vitest";
-import { Array, Cause, DateTime, Effect, Layer, Option, Redacted, Result, Schema, Stream } from "effect";
+import { Array, Cause, DateTime, Effect, Layer, Redacted, Result, Schema, Stream } from "effect";
 import { FetchHttpClient, HttpEffect } from "effect/http";
 
 import * as Client from "#client/Client";
@@ -230,10 +230,6 @@ layer(services, { buildPerTest: true })("The client", (test) => {
       );
       const found = Array.map(yield* Stream.runCollect(all).pipe(reach), ({ name }) => name);
       assert.sameMembers(found, names);
-      // Most lists only say whether there is more, which begins after the last entry that one has.
-      const [entries, from] = Client.part({ entries: [{ id: "one" }, { id: "two" }], isLast: false });
-      assert.deepStrictEqual([entries.length, from], [2, Option.some({ before: "two" })]);
-      assert.deepStrictEqual(Client.part({ entries: [{ id: "three" }], isLast: true })[1], Option.none());
     }),
   );
 

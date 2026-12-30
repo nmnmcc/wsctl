@@ -4,7 +4,7 @@ import { Schema } from "effect";
 import { Price } from "./Amount.ts";
 import { CalendarDate } from "./CalendarDate.ts";
 import { Recurring } from "./Cycle.ts";
-import { CustomerId, DomainId, ServiceId, TicketId } from "./Ids.ts";
+import { CustomerId, DomainId, ServiceId, TicketId, HeldId } from "./Ids.ts";
 import { DomainJob } from "./Job.ts";
 import { GatewayName } from "./Modules.ts";
 import { Currency } from "./Money.ts";
@@ -123,5 +123,5 @@ export const HoldingsOrder = Schema.Struct({
 }).check(oneOfThem);
 export type HoldingsOrder = typeof HoldingsOrder.Type;
 
-export const HoldingsRefusals = Refusals(Schema.Union([ServiceId, DomainId]));
+export const HoldingsRefusals = Refusals(HeldId);
 export type HoldingsRefusals = typeof HoldingsRefusals.Type;

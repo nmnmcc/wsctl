@@ -11,6 +11,7 @@ import { FirstKey, LinkToken } from "./Credentials.ts";
 import { ContactId, CustomerId, PasskeyId, UserId } from "./Ids.ts";
 import { Language } from "./Language.ts";
 import { Money } from "./Money.ts";
+import { inParts } from "./Page.ts";
 import { Device } from "./Sessions.ts";
 import { Email, Line, OptionalLine } from "./Text.ts";
 import { AccountMailKind, SignInWay } from "./Vocabulary.ts";
@@ -204,7 +205,7 @@ export const UserSelection = Schema.Struct({
 });
 export type UserSelection = typeof UserSelection.Type;
 
-export const UserFilter = Schema.Struct({ ...UserSelection.fields, before: Schema.optionalKey(UserId) });
+export const UserFilter = Schema.Struct({ ...UserSelection.fields, ...inParts(UserId) });
 export type UserFilter = typeof UserFilter.Type;
 
 /** Which people are counted. */

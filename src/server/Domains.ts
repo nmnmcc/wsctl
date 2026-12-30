@@ -19,7 +19,7 @@ import type { CustomerId, DomainId } from "#domain/Ids";
 import { HandWork } from "#domain/Job";
 import type { ExpiryMessage } from "#domain/Message";
 import { Ability, type RegistrarName } from "#domain/Modules";
-import { pageOf, size } from "#domain/Page";
+import { oneMore, pageOf } from "#domain/Page";
 import { filledWith } from "#domain/RegistryFields";
 import type { Settings } from "#domain/Settings";
 import { type HostName, isInternational } from "#domain/Text";
@@ -506,7 +506,7 @@ interface Wanted extends DomainFilter {
   readonly ids?: ReadonlyArray<DomainId>;
 }
 
-const select = Effect.fnUntraced(function* ({ before, customerId, endsBefore, ids, search, status }: Wanted) {
+const select = Effect.fnUntraced(function* ({ before, customerId, endsBefore, ids, limit, search, status }: Wanted) {
   const { read } = yield* Database;
   const isReached = yield* Reach.ofDomains;
   return yield* read.query.domains.findMany({
@@ -532,7 +532,7 @@ const select = Effect.fnUntraced(function* ({ before, customerId, endsBefore, id
     },
     with: { customer: ofPayer },
     orderBy: { id: "desc" },
-    limit: size + 1,
+    limit: oneMore({ limit }),
   });
 });
 
@@ -562,11 +562,11 @@ const entriesOf = Effect.fnUntraced(function* (
   );
 });
 
-/** Some domains as staff see them, not more than fit into a part of a list. */
+/** Some domains as staff see them. */
 export const staffThose = Effect.fn("Domains.staffThose")(function* (ids: ReadonlyArray<DomainId>) {
   return Array.isReadonlyArrayEmpty(ids)
     ? []
-    : yield* entriesOf(yield* select({ ids }), DomainAction.literals, "staff");
+    : yield* entriesOf(yield* select({ ids, limit: ids.length }), DomainAction.literals, "staff");
 });
 
 const ownEntries = Effect.fnUntraced(function* (wanted: Wanted) {
@@ -578,11 +578,11 @@ const ownEntries = Effect.fnUntraced(function* (wanted: Wanted) {
 });
 
 /** The domains of the account, the newest first. */
-export const list = (filter: DomainFilter) => Effect.map(ownEntries(filter), pageOf);
+export const list = (filter: DomainFilter) => Effect.map(ownEntries(filter), (found) => pageOf(found, filter));
 
-/** Some domains of the account, not more than fit into a part of a list. */
+/** Some domains of the account. */
 export const those = Effect.fn("Domains.those")(function* (ids: ReadonlyArray<DomainId>) {
-  return Array.isReadonlyArrayEmpty(ids) ? [] : yield* ownEntries({ ids });
+  return Array.isReadonlyArrayEmpty(ids) ? [] : yield* ownEntries({ ids, limit: ids.length });
 });
 
 const details = Effect.fnUntraced(function* (

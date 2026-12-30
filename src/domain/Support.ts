@@ -41,6 +41,7 @@ import {
   UserId,
 } from "./Ids.ts";
 import { Language } from "./Language.ts";
+import { inParts } from "./Page.ts";
 import { FilledPart } from "./Placeholders.ts";
 import { expects, fitting } from "./Problem.ts";
 import { CustomerName, InvoiceMention, InvoiceName, ServiceName } from "./Reference.ts";
@@ -549,7 +550,7 @@ const ownSearch = {
 export const OwnTicketFilter = Schema.Struct({
   ...ownSearch,
   turn: Schema.optionalKey(TicketTurns),
-  before: Schema.optionalKey(TicketId),
+  ...inParts(TicketId),
 });
 export type OwnTicketFilter = typeof OwnTicketFilter.Type;
 
@@ -823,7 +824,7 @@ export const TicketFilter = Schema.Struct({
   order: Schema.optionalKey(TicketOrder),
   /** What a rule can ask of tickets as well, as JSON. */
   conditions: Schema.optionalKey(Schema.fromJsonString(ListConditions)),
-  before: Schema.optionalKey(TicketId),
+  ...inParts(TicketId),
 });
 export type TicketFilter = typeof TicketFilter.Type;
 

@@ -53,7 +53,7 @@ import { isOver } from "#domain/ContactRights";
 import type { FieldKey } from "#domain/CustomFields";
 import type { CustomerGroupId, CustomerId, UserId } from "#domain/Ids";
 import type { Language } from "#domain/Language";
-import { size } from "#domain/Page";
+import { oneMore, size } from "#domain/Page";
 import type { Settings } from "#domain/Settings";
 import { GroupTerm, Term, type TermCounts, Terms, type TermsChange } from "#domain/Terms";
 import type { CountryCode, CurrencyCode, Email } from "#domain/Text";
@@ -814,7 +814,7 @@ export const list = Effect.fn("Accounts.list")(function* (filter: CustomerFilter
     .leftJoin(debts, eq(debts.customerId, customers.id))
     .where(and(order.where, where))
     .orderBy(...order.orderBy)
-    .limit(size + 1);
+    .limit(oneMore(filter));
   const { entries, next } = order.partOf(found);
   const products = may("services") ? yield* productsOf(Array.map(entries, Struct.get("id"))) : {};
   return {

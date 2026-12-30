@@ -27,7 +27,7 @@ import type {
 } from "#domain/Content";
 import type { AdminId, ArticleId, TicketId } from "#domain/Ids";
 import { Language } from "#domain/Language";
-import { pageOf, size } from "#domain/Page";
+import { oneMore, pageOf } from "#domain/Page";
 import type { TicketNumber } from "#domain/Support";
 import { resolve, type Translated } from "#domain/Translated";
 
@@ -492,8 +492,8 @@ export const list = Effect.fn("Articles.list")(function* ({ before, ...filter }:
     .from(articles)
     .where(and(before === undefined ? undefined : lt(articles.id, before), yield* isMeant(filter)))
     .orderBy(desc(articles.id))
-    .limit(size + 1);
-  const page = pageOf(found);
+    .limit(oneMore(filter));
+  const page = pageOf(found, filter);
   const stateOf = yield* publicationOf;
   const outdated = yield* read
     .select({ articleId: articleTexts.articleId, language: articleTexts.language })

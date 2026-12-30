@@ -449,6 +449,10 @@ export type TodoStepId = typeof TodoStepId.Type;
 export const VersionId = id().pipe(Schema.brand("VersionId"));
 export type VersionId = typeof VersionId.Type;
 
+/** What a customer has or had: a service or a domain. */
+export const HeldId = Schema.Union([ServiceId, DomainId]);
+export type HeldId = typeof HeldId.Type;
+
 /** What a customer pays at once: an invoice, or several of them together. */
 export const PayableId = Schema.Union([InvoiceId, JointPaymentId]);
 export type PayableId = typeof PayableId.Type;

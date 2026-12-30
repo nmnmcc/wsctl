@@ -6,6 +6,7 @@ import { Option, Schema, String, Struct } from "effect";
 
 import { CalendarDate } from "./CalendarDate.ts";
 import { CategoryId, DownloadId, DownloadVersionId, ProductId } from "./Ids.ts";
+import { inParts } from "./Page.ts";
 import { expects } from "./Problem.ts";
 import { Scan } from "./StoredFile.ts";
 import { Line, OptionalLine, WebAddress } from "./Text.ts";
@@ -138,7 +139,7 @@ export const DownloadFilter = Schema.Struct({
   place: Schema.optionalKey(DownloadPlace),
   /** Only those that could be downloaded when wsctl last looked, or only the others. */
   link: Schema.optionalKey(Schema.Literals(["fine", "broken"])),
-  before: Schema.optionalKey(DownloadId),
+  ...inParts(DownloadId),
 });
 export type DownloadFilter = typeof DownloadFilter.Type;
 

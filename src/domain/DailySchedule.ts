@@ -6,6 +6,7 @@ import { DailySubject, DailyTask } from "./DailyWork.ts";
 import { CustomerGroupId } from "./Ids.ts";
 import { RecordId } from "./Matter.ts";
 import { Money } from "./Money.ts";
+import { inParts } from "./Page.ts";
 import type { Permission } from "./Permission.ts";
 import { InvoiceName } from "./Reference.ts";
 import { Renewing } from "./Renewals.ts";
@@ -149,7 +150,7 @@ export const ScheduleFilter = Schema.Struct({
   ),
   /** Only for customers of this group. */
   groupId: Schema.optionalKey(CustomerGroupId),
-  before: Schema.optionalKey(ScheduleId),
+  ...inParts(ScheduleId),
 });
 export type ScheduleFilter = typeof ScheduleFilter.Type;
 

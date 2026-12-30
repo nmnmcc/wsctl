@@ -6,7 +6,7 @@ import type { Activity } from "#domain/Activity";
 import * as Amount from "#domain/Amount";
 import * as CalendarDate from "#domain/CalendarDate";
 import type { PayMethodId } from "#domain/Ids";
-import { pageOf, size } from "#domain/Page";
+import { oneMore, pageOf } from "#domain/Page";
 import { type FailureCause, hasEnded, type OwnCharge, type OwnChargeFilter } from "#domain/Payments";
 
 import { Database } from "./database/Database.ts";
@@ -45,7 +45,7 @@ export const explained = Effect.gen(function* () {
  * The payments that came from a payment method that is known, and the charges that were declined, the latest first. Both
  * have IDs that follow the time, by which they are put together.
  */
-export const list = Effect.fn("OwnCharges.list")(function* ({ before }: OwnChargeFilter) {
+export const list = Effect.fn("OwnCharges.list")(function* ({ before, limit }: OwnChargeFilter) {
   const { read } = yield* Database;
   const { customer } = yield* Account;
   const isBefore = (id: SQLWrapper) => (before === undefined ? sql`true` : sql`${id} < ${before}`);
@@ -60,7 +60,7 @@ export const list = Effect.fn("OwnCharges.list")(function* ({ before }: OwnCharg
     },
     with: { allocations: { columns: {}, with: { invoice: { columns: { id: true, number: true } } } } },
     orderBy: { id: "desc" },
-    limit: size + 1,
+    limit: oneMore({ limit }),
   });
   const declined = yield* read.query.activities.findMany({
     columns: { id: true, activity: true, createdAt: true },
@@ -69,7 +69,7 @@ export const list = Effect.fn("OwnCharges.list")(function* ({ before }: OwnCharg
       RAW: ({ activity, id }) => sql`${activity} ->> '_tag' = 'ChargeFailed' and ${isBefore(id)}`,
     },
     orderBy: { id: "desc" },
-    limit: size + 1,
+    limit: oneMore({ limit }),
   });
   const failed = Array.flatMap(declined, ({ activity, createdAt, id }) =>
     activity._tag === "ChargeFailed" && activity.method !== "" ? [{ ...activity, createdAt, id }] : [],
@@ -107,5 +107,5 @@ export const list = Effect.fn("OwnCharges.list")(function* ({ before }: OwnCharg
       isOwed: Array.some(open, ({ id }) => id === invoiceId),
     })),
   ];
-  return pageOf(Array.take(Array.sort(charges, latest), size + 1));
+  return pageOf(Array.take(Array.sort(charges, latest), oneMore({ limit })), { limit });
 });

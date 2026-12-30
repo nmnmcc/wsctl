@@ -30,6 +30,7 @@ import {
   tookOf,
   troubleIn,
 } from "#domain/Backups";
+import type { Page as PageOf } from "#domain/Page";
 import { addressIn } from "#domain/Site";
 
 import { addresses, commands, queries } from "../../Client.ts";
@@ -288,10 +289,7 @@ interface Line {
   readonly copy: CopyView | null;
 }
 
-const linesOf = (
-  { entries, isLast }: { readonly entries: ReadonlyArray<BackupRun>; readonly isLast: boolean },
-  copies: ReadonlyArray<CopyView>,
-): ReadonlyArray<Line> => [
+const linesOf = ({ entries, next }: PageOf<BackupRun>, copies: ReadonlyArray<CopyView>): ReadonlyArray<Line> => [
   ...Array.map(entries, (run) => ({
     name: run.name,
     madeAt: run.startedAt,
@@ -299,7 +297,7 @@ const linesOf = (
     copy: Option.getOrNull(Array.findFirst(copies, ({ name }) => name === run.name)),
   })),
   // Another installation, or this one before it was set up anew, has made them.
-  ...(isLast
+  ...(next === null
     ? Array.flatMap(copies, (copy) =>
         Array.some(entries, ({ name }) => name === copy.name)
           ? []

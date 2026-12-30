@@ -9,6 +9,7 @@ import { Recurring } from "./Cycle.ts";
 import { agree, type Agreed } from "./Discount.ts";
 import { EmailLogId, PriceChangeId, ProductId, RepricedItemId } from "./Ids.ts";
 import { Currency, Money } from "./Money.ts";
+import { inParts } from "./Page.ts";
 import * as Rate from "./Rate.ts";
 import { CustomerName, DomainName, ProductName, ServiceName } from "./Reference.ts";
 import { CurrencyCode, Extension } from "./Text.ts";
@@ -297,7 +298,7 @@ export const RepricedEntry = Schema.Struct({
 export type RepricedEntry = typeof RepricedEntry.Type;
 
 export const RepricedFilter = Schema.Struct({
-  before: Schema.optionalKey(RepricedItemId),
+  ...inParts(RepricedItemId),
   state: Schema.optionalKey(RepricedState),
   mail: Schema.optionalKey(MailState),
 });

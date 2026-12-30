@@ -20,7 +20,7 @@ import { StartView } from "../Front.ts";
 import { AnnouncementId, CategoryId, DownloadId, DownloadVersionId, NetworkIssueId, PictureId } from "../Ids.ts";
 import { Language } from "../Language.ts";
 import { IssueNotice, NetworkIssuePage, NetworkIssueView, NetworkServer } from "../NetworkIssues.ts";
-import { Page } from "../Page.ts";
+import { inParts, Page } from "../Page.ts";
 import { Slug } from "../Text.ts";
 import { NewsPlace } from "../Vocabulary.ts";
 import { VisitorAccess, WhileLooking } from "./Access.ts";
@@ -103,7 +103,7 @@ export class ContentApi extends HttpApiGroup.make("content")
     /** The versions of a file, the latest first, with what is new in each. */
     HttpApiEndpoint.get("downloadVersions", "/downloads/:id/versions", {
       params: { id: DownloadId },
-      query: { ...query, before: Schema.optionalKey(DownloadVersionId) },
+      query: { ...query, ...inParts(DownloadVersionId) },
       success: Page(VersionView),
       error: guarded,
     }),
@@ -139,7 +139,7 @@ export class ContentApi extends HttpApiGroup.make("content")
     }),
     /** What disturbed the operation and is over, ten at a time. What began last comes first. */
     HttpApiEndpoint.get("pastNetworkIssues", "/past-network-issues", {
-      query: { ...query, before: Schema.optionalKey(NetworkIssueId) },
+      query: { ...query, ...inParts(NetworkIssueId) },
       success: Page(NetworkIssueView),
       error: guarded,
     }),

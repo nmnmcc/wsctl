@@ -6,7 +6,7 @@ import { CalendarDate, Year } from "./CalendarDate.ts";
 import { CreditEntryId, CustomerId, InvoiceId, PayMethodId } from "./Ids.ts";
 import { GatewayName } from "./Modules.ts";
 import { Money } from "./Money.ts";
-import { ordering } from "./Page.ts";
+import { inParts, ordering } from "./Page.ts";
 import { Checkout, PaidBy, WaysToPay } from "./Payments.ts";
 import { OwnPayouts } from "./Payouts.ts";
 import { Purchases } from "./Purchases.ts";
@@ -147,7 +147,7 @@ export type CreditSelection = typeof CreditSelection.Type;
 
 export const OwnCreditFilter = Schema.Struct({
   ...CreditSelection.fields,
-  before: Schema.optionalKey(CreditEntryId),
+  ...inParts(CreditEntryId),
 });
 export type OwnCreditFilter = typeof OwnCreditFilter.Type;
 
@@ -195,7 +195,7 @@ export const StaffCreditEntryView = Schema.Struct({
 });
 export type StaffCreditEntryView = typeof StaffCreditEntryView.Type;
 
-export const CreditFilter = Schema.Struct({ before: Schema.optionalKey(CreditEntryId) });
+export const CreditFilter = Schema.Struct(inParts(CreditEntryId));
 export type CreditFilter = typeof CreditFilter.Type;
 
 /** By what staff narrow down whose credit they look at. */
@@ -217,7 +217,7 @@ export type CreditMove = typeof CreditMove.Type;
 export const CreditMoveFilter = Schema.Struct({
   ...narrowing,
   kind: Schema.optionalKey(CreditKind),
-  before: Schema.optionalKey(CreditEntryId),
+  ...inParts(CreditEntryId),
 });
 export type CreditMoveFilter = typeof CreditMoveFilter.Type;
 

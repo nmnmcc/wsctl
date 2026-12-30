@@ -15,6 +15,7 @@ import {
   TicketId,
 } from "./Ids.ts";
 import { Language } from "./Language.ts";
+import { inParts } from "./Page.ts";
 import { SearchTexts, SearchTextsView } from "./SearchTexts.ts";
 import { TicketNumber } from "./Support.ts";
 import { OptionalLine, Slug, Tag, Tags } from "./Text.ts";
@@ -98,7 +99,7 @@ export const StaffAnnouncementFilter = Schema.Struct({
   month: Schema.optionalKey(Month),
   /** Only what one of the staff has written. */
   writer: Schema.optionalKey(AdminId),
-  before: Schema.optionalKey(AnnouncementId),
+  ...inParts(AnnouncementId),
 });
 export type StaffAnnouncementFilter = typeof StaffAnnouncementFilter.Type;
 
@@ -119,7 +120,7 @@ export const AnnouncementPage = Schema.Struct({
 
 export const AnnouncementFilter = Schema.Struct({
   month: Schema.optionalKey(Month),
-  before: Schema.optionalKey(AnnouncementId),
+  ...inParts(AnnouncementId),
 });
 export type AnnouncementFilter = typeof AnnouncementFilter.Type;
 
@@ -272,7 +273,7 @@ export const ArticleFilter = Schema.Struct({
   writer: Schema.optionalKey(AdminId),
   /** Only those that belong to this ticket. */
   ticketId: Schema.optionalKey(TicketId),
-  before: Schema.optionalKey(ArticleId),
+  ...inParts(ArticleId),
 });
 export type ArticleFilter = typeof ArticleFilter.Type;
 

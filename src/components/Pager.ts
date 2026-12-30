@@ -10,17 +10,11 @@ import { IconButton, LinkIconButton } from "./Button.ts";
 import type { IconName } from "./Icon.ts";
 import { Words } from "./Words.ts";
 
-/** A part of a list that begins with the newest, or of one that people put in order themselves. */
-export type Found<Place> =
-  | { readonly entries: ReadonlyArray<{ readonly id: Place }>; readonly isLast: boolean }
-  | { readonly entries: ReadonlyArray<unknown>; readonly next: Place | null };
-
-const nextOf = <Place>(found: Found<Place>): Place | null =>
-  "next" in found
-    ? found.next
-    : found.isLast
-      ? null
-      : Option.getOrNull(Option.map(Array.last(found.entries), ({ id }) => id));
+/** A part of a list, as the API answers it. */
+export interface Found<Place> {
+  readonly entries: ReadonlyArray<unknown>;
+  readonly next: Place | null;
+}
 
 /** Addresses are read by themselves, wherever wsctl is. */
 const anywhere = "https://list.invalid";
@@ -134,7 +128,7 @@ export const Pager = <M, Place>(
   const placeOf = (place: Place | null | undefined) =>
     Option.flatMap(Option.fromNullishOr(place), (before) => placeIn(first, href({ before })));
   const here = placeOf(current);
-  const next = placeOf(nextOf(found));
+  const next = placeOf(found.next);
   return Option.match(
     Option.orElse(here, () => next),
     {

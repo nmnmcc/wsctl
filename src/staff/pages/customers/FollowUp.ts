@@ -89,7 +89,7 @@ type Row =
   | { readonly _tag: "Past"; readonly mail: FollowUpMail };
 
 const noPlan = { mails: [], number: 0 } as const;
-const noMails = { entries: [], isLast: true } as const;
+const noMails = { entries: [], next: null } as const;
 
 export const FollowUp = Html.component({
   name: "FollowUp",

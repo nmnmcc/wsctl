@@ -76,7 +76,7 @@ import {
 import { ActivityEntry } from "../Logs.ts";
 import { MethodLinkInput, MethodLinkView } from "../MethodLinks.ts";
 import { BookkeeperName, GatewayName } from "../Modules.ts";
-import { Page } from "../Page.ts";
+import { inParts, Page } from "../Page.ts";
 import { PaymentLink, StaffPaymentLinkInput } from "../PaymentLinks.ts";
 import {
   MoneyIn,
@@ -176,7 +176,7 @@ export class StaffBillingApi extends HttpApiGroup.make("staffBilling")
     /** What has happened to the invoice, the latest first: attempts to pay it, and what staff and wsctl did with it. */
     HttpApiEndpoint.get("invoiceLog", "/invoices/:id/log", {
       params: invoice,
-      query: { before: Schema.optionalKey(ActivityId) },
+      query: inParts(ActivityId),
       success: Page(ActivityEntry),
       error,
     }),

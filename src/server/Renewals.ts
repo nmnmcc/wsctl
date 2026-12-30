@@ -2,7 +2,7 @@
  * Raises the invoices for what a customer keeps: services, their add-ons and
  * domains. Customers can also renew domains and services in an order.
  */
-import { ne, or } from "drizzle-orm";
+import { and, eq, ne, or, sql } from "drizzle-orm";
 import { Array, Effect, HashMap, Option, Order, pipe, Predicate, Record, Result, Struct } from "effect";
 
 import * as Amount from "#domain/Amount";
@@ -17,7 +17,7 @@ import { daysOf, type LateTerm, stageAfter, usualPeriods } from "#domain/Extensi
 import { type BillableId, CustomerId, type DomainId, type ServiceId } from "#domain/Ids";
 import { type DueInvoicing, usualDays } from "#domain/Invoices";
 import type { Money } from "#domain/Money";
-import { pageOf, size } from "#domain/Page";
+import { oneMore, pageOf } from "#domain/Page";
 import * as Proration from "#domain/Proration";
 import { type Charged, chargedAlong, chosenFor } from "#domain/Pursuit";
 import type {
@@ -43,6 +43,7 @@ import { during, named } from "#localization/Counted";
 
 import * as Billables from "./Billables.ts";
 import { Database } from "./database/Database.ts";
+import * as tables from "./database/schema/index.ts";
 import { given, matching, searchable } from "./database/Search.ts";
 import * as Domains from "./Domains.ts";
 import * as Invoices from "./Invoices.ts";
@@ -551,7 +552,12 @@ export const phases = Effect.fn("Renewals.phases")(function* (id: DomainId) {
 });
 
 /** The domains that the customer can renew, now or later, those that expire first before the others. */
-export const renewable = Effect.fn("Renewals.renewable")(function* ({ domains, search }: RenewableFilter) {
+export const renewable = Effect.fn("Renewals.renewable")(function* ({
+  before,
+  domains,
+  limit,
+  search,
+}: RenewableFilter) {
   const { read } = yield* Database;
   const { customer } = yield* Account;
   const office = yield* Office;
@@ -561,14 +567,22 @@ export const renewable = Effect.fn("Renewals.renewable")(function* ({ domains, s
       ...(domains === undefined ? {} : { id: { in: [...domains] } }),
       customerId: customer.id,
       status: { in: [...LiveDomainStatus.literals] },
-      RAW: (domain) => given(matching(search, searchable.domain(domain))),
+      RAW: (domain) =>
+        given(
+          and(
+            matching(search, searchable.domain(domain)),
+            before === undefined
+              ? undefined
+              : sql`(${domain.nextDue}, ${domain.id}) > (select ${tables.domains.nextDue}, ${tables.domains.id} from ${tables.domains} where ${eq(tables.domains.id, before)})`,
+          ),
+        ),
     },
     with: withBilled("paid"),
     orderBy: { nextDue: "asc", id: "asc" },
-    limit: size + 1,
+    limit: oneMore({ limit }),
   });
   const extensionOf = yield* extensionsOf(found, buyer);
-  const { entries, isLast } = pageOf(found);
+  const { entries, next } = pageOf(found, { limit });
   const shown = yield* Effect.forEach(
     entries,
     Effect.fnUntraced(function* (domain) {
@@ -594,7 +608,7 @@ export const renewable = Effect.fn("Renewals.renewable")(function* ({ domains, s
   );
   return {
     entries: Array.filter(shown, ({ from, offers }) => Predicate.isNotNull(from) || offers.length > 0),
-    isLast,
+    next,
   };
 });
 

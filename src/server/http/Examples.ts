@@ -114,7 +114,6 @@ const meant: Readonly<Record<string, ReadonlyArray<Json>>> = {
   invoices: [[id, another]],
   ip: ["203.0.113.7"],
   isConfirmed: [true],
-  isLast: [true],
   "item.name": ["Web hosting"],
   // The checksum of this key is wrong, so that nobody takes it for one that has leaked.
   key: [

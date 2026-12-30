@@ -24,7 +24,7 @@ import { GatewayName, GatewayView, ModuleView, PanelView, ModuleName } from "../
 import { Network } from "../Network.ts";
 import { Optional as NumberingOptional, SeriesInput, SeriesView } from "../Numbering.ts";
 import { OutgoingRequests } from "../Outgoing.ts";
-import { Page } from "../Page.ts";
+import { partOf } from "../Page.ts";
 import { WaySettings, WayView } from "../Payments.ts";
 import { PluginsView, Remains } from "../Plugins.ts";
 import { Retention } from "../Retention.ts";
@@ -142,7 +142,7 @@ export class SetupApi extends HttpApiGroup.make("setup")
     /** The versions of the rules, the newest first. That is the one that holds. */
     HttpApiEndpoint.get("settingsVersions", "/settings/versions", {
       query: SettingsVersionFilter,
-      success: Page(SettingsVersion),
+      success: partOf(SettingsVersion, VersionNumber),
       error,
     }),
     /** All rules as they were in a version. Whoever saves some of them again has a new version with those. */

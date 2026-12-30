@@ -588,9 +588,8 @@ layer(World.layer, { buildPerTest: true })("Support", (test) => {
       const part = (before?: TicketId) => inquiry(ofAccount(id)(Support.list(before === undefined ? {} : { before })));
       const one = yield* part();
       assert.lengthOf(one.entries, 50);
-      assert.isFalse(one.isLast);
-      const two = yield* part(one.entries.at(-1)?.id);
-      assert.isTrue(two.isLast);
+      const two = yield* part(yield* Effect.fromNullishOr(one.next));
+      assert.isNull(two.next);
       const both = [...one.entries, ...two.entries];
       assert.lengthOf(Array.dedupe(Array.map(both, Struct.get("id"))), 52);
       assert.deepStrictEqual(

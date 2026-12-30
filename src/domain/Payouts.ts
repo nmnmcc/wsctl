@@ -7,6 +7,7 @@ import { CalendarDate } from "./CalendarDate.ts";
 import { BankAccount, Bic } from "./Electronic.ts";
 import { CustomerId, PayoutRequestId } from "./Ids.ts";
 import { Money } from "./Money.ts";
+import { inParts } from "./Page.ts";
 import { expects } from "./Problem.ts";
 import { CustomerName } from "./Reference.ts";
 import { Line, OptionalLine } from "./Text.ts";
@@ -106,7 +107,7 @@ export const stateOf = ({ closed }: Pick<PayoutRequestView, "closed">): PayoutSt
 export const PayoutRequestFilter = Schema.Struct({
   customerId: Schema.optionalKey(CustomerId),
   source: Schema.optionalKey(PayoutSource),
-  before: Schema.optionalKey(PayoutRequestId),
+  ...inParts(PayoutRequestId),
 });
 export type PayoutRequestFilter = typeof PayoutRequestFilter.Type;
 

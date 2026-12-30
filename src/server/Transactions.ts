@@ -6,7 +6,7 @@ import * as Amount from "#domain/Amount";
 import type { CalendarDate } from "#domain/CalendarDate";
 import type { Consequences as Found } from "#domain/Consequences";
 import { BookedId, type CustomerId, type InvoiceId, type TransactionId } from "#domain/Ids";
-import { pageOf, size } from "#domain/Page";
+import { oneMore, pageOf } from "#domain/Page";
 import {
   kindOf,
   type MoneyIn,
@@ -461,7 +461,7 @@ export const list = Effect.fn("Transactions.list")(function* ({ before, ...filte
       disputes: ofDispute,
     },
     orderBy: { id: "desc" },
-    limit: size + 1,
+    limit: oneMore(filter),
   });
   return pageOf(
     Array.map(found, ({ allocations, amount, credit, customer, disputes, fee, refunds, ...transaction }) => ({
@@ -475,6 +475,7 @@ export const list = Effect.fn("Transactions.list")(function* ({ before, ...filte
       credited: { amount: Amount.sumAll(Array.map(credit, Struct.get("amount"))), currency: customer.money },
       customer: Struct.pick(customer, ["id", "name"]),
     })) satisfies ReadonlyArray<TransactionEntry>,
+    filter,
   );
 });
 

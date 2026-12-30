@@ -5,7 +5,7 @@ import { Array, DateTime, Effect, Struct } from "effect";
 import * as Amount from "#domain/Amount";
 import type { CreditReason } from "#domain/Credit";
 import type { PayoutRequestId } from "#domain/Ids";
-import { pageOf, size } from "#domain/Page";
+import { oneMore, pageOf } from "#domain/Page";
 import {
   endingOf,
   type OwnPayoutRequest,
@@ -223,6 +223,7 @@ const select = Effect.fnUntraced(function* ({
   before,
   customerId,
   id,
+  limit,
   source,
 }: PayoutRequestFilter & { readonly id?: PayoutRequestId }) {
   const { read } = yield* Database;
@@ -230,13 +231,13 @@ const select = Effect.fnUntraced(function* ({
     where: { AND: [{ id: given(id) }, { id: after(before) }], customerId: given(customerId), source: given(source) },
     with: { customer: ofCustomer },
     orderBy: { id: "desc" },
-    limit: size + 1,
+    limit: oneMore({ limit }),
   });
 });
 
 /** The requests of customers, the latest first. */
 export const list = Effect.fn("PayoutRequests.list")(function* (filter: PayoutRequestFilter) {
-  return pageOf(Array.map(yield* select(filter), viewOf));
+  return pageOf(Array.map(yield* select(filter), viewOf), filter);
 });
 
 export const view = Effect.fn("PayoutRequests.view")(function* (id: PayoutRequestId) {

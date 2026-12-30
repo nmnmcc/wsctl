@@ -3,7 +3,7 @@ import { and, sql } from "drizzle-orm";
 import { Array, Effect, Order, String, Struct } from "effect";
 
 import type { CustomerId, DomainId, ServiceId } from "#domain/Ids";
-import { pageOf } from "#domain/Page";
+import { type InParts, pageOf } from "#domain/Page";
 import { isLiveDomain, isOpenDomain, isOpenService } from "#domain/Vocabulary";
 
 import { Database } from "./database/Database.ts";
@@ -110,7 +110,7 @@ export const inOrder = Order.combine(
 );
 
 /** The part of a list that comes after one of its entries, or the first one. */
-export const partAfter = (list: ReadonlyArray<Held>, before: DomainId | ServiceId | undefined) =>
+export const partAfter = (list: ReadonlyArray<Held>, { before, limit }: InParts<DomainId | ServiceId>) =>
   pageOf(
     before === undefined
       ? list
@@ -118,4 +118,5 @@ export const partAfter = (list: ReadonlyArray<Held>, before: DomainId | ServiceI
           Array.dropWhile(list, ({ id }) => id !== before),
           1,
         ),
+    { limit },
   );

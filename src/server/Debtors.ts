@@ -15,7 +15,7 @@ import {
 import { isPaying, isRemindable } from "#domain/Hold";
 import type { CustomerId, InvoiceId } from "#domain/Ids";
 import type { MessageName } from "#domain/Message";
-import { size } from "#domain/Page";
+import { oneMore } from "#domain/Page";
 
 import * as Ahead from "./Ahead.ts";
 import * as Consequences from "./Consequences.ts";
@@ -138,7 +138,7 @@ export const list = Effect.fn("Debtors.list")(function* (filter: DebtorFilter) {
       .from(debts)
       .where(order.where)
       .orderBy(...order.orderBy)
-      .limit(size + 1),
+      .limit(oneMore(filter)),
   );
   const ids = Array.map(found, Struct.get("id"));
   const owners = yield* read.query.customers.findMany({

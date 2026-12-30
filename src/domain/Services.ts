@@ -17,6 +17,7 @@ import { Language } from "./Language.ts";
 import { ServiceUse } from "./Metering.ts";
 import { GatewayName, MachineAction, PanelName, Secret, Shortcut } from "./Modules.ts";
 import { Money } from "./Money.ts";
+import { inParts } from "./Page.ts";
 import { NewPassword } from "./Password.ts";
 import { PayMethodView } from "./Payments.ts";
 import { PlannedPrice } from "./Prices.ts";
@@ -779,7 +780,7 @@ export const ServiceFilter = Schema.Struct({
   /** Part of a domain or of the name of an account at a panel. */
   search: Schema.optionalKey(OptionalLine),
   status: Schema.optionalKey(ServiceStatus),
-  before: Schema.optionalKey(ServiceId),
+  ...inParts(ServiceId),
 });
 export type ServiceFilter = typeof ServiceFilter.Type;
 
@@ -798,7 +799,7 @@ export type ServiceCountsFilter = typeof ServiceCountsFilter.Type;
 export const StaffServiceFilter = Schema.Struct({
   ...ServiceCountsFilter.fields,
   status: Schema.optionalKey(ServiceState),
-  before: Schema.optionalKey(ServiceId),
+  ...inParts(ServiceId),
 });
 export type StaffServiceFilter = typeof StaffServiceFilter.Type;
 
@@ -815,7 +816,7 @@ export type ServiceCounts = typeof ServiceCounts.Type;
 
 /** Which services a file is about: those that staff have chosen, or all that match. */
 export const ServicesInFile = Schema.Struct({
-  ...Struct.omit(StaffServiceFilter.fields, ["before"]),
+  ...Struct.omit(StaffServiceFilter.fields, ["before", "limit"]),
   services: Schema.optionalKey(some(ServiceId)),
 });
 export type ServicesInFile = typeof ServicesInFile.Type;

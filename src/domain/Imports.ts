@@ -28,6 +28,7 @@ import { AdminId, CustomerId, ImportId } from "./Ids.ts";
 import { Language } from "./Language.ts";
 import { Money } from "./Money.ts";
 import { NextNumber } from "./Numbering.ts";
+import { inParts } from "./Page.ts";
 import { ofIssue, Problem } from "./Problem.ts";
 import * as Rate from "./Rate.ts";
 import { Terms } from "./Terms.ts";
@@ -769,13 +770,16 @@ export const ImportView = Schema.Struct({
 });
 export type ImportView = typeof ImportView.Type;
 
+/** A record here that came from elsewhere, by its ID. */
+export const OriginRecord = Schema.String.check(Schema.isUUID());
+
 /** Where a record here came from. */
 export const OriginView = Schema.Struct({
   source: ImportSource,
   kind: ImportKind,
   id: Schema.String,
   /** Its ID here. */
-  record: Schema.String,
+  record: OriginRecord,
   importId: ImportId,
 });
 export type OriginView = typeof OriginView.Type;
@@ -784,8 +788,7 @@ export type OriginView = typeof OriginView.Type;
 export const OriginSearch = Schema.Struct({
   importId: Schema.optionalKey(ImportId),
   kind: Schema.optionalKey(ImportKind),
-  record: Schema.optionalKey(Schema.String.check(Schema.isUUID())),
-  /** The list goes on after the origin of this record. */
-  before: Schema.optionalKey(Schema.String.check(Schema.isUUID())),
+  record: Schema.optionalKey(OriginRecord),
+  ...inParts(OriginRecord),
 });
 export type OriginSearch = typeof OriginSearch.Type;

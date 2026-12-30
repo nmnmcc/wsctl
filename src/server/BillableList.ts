@@ -17,7 +17,7 @@ import {
 } from "#domain/Billables";
 import type { CalendarDate } from "#domain/CalendarDate";
 import type { BillableId, CustomerId, InvoiceId } from "#domain/Ids";
-import { size } from "#domain/Page";
+import { oneMore } from "#domain/Page";
 
 import { costIn } from "./Billables.ts";
 import { Database } from "./database/Database.ts";
@@ -166,7 +166,7 @@ export const list = Effect.fn("BillableList.list")(function* (filter: BillableFi
     .innerJoin(currencies, eq(currencies.code, customers.currency))
     .where(and(order.where, yield* meant(filter), shelved(filter.state)))
     .orderBy(...order.orderBy)
-    .limit(size + 1);
+    .limit(oneMore(filter));
   const { entries: part, next } = order.partOf(places);
   const found = yield* read.query.billables.findMany({
     ...ofEntry,

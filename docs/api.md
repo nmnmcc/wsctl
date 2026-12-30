@@ -227,24 +227,23 @@ browser and no proxy on the way keeps what was meant for one reader. Only docume
 
 ## Lists and pagination
 
-Long lists come in pages of 50, the newest first:
+Long lists come in pages of 50, or of as many as `limit` says, up to 200. Most begin with the newest entry:
 
 ```json
-{ "entries": [], "isLast": true }
+{ "entries": [], "next": null }
 ```
 
-If `isLast` is `false`, ask for the next page with the ID of the last entry in `before`:
+`next` says where the next page begins, and is `null` on the last one. Put it into `before` to go on:
 
 ```bash
-LAST=$(curl --silent "$WSCTL/api/staff/transactions" --header "Authorization: Bearer $KEY" | jq --raw-output '.entries[-1].id')
+NEXT=$(curl --silent "$WSCTL/api/staff/transactions?limit=200" --header "Authorization: Bearer $KEY" | jq --raw-output '.next')
 
-curl "$WSCTL/api/staff/transactions?before=$LAST" --header "Authorization: Bearer $KEY"
+curl --get "$WSCTL/api/staff/transactions" --data limit=200 --data-urlencode "before=$NEXT" --header "Authorization: Bearer $KEY"
 ```
 
 The list of customers can be put in order: `?order=name` begins with A, and `?order=-name` with Z. The same goes for `owed`,
-`lastSignIn` and `nextDue`, and in the list of invoices for `number`, `issuedOn`, `dueOn`, `total` and `balance`. These lists
-answer `next` in place of `isLast`, which is `null` at the end, and otherwise the text to put into `before` for the next page.
-That text names the order as well.
+`lastSignIn` and `nextDue`, and in the list of invoices for `number`, `issuedOn`, `dueOn`, `total` and `balance`. There `next`
+names the order as well.
 
 Entries that are added meanwhile do not shift the pages. Most lists have filters, such as `?status=unpaid` for invoices and
 `?search=` for customers.

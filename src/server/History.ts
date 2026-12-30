@@ -13,7 +13,7 @@ import {
   needsOfHistory,
 } from "#domain/History";
 import { type ContactId, OrderId } from "#domain/Ids";
-import { pageOf, size } from "#domain/Page";
+import { oneMore, pageOf } from "#domain/Page";
 
 import { contactOf } from "./Contacts.ts";
 import { Database } from "./database/Database.ts";
@@ -35,7 +35,7 @@ const isOfAccount = (kind: HistoryKind) => needsOfHistory[kind] === "profile";
 /** What happened to a record of the account or to the account itself, the latest first, as far as whoever asks may see it. */
 export const of = Effect.fn("History.of")(function* (
   session: CustomerSession,
-  { about, before, kind: only }: HistoryOfOwn,
+  { about, before, kind: only, limit }: HistoryOfOwn,
 ) {
   const { read } = yield* Database;
   const { customer } = yield* Account;
@@ -44,7 +44,8 @@ export const of = Effect.fn("History.of")(function* (
     (kind) => isOfAccount(kind) === (about === undefined) && mayAccess(session, needsOfHistory[kind]),
   );
   // Whoever gets to one website only hears of nothing else.
-  if (about !== undefined && !(yield* Reach.holdsEither(customer.id, about))) return pageOf<HistoryEntry>([]);
+  if (about !== undefined && !(yield* Reach.holdsEither(customer.id, about)))
+    return pageOf<HistoryEntry>([], { limit });
   // The invoice of an order is part of what happens to it.
   const order =
     about === undefined
@@ -64,12 +65,13 @@ export const of = Effect.fn("History.of")(function* (
     columns: { id: true, actor: true, activity: true, createdAt: true },
     with: { user: { columns: { name: true } } },
     orderBy: { id: "desc" },
-    limit: size + 1,
+    limit: oneMore({ limit }),
   });
   return pageOf(
     Array.flatMap(found, ({ activity, actor: kind, createdAt, id, user }): ReadonlyArray<HistoryEntry> =>
       isTold(activity) ? [{ id, by: { kind, name: user?.name ?? null }, activity, createdAt }] : [],
     ),
+    { limit },
   );
 });
 
@@ -79,12 +81,12 @@ const isDeed = Schema.is(MemberDeed.fields.activity);
 export const deedsOf = Effect.fn("History.deedsOf")(function* (
   session: CustomerSession,
   id: ContactId,
-  { before }: MemberDeeds,
+  { before, limit }: MemberDeeds,
 ) {
   const { read } = yield* Database;
   const { customer } = yield* Account;
   const { userId } = yield* contactOf(id);
-  if (userId === null) return pageOf<MemberDeed>([]);
+  if (userId === null) return pageOf<MemberDeed>([], { limit });
   const kinds = [
     "AccountJoined",
     ...Array.filter(HistoryKind.literals, (kind) => mayAccess(session, needsOfHistory[kind])),
@@ -98,11 +100,12 @@ export const deedsOf = Effect.fn("History.deedsOf")(function* (
     },
     columns: { id: true, activity: true, createdAt: true },
     orderBy: { id: "desc" },
-    limit: size + 1,
+    limit: oneMore({ limit }),
   });
   return pageOf(
     Array.flatMap(found, ({ activity, ...entry }): ReadonlyArray<MemberDeed> =>
       isDeed(activity) ? [{ ...entry, activity }] : [],
     ),
+    { limit },
   );
 });

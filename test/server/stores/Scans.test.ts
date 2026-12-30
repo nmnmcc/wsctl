@@ -162,9 +162,8 @@ layer(World.layer, { buildPerTest: true })("What a scanner says of files", (test
         before?: RecordId,
       ): Effect.Effect<ReadonlyArray<ClosedFile>, Refused, Effect.Services<ReturnType<typeof listed>>> =>
         Effect.gen(function* () {
-          const { entries, isLast } = yield* listed(before);
-          const last = entries.at(-1);
-          return isLast || last === undefined ? entries : [...entries, ...(yield* from(last.id))];
+          const { entries, next } = yield* listed(before);
+          return next === null ? entries : [...entries, ...(yield* from(next))];
         });
       assert.deepStrictEqual(Array.map(yield* from(), Struct.get("name")), [
         file.name,

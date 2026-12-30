@@ -1,7 +1,7 @@
 /** What programs, and those who write them, are told of the API. */
 import { NodeServices } from "@effect/platform-node";
 import { assert, layer } from "@effect/vitest";
-import { Array, Effect, Function, Option, Predicate, Record, Schema, String, Struct } from "effect";
+import { Array, Effect, Equal, Function, Option, Predicate, Record, Schema, String, Struct } from "effect";
 import { HttpEffect, HttpRouter } from "effect/http";
 import { HttpApi } from "effect/http-api";
 
@@ -24,7 +24,12 @@ const Operation = Schema.Struct({
   description: Schema.String,
   tags: Schema.Array(Schema.String),
   parameters: Schema.Array(
-    Schema.Struct({ name: Schema.String, in: Schema.String, description: Schema.optionalKey(Schema.String) }),
+    Schema.Struct({
+      name: Schema.String,
+      in: Schema.String,
+      description: Schema.optionalKey(Schema.String),
+      schema: Schema.Record(Schema.String, Schema.Json),
+    }),
   ),
   requestBody: Schema.optionalKey(Body),
   responses: Schema.Record(Schema.String, Body),
@@ -134,6 +139,78 @@ layer(NodeServices.layer)("The description of the API", (it) => {
         Array.findFirst(parameters, ({ name }) => name === "dueWithin"),
       );
       assert.match(Option.getOrThrow(within).description ?? "", /days/);
+    }),
+  );
+
+  it.effect("leads through every list in the same way, in parts as long as a program likes", () =>
+    Effect.gen(function* () {
+      const { components, paths } = yield* described;
+      const referred = (schema: unknown): Readonly<Record<string, unknown>> => {
+        const { $ref } = partsOf(schema);
+        const name = Predicate.isString($ref) ? String.replace("#/components/schemas/", "")($ref) : null;
+        return name === null ? partsOf(schema) : partsOf(components.schemas[name]);
+      };
+      const answerOf = (operation: Operation) =>
+        Option.match(Array.head(mediaOf(operation)), {
+          onNone: () => partsOf(undefined),
+          onSome: (one) => referred(partsOf(one)["schema"]),
+        });
+      const lists = Array.filter(
+        operationsOf({ components, paths, tags: [] }),
+        (operation) =>
+          // What tells more of the entries of a part is no list of its own.
+          Array.some(operation.parameters, ({ name }) => name === "before") && answerOf(operation)["type"] !== "array",
+      );
+      assert.isAbove(lists.length, 85);
+      /** What something can be, but for nothing. */
+      const formsOf = (schema: unknown): ReadonlyArray<unknown> => {
+        const { anyOf } = partsOf(schema);
+        return Array.isArray(anyOf)
+          ? Array.filter(Array.flatMap(anyOf, formsOf), (form) => partsOf(form)["type"] !== "null")
+          : [Struct.omit({ description: "", ...referred(schema) }, ["description"])];
+      };
+      /** Where the next part begins, of the answer itself or of the list in it. */
+      const nextOf = (operation: Operation) => {
+        const { entries, next } = partsOf(answerOf(operation)["properties"]);
+        return next ?? partsOf(referred(entries)["properties"])["next"];
+      };
+      assert.deepStrictEqual(
+        namesOf(lists, (operation) => {
+          const before = Array.findFirst(operation.parameters, ({ name }) => name === "before");
+          const taken = Option.match(before, { onNone: () => [], onSome: ({ schema }) => formsOf(schema) });
+          const told = formsOf(nextOf(operation));
+          return (
+            taken.length !== told.length ||
+            !Array.every(told, (form) => Array.some(taken, (one) => Equal.equals(form, one)))
+          );
+        }),
+        [],
+        "what `next` says is not what `before` takes",
+      );
+      assert.deepStrictEqual(
+        namesOf(lists, ({ parameters }) => !Array.some(parameters, ({ name }) => name === "limit")),
+        [],
+      );
+    }),
+  );
+
+  it.effect("has a number in an address as one, with what it may be", () =>
+    Effect.gen(function* () {
+      const operations = operationsOf(yield* described);
+      const { limit, dueWithin, number } = Record.fromEntries(
+        Array.flatMap(operations, ({ parameters }) => Array.map(parameters, ({ name, schema }) => [name, schema])),
+      );
+      assert.deepStrictEqual(limit, { type: "integer", minimum: 1, maximum: 200 });
+      assert.deepInclude(dueWithin, { type: "integer" });
+      assert.deepInclude(number, { type: "integer", minimum: 1 });
+      const digits = Array.flatMap(operations, ({ operationId, parameters }) =>
+        Array.flatMap(parameters, ({ name, schema: { pattern } }) =>
+          Predicate.isString(pattern) && new RegExp(pattern, "u").test("12") && !new RegExp(pattern, "u").test("twelve")
+            ? [`${operationId}: ${name}`]
+            : [],
+        ),
+      );
+      assert.deepStrictEqual(digits, []);
     }),
   );
 

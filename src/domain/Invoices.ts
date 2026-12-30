@@ -25,7 +25,7 @@ import { Language } from "./Language.ts";
 import { GatewayName } from "./Modules.ts";
 import { Money } from "./Money.ts";
 import { Objecting } from "./Objections.ts";
-import { ordering } from "./Page.ts";
+import { inParts, ordering } from "./Page.ts";
 import { Party } from "./Party.ts";
 import { OpenLink } from "./PaymentLinks.ts";
 import { FailureCause, KeptMethod, PaidBy, PaymentView, Receivers, StaffPaymentView, WaysToPay } from "./Payments.ts";
@@ -333,7 +333,7 @@ export type OwnInvoiceSelection = typeof OwnInvoiceSelection.Type;
 
 export const OwnInvoiceFilter = Schema.Struct({
   ...OwnInvoiceSelection.fields,
-  before: Schema.optionalKey(InvoiceId),
+  ...inParts(InvoiceId),
 });
 export type OwnInvoiceFilter = typeof OwnInvoiceFilter.Type;
 

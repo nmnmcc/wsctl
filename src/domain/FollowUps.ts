@@ -6,6 +6,7 @@ import { ReceiptState } from "./Campaigns.ts";
 import { CustomerConditions, ServiceConditions } from "./Conditions.ts";
 import { EmailLogId, FollowUpId, MailId } from "./Ids.ts";
 import { MailingKind, Sender, Substitute, type Topic, TranslatedDraft } from "./Message.ts";
+import { inParts } from "./Page.ts";
 import { TicketAnswer } from "./Receipts.ts";
 import { CustomerName, ServiceName } from "./Reference.ts";
 import { Line } from "./Text.ts";
@@ -122,7 +123,7 @@ export type FollowUpMail = typeof FollowUpMail.Type;
 
 /** Only the mails of which something is true. */
 export const FollowUpMailFilter = Schema.Struct({
-  before: Schema.optionalKey(MailId),
+  ...inParts(MailId),
   state: Schema.optionalKey(FollowUpState),
   /** Only those that somebody has answered. */
   only: Schema.optionalKey(Schema.Literal("answered")),

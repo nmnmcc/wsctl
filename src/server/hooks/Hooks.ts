@@ -21,7 +21,7 @@ import {
   placeOf,
 } from "#domain/Hooks";
 import type { HookDeliveryId, HookId, SecretId } from "#domain/Ids";
-import { pageOf, size } from "#domain/Page";
+import { oneMore, pageOf } from "#domain/Page";
 import type { Replacement } from "#domain/Secrets";
 import type { CountryCode } from "#domain/Text";
 
@@ -283,7 +283,7 @@ export const undelivered = Effect.fn("Hooks.undelivered")(function* (hookId: Hoo
 /** What went through a hook, the latest first. */
 export const deliveryList = Effect.fn("Hooks.deliveryList")(function* (
   hookId: HookId,
-  { before, status }: DeliveryFilter,
+  { before, limit, status }: DeliveryFilter,
 ) {
   const { read } = yield* Database;
   yield* requireOwn(
@@ -300,7 +300,7 @@ export const deliveryList = Effect.fn("Hooks.deliveryList")(function* (
     where: { hookId, id: after(before), status: status === "undelivered" ? { ne: "delivered" } : given(status) },
     columns: { id: true, event: true, status: true, createdAt: true, attempts: true },
     orderBy: { id: "desc" },
-    limit: size + 1,
+    limit: oneMore({ limit }),
   });
   // The queue goes on without the database noticing.
   yield* beyond;
@@ -313,6 +313,7 @@ export const deliveryList = Effect.fn("Hooks.deliveryList")(function* (
       event: activity,
       customer: customer === null ? null : { id: customer.id, name: customer.name },
     })),
+    { limit },
   );
 });
 

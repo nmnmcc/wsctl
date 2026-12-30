@@ -39,7 +39,7 @@ import {
 import { type CustomerId, type FollowUpId, type InvoiceId, type MailId, ServiceId } from "#domain/Ids";
 import { AccountMatter } from "#domain/Matter";
 import type { About } from "#domain/Message";
-import { pageOf, size } from "#domain/Page";
+import { oneMore, pageOf, size } from "#domain/Page";
 import { variablesOf } from "#domain/Templates";
 import { find as textOf } from "#domain/Translated";
 import { LiveServiceStatus } from "#domain/Vocabulary";
@@ -152,7 +152,7 @@ const servicesNamed = Effect.fnUntraced(function* (ids: ReadonlyArray<ServiceId>
 /** The mails of one whose turn has come, or those of them of which something is true, the latest first. */
 export const history = Effect.fn("FollowUps.history")(function* (
   id: FollowUpId,
-  { before, only, state: wanted }: FollowUpMailFilter,
+  { before, limit, only, state: wanted }: FollowUpMailFilter,
 ) {
   const { read } = yield* Database;
   yield* asked(read.query.followUps.findFirst({ where: { id }, columns: { id: true } }));
@@ -175,7 +175,8 @@ export const history = Effect.fn("FollowUps.history")(function* (
         ),
       )
       .orderBy(desc(mails.mailId))
-      .limit(size + 1),
+      .limit(oneMore({ limit })),
+    { limit },
   );
   const ids = Array.map(page.entries, Struct.get("id"));
   const answerTo = yield* Receipts.answersTo(ids);

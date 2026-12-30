@@ -22,8 +22,8 @@ import {
   type TimelineSelection,
   TimelineView,
 } from "#domain/Logs";
-import type { RecordId, RelatedKind } from "#domain/Matter";
-import { type Page, size } from "#domain/Page";
+import { RecordId, type RelatedKind } from "#domain/Matter";
+import { type Page, pageOf } from "#domain/Page";
 import { grants } from "#domain/Permission";
 
 import { Database } from "./database/Database.ts";
@@ -39,10 +39,16 @@ import { self } from "./Staff.ts";
 
 const latestFirst = Order.flip(Order.mapInput(Order.String, ({ id }: TimelineEntry) => id));
 
+/** A part of one log, and how far back it reaches if the log has more. */
+interface Read {
+  readonly entries: ReadonlyArray<TimelineEntry>;
+  readonly end: string | null;
+}
+
 const marked =
   <A>(mark: (entry: A) => TimelineEntry) =>
-  <E, R>(part: Effect.Effect<Page<A>, E, R>) =>
-    Effect.map(part, ({ entries, isLast }): Page<TimelineEntry> => ({ entries: Array.map(entries, mark), isLast }));
+  <E, R>(part: Effect.Effect<Page<A, string>, E, R>) =>
+    Effect.map(part, ({ entries, next }): Read => ({ entries: Array.map(entries, mark), end: next }));
 
 /** A part of some logs, as one. Of what was done, only what is of some kinds, if any are named. */
 const partOf = Effect.fnUntraced(function* (
@@ -75,10 +81,15 @@ const partOf = Effect.fnUntraced(function* (
     Array.filter(all, (entry) => entry._tag !== "Activity" || !isSaid(entry)),
     latestFirst,
   );
-  return {
-    entries: Array.take(entries, size),
-    isLast: entries.length <= size && Array.every(parts, ({ isLast }) => isLast),
-  } satisfies Page<TimelineEntry>;
+  // Only as far back as every log was read. One that has more has entries among what is older.
+  const ends = Array.flatMap(parts, ({ end }) => Array.fromNullishOr(end));
+  const until = Array.isReadonlyArrayNonEmpty(ends) ? Array.max(ends, Order.String) : null;
+  const page = pageOf(
+    Array.filter(entries, ({ id }) => until === null || id >= until),
+    filter,
+  );
+  const next = page.next ?? until;
+  return { entries: page.entries, next: next === null ? null : RecordId.make(next) };
 });
 
 /** What not every log knows, and which do. */
@@ -114,8 +125,7 @@ export const all = (filter: TimelineSelection) =>
   Stream.paginate(undefined, (before: RecordId | undefined) =>
     Effect.map(
       list({ ...filter, ...(before === undefined ? {} : { before }) }),
-      ({ entries, isLast }) =>
-        [entries, isLast ? Option.none() : Option.map(Array.last(entries), ({ id }) => id)] as const,
+      ({ entries, next }) => [entries, Option.fromNullOr(next)] as const,
     ),
   ).pipe(Stream.take(most));
 

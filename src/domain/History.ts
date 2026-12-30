@@ -4,6 +4,7 @@ import { Record, Schema, Struct } from "effect";
 import { Activity } from "./Activity.ts";
 import { ActivityId } from "./Ids.ts";
 import { RecordId } from "./Matter.ts";
+import { inParts } from "./Page.ts";
 import { ActorKind, type ContactPermission } from "./Vocabulary.ts";
 
 /** Who did something, with the name if whoever reads it may know that one. */
@@ -118,7 +119,7 @@ export const MemberDeed = Schema.Struct({
 export type MemberDeed = typeof MemberDeed.Type;
 
 /** Which part of what they have done: the first, or what comes after an entry. */
-export const MemberDeeds = Schema.Struct({ before: Schema.optionalKey(ActivityId) });
+export const MemberDeeds = Schema.Struct(inParts(ActivityId));
 export type MemberDeeds = typeof MemberDeeds.Type;
 
 export const HistoryOfOwn = Schema.Struct({
@@ -126,6 +127,6 @@ export const HistoryOfOwn = Schema.Struct({
   about: Schema.optionalKey(RecordId),
   /** Only what is of this kind. */
   kind: Schema.optionalKey(HistoryKind),
-  before: Schema.optionalKey(ActivityId),
+  ...inParts(ActivityId),
 });
 export type HistoryOfOwn = typeof HistoryOfOwn.Type;

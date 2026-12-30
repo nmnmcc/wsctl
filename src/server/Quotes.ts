@@ -11,7 +11,7 @@ import { NotFound, Refused } from "#domain/Errors";
 import type { CustomerId, OrderId, QuoteId } from "#domain/Ids";
 import type { Currency } from "#domain/Money";
 import type { OrderToQuote } from "#domain/Orders";
-import { pageOf, size } from "#domain/Page";
+import { oneMore, pageOf } from "#domain/Page";
 import {
   amountOf,
   type Deposit,
@@ -847,7 +847,7 @@ const select = Effect.fnUntraced(function* ({ before, isExpired, stages, year, .
       },
     },
     orderBy: { id: "desc" },
-    limit: size + 1,
+    limit: oneMore(filter),
   });
   return yield* Effect.forEach(found, ({ askedAt, customer, money, prospect, sentAt, ...quote }) =>
     Effect.map(sideOf({ customer, money, prospect }), (side) => ({
@@ -875,6 +875,7 @@ export const staffList = Effect.fn("Quotes.staffList")(function* ({ stage, ...fi
         }),
       ),
     ),
+    filter,
   );
 });
 
@@ -955,6 +956,7 @@ export const list = Effect.fn("Quotes.list")(function* ({ state, ...filter }: Ow
         invoices: invoicesOf(quote),
       })),
     ),
+    filter,
   );
 });
 

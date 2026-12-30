@@ -12,10 +12,11 @@ import {
   ImportPlan,
   ImportReport,
   ImportView,
+  OriginRecord,
   OriginSearch,
   OriginView,
 } from "../Imports.ts";
-import { Page } from "../Page.ts";
+import { partOf } from "../Page.ts";
 import { expects } from "../Problem.ts";
 import { AreaOfStaff, Confirmed, NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
 
@@ -76,7 +77,7 @@ export class ImportsApi extends HttpApiGroup.make("imports")
     /** Which record of another system the records here were, the newest record here first. */
     HttpApiEndpoint.get("origins", "/imports/origins", {
       query: OriginSearch,
-      success: Page(OriginView),
+      success: partOf(OriginView, OriginRecord),
       error,
     }),
   )

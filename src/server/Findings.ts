@@ -9,7 +9,7 @@ import { Array, Effect, Option } from "effect";
 
 import { differing, type DomainFacts, type DomainFinding, type DomainFindingFilter } from "#domain/Domains";
 import type { DomainId } from "#domain/Ids";
-import { pageOf, size } from "#domain/Page";
+import { oneMore, pageOf } from "#domain/Page";
 
 import { Database, Writer } from "./database/Database.ts";
 import { domainFindings } from "./database/schema/index.ts";
@@ -72,14 +72,14 @@ export const sumUp = Effect.gen(function* () {
 }).pipe(Effect.withSpan("Findings.sumUp"));
 
 /** What was found, the latest first. */
-export const list = Effect.fn("Findings.list")(function* ({ before, only }: DomainFindingFilter) {
+export const list = Effect.fn("Findings.list")(function* ({ before, limit, only }: DomainFindingFilter) {
   const { read } = yield* Database;
   const found = yield* read.query.domainFindings.findMany({
     where: { id: after(before), isTaken: given(only === undefined ? undefined : false) },
     columns: { id: true, recorded: true, found: true, isTaken: true, foundAt: true },
     with: { domain: { columns: { id: true, name: true }, with: { customer: ofCustomer } } },
     orderBy: { id: "desc" },
-    limit: size + 1,
+    limit: oneMore({ limit }),
   });
   return pageOf(
     Array.map(found, ({ domain: { customer, ...domain }, ...finding }): DomainFinding => ({
@@ -87,5 +87,6 @@ export const list = Effect.fn("Findings.list")(function* ({ before, only }: Doma
       domain,
       customer,
     })),
+    { limit },
   );
 });

@@ -14,7 +14,7 @@ import {
 } from "#domain/Domains";
 import { LateStage } from "#domain/Extensions";
 import type { DomainId, ServiceId } from "#domain/Ids";
-import { size } from "#domain/Page";
+import { oneMore } from "#domain/Page";
 
 import { Database } from "./database/Database.ts";
 import { ordered } from "./database/Ordered.ts";
@@ -181,7 +181,7 @@ export const list = Effect.fn("DomainList.list")(function* (filter: StaffDomainF
     .innerJoin(customers, eq(customers.id, domains.customerId))
     .where(and(sequence.where, yield* meant(filter)))
     .orderBy(...sequence.orderBy)
-    .limit(size + 1);
+    .limit(oneMore(filter));
   const { entries, next } = sequence.partOf(found);
   const those = yield* Domains.staffThose(Array.map(entries, Struct.get("id")));
   return {
@@ -240,7 +240,7 @@ export const names = Effect.fn("DomainList.names")(function* (filter: StaffDomai
     .innerJoin(customers, eq(customers.id, sql`names.customer_id`))
     .where(sequence.where)
     .orderBy(...sequence.orderBy)
-    .limit(size + 1);
+    .limit(oneMore(filter));
   const { entries, next } = sequence.partOf(found);
   const told: ReadonlyArray<ListedName> = [
     ...(yield* listed(Array.flatMap(entries, ({ domainId }) => Array.fromNullishOr(domainId)))),

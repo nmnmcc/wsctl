@@ -186,6 +186,27 @@ const repeatable: OpenApi.OpenAPISpecParameter = {
     "Something of your own, new for each thing that you want done. The same call with the same key is done once, and answered alike each time.",
 };
 
+/**
+ * What an address can ask for in numbers, by their names. An address has only text, but a program knows them as numbers, with
+ * what they may be.
+ */
+const numbersIn = (asked: Schema.Constraint | undefined): Readonly<Record<string, JsonSchema.JsonSchema>> =>
+  asked === undefined || !SchemaAST.isObjects(asked.ast)
+    ? {}
+    : Record.fromEntries(
+        Array.flatMap(asked.ast.propertySignatures, ({ name, type }) => {
+          const read = SchemaAST.toType(type);
+          return SchemaAST.isNumber(read)
+            ? [
+                [
+                  globalThis.String(name),
+                  Schema.toJsonSchemaDocument(Schema.toCodecJson(Schema.make(read))).schema,
+                ] as const,
+              ]
+            : [];
+        }),
+      );
+
 /** What an address says of the account that a call is about, for whoever gets into several. */
 const ofAccount: OpenApi.OpenAPISpecParameter = {
   name: accountInAddress,
@@ -382,6 +403,10 @@ export const contract = Effect.fnUntraced(function* (server: { readonly url: str
         said.ofQuery(group.identifier, call),
         (label) => said.schemas[places[label] ?? ""],
       );
+      const numbers: Partial<Record<string, ReturnType<typeof numbersIn>>> = {
+        path: numbersIn(endpoint.params),
+        query: numbersIn(endpoint.query),
+      };
       const bodies = endpoint.payload.get(json)?.schemas ?? [];
       const about = singular(nounOf(group.identifier));
       const called = `${String.capitalize(group.identifier)}${String.capitalize(endpoint.identifier)}`;
@@ -393,9 +418,12 @@ export const contract = Effect.fnUntraced(function* (server: { readonly url: str
           summary: summaryOf(words),
           description: `${words} ${accessOf(endpoint, mergedAnnotations).words}`,
           parameters: [
-            ...Array.map(parameters, (parameter) =>
-              parameter.in === "query" ? saying(parameter, filters[parameter.name]) : parameter,
-            ),
+            ...Array.map(parameters, (parameter) => {
+              const { in: place, name } = parameter;
+              const number = numbers[place]?.[name];
+              const one = number === undefined ? parameter : { ...parameter, schema: number };
+              return place === "query" ? saying(one, filters[name]) : one;
+            }),
             ...(Iterable.some(endpoint.middlewares, ({ key }) => key === CustomerAccess.key) ? [ofAccount] : []),
             ...(Record.has(responses, reused) ? [repeatable] : []),
           ],

@@ -20,7 +20,7 @@ import {
   type ImportView,
   type OriginSearch,
 } from "#domain/Imports";
-import { pageOf, size } from "#domain/Page";
+import { oneMore, pageOf } from "#domain/Page";
 
 import { actingAdmin } from "./Actor.ts";
 import { Database } from "./database/Database.ts";
@@ -168,7 +168,13 @@ export const list = Effect.gen(function* () {
 }).pipe(Effect.withSpan("Imports.list"));
 
 /** Where records here came from, the newest record first. */
-export const origins = Effect.fn("Imports.origins")(function* ({ before, importId, kind, record }: OriginSearch) {
+export const origins = Effect.fn("Imports.origins")(function* ({
+  before,
+  importId,
+  kind,
+  limit,
+  record,
+}: OriginSearch) {
   const { read: from } = yield* Database;
   const { origins: table } = tables;
   const found = yield* from
@@ -189,6 +195,10 @@ export const origins = Effect.fn("Imports.origins")(function* ({ before, importI
       ),
     )
     .orderBy(desc(table.recordId))
-    .limit(size + 1);
-  return pageOf(found);
+    .limit(oneMore({ limit }));
+  const { entries, next } = pageOf(
+    Array.map(found, (origin) => ({ id: origin.record, origin })),
+    { limit },
+  );
+  return { entries: Array.map(entries, Struct.get("origin")), next };
 });

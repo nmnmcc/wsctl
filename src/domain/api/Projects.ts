@@ -15,7 +15,7 @@ import {
   TimeEntryId,
 } from "../Ids.ts";
 import { ActivityEntry } from "../Logs.ts";
-import { Page } from "../Page.ts";
+import { inParts, Page } from "../Page.ts";
 import {
   InvoiceLink,
   OwnProjectEntry,
@@ -126,7 +126,7 @@ export class ProjectsApi extends HttpApiGroup.make("projects")
     /** What has happened to it, the latest first. */
     HttpApiEndpoint.get("log", "/projects/:id/log", {
       params,
-      query: { before: Schema.optionalKey(ActivityId) },
+      query: inParts(ActivityId),
       success: Page(ActivityEntry),
       error,
     }),

@@ -16,7 +16,6 @@ import {
   Schedule,
   Schema,
   String,
-  Struct,
 } from "effect";
 import { Digest, SecureRandom } from "effect/crypto";
 import { FetchHttpClient, HttpClient, HttpClientRequest } from "effect/http";
@@ -207,19 +206,11 @@ export const form = <G extends string, E extends string>(
     return data;
   });
 
-/** A part of a list. Lists that people put in order say where the next one begins, and all others whether it is the last. */
-type Part =
-  | { readonly entries: ReadonlyArray<unknown>; readonly next: unknown }
-  | { readonly entries: ReadonlyArray<{ readonly id: unknown }>; readonly isLast: boolean };
-
-/** What the query for the next part has besides. */
-type From<Answer extends Part> = {
-  readonly before: Answer extends { readonly next: infer Place }
-    ? Exclude<Place, null>
-    : Answer["entries"][number] extends { readonly id: infer Id }
-      ? Id
-      : never;
-};
+/** A part of a list, which says where the next one begins, or that it is the last. */
+interface Part<Entry, Place> {
+  readonly entries: ReadonlyArray<Entry>;
+  readonly next: Place | null;
+}
 
 /**
  * Reads a part of a list for `Stream.paginate`: its entries, and what the query for the next part has besides, if there is one.
@@ -235,26 +226,21 @@ type From<Answer extends Part> = {
  * // Two parts of a list, as a call answers with them.
  * const ask = ({ before }: { readonly before?: string }) =>
  *   Effect.succeed(
- *     before === undefined
- *       ? { entries: [{ id: "INV-3" }, { id: "INV-2" }], isLast: false }
- *       : { entries: [{ id: "INV-1" }], isLast: true },
+ *     before === undefined ? { entries: ["INV-3", "INV-2"], next: "INV-2" } : { entries: ["INV-1"], next: null },
  *   );
  *
  * const all = Stream.paginate({}, (from: { readonly before?: string }) => Effect.map(ask(from), Client.part));
  *
- * deepStrictEqual(Effect.runSync(Stream.runCollect(all)), [{ id: "INV-3" }, { id: "INV-2" }, { id: "INV-1" }]);
+ * deepStrictEqual(Effect.runSync(Stream.runCollect(all)), ["INV-3", "INV-2", "INV-1"]);
  * ```
  */
-export function part<Answer extends Part>(answer: Answer): readonly [Answer["entries"], Option.Option<From<Answer>>];
-export function part(answer: Part): readonly [ReadonlyArray<unknown>, Option.Option<{ readonly before: unknown }>] {
-  const before =
-    "next" in answer
-      ? Option.fromNullishOr(answer.next)
-      : answer.isLast
-        ? Option.none()
-        : Option.map(Array.last(answer.entries), Struct.get("id"));
-  return [answer.entries, Option.map(before, (place) => ({ before: place }))];
-}
+export const part = <Entry, Place>({
+  entries,
+  next,
+}: Part<Entry, Place>): readonly [ReadonlyArray<Entry>, Option.Option<{ readonly before: Place }>] => [
+  entries,
+  Option.map(Option.fromNullOr(next), (before) => ({ before })),
+];
 
 /** A client that sends with `fetch`. */
 export const make = ({ key, url }: Options): Effect.Effect<Client> =>

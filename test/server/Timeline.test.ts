@@ -1,7 +1,8 @@
 import { assert, layer } from "@effect/vitest";
 import { eq } from "drizzle-orm";
-import { Array, DateTime, Effect, Record, Ref, Schema, Struct } from "effect";
+import { Array, DateTime, Effect, Record, Ref, Schema, Stream, Struct } from "effect";
 
+import * as Client from "#client/Client";
 import * as Amount from "#domain/Amount";
 import { CalendarDate } from "#domain/CalendarDate";
 import { type AdminId, CustomerId, type ServiceId, TransactionId } from "#domain/Ids";
@@ -159,9 +160,15 @@ layer(World.layer, { buildPerTest: true })("What happened", (test) => {
       const whole = yield* inquiry(Timeline.list({ about: service.id }));
       const [first, second] = whole.entries;
       assert(first !== undefined && second !== undefined);
-      assert.isTrue(whole.isLast);
+      assert.isNull(whole.next);
       const rest = yield* inquiry(Timeline.list({ about: service.id, before: second.id }));
       assert.deepStrictEqual(rest.entries, Array.drop(whole.entries, 2));
+      const found = yield* Stream.runCollect(
+        Stream.paginate({}, (from: Pick<TimelineFilter, "before">) =>
+          Effect.map(inquiry(Timeline.list({ about: service.id, limit: 1, ...from })), Client.part),
+        ),
+      );
+      assert.deepStrictEqual(found, whole.entries);
     }),
   );
 

@@ -14,7 +14,7 @@ import { HandWork } from "./Job.ts";
 import { ExpiryMessage } from "./Message.ts";
 import { GatewayName, RegistrarName } from "./Modules.ts";
 import { Money } from "./Money.ts";
-import { ordering } from "./Page.ts";
+import { inParts, ordering } from "./Page.ts";
 import { PlannedPrice } from "./Prices.ts";
 import { expects, fitting } from "./Problem.ts";
 import { CustomerName, DomainName, OrderName, ServiceName } from "./Reference.ts";
@@ -98,6 +98,7 @@ export type Renewable = typeof Renewable.Type;
 export const RenewableFilter = Schema.Struct({
   domains: Schema.optionalKey(ManyDomains),
   search: Schema.optionalKey(OptionalLine),
+  ...inParts(DomainId),
 });
 export type RenewableFilter = typeof RenewableFilter.Type;
 
@@ -265,7 +266,7 @@ export type DomainFinding = typeof DomainFinding.Type;
 export const DomainFindingFilter = Schema.Struct({
   /** Only those that staff have not decided about. */
   only: Schema.optionalKey(Schema.Literal("open")),
-  before: Schema.optionalKey(DomainFindingId),
+  ...inParts(DomainFindingId),
 });
 export type DomainFindingFilter = typeof DomainFindingFilter.Type;
 
@@ -457,7 +458,7 @@ export const DomainFilter = Schema.Struct({
   status: Schema.optionalKey(DomainStatus),
   /** Lost before this day unless someone does something: it has expired, or it is not renewed. */
   endsBefore: Schema.optionalKey(CalendarDate),
-  before: Schema.optionalKey(DomainId),
+  ...inParts(DomainId),
 });
 export type DomainFilter = typeof DomainFilter.Type;
 
@@ -524,7 +525,7 @@ export type DomainCounts = typeof DomainCounts.Type;
 
 /** Which domains a file is about: those that staff have chosen, or all that match. */
 export const DomainsInFile = Schema.Struct({
-  ...Struct.omit(StaffDomainFilter.fields, ["before", "order"]),
+  ...Struct.omit(StaffDomainFilter.fields, ["before", "limit", "order"]),
   domains: Schema.optionalKey(some(DomainId)),
 });
 export type DomainsInFile = typeof DomainsInFile.Type;

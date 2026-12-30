@@ -30,7 +30,7 @@ import {
   type StaffInvoiceFilter,
 } from "#domain/Invoices";
 import { convert } from "#domain/Money";
-import { size } from "#domain/Page";
+import { oneMore } from "#domain/Page";
 import type { WhoseWork } from "#domain/WhoseWork";
 
 import * as Ahead from "./Ahead.ts";
@@ -225,7 +225,7 @@ export const list = Effect.fn("InvoiceList.list")(function* (filter: StaffInvoic
   const found = yield* (yield* lines(order.place))
     .where(and(order.where, yield* meant(filter), being(filter.status, today)))
     .orderBy(...order.orderBy)
-    .limit(size + 1);
+    .limit(oneMore(filter));
   const { entries, next } = order.partOf(found);
   return { entries: yield* written(entries), next };
 });
