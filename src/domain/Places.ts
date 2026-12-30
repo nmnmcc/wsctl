@@ -153,6 +153,9 @@ const abbreviated = HashSet.make("AU", "BR", "CA", "IT", "US");
 
 const latin = /^[\p{Script=Latin}\p{Script=Common}\p{Script=Inherited}]*$/u;
 
+/** Whether a text has letters, and all of them are Latin. */
+const isLatinText = (text: string): boolean => latin.test(text) && /\p{L}/u.test(text);
+
 /** Whether an address is written in Latin letters. */
 export const isInLatin = ({ lines, locality }: Pick<Address, "lines" | "locality">): boolean =>
   latin.test(Array.join([...lines, locality], ""));
@@ -194,7 +197,9 @@ export const inOneLine = (lines: ReadonlyArray<string>): string =>
   Array.reduce(lines, "", (before, line) => {
     if (before === "") return line;
     const [isAfter, isBefore] = [endsDense(before), beginsDense(line)];
-    return `${before}${isAfter && isBefore ? "" : isAfter || isBefore ? " " : ", "}${line}`;
+    // Behind an address in Latin letters even the name of its country in another script is one more part of it.
+    const isApart = isBefore ? isLatinText(before) : !isAfter;
+    return `${before}${isApart ? ", " : isAfter && isBefore ? "" : " "}${line}`;
   });
 
 type Token = { readonly field: string; readonly text: string } | { readonly field: null; readonly text: string };

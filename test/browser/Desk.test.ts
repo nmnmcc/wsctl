@@ -1276,6 +1276,7 @@ layer(services, {
       yield* asked(() => page.setViewportSize(wide));
       const list = "/admin/tickets?status=any&search=queue";
       const rows = page.locator(".pane-list tbody tr");
+      const current = page.locator("[aria-current]");
       const entry = page.locator(".pane-entry");
       const shows = (name: string) => asked(() => entry.getByRole("heading", { name, exact: true }).waitFor());
       const press = (key: string) => asked(() => page.keyboard.press(key));
@@ -1288,12 +1289,19 @@ layer(services, {
       assert.deepStrictEqual(yield* obstacles(page), []);
       assert.deepStrictEqual(yield* cutOff(page), []);
       yield* asked(() => page.setViewportSize(wide));
+      // The keys work from everywhere, and take the focus to the row that is open now.
+      const isAt = (name: string) =>
+        asked(() => rows.getByRole("link", { name }).and(page.locator(":focus")).and(current).waitFor());
       yield* press("j");
       yield* shows(subjects[0]);
+      yield* isAt(subjects[0]);
       yield* press("k");
       yield* shows(subjects[1]);
+      yield* isAt(subjects[1]);
+      yield* asked(() => entry.getByRole("heading", { name: subjects[1], exact: true }).click());
       yield* press("j");
       yield* shows(subjects[0]);
+      yield* isAt(subjects[0]);
 
       const filing = entry.locator(".filing");
       yield* asked(() => filing.getByRole("combobox", { name: "Priority" }).selectOption({ label: "High" }));
@@ -1751,7 +1759,7 @@ layer(services, {
       assert.deepStrictEqual(yield* cutOff(page), []);
 
       // Nothing is owed for what is only written.
-      yield* asked(() => parts.getByRole("link", { name: /^Drafts/u }).click());
+      yield* asked(() => parts.getByRole("link", { name: /^Draft/u }).click());
       yield* asked(() => page.waitForURL("**/admin/invoices?status=draft"));
       yield* asked(() => total.waitFor({ state: "detached" }));
       assert.deepStrictEqual(problems, []);
@@ -2142,10 +2150,13 @@ layer(services, {
 
       const second = yield* asked(() => rows.nth(1).getByRole("link").innerText());
       assert.notStrictEqual(second, first);
+      const isAt = (name: string) => asked(() => rows.locator("a[aria-current]:focus", { hasText: name }).waitFor());
       yield* press("j");
       yield* shows(second);
+      yield* isAt(second);
       yield* press("k");
       yield* shows(first);
+      yield* isAt(first);
 
       // Nobody is told and no money goes back, so that it can be undone.
       yield* press("r");
@@ -3472,7 +3483,7 @@ layer(services, {
       yield* asked(() => page.goto(at("/admin/health"), { waitUntil: "networkidle" }));
       const failed = page.getByRole("row", { name: "taken.example" });
       yield* asked(() => failed.getByRole("link", { name: "Set up a service", exact: true }).click());
-      yield* asked(() => page.getByRole("heading", { level: 1, name: /: taken\.example$/u }).waitFor());
+      yield* asked(() => page.getByRole("heading", { level: 1, name: / – taken\.example$/u }).waitFor());
       yield* asked(() => page.getByRole("link", { name: "taken.example" }).waitFor());
       assert.deepStrictEqual(yield* obstacles(page), []);
       yield* asked(() => page.setViewportSize(wide));
@@ -3674,7 +3685,7 @@ layer(services, {
       yield* asked(() => page.setViewportSize({ width: 1680, height: 1000 }));
       yield* asked(() => page.goto(at(`/admin/customers/${id}`), { waitUntil: "networkidle" }));
       const held = page.locator("main section", { has: page.getByRole("heading", { name: "Products" }) }).last();
-      yield* asked(() => held.getByRole("link", { name: "All: Products", exact: true }).click());
+      yield* asked(() => held.getByRole("link", { name: "See all: Products", exact: true }).click());
       const list = `**/admin/customers/${id}/products`;
       yield* asked(() => page.waitForURL(list));
       const service = page.locator("main tbody a[href*='/admin/services/']").first();

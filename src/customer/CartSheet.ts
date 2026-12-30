@@ -67,7 +67,7 @@ export const CartSheet = Html.component({
       return Dialog(
         h,
         words,
-        { title: texts.store.cart.title, isOpen, onClosed: Message.Closed() },
+        { title: texts.store.cart.title, isOpen, isRead: true, onClosed: Message.Closed() },
         h.div
           .class("front-body")
           .children(

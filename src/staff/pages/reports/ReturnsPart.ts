@@ -78,7 +78,7 @@ export const ReturnsPart = Html.component({
           title: texts.titles.TaxReturns,
           more: PartLink(h, words, {
             href: StaffRoute.TaxReturns.href(),
-            label: messages.common.all,
+            label: messages.common.seeAll,
             of: texts.titles.TaxReturns,
           }).class("small"),
         },

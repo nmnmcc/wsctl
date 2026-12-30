@@ -34,7 +34,7 @@ import {
   TodoId,
   TransactionId,
 } from "./Ids.ts";
-import { Task } from "./Job.ts";
+import { LeftTitle, Task } from "./Job.ts";
 import { Language } from "./Language.ts";
 import { LoggedValue } from "./Logged.ts";
 import { AccountMatter, Matter, RecordId, Related } from "./Matter.ts";
@@ -232,7 +232,13 @@ export type ProfileChange = typeof ProfileChange.Type;
 
 /** Something that waits for the staff, by what they know it by. */
 /** The record that it is about is named, so that the history of that has it too. */
-const Todo = { todoId: TodoId, todo: Text, about: Schema.NullOr(Related) };
+const Todo = {
+  todoId: TodoId,
+  todo: Text,
+  /** What it is, if wsctl left it to the staff. */
+  left: Schema.optionalKey(LeftTitle),
+  about: Schema.NullOr(Related),
+};
 const work = { kind: QueueKind, about: Schema.NullOr(Matter), subject: Text };
 
 export const Activity = Schema.TaggedUnion({

@@ -8,11 +8,12 @@ import * as Action from "#components/Action";
 import { Button } from "#components/Button";
 import { Icon } from "#components/Icon";
 import { Loaded } from "#components/Loaded";
-import { BareNotice, Status } from "#components/Show";
-import { Words } from "#components/Words";
+import { BareNotice, Stated, Status } from "#components/Show";
+import { type Wording, Words } from "#components/Words";
 import { ServerId } from "#domain/Ids";
 import { Fingerprint, type ServerTrouble } from "#domain/Servers";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
+import { answerText } from "#localization/Refusals";
 
 import { commands, outside } from "../../Client.ts";
 import { Texts } from "../../Texts.ts";
@@ -81,7 +82,7 @@ export const ConnectionState = Html.component({
 /** What keeps wsctl out of a server. */
 export const Trouble = <M, C extends View.Children<M>>(
   h: Html.H<M>,
-  { setup }: StaffTexts,
+  { texts: { setup }, words: { messages } }: { readonly texts: StaffTexts; readonly words: Wording },
   hostname: string,
   trouble: ServerTrouble,
   ...after: C
@@ -99,7 +100,7 @@ export const Trouble = <M, C extends View.Children<M>>(
                 Icon(h, "warning"),
                 h.strong(trouble.reason === "Refused" ? own.refused : own.silent(hostname)),
               ),
-            h.p(h.code(trouble.detail)),
+            h.p(Stated(h, answerText(messages, trouble.detail))),
           ]
         : [
             h.p.class("with-icon").children(Icon(h, "shield"), h.strong(own.untrusted(hostname))),
@@ -148,7 +149,7 @@ export const ServerConnection = Html.component({
                     )
                 : Trouble(
                     h,
-                    texts,
+                    { texts, words },
                     hostname,
                     trouble,
                     trouble.certificate !== null &&

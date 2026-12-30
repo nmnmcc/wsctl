@@ -107,7 +107,7 @@ layer(services, {
     Effect.gen(function* () {
       const page = yield* opened(yield* Office);
       const problems = listenTo(page);
-      const title = "Register a domain: toechter.de";
+      const title = "Register toechter.de";
       const row = page.locator(".records tbody tr", { hasText: title });
       const bar = page.getByRole("group", { name: "Selection" });
       const inFront = page.locator("dialog[open]");
@@ -760,7 +760,7 @@ layer(services, {
         yield* asked(() => page.waitForURL(/\/admin\/customers\/[\da-f-]+$/u));
         const own = page.url();
         const invoices = main.getByRole("heading", { name: "Invoices", exact: true }).locator("..");
-        yield* asked(() => invoices.getByRole("link", { name: "All: Invoices", exact: true }).click());
+        yield* asked(() => invoices.getByRole("link", { name: "See all: Invoices", exact: true }).click());
         yield* asked(() => page.waitForURL("**/admin/invoices?customerId=*"));
         yield* asked(() => main.locator(".notice").getByRole("link", { name: "Lena Schmidt" }).click());
         yield* asked(() => page.waitForURL(own));
@@ -1038,7 +1038,10 @@ layer(services, {
   it.effect("tick at a line by hand what the operator has decided about taxes", () =>
     Effect.gen(function* () {
       const page = yield* opened(yield* Office);
-      const forProspect = asked(() => page.getByRole("combobox").first().selectOption({ label: "Without an account" }));
+      const forProspect = Effect.gen(function* () {
+        yield* asked(() => page.getByRole("combobox", { name: "Customer or email" }).fill("bo@example.com"));
+        yield* asked(() => page.getByRole("option", { name: "bo@example.com" }).click());
+      });
       const taxed = page.getByLabel("Taxable", { exact: true });
       yield* asked(() => page.goto(at("/admin/quotes/new")));
       yield* forProspect;

@@ -87,7 +87,7 @@ Customers who are signed in see [an overview of what they have](billing.md#the-f
 
 ## The store
 
-**Products** in the menu leads to the list of everything that is on sale, with a tab for each product group. Above it, visitors
+**Store** in the menu leads to the list of everything that is on sale, with a tab for each product group. Above it, visitors
 choose where they are, in which currency they read prices, and whether these are **With taxes** or **Without taxes**. As long as
 they have not chosen, the country is that of your company, and the prices are as you have entered them. Their browser remembers the
 choice for a year. Below the list stands [which taxes](billing.md#taxes) come to the prices or are in them, or that there are none.

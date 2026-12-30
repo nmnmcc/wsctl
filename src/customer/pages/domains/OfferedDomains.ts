@@ -16,6 +16,7 @@ import { mayAccess } from "#domain/Access";
 import { DomainTerms, type OfferedDomain } from "#domain/DomainOffers";
 import { DomainId } from "#domain/Ids";
 import { HostName } from "#domain/Text";
+import { priceWithTerm } from "#localization/Priced";
 
 import { commands, queries } from "../../Client.ts";
 import { CustomerRoute } from "../../routes.ts";
@@ -78,15 +79,12 @@ export const OfferedDomains = Html.component({
       const { texts, visit, words } = h.reads;
       const { format } = words;
       const { offered: own, overview } = texts.domains;
-      const { products, store } = texts;
+      const { products } = texts;
       const { offer } = h.props;
       const back = CustomerRoute.Domains.href();
       const { person, session } = visit;
 
-      const priceOf = ({ renewal, years }: DomainTerms) =>
-        years === 1
-          ? store.price.annually(format.money(renewal))
-          : products.perYears(format.money(renewal), format.number(years));
+      const priceOf = ({ renewal, years }: DomainTerms) => priceWithTerm(words, renewal, years);
 
       const about = ({ expiresOn, giver, id, name, terms, until }: OfferedDomain) => {
         const host = format.host(name);

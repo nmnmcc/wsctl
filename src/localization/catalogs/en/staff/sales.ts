@@ -633,7 +633,7 @@ export const sales = {
     store: "Price in the store",
     editing: "Edit price change",
     toldBefore: (day: string) => `Customers got an email about it on ${day}; saving sends a new one`,
-    withdraw: "Withdraw",
+    withdraw: "Withdraw change",
     withdrawing: "Withdraw price change",
     again: "Schedule again",
     kept: "Prices stay as they are; no email about it",

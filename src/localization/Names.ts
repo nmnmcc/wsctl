@@ -94,8 +94,7 @@ const zoneNames = kept(
     Array.join([locale, `${Math.floor(at / Duration.toMillis("1 day"))}`, `${zones.length}`, zones[0] ?? ""], " "),
   ({ at, locale, zones }) =>
     Array.map(zones, (value): Named<string> => {
-      const said = saidOf(locale, value, at);
-      return { value, label: Array.isReadonlyArrayEmpty(said) ? value : `${value} (${Array.join(said, ", ")})` };
+      return { value, label: Array.join([value, ...saidOf(locale, value, at)], " · ") };
     }),
 );
 

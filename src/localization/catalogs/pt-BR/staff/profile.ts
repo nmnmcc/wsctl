@@ -16,6 +16,8 @@ export const profile: StaffTexts["profile"] = {
     pictureRemove: "Excluir foto",
     afterAnswer: "Após uma resposta, abrir",
     afterAnswers: { stay: "O mesmo chamado", list: "A lista", next: "O próximo chamado" },
+    singleKeys: "Atalhos de uma só tecla",
+    singleKeysHint: "Por exemplo, A para aceitar um pedido; combinações com Ctrl ou ⌘ sempre funcionam",
     notices: "Avisos por e-mail",
     ways: { now: "Na hora", digest: "Resumo", off: "Não" },
     digestHour: "Resumo às",

@@ -6,11 +6,19 @@ import { addDays } from "#domain/CalendarDate";
 import { reach } from "#domain/DueBy";
 import { NotFound, Refused } from "#domain/Errors";
 import type { ActivityId, AdminId, TodoId, TodoStepId } from "#domain/Ids";
+import { isHandWork } from "#domain/Job";
 import { RelatedKind } from "#domain/Matter";
 import { pageOf, size } from "#domain/Page";
 import { grants } from "#domain/Permission";
 import { needsOfHit } from "#domain/Search";
-import type { TodoFilter, TodoInput, TodosDone, TodoStepInput, TodoView } from "#domain/Todos";
+import {
+  titleOf,
+  type TodoFilter,
+  type TodoInput,
+  type TodosDone,
+  type TodoStepInput,
+  type TodoView,
+} from "#domain/Todos";
 
 import { Actor, adminId } from "./Actor.ts";
 import * as Colleagues from "./Colleagues.ts";
@@ -19,6 +27,7 @@ import * as tables from "./database/schema/index.ts";
 import { after, given, matching, searchable } from "./database/Search.ts";
 import * as Domains from "./Domains.ts";
 import * as Givings from "./Givings.ts";
+import { said } from "./LeftWork.ts";
 import * as Logs from "./Logs.ts";
 import { asked, audit, audited, first, known, Office } from "./Operation.ts";
 import * as Projects from "./Projects.ts";
@@ -73,10 +82,11 @@ type Found = typeof todos.$inferSelect & Pick<TodoView, "assignee" | "author" | 
 /** To-dos with what they are about. */
 const shown = Effect.fnUntraced(function* (found: ReadonlyArray<Found>) {
   const hits = yield* Search.shownAll(Array.flatMap(found, ({ about }) => Array.fromNullishOr(about)));
-  return Array.map(found, ({ about, work, ...todo }): TodoView => ({
+  return Array.map(found, ({ about, title, work, ...todo }): TodoView => ({
     ...todo,
+    title: titleOf(title, work),
     about: about === null ? null : Option.getOrNull(HashMap.get(hits, about.id)),
-    work,
+    work: isHandWork(work) ? work : null,
   }));
 });
 
@@ -152,9 +162,6 @@ export const log = Effect.fn("Todos.log")(function* (id: TodoId, before?: Activi
   return yield* Logs.activities({ about: id, ...(before === undefined ? {} : { before }) });
 });
 
-/** A to-do, as the log names it. */
-const said = ({ about, id, title }: Pick<Found, "about" | "id" | "title">) => ({ todoId: id, todo: title, about });
-
 /** Has a to-do consist of these steps. Those that it had already stay as far as they are. */
 const keepSteps = Effect.fnUntraced(function* (todoId: TodoId, steps: ReadonlyArray<TodoStepInput>) {
   const writer = yield* Writer;
@@ -189,7 +196,7 @@ export const add = Effect.fn("Todos.add")(function* ({ steps, ...input }: TodoIn
     ),
   );
   yield* keepSteps(id, steps);
-  const entry = yield* audited({ _tag: "TodoAdded", ...said({ about, id, title }) });
+  const entry = yield* audited({ _tag: "TodoAdded", ...said({ about, id, title, work: null }) });
   if (assigneeId !== null) yield* Givings.tell({ to: assigneeId, by: entry }, { _tag: "StaffTodo", todoId: id });
   return id;
 });
@@ -212,16 +219,14 @@ const handOver = Effect.fnUntraced(function* (todo: Found, assigneeId: AdminId |
 });
 
 export const change = Effect.fn("Todos.change")(function* (id: TodoId, input: TodoInput) {
-  const { about: wanted, assigneeId, steps, ...rest } = input;
+  const { about: wanted, assigneeId, dueOn, steps, text, title } = input;
   const writer = yield* Writer;
   const before = yield* seen(id);
-  const about = before.work === null ? yield* Search.aboutOf(before.about, wanted) : before.about;
-  yield* writer
-    .update(todos)
-    .set({ ...rest, about })
-    .where(eq(todos.id, id));
+  const own = before.work === null ? { title, about: yield* Search.aboutOf(before.about, wanted) } : {};
+  const changed = { text, dueOn, ...own };
+  yield* writer.update(todos).set(changed).where(eq(todos.id, id));
   yield* keepSteps(id, steps);
-  const todo = { ...before, ...rest, about };
+  const todo = { ...before, ...changed };
   yield* audit({ _tag: "TodoEdited", ...said(todo) });
   yield* handOver(todo, assigneeId);
 });
@@ -252,7 +257,7 @@ const mayEnd = Effect.fnUntraced(function* ({
   doneAt,
   work,
 }: Pick<typeof todos.$inferSelect, "about" | "doneAt" | "work">) {
-  if (work === null || doneAt !== null || about?._tag !== "Domain") return undefined;
+  if (!isHandWork(work) || doneAt !== null || about?._tag !== "Domain") return undefined;
   const { read } = yield* Database;
   const domain = yield* read.query.domains.findFirst({ where: { id: about.id } });
   if (domain !== undefined && Domains.isInState(work, domain)) {

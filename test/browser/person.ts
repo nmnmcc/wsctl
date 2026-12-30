@@ -297,37 +297,50 @@ const cuts = Effect.fnUntraced(function* (page: Page) {
   );
 });
 
+/** What stays in one line even though it is more than a word: a day, the number of a paper, and a number with its unit. */
+const wholes = /\d{4}年\d{1,2}月\d{1,2}日|(?<![\p{L}\d.-])[A-Z]{2,5}-\d+(?![\d.-])|\d+\s(?:[kMGT]i?B|[kMGT]o)\b/gu;
+
 /**
  * The words of buttons, choices, lists and facts that go on in another line. Chinese and Japanese may do that after nearly every
  * letter, and so may what is no word, such as a digest. An address does it where one of its parts ends (`Breaking`), and
- * not within them. What a list shows only the beginning of ends anywhere.
+ * not within them. What a list shows only the beginning of ends anywhere. The sentences of a log are divided as any German
+ * ones are, but for what stays whole.
  */
 export const brokenWords = (page: Page) =>
   asked(() =>
     page
-      .locator(":is(.button, .radio-box, .list :is(th, td), :is(.facts, .figures) dd):visible")
-      .evaluateAll((places) =>
-        // oxlint-disable-next-line effecttsgo/prefer-effect-array -- This runs in the page, which does not have it.
-        places.flatMap((place) => {
-          const texts = document.createTreeWalker(place, NodeFilter.SHOW_TEXT);
-          const broken: Array<string> = [];
-          for (let text = texts.nextNode(); text !== null; text = texts.nextNode()) {
-            if (text.parentElement?.closest(".glimpse") !== null) continue;
-            // oxlint-disable-next-line effecttsgo/prefer-effect-string -- Nor this.
-            for (const { 0: word, index } of (text.textContent ?? "").matchAll(/[\p{Script=Latin}\d.:@_]+/gu)) {
-              if (/_|(?:[\dA-F]{2}:){3}/u.test(word)) continue;
-              const isAddress = /@|\p{L}\.\p{L}/u.test(word);
+      .locator(":is(.button, .radio-box, .list :is(th, td), :is(.facts, .figures) dd, .log-what):visible")
+      .evaluateAll(
+        (places, { flags, source }) =>
+          // oxlint-disable-next-line effecttsgo/prefer-effect-array -- This runs in the page, which does not have it.
+          places.flatMap((place) => {
+            const texts = document.createTreeWalker(place, NodeFilter.SHOW_TEXT);
+            const broken: Array<string> = [];
+            for (let text = texts.nextNode(); text !== null; text = texts.nextNode()) {
+              if (text.parentElement?.closest(".glimpse") !== null) continue;
               // oxlint-disable-next-line effecttsgo/prefer-effect-string -- Nor this.
-              for (const { 0: part, index: from } of word.matchAll(isAddress ? /[^@.:-]+/gu : /.+/gu)) {
+              for (const { 0: word, index } of (text.textContent ?? "").matchAll(/[\p{Script=Latin}\d.:@_]+/gu)) {
+                if (place.matches(".log-what") || /_|(?:[\dA-F]{2}:){3}/u.test(word)) continue;
+                const isAddress = /@|\p{L}\.\p{L}/u.test(word);
+                // oxlint-disable-next-line effecttsgo/prefer-effect-string -- Nor this.
+                for (const { 0: part, index: from } of word.matchAll(isAddress ? /[^@.:-]+/gu : /.+/gu)) {
+                  const range = document.createRange();
+                  range.setStart(text, index + from);
+                  range.setEnd(text, index + from + part.length);
+                  if (part.length <= 15 && range.getClientRects().length > 1) broken.push(word);
+                }
+              }
+              // oxlint-disable-next-line effecttsgo/prefer-effect-string -- Nor this.
+              for (const { 0: whole, index } of (text.textContent ?? "").matchAll(new RegExp(source, flags))) {
                 const range = document.createRange();
-                range.setStart(text, index + from);
-                range.setEnd(text, index + from + part.length);
-                if (part.length <= 15 && range.getClientRects().length > 1) broken.push(word);
+                range.setStart(text, index);
+                range.setEnd(text, index + whole.length);
+                if (range.getClientRects().length > 1) broken.push(whole);
               }
             }
-          }
-          return broken;
-        }),
+            return broken;
+          }),
+        { flags: wholes.flags, source: wholes.source },
       ),
   );
 
@@ -756,24 +769,6 @@ const rivals = (page: Page) =>
     (titles) => (titles.length > 1 ? [`has several titles: ${Array.join(titles, " / ")}`] : []),
   );
 
-/** Tables of which nobody hears what they are, as they have no name. */
-const nameless = (page: Page) =>
-  Effect.map(
-    asked(() =>
-      page.locator("table:visible").evaluateAll((all) =>
-        // oxlint-disable-next-line effecttsgo/prefer-effect-array -- This runs in the page, which does not have it.
-        all.flatMap((table) => {
-          const named = [...(table.ariaLabelledByElements ?? [])];
-          // oxlint-disable-next-line effecttsgo/prefer-effect-array -- As above.
-          const name = table.ariaLabel ?? named.map((heading) => heading.textContent).join(" ");
-          // oxlint-disable-next-line effecttsgo/prefer-effect-string -- Nor this.
-          return name.trim() === "" ? [table.outerHTML] : [];
-        }),
-      ),
-    ),
-    Array.map((html) => `has a table without a name: ${String.takeLeft(200)(html)}`),
-  );
-
 /**
  * Parts of a page that have a name and nothing else, as nothing is known yet of what they would tell. What is done with
  * the buttons and fields beside its name is something.
@@ -1009,7 +1004,6 @@ export const strays = Effect.fn("strays")(function* (page: Page) {
     ...(yield* rivals(page)),
     ...(yield* namesakes(page)),
     ...(yield* runTogether(page)),
-    ...(yield* nameless(page)),
     ...(yield* hollow(page)),
     ...(yield* vacant(page)),
     ...pipe(
@@ -1151,6 +1145,29 @@ export const unbegun = (page: Page) =>
   );
 
 /**
+ * Tables and charts of which nobody hears what they are, as they have no name. A table takes its own from the heading
+ * above it once the scripts of the page run, for which this waits a while. What is one picture has only a name for all of it.
+ */
+const nameless = (page: Page) =>
+  asked(() =>
+    page.locator(":is(table, figure):visible:not(:is([aria-hidden=true], [role=img]) *)").evaluateAll((all) =>
+      // oxlint-disable-next-line effecttsgo/prefer-effect-array -- This runs in the page, which does not have it.
+      all.flatMap((part) => {
+        // Browsers call a table by its caption, but not a figure.
+        const caption = part instanceof HTMLTableElement ? part.caption : null;
+        const named = [caption, ...(part.ariaLabelledByElements ?? [])];
+        // oxlint-disable-next-line effecttsgo/prefer-effect-array -- As above.
+        const name = part.ariaLabel ?? named.map((heading) => heading?.textContent ?? "").join(" ");
+        // oxlint-disable-next-line effecttsgo/prefer-effect-string -- Nor this.
+        return name.trim() === "" ? [part.outerHTML] : [];
+      }),
+    ),
+  ).pipe(
+    Effect.repeat({ while: Array.isReadonlyArrayNonEmpty, schedule: Schedule.spaced("50 millis"), times: 100 }),
+    Effect.map(Array.map((html) => `has no name: ${String.takeLeft(200)(html)}`)),
+  );
+
+/**
  * What keeps people from using a page, or from reading a mail: what is not accessible, what cannot be pressed, and what
  * does not fit on a small screen. It stays narrow.
  */
@@ -1163,6 +1180,8 @@ export const obstacles = Effect.fn("obstacles")(function* (page: Page, kind: "ma
   );
   const coveredWhenWide = yield* covered(page);
   const astray = yield* adrift(page);
+  // The tables of a mail only place its parts.
+  const uncalled = kind === "mail" ? [] : yield* nameless(page);
   yield* asked(() => page.setViewportSize(narrow));
   const overflow = yield* asked(() => page.evaluate("document.documentElement.scrollWidth > window.innerWidth"));
   const unnamed = yield* headless(page);
@@ -1177,6 +1196,7 @@ export const obstacles = Effect.fn("obstacles")(function* (page: Page, kind: "ma
     ),
     ...Array.map(Array.union(coveredWhenWide, yield* covered(page)), (html) => `lies below something else: ${html}`),
     ...astray,
+    ...uncalled,
     ...unnamed,
     ...together,
     ...(overflow === true ? [`does not fit on a small screen: ${String.takeLeft(200)(yield* beyond(page))}`] : []),

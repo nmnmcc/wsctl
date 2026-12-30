@@ -235,6 +235,53 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
       }),
   );
 
+  test.effect("to a person alone tell the time and the country as their account does", () =>
+    Effect.gen(function* () {
+      const japan = CountryCode.make("JP");
+      const tokyo = {
+        country: japan,
+        area: "13",
+        locality: "Chiyoda-ku",
+        district: "",
+        postcode: "100-0005",
+        sortingCode: "",
+        lines: ["1-1-1 Marunouchi"],
+      };
+      yield* World.setRules({ companyName: "Aoi", companyAddress: tokyo, timeZone: "Asia/Tokyo" });
+      const until = DateTime.makeUnsafe("2025-01-15T21:30:00Z");
+      const invitation = Effect.fnUntraced(function* (id: UserId, address: Email) {
+        yield* Post.clear;
+        yield* Post.deliver(
+          { _tag: "PersonAt", person: { _tag: "User", id }, address },
+          { _tag: "Invitation", link: Redacted.make("https://my.example/password/token"), until },
+        );
+        return (yield* Post.onlyLetter).text;
+      });
+      const asha = yield* World.addCustomer("Asha Rao", { address: pune });
+      yield* operation(
+        Writer.use((writer) =>
+          writer.update(tables.customers).set({ timeZone: "Asia/Kolkata" }).where(eq(tables.customers.id, asha.id)),
+        ),
+      );
+      const hers = yield* invitation(asha.ownerId, asha.email);
+      assert.include(hers, "16 Jan 2025, 3:00\u00a0am");
+      assert.match(hers, /^Aoi · .* · Japan$/mu);
+
+      const hanako = yield* World.addCustomer("Hanako", { address: tokyo });
+      const atHome = yield* invitation(hanako.ownerId, hanako.email);
+      assert.include(atHome, "GMT+9");
+      assert.match(atHome, /^Aoi · .*100-0005$/mu);
+    }),
+  );
+
+  test.effect("to somebody of whom nothing is known tell the country, too", () =>
+    Effect.gen(function* () {
+      yield* World.setRules({ companyName: "Aoi", companyAddress: pune });
+      yield* Post.deliver({ _tag: "Addresses", customerId: null, to: [guest.guestEmail] }, { _tag: "Welcome" });
+      assert.match((yield* Post.onlyLetter).text, /^Aoi · .* · India$/mu);
+    }),
+  );
+
   test.effect("go where the customer wants them, and to the account if nobody else gets them", () =>
     Effect.gen(function* () {
       const { email: owner, id } = yield* World.addCustomer("Asha Rao", { mailKinds: ["general"] });
@@ -716,12 +763,14 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
       assert.include(text, "3\u00a0× Design: 30,00\u00A0$\nLaunch: 10,00\u00A0$\nUSt.: 5,70\u00A0$\n");
       assert.include(text, "Gesamtbetrag: 45,70\u00A0$\n\nGültig bis: 14.02.2025\n");
       assert.notInclude(text, "https://my.example/quotes");
+      assert.include(text, "Um das Angebot anzunehmen, antworten Sie auf diese E-Mail");
 
       const customer = yield* World.addCustomer();
       const id = yield* quoteFor({ _tag: "Customer", id: customer.id });
       yield* World.work;
       const own = yield* Post.letterTo(customer.email);
       assert.include(own.text, `https://my.example/quotes/${id}`);
+      assert.notInclude(own.text, "accept the quote, reply");
       yield* Post.clear;
       yield* World.onAccount(customer.id, Quotes.accept(id, { version: 1, purchaseOrder: "" }, Effect.void));
       yield* Post.deliver(toCustomer(customer.id), { _tag: "QuoteDelivered", quoteId: id });
@@ -1075,7 +1124,7 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
       yield* Post.clear;
       yield* told;
       const { text } = yield* Post.onlyLetter;
-      assert.include(text, "Plan 1 – example.com: US$8.00 instead of US$9.00 (Monthly)");
+      assert.include(text, "Plan 1 – example.com: US$8.00 / month instead of US$9.00");
       assert.include(text, "from your next invoice");
     }),
   );
@@ -1111,7 +1160,7 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
       assert.include(yield* said({ _tag: "ServiceChanged", serviceId }), "Price: US$11.90 incl. tax · Monthly\n");
       assert.include(yield* said({ _tag: "ServiceWelcome", serviceId }), " · US$11.90 incl. tax\n");
       const repriced = yield* said({ _tag: "PricesChanged", customerId: id, changeId });
-      assert.include(repriced, "US$13.09 incl. tax instead of US$11.90 (Monthly)");
+      assert.include(repriced, "US$13.09 / month incl. tax instead of US$11.90");
       const renewal = Amount.format(Amount.Amount.make((domain.recurringAmount * 119) / 100), 2);
       const expiring = yield* said({ _tag: "DomainExpiring", domainId: domain.id });
       assert.include(expiring, `Auto-renewal: On, US$${renewal} incl. tax\n`);

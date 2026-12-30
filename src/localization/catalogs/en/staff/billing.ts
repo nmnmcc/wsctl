@@ -20,7 +20,6 @@ export const billing = {
     search: "Number, customer or amount",
     hold: "On hold",
     draft: "Draft",
-    drafts: "Drafts",
     views: "Parts of the list",
     ended: (method: string) => `${method}, expired`,
     next: "Scheduled",
@@ -127,8 +126,8 @@ export const billing = {
     removeConsequence: "Cannot be undone",
     split: "Split",
     splitting: { kept: "This draft", made: "New draft", due: "New draft due" },
-    merge: "Merge with others",
-    gather: "One payment with others",
+    merge: "Merge with other invoices",
+    gather: "One payment with other invoices",
     groups: { correct: "Correct", collect: "Collect", combine: "Combine and split" },
   },
   corrections: {

@@ -9,6 +9,7 @@ import { Array, DateTime, Effect, Option, pipe, Schema, Stream, String } from "e
 import { CalendarDate } from "#domain/CalendarDate";
 import type { Lookup } from "#domain/Extensions";
 import { type Extension, extensionOf, HostName } from "#domain/Text";
+import { unanswered } from "#domain/Unanswered";
 import { type DomainRecord, longestAnswer } from "#domain/Whois";
 
 import { Database } from "./database/Database.ts";
@@ -113,7 +114,8 @@ const ask = Effect.fnUntraced(function* (
   if (lookup._tag === "rdap") {
     const answer = yield* registries.rdap(lookup.server, name);
     if (answer.status === 404) return { _tag: "Unregistered", name };
-    if (!isSuccess(answer)) return yield* unreachable(`The registry answered with status ${answer.status}.`);
+    if (!isSuccess(answer))
+      return yield* unreachable(unanswered("status", { system: lookup.server.host, status: `${answer.status}` }));
     return { ...recordOf(name, yield* json(RdapDomain)(answer)), ...(yield* wholeOf(inLines(answer.text))) };
   }
   const text = yield* registries.whois(lookup.server, name);

@@ -76,7 +76,7 @@ export const OwnTable = <M>(
       { name: services.list.status, cell: ({ status }) => ServiceBadge(h, words, status) },
       {
         name: priceName(texts, visit),
-        cell: (entry) => Prices(h, words, texts, entry),
+        cell: (entry) => Prices(h, words, entry),
         isNumber: true,
       },
       {

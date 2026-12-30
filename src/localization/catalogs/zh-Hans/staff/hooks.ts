@@ -243,7 +243,7 @@ export const hooks: StaffTexts["hooks"] = {
     DataRequestWithdrawn: "已撤回有关所存数据的请求",
     DataRequestAnswered: "已答复有关所存数据的请求",
     DataRequestPostponed: "有关所存数据的请求已延期",
-    CustomerErased: "已清除客户资料",
+    CustomerErased: "已清除客户数据",
     CustomersMerged: "已合并账户",
     CustomersSplit: "账户已重新拆分",
     ProfileChanged: "已修改账户资料",

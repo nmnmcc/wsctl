@@ -18,6 +18,7 @@ import { type Wording, Words } from "#components/Words";
 import { FailureId, ServerId, ServiceId } from "#domain/Ids";
 import { ByHandInput, type FailedSetup, SetupInput, StaffServiceView } from "#domain/Services";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
+import { answerText } from "#localization/Refusals";
 
 import { commands, queries } from "../../Client.ts";
 import { CustomerLink, OrderLink, type Reader, ServerLink } from "../../Links.ts";
@@ -365,7 +366,10 @@ export const Attempts = Html.component({
                     ),
                 ),
             },
-            { name: own.failed.answer, cell: ({ detail }) => h.span.class("late").children(detail) },
+            {
+              name: own.failed.answer,
+              cell: ({ detail }) => h.span.class("late").children(answerText(words.messages, detail)),
+            },
             {
               name: own.failed.took,
               isNumber: true,

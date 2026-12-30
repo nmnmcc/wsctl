@@ -169,6 +169,7 @@ export const alike = (name: string): Forms => ({ one: name, several: name });
 
 /** What only a sentence can say. */
 export type Said =
+  | "accept_apart"
   | "account_made"
   | "apart"
   | "ask_code"
@@ -291,6 +292,9 @@ const lineOf = (label: Maybe["maybe"], isSure: boolean, { item, label: names }: 
 
 /** There is a password, which no mail has unless the operator has written one that does. */
 const passwordApart: Part = ({ item, label, said }) => given("password", item(label.password, said.apart));
+
+/** Whoever has no account can open no page, and accepts a quote in another way. */
+const accepting: Part = ({ said }) => lines("{{link}}", `{{^link}}${said.accept_apart}{{/link}}`);
 
 /** Values below each other, each with its name in front. */
 const rows =
@@ -504,9 +508,9 @@ const parts: Readonly<Record<WordedName, ReadonlyArray<Part>>> = {
   StockWaitInvited: [say("waiting"), rows("validUntil"), link],
   StockArrived: [rows("keptUntil"), say("next_in_line"), link],
   FollowerInvited: [say("follow"), rows("validUntil"), link],
-  QuoteDelivered: [rows("subject"), cost, rows("validUntil"), link],
+  QuoteDelivered: [rows("subject"), cost, rows("validUntil"), accepting],
   QuoteShared: [rows("customer", "subject"), plain(given("message", "{{message}}")), cost, rows("validUntil"), link],
-  QuoteEnding: [rows("subject"), cost, rows("validUntil"), link],
+  QuoteEnding: [rows("subject"), cost, rows("validUntil"), accepting],
   QuoteAccepted: [rows("subject"), cost, rows(maybe("deposit"), "dueOn", maybe("rest"), maybe("restOn")), link],
   QuoteMessage: [rows("subject"), by("actor"), link],
   ProjectMessage: [by("actor"), link],

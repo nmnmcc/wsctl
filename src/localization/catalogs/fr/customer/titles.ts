@@ -36,7 +36,7 @@ export const titles: CustomerTexts["titles"] = {
   Contacts: "Contacts",
   Mails: "E-mails et fichiers",
   Files: "Fichiers",
-  Products: "Produits",
+  Products: "Mes produits",
   Sites: "Sites web",
   Services: "Services",
   Service: "Service",

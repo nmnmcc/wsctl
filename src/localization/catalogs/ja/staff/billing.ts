@@ -16,7 +16,6 @@ export const billing: StaffTexts["billing"] = {
     search: "番号、顧客名、金額",
     hold: "保留",
     draft: "下書き",
-    drafts: "下書き",
     views: "一覧の区分",
     ended: (method: string) => `${method}（期限切れ）`,
     next: "予定",

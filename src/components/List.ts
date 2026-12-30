@@ -27,7 +27,9 @@ const Message = UiSchema.TaggedEnum({
   Reached: { id: Schema.String },
   /** Someone comes from elsewhere on the page. */
   Entered: {},
-  /** Someone goes on from there. */
+  /** Someone goes on from the row that is open beside the list, from wherever they are on the page. */
+  Turned: { to: Schema.Literals(["previous", "next"]) },
+  /** Someone goes on from the row with the focus. */
   Moved: { to: Schema.Literals(["first", "previous", "next", "last"]) },
   Settled: {},
   /** The row with the focus is chosen, or is not any more. */
@@ -96,25 +98,50 @@ const InSight = Html.component({
   parts: (p) => ({ name: p.part("span", (b) => b.ref(Here)) }),
 });
 
-const keys = HtmlKeyboard.shortcuts([
-  { key: "ArrowDown", message: Message.Moved({ to: "next" }), repeat: true },
-  { key: "ArrowUp", message: Message.Moved({ to: "previous" }), repeat: true },
-  { key: "j", message: Message.Moved({ to: "next" }), repeat: true },
-  { key: "k", message: Message.Moved({ to: "previous" }), repeat: true },
-  { key: "Home", message: Message.Moved({ to: "first" }) },
-  { key: "End", message: Message.Moved({ to: "last" }) },
-  { key: "x", message: Message.Toggled() },
-  { key: "X", shift: true, message: Message.Extended() },
-  { key: "a", message: Message.Assigned() },
-]);
+/** The keys of a list. Those that it has no use for are left to what is open beside it. */
+const keysOf = ({ canAssign, canChoose }: { readonly canAssign: boolean; readonly canChoose: boolean }) =>
+  HtmlKeyboard.shortcuts([
+    { key: "ArrowDown", message: Message.Moved({ to: "next" }), repeat: true },
+    { key: "ArrowUp", message: Message.Moved({ to: "previous" }), repeat: true },
+    { key: "j", message: Message.Moved({ to: "next" }), repeat: true },
+    { key: "k", message: Message.Moved({ to: "previous" }), repeat: true },
+    { key: "Home", message: Message.Moved({ to: "first" }) },
+    { key: "End", message: Message.Moved({ to: "last" }) },
+    ...(canChoose
+      ? [
+          { key: "x", message: Message.Toggled() },
+          { key: "X", shift: true, message: Message.Extended() },
+        ]
+      : []),
+    ...(canAssign ? [{ key: "a", message: Message.Assigned() }] : []),
+  ]);
 
-const Knock = UiSchema.TaggedEnum({ Knocked: {} });
+const Knock = UiSchema.TaggedEnum({ Entered: {}, Turned: { to: Schema.Literals(["previous", "next"]) } });
 
-/** Hears the key that leads into the list, wherever the focus is. */
-const Door = Html.component({ name: "Door", model: Schema.Null, message: Knock, events: Knock }).make({
+/**
+ * Hears the keys that lead into the list, wherever the focus is. It comes along, so that whoever goes on with other keys
+ * does so from the row that they have reached.
+ */
+const Door = Html.component({
+  name: "Door",
+  /** Whether a row is open beside the list, from which they go on. */
+  props: Schema.Struct({ isOpen: Schema.Boolean }),
+  model: Schema.Null,
+  message: Knock,
+  events: Knock,
+}).make({
   init: () => null,
-  update: { Knocked: ($) => $.emit(Knock.Knocked()) },
-  subscriptions: () => [HtmlSubscription.shortcuts([{ key: "j", message: Knock.Knocked() }])],
+  update: { Entered: ($) => $.emit(Knock.Entered()), Turned: ($, { to }) => $.emit(Knock.Turned({ to })) },
+  subscriptions: ({ props: { isOpen } }) => [
+    HtmlSubscription.shortcuts(
+      isOpen
+        ? [
+            { key: "j", message: Knock.Turned({ to: "next" }), repeat: true },
+            { key: "k", message: Knock.Turned({ to: "previous" }), repeat: true },
+          ]
+        : [{ key: "j", message: Knock.Entered() }],
+    ),
+  ],
   view: (h) => h.span.attr("hidden", ""),
 });
 
@@ -162,6 +189,21 @@ const Rows = Html.component({
       const { chosen } = $.reads;
       const { at, from } = $.model;
       const reached = at !== null && Array.contains(choosable, at) ? [at] : [];
+      const goOn = (start: string | null | undefined, to: "first" | "last" | "next" | "previous") => {
+        const last = ids.length - 1;
+        const now = Option.getOrElse(
+          Array.findFirstIndex(ids, (id) => id === start),
+          () => -1,
+        );
+        const next = { first: 0, previous: Math.max(0, now - 1), next: Math.min(last, now + 1), last }[to];
+        return Option.match(Array.get(ids, next), {
+          onNone: () => $.model,
+          onSome: (id) => {
+            const moved = $.set($.model).run(HtmlCommand.focus(Row.at(id), () => Message.Settled()));
+            return open === undefined ? moved : moved.run(opening(id));
+          },
+        });
+      };
       return Message.match(message, {
         Reached: ({ id }) => ({ ...$.model, at: id, place: Math.max(0, ids.indexOf(id)) }),
         Entered: () =>
@@ -173,21 +215,8 @@ const Rows = Html.component({
             ),
             { onNone: () => $.model, onSome: (id) => $.set($.model).run(Enter.make({ id })) },
           ),
-        Moved: ({ to }) => {
-          const last = ids.length - 1;
-          const now = Option.getOrElse(
-            Array.findFirstIndex(ids, (id) => id === (at ?? open)),
-            () => -1,
-          );
-          const next = { first: 0, previous: Math.max(0, now - 1), next: Math.min(last, now + 1), last }[to];
-          return Option.match(Array.get(ids, next), {
-            onNone: () => $.model,
-            onSome: (id) => {
-              const moved = $.set($.model).run(HtmlCommand.focus(Row.at(id), () => Message.Settled()));
-              return open === undefined ? moved : moved.run(opening(id));
-            },
-          });
-        },
+        Turned: ({ to }) => goOn(open, to),
+        Moved: ({ to }) => goOn(at ?? open, to),
         Opened: ({ id }) => $.run(opening(id)),
         Settled: () => $.model,
         Toggled: () =>
@@ -238,13 +267,17 @@ const Rows = Html.component({
         .class("records")
         .style(roomFor(h.props.columns, { hasTicks: h.reads.chosen !== null }))
         .onMount(Fitting())
-        .on("keydown", keys, { preventDefault: true })
+        .on("keydown", keysOf({ canChoose: h.reads.chosen !== null, canAssign: h.props.assign !== undefined }), {
+          preventDefault: true,
+        })
         .children(
           h.props.draw(h, h.reads.chosen),
-          // Beside a list with an entry that is open, the page itself hears of the keys, and a list in that entry leaves them alone.
-          h.props.open === undefined &&
-            h.reads.isBeside !== true &&
-            Door(h, { onEmit: { Knocked: () => Message.Entered() } }),
+          // A list in an entry leaves the keys to the one that the entry is beside.
+          (h.props.open !== undefined || h.reads.isBeside !== true) &&
+            Door(h, {
+              props: { isOpen: h.props.open !== undefined },
+              onEmit: { Entered: () => Message.Entered(), Turned: ({ to }) => Message.Turned({ to }) },
+            }),
         ),
   })
   .pipe(Component.provide(PatchAddress.layer));

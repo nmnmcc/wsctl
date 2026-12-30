@@ -16,7 +16,6 @@ export const billing: StaffTexts["billing"] = {
     search: "编号、客户或金额",
     hold: "搁置",
     draft: "草稿",
-    drafts: "草稿",
     views: "列表的各部分",
     ended: (method: string) => `${method}，已过期`,
     next: "已排定",

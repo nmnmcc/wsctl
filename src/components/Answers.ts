@@ -1,5 +1,5 @@
 /** A question with a few answers side by side, of which one at most is given. An answer counts as soon as it is pressed. */
-import { Array, Schema } from "effect";
+import { Array, Option, Schema } from "effect";
 import { Command, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
@@ -41,13 +41,20 @@ export const make = <Answer extends boolean | number | string, Subject, SubjectC
     reads: { words: Words, rights: Rights },
   }).make({
     init: () => ({ submission: idle }),
-    update: ($, message) =>
-      Message.match(message, {
+    update: ($, message) => {
+      const answerOf = (pressed: Answer) =>
+        Option.getOrNull(
+          Option.map(
+            Array.findFirst($.props.answers, ({ value }) => value === pressed),
+            ({ label }) => label,
+          ),
+        );
+      return Message.match(message, {
         Pressed: ({ answer: pressed }) =>
           $.model.submission._tag === "Pending"
             ? $.model
             : $.set({ submission: pending })
-                .send(Purpose, pursued($.props.label))
+                .send(Purpose, pursued($.props.label, answerOf(pressed)))
                 .run(
                   command.make(args($.props.subject, pressed)).pipe(
                     Command.match({
@@ -58,7 +65,8 @@ export const make = <Answer extends boolean | number | string, Subject, SubjectC
                 ),
         Done: () => ({ submission: idle }),
         Failed: ({ failure }) => ({ submission: failed(failure) }),
-      }),
+      });
+    },
     view: (h, { submission }) => {
       const { answers, given, label } = h.props;
       const { rights, words } = h.reads;

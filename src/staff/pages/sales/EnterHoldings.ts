@@ -23,6 +23,7 @@ import { Refused } from "#domain/Errors";
 import { Entries, EntriesResult, type Entry, Thing, type Unentered, type UnenteredView } from "#domain/Unentered";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 import { moduleName } from "#localization/Cells";
+import { answerText } from "#localization/Refusals";
 
 import { commands, outside } from "../../Client.ts";
 import { ChosenCustomer, CustomerField, customerQueries } from "../../CustomerField.ts";
@@ -348,7 +349,7 @@ export const EnterHoldings = Html.component({
                       Outcome(h, words, form.submission),
                       ...Array.map(all.silent, ({ source, trouble }) => {
                         const name = source._tag === "Server" ? source.name : moduleName(source.name, naming);
-                        return Notice(h, "bad", `${name} · ${trouble.detail}`).key(name);
+                        return Notice(h, "bad", `${name} · ${answerText(words.messages, trouble.detail)}`).key(name);
                       }),
                       Array.isReadonlyArrayNonEmpty(left) &&
                         Notice(

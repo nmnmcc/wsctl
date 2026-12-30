@@ -1,13 +1,14 @@
 /** How much there is of something, in words: what a package holds, what of it is used, and what was chosen for an option. */
 import { Struct } from "effect";
 
-import { measures, type Quantity, thousandths } from "#domain/Metering";
+import { measures, type Quantity, thousandths, type UnitPrice } from "#domain/Metering";
+import type { Currency } from "#domain/Money";
 import type { ChosenOption } from "#domain/Services";
 import type { InEach } from "#domain/Translated";
 import type { Metric } from "#domain/Vocabulary";
 
 import type { Format } from "./Format.ts";
-import type { Messages } from "./Messages.ts";
+import type { Messages, SharedMessages } from "./Messages.ts";
 import type { Words } from "./Words.ts";
 
 /** What a panel tells: megabytes, or how many there are. */
@@ -23,6 +24,16 @@ export const limitText = (
 /** What is paid for by how much of it is used, in its unit. */
 export const usedText = ({ format }: { readonly format: Format }, metric: Metric, used: Quantity): string =>
   measures[metric].isSize ? format.quantity(used) : format.number(used / thousandths);
+
+/** What one of it costs. What is counted says by its name of what. */
+export const unitPriceText = (
+  { format, messages }: { readonly format: Format; readonly messages: Pick<SharedMessages, "metering"> },
+  metric: Metric,
+  { currency, price }: { readonly price: UnitPrice; readonly currency: Currency },
+): string => {
+  const each = format.unitPrice(price, currency);
+  return measures[metric].isSize ? messages.metering.perUnit(each, format.unitOfQuantity) : each;
+};
 
 type Wording = Pick<Words<Pick<Messages, "vocabulary">>, "format" | "messages" | "translate">;
 

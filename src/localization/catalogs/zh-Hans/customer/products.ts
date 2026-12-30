@@ -26,6 +26,5 @@ export const products: CustomerTexts["products"] = {
   turnOff: "关闭自动续费",
   turnedOff: "各项在已付期限结束时终止",
   domainSettings: "域名设置",
-  perYears: (price: string, years: string) => `${price} / ${years} 年`,
   newPrice: (price: string) => `新价格 ${price}`,
 };

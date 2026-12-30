@@ -239,7 +239,7 @@ export const customers: StaffTexts["customers"] = {
   },
   people: {
     search: "Name oder E-Mail-Adresse",
-    owner: "Kontoinhaber/-in",
+    owner: "Kontoinhaber/‑in",
     contact: "Kontakt",
     accounts: "Konten",
     none: "Kein offenes Konto",
@@ -528,7 +528,6 @@ export const customers: StaffTexts["customers"] = {
     former: "Bisher",
     next: "Neu",
     mails: "E-Mails",
-    times: (name: string, count: string) => `${name} × ${count}`,
     tell: (count: Count) =>
       plural(count, {
         one: `${count.text} Konto per E-Mail benachrichtigen`,
@@ -553,7 +552,7 @@ export const customers: StaffTexts["customers"] = {
     wsctl: (name: string) => `${name} (wsctl)`,
     people: "Empfang im Konto",
     outsider: "Sieht im Konto nicht, worum es in dieser E-Mail geht",
-    owner: "Kontoinhaber/-in",
+    owner: "Kontoinhaber/‑in",
     along: "Angehängte Dateien des Kontos",
     added: "Weitere Dateien",
     latest: "Letzte E-Mails",

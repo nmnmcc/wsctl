@@ -11,7 +11,6 @@ import { Words } from "#components/Words";
 import { WaitPlace } from "#domain/StockWaits";
 
 import { commands } from "../../Client.ts";
-import * as Navigation from "../../Navigation.ts";
 import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 
@@ -61,7 +60,7 @@ export const ConfirmWait = Html.component({
                     waiting.place > 0 && Facts(h, [[wait.place, words.format.number(waiting.place)]]),
                     h.p(
                       LinkButton(h, {
-                        label: Navigation.nameOf(texts, null, "Store"),
+                        label: texts.titles.Store,
                         href: CustomerRoute.Product.href({
                           params: { group: waiting.group, product: waiting.product },
                         }),

@@ -140,7 +140,7 @@ export const sales: StaffTexts["sales"] = {
     placers: {
       staff: (name: string) => `${name}（スタッフ）`,
       owner: (name: string) => name,
-      contact: (name: string) => `${name}（担当者）`,
+      contact: (name: string) => `${name}（連絡先）`,
     },
     allDone: "処理待ちの注文なし",
     back: "処理待ちの注文一覧",

@@ -14,9 +14,6 @@ class Steps extends Context.Reference<Ref.Ref<ReadonlyArray<TakenStep>> | null>(
 
 const isAgainst = Schema.is(ModuleError);
 
-/** What the other system said that did not do what it was asked. */
-export const against = ({ detail, reason }: ModuleError): string => `${reason}: ${detail}`;
-
 /** Asks something as a step of a test, which has then how long it took and what came of it. */
 export const step = <A, E, R>(
   name: TestStep,
@@ -37,7 +34,7 @@ export const step = <A, E, R>(
       onFailure: (cause) =>
         Option.match(Option.filter(Cause.findErrorOption(cause), isAgainst), {
           onNone: () => Effect.void,
-          onSome: (error) => note(null, against(error)),
+          onSome: (error) => note(null, error.detail),
         }),
     });
     return yield* exit;

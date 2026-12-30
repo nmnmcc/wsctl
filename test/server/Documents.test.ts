@@ -1216,7 +1216,19 @@ describe("Pages", () => {
       [0, 0],
       [0, 6],
     ]);
+    assert.deepStrictEqual(topsBelow(7), [
+      [0, 0],
+      [1, 0],
+    ]);
+  });
+
+  it("have a little less room between their parts where one of them is enough then", () => {
     assert.deepStrictEqual(topsBelow(6), [
+      [0, 0],
+      [0, 7],
+    ]);
+    // With less than half of it, what belongs together would no longer be seen.
+    assert.deepStrictEqual(topsBelow(6.5), [
       [0, 0],
       [1, 0],
     ]);

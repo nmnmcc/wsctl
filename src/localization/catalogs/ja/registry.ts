@@ -45,7 +45,7 @@ export const registry: RegistryWords = {
   part: {
     records: "DNS レコード",
     forwards: "メール転送",
-    contacts: "担当者",
+    contacts: "連絡先",
     hosts: "独自のネームサーバー",
   },
   title: {
@@ -66,11 +66,11 @@ export const registry: RegistryWords = {
       tech: "別の技術担当者",
       billing: "別の請求担当者",
     },
-    others: "その他の担当者",
+    others: "その他の連絡先",
     also: "同じ連絡先にするドメイン",
     changes: { title: "変更内容", field: "項目", before: "変更前", after: "変更後" },
     effects: { consent: "同意（求められた場合）", lock: "移管ロック", lockedFor: "最長 60 日間" },
-    saved: "担当者を保存しました",
+    saved: "連絡先を保存しました",
   },
   verification: {
     waiting: (email) => `${email} は未確認です。15 日以内に確認されないとドメインが停止します`,

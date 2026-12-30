@@ -63,7 +63,7 @@ layer(World.layer, { buildPerTest: true })("A quote for a change of a service", 
       const quote = yield* viewOf(quoteId);
       World.isWith(quote, { stage: "draft", validUntil: "2025-02-14", total: 3000 });
       assert.strictEqual(quote.service?.id, id);
-      const details = "Price from then on: US$40.00, Monthly";
+      const details = "Price from then on: US$40.00 / month";
       World.isWith(yield* only(quote.lines), { amount: 3000, details, isChange: true });
       yield* operation(Quotes.send(quoteId));
       yield* World.work;

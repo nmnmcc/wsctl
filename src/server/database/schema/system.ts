@@ -267,6 +267,8 @@ export const admins = snakeCase.table(
     /** What stands below each of their answers. */
     signature: text().notNull().default(""),
     afterAnswer: text().$type<AfterAnswer>().notNull().default("stay"),
+    /** Whether single keys do something on the pages of the staff. */
+    singleKeys: boolean().notNull().default(true),
     queueLook: text().$type<QueueLook>().notNull().default("list"),
     /** What they ask for that their role does not let them do. */
     request: json(AccessRequest),

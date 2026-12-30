@@ -685,7 +685,7 @@ export const attempt = Effect.fn("Connections.attempt")(function* (
     return { trial: { _tag: result.success ? "Works" : "Untried" }, steps } satisfies SettingsTrial;
   }
   if (!Schema.is(ModuleError)(result.failure)) return yield* result.failure;
-  return { trial: { _tag: "Fails", detail: ConnectionTests.against(result.failure) }, steps } satisfies SettingsTrial;
+  return { trial: { _tag: "Fails", detail: result.failure.detail }, steps } satisfies SettingsTrial;
 });
 
 /** Keeps what a test has shown. What the other system says against it is a finding, and no failure of the test. */
@@ -694,7 +694,7 @@ const kept = <E, R>(connection: Connection, trial: Effect.Effect<boolean, E | Mo
     const { result, steps, took } = yield* ConnectionTests.inSteps(trial);
     if (Result.isFailure(result)) {
       if (!Schema.is(ModuleError)(result.failure)) return yield* Effect.fail(result.failure);
-      const detail = ConnectionTests.against(result.failure);
+      const { detail } = result.failure;
       yield* ConnectionTests.keep(connection, detail, took, steps);
       return { _tag: "Fails", detail } satisfies ConnectionTrial;
     }

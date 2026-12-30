@@ -184,7 +184,7 @@ In **Settings → Departments**, give each department its address. For each pers
 [what they get mails about](mail.md#what-is-sent-and-to-whom), which they can change in their profile.
 
 In **Profile** everybody also chooses their name as one field, the language of the pages and of their mails, their
-time zone, their [signature](support.md#writing) and a picture, which stands for them above every page and in **Settings
+time zone, their [signature](support.md#writing), whether [single keys](operating.md#making-something) do something, and a picture, which stands for them above every page and in **Settings
 → Administrators**. Whether the pages are light or dark is chosen in the menu of the account, for each device, as what
 suits one screen may not suit another.
 
