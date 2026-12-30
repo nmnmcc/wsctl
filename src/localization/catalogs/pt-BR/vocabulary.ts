@@ -677,6 +677,12 @@ export const vocabulary: Messages["vocabulary"] = {
     move: "Movimentações de arquivos retomadas",
     backup: "Backups solicitados",
   },
+  leftWork: {
+    register: (domain) => `Registrar ${domain}`,
+    transfer: (domain) => `Transferir ${domain}`,
+    renew: (domain) => `Renovar ${domain}`,
+    giveBack: (domain) => `Devolver ${domain} ao registrador`,
+  },
   task: {
     create: "Criar um serviço",
     createSilently: "Criar um serviço sem e-mail de boas-vindas",

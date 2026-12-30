@@ -22,7 +22,7 @@ export const domains: CustomerTexts["domains"] = {
     transfer: "Transfer",
   },
   overview: {
-    registrant: "Domaininhaber/-in",
+    registrant: "Domaininhaber/‑in",
     registered: "Registriert",
     expires: "Registriert bis",
     order: "Bestellung",

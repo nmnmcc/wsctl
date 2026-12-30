@@ -65,6 +65,7 @@ import { Suspension } from "#domain/Suspension";
 import * as Tax from "#domain/Tax";
 import { confirmed, read as readTaxId } from "#domain/TaxId";
 import { type MailAction, type VariableOf, usualDelivery } from "#domain/Templates";
+import { titleOf } from "#domain/Todos";
 import type { InEach, Translated } from "#domain/Translated";
 import {
   type DomainStatus,
@@ -87,6 +88,7 @@ import { haltText, troubleText } from "#localization/Refusals";
 import { describing, labelOf } from "#localization/Reports";
 import { projectStatusName } from "#localization/Statuses";
 import { shown } from "#localization/Sums";
+import { todoTitle } from "#localization/TodoTitle";
 
 import * as Affiliates from "../Affiliates.ts";
 import * as Ahead from "../Ahead.ts";
@@ -2618,7 +2620,7 @@ const abouts = {
   }),
   StaffTodo: Effect.fnUntraced(function* ({ todoId: id }) {
     const { read } = yield* Database;
-    const { about, dueOn, text, title } = yield* asked(
+    const { about, dueOn, text, title, work } = yield* asked(
       read.query.todos.findFirst({ where: { id, doneAt: { isNull: true } } }),
     );
     const { href: link } = yield* Site.staffTodoPage(id);
@@ -2626,10 +2628,10 @@ const abouts = {
     const isOpen = about === null || needsOfHit[about._tag] === needsOfMail.StaffTodo;
     const said = (words: string) => (isOpen ? words : Redacted.make(words));
     return {
-      facts: ({ format }) => ({
-        todo: said(title),
+      facts: (wording) => ({
+        todo: said(todoTitle(wording, titleOf(title, work))),
         details: said(text),
-        dueOn: dueOn === null ? "" : format.day(dueOn),
+        dueOn: dueOn === null ? "" : wording.format.day(dueOn),
         link,
       }),
     };

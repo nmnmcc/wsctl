@@ -10,7 +10,7 @@ export const titles: CustomerTexts["titles"] = {
   Referral: "推廣連結",
   Checkout: "結帳",
   SignIn: "登入",
-  Register: "新增帳戶",
+  Register: "註冊",
   SignInWith: "登入",
   SignInCode: "電子郵件驗證碼",
   Recover: "找回登入",

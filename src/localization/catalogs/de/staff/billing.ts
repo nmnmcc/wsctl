@@ -481,7 +481,7 @@ export const billing: StaffTexts["billing"] = {
     asked: "Beantragt",
     state: "Status",
     account: "Bankkonto",
-    holder: "Kontoinhaber/-in",
+    holder: "Kontoinhaber/‑in",
     number: "IBAN oder Kontonummer",
     bank: "Bank",
     pay: "Als überwiesen eintragen",

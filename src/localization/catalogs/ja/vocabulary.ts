@@ -666,6 +666,12 @@ export const vocabulary: Messages["vocabulary"] = {
     move: "ファイル移動の再開",
     backup: "バックアップの依頼",
   },
+  leftWork: {
+    register: (domain) => `${domain} の登録`,
+    transfer: (domain) => `${domain} の移管`,
+    renew: (domain) => `${domain} の更新`,
+    giveBack: (domain) => `${domain} のレジストラへの返却`,
+  },
   task: {
     create: "サービスの開設",
     createSilently: "サービスの開設（開設のお知らせなし）",

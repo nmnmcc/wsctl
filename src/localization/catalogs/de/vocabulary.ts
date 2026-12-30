@@ -682,6 +682,12 @@ export const vocabulary: Messages["vocabulary"] = {
     move: "Verschieben von Dateien fortgesetzt",
     backup: "Sicherungen beauftragt",
   },
+  leftWork: {
+    register: (domain) => `${domain} registrieren`,
+    transfer: (domain) => `${domain} transferieren`,
+    renew: (domain) => `${domain} verlängern`,
+    giveBack: (domain) => `${domain} an den Registrar zurückgeben`,
+  },
   task: {
     create: "Dienst einrichten",
     createSilently: "Dienst ohne Begrüßungs-E-Mail einrichten",

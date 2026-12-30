@@ -135,6 +135,7 @@ export const common: Common = {
   notifications: "Notifications",
   signIn: "Se connecter",
   signOut: "Se déconnecter",
+  signOutThere: "Déconnecter",
   source: "Code source (AGPL)",
   save: "Enregistrer",
   saved: "Enregistré",

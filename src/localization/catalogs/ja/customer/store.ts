@@ -191,7 +191,7 @@ export const store: CustomerTexts["store"] = {
     years: "期間",
     yearsOf: (name: string): string => `${name} の期間`,
     nameservers: "ネームサーバー",
-    nameserversHint: "1 行に 1 つ、2 つ以上（空欄の場合は標準のネームサーバー）",
+    nameserversHint: "1 行に 1 つ、2 つ以上（空欄の場合は既定のネームサーバー）",
     category: "カテゴリー",
   },
   /** Domains that somebody pays for by their names, whoever has them. */

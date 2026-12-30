@@ -364,9 +364,13 @@ const build = (reader: Reader) => {
     /** The name of the day of the week, in full or in few letters. Only the calendar needs it. */
     weekday: (day: CalendarDate.CalendarDate, length: "long" | "short"): string =>
       new Intl.DateTimeFormat(locale, { weekday: length, ...utc }).format(midnight(day)),
-    /** Days of the week that follow each other, by their names. */
-    weekdays: ({ from, until }: Span): string =>
-      new Intl.DateTimeFormat(locale, { weekday: "long", ...utc }).formatRange(midnight(from), midnight(until)),
+    /** Days of the week that follow each other, by their names. Brazil says “feira” once, for all of them. */
+    weekdays: ({ from, until }: Span): string => {
+      const names = new Intl.DateTimeFormat(locale, { weekday: "long", ...utc });
+      return language === "pt-BR" && from !== until
+        ? `${String.replace("-feira", "")(names.format(midnight(from)))} a ${names.format(midnight(until))}`
+        : names.formatRange(midnight(from), midnight(until));
+    },
     /** A time of the day. */
     clock: (time: ClockTime): string =>
       unbroken(

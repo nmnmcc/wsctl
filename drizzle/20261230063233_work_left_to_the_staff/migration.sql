@@ -1,0 +1,1 @@
+ALTER TYPE "hand_work" ADD VALUE 'giveBack';

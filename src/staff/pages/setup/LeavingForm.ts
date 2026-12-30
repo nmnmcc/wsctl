@@ -91,7 +91,7 @@ export const LeavingForm = <M>(
               const name = names[kind];
               return h.div.key(kind).children(
                 fields.optionalSelect(Form.at(heirs, kind), {
-                  label: much === 0 ? name : texts.logs.failures.about(name, words.format.number(much)),
+                  label: much === 0 ? name : words.messages.common.about(name, words.format.number(much)),
                   none: own.nobody,
                   options: Array.map(heirsFor(kind), (heir) => ({ value: heir.id, label: heir.name })),
                 }),

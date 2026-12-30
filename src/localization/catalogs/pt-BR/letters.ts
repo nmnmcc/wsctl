@@ -161,7 +161,7 @@ export const letters: LetterWords = {
     StaffView: "{{view}}: novidades ({{count}})",
     StaffReports: "Relatórios: {{period}}",
     StaffSummary: "Tarefas diárias de {{day}}{{#failures}}: {{failures}} com falha{{/failures}}",
-    StaffEvent: "Evento: {{event}}",
+    StaffEvent: "{{event}}",
     StaffDispute: "Contestação: {{amount}} de {{customer}}",
     StaffDisputeDecided: "Contestação decidida: {{amount}} de {{customer}}",
     StaffRefundFailed: "Reembolso com falha: {{customer}}",
@@ -354,7 +354,7 @@ export const letters: LetterWords = {
     held: "{{customer}} não participa deste chamado. Só a equipe vê a mensagem até que alguém a libere.",
     invitation_expired: "O convite tinha expirado. A lista de membros permite enviar outro.",
     invited:
-      "{{customer}} convida você a ajudar a administrar a própria conta na {{company}}. Se você não reconhece esse nome, ignore este e-mail.",
+      "{{customer}} convida você a ajudar a administrar a conta de {{customer}} na {{company}}. Se você não reconhece esse nome, ignore este e-mail.",
     key_replaced:
       "Depois disso, os programas que usam a chave são recusados. Uma chave no lugar dela tem os mesmos direitos, e as duas funcionam por alguns dias.",
     locked_password:

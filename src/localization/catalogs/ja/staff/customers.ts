@@ -528,7 +528,6 @@ export const customers: StaffTexts["customers"] = {
     former: "変更前",
     next: "変更後",
     mails: "メール",
-    times: (name: string, count: string) => `${name} × ${count}`,
     tell: (count: Count) => `${count.text} 名の顧客にメールで通知する`,
   },
   mailing: {

@@ -133,6 +133,7 @@ export const common: Common = {
   notifications: "通知",
   signIn: "登录",
   signOut: "退出登录",
+  signOutThere: "退出登录",
   source: "源代码 (AGPL)",
   save: "保存",
   saved: "已保存",

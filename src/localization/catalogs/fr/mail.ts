@@ -118,7 +118,7 @@ export const mail: Messages["mail"] = {
     second_steps_removed: "connexion en deux étapes supprimée",
     let_in: "connexion autorisée depuis un autre appareil, sans la deuxième étape",
   },
-  onceArrived: "La mise en service suit dès réception du paiement.",
+  onceArrived: "Nous procéderons à la mise en service dès réception du paiement.",
   withoutPassword:
     "Le compte n’a pas de mot de passe. Pour vous connecter, faites-vous envoyer un code à cette adresse.",
   disputeOutcome: {

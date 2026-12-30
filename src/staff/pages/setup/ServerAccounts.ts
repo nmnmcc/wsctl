@@ -409,7 +409,7 @@ export const ServerAccounts = Html.component({
                 ],
               }),
               comparison._tag === "Unanswered"
-                ? Trouble(h, texts, comparison.server.hostname, comparison.trouble)
+                ? Trouble(h, { texts, words }, comparison.server.hostname, comparison.trouble)
                 : listsOf(comparison),
             ),
         }),

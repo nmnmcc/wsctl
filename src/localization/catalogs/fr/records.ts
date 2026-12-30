@@ -1,6 +1,6 @@
 import { Array } from "effect";
 
-import type { ProjectChange, RecordKind, TicketChange } from "#domain/Activity";
+import type { RecordKind, TicketChange } from "#domain/Activity";
 import type { DailyTask } from "#domain/DailyWork";
 import { endonyms } from "#domain/Language";
 import type { ContactPermission, ServerCheck, SignInNotice, SignInWay } from "#domain/Vocabulary";
@@ -108,16 +108,10 @@ export const credit: Messages["credit"] = () => ({
   Adjusted: ({ note }) => note,
 });
 
-/** What was there before is named if there was something. */
 type Said = Parameters<Messages["activity"]>[1];
-const changeText = (said: Said, name: string, { from, to }: Pick<TicketChange, "from" | "to">): string =>
-  from === null && to === null
-    ? name
-    : `${name} : ${from === null ? "" : `${said(from)} → `}${to === null ? "–" : said(to)}`;
-const changed = (said: Said) => (change: TicketChange) =>
-  changeText(said, vocabulary.ticketField[change.field], change);
-const projectChanged = (said: Said) => (change: ProjectChange) =>
-  changeText(said, vocabulary.projectField[change.field], change);
+/** What was there before is named if there was something. */
+const wasAndIs = (said: Said, { from, to }: Pick<TicketChange, "from" | "to">): string =>
+  from === null && to === null ? "" : ` (${from === null ? "" : `${said(from)} → `}${to === null ? "–" : said(to)})`;
 /** All that is different of a record, after what was done to it. An entry from before the log had it says nothing of it. */
 const different = <Change extends Pick<TicketChange, "from" | "to">>(
   said: Said,
@@ -127,7 +121,7 @@ const different = <Change extends Pick<TicketChange, "from" | "to">>(
 ): string =>
   Array.isReadonlyArrayNonEmpty(changes)
     ? `${deed} : ${Array.join(
-        Array.map(changes, (change) => changeText(said, nameOf(change), change)),
+        Array.map(changes, (change) => `${nameOf(change)}${wasAndIs(said, change)}`),
         " ; ",
       )}`
     : deed;
@@ -566,7 +560,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   QuoteWithdrawn: ({ quote }) => `Retrait du devis ${quote}`,
   ProjectCreated: ({ project }) => `Création du projet « ${project} »`,
   ProjectEdited: ({ changes, project }) =>
-    `Modification du projet « ${project} » : ${Array.join(Array.map(changes, projectChanged(inWords)), " ; ")}`,
+    different(inWords, `Modification du projet « ${project} »`, ({ field }) => vocabulary.projectField[field], changes),
   ProjectDeleted: ({ project }) => `Suppression du projet « ${project} »`,
   TaskAdded: ({ project, projectTask: task }) => `Ajout de la tâche « ${task} » au projet « ${project} »`,
   TaskEdited: ({ project, projectTask: task }) => `Modification de la tâche « ${task} » du projet « ${project} »`,
@@ -610,7 +604,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   TicketMailAdmitted: ({ sender, ticket }) => `E-mail de ${sender} accepté dans la demande ${ticket}`,
   TicketMailDismissed: ({ sender, ticket }) => `E-mail de ${sender} refusé dans la demande ${ticket}`,
   TicketEdited: ({ ticket, changes }) =>
-    `Modification de la demande ${ticket} : ${Array.join(Array.map(changes, changed(inWords)), " ; ")}`,
+    different(inWords, `Modification de la demande ${ticket}`, ({ field }) => vocabulary.ticketField[field], changes),
   TicketFieldsChanged: ({ fields, ticket }) =>
     `Modification de ${format.list(Array.map(fields, (name) => `« ${name} »`))} dans la demande ${ticket}`,
   TicketFieldPasswordShown: ({ field, ticket }) =>
@@ -800,7 +794,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
       ? `Version de « ${name} » proposée à nouveau`
       : `Version ${number} de « ${name} » proposée à nouveau`,
   IssueCompensated: ({ customers, name, share }) =>
-    `Crédit pour l’incident réseau « ${name} » : ${format.rate(share)} du prix mensuel, clients : ${format.number(customers)}`,
+    `Crédit de ${format.rate(share)} du prix mensuel pour l’incident réseau « ${name} », clients : ${format.number(customers)}`,
   FollowingChanged: () => "Modification des notifications sur le réseau",
   NameWatched: ({ domain }) => `Surveillance du domaine ${format.host(domain)} commencée`,
   NameUnwatched: ({ domain }) => `Surveillance du domaine ${format.host(domain)} arrêtée`,
@@ -985,5 +979,4 @@ export const handWork: Messages["handWork"] = {
       change: `À modifier : ${service}`,
     })[action],
   note: "Sans panneau ; rien n’a été modifié sur un serveur",
-  returnDomain: "Rendre au bureau d’enregistrement",
 };

@@ -94,7 +94,7 @@ export const billing: CustomerTexts["billing"] = {
       onceAnnounced: (button: string): string => `「${button}」の後`,
       spared: "督促・自動決済・停止を行わない期限",
       withdraw: "未振込に戻す",
-      until: "振込の待機期限",
+      until: "振込期限",
       details: "振込先の情報",
       otherWays: "ほかの方法で支払う",
     },

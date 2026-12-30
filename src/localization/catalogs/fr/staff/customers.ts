@@ -540,7 +540,6 @@ export const customers: StaffTexts["customers"] = {
     former: "Avant",
     next: "Après",
     mails: "E-mails",
-    times: (name: string, count: string) => `${name} × ${count}`,
     tell: (count: Count) =>
       plural(count, {
         one: `Prévenir ${count.text} client par e-mail`,

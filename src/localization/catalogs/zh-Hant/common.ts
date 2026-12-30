@@ -133,6 +133,7 @@ export const common: Common = {
   notifications: "通知",
   signIn: "登入",
   signOut: "登出",
+  signOutThere: "登出",
   source: "原始碼 (AGPL)",
   save: "儲存",
   saved: "已儲存",

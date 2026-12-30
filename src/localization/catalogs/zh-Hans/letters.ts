@@ -161,7 +161,7 @@ export const letters: LetterWords = {
     StaffView: "{{view}}：新增 {{count}} 项",
     StaffReports: "报表：{{period}}",
     StaffSummary: "{{day}} 每日任务{{#failures}}：{{failures}} 项失败{{/failures}}",
-    StaffEvent: "事件：{{event}}",
+    StaffEvent: "{{event}}",
     StaffDispute: "争议：{{customer}} 的 {{amount}}",
     StaffDisputeDecided: "争议已有结果：{{customer}} 的 {{amount}}",
     StaffRefundFailed: "退款失败：{{customer}}",

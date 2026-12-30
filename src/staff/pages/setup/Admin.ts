@@ -249,7 +249,7 @@ export const Admin = Html.component({
                     key: session.id,
                     props: {
                       subject: { id, sessionId: session.id },
-                      label: common.signOut,
+                      label: common.signOutThere,
                       object: placeName(words, session),
                       look: "text",
                     },

@@ -321,7 +321,7 @@ export const hooks: StaffTexts["hooks"] = {
     FollowerRemoved: "Inscrição de um visitante no status da rede cancelada",
     ServerSilent: "Servidor deixou de responder",
     ServerAnswering: "Servidor respondendo de novo",
-    ServerEntered: "Login no painel de um servidor",
+    ServerEntered: "Acesso ao painel de um servidor",
     CertificateTrusted: "Certificado de um servidor marcado como confiável",
     RecordsArranged: "Ordem de uma lista alterada",
     JobFailed: "Tarefa com falha",

@@ -1,6 +1,6 @@
 import { Array } from "effect";
 
-import type { ProjectChange, RecordKind, TicketChange } from "#domain/Activity";
+import type { RecordKind, TicketChange } from "#domain/Activity";
 import type { DailyTask } from "#domain/DailyWork";
 import { endonyms } from "#domain/Language";
 import type { ContactPermission, ServerCheck, SignInNotice, SignInWay } from "#domain/Vocabulary";
@@ -108,16 +108,10 @@ export const credit: Messages["credit"] = () => ({
   Adjusted: ({ note }) => note,
 });
 
-/** What was there before is named if there was something. */
 type Said = Parameters<Messages["activity"]>[1];
-const changeText = (said: Said, name: string, { from, to }: Pick<TicketChange, "from" | "to">): string =>
-  from === null && to === null
-    ? name
-    : `${name}: ${from === null ? "" : `${said(from)} → `}${to === null ? "–" : said(to)}`;
-const changed = (said: Said) => (change: TicketChange) =>
-  changeText(said, vocabulary.ticketField[change.field], change);
-const projectChanged = (said: Said) => (change: ProjectChange) =>
-  changeText(said, vocabulary.projectField[change.field], change);
+/** What was there before is named if there was something. */
+const wasAndIs = (said: Said, { from, to }: Pick<TicketChange, "from" | "to">): string =>
+  from === null && to === null ? "" : ` (${from === null ? "" : `${said(from)} → `}${to === null ? "–" : said(to)})`;
 /** All that is different of a record, after what was done to it. An entry from before the log had it says nothing of it. */
 const different = <Change extends Pick<TicketChange, "from" | "to">>(
   said: Said,
@@ -127,7 +121,7 @@ const different = <Change extends Pick<TicketChange, "from" | "to">>(
 ): string =>
   Array.isReadonlyArrayNonEmpty(changes)
     ? `${deed}: ${Array.join(
-        Array.map(changes, (change) => changeText(said, nameOf(change), change)),
+        Array.map(changes, (change) => `${nameOf(change)}${wasAndIs(said, change)}`),
         "; ",
       )}`
     : deed;
@@ -556,7 +550,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   QuoteWithdrawn: ({ quote }) => `Orçamento ${quote} retirado`,
   ProjectCreated: ({ project }) => `Projeto “${project}” criado`,
   ProjectEdited: ({ changes, project }) =>
-    `Projeto “${project}” editado: ${Array.join(Array.map(changes, projectChanged(inWords)), "; ")}`,
+    different(inWords, `Projeto “${project}” editado`, ({ field }) => vocabulary.projectField[field], changes),
   ProjectDeleted: ({ project }) => `Projeto “${project}” excluído`,
   TaskAdded: ({ project, projectTask: task }) => `Tarefa “${task}” adicionada ao projeto “${project}”`,
   TaskEdited: ({ project, projectTask: task }) => `Tarefa “${task}” do projeto “${project}” editada`,
@@ -597,7 +591,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   TicketMailAdmitted: ({ sender, ticket }) => `E-mail de ${sender} aceito no chamado ${ticket}`,
   TicketMailDismissed: ({ sender, ticket }) => `E-mail de ${sender} recusado no chamado ${ticket}`,
   TicketEdited: ({ ticket, changes }) =>
-    `Chamado ${ticket} editado: ${Array.join(Array.map(changes, changed(inWords)), "; ")}`,
+    different(inWords, `Chamado ${ticket} editado`, ({ field }) => vocabulary.ticketField[field], changes),
   TicketFieldsChanged: ({ fields, ticket }) =>
     `Alteração de ${format.list(Array.map(fields, (name) => `“${name}”`))} no chamado ${ticket}`,
   TicketFieldPasswordShown: ({ field, ticket }) => `Senha em “${field}” no chamado ${ticket} consultada`,
@@ -775,7 +769,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   VersionOffered: ({ name, number }) =>
     number === null ? `Versão de “${name}” oferecida de novo` : `Versão ${number} de “${name}” oferecida de novo`,
   IssueCompensated: ({ customers, name, share }) =>
-    `Crédito pelo incidente de rede “${name}”: ${format.rate(share)} do preço mensal, clientes: ${format.number(customers)}`,
+    `Crédito de ${format.rate(share)} do preço mensal pelo incidente de rede “${name}”, clientes: ${format.number(customers)}`,
   FollowingChanged: () => "Notificações sobre a rede alteradas",
   NameWatched: ({ domain }) => `Monitoramento do domínio ${format.host(domain)} iniciado`,
   NameUnwatched: ({ domain }) => `Monitoramento do domínio ${format.host(domain)} encerrado`,
@@ -792,7 +786,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   FollowerRemoved: () => "Inscrição de um visitante no status da rede cancelada",
   ServerSilent: ({ checks, name }) => `Servidor “${name}” indisponível: ${asked(format, checks)}`,
   ServerAnswering: ({ checks, name }) => `Servidor “${name}” disponível de novo: ${asked(format, checks)}`,
-  ServerEntered: ({ name }) => `Login no painel do servidor “${name}”`,
+  ServerEntered: ({ name }) => `Acesso ao painel do servidor “${name}”`,
   CertificateTrusted: ({ fingerprint, name }) =>
     `Certificado ${fingerprint} do servidor “${name}” marcado como confiável`,
   RecordDeleted: ({ record, name }) => `Registro excluído: ${records[record]} “${name}”`,
@@ -959,5 +953,4 @@ export const handWork: Messages["handWork"] = {
       change: `A alterar: ${service}`,
     })[action],
   note: "Sem painel; nada foi alterado em nenhum servidor",
-  returnDomain: "Devolver ao registrador",
 };

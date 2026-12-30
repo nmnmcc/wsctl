@@ -216,7 +216,7 @@ export const customers = {
       Remove: "Delete records",
     },
     nextDueHint: "Skipped days are not invoiced",
-    listed: "Before group discount; empty: catalog price",
+    listed: "Before group discount; empty: catalogue price",
     work: "Action",
     certain: "Confirm for the whole selection",
     removeHint: "Only ended ones without open or paid invoices, with their add-ons; cannot be undone",
@@ -535,7 +535,6 @@ export const customers = {
     former: "Before",
     next: "After",
     mails: "Emails",
-    times: (name: string, count: string) => `${name} × ${count}`,
     tell: (count: Count) =>
       plural(count, {
         one: `Notify ${count.text} customer by email`,

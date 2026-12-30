@@ -64,7 +64,7 @@ export const content: CustomerTexts["content"] = {
     related: "Articles liés",
     tags: "Étiquettes",
     hours: {
-      title: "Heures d’assistance",
+      title: "Horaires de l’assistance",
       closed: "Fermé",
       always: "Jour et nuit",
       timeZone: "Fuseau horaire",

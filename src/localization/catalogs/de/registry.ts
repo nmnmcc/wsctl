@@ -58,7 +58,7 @@ export const registry: RegistryWords = {
   },
   contacts: {
     role: {
-      registrant: "Domaininhaber/-in",
+      registrant: "Domaininhaber/‑in",
       admin: "Administrativer Kontakt",
       tech: "Technischer Kontakt",
       billing: "Kontakt für Rechnungen",
@@ -253,7 +253,7 @@ export const registry: RegistryWords = {
     unregistered: "Nicht registriert",
     unknown: "Keine Antwort der Registrierungsstelle",
     registrar: "Registrar",
-    registrant: "Domaininhaber/-in",
+    registrant: "Domaininhaber/‑in",
     hidden: "Nicht angezeigt",
     registeredOn: "Registriert am",
     changedOn: "Zuletzt geändert am",

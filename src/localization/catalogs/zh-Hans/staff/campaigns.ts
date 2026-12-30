@@ -118,7 +118,7 @@ export const campaigns: StaffTexts["campaigns"] = {
       Registered: (count: Count) => plural(count, { other: `注册后 ${count.text} 天` }),
       Ordered: (count: Count) => plural(count, { other: `下单后 ${count.text} 天` }),
       Unpaid: (count: Count) => plural(count, { other: `下单 ${count.text} 天后仍未付款` }),
-      Renewal: (count: Count) => plural(count, { other: `续期前 ${count.text} 天` }),
+      Renewal: (count: Count) => plural(count, { other: `续费前 ${count.text} 天` }),
       Ended: (count: Count) => plural(count, { other: `服务结束后 ${count.text} 天` }),
     },
     sent: "已发送",

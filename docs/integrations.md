@@ -1119,7 +1119,7 @@ like your own fields](fields.md#what-registries-ask), as far as the registrar of
 ### Leaving
 
 A domain of the United Kingdom goes to another provider without a transfer code: whoever has it hands it over to the tag of
-the new one. Customers can do that by themselves, unless you switch off **Handover of domains by customers**.
+the new one. Customers can do that by themselves, unless you switch off **Transfer to another provider by customers**.
 
 Some registrars delete a domain before it expires. At first only staff can do that, as nobody gets it back for sure. **Deletion of
 domains by customers** allows it to customers as well.

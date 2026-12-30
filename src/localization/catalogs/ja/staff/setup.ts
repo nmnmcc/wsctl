@@ -302,7 +302,7 @@ export const setup: StaffTexts["setup"] = {
     addPanelLink: "リンクを追加",
     panelPage: "ページ",
     panelName: "コントロールパネルでの名前",
-    panelNameHint: "空欄：標準の名前",
+    panelNameHint: "空欄：既定の名前",
   },
   look: {
     choose: "ファイルを選択",
@@ -414,7 +414,7 @@ export const setup: StaffTexts["setup"] = {
     unchosen: "テキスト未選択",
     onPage: "このページ",
     others: (count) => plural(count, { other: `その他 ${count.text} 言語` }),
-    textHint: "必須：{{1}} など、空欄：標準の文言",
+    textHint: "必須：{{1}} など、空欄：既定の文言",
     more: (count) => `ほか ${count} 件`,
     views: {
       own: "独自",
@@ -1216,7 +1216,7 @@ export const setup: StaffTexts["setup"] = {
     looks: { html: "HTML", text: "テキスト", inbox: "受信トレイ" },
     test: "テストメールを送信",
     tested: "テストメールを送信しました",
-    reset: "標準の文面に戻す",
+    reset: "既定の文面に戻す",
     insert: "変数を挿入",
     title: "見出し",
     values: "項目",

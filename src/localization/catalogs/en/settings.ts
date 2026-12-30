@@ -305,7 +305,7 @@ export const settings: Messages["settings"] = {
       label: "Renewal of expired domains",
       help: "At the fee of the extension, as long as its registry allows it",
     },
-    customersRelease: { label: "Handover of domains by customers" },
+    customersRelease: { label: "Transfer to another provider by customers" },
     customersRemove: { label: "Deletion of domains by customers" },
     premiumDomains: {
       label: "Sell premium names",

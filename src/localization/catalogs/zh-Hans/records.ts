@@ -1,6 +1,6 @@
 import { Array } from "effect";
 
-import type { ProjectChange, RecordKind, TicketChange } from "#domain/Activity";
+import type { RecordKind, TicketChange } from "#domain/Activity";
 import type { DailyTask } from "#domain/DailyWork";
 import { endonyms } from "#domain/Language";
 import type { ContactPermission, ServerCheck, SignInNotice, SignInWay } from "#domain/Vocabulary";
@@ -99,16 +99,10 @@ export const credit: Messages["credit"] = () => ({
   Adjusted: ({ note }) => note,
 });
 
-/** What was there before is named if there was something. */
 type Said = Parameters<Messages["activity"]>[1];
-const changeText = (said: Said, name: string, { from, to }: Pick<TicketChange, "from" | "to">): string =>
-  from === null && to === null
-    ? name
-    : `${name}：${from === null ? "" : `${said(from)} → `}${to === null ? "–" : said(to)}`;
-const changed = (said: Said) => (change: TicketChange) =>
-  changeText(said, vocabulary.ticketField[change.field], change);
-const projectChanged = (said: Said) => (change: ProjectChange) =>
-  changeText(said, vocabulary.projectField[change.field], change);
+/** What was there before is named if there was something. */
+const wasAndIs = (said: Said, { from, to }: Pick<TicketChange, "from" | "to">): string =>
+  from === null && to === null ? "" : `（${from === null ? "" : `${said(from)} → `}${to === null ? "–" : said(to)}）`;
 /** All that is different of a record, after what was done to it. An entry from before the log had it says nothing of it. */
 const different = <Change extends Pick<TicketChange, "from" | "to">>(
   said: Said,
@@ -118,7 +112,7 @@ const different = <Change extends Pick<TicketChange, "from" | "to">>(
 ): string =>
   Array.isReadonlyArrayNonEmpty(changes)
     ? `${deed}：${Array.join(
-        Array.map(changes, (change) => changeText(said, nameOf(change), change)),
+        Array.map(changes, (change) => `${nameOf(change)}${wasAndIs(said, change)}`),
         "；",
       )}`
     : deed;
@@ -480,7 +474,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   QuoteWithdrawn: ({ quote }) => `撤回报价单 ${quote}`,
   ProjectCreated: ({ project }) => `创建项目“${project}”`,
   ProjectEdited: ({ changes, project }) =>
-    `修改项目“${project}”：${Array.join(Array.map(changes, projectChanged(inWords)), "；")}`,
+    different(inWords, `修改项目“${project}”`, ({ field }) => vocabulary.projectField[field], changes),
   ProjectDeleted: ({ project }) => `删除项目“${project}”`,
   TaskAdded: ({ project, projectTask: task }) => `为项目“${project}”添加任务“${task}”`,
   TaskEdited: ({ project, projectTask: task }) => `修改项目“${project}”的任务“${task}”`,
@@ -514,7 +508,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   TicketMailAdmitted: ({ sender, ticket }) => `接受工单 ${ticket} 中来自 ${sender} 的邮件`,
   TicketMailDismissed: ({ sender, ticket }) => `拒绝工单 ${ticket} 中来自 ${sender} 的邮件`,
   TicketEdited: ({ ticket, changes }) =>
-    `修改工单 ${ticket}：${Array.join(Array.map(changes, changed(inWords)), "；")}`,
+    different(inWords, `修改工单 ${ticket}`, ({ field }) => vocabulary.ticketField[field], changes),
   TicketFieldsChanged: ({ fields, ticket }) =>
     `修改工单 ${ticket} 的 ${format.list(Array.map(fields, (name) => `“${name}”`))}`,
   TicketFieldPasswordShown: ({ field, ticket }) => `查看工单 ${ticket} 的“${field}”中的密码`,
@@ -722,7 +716,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
       : `将工作的截止日期设为 ${format.day(dueOn)}：${vocabulary.queueKind[kind]}（${subject}）`,
   JobDismissed: ({ task, subject }) => `放弃失败的任务：${vocabulary.task[task]}（${subject}）`,
   TaskPostponed: ({ name, note, task, until }) => {
-    const what = `${vocabulary.scheduledTask[task]}，${name}${note === "" ? "" : `：${note}`}`;
+    const what = `${vocabulary.scheduledTask[task]}，${name}${note === "" ? "" : `（${note}）`}`;
     return until === null ? `跳过一次：${what}` : `推迟到 ${format.day(until)}：${what}`;
   },
   DailyWorkOrdered: ({ tasks }) =>
@@ -828,5 +822,4 @@ export const handWork: Messages["handWork"] = {
       change: `待变更：${service}`,
     })[action],
   note: "无控制面板；服务器上未做任何更改",
-  returnDomain: "退还给注册商",
 };

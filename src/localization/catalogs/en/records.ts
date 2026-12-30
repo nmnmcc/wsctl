@@ -1,6 +1,6 @@
 import { Array } from "effect";
 
-import type { ProjectChange, RecordKind, TicketChange } from "#domain/Activity";
+import type { RecordKind, TicketChange } from "#domain/Activity";
 import type { DailyTask } from "#domain/DailyWork";
 import { endonyms } from "#domain/Language";
 import type { ContactPermission, ServerCheck, SignInNotice, SignInWay } from "#domain/Vocabulary";
@@ -448,7 +448,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   QuoteWithdrawn: ({ quote }) => `Withdrew quote ${quote}`,
   ProjectCreated: ({ project }) => `Created the project “${project}”`,
   ProjectEdited: ({ changes, project }) =>
-    `Edited the project “${project}”: ${Array.join(Array.map(changes, projectChanged(inWords)), "; ")}`,
+    different(inWords, `Edited the project “${project}”`, ({ field }) => vocabulary.projectField[field], changes),
   ProjectDeleted: ({ project }) => `Deleted the project “${project}”`,
   TaskAdded: ({ project, projectTask: task }) => `Added the task “${task}” to the project “${project}”`,
   TaskEdited: ({ project, projectTask: task }) => `Edited the task “${task}” in the project “${project}”`,
@@ -487,7 +487,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   TicketMailAdmitted: ({ sender, ticket }) => `Accepted an email from ${sender} in ticket ${ticket}`,
   TicketMailDismissed: ({ sender, ticket }) => `Declined an email from ${sender} in ticket ${ticket}`,
   TicketEdited: ({ ticket, changes }) =>
-    `Edited ticket ${ticket}: ${Array.join(Array.map(changes, changed(inWords)), "; ")}`,
+    different(inWords, `Edited ticket ${ticket}`, ({ field }) => vocabulary.ticketField[field], changes),
   TicketFieldsChanged: ({ fields, ticket }) =>
     `Changed ${format.list(Array.map(fields, (name) => `“${name}”`))} in ticket ${ticket}`,
   TicketFieldPasswordShown: ({ field, ticket }) => `Looked up the password under “${field}” in ticket ${ticket}`,
@@ -661,7 +661,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   VersionOffered: ({ name, number }) =>
     number === null ? `Version of “${name}” offered again` : `Version ${number} of “${name}” offered again`,
   IssueCompensated: ({ customers, name, share }) =>
-    `Credit for network issue “${name}”: ${format.rate(share)} of the monthly price, customers: ${format.number(customers)}`,
+    `Credit of ${format.rate(share)} of the monthly price for network issue “${name}”, customers: ${format.number(customers)}`,
   FollowingChanged: () => "Changed the notifications about the network",
   NameWatched: ({ domain }) => `Started watching the domain ${format.host(domain)}`,
   NameUnwatched: ({ domain }) => `Stopped watching the domain ${format.host(domain)}`,
@@ -796,16 +796,10 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   TicketOrdered: ({ order, ticket }) => `Placed order ${order} from ticket ${ticket}`,
 });
 
-/** What was there before is named if there was something. */
 type Said = Parameters<Messages["activity"]>[1];
-const changeText = (said: Said, name: string, { from, to }: Pick<TicketChange, "from" | "to">): string =>
-  from === null && to === null
-    ? name
-    : `${name}: ${from === null ? "" : `${said(from)} → `}${to === null ? "–" : said(to)}`;
-const changed = (said: Said) => (change: TicketChange) =>
-  changeText(said, vocabulary.ticketField[change.field], change);
-const projectChanged = (said: Said) => (change: ProjectChange) =>
-  changeText(said, vocabulary.projectField[change.field], change);
+/** What was there before is named if there was something. */
+const wasAndIs = (said: Said, { from, to }: Pick<TicketChange, "from" | "to">): string =>
+  from === null && to === null ? "" : ` (${from === null ? "" : `${said(from)} → `}${to === null ? "–" : said(to)})`;
 /** All that is different of a record, after what was done to it. An entry from before the log had it says nothing of it. */
 const different = <Change extends Pick<TicketChange, "from" | "to">>(
   said: Said,
@@ -815,7 +809,7 @@ const different = <Change extends Pick<TicketChange, "from" | "to">>(
 ): string =>
   Array.isReadonlyArrayNonEmpty(changes)
     ? `${deed}: ${Array.join(
-        Array.map(changes, (change) => changeText(said, nameOf(change), change)),
+        Array.map(changes, (change) => `${nameOf(change)}${wasAndIs(said, change)}`),
         "; ",
       )}`
     : deed;
@@ -933,5 +927,4 @@ export const handWork: Messages["handWork"] = {
       change: `Change ${service}`,
     })[action],
   note: "No panel; nothing changed on a server",
-  returnDomain: "Return to the registrar",
 };

@@ -76,7 +76,7 @@ export const imports: StaffTexts["imports"] = {
     status: "Status",
     registeredOn: "Registriert am",
     ownerEmail: "E-Mail-Adresse zum Anmelden",
-    ownerName: "Kontoinhaber/-in, Name",
+    ownerName: "Kontoinhaber/‑in, Name",
     passwordHash: "Hash des Passworts",
     verified: "E-Mail-Adresse bestätigt",
     credit: "Guthaben",

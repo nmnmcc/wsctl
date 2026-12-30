@@ -487,6 +487,32 @@ export const denial: Messages["denial"] = {
     module_unavailable: (system) => `Not supported by ${system}`,
     module_unreachable: (system) => `${system} not reachable`,
   },
+  unanswered: {
+    late: "No answer within {{seconds}} seconds",
+    brokeOff: "Answer broken off",
+    tooLong: "Answer too long",
+    statusOfApi: "Answer with status {{status}}",
+    status: "{{system}} answered with status {{status}}",
+    withoutType:
+      "{{form}} expected from an API, but the answer has status {{status}} and no type; to check: host name, port and what answers there",
+    otherForm:
+      "{{form}} expected from an API, but {{type}} received with status {{status}}; to check: host name, port and what answers there",
+    undocumented:
+      "API answers differently from its documentation; to check: whether wsctl supports this version of the system",
+    untrusted: "Server certificate not trusted; SHA-256 fingerprint {{fingerprint}}",
+    disconnected: "Connection to {{host}} failed",
+    refuses: "Connection refused by {{host}} ({{code}})",
+    closes: "{{host}} closed the connection ({{code}})",
+    notLookedUp: "{{host}} could not be looked up ({{code}})",
+    unknown: "{{host}} is unknown ({{code}})",
+    outOfReach: "{{host}} is out of reach ({{code}})",
+    silent: "{{host}} does not answer ({{code}})",
+    slow: "{{host}} does not answer in time ({{code}})",
+    expired: "{{host}} shows an expired certificate ({{code}})",
+    selfSigned: "{{host}} shows a self-signed certificate ({{code}})",
+    otherName: "{{host}} shows a certificate for another name ({{code}})",
+    notAsked: "{{host}} could not be asked ({{code}})",
+  },
   unavailable: "Temporarily unavailable",
   unavailableHere: "Cause: server log and wsctl doctor",
 };

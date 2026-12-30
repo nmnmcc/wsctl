@@ -4,6 +4,7 @@ import { Effect, Schema } from "effect";
 import { Refused } from "#domain/Errors";
 import { FailureCause } from "#domain/Payments";
 import { Fingerprint } from "#domain/Servers";
+import { unanswered } from "#domain/Unanswered";
 
 export class ModuleError extends Schema.TaggedError<ModuleError, { readonly brand: unique symbol }>()("ModuleError", {
   /**
@@ -63,7 +64,5 @@ export const unreachable = (detail: string) => Effect.fail(new ModuleError({ rea
  * What answered is the right system, but it says something else than its documentation does. So it is its version that
  * staff have to look at, and not its address.
  */
-export const undocumented = unreachable(
-  "The API did not answer as it is documented to. Check whether the version of the system is one that wsctl supports.",
-);
+export const undocumented = unreachable(unanswered("undocumented"));
 export const unsupported = (detail: string) => Effect.fail(new ModuleError({ reason: "Unsupported", detail }));

@@ -95,6 +95,12 @@ export const HandWork = DomainJob.pick(["register", "transfer", "renew"]);
 export type HandWork = typeof HandWork.Type;
 export const isHandWork = Schema.is(HandWork);
 
+/** What wsctl leaves to the staff about a domain: what no registrar does, or to give it back once a customer has withdrawn. */
+export const LeftWork = Schema.Literals([...HandWork.literals, "giveBack"]);
+export type LeftWork = typeof LeftWork.Type;
+/** The same with its domain, which each of the staff reads in their language. */
+export const LeftTitle = Schema.Struct({ work: LeftWork, domain: HostName });
+
 /** Somebody of an account: its owner, or one of its contacts. */
 export const Addressee = Schema.TaggedUnion({ Owner: {}, Contact: { id: ContactId } });
 export type Addressee = typeof Addressee.Type;

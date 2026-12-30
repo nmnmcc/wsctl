@@ -109,7 +109,7 @@ export const store: CustomerTexts["store"] = {
       unknown: "Verificação após o pedido",
       not_offered: "Não oferecido",
       misfit: "Tamanho não permitido",
-      ascii_only: "Só letras de a a z",
+      ascii_only: "Só letras de “a” a “z”",
       letters: "Caracteres não permitidos",
     },
     lengths: (extension: string, shortest: number, longest: number): string =>

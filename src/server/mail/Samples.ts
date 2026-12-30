@@ -244,7 +244,7 @@ export const facts = Effect.fnUntraced(function* ({ format, messages }: Wording)
     signInService: "Google",
     startsOn: format.day(addDays(today, 7)),
     time: messages.vocabulary.permissionTime.day,
-    todo: messages.mail.item(messages.vocabulary.task.register, domain),
+    todo: messages.vocabulary.leftWork.register(domain),
     total: money(32),
     transfer: valuesOf(
       BankTransfers.rowsOf(

@@ -14,6 +14,7 @@ import {
 import * as Rate from "#domain/Rate";
 import { Halt } from "#domain/Trouble";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
+import { answerText } from "#localization/Refusals";
 
 import { TroubleText } from "../logs/TroubleText.ts";
 
@@ -69,7 +70,7 @@ export const Halted = <M>(
       Failures: ({ detail, failed, of }) =>
         h.div(
           texts.campaigns.overLimit(format.number(failed), format.number(of), limitText(words, texts, limit)),
-          h.div.class("written").children(detail),
+          h.div.class("written").children(answerText(words.messages, detail)),
         ),
       Trouble: ({ trouble }) => TroubleText(h, { texts, words }, trouble),
     }),

@@ -526,7 +526,6 @@ export const customers: StaffTexts["customers"] = {
     former: "原价",
     next: "新价",
     mails: "邮件",
-    times: (name: string, count: string) => `${name} × ${count}`,
     tell: (count: Count) => `用邮件通知 ${count.text} 位客户`,
   },
   mailing: {

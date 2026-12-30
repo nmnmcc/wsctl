@@ -100,7 +100,7 @@ export const settings: Messages["settings"] = {
     renewAheadDays: { label: "支払周期ごとの期日前の更新", help: "0：不可" },
     overdueNoticeDays: { label: "督促" },
     applyCredit: {
-      label: "クレジット残高で支払う",
+      label: "残高で支払う",
       help: "新しい請求書に適用。顧客が変更した場合はその設定に従います",
     },
     creditMinimum: { label: "残高追加の最低額", help: "空欄：制限なし" },
@@ -234,7 +234,7 @@ export const settings: Messages["settings"] = {
     },
     phonePin: { label: "電話用 PIN" },
     staffReset: { label: "スタッフのメールによるパスワード再設定" },
-    blockStaffAfter: { label: "停止までのスタッフのログイン失敗回数" },
+    blockStaffAfter: { label: "ブロックまでのスタッフのログイン失敗回数" },
     blockStaffWithin: { label: "失敗を数える期間（分）" },
     blockStaffFor: { label: "停止する時間（分）" },
     staffNetworks: { label: "スタッフがアクセスできるネットワーク", help: "1 行に 1 件。空欄の場合はどこからでも可" },
@@ -312,7 +312,7 @@ export const settings: Messages["settings"] = {
       label: "期限切れのドメインの更新",
       help: "レジストリが認める期間内に、ドメイン拡張子ごとの手数料で更新できます",
     },
-    customersRelease: { label: "顧客によるドメインの引き渡し" },
+    customersRelease: { label: "顧客によるドメインの他社への移管" },
     customersRemove: { label: "顧客によるドメインの削除" },
     premiumDomains: {
       label: "プレミアムドメインを販売する",

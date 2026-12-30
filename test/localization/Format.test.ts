@@ -209,6 +209,8 @@ describe("Format", () => {
     const week = { from, until: CalendarDate.make("2001-01-05") };
     assert.strictEqual(plain(formatFor("en").weekdays(week)), "Monday – Friday");
     assert.strictEqual(plain(formatFor("de").weekdays({ from, until: from })), "Montag");
+    assert.strictEqual(plain(formatFor("pt-BR").weekdays(week)), "segunda a sexta-feira");
+    assert.strictEqual(plain(formatFor("pt-BR").weekdays({ from, until: from })), "segunda-feira");
   });
 
   it("says which time zone a moment is in", () => {

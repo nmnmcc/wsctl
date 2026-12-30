@@ -161,7 +161,7 @@ export const letters: LetterWords = {
     StaffView: "{{view}}: {{count}} new",
     StaffReports: "Reports: {{period}}",
     StaffSummary: "Daily work of {{day}}{{#failures}}: {{failures}} failed{{/failures}}",
-    StaffEvent: "Event: {{event}}",
+    StaffEvent: "{{event}}",
     StaffDispute: "Disputed: {{amount}} of {{customer}}",
     StaffDisputeDecided: "Dispute decided: {{amount}} of {{customer}}",
     StaffRefundFailed: "Refund failed: {{customer}}",
@@ -376,7 +376,7 @@ export const letters: LetterWords = {
     old_address: "The previous address can no longer be used to sign in.",
     open_ways:
       "You can sign in with the password, a passkey or a connected service. Without any of these, contact {{company}}.",
-    order_received: "Thank you for the order.",
+    order_received: "Thank you for your order.",
     password_stays: "The password stays as it is until somebody chooses a new one with this link.",
     phone_code:
       "The code proves to {{company}} on the phone that you are the caller. If you have not called, do not give it to anyone, whoever asks for it, and tell {{company}}.",

@@ -21,6 +21,7 @@ import * as Amount from "#domain/Amount";
 import { CustomerGroupId, CustomerId } from "#domain/Ids";
 import type { Money } from "#domain/Money";
 import { Share } from "#domain/Rate";
+import { counted } from "#localization/Counted";
 
 import { commands, queries } from "../../Client.ts";
 import { CustomerField, customerQueries } from "../../CustomerField.ts";
@@ -159,11 +160,7 @@ export const CustomerGroup = Html.component({
                         .class("small faint")
                         .children(
                           format.list(
-                            Array.map(holds, ({ count, name }) =>
-                              count === 1
-                                ? words.translate(name)
-                                : own.times(words.translate(name), format.number(count)),
-                            ),
+                            Array.map(holds, ({ count, name }) => counted(words, words.translate(name), count)),
                           ),
                         ),
                     ),

@@ -318,7 +318,7 @@ export const settings: Messages["settings"] = {
       label: "Renouvellement des domaines expirés",
       help: "Aux frais de l’extension, tant que le registre l’autorise",
     },
-    customersRelease: { label: "Remise de domaines par les clients" },
+    customersRelease: { label: "Transfert vers un autre prestataire par les clients" },
     customersRemove: { label: "Suppression de domaines par les clients" },
     premiumDomains: {
       label: "Vendre des noms premium",

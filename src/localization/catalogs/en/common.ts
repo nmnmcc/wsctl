@@ -139,6 +139,7 @@ export const common = {
   notifications: "Notifications",
   signIn: "Sign in",
   signOut: "Sign out",
+  signOutThere: "Sign out",
   /** Of wsctl itself. */
   source: "Source code (AGPL)",
   save: "Save",

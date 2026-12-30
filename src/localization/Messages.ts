@@ -29,7 +29,7 @@ import type { LateStage } from "#domain/Extensions";
 import type { FeeStanding } from "#domain/Fees";
 import type { HoldKind } from "#domain/Hold";
 import type { CertificateState, Leading, Unread } from "#domain/Hosted";
-import type { Task } from "#domain/Job";
+import type { LeftWork, Task } from "#domain/Job";
 import type { LoggedValue } from "#domain/Logged";
 import type { Draft, MessageName } from "#domain/Message";
 import type { Limit, MachineAction } from "#domain/Modules";
@@ -55,6 +55,7 @@ import type { Rating, TicketTurn } from "#domain/Support";
 import type { Suspension } from "#domain/Suspension";
 import type { FootPage, MailAction, TemplateName } from "#domain/Templates";
 import type { Term } from "#domain/Terms";
+import type { Unanswered } from "#domain/Unanswered";
 import type {
   ActorKind,
   Closers,
@@ -506,6 +507,8 @@ export interface Vocabulary {
   readonly scheduledTask: Names<ScheduledTask>;
   readonly profileField: Names<ProfilePart>;
   readonly task: Names<Task>;
+  /** What wsctl leaves to the staff about a domain. */
+  readonly leftWork: Readonly<Record<LeftWork, (domain: string) => string>>;
   readonly machineAction: Names<MachineAction>;
   /** What is said when it has been done. */
   readonly machineActed: Names<MachineAction>;
@@ -716,8 +719,6 @@ export interface Messages {
     readonly subject: (action: HandAction, service: string) => string;
     /** A note that only staff see. */
     readonly note: string;
-    /** What is left to do about a domain whose customer has withdrawn from the contract. */
-    readonly returnDomain: string;
   };
   /** Why something was not done. */
   readonly rule: Readonly<Record<Rule, string>>;
@@ -742,6 +743,8 @@ export interface Messages {
     readonly elsewhere: Readonly<
       Record<"module_refused" | "module_unavailable" | "module_unreachable", (system: string) => string>
     >;
+    /** What wsctl says by itself of another system that does not answer as it should, with the same places as in English. */
+    readonly unanswered: Readonly<Record<Unanswered, string>>;
     /** Nothing can be shown or done before the database is back. */
     readonly unavailable: string;
     /** Where whoever runs wsctl finds out why. */

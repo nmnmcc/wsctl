@@ -23,7 +23,7 @@ that introduces it says the whole name once, and everything else says `wsctl`.
 | account                              | Konto                                   | compte                         | conta                     | アカウント         | 账户        | 帳戶          |
 | contact                              | Kontakt                                 | contact                        | contato                   | 連絡先             | 联系人      | 聯絡人        |
 | person (who signs in)                | Person                                  | personne                       | pessoa                    | ユーザー           | 用户        | 使用者        |
-| owner (of an account)                | Kontoinhaber/-in                        | titulaire                      | titular                   | 所有者             | 所有者      | 擁有者        |
+| owner (of an account)                | Kontoinhaber/‑in                        | titulaire                      | titular                   | 所有者             | 所有者      | 擁有者        |
 | service                              | Dienst                                  | service                        | serviço                   | サービス           | 服务        | 服務          |
 | domain                               | Domain                                  | nom de domaine                 | domínio                   | ドメイン           | 域名        | 網域          |
 | order                                | Bestellung                              | commande                       | pedido                    | 注文               | 订单        | 訂單          |
@@ -175,7 +175,7 @@ Not the same as cancelling: the law gives this right, and what was paid goes bac
 
 |                      |                                                                                                                                                                                                                                                                                                    |
 | -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| German               | "Sie". Nobody is addressed by a gender: one customer is a "Kundenkonto", also as a label, and all of them are "die Kundschaft", with its article; not "Kunde", and "Kontoinhaber/-in" for a person, but "Zahlungsempfänger" for a company                                                          |
+| German               | "Sie". Nobody is addressed by a gender: one customer is a "Kundenkonto", also as a label, and all of them are "die Kundschaft", with its article; not "Kunde", and "Kontoinhaber/‑in" for a person, but "Zahlungsempfänger" for a company                                                          |
 | French               | « vous ». Words that fit everyone come before doubled forms: « Comptes d’administration ». « Plus » only denies beside a verb with « ne »: « N’est plus proposé », not « Plus proposé »                                                                                                            |
 | Brazilian Portuguese | "você", with the verb in its form: "Escolha uma senha"                                                                                                                                                                                                                                             |
 | Japanese             | です・ます wherever something is said, such as why something is refused or what follows from a button. Buttons are nouns or plain verbs: 「保存」. Names, formats and what is above a column are nouns: 「1 行に 1 件」. What is filled into a text has a space on both sides there, as in Chinese |
@@ -202,7 +202,15 @@ A test looks for them in the catalogs, so that one thing does not get two names.
 | `de`               | Nutzungsbedingungen                                               | Geschäftsbedingungen                          |
 | `fr`               | onditions d’utilisation                                           | conditions générales                          |
 | `ja`               | 2段階                                                             | 2 段階認証                                    |
-| `pt-BR`            | Login em duas                                                     | acesso em duas etapas                         |
+| `pt-BR`            | (?<!de )\b[Ll]ogin\b(?!\.\| key)                                  | acesso, entrar                                |
+| `de`               | /-in                                                              | /‑in, with a hyphen at which no line ends     |
+| `zh-Hant`          | 加值(?!稅)                                                        | 儲值                                          |
+| `zh-Hant`          | 控制台                                                            | 控制面板                                      |
+| `zh-Hans`          | 续期                                                              | 续费                                          |
+| `ja`               | クレジット残高                                                    | 残高                                          |
+| `ja`               | 標準の                                                            | 既定の                                        |
+| `en`               | (?<!/)\b[Cc]atalog\b(?!\.ts)                                      | catalogue                                     |
+| `en`               | [Cc]enter\b                                                       | centre                                        |
 | `zh-Hans`          | 域名名称                                                          | 域名                                          |
 | `zh-Hant`          | 網域名稱                                                          | 網域                                          |
 | `zh-Hant`          | 域名                                                              | 網域                                          |
@@ -233,7 +241,7 @@ A test looks for them in the catalogs, so that one thing does not get two names.
 | `ja`               | 有料の作業                                                        | 有償作業                                      |
 | `zh-Hant`          | 計劃                                                              | 計畫                                          |
 | `zh-Hant`          | 續約                                                              | 續費                                          |
-| `de`               | Inhaberschaft(?! einer)                                           | Kontoinhaber/-in                              |
+| `de`               | Inhaberschaft(?! einer)                                           | Kontoinhaber/‑in                              |
 | `de`               | \bKunden?\b                                                       | Kundenkonto, die Kundschaft                   |
 | `de`               | (?<![Dd]ie )(?<![Dd]er )(?<!Ihre )(?<!unserer )Kundschaft(?! und) | Kundenkonto, die Kundschaft                   |
 | `de`               | Streitf[aä]ll                                                     | Zahlungsanfechtung                            |

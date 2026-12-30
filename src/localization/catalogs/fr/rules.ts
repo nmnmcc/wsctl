@@ -492,6 +492,32 @@ export const denial: Messages["denial"] = {
     module_unavailable: (system) => `Non pris en charge par ${system}`,
     module_unreachable: (system) => `${system} injoignable`,
   },
+  unanswered: {
+    late: "Aucune réponse en {{seconds}} secondes",
+    brokeOff: "Réponse interrompue",
+    tooLong: "Réponse trop longue",
+    statusOfApi: "Réponse avec le statut {{status}}",
+    status: "{{system}} répond avec le statut {{status}}",
+    withoutType:
+      "{{form}} attendu d’une API, mais réponse sans type reçue avec le statut {{status}} ; à vérifier : le nom d’hôte, le port et ce qui y répond",
+    otherForm:
+      "{{form}} attendu d’une API, mais {{type}} reçu avec le statut {{status}} ; à vérifier : le nom d’hôte, le port et ce qui y répond",
+    undocumented:
+      "Réponse de l’API différente de sa documentation ; à vérifier : la prise en charge de cette version du système par wsctl",
+    untrusted: "Certificat du serveur non approuvé ; empreinte SHA-256 {{fingerprint}}",
+    disconnected: "Échec de la connexion à {{host}}",
+    refuses: "{{host}} refuse la connexion ({{code}})",
+    closes: "{{host}} a fermé la connexion ({{code}})",
+    notLookedUp: "{{host}} n’a pas pu être résolu ({{code}})",
+    unknown: "{{host}} est inconnu ({{code}})",
+    outOfReach: "{{host}} est injoignable ({{code}})",
+    silent: "{{host}} ne répond pas ({{code}})",
+    slow: "{{host}} ne répond pas à temps ({{code}})",
+    expired: "{{host}} présente un certificat expiré ({{code}})",
+    selfSigned: "{{host}} présente un certificat auto-signé ({{code}})",
+    otherName: "{{host}} présente un certificat établi pour un autre nom ({{code}})",
+    notAsked: "{{host}} n’a pas pu être interrogé ({{code}})",
+  },
   unavailable: "Momentanément indisponible",
   unavailableHere: "Cause : journal du programme et wsctl doctor",
 };

@@ -660,6 +660,12 @@ export const vocabulary: Messages["vocabulary"] = {
     move: "继续移动文件",
     backup: "安排备份",
   },
+  leftWork: {
+    register: (domain) => `注册 ${domain}`,
+    transfer: (domain) => `转入 ${domain}`,
+    renew: (domain) => `续费 ${domain}`,
+    giveBack: (domain) => `将 ${domain} 退还给注册商`,
+  },
   task: {
     create: "开通服务",
     createSilently: "开通服务（不发送欢迎邮件）",

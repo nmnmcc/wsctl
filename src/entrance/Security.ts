@@ -389,7 +389,7 @@ export const make = <Forget, Disable, Remove, End, EndOthers, Choose, Connect, D
                   props: {
                     subject: session.id,
                     object: placeName(words, session),
-                    label: messages.common.signOut,
+                    label: messages.common.signOutThere,
                     look: "text",
                   },
                 }),

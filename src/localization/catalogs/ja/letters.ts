@@ -162,7 +162,7 @@ export const letters: LetterWords = {
     StaffView: "{{view}}：新着 {{count}} 件",
     StaffReports: "レポート：{{period}}",
     StaffSummary: "{{day}} の日次処理{{#failures}}（失敗：{{failures}}）{{/failures}}",
-    StaffEvent: "お知らせ：{{event}}",
+    StaffEvent: "{{event}}",
     StaffDispute: "異議申し立て：{{customer}} の {{amount}}",
     StaffDisputeDecided: "異議申し立ての結果：{{customer}} の {{amount}}",
     StaffRefundFailed: "返金の失敗：{{customer}}",
