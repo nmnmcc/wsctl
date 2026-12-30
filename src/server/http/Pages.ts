@@ -298,11 +298,11 @@ const seenBy = <A extends Place, Viewer, Clients, R, Admitting>(
   },
 ) =>
   Effect.gen(function* () {
-    const { code } = yield* Currencies.chosen(reading.currency, reading.country ?? companyCountry(settings));
+    const currency = yield* Currencies.preferred(reading.currency, reading.country ?? companyCountry(settings));
     const visit = {
       ...viewer,
       site: yield* siteView(settings, yield* side.names(viewer), standing.closed !== null),
-      reading: { ...reading, currency: code },
+      reading: { ...reading, currency: Option.getOrNull(Option.map(currency, ({ code }) => code)) },
       openedAt: yield* DateTime.now,
     };
     const services = Context.merge(clients, yield* Layer.build(own(side.routes, here)));

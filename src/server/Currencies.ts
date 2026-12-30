@@ -66,21 +66,24 @@ type Currency = Effect.Success<typeof list>[number];
 
 /**
  * The currency in which somebody sees prices: the one that they want, or else what is paid with in the country where they
- * are, if it is on offer, or else the default one.
+ * are, if it is on offer, or else the default one. There is none before wsctl is set up.
  */
-export const chosen = Effect.fn("Currencies.chosen")(function* (
+export const preferred = Effect.fn("Currencies.preferred")(function* (
   wanted: CurrencyCode | null | undefined,
   country: CountryCode | null = null,
 ) {
   const all = yield* list;
   const offered = (one: CurrencyCode | null | undefined) => Array.findFirst(all, ({ code }) => code === one);
-  const found = pipe(
+  return pipe(
     offered(wanted),
     Option.orElse(() => offered(country === null ? null : localCurrencies[country])),
     Option.orElse(() => Array.head(all)),
   );
-  return yield* known(Effect.succeed(Option.getOrUndefined(found)));
 });
+
+/** The same where something is on sale, which needs one. */
+export const chosen = (wanted: CurrencyCode | null | undefined, country: CountryCode | null = null) =>
+  known(Effect.map(preferred(wanted, country), Option.getOrUndefined));
 
 /** Those beside the default one. */
 export const others = Effect.map(
