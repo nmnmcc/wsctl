@@ -153,7 +153,7 @@ layer(World.layer, { buildPerTest: true })("What was done", (test) => {
     Effect.gen(function* () {
       const ada = yield* Desk.addAdmin("Ada");
       const did = <A, E, R>(effect: Effect.Effect<A, E, R>) => operation(effect).pipe(Desk.asAdmin(ada));
-      const id = yield* did(Todos.add({ ...todo, steps: [{ title: "Water" }] }));
+      const id = yield* did(Todos.add({ ...todo, steps: [{ title: "Water", assigneeId: null }] }));
       const seen = inquiry(Todos.view(id)).pipe(Desk.asAdmin(ada));
       const [step] = (yield* seen).steps;
       assert(step !== undefined);
@@ -176,6 +176,29 @@ layer(World.layer, { buildPerTest: true })("What was done", (test) => {
         ["TodoAdded", false],
       ]);
       assert.strictEqual(yield* Desk.answerOf(undoLast(ada, "TodoDone")), "undo_overtaken");
+    }),
+  );
+
+  test.effect("goes back to whoever does the rest, if it was a step of a to-do", () =>
+    Effect.gen(function* () {
+      const ada = yield* Desk.addAdmin("Ada");
+      const bo = yield* Desk.addAdmin("Bo");
+      const did = <A, E, R>(doing: Effect.Effect<A, E, R>) =>
+        settle.pipe(Effect.andThen(operation(doing)), Desk.asAdmin(ada));
+      const id = yield* did(Todos.add({ ...todo, steps: [{ title: "Water", assigneeId: null }] }));
+      const seen = inquiry(Todos.view(id)).pipe(Desk.asAdmin(ada));
+      const holders = Effect.map(seen, ({ steps }) => Array.map(steps, ({ assignee }) => assignee?.name ?? null));
+      const steps = Array.map((yield* seen).steps, (step) => ({ id: step.id, title: step.title, assigneeId: bo }));
+      yield* did(Todos.change(id, { ...todo, steps }));
+      assert.deepStrictEqual(yield* holders, ["Bo"]);
+      yield* undoLast(ada, "TodoStepHanded");
+      assert.deepStrictEqual(yield* holders, [null]);
+      assert.deepStrictEqual(yield* undoable(ada), [
+        ["TodoStepHanded", true],
+        ["TodoStepHanded", false],
+        ["TodoEdited", false],
+        ["TodoAdded", false],
+      ]);
     }),
   );
 

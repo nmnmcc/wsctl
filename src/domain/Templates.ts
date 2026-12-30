@@ -15,6 +15,7 @@ import { MailKind } from "./Vocabulary.ts";
 export const Variable = Schema.Literals([
   "actor",
   "amount",
+  "assignee",
   "at",
   "awaitedUntil",
   "balance",
@@ -113,6 +114,8 @@ export const Variable = Schema.Literals([
   "signInService",
   "startsOn",
   "status",
+  "step",
+  "steps",
   "subject",
   "suspendOn",
   "task",
@@ -149,6 +152,7 @@ export const lists = {
   lines: ["description", "amount"],
   reports: ["report", "details", "reason", "link"],
   services: ["product", "domain", "server", "link"],
+  steps: ["step", "assignee"],
 } as const satisfies Partial<Record<Variable, ReadonlyArray<Variable>>>;
 export type List = keyof typeof lists;
 
@@ -410,7 +414,7 @@ const ofMessages = {
   StaffNoteMention: ["actor", "customer", "message", "link"],
   StaffDigest: ["day", "entries"],
   StaffFailure: ["task", "subject", "reason", "link"],
-  StaffTodo: ["todo", "details", "dueOn", "link"],
+  StaffTodo: ["todo", "details", "steps", "dueOn", "link"],
   StaffView: ["view", "count", "details", "link"],
   StaffReports: ["period", "reports"],
   StaffSummary: ["day", "details", "failures", "heldBack", "link"],

@@ -115,6 +115,8 @@ export const planning = {
     aboutNone: "Nothing found",
     steps: "Steps",
     step: "Step",
+    sameAsTodo: "Same as the to-do",
+    ownStep: (title: string) => `Step: ${title}`,
     addStep: "Add step",
     source: "Source",
     system: "System",

@@ -70,7 +70,8 @@ export const Waiting = Schema.TaggedUnion({
   TaxReturn: { name: Schema.String, span: Span },
   /** A colleague asks for what their role does not let them do. */
   Permission: { asker: Colleague, needs: Schema.Array(Need) },
-  Todo: { title: Schema.String },
+  /** `step` is the first that the one who asks still has to do, if somebody else has to do the rest. */
+  Todo: { title: Schema.String, step: Schema.NullOr(Schema.String) },
   /** A job was given up. */
   Failure: { task: Task, subject: Schema.String, trouble: Trouble },
 });

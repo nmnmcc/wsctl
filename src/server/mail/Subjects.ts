@@ -2615,8 +2615,18 @@ const abouts = {
   }),
   StaffTodo: Effect.fnUntraced(function* ({ todoId: id }) {
     const { read } = yield* Database;
-    const { about, dueOn, text, title } = yield* asked(
-      read.query.todos.findFirst({ where: { id, doneAt: { isNull: true } } }),
+    const { about, dueOn, steps, text, title } = yield* asked(
+      read.query.todos.findFirst({
+        where: { id, doneAt: { isNull: true } },
+        with: {
+          steps: {
+            where: { doneAt: { isNull: true } },
+            columns: { title: true },
+            with: { assignee: { columns: { name: true } } },
+            orderBy: { position: "asc" },
+          },
+        },
+      }),
     );
     const { href: link } = yield* Site.staffTodoPage(id);
     // Whoever has to do it reads it in any case. Who reads the log may not see what it is about.
@@ -2626,6 +2636,7 @@ const abouts = {
       facts: ({ format }) => ({
         todo: said(title),
         details: said(text),
+        steps: Array.map(steps, (step) => ({ step: said(step.title), assignee: step.assignee?.name ?? "" })),
         dueOn: dueOn === null ? "" : format.day(dueOn),
         link,
       }),

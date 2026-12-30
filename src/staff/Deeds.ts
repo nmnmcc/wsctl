@@ -87,7 +87,7 @@ const isColleague = LoggedValue.guards.Colleague;
 export const deedOf = (texts: StaffTexts, words: Wording, activity: Activity) => {
   const { name } = texts.hooks;
   const givenTo = (to: LoggedValue | null) => (to !== null && isColleague(to) ? to.name : texts.planning.todos.nobody);
-  if (activity._tag === "WorkAssigned" || activity._tag === "TodoHanded") {
+  if (activity._tag === "WorkAssigned" || activity._tag === "TodoHanded" || activity._tag === "TodoStepHanded") {
     return { name: name[activity._tag], to: givenTo(activity.to) };
   }
   if (activity._tag === "TicketEdited") {

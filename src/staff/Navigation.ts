@@ -42,6 +42,8 @@ export interface Page extends Entry {
   readonly group?: keyof StaffTexts["frame"]["groups"] | undefined;
   /** Itself and the others, if there are any. */
   readonly beside: ReadonlyArray<Entry>;
+  /** Its other views, which have its title. They lead to each other themselves. */
+  readonly views: ReadonlyArray<Entry>;
   /** Pages below it, to which it leads by itself although their addresses do not say so. */
   readonly below: ReadonlyArray<Entry>;
 }
@@ -214,6 +216,7 @@ const setup: ReadonlyArray<SetupGroup> = [
 const page = (tag: Entry["tag"], route: { readonly href: () => string }): Page => ({
   ...entry(tag, route),
   beside: [],
+  views: [],
   below: [],
 });
 
@@ -222,11 +225,17 @@ const pages = (group: Page["group"] | null, first: Entry, ...others: Array.NonEm
   ...first,
   ...(group === null ? {} : { group }),
   beside: [first, ...others],
+  views: [],
   below: [],
 });
 
 /** A page of the menu with all to which it leads. */
-export const allOf = (one: Page): Array.NonEmptyReadonlyArray<Entry> => [one, ...one.beside, ...one.below];
+export const allOf = (one: Page): Array.NonEmptyReadonlyArray<Entry> => [
+  one,
+  ...one.beside,
+  ...one.views,
+  ...one.below,
+];
 
 const all: ReadonlyArray<Section> = [
   {
@@ -235,7 +244,7 @@ const all: ReadonlyArray<Section> = [
     pages: [
       {
         ...page("Queue", StaffRoute.Queue),
-        below: [entry("Done", StaffRoute.Done), entry("Todos", StaffRoute.Todos)],
+        views: [entry("Done", StaffRoute.Done), entry("Todos", StaffRoute.Todos)],
       },
       page("Calendar", StaffRoute.Calendar),
       page("Notes", StaffRoute.Notes),
@@ -484,7 +493,7 @@ const made: ReadonlyArray<Making> = [
     page: "Todos",
     icon: "check",
     keys: ["n", "d"],
-    href: aboutThem(StaffRoute.Todos),
+    href: aboutThem(StaffRoute.Queue),
   },
   { tag: "NewEvent", page: "Calendar", icon: "calendar", keys: ["n", "e"], href: () => StaffRoute.Calendar.href(edit) },
   { tag: "NewNote", page: "Notes", icon: "note", keys: ["n", "b"], href: aboutThem(StaffRoute.Notes) },
@@ -683,7 +692,8 @@ export const hereIn = (sections: ReadonlyArray<Section>, route: StaffRoute): Her
 };
 
 /** Whether a page has a link in the menu, or beside one that has. */
-const isListed = ({ page: one }: Here, path: string) => Array.some([one, ...one.beside], ({ href }) => href() === path);
+const isListed = ({ page: one }: Here, path: string) =>
+  Array.some([one, ...one.beside, ...one.views], ({ href }) => href() === path);
 
 /** The way through the menu to a page, with the entry of the page itself if it is asked for. */
 const wayTo = (
@@ -700,7 +710,7 @@ const wayTo = (
     (nearest, each) => (each.href().length > nearest.href().length ? each : nearest),
   );
   const under = Array.findFirst(
-    one.below,
+    [...one.views, ...one.below],
     (each) => (hasItself || each.href() !== path) && currentFor(each, path) !== undefined,
   );
   const group = area === "setup" ? setupOf(route) : Option.none();
@@ -751,6 +761,9 @@ export const sharedBy = (
     href: href(),
     isCurrent: href() === path,
   }));
+  if (here !== null && Array.isReadonlyArrayNonEmpty(here.page.views) && isListed(here, path)) {
+    return { name: pageName(texts, here.page), pages: [] };
+  }
   const isAmong = here === null ? Array.some(together, ({ isCurrent }) => isCurrent) : isListed(here, path);
   return together.length < 2 || !isAmong
     ? null

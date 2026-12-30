@@ -666,6 +666,12 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   },
   TodoDone: ({ todo }) => `將待辦事項「${todo}」標示為已完成`,
   TodoReopened: ({ todo }) => `將待辦事項「${todo}」標示為未完成`,
+  TodoStepHanded: ({ from, step, to, todo }) => {
+    if (to === null) return `待辦事項「${todo}」的步驟「${step}」不再單獨指定負責人`;
+    return from === null
+      ? `將待辦事項「${todo}」的步驟「${step}」指派給 ${to.name}`
+      : `將待辦事項「${todo}」的步驟「${step}」從 ${from.name} 轉交給 ${to.name}`;
+  },
   TodoStepDone: ({ step, todo }) => `將待辦事項「${todo}」的步驟「${step}」標示為已完成`,
   TodoStepReopened: ({ step, todo }) => `將待辦事項「${todo}」的步驟「${step}」標示為未完成`,
   TodoRemoved: ({ todo }) => `刪除待辦事項「${todo}」`,

@@ -91,7 +91,10 @@ export const relations = defineRelations(schema, (r) => ({
     author: r.one.admins({ from: r.todos.authorId, to: r.admins.id }),
     steps: r.many.todoSteps(),
   },
-  todoSteps: { todo: r.one.todos({ from: r.todoSteps.todoId, to: r.todos.id, optional: false }) },
+  todoSteps: {
+    todo: r.one.todos({ from: r.todoSteps.todoId, to: r.todos.id, optional: false }),
+    assignee: r.one.admins({ from: r.todoSteps.assigneeId, to: r.admins.id }),
+  },
   staffNoteVersions: {
     editor: r.one.admins({ from: r.staffNoteVersions.editorId, to: r.admins.id, optional: false }),
   },

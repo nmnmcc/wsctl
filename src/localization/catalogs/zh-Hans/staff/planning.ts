@@ -106,6 +106,8 @@ export const planning: StaffTexts["planning"] = {
     aboutNone: "未找到",
     steps: "步骤",
     step: "内容",
+    sameAsTodo: "与待办事项相同",
+    ownStep: (title) => `步骤：${title}`,
     addStep: "添加步骤",
     source: "来源",
     system: "系统",

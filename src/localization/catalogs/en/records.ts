@@ -649,6 +649,12 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   },
   TodoDone: ({ todo }) => `Marked the to-do “${todo}” as done`,
   TodoReopened: ({ todo }) => `Marked the to-do “${todo}” as not done`,
+  TodoStepHanded: ({ from, step, to, todo }) => {
+    if (to === null) return `Left the step “${step}” of the to-do “${todo}” to whoever does the rest`;
+    return from === null
+      ? `Assigned the step “${step}” of the to-do “${todo}” to ${to.name}`
+      : `Reassigned the step “${step}” of the to-do “${todo}” from ${from.name} to ${to.name}`;
+  },
   TodoStepDone: ({ step, todo }) => `Marked the step “${step}” of the to-do “${todo}” as done`,
   TodoStepReopened: ({ step, todo }) => `Marked the step “${step}” of the to-do “${todo}” as not done`,
   TodoRemoved: ({ todo }) => `Deleted the to-do “${todo}”`,

@@ -788,6 +788,12 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   },
   TodoDone: ({ todo }) => `Tâche « ${todo} » marquée comme terminée`,
   TodoReopened: ({ todo }) => `Tâche « ${todo} » marquée comme non terminée`,
+  TodoStepHanded: ({ from, step, to, todo }) => {
+    if (to === null) return `Étape « ${step} » rendue au responsable de la tâche « ${todo} »`;
+    return from === null
+      ? `Étape « ${step} » de la tâche « ${todo} » confiée à ${to.name}`
+      : `Étape « ${step} » de la tâche « ${todo} » transférée de ${from.name} à ${to.name}`;
+  },
   TodoStepDone: ({ step, todo }) => `Étape « ${step} » de la tâche « ${todo} » marquée comme terminée`,
   TodoStepReopened: ({ step, todo }) => `Étape « ${step} » de la tâche « ${todo} » marquée comme non terminée`,
   TodoRemoved: ({ todo }) => `Suppression de la tâche « ${todo} »`,

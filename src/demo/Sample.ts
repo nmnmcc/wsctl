@@ -398,9 +398,9 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
       assigneeId: null,
       about: null,
       steps: [
-        { title: "Ask the supplier for a price" },
-        { title: "Order both" },
-        { title: "Find a time with the data centre" },
+        { title: "Ask the supplier for a price", assigneeId: null },
+        { title: "Order both", assigneeId: null },
+        { title: "Find a time with the data centre", assigneeId: null },
       ],
     }),
   });

@@ -244,7 +244,7 @@ Programs have the same in the [API](api.md): `GET /api/staff/queue`, `GET /api/s
 
 ### Saved views
 
-**Save current view** beside the views of a list keeps it under a name as you have narrowed it down. What waits, customers, people, orders,
+**Save current view** beside the views of a list keeps it under a name as you have narrowed it down. What waits, to-dos, customers, people, orders,
 services, domains, invoices, payments, disputes, tickets, projects and their tasks, mailings, products, promotions, help articles, news and network issues have such views. In the form you give the view a name, change its conditions and add others, and
 see how many entries it has. The order of the list is kept as well. **Edit view** changes the one that is open.
 
@@ -257,15 +257,18 @@ of a view up to 1,000, and looks for new ones among the 1,000 that were made las
 
 ### To-dos
 
-The view **To-do list** has all that is to be done with who does it, how many of its steps are done, and who wrote it down. Tick a
-to-do in front of its name once it is done. **Status** shows those that are done, where taking the tick away brings one back.
+The view **To-do list** has all that is to be done with who does it, how many of its steps are done, and who wrote it down. **Save
+current view** keeps it as you have narrowed it down. Tick a to-do in front of its name once it is done. **Status** shows those that are done, where taking the tick away brings one back.
 
-**New to-do** needs no more than a title. It is yours unless you choose somebody else, who gets a mail, or nobody. In **Related to**
+**New to-do** stands above all these lists, and needs no more than a title. It is yours unless you choose somebody else, who gets a mail, or nobody. In **Related to**
 you find what it is about by a name or a number: a customer, a service, a domain, an invoice, an order, a quote, a ticket, a project,
 a payment or a server. **New to-do** in the menu on the page of a customer, a service or a ticket fills that in. Whoever may not see
 such records finds the to-do only if it was given to them, and does not learn what it is about.
 
-The page of a to-do has its steps, which you tick one by one, and what was done with it by whom. What was done is also in the history
+Each step can have somebody of its own in **Assigned to**. Without that, whoever has the to-do does it. The to-do then also waits
+for whoever has a step of it, in their list and at the bell, until they have ticked that step, and says there which one it is.
+
+The page of a to-do has its steps with who does them, which you tick one by one, and what was done with it by whom. What was done is also in the history
 of the record that it is about. wsctl adds what it cannot do about a domain itself, with **System** as its source, and marks it as
 done once the domain says so.
 

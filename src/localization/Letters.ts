@@ -317,6 +317,8 @@ const link = plain("{{link}}");
 const code = plain("{{code}}");
 const message = plain("{{message}}");
 const details = plain(given("details", "{{details}}"));
+/** Of what it consists, and who does what of it. */
+const steps = plain("{{#steps}}\n{{step}}{{#assignee}} · {{assignee}}{{/assignee}}\n\n{{/steps}}");
 const event = plain(given("event", "{{event}}"));
 /** Where the money goes, for whoever sends it themselves. */
 const transfer = plain(given("transfer", "{{transfer}}"));
@@ -545,7 +547,7 @@ const parts: Readonly<Record<WordedName, ReadonlyArray<Part>>> = {
   StaffNoteMention: [by("actor"), link],
   StaffDigest: [plain("{{#entries}}\n{{at}} · {{subject}}\n{{link}}\n\n{{/entries}}")],
   StaffFailure: [rows("task", maybe("subject"), "reason"), link],
-  StaffTodo: [rows(maybe("doneBy")), details, link],
+  StaffTodo: [rows(maybe("doneBy")), details, steps, link],
   StaffView: [details, link],
   StaffReports: [
     rows("period"),

@@ -34,7 +34,7 @@ const { admins, apiKeys, assignments, projects, projectStatuses, projectTasks, t
 /** The open tickets that somebody takes care of. */
 const ticketsOf = (id: AdminId) => and(eq(tickets.assigneeId, id), ne(ticketStatuses.meaning, "done"));
 
-const todosOf = (id: AdminId) => and(eq(todos.assigneeId, id), isNull(todos.doneAt));
+const todosOf = (id: AdminId) => and(Todos.isOf(todos, id), isNull(todos.doneAt));
 
 /** The open projects that somebody is given, or has something to do in. */
 const projectsOf = (id: AdminId) =>

@@ -277,6 +277,7 @@ export const hooks: StaffTexts["hooks"] = {
     TodoHanded: "スタッフのタスクの割り当て",
     TodoDone: "スタッフのタスクの完了",
     TodoReopened: "スタッフのタスクの未完了への戻し",
+    TodoStepHanded: "タスクの手順の割り当て",
     TodoStepDone: "タスクの手順の完了",
     TodoStepReopened: "タスクの手順の未完了への戻し",
     TodoRemoved: "スタッフのタスクの削除",

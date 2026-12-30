@@ -10,7 +10,6 @@ import { explain, Failure } from "#components/Failure";
 import { Filter, FilterChoice, FilterOrder, FilterText } from "#components/Filter";
 import { List } from "#components/List";
 import { Loaded } from "#components/Loaded";
-import { Opening } from "#components/Opening";
 import { Page } from "#components/Page";
 import {
   beside,
@@ -38,7 +37,7 @@ import { needsOfHanding, QueueEntry, QueueOrder, Waiting } from "#domain/Workben
 import { addresses, commands, queries } from "../../Client.ts";
 import { UnsentList } from "../../Offline.ts";
 import { Pager } from "../../Pager.ts";
-import { StaffRoute } from "../../routes.ts";
+import { ofNewTodo, StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { GetCounts } from "../../Waiting.ts";
@@ -46,6 +45,7 @@ import { ListGroups } from "../customers/Groups.ts";
 import { ListAssignees } from "../planning/Assignees.ts";
 import { AssignWork } from "../planning/Assigning.ts";
 import { FinishButton, Finishing } from "../planning/Finishing.ts";
+import { NewTodo, NewTodoButton } from "../planning/NewTodo.ts";
 import { draftLabel } from "../setup/Parts.ts";
 import { GetFirstSteps } from "./Counts.ts";
 import { aboutOf, customerOf, DueText, placeOf, stateOf } from "./Entries.ts";
@@ -81,7 +81,7 @@ const standing = (found: Parameters<typeof entriesOf>[0], open: string | undefin
 
 /** What an address says of the list itself, and not of what stands in front of it or beside it. */
 const listed = (search: Extract<StaffRoute, { readonly _tag: "Queue" }>["search"]) =>
-  Struct.omit(search, ["form", "open", "saving"]);
+  Struct.omit(search, ["form", "open", "saving", ...Struct.keys(ofNewTodo)]);
 
 /** What is told of several of them, whichever they are. */
 const ofSeveral = "queue";
@@ -202,7 +202,8 @@ export const Queue = Html.component({
       const { queue: own } = overview;
       const { todos } = planning;
       const { route } = h.props;
-      const { before, form: _, open: opened, saving: __, ...filter } = route.search;
+      const { open: opened } = route.search;
+      const { before, ...filter } = listed(route.search);
       // Whoever comes by a link to an entry sees that one, whatever they have chosen for themselves.
       const look = opened === undefined ? (wished ?? visit.session?.queueLook ?? "list") : "beside";
       const sorting = QueueOrder.sorting(route.search);
@@ -338,9 +339,7 @@ export const Queue = Html.component({
             Head(h, {
               title: page.title(h.h1),
               actions: [
-                Opening(h, {
-                  props: { label: titles.NewTodo, href: StaffRoute.Todos.href({ search: { edit: "new" } }) },
-                }),
+                NewTodoButton(h, { props: { route } }),
                 DownloadButton(h, visit.site, {
                   label: texts.reports.exports.export,
                   path: addresses.planning.queueFile({ query: Struct.omit(askedOf(filter), ["order"]) }),
@@ -430,6 +429,7 @@ export const Queue = Html.component({
                   }),
             ),
             StaffOnline(h, {}),
+            NewTodo(h, { props: { route } }),
           ),
       });
     },

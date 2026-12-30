@@ -17,10 +17,11 @@ import { commands, queries } from "../../Client.ts";
 import { deedOf, thingOf } from "../../Deeds.ts";
 import { CustomerLink } from "../../Links.ts";
 import { Pager } from "../../Pager.ts";
-import { StaffRoute } from "../../routes.ts";
+import { ofNewTodo, StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { ListAssignees } from "../planning/Assignees.ts";
+import { NewTodo, NewTodoButton } from "../planning/NewTodo.ts";
 import { Shelves } from "./Shelves.ts";
 
 class ListDone extends UiHttpApi.QueryService<ListDone>()("staff/ListDone", {
@@ -44,7 +45,10 @@ export const Done = Html.component({
   message: Schema.Never,
   reads: { words: Words, texts: Texts, visit: Visit },
   queries: {
-    done: { query: ListDone, args: ({ props: { route } }) => ({ query: route.search }) },
+    done: {
+      query: ListDone,
+      args: ({ props: { route } }) => ({ query: Struct.omit(route.search, Struct.keys(ofNewTodo)) }),
+    },
     colleagues: { query: ListAssignees, args: () => ({ query: {} }) },
   },
 })
@@ -57,7 +61,7 @@ export const Done = Html.component({
       const { common, vocabulary } = words.messages;
       const { actorKind } = vocabulary;
       const { route } = h.props;
-      const { before, ...filter } = route.search;
+      const { before, ...filter } = Struct.omit(route.search, Struct.keys(ofNewTodo));
       const colleagues = Option.getOrElse(AsyncResult.value(h.queries.colleagues), () => []);
       const { name: deeds } = texts.hooks;
       const done = AsyncResult.value(h.queries.done);
@@ -66,7 +70,7 @@ export const Done = Html.component({
         props: { title: texts.titles.Done },
         view: (page) =>
           h.section.class("stack").children(
-            Head(h, { title: page.title(h.h1) }),
+            Head(h, { title: page.title(h.h1), actions: [NewTodoButton(h, { props: { route } })] }),
             Shelves(h, { props: { route } }),
             Filter(
               h,
@@ -159,6 +163,7 @@ export const Done = Html.component({
                 ),
               );
             }),
+            NewTodo(h, { props: { route } }),
           ),
       });
     },

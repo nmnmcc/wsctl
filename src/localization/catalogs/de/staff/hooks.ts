@@ -282,6 +282,7 @@ export const hooks: StaffTexts["hooks"] = {
     TodoHanded: "Aufgabe des Teams übergeben",
     TodoDone: "Aufgabe des Teams erledigt",
     TodoReopened: "Aufgabe des Teams wieder offen",
+    TodoStepHanded: "Schritt einer Aufgabe übergeben",
     TodoStepDone: "Schritt einer Aufgabe erledigt",
     TodoStepReopened: "Schritt einer Aufgabe wieder offen",
     TodoRemoved: "Aufgabe des Teams gelöscht",

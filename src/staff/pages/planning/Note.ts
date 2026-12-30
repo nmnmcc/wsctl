@@ -187,7 +187,7 @@ export const Note = Html.component({
                 icon: "arrow",
                 label: own.toTodo(title),
                 isBare: true,
-                href: StaffRoute.Todos.href({
+                href: StaffRoute.Queue.href({
                   search: { edit: "new", title, ...(related === null ? {} : { of: related._tag, about: related.id }) },
                 }),
               }),

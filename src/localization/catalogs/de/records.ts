@@ -768,6 +768,12 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   },
   TodoDone: ({ todo }) => `Aufgabe „${todo}“ als erledigt markiert`,
   TodoReopened: ({ todo }) => `Aufgabe „${todo}“ als nicht erledigt markiert`,
+  TodoStepHanded: ({ from, step, to, todo }) => {
+    if (to === null) return `Schritt „${step}“ der Aufgabe „${todo}“ wieder bei der Aufgabe belassen`;
+    return from === null
+      ? `Schritt „${step}“ der Aufgabe „${todo}“ an ${to.name} übergeben`
+      : `Schritt „${step}“ der Aufgabe „${todo}“ von ${from.name} an ${to.name} übergeben`;
+  },
   TodoStepDone: ({ step, todo }) => `Schritt „${step}“ der Aufgabe „${todo}“ als erledigt markiert`,
   TodoStepReopened: ({ step, todo }) => `Schritt „${step}“ der Aufgabe „${todo}“ als nicht erledigt markiert`,
   TodoRemoved: ({ todo }) => `Aufgabe „${todo}“ gelöscht`,

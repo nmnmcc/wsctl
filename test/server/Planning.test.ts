@@ -3,7 +3,7 @@ import { Array, DateTime, Effect, Ref, Struct } from "effect";
 import { TestClock } from "effect/testing";
 
 import * as CalendarDate from "#domain/CalendarDate";
-import type { RoleId } from "#domain/Ids";
+import { type AdminId, type RoleId, TodoId } from "#domain/Ids";
 import type { Permission } from "#domain/Permission";
 import type { TodoFilter, TodoInput } from "#domain/Todos";
 import { Writer } from "#server/database/Database";
@@ -16,6 +16,7 @@ import * as Registration from "#server/Registration";
 import * as Staff from "#server/Staff";
 import * as Timeline from "#server/Timeline";
 import * as Todos from "#server/Todos";
+import * as Workbench from "#server/Workbench";
 
 import * as Desk from "../support/desk.ts";
 import * as World from "../support/world.ts";
@@ -290,7 +291,14 @@ layer(World.layer, { buildPerTest: true })("What the staff plan", (test) => {
   test.effect("consists of steps, and says since when each is done", () =>
     Effect.gen(function* () {
       const id = yield* operation(
-        Todos.add(todo("Move a website", { steps: [{ title: "Copy" }, { title: "Compare" }] })),
+        Todos.add(
+          todo("Move a website", {
+            steps: [
+              { title: "Copy", assigneeId: null },
+              { title: "Compare", assigneeId: null },
+            ],
+          }),
+        ),
       );
       const steps = Effect.map(inquiry(Todos.view(id)), Struct.get("steps"));
       const shown = Effect.map(
@@ -313,7 +321,11 @@ layer(World.layer, { buildPerTest: true })("What the staff plan", (test) => {
         Todos.change(
           id,
           todo("Move a website", {
-            steps: [{ title: "Ask" }, { id: compare.id, title: "Compare all" }, { id: copy.id, title: "Copy" }],
+            steps: [
+              { title: "Ask", assigneeId: null },
+              { id: compare.id, title: "Compare all", assigneeId: null },
+              { id: copy.id, title: "Copy", assigneeId: null },
+            ],
           }),
         ),
       );
@@ -323,15 +335,90 @@ layer(World.layer, { buildPerTest: true })("What the staff plan", (test) => {
         ["Copy", first],
       ]);
       yield* operation(Todos.settleStep(id, copy.id, false));
-      yield* operation(Todos.change(id, todo("Move a website", { steps: [{ id: copy.id, title: "Copy" }] })));
+      yield* operation(
+        Todos.change(id, todo("Move a website", { steps: [{ id: copy.id, title: "Copy", assigneeId: null }] })),
+      );
       assert.deepStrictEqual(yield* shown, [["Copy", null]]);
 
       // A step belongs to its to-do, and cannot be reached through another.
       const other = yield* operation(Todos.add(todo("Another")));
       World.isWith(yield* Effect.flip(operation(Todos.settleStep(other, copy.id, true))), { _tag: "NotFound" });
-      yield* operation(Todos.change(other, todo("Another", { steps: [{ id: copy.id, title: "Taken" }] })));
+      yield* operation(
+        Todos.change(other, todo("Another", { steps: [{ id: copy.id, title: "Taken", assigneeId: null }] })),
+      );
       assert.deepStrictEqual(yield* shown, [["Copy", null]]);
     }).pipe((effect) => Effect.flatMap(Desk.addAdmin("Ada"), (ada) => Desk.asAdmin(ada)(effect))),
+  );
+
+  test.effect("waits also for whoever has a step of it, until that is done", () =>
+    Effect.gen(function* () {
+      const ada = yield* Desk.addAdmin("Ada");
+      const seller = yield* addRole("Sales", ["orders"]);
+      const [bo, cy] = [yield* addClerk("Bo", seller), yield* addClerk("Cy", seller)];
+      const { id: customerId } = yield* World.addCustomer();
+      const input = todo("Move them", {
+        assigneeId: ada,
+        // Neither Bo nor Cy may see it, and they see what they have to do all the same.
+        about: { _tag: "Customer", id: customerId },
+        steps: [
+          { title: "Copy", assigneeId: bo },
+          { title: "Compare", assigneeId: null },
+          { title: "Clean up", assigneeId: bo },
+        ],
+      });
+      const id = yield* operation(Todos.add(input)).pipe(Desk.asAdmin(ada));
+      yield* World.work;
+      assert.strictEqual(yield* World.mailsOf("StaffTodo"), 1);
+      const seen = inquiry(Todos.view(id));
+      const { steps } = yield* seen.pipe(Desk.asAdmin(bo));
+      assert.deepStrictEqual(
+        Array.map(steps, ({ assignee, title }) => [title, assignee?.name]),
+        [
+          ["Copy", "Bo"],
+          ["Compare", undefined],
+          ["Clean up", "Bo"],
+        ],
+      );
+      World.isWith(yield* Effect.flip(seen.pipe(Desk.asAdmin(cy))), { _tag: "NotFound" });
+
+      /** What waits for somebody, and what they have to do of it. */
+      const left = Effect.fnUntraced(function* (who: AdminId) {
+        const { entries } = yield* inquiry(Workbench.list({ kind: "Todo", assignee: "mine" }));
+        const { entries: same } = yield* inquiry(Todos.list({ assignee: who }));
+        assert.deepStrictEqual(
+          Array.map(same, Struct.get("id")),
+          Array.map(entries, ({ id: one }) => TodoId.make(one)),
+        );
+        return Array.flatMap(entries, ({ what }) => (what._tag === "Todo" ? [[what.title, what.step]] : []));
+      });
+      const leftFor = (who: AdminId) => left(who).pipe(Desk.asAdmin(who));
+      assert.deepStrictEqual(yield* leftFor(ada), [["Move them", null]]);
+      assert.deepStrictEqual(yield* leftFor(bo), [["Move them", "Copy"]]);
+      assert.isEmpty(yield* leftFor(cy));
+
+      const [copy, compare, clean] = Array.map(steps, ({ id: one, title }) => ({ id: one, title }));
+      assert(copy !== undefined && compare !== undefined && clean !== undefined);
+      yield* operation(Todos.settleStep(id, copy.id, true)).pipe(Desk.asAdmin(bo));
+      assert.deepStrictEqual(yield* leftFor(bo), [["Move them", "Clean up"]]);
+      yield* operation(
+        Todos.change(id, {
+          ...input,
+          steps: [
+            { ...copy, assigneeId: bo },
+            { ...compare, assigneeId: cy },
+            { ...clean, assigneeId: cy },
+            { title: "Tell them", assigneeId: cy },
+          ],
+        }),
+      ).pipe(Desk.asAdmin(ada));
+      yield* World.work;
+      // Cy got three at once, and is told of that once.
+      assert.strictEqual(yield* World.mailsOf("StaffTodo"), 2);
+      assert.isEmpty(yield* leftFor(bo));
+      assert.deepStrictEqual(yield* leftFor(cy), [["Move them", "Compare"]]);
+      // What somebody has done of it stays there to be seen.
+      World.isWith(yield* seen.pipe(Desk.asAdmin(bo)), { id });
+    }),
   );
 
   test.effect("tells what was done with it, on its page and with what it is about", () =>
@@ -341,7 +428,9 @@ layer(World.layer, { buildPerTest: true })("What the staff plan", (test) => {
       const { id: customerId } = yield* World.addCustomer();
       yield* Effect.gen(function* () {
         const about = { _tag: "Customer", id: customerId } as const;
-        const id = yield* operation(Todos.add(todo("Call them", { about, steps: [{ title: "Find the number" }] })));
+        const id = yield* operation(
+          Todos.add(todo("Call them", { about, steps: [{ title: "Find the number", assigneeId: null }] })),
+        );
         const [step] = (yield* inquiry(Todos.view(id))).steps;
         assert(step !== undefined);
         yield* operation(Todos.settleStep(id, step.id, true));

@@ -45,6 +45,7 @@ type Reversal = Data.TaggedEnum<{
   Reopen: { readonly todoId: TodoId };
   ReopenStep: { readonly todoId: TodoId; readonly stepId: TodoStepId };
   HandBack: { readonly entry: Reference; readonly to: AdminId | null };
+  HandStepBack: { readonly todoId: TodoId; readonly stepId: TodoStepId; readonly to: AdminId | null };
   Reword: { readonly versionId: StaffNoteVersionId };
 }>;
 const Reversal = Data.taggedEnum<Reversal>();
@@ -56,6 +57,10 @@ const reversalOf = (activity: Activity): Option.Option<Reversal> => {
   if (activity._tag === "TodoDone") return Option.some(Reversal.Reopen({ todoId: activity.todoId }));
   if (activity._tag === "TodoStepDone") {
     return Option.some(Reversal.ReopenStep({ todoId: activity.todoId, stepId: activity.stepId }));
+  }
+  if (activity._tag === "TodoStepHanded") {
+    const { from, stepId, todoId } = activity;
+    return Option.some(Reversal.HandStepBack({ todoId, stepId, to: from?.id ?? null }));
   }
   if (activity._tag === "TodoHanded") return handBack({ kind: "Todo", id: activity.todoId }, activity.from);
   if (activity._tag === "WorkAssigned") {
@@ -86,6 +91,7 @@ const overtaking: Readonly<Record<Reversal["_tag"], ReadonlyArray<EventName>>> =
   Reopen: ["TodoDone", "TodoReopened"],
   ReopenStep: ["TodoStepDone", "TodoStepReopened"],
   HandBack: ["WorkAssigned", "TodoHanded", "TicketEdited"],
+  HandStepBack: ["TodoStepHanded"],
   // The latest version of a note is known by the note.
   Reword: [],
 };
@@ -95,6 +101,7 @@ const thingOf = Reversal.$match({
   Reopen: ({ todoId }): string => todoId,
   ReopenStep: ({ stepId }) => stepId,
   HandBack: ({ entry }) => entry.id,
+  HandStepBack: ({ stepId }) => stepId,
   Reword: ({ versionId }) => versionId,
 });
 
@@ -144,9 +151,7 @@ const reversible = Effect.fnUntraced(function* (entries: ReadonlyArray<ActivityE
   );
   const reversals = Array.map(all, Struct.get("reversal"));
   const given = Array.flatMap(reversals, (one) => (one._tag === "HandBack" ? [one.entry] : []));
-  const todos = yield* Todos.seenAmong(
-    Array.flatMap(reversals, (one) => (one._tag === "Reopen" || one._tag === "ReopenStep" ? [one.todoId] : [])),
-  );
+  const todos = yield* Todos.seenAmong(Array.flatMap(reversals, (one) => ("todoId" in one ? [one.todoId] : [])));
   const notes = yield* Notes.replacedBy(
     Array.flatMap(reversals, (one) => (one._tag === "Reword" ? [one.versionId] : [])),
   );
@@ -160,6 +165,7 @@ const reversible = Effect.fnUntraced(function* (entries: ReadonlyArray<ActivityE
     Reversal.$match(reversal, {
       Reopen: ({ todoId }) => Array.contains(todos, todoId),
       ReopenStep: ({ todoId }) => Array.contains(todos, todoId),
+      HandStepBack: ({ todoId }) => Array.contains(todos, todoId),
       HandBack: ({ entry }) => HashMap.has(tickets, entry.id) || Array.contains(waiting, entry.id),
       Reword: ({ versionId }) => Array.some(notes, (note) => note.versionId === versionId && note.before !== null),
     }),
@@ -218,6 +224,7 @@ export const undo = Effect.fn("Done.undo")(function* (id: ActivityId) {
     Reopen: ({ todoId }) => Todos.settle({ isDone: false, todos: [todoId] }),
     ReopenStep: ({ stepId, todoId }) => Todos.settleStep(todoId, stepId, false),
     HandBack: ({ entry: given, to }) => Workbench.hand(given, to),
+    HandStepBack: ({ stepId, to, todoId }) => Todos.giveStep(todoId, stepId, to),
     Reword: Effect.fnUntraced(function* ({ versionId }) {
       const [note] = yield* Notes.replacedBy([versionId]);
       if (note !== undefined && note.before !== null) yield* Notes.write(note.id, note.before);

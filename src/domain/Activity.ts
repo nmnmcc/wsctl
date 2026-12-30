@@ -791,6 +791,7 @@ export const Activity = Schema.TaggedUnion({
   TodoHanded: { ...Todo, ...Handed },
   TodoDone: Todo,
   TodoReopened: Todo,
+  TodoStepHanded: { ...Step, ...Handed },
   TodoStepDone: Step,
   TodoStepReopened: Step,
   TodoRemoved: Todo,

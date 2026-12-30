@@ -132,7 +132,7 @@ export const Todo = Html.component({
         ]);
       };
 
-      const stepsOf = ({ id, steps, title }: TodoView) =>
+      const stepsOf = ({ assignee, id, steps, title }: TodoView) =>
         Part(
           h,
           {
@@ -160,9 +160,10 @@ export const Todo = Html.component({
                         told: { on: texts.overview.queue.finished, off: common.saved },
                       },
                     }),
-                    step.title,
+                    h.span(step.title),
                   ),
               },
+              { name: own.assignee, cell: (step) => (step.assignee ?? assignee)?.name ?? own.nobody },
               {
                 name: own.done,
                 isNumber: true,
@@ -259,7 +260,11 @@ export const Todo = Html.component({
                                 ...todo,
                                 assigneeId: assignee?.id ?? null,
                                 about: about === null ? null : relatedOf(about),
-                                steps: Array.map(steps, (step) => ({ id: step.id, title: step.title })),
+                                steps: Array.map(steps, (step) => ({
+                                  id: step.id,
+                                  title: step.title,
+                                  assigneeId: step.assignee?.id ?? null,
+                                })),
                               }),
                             },
                             onEmit: { Sent: () => Message.Saved() },
@@ -267,9 +272,13 @@ export const Todo = Html.component({
                               TodoForm(h, h.reads, form, {
                                 back,
                                 work,
-                                // Somebody who cannot sign in any more may still have it.
+                                // Somebody who cannot sign in any more may still have some of it.
                                 colleagues: Array.dedupeWith(
-                                  [...colleagues, ...Array.fromNullishOr(assignee)],
+                                  [
+                                    ...colleagues,
+                                    ...Array.fromNullishOr(assignee),
+                                    ...Array.flatMap(steps, (step) => Array.fromNullishOr(step.assignee)),
+                                  ],
                                   (one, other) => one.id === other.id,
                                 ),
                               }),

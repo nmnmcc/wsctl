@@ -108,6 +108,8 @@ export const planning: StaffTexts["planning"] = {
     aboutNone: "Nichts gefunden",
     steps: "Schritte",
     step: "Schritt",
+    sameAsTodo: "Wie die Aufgabe",
+    ownStep: (title) => `Schritt: ${title}`,
     addStep: "Schritt hinzufügen",
     source: "Herkunft",
     system: "System",

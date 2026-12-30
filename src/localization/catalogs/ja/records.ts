@@ -684,6 +684,12 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   },
   TodoDone: ({ todo }) => `タスク「${todo}」を完了に変更`,
   TodoReopened: ({ todo }) => `タスク「${todo}」を未完了に変更`,
+  TodoStepHanded: ({ from, step, to, todo }) => {
+    if (to === null) return `タスク「${todo}」の手順「${step}」の個別の担当を解除`;
+    return from === null
+      ? `タスク「${todo}」の手順「${step}」を ${to.name} に割り当て`
+      : `タスク「${todo}」の手順「${step}」を ${from.name} から ${to.name} に引き継ぎ`;
+  },
   TodoStepDone: ({ step, todo }) => `タスク「${todo}」の手順「${step}」を完了に変更`,
   TodoStepReopened: ({ step, todo }) => `タスク「${todo}」の手順「${step}」を未完了に変更`,
   TodoRemoved: ({ todo }) => `タスク「${todo}」を削除`,

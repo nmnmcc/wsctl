@@ -170,6 +170,14 @@ const asked = Schema.optionalKey(New);
 /** Short lists have the form for one of their entries, or for a new one, on the same page. */
 const editing = <Id extends Schema.Codec<string, string>>(id: Id) => Schema.optionalKey(Schema.Union([New, id]));
 
+/** The form for something new to do in front of a list, perhaps about a record from whose page somebody comes. */
+export const ofNewTodo = {
+  edit: asked,
+  of: Schema.optionalKey(RelatedKind),
+  about: Schema.optionalKey(RecordId),
+  title: Schema.optionalKey(Line),
+};
+
 /** The form in front of a list that keeps what it is narrowed down to: under a new name, or in place of what a view had. */
 const saving = editing(SavedViewId);
 /** Whether a mail is about to go out once more. */
@@ -257,9 +265,10 @@ export const StaffRoute = Route.union({
       /** The entry that stands beside the list. */
       open: Schema.optionalKey(RecordId),
       saving,
+      ...ofNewTodo,
     },
   }),
-  Done: Route.make("/admin/done", { search: DoneFilter.fields }),
+  Done: Route.make("/admin/done", { search: { ...DoneFilter.fields, ...ofNewTodo } }),
 
   Search: Route.make("/admin/search", {
     search: {
@@ -1250,11 +1259,8 @@ export const StaffRoute = Route.union({
     search: {
       ...Struct.omit(TodoFilter.fields, ["about"]),
       assignee: whoseWork,
-      /** The form for a new one, perhaps about a record from whose page somebody comes. */
-      edit: asked,
-      of: Schema.optionalKey(RelatedKind),
-      about: Schema.optionalKey(RecordId),
-      title: Schema.optionalKey(Line),
+      saving,
+      ...ofNewTodo,
     },
   }),
   Todo: Route.make("/admin/todos/:id", {

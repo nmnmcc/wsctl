@@ -122,6 +122,8 @@ const currencyOfCustomer = sql`(select jsonb_build_object('code', ${currencies.c
 interface Sight {
   readonly ticket: SQL | undefined;
   readonly todo: SQL | undefined;
+  /** What of a to-do they have to do, if that is not all of it. */
+  readonly step: SQL;
 }
 
 /** The moment at which a day is over, where the operator is. */
@@ -294,7 +296,7 @@ const sources = Effect.fnUntraced(function* (seen: Sight) {
       since: todos.createdAt,
       assigneeId: todos.assigneeId,
       day: todos.dueOn,
-      said: sql`'title', ${todos.title}`,
+      said: sql`'title', ${todos.title}, 'step', ${seen.step}`,
     },
     Failure: {
       id: failures.id,
@@ -337,13 +339,14 @@ const waiting = Effect.fnUntraced(function* ({ assignee, due, groupId, ids, kind
   const all: Readonly<Record<QueueKind, Source>> = yield* sources({
     ticket: yield* Support.isSeen,
     todo: (yield* Todos.seeing)(todos),
+    step: Todos.stepFor(todos, me),
   });
   const zone = DateTime.zoneToString(settings.timeZone);
   const endOf = endIn(settings.timeZone);
   const rows = Array.map(kinds, (kind) => {
     const source = all[kind];
     const { assigneeId = assignments.assigneeId, at = nothing, day = nothing, id, said, worth = nothing } = source;
-    const isMine = sql`${assigneeId} = ${me}`;
+    const isOf = (who: AdminId) => (kind === "Todo" ? Todos.isOf(todos, who) : sql`${assigneeId} = ${who}`);
     const isNobodys = sql`${assigneeId} is null`;
     // What others want to have by a moment does not wait for the day that staff have set.
     const moment = sql`case when ${assignments.dueOn} is null
@@ -363,10 +366,10 @@ const waiting = Effect.fnUntraced(function* ({ assignee, due, groupId, ids, kind
         assignee === undefined
           ? undefined
           : assignee === "mine"
-            ? or(isMine, isNobodys)
+            ? or(isOf(me), isNobodys)
             : assignee === "nobody"
               ? isNobodys
-              : sql`${assigneeId} = ${assignee}`,
+              : isOf(assignee),
         or(matching(search, source.text), matching(search, searchable.customer(customers))),
       )}`;
   });
@@ -738,7 +741,11 @@ export const lookAt = Effect.fn("Workbench.lookAt")(function* (queueLook: QueueL
 
 /** What was said of something that still waits. */
 export const standsYet = Effect.gen(function* () {
-  const all: Readonly<Record<QueueKind, Source>> = yield* sources({ ticket: undefined, todo: undefined });
+  const all: Readonly<Record<QueueKind, Source>> = yield* sources({
+    ticket: undefined,
+    todo: undefined,
+    step: nothing,
+  });
   const ids = Array.map(QueueKind.literals, (kind) => {
     const { from, id, where } = all[kind];
     return sql`select ${id} from ${from} where ${where ?? sql`true`}`;

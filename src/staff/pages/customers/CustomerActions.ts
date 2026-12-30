@@ -159,7 +159,7 @@ export const CustomerActions = Html.component({
             success: access.resetSent,
           },
         {
-          href: StaffRoute.Todos.href({ search: { edit: "new", of: "Customer", about: id } }),
+          href: StaffRoute.Queue.href({ search: { edit: "new", of: "Customer", about: id } }),
           label: titles.NewTodo,
           icon: "check",
           group: support,

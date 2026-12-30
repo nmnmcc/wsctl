@@ -665,6 +665,12 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   },
   TodoDone: ({ todo }) => `将待办事项“${todo}”标记为已完成`,
   TodoReopened: ({ todo }) => `将待办事项“${todo}”标记为未完成`,
+  TodoStepHanded: ({ from, step, to, todo }) => {
+    if (to === null) return `待办事项“${todo}”的步骤“${step}”不再单独指定负责人`;
+    return from === null
+      ? `将待办事项“${todo}”的步骤“${step}”分配给 ${to.name}`
+      : `将待办事项“${todo}”的步骤“${step}”从 ${from.name} 转交给 ${to.name}`;
+  },
   TodoStepDone: ({ step, todo }) => `将待办事项“${todo}”的步骤“${step}”标记为已完成`,
   TodoStepReopened: ({ step, todo }) => `将待办事项“${todo}”的步骤“${step}”标记为未完成`,
   TodoRemoved: ({ todo }) => `删除待办事项“${todo}”`,
