@@ -453,6 +453,7 @@ export const billing: StaffTexts["billing"] = {
     fixed: "Fester Betrag",
     recurring: "Auch für Verlängerungen",
     earnedBy: "Gilt für",
+    gift: "Startguthaben",
     edit: "Provision bearbeiten",
     editHint: "Ab der nächsten Zahlung",
     commissions: "Provisionen",

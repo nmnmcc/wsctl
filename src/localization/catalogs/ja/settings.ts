@@ -256,6 +256,7 @@ export const settings: Messages["settings"] = {
     commission: { label: "報酬" },
     commissionMaturesAfter: { label: "確定までの期間" },
     minimumPayout: { label: "最低出金額" },
+    affiliatesGift: { label: "入会特典" },
     commissionToBank: { label: "報酬の銀行口座への出金" },
     commissionRenews: { label: "報酬の対象" },
     affiliatesRememberedFor: { label: "紹介の有効期間" },

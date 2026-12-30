@@ -214,6 +214,8 @@ layer(World.layer, { buildPerTest: true })("Two accounts that are split again", 
         answers: { [FieldKey.make("nickname")]: "other" },
       });
       assert.notDeepEqual(yield* everything, before);
+      // What each got for joining is there twice then.
+      World.isWith(yield* inquiry(ofAccount(id)(Affiliates.current)), { gift: World.dollars(1000) });
       assert.deepStrictEqual(yield* viewOf(id), {
         former: { name: "Zenobia Quill", email: Zenobia.email },
         until: CalendarDate.make("2025-01-22"),

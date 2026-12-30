@@ -238,6 +238,7 @@ export const settings: Messages["settings"] = {
     commission: { label: "Commission" },
     commissionMaturesAfter: { label: "Waiting period" },
     minimumPayout: { label: "Minimum payout" },
+    affiliatesGift: { label: "Joining bonus" },
     commissionToBank: { label: "Payout of commission to bank accounts" },
     commissionRenews: { label: "Commission applies to" },
     affiliatesRememberedFor: { label: "Attribution period" },

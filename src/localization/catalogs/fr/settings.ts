@@ -262,6 +262,7 @@ export const settings: Messages["settings"] = {
     commission: { label: "Commission" },
     commissionMaturesAfter: { label: "Délai d’attente" },
     minimumPayout: { label: "Retrait minimal" },
+    affiliatesGift: { label: "Prime d’adhésion" },
     commissionToBank: { label: "Retrait des commissions vers un compte bancaire" },
     commissionRenews: { label: "Commission due pour" },
     affiliatesRememberedFor: { label: "Durée d’attribution" },

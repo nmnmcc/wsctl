@@ -80,6 +80,7 @@ export const AffiliateRules = Html.component({
           fields.group(
             "joining",
             { label: groups.joining },
+            fields.amount(cell("affiliatesGift"), currency, said("affiliatesGift")),
             days("affiliatesRememberedFor"),
             fields.checkbox(cell("affiliatesJoin"), said("affiliatesJoin")),
             fields.checkbox(cell("affiliatesTold"), said("affiliatesTold")),

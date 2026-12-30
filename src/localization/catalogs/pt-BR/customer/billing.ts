@@ -280,6 +280,8 @@ export const billing: CustomerTexts["billing"] = {
     payable: "Disponível para saque",
     maturing: "Não confirmada",
     paidOut: "Paga",
+    gift: "Bônus de adesão",
+    withCommission: (amount) => `${amount}, disponível com a primeira comissão`,
     customers: "Clientes",
     visits: "Visitas",
     lately: (visits: string, orders: string, takenBack: string) =>

@@ -87,16 +87,17 @@ import { affiliateLink } from "./Site.ts";
 /** Takes the account into the affiliate programme, with a code that nobody can guess unless they choose one. */
 export const join = Effect.fn("Affiliates.join")(function* (chosen?: AffiliateChoice) {
   const writer = yield* Writer;
-  const { customer } = yield* Account;
+  const { currency, customer } = yield* Account;
   const { settings } = yield* Office;
   if (!settings.affiliates) return yield* Ledger.refuse("affiliates_disabled");
   if (!settings.affiliatesJoin && asCustomer(yield* Actor)) return yield* Ledger.refuse("affiliates_invited");
   const code = chosen?.code ?? (yield* Tokens.text(10, Tokens.lettersAndDigits));
+  const gift = yield* Currencies.local(settings.affiliatesGift, currency);
   const { id } = yield* known(
     first(
       writer
         .insert(tables.affiliates)
-        .values({ customerId: customer.id, code })
+        .values({ customerId: customer.id, code, gift })
         .returning({ id: tables.affiliates.id }),
     ),
   );
@@ -348,9 +349,18 @@ const sums = (today: CalendarDate.CalendarDate) => {
       commissions,
       sql`from ${commissions} where ${commissions.affiliateId} = ${id} and not ${commissions.reversed} and ${until}`,
     );
+  const matured = (affiliate: typeof tables.affiliates) => earned(affiliate, lte(commissions.maturesOn, today));
+  const maturing = (affiliate: typeof tables.affiliates) => earned(affiliate, gt(commissions.maturesOn, today));
+  // Nobody gets anything for joining alone, so that waits until they have earned something too.
   return {
-    matured: (affiliate: typeof tables.affiliates) => earned(affiliate, lte(commissions.maturesOn, today)),
-    maturing: (affiliate: typeof tables.affiliates) => earned(affiliate, gt(commissions.maturesOn, today)),
+    matured: (affiliate: typeof tables.affiliates) =>
+      sql`(${matured(affiliate)} + case when ${matured(affiliate)} > 0 then ${affiliate.gift} else 0 end)`.mapWith(
+        affiliate.gift,
+      ),
+    maturing: (affiliate: typeof tables.affiliates) =>
+      sql`(${maturing(affiliate)} + case when ${matured(affiliate)} > 0 then 0 else ${affiliate.gift} end)`.mapWith(
+        affiliate.gift,
+      ),
     paidOut: ({ id }: typeof tables.affiliates) =>
       totalOf(payouts, sql`from ${payouts} where ${payouts.affiliateId} = ${id}`),
     /** What waits to be sent to their bank account. */
@@ -451,6 +461,7 @@ const entryOf = (
   payable: { amount: payableOf(affiliate), currency },
   maturing: { amount: affiliate.maturing, currency },
   paidOut: { amount: affiliate.paidOut, currency },
+  gift: { amount: affiliate.gift, currency },
   account:
     payoutAccount === null || !isSentToBank(affiliate, settings)
       ? null
@@ -569,7 +580,14 @@ export const staffView = Effect.fn("Affiliates.staffView")(function* (id: Affili
     planned: Array.map(planned, (terms) => ({ startsOn: terms.startsOn, terms: agreedWith({ terms: [terms] }) })),
     usual: usualTerms(settings),
     toBank: affiliate.toBank,
-    ahead: Array.map(ahead, ({ amount, on }) => ({ on, amount: { amount, currency: affiliate.customer.money } })),
+    ahead: Array.map(ahead, ({ amount, on }, index) => ({
+      on,
+      amount: {
+        // What they got for joining comes with the first commission.
+        amount: index === 0 && affiliate.matured === 0 ? Amount.sum(amount, affiliate.gift) : amount,
+        currency: affiliate.customer.money,
+      },
+    })),
     createdAt: affiliate.createdAt,
   } satisfies StaffAffiliateView;
 });

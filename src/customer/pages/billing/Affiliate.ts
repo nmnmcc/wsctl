@@ -123,13 +123,17 @@ export const Affiliate = Html.component({
       const commissionText = ({ commission }: Pick<OwnTerms, "commission">) =>
         commission._tag === "Share" ? format.rate(commission.rate) : format.money(commission.amount);
 
-      /** The conditions that count most, in one line. */
-      const conditions = ({ commission, maturesAfter, minimum, remembersFor }: AffiliateProgram) =>
+      /** The conditions that count most, in one line, with what they get for joining or got for it. */
+      const conditions = (
+        { commission, maturesAfter, minimum, remembersFor }: AffiliateProgram,
+        { gift }: Pick<AffiliateView, "gift">,
+      ) =>
         Figures(h, [
           [own.rate, commissionText({ commission })],
           [own.remembersFor, format.days(remembersFor)],
           [own.maturesAfter, format.days(maturesAfter)],
           [own.minimum, format.money(minimum)],
+          [own.gift, gift.amount > 0 ? format.money(gift) : null],
         ]);
 
       const products = ({ products: promoted }: AffiliateProgram) =>
@@ -164,9 +168,9 @@ export const Affiliate = Html.component({
         );
 
       const invitation = (program: AffiliateProgram) => {
-        const { maturesAfter, recurring, remembersFor, toBank } = program;
+        const { gift, maturesAfter, recurring, remembersFor, toBank } = program;
         return h.div.class("stack stack-l").children(
-          conditions(program),
+          conditions(program, program),
           h.div.class("columns-l columns").children(
             h.div.class("stack stack-l").children(
               products(program),
@@ -181,6 +185,7 @@ export const Affiliate = Html.component({
                   [own.maturesAfter, own.afterPayment(format.days(maturesAfter))],
                   [own.refund, own.refunded],
                   [own.payout, toBank ? own.asCreditOrToBank : own.asCredit],
+                  [own.gift, gift.amount > 0 && own.withCommission(format.money(gift))],
                 ]),
               ),
             ),
@@ -356,7 +361,7 @@ export const Affiliate = Html.component({
             [own.paidOut, h.span.class("figure").children(format.money(affiliate.paidOut))],
             [own.customers, h.span.class("figure").children(format.number(affiliate.customers))],
           ]),
-          conditions(program),
+          conditions(program, affiliate),
           WaitingPayouts(h, { props: { source: "commission", waiting: affiliate.payouts.waiting } }),
           h.div.class("columns-l columns").children(sharing(affiliate, program), lately(affiliate)),
           commissions(),

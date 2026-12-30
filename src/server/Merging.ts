@@ -20,6 +20,7 @@ import {
 import { alias, getTableConfig, type PgColumn, type PgTable } from "drizzle-orm/pg-core";
 import { Array, Effect, Equal, HashMap, Option, Result, Schema, Struct } from "effect";
 
+import * as Amount from "#domain/Amount";
 import * as CalendarDate from "#domain/CalendarDate";
 import type { Consequence } from "#domain/Consequences";
 import { allRights, common, isCopied, Rights } from "#domain/ContactRights";
@@ -640,6 +641,9 @@ const bringAffiliate = Effect.fnUntraced(function* (mergerId: MergerId, mergedId
     }),
     { discard: true },
   );
+  const gift = Amount.sum(into.gift, from.gift);
+  yield* noteChange(mergerId, affiliates.gift, sql`${gift}::bigint`, eq(affiliates.id, into.id));
+  yield* writer.update(affiliates).set({ gift }).where(eq(affiliates.id, into.id));
   yield* putAside(mergerId, affiliateVisits, eq(affiliateVisits.affiliateId, from.id));
   yield* putAside(mergerId, affiliateTerms, eq(affiliateTerms.affiliateId, from.id));
   yield* putAside(mergerId, affiliates, eq(affiliates.id, from.id));

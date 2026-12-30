@@ -80,6 +80,7 @@ export const lived = Effect.gen(function* () {
   yield* World.setRules({
     affiliates: true,
     minimumPayout: 1,
+    affiliatesGift: 500,
     projects: true,
     projectsShown: ["tasks"],
     creditPaidOut: true,

@@ -277,6 +277,8 @@ export const billing: CustomerTexts["billing"] = {
     payable: "可提取",
     maturing: "待确认",
     paidOut: "已提取",
+    gift: "加入奖励",
+    withCommission: (amount) => `${amount}，可与首笔佣金一并提取`,
     customers: "客户",
     visits: "访问",
     lately: (visits: string, orders: string, takenBack: string) => `访问 ${visits}，订单 ${orders}，收回 ${takenBack}`,

@@ -426,6 +426,7 @@ export const billing: StaffTexts["billing"] = {
     fixed: "固定金額",
     recurring: "續費也適用",
     earnedBy: "適用於",
+    gift: "加入獎勵",
     edit: "編輯佣金",
     editHint: "自下一筆付款起生效",
     commissions: "佣金紀錄",

@@ -5,7 +5,7 @@ export const rule: Messages["rule"] = {
   contacts_email_taken: "账户已有使用此邮箱的联系人",
   contacts_user_once: "此人已在账户中",
   customers_credit_covers: "账户余额不足",
-  customers_currency_final: "已有订单或账单，货币不可更改",
+  customers_currency_final: "已有金额记录，货币不可更改",
   customer_groups_name_taken: "名称已被其他客户组使用",
   passkeys_credential_taken: "通行密钥已被使用",
   admins_email_taken: "电子邮箱已被其他管理员使用",

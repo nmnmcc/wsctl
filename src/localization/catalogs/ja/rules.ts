@@ -5,7 +5,7 @@ export const rule: Messages["rule"] = {
   contacts_email_taken: "このアドレスの連絡先はすでにアカウントにあります",
   contacts_user_once: "この人はすでにアカウントに参加しています",
   customers_credit_covers: "アカウントの残高が不足しています",
-  customers_currency_final: "既存の注文または請求書があるため、通貨は変更できません",
+  customers_currency_final: "既存の金額があるため、通貨は変更できません",
   customer_groups_name_taken: "この名前は別の顧客グループで使われています",
   passkeys_credential_taken: "パスキーはすでに使用されています",
   admins_email_taken: "メールアドレスは別の管理者が使用しています",

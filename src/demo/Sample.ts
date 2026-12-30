@@ -264,6 +264,7 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
         { countries: ["BR"], days: 7, text: {} },
       ],
       affiliates: true,
+      affiliatesGift: 1000,
       commissionToBank: true,
       creditPaidOut: true,
       creditMinimum: 1000,

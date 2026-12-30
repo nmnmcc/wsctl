@@ -277,6 +277,8 @@ export const billing: CustomerTexts["billing"] = {
     payable: "Auszahlbar",
     maturing: "Nicht bestätigt",
     paidOut: "Ausgezahlt",
+    gift: "Startguthaben",
+    withCommission: (amount) => `${amount}, auszahlbar mit der ersten Provision`,
     customers: "Kundenkonten",
     visits: "Besuche",
     lately: (visits: string, orders: string, takenBack: string) =>

@@ -514,6 +514,8 @@ const usual = {
   commissionRenews: setting(Schema.Boolean, false),
   commissionMaturesAfter: setting(Days, 30),
   minimumPayout: setting(Money, OwnAmount.make(2500)),
+  /** What whoever joins the affiliate programme gets for it. It can be paid out with the first commission. */
+  affiliatesGift: setting(Money, OwnAmount.make(0)),
   /** Whether affiliates can have their commission sent to a bank account, and not only have it as credit. */
   commissionToBank: setting(Schema.Boolean, false),
   /**
@@ -892,6 +894,7 @@ export const sectionOf: Readonly<
   commissionRenews: "affiliates",
   commissionMaturesAfter: "affiliates",
   minimumPayout: "affiliates",
+  affiliatesGift: "affiliates",
   commissionToBank: "affiliates",
   affiliatesRememberedFor: "affiliates",
   affiliatesJoin: "affiliates",

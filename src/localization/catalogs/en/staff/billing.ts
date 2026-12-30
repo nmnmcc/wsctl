@@ -480,6 +480,7 @@ export const billing = {
     fixed: "Fixed amount",
     recurring: "Also for renewals",
     earnedBy: "Applies to",
+    gift: "Joining bonus",
     edit: "Edit commission",
     editHint: "From the next payment on",
     commissions: "Commissions",

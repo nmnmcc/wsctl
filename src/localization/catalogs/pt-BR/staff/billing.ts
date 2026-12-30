@@ -487,6 +487,7 @@ export const billing: StaffTexts["billing"] = {
     fixed: "Como valor fixo",
     recurring: "Também para renovações",
     earnedBy: "Vale para",
+    gift: "Bônus de adesão",
     edit: "Editar a comissão",
     editHint: "A partir do próximo pagamento",
     commissions: "Comissões",

@@ -32,6 +32,8 @@ const balance = {
   /** Those who were brought could still get their money back. */
   maturing: Money,
   paidOut: Money,
+  /** What they got for joining. It is a part of `maturing` until some commission can be paid out, and then of `payable`. */
+  gift: Money,
 };
 
 /** What an affiliate earns with each payment of someone they brought. */
@@ -86,6 +88,8 @@ export const AffiliateProgram = Schema.Struct({
   maturesAfter: Schema.Int,
   /** Less is not paid out. */
   minimum: Money,
+  /** What whoever joins now gets for it. It can be paid out with the first commission. */
+  gift: Money,
   /** Whether it can be sent to a bank account, and not only become credit. */
   toBank: Schema.Boolean,
   products: Schema.Array(PromotedProduct),

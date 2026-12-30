@@ -2418,6 +2418,8 @@ export const affiliates = snakeCase.table(
       .notNull()
       .references(() => customers.id, { onDelete: "cascade" }),
     code: text().notNull(),
+    /** What they got for joining, in the currency of their account. */
+    gift: bigint({ mode: "number" }).$type<Amount.Amount>().notNull().default(Amount.zero),
     /** Whether they can have it sent to a bank account, or nothing if that is as for all others. */
     toBank: boolean(),
     /** Since when staff have stopped them, if they have. */
@@ -2428,7 +2430,11 @@ export const affiliates = snakeCase.table(
       .notNull()
       .default(sql`now()`),
   },
-  (t) => [unique("affiliates_one_per_customer").on(t.customerId), unique("affiliates_code_taken").on(t.code)],
+  (t) => [
+    unique("affiliates_one_per_customer").on(t.customerId),
+    unique("affiliates_code_taken").on(t.code),
+    check("affiliates_gift", sql`${t.gift} >= 0`),
+  ],
 );
 
 /** What an affiliate earns from a day on, until the next such day. Before the first one, it is what all others earn. */

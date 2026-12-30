@@ -3242,6 +3242,10 @@ the order. On the page **Affiliate program**, below the link, are the visits
 of the last six months, and the commissions, also as a file for a spreadsheet. An affiliate reads which product earned
 something, and not who bought it.
 
+A **Joining bonus** is there as soon as somebody joins, so that nobody begins at nothing. It is **Pending** until the first commission
+can be paid out, and is paid out with that: it counts for the **Minimum payout**, but nobody gets it for joining alone. An
+account in another currency gets as much in that. A change counts for whoever joins afterwards.
+
 [Rising commissions](#rules-of-your-own) pay more to whoever has brought more.
 
 They earn for the services of an order, and not for add-ons and domains. A link counts for the **Attribution period**, 90 days unless you

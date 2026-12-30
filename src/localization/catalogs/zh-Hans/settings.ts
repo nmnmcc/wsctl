@@ -250,6 +250,7 @@ export const settings: Messages["settings"] = {
     commission: { label: "佣金" },
     commissionMaturesAfter: { label: "等待期" },
     minimumPayout: { label: "最低提取金额" },
+    affiliatesGift: { label: "加入奖励" },
     commissionToBank: { label: "佣金可提取至银行账户" },
     commissionRenews: { label: "佣金适用于" },
     affiliatesRememberedFor: { label: "归属期" },

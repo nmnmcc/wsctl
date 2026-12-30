@@ -6,7 +6,7 @@ export const rule: Messages["rule"] = {
   contacts_email_taken: "Contato com este endereço já na conta",
   contacts_user_once: "Pessoa já na conta",
   customers_credit_covers: "Crédito da conta insuficiente",
-  customers_currency_final: "Moeda fixada por pedidos ou faturas existentes",
+  customers_currency_final: "Moeda fixada por valores existentes",
   customer_groups_name_taken: "Nome já usado por outro grupo de clientes",
   passkeys_credential_taken: "Chave de acesso já em uso",
   admins_email_taken: "Endereço de e-mail já usado por outra conta de administrador",

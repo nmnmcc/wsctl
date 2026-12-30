@@ -262,6 +262,7 @@ export const settings: Messages["settings"] = {
     commission: { label: "Provision" },
     commissionMaturesAfter: { label: "Wartezeit" },
     minimumPayout: { label: "Mindestauszahlung" },
+    affiliatesGift: { label: "Startguthaben" },
     commissionToBank: { label: "Auszahlung von Provisionen auf Bankkonten" },
     commissionRenews: { label: "Provision gilt für" },
     affiliatesRememberedFor: { label: "Zuordnungszeitraum" },
