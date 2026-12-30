@@ -4,13 +4,13 @@ import { index, pgEnum, primaryKey, snakeCase, text, uuid } from "drizzle-orm/pg
 import { Schema } from "effect";
 
 import type { AdminId, CustomerId, ImportId } from "#domain/Ids";
-import { ImportCount, ImportKind, ImportSum } from "#domain/Imports";
+import { ImportCount, ImportSum, OriginKind } from "#domain/Imports";
 
 import { id, instant, json } from "../columns.ts";
 import { customers } from "./customers.ts";
 import { admins } from "./system.ts";
 
-export const importKind = pgEnum("import_kind", ImportKind.literals);
+export const importKind = pgEnum("import_kind", OriginKind.literals);
 
 /** The imports that were done. One that was only tried leaves nothing behind. */
 export const imports = snakeCase.table(
@@ -45,7 +45,7 @@ export const origins = snakeCase.table(
     foreignId: text().notNull(),
     /** Its ID here. */
     recordId: uuid().notNull(),
-    /** Whose it is, which follows when accounts become one. The ticket of a guest is nobody's. */
+    /** Whose it is, which follows when accounts become one. What is on sale and the ticket of a guest are nobody's. */
     customerId: uuid()
       .$type<CustomerId>()
       .references(() => customers.id),

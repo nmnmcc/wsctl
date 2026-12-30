@@ -6,7 +6,14 @@ import { and, eq, inArray, isNotNull, type SQL, type SQLWrapper, sql } from "dri
 import { Array, Effect, Function, Option, Record, Result, String, Struct } from "effect";
 
 import type { CustomerId } from "#domain/Ids";
-import { type ImportFault, type ImportFile, ImportKind, type ImportNames, type ImportPlan } from "#domain/Imports";
+import {
+  type ImportFault,
+  type ImportFile,
+  type ImportKind,
+  type ImportNames,
+  type ImportPlan,
+  OriginKind,
+} from "#domain/Imports";
 import { Language } from "#domain/Language";
 import type { Translated } from "#domain/Translated";
 import { OpenDomainStatus } from "#domain/Vocabulary";
@@ -14,6 +21,7 @@ import { OpenDomainStatus } from "#domain/Vocabulary";
 import { Database } from "../database/Database.ts";
 import * as tables from "../database/schema/index.ts";
 import * as Logins from "../Logins.ts";
+import * as Modules from "../Modules.ts";
 import { officeWording } from "../Operation.ts";
 import { hasAccount } from "../PanelPackages.ts";
 import { readIn, type Row, type Tables } from "./Reading.ts";
@@ -23,6 +31,10 @@ export const oneOf = (column: SQLWrapper, values: Iterable<string>, type: "text"
   sql`${column} = any(${sql.param([...values])}::${sql.raw(type)}[])`;
 
 const folded = (name: string): string => String.toLowerCase(String.trim(name));
+
+/** Whether something has a name in any language. */
+export const isCalled = (names: Translated, name: string): boolean =>
+  Array.some(Language.literals, (language) => folded(names[language] ?? "") === folded(name));
 
 /** Something with the names that it goes by. People know it by the first. */
 interface Named<A> {
@@ -66,20 +78,37 @@ const cellsOf = (rows: ReadonlyArray<Pick<Row<ImportFile>, "cells">>, column: st
     ),
   );
 
+/** The same of a column that can have several. */
+const wordsOf = (rows: ReadonlyArray<Pick<Row<ImportFile>, "cells">>, column: string): ReadonlyArray<string> =>
+  Array.dedupe(Array.flatMap(cellsOf(rows, column), String.split(/[\s,;]+/)));
+
 /** The IDs that the files name, by what they are IDs of: the records themselves, and others that these belong to. */
-const namedIn = (files: Tables): Readonly<Record<ImportKind, ReadonlyArray<string>>> => ({
+const namedIn = (files: Tables): Readonly<Record<OriginKind, ReadonlyArray<string>>> => ({
+  products: [
+    ...cellsOf(files.products, "id"),
+    ...wordsOf(files.products, "parents"),
+    ...wordsOf(files.options, "products"),
+    ...wordsOf(files.promotions, "products"),
+    ...Array.flatMap(["prices", "fields", "services"] as const, (file) => cellsOf(files[file], "product")),
+  ],
+  options: [
+    ...cellsOf(files.options, "id"),
+    ...Array.flatMap(["values", "prices", "choices"] as const, (file) => cellsOf(files[file], "option")),
+  ],
+  fields: [...cellsOf(files.fields, "id"), ...cellsOf(files.answers, "field")],
+  announcements: cellsOf(files.announcements, "id"),
   customers: [
     ...cellsOf(files.customers, "id"),
-    ...Array.flatMap(["contacts", "services", "domains", "invoices", "payments", "tickets"] as const, (file) =>
-      cellsOf(files[file], "customer"),
+    ...Array.flatMap(
+      ["contacts", "services", "domains", "invoices", "payments", "tickets", "answers"] as const,
+      (file) => cellsOf(files[file], "customer"),
     ),
   ],
   contacts: cellsOf(files.contacts, "id"),
   services: [
     ...cellsOf(files.services, "id"),
     ...cellsOf(files.services, "parent"),
-    ...cellsOf(files.lines, "service"),
-    ...cellsOf(files.tickets, "service"),
+    ...Array.flatMap(["lines", "tickets", "choices", "answers"] as const, (file) => cellsOf(files[file], "service")),
   ],
   domains: [...cellsOf(files.domains, "id"), ...cellsOf(files.lines, "domain")],
   invoices: [
@@ -88,12 +117,15 @@ const namedIn = (files: Tables): Readonly<Record<ImportKind, ReadonlyArray<strin
     ...cellsOf(files.payments, "invoice"),
   ],
   payments: cellsOf(files.payments, "id"),
-  tickets: [...cellsOf(files.tickets, "id"), ...cellsOf(files.messages, "ticket")],
+  tickets: [
+    ...cellsOf(files.tickets, "id"),
+    ...Array.flatMap(["messages", "answers"] as const, (file) => cellsOf(files[file], "ticket")),
+  ],
   messages: cellsOf(files.messages, "id"),
 });
 
 /** The records of a table by their IDs. */
-const byId = <A extends { readonly id: string }>(records: ReadonlyArray<A>): ReadonlyMap<string, A> =>
+export const byId = <A extends { readonly id: string }>(records: ReadonlyArray<A>): ReadonlyMap<string, A> =>
   new Map(Array.map(records, (record) => [record.id, record] as const));
 
 /** What the operator has set up that records of another system can be told to be. */
@@ -109,6 +141,8 @@ const things = Effect.gen(function* () {
     .select({ id: tables.customerGroups.id, name: tables.customerGroups.name })
     .from(tables.customerGroups);
   const products = yield* read.query.products.findMany({ columns: { id: true, slug: true, name: true, module: true } });
+  const shelves = yield* read.query.productGroups.findMany({ columns: { id: true, name: true, slug: true } });
+  const panels = yield* Modules.panelList;
   const servers = yield* read.query.servers.findMany({
     columns: { id: true, name: true, hostname: true, module: true },
   });
@@ -118,7 +152,7 @@ const things = Effect.gen(function* () {
   const statuses = yield* read.query.ticketStatuses.findMany({ columns: { id: true, name: true, meaning: true } });
   const admins = yield* read.query.admins.findMany({ columns: { id: true, name: true, email: true } });
   const currencies = yield* read.query.currencies.findMany({
-    columns: { code: true, decimals: true, isDefault: true },
+    columns: { code: true, decimals: true, rate: true, isDefault: true },
   });
   const extensions = yield* read.query.tlds.findMany({ columns: { tld: true } });
   // Records refer to the drivers that the database knows, and it knows those of every plugin that is there.
@@ -127,6 +161,9 @@ const things = Effect.gen(function* () {
   return {
     group: withNames(groups, ({ name }) => [name]),
     product: withNames(products, ({ name, slug }) => [...translations(name), ...Array.fromNullishOr(slug)]),
+    /** The sections of the store. */
+    shelf: withNames(shelves, ({ name, slug }) => [...translations(name), slug]),
+    panel: withNames(panels, ({ label, name }) => [name, ...translations(label)]),
     server: withNames(servers, ({ hostname, name }) => [name, hostname]),
     department: withNames(departments, ({ email, name }) => [...translations(name), ...Array.fromNullishOr(email)]),
     status: withNames(statuses, ({ id, name }) => [...translations(name), id]),
@@ -138,9 +175,13 @@ const things = Effect.gen(function* () {
   };
 });
 
-const catalog = Effect.map(things, (all) => ({
+/** What the names mean that stand in the files. */
+export const catalog = Effect.map(things, (all) => ({
   group: byName(all.group),
   product: byName(all.product),
+  products: byId(Array.map(all.product, Struct.get("one"))),
+  shelf: byName(all.shelf),
+  panel: byName(all.panel),
   server: byName(all.server),
   department: byName(all.department),
   status: byName(all.status),
@@ -153,6 +194,9 @@ const catalog = Effect.map(things, (all) => ({
   gateway: byName(all.gateway),
 }));
 
+/** What it has read of what the operator has set up. */
+export interface Catalog extends Effect.Success<typeof catalog> {}
+
 /** What each is called that has a name of its own: the first that nothing else of its kind has. */
 const ownNames = (all: ReadonlyArray<Named<unknown>>): ReadonlyArray<string> => {
   const found = meanings(all);
@@ -164,7 +208,7 @@ const ownNames = (all: ReadonlyArray<Named<unknown>>): ReadonlyArray<string> => 
 
 /** The names by which files can name what is here. */
 export const names = Effect.map(things, (all): ImportNames =>
-  Record.map(Struct.omit(all, ["extension"]), ownNames),
+  Record.map(Struct.omit(all, ["extension", "shelf"]), ownNames),
 ).pipe(Effect.withSpan("Ground.names"));
 
 /** What became of a record of the other system with an earlier import. */
@@ -175,11 +219,11 @@ export interface Origin {
 }
 
 /** What the records of the files became with earlier imports, by their names. */
-const originsOf = Effect.fnUntraced(function* (source: string, files: Tables) {
+export const originsOf = Effect.fn("Ground.originsOf")(function* (source: string, files: Tables) {
   const { read } = yield* Database;
   const named = namedIn(files);
   const { origins } = tables;
-  const found = yield* Effect.forEach(ImportKind.literals, (kind) =>
+  const found = yield* Effect.forEach(OriginKind.literals, (kind) =>
     read
       .select()
       .from(origins)
@@ -190,8 +234,10 @@ const originsOf = Effect.fnUntraced(function* (source: string, files: Tables) {
   );
 });
 
+export type Before = Effect.Success<ReturnType<typeof originsOf>>;
+
 /** The records of this kind that came before. */
-const recordsOf = (before: ReadonlyMap<string, typeof tables.origins.$inferSelect>, kind: ImportKind) =>
+const recordsOf = (before: Before, kind: OriginKind) =>
   Array.filterMap(Array.fromIterable(before.values()), (origin) =>
     origin.kind === kind ? Result.succeed(origin.recordId) : Result.failVoid,
   );
@@ -331,10 +377,10 @@ const peopleOf = Effect.fnUntraced(function* (source: string, files: Tables) {
 export const survey = Effect.fn("Ground.survey")(function* (
   { same: chosen, source }: Pick<ImportPlan, "same" | "source">,
   files: Tables,
+  before: Before,
 ) {
   const { read } = yield* Database;
   const { customers, domains, invoices, services, tickets } = tables;
-  const before = yield* originsOf(source, files);
   const met = yield* metBy(source, files, before);
   const same = new Map(
     Array.flatMap(Array.fromIterable(met), ([id, { account, isProven }]) =>

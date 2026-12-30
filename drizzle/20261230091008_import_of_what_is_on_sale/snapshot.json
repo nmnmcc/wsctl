@@ -1,0 +1,47 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "598ba1a4-201f-45f1-8609-61801727d5db",
+  "prevIds": [
+    "19b82029-b527-423f-9766-455eaf938c69"
+  ],
+  "footprints": [
+    {
+      "statementType": "alter_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "import_kind"
+      ],
+      "writes": [
+        "s|enum|public.import_kind"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"public\",\"import_kind\"]",
+      "set": {
+        "values": [
+          "products",
+          "options",
+          "fields",
+          "announcements",
+          "customers",
+          "contacts",
+          "services",
+          "domains",
+          "invoices",
+          "payments",
+          "tickets",
+          "messages"
+        ]
+      }
+    }
+  ]
+}

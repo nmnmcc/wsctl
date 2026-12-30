@@ -265,7 +265,6 @@ layer(World.layer)("The reader of HostBill", (it) => {
         extras: 1,
         passwords: 1,
         uninvoiced: 1,
-        ending: 1,
         marked: 1,
       });
 
@@ -286,6 +285,8 @@ layer(World.layer)("The reader of HostBill", (it) => {
       assert.deepStrictEqual(Array.map(grace?.contacts ?? [], Struct.get("name")), ["Books"]);
       const services = yield* read.query.services.findMany({ orderBy: { recurringAmount: "desc" } });
       World.isWith(services[0], { domain: "navy.example", username: "navy", recurringAmount: 1000 });
+      const [end] = yield* read.query.cancelRequests.findMany();
+      World.isWith(end, { serviceId: services[0]?.id, endsOn: "2025-02-01" });
       World.isWith(services[1], { parentId: services[0]?.id, recurringAmount: 200, registeredOn: "2020-01-01" });
       const [navy] = yield* read.query.domains.findMany();
       World.isWith(navy, { name: "navy-yard.com", expiresOn: "2025-03-01" });

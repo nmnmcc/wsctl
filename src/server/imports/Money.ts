@@ -2,7 +2,7 @@
  * The invoices of an import and the payments for them. An invoice comes with its lines and its payments or not at all,
  * as each of them says what the others are. What it says stays as it was written, down to its number.
  */
-import { Array, Effect, HashMap, HashSet, Option, Order, pipe, Record, Result, Schema, Struct } from "effect";
+import { Array, Effect, HashMap, Option, Order, pipe, Record, Result, Schema, Struct } from "effect";
 
 import * as Amount from "#domain/Amount";
 import * as CalendarDate from "#domain/CalendarDate";
@@ -23,7 +23,7 @@ import { type Ground, originName, pair } from "./Ground.ts";
 import { type Domains, type Held, ofOwner, type Registered, type Services } from "./Holdings.ts";
 import {
   all,
-  both,
+  cameBefore,
   type Candidate,
   candidates,
   type Coming,
@@ -32,12 +32,13 @@ import {
   judging,
   noonOf,
   pass,
-  type Passed,
+  partsIn,
   repeats,
   unless,
+  withoutWhole,
 } from "./Passing.ts";
 import { amountIn, type Customers, gatewayOf, type Owner, priceIn } from "./People.ts";
-import { problemIn, readIn, type Row, type Tables } from "./Reading.ts";
+import { readIn, type Row, type Tables } from "./Reading.ts";
 
 type NewInvoice = typeof tables.invoices.$inferInsert & { readonly id: InvoiceId };
 type NewItem = Omit<typeof tables.invoiceItems.$inferInsert, "invoiceId">;
@@ -209,30 +210,6 @@ const movingOf = (
   return Array.map(given, (candidate) => ({ candidate, judged: judge(candidate) }));
 };
 
-/** The lines that name an invoice of which nothing else is known. Each such invoice is refused, as it was given. */
-const withoutInvoice = (ground: Ground, files: Tables): Passed<never> => {
-  const invoices = new Set(Array.map(files.invoices, ({ cells }) => cells["id"] ?? ""));
-  const lost = Array.filter(files.lines, ({ cells: { invoice: id = "" } }) => {
-    return !invoices.has(id) && !ground.before.has(originName("invoices", id));
-  });
-  const entries = Array.map(
-    Record.toEntries(Array.groupBy(lost, ({ cells }) => cells["invoice"] ?? "")),
-    ([id, lines]) => ({
-      kind: "invoices" as const,
-      id,
-      line: null,
-      outcome: "refused" as const,
-      problems: Array.flatMap(lines, ({ line, read }) =>
-        Result.isFailure(read)
-          ? read.failure
-          : [problemIn("lines", line, "invoice", { _tag: "NoRecord", kind: "invoices", id })],
-      ),
-      remarks: [],
-    }),
-  );
-  return { entries, coming: [], found: new Map<string, never>(), refused: HashSet.empty(), records: [] };
-};
-
 /** An invoice that comes, before it is known which periods its lines are for. */
 interface Billed {
   readonly invoice: NewInvoice;
@@ -259,7 +236,7 @@ export const money = Effect.fn("Money.money")(function* (
   const { settings, today } = yield* Office;
   const { taken } = ground;
   const words = catalogs[settings.language];
-  const linesOf = Array.groupBy(files.lines, ({ cells }) => cells["invoice"] ?? "");
+  const parts = partsIn("lines", "invoices", files.lines);
   const givenPayments = yield* candidates(ground, "payments", files.payments, ({ paidOn }) => paidOn);
   const moving = movingOf(
     ground,
@@ -304,7 +281,7 @@ export const money = Effect.fn("Money.money")(function* (
     const line = judging("invoices", row.line);
     const { given, must, problem } = line;
     const { id, issuedOn, status } = record;
-    const rows = linesOf[id] ?? [];
+    const rows = parts.of(id);
     const isUnpaid = status === "unpaid";
     const gateway = gatewayOf(ground, record.gateway);
     return Result.gen(function* () {
@@ -453,14 +430,12 @@ export const money = Effect.fn("Money.money")(function* (
     });
   };
 
-  const givenInvoices = yield* candidates(
-    ground,
-    "invoices",
-    files.invoices,
-    ({ issuedOn }) => issuedOn,
-    (id) => linesOf[id] ?? [],
-  );
-  const invoices = both(pass("invoices", givenInvoices, judgeInvoice), withoutInvoice(ground, files));
+  const givenInvoices = yield* candidates(ground, "invoices", files.invoices, ({ issuedOn }) => issuedOn, [parts]);
+  const passed = pass("invoices", givenInvoices, judgeInvoice);
+  const invoices = {
+    ...passed,
+    entries: [...passed.entries, ...withoutWhole("invoices", cameBefore(ground, "invoices"), files.invoices, [parts])],
+  };
   const later = settledNow(ground, movedOf);
   const shares = [...Array.flatMap(invoices.coming, ({ value }) => value.shares), ...later.shares];
   const sharedOf = new Map(Array.map(shares, ({ amount, transactionId }) => [transactionId, amount] as const));

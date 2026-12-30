@@ -225,6 +225,8 @@ const serviceOf = (order: Entry, { accounts, parents, products, servers }: Known
     status: serviceStatuses[status] ?? status,
     cycle: cycleOf(order, totalOf(order)),
     ...amountsOf(order),
+    // It is there for as long as it is paid.
+    endsOn: !isCanceled(order) && endsWithPeriod(order) ? dayIn(order, "expires_at") : "",
     suspendedFor: status === "suspended" ? text(order, "reason") : "",
     ...(account === undefined
       ? {}
@@ -476,7 +478,7 @@ export const read = Effect.fn("FossBilling.read")(function* (access: Access) {
   ]);
   const payers = new Map(Array.map(invoices, (invoice) => [text(invoice, "id"), text(invoice, "client_id")]));
   const brought = idsOf(issued);
-  const lines: Readonly<Record<ImportFile, Lines>> = {
+  const lines: Readonly<Partial<Record<ImportFile, Lines>>> = {
     customers: Array.map(clients, customerOf),
     contacts: Array.map(
       Array.filter(clients, (client) => !Array.contains(["", text(client, "email")], text(client, "billing_email"))),
@@ -504,6 +506,5 @@ export const read = Effect.fn("FossBilling.read")(function* (access: Access) {
     extras: Array.filter(domains, ({ domain }) => isYes(domain, "privacy")).length,
     passwords: clients.length,
     uninvoiced: Array.filter(running, (order) => !isDomain(order) && !isInvoiced(order)).length,
-    ending: Array.filter(running, (order) => !isDomain(order) && endsWithPeriod(order)).length,
   });
 });
