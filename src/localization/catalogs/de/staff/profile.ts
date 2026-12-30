@@ -16,6 +16,8 @@ export const profile: StaffTexts["profile"] = {
     pictureRemove: "Bild löschen",
     afterAnswer: "Nach einer Antwort öffnen",
     afterAnswers: { stay: "Dieselbe Anfrage", list: "Liste", next: "Nächste Anfrage" },
+    singleKeys: "Tastenkürzel aus einer einzelnen Taste",
+    singleKeysHint: "Zum Beispiel A zum Annehmen einer Bestellung; Kombinationen mit Strg oder ⌘ gehen immer",
     notices: "E-Mail-Benachrichtigungen",
     ways: { now: "Sofort", digest: "Übersicht", off: "Aus" },
     digestHour: "Übersicht um",

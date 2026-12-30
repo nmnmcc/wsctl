@@ -16,6 +16,8 @@ export const profile: StaffTexts["profile"] = {
     pictureRemove: "删除头像",
     afterAnswer: "回复后打开",
     afterAnswers: { stay: "当前工单", list: "列表", next: "下一个工单" },
+    singleKeys: "单键快捷键",
+    singleKeysHint: "例如按 A 接受订单；与 Ctrl 或 ⌘ 的组合键始终有效",
     notices: "邮件通知",
     ways: { now: "即时", digest: "摘要", off: "关" },
     digestHour: "摘要时间",

@@ -13,17 +13,7 @@ import { Loaded } from "#components/Loaded";
 import { Opening } from "#components/Opening";
 import { Page } from "#components/Page";
 import { Pager } from "#components/Pager";
-import {
-  beside,
-  calledIn,
-  nextAfter,
-  opening,
-  Panes,
-  standingOf,
-  turnedBy,
-  turning,
-  withStanding,
-} from "#components/Panes";
+import { beside, calledIn, nextAfter, Panes, standingOf, withStanding } from "#components/Panes";
 import { Head } from "#components/Record";
 import { PatchAddress } from "#components/Searching";
 import { Several } from "#components/Several";
@@ -86,8 +76,6 @@ const ofSeveral = "queue";
 
 const Message = UiSchema.TaggedEnum({
   Measured: { isWide: Schema.Boolean },
-  /** They go on without the focus in the list, which hears the same keys itself. */
-  Turned: { by: Schema.Int },
   Looked: { look: QueueLook },
   Kept: {},
   Failed: { failure: Failure },
@@ -145,13 +133,6 @@ export const Queue = Html.component({
       }),
       Asked: ($, { isOfList }) =>
         $.evolve({ stood: () => (isOfList ? standing($.queries.queue, $.props.route.search.open) : null) }),
-      Turned: ($, { by }) => {
-        const { open } = $.props.route.search;
-        return Option.match(turnedBy(withStanding(entriesOf($.queries.queue), open, $.model.stood), open, by), {
-          onNone: () => $.model,
-          onSome: ({ id }) => $.run(opening(id)),
-        });
-      },
       Changed: ($, { count, former }) => {
         const { texts, words } = $.reads;
         const text = texts.overview.queue.changed(words.format.count(count));
@@ -186,10 +167,9 @@ export const Queue = Html.component({
       Failed: ($, { failure }) =>
         $.evolve({ look: () => null }).send(ToastProvider, told(explain(failure, $.reads.words))),
     },
-    subscriptions: ({ model: { former, isWide }, props: { route } }) => [
+    subscriptions: ({ model: { former } }) => [
       former !== null && undone(ofSeveral, () => Message.TookBack()),
       HtmlSubscription.onMediaQuery(beside, (matches) => Message.Measured({ isWide: matches })),
-      isWide && route.search.open !== undefined && turning((by) => Message.Turned({ by })),
     ],
     view: (h, { isWide, look: wished, stood }) => {
       const { reads } = h;

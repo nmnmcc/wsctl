@@ -15,17 +15,7 @@ import { Loaded } from "#components/Loaded";
 import { Opening } from "#components/Opening";
 import { Page } from "#components/Page";
 import { type Found, Pager } from "#components/Pager";
-import {
-  beside,
-  calledIn,
-  nextAfter,
-  opening,
-  Panes,
-  standingOf,
-  turnedBy,
-  turning,
-  withStanding,
-} from "#components/Panes";
+import { beside, calledIn, nextAfter, Panes, standingOf, withStanding } from "#components/Panes";
 import { Head } from "#components/Record";
 import { PatchAddress } from "#components/Searching";
 import { Several } from "#components/Several";
@@ -85,8 +75,6 @@ const Message = UiSchema.TaggedEnum({
   Measured: { isWide: Schema.Boolean },
   /** Another ticket is open, or another list is asked for. */
   Asked: { isOfList: Schema.Boolean },
-  /** They go on without the focus in the list, which hears the same keys itself. */
-  Turned: { by: Schema.Int },
   /** Something was done to several of them. */
   Filed: { deed: TicketsDeed, count: Schema.Int, former: Former },
   TookBack: {},
@@ -169,21 +157,10 @@ export const Tickets = Html.component({
       },
       Restored: ($) => $.send(ToastProvider, told($.reads.words.messages.common.undone)),
       NotRestored: ($, { failure }) => $.send(ToastProvider, told(explain(failure, $.reads.words))),
-      Turned: ($, { by }) => {
-        const { open } = $.props.route.search;
-        return Option.match(turnedBy(withStanding(entriesOf($.queries.tickets), open, $.model.stood), open, by), {
-          onNone: () => $.model,
-          onSome: ({ id }) => $.run(opening(id)),
-        });
-      },
     },
-    subscriptions: ({ model: { former, isWide }, props: { route } }) => [
+    subscriptions: ({ model: { former } }) => [
       former !== null && undone(ofSeveral, () => Message.TookBack()),
       HtmlSubscription.onMediaQuery(beside, (matches) => Message.Measured({ isWide: matches })),
-      isWide &&
-        route.search.as === undefined &&
-        route.search.open !== undefined &&
-        turning((by) => Message.Turned({ by })),
     ],
     view: (h, { isWide, stood }) => {
       const { answering, texts, visit, words } = h.reads;

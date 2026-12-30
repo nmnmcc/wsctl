@@ -488,7 +488,7 @@ export const of = <M, Whole extends object>(
       /** Whether somebody has just asked for the field, and writes in it at once. */
       readonly isAwaited?: boolean;
       /** The key that leads to the field from anywhere on the page. */
-      readonly shortcut?: string;
+      readonly shortcut?: string | undefined;
       readonly rows?: number;
       /** Whether it is a text of the operator, whose links can be followed. */
       readonly isOwn: boolean;

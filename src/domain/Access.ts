@@ -32,6 +32,8 @@ export const StaffSession = Schema.Struct({
   needsService: Schema.Boolean,
   signature: Schema.String,
   afterAnswer: AfterAnswer,
+  /** Whether single keys do something on the pages. */
+  singleKeys: Schema.Boolean,
   queueLook: QueueLook,
   /** The picture that stands for them, if they have put one up. */
   picture: Schema.NullOr(PortraitId),

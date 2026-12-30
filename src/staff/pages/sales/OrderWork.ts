@@ -120,7 +120,6 @@ const Told = Schema.Struct({ id: OrderId, number: Schema.String });
 const Message = UiSchema.TaggedEnum({
   Accepted: {},
   Began: { form: OrderForm },
-  Turned: { to: Schema.Literals(["next", "previous"]) },
   Done: { of: Told, ...Ending.fields },
   Failed: { of: Told, failure: Failure },
   /** A form that leaves the order where it is. */
@@ -243,7 +242,6 @@ export const OrderWork = Html.component({
       return Message.match(message, {
         Accepted: () => accept(),
         Began: ({ form }) => (isWaiting ? $.run(put(form)) : model),
-        Turned: ({ to }) => (queue === null || queue[to] === null ? model : $.run(goTo(queue[to]))),
         Done: ({ deed, isUndoable, of }) => {
           const said = own.told[deed](of.number);
           const next = $.set({ underway: without(of.id), last: isUndoable ? of : null }).send(
@@ -281,17 +279,11 @@ export const OrderWork = Html.component({
         },
       });
     },
-    subscriptions: ({ props: { queue } }) => [
+    subscriptions: () => [
       undone(toast, () => Message.TookBack()),
       HtmlSubscription.shortcuts([
         { key: "a", message: Message.Accepted() },
         { key: "r", message: Message.Began({ form: "refuse" }) },
-        ...(queue === null
-          ? []
-          : [
-              { key: "j", message: Message.Turned({ to: "next" }), repeat: true },
-              { key: "k", message: Message.Turned({ to: "previous" }), repeat: true },
-            ]),
       ]),
     ],
     view: (h) => {
@@ -514,11 +506,14 @@ export const OrderWork = Html.component({
             order.state === "pending" &&
             Button(h, { label: orders.deeds.accept, look: "main", onPress: Message.Accepted() })
               .key("accept")
-              .attr("aria-keyshortcuts", "a"),
+              .attr("aria-keyshortcuts", visit.hinted("a")),
           again(order),
           mayChange &&
             order.state === "pending" &&
-            LinkButton(h, { label: orders.deeds.refuse, href: at("refuse") }).attr("aria-keyshortcuts", "r"),
+            LinkButton(h, { label: orders.deeds.refuse, href: at("refuse") }).attr(
+              "aria-keyshortcuts",
+              visit.hinted("r"),
+            ),
           visit.sees("NewMail") &&
             queue === null &&
             order.state !== "pending" &&

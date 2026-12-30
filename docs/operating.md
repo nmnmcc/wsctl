@@ -349,12 +349,15 @@ has a view of its own with the number of results, of which no more than 1,000 ar
 events and notes. Below stands what is there already and is only entered: a payment that came in, work or anything else to be billed, a service,
 or a domain. On the
 pages of a customer all of it is for that customer. Elsewhere you are asked for whom it is. The keys beside the names lead there too,
-one after the other, such as `N` and then `T` for a ticket, or `N` and then `P` for a payment. `Ctrl+/`, or `⌘/` on a Mac, lists
-all keys. Where something is made, the cursor stands in the first field that is still empty.
+one after the other, such as `N` and then `T` for a ticket, or `N` and then `P` for a payment. `?` lists all keys, and so does
+`Ctrl+/`, or `⌘/` on a Mac. Where something is made, the cursor stands in the first field that is still empty.
 
 In every list `J` and `K` lead to the next row and the one before, `X` selects a row, and with the shift key all rows from the one that you
 selected last. `.` leads to what can be done with them, and `A` gives them to a colleague, in **To do** and in the table of tickets. What was done and can be undone tells so
 for some seconds, and `Z` undoes it.
+
+Whoever dictates, or whose hands hit keys that they did not mean, switches off **Single-key shortcuts** in **Profile**, for
+themselves alone. Then no key does anything on its own but those that move on the page, and those pressed with `Ctrl` or `⌘` stay.
 
 ## Changing the settings
 

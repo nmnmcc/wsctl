@@ -1275,6 +1275,7 @@ layer(services, {
       yield* asked(() => page.setViewportSize(wide));
       const list = "/admin/tickets?status=any&search=queue";
       const rows = page.locator(".pane-list tbody tr");
+      const current = page.locator("[aria-current]");
       const entry = page.locator(".pane-entry");
       const shows = (name: string) => asked(() => entry.getByRole("heading", { name, exact: true }).waitFor());
       const press = (key: string) => asked(() => page.keyboard.press(key));
@@ -1287,12 +1288,19 @@ layer(services, {
       assert.deepStrictEqual(yield* obstacles(page), []);
       assert.deepStrictEqual(yield* cutOff(page), []);
       yield* asked(() => page.setViewportSize(wide));
+      // The keys work from everywhere, and take the focus to the row that is open now.
+      const isAt = (name: string) =>
+        asked(() => rows.getByRole("link", { name }).and(page.locator(":focus")).and(current).waitFor());
       yield* press("j");
       yield* shows(subjects[0]);
+      yield* isAt(subjects[0]);
       yield* press("k");
       yield* shows(subjects[1]);
+      yield* isAt(subjects[1]);
+      yield* asked(() => entry.getByRole("heading", { name: subjects[1], exact: true }).click());
       yield* press("j");
       yield* shows(subjects[0]);
+      yield* isAt(subjects[0]);
 
       const filing = entry.locator(".filing");
       yield* asked(() => filing.getByRole("combobox", { name: "Priority" }).selectOption({ label: "High" }));
@@ -2104,10 +2112,13 @@ layer(services, {
 
       const second = yield* asked(() => rows.nth(1).getByRole("link").innerText());
       assert.notStrictEqual(second, first);
+      const isAt = (name: string) => asked(() => rows.locator("a[aria-current]:focus", { hasText: name }).waitFor());
       yield* press("j");
       yield* shows(second);
+      yield* isAt(second);
       yield* press("k");
       yield* shows(first);
+      yield* isAt(first);
 
       // Nobody is told and no money goes back, so that it can be undone.
       yield* press("r");
