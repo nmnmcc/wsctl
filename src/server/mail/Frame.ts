@@ -10,6 +10,7 @@ import { Array, Option, pipe, String } from "effect";
 import type { Language } from "#domain/Language";
 import { type Corners, isPicture, paperLogoOf, type Shown } from "#domain/Look";
 import type { Settings } from "#domain/Settings";
+import { piecesOf } from "#localization/Unparted";
 import { badOf, type Scheme, schemeOf } from "#style/Colors";
 
 import { shown } from "../look/Address.ts";
@@ -213,14 +214,18 @@ const previewed = (preview: string): string =>
 
 const atNight = "@media (prefers-color-scheme: dark)";
 
-/** Words and numbers with a hyphen, such as that of an invoice, as far as each finds room on a telephone. */
-const hyphened = /(?<![\p{L}\p{N}-])(?=[\p{L}\p{N}-]{3,16}(?![\p{L}\p{N}-]))[\p{L}\p{N}]+(?:-[\p{L}\p{N}]+)+/gu;
-
-/** Has no line end within one of them. Every text in the HTML is escaped, so that only its tags have such brackets. */
+/** Has no line end within what stays whole. Every text in the HTML is escaped, so that only its tags have such brackets. */
 const unparted = (html: string): string =>
   Array.join(
     Array.map(String.split(html, /(<[^>]*>)/u), (part, index) =>
-      index % 2 === 0 ? String.replaceAll(hyphened, '<span style="white-space: nowrap">$&</span>')(part) : part,
+      index % 2 === 0
+        ? Array.join(
+            Array.map(piecesOf(part), (piece, at) =>
+              at % 2 === 0 ? piece : `<span style="white-space: nowrap">${piece}</span>`,
+            ),
+            "",
+          )
+        : part,
     ),
     "",
   );

@@ -24,6 +24,7 @@ import { orUtc } from "#domain/Zones";
 
 import { kept } from "./Kept.ts";
 import type { Count } from "./Plural.ts";
+import { withUnits } from "./Unparted.ts";
 
 export interface Reader {
   readonly language: Language;
@@ -113,6 +114,12 @@ const isNumeric = (text: string): text is `${number}` => Option.isSome(Number.pa
 /** What a time is made of stays in one line, such as "10:08 am". */
 const unbroken = String.replaceAll(/(?<=\d)\s(?=(?:[ap]\.?m|h)\b)|(?<=\d\sh)\s(?=\d)/giu, "\u00a0");
 
+/** Letters and signs that have room of their own. Beside a word of Chinese, all others have a space. */
+const roomy = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\u3000-\u303F\uFF00-\uFFEF“”‘’]/u;
+
+/** Those that are called after another country in full, as nobody writes in an address, and not every browser either. */
+const knownInShort: ReadonlyArray<string> = ["HK", "MO"];
+
 /** A line ends between the days of a span, and not within one of them, such as "18 Jan 2027". */
 const inWholeDays = (parts: ReadonlyArray<Intl.DateTimeRangeFormatPart>): string =>
   Array.join(
@@ -196,6 +203,27 @@ const build = (reader: Reader) => {
       "",
     );
   const lists = new Intl.ListFormat(locale, { type: "conjunction" });
+  /** Names in a sentence. The word before the last is one of the language, or a sign. */
+  const listed = (items: Iterable<string>): string => {
+    const parts = lists.formatToParts(items);
+    const beside = (index: number, isRoomy: (text: string) => boolean) =>
+      Option.match(Array.get(parts, index), { onNone: () => "", onSome: ({ value }) => (isRoomy(value) ? "" : " ") });
+    return Array.join(
+      Array.map(parts, ({ type, value }, index) =>
+        type === "literal" && /\p{Script=Han}/u.test(value)
+          ? Array.join(
+              [
+                beside(index - 1, (text) => roomy.test(String.takeRight(1)(text))),
+                value,
+                beside(index + 1, (text) => roomy.test(String.takeLeft(1)(text))),
+              ],
+              "",
+            )
+          : value,
+      ),
+      "",
+    );
+  };
   const regions = new Intl.DisplayNames(locale, { type: "region" });
   const currencies = new Intl.DisplayNames(locale, { type: "currency" });
   const collator = new Intl.Collator(locale, { numeric: true });
@@ -243,10 +271,7 @@ const build = (reader: Reader) => {
     const { days: wholeDays, hours, minutes: wholeMinutes } = Duration.parts(took);
     if (seconds >= 3600 && wholeDays < 2) {
       // Whoever reads of an outage wants to know the minutes.
-      return lists.format([
-        lasting("hour")(24 * wholeDays + hours),
-        ...(wholeMinutes === 0 ? [] : [minutes(wholeMinutes)]),
-      ]);
+      return listed([lasting("hour")(24 * wholeDays + hours), ...(wholeMinutes === 0 ? [] : [minutes(wholeMinutes)])]);
     }
     const rounded = { maximumFractionDigits: 1 };
     // An answer is told in few letters, as it is compared with others. What people wait for is told in words.
@@ -286,13 +311,15 @@ const build = (reader: Reader) => {
       duration(Duration.minutes(Math.max(1, Math.round(Duration.toMinutes(DateTime.distance(from, until)))))),
     /** The size of a file or of many, rounded up where it is small. */
     fileSize: (bytes: number): string =>
-      bytes < 2 ** 20
-        ? kilobytes.format(Math.ceil(bytes / 2 ** 10))
-        : bytes < 2 ** 30
-          ? megabytes.format(bytes / 2 ** 20)
-          : bytes < 2 ** 40
-            ? gigabytes.format(bytes / 2 ** 30)
-            : terabytes.format(bytes / 2 ** 40),
+      withUnits(
+        bytes < 2 ** 20
+          ? kilobytes.format(Math.ceil(bytes / 2 ** 10))
+          : bytes < 2 ** 30
+            ? megabytes.format(bytes / 2 ** 20)
+            : bytes < 2 ** 40
+              ? gigabytes.format(bytes / 2 ** 30)
+              : terabytes.format(bytes / 2 ** 40),
+      ),
     rate: (rate: Rate.Rate): string => percents.format(rate / Rate.whole),
     /** A percentage without its sign, in a field to fill in. */
     percentage: (rate: Rate.Rate): string => plain.format((rate / Rate.whole) * 100),
@@ -313,8 +340,13 @@ const build = (reader: Reader) => {
     /** The same where its currency is said elsewhere, such as in a field to fill in. */
     unitAmount: (price: UnitPrice, { decimals }: Currency): string =>
       written(Amount.Amount.make(price), { decimals, finer: finerDecimals }, null),
+    /** What is measured in, such as GB. */
+    unitOfQuantity: Array.join(
+      Array.flatMap(quantities.formatToParts(1), ({ type, value }) => (type === "unit" ? [value] : [])),
+      "",
+    ),
     /** How much of something was used. */
-    quantity: (quantity: Quantity): string => quantities.format(quantity / 1000),
+    quantity: (quantity: Quantity): string => withUnits(quantities.format(quantity / 1000)),
     /** An amount where its currency is said elsewhere, such as in a field to fill in. */
     amount: ({ amount, currency: { decimals } }: Money): string => written(amount, { decimals, finer: 0 }, null),
     day: dated,
@@ -332,9 +364,13 @@ const build = (reader: Reader) => {
     /** The name of the day of the week, in full or in few letters. Only the calendar needs it. */
     weekday: (day: CalendarDate.CalendarDate, length: "long" | "short"): string =>
       new Intl.DateTimeFormat(locale, { weekday: length, ...utc }).format(midnight(day)),
-    /** Days of the week that follow each other, by their names. */
-    weekdays: ({ from, until }: Span): string =>
-      new Intl.DateTimeFormat(locale, { weekday: "long", ...utc }).formatRange(midnight(from), midnight(until)),
+    /** Days of the week that follow each other, by their names. Brazil says “feira” once, for all of them. */
+    weekdays: ({ from, until }: Span): string => {
+      const names = new Intl.DateTimeFormat(locale, { weekday: "long", ...utc });
+      return language === "pt-BR" && from !== until
+        ? `${String.replace("-feira", "")(names.format(midnight(from)))} a ${names.format(midnight(until))}`
+        : names.formatRange(midnight(from), midnight(until));
+    },
     /** A time of the day. */
     clock: (time: ClockTime): string =>
       unbroken(
@@ -408,8 +444,12 @@ const build = (reader: Reader) => {
       String.slice(0, 16)(DateTime.formatIsoOffset(DateTime.setZone(instant, zone))),
     parseLocalTime: (text: string): Option.Option<DateTime.Utc> =>
       Option.map(DateTime.makeZoned(text, { timeZone: zone, adjustForTimeZone: true }), DateTime.toUtc),
-    list: (items: Iterable<string>): string => lists.format(items),
-    country: (code: CountryCode): string => regions.of(code) ?? code,
+    list: listed,
+    country: (code: CountryCode): string =>
+      (Array.contains(knownInShort, code)
+        ? new Intl.DisplayNames(locale, { type: "region", style: "short" })
+        : regions
+      ).of(code) ?? code,
     currency: (code: CurrencyCode): string => currencies.of(code) ?? code,
     /** The name of a language by its code of ISO 639. Few pages need it, so that nobody else waits for its making. */
     language: (code: string): string => new Intl.DisplayNames(locale, { type: "language" }).of(code) ?? code,

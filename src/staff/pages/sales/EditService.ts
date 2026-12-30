@@ -148,7 +148,7 @@ export const EditService = Html.component({
                 },
                 said?._tag === "Missing" && Notice(h, "bad", records.missing),
                 said?._tag === "Unanswered" &&
-                  Trouble(h, texts, server === null ? "" : format.host(server.hostname), said.trouble),
+                  Trouble(h, { texts, words }, server === null ? "" : format.host(server.hostname), said.trouble),
                 RecordTable(
                   h,
                   words,

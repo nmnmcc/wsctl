@@ -64,7 +64,7 @@ export const TransferEntry = <M>(
           authCode: fields.cell("authCode"),
           language: fields.cell("language"),
         }),
-        ExtraFields(h, words, texts, fields, look, { name: written.value, extras: fields.cell("extras") }),
+        ExtraFields(h, words, fields, look, { name: written.value, extras: fields.cell("extras") }),
         RegistryRecord(h, {
           key: "way",
           props: { name: written.value },

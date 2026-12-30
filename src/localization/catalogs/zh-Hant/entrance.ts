@@ -11,7 +11,7 @@ export const entrance: Entrance = {
     mailCodeHint: "使用電子郵件驗證碼登入，無需密碼",
     withPassword: "以密碼登入",
     reset: "重設密碼",
-    register: "新增帳戶",
+    register: "註冊",
     customers: "客戶登入",
   },
   code: {

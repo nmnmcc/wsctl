@@ -1176,7 +1176,7 @@ layer(Post.layer, { buildPerTest: true })("Mails about projects", (test) => {
       yield* World.work;
 
       const [named, added, done] = yield* lettersTo("grace");
-      assert.strictEqual(named?.subject, "Ada nennt Sie: Shop relaunch");
+      assert.strictEqual(named?.subject, "Ada hat Sie erwähnt: Shop relaunch");
       assert.include(named?.text, "@Grace, @Alan: could you check the <b>copy</b>?");
       assert.include(named?.html, "could you check the &lt;b&gt;copy&lt;/b&gt;?");
       assert.include(added?.text, "Aufgabe „Proofread the copy“ zum Projekt „Shop relaunch“ hinzugefügt");

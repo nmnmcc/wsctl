@@ -266,7 +266,7 @@ export const ImportPackages = Html.component({
                         { label: own.packages },
                         Loaded(h, words, h.queries.packages, (seen) =>
                           seen._tag === "Unanswered"
-                            ? Trouble(h, texts, seen.server.hostname, seen.trouble)
+                            ? Trouble(h, { texts, words }, seen.server.hostname, seen.trouble)
                             : rows(fields, seen.packages, value),
                         ),
                       ),

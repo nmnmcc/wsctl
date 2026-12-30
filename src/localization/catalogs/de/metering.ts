@@ -6,6 +6,7 @@ export const metering: MeteringWords = {
   used: "Verbraucht",
   included: "Enthalten",
   includedMonthly: "Im Monat enthalten",
+  perUnit: (price: string, unit: string) => `${price} / ${unit}`,
   beyond: (price: string, quantity: string) => `${price} über ${quantity}`,
   cost: "Kosten",
   untilNow: "Dieser Monat bis jetzt",

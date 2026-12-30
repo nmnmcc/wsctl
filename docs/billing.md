@@ -444,7 +444,7 @@ nobody was invoiced at a new price, it is yours to change:
 
 - **Edit** gives it other prices, another day or another reason. If the mails are out, everybody whom it is for gets a new one, so that it
   counts as many days later again as your notice says.
-- **Withdraw** takes it back.
+- **Withdraw change** takes it back.
 
 Nobody is told that a price stays as it is after all. If the mails are out, [write to these
 customers](mail.md#write-to-customers). **Schedule again** on the page of one that was withdrawn begins another one with the same terms,
@@ -895,7 +895,7 @@ long as there are any. Contacts see of it what they may see.
 
 ### The list of products
 
-**Products** has everything that a customer has and had: websites, other services and domains. A website is a service with a
+**My products** has everything that a customer has and had: websites, other services and domains. A website is a service with a
 domain whose product is **Web hosting** or **Reseller hosting**. Each has its plan with its add-ons, how much space it uses, until when it is
 paid, whether it renews itself and what it costs. What has ended stays, with the day on which it did. The list can be narrowed
 down by plan, status and renewal, searched, and kept as a CSV file.
@@ -988,7 +988,7 @@ There they can enter another address for the receipt, such as that of their book
 with the invoices as files and no link into the account. Those of the account still get theirs, nothing about the account or its contacts changes,
 and wsctl forgets the address once the receipt is sent, when the payment fails or another one is begun, and after 60 days at the latest.
 
-Staff can ask for it as well. **One payment with others** on the page of an invoice lists what else the customer has not paid,
+Staff can ask for it as well. **One payment with other invoices** on the page of an invoice lists what else the customer has not paid,
 with a sum of what is ticked, and money at your bank that is probably from them. From there staff mail a
 [link](#when-somebody-else-pays) to the customer, who finds the payment in their account as well, or to anybody else who
 pays. They say for how long it is good and whether the invoices are attached, and without a recipient they get the link to pass
@@ -1502,7 +1502,7 @@ name servers for an extension, a product or a server hold for what comes from th
 
 ### The search for a domain
 
-**Domains** in the store has the prices of all extensions: for a registration, a transfer and a renewal, and for the redemption,
+**Find a domain** in the menu has the prices of all extensions: for a registration, a transfer and a renewal, and for the redemption,
 which is a renewal with the fee that is due [once the registry has shut the domain](#domains-that-expire). A search shows the name
 with each extension, and below it names that come near to it. All of them are there at once, and each says whether it is available
 as soon as its registry has answered. Customers narrow them down by extension, status and length.
@@ -1958,7 +1958,7 @@ Without the setting, customers write a ticket as about anything else.
 - **Delete draft** takes a draft away as if it had never been written. It needs the permission to **Delete** in billing.
   Only a draft can be deleted: an invoice that was issued is cancelled or taken back with a credit note, and a payment
   is [taken out of the books](#refunds).
-- **Merge with others**, on the same page as [one payment for several](#several-invoices-at-once), makes one invoice of those that
+- **Merge with other invoices**, on the same page as [one payment for several](#several-invoices-at-once), makes one invoice of those that
   are ticked. The others are cancelled with credit notes. What was paid for them pays the new one, which is due when the first of them was, but not before today. wsctl
   charges a stored card for it by itself only if it would have done so for all of them.
 
@@ -2934,7 +2934,7 @@ is paid with the same button.
 Whoever accepts a quote can give the number of their own order, and so can a company at the checkout. The invoices name
 it as **Purchase order number**, on paper and in electronic invoices, and keep it when they are merged or split.
 
-Staff can **Put on hold**, **Mark as lost** or **Withdraw** a quote that was sent, and the customer can decline it. Then
+For staff a quote that was sent has **Put on hold**, **Mark as lost** and **Withdraw quote**, and the customer can decline it. Then
 nobody can accept it, until it is sent again. One that was accepted cannot change any more.
 
 A quote that was sent can still be changed, and changes for its reader too. If that happens while somebody has it open, they see

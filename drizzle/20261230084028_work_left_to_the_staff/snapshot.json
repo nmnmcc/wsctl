@@ -1,0 +1,99 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "ddd4cca5-9307-4ced-94f6-3e24dff4878c",
+  "prevIds": [
+    "19b82029-b527-423f-9766-455eaf938c69",
+    "20ce7ea2-8ee2-4f17-a7b1-e2df5ae4bf82"
+  ],
+  "footprints": [
+    {
+      "statementType": "alter_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "hand_work"
+      ],
+      "writes": [
+        "s|enum|public.hand_work"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "todos"
+      ],
+      "writes": [
+        "s|ck|public.todos.todos_work_of_domain",
+        "n|ck|public.todos.todos_work_of_domain",
+        "e|ck|public.todos.todos_work_of_domain",
+        "n|con|public.todos.todos_work_of_domain"
+      ],
+      "reads": [
+        "n|tbl|public.todos",
+        "n|sch|public",
+        "e|col|public.todos.work",
+        "e|col|public.todos.about"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "todos"
+      ],
+      "writes": [
+        "s|ck|public.todos.todos_work_of_record",
+        "n|ck|public.todos.todos_work_of_record",
+        "e|ck|public.todos.todos_work_of_record",
+        "n|con|public.todos.todos_work_of_record"
+      ],
+      "reads": [
+        "n|tbl|public.todos",
+        "n|sch|public",
+        "n|col|public.todos.work",
+        "n|col|public.todos.about",
+        "n|col|public.todos.text"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "todos",
+        "name": "todos_work_of_record",
+        "value": "\"work\" is null or coalesce(\"about\" ->> '_tag', '') =\n        case when \"work\"::text in ('suspend', 'unsuspend', 'terminate', 'change') then 'Service' else 'Domain' end",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "drop",
+      "key": "checks\u0000[\"public\",\"todos\",\"todos_work_of_domain\"]"
+    },
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"public\",\"hand_work\"]",
+      "set": {
+        "values": [
+          "register",
+          "transfer",
+          "renew",
+          "giveBack",
+          "suspend",
+          "unsuspend",
+          "terminate",
+          "change"
+        ]
+      }
+    }
+  ]
+}

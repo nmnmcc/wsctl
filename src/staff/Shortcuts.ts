@@ -10,7 +10,7 @@ import { hasCommandKey, type System } from "#domain/Sessions";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
 import * as Navigation from "./Navigation.ts";
-import type { StaffRoute } from "./routes.ts";
+import { StaffRoute } from "./routes.ts";
 
 /** Where keys lead from a page. */
 export const leadingFor = (session: Navigation.Session, route: StaffRoute) => {
@@ -59,8 +59,9 @@ const onlyHere = ({ overview, sales, support, titles }: StaffTexts, route: Staff
     : null;
 };
 
-/** What the keys do that are pressed together or after each other, and other keys that do the same. */
+/** What the keys do that are pressed together or after each other, and other keys that do the same, as long as any does. */
 const Row = <M>(h: Html.H<M>, name: string, ...ways: ReadonlyArray<ReadonlyArray<string>>) =>
+  Array.isReadonlyArrayNonEmpty(ways) &&
   h.div
     .key(name)
     .children(
@@ -81,9 +82,11 @@ export const KeyList = <M>(
   const { entered, made } = Navigation.madeBy(session, route);
   const here = onlyHere(texts, route);
   const command = (key: string) => commandKeys(texts, session.system, key);
+  /** Keys that are pressed alone, or after each other, for whoever has not switched them off. */
+  const single = (...pressed: ReadonlyArray<string>) => (session.singleKeys ? [pressed] : []);
   const leading = (all: ReadonlyArray<Pick<Navigation.Making, "keys" | "tag">>) =>
     Array.flatMap(all, ({ keys: pressed, tag }) =>
-      pressed === undefined ? [] : [Row(h, texts.titles[tag], Array.map(pressed, String.toUpperCase))],
+      pressed === undefined ? [] : [Row(h, texts.titles[tag], ...single(...Array.map(pressed, String.toUpperCase)))],
     );
   return h.dialog
     .class("panel")
@@ -103,33 +106,36 @@ export const KeyList = <M>(
           h.section.children(
             h.h3(keys.list),
             h.dl.children(
-              Row(h, keys.next, ["J"]),
-              Row(h, keys.previous, ["K"]),
+              Row(h, keys.next, ...single("J"), ["↓"]),
+              Row(h, keys.previous, ...single("K"), ["↑"]),
               Row(h, keys.ends, ["Home"], ["End"]),
               Row(h, keys.open, ["Enter"]),
-              Row(h, keys.tick, ["X"]),
-              Row(h, keys.range, ["⇧", "X"]),
-              Row(h, common.several.deed, [barKey]),
-              Row(h, texts.overview.queue.assign, ["A"]),
-              Row(h, common.undo, ["Z"]),
+              Row(h, keys.tick, ...single("X")),
+              Row(h, keys.range, ...single("⇧", "X")),
+              Row(h, common.several.deed, ...single(barKey)),
+              Row(h, texts.overview.queue.assign, ...single("A")),
+              Row(h, common.undo, ...single("Z")),
             ),
           ),
           h.section.children(
             h.h3(keys.everywhere),
             h.dl.children(
-              Row(h, texts.search.label, command("K"), ["/"]),
+              Row(h, texts.search.label, command("K"), ...single("/")),
               Row(h, keys.send, command("Enter")),
               Row(h, common.close, ["Esc"]),
               ...leading([...made, ...entered]),
-              Row(h, keys.title, command("/")),
+              Row(h, keys.title, command("/"), ...single("?")),
             ),
           ),
           here !== null &&
+            session.singleKeys &&
             h.section.children(
               h.h3(here.title),
               h.dl.children(...Array.map(here.rows, ([name, key]) => Row(h, name, [String.toUpperCase(key)]))),
             ),
-          h.section.children(h.h3(keys.jumps), h.dl.children(...leading(Navigation.jumpsFor(session)))),
+          session.singleKeys &&
+            h.section.children(h.h3(keys.jumps), h.dl.children(...leading(Navigation.jumpsFor(session)))),
         ),
+      h.p(h.a.attr("href", StaffRoute.Profile.href()).children(texts.profile.own.singleKeys)),
     );
 };

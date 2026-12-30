@@ -23,7 +23,7 @@ export const vocabulary: Messages["vocabulary"] = {
     planned: "Scheduled",
     told: "Answered",
     declined: "Declined",
-    withdrawn: "Withdrawn",
+    withdrawn: "Cancelled",
     erased: "Erased",
   },
   erasureGround: {
@@ -41,6 +41,17 @@ export const vocabulary: Messages["vocabulary"] = {
     biennially: "Every 2 years",
     triennially: "Every 3 years",
   },
+  price: {
+    free: () => "free",
+    onetime: (price) => `${price} once`,
+    monthly: (price) => `${price} / month`,
+    quarterly: (price) => `${price} / 3 months`,
+    semiannually: (price) => `${price} / 6 months`,
+    annually: (price) => `${price} / year`,
+    biennially: (price) => `${price} / 2 years`,
+    triennially: (price) => `${price} / 3 years`,
+  },
+  priceOfYears: (price, years) => `${price} / ${years} years`,
   customerStatus: {
     active: "Active",
     inactive: "Inactive",
@@ -225,7 +236,7 @@ export const vocabulary: Messages["vocabulary"] = {
     received: "Payment received",
     returned: "Returned",
     commission: "Commission",
-    paidOut: "Paid out",
+    paidOut: "Payout",
     adjusted: "Adjustment",
   },
   documentKind: {
@@ -262,7 +273,7 @@ export const vocabulary: Messages["vocabulary"] = {
     withdrawn: "Withdrawn",
     expired: "Expired",
   },
-  payoutState: { waiting: "To be sent", paid: "Sent", declined: "Declined", withdrawn: "Withdrawn" },
+  payoutState: { waiting: "To be sent", paid: "Sent", declined: "Declined", withdrawn: "Cancelled" },
   disputeState: { answer: "Response needed", waits: "Waiting", won: "Won", lost: "Lost" },
   disputeCause: {
     unauthorized: "Payment not authorised",
@@ -672,6 +683,17 @@ export const vocabulary: Messages["vocabulary"] = {
     sweep: "Unused files deleted",
     move: "File moves resumed",
     backup: "Backups started",
+  },
+  leftWork: {
+    register: (domain) => `Register ${domain}`,
+    transfer: (domain) => `Transfer ${domain}`,
+    renew: (domain) => `Renew ${domain}`,
+    giveBack: (domain) => `Return ${domain} to the registrar`,
+    create: (name) => `Set up ${name}`,
+    suspend: (name) => `Suspend ${name}`,
+    unsuspend: (name) => `Resume ${name}`,
+    terminate: (name) => `Terminate ${name}`,
+    change: (name) => `Change ${name}`,
   },
   task: {
     create: "Set up a service",

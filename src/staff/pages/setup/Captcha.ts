@@ -139,6 +139,7 @@ export const Captcha = Html.component({
                 ]),
                 Columns(
                   h,
+                  words,
                   own.stopped,
                   Array.map(days, ({ day, ...checks }) => ({
                     label: format.day(day),

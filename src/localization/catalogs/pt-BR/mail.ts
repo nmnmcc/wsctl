@@ -82,8 +82,7 @@ export const mail: Messages["mail"] = {
   fault: "Erro no wsctl; detalhes no log do programa",
   undelivered: (failed, of) => `${failed} de ${of} e-mails não entregues`,
   taxes: { in: (price) => `${price} com impostos`, out: (price) => `${price} sem impostos` },
-  repriced: ({ cycle, next, now }) =>
-    cycle === null ? `${next} em vez de ${now}` : `${next} em vez de ${now} (${cycle})`,
+  repriced: ({ next, now }) => `${next} em vez de ${now}`,
   renewal: {
     automatic: (price) => `Ativada, ${price}`,
     paid: "Paga",
@@ -119,7 +118,7 @@ export const mail: Messages["mail"] = {
     second_steps_removed: "acesso em duas etapas removido",
     let_in: "acesso autorizado por outro dispositivo, sem a segunda etapa",
   },
-  onceArrived: "A ativação segue assim que o pagamento chegar.",
+  onceArrived: "Ativaremos o serviço assim que o pagamento for confirmado.",
   respite: {
     Later: (day) => `vencimento adiado para ${day}`,
     Payment: (day) => `pagamento aguardado até ${day}`,

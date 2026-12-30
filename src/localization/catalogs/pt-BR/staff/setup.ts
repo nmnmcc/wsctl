@@ -388,7 +388,7 @@ export const setup: StaffTexts["setup"] = {
     page: "Página",
     pages: {
       home: "Página inicial",
-      overview: "Página inicial, com login",
+      overview: "Página inicial da conta",
       store: "Produtos",
       cart: "Carrinho",
       signIn: "Entrar",
@@ -717,7 +717,7 @@ export const setup: StaffTexts["setup"] = {
         resolve: "Nome do host",
         connect: "Porta",
         certificate: "Certificado",
-        enter: "Login",
+        enter: "Acesso",
       },
       good: "Correto",
       bad: "Falha",

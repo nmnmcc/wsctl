@@ -9,6 +9,7 @@ import { type Due, type QueueEntry, type QueueInFile, Waiting } from "#domain/Wo
 import { disputeReason } from "#localization/Disputed";
 import { purchasesName } from "#localization/Purchases";
 import { troubleText } from "#localization/Refusals";
+import { todoTitle } from "#localization/TodoTitle";
 
 import { encode } from "./Csv.ts";
 import * as Modules from "./Modules.ts";
@@ -73,7 +74,7 @@ const saidOf = (wording: Wording, { contents, record, what }: QueueEntry): Said 
     }),
     TaxReturn: ({ name, span }) => ({ subject: name, contents: format.span(span) }),
     Permission: ({ asker }) => ({ subject: asker.name }),
-    Todo: ({ title }) => ({ subject: title, contents: subject }),
+    Todo: ({ title }) => ({ subject: todoTitle(wording, title), contents: subject }),
     Failure: ({ subject: about, task, trouble }) => ({
       subject: vocabulary.task[task],
       // Of a mail that is only the name by which wsctl knows its kind.

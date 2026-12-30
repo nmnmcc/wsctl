@@ -709,7 +709,7 @@ export const sales: StaffTexts["sales"] = {
     premiumRenewal: "Kosten einer Verlängerung beim Registrar",
     nameservers: "Nameserver",
     nameserversHint: "Mindestens zwei, einer je Zeile",
-    registrant: "Domaininhaber/-in",
+    registrant: "Domaininhaber/‑in",
     notices: {
       title: "Ablaufhinweise",
       none: "Keine Hinweise",

@@ -182,6 +182,7 @@ export const Renewals = Html.component({
                       },
                       Columns(
                         h,
+                        words,
                         own.monthly(sum.value.currency.code),
                         Array.map(months, ({ month, prices }) => {
                           const due = Option.getOrElse(sumOf(prices), () => ({ ...sum.value, amount: Amount.zero }));

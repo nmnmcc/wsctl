@@ -13,5 +13,4 @@ export const home: CustomerTexts["home"] = {
   renewal: "續費",
   noTickets: "沒有未解決的工單",
   endsOn: (day: string) => `${day} 終止`,
-  allOffers: "全部",
 };

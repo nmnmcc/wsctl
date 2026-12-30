@@ -12,6 +12,7 @@ import {
   type TakenStep,
 } from "#domain/Connections";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
+import { answerText } from "#localization/Refusals";
 
 import { modulePlace } from "../../Links.ts";
 import { StaffRoute } from "../../routes.ts";
@@ -66,13 +67,13 @@ const moods = {
 /** Its state, and what the other system says if it does not work, or until when it will. */
 export const State = <M>(
   h: Html.H<M>,
-  { format }: Wording,
+  { format, messages }: Wording,
   { connections: own }: StaffTexts,
   { secretEndsOn, state, trouble }: Pick<ConnectionView, "secretEndsOn" | "state" | "trouble">,
 ) =>
   h.div.children(
     Status(h, moods[state], own.states[state]),
-    state === "failing" && trouble !== null && h.div.class("faint small").children(trouble),
+    state === "failing" && trouble !== null && h.div.class("faint small").children(answerText(messages, trouble)),
     state === "ending" &&
       secretEndsOn !== null &&
       h.div.class("faint small").children(own.validUntil(format.day(secretEndsOn))),
@@ -81,7 +82,7 @@ export const State = <M>(
 /** What a test has asked, one after the other, with what came of it and how long it took. */
 export const Steps = <M>(
   h: Html.H<M>,
-  { format }: Wording,
+  { format, messages }: Wording,
   own: StaffTexts["connections"],
   steps: ReadonlyArray<TakenStep>,
 ) =>
@@ -97,7 +98,13 @@ export const Steps = <M>(
               h.div
                 .class("faint small")
                 .children(
-                  trouble ?? (said === null ? "" : said._tag === "Text" ? said.text : format.money(said.money)),
+                  trouble !== null
+                    ? answerText(messages, trouble)
+                    : said === null
+                      ? ""
+                      : said._tag === "Text"
+                        ? said.text
+                        : format.money(said.money),
                 ),
           ),
           h.span.class("faint small").children(format.duration(Duration.millis(took))),
@@ -121,7 +128,9 @@ export const LastTest = <M>(
       : h.div
           .class("row-apart")
           .children(
-            test.trouble === null ? Status(h, "good", own.passed) : Status(h, "bad", test.trouble),
+            test.trouble === null
+              ? Status(h, "good", own.passed)
+              : Status(h, "bad", answerText(words.messages, test.trouble)),
             h.span.class("faint small").children(words.format.duration(Duration.millis(test.took))),
           ),
     // One alone says no more than the test.

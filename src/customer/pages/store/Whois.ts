@@ -15,7 +15,6 @@ import { Words } from "#components/Words";
 import { extensionOf } from "#domain/Text";
 import { type DomainRecord, transferChecks } from "#domain/Whois";
 
-import * as Navigation from "../../Navigation.ts";
 import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
@@ -38,7 +37,7 @@ export const Whois = Html.component({
     init: () => null,
     update: ($) => $.model,
     view: (h) => {
-      const { texts, visit, words } = h.reads;
+      const { texts, words } = h.reads;
       const { store } = texts;
       const { name } = h.props.route.params;
       const { whois } = words.messages.registry;
@@ -109,7 +108,7 @@ export const Whois = Html.component({
             h.div.class("stack").children(
               Path(h, words, [
                 {
-                  label: Navigation.nameOf(texts, visit.session, "DomainSearch"),
+                  label: texts.titles.DomainSearch,
                   href: CustomerRoute.DomainSearch.href(),
                 },
               ]),

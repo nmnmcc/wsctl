@@ -14,6 +14,7 @@ import type { Shares } from "#domain/Tax";
 
 import { counted, during, named } from "./Counted.ts";
 import type { Messages } from "./Messages.ts";
+import { priceWithTerm } from "./Priced.ts";
 import { printedLines } from "./Shown.ts";
 import type { Words } from "./Words.ts";
 
@@ -36,17 +37,12 @@ export const linesOf = (
 export const detailsOf = (
   { details, product, renewal }: Pick<QuoteView["lines"][number], "details" | "product" | "renewal">,
   { currency }: Pick<QuoteView, "currency">,
-  { format, messages }: Pick<Words<Pick<Messages, "invoice" | "vocabulary">>, "format" | "messages">,
+  words: Pick<Words<Pick<Messages, "invoice" | "vocabulary">>, "format" | "messages">,
 ): ReadonlyArray<string> => [
   ...(details === "" ? [] : [details]),
   ...(product === null || renewal === null
     ? []
-    : [
-        messages.invoice.priceThen(
-          format.money({ amount: renewal, currency }),
-          messages.vocabulary.cycle[product.cycle],
-        ),
-      ]),
+    : [words.messages.invoice.priceThen(priceWithTerm(words, { amount: renewal, currency }, product.cycle))]),
 ];
 
 interface Grouping {

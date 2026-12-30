@@ -85,7 +85,7 @@ layer(Post.layer, { buildPerTest: true })("Whoever has ordered something", (test
       const { text } = yield* Post.letterTo(email);
       const reference = `Payment reference: ${invoice.number ?? ""}`;
       for (const said of [
-        "Hello Asha Rao,\n\nThank you for the order.",
+        "Hello Asha Rao,\n\nThank you for your order.",
         "Balance due: US$10.00",
         "Due date: ",
         "Account holder: Example Hosting\nIBAN: DE02 1203 0000 0000 2020 51\n",

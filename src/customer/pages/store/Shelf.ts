@@ -12,18 +12,15 @@ import type { Wording } from "#components/Words";
 import type { Currency } from "#domain/Money";
 import type { Offer, StoreExtra, StoreGroup, StoreProduct } from "#domain/Store";
 import type { CustomerTexts } from "#localization/catalogs/en/customer/index";
+import { priceWithTerm } from "#localization/Priced";
 
 import { CustomerRoute } from "../../routes.ts";
 
 export type StoreTexts = CustomerTexts["store"];
 
-/** What something costs and how often, such as "€5.00 per month". */
-export const priceOf = (
-  { format }: Wording,
-  { price: per }: StoreTexts,
-  currency: Currency,
-  { cycle, price }: Pick<Offer, "cycle" | "price">,
-): string => per[cycle](format.money({ amount: price, currency }));
+/** What something on sale costs, and how often. */
+export const priceOf = (words: Wording, currency: Currency, { cycle, price }: Pick<Offer, "cycle" | "price">): string =>
+  priceWithTerm(words, { amount: price, currency }, cycle);
 
 /** How long it is to be paid for, and how long it lasts, where that has an end. */
 export const Limits = <M>(
@@ -147,7 +144,7 @@ export const Compared = <M>(
               { text: value === null ? name.text : texts.trait(name.text, value.text), lang: foreign(words, name) },
               (product) =>
                 Array.contains(having, product.id)
-                  ? h.span(priceOf(words, texts, currency, offerOf(offers)))
+                  ? h.span(priceOf(words, currency, offerOf(offers)))
                   : Lacking(h, texts),
             ),
           ),

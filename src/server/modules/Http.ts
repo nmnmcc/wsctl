@@ -3,7 +3,20 @@
  * of them end in time, no answer fills the memory, and no failure repeats an
  * address or a header, which may hold a secret.
  */
-import { ByteSize, Context, Effect, Exit, Function, Option, Result, Schema, type Scope, Stream, String } from "effect";
+import {
+  ByteSize,
+  Context,
+  Effect,
+  Exit,
+  Function,
+  Option,
+  Result,
+  Schema,
+  type Scope,
+  Stream,
+  String,
+  Struct,
+} from "effect";
 import {
   type Headers,
   HttpClient,
@@ -14,6 +27,7 @@ import {
 
 import { Fingerprint } from "#domain/Servers";
 import type { HostName } from "#domain/Text";
+import { type Unanswered, unanswered } from "#domain/Unanswered";
 
 import { calls, measured } from "../Measures.ts";
 import * as Outages from "../Outages.ts";
@@ -61,22 +75,23 @@ export interface Answer {
 }
 
 /** What the usual codes of Node.js mean. It uses them for whatever went wrong between two machines. */
-const meanings: Readonly<Record<string, string>> = {
-  ECONNREFUSED: "refuses the connection",
-  ECONNRESET: "has closed the connection",
-  UND_ERR_SOCKET: "has closed the connection",
-  EAI_AGAIN: "could not be looked up",
-  ENOTFOUND: "is not known",
-  EHOSTUNREACH: "cannot be reached",
-  ENETUNREACH: "cannot be reached",
-  ETIMEDOUT: "does not answer",
-  UND_ERR_CONNECT_TIMEOUT: "does not answer",
-  UND_ERR_HEADERS_TIMEOUT: "does not answer in time",
-  UND_ERR_BODY_TIMEOUT: "does not answer in time",
-  CERT_HAS_EXPIRED: "shows a certificate that has expired",
-  DEPTH_ZERO_SELF_SIGNED_CERT: "shows a certificate that it has signed itself",
-  ERR_TLS_CERT_ALTNAME_INVALID: "shows a certificate for another name",
-};
+const meanings = {
+  ECONNREFUSED: "refuses",
+  ECONNRESET: "closes",
+  UND_ERR_SOCKET: "closes",
+  EAI_AGAIN: "notLookedUp",
+  ENOTFOUND: "unknown",
+  EHOSTUNREACH: "outOfReach",
+  ENETUNREACH: "outOfReach",
+  ETIMEDOUT: "silent",
+  UND_ERR_CONNECT_TIMEOUT: "silent",
+  UND_ERR_HEADERS_TIMEOUT: "slow",
+  UND_ERR_BODY_TIMEOUT: "slow",
+  CERT_HAS_EXPIRED: "expired",
+  DEPTH_ZERO_SELF_SIGNED_CERT: "selfSigned",
+  ERR_TLS_CERT_ALTNAME_INVALID: "otherName",
+} as const satisfies Readonly<Record<string, Unanswered>>;
+const isKnown = Schema.is(Schema.Literals(Struct.keys(meanings)));
 
 /** The host of an address. The rest of it may hold a secret. */
 const hostOf = (url: string): string => URL.parse(url)?.host ?? "";
@@ -84,9 +99,9 @@ const hostOf = (url: string): string => URL.parse(url)?.host ?? "";
 /** Why a host was not reached, in words, with the code by which one finds more. The message of the cause may hold a secret. */
 const failureAt = (host: string, cause: unknown): string => {
   const known = Option.getOrNull(Schema.decodeUnknownOption(Schema.Struct({ code: Schema.String }))(cause));
-  if (known === null) return `The connection to ${host} failed.`;
+  if (known === null) return unanswered("disconnected", { host });
   const { code } = known;
-  return `${host} ${meanings[code] ?? "could not be asked"} (${code}).`;
+  return unanswered(isKnown(code) ? meanings[code] : "notAsked", { host, code });
 };
 
 /** Measures a call. Of its address only the host is told, as the rest may hold a secret. */
@@ -113,7 +128,7 @@ const timely = <A, R>(
   effect.pipe(
     Effect.timeout("60 seconds"),
     Effect.catchTags({
-      TimeoutError: () => unreachable("There was no answer within a minute."),
+      TimeoutError: () => unreachable(unanswered("late", { seconds: "60" })),
       HttpClientError: ({ reason }) =>
         Option.match(Schema.decodeUnknownOption(Untrusted)(reason.cause), {
           onNone: () => unreachable(failureAt(hostOf(reason.request.url), reason.cause)),
@@ -121,7 +136,7 @@ const timely = <A, R>(
             Effect.fail(
               new ModuleError({
                 reason: "Unreachable",
-                detail: `The server shows a certificate that is not trusted, with the SHA-256 fingerprint ${certificate}.`,
+                detail: unanswered("untrusted", { fingerprint: certificate }),
                 certificate,
               }),
             ),
@@ -134,9 +149,7 @@ export const limited = <E, R>(
   pieces: Stream.Stream<Uint8Array, E, R>,
   largest: ByteSize.ByteSize,
 ): Stream.Stream<Uint8Array, E | ModuleError, R> =>
-  Stream.limitBytes<E | ModuleError, R>(pieces, largest, () =>
-    Stream.fromEffect(unreachable("The answer is too long.")),
-  );
+  Stream.limitBytes<E | ModuleError, R>(pieces, largest, () => Stream.fromEffect(unreachable(unanswered("tooLong"))));
 
 /** No answer that is understood here comes near it. */
 const largestText = ByteSize.mebibytes(8);
@@ -189,7 +202,7 @@ export const opened = Effect.fn("Http.opened", { kind: "client" })(function* (
     ? Result.succeed(
         Stream.mapError(
           response.stream,
-          () => new ModuleError({ reason: "Unreachable", detail: "The answer broke off." }),
+          () => new ModuleError({ reason: "Unreachable", detail: unanswered("brokeOff") }),
         ),
       )
     : Result.fail(yield* timely(textOf(response)));
@@ -218,11 +231,10 @@ export const unreadable =
     const type = typeOf(answer);
     const isTyped = type !== null && String.endsWith(String.toLowerCase(form))(String.toLowerCase(type));
     if (!isTyped && !hasForm[form](text)) {
-      return unreachable(
-        `Expected ${form} from an API and got ${type ?? "an answer without a type"} with status ${status}. Check the host name and the port, and what answers there.`,
-      );
+      const got = { form, status: `${status}` };
+      return unreachable(type === null ? unanswered("withoutType", got) : unanswered("otherForm", { ...got, type }));
     }
-    return isSuccess(answer) ? undocumented : unreachable(`The API answered with status ${status}.`);
+    return isSuccess(answer) ? undocumented : unreachable(unanswered("statusOfApi", { status: `${status}` }));
   };
 
 /** Reads an answer in JSON. */

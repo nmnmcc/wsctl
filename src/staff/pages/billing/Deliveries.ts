@@ -12,6 +12,7 @@ import { Moment } from "#components/Show";
 import { DeliveryBadge } from "#components/Status";
 import { Words } from "#components/Words";
 import { InvoiceId } from "#domain/Ids";
+import { answerText } from "#localization/Refusals";
 
 import { queries } from "../../Client.ts";
 
@@ -47,18 +48,21 @@ export const Deliveries = Html.component({
                 .class("stack")
                 .children(
                   h.h3(document.numbered(vocabulary.documentKind[kind], number), " ", DeliveryBadge(h, words, state)),
-                  h.ol.class("timeline timeline-below").children(
-                    ...Array.map(steps, ({ at, detail, state: reached }, index) =>
-                      h.li.key(`${index}`).children(
-                        h.p.class("timeline-day").children(Moment(h, words, at)),
-                        h.div(
-                          h.p(vocabulary.deliveryState[reached]),
-                          // In the words of the access point.
-                          detail !== null && h.p(detail),
-                        ),
+                  h.ol
+                    .class("timeline timeline-below")
+                    .children(
+                      ...Array.map(steps, ({ at, detail, state: reached }, index) =>
+                        h.li
+                          .key(`${index}`)
+                          .children(
+                            h.p.class("timeline-day").children(Moment(h, words, at)),
+                            h.div(
+                              h.p(vocabulary.deliveryState[reached]),
+                              detail !== null && h.p(answerText(words.messages, detail)),
+                            ),
+                          ),
                       ),
                     ),
-                  ),
                 ),
             ),
           ),

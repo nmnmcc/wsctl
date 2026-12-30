@@ -1,6 +1,8 @@
 /** What services say that give no tokens, as OAuth 2 has it. */
 import { Array, Option, Schema, String } from "effect";
 
+import { unanswered } from "#domain/Unanswered";
+
 import type { Answer } from "./Http.ts";
 import { refused, unreachable } from "./ModuleError.ts";
 
@@ -19,7 +21,7 @@ const firstLine = (text: string): string =>
 export const denied = (answer: Answer) => {
   const { status } = answer;
   const detail = Option.match(deniedBy(answer), {
-    onNone: () => `The service answered with status ${status}.`,
+    onNone: () => unanswered("statusOfApi", { status: `${status}` }),
     onSome: ({ error, error_description }) => firstLine(error_description ?? error),
   });
   return status >= 500 || status === 429 ? unreachable(detail) : refused(detail);

@@ -19,6 +19,7 @@ import { Refusals, some } from "./Several.ts";
 import { Span } from "./Spans.ts";
 import { Colleague } from "./Support.ts";
 import { OptionalLine } from "./Text.ts";
+import { TodoTitle } from "./Todos.ts";
 import { Trouble } from "./Trouble.ts";
 import { EndCause, QueueKind } from "./Vocabulary.ts";
 import { WhoseWork } from "./WhoseWork.ts";
@@ -66,7 +67,7 @@ export const Waiting = Schema.TaggedUnion({
   TaxReturn: { name: Schema.String, span: Span },
   /** A colleague asks for what their role does not let them do. */
   Permission: { asker: Colleague, needs: Schema.Array(Need) },
-  Todo: { title: Schema.String },
+  Todo: { title: TodoTitle },
   /** A job was given up. */
   Failure: { task: Task, subject: Schema.String, trouble: Trouble },
 });

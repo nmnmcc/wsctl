@@ -6,7 +6,7 @@ import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import type { Wording } from "#components/Words";
 import type { Colleague } from "#domain/Support";
-import type { TodoInput, TodoView } from "#domain/Todos";
+import type { TodoInput } from "#domain/Todos";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
 import { RecordField } from "../../RecordField.ts";
@@ -18,20 +18,19 @@ export const TodoForm = <M>(
   {
     back,
     colleagues,
-    work = null,
+    isLeft = false,
   }: {
     readonly back: string;
     readonly colleagues: ReadonlyArray<Colleague>;
-    /** Whether wsctl wrote it down itself, and it stays about what it is about. */
-    /** What wsctl left to the staff stays about its domain. */
-    readonly work?: TodoView["work"];
+    /** What wsctl left to the staff keeps its title, and stays about its domain. */
+    readonly isLeft?: boolean;
   },
 ) => {
   const { texts, words } = reads;
   const { todos: own } = texts.planning;
   const fields = Fields.of(h, words, form);
   return fields.form(
-    fields.text(fields.cell("title"), { label: own.what }),
+    !isLeft && fields.text(fields.cell("title"), { label: own.what }),
     fields.area(fields.cell("text"), { label: own.details, rows: 4 }),
     h.div.class("columns").children(
       fields.optionalDay(fields.cell("dueOn"), { label: own.dueOn }),
@@ -41,7 +40,7 @@ export const TodoForm = <M>(
         options: Array.map(colleagues, ({ id, name }) => ({ value: id, label: name })),
       }),
     ),
-    work === null && RecordField(h, reads, form, fields.cell("about"), { label: own.about }),
+    !isLeft && RecordField(h, reads, form, fields.cell("about"), { label: own.about }),
     fields.entries(fields.cell("steps"), {
       label: own.steps,
       add: own.addStep,

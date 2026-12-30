@@ -2,6 +2,7 @@
 import { Array, Option, Schema } from "effect";
 import { Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
+import { ToastProvider } from "effect/ui/kit";
 
 import * as Action from "#components/Action";
 import { type Effect, Effects } from "#components/Effects";
@@ -9,6 +10,7 @@ import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Lines } from "#components/Lines";
 import { Part } from "#components/Record";
+import { told } from "#components/Toasts";
 import { Words } from "#components/Words";
 import * as Amount from "#domain/Amount";
 import { PayoutRequestId } from "#domain/Ids";
@@ -72,7 +74,7 @@ const PayoutForm = Form.about("PayoutForm", PayoutSource, {
 
 const blank: typeof PayoutAccount.Encoded = { holder: "", number: "", bank: "", bic: "" };
 
-const Message = UiSchema.TaggedEnum({ Sent: {} });
+const Message = UiSchema.TaggedEnum({ Sent: { way: Way } });
 const Events = UiSchema.TaggedEnum({ Requested: {} });
 
 export const Payout = Html.component({
@@ -94,7 +96,12 @@ export const Payout = Html.component({
 })
   .make({
     init: () => null,
-    update: { Sent: ($) => $.emit(Events.Requested()) },
+    update: {
+      Sent: ($, { way }) => {
+        const { payouts: own } = $.reads.texts.billing;
+        return $.emit(Events.Requested()).send(ToastProvider, told(way === "credit" ? own.becameCredit : own.sent));
+      },
+    },
     view: (h) => {
       const { texts, visit, words } = h.reads;
       const { format, messages } = words;
@@ -113,8 +120,9 @@ export const Payout = Html.component({
         props: {
           subject: source,
           initial: { amount: available.amount, way: first, account: first === "other" ? blank : null },
+          success: null,
         },
-        onEmit: { Sent: () => Message.Sent() },
+        onEmit: { Sent: ({ values }) => Message.Sent({ way: values.way }) },
         view: (form) => {
           const fields = Fields.of(h, words, form);
           const { value: wanted } = form.whole;
@@ -220,7 +228,17 @@ export const WaitingPayouts = Html.component({
                 about: own.requested(format.day(format.dayOf(createdAt))),
                 end: Withdraw(h, {
                   key: id,
-                  props: { subject: id, label: own.withdraw, look: "text", object: name },
+                  props: {
+                    subject: id,
+                    label: own.withdraw,
+                    look: "text",
+                    object: name,
+                    doubt: {
+                      question: own.withdrawQuestion(format.money(amount)),
+                      consequence: own.withdrawConsequence,
+                    },
+                    success: own.withdrawn,
+                  },
                 }),
               };
             }),
