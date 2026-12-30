@@ -433,6 +433,29 @@ layer(services, {
     }).pipe(Effect.scoped),
   );
 
+  it.effect("propose the articles that have the words of the subject while a ticket is written", () =>
+    Effect.gen(function* () {
+      const { url } = yield* Installation;
+      const page = yield* opened(yield* visitor(yield* browsers, { baseURL: url, locale: "en" }));
+      const problems = listenTo(page);
+      const subject = page.locator("main [name=subject]");
+      const article = page.locator("main").getByRole("link", { name: "How to read your mail on a phone" });
+      yield* asked(() => page.goto(at("/tickets/new"), { waitUntil: "networkidle" }));
+      yield* asked(() => subject.fill("My mail does not arrive on my phone"));
+      yield* asked(() => article.waitFor());
+      assert.deepStrictEqual(yield* obstacles(page), []);
+      // It is read beside what is written, which stays.
+      const [beside] = yield* Effect.all([asked(() => page.waitForEvent("popup")), asked(() => article.click())], {
+        concurrency: 2,
+      });
+      yield* asked(() => beside.getByRole("heading", { level: 1, name: "How to read your mail on a phone" }).waitFor());
+      assert.strictEqual(yield* asked(() => subject.inputValue()), "My mail does not arrive on my phone");
+      yield* asked(() => subject.fill("zzz"));
+      yield* asked(() => article.waitFor({ state: "detached" }));
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
   it.effect("offer what an answer links to in the store, with its price and the way to order it", () =>
     Effect.gen(function* () {
       const { url } = yield* Installation;

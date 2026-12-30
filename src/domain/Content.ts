@@ -366,8 +366,11 @@ export const ArticleView = Schema.Struct({
   votes: Schema.Struct({ useful: Count, useless: Count }),
 });
 
+/** How long what someone looks for may be. */
+export const mostWanted = 100;
+
 /** What someone looks for in the knowledge base. */
-export const Wanted = OptionalLine.check(Schema.isMaxLength(100));
+export const Wanted = OptionalLine.check(Schema.isMaxLength(mostWanted));
 
 /** What readers have looked for and not found in the last thirty days. Nobody learns who it was. */
 export const MissedSearch = Schema.Struct({

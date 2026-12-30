@@ -32,6 +32,7 @@ import { ListContacts } from "../account/ListContacts.ts";
 import { Hours } from "../content/Hours.ts";
 import { GetService } from "../services/Queries.ts";
 import { CopyFields } from "./CopyFields.ts";
+import { RelatedArticles } from "./RelatedArticles.ts";
 
 class ListDepartments extends UiHttpApi.QueryService<ListDepartments>()("customer/ListDepartments", {
   ...queries,
@@ -305,7 +306,12 @@ export const NewTicket = Html.component({
                                     }),
                                 ),
                               ),
-                              fields.text(fields.cell("subject"), { label: own.subject }),
+                              h.div
+                                .class("stack stack-s")
+                                .children(
+                                  fields.text(fields.cell("subject"), { label: own.subject }),
+                                  RelatedArticles(h, { props: { subject: form.whole.value.subject } }),
+                                ),
                               fields.writing(fields.cell("message"), {
                                 label: own.message,
                                 rows: 8,

@@ -45,6 +45,8 @@ export const content: CustomerTexts["content"] = {
     tags: "標籤",
     hours: {
       title: "客服時間",
+      open: "服務中",
+      opens: (moment: string): string => `${moment} 開始服務`,
       closed: "休息",
       always: "全天",
       timeZone: "時區",

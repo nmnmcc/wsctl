@@ -57,6 +57,8 @@ export const content: CustomerTexts["content"] = {
     tags: "Schlagwörter",
     hours: {
       title: "Support-Zeiten",
+      open: "Jetzt geöffnet",
+      opens: (moment: string): string => `Geöffnet ab ${moment}`,
       closed: "Geschlossen",
       always: "Rund um die Uhr",
       timeZone: "Zeitzone",
