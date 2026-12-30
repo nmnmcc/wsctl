@@ -13,11 +13,11 @@ import { needs, StaffRoute } from "#staff/routes";
 import { failedSetup } from "../failing.ts";
 import { Installation } from "../installation.ts";
 import { asked, browsers, signIn, visitor } from "../person.ts";
-import { at, firstOf, walk } from "../walk.ts";
+import { at, firstOf, Office, walk } from "../walk.ts";
 
 /**
- * What somebody needs to see a page says what the page is about. Every walk passes through the pages of all others too,
- * which takes most of its time, so that one with half of the pages takes much more than half as long.
+ * What somebody needs to see a page says what the page is about. Every walk also reads the pages of all others, as they lead to
+ * its own, but looks at none of them.
  */
 const parts = {
   customers: ["customers"],
@@ -52,6 +52,26 @@ const triedProduct = Effect.fnUntraced(function* (staff: BrowserContext) {
   return yield* Effect.fromOption(Array.findFirst(products, ({ place }) => place?.slug === "starter"));
 });
 
+const TaxReturns = Schema.Struct({
+  returns: Schema.Array(
+    Schema.Struct({ id: Schema.String, periods: Schema.Array(Schema.Struct({ from: Schema.String })) }),
+  ),
+});
+
+/** Where only pages lead on which somebody has chosen something, while a walk goes past those of other parts. */
+const chosen = Effect.fnUntraced(function* (staff: BrowserContext) {
+  const found = yield* asked(() => staff.request.get(at("/api/staff/tax-returns")));
+  const { returns } = yield* Schema.decodeUnknownEffect(TaxReturns)(yield* asked(() => found.json()));
+  const { id, periods } = yield* Effect.fromOption(Array.head(returns));
+  const { from } = yield* Effect.fromOption(Array.head(periods));
+  return [
+    // A day of the calendar.
+    at(`/admin/tax-returns?open=${id}&from=${from}`),
+    // A plugin whose calls have failed.
+    at("/admin/records?kind=Call&only=failed&module=cpanel"),
+  ];
+});
+
 /** What an administrator finds wrong with the pages of a part, and that a link leads to each of them. */
 export const everything = Effect.fn("everything")(function* (part: keyof typeof parts) {
   const { url } = yield* Installation;
@@ -67,7 +87,7 @@ export const everything = Effect.fn("everything")(function* (part: keyof typeof 
       at("/admin/password/token"),
       at("/admin/installation/token"),
     ],
-    isWanted,
+    { isWanted },
   );
   const context = yield* visitor(browser, { baseURL: url, locale: "en" });
   yield* signIn(context, url, "staff", staffEmail);
@@ -87,8 +107,9 @@ export const everything = Effect.fn("everything")(function* (part: keyof typeof 
       at("/admin/extensions/prices?extensions=.com&extensions=.org"),
       at("/admin/extensions?several=.com&several=.org"),
       at("/admin/extensions?edit=new"),
+      ...(yield* chosen(context)),
     ],
-    isWanted,
+    { isWanted },
   );
   assert.deepStrictEqual([...strangers.problems, ...staff.problems], []);
   assert.deepStrictEqual([...strangers.reloads, ...staff.reloads], []);
@@ -185,9 +206,12 @@ export const auditor = Effect.fn("auditor")(function* () {
 /** What somebody finds wrong with the pages of a part who may change nothing, and that nothing else is offered to them. */
 export const nothingToChange = Effect.fn("nothingToChange")(function* (part: keyof typeof parts) {
   const wanted = pagesOf(part);
-  const { offering, problems } = yield* walk(yield* auditor(), StaffRoute, [at("/admin")], (tag) =>
-    Array.contains(wanted, tag),
-  );
+  const context = yield* auditor();
+  const { offering, problems } = yield* walk(context, StaffRoute, [at("/admin"), ...(yield* chosen(context))], {
+    isWanted: (tag) => Array.contains(wanted, tag),
+    // The other test has looked at what they see.
+    beside: yield* Office,
+  });
   assert.deepStrictEqual(problems, []);
   assert.deepStrictEqual(Array.fromIterable(HashMap.values(HashMap.removeMany(offering, own))), []);
   assert.deepStrictEqual(
