@@ -8,6 +8,7 @@ import { Lines } from "#components/Lines";
 import { beginningOf, foreign } from "#components/Prose";
 import { Part } from "#components/Record";
 import { Words } from "#components/Words";
+import { mostOthers } from "#domain/Cart";
 import { ProductId } from "#domain/Ids";
 
 import { CustomerRoute } from "../../routes.ts";
@@ -30,7 +31,9 @@ export const Recommendations = Html.component({
     recommended: {
       query: ShowRecommended,
       args: ({ props: { products }, reads: { visit } }) =>
-        Array.isReadonlyArrayEmpty(products) ? undefined : { query: { ...listLookOf(visit.reading), products } },
+        Array.isReadonlyArrayEmpty(products)
+          ? undefined
+          : { query: { ...listLookOf(visit.reading), products: Array.take(Array.dedupe(products), mostOthers) } },
     },
   },
 })

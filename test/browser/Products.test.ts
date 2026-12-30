@@ -107,11 +107,10 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The produc
       yield* go(page, "/admin/products?search=starter");
       yield* follow(page, "Starter");
       yield* follow(page, "Extras and changes");
-      const part = page.locator("section", {
-        has: page.getByRole("heading", { name: "Recommended products", exact: true }),
-      });
-      yield* asked(() => part.getByRole("button", { name: "Add product" }).click());
-      yield* asked(() => part.getByRole("button", { name: "VPS S", exact: true }).click());
+      yield* press(page, "Add recommendation");
+      yield* asked(() =>
+        page.locator(".menu-body:popover-open").getByRole("button", { name: "VPS S", exact: true }).click(),
+      );
       yield* fill(page, "recommended.0.reason.en", "For what needs a server of its own");
       yield* looks(page, problems);
       yield* asked(() => page.setViewportSize(wide));

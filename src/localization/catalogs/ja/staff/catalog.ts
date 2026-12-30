@@ -273,6 +273,7 @@ export const catalog: StaffTexts["catalog"] = {
     addAddon: "追加オプションを追加",
     addOptionGroup: "構成オプションを追加",
     recommended: "おすすめ商品",
+    addRecommendation: "おすすめを追加",
     recommendedFor: "顧客に表示する理由",
     difference: "差額",
     changesIn: (year) => `${year} 年の変更`,

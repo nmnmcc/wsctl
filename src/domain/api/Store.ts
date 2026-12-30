@@ -2,6 +2,7 @@
 import { Schema } from "effect";
 import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema } from "effect/http-api";
 
+import { mostOthers } from "../Cart.ts";
 import { WithdrawalTerms } from "../ContractWithdrawals.ts";
 import { WantedDomain } from "../DomainIdeas.ts";
 import { ListedNames } from "../DomainList.ts";
@@ -45,7 +46,7 @@ export class StoreApi extends HttpApiGroup.make("store")
      * account already is left out.
      */
     HttpApiEndpoint.get("recommended", "/recommendations", {
-      query: { ...ListLook.fields, products: Schema.ArrayEnsure(ProductId) },
+      query: { ...ListLook.fields, products: Schema.ArrayEnsure(ProductId).check(Schema.isMaxLength(mostOthers)) },
       success: Recommended,
       error,
     }),

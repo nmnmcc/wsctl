@@ -273,6 +273,7 @@ export const catalog: StaffTexts["catalog"] = {
     addAddon: "新增附加服務",
     addOptionGroup: "新增可設定選項",
     recommended: "推薦產品",
+    addRecommendation: "新增推薦",
     recommendedFor: "向客戶顯示的推薦理由",
     difference: "差價",
     changesIn: (year) => `${year} 年變更`,

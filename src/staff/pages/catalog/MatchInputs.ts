@@ -376,7 +376,7 @@ export const MatchInputs = <M>(
         title: own.recommended,
         more: addingTo(
           "recommended",
-          own.addProduct,
+          own.addRecommendation,
           list,
           (one) => one.place !== null,
           ({ id }): Values["recommended"][number] => ({ id, reason: {} }),
@@ -392,7 +392,7 @@ export const MatchInputs = <M>(
           {
             name: own.recommendedFor,
             cell: ({ entry, index }) =>
-              h.div.class("cell-field").children(
+              h.div.class("cell-field cell-wide").children(
                 fields.translated(Form.at(entry, "reason"), {
                   label: messages.common.about(own.recommendedFor, fields.numberOf(index)),
                 }),
