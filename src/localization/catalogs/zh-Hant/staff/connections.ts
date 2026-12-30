@@ -18,6 +18,7 @@ export const connections: StaffTexts["connections"] = {
     rateSource: "匯率",
     assessor: "詐騙偵測",
     connector: "其他系統",
+    decider: "規則",
   },
   funds: {
     balance: "餘額",

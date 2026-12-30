@@ -18,6 +18,7 @@ const ended = {
   assessor: "Plus aucun contrôle antifraude des commandes",
   bookkeeper: "Plus aucun document transmis à la comptabilité",
   connector: "Les autres systèmes ne recevront plus de messages",
+  decider: "Plus aucun prix ni exception selon ces règles",
   report: "Ses rapports ne seront plus disponibles",
   listener: "Les événements ne déclencheront plus de réaction",
 };
@@ -858,6 +859,7 @@ export const setup: StaffTexts["setup"] = {
       assessor: "Contrôler les commandes contre la fraude",
       bookkeeper: "Transmettre les documents à la comptabilité",
       connector: "Signaler les événements",
+      decider: "Appliquer ces règles",
     },
     notifications: "Notifications",
     address: (name: string) => `Adresse pour ${name} :`,
@@ -1117,6 +1119,7 @@ export const setup: StaffTexts["setup"] = {
       assessor: "Service antifraude",
       bookkeeper: "Logiciel de comptabilité",
       connector: "Connecteur",
+      decider: "Règles de prix et d’exceptions",
       report: "Rapports",
       listener: "Réaction aux événements",
     },

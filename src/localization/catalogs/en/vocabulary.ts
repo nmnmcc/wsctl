@@ -776,6 +776,7 @@ export const vocabulary: Messages["vocabulary"] = {
     reimburse: "Pay back after a withdrawal",
     renewForOther: "Renew a domain for somebody else",
     assess: "Check an order for fraud",
+    earn: "Give an affiliate a commission",
     push: "Show a notification in a browser",
     daily: "Daily work",
     move: "Move files",

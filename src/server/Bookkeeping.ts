@@ -145,7 +145,7 @@ export const submit = Effect.fn("Bookkeeping.submit")(function* (id: SubmissionI
   const { bill, buyer, knownBefore } = yield* inquiry(
     Effect.all({ bill: billOf(found), buyer: buyerOf(found), knownBefore: knownAs(found) }),
   );
-  const program = yield* Modules.bookkeeper(bookkeeper);
+  const program = yield* Modules.chosen("bookkeeper", bookkeeper);
   const concern = { customerId: invoice.customerId, matters: [{ _tag: "Invoice", id: invoiceId }] } as const;
   const customer = yield* program
     .customer(buyer, knownBefore)

@@ -18,6 +18,7 @@ const ended = {
   assessor: "Keine Betrugsprüfung von Bestellungen mehr",
   bookkeeper: "Keine Übergabe von Dokumenten an die Buchhaltung mehr",
   connector: "Keine Meldungen mehr an andere Systeme",
+  decider: "Keine Preise und Ausnahmen nach diesen Regeln mehr",
   report: "Keine Berichte mehr daraus",
   listener: "Keine Reaktion auf Ereignisse mehr",
 };
@@ -788,6 +789,7 @@ export const setup: StaffTexts["setup"] = {
       assessor: "Bestellungen auf Betrug prüfen",
       bookkeeper: "Dokumente an die Buchhaltung übergeben",
       connector: "Ereignisse melden",
+      decider: "Diese Regeln anwenden",
     },
     notifications: "Benachrichtigungen",
     address: (name: string) => `Adresse für ${name}:`,
@@ -1042,6 +1044,7 @@ export const setup: StaffTexts["setup"] = {
       assessor: "Dienst zur Betrugsprüfung",
       bookkeeper: "Buchhaltungsprogramm",
       connector: "Anbindung",
+      decider: "Regeln für Preise und Ausnahmen",
       report: "Berichte",
       listener: "Reaktion auf Ereignisse",
     },

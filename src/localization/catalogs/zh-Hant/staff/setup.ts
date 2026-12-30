@@ -18,6 +18,7 @@ const ended = {
   assessor: "不再偵測訂單是否為詐騙",
   bookkeeper: "不再向會計軟體傳送單據",
   connector: "不再通知其他系統",
+  decider: "不再依其規則定價和例外處理",
   report: "不再提供其報表",
   listener: "不再回應事件",
 };
@@ -768,6 +769,7 @@ export const setup: StaffTexts["setup"] = {
       assessor: "偵測訂單是否為詐騙",
       bookkeeper: "向會計軟體傳送單據",
       connector: "通知事件",
+      decider: "啟用這些規則",
     },
     notifications: "通知",
     address: (name: string) => `${name} 的通知網址：`,
@@ -1021,6 +1023,7 @@ export const setup: StaffTexts["setup"] = {
       assessor: "詐騙偵測服務",
       bookkeeper: "會計軟體",
       connector: "連接器",
+      decider: "價格與例外規則",
       report: "報表",
       listener: "回應事件",
     },

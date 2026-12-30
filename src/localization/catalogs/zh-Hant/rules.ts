@@ -360,6 +360,7 @@ export const rule: Messages["rule"] = {
   price_notice_short: "通知客戶的時間過晚",
   price_notice_again: "已通知客戶，需要另寄一封郵件",
   price_changed: "價格已有變動",
+  decision_failed: "目前無法計算價格",
   country_not_served: "該國家的訂單須提供已確認的增值稅號",
   price_not_held: "價格每天變動，無法報價",
   price_guaranteed: "仍在價格保證期內，無法調漲",

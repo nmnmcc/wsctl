@@ -1320,12 +1320,12 @@ const furnish = Effect.gen(function* () {
       publishableKey: "",
     },
   });
-  yield* Modules.saveRegistrar({
+  yield* Modules.save("registrar", {
     name: "namesilo",
     enabled: true,
     settings: { apiKey: Redacted.make("key"), sandbox: false },
   });
-  yield* Modules.saveRegistrar({
+  yield* Modules.save("registrar", {
     name: "resellerclub",
     enabled: true,
     settings: { resellerId: "1", customerId: "2", apiKey: Redacted.make("key"), sandbox: false },

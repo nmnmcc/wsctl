@@ -9,18 +9,20 @@
 import { Array, Context, Effect, Order } from "effect";
 
 import { Refused } from "#domain/Errors";
-import type { GatewayName, ModuleKind, ModuleName } from "#domain/Modules";
+import type { AccountKind, GatewayName, ModuleName } from "#domain/Modules";
 
 import type { AccessPointModule } from "../modules/AccessPoint.ts";
 import type { AssessorModule } from "../modules/Assessor.ts";
 import type { AuthorityModule } from "../modules/Authority.ts";
 import type { BookkeeperModule } from "../modules/Bookkeeper.ts";
 import type { ConnectorModule } from "../modules/Connector.ts";
+import type { DeciderModule } from "../modules/Decider.ts";
 import type { RateSourceModule } from "../modules/ExchangeRates.ts";
 import type { GatewayModule } from "../modules/Gateway.ts";
 import type { PanelModule } from "../modules/Panel.ts";
 import type { RegistrarModule } from "../modules/Registrar.ts";
 import type { RelayModule } from "../modules/Relay.ts";
+import type { AccountModule } from "./Module.ts";
 
 /** What a module of each kind is. */
 export interface ModuleOf {
@@ -34,9 +36,18 @@ export interface ModuleOf {
   readonly assessor: AssessorModule;
   readonly bookkeeper: BookkeeperModule;
   readonly connector: ConnectorModule;
+  readonly decider: DeciderModule;
 }
 
-export type Modules = { readonly [Kind in ModuleKind]: ReadonlyMap<ModuleName, ModuleOf[Kind]> };
+/** What the account of the operator at a module of a kind is once it is opened. */
+export type OpenedOf<Kind extends AccountKind> = Effect.Success<ReturnType<ModuleOf[Kind]["open"]>>;
+
+/** The modules at which the operator has an account, such that what is done alike for every kind is written once. */
+export type AccountModules = {
+  readonly [Kind in AccountKind]: ReadonlyMap<ModuleName, AccountModule<ModuleOf[Kind]["nature"], OpenedOf<Kind>>>;
+};
+
+export type Modules = AccountModules & { readonly panel: ReadonlyMap<ModuleName, PanelModule> };
 
 export class Registry extends Context.Service<Registry, Modules>()("wsctl/server/plugins/Registry") {}
 

@@ -28,6 +28,7 @@ import type { Refused } from "#domain/Errors";
 import { EventName } from "#domain/Hooks";
 import { Language } from "#domain/Language";
 import {
+  type AccountKind,
   addonPrefix,
   type Field,
   fieldsOf,
@@ -52,20 +53,21 @@ import { isDemanding, isSetting } from "#plugin/Setting";
 
 import { Database, type Failure, type Writer } from "../database/Database.ts";
 import { type Holder, Holders } from "../Holders.ts";
-import type { AccessPoint, AccessPointModule } from "../modules/AccessPoint.ts";
-import type { Assessor, AssessorModule } from "../modules/Assessor.ts";
-import type { Authority, AuthorityModule } from "../modules/Authority.ts";
-import type { Bookkeeper, BookkeeperModule } from "../modules/Bookkeeper.ts";
-import type { Connector, ConnectorModule } from "../modules/Connector.ts";
+import type { AccessPoint } from "../modules/AccessPoint.ts";
+import type { Assessor } from "../modules/Assessor.ts";
+import type { AuthorityModule } from "../modules/Authority.ts";
+import type { BookkeeperModule } from "../modules/Bookkeeper.ts";
+import type { ConnectorModule } from "../modules/Connector.ts";
+import type { DeciderModule } from "../modules/Decider.ts";
 import { discreet, settingsIn } from "../modules/Discretion.ts";
-import type { RateSource, RateSourceModule } from "../modules/ExchangeRates.ts";
-import type { Gateway, GatewayModule } from "../modules/Gateway.ts";
+import type { RateSource } from "../modules/ExchangeRates.ts";
+import type { GatewayModule } from "../modules/Gateway.ts";
 import type { ModuleError } from "../modules/ModuleError.ts";
 import type { PanelDriver, PanelModule } from "../modules/Panel.ts";
-import type { Registrar, RegistrarModule } from "../modules/Registrar.ts";
-import type { Relay, RelayModule } from "../modules/Relay.ts";
-import type { Module } from "./Module.ts";
-import { type ModuleOf, type Modules, Registry } from "./Registry.ts";
+import type { RegistrarModule } from "../modules/Registrar.ts";
+import type { Relay } from "../modules/Relay.ts";
+import type { AccountModule, Module } from "./Module.ts";
+import { type AccountModules, type ModuleOf, type Modules, type OpenedOf, Registry } from "./Registry.ts";
 
 /** A plugin to be loaded: where it comes from, and its default export, or why it has none. */
 export interface Candidate {
@@ -170,6 +172,7 @@ const Needed = Schema.Struct({
   assessors: wordsOf(ModuleWords),
   bookkeepers: wordsOf(ModuleWords),
   connectors: wordsOf(ModuleWords),
+  deciders: wordsOf(ModuleWords),
   reports: wordsOf(ReportWords),
 });
 
@@ -256,33 +259,25 @@ const authorities: Family<Kinds.AuthorityKind, typeof ModuleWords.Type, Authorit
     Effect.succeed({ ...account(kind, module, shared), nature: { prefixes: kind.prefixes } }),
 };
 
-const accessPoints: Family<Kinds.AccessPointKind, typeof ModuleWords.Type, AccessPointModule> = {
-  shelf: "accessPoints",
-  called: "access point",
+/** A kind of which nothing is known before a module of it is set up. */
+const alike = <Opened extends object>({
+  called,
+  shelf,
+}: Pick<Family<never, never, never>, "called" | "shelf">): Family<
+  Kinds.Kind<SettingsSchema, Opened>,
+  typeof ModuleWords.Type,
+  AccountModule<null, Opened>
+> => ({
+  shelf,
+  called,
   wrong: () => [],
   load: (kind, module, _, shared) => Effect.succeed({ ...account(kind, module, shared), nature: null }),
-};
+});
 
-const rateSources: Family<Kinds.RateSourceKind, typeof ModuleWords.Type, RateSourceModule> = {
-  shelf: "rateSources",
-  called: "source of exchange rates",
-  wrong: () => [],
-  load: (kind, module, _, shared) => Effect.succeed({ ...account(kind, module, shared), nature: null }),
-};
-
-const relays: Family<Kinds.RelayKind, typeof ModuleWords.Type, RelayModule> = {
-  shelf: "relays",
-  called: "service that delivers emails",
-  wrong: () => [],
-  load: (kind, module, _, shared) => Effect.succeed({ ...account(kind, module, shared), nature: null }),
-};
-
-const assessors: Family<Kinds.AssessorKind, typeof ModuleWords.Type, AssessorModule> = {
-  shelf: "assessors",
-  called: "service that assesses orders",
-  wrong: () => [],
-  load: (kind, module, _, shared) => Effect.succeed({ ...account(kind, module, shared), nature: null }),
-};
+const accessPoints = alike<AccessPoint>({ shelf: "accessPoints", called: "access point" });
+const rateSources = alike<RateSource>({ shelf: "rateSources", called: "source of exchange rates" });
+const relays = alike<Relay>({ shelf: "relays", called: "service that delivers emails" });
+const assessors = alike<Assessor>({ shelf: "assessors", called: "service that assesses orders" });
 
 const bookkeepers: Family<Kinds.BookkeeperKind, typeof ModuleWords.Type, BookkeeperModule> = {
   shelf: "bookkeepers",
@@ -312,6 +307,14 @@ const connectors: Family<Kinds.ConnectorKind, typeof ModuleWords.Type, Connector
   wrong: ({ listens }) => wrongEars(listens),
   load: (kind, module, _, shared) =>
     Effect.succeed({ ...account(kind, module, shared), nature: { hears: heardBy(kind.listens) } }),
+};
+
+const deciders: Family<Kinds.DeciderKind, typeof ModuleWords.Type, DeciderModule> = {
+  shelf: "deciders",
+  called: "decider",
+  wrong: ({ decides }) => (Array.isReadonlyArrayEmpty(decides) ? ["It decides nothing that wsctl asks about."] : []),
+  load: (kind, module, _, shared) =>
+    Effect.succeed({ ...account(kind, module, shared), nature: { decides: kind.decides } }),
 };
 
 const RegistryFields = Schema.Record(Extension, Schema.Array(RegistryField));
@@ -402,11 +405,22 @@ const panels: Family<Kinds.PanelKind, typeof PanelWords.Type, PanelModule> = {
   },
 };
 
-/** Where the modules of each kind are among what a plugin provides. */
-const shelves = Array.map(
-  [gateways, authorities, panels, registrars, accessPoints, rateSources, relays, assessors, bookkeepers, connectors],
-  ({ shelf }) => shelf,
-);
+const families = {
+  gateway: gateways,
+  registrar: registrars,
+  authority: authorities,
+  accessPoint: accessPoints,
+  rateSource: rateSources,
+  relay: relays,
+  assessor: assessors,
+  bookkeeper: bookkeepers,
+  connector: connectors,
+  decider: deciders,
+  panel: panels,
+} satisfies Record<ModuleKind, unknown>;
+
+/** What a module of each kind is called where an operator reads of it. */
+export const called: Readonly<Record<ModuleKind, string>> = Record.map(families, Struct.get("called"));
 
 /** What is wrong with a setting that is asked for on an occasion only. */
 const wrongOccasion = (
@@ -431,7 +445,7 @@ const wrongOccasion = (
 
 /** Describes the modules of a kind with their words, or says what is wrong with them. */
 const describe = <Kind extends { readonly settings: SettingsSchema }, Said extends typeof ModuleWords.Type, M>(
-  { called, load, shelf, wrong }: Family<Kind, Said, M>,
+  { called: kind, load, shelf, wrong }: Family<Kind, Said, M>,
   { name: plugin, texts }: Plugin,
   modules: Readonly<Record<string, Kind>> = {},
   english: Readonly<Record<string, Said>> = {},
@@ -439,7 +453,7 @@ const describe = <Kind extends { readonly settings: SettingsSchema }, Said exten
   const found = Array.map(Record.toEntries(modules), ([name, module]) => {
     const problems: Array<string> = [];
     const named = Schema.decodeOption(ModuleName)(name);
-    if (Option.isNone(named)) problems.push(`The ${called} "${name}" has a name that cannot be used.`);
+    if (Option.isNone(named)) problems.push(`The ${kind} "${name}" has a name that cannot be used.`);
     const fields = fieldsOf(module.settings);
     const said = Record.get(english, name);
     problems.push(...Array.map(wrong(module, fields, said), (problem) => `${name}: ${problem}`));
@@ -454,8 +468,7 @@ const describe = <Kind extends { readonly settings: SettingsSchema }, Said exten
         ),
       );
     }
-    if (Option.isNone(said))
-      return Result.fail([...problems, `The English words of the ${called} ${name} are missing.`]);
+    if (Option.isNone(said)) return Result.fail([...problems, `The English words of the ${kind} ${name} are missing.`]);
     const own = said.value;
     const say: Say = (text, ...path) => inEvery(texts, text, [shelf, name, ...path]);
     const described = Array.map(fields, ({ name: field, ...shape }): Field => {
@@ -607,6 +620,7 @@ const check = (
       assessor: describe(assessors, exported, provides.assessors, words.assessors),
       bookkeeper: describe(bookkeepers, exported, provides.bookkeepers, words.bookkeepers),
       connector: describe(connectors, exported, provides.connectors, words.connectors),
+      decider: describe(deciders, exported, provides.deciders, words.deciders),
     };
     const reports = describeReports(exported, words.reports);
     const { holds } = exported;
@@ -616,7 +630,7 @@ const check = (
         : ["What it does when a customer is erased or merged is no function."];
     // The log of calls and every record name a module by its name alone.
     const names = Array.flatMap(
-      Array.map(shelves, (shelf) => provides[shelf] ?? {}),
+      Array.map(Record.values(families), ({ shelf }) => provides[shelf] ?? {}),
       Struct.keys,
     );
     const clashes = [
@@ -754,18 +768,8 @@ const opened = <Opened, M extends { readonly open: (stored: Schema.Json) => Effe
   });
 
 /** What stands in for some modules, by their names. A panel is given to `panel`, which answers with its driver. */
-export interface Played {
-  readonly gateway?: Readonly<Record<string, Gateway>>;
-  readonly authority?: Readonly<Record<string, Authority>>;
-  readonly panel?: (module: PanelModule) => PanelDriver;
-  readonly registrar?: Readonly<Record<string, Registrar>>;
-  readonly accessPoint?: Readonly<Record<string, AccessPoint>>;
-  readonly rateSource?: Readonly<Record<string, RateSource>>;
-  readonly relay?: Readonly<Record<string, Relay>>;
-  readonly assessor?: Readonly<Record<string, Assessor>>;
-  readonly bookkeeper?: Readonly<Record<string, Bookkeeper>>;
-  readonly connector?: Readonly<Record<string, Connector>>;
-}
+export type Played = PlayedAccounts & { readonly panel?: (module: PanelModule) => PanelDriver };
+type PlayedAccounts = { readonly [Kind in AccountKind]?: Readonly<Record<string, OpenedOf<Kind>>> };
 
 /**
  * The plugins that are given, with some of their modules played: those that
@@ -778,31 +782,27 @@ export const playing = <E, R, E2, R2>(
 ) =>
   Layer.effectContext(
     Effect.gen(function* () {
-      const {
-        accessPoint,
-        authority,
-        connector,
-        gateway,
-        panel = Struct.get("driver"),
-        rateSource,
-        registrar,
-        relay,
-        assessor,
-        bookkeeper,
-      } = yield* played;
+      const { panel = Struct.get("driver"), ...given } = yield* played;
+      const accounts: PlayedAccounts = given;
       const modules = yield* Registry;
+      const real: AccountModules = modules;
+      const playedAs = <Kind extends AccountKind>(
+        kind: Kind,
+      ): ReadonlyMap<ModuleName, AccountModule<ModuleOf[Kind]["nature"], OpenedOf<Kind>>> =>
+        opened(real[kind], accounts[kind]);
       // Only what the plugins give, and none of the services that they were given.
       return Context.make(Plugins, yield* Plugins).pipe(
         Context.add(Registry, {
-          gateway: opened(modules.gateway, gateway),
-          authority: opened(modules.authority, authority),
-          registrar: opened(modules.registrar, registrar),
-          accessPoint: opened(modules.accessPoint, accessPoint),
-          rateSource: opened(modules.rateSource, rateSource),
-          relay: opened(modules.relay, relay),
-          assessor: opened(modules.assessor, assessor),
-          bookkeeper: opened(modules.bookkeeper, bookkeeper),
-          connector: opened(modules.connector, connector),
+          gateway: playedAs("gateway"),
+          registrar: playedAs("registrar"),
+          authority: playedAs("authority"),
+          accessPoint: playedAs("accessPoint"),
+          rateSource: playedAs("rateSource"),
+          relay: playedAs("relay"),
+          assessor: playedAs("assessor"),
+          bookkeeper: playedAs("bookkeeper"),
+          connector: playedAs("connector"),
+          decider: playedAs("decider"),
           panel: over(modules.panel, (module) => ({ ...module, driver: panel(module) })),
         }),
         Context.add(BroughtReports, yield* BroughtReports),
@@ -875,25 +875,26 @@ export const layer = <E, R>(candidates: Effect.Effect<ReadonlyArray<Candidate>, 
         modules: broughtBy(one),
       }));
       const shared = yield* Effect.context<Kinds.Services>();
-      const loadedOf = <M>(of: (modules: Checked["modules"]) => ReadonlyArray<Loadable<M>>) =>
+      const loadedAs = <Kind extends ModuleKind>(kind: Kind) =>
         Effect.map(
           Effect.forEach(
-            Array.flatMap(checked, ({ modules }) => of(modules)),
+            Array.flatMap(checked, ({ modules }) => modules[kind]),
             ({ load, name }) => Effect.map(load(shared), (module) => [name, module] as const),
           ),
-          (entries): ReadonlyMap<ModuleName, M> => new Map(entries),
+          (entries): ReadonlyMap<ModuleName, ModuleOf[Kind]> => new Map(entries),
         );
       const registry: Modules = yield* Effect.all({
-        gateway: loadedOf(Struct.get("gateway")),
-        authority: loadedOf(Struct.get("authority")),
-        panel: loadedOf(Struct.get("panel")),
-        registrar: loadedOf(Struct.get("registrar")),
-        accessPoint: loadedOf(Struct.get("accessPoint")),
-        rateSource: loadedOf(Struct.get("rateSource")),
-        relay: loadedOf(Struct.get("relay")),
-        assessor: loadedOf(Struct.get("assessor")),
-        bookkeeper: loadedOf(Struct.get("bookkeeper")),
-        connector: loadedOf(Struct.get("connector")),
+        gateway: loadedAs("gateway"),
+        authority: loadedAs("authority"),
+        panel: loadedAs("panel"),
+        registrar: loadedAs("registrar"),
+        accessPoint: loadedAs("accessPoint"),
+        rateSource: loadedAs("rateSource"),
+        relay: loadedAs("relay"),
+        assessor: loadedAs("assessor"),
+        bookkeeper: loadedAs("bookkeeper"),
+        connector: loadedAs("connector"),
+        decider: loadedAs("decider"),
       });
       const listeners = new Map(
         Array.flatMap(checked, ({ plugin: { listens, name } }) =>

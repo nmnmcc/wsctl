@@ -32,7 +32,7 @@ export const lastAnswer = Effect.fn("TaxIdStates.lastAnswer")(function* (custome
 /** Whether there is an authority that is asked about a number. */
 export const isKnowable = Effect.fn("TaxIdStates.isKnowable")(function* ({ prefix }: TaxId.VatNumber) {
   const authority = yield* Modules.authorityFor(prefix);
-  return Option.isSome(authority) && (yield* Modules.isAsked(authority.value));
+  return Option.isSome(authority) && (yield* Modules.isInUse("authority", authority.value));
 });
 
 const stateAfter = (last: Answer | null | undefined): TaxId.TaxIdState =>

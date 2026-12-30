@@ -18,6 +18,7 @@ export const connections: StaffTexts["connections"] = {
     rateSource: "Wechselkurse",
     assessor: "Betrugsprüfung",
     connector: "Andere Systeme",
+    decider: "Regeln",
   },
   funds: {
     balance: "Guthaben",

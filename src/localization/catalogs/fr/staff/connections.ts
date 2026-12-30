@@ -18,6 +18,7 @@ export const connections: StaffTexts["connections"] = {
     rateSource: "Taux de change",
     assessor: "Contrôle antifraude",
     connector: "Autres systèmes",
+    decider: "Règles",
   },
   funds: {
     balance: "Solde",

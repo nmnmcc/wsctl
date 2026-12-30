@@ -71,6 +71,7 @@ const shape: Readonly<Record<Shape, string>> = {
   not_zero: "Anderer Betrag als null erforderlich",
   number_format: "{NUMBER} genau einmal; daneben nur {YEAR}, {MONTH} und {DAY}",
   number_period: "{YEAR} erforderlich bei jährlichem Neubeginn, bei monatlichem auch {MONTH}",
+  percentages: "Je Zeile eine Stufe erforderlich, etwa 10 5 für 5 % ab 10",
   phone: "Nummer im Land der Adresse oder beginnend mit + und der Landesvorwahl",
   promotion_code: "Nur Buchstaben, Ziffern, Binde- und Unterstriche",
   readable: "Unlesbare Zeichen",

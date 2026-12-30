@@ -109,6 +109,7 @@ import { holding } from "./Keeping.ts";
 import { type Condition, isReached, quietUntil, serviceIn, suspendedAfter, unheld, unpaidFor } from "./LateServices.ts";
 import * as Lease from "./Lease.ts";
 import * as Ledger from "./Ledger.ts";
+import * as Leniency from "./Leniency.ts";
 import * as MailDomains from "./MailDomains.ts";
 import * as Metering from "./Metering.ts";
 import * as Modules from "./Modules.ts";
@@ -755,7 +756,15 @@ const lateFees = part({
       }),
   ),
   about: ({ id }) => ({ invoiceId: id }),
-  act: ({ customerId, id }) => withAccount(customerId)(Invoices.addLateFee(id)),
+  act: ({ customerId, id }) =>
+    withAccount(customerId)(
+      Effect.gen(function* () {
+        if (yield* Leniency.ofFee(id)) return [];
+        yield* Invoices.addLateFee(id);
+        return [{ invoiceId: id }];
+      }),
+    ),
+  made: (invoices) => invoices,
 });
 
 /**
@@ -949,13 +958,21 @@ const suspensions = part({
       Effect.gen(function* () {
         const { read } = yield* Database;
         return yield* read.query.services.findMany({
-          columns: { id: true },
+          columns: { id: true, customerId: true },
           where: suspendedAfter(after, today, yield* Holds.Released, settings),
         });
       }),
   ),
   about: ({ id }) => ({ serviceId: id }),
-  act: ({ id }) => provision(id, "suspendOverdue"),
+  act: ({ customerId, id }) =>
+    withAccount(customerId)(
+      Effect.gen(function* () {
+        if (yield* Leniency.ofSuspension(id)) return [];
+        yield* provision(id, "suspendOverdue");
+        return [{ serviceId: id }];
+      }),
+    ),
+  made: (services) => services,
 });
 
 /** The services that are suspended and are to be deleted, each with its day and when that is announced. */
@@ -1178,8 +1195,9 @@ const resting = part({
 
 /** Numbers that were confirmed long ago, or that nobody could say anything about yet, by who is asked about them. */
 const openTaxIds = Effect.gen(function* () {
-  const all = yield* Effect.forEach(yield* Effect.filter(yield* Modules.authorityNames, Modules.isAsked), (authority) =>
-    Effect.map(TaxIds.waiting(authority), (owners) => ({ authority, owners })),
+  const all = yield* Effect.forEach(
+    yield* Effect.filter(yield* Modules.authorityNames, (name) => Modules.isInUse("authority", name)),
+    (authority) => Effect.map(TaxIds.waiting(authority), (owners) => ({ authority, owners })),
   );
   return Array.filter(all, ({ owners }) => Array.isReadonlyArrayNonEmpty(owners));
 });

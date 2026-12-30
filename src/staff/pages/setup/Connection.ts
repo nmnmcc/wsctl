@@ -1,5 +1,5 @@
 /** One account at a payment provider, a registrar, a tax authority or an access point: how it does, and what it is told. */
-import { Array, Duration, Option, Predicate, Redacted, Schema } from "effect";
+import { Array, Duration, Option, Predicate, Redacted, Schema, String } from "effect";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
@@ -152,14 +152,19 @@ export const Connection = Html.component({
           const value = settings?.[setting];
           if (value === undefined || (occasion !== null && settings?.[occasion.setting] !== occasion.is)) return [];
           const text = settingText(words, field, value);
-          return text === null || text === "" ? [] : [[translate(label), text] as const];
+          if (text === null || text === "") return [];
+          return [
+            [translate(label), String.includes("\n")(text) ? h.div.class("written").children(text) : text] as const,
+          ];
         });
         const further =
           kind === "gateway"
             ? h.a.attr("href", StaffRoute.Ways.href({ search: { edit: name } })).children(texts.titles.Ways)
             : kind === "registrar"
               ? h.a.attr("href", StaffRoute.Extensions.href()).children(texts.titles.Extensions)
-              : null;
+              : kind === "decider"
+                ? h.a.attr("href", StaffRoute.Decisions.href({ search: { by: name } })).children(texts.titles.Decisions)
+                : null;
         // Many are told a key and nothing else, which is among the credentials.
         const isEmpty =
           further === null && merchant === null && notifications === null && Array.isReadonlyArrayEmpty(told);
@@ -311,7 +316,7 @@ export const Connection = Html.component({
                     standing.funds !== null && FundsParts(h, words, texts, standing.funds, name),
                     standing.documents !== null && CarriedPart(h, words, texts, visit, standing.documents),
                     standing.submitted !== null && SubmittedPart(h, words, texts, visit, standing.submitted, name),
-                    !account.isMute && visit.sees("Log") && calls(),
+                    (!account.isMute || standing.trouble !== null) && visit.sees("Log") && calls(),
                     Front(h, {
                       props: { title: search.edit === undefined ? null : label, name: "edit" },
                       slots: { form: search.edit === undefined ? null : form(account) },

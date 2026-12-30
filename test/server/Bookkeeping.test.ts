@@ -28,7 +28,7 @@ const lexware = BookkeeperName.make("lexware");
 
 const refusal = new ModuleError({ reason: "Refused", detail: "The number is taken." });
 
-const inUse = Modules.saveBookkeeper({ name: "lexware", enabled: true, settings: { apiKey: "one" } });
+const inUse = Modules.save("bookkeeper", { name: "lexware", enabled: true, settings: { apiKey: "one" } });
 
 const withEuros = operation(
   Writer.use((writer) => writer.insert(tables.currencies).values({ code: euro, decimals: 2, rate: 1 })),

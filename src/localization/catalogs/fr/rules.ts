@@ -369,6 +369,7 @@ export const rule: Messages["rule"] = {
   price_notice_short: "Clients prévenus trop tard",
   price_notice_again: "Clients déjà prévenus ; un nouvel e-mail est nécessaire",
   price_changed: "Prix modifié entre-temps",
+  decision_failed: "Prix impossible à calculer pour le moment",
   country_not_served: "Commandes depuis ce pays uniquement avec un numéro de TVA confirmé",
   price_not_held: "Prix variable d’un jour à l’autre, donc pas de devis possible",
   price_guaranteed: "Prix garanti, donc pas de hausse",

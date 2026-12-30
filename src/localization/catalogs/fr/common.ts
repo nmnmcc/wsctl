@@ -71,6 +71,7 @@ const shape: Readonly<Record<Shape, string>> = {
   not_zero: "Montant différent de zéro obligatoire",
   number_format: "{NUMBER} exactement une fois ; sinon uniquement {YEAR}, {MONTH} et {DAY}",
   number_period: "{YEAR} obligatoire si la numérotation repart chaque année, et {MONTH} si elle repart chaque mois",
+  percentages: "Un palier par ligne obligatoire, comme 10 5 pour 5 % à partir de 10",
   phone: "Numéro dans le pays de l’adresse, ou commençant par + et l’indicatif du pays",
   promotion_code: "Lettres, chiffres, tirets et tirets bas uniquement",
   readable: "Caractères illisibles",

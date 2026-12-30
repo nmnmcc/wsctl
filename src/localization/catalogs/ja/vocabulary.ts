@@ -764,6 +764,7 @@ export const vocabulary: Messages["vocabulary"] = {
     reimburse: "撤回後の返金",
     renewForOther: "ほかの人のドメインの更新",
     assess: "注文の不正検査",
+    earn: "アフィリエイトへの報酬の付与",
     push: "ブラウザーでの通知の表示",
     daily: "日次処理",
     move: "ファイルを移動",

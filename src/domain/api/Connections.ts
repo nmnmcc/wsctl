@@ -4,7 +4,7 @@ import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
 
 import { AccountConnection, Connection, ConnectionTrial, ConnectionView, SettingsTrial } from "../Connections.ts";
 import { NotFound, Refused } from "../Errors.ts";
-import { AccountInput, AccountKind, ModuleName, ModuleSettings, SecretInput } from "../Modules.ts";
+import { AccountInput, AccountKind, AccountOffer, ModuleName, ModuleSettings, SecretInput } from "../Modules.ts";
 import { AreaOfStaff, Confirmed, NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
 
 const error = [Refused, NotFound];
@@ -19,6 +19,15 @@ export class ConnectionsApi extends HttpApiGroup.make("connections")
      * that is declined or a name that is taken is an answer, so it does not count against a connection.
      */
     HttpApiEndpoint.get("list", "/connections", { success: Schema.Array(ConnectionView), error }),
+    /**
+     * Everything at which plugins let you have an account, of one kind or of all: what each has to be told, and which are
+     * set up. Their secrets are only named.
+     */
+    HttpApiEndpoint.get("offers", "/connection-offers", {
+      query: { kind: Schema.optionalKey(AccountKind) },
+      success: Schema.Array(AccountOffer),
+      error,
+    }),
     /**
      * An account at a payment provider, a registrar, an access point or whatever else a plugin brings: what it has to
      * be told, what is stored, and how it went in the last days. Its secrets are only named, with who has entered them and when. Of a

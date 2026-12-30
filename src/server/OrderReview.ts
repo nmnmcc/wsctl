@@ -55,7 +55,7 @@ const assessorFor = Effect.gen(function* () {
   // What staff order for a customer they have looked at themselves.
   if ((yield* Actor)._tag !== "User") return Option.none();
   if (!settings.assessKnownCustomers && (yield* isKnown(customer.ownerId))) return Option.none();
-  return yield* Modules.assessorInUse;
+  return yield* Modules.firstInUse("assessor");
 });
 
 /** Has an order assessed that was just placed. It waits from now on, so that nothing begins before there is an answer. */

@@ -18,6 +18,7 @@ const ended = {
   assessor: "不再检测订单是否欺诈",
   bookkeeper: "不再向会计软件发送单据",
   connector: "不再通知其他系统",
+  decider: "不再按其规则定价和例外处理",
   report: "不再提供其报表",
   listener: "不再响应事件",
 };
@@ -768,6 +769,7 @@ export const setup: StaffTexts["setup"] = {
       assessor: "检测订单是否欺诈",
       bookkeeper: "向会计软件发送单据",
       connector: "通知事件",
+      decider: "启用这些规则",
     },
     notifications: "通知",
     address: (name: string) => `${name} 的通知地址：`,
@@ -1021,6 +1023,7 @@ export const setup: StaffTexts["setup"] = {
       assessor: "欺诈检测服务",
       bookkeeper: "会计软件",
       connector: "连接器",
+      decider: "价格与例外规则",
       report: "报表",
       listener: "响应事件",
     },

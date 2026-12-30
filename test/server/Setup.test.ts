@@ -295,7 +295,7 @@ layer(World.layer, { buildPerTest: true })("Processors and registrars", (test) =
           { name: "unionpay", plugin: "unionpay", enabled: false, settings: null, secrets: [] },
         ],
       );
-      const registrars = yield* inquiry(Modules.registrarList);
+      const registrars = yield* inquiry(Modules.list("registrar"));
       yield* Schema.decodeEffect(Schema.toType(Schema.Array(ModuleView)), exact)(registrars);
       World.isWith(registrars[1], { name: "namesilo", settings: { sandbox: false }, secrets: ["apiKey"] });
     }),
@@ -354,7 +354,7 @@ layer(World.layer, { buildPerTest: true })("Processors and registrars", (test) =
         enabled: true,
         settings: { apiUser: "ada", account: "", clientIp: "192.0.2.1", sandbox: false },
       } as const;
-      const refused = yield* Effect.flip(Modules.saveRegistrar(namecheap));
+      const refused = yield* Effect.flip(Modules.save("registrar", namecheap));
       World.isWith(refused, { rule: "module_settings_incomplete" });
       // A plugin names the settings that are wrong.
       const transfer = Payments.saveGateway({ name: "banktransfer", enabled: true, settings: {} });
@@ -381,7 +381,7 @@ layer(World.layer, { buildPerTest: true })("Processors and registrars", (test) =
       yield* Ref.set(trouble, undefined);
       yield* Payments.saveGateway({ ...given, enabled: true });
       const namesilo = { name: "namesilo", enabled: true, settings: { sandbox: true } } as const;
-      yield* Modules.saveRegistrar(namesilo);
+      yield* Modules.save("registrar", namesilo);
       assert.deepStrictEqual(yield* Ref.get(questions), ["trial", "check"]);
     }),
   );

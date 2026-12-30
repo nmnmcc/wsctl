@@ -13,6 +13,7 @@ import { isHandWork, Job, matterOf, type ServiceJob, taskOf } from "#domain/Job"
 import type { Trouble } from "#domain/Trouble";
 
 import { Actor, system } from "./Actor.ts";
+import * as Affiliates from "./Affiliates.ts";
 import * as Attempts from "./Attempts.ts";
 import * as Automation from "./Automation.ts";
 import * as Backups from "./Backups.ts";
@@ -153,6 +154,7 @@ const perform = Job.match({
   Reimburse: ContractWithdrawals.reimburse,
   RefundCredit: CreditRefunds.carryOut,
   Assess: ({ orderId }) => OrderAssessments.assess(orderId),
+  Earn: Affiliates.earnNow,
   Submit: ({ submissionId }) => Bookkeeping.submit(submissionId),
   RenewForOther: RenewalsForOthers.make,
   Push: Pushes.deliver,
@@ -183,7 +185,7 @@ const settled: ReadonlyArray<Rule> = [
 ];
 
 /** Rules that may stand against something no more after a while. A payment can be told after what follows from it. */
-const passing: ReadonlyArray<Rule> = ["action_in_progress", "file_not_stored", "payment_unknown"];
+const passing: ReadonlyArray<Rule> = ["action_in_progress", "decision_failed", "file_not_stored", "payment_unknown"];
 
 /** What becomes of a job that did not succeed. */
 type Verdict =
@@ -255,6 +257,7 @@ const subjectOf = Job.match({
   Reimburse: ({ invoiceId }) => Effect.map(findInvoice(invoiceId), ({ number }) => number ?? invoiceId),
   RefundCredit: ({ invoiceId }) => Effect.map(findInvoice(invoiceId), ({ number }) => number ?? invoiceId),
   Assess: ({ orderId }) => inquiry(OrderAssessments.numberOf(orderId)),
+  Earn: ({ invoiceId }) => Effect.map(findInvoice(invoiceId), ({ number }) => number ?? invoiceId),
   Submit: ({ submissionId }) => inquiry(Bookkeeping.numberOf(submissionId)),
   RenewForOther: RenewalsForOthers.nameOf,
   Push: (job) => inquiry(Pushes.nameOf(job)),

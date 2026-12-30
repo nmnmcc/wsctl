@@ -9,6 +9,7 @@ import { comparison } from "./comparison.ts";
 import { connections } from "./connections.ts";
 import { content } from "./content.ts";
 import { customers } from "./customers.ts";
+import { decisions } from "./decisions.ts";
 import { entrance } from "./entrance.ts";
 import { frame } from "./frame.ts";
 import { health } from "./health.ts";
@@ -43,6 +44,7 @@ export const texts: StaffTexts = {
   connections,
   content,
   customers,
+  decisions,
   entrance,
   logs,
   overview,

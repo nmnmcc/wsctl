@@ -32,10 +32,8 @@ import type { Language } from "#domain/Language";
 import type { Matter } from "#domain/Matter";
 import {
   type AccessPointName,
-  type AccountKind,
+  AccountKind,
   type AccountView,
-  type AuthorityName,
-  type BookkeeperName,
   type GatewayName,
   type GatewayView,
   Merchant,
@@ -47,6 +45,7 @@ import {
   type ModuleView,
   type Named,
   type PanelView,
+  PlainKind,
   type RegistrarName,
   type SecretInput,
   type Words,
@@ -59,20 +58,12 @@ import * as ConnectionTests from "./ConnectionTests.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import * as Debits from "./Debits.ts";
-import type { AccessPoint } from "./modules/AccessPoint.ts";
-import type { Assessor } from "./modules/Assessor.ts";
-import type { Authority } from "./modules/Authority.ts";
-import type { Bookkeeper } from "./modules/Bookkeeper.ts";
-import type { Connector } from "./modules/Connector.ts";
-import type { RateSource } from "./modules/ExchangeRates.ts";
 import type { ByDebit, Gateway, GatewayModule, Nature as GatewayNature } from "./modules/Gateway.ts";
 import { isModuleError, type ModuleError, ofSystem, unreachable } from "./modules/ModuleError.ts";
-import type { Registrar } from "./modules/Registrar.ts";
-import type { Relay } from "./modules/Relay.ts";
 import { Occasion } from "./Occasion.ts";
 import { audit, inquiry, Office, officeWording, operation } from "./Operation.ts";
 import type { AccountModule, Module } from "./plugins/Module.ts";
-import { registrarOf, Registry } from "./plugins/Registry.ts";
+import { type AccountModules, type ModuleOf, type OpenedOf, registrarOf, Registry } from "./plugins/Registry.ts";
 import { Reach } from "./security/Reach.ts";
 import type { Sealed } from "./security/Sealed.ts";
 import { Vault } from "./security/Vault.ts";
@@ -236,18 +227,6 @@ type TrialOf<Opened> = (opened: Opened) => Effect.Effect<void, ModuleError> | un
 /** Any name will do to ask a registrar. */
 const anyName = HostName.make("example.com");
 
-const trials = {
-  gateway: ({ trial }: Gateway) => trial,
-  registrar: ({ check }: Registrar) => Effect.asVoid(check([anyName])),
-  authority: ({ trial }: Authority) => trial,
-  accessPoint: ({ trial }: AccessPoint) => trial,
-  rateSource: ({ latest, trial }: RateSource) => trial ?? Effect.asVoid(latest),
-  relay: ({ trial }: Relay) => trial,
-  assessor: ({ trial }: Assessor) => trial,
-  bookkeeper: ({ trial }: Bookkeeper) => trial,
-  connector: ({ trial }: Connector) => trial ?? undefined,
-} as const;
-
 /** Whose account it is, as far as that is known. Whoever does not say so has nothing against the account. */
 type MerchantOf<Opened> = (opened: Opened) => Gateway["merchant"];
 const nobodySays = () => undefined;
@@ -289,28 +268,54 @@ const subscribed: AddsOf<GatewayNature, Gateway> = Effect.fnUntraced(function* (
   return { [notifications.before]: Redacted.value(known) };
 });
 
+/** What wsctl asks an account at a module of a kind. */
+interface Asking<Nature, Opened> {
+  readonly trialOf: TrialOf<Opened>;
+  readonly merchantOf: MerchantOf<Opened>;
+  readonly addsOf: AddsOf<Nature, Opened>;
+}
+
+const trialAlone = <Opened>(trialOf: TrialOf<Opened>): Asking<unknown, Opened> => ({
+  trialOf,
+  merchantOf: nobodySays,
+  addsOf: addsNothing,
+});
+const ownTrial = trialAlone<{ readonly trial?: Effect.Effect<void, ModuleError> | null }>(
+  ({ trial }) => trial ?? undefined,
+);
+
+const askings: { readonly [Kind in AccountKind]: Asking<ModuleOf[Kind]["nature"], OpenedOf<Kind>> } = {
+  gateway: { trialOf: ({ trial }) => trial, merchantOf: Struct.get("merchant"), addsOf: subscribed },
+  registrar: trialAlone(({ check }) => Effect.asVoid(check([anyName]))),
+  authority: ownTrial,
+  accessPoint: ownTrial,
+  rateSource: trialAlone(({ latest, trial }) => trial ?? Effect.asVoid(latest)),
+  relay: ownTrial,
+  assessor: ownTrial,
+  bookkeeper: ownTrial,
+  connector: ownTrial,
+  decider: trialAlone(nobodySays),
+};
+
 const { formerSettings } = tables;
 
 const spans = { now: null, hour: Duration.hours(1), day: Duration.days(1) } as const;
 
 /** What happens to an account before and after it is stored. */
-interface Saving<Nature, Opened, Next, NextNeeds, Fits, FitsNeeds> {
+interface Saving<Opened, Next, NextNeeds, Fits, FitsNeeds> {
   /** What is to be stored, by what is there. */
   readonly next: (module: AccountModule<unknown, unknown>, before: Before) => Effect.Effect<Account, Next, NextNeeds>;
-  readonly trialOf: TrialOf<Opened>;
-  readonly merchantOf: MerchantOf<Opened>;
   /** Whether only a secret is replaced, so that it has to be the same account as before. */
   readonly isSame: boolean;
   /** Whether the account can be used here, once it lets wsctl in. */
   readonly fits: (opened: Opened) => Effect.Effect<void, Fits, FitsNeeds>;
-  readonly addsOf: AddsOf<Nature, Opened>;
   /** For how long what was signed with a secret still counts once there is another. */
   readonly formerFor: Duration.Duration | null;
   /** The last day on which the system takes a secret that is entered, if whoever enters it says so. */
   readonly endsOn: CalendarDate | null;
 }
 
-interface Noting extends Pick<Saving<unknown, unknown, unknown, unknown, unknown, unknown>, "endsOn" | "formerFor"> {
+interface Noting extends Pick<Saving<unknown, unknown, unknown, unknown, unknown>, "endsOn" | "formerFor"> {
   readonly before: Before;
   readonly after: Account;
 }
@@ -344,23 +349,23 @@ const noteSecrets = Effect.fnUntraced(function* (
  * Seals the settings of an account. One that is to be used is tried first: one
  * that does not work is not saved, so that nobody learns of it from a customer.
  */
-const saveModule = Effect.fnUntraced(function* <Nature, Opened, Next, NextNeeds, Fits, FitsNeeds, Noted, NotedNeeds>(
-  kind: AccountKind,
-  modules: ReadonlyMap<ModuleName, AccountModule<Nature, Opened>>,
+const saveModule = Effect.fnUntraced(function* <
+  Kind extends AccountKind,
+  Next,
+  NextNeeds,
+  Fits,
+  FitsNeeds,
+  Noted,
+  NotedNeeds,
+>(
+  kind: Kind,
   name: ModuleName,
-  {
-    addsOf,
-    endsOn,
-    fits,
-    formerFor,
-    isSame,
-    merchantOf,
-    next,
-    trialOf,
-  }: Saving<Nature, Opened, Next, NextNeeds, Fits, FitsNeeds>,
+  { endsOn, fits, formerFor, isSame, next }: Saving<OpenedOf<Kind>, Next, NextNeeds, Fits, FitsNeeds>,
   noted: (module: Module) => Effect.Effect<void, Noted, NotedNeeds>,
 ) {
-  const module = yield* moduleIn(modules, name);
+  const modules: AccountModules = yield* Registry;
+  const { addsOf, merchantOf, trialOf } = askings[kind];
+  const module = yield* moduleIn(modules[kind], name);
   const key: Key = `${kind}:${name}`;
   const connection = { _tag: "Module", kind, name } as const;
   const wanted = yield* next(module, yield* ifReadable(settingsOf(key)));
@@ -373,7 +378,7 @@ const saveModule = Effect.fnUntraced(function* <Nature, Opened, Next, NextNeeds,
   );
   const added = yield* Option.match(opened, {
     onNone: () => Effect.succeed({}),
-    onSome: (account) => naming(name)(addsOf(module, account, wanted.settings)),
+    onSome: (account) => (isSame ? Effect.succeed({}) : naming(name)(addsOf(module, account, wanted.settings))),
   });
   const found = yield* Option.match(Option.flatMapNullishOr(opened, merchantOf), {
     onNone: () => Effect.succeed(null),
@@ -409,29 +414,21 @@ const saveModule = Effect.fnUntraced(function* <Nature, Opened, Next, NextNeeds,
   );
 });
 
-/** Saves the settings of a form, and says so in the log. */
-const saveForm = Effect.fnUntraced(function* <Nature, Opened, Fits, FitsNeeds>(
-  kind: AccountKind,
-  modules: ReadonlyMap<ModuleName, AccountModule<Nature, Opened>>,
+/** Saves the settings of an account, which is tried and then checked as the caller says, and says so in the log. */
+export const saveIf = Effect.fn("Modules.save")(function* <Kind extends AccountKind, Fits, FitsNeeds>(
+  kind: Kind,
   { enabled, name, settings: entered }: ModuleInput,
-  trialOf: TrialOf<Opened>,
-  fits: (opened: Opened) => Effect.Effect<void, Fits, FitsNeeds>,
-  merchantOf: MerchantOf<Opened> = nobodySays,
-  addsOf: AddsOf<Nature, Opened> = addsNothing,
+  fits: (opened: OpenedOf<Kind>) => Effect.Effect<void, Fits, FitsNeeds>,
 ) {
   const given = yield* jsonOf(entered);
   yield* saveModule(
     kind,
-    modules,
     name,
     {
       next: (module, before) =>
         Effect.map(completed(before, given, module), (settings): Account => ({ enabled, settings })),
-      trialOf,
-      merchantOf,
       isSame: false,
       fits,
-      addsOf,
       formerFor: null,
       endsOn: null,
     },
@@ -442,54 +439,8 @@ const saveForm = Effect.fnUntraced(function* <Nature, Opened, Fits, FitsNeeds>(
   );
 });
 
-/** Saves the settings of a payment provider, which is tried and then checked as the caller says. */
-export const saveGateway = Effect.fn("Modules.saveGateway")(function* <E, R>(
-  input: ModuleInput,
-  fits: (opened: Gateway) => Effect.Effect<void, E, R>,
-) {
-  const { gateway: modules } = yield* Registry;
-  yield* saveForm("gateway", modules, input, trials.gateway, fits, Struct.get("merchant"), subscribed);
-});
-
-export const saveRegistrar = Effect.fn("Modules.saveRegistrar")(function* (input: ModuleInput) {
-  const { registrar: modules } = yield* Registry;
-  yield* saveForm("registrar", modules, input, trials.registrar, nothingMore);
-});
-
-export const saveAuthority = Effect.fn("Modules.saveAuthority")(function* (input: ModuleInput) {
-  const { authority: modules } = yield* Registry;
-  yield* saveForm("authority", modules, input, trials.authority, nothingMore);
-});
-
-export const saveAccessPoint = Effect.fn("Modules.saveAccessPoint")(function* (input: ModuleInput) {
-  const { accessPoint: modules } = yield* Registry;
-  yield* saveForm("accessPoint", modules, input, trials.accessPoint, nothingMore);
-});
-
-export const saveRateSource = Effect.fn("Modules.saveRateSource")(function* (input: ModuleInput) {
-  const { rateSource: modules } = yield* Registry;
-  yield* saveForm("rateSource", modules, input, trials.rateSource, nothingMore);
-});
-
-export const saveRelay = Effect.fn("Modules.saveRelay")(function* (input: ModuleInput) {
-  const { relay: modules } = yield* Registry;
-  yield* saveForm("relay", modules, input, trials.relay, nothingMore);
-});
-
-export const saveAssessor = Effect.fn("Modules.saveAssessor")(function* (input: ModuleInput) {
-  const { assessor: modules } = yield* Registry;
-  yield* saveForm("assessor", modules, input, trials.assessor, nothingMore);
-});
-
-export const saveBookkeeper = Effect.fn("Modules.saveBookkeeper")(function* (input: ModuleInput) {
-  const { bookkeeper: modules } = yield* Registry;
-  yield* saveForm("bookkeeper", modules, input, trials.bookkeeper, nothingMore);
-});
-
-export const saveConnector = Effect.fn("Modules.saveConnector")(function* (input: ModuleInput) {
-  const { connector: modules } = yield* Registry;
-  yield* saveForm("connector", modules, input, trials.connector, nothingMore);
-});
+/** Saves the settings of an account that has to do nothing more than work. */
+export const save = (kind: AccountKind, input: ModuleInput) => saveIf(kind, input, nothingMore);
 
 /**
  * Replaces one secret of an account and leaves everything else as it is. The
@@ -502,60 +453,38 @@ export const replaceSecret = Effect.fn("Modules.replaceSecret")(function* (
   setting: string,
   { endsOn, former, value }: SecretInput,
 ) {
-  const registry = yield* Registry;
   const given = yield* jsonOf({ [setting]: value });
-  const change = <Nature, Opened>(
-    modules: ReadonlyMap<ModuleName, AccountModule<Nature, Opened>>,
-    trialOf: TrialOf<Opened>,
-    merchantOf: MerchantOf<Opened> = nobodySays,
-  ) =>
-    saveModule(
-      kind,
-      modules,
-      name,
-      {
-        next: Effect.fnUntraced(function* (module, before) {
-          const { enabled, settings } = yield* Effect.fromOption(
-            Option.filter(before, () => Array.contains(module.secrets, setting)),
-            () => new NotFound(),
-          );
-          return {
-            enabled,
-            settings: yield* checked(
-              module,
-              Record.union(settings, given, (_, entered) => entered),
-            ),
-          };
-        }),
-        trialOf,
-        merchantOf,
-        isSame: true,
-        fits: nothingMore,
-        addsOf: addsNothing,
-        formerFor: spans[former],
-        endsOn,
-      },
-      Effect.fnUntraced(function* ({ fields, label }) {
-        const { language } = yield* officeWording;
-        const secret = Option.match(
-          Array.findFirst(fields, (field) => field.name === setting),
-          { onNone: () => setting, onSome: (field) => labelOf(field.label, setting, language) },
+  yield* saveModule(
+    kind,
+    name,
+    {
+      next: Effect.fnUntraced(function* (module, before) {
+        const { enabled, settings } = yield* Effect.fromOption(
+          Option.filter(before, () => Array.contains(module.secrets, setting)),
+          () => new NotFound(),
         );
-        yield* audit({ _tag: "SecretReplaced", name: labelOf(label, name, language), secret });
+        return {
+          enabled,
+          settings: yield* checked(
+            module,
+            Record.union(settings, given, (_, entered) => entered),
+          ),
+        };
       }),
-    );
-  const changes = {
-    gateway: () => change(registry.gateway, trials.gateway, Struct.get("merchant")),
-    registrar: () => change(registry.registrar, trials.registrar),
-    authority: () => change(registry.authority, trials.authority),
-    accessPoint: () => change(registry.accessPoint, trials.accessPoint),
-    rateSource: () => change(registry.rateSource, trials.rateSource),
-    relay: () => change(registry.relay, trials.relay),
-    assessor: () => change(registry.assessor, trials.assessor),
-    bookkeeper: () => change(registry.bookkeeper, trials.bookkeeper),
-    connector: () => change(registry.connector, trials.connector),
-  };
-  yield* changes[kind]();
+      isSame: true,
+      fits: nothingMore,
+      formerFor: spans[former],
+      endsOn,
+    },
+    Effect.fnUntraced(function* ({ fields, label }) {
+      const { language } = yield* officeWording;
+      const secret = Option.match(
+        Array.findFirst(fields, (field) => field.name === setting),
+        { onNone: () => setting, onSome: (field) => labelOf(field.label, setting, language) },
+      );
+      yield* audit({ _tag: "SecretReplaced", name: labelOf(label, name, language), secret });
+    }),
+  );
 });
 
 /** Until when what was signed with a secret counts that was replaced, if it still does. */
@@ -569,9 +498,12 @@ export const formerUntil = Effect.fn("Modules.formerUntil")(function* (kind: Acc
   return former?.until ?? null;
 });
 
-/** Whether wsctl never speaks to it, as when staff enter what has come to an account at a bank. */
+/** Whether no other system is behind it, as when staff enter what has come to an account at a bank, or with rules. */
 const isMuteAs = (kind: AccountKind, name: ModuleName) =>
-  Effect.map(Registry, ({ gateway }) => kind === "gateway" && gateway.get(name)?.nature.means === "transfer");
+  Effect.map(
+    Registry,
+    ({ gateway }) => kind === "decider" || (kind === "gateway" && gateway.get(name)?.nature.means === "transfer"),
+  );
 
 /**
  * What a form shows of a module: its words, its fields, and its settings
@@ -607,19 +539,23 @@ const moduleView = Effect.fnUntraced(function* (record: AccountKind, module: Acc
 });
 
 /** Every module of a kind that the plugins bring, set up or not. */
-const viewsOf = (record: AccountKind) =>
-  Effect.flatMap(Registry, ({ [record]: modules }) =>
-    Effect.forEach([...modules.values()], (module) => moduleView(record, module)),
-  );
+export const list = Effect.fn("Modules.list")(function* (kind: AccountKind) {
+  const modules: AccountModules = yield* Registry;
+  return yield* Effect.forEach([...modules[kind].values()], (module) => moduleView(kind, module));
+});
 
-export const registrarList = viewsOf("registrar").pipe(Effect.withSpan("Modules.registrarList"));
-export const authorityList = viewsOf("authority").pipe(Effect.withSpan("Modules.authorityList"));
-export const accessPointList = viewsOf("accessPoint").pipe(Effect.withSpan("Modules.accessPointList"));
-export const rateSourceList = viewsOf("rateSource").pipe(Effect.withSpan("Modules.rateSourceList"));
-export const relayList = viewsOf("relay").pipe(Effect.withSpan("Modules.relayList"));
-export const assessorList = viewsOf("assessor").pipe(Effect.withSpan("Modules.assessorList"));
-export const bookkeeperList = viewsOf("bookkeeper").pipe(Effect.withSpan("Modules.bookkeeperList"));
-export const connectorList = viewsOf("connector").pipe(Effect.withSpan("Modules.connectorList"));
+/** Every module at which the operator can have an account, of one kind or of all. */
+export const offers = Effect.fn("Modules.offers")((kind: AccountKind | undefined) =>
+  Effect.map(
+    Effect.forEach(kind === undefined ? AccountKind.literals : [kind], (one) =>
+      Effect.map(
+        list(one),
+        Array.map((view) => ({ ...view, kind: one })),
+      ),
+    ),
+    Array.flatten,
+  ),
+);
 
 /** What the operator switches on at a provider, unless wsctl does. It does so for whoever may leave the setting empty. */
 const subscribing = ({ fields, nature: { notifications } }: GatewayModule) =>
@@ -663,42 +599,16 @@ export const gatewayList = Effect.flatMap(Registry, ({ gateway: modules }) =>
 
 /** A module of any kind with the account there, set up or not. */
 export const account = Effect.fn("Modules.account")(function* (kind: AccountKind, name: ModuleName) {
-  const {
-    accessPoint: accessPoints,
-    assessor: assessors,
-    authority: authorities,
-    bookkeeper: bookkeepers,
-    connector: connectors,
-    gateway: gateways,
-    rateSource: rateSources,
-    registrar: registrars,
-    relay: relays,
-  } = yield* Registry;
+  const modules: AccountModules = yield* Registry;
+  if (kind === "gateway") {
+    return (yield* gatewayView(yield* moduleIn(modules.gateway, name))) satisfies AccountView;
+  }
+  const module = yield* moduleIn<AccountModule<unknown, unknown>>(modules[kind], name);
   const plain = { notifications: null, currencies: null, keeps: false, charges: false, isTest: null, merchant: null };
-  const plainly = (modules: ReadonlyMap<ModuleName, AccountModule<unknown, unknown>>) =>
-    Effect.map(
-      Effect.flatMap(moduleIn(modules, name), (module) => moduleView(kind, module)),
-      (view) => ({ ...view, ...plain }),
-    );
-  const views = {
-    gateway: () => Effect.flatMap(moduleIn(gateways, name), gatewayView),
-    registrar: Effect.fnUntraced(function* () {
-      const module = yield* moduleIn(registrars, name);
-      const view = yield* moduleView(kind, module);
-      const found = yield* ifReadable(settingsOf(`registrar:${name}`));
-      const set = Option.isNone(found) ? Option.none() : yield* Effect.option(module.open(found.value.settings));
-      return { ...view, ...plain, isTest: Option.getOrNull(Option.flatMapNullishOr(set, ({ isTest }) => isTest)) };
-    }),
-    authority: () => plainly(authorities),
-    accessPoint: () => plainly(accessPoints),
-    rateSource: () => plainly(rateSources),
-    relay: () => plainly(relays),
-    assessor: () => plainly(assessors),
-    bookkeeper: () => plainly(bookkeepers),
-    connector: () => plainly(connectors),
-  } satisfies Record<AccountKind, unknown>;
-  const view: AccountView = yield* views[kind]();
-  return view;
+  const view = { ...(yield* moduleView(kind, module)), ...plain } satisfies AccountView;
+  if (kind !== "registrar" || view.settings === null) return view;
+  const opened = yield* Effect.option(chosen(kind, name));
+  return { ...view, isTest: Option.getOrNull(Option.flatMapNullishOr(opened, ({ isTest }) => isTest)) };
 });
 
 /** Every panel that the plugins bring, for whoever adds a server or a product. */
@@ -904,18 +814,11 @@ export const authorityFor = Effect.fn("Modules.authorityFor")(function* (prefix:
 /** Every tax authority that the plugins bring. */
 export const authorityNames = Effect.map(Registry, ({ authority: modules }) => Array.fromIterable(modules.keys()));
 
-/** Whether an authority is asked about numbers. */
-export const isAsked = Effect.fn("Modules.isAsked")(function* (name: AuthorityName) {
-  const module = Option.fromNullishOr((yield* Registry).authority.get(name));
-  return Array.contains(yield* offeredOf("authority", Option.toArray(module)), name);
-});
-
-/** An authority that is in use, if it is. */
-export const authority = Effect.fn("Modules.authority")(function* (name: AuthorityName) {
-  const module = Option.fromNullishOr((yield* Registry).authority.get(name));
-  if (Option.isNone(module) || !(yield* isAsked(name))) return Option.none();
-  const found = yield* settingsOf(`authority:${name}`);
-  return yield* Effect.transposeOption(Option.map(found, ({ settings }) => module.value.open(settings)));
+/** Whether a module is in use. */
+export const isInUse = Effect.fn("Modules.isInUse")(function* (kind: AccountKind, name: ModuleName) {
+  const modules: AccountModules = yield* Registry;
+  const module = Option.fromNullishOr(modules[kind].get(name));
+  return Array.contains(yield* offeredOf(kind, Option.toArray(module)), name);
 });
 
 /** Which modules were ever set up. */
@@ -927,45 +830,32 @@ const setUp = Effect.gen(function* () {
     Array.filter(modules.values(), ({ name }) => set.has(`${kind}:${name}`));
 });
 
-const called =
-  (kind: Exclude<ModuleKind, "gateway" | "registrar">) =>
-  ({ label, name }: Module): readonly [ModuleName, Named] => [name, { kind, label }];
+/** Whether customers read which modules of a kind there are. */
+const isOpen = (kind: PlainKind) => kind === "authority";
 
 const known = Effect.gen(function* () {
-  const {
-    accessPoint,
-    assessor: assessors,
-    authority: authorities,
-    bookkeeper: bookkeepers,
-    connector: connectors,
-    gateway: gateways,
-    panel,
-    rateSource: rateSources,
-    registrar: registrars,
-    relay: relays,
-  } = yield* Registry;
+  const registry = yield* Registry;
   const among = yield* setUp;
-  const open = [
-    ...Array.map(among("gateway", gateways), ({ label, name, nature }): readonly [ModuleName, Named] => [
-      name,
-      { kind: "gateway", label, means: nature.means },
-    ]),
-    ...Array.map(among("authority", authorities), called("authority")),
-  ];
+  const called = (kind: PlainKind): ReadonlyArray<readonly [ModuleName, Named]> =>
+    Array.map(among<Module>(kind, registry[kind]), ({ label, name }) => [name, { kind, label }]);
   return {
-    open,
+    open: [
+      ...Array.map(among("gateway", registry.gateway), ({ label, name, nature }): readonly [ModuleName, Named] => [
+        name,
+        { kind: "gateway", label, means: nature.means },
+      ]),
+      ...Array.flatMap(Array.filter(PlainKind.literals, isOpen), called),
+    ],
     closed: [
-      ...Array.map(Array.fromIterable(panel.values()), called("panel")),
-      ...Array.map(among("registrar", registrars), ({ label, name, nature }): readonly [ModuleName, Named] => [
+      ...Array.map([...registry.panel.values()], ({ label, name }): readonly [ModuleName, Named] => [
+        name,
+        { kind: "panel", label },
+      ]),
+      ...Array.map(among("registrar", registry.registrar), ({ label, name, nature }): readonly [ModuleName, Named] => [
         name,
         { kind: "registrar", label, abilities: nature.abilities },
       ]),
-      ...Array.map(among("accessPoint", accessPoint), called("accessPoint")),
-      ...Array.map(among("rateSource", rateSources), called("rateSource")),
-      ...Array.map(among("relay", relays), called("relay")),
-      ...Array.map(among("assessor", assessors), called("assessor")),
-      ...Array.map(among("bookkeeper", bookkeepers), called("bookkeeper")),
-      ...Array.map(among("connector", connectors), called("connector")),
+      ...Array.flatMap(Array.filter(PlainKind.literals, Predicate.not(isOpen)), called),
     ],
   };
 });
@@ -1004,41 +894,24 @@ export const rateSources = Effect.gen(function* () {
   );
 }).pipe(Effect.withSpan("Modules.rateSources"));
 
-/** The service that delivers emails, if one is in use. Of several, the first one is. */
-export const relayInUse = Effect.gen(function* () {
-  const { relay: modules } = yield* Registry;
-  return Array.head(yield* offeredOf("relay", modules.values()));
-}).pipe(Effect.withSpan("Modules.relayInUse"));
+/** The one module of a kind that is in use, if there is one. Of several, the first one is. */
+export const firstInUse = Effect.fn("Modules.firstInUse")(function* (kind: AccountKind) {
+  const modules: AccountModules = yield* Registry;
+  return Array.head(yield* offeredOf(kind, modules[kind].values()));
+});
 
 /** Opens a module that somebody has chosen before. By now it may be gone, or not be set up any more. */
-const chosen = Effect.fnUntraced(
-  function* <Opened>(
-    name: ModuleName,
-    kind: AccountKind,
-    modules: ReadonlyMap<ModuleName, AccountModule<unknown, Opened>>,
-  ) {
-    const module = modules.get(name);
+export const chosen = Effect.fn("Modules.chosen")(
+  function* <Kind extends AccountKind>(kind: Kind, name: ModuleName) {
+    const modules: AccountModules = yield* Registry;
+    const module = modules[kind].get(name);
     const found = yield* settingsOf(`${kind}:${name}`);
     return module === undefined || Option.isNone(found)
       ? yield* unreachable("It is not set up.")
       : yield* module.open(found.value.settings);
   },
-  (call, name) => naming(name)(call),
+  (call, _, name) => naming(name)(call),
 );
-
-export const relay = Effect.fn("Modules.relay")(function* (name: ModuleName) {
-  return yield* chosen(name, "relay", (yield* Registry).relay);
-});
-
-/** The service that assesses orders, if one is in use. Of several, the first one is. */
-export const assessorInUse = Effect.gen(function* () {
-  const { assessor: modules } = yield* Registry;
-  return Array.head(yield* offeredOf("assessor", modules.values()));
-}).pipe(Effect.withSpan("Modules.assessorInUse"));
-
-export const assessor = Effect.fn("Modules.assessor")(function* (name: ModuleName) {
-  return yield* chosen(name, "assessor", (yield* Registry).assessor);
-});
 
 /** The programs for accounting that are in use, by their names, with the currencies that they take. */
 export const bookkeepersInUse = Effect.gen(function* () {
@@ -1049,18 +922,9 @@ export const bookkeepersInUse = Effect.gen(function* () {
   );
 }).pipe(Effect.withSpan("Modules.bookkeepersInUse"));
 
-export const bookkeeper = Effect.fn("Modules.bookkeeper")(function* (name: BookkeeperName) {
-  return yield* chosen(name, "bookkeeper", (yield* Registry).bookkeeper);
-});
-
-/** A connector that is in use, if it is. */
-export const connector = Effect.fn("Modules.connector")(function* (name: ModuleName) {
-  const module = Option.fromNullishOr((yield* Registry).connector.get(name));
-  if (Option.isNone(module) || Array.isReadonlyArrayEmpty(yield* offeredOf("connector", [module.value]))) {
-    return Option.none();
-  }
-  const found = yield* settingsOf(`connector:${name}`);
-  return yield* Effect.transposeOption(Option.map(found, ({ settings }) => module.value.open(settings)));
+/** A module that is in use, if it is. */
+export const ifInUse = Effect.fn("Modules.ifInUse")(function* <Kind extends AccountKind>(kind: Kind, name: ModuleName) {
+  return (yield* isInUse(kind, name)) ? Option.some(yield* chosen(kind, name)) : Option.none();
 });
 
 /** An access point that was set up, for what it has been given: switching it off ends only new deliveries. */
@@ -1155,24 +1019,11 @@ export const logged =
   <A, E, R>(call: Effect.Effect<A, E, R>) =>
     call.pipe(noted({ module, action, request }, concern, answerIn), naming(module));
 
-const testOf = Effect.fnUntraced(function* <Nature, Opened>(
-  record: AccountKind,
-  modules: ReadonlyMap<ModuleName, AccountModule<Nature, Opened>>,
-  name: ModuleName,
-  trialOf: TrialOf<Opened>,
-  merchantOf: MerchantOf<Opened> = nobodySays,
-) {
-  const module = yield* moduleIn(modules, name);
-  const { settings } = yield* Effect.fromOption(yield* settingsOf(`${record}:${name}`), () => new NotFound());
-  return yield* stepsOf(name, yield* module.open(settings), trialOf, merchantOf);
-});
-
 /** Asks an account that is open whether it works, and whose it is if it says so. Answers whether there was something to ask. */
 const stepsOf = Effect.fnUntraced(function* <Opened>(
   name: ModuleName,
   opened: Opened,
-  trialOf: TrialOf<Opened>,
-  merchantOf: MerchantOf<Opened>,
+  { merchantOf, trialOf }: Pick<Asking<never, Opened>, "merchantOf" | "trialOf">,
 ) {
   const isTried = yield* tried(name, trialOf(opened));
   const merchant = merchantOf(opened);
@@ -1188,49 +1039,22 @@ const stepsOf = Effect.fnUntraced(function* <Opened>(
 });
 
 /** Tries settings as a form has them, and stores none of them. Of what it leaves out, the stored ones are taken. */
-export const attempt = Effect.fn("Modules.attempt")(function* (
-  kind: AccountKind,
+export const attempt = Effect.fn("Modules.attempt")(function* <Kind extends AccountKind>(
+  kind: Kind,
   name: ModuleName,
   entered: ModuleSettings,
 ) {
-  const registry = yield* Registry;
+  const modules: AccountModules = yield* Registry;
   const given = yield* jsonOf(entered);
-  const those = Effect.fnUntraced(function* <Nature, Opened>(
-    modules: ReadonlyMap<ModuleName, AccountModule<Nature, Opened>>,
-    trialOf: TrialOf<Opened>,
-    merchantOf: MerchantOf<Opened> = nobodySays,
-  ) {
-    const module = yield* moduleIn(modules, name);
-    const settings = yield* completed(yield* ifReadable(settingsOf(`${kind}:${name}`)), given, module);
-    return yield* stepsOf(name, yield* module.open(settings), trialOf, merchantOf);
-  });
-  const attempts = {
-    gateway: () => those(registry.gateway, trials.gateway, Struct.get("merchant")),
-    registrar: () => those(registry.registrar, trials.registrar),
-    authority: () => those(registry.authority, trials.authority),
-    accessPoint: () => those(registry.accessPoint, trials.accessPoint),
-    rateSource: () => those(registry.rateSource, trials.rateSource),
-    relay: () => those(registry.relay, trials.relay),
-    assessor: () => those(registry.assessor, trials.assessor),
-    bookkeeper: () => those(registry.bookkeeper, trials.bookkeeper),
-    connector: () => those(registry.connector, trials.connector),
-  };
-  return yield* attempts[kind]();
+  const module = yield* moduleIn(modules[kind], name);
+  const settings = yield* completed(yield* ifReadable(settingsOf(`${kind}:${name}`)), given, module);
+  return yield* stepsOf(name, yield* module.open(settings), askings[kind]);
 });
 
 /** Tries an account as it is stored, in use or not. Says whether there was something to try. */
-export const test = Effect.fn("Modules.test")(function* (kind: AccountKind, name: ModuleName) {
-  const registry = yield* Registry;
-  const tests = {
-    gateway: () => testOf(kind, registry.gateway, name, trials.gateway, Struct.get("merchant")),
-    registrar: () => testOf(kind, registry.registrar, name, trials.registrar),
-    authority: () => testOf(kind, registry.authority, name, trials.authority),
-    accessPoint: () => testOf(kind, registry.accessPoint, name, trials.accessPoint),
-    rateSource: () => testOf(kind, registry.rateSource, name, trials.rateSource),
-    relay: () => testOf(kind, registry.relay, name, trials.relay),
-    assessor: () => testOf(kind, registry.assessor, name, trials.assessor),
-    bookkeeper: () => testOf(kind, registry.bookkeeper, name, trials.bookkeeper),
-    connector: () => testOf(kind, registry.connector, name, trials.connector),
-  };
-  return yield* tests[kind]();
+export const test = Effect.fn("Modules.test")(function* <Kind extends AccountKind>(kind: Kind, name: ModuleName) {
+  const modules: AccountModules = yield* Registry;
+  const module = yield* moduleIn(modules[kind], name);
+  const { settings } = yield* Effect.fromOption(yield* settingsOf(`${kind}:${name}`), () => new NotFound());
+  return yield* stepsOf(name, yield* module.open(settings), askings[kind]);
 });

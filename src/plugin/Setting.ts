@@ -20,7 +20,7 @@
  *
  * @since 0.1.0
  */
-import { Array, Schema, type SchemaAST, SchemaIssue } from "effect";
+import { Array, Option, Order, pipe, Schema, type SchemaAST, SchemaIssue, String } from "effect";
 
 import { isMarked } from "#domain/Marks";
 import {
@@ -32,7 +32,10 @@ import {
   type SettingFields,
   severalLines,
 } from "#domain/Modules";
+import { expects } from "#domain/Problem";
+import * as Rate from "#domain/Rate";
 import {
+  CurrencyCode,
   Email as EmailAddress,
   Line as LineOfText,
   Notes,
@@ -128,6 +131,59 @@ export const Number = Schema.Int.annotate(shape);
  * @since 0.1.0
  */
 export const optional = <S extends typeof Number>(number: S) => Schema.NullOr(number).annotate(shape);
+
+/**
+ * A currency by its code, such as `EUR`.
+ *
+ * @since 0.1.0
+ */
+export const Currency = CurrencyCode.annotate(shape);
+
+/**
+ * Percentages that depend on a number, each in a line of its own after the
+ * number from which it counts, such as `10 5` for five percent from ten on.
+ * `percentageAt` reads them.
+ *
+ * @since 0.1.0
+ */
+export const Percentages = Notes.check(
+  Schema.isMaxLength(1000),
+  Schema.isPattern(/^(?:\s*\d{1,9} +(?:100|\d{1,2}(?:\.\d{1,3})?) *(?:\n|$))+\s*$/, expects("percentages")),
+).annotate({ ...shape, ...severalLines });
+
+/**
+ * Which of some `Percentages` counts for a number, or nothing if it is less than
+ * all of them begin with.
+ *
+ * **Example** (Five percent from ten on, and eight from fifty)
+ *
+ * ```ts
+ * import { deepStrictEqual } from "node:assert"
+ * import { Setting } from "@nmnmcc/wsctl/plugin"
+ *
+ * const steps = "10 5\n50 8"
+ *
+ * deepStrictEqual(Setting.percentageAt(steps, 9), null)
+ * deepStrictEqual(Setting.percentageAt(steps, 12), { from: 10, rate: 5000 })
+ * ```
+ *
+ * @since 0.1.0
+ */
+export const percentageAt = (
+  percentages: typeof Percentages.Type,
+  number: number,
+): { readonly from: number; readonly rate: Rate.Rate } | null =>
+  pipe(
+    String.matchAll(/^\s*(\d+) +([\d.]+)/gmu)(percentages),
+    Array.fromIterable,
+    Array.flatMap(([, from = "", percent = ""]) =>
+      Array.map(Option.toArray(Rate.parse(percent)), (rate) => ({ from: globalThis.Number(from), rate })),
+    ),
+    Array.filter(({ from }) => from <= number),
+    Array.sortWith(({ from }) => from, Order.Number),
+    Array.last,
+    Option.getOrNull,
+  );
 
 /**
  * Text that the operator writes in the languages of their customers, such as

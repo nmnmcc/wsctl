@@ -90,7 +90,7 @@ const ask = Effect.fnUntraced(function* (
   id: OrderId,
   { customerId, module, order }: Effect.Success<ReturnType<typeof find>>,
 ) {
-  const assessor = yield* Modules.assessor(module);
+  const assessor = yield* Modules.chosen("assessor", module);
   const answer = yield* assessor
     .assess(order)
     .pipe(

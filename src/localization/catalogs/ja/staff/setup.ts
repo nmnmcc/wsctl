@@ -18,6 +18,7 @@ const ended = {
   assessor: "注文の不正検査を停止",
   bookkeeper: "会計ソフトへの書類の送信を停止",
   connector: "他のシステムに通知しなくなります",
+  decider: "このルールによる価格や例外を適用しなくなります",
   report: "レポートを表示できなくなります",
   listener: "イベントに反応しなくなります",
 };
@@ -768,6 +769,7 @@ export const setup: StaffTexts["setup"] = {
       assessor: "注文の不正を検査",
       bookkeeper: "書類を会計ソフトに送信",
       connector: "イベントを通知",
+      decider: "このルールを適用",
     },
     notifications: "通知",
     address: (name: string) => `${name} 用のアドレス：`,
@@ -1021,6 +1023,7 @@ export const setup: StaffTexts["setup"] = {
       assessor: "不正検知サービス",
       bookkeeper: "会計ソフト",
       connector: "外部連携",
+      decider: "価格と例外のルール",
       report: "レポート",
       listener: "イベント処理",
     },

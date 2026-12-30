@@ -163,7 +163,7 @@ layer(World.layer, { buildPerTest: true })("The connections", (test) => {
       yield* World.setDay("2025-01-16");
       yield* fail(true);
       yield* Connections.test(registrar);
-      const save = Modules.saveRegistrar({
+      const save = Modules.save("registrar", {
         name: "namesilo",
         enabled: true,
         settings: { apiKey: Redacted.make("other"), sandbox: false },

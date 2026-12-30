@@ -30,7 +30,7 @@ import { classNamed } from "../../TaxField.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { At, State } from "./ConnectionParts.ts";
-import { GetSettingsDraft, GetUnionRules, ListAuthorities, ListConnections, ListTaxRules } from "./Parts.ts";
+import { GetSettingsDraft, GetUnionRules, ListConnections, ListOffers, ListTaxRules } from "./Parts.ts";
 import { DraftSettings, filled as filledRules, SaveSettings, saying, SectionForm } from "./SectionForm.ts";
 import { SectionHead } from "./SectionHead.ts";
 import { TaxClasses } from "./TaxClasses.ts";
@@ -100,7 +100,7 @@ export const TaxRules = Html.component({
     rules: { query: ListTaxRules, args: () => ({}) },
     draft: { query: GetSettingsDraft, args: () => ({}) },
     missing: { query: GetUnionRules, args: () => ({}) },
-    authorities: { query: ListAuthorities, args: () => ({}) },
+    authorities: { query: ListOffers, args: () => ({ query: { kind: "authority" as const } }) },
     connections: { query: ListConnections, args: () => ({}) },
   },
 })
@@ -456,7 +456,7 @@ export const TaxRules = Html.component({
       DraftSettings.layer,
       SaveSettings.layer,
       GetUnionRules.layer,
-      ListAuthorities.layer,
+      ListOffers.layer,
       ListConnections.layer,
       RemoveTaxRule.layer,
       ...layers,
