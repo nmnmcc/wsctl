@@ -203,7 +203,8 @@ of and that [could not be booked](integrations.md#payment-providers) stays until
 - [tax returns](#tax-returns) of which a period is over and not filed yet, for whoever may see billing,
 - [permissions that a colleague asks for](security.md#asking-for-a-permission),
 - invoices that are late, as one entry for each colleague who looks after several, which leads to the
-  [list of them](billing.md#what-is-owed-at-a-glance),
+  [list of them](billing.md#what-is-owed-at-a-glance). It is due on the day on which the first service is suspended for one of
+  them, and whoever it is given to looks after all of them,
 - domains of which the registrar says something else, to-dos that are not done, and [work that has failed](#work-in-the-background).
 
 What is due first comes first, and then what waits longest. What could not be set up is due since then, as a customer waits for

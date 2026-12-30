@@ -29,6 +29,7 @@ import { Matter, RecordId, Related } from "#domain/Matter";
 import { size } from "#domain/Page";
 import { grants } from "#domain/Permission";
 import { Hit } from "#domain/Search";
+import { mostAtOnce } from "#domain/Several";
 import { Colleague } from "#domain/Support";
 import { QueueKind, type QueueLook } from "#domain/Vocabulary";
 import {
@@ -47,6 +48,7 @@ import {
   Waiting,
 } from "#domain/Workbench";
 
+import * as Ahead from "./Ahead.ts";
 import * as Colleagues from "./Colleagues.ts";
 import * as Currencies from "./Currencies.ts";
 import { Database, Writer } from "./database/Database.ts";
@@ -397,22 +399,40 @@ const waiting = Effect.fnUntraced(function* ({ assignee, due, groupId, ids, kind
   )`;
 });
 
-/** The invoices as one entry for each administrator who looks after some, as there can be more of them than of all else. */
-const gathered = Effect.map(
-  Currencies.standard,
-  ({ code, decimals, rate }) => sql`
+/**
+ * The invoices as one entry for each administrator who looks after some, as there can be more of them than of all else. All
+ * of them are late, so that it is due once something comes of that: when staff want it done, or when a service is suspended.
+ */
+const gathered = Effect.gen(function* () {
+  const { code, decimals, rate } = yield* Currencies.standard;
+  const { settings } = yield* Office;
+  const stops = yield* Ahead.suspensionsAhead();
+  const endOf = endIn(settings.timeZone);
+  return sql`
     select id, about, assignee_id, at, day, planned, due, since, what from waiting where kind <> 'Invoice'
     union all
     -- A single one is there as itself.
-    select (array_agg(id order by due, id))[1], case when count(*) = 1 then (array_agg(about))[1] end, assignee_id,
-      null, min(day), case when count(*) = 1 then min(planned) end, min(due), min(since),
-      case when count(*) = 1 then (array_agg(what))[1] else jsonb_build_object(
-        '_tag', 'Invoices', 'count', count(*), 'customers', count(distinct customer_id),
+    select first, case when count = 1 then about end, assignee_id, null, day, case when count = 1 then planned end,
+      ${endOf(sql`day`)}, since,
+      case when count = 1 then what else jsonb_build_object(
+        '_tag', 'Invoices', 'count', count, 'customers', customers, 'each', each,
         'total', jsonb_build_object(
-          'amount', round(sum(worth) * ${rate}::numeric * 10 ^ ${decimals}::int),
+          'amount', round(worth * ${rate}::numeric * 10 ^ ${decimals}::int),
           'currency', jsonb_build_object('code', ${code}::text, 'decimals', ${decimals}::int))) end
-    from waiting where kind = 'Invoice' group by assignee_id`,
-);
+    from (
+      select (array_agg(waiting.id order by due, waiting.id))[1] as first, (array_agg(about))[1] as about, assignee_id,
+        (array_agg(what))[1] as what, count(*) as count, count(distinct customer_id) as customers, sum(worth) as worth,
+        min(planned) as planned, min(since) as since,
+        case when count(*) = 1 then min(day) else coalesce(least(min(planned), min(stops.day_of_stop)), min(day)) end as day,
+        case when count(*) <= ${mostAtOnce}
+          then jsonb_agg(jsonb_build_object('id', waiting.id, 'planned', planned) order by due, waiting.id) end as each
+      from waiting left join unnest(
+        ${sql.param(Array.map(stops, ({ id }) => id))}::uuid[],
+        ${sql.param(Array.map(stops, ({ on }) => on))}::date[]
+      ) as stops (invoice_id, day_of_stop) on stops.invoice_id = waiting.id
+      where kind = 'Invoice' group by assignee_id
+    ) as late`;
+});
 
 /** What is due comes first, and then the rest by its age. No day until which something is due is that far away. */
 const place = sql`coalesce(extract(epoch from due), 1e11 + extract(epoch from since))`;

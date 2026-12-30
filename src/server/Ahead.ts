@@ -665,6 +665,35 @@ export const suspendedOn = (
     : null;
 };
 
+/** An invoice with the day on which the first of its services is suspended. */
+export interface Suspension {
+  readonly id: InvoiceId;
+  readonly on: CalendarDate.CalendarDate;
+}
+
+/** The overdue invoices for which the daily work suspends something, unless they are paid before. */
+export const suspensionsAhead = Effect.fn("Ahead.suspensionsAhead")(function* () {
+  const { read } = yield* Database;
+  const { settings, today } = yield* Office;
+  const { suspendAfter } = settings;
+  if (suspendAfter === null) return [];
+  const service = { status: "active" } as const;
+  // Of what is overdue for long everything is suspended already, so that these are few.
+  const late = yield* read.query.invoices.findMany({
+    columns: { id: true },
+    where: {
+      status: "unpaid",
+      dueOn: { lt: today },
+      items: { standing: "billed", OR: [{ service }, { upgrade: { service } }, { meter: { service } }] },
+    },
+  });
+  const found = yield* find({ id: { in: Array.map(late, Struct.get("id")) } });
+  return Array.flatMap(found, (invoice): ReadonlyArray<Suspension> => {
+    const on = suspendedOn(invoice, suspendAfter, today);
+    return on === null ? [] : [{ id: invoice.id, on }];
+  });
+});
+
 /** The same by the rules that hold. There is none if all of its services go on. */
 export const suspensionOf = Effect.fn("Ahead.suspensionOf")(function* ({ id }: { readonly id: InvoiceId }) {
   const { settings, today } = yield* Office;

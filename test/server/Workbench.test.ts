@@ -222,6 +222,44 @@ layer(World.layer, { buildPerTest: true })("What waits for the staff", (test) =>
   );
 
   test.effect(
+    "has several late invoices in one entry, which is due when a service is suspended and is given away whole",
+    () =>
+      Effect.gen(function* () {
+        const ada = yield* Desk.addAdmin("Ada");
+        const bo = yield* Desk.addAdmin("Bo");
+        const plan = yield* World.addProduct({ prices: { monthly: 1000 } });
+        const { id: one } = yield* World.addCustomer("Zenobia Quill");
+        const { id: other } = yield* World.addCustomer("Mary Shelley");
+        yield* World.running(one, plan);
+        yield* World.running(other, plan);
+        yield* World.liveThrough("2025-02-08");
+        yield* World.setDay("2025-02-16");
+        const [entry] = yield* listFor(ada);
+        World.isWith(entry?.what, { count: 2, customers: 2 });
+        // They were due on the day before, and what is not paid for so many days is suspended.
+        const suspended = CalendarDate.make("2025-02-18");
+        assert.deepStrictEqual(entry?.due, { _tag: "Day", day: suspended });
+        World.isWith((yield* listFor(ada, { kind: "Invoice" }))[0], {
+          due: { _tag: "Day", day: CalendarDate.make("2025-02-15") },
+        });
+
+        const each = entry?.what._tag === "Invoices" ? (entry.what.each ?? []) : [];
+        assert.deepStrictEqual(Array.map(each, Struct.get("planned")), [null, null]);
+        const entries = Array.map(each, ({ id }) => ({ kind: "Invoice", id }) as const);
+        assert(Array.isArrayNonEmpty(entries), "Nobody can give them away.");
+        assert.deepStrictEqual(yield* Workbench.assign({ entries, assigneeId: bo }).pipe(Desk.asAdmin(ada)), []);
+        const [given, ...rest] = yield* listFor(ada, { assignee: bo });
+        World.isWith(given, { assignee: { id: bo, name: "Bo" } });
+        assert.deepStrictEqual(rest, []);
+
+        // Staff may want to have it done before.
+        const dueOn = CalendarDate.make("2025-02-17");
+        yield* Workbench.schedule({ entries: Array.take(entries, 1), dueOn }).pipe(Desk.asAdmin(ada));
+        assert.deepStrictEqual((yield* listFor(ada))[0]?.due, { _tag: "Day", day: dueOn });
+      }),
+  );
+
+  test.effect(
     "is due since it failed if a customer waits for it, and by the day of its invoice if it is an order",
     () =>
       Effect.gen(function* () {

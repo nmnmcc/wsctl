@@ -1278,7 +1278,9 @@ is a reminder, a charge, an overdue notice, a late fee, the suspension or termin
 invoice, or the day on which a domain ends that the invoice would renew. It follows from your rules, from the terms of the customer
 and from what was done before, so it changes as soon as one of them does. A card that has expired is said to be, as it cannot be
 charged. **Overdue** can be narrowed down to what is late for at least 7, 14, 30, 60 or 90 days, and to what a colleague looks
-after or nobody does. The report **Unpaid invoices**
+after or nobody does. Above it stand how many invoices of how many customers match, since when the first of them is due, on which day
+the first service is suspended, and what is owed: converted to your default currency, with each currency by itself and the rates
+below. Each invoice has what it is for and the last mail about it. The report **Unpaid invoices**
 and its file have the same step and day for each.
 
 Tick some invoices to do something to all of them. A bar at the lower edge has the likeliest as buttons, and the rest in its menu:

@@ -38,6 +38,8 @@ export const billing: StaffTexts["billing"] = {
     noWay: "Sem forma de pagamento",
     unmatched: "Pagamento não conciliado",
     worth: "Total convertido",
+    since: "Vencimento mais antigo",
+    suspendsOn: "Próxima suspensão",
   },
   reminder: {
     title: "Enviar lembrete",

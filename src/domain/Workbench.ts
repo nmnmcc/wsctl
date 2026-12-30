@@ -5,7 +5,7 @@ import { CalendarDate } from "./CalendarDate.ts";
 import { DataRequestKind } from "./DataRequests.ts";
 import { DisputeCause } from "./Disputes.ts";
 import { DueBy } from "./DueBy.ts";
-import { AdminId, CustomerGroupId } from "./Ids.ts";
+import { AdminId, CustomerGroupId, InvoiceId } from "./Ids.ts";
 import { Task } from "./Job.ts";
 import { RecordId } from "./Matter.ts";
 import { Money } from "./Money.ts";
@@ -51,6 +51,8 @@ export const Waiting = Schema.TaggedUnion({
     customers: Schema.Int,
     /** What is owed, in the currency of the operator. */
     total: Money,
+    /** Each of them, with the day that staff have set. Null if there are more than can be given to somebody at once. */
+    each: Schema.NullOr(Schema.Array(Schema.Struct({ id: InvoiceId, planned: Schema.NullOr(CalendarDate) }))),
   },
   /** The registrar says something else about a domain than wsctl. */
   Domain: {},
@@ -82,6 +84,7 @@ export const QueueEntry = Schema.Struct({
   contents: Schema.NullOr(Purchases),
   /** Who looks after it, if somebody does. */
   assignee: Schema.NullOr(Colleague),
+  /** Of several invoices it is the day on which the first service is suspended for them, if one is. */
   due: Schema.NullOr(Due),
   /** The day until which it has to be done as staff have said, if they have. */
   planned: Schema.NullOr(CalendarDate),

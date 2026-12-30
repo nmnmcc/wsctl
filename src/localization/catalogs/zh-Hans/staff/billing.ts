@@ -34,6 +34,8 @@ export const billing: StaffTexts["billing"] = {
     noWay: "无付款方式",
     unmatched: "未匹配到账",
     worth: "合计，折合",
+    since: "最早到期",
+    suspendsOn: "下次暂停",
   },
   reminder: {
     title: "发送提醒",

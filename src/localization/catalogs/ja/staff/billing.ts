@@ -34,6 +34,8 @@ export const billing: StaffTexts["billing"] = {
     noWay: "支払い方法なし",
     unmatched: "未照合の入金",
     worth: "合計（換算）",
+    since: "最も早い支払期限",
+    suspendsOn: "次の停止",
   },
   reminder: {
     title: "支払いのお願いを送信",

@@ -67,9 +67,11 @@ class LookAtQueue extends UiHttpApi.CommandService<LookAtQueue>()("staff/LookAtQ
   endpoint: "lookAtQueue",
 }) {}
 
-/** An entry as the server knows it. Several invoices in one are given away one by one, where they are listed. */
-const referenceOf = ({ assignee, id, planned, what }: QueueEntry) =>
-  Waiting.guards.Invoices(what) ? Option.none() : Option.some({ id, kind: what._tag, assignee, planned });
+/** An entry as the server knows it: several invoices in one are all of them. There is nothing if they are too many for that. */
+const referencesOf = ({ assignee, id, planned, what }: QueueEntry) =>
+  Waiting.guards.Invoices(what)
+    ? Array.map(what.each ?? [], (invoice) => ({ ...invoice, kind: "Invoice" as const, assignee }))
+    : [{ id, kind: what._tag, assignee, planned }];
 
 const entriesOf = (found: AsyncResult.AsyncResult<{ readonly entries: ReadonlyArray<QueueEntry> }, unknown>) =>
   Option.match(AsyncResult.value(found), { onNone: () => [], onSome: Struct.get("entries") });
@@ -218,7 +220,7 @@ export const Queue = Html.component({
 
       /** Whether they may give it away, and say until when it has to be done. */
       const isTheirs = (entry: QueueEntry) =>
-        Option.exists(referenceOf(entry), ({ kind }) => {
+        Array.some(referencesOf(entry), ({ kind }) => {
           const need = needsOfHanding[kind];
           return need === "any" || visit.may(need);
         });
@@ -248,7 +250,7 @@ export const Queue = Html.component({
       const conditions = [search, KindChoice(texts, filter.kind), WhoseCondition(texts, colleagues), ...rest];
 
       const actions = (chosen: ReadonlyArray<QueueEntry>) => {
-        const references = Array.getSomes(Array.map(chosen, referenceOf));
+        const references = Array.flatMap(chosen, referencesOf);
         const [only, ...others] = chosen;
         const done = Array.flatMap(chosen, ({ id, what }) => (Waiting.guards.Todo(what) ? [TodoId.make(id)] : []));
         return [
