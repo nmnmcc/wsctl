@@ -280,6 +280,7 @@ const Bar = Html.component({
     ],
     view: (h, { byDays, isUnfolded, typed }) => {
       const { isBrief, parts } = h.props;
+      const texts = Array.filter(parts, Part.guards.Text);
       const { format, messages, today } = h.reads.words;
       const { common } = messages;
       const field = (name: string, label: string) => ({ id: h.id(name), name, label, isRequired: false });
@@ -364,7 +365,11 @@ const Bar = Html.component({
             .key(name)
             .class("field filter-text")
             .children(
-              h.span.class("field-label").attr("aria-hidden", "true").children(common.search),
+              // One field needs no other name than what it is for. Of several, each says what it looks for.
+              h.span
+                .class("field-label")
+                .attr("aria-hidden", "true")
+                .children(texts.length > 1 ? label : common.search),
               SearchInput(h, {
                 label,
                 name,
@@ -467,7 +472,6 @@ const Bar = Html.component({
             }),
           ).class(hasHeads && "filter-order"),
       });
-      const texts = Array.filter(parts, Part.guards.Text);
       const others = Array.filter(parts, ({ _tag }) => _tag !== "Text");
       const isAlone = Array.isReadonlyArrayEmpty(texts) || Array.isReadonlyArrayEmpty(others);
       const isNarrowed = Array.some(Array.flatMap(parts, clearedOf), ({ value }) => value !== undefined);

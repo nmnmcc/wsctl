@@ -41,7 +41,8 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("What nobod
       const say = Effect.gen(function* () {
         yield* asked(() => last.getByRole("combobox", { name: "Customer" }).fill("Chorverein"));
         yield* asked(() => page.getByRole("option", { name: /Chorverein/ }).click());
-        yield* asked(async () => products.selectOption(await monthly.getAttribute("value")));
+        const product = yield* asked(() => monthly.getAttribute("value"));
+        yield* asked(() => products.selectOption(product));
         yield* asked(() => last.getByLabel("Price").fill("5"));
       });
       assert.isTrue(yield* asked(() => enter.isDisabled()));

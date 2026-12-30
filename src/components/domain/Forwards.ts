@@ -37,7 +37,7 @@ export const Forwards = Html.component({
   props: Schema.Struct({
     id: DomainId,
     name: HostName,
-    /** Whether they are what the page is there for, or stand below something else. */
+    /** Whether they are what the page is there for, or stand below the records, where it is said already who answers. */
     isMain: Schema.Boolean,
   }),
   model: Schema.Null,
@@ -57,7 +57,7 @@ export const Forwards = Html.component({
       return h.div.class("stack stack-l").children(
         Loaded(h, words, h.queries.forwards, ({ awaited, forwards, isServed }) =>
           h.div.class("stack stack-l").children(
-            !isServed && OwnServers(h, { props: { id, name } }),
+            isMain && !isServed && OwnServers(h, { props: { id, name } }),
             // These come from the customer, and are not sent with the others.
             Array.isReadonlyArrayNonEmpty(awaited) &&
               h.ul.class("lines").children(
