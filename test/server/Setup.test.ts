@@ -128,7 +128,7 @@ layer(World.layer, { buildPerTest: true })("Servers", (test) => {
 
   test.effect("count for the first steps from when one lets wsctl in until staff say otherwise how it does", () =>
     Effect.gen(function* () {
-      const lacks = Effect.map(inquiry(Health.firstSteps), (steps) =>
+      const lacks = Effect.map(inquiry(Health.firstSteps), ({ steps }) =>
         Array.flatMap(steps, (one) => (one.step === "server" ? one.lacks : [])),
       );
       const id = yield* operation(Servers.add(server));

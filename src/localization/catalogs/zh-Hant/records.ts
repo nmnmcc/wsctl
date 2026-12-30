@@ -1,11 +1,13 @@
 import { Array } from "effect";
 
-import type { ProjectChange, RecordKind, TicketChange } from "#domain/Activity";
+import type { TicketChange } from "#domain/Activity";
 import type { DailyTask } from "#domain/DailyWork";
 import { endonyms } from "#domain/Language";
+import type { SignUp } from "#domain/Sessions";
 import type { ContactPermission, ServerCheck, SignInNotice, SignInWay } from "#domain/Vocabulary";
 import { outlineOf } from "#domain/Zone";
 
+import { firstWay } from "../../FirstWays.ts";
 import type { Format } from "../../Format.ts";
 import { listed } from "../../Listed.ts";
 import type { Messages } from "../../Messages.ts";
@@ -36,7 +38,7 @@ export const invoice: Messages["invoice"] = {
   },
   change: (from, to) => `由 ${from} 變更為 ${to}`,
   changedOptions: (name) => `變更 ${name} 的選項`,
-  priceThen: (price, cycle) => `之後的價格：${price}，${cycle}`,
+  priceThen: (price) => `之後的價格：${price}`,
   serviceGoesOn: (name) => `${name} 續費`,
   domainGoesOn: "續費",
   usage: (metric, what) => `${metric}：${what}`,
@@ -100,16 +102,10 @@ export const credit: Messages["credit"] = () => ({
   Adjusted: ({ note }) => note,
 });
 
-/** What was there before is named if there was something. */
 type Said = Parameters<Messages["activity"]>[1];
-const changeText = (said: Said, name: string, { from, to }: Pick<TicketChange, "from" | "to">): string =>
-  from === null && to === null
-    ? name
-    : `${name}：${from === null ? "" : `${said(from)} → `}${to === null ? "–" : said(to)}`;
-const changed = (said: Said) => (change: TicketChange) =>
-  changeText(said, vocabulary.ticketField[change.field], change);
-const projectChanged = (said: Said) => (change: ProjectChange) =>
-  changeText(said, vocabulary.projectField[change.field], change);
+/** What was there before is named if there was something. */
+const wasAndIs = (said: Said, { from, to }: Pick<TicketChange, "from" | "to">): string =>
+  from === null && to === null ? "" : `（${from === null ? "" : `${said(from)} → `}${to === null ? "–" : said(to)}）`;
 /** All that is different of a record, after what was done to it. An entry from before the log had it says nothing of it. */
 const different = <Change extends Pick<TicketChange, "from" | "to">>(
   said: Said,
@@ -119,12 +115,12 @@ const different = <Change extends Pick<TicketChange, "from" | "to">>(
 ): string =>
   Array.isReadonlyArrayNonEmpty(changes)
     ? `${deed}：${Array.join(
-        Array.map(changes, (change) => changeText(said, nameOf(change), change)),
+        Array.map(changes, (change) => `${nameOf(change)}${wasAndIs(said, change)}`),
         "；",
       )}`
     : deed;
 
-const records: Readonly<Record<RecordKind, string>> = {
+export const records: Messages["records"] = {
   admin: "管理員",
   affiliate: "推廣帳戶",
   announcement: "公告",
@@ -203,6 +199,12 @@ const asked = ({ list }: Format, checks: ReadonlyArray<ServerCheck>): string =>
 /** With what somebody signed in, if that is known. */
 const signedInWith = ({ list }: Format, ways: ReadonlyArray<SignInWay>): string =>
   Array.isReadonlyArrayEmpty(ways) ? "" : `（${list(Array.map(ways, (way) => vocabulary.signInWay[way]))}）`;
+
+/** With what somebody signed up, and which website had led them here. */
+const signedUpWith = ({ host }: Format, { from, way }: SignUp): string => {
+  const name = firstWay(way, vocabulary.signInWay);
+  return from === null ? name : `${name}，來自 ${host(from)}`;
+};
 
 /** What somebody has mails about that concerns how they sign in. */
 const noticed = ({ list }: Format, notices: ReadonlyArray<SignInNotice>): string =>
@@ -486,7 +488,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   QuoteWithdrawn: ({ quote }) => `撤回報價單 ${quote}`,
   ProjectCreated: ({ project }) => `建立專案「${project}」`,
   ProjectEdited: ({ changes, project }) =>
-    `修改專案「${project}」：${Array.join(Array.map(changes, projectChanged(inWords)), "；")}`,
+    different(inWords, `修改專案「${project}」`, ({ field }) => vocabulary.projectField[field], changes),
   ProjectDeleted: ({ project }) => `刪除專案「${project}」`,
   TaskAdded: ({ project, projectTask: task }) => `為專案「${project}」新增任務「${task}」`,
   TaskEdited: ({ project, projectTask: task }) => `修改專案「${project}」的任務「${task}」`,
@@ -520,7 +522,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   TicketMailAdmitted: ({ sender, ticket }) => `接受工單 ${ticket} 中來自 ${sender} 的郵件`,
   TicketMailDismissed: ({ sender, ticket }) => `拒絕工單 ${ticket} 中來自 ${sender} 的郵件`,
   TicketEdited: ({ ticket, changes }) =>
-    `修改工單 ${ticket}：${Array.join(Array.map(changes, changed(inWords)), "；")}`,
+    different(inWords, `修改工單 ${ticket}`, ({ field }) => vocabulary.ticketField[field], changes),
   TicketFieldsChanged: ({ fields, ticket }) =>
     `修改工單 ${ticket} 的 ${format.list(Array.map(fields, (name) => `「${name}」`))}`,
   TicketFieldPasswordShown: ({ field, ticket }) => `查看工單 ${ticket} 的「${field}」中的密碼`,
@@ -544,7 +546,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   TicketsClaimed: ({ tickets }) => `接管開戶前的工單：${format.list(tickets)}`,
   TicketClosed: ({ ticket }) => `關閉工單 ${ticket}`,
   TicketReopened: ({ ticket }) => `重新開啟工單 ${ticket}`,
-  AccountCreated: () => "建立帳戶",
+  AccountCreated: ({ signUp }) => (signUp === undefined ? "建立帳戶" : `建立帳戶（${signedUpWith(format, signUp)}）`),
   AccountClosed: () => "關閉帳戶",
   ClosurePlanned: ({ closesOn, erasesOn }) =>
     erasesOn === null
@@ -664,11 +666,19 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   TodoEdited: ({ todo }) => `修改待辦事項「${todo}」`,
   TodoHanded: ({ from, to, todo }) => {
     if (to === null)
-      return from === null ? `取消待辦事項「${todo}」的負責人` : `取消由 ${from} 負責的待辦事項「${todo}」`;
-    return from === null ? `將待辦事項「${todo}」指派給 ${to}` : `將待辦事項「${todo}」從 ${from} 轉交給 ${to}`;
+      return from === null ? `取消待辦事項「${todo}」的負責人` : `取消由 ${from.name} 負責的待辦事項「${todo}」`;
+    return from === null
+      ? `將待辦事項「${todo}」指派給 ${to.name}`
+      : `將待辦事項「${todo}」從 ${from.name} 轉交給 ${to.name}`;
   },
   TodoDone: ({ todo }) => `將待辦事項「${todo}」標示為已完成`,
   TodoReopened: ({ todo }) => `將待辦事項「${todo}」標示為未完成`,
+  TodoStepHanded: ({ from, step, to, todo }) => {
+    if (to === null) return `待辦事項「${todo}」的步驟「${step}」不再單獨指定負責人`;
+    return from === null
+      ? `將待辦事項「${todo}」的步驟「${step}」指派給 ${to.name}`
+      : `將待辦事項「${todo}」的步驟「${step}」從 ${from.name} 轉交給 ${to.name}`;
+  },
   TodoStepDone: ({ step, todo }) => `將待辦事項「${todo}」的步驟「${step}」標示為已完成`,
   TodoStepReopened: ({ step, todo }) => `將待辦事項「${todo}」的步驟「${step}」標示為未完成`,
   TodoRemoved: ({ todo }) => `刪除待辦事項「${todo}」`,
@@ -720,8 +730,8 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   JobRetried: ({ task, subject }) => `重試失敗的工作：${vocabulary.task[task]}（${subject}）`,
   WorkAssigned: ({ from, kind, subject, to }) => {
     const work = `${vocabulary.queueKind[kind]}（${subject}）`;
-    if (to === null) return from === null ? `取消了工作的負責人：${work}` : `取消由 ${from} 負責的工作：${work}`;
-    return from === null ? `將工作指派給 ${to}：${work}` : `將工作從 ${from} 轉交給 ${to}：${work}`;
+    if (to === null) return from === null ? `取消了工作的負責人：${work}` : `取消由 ${from.name} 負責的工作：${work}`;
+    return from === null ? `將工作指派給 ${to.name}：${work}` : `將工作從 ${from.name} 轉交給 ${to.name}：${work}`;
   },
   WorkScheduled: ({ dueOn, kind, subject }) =>
     dueOn === null
@@ -729,7 +739,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
       : `將工作的截止日期設為 ${format.day(dueOn)}：${vocabulary.queueKind[kind]}（${subject}）`,
   JobDismissed: ({ task, subject }) => `放棄失敗的工作：${vocabulary.task[task]}（${subject}）`,
   TaskPostponed: ({ name, note, task, until }) => {
-    const what = `${vocabulary.scheduledTask[task]}，${name}${note === "" ? "" : `：${note}`}`;
+    const what = `${vocabulary.scheduledTask[task]}，${name}${note === "" ? "" : `（${note}）`}`;
     return until === null ? `略過一次：${what}` : `延後到 ${format.day(until)}：${what}`;
   },
   DailyWorkOrdered: ({ tasks }) =>
@@ -799,7 +809,7 @@ export const serverFields: Messages["serverFields"] = {
 
 export const installation: Messages["installation"] = {
   full: "完整存取權限",
-  support: "技術支援",
+  support: "客服",
   billing: "帳單與付款",
   onHold: "擱置",
   inProgress: "處理中",
@@ -826,14 +836,5 @@ export const objection: Messages["objection"] = {
 };
 
 export const handWork: Messages["handWork"] = {
-  subject: (action, service) =>
-    ({
-      create: `待開通：${service}`,
-      suspend: `待暫停：${service}`,
-      unsuspend: `待恢復：${service}`,
-      terminate: `待刪除：${service}`,
-      change: `待變更：${service}`,
-    })[action],
   note: "無控制面板；伺服器上未做任何變更",
-  returnDomain: "退還給註冊商",
 };

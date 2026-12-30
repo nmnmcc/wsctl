@@ -5,8 +5,8 @@ import type { Html } from "effect/ui/html";
 import type { IconName } from "#components/Icon";
 import { CustomerBadge, DisputeBadge, DomainBadge, InvoiceBadge, ProjectBadge, TicketBadge } from "#components/Status";
 import type { Wording } from "#components/Words";
-import { codeOf } from "#domain/Logs";
 import { Related } from "#domain/Matter";
+import { codeOf } from "#domain/Mistakes";
 import { Hit, type HitKind, holderOf } from "#domain/Search";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
@@ -17,7 +17,7 @@ import { Published, QuoteState, SetupBadge, StateBadge } from "./States.ts";
 /** The name of each kind is that of its page, if it has one. */
 export const kindNames = ({ logs, search, titles }: StaffTexts): Readonly<Record<HitKind, string>> => ({
   Customer: titles.Customers,
-  Contact: titles.CustomerContacts,
+  Contact: search.contacts,
   Service: titles.Services,
   Domain: titles.Domains,
   Invoice: titles.Invoices,
@@ -93,7 +93,7 @@ export const shown = ({ format, messages, translate }: Wording): ((hit: Hit) => 
       about: joined(company, email),
     }),
     Contact: ({ customer, email, id, name }) => ({
-      href: StaffRoute.CustomerContacts.href({ params: { id: customer.id }, search: { edit: id } }),
+      href: StaffRoute.CustomerProfile.href({ params: { id: customer.id }, search: { form: id } }),
       name,
       about: email,
     }),

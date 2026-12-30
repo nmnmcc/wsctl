@@ -200,6 +200,7 @@ export const alipayGlobal = Gateway.make({
     keepAccounts: Setting.Flag,
   }),
   means: "online",
+  charges: true,
   // Payments name their address. Refunds and revoked authorisations are told at the one set in Antom Dashboard.
   notifications: { events: ["notifyRefund", "notifyAuthorization"], before: "keepAccounts" },
   taken: { type: "application/json", body: takenBody },

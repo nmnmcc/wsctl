@@ -643,6 +643,7 @@ const gatewayView = Effect.fnUntraced(function* (module: GatewayModule) {
     notifications: subscribing(module),
     currencies: Option.getOrNull(Option.flatMapNullishOr(set, ({ currencies }) => currencies)),
     keeps: Option.exists(set, ({ charge }) => charge !== undefined),
+    charges: module.nature.charges,
     isTest: Option.getOrNull(Option.flatMapNullishOr(set, ({ isTest }) => isTest)),
     merchant: Option.getOrNull(
       Option.flatMapNullishOr(
@@ -656,7 +657,7 @@ const gatewayView = Effect.fnUntraced(function* (module: GatewayModule) {
 /** Every payment provider that the plugins bring, set up or not. */
 export const gatewayList = Effect.flatMap(Registry, ({ gateway: modules }) =>
   Effect.forEach(modules.values(), (module) =>
-    Effect.map(gatewayView(module), (view): GatewayView => Struct.omit(view, ["isTest", "merchant"])),
+    Effect.map(gatewayView(module), (view): GatewayView => Struct.omit(view, ["merchant"])),
   ),
 ).pipe(Effect.withSpan("Modules.gatewayList"));
 
@@ -673,7 +674,7 @@ export const account = Effect.fn("Modules.account")(function* (kind: AccountKind
     registrar: registrars,
     relay: relays,
   } = yield* Registry;
-  const plain = { notifications: null, currencies: null, keeps: false, isTest: null, merchant: null };
+  const plain = { notifications: null, currencies: null, keeps: false, charges: false, isTest: null, merchant: null };
   const plainly = (modules: ReadonlyMap<ModuleName, AccountModule<unknown, unknown>>) =>
     Effect.map(
       Effect.flatMap(moduleIn(modules, name), (module) => moduleView(kind, module)),

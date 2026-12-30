@@ -95,4 +95,28 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("A page", (
       assert.strictEqual(yield* rowOf(page), second);
     }).pipe(Effect.scoped),
   );
+
+  it.effect("has the focus at what is left in the cart when something is taken out of it", () =>
+    Effect.gen(function* () {
+      const { url } = yield* Installation;
+      const page = yield* opened(yield* visitor(yield* browsers, { baseURL: url, locale: "en", viewport: wide }));
+      const cart = page.getByRole("dialog", { name: "Cart" });
+      const remove = (name: string) => cart.getByRole("button", { name: new RegExp(`^Remove .*${name}$`, "u") });
+      for (const name of ["first.example", "second.example", "third.example"]) {
+        yield* asked(() => page.goto(at("/store/web-hosting/starter"), { waitUntil: "networkidle" }));
+        yield* asked(() => page.getByRole("radio", { name: "Existing domain" }).check());
+        yield* asked(() => page.getByRole("textbox", { name: "Domain name" }).fill(name));
+        yield* asked(() => page.getByRole("button", { name: "Add to cart" }).click());
+        yield* asked(() => remove(name).waitFor());
+      }
+      const isAt = (name: string) => asked(() => remove(name).and(page.locator(":focus")).waitFor());
+      yield* asked(() => remove("second.example").press("Enter"));
+      yield* isAt("third.example");
+      // Its price comes anew, and what has the focus stays.
+      yield* settled(page);
+      yield* isAt("third.example");
+      yield* asked(() => page.keyboard.press("Enter"));
+      yield* isAt("first.example");
+    }).pipe(Effect.scoped),
+  );
 });

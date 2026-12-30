@@ -71,6 +71,15 @@ export const logs = {
   mails: {
     withheld: "Sending was turned off; not sent later",
     to: "To",
+    language: "Language",
+    template: "Template",
+    content: "Content",
+    files: "Attachments",
+    about: "Related",
+    course: "History",
+    written: "Written",
+    through: (account: string) => `Through ${account}`,
+    download: "Download",
     states: {
       sent: "Sent",
       returned: "Bounced",
@@ -133,7 +142,7 @@ export const logs = {
     note: "Note for the log",
     fate: "Status of the service",
     cancelOrder: "Cancel the whole order",
-    about: (task: string, subject: string) => `${task}: ${subject}`,
+    about: (task: string, subject: string) => `${task} – ${subject}`,
   },
   mistakes: {
     code: "Code",
@@ -315,7 +324,7 @@ export const logs = {
       amount: "Amount",
       nothing: "Nothing scheduled",
       overdueNotice: "Send an overdue notice",
-      about: (task: string, object: string) => `${task}: ${object}`,
+      about: (task: string, object: string) => `${task} – ${object}`,
       /** What an invoice renews, and from which day. */
       from: (names: string, day: string) => `${names}, from ${day}`,
       more: (names: string, count: Count) => `${names} and ${count.text} more`,

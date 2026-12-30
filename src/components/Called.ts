@@ -9,13 +9,13 @@ const headings = "h1, h2, h3, h4, legend, summary";
 /** What has a heading of its own, which says nothing of what stands after it. */
 const parts = "section, article, aside, fieldset, details, dialog, table";
 
-/** The last heading before a table that is not about another part of the page. */
+/** The last heading before a table that is not about another part of the page. The title is about all of it, wherever it stands. */
 const headingOf = (table: HTMLTableElement): Option.Option<Element> =>
   Array.findLast(
     Array.fromIterable(document.querySelectorAll(headings)),
     (heading) =>
       heading.compareDocumentPosition(table) === Node.DOCUMENT_POSITION_FOLLOWING &&
-      (heading.closest(parts)?.contains(table) ?? true),
+      (heading.matches("h1") || (heading.closest(parts)?.contains(table) ?? true)),
   );
 
 export const CalledByHeading = Mount.make("CalledByHeading", {}, (table: HTMLTableElement) =>

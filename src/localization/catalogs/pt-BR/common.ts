@@ -90,7 +90,7 @@ const shape: Readonly<Record<Shape, string>> = {
   some_recipient: "Nenhum destinatário escolhido",
   some_report: "Nenhum relatório nem exportação escolhido",
   some_text: "Texto obrigatório",
-  key_name: "Somente letras de A a Z, dígitos, espaços e . _ @ + -",
+  key_name: "Somente letras de “A” a “Z”, dígitos, espaços e . _ @ + -",
   ssh_key: "Formato: ssh-ed25519 AAAA… ou ssh-rsa com pelo menos 2048 bits",
   statement_columns: "Colunas de data e valor obrigatórias",
   terms_accepted: "Termos de serviço não aceitos",
@@ -123,6 +123,7 @@ const shape: Readonly<Record<Shape, string>> = {
 export const common: Common = {
   details: "Detalhes",
   all: "Tudo",
+  seeAll: "Ver tudo",
   new: "Criar",
   skip: "Ir para o conteúdo",
   menu: "Menu",
@@ -139,6 +140,7 @@ export const common: Common = {
   notifications: "Avisos",
   signIn: "Entrar",
   signOut: "Sair",
+  signOutThere: "Desconectar",
   source: "Código-fonte (AGPL)",
   save: "Salvar",
   saved: "Salvo",
@@ -153,6 +155,9 @@ export const common: Common = {
   },
   undo: "Desfazer",
   undone: "Desfeito",
+  carriedOut: (deed) => `Concluído: ${deed}`,
+  turnOn: (name) => `Ativar “${name}”`,
+  turnOff: (name) => `Desativar “${name}”`,
   effects: "Efeitos",
   moreEffects: (count) => `mais ${count}`,
   late: (days: Count): string =>
@@ -163,6 +168,10 @@ export const common: Common = {
     }),
   about: (what, name) => `${what}: ${name}`,
   opened: "Na tela",
+  numbers: {
+    between: (least, there, most, then) => `Mínimo ${least} (${there}), máximo ${most} (${then})`,
+    alike: (value) => `Igual em todos: ${value}`,
+  },
   places: {
     name: "Ordem",
     up: (name: string) => `Mover ${name} para cima`,

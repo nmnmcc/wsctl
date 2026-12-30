@@ -8,6 +8,7 @@ export const search: StaffTexts["search"] = {
   found: (count: Count) => plural(count, { one: `${count.text} Ergebnis`, other: `${count.text} Ergebnisse` }),
   pages: "Seiten",
   cards: "Hinterlegte Karten",
+  contacts: "Kontakte",
   tooShort: "Mindestens drei Buchstaben",
   nothing: "Keine Ergebnisse",
   all: "Alle Treffer anzeigen",

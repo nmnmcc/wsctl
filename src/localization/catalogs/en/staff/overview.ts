@@ -58,6 +58,7 @@ export const overview = {
     unread: "Unread",
     /** A ticket or an invoice, by its number. */
     numbered: (kind: string, number: string) => `${kind} ${number}`,
+    latestNumber: "Last number",
     /** What somebody wrote or did. */
     said: (who: string, what: string) => `${who}: ${what}`,
     dailyWork: (day: string) => `Daily work, ${day}`,

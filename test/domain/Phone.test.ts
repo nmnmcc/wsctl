@@ -130,12 +130,12 @@ describe("A telephone number", () => {
   it.effect("is that of the company where it is", () =>
     Effect.gen(function* () {
       const usual = yield* Schema.encodeEffect(SettingsForm)(yield* Schema.decodeEffect(Settings)({}));
-      const { invoicePhone } = yield* Schema.decodeEffect(SettingsForm)({
+      const { companyPhone } = yield* Schema.decodeEffect(SettingsForm)({
         ...usual,
         companyAddress: hanako.address,
-        invoicePhone: hanako.phone,
+        companyPhone: hanako.phone,
       });
-      assert.strictEqual(invoicePhone, number);
+      assert.strictEqual(companyPhone, number);
     }),
   );
 });

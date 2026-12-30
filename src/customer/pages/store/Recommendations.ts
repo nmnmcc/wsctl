@@ -58,7 +58,7 @@ export const Recommendations = Html.component({
                 lang: foreign(words, name),
                 about: reason?.text ?? beginningOf(description.text),
                 href: CustomerRoute.Product.href({ params: { group, product: slug } }),
-                end: priceOf(words, store, currency, offers[0]),
+                end: priceOf(words, currency, offers[0]),
               })),
             ),
             TaxNote(h, words, store, taxes),

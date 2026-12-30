@@ -21,6 +21,17 @@ import type { Wording } from "./Words.ts";
 
 type Content<M> = View.Children<M>[number];
 
+/** Until when a card is valid. Other methods have no end. */
+export const ExpiryText = ({ format }: Pick<Wording, "format">, expires: PayMethodView["expires"]) =>
+  expires === null ? null : format.month(CalendarDate.make(`${expires}-01`));
+
+/** Whether something can be charged to it. */
+export const MethodState = <M>(h: Html.H<M>, words: Wording, method: PayMethodView) => {
+  const { payMethods: own } = words.messages.common;
+  if (hasEnded(method, words.today)) return Status(h, "bad", own.expired);
+  return method.isUsable ? Status(h, "good", own.valid) : Status(h, "warn", own.unusable);
+};
+
 /** The methods of a customer as they are charged, with the place of each in that order and with what can be done with it. */
 export const PayMethodTable = <M, Place extends Content<M>, Actions extends Content<M>>(
   h: Html.H<M>,
@@ -50,17 +61,12 @@ export const PayMethodTable = <M, Place extends Content<M>, Actions extends Cont
       { name: own.name, cell: ({ name }) => name },
       {
         name: document.validUntil,
-        cell: ({ expires }) => (expires === null ? null : words.format.month(CalendarDate.make(`${expires}-01`))),
+        cell: ({ expires }) => ExpiryText(words, expires),
       },
       { name: own.added, cell: ({ keptAt }) => Day(h, words, words.format.dayOf(keptAt)) },
       {
         name: own.state,
-        cell: (method) =>
-          hasEnded(method, words.today)
-            ? Status(h, "bad", own.expired)
-            : method.isUsable
-              ? Status(h, "good", own.valid)
-              : Status(h, "warn", own.unusable),
+        cell: (method) => MethodState(h, words, method),
       },
       { name: null, cell: actions },
     ],

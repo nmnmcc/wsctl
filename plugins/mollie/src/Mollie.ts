@@ -222,6 +222,7 @@ const outcomeOf = Effect.fnUntraced(function* (payment: Payment, kept: Gateway.K
 export const mollie = Gateway.make({
   settings: Settings,
   means: "online",
+  charges: true,
   open: Effect.fnUntraced(function* ({ apiKey, keepMethods }) {
     const { verifying: client } = yield* Http.Http;
 

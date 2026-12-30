@@ -9,6 +9,7 @@ import { NotFound } from "#domain/Errors";
 import type { Language } from "#domain/Language";
 import type { Settings } from "#domain/Settings";
 import type {
+  PagesState,
   SiteClosedNotice,
   SiteClosingInput,
   SiteClosingNotice,
@@ -33,7 +34,8 @@ const listed = 20;
 type Stored = typeof siteClosings.$inferSelect;
 
 /** A closing as the pages go by it. */
-interface Closing extends Pick<Stored, "endsAt" | "url"> {
+interface Closing extends Pick<Stored, "endsAt" | "isFirst" | "url"> {
+  /** Nothing for the first one, as no customer has come before. */
   readonly startsAt: DateTime.Utc | null;
   readonly text: Translated;
 }
@@ -44,6 +46,7 @@ const beforeInstallation: Closing = {
   endsAt: null,
   text: inEachLanguage(({ installation }) => installation.notSetUp),
   url: null,
+  isFirst: true,
 };
 
 const isOver = ({ endsAt }: Pick<Stored, "endsAt">, now: DateTime.Utc) =>
@@ -74,6 +77,10 @@ export interface Standing {
   readonly announced: Stored | null;
 }
 
+/** How customers find the pages. */
+export const stateOf = ({ closed }: Pick<Standing, "closed">): PagesState =>
+  closed === null ? "open" : closed.isFirst ? "unopened" : "closed";
+
 /** Nothing is closed, and nothing announced. */
 export const open: Standing = { isSetUp: true, closed: null, announced: null };
 
@@ -99,7 +106,13 @@ export const noticesOf = (
     closed:
       closed === null
         ? null
-        : { ...Struct.pick(closed, ["endsAt", "startsAt"]), text: said(closed), email: companyEmail },
+        : {
+            endsAt: closed.endsAt,
+            startsAt: closed.isFirst ? null : closed.startsAt,
+            isFirst: closed.isFirst,
+            text: said(closed),
+            email: companyEmail,
+          },
     closingSoon:
       announced === null ? null : { ...Struct.pick(announced, ["endsAt", "startsAt"]), text: said(announced) },
   };
@@ -112,7 +125,7 @@ export const secondsLeft = ({ endsAt }: Closing) =>
   );
 
 const viewed = (closing: Stored & { readonly by: string | null }): SiteClosingView =>
-  Struct.omit(closing, ["adminId", "createdAt"]);
+  Struct.omit(closing, ["adminId", "createdAt", "isFirst"]);
 
 export const view = Effect.gen(function* () {
   const { read } = yield* Database;
@@ -124,12 +137,20 @@ export const view = Effect.gen(function* () {
     .orderBy(desc(siteClosings.startsAt))
     .limit(listed + 1);
   const next = Option.filter(Array.head(found), (closing) => !isOver(closing, now));
+  const closed = Option.filter(next, ({ startsAt }) => DateTime.isLessThanOrEqualTo(startsAt, now));
   return {
-    isClosed: Option.exists(next, ({ startsAt }) => DateTime.isLessThanOrEqualTo(startsAt, now)),
+    state: stateOf({ closed: Option.getOrNull(closed) }),
     next: Option.getOrNull(Option.map(next, viewed)),
     past: Array.map(Option.isSome(next) ? Array.drop(found, 1) : Array.take(found, listed), viewed),
   } satisfies SiteClosings;
 }).pipe(Effect.withSpan("SiteClosings.view"));
+
+/** A new installation is closed to everybody but its staff, until they open it. */
+export const begin = Effect.gen(function* () {
+  const writer = yield* Writer;
+  const { now: startsAt } = yield* Office;
+  yield* writer.insert(siteClosings).values({ startsAt, announcedFor: 0, text: {}, isFirst: true });
+});
 
 /** The one that has not ended. Nobody else plans one meanwhile. */
 const locked = Effect.gen(function* () {
@@ -165,6 +186,11 @@ export const end = Effect.fn("SiteClosings.end")(function* () {
   if (closing === null) return yield* new NotFound();
   const { startsAt } = closing;
   const isThis = eq(siteClosings.id, closing.id);
+  // Before the first opening there was no maintenance that anybody would look for later.
+  if (closing.isFirst) {
+    yield* writer.delete(siteClosings).where(isThis);
+    return yield* audit({ _tag: "SiteOpened" });
+  }
   if (DateTime.isLessThan(startsAt, now)) {
     yield* writer.update(siteClosings).set({ endsAt: now }).where(isThis);
     return yield* audit({ _tag: "SiteOpened" });

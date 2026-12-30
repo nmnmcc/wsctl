@@ -68,7 +68,7 @@ const Costs = <M>(h: Html.H<M>, words: Wording, texts: StoreTexts, currency: Cur
     .children(
       isSaid(offered.value)
         ? words.format.money({ amount: offered.value.price, currency })
-        : priceOf(words, texts, currency, offered.value),
+        : priceOf(words, currency, offered.value),
       offered.value.setupFee > 0 &&
         h.div
           .class("faint small")

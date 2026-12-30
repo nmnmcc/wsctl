@@ -19,7 +19,7 @@ import { Words } from "#components/Words";
 import { SessionId, UserId } from "#domain/Ids";
 import type { SessionView, SignInEvent } from "#domain/Sessions";
 import { UserEdit, type UserView } from "#domain/Users";
-import { placeName } from "#entrance/Security";
+import { Place, placeName, placeText } from "#entrance/Security";
 
 import { commands, queries } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
@@ -167,7 +167,7 @@ export const User = Html.component({
               visit.sees("Log") &&
               PartLink(h, words, {
                 href: StaffRoute.Log.href({ search: { kind: "Activity", about: params.id } }),
-                label: common.all,
+                label: common.seeAll,
                 of: security.log.title,
               }),
           },
@@ -177,7 +177,7 @@ export const User = Html.component({
             empty: { text: security.log.none, add: null },
             columns: [
               { name: own.time, cell: ({ at }) => Recent(h, words, at) },
-              { name: security.devices.network, cell: ({ ip }) => h.code(ip) },
+              { name: security.devices.network, cell: (event) => Place(h, words, event) },
               { name: security.devices.device, cell: ({ device }) => messages.device(device) },
               {
                 name: own.result,
@@ -201,10 +201,12 @@ export const User = Html.component({
             columns: [
               {
                 name: security.devices.device,
-                cell: ({ device, ip, seenAt }) =>
+                cell: ({ country, device, ip, seenAt }) =>
                   h.div(
                     messages.device(device),
-                    h.div.class("small faint").children(`${ip} · ${format.instant(seenAt)}`),
+                    h.div
+                      .class("small faint")
+                      .children(`${placeText(words, { country, ip })} · ${format.instant(seenAt)}`),
                   ),
               },
               {
@@ -215,7 +217,7 @@ export const User = Html.component({
                     key: session.id,
                     props: {
                       subject: { id: params.id, sessionId: session.id },
-                      label: common.signOut,
+                      label: common.signOutThere,
                       object: placeName(words, session),
                       look: "text",
                     },

@@ -8,7 +8,7 @@ import type { Failure } from "#components/Failure";
 import { LoadedPage } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Head } from "#components/Record";
-import { Views, Within } from "#components/Views";
+import { Views } from "#components/Views";
 import type { Wording } from "#components/Words";
 import type { CustomerView } from "#domain/Accounts";
 import type { CustomerId } from "#domain/Ids";
@@ -37,13 +37,13 @@ export interface Reads {
   readonly visit: { readonly sees: (tag: StaffRoute["_tag"]) => boolean };
 }
 
-/** What there is to see of a customer. A view of several pages names them below itself. */
+/** What there is to see of a customer. The records are on several pages, which are named below them. */
 const views = {
   overview: ["Customer"],
   holdings: ["CustomerProducts"],
-  billing: ["CustomerCredit", "CustomerPayMethods", "CustomerStatement", "CustomerTaxId"],
+  billing: ["CustomerBilling"],
   records: ["CustomerHistory", "CustomerMails", "CustomerNotes", "CustomerFiles"],
-  profile: ["CustomerProfile", "CustomerContacts", "CustomerData"],
+  profile: ["CustomerProfile"],
 } as const;
 type Tab = (typeof views)[keyof typeof views][number];
 
@@ -65,7 +65,6 @@ export const CustomerPage = <M, C extends View.Content<M, any>>(
     const [first, ...others] = Array.filter(pages, visit.sees);
     return first === undefined ? [] : [{ name, first, pages: [first, ...others] }];
   });
-  const beside = Array.flatMap(seen, ({ pages }) => (Array.contains(pages, current) ? pages : []));
   return LoadedPage(h, words, customer, (found) =>
     Page(h, {
       props: { title: current === "Customer" ? found.name : `${titles[current]} · ${found.name}` },
@@ -95,7 +94,7 @@ export const CustomerPage = <M, C extends View.Content<M, any>>(
               CustomerActions(h, {
                 props: {
                   ...Struct.pick(found, ["id", "owner", "status"]),
-                  isMain: current === "Customer" || current === "CustomerProducts",
+                  isMain: current === "Customer" || current === "CustomerProducts" || current === "CustomerBilling",
                 },
               }),
             ],
@@ -112,17 +111,6 @@ export const CustomerPage = <M, C extends View.Content<M, any>>(
             ),
             Array.contains(views.records, current) &&
               RecordViews(h, { props: { customerId: found.id, current: Schema.is(Kept)(current) ? current : part } }),
-            !Array.contains(views.records, current) &&
-              beside.length > 1 &&
-              Within(
-                h,
-                titles[current],
-                Array.map(beside, (tag) => ({
-                  label: titles[tag],
-                  href: addressOf(tag, found.id),
-                  isCurrent: tag === current,
-                })),
-              ),
           ),
           // The page of the notes has them all.
           current !== "CustomerNotes" && StickyNotes(h, { props: { customerId: found.id, isInForm: false } }),

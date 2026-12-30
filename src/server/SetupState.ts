@@ -75,7 +75,7 @@ export const view = Effect.gen(function* () {
       },
       { concurrency: 3 },
     )),
-    isClosed: (yield* SiteClosings.view).isClosed,
+    pages: SiteClosings.stateOf(yield* SiteClosings.standing),
     mailboxes: yield* Effect.all({
       read: read.$count(mailAccounts, isNotNull(mailAccounts.departmentId)),
       sending: Effect.map(MailSending.sending, ({ _tag }) => (_tag === "Environment" ? 0 : 1)),

@@ -188,11 +188,12 @@ const openLink = Effect.fnUntraced(function* (token: Redacted.Redacted) {
 
 /** Begins to keep a payment method with a link, as `Payments.beginKeeping` does it for whoever is signed in. */
 export const begin = Effect.fn("MethodLinks.begin")(function* (token: Redacted.Redacted, gateway: GatewayName) {
-  const { customerId, gateways, isFirst } = yield* inquiry(openLink(token));
+  const { customerId, gateways, isFirst, kinds } = yield* inquiry(openLink(token));
   if (!Array.contains(gateways, gateway)) return yield* Ledger.refuse("gateway_disabled");
   return yield* Payments.beginKeeping(customerId, gateway, {
     side: "customer",
     link: token,
+    kinds,
     wishes: { name: "", address: null, position: isFirst ? 0 : null },
   });
 });

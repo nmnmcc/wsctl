@@ -143,8 +143,8 @@ layer(World.layer)("Packages", (it) => {
         Array.map(all, ({ had, name }) => [name.en, had[first]?.en, had[second]?.de]),
       );
       assert.deepStrictEqual(yield* shown, [
-        ["Disk space", "10 GB", "Unbegrenzt"],
-        ["Traffic", "100 GB", "Unbegrenzt"],
+        ["Disk space", "10\u00a0GB", "Unbegrenzt"],
+        ["Traffic", "100\u00a0GB", "Unbegrenzt"],
         ["Websites", "1", "Unbegrenzt"],
         ["Mailboxes", "5", "Unbegrenzt"],
         ["Databases", "1", "Unbegrenzt"],

@@ -137,6 +137,7 @@ export const facts = Effect.fnUntraced(function* ({ format, messages }: Wording)
     commissionFor: messages.vocabulary.commissionFor.every,
     code: "407118",
     actor: sample.customer,
+    assignee: sample.customer,
     change: messages.mail.signInChange.password,
     changes: valuesOf(
       [{ label: messages.vocabulary.profileField.company, value: messages.mail.changed("–", sample.customer) }],
@@ -239,6 +240,11 @@ export const facts = Effect.fnUntraced(function* ({ format, messages }: Wording)
     share: format.rate(Rate.Rate.make(Rate.whole * 0.8)),
     services: [{ product, domain, server: "server1.example.net", link }],
     status: sample.status,
+    step: messages.vocabulary.task.create,
+    steps: [
+      { step: messages.vocabulary.task.create, assignee: sample.customer },
+      { step: messages.vocabulary.task.register, assignee: "" },
+    ],
     subject: sample.subject,
     suspendOn: format.day(addDays(today, 18)),
     task: messages.vocabulary.task.create,
@@ -247,7 +253,7 @@ export const facts = Effect.fnUntraced(function* ({ format, messages }: Wording)
     signInService: "Google",
     startsOn: format.day(addDays(today, 7)),
     time: messages.vocabulary.permissionTime.day,
-    todo: messages.mail.item(messages.vocabulary.task.register, domain),
+    todo: messages.vocabulary.leftWork.register(domain),
     total: money(32),
     transfer: valuesOf(
       BankTransfers.rowsOf(

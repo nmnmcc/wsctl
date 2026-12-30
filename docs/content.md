@@ -146,7 +146,7 @@ file stays the same, so links in articles and mails lead to the newest one. An o
 and does not take that place.
 
 Earlier versions stay there for whoever needs them, on a page of their own that the help links to. With **Withdraw previous
-version** the new one takes the place of the latest instead, which is chosen already for files without numbers. **Withdraw** in the
+version** the new one takes the place of the latest instead, which is chosen already for files without numbers. **Withdraw version** in the
 menu of a version does the same at any time, such as when it turns out to be broken: everybody has the one before it again at once.
 A withdrawn version is kept for 30 days. Staff can download it until then, and **Offer again** brings it back. A file of which
 all versions are withdrawn is not in the help.

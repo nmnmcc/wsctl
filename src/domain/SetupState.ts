@@ -4,6 +4,7 @@ import { Schema } from "effect";
 import { CaptchaKind } from "./Captcha.ts";
 import { ModuleName } from "./Modules.ts";
 import { SettingsVersion } from "./SettingsVersions.ts";
+import { PagesState } from "./SiteClosings.ts";
 import { CurrencyCode } from "./Text.ts";
 
 const Names = Schema.Array(ModuleName);
@@ -18,8 +19,8 @@ export const SetupState = Schema.Struct({
   registrars: Names,
   authorities: Names,
   accessPoints: Names,
-  /** Whether customers find the pages closed. */
-  isClosed: Schema.Boolean,
+  /** How customers find the pages. */
+  pages: PagesState,
   /** How many mailboxes are read, and how many accounts send. */
   mailboxes: Schema.Struct({ read: Schema.Int, sending: Schema.Int }),
   /** The services with which customers can sign in, and the programs in which they sign in from here, by name. */

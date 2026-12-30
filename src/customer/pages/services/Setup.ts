@@ -143,7 +143,7 @@ export const Setup = Html.component({
               [document.method, transfer === null ? null : moduleName(transfer.way.gateway, words.naming)],
               [document.dueOn, owed === null ? null : Day(h, words, owed.dueOn)],
               [own.toPay, owed === null ? null : format.money(owed.balance)],
-              [priceName(texts, visit), owed === null ? Prices(h, words, texts, service) : null],
+              [priceName(texts, visit), owed === null ? Prices(h, words, service) : null],
             ]),
             Progress(h, words, texts, {
               order,

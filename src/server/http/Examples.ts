@@ -315,7 +315,9 @@ const composed = (ast: SchemaAST.AST, names: Names): Option.Option<Json> => {
     }
     case "Arrays": {
       const one = [singular(name), ...holders];
-      return Option.some(Array.getSomes(Array.map([...sent.elements, ...sent.rest], (part) => valueFor(part, one))));
+      // What may follow those that have to be there would only be the same again.
+      const parts = Array.isReadonlyArrayNonEmpty(sent.elements) ? sent.elements : sent.rest;
+      return Option.some(Array.getSomes(Array.map(parts, (part) => valueFor(part, one))));
     }
     case "Objects":
       return Option.map(

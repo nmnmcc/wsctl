@@ -11,6 +11,7 @@ import { type Due, type QueueEntry, Waiting } from "#domain/Workbench";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 import { disputeReason } from "#localization/Disputed";
 import { purchasesName } from "#localization/Purchases";
+import { todoTitle } from "#localization/TodoTitle";
 
 import { HitBadge, joined, shown } from "../../Hits.ts";
 import { neededNames } from "../../Permissions.ts";
@@ -59,7 +60,10 @@ export const placeOf = (
       href: StaffRoute.TaxReturns.href({ search: { open: TaxReturnId.make(id), from } }),
     }),
     Permission: ({ asker }) => ({ name: asker.name, href: StaffRoute.Admin.href({ params: { id: asker.id } }) }),
-    Todo: ({ title }) => ({ name: title, href: StaffRoute.Todo.href({ params: { id: TodoId.make(id) } }) }),
+    Todo: ({ title }) => ({
+      name: todoTitle(words, title),
+      href: StaffRoute.Todo.href({ params: { id: TodoId.make(id) } }),
+    }),
     Failure: ({ subject, task }) => ({
       name: workName(reads, { subject, task }),
       href: StaffRoute.Failure.href({ params: { id: FailureId.make(id) } }),
@@ -93,7 +97,7 @@ export const aboutOf = ({ texts, words }: Reads, { contents, record, what }: Que
     DebitFile: ({ total }) => format.money(total),
     TaxReturn: ({ span }) => format.span(span),
     Permission: ({ needs }) => neededNames(texts, words, needs),
-    Todo: () => named,
+    Todo: ({ step }) => joined(named, step === null ? "" : texts.planning.todos.ownStep(step)),
     Failure: () => named,
   });
 };

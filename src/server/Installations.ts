@@ -53,6 +53,7 @@ import { Vault } from "./security/Vault.ts";
 import * as Sessions from "./Sessions.ts";
 import { keep } from "./Settings.ts";
 import { installationPage } from "./Site.ts";
+import * as SiteClosings from "./SiteClosings.ts";
 import * as TaxRules from "./TaxRules.ts";
 
 const newId = Effect.flatMap(SecureRandom.SecureRandom, (random) =>
@@ -121,6 +122,7 @@ const furnish = Effect.fn("Installations.furnish")(function* <A, E, R>(
         { name: inEachLanguage(({ installation }) => installation.onHold), meaning: "held", position: 3 },
         { name: inEachLanguage(({ installation }) => installation.inProgress), meaning: "held", position: 4 },
       ]);
+      yield* SiteClosings.begin;
       yield* keep(value, { author: id });
       return Option.some(yield* next({ _tag: "Admin", id }));
     }),

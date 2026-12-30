@@ -22,6 +22,7 @@ import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 import { commands, queries } from "../../Client.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
+import { MailHtml } from "../logs/MailParts.ts";
 import { type Insertable, MarkedField } from "./MarkedField.ts";
 import { RecordSheet } from "./RecordSheet.ts";
 
@@ -95,8 +96,7 @@ const Preview = Html.component({
         onNone: () =>
           Loaded(h, words, rendition, ({ html, preview, subject, text }) => {
             const looks = {
-              // Light or dark as the reader likes. Nothing in it can do anything, or ask for anything.
-              html: () => h.iframe.class("mail-sample").attrs({ srcdoc: byDay(html), sandbox: "", title: own.preview }),
+              html: () => MailHtml(h, own.preview, html),
               text: () => h.pre.class("mail-text").attr("lang", language).children(text),
               inbox: () =>
                 h.div
@@ -153,9 +153,6 @@ const Trying = Html.component({
     };
   },
 });
-
-/** A mail without its style sheet, which no page lets in. It only says what is different at night. */
-const byDay = String.replace(/<style>.*?<\/style>/s, "");
 
 /** What a new mail begins with. */
 export const blankDraft = { subject: "", body: "{{greeting}}\n\n\n\n{{signature}}" };

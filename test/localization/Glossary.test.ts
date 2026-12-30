@@ -12,7 +12,12 @@ const rows = (glossary: string) =>
     Array.drop(1),
     Array.flatMap(String.split("\n")),
     Array.filter(String.startsWith("| `")),
-    Array.map((row) => Array.map(Array.drop(String.split("|")(row), 1), String.trim)),
+    // A bar within a cell has a backslash in Markdown.
+    Array.map((row) =>
+      Array.map(Array.drop(String.split(/(?<!\\)\|/u)(row), 1), (cell) =>
+        String.trim(String.replaceAll("\\|", "|")(cell)),
+      ),
+    ),
   );
 
 /** What stands between quotation marks or backticks. The names around it and within are English everywhere. */
@@ -38,13 +43,17 @@ const partsOf = (plugin: string, source: string) =>
     source: texts,
   }));
 
-/** All that wsctl and what comes with it says, by files that begin with their language. What the program prints is English. */
+/**
+ * All that wsctl and what comes with it says, by files that begin with their language. What the program prints is English.
+ * By topics pages are only looked for, also in the words of other programs.
+ */
 const sources = Effect.gen(function* () {
   const files = yield* FileSystem.FileSystem;
   const catalogs = yield* Effect.forEach(["src/localization/catalogs", "src/website/catalogs"], (catalog) =>
     Effect.flatMap(files.readDirectory(catalog, { recursive: true }), (names) =>
-      Effect.forEach(Array.filter(names, String.endsWith(".ts")), (file) =>
-        Effect.map(files.readFileString(`${catalog}/${file}`), (source) => ({ file, source })),
+      Effect.forEach(
+        Array.filter(names, (name) => /(?<!\/topics)\.ts$/u.test(name)),
+        (file) => Effect.map(files.readFileString(`${catalog}/${file}`), (source) => ({ file, source })),
       ),
     ),
   );

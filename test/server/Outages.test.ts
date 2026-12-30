@@ -49,13 +49,13 @@ describe("What is away", () => {
       const lines = yield* logged(
         Effect.gen(function* () {
           yield* asked(refused("No such plan."));
-          yield* asked(unreachable("There was no answer within a minute."));
+          yield* asked(unreachable("There was no answer within 60 seconds."));
           yield* Outages.ended("The database");
           yield* asked(refused("No such plan."));
         }),
       );
       assert.deepStrictEqual(lines, [
-        "Warn panel.example.net:2087 cannot be used: There was no answer within a minute.",
+        "Warn panel.example.net:2087 cannot be used: There was no answer within 60 seconds.",
         "Info panel.example.net:2087 is back after 1s.",
       ]);
     }),

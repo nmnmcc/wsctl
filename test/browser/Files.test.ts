@@ -111,7 +111,7 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The page o
       assert.strictEqual(download.suggestedFilename(), "checklist.txt");
 
       yield* asked(() => second.getByRole("button", { name: "More" }).click());
-      yield* asked(() => second.getByRole("button", { name: "Withdraw" }).click());
+      yield* asked(() => second.getByRole("button", { name: "Withdraw version" }).click());
       yield* asked(() => second.getByText("Withdrawn").waitFor());
       yield* looksRight;
       yield* asked(() => page.setViewportSize(narrow));

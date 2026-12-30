@@ -483,8 +483,9 @@ and `Registrar.isRenewed` whether it has its years.
 ## A payment provider
 
 `Gateway.make` takes the settings, how customers pay through it (`means`: `transfer`, `online`, `card` or `debit`,
-which an invoice names, and an e-invoice as a transfer to the operator or as a payment through a service), what staff
-switch on at the provider for its notifications, and `open`, which gives the provider for settings. It has either `checkout` or,
+which an invoice names, and an e-invoice as a transfer to the operator or as a payment through a service), with `charges`
+whether an account there can charge what customers keep, what staff switch on at the provider for its notifications, and
+`open`, which gives the provider for settings. It has either `checkout` or,
 if customers pay by themselves and staff enter what arrives, `instructions`. If the operator collects the money by SEPA debits
 through their own bank, it is nothing but `debits`: who takes the money, and how many days before customers hear of it. wsctl does
 [all the rest](billing.md#debits-through-your-own-bank) itself. What it can do besides, it says by having it:

@@ -224,7 +224,7 @@ export const entriesOf = (
       {
         label: titles.NewTodo,
         icon: "check",
-        href: StaffRoute.Todos.href({ search: { edit: "new", of: "Service", about: id } }),
+        href: StaffRoute.Queue.href({ search: { edit: "new", of: "Service", about: id } }),
       },
       {
         label: titles.NewNote,

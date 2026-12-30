@@ -25,6 +25,7 @@ export const frame: StaffTexts["frame"] = {
     proposals: "已提出的收费工作将删除",
     customer: (name: string) => `新客户 ${name}`,
     renewal: (service: string, day: string) => `${service} 的账单，${day}`,
+    billing: (day: string) => `${day} 的账单`,
   },
   related: "相关",
   areas: {
@@ -65,7 +66,9 @@ export const frame: StaffTexts["frame"] = {
     todo: "待办",
     event: "日程",
     note: "便笺",
+    unentered: "从服务器和注册商导入",
   },
+  manual: "手册",
   forbidden: {
     needed: "需要的权限",
     role: "角色",
@@ -93,6 +96,7 @@ export const frame: StaffTexts["frame"] = {
   },
   waiting: (count) => `待处理：${count}`,
   closed: "客户页面已关闭",
+  unopened: "客户页面尚未开放",
   looking: {
     as: (role) => `角色 ${role}，只读`,
     end: "退出",

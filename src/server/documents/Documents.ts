@@ -113,7 +113,15 @@ const letterhead = Effect.fnUntraced(function* ({
   readonly awaited?: ReadonlyArray<Fact>;
 }) {
   const { url } = yield* Site.Site;
-  const { companyEmail, companyRegistration, documentFooter, documentHeader, documentPaper } = settings;
+  const {
+    companyEmail,
+    companyPhone,
+    companyRegistration,
+    companyWebsite,
+    documentFooter,
+    documentHeader,
+    documentPaper,
+  } = settings;
   // The country is told to those who are in another one.
   const isAbroad = buyer.country !== seller.country;
   const placed = ({ address, country }: Party) => {
@@ -142,7 +150,8 @@ const letterhead = Effect.fnUntraced(function* ({
           ? "LETTER"
           : "A4",
     header:
-      translate(documentHeader) || Array.join([url.host, ...(companyEmail === null ? [] : [companyEmail])], "   "),
+      translate(documentHeader) ||
+      Array.join([(companyWebsite ?? url).host, ...(companyEmail === null ? [] : [companyEmail])], "   "),
     seller: sender,
     buyer: isBelow ? [...placed(buyer), ...recipient] : [...recipient, ...placed(buyer)],
     foot: Array.filter(
@@ -152,6 +161,7 @@ const letterhead = Effect.fnUntraced(function* ({
           seller.taxId === "" ? "" : taxIdLine(seller, messages),
           companyRegistration === "" ? "" : document.field(document.register, companyRegistration),
           companyEmail ?? "",
+          companyPhone === null ? "" : format.phone(companyPhone),
           translate(documentFooter),
         ),
         Array.isReadonlyArrayEmpty(awaited)

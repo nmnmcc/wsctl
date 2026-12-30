@@ -1,11 +1,13 @@
 import { Array } from "effect";
 
-import type { ProjectChange, RecordKind, TicketChange } from "#domain/Activity";
+import type { TicketChange } from "#domain/Activity";
 import type { DailyTask } from "#domain/DailyWork";
 import { endonyms } from "#domain/Language";
+import type { SignUp } from "#domain/Sessions";
 import type { ContactPermission, ServerCheck, SignInNotice, SignInWay } from "#domain/Vocabulary";
 import { outlineOf } from "#domain/Zone";
 
+import { firstWay } from "../../FirstWays.ts";
 import type { Format } from "../../Format.ts";
 import { listed } from "../../Listed.ts";
 import type { Messages } from "../../Messages.ts";
@@ -36,13 +38,14 @@ export const invoice: Messages["invoice"] = {
   },
   change: (from, to) => `${from} から ${to} への変更`,
   changedOptions: (name) => `${name} のオプション変更`,
-  priceThen: (price, cycle) => `以後の料金：${price}、${cycle}`,
+  priceThen: (price) => `以後の料金：${price}`,
   serviceGoesOn: (name) => `${name} の更新`,
   domainGoesOn: "ドメインの更新",
   usage: (metric, what) => `${metric}：${what}`,
   used: {
-    average: (used, included) => `1 日あたりの平均：${used}${included === null ? "" : `（うち ${included} まで無料）`}`,
-    sum: (used, included) => `使用量：${used}${included === null ? "" : `（うち ${included} まで無料）`}`,
+    average: (used, included) =>
+      `1 日あたりの平均：${used}${included === null ? "" : `（うち ${included} はプラン込み）`}`,
+    sum: (used, included) => `使用量：${used}${included === null ? "" : `（うち ${included} はプラン込み）`}`,
   },
   charged: (quantity, price, part, amount) =>
     `${quantity} × ${price}${part === null ? "" : ` × 月の ${part}`} = ${amount}`,
@@ -100,16 +103,10 @@ export const credit: Messages["credit"] = () => ({
   Adjusted: ({ note }) => note,
 });
 
-/** What was there before is named if there was something. */
 type Said = Parameters<Messages["activity"]>[1];
-const changeText = (said: Said, name: string, { from, to }: Pick<TicketChange, "from" | "to">): string =>
-  from === null && to === null
-    ? name
-    : `${name}：${from === null ? "" : `${said(from)} → `}${to === null ? "–" : said(to)}`;
-const changed = (said: Said) => (change: TicketChange) =>
-  changeText(said, vocabulary.ticketField[change.field], change);
-const projectChanged = (said: Said) => (change: ProjectChange) =>
-  changeText(said, vocabulary.projectField[change.field], change);
+/** What was there before is named if there was something. */
+const wasAndIs = (said: Said, { from, to }: Pick<TicketChange, "from" | "to">): string =>
+  from === null && to === null ? "" : `（${from === null ? "" : `${said(from)} → `}${to === null ? "–" : said(to)}）`;
 /** All that is different of a record, after what was done to it. An entry from before the log had it says nothing of it. */
 const different = <Change extends Pick<TicketChange, "from" | "to">>(
   said: Said,
@@ -119,12 +116,12 @@ const different = <Change extends Pick<TicketChange, "from" | "to">>(
 ): string =>
   Array.isReadonlyArrayNonEmpty(changes)
     ? `${deed}：${Array.join(
-        Array.map(changes, (change) => changeText(said, nameOf(change), change)),
+        Array.map(changes, (change) => `${nameOf(change)}${wasAndIs(said, change)}`),
         "；",
       )}`
     : deed;
 
-const records: Readonly<Record<RecordKind, string>> = {
+export const records: Messages["records"] = {
   admin: "管理者",
   affiliate: "アフィリエイト",
   announcement: "お知らせ",
@@ -203,6 +200,12 @@ const asked = ({ list }: Format, checks: ReadonlyArray<ServerCheck>): string =>
 /** With what somebody signed in, if that is known. */
 const signedInWith = ({ list }: Format, ways: ReadonlyArray<SignInWay>): string =>
   Array.isReadonlyArrayEmpty(ways) ? "" : `（${list(Array.map(ways, (way) => vocabulary.signInWay[way]))}）`;
+
+/** With what somebody signed up, and which website had led them here. */
+const signedUpWith = ({ host }: Format, { from, way }: SignUp): string => {
+  const name = firstWay(way, vocabulary.signInWay);
+  return from === null ? name : `${name}、${host(from)} 経由`;
+};
 
 /** What somebody has mails about that concerns how they sign in. */
 const noticed = ({ list }: Format, notices: ReadonlyArray<SignInNotice>): string =>
@@ -498,7 +501,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   QuoteWithdrawn: ({ quote }) => `見積書 ${quote} を取り下げ`,
   ProjectCreated: ({ project }) => `プロジェクト「${project}」を作成`,
   ProjectEdited: ({ changes, project }) =>
-    `プロジェクト「${project}」を編集：${Array.join(Array.map(changes, projectChanged(inWords)), "、")}`,
+    different(inWords, `プロジェクト「${project}」を編集`, ({ field }) => vocabulary.projectField[field], changes),
   ProjectDeleted: ({ project }) => `プロジェクト「${project}」を削除`,
   TaskAdded: ({ project, projectTask: task }) => `プロジェクト「${project}」にタスク「${task}」を追加`,
   TaskEdited: ({ project, projectTask: task }) => `プロジェクト「${project}」のタスク「${task}」を編集`,
@@ -533,7 +536,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   TicketMailAdmitted: ({ sender, ticket }) => `お問い合わせ ${ticket} に届いた ${sender} からのメールを受け入れ`,
   TicketMailDismissed: ({ sender, ticket }) => `お問い合わせ ${ticket} に届いた ${sender} からのメールを拒否`,
   TicketEdited: ({ ticket, changes }) =>
-    `お問い合わせ ${ticket} を編集：${Array.join(Array.map(changes, changed(inWords)), "、")}`,
+    different(inWords, `お問い合わせ ${ticket} を編集`, ({ field }) => vocabulary.ticketField[field], changes),
   TicketFieldsChanged: ({ fields, ticket }) =>
     `お問い合わせ ${ticket} の ${format.list(Array.map(fields, (name) => `「${name}」`))} を変更`,
   TicketFieldPasswordShown: ({ field, ticket }) => `お問い合わせ ${ticket} の「${field}」のパスワードを表示`,
@@ -557,15 +560,16 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   TicketsClaimed: ({ tickets }) => `アカウント作成前のお問い合わせを引き継ぎ：${format.list(tickets)}`,
   TicketClosed: ({ ticket }) => `お問い合わせ ${ticket} を終了`,
   TicketReopened: ({ ticket }) => `お問い合わせ ${ticket} を再開`,
-  AccountCreated: () => "アカウントを作成",
+  AccountCreated: ({ signUp }) =>
+    signUp === undefined ? "アカウントを作成" : `アカウントを作成（${signedUpWith(format, signUp)}）`,
   AccountClosed: () => "アカウントを閉鎖",
   ClosurePlanned: ({ closesOn, erasesOn }) =>
     erasesOn === null
       ? `アカウントの閉鎖日を ${format.day(closesOn)} に設定`
       : `アカウントの閉鎖日を ${format.day(closesOn)}、データの消去日を ${format.day(erasesOn)} に設定`,
   ClosureWithdrawn: () => "アカウントの閉鎖予定を取消し",
-  DataRequested: ({ dueOn, kind }) => `請求：${vocabulary.dataRequestKind[kind]}（回答期限 ${format.day(dueOn)}）`,
-  DataRequestWithdrawn: ({ kind }) => `請求を取り下げ：${vocabulary.dataRequestKind[kind]}`,
+  DataRequested: ({ dueOn, kind }) => `依頼：${vocabulary.dataRequestKind[kind]}（回答期限 ${format.day(dueOn)}）`,
+  DataRequestWithdrawn: ({ kind }) => `依頼を取り下げ：${vocabulary.dataRequestKind[kind]}`,
   DataRequestAnswered: ({ isGranted, kind }) =>
     `${isGranted ? "請求に回答" : "請求を拒否"}：${vocabulary.dataRequestKind[kind]}`,
   DataRequestPostponed: ({ kind, until }) =>
@@ -673,7 +677,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
     on ? `${service} でのログインを提供` : `${service} でのログインの提供を停止`,
   MailsSwitched: ({ on }) => (on ? "メールの送信を再開" : "メールの送信を停止"),
   MailReturned: ({ reason, recipient }) => `${recipient} 宛のメールが不達：${reason}`,
-  VisitorBlocked: ({ network }) => `${network} からのスタッフのログインを一時的に停止：失敗が多すぎるため`,
+  VisitorBlocked: ({ network }) => `${network} からのスタッフのログインを一時的にブロック：失敗が多すぎるため`,
   ErrandBegun: ({ as, mayChange, minutes, reason }) => {
     const errand = `${as} としてアカウントを表示（${format.minutes(minutes)}、${mayChange ? "変更可" : "閲覧のみ"}）`;
     return reason === "" ? errand : `${errand}：${reason}`;
@@ -682,11 +686,19 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   TodoEdited: ({ todo }) => `タスク「${todo}」を編集`,
   TodoHanded: ({ from, to, todo }) => {
     if (to === null)
-      return from === null ? `タスク「${todo}」の担当を解除` : `タスク「${todo}」を ${from} の担当から解除`;
-    return from === null ? `タスク「${todo}」を ${to} に割り当て` : `タスク「${todo}」を ${from} から ${to} に引き継ぎ`;
+      return from === null ? `タスク「${todo}」の担当を解除` : `タスク「${todo}」を ${from.name} の担当から解除`;
+    return from === null
+      ? `タスク「${todo}」を ${to.name} に割り当て`
+      : `タスク「${todo}」を ${from.name} から ${to.name} に引き継ぎ`;
   },
   TodoDone: ({ todo }) => `タスク「${todo}」を完了に変更`,
   TodoReopened: ({ todo }) => `タスク「${todo}」を未完了に変更`,
+  TodoStepHanded: ({ from, step, to, todo }) => {
+    if (to === null) return `タスク「${todo}」の手順「${step}」の個別の担当を解除`;
+    return from === null
+      ? `タスク「${todo}」の手順「${step}」を ${to.name} に割り当て`
+      : `タスク「${todo}」の手順「${step}」を ${from.name} から ${to.name} に引き継ぎ`;
+  },
   TodoStepDone: ({ step, todo }) => `タスク「${todo}」の手順「${step}」を完了に変更`,
   TodoStepReopened: ({ step, todo }) => `タスク「${todo}」の手順「${step}」を未完了に変更`,
   TodoRemoved: ({ todo }) => `タスク「${todo}」を削除`,
@@ -742,8 +754,10 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   JobRetried: ({ task, subject }) => `失敗した処理を再実行：${vocabulary.task[task]}（${subject}）`,
   WorkAssigned: ({ from, kind, subject, to }) => {
     const work = `${vocabulary.queueKind[kind]}（${subject}）`;
-    if (to === null) return from === null ? `作業の担当を解除：${work}` : `作業を ${from} の担当から解除：${work}`;
-    return from === null ? `作業を ${to} に割り当て：${work}` : `作業を ${from} から ${to} に引き継ぎ：${work}`;
+    if (to === null) return from === null ? `作業の担当を解除：${work}` : `作業を ${from.name} の担当から解除：${work}`;
+    return from === null
+      ? `作業を ${to.name} に割り当て：${work}`
+      : `作業を ${from.name} から ${to.name} に引き継ぎ：${work}`;
   },
   WorkScheduled: ({ dueOn, kind, subject }) =>
     dueOn === null
@@ -751,7 +765,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
       : `作業の期日を ${format.day(dueOn)} に設定：${vocabulary.queueKind[kind]}（${subject}）`,
   JobDismissed: ({ task, subject }) => `失敗した処理を破棄：${vocabulary.task[task]}（${subject}）`,
   TaskPostponed: ({ name, note, task, until }) => {
-    const what = `${vocabulary.scheduledTask[task]}、${name}${note === "" ? "" : `：${note}`}`;
+    const what = `${vocabulary.scheduledTask[task]}、${name}${note === "" ? "" : `（${note}）`}`;
     return until === null ? `1 回省略：${what}` : `${format.day(until)} まで延期：${what}`;
   },
   DailyWorkOrdered: ({ tasks }) =>
@@ -851,14 +865,5 @@ export const objection: Messages["objection"] = {
 };
 
 export const handWork: Messages["handWork"] = {
-  subject: (action, service) =>
-    ({
-      create: `要セットアップ：${service}`,
-      suspend: `要停止：${service}`,
-      unsuspend: `要再開：${service}`,
-      terminate: `要削除：${service}`,
-      change: `要変更：${service}`,
-    })[action],
   note: "コントロールパネルがないため、サーバーは変更されていません",
-  returnDomain: "レジストラへ返却",
 };

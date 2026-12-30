@@ -2,22 +2,34 @@
 import { count, eq, sql } from "drizzle-orm";
 import { Array, Effect, HashMap, Number, Option, Predicate, Record } from "effect";
 
+import type { Address } from "#domain/Address";
+import type { OwnTaxes } from "#domain/CompanyStart";
 import { Refused } from "#domain/Errors";
 import { database, memberStates, untaxedAreas } from "#domain/EuropeanUnion";
 import type { TaxRuleId } from "#domain/Ids";
 import { type Rate, zero } from "#domain/Rate";
 import { companyCountry } from "#domain/Settings";
-import { type RateSource, ruleAt, type TaxRuleInput, type TaxRuleView, type UnionRules } from "#domain/TaxRules";
+import {
+  isInUnion,
+  type RateSource,
+  ruleAt,
+  type TaxRuleInput,
+  type TaxRuleView,
+  type UnionRules,
+  type UnionWay,
+} from "#domain/TaxRules";
 import type { CountryCode } from "#domain/Text";
+import type { Translated } from "#domain/Translated";
 import { catalogs } from "#localization/Catalogs";
 
 import { logged } from "./Catalog.ts";
+import { beyond } from "./database/Changes.ts";
 import { Database, Writer } from "./database/Database.ts";
 import { customers, taxRules } from "./database/schema/index.ts";
 import * as Modules from "./Modules.ts";
 import { refused } from "./modules/ModuleError.ts";
 import { StandardRates } from "./modules/StandardRates.ts";
-import { asked, audit, first, inquiry, known, office, operation } from "./Operation.ts";
+import { asked, audit, first, inquiry, known, Office, office, operation } from "./Operation.ts";
 import { verifyPlace } from "./Places.ts";
 import * as Settings from "./Settings.ts";
 
@@ -154,6 +166,29 @@ export const unionProposal = Effect.map(missing, (places) => ({ name: valueAdded
   Effect.withSpan("TaxRules.unionProposal"),
 );
 
+type Kept = typeof taxRules.$inferSelect;
+
+/** Adds a rule for every member state of the European Union that has none, and one for each part of them without taxes. */
+const addMissing = Effect.fnUntraced(function* (
+  name: Translated,
+  /** The rate of a state and whom it follows, if anybody knows it. */
+  rateIn: (country: CountryCode) => Option.Option<Pick<Kept, "follows" | "rate">>,
+) {
+  const writer = yield* Writer;
+  const { areas, countries } = yield* missing;
+  const states = yield* Effect.forEach(countries, (country) => verifyPlace({ country, area: "" }));
+  const untaxed = yield* Effect.forEach(areas, (place) => verifyPlace(place));
+  const rules = [
+    ...Array.getSomes(
+      Array.map(states, ({ country }) => Option.map(rateIn(country), (rate) => ({ ...rate, country, area: null }))),
+    ),
+    ...Array.map(untaxed, (place) => ({ ...place, rate: zero, follows: null })),
+  ];
+  if (!Array.isReadonlyArrayNonEmpty(rules)) return;
+  yield* writer.insert(taxRules).values(Array.map(rules, (rule) => ({ ...rule, name, level: 1 as const })));
+  yield* audit({ _tag: "UnionRulesAdded", rules: rules.length });
+});
+
 /**
  * Says what private customers in the other member states of the European Union pay: every state that has no rule gets one,
  * with its own rate or with that of the state of the operator, or they cannot order. Rules that are there stay as they are.
@@ -169,24 +204,101 @@ export const addUnion = Effect.fn("TaxRules.addUnion")(function* ({ name, way }:
   return yield* operation(
     Effect.gen(function* () {
       yield* Settings.save({ sellsInUnion: true });
-      const writer = yield* Writer;
-      const { areas, countries } = yield* missing;
-      const states = yield* Effect.forEach(countries, (country) => verifyPlace({ country, area: "" }));
-      const untaxed = yield* Effect.forEach(areas, (place) => verifyPlace(place));
-      const rules = [
-        ...Array.getSomes(
-          Array.map(states, ({ country }) => {
-            const follows = Option.getOrElse(home, () => country);
-            return Option.map(HashMap.get(rates, follows), (rate) => ({ country, area: null, rate, follows }));
-          }),
-        ),
-        ...Array.map(untaxed, (place) => ({ ...place, rate: zero, follows: null })),
-      ];
-      if (!Array.isReadonlyArrayNonEmpty(rules)) return;
-      yield* writer.insert(taxRules).values(Array.map(rules, (rule) => ({ ...rule, name, level: 1 as const })));
-      yield* audit({ _tag: "UnionRulesAdded", rules: rules.length });
+      yield* addMissing(name, (country) => {
+        const follows = Option.getOrElse(home, () => country);
+        return Option.map(HashMap.get(rates, follows), (rate) => ({ rate, follows }));
+      });
     }),
   );
+});
+
+/** The rates that the member states have published for today, each with its state. */
+export const publishedRates = Effect.gen(function* () {
+  yield* beyond;
+  return Array.map(HashMap.toEntries(yield* published), ([country, rate]) => ({ country, rate }));
+}).pipe(Effect.withSpan("TaxRules.publishedRates"));
+
+/** The first tax of whole countries, which is what most operators charge. */
+const usualRules = Database.use(({ read }) => read.query.taxRules.findMany({ where: { level: 1 } }));
+
+/** The rules of the other states of the European Union. */
+const elsewhere = (rules: ReadonlyArray<Kept>, home: string) =>
+  Array.filter(
+    rules,
+    ({ area, country }) => area === null && country !== null && country !== home && isInUnion(country),
+  );
+
+/** What the operator charges at home, and what private customers in the other states pay, unless that is of several kinds. */
+export const ownTaxes = Effect.gen(function* () {
+  const { settings } = yield* Office;
+  if (!settings.taxes) return null;
+  const rules = yield* usualRules;
+  const home = settings.companyAddress ?? { country: null, area: "" };
+  const own = ruleAt(rules, home, 1);
+  const rate = Option.match(own, { onNone: () => zero, onSome: (rule) => rule.rate });
+  const others = home.country === null ? [] : elsewhere(rules, home.country);
+  const inUnion = (): UnionWay | null => {
+    if (!isInUnion(home.country)) return null;
+    if (!settings.sellsInUnion) return "none";
+    if (Array.every(others, (rule) => rule.rate === rate && rule.follows !== rule.country)) return "ours";
+    return Array.every(others, ({ country, follows }) => follows === country) ? "theirs" : null;
+  };
+  return { rate, inclusive: settings.taxInclusive, elsewhere: inUnion() } satisfies OwnTaxes;
+});
+
+/** The published rates as far as somebody needs them. Whoever has one rate for all buyers can do without. */
+export const ratesFor = ({ elsewhere: way }: OwnTaxes) =>
+  way === "theirs" ? published : Effect.orElseSucceed(published, () => HashMap.empty<CountryCode, Rate>());
+
+/**
+ * Has the operator charge a rate at home, and in the other states of the European Union that of each or their own one. A
+ * rate that is the published one follows it from then on.
+ */
+export const settle = Effect.fn("TaxRules.settle")(function* (
+  home: Pick<Address, "area" | "country">,
+  { elsewhere: way, rate }: OwnTaxes,
+  rates: HashMap.HashMap<CountryCode, Rate>,
+) {
+  const writer = yield* Writer;
+  const { country } = yield* verifyPlace({ country: home.country, area: "" });
+  const rules = yield* usualRules;
+  const change = Effect.fnUntraced(function* (rule: Kept, next: Pick<Kept, "follows" | "rate">) {
+    if (rule.rate === next.rate && rule.follows === next.follows) return;
+    yield* writer.update(taxRules).set(next).where(eq(taxRules.id, rule.id));
+    yield* logged("RecordSaved", "taxRule", rule.name);
+  });
+  const isPublished = Option.exists(HashMap.get(rates, country), (one) => one === rate);
+  const wanted = { rate, follows: isPublished ? country : null };
+  const own = Option.getOrNull(ruleAt(rules, home, 1));
+  const kept = own?.rate === rate ? { rate, follows: own.follows } : wanted;
+  // The rule for everywhere is not only for those at home.
+  yield* own === null || (own.country === null && own.rate !== rate)
+    ? insert(
+        {
+          level: 1,
+          name: valueAddedTax,
+          country,
+          area: null,
+          source: wanted.follows === null ? { _tag: "Fixed", rate } : { _tag: "Published", country },
+        },
+        rate,
+      )
+    : change(own, kept);
+  if (way === null || way === "none" || !isInUnion(country)) return;
+  const rateIn = (state: CountryCode) =>
+    way === "theirs"
+      ? Option.map(HashMap.get(rates, state), (one) => ({ rate: one, follows: state }))
+      : Option.some(kept);
+  yield* Effect.forEach(
+    elsewhere(rules, country),
+    (rule) =>
+      Option.match(Option.flatMap(Option.fromNullOr(rule.country), rateIn), {
+        onNone: () => Effect.void,
+        onSome: (next) => change(rule, next),
+      }),
+    { discard: true },
+  );
+  yield* addMissing(own?.name ?? valueAddedTax, rateIn);
 });
 
 /** The rules that follow the published rates. */

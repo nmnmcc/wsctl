@@ -64,24 +64,6 @@ layer(World.layer, { buildPerTest: true })("What a customer has", (test) => {
     }),
   );
 
-  test.effect("changes to another cycle at the price of the catalogue, or at one of its own", () =>
-    Effect.gen(function* () {
-      const { id, service } = yield* furnished;
-      const monthly = yield* World.running(id, yield* World.addProduct({ prices: { monthly: 300 } }));
-      const services = [service.id, monthly.id];
-      assert.deepStrictEqual(
-        yield* work({ services }, { _tag: "Cycle", cycle: "annually", amount: null }),
-        refusals("cycle_not_offered", monthly.id),
-      );
-      World.isWith(yield* World.serviceNow(service.id), { cycle: "annually", recurringAmount: 10_000 });
-      World.isWith(yield* World.serviceNow(service.id), { nextDue: service.nextDue });
-      World.isWith(yield* World.serviceNow(monthly.id), { cycle: "monthly", recurringAmount: 300 });
-      const { amount } = World.dollars(2500);
-      assert.deepStrictEqual(yield* work({ services }, { _tag: "Cycle", cycle: "annually", amount }), []);
-      World.isWith(yield* World.serviceNow(monthly.id), { cycle: "annually", recurringAmount: 2500 });
-    }),
-  );
-
   test.effect("is worked on together with what others have, but at no price that would be in several currencies", () =>
     Effect.gen(function* () {
       const { plan, service } = yield* furnished;

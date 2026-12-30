@@ -17,7 +17,7 @@ import type { AdminId, UserId } from "#domain/Ids";
 import type { Language } from "#domain/Language";
 import { Person } from "#domain/Person";
 import type { Email, Slug } from "#domain/Text";
-import type { OwnWay } from "#domain/Users";
+import type { Means, OwnWay } from "#domain/Users";
 import type { SignInNotice, SignInWay } from "#domain/Vocabulary";
 
 import { Actor } from "./Actor.ts";
@@ -95,6 +95,27 @@ export const isSafe = (login: Login): boolean =>
 
 /** Whether someone has set up nothing yet, so that they need a link that still works. */
 export const isInvited = (login: Login): boolean => Array.isReadonlyArrayEmpty(ownWays(login));
+
+/** What is read of a user to say with what they sign in. The services are those with which one can sign in now. */
+export const withMeans = {
+  passkeys: { columns: { isAlone: true } },
+  identities: {
+    columns: { subject: true },
+    where: { provider: { enabled: true } },
+    with: { provider: { columns: { name: true }, optional: false } },
+  },
+} as const;
+
+/** With what somebody signs in, for staff. */
+export const meansOf = (
+  user: Pick<Login, "passwordHash"> & {
+    readonly passkeys: ReadonlyArray<{ readonly isAlone: boolean }>;
+    readonly identities: ReadonlyArray<{ readonly provider: { readonly name: string } }>;
+  },
+): Means => ({
+  ways: Array.dedupe(ownWays(user)),
+  signInWith: Array.map(user.identities, ({ provider }) => provider.name),
+});
 
 /**
  * With what alone someone gets in. A service can go away on any day, and so can

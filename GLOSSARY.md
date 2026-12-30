@@ -21,9 +21,9 @@ that introduces it says the whole name once, and everything else says `wsctl`.
 | en                                   | de                                      | fr                             | pt-BR                     | ja                 | zh-Hans     | zh-Hant       |
 | ------------------------------------ | --------------------------------------- | ------------------------------ | ------------------------- | ------------------ | ----------- | ------------- |
 | account                              | Konto                                   | compte                         | conta                     | アカウント         | 账户        | 帳戶          |
-| contact                              | Kontakt                                 | contact                        | contato                   | 担当者             | 联系人      | 聯絡人        |
+| contact                              | Kontakt                                 | contact                        | contato                   | 連絡先             | 联系人      | 聯絡人        |
 | person (who signs in)                | Person                                  | personne                       | pessoa                    | ユーザー           | 用户        | 使用者        |
-| owner (of an account)                | Kontoinhaber/-in                        | titulaire                      | titular                   | 所有者             | 所有者      | 擁有者        |
+| owner (of an account)                | Kontoinhaber/‑in                        | titulaire                      | titular                   | 所有者             | 所有者      | 擁有者        |
 | service                              | Dienst                                  | service                        | serviço                   | サービス           | 服务        | 服務          |
 | domain                               | Domain                                  | nom de domaine                 | domínio                   | ドメイン           | 域名        | 網域          |
 | order                                | Bestellung                              | commande                       | pedido                    | 注文               | 订单        | 訂單          |
@@ -39,7 +39,7 @@ that introduces it says the whole name once, and everything else says `wsctl`.
 | credit (money that an account holds) | Guthaben                                | crédit                         | crédito                   | 残高               | 余额        | 餘額          |
 | refund                               | Erstattung                              | remboursement                  | reembolso                 | 返金               | 退款        | 退款          |
 | dispute (about a payment)            | Zahlungsanfechtung                      | litige                         | contestação               | 異議申し立て       | 争议        | 爭議          |
-| payout (of credit or commission)     | Auszahlung                              | versement                      | saque                     | 出金               | 提取        | 提取          |
+| payout (of credit or commission)     | Auszahlung                              | retrait                        | saque                     | 出金               | 提取        | 提取          |
 | automatic charge                     | automatische Abbuchung                  | prélèvement automatique        | cobrança automática       | 自動決済           | 自动扣款    | 自動扣款      |
 | receipt                              | Zahlungsbestätigung                     | reçu                           | recibo                    | 領収書             | 收据        | 收據          |
 | tax ID (of any country)              | Steuernummer                            | numéro fiscal                  | número de registro fiscal | 納税者番号         | 税号        | 稅號          |
@@ -56,7 +56,7 @@ that introduces it says the whole name once, and everything else says `wsctl`.
 | IP address                           | IP-Adresse                              | adresse IP                     | endereço IP               | IP アドレス        | IP 地址     | IP 位址       |
 | due                                  | fällig                                  | à payer                        | com vencimento            | お支払い期限       | 到期付款    | 到期付款      |
 | usage (of what is paid for by it)    | Verbrauch                               | consommation                   | uso                       | 使用量             | 用量        | 用量          |
-| included amount                      | enthaltene Menge                        | quantité incluse               | quantidade incluída       | 無料分             | 包含用量    | 包含用量      |
+| included amount                      | enthaltene Menge                        | quantité incluse               | quantidade incluída       | プラン込みの使用量 | 包含用量    | 包含用量      |
 | usage limit                          | Verbrauchsgrenze                        | limite de consommation         | limite de uso             | 使用料金の上限     | 用量上限    | 用量上限      |
 | step (of a price)                    | Stufe                                   | palier                         | faixa                     | 段階               | 阶梯        | 階梯          |
 | disk space                           | Speicherplatz                           | espace disque                  | espaço em disco           | ディスク容量       | 磁盘空间    | 磁碟空間      |
@@ -99,6 +99,8 @@ Not the same as cancelling: the law gives this right, and what was paid goes bac
 | to publish (changes)                             | veröffentlichen                               | publier                             | publicar                   | 公開する                    | 发布                      | 發布                      |
 | version (of what is published)                   | Version                                       | version                             | versão                     | バージョン                  | 版本                      | 版本                      |
 | to withdraw (a version of a file)                | zurückziehen                                  | retirer                             | retirar                    | 提供を終了する              | 下架                      | 下架                      |
+| to revoke (a link that was sent)                 | zurückziehen                                  | annuler                             | cancelar                   | 取り消す                    | 撤销                      | 撤銷                      |
+| to cancel (a request that waits)                 | zurückziehen                                  | annuler                             | cancelar                   | 取り下げる                  | 撤回                      | 撤回                      |
 | to offer again (a withdrawn version)             | wieder anbieten                               | proposer à nouveau                  | oferecer de novo           | 提供を再開する              | 重新上架                  | 重新上架                  |
 | monthly revenue                                  | monatlicher Umsatz                            | chiffre d’affaires mensuel          | receita mensal             | 月間売上                    | 每月收入                  | 每月收入                  |
 | reading (of what is used)                        | Messwert                                      | relevé                              | leitura                    | 測定値                      | 读数                      | 讀數                      |
@@ -178,7 +180,7 @@ Not the same as cancelling: the law gives this right, and what was paid goes bac
 
 |                      |                                                                                                                                                                                                                                                                                                    |
 | -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| German               | "Sie". Nobody is addressed by a gender: one customer is a "Kundenkonto", also as a label, and all of them are "die Kundschaft", with its article; not "Kunde", and "Kontoinhaber/-in" for a person, but "Zahlungsempfänger" for a company                                                          |
+| German               | "Sie". Nobody is addressed by a gender: one customer is a "Kundenkonto", also as a label, and all of them are "die Kundschaft", with its article; not "Kunde", and "Kontoinhaber/‑in" for a person, but "Zahlungsempfänger" for a company                                                          |
 | French               | « vous ». Words that fit everyone come before doubled forms: « Comptes d’administration ». « Plus » only denies beside a verb with « ne »: « N’est plus proposé », not « Plus proposé »                                                                                                            |
 | Brazilian Portuguese | "você", with the verb in its form: "Escolha uma senha"                                                                                                                                                                                                                                             |
 | Japanese             | です・ます wherever something is said, such as why something is refused or what follows from a button. Buttons are nouns or plain verbs: 「保存」. Names, formats and what is above a column are nouns: 「1 行に 1 件」. What is filled into a text has a space on both sides there, as in Chinese |
@@ -205,7 +207,18 @@ A test looks for them in the catalogs, so that one thing does not get two names.
 | `de`               | Nutzungsbedingungen                                               | Geschäftsbedingungen                          |
 | `fr`               | onditions d’utilisation                                           | conditions générales                          |
 | `ja`               | 2段階                                                             | 2 段階認証                                    |
-| `pt-BR`            | Login em duas                                                     | acesso em duas etapas                         |
+| `pt-BR`            | (?<!de )\b[Ll]ogin\b(?!\.\| key)                                  | acesso, entrar                                |
+| `de`               | /-in                                                              | /‑in, with a hyphen at which no line ends     |
+| `zh-Hant`          | 加值(?!稅)                                                        | 儲值                                          |
+| `zh-Hant`          | 控制台                                                            | 控制面板                                      |
+| `zh-Hans`          | 续期(?!间)                                                        | 续费                                          |
+| `ja`               | クレジット残高                                                    | 残高                                          |
+| `ja`               | 標準の                                                            | 既定の                                        |
+| `ja`               | 無料分                                                            | プラン込みの使用量                            |
+| `ja`               | 文書(?!館)                                                        | 書類                                          |
+| `zh-Hans`          | 清除(?:客户)?资料\|资料清除                                       | 清除数据，数据清除                            |
+| `en`               | (?<!/)\b[Cc]atalog\b(?!\.ts)                                      | catalogue                                     |
+| `en`               | [Cc]enter\b                                                       | centre                                        |
 | `zh-Hans`          | 域名名称                                                          | 域名                                          |
 | `zh-Hant`          | 網域名稱                                                          | 網域                                          |
 | `zh-Hant`          | 域名                                                              | 網域                                          |
@@ -236,7 +249,7 @@ A test looks for them in the catalogs, so that one thing does not get two names.
 | `ja`               | 有料の作業                                                        | 有償作業                                      |
 | `zh-Hant`          | 計劃                                                              | 計畫                                          |
 | `zh-Hant`          | 續約                                                              | 續費                                          |
-| `de`               | Inhaberschaft(?! einer)                                           | Kontoinhaber/-in                              |
+| `de`               | Inhaberschaft(?! einer)                                           | Kontoinhaber/‑in                              |
 | `de`               | \bKunden?\b                                                       | Kundenkonto, die Kundschaft                   |
 | `de`               | (?<![Dd]ie )(?<![Dd]er )(?<!Ihre )(?<!unserer )Kundschaft(?! und) | Kundenkonto, die Kundschaft                   |
 | `de`               | Streitf[aä]ll                                                     | Zahlungsanfechtung                            |
@@ -254,10 +267,10 @@ A test looks for them in the catalogs, so that one thing does not get two names.
 | `en`               | [Nn]etwork address                                                | IP address                                    |
 | `en`               | (?<!its )(?<!their )(?<!your )(?<!’s )\b[Oo]wn\b                  | their own, or whose it is                     |
 | `fr`               | \bPlus d(?!e zéro)(?!e \d)(?!e dix)(?!’options)                   | ne … plus de                                  |
-| `fr`               | ^(?!._\bn[e’])._ plus utilisé                                     | n’est plus utilisé                            |
-| `fr`               | ^(?!._\bn[e’])._ plus valable                                     | n’est plus valable                            |
-| `fr`               | ^(?!._\bn[e’])._ plus proposé                                     | n’est plus proposé                            |
-| `fr`               | ^(?!._\bn[e’])._ plus disponible                                  | n’est plus disponible                         |
+| `fr`               | ^(?!.+\b[Nn][e’]).+ plus utilisé                                  | n’est plus utilisé                            |
+| `fr`               | ^(?!.+\b[Nn][e’]).+ plus valable                                  | n’est plus valable                            |
+| `fr`               | ^(?!.+\b[Nn][e’]).+ plus proposé                                  | n’est plus proposé                            |
+| `fr`               | ^(?!.+\b[Nn][e’]).+ plus disponible                               | n’est plus disponible                         |
 | `fr`               | [Pp]anneau de gestion                                             | panneau de contrôle                           |
 | `fr`               | [Cc]ontestation                                                   | litige                                        |
 | `fr`               | [Bb]oîtes? aux lettres                                            | boîte e-mail                                  |
@@ -355,3 +368,11 @@ A test looks for them in the catalogs, so that one thing does not get two names.
 | `en`               | ^"Not planned"$                                                   | Not scheduled                                 |
 | `en/staff`         | ^"State"$                                                         | Status                                        |
 | `en/customer`      | ^"State"$                                                         | Status                                        |
+| `en`               | ^"Withdraw"$                                                      | Cancel request, Revoke link                   |
+| `en`               | with others"$                                                     | with other invoices                           |
+| `fr/customer`      | \b[Vv]erse(?:r\|ment)\b                                           | retrait                                       |
+| `fr`               | \bvous cite\b                                                     | mentionne                                     |
+| `pt-BR`            | \bcit(?:ou\|ação)\b                                               | mencionou, menção                             |
+| `ja`               | 指名                                                              | メンション                                    |
+| `ja`               | (?:データ\|消去\|開示)[^"、。]{0,9}(?<!自動)請求(?!書)            | 依頼                                          |
+| `ja/customer/a`    | 担当者                                                            | 連絡先                                        |

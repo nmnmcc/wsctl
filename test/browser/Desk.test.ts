@@ -1275,6 +1275,7 @@ layer(services, {
       yield* asked(() => page.setViewportSize(wide));
       const list = "/admin/tickets?status=any&search=queue";
       const rows = page.locator(".pane-list tbody tr");
+      const current = page.locator("[aria-current]");
       const entry = page.locator(".pane-entry");
       const shows = (name: string) => asked(() => entry.getByRole("heading", { name, exact: true }).waitFor());
       const press = (key: string) => asked(() => page.keyboard.press(key));
@@ -1287,12 +1288,19 @@ layer(services, {
       assert.deepStrictEqual(yield* obstacles(page), []);
       assert.deepStrictEqual(yield* cutOff(page), []);
       yield* asked(() => page.setViewportSize(wide));
+      // The keys work from everywhere, and take the focus to the row that is open now.
+      const isAt = (name: string) =>
+        asked(() => rows.getByRole("link", { name }).and(page.locator(":focus")).and(current).waitFor());
       yield* press("j");
       yield* shows(subjects[0]);
+      yield* isAt(subjects[0]);
       yield* press("k");
       yield* shows(subjects[1]);
+      yield* isAt(subjects[1]);
+      yield* asked(() => entry.getByRole("heading", { name: subjects[1], exact: true }).click());
       yield* press("j");
       yield* shows(subjects[0]);
+      yield* isAt(subjects[0]);
 
       const filing = entry.locator(".filing");
       yield* asked(() => filing.getByRole("combobox", { name: "Priority" }).selectOption({ label: "High" }));
@@ -1750,7 +1758,7 @@ layer(services, {
       assert.deepStrictEqual(yield* cutOff(page), []);
 
       // Nothing is owed for what is only written.
-      yield* asked(() => parts.getByRole("link", { name: /^Drafts/u }).click());
+      yield* asked(() => parts.getByRole("link", { name: /^Draft/u }).click());
       yield* asked(() => page.waitForURL("**/admin/invoices?status=draft"));
       yield* asked(() => total.waitFor({ state: "detached" }));
       assert.deepStrictEqual(problems, []);
@@ -1782,7 +1790,12 @@ layer(services, {
       yield* asked(() => bar.getByRole("link", { name: "Send reminder" }).click());
       const effects = inFront.locator(".effects li");
       yield* asked(() => effects.first().getByText("Emails").waitFor());
-      assert.strictEqual(yield* asked(() => effects.first().locator(".number").innerText()), "1");
+      yield* asked(() =>
+        effects
+          .first()
+          .getByText(/@example\.com$/u)
+          .waitFor(),
+      );
       const agreed = CalendarDate.addDays(CalendarDate.fromMidnight(yield* DateTime.now), 5);
       yield* asked(() => inFront.getByLabel("Agreed payment date").fill(agreed));
       assert.deepStrictEqual(yield* obstacles(page), []);
@@ -2105,10 +2118,13 @@ layer(services, {
 
       const second = yield* asked(() => rows.nth(1).getByRole("link").innerText());
       assert.notStrictEqual(second, first);
+      const isAt = (name: string) => asked(() => rows.locator("a[aria-current]:focus", { hasText: name }).waitFor());
       yield* press("j");
       yield* shows(second);
+      yield* isAt(second);
       yield* press("k");
       yield* shows(first);
+      yield* isAt(first);
 
       // Nobody is told and no money goes back, so that it can be undone.
       yield* press("r");
@@ -2511,14 +2527,18 @@ layer(services, {
       const problems = listenTo(page);
       const { id } = yield* firstOf(office, "customers?search=lena");
       yield* asked(() => page.setViewportSize(wide));
-      yield* asked(() => page.goto(at(`/admin/customers/${id}/contacts?edit=new`), { waitUntil: "networkidle" }));
+      yield* asked(() => page.goto(at(`/admin/customers/${id}/profile?form=contact`), { waitUntil: "networkidle" }));
       const form = page.locator("dialog[open]");
+      const effects = form.locator(".effects");
       yield* asked(() => form.getByLabel("Email address").fill("nina@example.com"));
-      yield* asked(() => form.getByRole("button", { name: "Save", exact: true }).waitFor());
-      yield* asked(() => form.getByLabel("May sign in").check());
       yield* asked(() => form.getByRole("button", { name: "Save and invite" }).waitFor());
-      yield* asked(() => form.locator(".effects").getByText("Invitation, valid for 7 days").waitFor());
-      assert.include(yield* asked(() => form.locator(".effects").innerText()), "nina@example.com");
+      yield* asked(() => effects.getByText("Invitation, valid for 7 days").waitFor());
+      yield* asked(() => effects.getByText("Notice to the owner").waitFor());
+      assert.include(yield* asked(() => effects.innerText()), "nina@example.com");
+      yield* asked(() => form.getByLabel("May sign in").uncheck());
+      yield* asked(() => form.getByRole("button", { name: "Save", exact: true }).waitFor());
+      yield* asked(() => effects.waitFor({ state: "detached" }));
+      yield* asked(() => form.getByLabel("May sign in").check());
       assert.deepStrictEqual(yield* obstacles(page), []);
       assert.deepStrictEqual(problems, []);
     }).pipe(Effect.scoped),
@@ -3194,7 +3214,7 @@ layer(services, {
       yield* looks(page, problems);
       yield* asked(() => page.getByRole("button", { name: "Save quote" }).click());
       yield* asked(() => page.getByRole("heading", { level: 1, name: "Two servers" }).waitFor());
-      yield* asked(() => page.getByText("Price from then on: €180.00, Yearly").waitFor());
+      yield* asked(() => page.getByText("Price from then on: €180.00 / year").waitFor());
 
       yield* asked(() => page.getByRole("link", { name: "Accept for the customer" }).click());
       const front = page.locator("dialog[open]");
@@ -3427,7 +3447,7 @@ layer(services, {
       yield* asked(() => page.goto(at("/admin/health"), { waitUntil: "networkidle" }));
       const failed = page.getByRole("row", { name: "taken.example" });
       yield* asked(() => failed.getByRole("link", { name: "Set up a service", exact: true }).click());
-      yield* asked(() => page.getByRole("heading", { level: 1, name: /: taken\.example$/u }).waitFor());
+      yield* asked(() => page.getByRole("heading", { level: 1, name: / – taken\.example$/u }).waitFor());
       yield* asked(() => page.getByRole("link", { name: "taken.example" }).waitFor());
       assert.deepStrictEqual(yield* obstacles(page), []);
       yield* asked(() => page.setViewportSize(wide));
@@ -3627,13 +3647,13 @@ layer(services, {
       yield* asked(() => page.setViewportSize({ width: 1680, height: 1000 }));
       yield* asked(() => page.goto(at(`/admin/customers/${id}`), { waitUntil: "networkidle" }));
       const held = page.locator("main section", { has: page.getByRole("heading", { name: "Products" }) }).last();
-      yield* asked(() => held.getByRole("link", { name: "All: Products", exact: true }).click());
+      yield* asked(() => held.getByRole("link", { name: "See all: Products", exact: true }).click());
       const list = `**/admin/customers/${id}/products`;
       yield* asked(() => page.waitForURL(list));
       const service = page.locator("main tbody a[href*='/admin/services/']").first();
       yield* asked(() => service.click());
       yield* asked(() => page.waitForURL("**/admin/services/*"));
-      const beside = page.locator(".side").getByText(lena);
+      const beside = page.locator(".side").getByRole("link", { name: lena });
       yield* asked(() => page.getByRole("button", { name: "Open beside the page" }).click());
       yield* asked(() => beside.waitFor());
       yield* asked(() => page.locator("main a[href*='/admin/orders/']").first().click());
@@ -3649,42 +3669,49 @@ layer(services, {
     }).pipe(Effect.scoped),
   );
 
-  it.effect("let staff agree on a term with one press and take it back, and change one part of the details alone", () =>
-    Effect.gen(function* () {
-      const office = yield* Office;
-      const { id } = yield* firstOf(office, `customers?search=${hanako}`);
-      const page = yield* opened(office);
-      const problems = listenTo(page);
-      const sent = (end: string) =>
-        asked(() =>
-          page.waitForRequest((request) => request.method() === "PATCH" && String.endsWith(end)(request.url())),
-        );
-      yield* asked(() => page.goto(at(`/admin/customers/${id}`), { waitUntil: "networkidle" }));
-      const term = page.getByRole("switch", { name: "No late fees" });
-      const [agreed] = yield* Effect.all([sent(`/${id}/terms`), asked(() => term.click())], {
-        concurrency: "unbounded",
-      });
-      assert.deepStrictEqual(agreed.postDataJSON(), { lateFeeExempt: true });
-      yield* asked(() => page.getByRole("button", { name: "Undo" }).click());
-      yield* asked(() => page.getByText("Undone").waitFor());
-      assert.isFalse(yield* asked(() => term.isChecked()));
+  it.effect(
+    "let staff agree on a term with one press and take it back, and send only what they change of the details",
+    () =>
+      Effect.gen(function* () {
+        const office = yield* Office;
+        const { id } = yield* firstOf(office, `customers?search=${hanako}`);
+        const page = yield* opened(office);
+        const problems = listenTo(page);
+        const sent = (end: string) =>
+          asked(() =>
+            page.waitForRequest((request) => request.method() === "PATCH" && String.endsWith(end)(request.url())),
+          );
+        yield* asked(() => page.goto(at(`/admin/customers/${id}/billing`), { waitUntil: "networkidle" }));
+        const term = page.getByRole("switch", { name: "No late fees" });
+        const [agreed] = yield* Effect.all([sent(`/${id}/terms`), asked(() => term.click())], {
+          concurrency: "unbounded",
+        });
+        assert.deepStrictEqual(agreed.postDataJSON(), { lateFeeExempt: true });
+        yield* asked(() => page.getByRole("button", { name: "Undo" }).click());
+        yield* asked(() => page.getByText("Undone").waitFor());
+        assert.isFalse(yield* asked(() => term.isChecked()));
 
-      yield* asked(() => page.goto(at(`/admin/customers/${id}/profile`), { waitUntil: "networkidle" }));
-      const change = Effect.fn("change")(function* (part: string, field: string, value: string) {
-        yield* asked(() => page.locator(`main a[href*='edit=${part}']`).click());
-        const front = page.locator("dialog[open]");
-        yield* asked(() => front.locator(`[name='${field}']`).fill(value));
-        const [changed] = yield* Effect.all(
-          [sent(`/${id}`), asked(() => front.locator("button[type=submit]").click())],
-          { concurrency: "unbounded" },
-        );
-        yield* asked(() => page.waitForURL(`**/admin/customers/${id}/profile`));
-        yield* asked(() => page.locator("main").getByText(value).first().waitFor());
-        return changed.postDataJSON();
-      });
-      assert.hasAllKeys(yield* change("contact", "company", "山田商店"), ["name", "company", "phone"]);
-      assert.hasAllKeys(yield* change("address", "address.lines", "渋谷区神南1-1-1"), ["address"]);
-      assert.deepStrictEqual(problems, []);
-    }).pipe(Effect.scoped),
+        yield* asked(() => page.goto(at(`/admin/customers/${id}/profile`), { waitUntil: "networkidle" }));
+        const field = (name: string) => page.locator(`main form [name='${name}']`);
+        const save = Effect.gen(function* () {
+          const [changed] = yield* Effect.all(
+            [sent(`/${id}`), asked(() => page.locator("main form button[type=submit]").click())],
+            { concurrency: "unbounded" },
+          );
+          yield* asked(() => page.getByText("Saved", { exact: true }).waitFor());
+          yield* settled(page);
+          return changed.postDataJSON();
+        });
+        yield* asked(() => field("company").fill("山田商店"));
+        assert.deepStrictEqual(yield* save, { company: "山田商店" });
+        yield* asked(() => field("address.lines").fill("渋谷区神南1-1-1"));
+        assert.hasAllKeys(yield* save, ["address"]);
+        assert.strictEqual(yield* asked(() => field("company").inputValue()), "山田商店");
+        // The address of the account decides who gets in, so it is changed for itself.
+        yield* asked(() => page.locator("main form").getByRole("link", { name: "Edit: Email address" }).click());
+        yield* asked(() => page.locator("dialog[open]").getByLabel("Email address").waitFor());
+        assert.deepStrictEqual(yield* obstacles(page), []);
+        assert.deepStrictEqual(problems, []);
+      }).pipe(Effect.scoped),
   );
 });

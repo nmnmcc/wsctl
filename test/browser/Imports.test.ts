@@ -62,7 +62,7 @@ layer(services, {
       // With all of its parts, which the walk through the pages never sees.
       const front = page.getByRole("dialog", { name: "Columns" });
       yield* asked(() => main.getByRole("link", { name: "Columns", exact: true }).click());
-      yield* asked(() => front.getByRole("link", { name: "Invoices", exact: true }).click());
+      yield* asked(() => front.getByRole("combobox", { name: "Contents" }).selectOption({ label: "Invoices" }));
       yield* asked(() => front.getByRole("row").filter({ hasText: "Invoice date" }).getByText("Required").waitFor());
       const sample = yield* asked(() => front.getByRole("link", { name: "Sample file" }).getAttribute("href"));
       const file = yield* asked(() => office.request.get(new URL(sample ?? "", page.url()).href));

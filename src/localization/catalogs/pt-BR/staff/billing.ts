@@ -19,7 +19,6 @@ export const billing: StaffTexts["billing"] = {
     search: "Número, cliente ou valor",
     hold: "Suspensa",
     draft: "Rascunho",
-    drafts: "Rascunhos",
     views: "Partes da lista",
     ended: (method: string) => `${method}, vencido`,
     next: "Previsto",
@@ -38,6 +37,8 @@ export const billing: StaffTexts["billing"] = {
     noWay: "Sem forma de pagamento",
     unmatched: "Pagamento não conciliado",
     worth: "Total convertido",
+    since: "Vencimento mais antigo",
+    suspendsOn: "Próxima suspensão",
   },
   holding: {
     title: "Suspender fatura",
@@ -117,8 +118,8 @@ export const billing: StaffTexts["billing"] = {
     removeConsequence: "Não pode ser desfeito",
     split: "Dividir",
     splitting: { kept: "Este rascunho", made: "Novo rascunho", due: "Vencimento do novo rascunho" },
-    merge: "Juntar com outras",
-    gather: "Um só pagamento com outras",
+    merge: "Juntar com outras faturas",
+    gather: "Um só pagamento com outras faturas",
     groups: { correct: "Corrigir", collect: "Receber", combine: "Juntar e dividir" },
   },
   corrections: {

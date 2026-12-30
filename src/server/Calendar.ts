@@ -10,14 +10,13 @@ import {
   type CalendarWindow,
   type DayEntries,
   type EventTime,
-  foretold,
   needsOfKind,
   occurrence,
   PlacedEvent,
 } from "#domain/Calendar";
 import * as CalendarDate from "#domain/CalendarDate";
 import { ClockTime, clockOf, momentAt } from "#domain/ClockTime";
-import { ScheduledTask } from "#domain/DailySchedule";
+import { furthest, ScheduledTask } from "#domain/DailySchedule";
 import type { DailySubject } from "#domain/DailyWork";
 import type { CalendarEventId, DailyRunId } from "#domain/Ids";
 import { grants } from "#domain/Permission";
@@ -170,7 +169,7 @@ const byTask = Order.mapInput(Order.Number, ({ task }: Work) => ScheduledTask.li
 const automatic = Effect.fnUntraced(function* ({ each, from, to }: Window) {
   const { settings, today } = yield* Office;
   const done = from <= today ? yield* DailyHistory.byDay({ from, to }) : [];
-  const times = Number.clamp(CalendarDate.daysUntil(today, to) + 1, { minimum: 0, maximum: foretold });
+  const times = Number.clamp(CalendarDate.daysUntil(today, to) + 1, { minimum: 0, maximum: furthest });
   const coming = times === 0 ? [] : yield* DailySchedule.byDay(times);
   const ahead = Array.filter(coming, ({ day }) => from <= day && day <= to);
   const all: ReadonlyArray<Work> = [

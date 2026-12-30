@@ -78,6 +78,15 @@ export const logs: StaffTexts["logs"] = {
   mails: {
     withheld: "Envio desativado no momento; não será enviado depois",
     to: "Para",
+    language: "Idioma",
+    template: "Modelo",
+    content: "Conteúdo",
+    files: "Anexos",
+    about: "Relacionado",
+    course: "Histórico",
+    written: "Escrito",
+    through: (account: string) => `Por ${account}`,
+    download: "Baixar",
     states: {
       sent: "Enviado",
       returned: "Devolvido",
@@ -139,7 +148,7 @@ export const logs: StaffTexts["logs"] = {
     note: "Nota para o registro",
     fate: "Status do serviço",
     cancelOrder: "Cancelar o pedido inteiro",
-    about: (task: string, subject: string) => `${task}: ${subject}`,
+    about: (task: string, subject: string) => `${task} – ${subject}`,
   },
   mistakes: {
     code: "Código",
@@ -338,7 +347,7 @@ export const logs: StaffTexts["logs"] = {
       amount: "Valor",
       nothing: "Nada programado",
       overdueNotice: "Enviar aviso de atraso",
-      about: (task: string, object: string) => `${task}: ${object}`,
+      about: (task: string, object: string) => `${task} – ${object}`,
       /** What an invoice renews, and from which day. */
       from: (names: string, day: string) => `${names}, a partir de ${day}`,
       more: (names: string, count: Count) => `${names} e mais ${count.text}`,

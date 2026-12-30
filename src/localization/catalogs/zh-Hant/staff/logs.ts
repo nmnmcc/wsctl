@@ -64,6 +64,15 @@ export const logs: StaffTexts["logs"] = {
   mails: {
     withheld: "當時已關閉傳送；之後不會補發",
     to: "收件人",
+    language: "語言",
+    template: "範本",
+    content: "內容",
+    files: "附件",
+    about: "相關",
+    course: "紀錄",
+    written: "已撰寫",
+    through: (account: string) => `經由 ${account}`,
+    download: "下載",
     states: {
       sent: "已傳送",
       returned: "已退回",
@@ -125,7 +134,7 @@ export const logs: StaffTexts["logs"] = {
     note: "紀錄備註",
     fate: "服務狀態",
     cancelOrder: "取消整個訂單",
-    about: (task: string, subject: string) => `${task}：${subject}`,
+    about: (task: string, subject: string) => `${task}（${subject}）`,
   },
   mistakes: {
     code: "錯誤代碼",
@@ -244,7 +253,7 @@ export const logs: StaffTexts["logs"] = {
       amount: "金額",
       nothing: "沒有排定的工作",
       overdueNotice: "傳送逾期通知",
-      about: (task: string, object: string) => `${task}：${object}`,
+      about: (task: string, object: string) => `${task}（${object}）`,
       /** What an invoice renews, and from which day. */
       from: (names: string, day: string) => `${names}，${day} 起`,
       more: (names: string, count: Count) => `${names} 等，另有 ${count.text} 項`,

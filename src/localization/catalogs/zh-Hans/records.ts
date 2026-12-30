@@ -1,11 +1,13 @@
 import { Array } from "effect";
 
-import type { ProjectChange, RecordKind, TicketChange } from "#domain/Activity";
+import type { TicketChange } from "#domain/Activity";
 import type { DailyTask } from "#domain/DailyWork";
 import { endonyms } from "#domain/Language";
+import type { SignUp } from "#domain/Sessions";
 import type { ContactPermission, ServerCheck, SignInNotice, SignInWay } from "#domain/Vocabulary";
 import { outlineOf } from "#domain/Zone";
 
+import { firstWay } from "../../FirstWays.ts";
 import type { Format } from "../../Format.ts";
 import { listed } from "../../Listed.ts";
 import type { Messages } from "../../Messages.ts";
@@ -36,7 +38,7 @@ export const invoice: Messages["invoice"] = {
   },
   change: (from, to) => `由 ${from} 变更为 ${to}`,
   changedOptions: (name) => `变更 ${name} 的选项`,
-  priceThen: (price, cycle) => `之后的价格：${price}，${cycle}`,
+  priceThen: (price) => `之后的价格：${price}`,
   serviceGoesOn: (name) => `${name} 续费`,
   domainGoesOn: "续费",
   usage: (metric, what) => `${metric}：${what}`,
@@ -100,16 +102,10 @@ export const credit: Messages["credit"] = () => ({
   Adjusted: ({ note }) => note,
 });
 
-/** What was there before is named if there was something. */
 type Said = Parameters<Messages["activity"]>[1];
-const changeText = (said: Said, name: string, { from, to }: Pick<TicketChange, "from" | "to">): string =>
-  from === null && to === null
-    ? name
-    : `${name}：${from === null ? "" : `${said(from)} → `}${to === null ? "–" : said(to)}`;
-const changed = (said: Said) => (change: TicketChange) =>
-  changeText(said, vocabulary.ticketField[change.field], change);
-const projectChanged = (said: Said) => (change: ProjectChange) =>
-  changeText(said, vocabulary.projectField[change.field], change);
+/** What was there before is named if there was something. */
+const wasAndIs = (said: Said, { from, to }: Pick<TicketChange, "from" | "to">): string =>
+  from === null && to === null ? "" : `（${from === null ? "" : `${said(from)} → `}${to === null ? "–" : said(to)}）`;
 /** All that is different of a record, after what was done to it. An entry from before the log had it says nothing of it. */
 const different = <Change extends Pick<TicketChange, "from" | "to">>(
   said: Said,
@@ -119,12 +115,12 @@ const different = <Change extends Pick<TicketChange, "from" | "to">>(
 ): string =>
   Array.isReadonlyArrayNonEmpty(changes)
     ? `${deed}：${Array.join(
-        Array.map(changes, (change) => changeText(said, nameOf(change), change)),
+        Array.map(changes, (change) => `${nameOf(change)}${wasAndIs(said, change)}`),
         "；",
       )}`
     : deed;
 
-const records: Readonly<Record<RecordKind, string>> = {
+export const records: Messages["records"] = {
   admin: "管理员",
   affiliate: "推广账户",
   announcement: "公告",
@@ -203,6 +199,12 @@ const asked = ({ list }: Format, checks: ReadonlyArray<ServerCheck>): string =>
 /** With what somebody signed in, if that is known. */
 const signedInWith = ({ list }: Format, ways: ReadonlyArray<SignInWay>): string =>
   Array.isReadonlyArrayEmpty(ways) ? "" : `（${list(Array.map(ways, (way) => vocabulary.signInWay[way]))}）`;
+
+/** With what somebody signed up, and which website had led them here. */
+const signedUpWith = ({ host }: Format, { from, way }: SignUp): string => {
+  const name = firstWay(way, vocabulary.signInWay);
+  return from === null ? name : `${name}，来自 ${host(from)}`;
+};
 
 /** What somebody has mails about that concerns how they sign in. */
 const noticed = ({ list }: Format, notices: ReadonlyArray<SignInNotice>): string =>
@@ -485,7 +487,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   QuoteWithdrawn: ({ quote }) => `撤回报价单 ${quote}`,
   ProjectCreated: ({ project }) => `创建项目“${project}”`,
   ProjectEdited: ({ changes, project }) =>
-    `修改项目“${project}”：${Array.join(Array.map(changes, projectChanged(inWords)), "；")}`,
+    different(inWords, `修改项目“${project}”`, ({ field }) => vocabulary.projectField[field], changes),
   ProjectDeleted: ({ project }) => `删除项目“${project}”`,
   TaskAdded: ({ project, projectTask: task }) => `为项目“${project}”添加任务“${task}”`,
   TaskEdited: ({ project, projectTask: task }) => `修改项目“${project}”的任务“${task}”`,
@@ -519,7 +521,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   TicketMailAdmitted: ({ sender, ticket }) => `接受工单 ${ticket} 中来自 ${sender} 的邮件`,
   TicketMailDismissed: ({ sender, ticket }) => `拒绝工单 ${ticket} 中来自 ${sender} 的邮件`,
   TicketEdited: ({ ticket, changes }) =>
-    `修改工单 ${ticket}：${Array.join(Array.map(changes, changed(inWords)), "；")}`,
+    different(inWords, `修改工单 ${ticket}`, ({ field }) => vocabulary.ticketField[field], changes),
   TicketFieldsChanged: ({ fields, ticket }) =>
     `修改工单 ${ticket} 的 ${format.list(Array.map(fields, (name) => `“${name}”`))}`,
   TicketFieldPasswordShown: ({ field, ticket }) => `查看工单 ${ticket} 的“${field}”中的密码`,
@@ -543,20 +545,20 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   TicketsClaimed: ({ tickets }) => `接管开户前的工单：${format.list(tickets)}`,
   TicketClosed: ({ ticket }) => `关闭工单 ${ticket}`,
   TicketReopened: ({ ticket }) => `重新打开工单 ${ticket}`,
-  AccountCreated: () => "创建账户",
+  AccountCreated: ({ signUp }) => (signUp === undefined ? "创建账户" : `创建账户（${signedUpWith(format, signUp)}）`),
   AccountClosed: () => "关闭账户",
   ClosurePlanned: ({ closesOn, erasesOn }) =>
     erasesOn === null
       ? `定于 ${format.day(closesOn)} 关闭账户`
-      : `定于 ${format.day(closesOn)} 关闭账户，${format.day(erasesOn)} 清除资料`,
+      : `定于 ${format.day(closesOn)} 关闭账户，${format.day(erasesOn)} 清除数据`,
   ClosureWithdrawn: () => "取消关闭账户的安排",
   DataRequested: ({ dueOn, kind }) => `请求：${vocabulary.dataRequestKind[kind]}；答复期限 ${format.day(dueOn)}`,
   DataRequestWithdrawn: ({ kind }) => `撤回请求：${vocabulary.dataRequestKind[kind]}`,
   DataRequestAnswered: ({ isGranted, kind }) =>
     `${isGranted ? "答复请求" : "拒绝请求"}：${vocabulary.dataRequestKind[kind]}`,
   DataRequestPostponed: ({ kind, until }) => `请求延期至 ${format.day(until)}：${vocabulary.dataRequestKind[kind]}`,
-  ErasurePlanned: ({ day }) => (day === null ? "取消清除客户资料的日期" : `定于 ${format.day(day)} 清除客户资料`),
-  CustomerErased: () => "清除客户资料；保留账务记录",
+  ErasurePlanned: ({ day }) => (day === null ? "取消清除客户数据的日期" : `定于 ${format.day(day)} 清除客户数据`),
+  CustomerErased: () => "清除客户数据；保留账务记录",
   CustomersMerged: ({ from }) => `将账户 ${from} 合并到此账户`,
   CustomersSplit: ({ from }) => `已与账户 ${from} 重新拆分`,
   DuplicateIgnored: () => "标记为与另一账户不是同一客户",
@@ -662,11 +664,20 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   TodoAdded: ({ todo }) => `添加待办事项“${todo}”`,
   TodoEdited: ({ todo }) => `修改待办事项“${todo}”`,
   TodoHanded: ({ from, to, todo }) => {
-    if (to === null) return from === null ? `取消待办事项“${todo}”的负责人` : `取消由 ${from} 负责的待办事项“${todo}”`;
-    return from === null ? `将待办事项“${todo}”分配给 ${to}` : `将待办事项“${todo}”从 ${from} 转交给 ${to}`;
+    if (to === null)
+      return from === null ? `取消待办事项“${todo}”的负责人` : `取消由 ${from.name} 负责的待办事项“${todo}”`;
+    return from === null
+      ? `将待办事项“${todo}”分配给 ${to.name}`
+      : `将待办事项“${todo}”从 ${from.name} 转交给 ${to.name}`;
   },
   TodoDone: ({ todo }) => `将待办事项“${todo}”标记为已完成`,
   TodoReopened: ({ todo }) => `将待办事项“${todo}”标记为未完成`,
+  TodoStepHanded: ({ from, step, to, todo }) => {
+    if (to === null) return `待办事项“${todo}”的步骤“${step}”不再单独指定负责人`;
+    return from === null
+      ? `将待办事项“${todo}”的步骤“${step}”分配给 ${to.name}`
+      : `将待办事项“${todo}”的步骤“${step}”从 ${from.name} 转交给 ${to.name}`;
+  },
   TodoStepDone: ({ step, todo }) => `将待办事项“${todo}”的步骤“${step}”标记为已完成`,
   TodoStepReopened: ({ step, todo }) => `将待办事项“${todo}”的步骤“${step}”标记为未完成`,
   TodoRemoved: ({ todo }) => `删除待办事项“${todo}”`,
@@ -718,8 +729,8 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   JobRetried: ({ task, subject }) => `重试失败的任务：${vocabulary.task[task]}（${subject}）`,
   WorkAssigned: ({ from, kind, subject, to }) => {
     const work = `${vocabulary.queueKind[kind]}（${subject}）`;
-    if (to === null) return from === null ? `取消了工作的负责人：${work}` : `取消由 ${from} 负责的工作：${work}`;
-    return from === null ? `将工作分配给 ${to}：${work}` : `将工作从 ${from} 转交给 ${to}：${work}`;
+    if (to === null) return from === null ? `取消了工作的负责人：${work}` : `取消由 ${from.name} 负责的工作：${work}`;
+    return from === null ? `将工作分配给 ${to.name}：${work}` : `将工作从 ${from.name} 转交给 ${to.name}：${work}`;
   },
   WorkScheduled: ({ dueOn, kind, subject }) =>
     dueOn === null
@@ -727,7 +738,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
       : `将工作的截止日期设为 ${format.day(dueOn)}：${vocabulary.queueKind[kind]}（${subject}）`,
   JobDismissed: ({ task, subject }) => `放弃失败的任务：${vocabulary.task[task]}（${subject}）`,
   TaskPostponed: ({ name, note, task, until }) => {
-    const what = `${vocabulary.scheduledTask[task]}，${name}${note === "" ? "" : `：${note}`}`;
+    const what = `${vocabulary.scheduledTask[task]}，${name}${note === "" ? "" : `（${note}）`}`;
     return until === null ? `跳过一次：${what}` : `推迟到 ${format.day(until)}：${what}`;
   },
   DailyWorkOrdered: ({ tasks }) =>
@@ -797,7 +808,7 @@ export const serverFields: Messages["serverFields"] = {
 
 export const installation: Messages["installation"] = {
   full: "完全访问权限",
-  support: "技术支持",
+  support: "客服",
   billing: "账单与付款",
   onHold: "搁置",
   inProgress: "处理中",
@@ -824,14 +835,5 @@ export const objection: Messages["objection"] = {
 };
 
 export const handWork: Messages["handWork"] = {
-  subject: (action, service) =>
-    ({
-      create: `待开通：${service}`,
-      suspend: `待暂停：${service}`,
-      unsuspend: `待恢复：${service}`,
-      terminate: `待删除：${service}`,
-      change: `待变更：${service}`,
-    })[action],
   note: "无控制面板；服务器上未做任何更改",
-  returnDomain: "退还给注册商",
 };

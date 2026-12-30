@@ -12,6 +12,7 @@ import { type Wording, Words } from "#components/Words";
 import { expects } from "#domain/Problem";
 import { ServerAccess, ServerTrial, TrialStep } from "#domain/Servers";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
+import { answerText } from "#localization/Refusals";
 
 import { Texts } from "../../Texts.ts";
 import { TryServer } from "./ServerForm.ts";
@@ -123,7 +124,7 @@ export const TrialResult = Html.component({
                   trouble === null || index !== stopped
                     ? (known[step] ?? "–")
                     : Option.match(Record.get(faults, trouble.detail), {
-                        onNone: () => h.code(trouble.detail),
+                        onNone: () => answerText(messages, trouble.detail),
                         onSome: (fault) => own.faults[fault],
                       }),
               },

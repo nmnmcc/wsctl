@@ -17,7 +17,6 @@ export const billing: StaffTexts["billing"] = {
     search: "編號、客戶或金額",
     hold: "擱置",
     draft: "草稿",
-    drafts: "草稿",
     views: "清單的各部分",
     ended: (method: string) => `${method}，已過期`,
     next: "已排定",
@@ -34,6 +33,8 @@ export const billing: StaffTexts["billing"] = {
     noWay: "無付款方式",
     unmatched: "未對應入帳",
     worth: "合計，折合",
+    since: "最早到期日",
+    suspendsOn: "下次暫停",
   },
   holding: {
     title: "擱置帳單",

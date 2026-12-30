@@ -640,7 +640,7 @@ const Composer = Html.component({
                         isNote || visit.session === null || visit.session.signature === "" ? undefined : about.signed,
                       rows: 7,
                       isAwaited: count > 0,
-                      shortcut: ticketKeys.reply,
+                      shortcut: visit.hinted(ticketKeys.reply),
                       isOwn: true,
                       lang: isNote ? undefined : language,
                       ready: [

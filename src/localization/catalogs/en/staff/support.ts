@@ -268,7 +268,7 @@ export const support = {
     title: "Paid work",
     details: "Scope",
     dueOn: "Done by",
-    withdraw: "Withdraw",
+    withdraw: "Withdraw offer",
     withdrawQuestion: (description: string): string => `Withdraw “${description}”`,
     withdrawConsequence: "The customer can no longer accept it",
     byHours: "By the hour, as a project",

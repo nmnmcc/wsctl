@@ -3,15 +3,18 @@ import { Array, Effect, String, Struct } from "effect";
 
 import { Amount } from "#domain/Amount";
 import { CalendarDate } from "#domain/CalendarDate";
-import type { LastMail, Reminder } from "#domain/Debtors";
+import type { Reminder } from "#domain/Debtors";
 import type { HoldInput } from "#domain/Hold";
 import type { CustomerId, InvoiceId } from "#domain/Ids";
+import type { LastMail } from "#domain/Invoices";
 import type { Message } from "#domain/Message";
+import { Email } from "#domain/Text";
 import { computer } from "#plugin/Testing";
 import * as Billing from "#server/Billing";
 import { Database } from "#server/database/Database";
 import * as Debtors from "#server/Debtors";
 import * as Holds from "#server/Holds";
+import * as InvoiceList from "#server/InvoiceList";
 import * as Invoices from "#server/Invoices";
 import * as Ledger from "#server/Ledger";
 import { inquiry, known, operation } from "#server/Operation";
@@ -149,6 +152,9 @@ layer(Post.layer, { buildPerTest: true })("Customers who are late", (test) => {
         lasts,
         Array.makeBy(3, () => reminded),
       );
+      // The list that is not by customers says the same.
+      const { entries: each } = yield* inquiry(InvoiceList.list({ status: "overdue" }));
+      assert.deepStrictEqual(Array.map(each, Struct.get("last")), lasts);
     }),
   );
 
@@ -354,7 +360,10 @@ layer(Post.layer, { buildPerTest: true })("What a reminder brings with it", (tes
   test.effect("leaves out what stays as it is, and is refused where the reminder would be", () =>
     Effect.gen(function* () {
       const { customerId, id } = yield* late;
-      assert.deepStrictEqual(yield* Debtors.foresee([id], usual), [{ _tag: "Mails", count: 1 }]);
+      // One mail to one customer says where it goes.
+      assert.deepStrictEqual(yield* Debtors.foresee([id], usual), [
+        { _tag: "Mails", count: 1, to: [Email.make("customer0@example.com")] },
+      ]);
       yield* World.pay({ customerId, id }, "one");
       assert.strictEqual(yield* answerOf(Debtors.foresee([id], usual)), "invoice_not_unpaid");
     }),

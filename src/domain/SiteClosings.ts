@@ -6,6 +6,13 @@ import { fitting } from "./Problem.ts";
 import { Email, WebAddress } from "./Text.ts";
 import { FoundText, TranslatedNotes } from "./Translated.ts";
 
+/**
+ * Whether customers find the pages open. They are `unopened` from the installation on, until somebody opens them for the
+ * first time.
+ */
+export const PagesState = Schema.Literals(["open", "closed", "unopened"]);
+export type PagesState = typeof PagesState.Type;
+
 const terms = {
   /** When it ends. Without that the pages stay closed until somebody opens them. */
   endsAt: Schema.NullOr(Schema.DateTimeUtc),
@@ -41,8 +48,8 @@ export type SiteClosingView = typeof SiteClosingView.Type;
 
 /** The pages for customers: what is planned for them, and when they were closed. */
 export const SiteClosings = Schema.Struct({
-  /** Whether customers find them closed now. */
-  isClosed: Schema.Boolean,
+  /** How customers find them now. */
+  state: PagesState,
   /** The one that has not ended. There is never more than one. */
   next: Schema.NullOr(SiteClosingView),
   /** Those that are over, the latest first, up to 20. */
@@ -58,8 +65,10 @@ const notice = {
 /** What someone reads who finds the pages closed. */
 export const SiteClosedNotice = Schema.Struct({
   ...notice,
-  /** Nobody knows before the installation is set up, as its pages were never open. */
+  /** Nobody asks for it as long as the pages were never open. */
   startsAt: Schema.NullOr(Schema.DateTimeUtc),
+  /** Whether the pages were never open yet. */
+  isFirst: Schema.Boolean,
   /** By which the company can be reached in the meantime. */
   email: Schema.NullOr(Email),
 });

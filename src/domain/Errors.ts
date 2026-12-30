@@ -185,6 +185,8 @@ export const ProgramRule = Schema.Literals([
   "domain_not_available",
   "domain_not_in_state",
   "todo_ends_with_domain",
+  /** Something newer was done with the same thing, so nobody knows any more what would be so again. */
+  "undo_overtaken",
   "domain_key_unseen",
   "domain_signed",
   "domain_of_website",

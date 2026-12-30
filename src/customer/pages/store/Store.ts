@@ -14,7 +14,6 @@ import { Words } from "#components/Words";
 import { PricesListed } from "#domain/Store";
 import { countries } from "#localization/Names";
 
-import * as Navigation from "../../Navigation.ts";
 import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
@@ -47,7 +46,7 @@ export const Store = Html.component({
       const places = Option.getOrNull(AsyncResult.value(h.queries.places));
       const country = reading.country ?? site.companyCountry;
       return Page(h, {
-        props: { title: Navigation.nameOf(texts, session, "Store"), description: store.about(site.companyName) },
+        props: { title: texts.titles.Store, description: store.about(site.companyName) },
         view: (page) =>
           h.section.class("stack stack-l").children(
             Head(h, { title: page.title(h.h1.class("display")) }),

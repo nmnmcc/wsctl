@@ -32,6 +32,8 @@ export const settings: Messages["settings"] = {
   setting: {
     companyName: { label: "Company name" },
     companyEmail: { label: "Company email address" },
+    companyPhone: { label: "Company phone number" },
+    companyWebsite: { label: "Company website" },
     companyAddress: { label: "Company address" },
     companyAddressAbroad: { label: "Address in Latin letters", help: "For readers of other languages" },
     companyTaxId: { label: "Tax number" },
@@ -309,7 +311,7 @@ export const settings: Messages["settings"] = {
       label: "Renewal of expired domains",
       help: "At the fee of the extension, as long as its registry allows it",
     },
-    customersRelease: { label: "Handover of domains by customers" },
+    customersRelease: { label: "Transfer to another provider by customers" },
     customersRemove: { label: "Deletion of domains by customers" },
     premiumDomains: {
       label: "Sell premium names",
@@ -329,7 +331,6 @@ export const settings: Messages["settings"] = {
     invoiceFormat: { label: "Invoice format" },
     companyRegistration: { label: "Trade register number" },
     invoiceContact: { label: "Contact for invoices" },
-    invoicePhone: { label: "Phone for invoices" },
     bankAccount: { label: "IBAN or account number", help: "Empty: the account for bank transfers" },
     bankCode: { label: "BIC" },
     bankAccountHolder: { label: "Account holder", help: "Empty: company name" },

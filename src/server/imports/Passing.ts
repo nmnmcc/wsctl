@@ -15,11 +15,15 @@ import {
   type ImportKind,
   type ImportProblem,
   type ImportRemark,
+  keyIn,
+  type NamedKind,
+  type OriginKind,
+  type PartFile,
   type RowOf,
 } from "#domain/Imports";
 
 import { type Ground, type Origin, originName } from "./Ground.ts";
-import { problemIn, type Row } from "./Reading.ts";
+import { isSecret, problemIn, type Row, wholeOf } from "./Reading.ts";
 
 export type Judged<A> = Result.Result<A, ReadonlyArray<ImportProblem>>;
 
@@ -29,16 +33,22 @@ export interface Fit<A> {
   readonly remarks: ReadonlyArray<ImportRemark>;
 }
 
-type Parts = Readonly<Record<string, Judged<unknown>>>;
+type Findings = Readonly<Record<string, Judged<unknown>>>;
 
 /** All parts of something, or all that is wrong with any of them. */
-export function all<const P extends Parts>(
+export function all<const P extends Findings>(
   parts: P,
 ): Judged<{ readonly [Name in keyof P]: Result.Result.Success<P[Name]> }>;
-export function all(parts: Parts): Judged<unknown> {
+export function all(parts: Findings): Judged<unknown> {
   const problems = Array.flatMap(Record.values(parts), (part) => (Result.isFailure(part) ? part.failure : []));
   return Array.isReadonlyArrayEmpty(problems) ? Result.all(parts) : Result.fail(problems);
 }
+
+/** All of several, or all that is wrong with any of them. */
+export const every = <A>(several: ReadonlyArray<Judged<A>>): Judged<ReadonlyArray<A>> => {
+  const [found, problems] = Array.partition(several, Function.identity);
+  return Array.isReadonlyArrayEmpty(problems) ? Result.succeed(found) : Result.fail(Array.flatten(problems));
+};
 
 /** Nothing, or what is wrong. */
 export const unless = (isWrong: boolean, problem: () => ImportProblem): Judged<void> =>
@@ -48,6 +58,7 @@ export const unless = (isWrong: boolean, problem: () => ImportProblem): Judged<v
 export const judging = (file: ImportFile, line: number) => {
   const problem = (column: string | null, fault: ImportFault) => problemIn(file, line, column, fault);
   return {
+    line,
     problem,
     /** What a column means, which has to be something. */
     must: <A>(column: string, found: Result.Result<A, ImportFault>): Judged<A> =>
@@ -94,7 +105,7 @@ export const repeats = <A>(rows: ReadonlyArray<A>, nameOf: (row: A) => string | 
 };
 
 /** A line as it goes into the check: with what it was before, if it came before, and what it will be called here. */
-export interface Candidate<File extends ImportKind> {
+export interface Candidate<File extends OriginKind> {
   readonly row: Row<File>;
   /** Its ID in the other system. */
   readonly id: string;
@@ -104,27 +115,122 @@ export interface Candidate<File extends ImportKind> {
   readonly outcome: "changed" | "known" | "repeated" | null;
 }
 
-/** What tells that a record is still the same. Passwords are left out, as anybody could try which of them it is. */
+/** What tells that a record is still the same. Secrets are left out, as anybody could try which of them it is. */
 const written = (file: ImportFile, cells: Readonly<Record<string, string>>): string =>
   Array.join(
     Array.map(
-      Array.filter(columnsOf(file), (column) => column !== "password" && column !== "passwordHash"),
+      Array.filter(columnsOf(file), (column) => !isSecret(file, column)),
       (column) => cells[column] ?? "",
     ),
     // No file has it.
     "\0",
   );
 
+/** The lines of one file that are parts of the records of another, by the IDs of those. */
+export interface Parts<File extends PartFile = PartFile> {
+  readonly file: File;
+  readonly rows: ReadonlyArray<Row<File>>;
+  readonly of: (id: string) => ReadonlyArray<Row<File>>;
+}
+
+export const partsIn = <File extends PartFile>(
+  file: File,
+  kind: ImportKind,
+  rows: ReadonlyArray<Row<File>>,
+): Parts<File> => {
+  const own = Array.flatMap(rows, (row) =>
+    Array.flatMap(Option.toArray(wholeOf(file, row.cells)), (whole) =>
+      whole.kind === kind ? [{ id: whole.id, row }] : [],
+    ),
+  );
+  const grouped = Record.map(
+    Array.groupBy(own, ({ id }) => id),
+    Array.map(({ row }) => row),
+  );
+  return {
+    file,
+    rows: Array.map(own, ({ row }) => row),
+    of: (id) => Option.getOrElse(Record.get(grouped, id), () => []),
+  };
+};
+
+/** Judges the lines that are parts of one record. No two of them may say something of the same, which the column names. */
+export const judgeParts = <File extends PartFile, A>(
+  { file, of }: Parts<File>,
+  id: string,
+  column: string,
+  judge: (record: RowOf<File>, line: ReturnType<typeof judging>) => Judged<A>,
+  nameOf: (value: A) => string,
+): Judged<ReadonlyArray<A>> => {
+  const said = every(
+    Array.map(of(id), ({ line, read }) => {
+      const about = judging(file, line);
+      return Result.map(
+        Result.flatMap(read, (record) => judge(record, about)),
+        (value) => ({ about, value }),
+      );
+    }),
+  );
+  return Result.flatMap(said, (found) => {
+    const isRepeated = repeats(found, ({ value }) => nameOf(value));
+    return every(
+      Array.map(found, (one) =>
+        Result.map(
+          unless(isRepeated(one), () => one.about.problem(column, { _tag: "Twice", value: nameOf(one.value) })),
+          () => one.value,
+        ),
+      ),
+    );
+  });
+};
+
+/** Parts of records that are nowhere, which each get an entry that says so. */
+export const withoutWhole = (
+  kind: ImportKind,
+  isHere: (id: string) => boolean,
+  whole: ReadonlyArray<Row<ImportKind>>,
+  parts: ReadonlyArray<Parts>,
+): ReadonlyArray<ImportEntry> => {
+  const isThere = new Set(Array.map(whole, ({ cells }) => String.trim(cells[keyIn(kind)] ?? "")));
+  const lost = Array.flatMap(parts, ({ file, rows }) =>
+    Array.flatMap(rows, ({ cells, line, read }) =>
+      Array.flatMap(Option.toArray(wholeOf(file, cells)), ({ column, id }) => {
+        if (isThere.has(id) || isHere(id)) return [];
+        const fault: ImportFault = String.isEmpty(id)
+          ? { _tag: "Field", problem: { _tag: "Missing" } }
+          : { _tag: "NoRecord", kind, id };
+        return [
+          {
+            id,
+            problems: Result.match(read, {
+              onFailure: Function.identity,
+              onSuccess: () => [problemIn(file, line, column, fault)],
+            }),
+          },
+        ];
+      }),
+    ),
+  );
+  return Array.map(Record.toEntries(Array.groupBy(lost, ({ id }) => id)), ([id, lines]) => ({
+    kind,
+    id,
+    line: null,
+    outcome: "refused",
+    problems: Array.flatMap(lines, ({ problems }) => problems),
+    remarks: [],
+  }));
+};
+
 /**
- * Names the records of a kind. Lists show what is newest by its ID, so the oldest record gets the first one. What
- * belongs to a record and has no ID is a part of what tells that it is the same.
+ * Names the records of a kind. Lists show what is newest by its ID, so the oldest record gets the first one. The parts
+ * of a record, which have no ID, are among what tells that it is the same.
  */
-export const candidates = Effect.fnUntraced(function* <File extends ImportKind>(
-  ground: Ground,
+export const candidates = Effect.fnUntraced(function* <File extends OriginKind>(
+  ground: Pick<Ground, "before" | "same">,
   file: File,
   rows: ReadonlyArray<Row<File>>,
   since: (record: RowOf<File>) => string,
-  parts: (id: string) => ReadonlyArray<Row<"lines">> = () => [],
+  parts: ReadonlyArray<Pick<Parts, "file" | "of">> = [],
 ) {
   const random = yield* SecureRandom.SecureRandom;
   const digest = yield* Digest.Digest;
@@ -140,7 +246,10 @@ export const candidates = Effect.fnUntraced(function* <File extends ImportKind>(
     inOrder,
     Effect.fnUntraced(function* (row) {
       const id = idOf(row);
-      const said = [written(file, row.cells), ...Array.map(parts(id), ({ cells }) => written("lines", cells))];
+      const said = [
+        written(file, row.cells),
+        ...Array.flatMap(parts, (part) => Array.map(part.of(id), ({ cells }) => written(part.file, cells))),
+      ];
       const hash = yield* digest.digestHex(Digest.sha256, new TextEncoder().encode(Array.join(said, "\n")));
       const origin = ground.before.get(originName(file, id));
       return {
@@ -179,7 +288,7 @@ export interface Passed<A> {
 }
 
 /** Judges the records of a kind that have not come before. */
-export const pass = <File extends ImportKind, A>(
+export const pass = <File extends OriginKind, A>(
   file: File,
   given: ReadonlyArray<Candidate<File>>,
   judge: (record: RowOf<File>, candidate: Candidate<File>) => Judged<Fit<A>>,
@@ -237,8 +346,8 @@ export const pass = <File extends ImportKind, A>(
  */
 export const finder =
   <A, B>(
-    ground: Ground,
-    kind: ImportKind,
+    ground: Pick<Ground, "before">,
+    kind: OriginKind,
     { found, refused }: Pick<Passed<A>, "found" | "refused">,
     ofComing: (value: A) => B,
     ofHere: (origin: Origin) => B | undefined,
@@ -250,6 +359,59 @@ export const finder =
     if (origin !== undefined) return Result.fromNullishOr(ofHere(origin), () => ({ _tag: "Gone", id }));
     return Result.fail(HashSet.has(refused, id) ? { _tag: "Dependent", kind, id } : { _tag: "NoRecord", kind, id });
   };
+
+/** Whether something came with an import before. */
+export const cameBefore = (ground: Pick<Ground, "before">, kind: OriginKind) => (id: string) =>
+  ground.before.has(originName(kind, id));
+
+/** Judges what goes by its name. What is here under it already stays as it is. */
+export const passNamed = <File extends NamedKind, A>(
+  file: File,
+  rows: ReadonlyArray<Row<File>>,
+  isHere: (record: RowOf<File>) => boolean,
+  judge: (record: RowOf<File>, row: Row<File>) => Judged<Fit<A>>,
+) => {
+  const column = keyIn(file);
+  const nameOf = ({ cells }: Row<File>) => String.trim(cells[column] ?? "");
+  const isRepeated = repeats(rows, (row) => String.toLowerCase(nameOf(row)));
+  const judged = Array.map(rows, (row) => {
+    const id = nameOf(row);
+    const answer = (entry: Pick<ImportEntry, "outcome" | "problems" | "remarks">, coming: ReadonlyArray<A>) => ({
+      entry: { kind: file, id, line: row.line, ...entry } satisfies ImportEntry,
+      coming,
+    });
+    const refused = (problems: ReadonlyArray<ImportProblem>) =>
+      answer({ outcome: "refused", problems, remarks: [] }, []);
+    if (isRepeated(row)) return refused([problemIn(file, row.line, column, { _tag: "Twice", value: id })]);
+    return Result.match(row.read, {
+      onFailure: refused,
+      onSuccess: (record) =>
+        isHere(record)
+          ? answer({ outcome: "known", problems: [], remarks: [] }, [])
+          : Result.match(judge(record, row), {
+              onFailure: refused,
+              onSuccess: ({ remarks, value }) => answer({ outcome: "added", problems: [], remarks }, [value]),
+            }),
+    });
+  });
+  return { entries: Array.map(judged, ({ entry }) => entry), coming: Array.flatMap(judged, ({ coming }) => coming) };
+};
+
+/** What comes and is written at once, by the ID that it has got here with that. */
+export const put = <A, Id, E, R>(
+  { coming, entries, refused }: Omit<Passed<A>, "records">,
+  write: (coming: ReadonlyArray<Coming<A>>) => Effect.Effect<ReadonlyMap<string, Id>, E, R>,
+) =>
+  Effect.map(write(coming), (found) => ({
+    entries,
+    refused,
+    found,
+    /** By what it was called there, with what tells that it is still the same. */
+    origins: Array.flatMap(coming, ({ digest, id }) => {
+      const recordId = found.get(id);
+      return recordId === undefined ? [] : [{ foreignId: id, digest, recordId }];
+    }),
+  }));
 
 /** What is judged in two steps, as one. */
 export const both = <A>(first: Passed<A>, second: Passed<A>): Passed<A> => ({

@@ -1,11 +1,13 @@
 import { Array } from "effect";
 
-import type { ProjectChange, RecordKind, TicketChange } from "#domain/Activity";
+import type { TicketChange } from "#domain/Activity";
 import type { DailyTask } from "#domain/DailyWork";
 import { endonyms } from "#domain/Language";
+import type { SignUp } from "#domain/Sessions";
 import type { ContactPermission, ServerCheck, SignInNotice, SignInWay } from "#domain/Vocabulary";
 import { outlineOf } from "#domain/Zone";
 
+import { firstWay } from "../../FirstWays.ts";
 import type { Format } from "../../Format.ts";
 import { listed } from "../../Listed.ts";
 import type { Messages } from "../../Messages.ts";
@@ -45,7 +47,7 @@ export const invoice: Messages["invoice"] = {
   },
   change: (from, to) => `Passage de ${from} à ${to}`,
   changedOptions: (name) => `Changement des options de ${name}`,
-  priceThen: (price, cycle) => `Prix ensuite : ${price}, ${cycle}`,
+  priceThen: (price) => `Prix ensuite : ${price}`,
   serviceGoesOn: (name) => `Renouvellement : ${name}`,
   domainGoesOn: "Renouvellement",
   usage: (metric, what) => `${metric} : ${what}`,
@@ -103,22 +105,16 @@ export const credit: Messages["credit"] = () => ({
   WrittenOff: ({ refund }) => `Passé en perte : le remboursement ${refund} comprenait un crédit déjà dépensé`,
   Downgraded: ({ service }) => `Durée inutilisée de ${service}`,
   Commission: () => "Commission d’affiliation",
-  PayoutRequested: () => "À verser sur un compte bancaire",
-  PayoutReturned: () => "Versement non effectué",
+  PayoutRequested: () => "Retrait demandé vers un compte bancaire",
+  PayoutReturned: () => "Retrait non effectué",
   Imported: () => "Repris de l’ancien système",
   Adjusted: ({ note }) => note,
 });
 
-/** What was there before is named if there was something. */
 type Said = Parameters<Messages["activity"]>[1];
-const changeText = (said: Said, name: string, { from, to }: Pick<TicketChange, "from" | "to">): string =>
-  from === null && to === null
-    ? name
-    : `${name} : ${from === null ? "" : `${said(from)} → `}${to === null ? "–" : said(to)}`;
-const changed = (said: Said) => (change: TicketChange) =>
-  changeText(said, vocabulary.ticketField[change.field], change);
-const projectChanged = (said: Said) => (change: ProjectChange) =>
-  changeText(said, vocabulary.projectField[change.field], change);
+/** What was there before is named if there was something. */
+const wasAndIs = (said: Said, { from, to }: Pick<TicketChange, "from" | "to">): string =>
+  from === null && to === null ? "" : ` (${from === null ? "" : `${said(from)} → `}${to === null ? "–" : said(to)})`;
 /** All that is different of a record, after what was done to it. An entry from before the log had it says nothing of it. */
 const different = <Change extends Pick<TicketChange, "from" | "to">>(
   said: Said,
@@ -128,12 +124,12 @@ const different = <Change extends Pick<TicketChange, "from" | "to">>(
 ): string =>
   Array.isReadonlyArrayNonEmpty(changes)
     ? `${deed} : ${Array.join(
-        Array.map(changes, (change) => changeText(said, nameOf(change), change)),
+        Array.map(changes, (change) => `${nameOf(change)}${wasAndIs(said, change)}`),
         " ; ",
       )}`
     : deed;
 
-const records: Readonly<Record<RecordKind, string>> = {
+export const records: Messages["records"] = {
   admin: "compte d’administration",
   affiliate: "compte d’affiliation",
   announcement: "annonce",
@@ -212,6 +208,12 @@ const asked = ({ list }: Format, checks: ReadonlyArray<ServerCheck>): string =>
 /** With what somebody signed in, if that is known. */
 const signedInWith = ({ list }: Format, ways: ReadonlyArray<SignInWay>): string =>
   Array.isReadonlyArrayEmpty(ways) ? "" : ` (${list(Array.map(ways, (way) => vocabulary.signInWay[way]))})`;
+
+/** With what somebody signed up, and which website had led them here. */
+const signedUpWith = ({ host }: Format, { from, way }: SignUp): string => {
+  const name = firstWay(way, vocabulary.signInWay);
+  return from === null ? name : `${name}, via ${host(from)}`;
+};
 
 /** What somebody has mails about that concerns how they sign in. */
 const noticed = ({ list }: Format, notices: ReadonlyArray<SignInNotice>): string =>
@@ -540,13 +542,13 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   AffiliateStopped: () => "Affilié suspendu",
   AffiliateResumed: () => "Affilié réactivé",
   PayoutRequested: ({ account, amount, kind }) =>
-    `Demande de versement de ${format.money(amount)} sur le compte bancaire ${account.ending} (${vocabulary.payoutSource[kind]})`,
-  PayoutWithdrawn: ({ amount }) => `Annulation de la demande de versement de ${format.money(amount)}`,
+    `Demande de retrait de ${format.money(amount)} vers le compte bancaire ${account.ending} (${vocabulary.payoutSource[kind]})`,
+  PayoutWithdrawn: ({ amount }) => `Annulation de la demande de retrait de ${format.money(amount)}`,
   CreditSentBack: ({ amount, invoice: number, note }) =>
     `Demande de remboursement de ${format.money(amount)} de l’avoir ${note} sur la facture ${number}`,
   CreditNotSentBack: ({ amount, invoice: number, note }) =>
     `Refus du remboursement de ${format.money(amount)} de l’avoir ${note} sur la facture ${number}`,
-  PayoutDeclined: ({ amount, reason }) => `Refus du versement de ${format.money(amount)} : ${reason}`,
+  PayoutDeclined: ({ amount, reason }) => `Refus du retrait de ${format.money(amount)} : ${reason}`,
   CommissionPaid: ({ amount }) => `Versement de ${format.money(amount)} de commission en crédit`,
   CommissionApproved: ({ amount }) => `Validation de ${format.money(amount)} de commission`,
   CommissionReversed: ({ amount }) => `Reprise de ${format.money(amount)} de commission`,
@@ -575,7 +577,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   QuoteWithdrawn: ({ quote }) => `Retrait du devis ${quote}`,
   ProjectCreated: ({ project }) => `Création du projet « ${project} »`,
   ProjectEdited: ({ changes, project }) =>
-    `Modification du projet « ${project} » : ${Array.join(Array.map(changes, projectChanged(inWords)), " ; ")}`,
+    different(inWords, `Modification du projet « ${project} »`, ({ field }) => vocabulary.projectField[field], changes),
   ProjectDeleted: ({ project }) => `Suppression du projet « ${project} »`,
   TaskAdded: ({ project, projectTask: task }) => `Ajout de la tâche « ${task} » au projet « ${project} »`,
   TaskEdited: ({ project, projectTask: task }) => `Modification de la tâche « ${task} » du projet « ${project} »`,
@@ -619,7 +621,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   TicketMailAdmitted: ({ sender, ticket }) => `E-mail de ${sender} accepté dans la demande ${ticket}`,
   TicketMailDismissed: ({ sender, ticket }) => `E-mail de ${sender} refusé dans la demande ${ticket}`,
   TicketEdited: ({ ticket, changes }) =>
-    `Modification de la demande ${ticket} : ${Array.join(Array.map(changes, changed(inWords)), " ; ")}`,
+    different(inWords, `Modification de la demande ${ticket}`, ({ field }) => vocabulary.ticketField[field], changes),
   TicketFieldsChanged: ({ fields, ticket }) =>
     `Modification de ${format.list(Array.map(fields, (name) => `« ${name} »`))} dans la demande ${ticket}`,
   TicketFieldPasswordShown: ({ field, ticket }) =>
@@ -644,7 +646,8 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   TicketsClaimed: ({ tickets }) => `Reprise dans le compte des demandes antérieures : ${format.list(tickets)}`,
   TicketClosed: ({ ticket }) => `Fermeture de la demande ${ticket}`,
   TicketReopened: ({ ticket }) => `Réouverture de la demande ${ticket}`,
-  AccountCreated: () => "Création du compte",
+  AccountCreated: ({ signUp }) =>
+    signUp === undefined ? "Création du compte" : `Création du compte (${signedUpWith(format, signUp)})`,
   AccountClosed: () => "Fermeture du compte",
   ClosurePlanned: ({ closesOn, erasesOn }) =>
     erasesOn === null
@@ -653,7 +656,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   ClosureWithdrawn: () => "Abandon de la fermeture du compte",
   DataRequested: ({ dueOn, kind }) =>
     `Demande : ${vocabulary.dataRequestKind[kind]} ; réponse avant le ${format.day(dueOn)}`,
-  DataRequestWithdrawn: ({ kind }) => `Demande retirée : ${vocabulary.dataRequestKind[kind]}`,
+  DataRequestWithdrawn: ({ kind }) => `Demande annulée : ${vocabulary.dataRequestKind[kind]}`,
   DataRequestAnswered: ({ isGranted, kind }) =>
     `${isGranted ? "Demande traitée" : "Demande refusée"} : ${vocabulary.dataRequestKind[kind]}`,
   DataRequestPostponed: ({ kind, until }) =>
@@ -790,11 +793,19 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   TodoEdited: ({ todo }) => `Modification de la tâche « ${todo} »`,
   TodoHanded: ({ from, to, todo }) => {
     if (to === null)
-      return from === null ? `Tâche « ${todo} » laissée à toute l’équipe` : `Tâche « ${todo} » retirée à ${from}`;
-    return from === null ? `Tâche « ${todo} » confiée à ${to}` : `Tâche « ${todo} » transférée de ${from} à ${to}`;
+      return from === null ? `Tâche « ${todo} » laissée à toute l’équipe` : `Tâche « ${todo} » retirée à ${from.name}`;
+    return from === null
+      ? `Tâche « ${todo} » confiée à ${to.name}`
+      : `Tâche « ${todo} » transférée de ${from.name} à ${to.name}`;
   },
   TodoDone: ({ todo }) => `Tâche « ${todo} » marquée comme terminée`,
   TodoReopened: ({ todo }) => `Tâche « ${todo} » marquée comme non terminée`,
+  TodoStepHanded: ({ from, step, to, todo }) => {
+    if (to === null) return `Étape « ${step} » rendue au responsable de la tâche « ${todo} »`;
+    return from === null
+      ? `Étape « ${step} » de la tâche « ${todo} » confiée à ${to.name}`
+      : `Étape « ${step} » de la tâche « ${todo} » transférée de ${from.name} à ${to.name}`;
+  },
   TodoStepDone: ({ step, todo }) => `Étape « ${step} » de la tâche « ${todo} » marquée comme terminée`,
   TodoStepReopened: ({ step, todo }) => `Étape « ${step} » de la tâche « ${todo} » marquée comme non terminée`,
   TodoRemoved: ({ todo }) => `Suppression de la tâche « ${todo} »`,
@@ -809,7 +820,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
       ? `Version de « ${name} » proposée à nouveau`
       : `Version ${number} de « ${name} » proposée à nouveau`,
   IssueCompensated: ({ customers, name, share }) =>
-    `Crédit pour l’incident réseau « ${name} » : ${format.rate(share)} du prix mensuel, clients : ${format.number(customers)}`,
+    `Crédit de ${format.rate(share)} du prix mensuel pour l’incident réseau « ${name} », clients : ${format.number(customers)}`,
   FollowingChanged: () => "Modification des notifications sur le réseau",
   NameWatched: ({ domain }) => `Surveillance du domaine ${format.host(domain)} commencée`,
   NameUnwatched: ({ domain }) => `Surveillance du domaine ${format.host(domain)} arrêtée`,
@@ -861,8 +872,10 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   WorkAssigned: ({ from, kind, subject, to }) => {
     const work = `${vocabulary.queueKind[kind]} (${subject})`;
     if (to === null)
-      return from === null ? `Travail laissé à toute l’équipe : ${work}` : `Travail retiré à ${from} : ${work}`;
-    return from === null ? `Travail confié à ${to} : ${work}` : `Travail transféré de ${from} à ${to} : ${work}`;
+      return from === null ? `Travail laissé à toute l’équipe : ${work}` : `Travail retiré à ${from.name} : ${work}`;
+    return from === null
+      ? `Travail confié à ${to.name} : ${work}`
+      : `Travail transféré de ${from.name} à ${to.name} : ${work}`;
   },
   WorkScheduled: ({ dueOn, kind, subject }) =>
     dueOn === null
@@ -985,14 +998,5 @@ export const objection: Messages["objection"] = {
 };
 
 export const handWork: Messages["handWork"] = {
-  subject: (action, service) =>
-    ({
-      create: `À mettre en place : ${service}`,
-      suspend: `À suspendre : ${service}`,
-      unsuspend: `À réactiver : ${service}`,
-      terminate: `À supprimer : ${service}`,
-      change: `À modifier : ${service}`,
-    })[action],
   note: "Sans panneau ; rien n’a été modifié sur un serveur",
-  returnDomain: "Rendre au bureau d’enregistrement",
 };

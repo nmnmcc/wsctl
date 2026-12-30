@@ -172,6 +172,7 @@ export const Drawing = <M>(
       const title = currency === null ? label : own.chart.inCurrency(label, currency.code);
       return (isUpright(picture) ? Columns : Bars)(
         h,
+        reads.words,
         title,
         Array.map(Array.zip(categories, values), ([category, value]) => ({
           value,

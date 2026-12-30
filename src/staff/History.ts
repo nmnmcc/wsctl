@@ -11,7 +11,7 @@ import { type Wording, Words } from "#components/Words";
 import { EventArea } from "#domain/Hooks";
 import { CustomerId } from "#domain/Ids";
 import type { TimelineEntry, TimelineFilter } from "#domain/Logs";
-import { mailStateOf } from "#domain/Mail";
+import { mailStateOf } from "#domain/MailLog";
 import { RecordId, RelatedKind } from "#domain/Matter";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
@@ -50,7 +50,7 @@ const headOf = <M>(
     visit.sees(all._tag) &&
     PartLink(h, words, {
       href: all.href,
-      label: words.messages.common.all,
+      label: words.messages.common.seeAll,
       of: texts.logs.views.Activity,
     }),
 });

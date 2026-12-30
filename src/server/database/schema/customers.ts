@@ -62,6 +62,7 @@ import type {
 } from "#domain/Ids";
 import { Names } from "#domain/Job";
 import type { Language } from "#domain/Language";
+import { MailHead } from "#domain/MailLog";
 import { AccountMatter } from "#domain/Matter";
 import { Message, type MessageName } from "#domain/Message";
 import type { AuthorityName, GatewayName } from "#domain/Modules";
@@ -1180,6 +1181,10 @@ export const activities = snakeCase.table(
     index().on(t.userId, t.id),
     index().on(t.actorId, t.id),
     index().on(t.createdAt),
+    // When records of some kind were saved the last time.
+    index("activities_saved")
+      .on(sql`(${t.activity} ->> 'record')`, t.createdAt)
+      .where(sql`${t.activity} ->> '_tag' = 'RecordSaved'`),
     index("activities_names").using("gin", t.names),
     index("activities_searchable").using("gin", sql`${searchable.activity(t)} gin_trgm_ops`),
     check("activities_actor", sql`(${t.actorId} is not null) = (${t.actor} in ('admin', 'customer'))`),
@@ -1225,13 +1230,17 @@ export const emailLogs = snakeCase.table(
     language: text().$type<Language>().notNull(),
     subject: text().notNull(),
     body: text().notNull(),
+    /** The same as its reader sees it. */
+    html: text().notNull(),
+    head: json(MailHead).notNull(),
     /** What it was written from, so that it can go to somebody else of the account. Whatever lets its reader in is not kept. */
     content: json(Message),
     sentAt: instant(),
     /** Why it is not sent. Without a reason the operator had stopped all mails. */
     error: text(),
-    /** Why a mail server gave it back later. */
+    /** Why a mail server gave it back later, and when. */
     returned: text(),
+    returnedAt: instant(),
     occasion: occasion(),
     createdAt: instant()
       .notNull()
@@ -1257,6 +1266,9 @@ export const emailLogs = snakeCase.table(
     index()
       .on(t.recipient)
       .where(sql`${t.returned} is not null`),
-    check("email_logs_returned", sql`${t.returned} is null or ${t.sentAt} is not null`),
+    check(
+      "email_logs_returned",
+      sql`(${t.returned} is null) = (${t.returnedAt} is null) and (${t.returned} is null or ${t.sentAt} is not null)`,
+    ),
   ],
 );

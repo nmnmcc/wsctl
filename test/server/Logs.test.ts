@@ -1,9 +1,10 @@
 import { assert, layer } from "@effect/vitest";
 import { Array, Cause, Effect, Redacted, Ref, Schema, Struct } from "effect";
 
+import { FailureEntry } from "#domain/Failures";
 import { InvoiceId, MailId } from "#domain/Ids";
 import { type Job, matterOf, taskOf } from "#domain/Job";
-import { FailureEntry, type TimelineFilter } from "#domain/Logs";
+import type { TimelineFilter } from "#domain/Logs";
 import * as Daily from "#server/Daily";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";

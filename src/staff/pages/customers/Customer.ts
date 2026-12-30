@@ -5,6 +5,7 @@ import { Component, UiHttpApi, type View } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import { Brief } from "#components/Brief";
+import { permissionsText } from "#components/Contact";
 import type { Failure } from "#components/Failure";
 import { Front } from "#components/Front";
 import { Arriving, Loaded } from "#components/Loaded";
@@ -17,7 +18,6 @@ import { Table } from "#components/Table";
 import { Timeline } from "#components/Timeline";
 import { Words } from "#components/Words";
 import { contactName } from "#domain/Accounts";
-import { setOf } from "#domain/ContactRights";
 import { type CustomerProduct, termOf } from "#domain/CustomerProducts";
 import type { StaffOrderEntry } from "#domain/Orders";
 import { hasEnded } from "#domain/Payments";
@@ -43,12 +43,13 @@ import { ListProjects } from "../projects/Queries.ts";
 import { Recurring } from "../sales/Recurring.ts";
 import { AboutCustomer } from "./About.ts";
 import { Calling } from "./Calling.ts";
-import { ListContacts } from "./CustomerContacts.ts";
-import { ListPayMethods } from "./CustomerPayMethods.ts";
 import { ListProducts, SumProducts } from "./CustomerProducts.ts";
 import { Erasing, ErasureOn } from "./Erasing.ts";
 import { ErrandForm } from "./ErrandForm.ts";
 import { type Customer as Found, CustomerPage, GetCustomer } from "./Frame.ts";
+import { GetOrigin, Origin } from "./Origin.ts";
+import { ListPayMethods } from "./PayMethodsOf.ts";
+import { ListContacts } from "./People.ts";
 import * as Records from "./Records.ts";
 import { Splitting } from "./Splitting.ts";
 import { Standing } from "./Standing.ts";
@@ -107,6 +108,7 @@ export const Customer = Html.component({
   queries: {
     customer: { query: GetCustomer, args: ({ props }) => ({ params: props.route.params }) },
     merger: { query: GetMerger, args: ({ props }) => ({ params: props.route.params }) },
+    origin: { query: GetOrigin, args: ({ props }) => ({ params: props.route.params }) },
     notes: { query: ListNotes, args: ({ props }) => ({ params: props.route.params }) },
     /** Services, their add-ons and domains, what goes on before what is over. */
     products: {
@@ -124,7 +126,7 @@ export const Customer = Html.component({
     payMethods: {
       query: ListPayMethods,
       args: ({ props: { route }, reads: { visit } }) =>
-        visit.sees("CustomerPayMethods") ? { params: route.params } : undefined,
+        visit.sees("CustomerBilling") ? { params: route.params } : undefined,
     },
     /** What is still to be paid comes first, also where that is an old one. */
     unpaid: {
@@ -222,7 +224,7 @@ export const Customer = Html.component({
               .class("row")
               .children(
                 !isClosed && visit.sees(making) && PartLink(h, words, { href: href, label: makes, of: title }),
-                !isEmpty(found) && PartLink(h, words, { href: all, label: common.all, of: title }),
+                !isEmpty(found) && PartLink(h, words, { href: all, label: common.seeAll, of: title }),
               ),
           },
           Loaded(h, words, found, ({ entries }) => view(entries)),
@@ -429,13 +431,13 @@ export const Customer = Html.component({
               !isClosed &&
                 visit.may("customers.access") &&
                 PartLink(h, words, {
-                  href: StaffRoute.CustomerContacts.href({ params, search: { edit: "new" } }),
+                  href: StaffRoute.CustomerProfile.href({ params, search: { form: "contact" } }),
                   label: common.new,
                   of: titles.Users,
                 }),
               PartLink(h, words, {
-                href: StaffRoute.CustomerContacts.href({ params }),
-                label: common.all,
+                href: StaffRoute.CustomerProfile.href({ params }),
+                label: common.seeAll,
                 of: titles.Users,
               }),
             ),
@@ -454,12 +456,11 @@ export const Customer = Html.component({
               ...Array.map(others, (contact) => ({
                 id: contact.id,
                 link: h.a
-                  .attr("href", StaffRoute.CustomerContacts.href({ params, search: { edit: contact.id } }))
+                  .attr("href", StaffRoute.CustomerProfile.href({ params, search: { form: contact.id } }))
                   .children(contactName(contact)),
                 email: contact.email,
                 role: people.contact,
-                may:
-                  contact.rights === null ? null : messages.vocabulary.permissionSet[setOf(contact.rights.permissions)],
+                may: contact.rights === null ? null : permissionsText(words, contact.rights.permissions),
                 isTwoStep: contact.rights === null ? null : contact.isTwoStep,
                 lastLoginAt: contact.lastLoginAt,
               })),
@@ -615,6 +616,11 @@ export const Customer = Html.component({
             },
             AboutCustomer(h, { props: { customer: found } }),
           ),
+          Option.getOrNull(
+            Option.map(Option.flatMap(AsyncResult.value(h.queries.origin), Option.fromNullOr), (origin) =>
+              Origin(h, h.reads, origin),
+            ),
+          ),
           !(isEmpty(loose) && isClosed) &&
             !isAllAbove &&
             Brief(h, words, loose, {
@@ -631,7 +637,10 @@ export const Customer = Html.component({
               state: () => null,
             }),
           NotesAbout(h, { props: { about: { _tag: "Customer", id: found.id } } }),
-          !isClosed && CustomerTerms(h, { props: { id: found.id, terms: found.terms, group: found.group } }),
+          // They stand with what they are about, for whoever sees that.
+          !isClosed &&
+            !visit.sees("CustomerBilling") &&
+            CustomerTerms(h, { props: { id: found.id, terms: found.terms, group: found.group } }),
           History(h, { props: { kind: "Customer", id: found.id } }),
         ] as const;
 
@@ -684,13 +693,13 @@ export const Customer = Html.component({
             labels.credit,
             money === undefined
               ? null
-              : h.a.attr("href", StaffRoute.CustomerCredit.href({ params })).children(format.money(money.credit)),
+              : h.a.attr("href", StaffRoute.CustomerBilling.href({ params })).children(format.money(money.credit)),
           ],
           [
             texts.customers.totals.received,
             received === undefined
               ? null
-              : h.a.attr("href", StaffRoute.CustomerStatement.href({ params })).children(format.money(received)),
+              : h.a.attr("href", StaffRoute.CustomerBilling.href({ params })).children(format.money(received)),
           ],
           [
             messages.document.method,
@@ -699,7 +708,7 @@ export const Customer = Html.component({
                 ? null
                 : moduleName(gateway, words.naming)
               : h.a
-                  .attr("href", StaffRoute.CustomerPayMethods.href({ params }))
+                  .attr("href", StaffRoute.CustomerBilling.href({ params }))
                   .children(
                     hasEnded(method, words.today)
                       ? h.span.class("late").children(billing.invoices.ended(method.label))
@@ -791,6 +800,7 @@ export const Customer = Html.component({
     Component.provide([
       GetCustomer.layer,
       GetMerger.layer,
+      GetOrigin.layer,
       GetTotals.layer,
       ListNotes.layer,
       ListProjects.layer,

@@ -5,7 +5,7 @@
  * Whoever calls a message formats its numbers, amounts and dates beforehand.
  * A number that decides the form of a word is passed as a `Count`.
  */
-import type { Activity, HandAction } from "#domain/Activity";
+import type { Activity, HandAction, RecordKind } from "#domain/Activity";
 import type { CommissionColumn, CommissionState, TransferColumn } from "#domain/Affiliates";
 import type { Scope } from "#domain/Applications";
 import type { JournalColumn } from "#domain/Books";
@@ -30,7 +30,7 @@ import type { FeeStanding } from "#domain/Fees";
 import type { HoldKind, RespiteKind } from "#domain/Hold";
 import type { CertificateState, Leading, Unread } from "#domain/Hosted";
 import type { InclusionTerm } from "#domain/IncludedDomains";
-import type { Task } from "#domain/Job";
+import type { LeftWork, Task } from "#domain/Job";
 import type { LoggedValue } from "#domain/Logged";
 import type { Draft, MessageName } from "#domain/Message";
 import type { Limit, MachineAction } from "#domain/Modules";
@@ -56,6 +56,7 @@ import type { Rating, TicketTurn } from "#domain/Support";
 import type { Suspension } from "#domain/Suspension";
 import type { FootPage, MailAction, TemplateName } from "#domain/Templates";
 import type { Term } from "#domain/Terms";
+import type { Unanswered } from "#domain/Unanswered";
 import type {
   ActorKind,
   Closers,
@@ -164,7 +165,7 @@ export interface InvoiceWords {
   readonly change: (from: string, to: string) => string;
   readonly changedOptions: (name: string) => string;
   /** What each period costs after a change. */
-  readonly priceThen: (price: string, cycle: string) => string;
+  readonly priceThen: (price: string) => string;
   /** One period more of a service, and of a domain that stands beside it. */
   readonly serviceGoesOn: (name: string) => string;
   readonly domainGoesOn: string;
@@ -394,7 +395,6 @@ export interface StatementWords {
   readonly balance: string;
   /** Says what a negative balance means. */
   readonly inFavour: string;
-  readonly empty: string;
   readonly change: (format: Format) => Cases<Change>;
   /** What a payment provider kept of a payment. */
   readonly fee: (payment: string) => string;
@@ -406,6 +406,9 @@ type Names<Word extends string> = Readonly<Record<Word, string>>;
 export interface Vocabulary {
   readonly answer: Names<"no" | "yes">;
   readonly cycle: Names<Cycle>;
+  /** What is paid each time, together with how often: for a cycle, and for some years at once. */
+  readonly price: Readonly<Record<Cycle, (price: string) => string>>;
+  readonly priceOfYears: (price: string, years: string) => string;
   readonly dataPart: Names<DataPart>;
   readonly dataRequestKind: Names<DataRequestKind>;
   readonly dataRequestState: Names<DataRequestState>;
@@ -518,6 +521,8 @@ export interface Vocabulary {
   readonly scheduledTask: Names<ScheduledTask>;
   readonly profileField: Names<ProfilePart>;
   readonly task: Names<Task>;
+  /** What wsctl leaves to the staff about a domain. */
+  readonly leftWork: Readonly<Record<HandAction | LeftWork, (name: string) => string>>;
   readonly machineAction: Names<MachineAction>;
   /** What is said when it has been done. */
   readonly machineActed: Names<MachineAction>;
@@ -559,10 +564,16 @@ export interface MailWords {
   readonly item: (description: string, amount: string) => string;
   /** What something was and what it is now. */
   readonly changed: (before: string, after: string) => string;
-  /** What a price becomes, for the cycle that it is paid for. A domain has none, as its years are said already. */
   /** A price, and whether the taxes are in it. */
   readonly taxes: Readonly<Record<"in" | "out", (price: string) => string>>;
-  readonly repriced: (price: { readonly now: string; readonly next: string; readonly cycle: string | null }) => string;
+  /** What a price becomes. */
+  readonly repriced: (price: { readonly now: string; readonly next: string }) => string;
+  /** What a price becomes in another cycle, and the day from which that is so, if there is one yet. */
+  readonly anotherCycle: (price: {
+    readonly now: string;
+    readonly next: string;
+    readonly begins: string | null;
+  }) => string;
   /** What becomes of a domain that expires if nobody does anything. */
   readonly renewal: {
     readonly automatic: (price: string) => string;
@@ -698,6 +709,8 @@ export interface Messages {
   /** What the log says. */
   /** `said` tells what a field of a record said before, or says now. */
   readonly activity: (format: Format, said: (value: LoggedValue) => string) => Cases<Activity>;
+  /** What one of the things that staff keep in lists is called within a sentence. */
+  readonly records: Readonly<Record<RecordKind, string>>;
   /** With what somebody came. */
   readonly device: (device: Device) => string;
   /** What those are told besides who have hooks lead to a channel or a mail address. */
@@ -726,12 +739,8 @@ export interface Messages {
   };
   /** The ticket that tells staff what to do by hand for a service without a panel. */
   readonly handWork: {
-    /** In the language of the customer, who sees the ticket. */
-    readonly subject: (action: HandAction, service: string) => string;
     /** A note that only staff see. */
     readonly note: string;
-    /** What is left to do about a domain whose customer has withdrawn from the contract. */
-    readonly returnDomain: string;
   };
   /** Why something was not done. */
   readonly rule: Readonly<Record<Rule, string>>;
@@ -756,6 +765,8 @@ export interface Messages {
     readonly elsewhere: Readonly<
       Record<"module_refused" | "module_unavailable" | "module_unreachable", (system: string) => string>
     >;
+    /** What wsctl says by itself of another system that does not answer as it should, with the same places as in English. */
+    readonly unanswered: Readonly<Record<Unanswered, string>>;
     /** Nothing can be shown or done before the database is back. */
     readonly unavailable: string;
     /** Where whoever runs wsctl finds out why. */
@@ -773,6 +784,7 @@ export interface SharedMessages extends Pick<
   | "document"
   | "invoice"
   | "objection"
+  | "records"
   | "rule"
   | "statement"
   | "suspension"
@@ -792,6 +804,8 @@ export interface SharedMessages extends Pick<
   /** While the pages for customers are closed, and before that. */
   readonly siteClosing: {
     readonly title: string;
+    /** Instead of it before the operator has opened the pages for the first time. */
+    readonly unopened: string;
     readonly start: string;
     readonly end: string;
     readonly planned: (when: string) => string;

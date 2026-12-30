@@ -28,7 +28,7 @@ export const vocabulary: Messages["vocabulary"] = {
   },
   erasureGround: {
     contract: "Des services, domaines ou commandes sont encore actifs",
-    claims: "Des factures, versements ou litiges sont encore ouverts",
+    claims: "Des factures, retraits ou litiges sont encore ouverts",
     law: "Une autre loi impose de conserver les données",
   },
   cycle: {
@@ -41,6 +41,17 @@ export const vocabulary: Messages["vocabulary"] = {
     biennially: "Tous les 2 ans",
     triennially: "Tous les 3 ans",
   },
+  price: {
+    free: () => "gratuit",
+    onetime: (price) => `${price} en une fois`,
+    monthly: (price) => `${price} / mois`,
+    quarterly: (price) => `${price} / 3 mois`,
+    semiannually: (price) => `${price} / 6 mois`,
+    annually: (price) => `${price} / an`,
+    biennially: (price) => `${price} / 2 ans`,
+    triennially: (price) => `${price} / 3 ans`,
+  },
+  priceOfYears: (price, years) => `${price} / ${years} ans`,
   customerStatus: {
     active: "Actif",
     inactive: "Inactif",
@@ -230,7 +241,7 @@ export const vocabulary: Messages["vocabulary"] = {
     received: "Paiement reçu",
     returned: "Restitué",
     commission: "Commission",
-    paidOut: "Versé",
+    paidOut: "Retrait",
     adjusted: "Ajustement",
   },
   documentKind: {
@@ -362,7 +373,7 @@ export const vocabulary: Messages["vocabulary"] = {
     Invoice: "Facture en retard",
     Domain: "Domaine différent",
     Dispute: "Litige",
-    Payout: "Versement à virer",
+    Payout: "Retrait à virer",
     DataRequest: "Demande sur les données",
     Quote: "Message au sujet d’un devis",
     DebitFile: "Fichier de prélèvements à remettre",
@@ -678,6 +689,17 @@ export const vocabulary: Messages["vocabulary"] = {
     sweep: "Fichiers inutilisés supprimés",
     move: "Déplacements de fichiers repris",
     backup: "Sauvegardes demandées",
+  },
+  leftWork: {
+    register: (domain) => `Enregistrer ${domain}`,
+    transfer: (domain) => `Transférer ${domain}`,
+    renew: (domain) => `Renouveler ${domain}`,
+    giveBack: (domain) => `Rendre ${domain} au bureau d’enregistrement`,
+    create: (name) => `À mettre en place : ${name}`,
+    suspend: (name) => `À suspendre : ${name}`,
+    unsuspend: (name) => `À réactiver : ${name}`,
+    terminate: (name) => `À supprimer : ${name}`,
+    change: (name) => `À modifier : ${name}`,
   },
   task: {
     create: "Créer un service",

@@ -54,7 +54,7 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The produc
       yield* go(page, "/admin/products?edit=new");
       yield* fill(page, "name.en", "Agency");
       yield* asked(() => page.getByRole("dialog").getByLabel("Product group").selectOption({ label: "Web hosting" }));
-      yield* fill(page, "price", "30");
+      yield* fill(page, "prices.0.price", "30");
       yield* press(page, "Create draft");
       yield* seen(page, "Draft, not in the store yet");
       assert.strictEqual(yield* inStore, 404);
@@ -384,9 +384,13 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The produc
       yield* asked(() => page.waitForURL(/price-changes\/[0-9a-f-]{36}$/));
       yield* seen(page, "+5%");
 
-      yield* press(page, "Withdraw");
-      yield* asked(() => page.locator("dialog[open]").getByRole("button", { name: "Withdraw", exact: true }).click());
-      yield* asked(() => page.getByRole("button", { name: "Withdraw", exact: true }).waitFor({ state: "detached" }));
+      yield* press(page, "Withdraw change");
+      yield* asked(() =>
+        page.locator("dialog[open]").getByRole("button", { name: "Withdraw change", exact: true }).click(),
+      );
+      yield* asked(() =>
+        page.getByRole("button", { name: "Withdraw change", exact: true }).waitFor({ state: "detached" }),
+      );
       yield* seen(page, "Dropped");
       assert.strictEqual(yield* asked(() => page.getByText("Last renewal", { exact: true }).count()), 0);
 

@@ -7,6 +7,7 @@ import type { StaffTexts } from "./catalogs/en/staff/index.ts";
 import { moduleName, type Naming } from "./Cells.ts";
 import type { Format } from "./Format.ts";
 import type { Messages } from "./Messages.ts";
+import { answerText } from "./Refusals.ts";
 
 /** How much of what is stored in secret it is, by where that is. */
 export const secretsText = (
@@ -17,11 +18,12 @@ export const secretsText = (
 
 export const findingText = (
   texts: Pick<StaffTexts, "health">,
-  { vocabulary }: Pick<Messages, "vocabulary">,
+  messages: Pick<Messages, "denial" | "vocabulary">,
   format: Format,
   naming: Naming,
 ) => {
   const own = texts.health.health;
+  const { vocabulary } = messages;
   return Finding.match({
     ServerSilent: ({ checks, name, since }) =>
       own.ServerSilent(
@@ -36,14 +38,16 @@ export const findingText = (
     TaskHeldBack: ({ count, limit, task }) =>
       own.TaskHeldBack(vocabulary.scheduledTask[task], format.number(count), format.number(limit)),
     JobsWaiting: ({ jobs, since }) => own.JobsWaiting(format.count(jobs), format.instant(since)),
-    ScannerSilent: ({ detail }) => own.ScannerSilent(detail),
+    ScannerSilent: ({ detail }) => own.ScannerSilent(answerText(messages, detail)),
     StorageClosed: ({ detail, store }) =>
-      store === null ? own.StorageClosed.here(detail) : own.StorageClosed.at(store, detail),
-    BackupDirectoryClosed: ({ detail }) => own.BackupDirectoryClosed(detail),
+      store === null
+        ? own.StorageClosed.here(answerText(messages, detail))
+        : own.StorageClosed.at(store, answerText(messages, detail)),
+    BackupDirectoryClosed: ({ detail }) => own.BackupDirectoryClosed(answerText(messages, detail)),
     VariableUnknown: ({ names }) => own.VariableUnknown(format.list(names)),
     DiskFull: ({ free, size }) => own.DiskFull(format.fileSize(free), format.fileSize(size)),
     MailsOnlyLogged: () => own.MailsOnlyLogged,
-    MailServerClosed: ({ address, detail }) => own.MailServerClosed(address, detail),
+    MailServerClosed: ({ address, detail }) => own.MailServerClosed(address, answerText(messages, detail)),
     MailsNotSent: ({ mails }) => own.MailsNotSent(format.count(mails)),
     MailsReturned: ({ mails }) => own.MailsReturned(format.count(mails)),
     SenderUnproven: ({ domain, lacks }) => own.SenderUnproven(domain, format.list(lacks)),

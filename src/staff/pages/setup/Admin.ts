@@ -25,7 +25,7 @@ import { covers, grants, type Permission } from "#domain/Permission";
 import type { SessionView } from "#domain/Sessions";
 import { type AdminDetail, AdminInput, type ApiKeyView, type RoleView, WorkKind } from "#domain/Staff";
 import type { DepartmentView } from "#domain/Support";
-import { placeName } from "#entrance/Security";
+import { Place, placeName } from "#entrance/Security";
 
 import { commands, queries } from "../../Client.ts";
 import { KeyState } from "../../Keys.ts";
@@ -238,7 +238,7 @@ export const Admin = Html.component({
             empty: { text: people.nowhere, add: null },
             columns: [
               { name: devices.device, cell: ({ device }) => messages.device(device) },
-              { name: devices.network, cell: ({ ip }) => h.code(ip) },
+              { name: devices.network, cell: (session) => Place(h, words, session) },
               { name: devices.since, cell: ({ createdAt }) => Recent(h, words, createdAt) },
               { name: profile.keys.lastUsedAt, cell: ({ seenAt }) => Recent(h, words, seenAt) },
               {
@@ -249,7 +249,7 @@ export const Admin = Html.component({
                     key: session.id,
                     props: {
                       subject: { id, sessionId: session.id },
-                      label: common.signOut,
+                      label: common.signOutThere,
                       object: placeName(words, session),
                       look: "text",
                     },
@@ -446,7 +446,7 @@ export const Admin = Html.component({
                     title: logs.views.Activity,
                     more: PartLink(h, words, {
                       href: StaffRoute.Log.href({ search: { kind: "Activity", adminId: id } }),
-                      label: common.all,
+                      label: common.seeAll,
                       of: logs.views.Activity,
                     }),
                   },

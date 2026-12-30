@@ -30,7 +30,7 @@ import { Http, limited, opened } from "./modules/Http.ts";
 import { unreachable } from "./modules/ModuleError.ts";
 import { Office, operation } from "./Operation.ts";
 
-const { networkCountries, settings, turnedAway } = tables;
+const { networkCountries, settings, turnedAway, users } = tables;
 const key = "network_countries";
 
 /** The country in which a network is registered, as a part of a statement. Nothing if nobody knows. */
@@ -39,6 +39,10 @@ export const countryOf = (network: SQLWrapper): SQL => sql`(
   where found.start <= host(${network})::inet and family(found.start) = family(${network})
   order by found.start desc limit 1
 )`;
+
+/** The same for an address as it is written down, which is empty where nothing is known. */
+export const countryOfAddress = (ip: SQLWrapper) =>
+  sql<CountryCode | null>`${countryOf(sql`(case when pg_input_is_valid(${ip}, 'inet') then ${ip}::inet end)`)}`;
 
 const Stored = Schema.toCodecJson(Schema.Struct({ takenAt: Schema.DateTimeUtc }));
 
@@ -52,14 +56,16 @@ export const takenAt = Effect.gen(function* () {
 /** Networks change hands slowly. */
 const lasting = Duration.days(30);
 
-/** Whether the list is missing or old, and there is somebody to look for in it. */
+/** Whether the list is missing or old, and there is somebody to look for in it: who was turned away, or has come in. */
 export const isDue = Effect.gen(function* () {
   const { read } = yield* Database;
   const { now, settings: rules } = yield* Office;
   if (!rules.askForCountries) return false;
   const last = yield* takenAt;
   const isOld = last === null || DateTime.isLessThan(DateTime.addDuration(last, lasting), now);
-  return isOld && (yield* read.$count(turnedAway, isNotNull(turnedAway.network))) > 0;
+  if (!isOld) return false;
+  const away = yield* read.$count(turnedAway, isNotNull(turnedAway.network));
+  return away > 0 || (yield* read.$count(users, isNotNull(users.lastLoginAt))) > 0;
 });
 
 const list = new URL("/pub/stats/ripencc/nro-stats/latest/nro-delegated-stats", Outgoing.registries);

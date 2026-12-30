@@ -4,12 +4,15 @@
  * three and picks that one, so that nobody lets in a stranger by pressing what
  * happens to appear.
  */
-import { Schema } from "effect";
+import { Duration, Schema } from "effect";
 
 import { LetInId } from "./Ids.ts";
 import { Device } from "./Sessions.ts";
 import { Email, Line } from "./Text.ts";
 import { HeardPin } from "./Users.ts";
+
+/** For how long somebody can keep their second steps after staff were asked to take them away. */
+export const grace = Duration.hours(24);
 
 /** One of two digits, which is told on the phone without a mistake. */
 export const LetInNumber = Schema.Int.check(Schema.isBetween({ minimum: 10, maximum: 99 }));

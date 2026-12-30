@@ -37,7 +37,7 @@ import * as tables from "#server/database/schema/index";
 import * as Downloads from "#server/Downloads";
 import { Backend } from "#server/http/Backend";
 import * as Joining from "#server/Joining";
-import { addressesOf } from "#server/mail/Readers";
+import { addressesOf } from "#server/mail/AccountReaders";
 import { inquiry, known, ofAccount, operation } from "#server/Operation";
 import * as Projects from "#server/Projects";
 import * as Provisioning from "#server/Provisioning";

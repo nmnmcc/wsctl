@@ -279,7 +279,7 @@ export const catalog: StaffTexts["catalog"] = {
     addAddon: "Zusatzleistung hinzufügen",
     addOptionGroup: "Konfigurierbare Optionen hinzufügen",
     recommended: "Empfohlene Produkte",
-    recommendedFor: "Begründung für Kunden",
+    recommendedFor: "Begründung für die Kundschaft",
     difference: "Differenz",
     changesIn: (year) => `Wechsel ${year}`,
     changedBy: "Wechsel durch",

@@ -19,6 +19,7 @@ import { find } from "#domain/Translated";
 
 import { commands, queries } from "../../Client.ts";
 import { Texts } from "../../Texts.ts";
+import { OpenButton, OpenSite } from "./OpenSite.ts";
 import { GetSettings } from "./Parts.ts";
 
 const group = "setup";
@@ -33,13 +34,7 @@ class SaveSiteClosing extends UiHttpApi.CommandService<SaveSiteClosing>()("staff
   group,
   endpoint: "saveSiteClosing",
 }) {}
-class OpenSite extends UiHttpApi.CommandService<OpenSite>()("staff/OpenSite", {
-  ...commands,
-  group,
-  endpoint: "openSite",
-}) {}
 
-const OpenButton = Action.make("OpenButton", Schema.Null, { command: OpenSite, args: () => ({}) });
 const CloseButton = Action.make("CloseButton", SiteClosingInput, {
   command: SaveSiteClosing,
   args: (payload) => ({ payload }),
@@ -87,12 +82,18 @@ export const SiteClosing = Html.component({
             Head(h, {
               title: page.title(h.h1),
               state:
-                known === null ? null : known.isClosed ? Status(h, "bad", own.closed) : Status(h, "good", own.open),
+                known === null
+                  ? null
+                  : {
+                      open: () => Status(h, "good", own.open),
+                      closed: () => Status(h, "bad", own.closed),
+                      unopened: () => Status(h, "warn", times.unopened),
+                    }[known.state](),
               actions: [
                 known !== null &&
                   known.next !== null &&
                   OpenButton(h, {
-                    props: { subject: null, label: known.isClosed ? own.openNow : own.drop, look: "side" },
+                    props: { subject: null, label: known.state === "open" ? own.drop : own.openNow, look: "side" },
                   }),
               ],
             }),
@@ -100,7 +101,7 @@ export const SiteClosing = Html.component({
               h,
               words,
               AsyncResult.all({ closings: h.queries.closings, settings: h.queries.settings }),
-              ({ closings: { isClosed, next, past }, settings: { companyEmail, language: usual } }) =>
+              ({ closings: { next, past, state }, settings: { companyEmail, language: usual } }) =>
                 h.div.class("stack stack-l").children(
                   next !== null &&
                     Figures(h, [
@@ -121,7 +122,7 @@ export const SiteClosing = Html.component({
                           fields.group(
                             "closing",
                             { label: own.title },
-                            !isClosed &&
+                            state === "open" &&
                               fields.optionalMoment(cell("startsAt"), { label: times.start, hint: own.startHint }),
                             fields.optionalMoment(cell("endsAt"), { label: times.end, hint: own.endHint }),
                             fields.integer(cell("announcedFor"), {
@@ -140,12 +141,13 @@ export const SiteClosing = Html.component({
                             ? SiteClosed(h, words, h.h3(times.title), {
                                 startsAt,
                                 endsAt,
+                                isFirst: state === "unopened",
                                 text: find(text, [language, usual]) ?? null,
                                 email: companyEmail,
                               })
                             : h.p(url),
                           // It closes them with what is written here, whether that was saved or not.
-                          !isClosed &&
+                          state === "open" &&
                             CloseButton(h, {
                               props: {
                                 subject: Option.getOrElse(written, () => blank),

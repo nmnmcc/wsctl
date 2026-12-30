@@ -61,6 +61,8 @@ const busy = Effect.gen(function* () {
   yield* operation(Automation.addRule(rule));
 
   const todo = yield* operation(Todos.add({ ...plain, title: "Call the bank", assigneeId: grace })).pipe(byGrace);
+  const steps = [{ title: "Ask for the terms", assigneeId: grace }];
+  const step = yield* operation(Todos.add({ ...plain, title: "Take a loan", assigneeId: ada, steps })).pipe(byGrace);
   const projectId = yield* operation(
     Projects.create({ ...blank, assigneeId: grace }, { id: grace, permissions: ["all"] }),
   ).pipe(byGrace);
@@ -75,7 +77,7 @@ const busy = Effect.gen(function* () {
   const { order } = yield* World.order(customerId, { products: [World.cartProduct(plan)] });
   yield* Workbench.assign({ entries: [{ kind: "Order", id: order.id }], assigneeId: grace }).pipe(byGrace);
   yield* World.work;
-  return { ada, grace, customerId, desk, ticket, done, todo, projectId };
+  return { ada, grace, customerId, desk, ticket, done, todo, step, projectId };
 });
 
 const leaving = (id: AdminId, by: AdminId, heirs: Partial<Departure["heirs"]>, at: DateTime.Utc | null = null) =>
@@ -92,21 +94,21 @@ layer(Post.layer, { buildPerTest: true })("A colleague who leaves", (test) => {
   test.effect("hands on what they had, and is shut out before that", () =>
     Effect.gen(function* () {
       const { ada, desk, customerId, done, grace, projectId, ticket } = yield* busy;
-      assert.deepStrictEqual(yield* workOf(grace), { tickets: 1, todos: 1, projects: 1, waiting: 1 });
+      assert.deepStrictEqual(yield* workOf(grace), { tickets: 1, todos: 2, projects: 1, waiting: 1 });
       const heirs = { tickets: ada, todos: ada, projects: ada, waiting: ada };
       yield* leaving(grace, ada, heirs);
       World.isWith(yield* inquiry(Departures.view(grace)), { disabled: true });
       yield* World.work;
       const none = { tickets: 0, todos: 0, projects: 0, waiting: 0 };
       assert.deepStrictEqual(yield* workOf(grace), none);
-      assert.deepStrictEqual(yield* workOf(ada), { tickets: 1, todos: 1, projects: 1, waiting: 1 });
+      assert.deepStrictEqual(yield* workOf(ada), { tickets: 1, todos: 2, projects: 1, waiting: 1 });
 
       // What was done stays under the name of who did it.
       assert.strictEqual(yield* assigneeOf(done.id), grace);
       const { events } = yield* Desk.staffView(ada, ticket.id);
       assert.deepInclude(
         Array.flatMap(events, ({ activity }) => (activity._tag === "TicketEdited" ? activity.changes : [])),
-        { field: "assignee", from: World.written("Grace"), to: World.written("Ada") },
+        { field: "assignee", from: World.colleague(grace, "Grace"), to: World.colleague(ada, "Ada") },
       );
       const { entries } = yield* inquiry(Logs.activities({ adminId: ada }));
       assert.include(
@@ -141,7 +143,7 @@ layer(Post.layer, { buildPerTest: true })("A colleague who leaves", (test) => {
       // She gets the order only if she may see orders.
       yield* leaving(grace, ada, { waiting: clerk, todos: clerk });
       yield* World.work;
-      assert.deepStrictEqual(yield* workOf(clerk), { tickets: 0, todos: 1, projects: 0, waiting: 0 });
+      assert.deepStrictEqual(yield* workOf(clerk), { tickets: 0, todos: 2, projects: 0, waiting: 0 });
       assert.strictEqual(yield* assigneeOf(ticket.id), null);
 
       // The rule still names her who is gone, and gives nothing to anybody.

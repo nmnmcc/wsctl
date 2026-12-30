@@ -6,6 +6,7 @@ import { Schema } from "effect";
 
 import { CalendarDate } from "./CalendarDate.ts";
 import { Cycle } from "./Cycle.ts";
+import { AdminId } from "./Ids.ts";
 import { Money } from "./Money.ts";
 import { HostName } from "./Text.ts";
 import { TranslatedNotes } from "./Translated.ts";
@@ -22,6 +23,8 @@ import {
 export const LoggedValue = Schema.TaggedUnion({
   /** What somebody has written, or what is the same in every language. */
   Text: { text: Schema.String },
+  /** Somebody among the staff. */
+  Colleague: { id: AdminId, name: Schema.String },
   Texts: { texts: Schema.Array(Schema.String) },
   /** What the operator has given a name, in the languages in which it has one. */
   Name: { name: TranslatedNotes },

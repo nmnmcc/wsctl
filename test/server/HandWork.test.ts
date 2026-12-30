@@ -38,7 +38,10 @@ const ticketsNow = Effect.gen(function* () {
 
 const todosNow = Effect.gen(function* () {
   const { read } = yield* Database;
-  return yield* read.query.todos.findMany({ columns: { title: true, about: true }, orderBy: { id: "asc" } });
+  return yield* read.query.todos.findMany({
+    columns: { title: true, work: true, about: true },
+    orderBy: { id: "asc" },
+  });
 });
 
 /** What waits for the staff, of any kind. */
@@ -130,13 +133,19 @@ layer(World.layer, { buildPerTest: true })("Work by hand", (test) => {
   test.effect("is a to-do where no department was chosen for it", () =>
     Effect.gen(function* () {
       const service = yield* paid(yield* byHand);
-      yield* Provisioning.createdByHand(service, done).pipe(Desk.asAdmin(yield* Desk.addAdmin("Ada")));
+      const admin = yield* Desk.addAdmin("Ada");
+      yield* Provisioning.createdByHand(service, done).pipe(Desk.asAdmin(admin));
       assert.deepStrictEqual(yield* todosNow, []);
       yield* Provisioning.suspend(service, { _tag: "Staff", note: "" });
       assert.deepStrictEqual(yield* todosNow, [
-        { title: "Suspend example.com", about: { _tag: "Service", id: service.id } },
+        { title: "example.com", work: "suspend", about: { _tag: "Service", id: service.id } },
       ]);
       assert.deepStrictEqual(yield* ticketsNow, []);
+      const { entries } = yield* inquiry(Workbench.list({ kind: "Todo" })).pipe(Desk.asAdmin(admin));
+      assert.deepStrictEqual(
+        Array.map(entries, ({ what }) => what._tag === "Todo" && what.title),
+        [{ work: "suspend", service: "example.com" }],
+      );
     }),
   );
 

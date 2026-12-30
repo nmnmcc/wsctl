@@ -41,6 +41,16 @@ const under = (above: string) => `<!doctype html>
   </main>
 </html>`;
 
+/** A page with a chart, which has such attributes, as has what is around it. */
+const charted = (attributes: string, around = "") => `<!doctype html>
+<html lang="en">
+  <title>Sales</title>
+  <main>
+    <h1>Sales</h1>
+    <div${around}><figure${attributes}><figcaption>Orders</figcaption><p>12</p></figure></div>
+  </main>
+</html>`;
+
 describe("What keeps people from using a page", () => {
   it.live("is what lies over a button, unless it is a message that goes by itself", () =>
     Effect.scoped(
@@ -51,6 +61,23 @@ describe("What keeps people from using a page", () => {
         assert.match(found, /^lies below something else: .*Download/u);
         assert.deepStrictEqual(others, []);
         yield* asked(() => page.setContent(under("toasts")));
+        assert.deepStrictEqual(yield* obstacles(page), []);
+      }),
+    ),
+  );
+
+  it.live("is a chart that a list of all charts has no name for", () =>
+    Effect.scoped(
+      Effect.gen(function* () {
+        const page = yield* opened(yield* visitor(yield* browsers, { viewport: wide }));
+        yield* asked(() => page.setContent(charted("")));
+        const [found = "", ...others] = yield* obstacles(page);
+        assert.match(found, /^has no name: .*Orders/u);
+        assert.deepStrictEqual(others, []);
+        yield* asked(() => page.setContent(charted(' aria-label="Orders"')));
+        assert.deepStrictEqual(yield* obstacles(page), []);
+        // A picture is heard as one, whatever it is made of.
+        yield* asked(() => page.setContent(charted("", ' role="img" aria-label="Sales of a year"')));
         assert.deepStrictEqual(yield* obstacles(page), []);
       }),
     ),
@@ -79,6 +106,23 @@ describe("What goes on in another line", () => {
         yield* asked(() => page.setContent(listing("office@example.com")));
         assert.deepStrictEqual(yield* brokenWords(page), ["office@example.com"]);
         yield* asked(() => page.setContent(listing("office@<wbr>example.<wbr>com")));
+        assert.deepStrictEqual(yield* brokenWords(page), []);
+      }),
+    ),
+  );
+
+  it.live("is no day in Chinese, no number of a paper, and no number without its unit", () =>
+    Effect.scoped(
+      Effect.gen(function* () {
+        const page = yield* opened(yield* visitor(yield* browsers, { viewport: wide }));
+        const days = "2026年12月30日至2027年1月29日";
+        yield* asked(() => page.setContent(listing(days)));
+        assert.isNotEmpty(yield* brokenWords(page));
+        yield* asked(() => page.setContent(listing("10 GB")));
+        assert.deepStrictEqual(yield* brokenWords(page), []);
+        yield* asked(() => page.setContent(listing("Backup, 10 GB")));
+        assert.deepStrictEqual(yield* brokenWords(page), ["10 GB"]);
+        yield* asked(() => page.setContent(listing("Backup, 10&nbsp;GB")));
         assert.deepStrictEqual(yield* brokenWords(page), []);
       }),
     ),

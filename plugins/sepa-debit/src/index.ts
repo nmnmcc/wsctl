@@ -17,6 +17,7 @@ export const sepadebit = Gateway.make({
     noticeDays: Setting.Number.check(Schema.isBetween({ minimum: 1, maximum: 14 })),
   }),
   means: "debit",
+  charges: true,
   open: ({ account, bic, creditor, identifier, noticeDays }) =>
     Effect.succeed({ debits: { creditor: { name: creditor, identifier, number: account, bic }, noticeDays } }),
 });

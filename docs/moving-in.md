@@ -1,11 +1,11 @@
 ---
 title: From another system
-description: How to bring customers, services, domains, invoices, payments, tickets and passwords from another billing system, from CSV files, a WHMCS, a HostBill or a FOSSBilling.
+description: How to bring products with their prices, customers, services, domains, invoices, payments, tickets and passwords from another billing system, from CSV files, a WHMCS, a HostBill or a FOSSBilling.
 order: 4.5
 ---
 
-An import brings what another system knows: customers with their contacts, their services and domains, the invoices of the
-past with their numbers, what was paid, the tickets, and the passwords with which people sign in. The IDs of the other
+An import brings what another system knows: what you sell with its prices, customers with their contacts, their services and
+domains, the invoices of the past with their numbers, what was paid, the tickets, what your staff has written, and the passwords with which people sign in. The IDs of the other
 system stay known, so an import can be done again later and brings only what is new since.
 
 It works from a CSV file for each kind of record. You write these files yourself, from what the other system exports, or
@@ -19,6 +19,7 @@ An import
   database would refuse as well,
 - is done **at once or not at all**, in one transaction,
 - **never changes what is there**. A record that came before stays as it is here, whatever the files say of it now,
+- **puts nothing on sale**. [Products come as drafts](#what-you-sell), and domain extensions are not offered, until you have looked at them,
 - **tells nobody**. It sends no mail and no notification, writes no invoice, and calls no panel and no registrar. A ticket whose
   time to answer is over under **Settings → Support → Close inactive tickets** is closed here at once, and the trial says so of each,
 - says of **every record** what became of it.
@@ -28,9 +29,10 @@ your import, and the other system within reach, or [wait for 1.0.0](installation
 
 ## The way
 
-1. **Set wsctl up** as if it were new: the [company, the taxes and the numbers](first-steps.md), the products, the servers with
-   their panels, the registrars, the domain extensions, the departments and the administrators. An import brings
-   none of these. It only looks for them by their names.
+1. **Set wsctl up** as if it were new: the [company, the taxes and the numbers](first-steps.md), the servers with their panels, the
+   registrars, the payment providers and the administrators. An import brings none of these. It only looks for them by their
+   names. What you sell [comes with it](#what-you-sell), and so do currencies, customer groups, departments, statuses and custom
+   fields. What is here already under the same name stays as it is and is used.
 2. **Write the files.** `wsctl import sample moving` makes a folder `moving` with a file of each kind, with every column that it
    can have and a line or two that show what belongs there.
 3. **Try it**, correct what is rejected, and try it again until nothing is.
@@ -38,7 +40,8 @@ your import, and the other system within reach, or [wait for 1.0.0](installation
    a trial does.
 5. Look at what the next daily work would do with it, before it does. `wsctl work --dry-run` [lists all of
    it](operating.md#the-daily-work-by-hand) and does nothing.
-6. When you leave the other system for good, stop its daily work, export once more and run the import again. What came
+6. Look at your products, set up what panels do for them, and [put them on sale](#what-you-sell).
+7. When you leave the other system for good, stop its daily work, export once more and run the import again. What came
    before is known, and what is new since comes too, also a payment for an invoice that was still unpaid.
 
 Do not let both systems work on the same customers. Both would write invoices and suspend services.
@@ -83,8 +86,15 @@ wsctl import run moving
 
 ## The files
 
-They are called `customers.csv`, `contacts.csv`, `services.csv`, `domains.csv`, `invoices.csv`, `lines.csv`, `payments.csv`,
-`tickets.csv` and `messages.csv`. One that you do not have is left out. The first line has the names of the columns, in any order.
+They are called
+
+- `products.csv`, `prices.csv`, `options.csv`, `values.csv`, `fields.csv`, `extensions.csv`, `terms.csv` and `fees.csv` for [what you sell](#what-you-sell), and `promotions.csv` for [what makes it cheaper](#promotions),
+- `currencies.csv`, `groups.csv`, `departments.csv` and `statuses.csv` for [what others go by](#what-others-go-by),
+- `customers.csv`, `contacts.csv`, `services.csv`, `choices.csv`, `domains.csv`, `invoices.csv`, `lines.csv`, `payments.csv`, `tickets.csv`,
+  `messages.csv` and `answers.csv` for your customers and what they have,
+- `replies.csv` and `announcements.csv` for [what your staff has written](#replies-and-news).
+
+One that you do not have is left out. The first line has the names of the columns, in any order.
 Fields are separated by commas, semicolons or tabs, and the text is UTF-8. A column that is empty everywhere can be left out,
 and one that wsctl does not know is not read, and the report says so.
 
@@ -102,6 +112,80 @@ it already. Whoever comes later is counted on behind the highest of them.
 
 Days are written as 2026-12-31, times as 2026-12-31 13:45, amounts as 1234.50 in the currency of the customer, and what is or
 is not as `yes` or `no`. The [plan](#the-plan) can say otherwise.
+
+### What you sell
+
+| Column of `products.csv`        | What it is                                                                                                                                       |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **`id`**, **`name`**            |                                                                                                                                                  |
+| `productGroup`                  | The group in which it stands in the store. One that is not here is made. What has none is an [add-on](billing.md#add-ons)                        |
+| `parents`                       | The IDs of the products that an add-on can be had with, separated by spaces                                                                      |
+| `description`                   | Text, in which the marks of Markdown mean what they do elsewhere                                                                                 |
+| `kind`                          | `hosting`, `reseller`, `server` or `other`                                                                                                       |
+| `status`                        | `draft`, `listed` for what is on sale, `unlisted` for what is hidden, or `retired` for what nobody can order any more. Without it, it is a draft |
+| `paid`                          | `free`, `onetime` or `recurring`. Without it, its prices say so                                                                                  |
+| `panel`, `package`              | Which panel sets it up, such as `cPanel`, and what the package is called there. Without a package, staff set it up                               |
+| `quantities`                    | `one`, `several` or `scaling`, for whether an order can have [several of it](billing.md#quantities)                                              |
+| `needsDomain`, `taxed`, `stock` | Whether it is ordered with a domain, whether taxes are charged on it, and how many are left                                                      |
+
+`prices.csv` has a line for each price: **`cycle`**, **`price`**, `setupFee`, `currency`, and either `product` with the ID of a product, or
+`option` with that of an option and `value` with the ID or the name of one of its values. The cycle of what is paid once is `onetime`. A
+product without any price is never free: it cannot be ordered until you enter one.
+
+`options.csv` has what can be configured: **`id`**, **`products`** with the IDs of all products that have it, separated by spaces, **`name`**
+and **`kind`**. That is `select` for one of several, `toggle` for yes or no, and `quantity` for a number, with `minimum` and `maximum`.
+`optionGroup` keeps those together that belong together, `key` is what the panel calls it, and `hidden` is `yes` if nobody can choose it
+any more. `values.csv` has what there is to choose from: **`option`**, **`name`**, `id`, `key` and `hidden`. An option that is switched on or
+counted needs none, or one that says what the panel is told, or what is counted.
+
+`fields.csv` has the [custom fields](fields.md): **`id`**, **`name`**, and `product` with the ID of a product, `department` with the name of a
+department, or neither if every customer has it. `kind` is `line`, `lines`, `link`, `password`, `choice`, `tick` or `country`, and `choices` has
+what there is to choose from, separated by semicolons or commas. `required`, `atOrder` and `onInvoice` are as on its page. **Only staff see a
+field**, unless `internal` is `no`.
+
+`extensions.csv` has the domain extensions: **`name`**, such as `.com`, `registrar`, `authCode`, `label`, `graceDays` and `redemptionDays`. None is
+offered, unless `onSale` is `yes`. `terms.csv` says what domains cost: **`extension`**, **`term`** for the number of years, `register`,
+`transfer` and `renew`, and `fees.csv` what is charged besides: `idProtection`, `records` and `forwards` for a year of each extra,
+`grace` and `redemption` for a domain that is renewed or bought back too late. In both, `currency` and `group` say for whom.
+
+After the import
+
+- **nothing is on sale**. Look at each product and choose **Put on sale** there, or write `listed` as its `status` into the
+  file before. For domain extensions, choose all of them in their list and then **Put on sale**,
+- **products without a package are set up by staff**. No system tells which package of a panel a product creates. Choose it under
+  **Setup** on the page of the product, and the services that came with it can be managed from here from then on. Nothing
+  happens to an account by that,
+- **a product that was here already under the same name** stays as it is, with your prices, and the services go to that. Options that it
+  lacks are added, but hidden, as customers would see them at once.
+
+### Promotions
+
+| Column of `promotions.csv`                                    | What it is                                                                                                                  |
+| ------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| **`code`**                                                    | What customers enter                                                                                                        |
+| **`kind`**, `value`                                           | `percent` or `amount` for what is taken off, `price` for a special price, or `setup` for no setup fee, which needs no value |
+| `currency`                                                    | That of the amount or the price. Without it, your main one. In every other currency it is as much by its rate               |
+| `recurring`, `renewals`                                       | Whether renewals cost less too, and how many if not all of them                                                             |
+| `products`, `cycles`                                          | The IDs of the products and the cycles that it is for, separated by spaces. Without any, it is for all                      |
+| `extensions`                                                  | The domain extensions that it is for. Such a promotion is for no products                                                   |
+| `startsOn`, `endsOn`                                          | Its first and its last day                                                                                                  |
+| `maxUses`                                                     | How many orders can still use it                                                                                            |
+| `oncePerCustomer`, `newCustomersOnly`, `presentCustomersOnly` | Who can use it                                                                                                              |
+| `running`                                                     | Whether it can be used at once. Without a word it is stopped, until you have looked at it and choose **Resume** on its page |
+| `notes`                                                       | For the staff                                                                                                               |
+
+A code that is here already stays as it is. What customers have agreed with a promotion before is in the prices of their services.
+
+### What others go by
+
+- `currencies.csv`: **`code`** and **`rate`**, what one unit of the main currency there is worth in it. It needs a line for your main
+  currency here too, whichever that is there.
+- `groups.csv`: **`name`** and `discount` in percent for a [customer group](billing.md#customer-groups), with `taxExempt`, `chargeExempt`,
+  `noticeExempt`, `lateFeeExempt`, `overdueExempt`, `separateInvoices` and `separateLines`.
+- `departments.csv`: **`name`** of a [department](support.md#departments). Customers cannot choose it before you let them, unless `offered` is `yes`. It has no
+  address for mail yet.
+- `statuses.csv`: **`name`** of a [status](support.md#statuses) of tickets, and what it means: `waiting` for an answer by staff, which is what it means
+  without a word, `held`, `resting` until the customer answers, or `done`.
 
 ### Customers
 
@@ -131,23 +215,28 @@ and `copies` with the kinds of mail that are copied to the contact, separated by
 
 ### Services and domains
 
-| Column of `services.csv`                                  | What it is                                                                                                            |
-| --------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| **`id`**, **`customer`**, **`cycle`**, **`registeredOn`** | The cycle is `free`, `onetime`, `monthly`, `quarterly`, `semiannually`, `annually`, `biennially` or `triennially`     |
-| **`status`**                                              | `pending`, `active`, `completed`, `suspended`, `terminated`, `cancelled` or `fraud`                                   |
-| `product` or `name`                                       | The product here, by its name or the last part of its address, or a name of its own for what is none of your products |
-| `taxed`                                                   | Whether taxes are charged on what has a name of its own                                                               |
-| `parent`                                                  | The service that this is an add-on for                                                                                |
-| `quantity`, `firstAmount`, `recurringAmount`              | What was agreed. The amounts are for all pieces, and before the taxes that are added                                  |
-| `paidUntil`                                               | The first day that is not paid for                                                                                    |
-| `domain`, `username`, `password`, `server`, `ip`          | The account at the panel. The server is one that you have here, by its name or its host                               |
-| `suspendedFor`, `endedOn`                                 | Why it is suspended, for its customer to read, and when it ended                                                      |
-| `overdueExempt`, `gateway`, `subscription`, `notes`       | Whether it stays when nobody pays, with what it is paid, its number at the payment provider, and notes for the staff  |
+| Column of `services.csv`                                  | What it is                                                                                                                                               |
+| --------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **`id`**, **`customer`**, **`cycle`**, **`registeredOn`** | The cycle is `free`, `onetime`, `monthly`, `quarterly`, `semiannually`, `annually`, `biennially` or `triennially`                                        |
+| **`status`**                                              | `pending`, `active`, `completed`, `suspended`, `terminated`, `cancelled` or `fraud`                                                                      |
+| `product` or `name`                                       | The product by its ID in `products.csv`, or here by its name or the last part of its address. Or a name of its own for what is none of your products     |
+| `taxed`                                                   | Whether taxes are charged on what has a name of its own                                                                                                  |
+| `parent`                                                  | The service that this is an add-on for                                                                                                                   |
+| `quantity`, `firstAmount`, `recurringAmount`              | What was agreed. The amounts are for all pieces, and before the taxes that are added                                                                     |
+| `paidUntil`                                               | The first day that is not paid for                                                                                                                       |
+| `domain`, `username`, `password`, `server`, `ip`          | The account at the panel. The server is one that you have here, by its name or its host                                                                  |
+| `suspendedFor`, `endedOn`                                 | Why it is suspended, for its customer to read, and when it ended                                                                                         |
+| `endsOn`, `endsFor`                                       | The first day on which it is not there any more, if its customer has [cancelled it](billing.md#the-end-of-a-service), and why. wsctl ends it on that day |
+| `overdueExempt`, `gateway`, `subscription`, `notes`       | Whether it stays when nobody pays, with what it is paid, its number at the payment provider, and notes for the staff                                     |
+
+`choices.csv` has what was chosen for a service: **`service`**, **`option`** and **`value`**, which is the ID or the name of a value, a number, or
+`yes`. The price of a service stays what it is, whatever its options cost.
 
 `domains.csv` has **`id`**, **`customer`**, **`name`**, **`registeredOn`**, **`recurringAmount`** and **`status`**: `pending`,
 `pending_registration`, `pending_transfer`, `active`, `grace`, `redemption`, `expired`, `cancelled`, `transferred_away` or `fraud`.
 It can have `registrar`, `years`, `firstAmount`, `expiresOn`, `paidUntil`, `endedOn`, `autoRenew`, `nameservers` separated by spaces,
-`gateway` and `notes`. A domain is registered for its customer, who therefore needs an address and a phone number.
+`gateway`, `notes`, and `extras` with those of `idProtection`, `records` and `forwards` that the domain has, whose price is part of its own.
+A domain is registered for its customer, who therefore needs an address and a phone number.
 
 A `registrar` and a `gateway` go by the names that their [plugins](plugins.md) give them, such as `namesilo` and `stripe`. A
 plugin that does not come with wsctl has to be installed before the import.
@@ -195,6 +284,18 @@ are those that you have here, by their names.
 `markdown` for a text whose marks are those of Markdown. Every ticket needs a message that its customer sees. Files that were
 attached do not come along.
 
+### Replies and news
+
+- `replies.csv`: **`name`**, **`message`** and `category` of a [canned reply](support.md#writing). `{{name}}` in it becomes the name of
+  whoever gets it. One whose name is here already stays as it is.
+- `announcements.csv`: **`id`**, **`title`**, **`body`** and `publishedAt` of [news](content.md#news). What has no time is a draft, and
+  what has one is for everyone to read. Nobody gets a mail about it.
+
+### What was filled in
+
+`answers.csv` has what stands in custom fields: **`field`** with its ID, **`value`**, and `customer`, `service` or `ticket` for whose it is. What
+stands in a field for passwords is encrypted before it is kept, and no report ever says it.
+
 ## The plan
 
 The page keeps in its form where the files come from and how they are written. At the command line, `import.json` in the folder
@@ -241,14 +342,15 @@ record that came before finds it. Both folders hold personal data, and only whoe
 With `--json` both commands answer in JSON. They end with the [code](operating.md#how-commands-end) 1 if something is rejected.
 
 **`import run --leave-out`** takes over all the rest if something is rejected. What belongs to a rejected record is rejected with it:
-the services, invoices and tickets of a customer, the payments of an invoice, and the invoice of a payment, so that no
+the options, the custom fields and the services of a product, the services, invoices and tickets of a customer, the payments of an invoice, and the invoice of a payment, so that no
 invoice stands there half paid.
 
 These are rejected most often:
 
 - **An address that is there already.** Somebody has an account here with the email address of a customer of the
   files. [You say](#a-customer-who-is-here-already) whether both are the same.
-- **A name that nothing has here**: a product, a server, a group, a department, a registrar. Set it up, or say in the plan what stands for it.
+- **A name that nothing has here**: a server, a product or a department that is not in the files either. Set it up, or say in the
+  plan what stands for it.
 - **A number that is there already**, or twice in the files.
 - **Amounts that do not come to the total.**
 
@@ -310,23 +412,69 @@ asks, and changes nothing there.
    `WSCTL_IMPORT_ACCESS_KEY` is for an access key, if you use one there. The address has to begin with `https://`, and nothing
    of this is kept. It asks one question for each account, invoice and ticket, so it takes a while.
 
-3. Go on as [above](#the-way) with `wsctl import try moving`. The names of products, servers, groups and departments are those from
+3. Read what it says at the end, and look at the files. Some of what they say is [made out from other
+   answers](#what-the-api-does-not-tell).
+4. Go on as [above](#the-way) with `wsctl import try moving`. The names of servers, registrars and payment providers are those from
    there. Say in the plan what they are called here.
 
-These come: customers with their terms, the owner of each account and their password, contacts, services, add-ons, domains, invoices
-with their lines, transactions, and tickets with all replies and notes. Add-ons become services with a name of their own. An invoice
-without a number of its own goes by its ID, unless others have numbers: then it is only a request for payment, and
-becomes an invoice here when it is paid.
+These come:
 
-These do not come, and wsctl counts them for you: drafts of invoices, files attached to tickets, custom fields, configurable
-options, extras of domains such as ID protection, and further people who sign in to an account. Products, prices, promotions,
-quotes, orders, affiliates, payment methods that are kept there, and the logs do not come either.
+- **what you sell**: products with their groups, prices, configurable options and the custom fields that are asked for with an
+  order, add-ons, domain extensions with their prices in each currency, and promotions that can still be used,
+- currencies, client groups, departments and statuses of tickets,
+- customers with their terms, the owner of each account and their password, and contacts. Further people who sign in to an account come as
+  contacts too,
+- services and add-ons with what was chosen and filled in for each, tied to the products that came with them, and domains with
+  their extras. A service that its customer has cancelled ends once what is paid is over, also if it was to end at once,
+- invoices with their lines, transactions, and tickets with all replies and notes. An invoice without a number of its own goes by its
+  ID, unless others have numbers: then it is only a request for payment, and becomes an invoice here when it is paid,
+- canned replies with their categories, and announcements in the language in which they were first written.
+
+### What the API does not tell
+
+wsctl makes what it can out of its other answers, and says how much of it you should look at. Correct it in the files before you
+take them over, or here afterwards.
+
+| What is missing there                                                                               | What wsctl writes                                                                                                                                                           | What to do                                                                           |
+| --------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| The names of product groups                                                                         | The name that services of the group have. A group without services is “Group 1”                                                                                             | Name it in `products.csv`                                                            |
+| Whether a product is hidden                                                                         | Every product is a draft                                                                                                                                                    | [Put it on sale](#what-you-sell)                                                     |
+| Which package a panel creates for a product                                                         | Only the panel. Staff set it up                                                                                                                                             | Choose the package under **Setup** on the page of the product                        |
+| Products that are gone but customers still have                                                     | A discontinued product without prices                                                                                                                                       | Nothing. Its services go on at their own price                                       |
+| Which add-ons there are                                                                             | One of each that customers have, with what most of them pay for it                                                                                                          | Check it in `products.csv` and `prices.csv`, and add those that nobody has           |
+| What a custom field of customers is called                                                          | “Field 1”, by its ID                                                                                                                                                        | Name it in `fields.csv`                                                              |
+| What kind a custom field is, and what there is to choose from                                       | A tick if only `on` stands there, a text if it has several lines, a password if it is called one, and otherwise a line. Only staff see it, unless it is asked with an order | Set `kind`, `choices` and `internal` in `fields.csv`                                 |
+| Options and values that nobody can choose any more                                                  | Those that customers have, hidden                                                                                                                                           | Nothing                                                                              |
+| At which registrar an extension is                                                                  | The one at which most of your domains with it are                                                                                                                           | Check it in `extensions.csv`                                                         |
+| What ID protection, DNS and forwards of an extension cost                                           | Nothing, so they are not offered                                                                                                                                            | Enter it in `fees.csv`, or [for many at once](billing.md#several-extensions-at-once) |
+| Prices for a client group                                                                           | Nothing                                                                                                                                                                     | Enter them in `terms.csv`                                                            |
+| What an extension or an add-on is called in a promotion, and its cycles                             | What is understood. The rest stands in the notes of the promotion as it is told                                                                                             | Look at each promotion before you **Resume** it                                      |
+| Conditions of promotions that wsctl cannot see to, such as a product that has to be ordered with it | They stand in its notes, such as `requires=2`                                                                                                                               | Leave the promotion stopped, or let it run without them                              |
+| How many of a product are left                                                                      | Nothing, as it does not say whether that is limited at all                                                                                                                  | Enter it as `stock`                                                                  |
+
+### What stays there
+
+| What                                                                                                               | What to do instead                                                                                                                                                                                                                                     |
+| ------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Cards and bank accounts that are kept** for renewals. wsctl counts them                                          | They are with the payment provider, and only you can speak with it about them. Customers keep a new one when they pay their next invoice, or by [a link that you send them](billing.md#kept-payment-methods). Until then they pay each invoice by hand |
+| The access to servers, registrars and payment providers                                                            | Enter it here, before the import. No API gives such secrets away                                                                                                                                                                                       |
+| The access of further people who sign in to an account. wsctl counts them                                          | [Invite](security.md#how-far-a-member-gets) those who still need it. They are among the contacts of the account                                                                                                                                        |
+| Files attached to tickets. wsctl counts them                                                                       | Save those that you still need                                                                                                                                                                                                                         |
+| Custom fields of tickets                                                                                           | They are told by nobody. Read them there                                                                                                                                                                                                               |
+| Drafts of invoices. wsctl counts them                                                                              | Issue or delete them there before                                                                                                                                                                                                                      |
+| Promotions that are over, used up or for what is gone. wsctl counts them                                           | Nothing                                                                                                                                                                                                                                                |
+| The end of a promotion that a service has for some renewals only. wsctl counts these services                      | They keep the price that they have. Raise it when the last of these renewals is over                                                                                                                                                                   |
+| Quotes, orders and affiliates                                                                                      | Enter those that still hold                                                                                                                                                                                                                            |
+| Bundles, upgrade paths, tax rules, texts of mails, translations of announcements, the knowledge base and downloads | Set them up here                                                                                                                                                                                                                                       |
+| Logs                                                                                                               | Keep the other system for as long as you need them                                                                                                                                                                                                     |
 
 > **This was never tried with a real WHMCS.** It is written from the public reference of its API alone, and tested against a
 > system that answers as the reference says. So look closely at the first trial. These are the points on which the reference says
-> little or nothing: how nested lists are written, in which time zone times are, whether the total of an invoice is before
+> little or nothing: how nested lists are written, by which numbers the kinds of options go and how the value of one is written, what
+> the settings for several pieces of a product mean, how grace periods of domains are told, in which time zone times are, whether the total of an invoice is before
 > or after credit, for what a line of an invoice is unless it is for hosting, what the price of a service is when there are several of it,
-> whether the next due date moves when an invoice is written or when it is paid, and whether special characters in
+> whether the next due date moves when an invoice is written or when it is paid, what else than products a promotion names,
+> which words but `[NAME]` stand in canned replies for something else, and whether special characters in
 > passwords were changed before they were hashed. If something is not as wsctl expects it, [tell
 > us](https://github.com/nmnmcc/wsctl/issues), without the data of your customers.
 
@@ -355,7 +503,8 @@ does not chooses a [new one](#passwords). An invoice without a final number goes
 only a request for payment.
 
 wsctl counts what does not come: drafts of invoices, files attached to tickets, the options of accounts, and the protection of
-the owners of domains. It also counts accounts that HostBill does not renew by itself or that are to end, as they go on here.
+the owners of domains. It also counts accounts that HostBill does not renew by itself, as they go on here. One whose customer has cancelled it ends once
+what is paid is over.
 Products, prices, estimates, affiliates and kept payment methods do not come, and neither do VAT numbers, of which the reference
 says nothing.
 
@@ -388,7 +537,7 @@ wsctl reads a FOSSBilling through its [API](https://docs.fossbilling.org/extensi
 
 These come: customers with their balance as credit, services and domains from the orders, invoices with their lines, transactions,
 and tickets with all messages and notes. Another address for invoices becomes a contact, and add-ons become services with a
-name of their own. A domain that is suspended there comes as expired. An invoice that reverses another one does not come:
+name of their own. A domain that is suspended there comes as expired. An order that is to end with its period does so here. An invoice that reverses another one does not come:
 the other comes as refunded.
 
 - **Passwords do not come**, as the API does not tell what FOSSBilling has made of them. If you can read its database, add a

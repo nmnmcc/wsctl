@@ -16,6 +16,7 @@ import * as Socket from "effect/socket/Socket";
 
 import type { Certificate } from "#domain/Hosted";
 import type { HostName } from "#domain/Text";
+import { unanswered } from "#domain/Unanswered";
 
 import { beyond } from "../database/Changes.ts";
 import { type Admits, hindranceAt, hindranceOfHost, isPublic, Reach } from "../security/Reach.ts";
@@ -41,6 +42,7 @@ const Bootstrap = Schema.Struct({
 
 /** Whoever waits for a search waits for this at most. */
 const patience = "10 seconds";
+const tooLate = unreachable(unanswered("late", { seconds: "10" }));
 
 /** In characters. Records of a single name are far shorter. */
 const longest = 64 * 1024;
@@ -60,14 +62,14 @@ const asked = (admits: Admits, port: number, server: string, name: HostName) =>
         Stream.runFoldEffect(
           () => "",
           (read, piece) =>
-            read.length + piece.length > longest
-              ? unreachable("The answer is too long.")
-              : Effect.succeed(read + piece),
+            read.length + piece.length > longest ? unreachable(unanswered("tooLong")) : Effect.succeed(read + piece),
         ),
       ),
     ),
-    Effect.timeoutOrElse({ duration: patience, orElse: () => unreachable("There was no answer in time.") }),
-    Effect.catchTag("SocketError", ({ reason }) => unreachable(`The connection failed (${reason._tag}).`)),
+    Effect.timeoutOrElse({ duration: patience, orElse: () => tooLate }),
+    Effect.catchTag("SocketError", ({ reason }) =>
+      unreachable(unanswered("notAsked", { host: server, code: reason._tag })),
+    ),
   );
 
 /** Asks a WHOIS server, which the rule must admit. */
@@ -83,10 +85,12 @@ export const registriesWithin = Effect.fnUntraced(function* (admits: Admits) {
   const client = HttpClient.followRedirects(yield* clientOf({ connect: connector(admits) }, yield* Effect.scope), 3);
   const get = (address: URL, accept: string) =>
     exchange(client, HttpClientRequest.get(address, { acceptJson: false, headers: { accept } })).pipe(
-      Effect.timeoutOrElse({ duration: patience, orElse: () => unreachable("There was no answer in time.") }),
+      Effect.timeoutOrElse({ duration: patience, orElse: () => tooLate }),
     );
   const listed = yield* get(new URL(bootstrap), "application/json").pipe(
-    Effect.filterOrElse(isSuccess, ({ status }) => unreachable(`IANA answered with status ${status}.`)),
+    Effect.filterOrElse(isSuccess, ({ status }) =>
+      unreachable(unanswered("status", { system: "IANA", status: `${status}` })),
+    ),
     Effect.flatMap(json(Bootstrap)),
     Effect.map(({ services: all }) =>
       HashMap.fromIterable(
@@ -120,7 +124,7 @@ export const linksWithin = Effect.fnUntraced(function* (admits: Admits) {
   );
   const asking = (request: HttpClientRequest.HttpClientRequest) =>
     Effect.map(glance(client, request), ({ status }) => status).pipe(
-      Effect.timeoutOrElse({ duration: patience, orElse: () => unreachable("There was no answer in time.") }),
+      Effect.timeoutOrElse({ duration: patience, orElse: () => tooLate }),
     );
   return Links.of({
     ask: (address) =>

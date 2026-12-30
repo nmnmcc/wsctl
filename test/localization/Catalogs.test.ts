@@ -112,7 +112,7 @@ const samples: Readonly<Record<string, ReadonlyArray<Schema.Json>>> = {
   fee: [money],
   field: ["Old panel"],
   fields: [["Domain", "Operating system"]],
-  from: ["Lena Brandt", null],
+  from: ["Lena Brandt", { _tag: "Colleague", id, name: "Lena Brandt" }, null],
   gateway: ["Stripe"],
   matter: [{ _tag: "Service", id }],
   methods: [["Visa 4242", "DE89 3000"]],
@@ -186,6 +186,10 @@ const samples: Readonly<Record<string, ReadonlyArray<Schema.Json>>> = {
   server: ["One"],
   sessions: [1, 3],
   service: ["example.org"],
+  signUp: [
+    { way: { _tag: "Service", name: "Example ID" }, from: "example.org" },
+    { way: { _tag: "Passkey" }, from: null },
+  ],
   shared: [true, false],
   size: [52_428_800],
   source: ["old-system"],
@@ -207,11 +211,12 @@ const samples: Readonly<Record<string, ReadonlyArray<Schema.Json>>> = {
   text: ["Store"],
   ticket: ["TCK-8"],
   tickets: [["TCK-8"], ["TCK-8", "TCK-9"]],
-  to: ["Aoi Tanaka"],
+  to: ["Aoi Tanaka", { _tag: "Colleague", id, name: "Aoi Tanaka" }],
   title: ["Contract 2026"],
   score: [72],
   isHeld: [true, false],
-  todo: ["Renew the contract"],
+  todo: ["store.example"],
+  left: [{ work: "renew", domain: "store.example" }],
   total: [money],
   until: ["2026-03-31", null],
   ways: [[], ["password", "totp"]],
@@ -489,6 +494,11 @@ describe("Catalogs", () => {
         }
         const texts = Array.map(told, Struct.get("text"));
         assert.deepStrictEqual(texts, Array.dedupe(texts), language);
+        // Of what a second colon belongs to, a reader has to guess.
+        assert.deepStrictEqual(
+          Array.filter(texts, (text) => String.split(text, /: |：/u).length > 2),
+          [],
+        );
       }
     }
   });

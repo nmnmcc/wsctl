@@ -13,6 +13,7 @@ export const search: StaffTexts["search"] = {
     }),
   pages: "Páginas",
   cards: "Cartões salvos",
+  contacts: "Contatos",
   tooShort: "Pelo menos três letras",
   nothing: "Nenhum resultado",
   all: "Mostrar todos os resultados",

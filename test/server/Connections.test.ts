@@ -83,6 +83,9 @@ const calling = (module: string, response: string) =>
 /** Has Stripe say whose the account is, or nothing of that. */
 const as = (merchant: Merchant | null) => World.stripeWith({ merchant: Effect.succeed(merchant) });
 
+const isOn = (name: ModuleName) =>
+  Effect.map(inquiry(Connections.account("gateway", name)), ({ account }) => account.enabled);
+
 layer(World.layer, { buildPerTest: true })("The connections", (test) => {
   test.effect("are broken if nobody answers, and not if the answer is no", () =>
     Effect.gen(function* () {
@@ -343,6 +346,23 @@ layer(World.layer, { buildPerTest: true })("The connections", (test) => {
       World.isWith(yield* Effect.flip(Connections.attempt("registrar", ModuleName.make("nobody"), {})), {
         _tag: "NotFound",
       });
+    }),
+  );
+
+  test.effect("of several payment providers are saved together, and what is wrong with one says where", () =>
+    Effect.gen(function* () {
+      const [bank, mollie] = [ModuleName.make("banktransfer"), ModuleName.make("mollie")];
+      const save = Payments.saveGateways({
+        [bank]: { enabled: true, settings: World.bankAccount },
+        [mollie]: { enabled: true, settings: { keepMethods: false } },
+      });
+      World.isWith(yield* Effect.flip(save), {
+        _tag: "Refused",
+        rule: "module_settings_incomplete",
+        part: "mollie.settings.apiKey",
+      });
+      assert.isTrue(yield* isOn(bank));
+      assert.isFalse(yield* isOn(mollie));
     }),
   );
 

@@ -27,8 +27,8 @@ import { CannedFile, CannedReplyEdit, CannedReplyInput, type CannedReplyView, us
 import { find as findText } from "#domain/Translated";
 
 import { commands, queries } from "../../Client.ts";
+import { has } from "../../PagesFound.ts";
 import { StaffRoute } from "../../routes.ts";
-import { has } from "../../Search.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { TextTabs } from "../setup/Drafts.ts";

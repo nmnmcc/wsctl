@@ -4,26 +4,44 @@ import { Schema, Struct } from "effect";
 import { CalendarDate } from "./CalendarDate.ts";
 import { DueBy } from "./DueBy.ts";
 import { AdminId, TodoId, TodoStepId } from "./Ids.ts";
-import { HandWork } from "./Job.ts";
+import { DomainLeft, HandWork, LeftTitle, type LeftWork } from "./Job.ts";
 import { RecordId, Related } from "./Matter.ts";
 import { Hit } from "./Search.ts";
 import { some } from "./Several.ts";
 import { Colleague } from "./Support.ts";
-import { Line, Notes, OptionalLine } from "./Text.ts";
+import { HostName, Line, Notes, OptionalLine } from "./Text.ts";
 import { WhoseWork } from "./WhoseWork.ts";
 
 /** One of the things that a to-do consists of. One that is new has no ID yet. */
-export const TodoStepInput = Schema.Struct({ id: Schema.optionalKey(TodoStepId), title: Line });
+export const TodoStepInput = Schema.Struct({
+  id: Schema.optionalKey(TodoStepId),
+  title: Line,
+  /** Who does this one. Nobody means whoever does the rest. */
+  assigneeId: Schema.NullOr(AdminId),
+});
 export type TodoStepInput = typeof TodoStepInput.Type;
 
+/** What is to be done: as somebody wrote it down, or what wsctl left to the staff. */
+export const TodoTitle = Schema.Union([Line, LeftTitle]);
+export type TodoTitle = typeof TodoTitle.Type;
+
+const isOfDomain = Schema.is(DomainLeft);
+
+/** The same from how it is kept: what wsctl left to the staff is known by the name of its domain or service. */
+export const titleOf = (title: string, work: LeftWork | null): TodoTitle => {
+  if (work === null) return title;
+  return isOfDomain(work) ? { work, domain: HostName.make(title) } : { work, service: title };
+};
+
 export const TodoInput = Schema.Struct({
+  /** What is to be done. What wsctl left to the staff keeps what it is called. */
   title: Line,
   text: Notes,
   dueOn: Schema.NullOr(CalendarDate),
   /** Who does it. Everyone looks after what is given to nobody. */
   assigneeId: Schema.NullOr(AdminId),
   /**
-   * The record that it is about. What wsctl wrote down itself stays about its domain, and somebody who may not see the
+   * The record that it is about. What wsctl wrote down itself stays about its record, and somebody who may not see the
    * record that is there cannot take it away.
    */
   about: Schema.NullOr(Related),
@@ -38,12 +56,19 @@ export type TodosDone = typeof TodosDone.Type;
 
 export const StepDone = Schema.Struct({ isDone: Schema.Boolean });
 
-export const TodoStep = Schema.Struct({ id: TodoStepId, title: Line, doneAt: Schema.NullOr(Schema.DateTimeUtc) });
+export const TodoStep = Schema.Struct({
+  id: TodoStepId,
+  title: Line,
+  /** Who does this one, if not whoever does the rest. */
+  assignee: Schema.NullOr(Colleague),
+  doneAt: Schema.NullOr(Schema.DateTimeUtc),
+});
 export type TodoStep = typeof TodoStep.Type;
 
 export const TodoView = Schema.Struct({
-  ...Struct.omit(TodoInput.fields, ["about", "assigneeId", "steps"]),
+  ...Struct.omit(TodoInput.fields, ["about", "assigneeId", "steps", "title"]),
   id: TodoId,
+  title: TodoTitle,
   assignee: Schema.NullOr(Colleague),
   /** What it is about, as far as the one who asks may see that. */
   about: Schema.NullOr(Hit),
@@ -66,6 +91,7 @@ export const TodoFilter = Schema.Struct({
   search: Schema.optionalKey(OptionalLine),
   /** Without this, everything that is not done. */
   state: Schema.optionalKey(Schema.Literal("done")),
+  /** What somebody has to do, or at least a step of it. */
   assignee: Schema.optionalKey(WhoseWork),
   due: Schema.optionalKey(DueBy),
   /** Only what wsctl wrote down itself, or only what a colleague did. */

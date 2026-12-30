@@ -37,8 +37,8 @@ import { CustomerField, customerQueries } from "../../CustomerField.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
-import { ListContacts } from "../customers/CustomerContacts.ts";
 import { GetCustomer } from "../customers/Frame.ts";
+import { ListContacts } from "../customers/People.ts";
 import { ListCustomerInvoices, ListCustomerServices } from "../customers/Records.ts";
 import {
   cannedIn,

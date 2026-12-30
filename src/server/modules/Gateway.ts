@@ -21,7 +21,7 @@ import type { Language } from "#domain/Language";
 import type { Means, Merchant, Told, Words } from "#domain/Modules";
 import type { Money } from "#domain/Money";
 import type { Kept, MoneyMoved } from "#domain/MoneyMoved";
-import type { Element, FailureCause, Month, ProviderFields } from "#domain/Payments";
+import type { Element, FailureCause, KeptKind, Month, ProviderFields } from "#domain/Payments";
 import type { CountryCode, CurrencyCode, Email } from "#domain/Text";
 import type { Translated } from "#domain/Translated";
 
@@ -29,7 +29,7 @@ import type { Placed } from "../Places.ts";
 import type { AccountModule } from "../plugins/Module.ts";
 import type { ModuleError } from "./ModuleError.ts";
 
-export type { Kept };
+export type { Kept, KeptKind };
 
 /** Who pays: the customer, or somebody to whom they have sent a link. */
 export interface Payer {
@@ -91,6 +91,8 @@ export interface Keeping {
   readonly cancelUrl: URL;
   /** Where the processor tells of it, for those that are told so with each payment. */
   readonly notifyUrl: URL;
+  /** The kinds of which it is to be one, of those that `kinds` told. Left out if any will do. */
+  readonly kinds?: ReadonlyArray<KeptKind>;
 }
 
 /** What the holder of a kept payment method tells the processor. */
@@ -310,6 +312,8 @@ export interface Abilities {
   readonly forget?: (token: Redacted.Redacted) => Effect.Effect<void, ModuleError>;
   /** Whether it takes money only from what it keeps for the customer, so that nobody can pay for them. */
   readonly paysFromKept?: boolean;
+  /** The kinds of payment method that the account keeps in a currency, for a processor that has more than one. */
+  readonly kinds?: (currency: CurrencyCode) => Effect.Effect<ReadonlyArray<KeptKind>, ModuleError>;
   /** Begins to keep a payment method without a payment. */
   readonly keep?: (keeping: Keeping) => Effect.Effect<Begun, ModuleError>;
   /**
@@ -387,6 +391,8 @@ export interface Nature {
   readonly means: Means;
   /** What the button says with which customers pay through it, in every language. */
   readonly pay: Words;
+  /** Whether customers can keep something there that wsctl charges by itself, if the account is set up like that. */
+  readonly charges: boolean;
   /** What the operator switches on at the provider, if it notifies of events that are chosen there. */
   readonly notifications: Told | null;
   readonly taken: Taken | null;

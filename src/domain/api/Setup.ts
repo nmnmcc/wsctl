@@ -12,7 +12,8 @@ import {
   TrustedNetworkView,
 } from "../Blocks.ts";
 import { CaptchaFigures, CaptchaInput, CaptchaView } from "../Captcha.ts";
-import { MailConnection } from "../Connections.ts";
+import { CompanySoFar, CompanyStart, PublishedRate } from "../CompanyStart.ts";
+import { MailConnection, SettingsTrial } from "../Connections.ts";
 import { Consequences } from "../Consequences.ts";
 import { CurrencyEdit, CurrencyInput, CurrencyView, ExchangeView, OwnAmountCounts } from "../Currencies.ts";
 import { FormatState } from "../Electronic.ts";
@@ -20,7 +21,7 @@ import { NotFound, Refused } from "../Errors.ts";
 import { BlockId, MailAccountId, ServerId, TaxRuleId, TrustedNetworkId } from "../Ids.ts";
 import { MailAccountEdit, MailAccountInput, MailAccountView, MailKeeper, MailSending } from "../MailAccounts.ts";
 import { MailDomain, MailHeaders, MailTrialInput } from "../MailDomains.ts";
-import { GatewayName, GatewayView, ModuleView, PanelView, ModuleName } from "../Modules.ts";
+import { GatewayAccounts, GatewayName, GatewayView, ModuleView, PanelView, ModuleName } from "../Modules.ts";
 import { Network } from "../Network.ts";
 import { Optional as NumberingOptional, SeriesInput, SeriesView } from "../Numbering.ts";
 import { OutgoingRequests } from "../Outgoing.ts";
@@ -294,6 +295,17 @@ export class SetupApi extends HttpApiGroup.make("setup")
     })
       .annotate(NeedsOfStaff, "all")
       .middleware(Confirmed),
+    /**
+     * Tries a mail account as it would be saved, and saves nothing. wsctl signs in, and one that sends writes to whoever
+     * asks. The answer has each step with what the other server said and how long it took.
+     */
+    HttpApiEndpoint.post("tryMailAccount", "/mail-accounts/trial", {
+      payload: MailAccountInput,
+      success: SettingsTrial,
+      error,
+    })
+      .annotate(NeedsOfStaff, "all")
+      .middleware(Confirmed),
     /** Who keeps the mailbox of an address, as its domain says in the DNS, and through which servers one reads and sends there. */
     HttpApiEndpoint.get("mailKeeper", "/mail-keeper", {
       query: Schema.Struct({ address: Email }),
@@ -385,6 +397,13 @@ export class SetupApi extends HttpApiGroup.make("setup")
      * All payment providers that the plugins bring, whether or not they are in use. Their secrets are only named.
      */
     HttpApiEndpoint.get("gateways", "/gateways", { success: Schema.Array(GatewayView), error }),
+    /**
+     * Saves the accounts at several payment providers. Each that is to be used is tried first, one after the other, and those
+     * before one that does not work are saved.
+     */
+    HttpApiEndpoint.put("saveGateways", "/gateways", { payload: GatewayAccounts, error })
+      .annotate(NeedsOfStaff, "settings.change")
+      .middleware(Confirmed),
     /** The ways to pay in the order in which customers see them: what each is called, and from whom it takes what. */
     HttpApiEndpoint.get("ways", "/ways", { success: Schema.Array(WayView), error }),
     /** Puts the ways to pay into another order. Those that are not named follow as they stood. */
@@ -555,6 +574,21 @@ export class SetupApi extends HttpApiGroup.make("setup")
       .middleware(Confirmed),
     /** The states of the European Union and the untaxed parts of them for which there is no rule yet, and a name for it. */
     HttpApiEndpoint.get("unionTaxRules", "/tax-rules/european-union", { success: UnionProposal, error }),
+    /** The usual rate of each member state of the European Union, as published for today. They are asked for at that moment. */
+    HttpApiEndpoint.get("publishedTaxRates", "/tax-rules/published-rates", {
+      success: Schema.Array(PublishedRate),
+      error,
+    }),
+    /** The company as the first step of a new installation asks for it: its details, its taxes and its look. */
+    HttpApiEndpoint.get("companyStart", "/first-steps/company", { success: CompanySoFar, error }),
+    /**
+     * Saves all of that at once. The rate becomes a tax rule for the country of the company, and `elsewhere` says which the
+     * other states of the European Union get.
+     */
+    HttpApiEndpoint.put("saveCompanyStart", "/first-steps/company", { payload: CompanyStart, error }).annotate(
+      NeedsOfStaff,
+      "settings.change",
+    ),
     /**
      * Says what private customers in the other member states pay. Each of these gets a rule with a published rate, its own or
      * that of the state of the operator, which it follows from then on, or private customers there can order nothing.

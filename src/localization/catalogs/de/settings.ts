@@ -32,6 +32,8 @@ export const settings: Messages["settings"] = {
   setting: {
     companyName: { label: "Name des Unternehmens" },
     companyEmail: { label: "E-Mail-Adresse des Unternehmens" },
+    companyPhone: { label: "Telefonnummer des Unternehmens" },
+    companyWebsite: { label: "Website des Unternehmens" },
     companyAddress: { label: "Adresse des Unternehmens" },
     companyAddressAbroad: { label: "Adresse in lateinischer Schrift", help: "Für alle, die eine andere Sprache lesen" },
     companyTaxId: { label: "Steuernummer" },
@@ -322,7 +324,7 @@ export const settings: Messages["settings"] = {
       label: "Verlängerung abgelaufener Domains",
       help: "Zur Gebühr der Endung, solange die Registry es zulässt",
     },
-    customersRelease: { label: "Übergabe von Domains durch Kundenkonten" },
+    customersRelease: { label: "Wechsel zu einem anderen Anbieter durch Kundenkonten" },
     customersRemove: { label: "Löschen von Domains durch Kundenkonten" },
     premiumDomains: {
       label: "Premium-Namen verkaufen",
@@ -356,7 +358,6 @@ export const settings: Messages["settings"] = {
     invoiceFormat: { label: "Rechnungsformat" },
     companyRegistration: { label: "Handelsregisternummer" },
     invoiceContact: { label: "Ansprechperson für Rechnungen" },
-    invoicePhone: { label: "Telefon für Rechnungen" },
     bankAccount: { label: "IBAN oder Kontonummer", help: "Leer: Konto der Banküberweisung" },
     bankCode: { label: "BIC" },
     bankAccountHolder: { label: "Zahlungsempfänger", help: "Leer: Name des Unternehmens" },

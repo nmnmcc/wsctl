@@ -12,9 +12,10 @@ import { ListedKind } from "#domain/Workbench";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
 import { queries } from "../../Client.ts";
-import { StaffRoute } from "../../routes.ts";
+import { ofNewTodo, StaffRoute } from "../../routes.ts";
 import { SavedViews } from "../../SavedViews.ts";
 import { Texts } from "../../Texts.ts";
+import { todosAsked } from "../../Viewed.ts";
 import { whoseOf } from "./Narrowing.ts";
 
 type Search = Extract<StaffRoute, { readonly _tag: "Queue" }>["search"];
@@ -33,7 +34,10 @@ class CountShown extends UiHttpApi.QueryService<CountShown>()("staff/CountShown"
 }) {}
 
 /** What the address asks for, as the server is asked for it. */
-export const askedOf = ({ assignee, ...search }: Omit<Search, "form" | "open" | "saving">) => ({
+export const askedOf = ({
+  assignee,
+  ...search
+}: Omit<Search, "form" | "open" | "saving" | keyof typeof ofNewTodo>) => ({
   ...search,
   ...whoseOf(assignee),
 });
@@ -90,14 +94,19 @@ const rare: ReadonlyArray<QueueKind> = [
 /** What the queue is asked, whatever stands in front of it. */
 export const listedIn = ({ search }: Extract<StaffRoute, { readonly _tag: "Queue" }>): ViewConditions => ({
   _tag: "Queue",
-  filter: askedOf(Struct.omit(search, ["before", "form", "open", "saving"])),
+  filter: askedOf(Struct.omit(search, ["before", "form", "open", "saving", ...Struct.keys(ofNewTodo)])),
+});
+
+const todosIn = ({ search }: Extract<StaffRoute, { readonly _tag: "Todos" }>): ViewConditions => ({
+  _tag: "Todos",
+  filter: Struct.omit(todosAsked(search), ["before"]),
 });
 
 export const Shelves = Html.component({
   name: "Shelves",
   props: Schema.Struct({
     route: Listing,
-    /** What the queue can be asked, for a view of it. */
+    /** What the list can be asked, for a view of it. */
     parts: Schema.optionalKey(Schema.Array(Part)),
   }),
   model: Schema.Null,
@@ -123,40 +132,47 @@ export const Shelves = Html.component({
         {
           label: words.messages.common.all,
           count: Option.getOrUndefined(
-            Option.map(counts, (all) => words.format.number(Number.sumAll(Array.map(all, Struct.get("entries"))))),
+            Option.map(counts, ({ waiting }) =>
+              words.format.number(Number.sumAll(Array.map(waiting, Struct.get("entries")))),
+            ),
           ),
           isCurrent: route._tag === "Queue" && now === undefined,
           href: StaffRoute.Queue.href({ search }),
         },
-        ...Array.flatMap(
-          Option.getOrElse(counts, () => []),
-          ({ count, kind }) =>
-            count === 0 && kind !== now && Array.contains(rare, kind)
-              ? []
-              : [
-                  {
-                    label: names(texts)[kind],
-                    count: words.format.number(count),
-                    isCurrent: kind === now,
-                    href:
-                      kind === "Todo"
-                        ? StaffRoute.Todos.href({
-                            search: "groupId" in search ? Struct.omit(search, ["groupId"]) : search,
-                          })
-                        : StaffRoute.Queue.href({ search: { ...search, kind } }),
-                  },
-                ],
+        ...Array.flatMap(Option.match(counts, { onNone: () => [], onSome: Struct.get("waiting") }), ({ count, kind }) =>
+          count === 0 && kind !== now && Array.contains(rare, kind)
+            ? []
+            : [
+                {
+                  label: names(texts)[kind],
+                  count: words.format.number(count),
+                  isCurrent: kind === now,
+                  href:
+                    kind === "Todo"
+                      ? StaffRoute.Todos.href({
+                          search: "groupId" in search ? Struct.omit(search, ["groupId"]) : search,
+                        })
+                      : StaffRoute.Queue.href({ search: { ...search, kind } }),
+                },
+              ],
         ),
-        { label: texts.titles.Done, isCurrent: route._tag === "Done", href: StaffRoute.Done.href() },
+        {
+          label: texts.titles.Done,
+          // Of today, as what was done on another day waits for nobody.
+          count: Option.getOrUndefined(Option.map(counts, ({ done }) => words.format.number(done))),
+          isCurrent: route._tag === "Done",
+          href: StaffRoute.Done.href(),
+        },
       ];
       return SavedViews(h, {
         props: {
           label: texts.titles.Queue,
           tabs,
           list: "Queue",
-          asked: route._tag === "Queue" ? listedIn(route) : null,
+          other: "Todos",
+          asked: route._tag === "Queue" ? listedIn(route) : route._tag === "Todos" ? todosIn(route) : null,
           parts,
-          saving: route._tag === "Queue" ? route.search.saving : undefined,
+          saving: route._tag === "Done" ? undefined : route.search.saving,
         },
       });
     },

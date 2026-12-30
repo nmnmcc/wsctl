@@ -17,7 +17,6 @@ export const billing: StaffTexts["billing"] = {
     search: "番号、顧客名、金額",
     hold: "保留",
     draft: "下書き",
-    drafts: "下書き",
     views: "一覧の区分",
     ended: (method: string) => `${method}（期限切れ）`,
     next: "予定",
@@ -34,6 +33,8 @@ export const billing: StaffTexts["billing"] = {
     noWay: "支払い方法なし",
     unmatched: "未照合の入金",
     worth: "合計（換算）",
+    since: "最も早い支払期限",
+    suspendsOn: "次の停止",
   },
   holding: {
     title: "保留にする",

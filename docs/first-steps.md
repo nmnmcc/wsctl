@@ -12,14 +12,17 @@ set there now, and beside the others stands the list of all of them. What you ch
 you press **Publish**, unless you take **Save and publish**, and every version of the rules [can be
 restored](operating.md#changing-the-settings).
 
-**Settings → First steps** is the short way. It lists the four steps without which no customer can come: the email
-address and the postal address of your company, a way for mails to leave, a way to pay, and a product. Each one asks for what
-it needs in front of the list, and leads to the next as soon as you save. Below them is what you may need later. Do not put off
-the [backups](operating.md#backups) among it for long. A step is done once there is what it is about, wherever you entered it, and
-one that you have begun says what it still lacks: a server counts once it has let wsctl in, and domain extensions once one of
-them has a price. Each says what there is of it by now, such as the names of the payment providers,
-and **Test mode** as long as one of them only pretends to take money. Until the four are done, those that are left stand at the top of
-**Settings**, and **Workbench → To do** reminds you of them.
+**Settings → First steps** is the short way. It lists the four steps without which no customer can come: your
+company with its address and its taxes, a way for mails to leave, a way to pay, and a product. Each has a page that asks for
+what it needs, with all steps beside it, and leads to the next as soon as you save. Below them is what you may need later. Do
+not put off the [backups](operating.md#backups) among it for long. A step is done once there is what it is about, wherever you
+entered it, and one that you have begun says what it still lacks: a server counts once it has let wsctl in, and domain extensions
+once one of them has a price. Each says what there is of it by now, such as the names of the payment providers, when that was saved
+the last time, and **Test mode** as long as one of them only pretends to take money.
+
+The pages for customers are not open yet: whoever comes reads that, and your email address once wsctl knows it. Staff who are
+signed in see them as they will be. As soon as the four steps are done, press **Open the store**. Until then **Workbench**
+begins with these steps, and those that are left stand at the top of **Settings**.
 
 Sign in at `/admin` first. Under your name there is **Sign-in and security**: set up two-step sign-in there before you
 enter the credentials of your servers.
@@ -50,8 +53,11 @@ If you sell to private customers in the European Union, or anywhere else where t
 
 ## 2. Taxes
 
-If you entered a rate when you set wsctl up, it is charged already, by a rule for your country. For everything else that you
-charge:
+If you entered a rate when you set wsctl up, it is charged already, by a rule for your country. The step **Company** has
+it with the rest that most companies need: whether you charge value added tax, at which rate, and whether prices include it. In the
+European Union you also say there whether buyers in other member states pay the rate of theirs, as they have to from a certain
+turnover on, or yours. wsctl makes the rules for that, and has them follow the rates that the states publish. For everything
+else that you charge:
 
 1. Switch on **Charge taxes** in **Settings → Taxes**. Decide about **Prices include taxes** there as well, before you
    enter prices, since it changes what a price means.
@@ -60,9 +66,9 @@ charge:
    below the rules shows what a private person and a company in some country pay for one of your products by them.
 
 If you are in the European Union, a rule for your own country is not enough, as private customers in the other member states
-would pay no taxes. **First steps** calls that missing until you have decided. **Add EU rules** does what you choose there: a rule
-for each member state with the rate that it publishes, which wsctl [keeps up to date](billing.md#rates-of-the-european-union), your
-own rate in all of them, or no sales to private customers there.
+would pay no taxes. **First steps** calls that missing until you have decided. The page of your company there asks for
+it, and so does **Add EU rules** among the tax rules: a rule for each member state with the rate that it publishes, which wsctl [keeps up
+to date](billing.md#rates-of-the-european-union), your own rate in all of them, or no sales to private customers there.
 
 Companies in another country can buy without your taxes, because they owe the tax themselves: the reverse charge. For
 that, switch on the authorities that know their numbers in **Settings → Tax authorities**. **VIES** knows those of the
@@ -70,7 +76,7 @@ European Union and Northern Ireland and needs nothing but the switch. **HMRC** k
 needs an [application of yours](integrations.md#tax-authorities) there. [Billing](billing.md#reverse-charge) says what
 follows.
 
-Who pays no taxes for another reason, such as a charity, gets **Tax-exempt** under **Terms** on their page. wsctl does
+Who pays no taxes for another reason, such as a charity, gets **Tax-exempt** under **Billing** on their page. wsctl does
 not decide that by itself.
 
 ## 3. Currencies
@@ -94,7 +100,8 @@ that customers send the money to. **Stripe** and **PayPal** need keys from there
 of each payment. Switch on **Offer to customers** and save. [Panels, registrars and
 payments](integrations.md#payment-providers) has the details.
 
-Begin with the test mode of the provider.
+Begin with the test mode of the provider. The step **Payment methods** has all providers in one list, with what each can do,
+and saves several at once.
 
 ## 6. A server
 
@@ -119,7 +126,8 @@ service is ready only then. It waits for them in **Workbench → To do**. With a
 
 1. Choose **New product** in **Products → Products**. Its **Name**, its **Type**, a **Product group** and one **Price**
    are enough. Above every field for prices stands whether they are written **with taxes** or **without** them, which **Prices
-   include taxes** in **Settings → Taxes** decides for all. From the page of the first steps it is in the store at once. From the list it begins as a
+   include taxes** in **Settings → Taxes** decides for all. The step **Products** asks for a description and for the price of
+   each billing cycle as well, and puts it on sale unless you choose otherwise. From the list it begins as a
    [draft](billing.md#changes-of-a-product), which only staff see until you press **Put on sale**. Groups are the sections
    of the store, and **New group** makes one together with the product. If a server of yours has a panel, choose it as well, and say what the plan is called
    there. In your other currencies the product costs as much by their exchange rate, until you enter prices of their
@@ -183,12 +191,16 @@ again on the page of that person. Nobody can give away permissions that they do 
 In **Settings → Departments**, give each department its address. For each person, choose whose tickets they see and
 [what they get mails about](mail.md#what-is-sent-and-to-whom), which they can change in their profile.
 
-In **Profile** everybody also chooses their name as one field, the language of the pages and of their mails, their
-time zone, their [signature](support.md#writing) and a picture, which stands for them above every page and in **Settings
+The menu of your own name at the top has all that is yours. It says with what you sign in, how many keys for programs you have, and
+whether wsctl is well. In **Profile** everybody also chooses their name as one field, the language of the pages and of their mails, their
+time zone, their [signature](support.md#writing), whether [single keys](operating.md#making-something) do something, and a picture, which stands for them above every page and in **Settings
 → Administrators**. Whether the pages are light or dark is chosen in the menu of the account, for each device, as what
 suits one screen may not suit another.
 
 ## 10. The first order
+
+Press **Open the store** on the page of the first steps, if you have not yet. The pages can be [closed
+again](customizing.md#close-the-pages-for-a-while) at any time.
 
 1. Open the store in a private window, at `/store`, put your product into the cart and go to the checkout. Fill in who you are
    as a new customer would: the order makes the account.
@@ -204,8 +216,8 @@ When everything is as it should be, put in the real keys of the payment provider
 
 ## Customers you already have
 
-If they are in another billing system, bring them [from there](moving-in.md), with their services, invoices, tickets and
-passwords. If there is none, or it lets nothing out, the way begins at the panels.
+If they are in another billing system, bring them [from there](moving-in.md), with what you sell, their services, invoices,
+tickets and passwords. If there is none, or it lets nothing out, the way begins at the panels.
 
 Their accounts on a panel that [lists them](integrations.md#panels) bring them in. Add the server in **Operations →
 Servers**, open it and choose **Account check**. wsctl asks the server for all its accounts, and shows a row for each

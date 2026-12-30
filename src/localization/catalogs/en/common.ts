@@ -125,6 +125,8 @@ const shape: Readonly<Record<Shape, string>> = {
 export const common = {
   details: "Details",
   all: "All",
+  /** A link beside the first few of something, which leads to them all. */
+  seeAll: "See all",
   new: "New",
   skip: "Skip to the content",
   menu: "Menu",
@@ -142,6 +144,7 @@ export const common = {
   notifications: "Notifications",
   signIn: "Sign in",
   signOut: "Sign out",
+  signOutThere: "Sign out",
   /** Of wsctl itself. */
   source: "Source code (AGPL)",
   save: "Save",
@@ -160,6 +163,11 @@ export const common = {
   /** Takes back what was just done. */
   undo: "Undo",
   undone: "Undone",
+  /** What was done, in the words of the button that was pressed. */
+  carriedOut: (deed: string) => `Done: ${deed}`,
+  /** What a switch does, by its name. */
+  turnOn: (name: string) => `Turn on “${name}”`,
+  turnOff: (name: string) => `Turn off “${name}”`,
   effects: "Effects",
   moreEffects: (count: string) => `${count} more`,
   /** What was to be paid some days ago. */
@@ -168,6 +176,12 @@ export const common = {
   about: (what: string, name: string) => `${what}: ${name}`,
   /** Beside a list, before the name of what is open now. It is only heard. */
   opened: "Opened",
+  /** What the numbers of a chart come to, each with the name of its bar. It is only heard. */
+  numbers: {
+    between: (least: string, there: string, most: string, then: string) =>
+      `Lowest ${least} (${there}), highest ${most} (${then})`,
+    alike: (value: string) => `The same everywhere: ${value}`,
+  },
   /** The places of things in an order that people make. */
   places: {
     name: "Order",

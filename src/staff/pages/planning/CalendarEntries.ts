@@ -4,9 +4,10 @@ import type { Html } from "effect/ui/html";
 
 import { Part } from "#components/Record";
 import type { Wording } from "#components/Words";
-import { CalendarEntry, CalendarKind, type DayEntries, type EventTime, foretold } from "#domain/Calendar";
+import { CalendarEntry, CalendarKind, type DayEntries, type EventTime } from "#domain/Calendar";
 import type { CalendarDate } from "#domain/CalendarDate";
 import { atMinute, type ClockTime } from "#domain/ClockTime";
+import { furthest } from "#domain/DailySchedule";
 import type { DailySubject } from "#domain/DailyWork";
 import type { CalendarEventId } from "#domain/Ids";
 import { Waiting } from "#domain/Workbench";
@@ -124,7 +125,7 @@ const said = (
       href:
         (subject === null ? null : objectPage(visit, subject)) ??
         (runId === null
-          ? StaffRoute.Automation.href({ search: { task, days: foretold } })
+          ? StaffRoute.Automation.href({ search: { task, days: furthest } })
           : StaffRoute.DailyRun.href({ params: { id: runId }, search: { task } })),
       at,
     }),

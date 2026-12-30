@@ -30,11 +30,13 @@ import {
   QuoteId,
   ServerId,
   ServiceId,
+  StaffNoteVersionId,
   TicketId,
   TodoId,
+  TodoStepId,
   TransactionId,
 } from "./Ids.ts";
-import { Task } from "./Job.ts";
+import { LeftTitle, Task } from "./Job.ts";
 import { Language } from "./Language.ts";
 import { LoggedValue } from "./Logged.ts";
 import { AccountMatter, Matter, RecordId, Related } from "./Matter.ts";
@@ -46,7 +48,7 @@ import { AccountEnding, PayoutSource } from "./Payouts.ts";
 import { DeliveryState } from "./Peppol.ts";
 import { Need } from "./Permission.ts";
 import { Rate } from "./Rate.ts";
-import { Device } from "./Sessions.ts";
+import { Device, SignUp } from "./Sessions.ts";
 import { BackupTime } from "./SiteBackups.ts";
 import { Span } from "./Spans.ts";
 import { StatementRhythm } from "./Statements.ts";
@@ -230,9 +232,18 @@ export type DomainChange = typeof DomainChange.Type;
 export const ProfileChange = changeOf(ProfilePart);
 export type ProfileChange = typeof ProfileChange.Type;
 
-/** Something that waits for the staff, by what they know it by. */
 /** The record that it is about is named, so that the history of that has it too. */
-const Todo = { todoId: TodoId, todo: Text, about: Schema.NullOr(Related) };
+const Todo = {
+  todoId: TodoId,
+  todo: Text,
+  /** What it is, if wsctl left it to the staff. */
+  left: Schema.optionalKey(LeftTitle),
+  about: Schema.NullOr(Related),
+};
+const Step = { ...Todo, stepId: TodoStepId, step: Text };
+/** From whom something went to whom, or that nobody had it or has it. */
+const Handed = { from: Schema.NullOr(LoggedValue.cases.Colleague), to: Schema.NullOr(LoggedValue.cases.Colleague) };
+/** Something that waits for the staff, by what they know it by. */
 const work = { kind: QueueKind, about: Schema.NullOr(Matter), subject: Text };
 
 export const Activity = Schema.TaggedUnion({
@@ -604,7 +615,8 @@ export const Activity = Schema.TaggedUnion({
   /** A campaign begins, rests, goes on or ends. */
   CampaignMoved: { name: Text, status: CampaignStatus },
 
-  AccountCreated: {},
+  /** With how somebody has signed up, if they were new. */
+  AccountCreated: { signUp: Schema.optionalKey(SignUp) },
   /** Its unpaid invoices and pending orders were cancelled. */
   AccountClosed: {},
   /** Staff have said when it closes and when its customer is erased. What goes on in it by itself has got an end by that. */
@@ -782,23 +794,26 @@ export const Activity = Schema.TaggedUnion({
   /** An administrator has begun to look at everything as a role does. */
   LookedAsRole: { name: Text },
   /** Something that waits for the staff was given to an administrator, or taken from one. */
-  WorkAssigned: { ...work, from: Schema.NullOr(Text), to: Schema.NullOr(Text) },
+  WorkAssigned: { ...work, ...Handed, entryId: RecordId },
   /** It was decided until when something that waits has to be done, or left to itself again. */
   WorkScheduled: { ...work, dueOn: Schema.NullOr(CalendarDate) },
   TodoAdded: Todo,
   TodoEdited: Todo,
   /** A to-do was given to an administrator, or taken from one. */
-  TodoHanded: { ...Todo, from: Schema.NullOr(Text), to: Schema.NullOr(Text) },
+  TodoHanded: { ...Todo, ...Handed },
   TodoDone: Todo,
   TodoReopened: Todo,
-  TodoStepDone: { ...Todo, step: Text },
-  TodoStepReopened: { ...Todo, step: Text },
+  TodoStepHanded: { ...Step, ...Handed },
+  TodoStepDone: Step,
+  TodoStepReopened: Step,
   TodoRemoved: Todo,
   RecordSaved: {
     record: RecordKind,
     name: Text,
     /** The ID of the record, by which its page finds the entry. Not every record has a page. */
     recordId: Schema.optionalKey(RecordId),
+    /** The ID of what it says since then, if what it said before is kept. */
+    versionId: Schema.optionalKey(StaffNoteVersionId),
   },
   /** A file that customers can have has got a version. */
   VersionReleased: { downloadId: DownloadId, name: Text, number: Schema.NullOr(Text) },

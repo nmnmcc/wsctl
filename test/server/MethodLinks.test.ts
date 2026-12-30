@@ -1,12 +1,12 @@
 /** Links with which somebody leaves a payment method for a customer, as staff have asked them for. */
 import { NodeHttpServer } from "@effect/platform-node";
 import { assert, layer } from "@effect/vitest";
-import { Array, Effect, Layer, Option, pipe, Redacted, Ref, String, Struct } from "effect";
+import { Array, Effect, Layer, Option, pipe, Redacted, Ref, Schema, String, Struct } from "effect";
 import { HttpEffect } from "effect/http";
 
 import * as Amount from "#domain/Amount";
 import type { CustomerId } from "#domain/Ids";
-import type { MethodLinkInput } from "#domain/MethodLinks";
+import { MethodLinkInput } from "#domain/MethodLinks";
 import { GatewayName } from "#domain/Modules";
 import { Email } from "#domain/Text";
 import { Actor } from "#server/Actor";
@@ -16,6 +16,7 @@ import * as Erasure from "#server/Erasure";
 import { Backend } from "#server/http/Backend";
 import * as Invoices from "#server/Invoices";
 import * as MethodLinks from "#server/MethodLinks";
+import type { Keeping } from "#server/modules/Gateway";
 import { ModuleError } from "#server/modules/ModuleError";
 import { inquiry, known, ofAccount } from "#server/Operation";
 import * as Payments from "#server/Payments";
@@ -44,6 +45,7 @@ const send = (customerId: CustomerId, values: Partial<MethodLinkInput> = {}) =>
       to: { _tag: "Owner" },
       days: 7,
       gateways: [stripe],
+      kinds: null,
       invoices: [],
       isFirst: true,
       isAutomatic: true,
@@ -176,6 +178,46 @@ layer(services, { buildPerTest: true })("A link for a payment method", (test) =>
       yield* back(token, note);
       assert.lengthOf(yield* methodsOf(id), 2);
       World.isWith(yield* Effect.flip(begin(token)), { _tag: "Refused", rule: "link_expired" });
+    }),
+  );
+
+  test.effect("lets only those kinds be left that staff have chosen of what the provider keeps", () =>
+    Effect.gen(function* () {
+      const { id } = yield* World.addCustomer();
+      const asked = yield* Ref.make<ReadonlyArray<Keeping["kinds"]>>([]);
+      const played = World.stripeAs((opened) => ({
+        ...opened,
+        kinds: () => Effect.succeed(["card", "ach"]),
+        keep: (keeping) =>
+          Effect.as(Ref.update(asked, Array.append(keeping.kinds)), { _tag: "Redirect", url: keeping.returnUrl }),
+      }));
+      assert.deepStrictEqual(yield* played(Payments.kindsFor(id)), [{ gateway: stripe, kinds: ["card", "ach"] }]);
+      const silent = World.stripeWith({
+        kinds: () => Effect.fail(new ModuleError({ reason: "Unreachable", detail: "Stripe does not answer." })),
+      });
+      assert.deepStrictEqual(yield* silent(Payments.kindsFor(id)), [], "then there is nothing to choose from");
+      yield* send(id, { kinds: ["ach"] });
+      yield* played(Effect.flatMap(lastToken, begin));
+      yield* send(id);
+      yield* played(Effect.flatMap(lastToken, begin));
+      assert.deepStrictEqual(yield* Ref.get(asked), [["ach"], undefined]);
+    }),
+  );
+
+  test.effect("is good for as many days as staff want, up to sixty", () =>
+    Effect.gen(function* () {
+      const { days } = MethodLinkInput.fields;
+      assert.deepStrictEqual(Array.map([0, 1, 10, 60, 61, 1.5], Schema.is(days)), [
+        false,
+        true,
+        true,
+        true,
+        false,
+        false,
+      ]);
+      const { id } = yield* World.addCustomer();
+      yield* send(id, { days: 10 });
+      World.isWith((yield* inquiry(ofAccount(id)(MethodLinks.view))).open ?? undefined, { until: "2025-01-25" });
     }),
   );
 

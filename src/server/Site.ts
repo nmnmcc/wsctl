@@ -170,7 +170,7 @@ export const payMethodsPage = (side: Side, id: CustomerId) =>
         Within,
         id,
       )
-    : link(() => StaffRoute.CustomerPayMethods.href({ params: { id } }));
+    : link(() => StaffRoute.CustomerBilling.href({ params: { id } }));
 
 /** Where customers sign in. */
 export const signInPage = link(() => CustomerRoute.SignIn.href());

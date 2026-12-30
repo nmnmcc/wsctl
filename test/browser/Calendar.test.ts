@@ -83,9 +83,11 @@ layer(services, {
       yield* asked(() => swap.click());
       yield* asked(() => form.getByLabel("Details").fill("The mail may be slow for some minutes."));
       const publish = form.getByLabel("Publish under “Network status”");
-      assert.strictEqual(yield* asked(() => publish.count()), 0);
+      assert.isTrue(yield* asked(() => publish.isDisabled()));
       yield* asked(() => form.getByLabel("Server").selectOption({ index: 1 }));
       yield* asked(() => publish.check());
+      // The mails go out at once, and again before it begins.
+      yield* asked(() => form.getByRole("heading", { name: "Effects" }).waitFor());
       yield* asked(() => form.getByRole("button", { name: "Save" }).click());
       yield* asked(() => form.waitFor({ state: "detached" }));
       yield* settled(page);
@@ -170,7 +172,7 @@ layer(services, {
           asked(() =>
             page.waitForResponse((one) => String.endsWith("/calendar-address")(one.url()) && one.status() === 200),
           ),
-          asked(() => page.getByRole("button", { name: "Show" }).click()),
+          asked(() => page.getByRole("button", { name: "Copy: iCal address" }).click()),
         ],
         { concurrency: "unbounded" },
       );
@@ -190,7 +192,7 @@ layer(services, {
       yield* asked(() => page.getByRole("alertdialog").getByRole("button", { name: "Revoke address" }).click());
       yield* asked(() => revoke.waitFor({ state: "detached" }));
       assert.strictEqual(yield* asked(() => page.getByText(href, { exact: true }).count()), 0);
-      yield* asked(() => page.getByRole("button", { name: "Show" }).waitFor());
+      yield* asked(() => page.getByRole("button", { name: "Copy: iCal address" }).waitFor());
       assert.strictEqual(yield* statusOf, 404);
       assert.deepStrictEqual(problems, []);
     }),

@@ -27,6 +27,30 @@ export const chosenIn = (values: Values) => ({
   ...Struct.pick(values, ["brandCorners", "brandPalette"]),
 });
 
+/** A colour as it is written, with what the browser has to choose one. */
+export const ColorField = <M, Whole extends object>(
+  h: Html.H<M>,
+  form: Fields.Parts<Whole>,
+  fields: Fields.Fields<M, Whole>,
+  { path, set, value }: Form.Cell<Color, Whole>,
+  labelled: Fields.Labelled,
+) => {
+  const color: Form.Cell<string, Whole> = {
+    path,
+    value,
+    // What is being typed is no colour yet, and the form says so.
+    set: (typed) => set(`#${String.replace(/^#/, "")(typed)}`),
+  };
+  return h.div.class("look-color").children(
+    form.written(h.input.class("look-color-chooser").attrs({ type: "color", "aria-label": labelled.label }), {
+      ...color,
+      path: `${path}Chooser`,
+      value: Option.getOrElse(colorIn(value), () => "#000000"),
+    }),
+    fields.text(color, labelled),
+  );
+};
+
 export const lookFields = <M>(
   h: Html.H<M>,
   { format, messages }: Wording,
@@ -38,7 +62,8 @@ export const lookFields = <M>(
   published: Color,
 ) => {
   const { look, settings } = texts.setup;
-  const { path, set, value } = fields.cell("brandColor");
+  const cell = fields.cell("brandColor");
+  const { set, value } = cell;
   const brand = brandIn(form.whole.value);
   /** How well the main colour can be read on a page, which is drawn with another one at night. */
   const contrastOn = (ground: Color, isDark: boolean) =>
@@ -46,25 +71,11 @@ export const lookFields = <M>(
       onNone: () => "–",
       onSome: (some) => `${format.decimal(Number.round(contrastOf(schemeOf(some, isDark).main, ground), 1))} : 1`,
     });
-  const color: Form.Cell<string, Values> = {
-    path,
-    value,
-    // What is being typed is no colour yet, and the form says so.
-    set: (typed) => set(`#${String.replace(/^#/, "")(typed)}`),
-  };
   return [
     fields.group(
       "colors",
       { label: settings.groups.colors },
-      h.div
-        .class("look-color")
-        .children(
-          form.written(
-            h.input.class("look-color-chooser").attrs({ type: "color", "aria-label": said("brandColor").label }),
-            { ...color, path: "brandColorChooser", value: Option.getOrElse(colorIn(value), () => "#000000") },
-          ),
-          fields.text(color, said("brandColor")),
-        ),
+      ColorField(h, form, fields, cell, said("brandColor")),
       value !== published &&
         h.div.class("row").children(
           h.span(look.published(published)),

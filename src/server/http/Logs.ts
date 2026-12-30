@@ -15,6 +15,7 @@ import { beyond } from "../database/Changes.ts";
 import * as Failures from "../Failures.ts";
 import * as Health from "../Health.ts";
 import * as Notices from "../Notices.ts";
+import * as Numbered from "../Numbered.ts";
 import { inquiry, operation } from "../Operation.ts";
 import * as Reports from "../Reports.ts";
 import * as Search from "../Search.ts";
@@ -63,6 +64,7 @@ export const OverviewLive = HttpApiBuilder.group(Api, "overview", (handlers) =>
     search: ({ query }) => inquiry(Search.find(query)),
     searchList: ({ query }) => inquiry(Search.list(query)),
     record: ({ params }) => inquiry(Search.record(params.kind, params.id)),
+    numbered: ({ params }) => inquiry(Numbered.find(params.kind, params.number)),
     history: ({ params, query }) => inquiry(Timeline.of(params.kind, params.id, query)),
     health: () => inquiry(Health.state),
     systems: () => inquiry(Systems.list),

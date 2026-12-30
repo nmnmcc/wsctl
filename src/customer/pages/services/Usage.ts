@@ -134,6 +134,7 @@ export const UsagePage = Html.component({
                     },
                     Columns(
                       h,
+                      words,
                       measures[shown].comesTo === "average" ? own.atMonthsEnd : own.inEachMonth,
                       Array.map(known(months, shown), ({ from, used }) => ({
                         label: format.monthInShort(from),

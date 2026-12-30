@@ -56,6 +56,7 @@ import * as tables from "./database/schema/index.ts";
 import { mail, mailStaff } from "./Jobs.ts";
 import { refuse } from "./Ledger.ts";
 import * as Logins from "./Logins.ts";
+import { countryOfAddress } from "./NetworkCountries.ts";
 import * as Offered from "./Offered.ts";
 import { asked, auditPerson, first, known, Office, office } from "./Operation.ts";
 import * as Tokens from "./security/Tokens.ts";
@@ -611,6 +612,7 @@ export const list = Effect.fn("Sessions.list")(function* (person: Person, here: 
   const found = yield* read
     .select({
       ...Struct.pick(getTableColumns(sessions), ["createdAt", "device", "expiresAt", "id", "ip", "seenAt"]),
+      country: countryOfAddress(sessions.ip),
       account: { id: customers.id, name: customers.name },
       isHere: sql<boolean>`${eq(sessions.digest, digest)}`,
     })
@@ -701,6 +703,7 @@ export const staffColumns = {
   digestHour: admins.digestHour,
   signature: admins.signature,
   afterAnswer: admins.afterAnswer,
+  singleKeys: admins.singleKeys,
   queueLook: admins.queueLook,
   picture: sql<PortraitId | null>`(select ${portraits.id} from ${portraits} where ${portraits.adminId} = ${admins.id})`,
 };

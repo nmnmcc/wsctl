@@ -28,7 +28,6 @@ import { decimalOf, written } from "#localization/Sheets";
 
 import { Basket, Change, changing, type Contents, empty } from "../../Basket.ts";
 import { OpenCart, toCart } from "../../CartSheet.ts";
-import * as Navigation from "../../Navigation.ts";
 import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
@@ -393,7 +392,7 @@ export const BulkSearch = Html.component({
             h.div.class("stack").children(
               Path(h, words, [
                 {
-                  label: Navigation.nameOf(texts, visit.session, "DomainSearch"),
+                  label: texts.titles.DomainSearch,
                   href: CustomerRoute.DomainSearch.href(),
                 },
               ]),

@@ -308,9 +308,11 @@ export const creditFor = (
   inclusive: boolean,
   lines: ReadonlyArray<Amount.Amount>,
 ): { readonly totals: Tax.Totals; readonly lines: ReadonlyArray<Amount.Amount> } => {
-  const tax1 = Amount.scale(left.tax1, amount, left.total);
-  const tax2 = Amount.scale(left.tax2, amount, left.total);
-  const subtotal = Amount.subtract(amount, Amount.sum(tax1, tax2));
+  // Both taxes are rounded as one, as each for itself could come to more than the amount.
+  const allTaxes = Amount.sum(left.tax1, left.tax2);
+  const taxes = Amount.scale(allTaxes, amount, left.total);
+  const [tax1 = Amount.zero, tax2 = Amount.zero] = Amount.shares(taxes, [left.tax1, left.tax2], allTaxes);
+  const subtotal = Amount.subtract(amount, taxes);
   const [taken, whole] = inclusive ? [amount, left.total] : [subtotal, left.subtotal];
   return { totals: { subtotal, tax1, tax2, total: amount }, lines: Amount.shares(taken, lines, whole) };
 };

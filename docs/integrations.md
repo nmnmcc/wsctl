@@ -1126,7 +1126,7 @@ like your own fields](fields.md#what-registries-ask), as far as the registrar of
 ### Leaving
 
 A domain of the United Kingdom goes to another provider without a transfer code: whoever has it hands it over to the tag of
-the new one. Customers can do that by themselves, unless you switch off **Handover of domains by customers**.
+the new one. Customers can do that by themselves, unless you switch off **Transfer to another provider by customers**.
 
 Some registrars delete a domain before it expires. At first only staff can do that, as nobody gets it back for sure. **Deletion of
 domains by customers** allows it to customers as well.
@@ -1606,6 +1606,9 @@ provider does not answer, what it told the last time stays, and what it says ins
 A dash stands where the provider does not tell. Under **In transit and held** is each payment at Stripe that cannot be paid
 out yet and each dispute that holds money, with the fee and a link to it in wsctl. Whoever may not see disputes sees
 of those only the reference.
+
+So that staff can choose [which kinds of payment method](billing.md#kept-payment-methods) a customer may leave, a restricted
+key has to be able to read the payment method configurations.
 
 A restricted key of Stripe has to be able to read the balance, its transactions, its settings and disputes. Without the
 first there is no balance at all, and without one of the others only what comes from it is missing. To know what Stripe

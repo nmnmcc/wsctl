@@ -12,5 +12,4 @@ export const home = {
   renewal: "Renewal",
   noTickets: "No open tickets",
   endsOn: (day: string) => `Ends on ${day}`,
-  allOffers: "All",
 };

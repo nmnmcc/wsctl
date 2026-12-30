@@ -13,17 +13,12 @@ import { Combobox } from "effect/ui/kit";
 import { Icon } from "#components/Icon";
 import { SentByKey } from "#components/SentByKey";
 import { Words } from "#components/Words";
-import { TimelineKind } from "#domain/Logs";
 import { isEnough, mostOfKind } from "#domain/Search";
-import { TemplateName } from "#domain/Templates";
-import { normalized } from "#domain/Unicode";
 
 import { queries } from "./Client.ts";
 import { going } from "./Going.ts";
 import { HitBadge, iconOfHit, kindNames, shown, summaryOf } from "./Hits.ts";
-import * as Navigation from "./Navigation.ts";
-import { reportsFor } from "./pages/reports/Listed.ts";
-import { describedIn } from "./Reports.ts";
+import { has, pagesFound } from "./PagesFound.ts";
 import { StaffRoute } from "./routes.ts";
 import { withCommand } from "./Shortcuts.ts";
 import { Texts } from "./Texts.ts";
@@ -44,17 +39,8 @@ const Message = UiSchema.TaggedEnum({
   Submitted: {},
 });
 
-/** What is compared in names of pages: neither capitals nor accents count. */
-const plain = (text: string) => pipe(normalized("NFKD")(text), String.replace(/\p{M}/gu, ""), String.toLowerCase);
-
-/** Whether a text has every word that someone has typed. */
-export const has = (search: string) => {
-  const words = Array.filter(String.split(/\s+/)(plain(search)), String.isNonEmpty);
-  return (text: string) => {
-    const whole = plain(text);
-    return Array.every(words, (word) => String.includes(word)(whole));
-  };
-};
+/** How many pages are offered at once. The page with all results has the others. */
+const mostPages = 5;
 
 export const SearchField = Html.component({
   name: "SearchField",
@@ -93,81 +79,18 @@ export const SearchField = Html.component({
   view: (h, { isOpen, text }) => {
     const { texts, visit, words } = h.reads;
     const { common } = words.messages;
-    const { search: own, titles } = texts;
+    const { search: own } = texts;
     const { found } = h.queries;
     const fits = has(text);
     const typed = String.trim(text);
     const system = visit.session?.system ?? null;
 
-    const pages =
-      visit.session === null || typed === ""
-        ? []
-        : pipe(
-            [
-              ...Array.flatMap(Navigation.sectionsFor(visit.session, visit.site), ({ area, icon, pages: open }) =>
-                Array.flatMap(open, (one) =>
-                  Array.map(Navigation.allOf(one), ({ href, tag }) => ({
-                    href,
-                    icon,
-                    label: texts.titles[tag],
-                    about: texts.frame.areas[area],
-                  })),
-                ),
-              ),
-              ...Array.flatMap(Navigation.setupFor(visit.session, visit.site), ({ places }) =>
-                Array.map(places, (place) => ({
-                  href: place.href,
-                  icon: place.icon,
-                  label: Navigation.placeName(texts, place),
-                  about: texts.frame.areas.setup,
-                })),
-              ),
-              ...Array.map(reportsFor(visit), (name) => ({
-                href: () => StaffRoute.Report.href({ params: { name } }),
-                icon: "report" as const,
-                label: describedIn(texts, words)(name).title,
-                about: titles.Reports,
-              })),
-              ...(visit.sees("Log")
-                ? Array.map(TimelineKind.literals, (kind) => ({
-                    href: () => StaffRoute.Log.href({ search: { kind } }),
-                    icon: "note" as const,
-                    label: texts.logs.views[kind],
-                    about: titles.Log,
-                  }))
-                : []),
-              ...(visit.sees("MailTemplates")
-                ? Array.map(TemplateName.literals, (message) => ({
-                    href: () => StaffRoute.MailTemplate.href({ params: { message } }),
-                    icon: "mail" as const,
-                    label: texts.templates.title[message],
-                    about: titles.MailTemplates,
-                  }))
-                : []),
-              ...Array.map(Navigation.ownFor(visit.session), ({ href, icon, tag }) => ({
-                href,
-                icon,
-                label: texts.titles[tag],
-                about: common.account,
-              })),
-            ],
-            Array.filter(({ label }) => fits(label)),
-            Array.dedupeWith((one, other) => one.href() === other.href()),
-            Array.take(5),
-            Array.map(({ about, href, icon, label }) => ({
-              value: href(),
-              label,
-              group: own.pages,
-              icon,
-              about,
-              state: null,
-            })),
-          );
+    const pages = pagesFound(texts, words, visit, text);
     const names = kindNames(texts);
     const show = shown(words);
     const kinds = isEnough(text) ? Option.getOrElse(AsyncResult.value(found), () => []) : [];
     /** Of each kind that has too many, nobody has counted more. */
-    const count = Number.sumAll(Array.map(kinds, Struct.get("count")));
+    const count = pages.length + Number.sumAll(Array.map(kinds, Struct.get("count")));
     const amount = words.format.number(count);
     const isWhole = Array.every(kinds, (kind) => kind.count < mostOfKind);
     const hits = pipe(
@@ -188,7 +111,19 @@ export const SearchField = Html.component({
       // Until the answer to the last letter is there, nothing is offered that it would not have.
       Array.filter(({ about, group, label }) => !found.waiting || fits(`${label} ${group} ${about}`)),
     );
-    const items = Array.dedupeWith([...pages, ...hits], (one, other) => one.value === other.value);
+    const best = pipe(
+      pages,
+      Array.take(mostPages),
+      Array.map(({ about, href, icon, name }) => ({
+        value: href,
+        label: name,
+        group: own.pages,
+        icon,
+        about,
+        state: null,
+      })),
+    );
+    const items = Array.dedupeWith([...best, ...hits], (one, other) => one.value === other.value);
     const of = new Map(Array.map(items, (item) => [item.value, item] as const));
     const said = found.waiting ? common.loading : isEnough(text) ? own.nothing : own.tooShort;
     const page = StaffRoute.Search.href(typed === "" ? {} : { search: { q: typed } });
@@ -196,7 +131,10 @@ export const SearchField = Html.component({
     return h.div.class("search").children(
       h.a
         .class("search-open")
-        .attrs({ href: page, "aria-keyshortcuts": "Control+K Meta+K /" })
+        .attrs({
+          href: page,
+          "aria-keyshortcuts": Array.join(["Control+K", "Meta+K", ...Array.fromNullishOr(visit.hinted("/"))], " "),
+        })
         .on("click", Message.Opened(), { preventDefault: true })
         .children(Icon(h, "search"), h.span(own.label), h.kbd(withCommand(texts, system, "K"))),
       h.dialog

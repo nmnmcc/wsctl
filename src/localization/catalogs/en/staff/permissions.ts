@@ -22,7 +22,7 @@ export const permissions = {
     billing: "Billing",
     services: "Services and domains",
     support: "Support",
-    catalog: "Catalog",
+    catalog: "Catalogue",
     content: "Content",
     reports: "Reports",
     settings: "Settings",

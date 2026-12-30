@@ -30,7 +30,6 @@ import { HostName } from "#domain/Text";
 import { refusalText } from "#localization/Refusals";
 
 import { Agreement } from "../../Agreement.ts";
-import * as Navigation from "../../Navigation.ts";
 import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
@@ -486,7 +485,7 @@ export const RenewNames = Html.component({
               Path(h, words, [
                 session === null
                   ? {
-                      label: Navigation.nameOf(texts, session, "DomainSearch"),
+                      label: titles.DomainSearch,
                       href: CustomerRoute.DomainSearch.href(),
                     }
                   : { label: titles.Domains, href: CustomerRoute.Domains.href() },
