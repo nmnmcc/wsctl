@@ -1,18 +1,24 @@
 /** What everything that is new in a cart costs, with what a promotion and bundles take off it. */
 import { Array, Effect, Number, Predicate, Result, Struct } from "effect";
 
+import * as Amount from "#domain/Amount";
 import type * as CalendarDate from "#domain/CalendarDate";
+import type * as Cycle from "#domain/Cycle";
+import type { Adjustment } from "#domain/Decisions";
 import type { ProductId } from "#domain/Ids";
 import type { PromotionCode } from "#domain/Promotions";
 import * as Tax from "#domain/Tax";
 import { extensionOf } from "#domain/Text";
 
 import * as BundlePrices from "./BundlePrices.ts";
+import type { Content } from "./Invoices.ts";
 import { refuse } from "./Ledger.ts";
+import type { Item, Matters } from "./modules/Decider.ts";
 import { Office } from "./Operation.ts";
 import * as Pricing from "./Pricing.ts";
 import * as Stock from "./Stock.ts";
 import * as TemporaryAddresses from "./TemporaryAddresses.ts";
+import type { Wording } from "./Wording.ts";
 
 /** What somebody wants to have, at the prices of the catalogue or at others. */
 export interface WantedCart {
@@ -26,6 +32,8 @@ export interface WantedCart {
   readonly bundles?: ReadonlyArray<BundlePrices.Bundle>;
   /** What its bundles took off when that was agreed. */
   readonly held?: ReadonlyArray<BundlePrices.HeldBundle>;
+  /** What is added to it or taken off, if that is decided already. */
+  readonly adjustments?: ReadonlyArray<Adjustment>;
 }
 
 /** How many of a product there are among some. */
@@ -36,6 +44,86 @@ const countIn = (items: ReadonlyArray<Stock.Counted>, id: ProductId) =>
       Struct.get("quantity"),
     ),
   );
+
+/** The services that come of an entry, in the order in which they are recorded: each of them with its add-ons. */
+const servicesOf = (item: Pricing.PricedItem): ReadonlyArray<Pricing.PricedService> =>
+  Array.flatten(Array.replicate([item, ...item.addons], item.services));
+
+/** Something in a cart that a share of an adjustment is for, with what it costs at first. */
+export interface Place extends Tax.Line {
+  readonly name: string;
+  readonly period: Cycle.Period | undefined;
+}
+
+/** What is said of a share of an adjustment. */
+export type Share = Content & { readonly kind: "adjustment" };
+
+/**
+ * Divides what is added to a cart or taken off it among the things in it, by what each costs at first, and gives each its
+ * own. So each share has the tax of what it is for, and whoever gives one thing back gets back what was paid for that.
+ * Nothing comes to less than nothing, as long as no more is taken off than all of it costs.
+ */
+export const shared = (
+  adjustments: ReadonlyArray<Adjustment>,
+  places: ReadonlyArray<Place>,
+  { messages, translate }: Pick<Wording, "messages" | "translate">,
+): ReadonlyArray<ReadonlyArray<Share>> =>
+  Array.reduce(
+    adjustments,
+    Array.map(places, (): ReadonlyArray<Share> => []),
+    (before, { amount: whole, reason }) => {
+      const costs = Array.zipWith(places, before, ({ amount }, own) =>
+        Amount.sumAll([amount, ...Array.map(own, Struct.get("amount"))]),
+      );
+      const isFree = Array.every(costs, (cost) => cost === 0);
+      // What is added to things that cost nothing is divided equally.
+      const parts = Amount.allocate(whole, isFree ? Array.map(costs, () => 1) : costs);
+      return Array.map(
+        Array.zip(Array.zip(places, before), parts),
+        ([[{ name, period, taxable, taxClassId }, own], amount]) => {
+          if (amount === 0) return own;
+          const description = messages.invoice.adjustment(translate(reason), name);
+          return [...own, { kind: "adjustment", description, amount, taxable, taxClassId, period } as const];
+        },
+      );
+    },
+  );
+
+/** What plugins are told of a cart, whose parts have their prices already. */
+const matterOf = (
+  {
+    domains,
+    places,
+    products,
+    promotion,
+  }: {
+    readonly products: ReadonlyArray<Pricing.PricedItem>;
+    readonly domains: ReadonlyArray<Pricing.PricedDomain>;
+    readonly places: ReadonlyArray<Place>;
+    readonly promotion: Pricing.Promotion | undefined;
+  },
+  { taxes: { inclusive } }: Pricing.Buyer,
+): Matters["Cart"] => ({
+  items: [
+    ...Array.flatMap(products, (item) =>
+      Array.map([item, ...item.addons], ({ firstAmount, product, quantity }): Item => ({
+        _tag: "Product",
+        product: product.id,
+        quantity: quantity * item.services,
+        amount: Amount.times(firstAmount, item.services),
+      })),
+    ),
+    ...Array.map(domains, ({ extras, firstAmount, item: { name, years } }): Item => ({
+      _tag: "Domain",
+      name,
+      years,
+      amount: Amount.sumAll([firstAmount, ...Array.map(extras, ({ line }) => line.amount)]),
+    })),
+  ],
+  sum: Amount.sumAll(Array.map(places, Struct.get("amount"))),
+  inclusive,
+  promotion: promotion?.code ?? null,
+});
 
 /** What lowers the price of an entry of a cart, by its place in that. */
 interface Reducing {
@@ -48,8 +136,12 @@ const byNothing: Reducing = { ofProduct: () => () => undefined, ofDomain: () => 
 /**
  * Prices what is new in a cart, as far as it can be ordered, and sums it up with the lines for what is renewed. Whatever
  * cannot be ordered says why.
+ *
+ * What a plugin decides about a product or a domain takes the place of what the catalogue says. A bundle, or else a promotion,
+ * comes off that, and then the discount of the customer's group. What plugins make of the whole cart comes last.
  */
-export const quoted = Effect.fn("CartPricing.quoted")(function* (
+export const quotedBy = Effect.fn("CartPricing.quotedBy")(function* (
+  deciders: Pricing.Deciders,
   given: WantedCart,
   buyer: Pricing.Buyer,
   renewed: ReadonlyArray<Tax.Line>,
@@ -74,14 +166,21 @@ export const quoted = Effect.fn("CartPricing.quoted")(function* (
   const premiums = yield* Pricing.premiumsOf(given.domains, buyer);
   const pricedBy = Effect.fnUntraced(function* ({ ofDomain, ofProduct }: Reducing) {
     const products = yield* Effect.forEach(given.products, (item, index) =>
-      Pricing.pricedItem(item, found, countsOf, isNamable, buyer, ofProduct(index)).pipe(
+      Pricing.pricedItem(item, found, countsOf, isNamable, buyer, ofProduct(index), deciders).pipe(
         Pricing.judged(`products.${index}`),
       ),
     );
     const domains = yield* Effect.forEach(given.domains, (item, index) =>
-      Pricing.pricedDomain(extensions, premiums, item, buyer, ofDomain(index), Array.getSuccesses(products)).pipe(
-        Pricing.judged(`domains.${index}`),
-      ),
+      Pricing.pricedDomain(
+        extensions,
+        premiums,
+        item,
+        buyer,
+        ofDomain(index),
+        Array.getSuccesses(products),
+        deciders,
+        given.domains.length,
+      ).pipe(Pricing.judged(`domains.${index}`)),
     );
     return { products, domains };
   });
@@ -90,7 +189,12 @@ export const quoted = Effect.fn("CartPricing.quoted")(function* (
   const bundles = Array.isReadonlyArrayEmpty(sets)
     ? []
     : yield* Effect.flatMap(pricedBy(byNothing), ({ domains, products }) =>
-        BundlePrices.priced(sets, { domains, products: Array.zip(given.products, products) }, buyer, on, given.bundles),
+        BundlePrices.priced(sets, { domains, products: Array.zip(given.products, products) }, buyer, {
+          on,
+          known: given.bundles,
+          deciders,
+          togetherOf: (id) => countsOf(id).wanted,
+        }),
       );
   const held = given.held ?? BundlePrices.standingIn(bundles);
   // Whoever has the price of a bundle gets nothing else off its parts.
@@ -102,7 +206,7 @@ export const quoted = Effect.fn("CartPricing.quoted")(function* (
   );
   const products = Array.getSuccesses(eachProduct);
   const domains = Array.getSuccesses(eachDomain);
-  const services = Array.flatMap(products, (item) => [item, ...item.addons]);
+  const services = Array.flatMap(products, servicesOf);
   const isUsed = Array.some(
     [...services, ...domains],
     ({ firstDiscount, reduction }) => firstDiscount > 0 && reduction?.bundle === null,
@@ -127,13 +231,36 @@ export const quoted = Effect.fn("CartPricing.quoted")(function* (
       Pricing.judged("promotion"),
     );
   });
+  const places = [
+    ...Array.map(services, ({ firstAmount, period, product }): Place => ({
+      name: buyer.wording.translate(product.name),
+      amount: firstAmount,
+      ...Struct.pick(product, ["taxable", "taxClassId"]),
+      period,
+    })),
+    ...Array.flatMap(domains, ({ extras, item, line }) => {
+      const name = buyer.wording.format.host(item.name);
+      return Array.map([line, ...Array.map(extras, Struct.get("line"))], (one): Place => ({ ...one, name }));
+    }),
+  ];
+  // They decide about what is left once every part has its price, whatever has lowered that.
+  const adjustments =
+    given.adjustments ??
+    (Array.isReadonlyArrayEmpty(places)
+      ? []
+      : yield* deciders.cart(matterOf({ products, domains, places, promotion }, buyer)));
+  const shares = shared(adjustments, places, buyer.wording);
   const lines = [
-    ...Array.flatMap(products, Pricing.linesOf),
+    ...Array.flatMap(services, Struct.get("lines")),
     ...Array.flatMap(domains, ({ extras, line }) => [line, ...Array.map(extras, Struct.get("line"))]),
+    ...Array.flatten(shares),
     ...renewed,
   ];
   const totals = Tax.compute(buyer.taxes, lines);
   return {
+    adjustments,
+    /** What of the adjustments each thing gets: the services in the order in which they are recorded, then each domain and its extras. */
+    shares,
     products: eachProduct,
     domains: eachDomain,
     promotion: yield* unused,
@@ -144,6 +271,10 @@ export const quoted = Effect.fn("CartPricing.quoted")(function* (
     taxInclusive: buyer.taxes.inclusive,
   };
 });
+
+/** The same by what the plugins in use decide. */
+export const quoted = (given: WantedCart, buyer: Pricing.Buyer, renewed: ReadonlyArray<Tax.Line>) =>
+  Effect.flatMap(Pricing.decidersFor(buyer), (deciders) => quotedBy(deciders, given, buyer, renewed));
 
 /** Prices a cart that is ordered as a whole or not at all. */
 export const cart = Effect.fn("CartPricing.cart")(function* (...wanted: Parameters<typeof quoted>) {

@@ -33,10 +33,12 @@ export type OwnFees = typeof OwnFees.Type;
 /** Without them it costs what the catalogue says. */
 const fees = Schema.NullOr(OwnFees).pipe(usually(null));
 
+export const SoldAddon = Schema.Struct({ ...CartAddon.fields, fees });
+
 export const SoldProduct = Schema.Struct({
   ...Struct.omit(CartProduct.fields, ["bundled"]),
   fees,
-  addons: extrasOf(Schema.Struct({ ...CartAddon.fields, fees })).pipe(usually([])),
+  addons: extrasOf(SoldAddon).pipe(usually([])),
 });
 export type SoldProduct = typeof SoldProduct.Type;
 

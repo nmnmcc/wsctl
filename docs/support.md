@@ -361,7 +361,7 @@ a day, of the types and the size that you accept in tickets. Staff who want to h
 each of them.
 
 What staff add can be of any type, up to the **Maximum size of downloads** in the settings. Files of accounts lie
-where the other files of wsctl lie, and can have [a bucket of their own](operating.md#where-files-are-kept).
+where the other files of wsctl lie, and can have [a file store of their own](operating.md#where-files-are-kept).
 
 ## Changing what is there
 

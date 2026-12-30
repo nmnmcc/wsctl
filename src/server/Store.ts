@@ -1064,5 +1064,5 @@ export const quote = Effect.fn("Store.quote")(function* (cart: Cart, visitor: Vi
   const rule = WithdrawalRights.ruleOf(settings, who);
   const quoted = yield* CartQuotes.quoteOf(cart, renewals, buyer, currency, taxId, seesCredit, rule);
   if (!isUndecided) yield* noteRefusal(quoted.promotion);
-  return { ...quoted, taxedIn: buyer.country } satisfies CartQuote;
+  return { ...quoted, taxedIn: buyer.taxedIn } satisfies CartQuote;
 });

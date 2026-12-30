@@ -142,7 +142,7 @@ const settle = Effect.fnUntraced(function* (id: CustomerId, { text }: TaxId.VatN
 const answerTo = Effect.fnUntraced(function* (number: TaxId.VatNumber, customerId: CustomerId | null) {
   const name = yield* Modules.authorityFor(number.prefix);
   if (Option.isNone(name)) return Option.none<Answer>();
-  const authority = yield* Modules.authority(name.value);
+  const authority = yield* Modules.ifInUse("authority", name.value);
   if (Option.isNone(authority)) return Option.none<Answer>();
   const { now, settings } = yield* office;
   const own = TaxId.read(settings.companyTaxId);

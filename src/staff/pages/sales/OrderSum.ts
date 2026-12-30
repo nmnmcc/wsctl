@@ -113,6 +113,14 @@ export const OrderSum = <M>(
             lacks: null,
           },
         ]),
+    ...(quote === null
+      ? []
+      : Array.map(quote.adjustments, ({ amount, reason }) => ({
+          name: reason,
+          details: [],
+          amount: words.format.money({ amount, currency: quote.currency }),
+          lacks: null,
+        }))),
     ...Array.map(parts, ({ label, value }) => ({ name: label, details: [], amount: value, lacks: null })),
   ];
   const failure = quoted === null ? Option.none() : AsyncResult.error(quoted);

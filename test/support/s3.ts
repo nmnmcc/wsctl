@@ -8,7 +8,7 @@ import { Array, Context, DateTime, Effect, HashMap, Layer, Option, Order, pipe, 
 import { Digest, type Mac } from "effect/crypto";
 import { HttpClient, type HttpClientRequest, HttpClientResponse } from "effect/http";
 
-import { sign } from "#server/stores/Signature";
+import { sign } from "../../plugins/s3/src/Signature.ts";
 
 /** The keys that the store knows. */
 export const keys = { accessKey: "wsctl-test", secretKey: Redacted.make("not so secret") };
@@ -86,8 +86,11 @@ const isSigned = Effect.fnUntraced(function* (
   return authorization === request.headers["authorization"];
 });
 
-/** A client that leads every request to the store, whatever its address. */
-export const client = Effect.gen(function* () {
+/** The hosts at which buckets of tests are. */
+const isHost = (host: string) => /^(?:[\w-]+\.)?s3\.[\w-]+\.example$|^minio\.example:9000$/u.test(host);
+
+/** A client that leads the requests to its hosts to the store, and all others to another client. */
+export const beside = Effect.fnUntraced(function* (others: HttpClient.HttpClient) {
   const { isDown, objects, uploads } = yield* ObjectStore;
   const services = yield* Effect.context<Digest.Digest | Mac.Mac>();
 
@@ -173,11 +176,13 @@ export const client = Effect.gen(function* () {
   });
 
   return HttpClient.make((request, url) =>
-    answer(request, url).pipe(
-      Effect.map(({ body, headers, status }) =>
-        HttpClientResponse.fromWeb(request, new Response(status === 204 ? null : body, { status, headers })),
-      ),
-      Effect.provideContext(services),
-    ),
+    isHost(url.host)
+      ? answer(request, url).pipe(
+          Effect.map(({ body, headers, status }) =>
+            HttpClientResponse.fromWeb(request, new Response(status === 204 ? null : body, { status, headers })),
+          ),
+          Effect.provideContext(services),
+        )
+      : others.execute(request),
   );
 });

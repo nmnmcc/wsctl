@@ -479,7 +479,7 @@ const Returning = Schema.Struct({
 
 /** All that is paid for the periods that begin within twelve months, the first ones included. */
 const FirstYear = Schema.Struct({
-  /** Each line of the quote in the same order, with its renewals. */
+  /** Each line of the quote in the same order, with its renewals, and what is added to the order or taken off it. */
   items: Schema.Array(Schema.Struct(Struct.pick(QuotedLine.fields, ["name", "amount"]))),
   /** What a promotion and bundles take off all of them. */
   off: Amount,
@@ -554,6 +554,8 @@ export const CartQuote = Schema.Struct({
       ...refusal,
     }),
   ),
+  /** What the rules of the operator add to the order or take off it as a whole, and why. It is negative if they take something off. */
+  adjustments: Schema.Array(Schema.Struct({ reason: Schema.String, amount: Amount })),
   /** Less the taxes, if the prices contain them. */
   subtotal: Amount,
   taxes: Schema.Array(Charged),

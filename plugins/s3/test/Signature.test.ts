@@ -3,11 +3,13 @@
  * "Signature Calculations for the Authorization Header: Transferring Payload
  * in a Single Chunk", with their keys, their day and their bucket.
  */
-import { NodeCrypto } from "@effect/platform-node";
 import { assert, layer } from "@effect/vitest";
-import { DateTime, Effect, Redacted } from "effect";
+import { DateTime, Effect, Layer, Redacted } from "effect";
+import { Digest, Mac, SecureRandom } from "effect/crypto";
 
-import { emptyPayload, encoded, sign, type Unsigned } from "#server/stores/Signature";
+import { emptyPayload, encoded, sign, type Unsigned } from "../src/Signature.ts";
+
+const crypto = Layer.merge(Digest.layerWebCrypto, Mac.layerWebCrypto.pipe(Layer.provide(SecureRandom.layerWebCrypto)));
 
 const keys = {
   accessKey: "AKIAIOSFODNN7EXAMPLE",
@@ -21,7 +23,7 @@ const authorizationOf = (request: Omit<Unsigned, "host">) =>
 
 const credential = "AWS4-HMAC-SHA256 Credential=AKIAIOSFODNN7EXAMPLE/20130524/us-east-1/s3/aws4_request";
 
-layer(NodeCrypto.layer)("Signatures of requests to object stores", (test) => {
+layer(crypto)("Signatures of requests to object stores", (test) => {
   test.effect("are those of the example that reads ten bytes of an object", () =>
     Effect.gen(function* () {
       const authorization = yield* authorizationOf({

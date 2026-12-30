@@ -11,7 +11,7 @@ import type { Scope } from "#domain/Applications";
 import type { JournalColumn } from "#domain/Books";
 import type { CalculationColumn } from "#domain/Calculation";
 import type { CampaignStatus } from "#domain/Campaigns";
-import type { CaptchaKind, CaptchaPlace } from "#domain/Captcha";
+import type { CaptchaPlace } from "#domain/Captcha";
 import type { OwnCorrectionColumn } from "#domain/Corrections";
 import type { CreditCause, CreditKind, CreditReason } from "#domain/Credit";
 import type { DataPart } from "#domain/CustomerData";
@@ -158,6 +158,8 @@ export interface InvoiceWords {
   readonly promotion: (code: string, name: string) => string;
   /** What a bundle takes off one of its parts. */
   readonly bundle: (bundle: string, name: string) => string;
+  /** What a plugin has added to a cart or taken off it, for one of the things in it. */
+  readonly adjustment: (reason: string, name: string) => string;
   readonly registration: (domain: string, years: Count) => string;
   readonly transfer: (domain: string, years: Count) => string;
   readonly renewal: (domain: string, years: Count) => string;
@@ -451,7 +453,6 @@ export interface Vocabulary {
   readonly term: Names<Term>;
   readonly contactState: Names<ContactState>;
   readonly providerKind: Names<ProviderKind>;
-  readonly captchaKind: Names<CaptchaKind>;
   readonly captchaPlace: Names<CaptchaPlace>;
   readonly scope: Names<Scope>;
   readonly panelPage: Names<PanelPage>;

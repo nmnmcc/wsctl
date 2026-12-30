@@ -140,6 +140,7 @@ const places: Readonly<Record<Task, Place | null>> = {
   compensate: null,
   reimburse: null,
   assess: connected("assessor"),
+  earn: connected("decider"),
   renewForOther: null,
   push: null,
 };

@@ -96,7 +96,6 @@ layer(NodeServices.layer)("Secrets", (it) => {
         "services.ssh_key",
         "settings.key",
         "signing_keys.public_key",
-        "stores.access_key",
         "tax_classes.code",
         // They say which record it is.
         "merger_records.key",

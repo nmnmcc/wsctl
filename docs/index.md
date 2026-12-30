@@ -44,8 +44,9 @@ If you come from another billing system, look here first.
   the past, payments, tickets, canned replies, news and passwords [come along](moving-in.md), of a HostBill and a FOSSBilling without
   the products, promotions, replies and news.
   Kept payment methods and files do not. Reading them was never tried with a real one, and no other system is read by itself.
-- **Plugins bring what wsctl speaks to, and no pages.** A panel, a registrar, a payment provider, a tax authority or an
-  access point that is missing can be [added](plugins.md) without a change of wsctl, and a plugin can act on what happens, or tell your CRM of it.
+- **Plugins bring what wsctl speaks to and rules of your own, and no pages.** A panel, a registrar, a payment provider, a tax authority or an
+  access point that is missing can be [added](plugins.md) without a change of wsctl. A plugin can decide what something costs or whether a suspension waits,
+  act on what happens, or tell your CRM of it.
   It cannot add a page, a command or a part of a page, and there are no templates. The [look, the words, the menu and the
   start page](customizing.md) are set up on the pages. The order of what is on any other page cannot be changed.
 - **It reads mailboxes by IMAP, not by POP3**, and sends through SMTP, also at Google, Mailgun, SendGrid and SparkPost. Only at
@@ -69,8 +70,8 @@ If you come from another billing system, look here first.
 - **Its [bundles](billing.md#bundles) are for the store.** Customers order them there. Staff cannot put one into an order that they
   place for a customer, and send its link instead.
 - **It is not released yet.** Until version 0.1.0 is out, you run it [from the source](installation.md#from-the-source).
-- **Its backups are no restore by button.** wsctl makes them every day and keeps them on a server, in a bucket or in a directory, but
-  [restoring one](operating.md#restore) is done by hand, and files in buckets are not in them.
+- **Its backups are no restore by button.** wsctl makes them every day and keeps them on a server, in a file store or in a directory, but
+  [restoring one](operating.md#restore) is done by hand, and files that lie in file stores are not in them.
 - **It speaks OpenID Connect, and neither SAML nor LDAP.** With that customers sign in with Google, Microsoft, GitHub or [another
   service](security.md#with-other-services), and staff with [the account of your
   company](security.md#staff-with-the-account-of-your-company). It learns of a colleague who has left when they sign in the

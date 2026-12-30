@@ -142,6 +142,7 @@ const serviceEntry = (
 /** A domain, and each of its extras. */
 const domainEntries = (
   {
+    decided,
     extras,
     firstAmount,
     firstDiscount,
@@ -180,6 +181,7 @@ const domainEntries = (
                   messages.invoice.includedWith(wording.translate(inclusion.product.name)),
                   messages.vocabulary.inclusionTerm[inclusion.lasts],
                 ]),
+            ...(decided === null ? [] : [wording.translate(decided.reason)]),
           ],
           amount: Amount.sum(firstAmount, firstDiscount),
           isBundled: bundle !== null,
@@ -285,7 +287,7 @@ const laterOf = (entries: ReadonlyArray<Entry>, policy: Tax.Policy): CartQuote["
 /** All that is paid for the periods that begin within a year, and when. */
 const yearOf = (
   entries: ReadonlyArray<Entry>,
-  { taxes, totals }: Pick<Renewals.QuotedCart, "taxes" | "totals">,
+  { adjustments, taxes, totals }: Pick<Renewals.QuotedCart, "adjustments" | "taxes" | "totals">,
   { taxes: policy, wording }: Pricing.Buyer,
   today: CalendarDate.CalendarDate,
 ): CartQuote["year"] => {
@@ -313,13 +315,16 @@ const yearOf = (
   const payments = [{ day: today, total: totals.total, taxes }, ...later];
   const offLater = Amount.sumAll(Array.map(renewals, Struct.get("off")));
   return {
-    items: Array.flatMap(entries, ({ lines }, entry) => {
-      const again = Array.filter(renewals, (one) => one.entry === entry);
-      return Array.map(lines, ({ amount, name }, line) => ({
-        name,
-        amount: line === 0 ? Amount.sumAll([amount, ...Array.map(again, Struct.get("price"))]) : amount,
-      }));
-    }),
+    items: [
+      ...Array.flatMap(entries, ({ lines }, entry) => {
+        const again = Array.filter(renewals, (one) => one.entry === entry);
+        return Array.map(lines, ({ amount, name }, line) => ({
+          name,
+          amount: line === 0 ? Amount.sumAll([amount, ...Array.map(again, Struct.get("price"))]) : amount,
+        }));
+      }),
+      ...Array.map(adjustments, ({ amount, reason }) => ({ name: wording.translate(reason), amount })),
+    ],
     off: Amount.sumAll([offLater, ...Array.map(entries, Struct.get("off"))]),
     taxes: pipe(
       Array.flatMap(payments, Struct.get("taxes")),
@@ -496,6 +501,10 @@ export const quoteOf = Effect.fn("CartQuotes.quoteOf")(function* (
       ...Struct.pick(bundle, ["bundleId", "name", "set", "slug"]),
       off: offBy(BundlePrices.keyOf(bundle)),
       refusal: Result.match(parts, { onFailure: reasonOf, onSuccess: () => null }),
+    })),
+    adjustments: Array.map(cart.adjustments, ({ amount, reason }) => ({
+      reason: buyer.wording.translate(reason),
+      amount,
     })),
     subtotal: totals.subtotal,
     taxes,

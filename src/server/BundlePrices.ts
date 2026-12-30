@@ -217,6 +217,16 @@ const divided = (sum: Amount.Amount, components: ReadonlyArray<Component>): Read
   });
 };
 
+/** What the price of a bundle depends on beside its parts. */
+interface Circumstances {
+  readonly on: CalendarDate.CalendarDate;
+  /** The bundles that count in any case, if they are known already. */
+  readonly known: ReadonlyArray<Bundle> | undefined;
+  readonly deciders: Pricing.Deciders;
+  /** How many of a product are ordered at once, which a decider may go by. */
+  readonly togetherOf: (id: ProductId) => number;
+}
+
 /** What is in a cart, with what each costs without any bundle. */
 interface AtList {
   readonly products: ReadonlyArray<
@@ -236,14 +246,18 @@ const ofProduct = Effect.fnUntraced(function* (
   item: Pricing.PricedItem,
   index: number,
   buyer: Pricing.Buyer,
+  { deciders, togetherOf }: Pick<Circumstances, "deciders" | "togetherOf">,
 ) {
-  const bare = yield* Pricing.list(item.product, buyer, {
-    ...Struct.pick(content, ["choices", "quantity"]),
-    cycle: item.cycle,
+  const { cycle, product, quantity } = item;
+  const listed = yield* Pricing.list(product, buyer, { choices: content.choices, cycle, quantity });
+  const bare = yield* Pricing.decide(listed, product, deciders, buyer, {
+    addonOf: null,
+    service: null,
+    together: togetherOf(product.id),
   });
-  const costing = ({ product }: Pricing.PricedService, fees: Discount.Fees): Component => ({
-    of: { _tag: "Product", index, productId: product.id },
-    ...Struct.pick(product, ["taxable", "taxClassId"]),
+  const costing = ({ product: one }: Pricing.PricedService, fees: Discount.Fees): Component => ({
+    of: { _tag: "Product", index, productId: one.id },
+    ...Struct.pick(one, ["taxable", "taxClassId"]),
     fees,
     renewal: fees.price,
   });
@@ -251,7 +265,7 @@ const ofProduct = Effect.fnUntraced(function* (
     costing(item, lesser(bare.fees, item.fees)),
     ...Array.flatMap(content.addons, ({ productId }) =>
       pipe(
-        Array.findFirst(item.addons, ({ product }) => product.id === productId),
+        Array.findFirst(item.addons, (addon) => addon.product.id === productId),
         Option.match({ onNone: () => [], onSome: (addon) => [costing(addon, addon.fees)] }),
       ),
     ),
@@ -302,6 +316,7 @@ const partsOf = Effect.fnUntraced(function* (
   { places }: BundleSet,
   { domains, products }: AtList,
   buyer: Pricing.Buyer,
+  circumstances: Circumstances,
 ) {
   if (places.length !== parts.length) return yield* refuse("bundle_incomplete");
   const each = yield* Effect.forEach(parts, ({ content, discount }, index) =>
@@ -312,7 +327,7 @@ const partsOf = Effect.fnUntraced(function* (
       if (content._tag === "Product" && kind === "products") {
         const item = productAt(products, at);
         if (Option.isSome(item) && isProductOf(content, item.value.chosen)) {
-          return { discount, components: yield* ofProduct(content, item.value.item, at, buyer) };
+          return { discount, components: yield* ofProduct(content, item.value.item, at, buyer, circumstances) };
         }
       }
       if (content._tag === "Domain" && kind === "domains") {
@@ -336,9 +351,9 @@ export const priced = Effect.fn("BundlePrices.priced")(function* (
   sets: ReadonlyArray<BundleSet>,
   cart: AtList,
   buyer: Pricing.Buyer,
-  on: CalendarDate.CalendarDate,
-  known: ReadonlyArray<Bundle> | undefined,
+  circumstances: Circumstances,
 ) {
+  const { known, on } = circumstances;
   const found = known ?? (yield* find(inArray(bundles.id, Array.dedupe(Array.map(sets, Struct.get("bundleId"))))));
   return yield* Effect.forEach(sets, (one, index) =>
     Effect.gen(function* () {
@@ -347,7 +362,7 @@ export const priced = Effect.fn("BundlePrices.priced")(function* (
       const parts =
         bundle === null || !(known !== undefined || isOffered(bundle, buyer, on, times))
           ? refuse("bundle_not_offered")
-          : partsOf(bundle, one, cart, buyer);
+          : partsOf(bundle, one, cart, buyer, circumstances);
       return {
         ...Struct.pick(one, ["bundleId", "set"]),
         slug: bundle?.slug ?? null,

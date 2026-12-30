@@ -1,11 +1,11 @@
 ---
 title: Writing a plugin
-description: How a plugin brings a panel, a registrar, a payment provider, a tax authority, an access point, exchange rates, a way to send emails, a fraud check, a program for accounting or a report to wsctl, tells a CRM of what happens there or acts on it, with tables of its own, how it is installed, switched off and removed, and how it is written and tested.
+description: How a plugin brings a panel, a registrar, a payment provider, a tax authority, an access point, exchange rates, a way to send emails, a fraud check, a captcha, a place for files, a program for accounting, a report or rules for prices to wsctl, tells a CRM of what happens there or acts on it, with tables of its own, how it is installed, switched off and removed, and how it is written and tested.
 order: 6.5
 ---
 
 A plugin is a package that brings [panels](#a-panel), [registrars](#a-registrar), [payment
-providers](#a-payment-provider), [tax authorities](#a-tax-authority), [access points](#an-access-point), [exchange rates](#a-source-of-exchange-rates), [ways to send emails](#a-service-that-delivers-emails), [fraud checks](#a-service-that-assesses-orders), [programs for accounting](#a-program-for-accounting) and [reports](#a-report) to wsctl, tells
+providers](#a-payment-provider), [tax authorities](#a-tax-authority), [access points](#an-access-point), [exchange rates](#a-source-of-exchange-rates), [ways to send emails](#a-service-that-delivers-emails), [fraud checks](#a-service-that-assesses-orders), [captchas](#a-service-that-tells-people-from-programs), [places for files](#a-service-that-keeps-files), [programs for accounting](#a-program-for-accounting), [reports](#a-report) and [rules for prices and exceptions](#a-decider) to wsctl, tells
 [another system](#a-connector) such as a CRM of what happens there, or [acts on it](#hearing-of-what-happens) by itself. Every one of them that wsctl has is a plugin, so that there is
 one way for all: those that come with wsctl are plugins of its source, and others are installed beside them by whoever
 runs the server. What one of them can do, all can. A plugin is a part of wsctl as much as they are: it keeps what it needs in tables of its own,
@@ -35,6 +35,11 @@ whatever it says it does. Install only plugins whose source you have read, or wh
 | `@nmnmcc/wsctl-open-exchange-rates` | Open Exchange Rates, for about 170 currencies |
 | `@nmnmcc/wsctl-postmark`            | Postmark, which delivers emails               |
 | `@nmnmcc/wsctl-minfraud`            | MaxMind minFraud, which looks for fraud       |
+| `@nmnmcc/wsctl-hcaptcha`            | hCaptcha, which tells people from programs    |
+| `@nmnmcc/wsctl-turnstile`           | Cloudflare Turnstile, which does the same     |
+| `@nmnmcc/wsctl-recaptcha`           | Google reCAPTCHA, which does the same         |
+| `@nmnmcc/wsctl-s3`                  | Amazon S3 and compatible, which keep files    |
+| `@nmnmcc/wsctl-azure-blob`          | Azure Blob Storage, which does the same       |
 | `@nmnmcc/wsctl-lexware`             | Lexware Office, for accounting in Germany     |
 | `@nmnmcc/wsctl-cpanel`              | cPanel & WHM                                  |
 | `@nmnmcc/wsctl-directadmin`         | DirectAdmin                                   |
@@ -53,9 +58,13 @@ whatever it says it does. Install only plugins whose source you have read, or wh
 | `@nmnmcc/wsctl-namesilo`            | NameSilo                                      |
 | `@nmnmcc/wsctl-resellerclub`        | ResellerClub                                  |
 | `@nmnmcc/wsctl-einvoicebe`          | e-invoice.be, an access point of Peppol       |
+| `@nmnmcc/wsctl-volume-discounts`    | Discounts by number, and for large orders     |
+| `@nmnmcc/wsctl-patience`            | Late fees and suspensions that wait           |
+| `@nmnmcc/wsctl-affiliate-steps`     | Commissions that rise with what was brought   |
 
 They are in the folder `plugins` of the source, each with its tests, and they load before any other. What each needs on
-the other side is in [Panels, registrars and payments](integrations.md).
+the other side is in [Panels, registrars and payments](integrations.md), and what the last three do in [Rules of your
+own](billing.md#rules-of-your-own).
 
 ## Installing one
 
@@ -105,9 +114,9 @@ of](#hearing-of-what-happens), how often it failed, and the last time, with a li
 stands with what it said.
 
 - **Off**: a plugin that is switched off is loaded but asked for nothing new. Customers cannot pay through its
-  providers, its authorities are not asked, its registrars are not reached, and its panels take no new server. What began
+  providers, its authorities are not asked, its registrars are not reached, its panels take no new server, and no file store is added at its services. What began
   with it goes on: a payment under way is booked when its notification arrives, a payment can be refunded, and an account
-  that a panel has is suspended, changed and deleted as before. It no longer hears of what happens, and its reports are not
+  that a panel has is suspended, changed and deleted as before. Files go to the stores that are there, and come from them. It no longer hears of what happens, and its reports are not
   there. Its settings and tables stay.
 - **Gone**: a plugin that is no longer installed leaves its settings and tables behind. They are listed under **Data of
   removed plugins**, where **Delete** drops them. What wsctl has booked stays as it is: a payment keeps the name of its
@@ -116,7 +125,7 @@ stands with what it said.
 
 A plugin cannot go while something needs it, as a server without its panel or a domain without its registrar could only
 fail. `wsctl migrate` then changes nothing, names what is in the way, and `wsctl serve` does not start: servers and
-products of a panel, extensions and domains of a registrar, and invoices on their way through an access point. Install the
+products of a panel, extensions and domains of a registrar, file stores at a service, and invoices on their way through an access point. Install the
 plugin again, move them elsewhere or let them end, and remove it after that.
 
 The rest can do without the plugin, but something would end or be lost:
@@ -143,7 +152,7 @@ back](operating.md#go-back) to the moment before undoes that. The provider does 
 more. If it is to forget the payment methods as well, remove them on the page of each customer while the plugin is still
 installed.
 
-Each module of a plugin is set up and switched on by itself, under **Settings**: payment providers, tax authorities, registrars, access points, sources of exchange rates, services that deliver emails, those that look for fraud and programs for accounting each have their page, and a panel is chosen with a new server.
+Each module of a plugin is set up and switched on by itself, under **Settings**: payment providers, tax authorities, registrars, access points, sources of exchange rates, services that deliver emails, those that look for fraud, those that tell people from programs, and programs for accounting each have their page, a panel is chosen with a new server, and a service that keeps files with a new file store.
 
 ## Beginning a plugin
 
@@ -598,6 +607,39 @@ service lets wsctl in, and tells it of nobody.
 `assess` gets more than most services need, such as the name of the customer. Tell yours only what it cannot do without, and
 write in the README what that is.
 
+## A service that tells people from programs
+
+`Captcha.make` takes the settings, the `widget` that a browser draws, and `open`, which gives the `siteKey` for the pages and
+`verify`. That gets a token of the widget and the address of whoever sends it, and says whether the token is good. While it is
+on, it takes the place of [wsctl's own puzzle](security.md#people-and-programs) wherever the operator has people asked. Of
+several that are on, the first is used, in the order in which the plugins are loaded.
+
+The widget is only described, as no code of a plugin runs in a browser: the address of its script, what that puts on the
+window, what `render` is told beside the site key, and how it comes to be seen. It is drawn as those of reCAPTCHA, hCaptcha
+and Turnstile are: its script calls what the parameter `onload` of its address names once it is ready, and it gives its token to
+the `callback`. Pages let in what comes from its `hosts`, and nothing else. So a
+plugin does not load if its script comes from anywhere else, or if one of the hosts is none.
+
+Most services check a token in the same way. `Captcha.siteverify` does that with the address where yours does. Fail with
+`Failure.unreachable` if the service cannot be asked: wsctl then asks for its own puzzle, and the page of the connection says
+what is wrong. Never answer that a token is good if you do not know.
+
+## A service that keeps files
+
+`FileStore.make` takes the settings, `where`, and `open`. The operator adds [file stores](operating.md#where-files-are-kept) at the
+service, as many as they like, each with settings of its own. In `where` you name the settings that say where at the service the
+files lie, such as a bucket and a prefix: they stay as they are once there is a store, as its files would not be found any more.
+
+`open` gives the place itself, and `folder`, which gives another one inside it that shares nothing with it: the backups lie there. A place has five things
+to do. `write` takes the name and the content and answers with how many bytes it wrote, `read` gives the content,
+`remove` deletes a file and succeeds as well if it is gone already, `list` gives what lies there, and `look` finds out whether the service answers. wsctl gives
+each file a name of its own and never writes one twice, so that nothing has to be locked.
+
+Files pass as streams, as a backup is as large as the whole database. `FileStore.inParts` cuts one for a service that takes it in parts,
+so that no more than one part is in the memory. A file that breaks off must not be there in the end: finish it only
+once the stream has ended. `list` gives what lies in the place itself, and nothing of its folders. For each file it says when it was
+written, as wsctl removes what nobody refers to after a day.
+
 ## A program for accounting
 
 `Bookkeeper.make` takes the settings, the `currencies` in which the program keeps books if it does not take any, and `open`,
@@ -678,6 +720,65 @@ report that reads its rows in parts is never in memory as a whole.
 
 Each report has a permission of its own, which [roles](security.md#roles) grant one by one or with all reports. So it says no more than whoever
 sees it is meant to know: what it reads is not narrowed down to what they may see elsewhere.
+
+## A decider
+
+A decider has the answers that no setting of wsctl has: what a product, a domain or a change of plan costs somebody, what is added to a cart or taken
+off it, what an affiliate earns, and whether a late fee or a suspension waits. `Decider.make` takes the settings, `open`, which gives what the rules
+need, and `decides`, with a function for each thing that it decides about:
+
+```ts
+import { Decider, Money, Setting } from "@nmnmcc/wsctl/plugin";
+import { Effect, Schema } from "effect";
+
+export const products = Decider.make({
+  settings: Schema.Struct({ steps: Setting.Percentages }),
+  open: ({ steps }) => Effect.succeed({ steps }),
+  decides: {
+    Product: ({ price, together }, { steps }) => {
+      const step = Setting.percentageAt(steps, together);
+      return Effect.succeed(
+        step && {
+          price: Money.Amount.subtract(price, Money.Rate.of(price, step.rate)),
+          reason: { en: `Less from ${step.from} on` },
+        },
+      );
+    },
+  },
+});
+```
+
+| `decides`    | Is asked                                                                | Answers                                                     |
+| ------------ | ----------------------------------------------------------------------- | ----------------------------------------------------------- |
+| `Product`    | for each product in a cart, and for a plan that a service changes to    | another `price` or `setup`                                  |
+| `Domain`     | for each domain in a cart                                               | another `first` price or `renewal`                          |
+| `Change`     | what a change of plan costs for the time that is paid for already       | another `charge`                                            |
+| `Cart`       | once for everything that is ordered, after all prices and promotions    | an `amount`: what is added, or below zero what is taken off |
+| `Commission` | for each payment of a service that an affiliate has brought             | another `earned`                                            |
+| `LateFee`    | on the day on which a late fee would be added                           | `until`: the day on which wsctl asks again                  |
+| `Suspension` | on the day on which a service would be suspended, as it is not paid for | the same                                                    |
+
+Every question says the day, the customer with their group and country as far as they are known, and the currency, in which the answer has to be. `null` leaves
+everything as it would be without the plugin, and each answer has a `reason`, which the customer reads.
+
+- **wsctl does the rest.** It checks the answer, divides what is taken off a cart, works out the taxes, and writes the reason on the invoice. No answer can
+  make anything cost less than nothing.
+- **What was decided is on record**, with the plugin, the reason, and what it would have been without. [Staff see it](billing.md#rules-of-your-own) with
+  the order and the invoice, and in a list of all.
+- **A failure is no answer.** Nothing is sold at the usual price instead. Whoever orders is told that it does not work just now, and a fee or a suspension
+  waits for the next day. So answer `null` only if you mean it.
+- **A decider reads, and changes nothing.** It has the database, such as for the [tables](#tables) of its plugin, and two seconds. It cannot ask another
+  system: keep what you need of it in a table, and bring that up to date when [something happens](#hearing-of-what-happens).
+- **The same question has the same answer on the same day.** A cart is priced each time that somebody looks at it, and once more when it is ordered. If
+  the price is another one by then, wsctl says so before it takes the order.
+
+If several plugins decide about the same, the first that has an answer counts, in the order in which they are loaded. What they add to a cart
+or take off it adds up: each sees the sum that those before it have left.
+
+A cart may be of nobody yet, as visitors have no account until they order. The price of a renewal is never asked for, as it was agreed. What staff
+change by hand is theirs.
+
+`asked` of the module for [tests](#testing) has a question of each kind to begin with, and `open` a decider with its settings.
 
 ## A connector
 
@@ -793,8 +894,9 @@ nothing, and is not told later either.
 
 ## What a plugin cannot do
 
-- **Stop or change what happens**, such as refuse an order or add a line to an invoice. It hears of it afterwards. Prices, rules for
-  orders and texts are [settings](customizing.md), and what an order still has to pass can be [accepted by a program](api.md).
+- **Change what happens in ways of its own**, such as refuse an order or write a line on an invoice. It [decides](#a-decider) what wsctl asks it about, and
+  hears of the rest afterwards. Rules for orders and texts are [settings](customizing.md), and what an order still has to pass can be
+  [accepted by a program](api.md).
 - **Add pages**, or boxes on the pages of staff and customers. What it knows of a customer it can write where the pages show it: in a
   [custom field](fields.md) or a note, through the [API](api.md).
 - **Answer calls of its own** below the address of wsctl, apart from the notifications of a payment provider. A program beside

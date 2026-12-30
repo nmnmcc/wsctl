@@ -406,7 +406,7 @@ export const firstSteps = Effect.gen(function* () {
   const currencies = yield* read.query.currencies.findMany({ columns: { code: true }, orderBy: { code: "asc" } });
   const inUse = Effect.map(Array.flatMap(({ enabled, name }: ModuleView) => (enabled ? [name] : [])));
   const gateways = yield* inUse(Modules.gatewayList);
-  const registrars = yield* inUse(Modules.registrarList);
+  const registrars = yield* inUse(Modules.list("registrar"));
   const tests = yield* Modules.inTestMode;
   const way = yield* MailSending.way;
   const backups = yield* Backups.state;

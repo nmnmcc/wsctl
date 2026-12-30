@@ -171,7 +171,8 @@ const placeOf = ({ _tag, index }: BundlePrices.HeldBundle["parts"][number]["of"]
 const offerOf = Effect.fnUntraced(function* (bundle: Bundle, catalogue: Catalogue, viewer: Viewer) {
   const wanted = yield* cartWith(bundle, catalogue);
   if (Option.isNone(wanted)) return Option.none();
-  const { held } = yield* CartPricing.quoted(wanted.value, viewer, []);
+  // The store lists what the catalogue says, and the cart what a plugin makes of that.
+  const { held } = yield* CartPricing.quotedBy(Pricing.nobody, wanted.value, viewer, []);
   return Option.map(Array.head(held), ({ parts: components }) => {
     const { sums } = bundle;
     return {

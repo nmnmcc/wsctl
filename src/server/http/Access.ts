@@ -48,6 +48,7 @@ import { Database } from "../database/Database.ts";
 import { OwnSession } from "../Logins.ts";
 import type { Http } from "../modules/Http.ts";
 import { audit, Herald, operation } from "../Operation.ts";
+import type { Registry } from "../plugins/Registry.ts";
 import * as Reach from "../Reach.ts";
 import type { Vault } from "../security/Vault.ts";
 import * as Sessions from "../Sessions.ts";
@@ -372,7 +373,7 @@ const sameOrigin = Layer.effect(
 const humanCheck = Layer.effect(
   HumanCheck,
   Effect.map(
-    Effect.context<Database | Digest.Digest | Vault | Http | RateLimiter.RateLimiter | Tallies>(),
+    Effect.context<Database | Digest.Digest | Vault | Http | RateLimiter.RateLimiter | Registry | Tallies>(),
     (services) => (httpEffect, called) =>
       Effect.gen(function* () {
         const places = Context.getOption(annotationsOf(called), ProvenHuman);

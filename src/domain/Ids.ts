@@ -207,6 +207,9 @@ export type MentionId = typeof MentionId.Type;
 export const MergerId = id().pipe(Schema.brand("MergerId"));
 export type MergerId = typeof MergerId.Type;
 
+export const DecisionId = id().pipe(Schema.brand("DecisionId"));
+export type DecisionId = typeof DecisionId.Type;
+
 export const ConnectionTestId = id().pipe(Schema.brand("ConnectionTestId"));
 export type ConnectionTestId = typeof ConnectionTestId.Type;
 

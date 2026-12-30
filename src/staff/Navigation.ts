@@ -163,6 +163,7 @@ const setup: ReadonlyArray<SetupGroup> = [
       withRules("numbers", place("Numbers", StaffRoute.Numbers, "order")),
       withRules("currencies", place("Currencies", StaffRoute.Currencies, "currency")),
       withRules("taxes", place("TaxRules", StaffRoute.TaxRules, "percent")),
+      place("Decisions", StaffRoute.Decisions, "plug"),
       rules("einvoicing", "send"),
       rules("books", "book"),
     ],

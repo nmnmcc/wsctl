@@ -31,6 +31,7 @@ import { WithdrawalRecord, WithdrawalRight } from "#domain/ContractWithdrawals";
 import { PremiumCosts } from "#domain/Costs";
 import { CreditCause, CreditReason, CreditRefundOutcome } from "#domain/Credit";
 import { Printed } from "#domain/CustomFields";
+import { Decided, Decision } from "#domain/Decisions";
 import type { Agreed } from "#domain/Discount";
 import { DisputeCause, DisputeState, Evidence } from "#domain/Disputes";
 import { Arrival, asOrdered, DomainFacts, TransferCourse } from "#domain/Domains";
@@ -55,6 +56,7 @@ import type {
   CustomerGroupId,
   CustomerId,
   DisputeId,
+  DecisionId,
   DomainExtraId,
   DomainFindingId,
   DomainId,
@@ -123,7 +125,7 @@ import {
   type NameLanguage,
   type Slug,
 } from "#domain/Text";
-import { TranslatedNotes } from "#domain/Translated";
+import { TranslatedBody, TranslatedNotes } from "#domain/Translated";
 import { Trouble } from "#domain/Trouble";
 import {
   ChangeStart,
@@ -567,6 +569,8 @@ export const services = snakeCase.table(
     promotionId: uuid()
       .$type<PromotionId>()
       .references(() => promotions.id),
+    /** What one costs for each period without that promotion, if it is not the price in the catalogue. */
+    regularPrice: bigint({ mode: "number" }).$type<Amount.Amount>(),
     status: serviceStatus().notNull().default("pending"),
     domain: text().$type<HostName>(),
     /** Whether that is an address below a name of the operator, as the database notes with it. Only one service has it. */
@@ -681,6 +685,10 @@ export const services = snakeCase.table(
       ),
     check("services_item", sql`num_nonnulls(${t.productId}, ${t.custom}) = 1`),
     check("services_quantity", sql`${t.quantity} >= 1`),
+    check(
+      "services_regular_price",
+      sql`${t.regularPrice} is null or (${t.regularPrice} >= 0 and ${t.promotionId} is not null)`,
+    ),
     check("services_ordered", sql`${t.orderId} is null or ${t.ordered} is not null`),
     // What belongs to a suspension is gone with it.
     check(
@@ -933,8 +941,11 @@ const exchange = () => ({
   previousQuantity: integer().notNull(),
   previousChoices: json(Choices).notNull(),
   previousAmount: bigint({ mode: "number" }).$type<Agreed>().notNull(),
+  previousRegularPrice: bigint({ mode: "number" }).$type<Amount.Amount>(),
   choices: json(Choices).notNull(),
   recurringAmount: bigint({ mode: "number" }).$type<Agreed>().notNull(),
+  /** What one costs for each period without the promotion that lowers it, if it is not the price in the catalogue. */
+  regularPrice: bigint({ mode: "number" }).$type<Amount.Amount>(),
 });
 
 /** Files of an account, such as a contract. */
@@ -1694,7 +1705,7 @@ export const invoiceItems = snakeCase.table(
     // record, which changes nothing that the invoice says.
     check(
       "invoice_items_service",
-      sql`${t.serviceId} is null or ${t.kind}::text in ('service', 'setup', 'rest', 'promo')`,
+      sql`${t.serviceId} is null or ${t.kind}::text in ('service', 'setup', 'rest', 'promo', 'adjustment')`,
     ),
     check("invoice_items_fields", sql`${t.fields} = '[]' or ${t.kind} = 'service'`),
     check(
@@ -1705,9 +1716,12 @@ export const invoiceItems = snakeCase.table(
     // As text, because a kind that a migration has added cannot be used before the migrations are done.
     check(
       "invoice_items_domain",
-      sql`${t.domainId} is null or ${t.kind}::text in ('domain_register', 'domain_transfer', 'domain_renew', 'domain_late')`,
+      sql`${t.domainId} is null or ${t.kind}::text in ('domain_register', 'domain_transfer', 'domain_renew', 'domain_late', 'adjustment')`,
     ),
-    check("invoice_items_domain_extra", sql`${t.domainExtraId} is null or ${t.kind}::text = 'domain_extra'`),
+    check(
+      "invoice_items_domain_extra",
+      sql`${t.domainExtraId} is null or ${t.kind}::text in ('domain_extra', 'adjustment')`,
+    ),
     check("invoice_items_upgrade", sql`${t.upgradeId} is null or ${t.kind} = 'upgrade'`),
     check("invoice_items_meter", sql`${t.meterId} is null or ${t.kind}::text = 'usage'`),
     check("invoice_items_billable", sql`${t.billableId} is null or ${t.kind} = 'manual'`),
@@ -2320,6 +2334,8 @@ export const quoteChanges = snakeCase.table(
     ...exchange(),
     /** The day on which the service was due next. With its renewal the price is another one. */
     previousDue: day(),
+    /** What plugins have decided about its price. */
+    decided: json(Schema.Array(Decided)).notNull().default([]),
   },
   (t) => [index().on(t.serviceId)],
 );
@@ -2655,5 +2671,50 @@ export const payoutRequests = snakeCase.table(
       .where(sql`${t.outcome} is null`),
     check("payout_requests_amount", sql`${t.amount} > 0`),
     check("payout_requests_closed", sql`(${t.outcome} is null) = (${t.closedAt} is null)`),
+  ],
+);
+
+/** What a plugin has decided in place of wsctl. It stays when the plugin is gone, and goes with what it was about. */
+export const decisions = snakeCase.table(
+  "decisions",
+  {
+    id: id<DecisionId>(),
+    customerId: uuid()
+      .$type<CustomerId>()
+      .notNull()
+      .references(() => customers.id, { onDelete: "cascade" }),
+    orderId: uuid()
+      .$type<OrderId>()
+      .references(() => orders.id, { onDelete: "cascade" }),
+    invoiceId: uuid()
+      .$type<InvoiceId>()
+      .references(() => invoices.id, { onDelete: "cascade" }),
+    serviceId: uuid()
+      .$type<ServiceId>()
+      .references(() => services.id, { onDelete: "cascade" }),
+    domainId: uuid()
+      .$type<DomainId>()
+      .references(() => domains.id, { onDelete: "cascade" }),
+    /** The module that has made it. */
+    by: text().$type<ModuleName>().notNull(),
+    reason: json(TranslatedBody).notNull(),
+    decision: json(Decision).notNull(),
+    /** What its amounts are in. */
+    currency: text()
+      .$type<CurrencyCode>()
+      .notNull()
+      .references(() => currencies.code),
+    createdAt: instant()
+      .notNull()
+      .default(sql`now()`),
+  },
+  (t) => [
+    index().on(t.customerId),
+    index().on(t.orderId),
+    index().on(t.invoiceId),
+    index().on(t.serviceId),
+    index().on(t.domainId),
+    index().on(t.createdAt),
+    check("decisions_about", sql`num_nonnulls(${t.orderId}, ${t.invoiceId}, ${t.serviceId}, ${t.domainId}) > 0`),
   ],
 );

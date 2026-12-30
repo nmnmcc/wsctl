@@ -3,9 +3,9 @@ import { NodeServices } from "@effect/platform-node";
 import { assert, layer } from "@effect/vitest";
 import { Array, Effect, FileSystem, Path, Stream } from "effect";
 
+import type { Place } from "#server/modules/FileStore";
 import { unreachable } from "#server/modules/ModuleError";
 import * as Directory from "#server/stores/Directory";
-import type { Place } from "#server/stores/Storage";
 
 const text = (content: string) => Stream.succeed(new TextEncoder().encode(content));
 const read = (place: Place, name: string) => Stream.mkString(Stream.decodeText(place.read(name)));

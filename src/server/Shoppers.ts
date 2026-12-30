@@ -41,7 +41,7 @@ export interface Visitor extends ListLook {
 export interface Viewer extends Pricing.Buyer {
   readonly prices: ListLook["prices"];
   /** Where a visitor is taken to be for the taxes. */
-  readonly country: CountryCode | null;
+  readonly taxedIn: CountryCode | null;
 }
 
 export interface Shopper {
@@ -69,7 +69,7 @@ export const shopperOf = Effect.fn("Shoppers.shopperOf")(function* ({
       read.query.customers.findFirst({ where: { id: customerId }, with: { money: true } }),
     );
     return {
-      buyer: { ...(yield* Pricing.buyerOf({ ...customer, language })), prices, country: null },
+      buyer: { ...(yield* Pricing.buyerOf({ ...customer, language })), prices, taxedIn: null },
       currency: Struct.pick(money, ["code", "decimals"]),
     } satisfies Shopper;
   }
@@ -91,6 +91,7 @@ export const shopperOf = Effect.fn("Shoppers.shopperOf")(function* ({
       seesHidden: false,
       prices,
       country: place,
+      taxedIn: place,
     },
     currency,
   } satisfies Shopper;
@@ -127,10 +128,10 @@ export const listed = (
 
 /** What the reader is told of the taxes on what is listed. */
 export const taxesFor = (
-  { country, prices, taxes, wording }: Viewer,
+  { prices, taxedIn, taxes, wording }: Viewer,
   what: ReadonlyArray<Tax.Taxable>,
 ): ListedTaxes => ({
-  country,
+  country: taxedIn,
   areIncluded: prices === undefined ? taxes.inclusive : prices === "with_taxes",
   kinds: pipe(
     Array.filter(what, Struct.get("taxable")),

@@ -3,10 +3,10 @@
  * be sent then becomes a draft again, and its writer gets a mail: nobody looks at a ticket that they take for answered.
  */
 import { and, eq, lte } from "drizzle-orm";
-import { Array, DateTime, Effect, Schema, Struct } from "effect";
+import { Array, DateTime, Effect, Struct } from "effect";
 
 import { sendsAfter, type Unsent } from "#domain/Drafts";
-import { Refused, type Rule } from "#domain/Errors";
+import { isRefused, type Rule } from "#domain/Errors";
 import type { AdminId, TicketId } from "#domain/Ids";
 import type { StaffReplyInput } from "#domain/Support";
 
@@ -134,8 +134,6 @@ export const follow = Effect.fnUntraced(function* (
     { discard: true },
   );
 });
-
-const isRefused = Schema.is(Refused);
 
 const settle = (which: { readonly ticketId: TicketId; readonly adminId: AdminId }) =>
   operation(

@@ -39,6 +39,7 @@ import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { ListWatched, watchEntryOf, watching, WatchRecord } from "../../Watch.ts";
 import { DisputeNotice } from "../billing/Disputed.ts";
+import { DecisionsOf } from "../logs/DecisionParts.ts";
 import { AcceptOrder } from "./Accepting.ts";
 import { LabelTag } from "./Labels.ts";
 import { WithdrawalRight } from "./NotingWithdrawal.ts";
@@ -588,6 +589,7 @@ export const OrderWork = Html.component({
                     aside: aside(order),
                   },
                   Checks(h, h.reads, order, assessing(order)),
+                  DecisionsOf(h, { props: { kind: "Order", id: order.id } }),
                   History(h, { props: { kind: "Order", id: order.id } }),
                 ),
                 front(order),

@@ -14,6 +14,7 @@ import { CustomerFilesApi } from "./CustomerFiles.ts";
 import { CustomerNotesApi } from "./CustomerNotes.ts";
 import { CustomersApi } from "./Customers.ts";
 import { DebitsApi } from "./Debits.ts";
+import { DecisionsApi } from "./Decisions.ts";
 import { StaffDocumentsApi } from "./Documents.ts";
 import { EntranceApi } from "./Entrance.ts";
 import { FieldsApi } from "./Fields.ts";
@@ -91,6 +92,7 @@ const staff = HttpApi.make("staff")
     StaffTrackingLinksApi,
     StaffBundlesApi,
     LogsApi,
+    DecisionsApi,
     OverviewApi,
     HooksApi,
     CalendarProgramsApi,

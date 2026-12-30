@@ -177,6 +177,7 @@ export const titles: StaffTexts["titles"] = {
   Captcha: "防机器人保护",
   Application: "应用",
   NewApplication: "新建应用",
+  Decisions: "插件的决定",
   Plugins: "插件",
   MailTemplates: "邮件模板",
   MailDomains: "发件域名",

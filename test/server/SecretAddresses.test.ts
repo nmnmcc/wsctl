@@ -144,7 +144,7 @@ layer(services)("The log", (test) => {
 
   test.effect("never says what was sent with a request", () =>
     Effect.gen(function* () {
-      yield* operation(Captcha.save({ kind: "none", places: [], who: "visitors", siteKey: "" }));
+      yield* operation(Captcha.save({ places: [], who: "visitors" }));
       const handler = yield* serving;
       const { all, watched } = watching();
       const logging = yield* Layer.build(Layer.merge(watched, discretion));

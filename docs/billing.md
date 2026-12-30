@@ -1475,7 +1475,7 @@ it has arrived or failed. Staff find all that is on hold under **On hold**.
 With **Charge a late fee**, it is a percentage of the total of the invoice, or a fixed amount in your default currency
 that is converted for others. To a percentage you can add a minimum, which is in your default currency as well. The fee
 is added once, so many days after the invoice was due, to invoices that a customer owes in the sense above. A customer
-with **No late fees** is spared. The fee comes with a debit note. If the invoice is cancelled, its credit note takes
+with **No late fees** is spared, and [rules of your own](#rules-of-your-own) can let it wait. The fee comes with a debit note. If the invoice is cancelled, its credit note takes
 back the fee as well.
 
 ### Invoices that nobody pays
@@ -1497,6 +1497,8 @@ A service is suspended when
 - that invoice is neither paid nor [on hold](#invoices-on-hold), and
 - neither the customer nor the group is marked as **No suspension when overdue**, nor the service as **Never suspend for
   non-payment**, or with a day until which it is not suspended.
+
+[Rules of your own](#rules-of-your-own) can let it wait beyond that.
 
 The page of a service that is late or suspended lists all that its customer still has to pay. You decide there, under **Overdue**, when
 it is suspended. With **Do not suspend before the end of** it is
@@ -2798,6 +2800,43 @@ The page of a bundle shows when it was ordered, with what, and what those orders
 **Source**. A change counts for new orders: whoever has ordered already keeps the price that was agreed. A bundle that
 was ordered, and a product that is in one, cannot be deleted.
 
+## Rules of your own
+
+Where no setting says what something is to cost or what is to wait, a plugin can decide it. Three with such rules come with wsctl, and
+[others](plugins.md#a-decider) can be written:
+
+| Rule                   | What it does                                                                                                            |
+| ---------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| **Products by number** | The more of a product are in the cart, the less each costs                                                              |
+| **Domains by number**  | The more domains somebody has, with those in the cart, the less each new one costs, also when it is renewed if you want |
+| **Large orders**       | From a sum on, a percentage comes off the whole order, in one currency                                                  |
+| **Regular customers**  | Late fees and suspensions come later for whoever has paid some invoices already                                         |
+| **Weekends**           | Late fees and suspensions that would come on a weekend wait for the day after it                                        |
+| **Rising commissions** | An affiliate earns a higher percentage, the more referred services run                                                  |
+
+Switch one on with **Settings → All connections → New connection**. **Steps** has a line for each: a number and the percentage from there on, such
+as `5 3` and below it `10 7.5` for 3% from five on and 7.5% from ten on.
+
+- The cart says what is less and why, and so do the order and the invoice. Every price is worked out anew when the order is placed.
+- What is decided takes the place of the price that you have set: a promotion and the discount of a customer group come off it as well.
+- A [bundle](#bundles) goes by what was decided about its parts. A discount on a part comes off that. One price for the bundle stays what it
+  is, and is only divided differently, unless its parts by themselves have become cheaper: then they cost that. The store shows a bundle at the prices that you have set, as it
+  does with each product, and the cart what the rules make of it.
+- What a rule adds to a whole order or takes off it comes last, once bundles, promotions and discounts have their say.
+- What is added to a whole order or taken off it is divided among the things in it, by what each costs, as a line of its own below each. So the
+  taxes are right, and whoever withdraws from one of them gets back what was paid for that.
+- A renewal costs what was agreed. No rule changes that later, nor the price of a [quote](#quotes) that was sent. Whoever changes to another plan
+  pays what the rules say about that one.
+- What staff enter as a price of their own, and domains that are included in a service, are left alone.
+
+If a rule cannot say what something costs, such as when its plugin has a mistake, nothing is sold at another price: whoever orders reads that it
+does not work just now, and the failure stands in **Operations → Logs → Module calls**. A late fee or a suspension about which nothing could be decided
+waits for the next day, and a commission until the rule can say what it is.
+
+**Settings → Decisions by plugins** shows who decides what, in the order in which they are asked. The first that has an answer decides, and only what
+several of them add to an order or take off it adds up. Below it are all decisions: whose, about what, by which plugin, why, and what it would have been
+without. The pages of an order, an invoice, a service and a domain have those about them under **Decided by plugins**.
+
 ## Tracking links
 
 **Products → Tracking links** tells you what a flyer, an advertisement or a newsletter has brought. **New tracking link** makes a
@@ -3202,6 +3241,8 @@ recommend, such as a plan by the year with certain options, they choose that in 
 the order. On the page **Affiliate program**, below the link, are the visits
 of the last six months, and the commissions, also as a file for a spreadsheet. An affiliate reads which product earned
 something, and not who bought it.
+
+[Rising commissions](#rules-of-your-own) pay more to whoever has brought more.
 
 They earn for the services of an order, and not for add-ons and domains. A link counts for the **Attribution period**, 90 days unless you
 change that, in the browser in which it was opened, for every order in that time. If somebody has followed several, the last one counts.

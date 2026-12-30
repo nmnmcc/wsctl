@@ -105,6 +105,8 @@ export const tryOut = Effect.fn("PromotionTrials.tryOut")(function* (trial: Prom
           language: null,
         })),
         promotion,
+        // What plugins make of a whole cart is not what the promotion does.
+        adjustments: [],
       },
       buyer,
       [],

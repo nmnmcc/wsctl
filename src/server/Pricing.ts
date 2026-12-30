@@ -25,6 +25,7 @@ import * as CalendarDate from "#domain/CalendarDate";
 import type { Cart, CartAddon, CartDomain, CartProduct } from "#domain/Cart";
 import type { Choice, Choices } from "#domain/Choice";
 import * as Cycle from "#domain/Cycle";
+import type { Decided } from "#domain/Decisions";
 import * as Discount from "#domain/Discount";
 import type { Refused, Rule } from "#domain/Errors";
 import { type DomainFees, type DomainPrices, fits, takes, type LateTerm, usualPeriods } from "#domain/Extensions";
@@ -60,8 +61,10 @@ import { Actor, asCustomer } from "./Actor.ts";
 import { Database, type Failure, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import * as Search from "./database/Search.ts";
+import * as Decisions from "./Decisions.ts";
 import type { Content } from "./Invoices.ts";
 import { refuse } from "./Ledger.ts";
+import type { Matters } from "./modules/Decider.ts";
 import { first, inPart, known, Office } from "./Operation.ts";
 import { standing } from "./OrderIncome.ts";
 import { abilitiesOf, registrarOf } from "./plugins/Registry.ts";
@@ -79,6 +82,8 @@ export interface Buyer {
   readonly wording: Wording;
   /** The country whose writing they are used to, if that is known. */
   readonly region: CountryCode | null;
+  /** Where they are, or are taken to be as long as they have not said it. */
+  readonly country: CountryCode | null;
   readonly groupId: CustomerGroupId | null;
   readonly terms: Discount.Terms;
   /** The taxes that they pay. */
@@ -105,6 +110,7 @@ export const buyerOf = Effect.fn("Pricing.buyerOf")(function* (customer: typeof 
     currency: customer.currency,
     wording: wordingFor({ ...customer, region }, settings),
     region,
+    country: region,
     groupId: customer.groupId,
     terms: { discount, relief },
     taxes,
@@ -303,6 +309,8 @@ interface Asked extends Pick<CartProduct, "choices" | "cycle" | "quantity"> {
   readonly has?: Choices;
   /** What one costs in place of the catalogue's price, options included. */
   readonly fees?: Discount.Fees | null | undefined;
+  /** What a plugin has decided about that before. */
+  readonly decided?: Decided | null | undefined;
 }
 
 type Asking = Pick<Buyer, "seesHidden" | "wording">;
@@ -352,6 +360,59 @@ export const list = Effect.fn("Pricing.list")(function* (
     each,
     fees: times(each, quantity),
   } satisfies Listed;
+});
+
+/** What a buyer pays by the rules of plugins, if one decides about that. Whoever has them needs nothing else to ask. */
+export const decidersFor = Effect.fnUntraced(function* ({ country, currency, groupId, id }: Omit<Buyer, "wording">) {
+  const concerned: Decisions.Concerned = { party: { customer: id, group: groupId, country }, currency };
+  return {
+    product: yield* Decisions.asking("Product", concerned),
+    domain: yield* Decisions.asking("Domain", concerned),
+    change: yield* Decisions.asking("Change", concerned),
+    cart: yield* Decisions.adjusting(concerned),
+  };
+});
+export type Deciders = Effect.Success<ReturnType<typeof decidersFor>>;
+
+/** Where everything is decided already, or prices are only listed. */
+export const nobody: Deciders = {
+  product: () => Effect.succeedNone,
+  domain: () => Effect.succeedNone,
+  change: () => Effect.succeedNone,
+  cart: () => Effect.succeed([]),
+};
+
+/** What was listed at the price that a plugin has decided, with the reason beside what was chosen. */
+const asDecided = <L extends Listed>(listed: L, each: Discount.Fees, decided: Decided, { translate }: Wording) => ({
+  ...listed,
+  each,
+  fees: times(each, listed.quantity),
+  labels: [...listed.labels, translate(decided.reason)],
+  decided,
+});
+
+/** Puts the price that a plugin decides in the place of the one in the list, unless something else was agreed already. */
+export const decide = Effect.fn("Pricing.decide")(function* (
+  listed: Listed,
+  product: Pick<Product, "id" | "payType">,
+  { product: ask }: Pick<Deciders, "product">,
+  { wording }: Pick<Buyer, "wording">,
+  about: Pick<Matters["Product"], "addonOf" | "service" | "together">,
+) {
+  const { choices, cycle, each: usual, quantity } = listed;
+  const found =
+    product.payType === "free"
+      ? Option.none()
+      : yield* ask({ product: product.id, cycle, quantity, choices, ...usual, ...about });
+  if (Option.isNone(found)) return { ...listed, decided: null };
+  const { answer, by } = found.value;
+  const decided = { price: answer.price ?? usual.price, setup: answer.setup ?? usual.setup };
+  return asDecided(
+    listed,
+    decided,
+    { by, reason: answer.reason, decision: { _tag: "Product", usual, decided } },
+    wording,
+  );
 });
 
 const findPromotion = Effect.fn("Pricing.findPromotion")(function* (
@@ -608,14 +669,22 @@ export const offRenewalBy = ({ off, renewals }: Pick<Reduction, "off" | "renewal
 /** Prices one service of a product. */
 const priced = Effect.fn("Pricing.product")(function* (
   product: Product,
-  wanted: Pick<CartProduct, "choices" | "cycle" | "domain" | "quantity"> & Pick<Asked, "fees">,
+  wanted: Pick<CartProduct, "choices" | "cycle" | "domain" | "quantity"> & Pick<Asked, "decided" | "fees">,
   beginning: (cycle: Cycle.Cycle) => Beginning,
   buyer: Buyer,
   reducing: Reducing,
+  deciders: Deciders,
+  about: Pick<Matters["Product"], "addonOf" | "together">,
 ) {
   const { wording } = buyer;
   const words = wording.messages.invoice;
-  const listed = yield* list(product, buyer, wanted);
+  const offered = yield* list(product, buyer, wanted);
+  const isAgreed = Predicate.isNotNullish(wanted.fees);
+  const listed = isAgreed
+    ? Predicate.isNullish(wanted.decided)
+      ? { ...offered, decided: null }
+      : asDecided(offered, offered.each, wanted.decided, wording)
+    : yield* decide(offered, product, deciders, buyer, { ...about, service: null });
   const { cycle, fees } = listed;
   const { anchorDay, first: firstOf } = beginning(cycle);
   const { amount, period, shares = [] } = firstOf(fees.price);
@@ -627,6 +696,7 @@ const priced = Effect.fn("Pricing.product")(function* (
   const lessenedBy = Amount.sum(lessened.price, lessened.setup);
   const begun = charged({ price: amount, setup: fees.setup }, buyer, product);
   const lowered = reduction !== null && reduction.renewals !== 0 && off.price > 0;
+  const promotionId = lowered ? reduction.promotionId : null;
   const taxed = Struct.pick(product, ["taxable", "taxClassId"]);
   const name = wording.translate(product.name);
   const charge = (price: Amount.Amount) => charged({ price, setup: Amount.zero }, buyer, product).price;
@@ -667,7 +737,9 @@ const priced = Effect.fn("Pricing.product")(function* (
     recurringAmount: Discount.agree(
       !Cycle.isRecurring(cycle) ? Amount.zero : lowered ? Amount.subtract(fees.price, off.price) : fees.price,
     ),
-    promotionId: lowered ? reduction.promotionId : null,
+    promotionId,
+    // Once the promotion is over, the price that was agreed counts, and not the one that the catalogue has by then.
+    regularPrice: promotionId !== null && (isAgreed || listed.decided !== null) ? listed.each.price : null,
     reduction,
     lines,
   };
@@ -836,6 +908,8 @@ export interface WantedDomain extends CartDomain {
   readonly fees?: OwnDomainFees | null;
   /** What a year of its extras costs in place of the catalogue's prices, before the discount of the customer's group. */
   readonly extraFees?: ReadonlyArray<ExtraFee>;
+  /** What a plugin has decided about its price before. */
+  readonly decided?: Decided | null | undefined;
 }
 
 interface ExtraFee {
@@ -898,6 +972,8 @@ export const pricedDomain = Effect.fn("Pricing.domain")(function* (
   reducing: ReducingDomain,
   /** What the same order has a product for each domain of. */
   products: ReadonlyArray<PricedItem>,
+  { domain: ask }: Pick<Deciders, "domain">,
+  together: number,
 ) {
   const { settings, today } = yield* Office;
   const { format, messages, translate } = buyer.wording;
@@ -945,9 +1021,24 @@ export const pricedDomain = Effect.fn("Pricing.domain")(function* (
     ),
     Option.getOrNull,
   );
+  const usual = { first: full, renewal: price.renew ?? full };
+  // Nobody has to say what something costs that comes with a product, or that staff have agreed on.
+  const found =
+    Predicate.isNullish(item.fees) && inclusion === null
+      ? yield* ask({ ...Struct.pick(item, ["kind", "name", "years"]), extension: tld.tld, together, ...usual })
+      : Option.none();
+  const decided = Option.match(found, {
+    onNone: () => item.decided ?? null,
+    onSome: ({ answer: { reason, first: atFirst = usual.first, renewal = usual.renewal }, by }): Decided => ({
+      by,
+      reason,
+      decision: { _tag: "Domain", usual, decided: { first: atFirst, renewal } },
+    }),
+  });
+  const settled = decided?.decision._tag === "Domain" ? decided.decision.decided : usual;
   const fees = item.fees ?? {
-    first: inclusion === null ? full : Amount.zero,
-    renewal: Discount.agree(price.renew ?? full),
+    first: inclusion === null ? settled.first : Amount.zero,
+    renewal: Discount.agree(settled.renewal),
   };
   const what = (yield* Taxes.ofExtensions)(tld.tld);
   const reduction =
@@ -965,9 +1056,9 @@ export const pricedDomain = Effect.fn("Pricing.domain")(function* (
       Array.findFirst(offeredExtras, (one) => one.extra === extra),
       {
         onNone: () => refuse("domain_extra_not_offered"),
-        onSome: (usual) => {
+        onSome: (offeredExtra) => {
           const own = Array.findFirst(item.extraFees ?? [], (one) => one.extra === extra);
-          const { price: yearly } = Option.getOrElse(own, () => usual);
+          const { price: yearly } = Option.getOrElse(own, () => offeredExtra);
           const lessened = Option.getOrNull(Array.findFirst(reduction?.extras ?? [], (one) => one.extra === extra));
           const usually = Amount.times(Discount.charged(yearly, buyer.terms, what), item.years);
           const left =
@@ -989,6 +1080,7 @@ export const pricedDomain = Effect.fn("Pricing.domain")(function* (
     item,
     tld,
     fees,
+    decided,
     extras,
     premium: premium?.costs ?? null,
     firstAmount: amount,
@@ -1009,6 +1101,7 @@ export const pricedDomain = Effect.fn("Pricing.domain")(function* (
         [
           description,
           ...(inclusion === null ? [] : [messages.invoice.includedWith(translate(inclusion.product.name))]),
+          ...(decided === null ? [] : [translate(decided.reason)]),
           ...(reduction === null || off === 0 ? [] : [reduction.described(format.host(item.name))]),
         ],
         "\n· ",
@@ -1072,8 +1165,8 @@ export const addonsFor = Effect.fn("Pricing.addonsFor")(function* (
 });
 
 /** An entry of a cart, perhaps at other prices than those of the catalogue. */
-export interface WantedProduct extends CartProduct, Pick<Asked, "fees"> {
-  readonly addons: ReadonlyArray<CartAddon & Pick<Asked, "fees">>;
+export interface WantedProduct extends CartProduct, Pick<Asked, "decided" | "fees"> {
+  readonly addons: ReadonlyArray<CartAddon & Pick<Asked, "decided" | "fees">>;
 }
 
 /** What goes along with an entry of a cart to the order without changing its price. */
@@ -1087,8 +1180,10 @@ export const pricedItem = Effect.fn("Pricing.item")(function* (
   isNamable: (product: Product, domain: HostName) => boolean,
   buyer: Buyer,
   reducing: Reducing,
+  deciders: Deciders,
 ) {
   const { today } = yield* Office;
+  const togetherOf = (id: ProductId) => countsOf(id).wanted;
   const offered = Effect.fnUntraced(function* (id: ProductId) {
     const product = Array.findFirst(found, (one) => one.id === id);
     if (Option.isNone(product) || !isSold(product.value.status)) return yield* refuse("product_not_available");
@@ -1108,7 +1203,7 @@ export const pricedItem = Effect.fn("Pricing.item")(function* (
     const { cycle, domain } = parent.service;
     const service = yield* priced(
       product,
-      { choices: item.choices, cycle, domain, fees: item.fees, quantity },
+      { ...Struct.pick(item, ["choices", "decided", "fees"]), cycle, domain, quantity },
       // What is paid for in full has no day on which more is due.
       (billed) =>
         isBilledService(parent.service.status)
@@ -1116,6 +1211,8 @@ export const pricedItem = Effect.fn("Pricing.item")(function* (
           : begin(parent.product, buyer, billed, today),
       buyer,
       reducing,
+      deciders,
+      { together: togetherOf(product.id), addonOf: parent.product.id },
     );
     const none: ReadonlyArray<PricedService> = [];
     return { ...service, parentId: item.parentId, services, addons: none, ...Struct.pick(item, carried) };
@@ -1129,6 +1226,8 @@ export const pricedItem = Effect.fn("Pricing.item")(function* (
     (cycle) => begin(product, buyer, cycle, today),
     buyer,
     reducing,
+    deciders,
+    { together: togetherOf(product.id), addonOf: null },
   );
   const addons = yield* Effect.forEach(
     item.addons,
@@ -1140,10 +1239,18 @@ export const pricedItem = Effect.fn("Pricing.item")(function* (
       const share = yield* split(addon, chosen.quantity);
       const one = yield* priced(
         addon,
-        { choices: [], cycle: service.cycle, domain: item.domain, fees: chosen.fees, quantity: share.quantity },
+        {
+          ...Struct.pick(chosen, ["decided", "fees"]),
+          choices: [],
+          cycle: service.cycle,
+          domain: item.domain,
+          quantity: share.quantity,
+        },
         (cycle) => begin(product, buyer, cycle, today),
         buyer,
         reducing,
+        deciders,
+        { together: togetherOf(addon.id), addonOf: product.id },
       );
       return Array.replicate(one, share.services);
     }),
@@ -1152,7 +1259,3 @@ export const pricedItem = Effect.fn("Pricing.item")(function* (
 });
 /** What an entry of a cart comes to: so many services that are all alike, each with its add-ons. */
 export type PricedItem = Effect.Success<ReturnType<typeof pricedItem>>;
-
-/** The lines of everything that comes of an entry. */
-export const linesOf = ({ addons, lines, services }: PricedItem): ReadonlyArray<PricedService["lines"][number]> =>
-  Array.flatten(Array.replicate([...lines, ...Array.flatMap(addons, Struct.get("lines"))], services));

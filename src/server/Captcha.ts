@@ -1,8 +1,8 @@
 /**
  * Whether a person has to show that they are one, and whether they have. The
  * puzzle of wsctl needs nobody else: its challenge is sealed, so that wsctl keeps
- * nothing until it comes back, and each is taken once. hCaptcha and Turnstile
- * are asked over the network whether the token of their widget is good.
+ * nothing until it comes back, and each is taken once. A service that a plugin
+ * brings is asked whether the token of its widget is good.
  */
 import { eq, gte } from "drizzle-orm";
 import {
@@ -21,59 +21,33 @@ import {
 } from "effect";
 import { Digest } from "effect/crypto";
 import { Base64Url } from "effect/encoding";
-import { HttpClientRequest } from "effect/http";
 
 import type { ActorKind } from "#domain/Actor";
 import { addDays } from "#domain/CalendarDate";
-import {
-  type CaptchaFigures,
-  type CaptchaInput,
-  CaptchaKind,
-  CaptchaPlace,
-  type CaptchaService,
-  CaptchaWho,
-  figuredDays,
-  isService,
-  isSolved,
-} from "#domain/Captcha";
+import { type CaptchaFigures, CaptchaInput, CaptchaPlace, figuredDays, isSolved, type Widget } from "#domain/Captcha";
 import { Unproven } from "#domain/Errors";
-import { OptionalLine } from "#domain/Text";
+import { ModuleName } from "#domain/Modules";
 
 import { columns } from "./Actor.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import type { Admitted } from "./http/Policy.ts";
-import { refuse } from "./Ledger.ts";
 import * as Limits from "./Limits.ts";
-import { exchange, Http, json } from "./modules/Http.ts";
-import { unreachable } from "./modules/ModuleError.ts";
+import * as Modules from "./Modules.ts";
+import type { CaptchaService } from "./modules/Captcha.ts";
+import { type ModuleError, unreachable } from "./modules/ModuleError.ts";
 import { audit, Office, officeWording } from "./Operation.ts";
+import { Registry } from "./plugins/Registry.ts";
 import { Vault } from "./security/Vault.ts";
 import { Tallies } from "./Tallies.ts";
 
 const { captchaDays, settings } = tables;
 const key = "captcha";
 
-const Stored = Schema.toCodecJson(
-  Schema.Struct({
-    kind: CaptchaKind,
-    places: Schema.Array(CaptchaPlace),
-    who: CaptchaWho,
-    siteKey: OptionalLine,
-    /** The secret of the service, sealed. */
-    sealed: Schema.NullOr(Schema.Uint8ArrayFromBase64.pipe(Schema.brand("captcha"))),
-  }),
-);
-type Stored = typeof Stored.Type;
+const Stored = Schema.toCodecJson(CaptchaInput);
 
-/** What there is from the start: the puzzle of wsctl, where programs do the most harm. */
-const usual: Stored = {
-  kind: "work",
-  places: ["checkout", "registration", "contact", "signIn"],
-  who: "visitors",
-  siteKey: "",
-  sealed: null,
-};
+/** What there is from the start: people are asked where programs do the most harm. */
+const usual: CaptchaInput = { places: ["checkout", "registration", "contact", "signIn"], who: "visitors" };
 
 const stored = Effect.gen(function* () {
   const { read } = yield* Database;
@@ -84,31 +58,31 @@ const stored = Effect.gen(function* () {
   });
 });
 
-/** A service that shows people that wsctl asks whether they are one has its script, frames and requests. */
-const hostsOf = {
-  hcaptcha: ["https://hcaptcha.com", "https://*.hcaptcha.com"],
-  turnstile: ["https://challenges.cloudflare.com"],
-  work: [],
-  none: [],
-} satisfies Record<CaptchaKind, ReadonlyArray<string>>;
+/** The service whose widget takes the place of wsctl's own puzzle, if one is in use. */
+const service = Effect.map(Modules.firstInUse("captcha"), Option.getOrNull);
 
-/** What the pages let in for the service that is chosen. */
-export const admitted = Effect.map(stored, ({ kind }): Admitted => ({ hosts: hostsOf[kind], isStyled: false }));
+/** What the pages let in for the service, if anybody is asked at all. */
+export const admitted = Effect.gen(function* () {
+  const { places } = yield* stored;
+  const name = Array.isReadonlyArrayEmpty(places) ? null : yield* service;
+  const { captcha } = yield* Registry;
+  const hosts = name === null ? [] : (captcha.get(name)?.nature.hosts ?? []);
+  return { hosts, isStyled: false } satisfies Admitted;
+});
 
-export const view = Effect.map(stored, ({ sealed, ...shown }) => ({ ...shown, hasSecret: sealed !== null }));
+export const view = Effect.all({ chosen: stored, service }).pipe(
+  Effect.map(({ chosen, service: name }) => ({ ...chosen, service: name })),
+  Effect.withSpan("Captcha.view"),
+);
 
-export const save = Effect.fn("Captcha.save")(function* ({ secret, ...input }: CaptchaInput) {
+export const save = Effect.fn("Captcha.save")(function* (input: CaptchaInput) {
   const writer = yield* Writer;
-  const before = yield* stored;
-  // The secret of one service is of no use with another.
-  const kept = before.kind === input.kind ? before.sealed : null;
-  const sealed = secret === undefined ? kept : yield* Vault.use((vault) => vault.seal("captcha", secret));
-  const isComplete = !isService(input.kind) || sealed !== null;
-  yield* isComplete ? Effect.void : refuse("captcha_incomplete");
-  const value = yield* Effect.orDie(Schema.encodeEffect(Stored)({ ...input, sealed }));
+  const value = yield* Effect.orDie(Schema.encodeEffect(Stored)(input));
   yield* writer.insert(settings).values({ key, value }).onConflictDoUpdate({ target: settings.key, set: { value } });
-  const { messages } = yield* officeWording;
-  yield* audit({ _tag: "RecordSaved", record: "captcha", name: messages.vocabulary.captchaKind[input.kind] });
+  const { format, messages } = yield* officeWording;
+  const places = Array.map(input.places, (place) => messages.vocabulary.captchaPlace[place]);
+  const name = Array.isReadonlyArrayEmpty(places) ? "–" : format.list(places);
+  yield* audit({ _tag: "RecordSaved", record: "botProtection", name });
 });
 
 /**
@@ -145,8 +119,8 @@ const lifeOfPuzzle = Duration.minutes(10);
 /** What wsctl has to know of a puzzle once its answer comes. */
 const Challenge = Schema.fromJsonString(
   Schema.Struct({
-    /** What the operator had chosen. With another method its answer is of no use. */
-    kind: CaptchaKind,
+    /** The service that was in use. Once another one is, or none, the answer is of no use. */
+    service: Schema.NullOr(ModuleName),
     /** Whether it is the puzzle of wsctl, which also stands in for a service that could not be asked. */
     isWork: Schema.Boolean,
     askedAt: Schema.DateTimeUtcFromMillis,
@@ -162,11 +136,11 @@ const challengeFor = Effect.fnUntraced(function* (asked: Challenge) {
 });
 
 /** Longer than any token of a service with its challenge. */
-const longest = 5000;
+const mostShown = 5000;
 
-/** The puzzle to which something is the answer, if wsctl has asked for it with the method that is chosen now, and in time. */
-const answeredBy = Effect.fnUntraced(function* (shown: string, kind: CaptchaKind) {
-  if (shown.length > longest) return Option.none();
+/** The puzzle to which something is the answer, if wsctl has asked for it while the same service was in use, and in time. */
+const answeredBy = Effect.fnUntraced(function* (shown: string, current: ModuleName | null) {
+  if (shown.length > mostShown) return Option.none();
   // A token may have dots of its own.
   const [challenge, ...rest] = String.split(".")(shown);
   const sealed = Result.getOrUndefined(Base64Url.decode(challenge));
@@ -174,7 +148,8 @@ const answeredBy = Effect.fnUntraced(function* (shown: string, kind: CaptchaKind
   const now = yield* DateTime.now;
   return Option.flatMap(opened, (text) => Schema.decodeOption(Challenge)(Redacted.value(text))).pipe(
     Option.filter(
-      (asked) => asked.kind === kind && DateTime.isGreaterThan(DateTime.addDuration(asked.askedAt, lifeOfPuzzle), now),
+      (asked) =>
+        asked.service === current && DateTime.isGreaterThan(DateTime.addDuration(asked.askedAt, lifeOfPuzzle), now),
     ),
     Option.map((asked) => ({ asked, challenge, answer: Array.join(rest, ".") })),
   );
@@ -188,48 +163,26 @@ const isWorked = Effect.fnUntraced(function* (shown: string, answer: string) {
   return isSolved(hashed, yield* Effort);
 });
 
-const verifiers = {
-  hcaptcha: "https://api.hcaptcha.com/siteverify",
-  turnstile: "https://challenges.cloudflare.com/turnstile/v0/siteverify",
-} as const;
+/** So long somebody waits for a service at most. */
+const longest = Duration.seconds(10);
 
-const Verdict = Schema.Struct({ success: Schema.Boolean });
-
-/** What a service says of the token of its widget, or that it cannot be asked. */
-const said = Effect.fnUntraced(function* (
-  service: CaptchaService,
-  { sealed, siteKey }: Stored,
-  shown: string,
-  ip: string,
-) {
-  if (sealed === null) return "wrong";
-  const kept = yield* Effect.option(Vault.use((vault) => vault.open("captcha", sealed)));
-  // Nobody can ask the service without it, so the puzzle of wsctl stands in until it is entered again.
-  if (Option.isNone(kept)) return "unknown";
-  const secret = Redacted.value(kept.value);
-  const { verifying } = yield* Http;
-  const request = HttpClientRequest.post(verifiers[service], { acceptJson: true }).pipe(
-    HttpClientRequest.bodyUrlParams({
-      secret,
-      response: shown,
-      ...(ip === "" ? {} : { remoteip: ip }),
-      ...(service === "hcaptcha" ? { sitekey: siteKey } : {}),
-    }),
-  );
-  return yield* exchange(verifying, request).pipe(
-    // Only what fails at the service itself says nothing of the token.
-    Effect.flatMap((answer) =>
-      answer.status >= 500
-        ? unreachable(`${answer.status}`)
-        : Effect.option(json(Verdict)(answer)).pipe(
-            Effect.map((verdict) => (Option.exists(verdict, ({ success }) => success) ? "right" : "wrong")),
-          ),
-    ),
-    Effect.catchTag("ModuleError", ({ detail }) =>
-      Effect.as(Effect.logWarning(`${service} could not be asked about a token: ${detail}`), "unknown"),
+/**
+ * Does something with a service, or has the log of calls say why that cannot be. Nobody is kept out by a service that
+ * does not work: the puzzle of wsctl stands in.
+ */
+const withService = <A>(
+  name: ModuleName,
+  place: CaptchaPlace,
+  use: (opened: CaptchaService) => Effect.Effect<A, ModuleError>,
+) =>
+  Modules.chosen("captcha", name).pipe(
+    Effect.flatMap(use),
+    Effect.timeoutOrElse({ duration: longest, orElse: () => unreachable("There was no answer in ten seconds.") }),
+    Effect.asSome,
+    Effect.catchCause((cause) =>
+      Effect.as(Modules.lapsed(name, "Check", { customerId: null, request: place })(cause), Option.none<A>()),
     ),
   );
-});
 
 /**
  * Lets through who has shown that they are a person, where that is asked
@@ -242,37 +195,45 @@ export const check = Effect.fn("Captcha.check")(function* (
   shown = "",
 ) {
   const chosen = yield* stored;
-  const { kind, siteKey } = chosen;
-  const place = Array.findFirst(places, (one) => Array.contains(chosen.places, one));
+  const at = Option.getOrUndefined(Array.findFirst(places, (one) => Array.contains(chosen.places, one)));
   // Staff, and the programs that act for them, have shown who they are already.
   const isAsked = actor._tag === "Guest" || (chosen.who === "everybody" && actor._tag === "User");
-  if (kind === "none" || !isAsked || Option.isNone(place)) return undefined;
+  if (!isAsked || at === undefined) return undefined;
   const { check: count, puzzle } = yield* Tallies;
   const { ip } = columns(actor);
-  const found = yield* answeredBy(shown, kind);
-  const verdict = yield* Option.match(found, {
-    onNone: () => Effect.succeed("wrong" as const),
-    onSome: ({ answer, asked }) =>
-      asked.isWork || !isService(kind)
-        ? Effect.map(isWorked(shown, answer), (isRight) => (isRight ? "right" : "wrong"))
-        : said(kind, chosen, answer, ip),
-  });
-  if (verdict === "right" && Option.isSome(found)) {
-    const { asked, challenge } = found.value;
+  const current = yield* service;
+  const found = Option.getOrUndefined(yield* answeredBy(shown, current));
+  /** Whether what was shown is right. There is no saying while the service cannot be asked. */
+  const isRight = yield* found === undefined
+    ? Effect.succeedSome(false)
+    : current === null || found.asked.isWork
+      ? Effect.asSome(isWorked(shown, found.answer))
+      : withService(current, at, ({ verify }) => verify({ token: found.answer, ip: ip === "" ? null : ip }));
+  if (found !== undefined && Option.contains(isRight, true)) {
+    const { asked, challenge } = found;
     // Each is good once.
     if (yield* Limits.isFirst(["captcha", challenge], lifeOfPuzzle)) {
-      yield* count(place.value, "passed");
+      yield* count(at, "passed");
       return yield* puzzle(asked, "solved");
     }
   }
-  const isWork = !isService(kind) || verdict === "unknown";
-  const asked = { kind, isWork, askedAt: yield* DateTime.now, ip };
-  yield* count(place.value, "asked");
+  const { captcha } = yield* Registry;
+  const nature = current === null || Option.isNone(isRight) ? undefined : captcha.get(current)?.nature;
+  const widget =
+    current === null || nature === undefined
+      ? Option.none()
+      : yield* withService(current, at, ({ siteKey }) =>
+          Effect.succeed({ ...Struct.omit(nature, ["hosts"]), siteKey } satisfies Widget),
+        );
+  const asked = { service: current, isWork: Option.isNone(widget), askedAt: yield* DateTime.now, ip };
+  yield* count(at, "asked");
   yield* puzzle(asked, "asked");
   const challenge = yield* challengeFor(asked);
+  const bits = yield* Effort;
   return yield* new Unproven({
-    puzzle: isWork
-      ? { _tag: "Work", challenge, bits: yield* Effort }
-      : { _tag: "Widget", challenge, service: kind, siteKey },
+    puzzle: Option.match(widget, {
+      onNone: () => ({ _tag: "Work", challenge, bits }),
+      onSome: (drawn) => ({ _tag: "Widget", challenge, widget: drawn }),
+    }),
   });
 });

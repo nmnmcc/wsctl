@@ -48,45 +48,11 @@ export class GetUnionRules extends UiHttpApi.QueryService<GetUnionRules>()("staf
   group: "setup",
   endpoint: "unionTaxRules",
 }) {}
-export class ListRegistrars extends UiHttpApi.QueryService<ListRegistrars>()("staff/ListRegistrars", {
+/** Everything at which plugins let the operator have an account. */
+export class ListOffers extends UiHttpApi.QueryService<ListOffers>()("staff/ListOffers", {
   ...queries,
-  group: "setup",
-  endpoint: "registrars",
-}) {}
-export class ListAuthorities extends UiHttpApi.QueryService<ListAuthorities>()("staff/ListAuthorities", {
-  ...queries,
-  group: "setup",
-  endpoint: "authorities",
-}) {}
-export class ListAccessPoints extends UiHttpApi.QueryService<ListAccessPoints>()("staff/ListAccessPoints", {
-  ...queries,
-  group: "setup",
-  endpoint: "accessPoints",
-}) {}
-export class ListBookkeepers extends UiHttpApi.QueryService<ListBookkeepers>()("staff/ListBookkeepers", {
-  ...queries,
-  group: "setup",
-  endpoint: "bookkeepers",
-}) {}
-export class ListRateSources extends UiHttpApi.QueryService<ListRateSources>()("staff/ListRateSources", {
-  ...queries,
-  group: "setup",
-  endpoint: "rateSources",
-}) {}
-export class ListRelays extends UiHttpApi.QueryService<ListRelays>()("staff/ListRelays", {
-  ...queries,
-  group: "setup",
-  endpoint: "relays",
-}) {}
-export class ListAssessors extends UiHttpApi.QueryService<ListAssessors>()("staff/ListAssessors", {
-  ...queries,
-  group: "setup",
-  endpoint: "assessors",
-}) {}
-export class ListConnectors extends UiHttpApi.QueryService<ListConnectors>()("staff/ListConnectors", {
-  ...queries,
-  group: "setup",
-  endpoint: "connectors",
+  group: "connections",
+  endpoint: "offers",
 }) {}
 export class ListGateways extends UiHttpApi.QueryService<ListGateways>()("staff/ListGateways", {
   ...queries,

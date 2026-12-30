@@ -55,11 +55,12 @@ import { after } from "./database/Search.ts";
 import * as Failures from "./Failures.ts";
 import { Jobs } from "./Jobs.ts";
 import { isTaken, throughout } from "./Lease.ts";
+import type { Place } from "./modules/FileStore.ts";
 import { isModuleError, ofSystem, unreachable } from "./modules/ModuleError.ts";
 import { asked, audit, first, inquiry, known, Office, operation } from "./Operation.ts";
 import { Vault } from "./security/Vault.ts";
 import { Sftp } from "./stores/Sftp.ts";
-import { type Place, Storage } from "./stores/Storage.ts";
+import { Storage } from "./stores/Storage.ts";
 import * as Stores from "./stores/Stores.ts";
 import * as Tally from "./stores/Tally.ts";
 import { troubleOf } from "./Trouble.ts";
@@ -71,13 +72,13 @@ const usualDays = 14;
 const stored = Database.use(({ read }) => read.select().from(backupPlan)).pipe(Effect.orDie, Effect.map(Array.head));
 
 const targetOf = ({ inDirectory, sftp, storeId }: typeof backupPlan.$inferSelect): Target | null =>
-  storeId !== null ? { _tag: "Bucket", storeId } : inDirectory ? { _tag: "Directory" } : sftp;
+  storeId !== null ? { _tag: "Store", storeId } : inDirectory ? { _tag: "Directory" } : sftp;
 
 /** Where the copies go, if they go anywhere. */
 const chosen = Effect.map(stored, (plan) => Option.flatMapNullishOr(plan, targetOf));
 
-/** The name of a bucket of the file storage. */
-const bucketNamed = Effect.fnUntraced(function* (storeId: StoreId) {
+/** The name of a store for files. */
+const storeNamed = Effect.fnUntraced(function* (storeId: StoreId) {
   const { read } = yield* Database;
   const { name } = yield* asked(
     first(read.select({ name: stores.name }).from(stores).where(eq(stores.id, storeId)).pipe(Effect.orDie)),
@@ -93,7 +94,7 @@ const copiesHere = Storage.use(({ copies }) =>
 /** Where the copies go, in a word. */
 const wordOf = Effect.fnUntraced(function* (target: Target) {
   if (target._tag === "Sftp") return target.host;
-  if (target._tag === "Bucket") return yield* bucketNamed(target.storeId);
+  if (target._tag === "Store") return yield* storeNamed(target.storeId);
   return Option.getOrNull(yield* Effect.option(Effect.map(copiesHere, Struct.get("title"))));
 });
 
@@ -203,7 +204,7 @@ export const plannedAt = Effect.map(stored, (plan) => Option.getOrNull(Option.ma
 
 /** Where the copies lie. */
 const placeOf = Effect.fnUntraced(function* (target: Target) {
-  if (target._tag === "Bucket") return yield* Stores.within(target.storeId, "backups");
+  if (target._tag === "Store") return yield* Stores.within(target.storeId, "backups");
   if (target._tag === "Directory") return yield* copiesHere;
   const plan = yield* stored;
   const sealed = Option.flatMapNullishOr(plan, Struct.get("privateKey"));
@@ -248,7 +249,7 @@ export const save = Effect.fn("Backups.save")(function* ({
       const writer = yield* Writer;
       const { now } = yield* Office;
       const values = {
-        storeId: target?._tag === "Bucket" ? target.storeId : null,
+        storeId: target?._tag === "Store" ? target.storeId : null,
         sftp: target?._tag === "Sftp" ? target : null,
         inDirectory: target?._tag === "Directory",
         isElsewhere: target === null && isElsewhere,

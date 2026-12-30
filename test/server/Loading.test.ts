@@ -3,6 +3,7 @@ import { assert, describe, it } from "@effect/vitest";
 import { Array, Effect, Schema } from "effect";
 
 import { FieldKey } from "#domain/CustomFields";
+import * as Captcha from "#plugin/Captcha";
 import * as Failure from "#plugin/Failure";
 import * as Panel from "#plugin/Panel";
 import * as Plugin from "#plugin/Plugin";
@@ -132,5 +133,48 @@ describe("A registrar", () => {
     assert.deepStrictEqual(registrarAsking(Array.replicate(field("member"), 2)), [
       "acme: .coop asks for something twice under one key.",
     ]);
+  });
+});
+
+/** What is wrong with a widget whose script comes from somewhere. */
+const drawn = (script: string, hosts: ReadonlyArray<string>) =>
+  problemsOf(
+    Plugin.make({
+      name: "acme",
+      texts: { en: { about: "Acme.", captchas: { gate: { label: "Gate", about: "A gate.", settings: {} } } } },
+      provides: {
+        captchas: {
+          gate: Captcha.make({
+            settings: Setting.Struct({}),
+            widget: { script, name: "gate", hosts, options: {}, opens: "itself" },
+            open: () => Effect.succeed({ siteKey: "site", verify: () => Effect.succeed(true) }),
+          }),
+        },
+      },
+    }),
+  );
+
+describe("A service that tells people from programs", () => {
+  it("has its script from a host that pages may let in", () => {
+    const script = "https://js.gate.example/api.js?render=explicit";
+    assert.deepStrictEqual(drawn(script, ["https://js.gate.example"]), []);
+    assert.deepStrictEqual(drawn(script, ["https://gate.example", "https://*.gate.example"]), []);
+    assert.lengthOf(drawn(script, ["https://gate.example"]), 1);
+    assert.lengthOf(drawn(script, ["https://*.other.example"]), 1);
+    assert.lengthOf(drawn("http://js.gate.example/api.js", ["https://js.gate.example"]), 1);
+    assert.lengthOf(drawn("/api.js", ["https://js.gate.example"]), 1);
+  });
+
+  it("lets in no more than hosts", () => {
+    const script = "https://js.gate.example/api.js";
+    const more = [
+      "https:",
+      "*",
+      "https://*",
+      "'unsafe-inline'",
+      "https://a.example; script-src *",
+      "https://a.example/x",
+    ];
+    for (const host of more) assert.lengthOf(drawn(script, ["https://js.gate.example", host]), 1, host);
   });
 });
