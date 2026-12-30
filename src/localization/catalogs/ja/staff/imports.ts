@@ -129,6 +129,7 @@ export const imports: StaffTexts["imports"] = {
     service: "サービス ID",
     reference: "取引番号",
     fee: "手数料",
+    refund: "返金額",
     refundOf: "返金した支払いの ID",
     note: "メモ",
     guestName: "ゲストの名前",

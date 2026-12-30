@@ -238,7 +238,7 @@ export const columnsFor = (writing: Writing) => {
   );
   const Percent = Schema.String.pipe(
     Schema.decodeTo(
-      Rate.Rate,
+      Rate.Share,
       SchemaTransformation.transform({
         decode: (text) =>
           pipe(
@@ -423,6 +423,8 @@ export const columnsFor = (writing: Writing) => {
       paidOn: Day,
       /** Negative if it was paid back. */
       amount: Sum,
+      /** What was paid back, for files that have a column of its own for that. */
+      refund: maybe(Sum),
       /** What the payment provider kept of it. */
       fee: maybe(Sum),
       /** The payment that is paid back. Without it, one of the same invoice that is large enough. */

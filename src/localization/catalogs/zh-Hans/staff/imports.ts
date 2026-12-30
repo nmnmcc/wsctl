@@ -129,6 +129,7 @@ export const imports: StaffTexts["imports"] = {
     service: "服务 ID",
     reference: "交易编号",
     fee: "手续费",
+    refund: "退款金额",
     refundOf: "已退款付款的 ID",
     note: "备注",
     guestName: "访客姓名",

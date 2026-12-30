@@ -140,6 +140,7 @@ export const imports = {
     service: "Service ID",
     reference: "Transaction number",
     fee: "Fee",
+    refund: "Amount paid back",
     refundOf: "ID of the refunded payment",
     note: "Note",
     guestName: "Guest, name",

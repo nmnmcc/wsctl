@@ -132,6 +132,7 @@ export const imports: StaffTexts["imports"] = {
     service: "ID des Dienstes",
     reference: "Transaktionsnummer",
     fee: "Gebühr",
+    refund: "Erstatteter Betrag",
     refundOf: "ID der erstatteten Zahlung",
     note: "Notiz",
     guestName: "Gast, Name",

@@ -161,20 +161,23 @@ the time since. The report says so beside each.
 | **`id`**, **`customer`**, **`issuedOn`**                       |                                                                                        |
 | **`status`**                                                   | `unpaid`, `paid`, `cancelled` or `refunded`. A draft was never issued, so leave it out |
 | **`total`**                                                    | With all taxes, and before anything is paid                                            |
-| `number`                                                       | The number by which your books know it. What is paid or refunded must have one         |
+| `number`                                                       | The number by which your books know it. Without one, the `id` is taken for it          |
 | `proforma`                                                     | The number of a request for payment that is no invoice yet                             |
 | `dueOn`, `paidOn`                                              |                                                                                        |
 | `tax1Name`, `tax1Rate`, `tax1`, `tax2Name`, `tax2Rate`, `tax2` | The name, the rate in percent and the amount of each tax                               |
 | `credit`                                                       | What of it was paid from what the customer had in advance                              |
 | `gateway`, `notes`                                             |                                                                                        |
 
+If some invoices of the file have a number, one without that was never paid is only a request for payment, as in a system that
+numbers what is paid: its `id` is the number of a proforma, and it gets a number of an invoice once it is paid here.
+
 `lines.csv` has the lines of all invoices: **`invoice`**, **`description`**, **`amount`**, and whether each is `taxed`. If an unpaid
 invoice renews a service or a domain, `service` or `domain` names it, and the day until which it is paid moves on as soon as
 the invoice is paid here. The lines have to come to the total without the taxes, or with them if your prices contain them. An
 invoice without lines gets one with its total.
 
-`payments.csv` has **`id`**, **`customer`**, **`paidOn`** and **`amount`**, which is negative if money was paid back. `invoice` says for
-which invoice it was, `gateway` and `reference` who took it and under which number, `fee` what they kept of it, `refundOf` which
+`payments.csv` has **`id`**, **`customer`**, **`paidOn`** and **`amount`**, which is negative if money was paid back. Files with
+a column of its own for that, such as **Amount Out**, have it as `refund`. `invoice` says for which invoice it was, `gateway` and `reference` who took it and under which number, `fee` what they kept of it, `refundOf` which
 payment was paid back, and `note` whatever else there is to say.
 
 An invoice that is marked as paid without payments that explain it is taken over as paid, and the report names what nobody
