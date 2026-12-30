@@ -46,10 +46,16 @@ const typical = Effect.gen(function* () {
   const personIn = (country: CountryCode): Typical => ({
     customer: { _tag: "Person", country },
     discount: Rate.zero,
-    policy: policyFor({ address: { country, area: "" }, taxId: "", confirmedTaxId: null, taxExempt: false }),
+    policy: policyFor({
+      address: { country, area: "" },
+      taxId: "",
+      confirmedTaxId: null,
+      localRates: null,
+      taxExempt: false,
+    }),
   });
   // Whose country is not known counts as someone in that of the operator, with its area.
-  const atHome = policyFor({ address: null, taxId: "", confirmedTaxId: null, taxExempt: false });
+  const atHome = policyFor({ address: null, taxId: "", confirmedTaxId: null, localRates: null, taxExempt: false });
   const groups = yield* read.query.customerGroups.findMany({
     columns: { id: true, name: true, discount: true },
     where: { discount: { gt: Rate.zero } },

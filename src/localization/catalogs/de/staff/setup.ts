@@ -967,6 +967,7 @@ export const setup: StaffTexts["setup"] = {
     publishedIn: (country: string) => `Veröffentlichter Satz: ${country}`,
     divided: "GST, nach Bundesstaat aufgeteilt",
     dividedHint: "Im eigenen Bundesstaat als CGST und SGST oder UTGST, in andere als IGST",
+    byAddress: "Nach genauer Adresse",
     rate: "Satz",
     range: (least: string, most: string) => `${least} bis ${most}`,
     otherStates: (count: Count) => `Andere EU-Staaten: ${count.text}`,

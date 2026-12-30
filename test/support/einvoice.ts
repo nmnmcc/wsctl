@@ -158,6 +158,7 @@ export const taxedAt = (
   tax1: { name: {}, rate: Rate.Rate.make(percent * 1000) },
   tax2: { name: {}, rate: Rate.zero },
   classes: [],
+  asked: false,
   compound: false,
   inclusive: others.inclusive ?? false,
   perLine: false,

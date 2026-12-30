@@ -334,7 +334,7 @@ export const find = Effect.fn("TaxIds.find")(function* (taxId: string) {
  * confirms it, they pay them.
  */
 export const vouch = Effect.fn("TaxIds.vouch")(function* ({ address, taxId }: Pick<Taxed, "address" | "taxId">) {
-  const stranger: Taxed = { address, taxId, confirmedTaxId: null, taxExempt: false };
+  const stranger: Taxed = { address, taxId, confirmedTaxId: null, localRates: null, taxExempt: false };
   const unanswered: Vouch = { stranger, finding: null };
   const number = yield* inquiry(missing(stranger));
   if (number === null) return unanswered;

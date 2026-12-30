@@ -1,0 +1,174 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "75139f72-45e7-4d3a-9e2b-14b72ea788ef",
+  "prevIds": [
+    "5996ab62-fe7b-444d-8c7e-66ef7a36310a",
+    "7ac288a4-48ce-43cc-9d58-80cfa937952d",
+    "77dd19de-29fc-47f1-a85f-a989b223ed16"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "tax_rules",
+        "asked"
+      ],
+      "writes": [
+        "s|col|public.tax_rules.asked",
+        "n|col|public.tax_rules.asked",
+        "e|col|public.tax_rules.asked"
+      ],
+      "reads": [
+        "n|tbl|public.tax_rules",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "customers",
+        "local_rates"
+      ],
+      "writes": [
+        "s|col|public.customers.local_rates",
+        "n|col|public.customers.local_rates",
+        "e|col|public.customers.local_rates"
+      ],
+      "reads": [
+        "n|tbl|public.customers",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "tax_rules"
+      ],
+      "writes": [
+        "s|ck|public.tax_rules.tax_rules_asked",
+        "n|ck|public.tax_rules.tax_rules_asked",
+        "e|ck|public.tax_rules.tax_rules_asked",
+        "n|con|public.tax_rules.tax_rules_asked"
+      ],
+      "reads": [
+        "n|tbl|public.tax_rules",
+        "n|sch|public",
+        "n|col|public.tax_rules.asked",
+        "n|col|public.tax_rules.country",
+        "n|col|public.tax_rules.level",
+        "n|col|public.tax_rules.follows",
+        "n|col|public.tax_rules.divided"
+      ]
+    },
+    {
+      "statementType": "alter_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "customers"
+      ],
+      "writes": [
+        "s|ck|public.customers.customers_erased"
+      ],
+      "reads": [
+        "n|tbl|public.customers",
+        "n|sch|public",
+        "n|col|public.customers.status",
+        "n|col|public.customers.owner_id",
+        "n|col|public.customers.email",
+        "n|col|public.customers.name",
+        "n|col|public.customers.company",
+        "n|col|public.customers.address",
+        "n|col|public.customers.closing",
+        "n|col|public.customers.phone",
+        "n|col|public.customers.tax_id",
+        "n|col|public.customers.confirmed_tax_id",
+        "n|col|public.customers.local_rates",
+        "n|col|public.customers.time_zone",
+        "n|col|public.customers.payer_id",
+        "n|col|public.customers.gateway",
+        "n|col|public.customers.marketing",
+        "n|col|public.customers.news_on",
+        "n|col|public.customers.last_login_at",
+        "n|col|public.customers.receiving",
+        "e|col|public.customers.status",
+        "e|col|public.customers.owner_id",
+        "e|col|public.customers.email",
+        "e|col|public.customers.name",
+        "e|col|public.customers.company",
+        "e|col|public.customers.address",
+        "e|col|public.customers.closing",
+        "e|col|public.customers.phone",
+        "e|col|public.customers.tax_id",
+        "e|col|public.customers.confirmed_tax_id",
+        "e|col|public.customers.time_zone",
+        "e|col|public.customers.payer_id",
+        "e|col|public.customers.gateway",
+        "e|col|public.customers.marketing",
+        "e|col|public.customers.news_on",
+        "e|col|public.customers.last_login_at",
+        "e|col|public.customers.receiving"
+      ],
+      "sqlHash": "697c98729f7c536f"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tax_rules",
+        "name": "asked",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "customers",
+        "name": "local_rates",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tax_rules",
+        "name": "tax_rules_asked",
+        "value": "not \"asked\" or (\"country\" is not null and \"level\" = 1 and \"follows\" is null and not \"divided\")",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "checks\u0000[\"public\",\"customers\",\"customers_erased\"]",
+      "set": {
+        "value": "(\"status\" = 'erased') = (\"owner_id\" is null) and (\"status\" = 'erased') = (\"email\" is null)\n        and (\"status\" = 'erased') = (\"name\" = '')\n        and (\"status\" <> 'erased' or \"company\" = '' and \"address\" is null and \"closing\" is null\n          and \"phone\" is null and \"tax_id\" = '' and \"confirmed_tax_id\" is null and \"local_rates\" is null and \"time_zone\" is null\n          and \"payer_id\" is null and \"gateway\" is null and \"marketing\" = 'none' and \"news_on\" is null and \"last_login_at\" is null\n          and \"receiving\" ->> 'leitwegId' is null and \"receiving\" ->> 'reference' = ''\n          and \"receiving\" ->> 'peppolId' is null)"
+      }
+    }
+  ]
+}

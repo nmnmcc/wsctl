@@ -119,7 +119,15 @@ export const relieved = Effect.gen(function* () {
   const { contained, policyFor, reliefFor } = yield* now;
   if (Predicate.isNull(contained)) return [];
   const customers = yield* read.query.customers.findMany({
-    columns: { id: true, address: true, taxExempt: true, taxId: true, confirmedTaxId: true, payerId: true },
+    columns: {
+      id: true,
+      address: true,
+      taxExempt: true,
+      taxId: true,
+      confirmedTaxId: true,
+      localRates: true,
+      payerId: true,
+    },
     with: { group: { columns: { taxExempt: true } } },
   });
   // The taxes of an account follow the contact who pays for it, if there is one.

@@ -28,6 +28,8 @@ export const none: Level = { name: {}, rate: Rate.zero };
 export const Rates = Schema.Struct({
   ...Levels.fields,
   classes: Schema.Array(Schema.Struct({ id: TaxClassId, ...Levels.fields })),
+  /** Whether a service knows the rates of the address, which then is told of what was charged. */
+  asked: Schema.Boolean,
 });
 export type Rates = typeof Rates.Type;
 
@@ -61,7 +63,7 @@ export const Taxable = Schema.Struct({
 export type Taxable = typeof Taxable.Type;
 
 /** The taxes on what is of a class. */
-export const levelsOf = (rates: Rates, taxClassId: string | null): Levels =>
+export const levelsOf = (rates: Pick<Rates, "classes" | keyof Levels>, taxClassId: string | null): Levels =>
   Option.getOrElse(
     Array.findFirst(rates.classes, ({ id }) => id === taxClassId),
     () => rates,
@@ -76,7 +78,8 @@ export const within = (contained: Contained, taxClassId: TaxClassId | null): Wit
 export const areFree = ({ tax1, tax2 }: Levels): boolean => tax1.rate === 0 && tax2.rate === 0;
 
 /** Whether nothing is charged, whatever it is. */
-export const isFree = (rates: Rates): boolean => areFree(rates) && Array.every(rates.classes, areFree);
+export const isFree = (rates: Pick<Rates, "classes" | keyof Levels>): boolean =>
+  areFree(rates) && Array.every(rates.classes, areFree);
 
 export interface Line extends Taxable {
   readonly amount: Amount.Amount;

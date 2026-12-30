@@ -947,6 +947,7 @@ export const setup: StaffTexts["setup"] = {
     publishedIn: (country: string) => `公表された税率：${country}`,
     divided: "GST（州で分割）",
     dividedHint: "自社と同じ州では CGST と SGST または UTGST、他の州へは IGST",
+    byAddress: "住所ごと",
     rate: "税率",
     range: (least: string, most: string) => `${least}～${most}`,
     otherStates: (count: Count) => `その他の EU 加盟国：${count.text}`,

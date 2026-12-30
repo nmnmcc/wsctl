@@ -947,6 +947,7 @@ export const setup: StaffTexts["setup"] = {
     publishedIn: (country: string) => `公布的税率：${country}`,
     divided: "GST，按邦划分",
     dividedHint: "本邦内为 CGST 与 SGST 或 UTGST，跨邦为 IGST",
+    byAddress: "按具体地址",
     rate: "税率",
     range: (least: string, most: string) => `${least} 至 ${most}`,
     otherStates: (count: Count) => `其他欧盟国家：${count.text} 个`,

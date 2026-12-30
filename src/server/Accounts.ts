@@ -519,7 +519,7 @@ export const staffView = Effect.gen(function* () {
   const { customer } = yield* Account;
   const { settings, today } = yield* Office;
   const may = yield* permitted;
-  const { confirmedTaxId: _, credit, mailKinds, ownerId, payerId, ...shown } = customer;
+  const { confirmedTaxId: _, localRates: __, credit, mailKinds, ownerId, payerId, ...shown } = customer;
   const owner = yield* known(
     read.query.users.findFirst({
       where: { id: ownerId },

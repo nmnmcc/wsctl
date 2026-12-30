@@ -1062,6 +1062,8 @@ export const taxRules = snakeCase.table(
     follows: text().$type<CountryCode>(),
     /** Whether it is the tax of India, which goes to the union, a state or both by where the buyer is. */
     divided: boolean().notNull().default(false),
+    /** Whether a service is asked for the rate of each address. Until it has answered, that of the rule counts. */
+    asked: boolean().notNull().default(false),
   },
   (t) => [
     uniqueIndex("tax_rules_region_taken").on(
@@ -1077,6 +1079,10 @@ export const taxRules = snakeCase.table(
     check(
       "tax_rules_divided",
       sql`not ${t.divided} or (${t.country} is not null and ${t.country} = 'IN' and ${t.area} is null and ${t.level} = 1 and ${t.follows} is null)`,
+    ),
+    check(
+      "tax_rules_asked",
+      sql`not ${t.asked} or (${t.country} is not null and ${t.level} = 1 and ${t.follows} is null and not ${t.divided})`,
     ),
   ],
 );

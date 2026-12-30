@@ -541,7 +541,7 @@ export const sumLines = Effect.fn("Billing.sumLines")(function* ({ deposit, line
     Prospect: ({ address, language, taxId }) =>
       Effect.gen(function* () {
         const { settings } = yield* Office;
-        const { taxes } = yield* Taxes.of({ address, taxId, confirmedTaxId: null, taxExempt: false });
+        const { taxes } = yield* Taxes.of({ address, taxId, confirmedTaxId: null, localRates: null, taxExempt: false });
         return summed(taxes, wordingFor({ language, region: address?.country ?? null, timeZone: null }, settings));
       }),
   });

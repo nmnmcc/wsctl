@@ -22,6 +22,7 @@ const policy = (
   tax1: { name: { en: "VAT" }, rate: Rate.Rate.make(tax1) },
   tax2: { name: { en: "City" }, rate: Rate.Rate.make(tax2) },
   classes: [],
+  asked: false,
   compound,
   inclusive,
   perLine,

@@ -144,9 +144,11 @@ export const TaxRules = Html.component({
           ? own.fixed
           : source._tag === "Divided"
             ? own.divided
-            : source.country === at
-              ? own.published
-              : own.publishedIn(format.country(source.country));
+            : source._tag === "Asked"
+              ? own.byAddress
+              : source.country === at
+                ? own.published
+                : own.publishedIn(format.country(source.country));
 
       const list = (all: ReadonlyArray<TaxRuleView>, home: string | null) => {
         const isUnfolded = states === "all";
