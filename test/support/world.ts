@@ -124,6 +124,7 @@ import * as Ledger from "#server/Ledger";
 import * as Machines from "#server/Machines";
 import { Mailboxes } from "#server/mail/Mailboxes";
 import { type Letter, Mailer, type Route } from "#server/mail/Mailer";
+import { fileOf } from "#server/mail/Mime";
 import * as Modules from "#server/Modules";
 import type * as AccessPoint from "#server/modules/AccessPoint";
 import type * as Assessor from "#server/modules/Assessor";
@@ -940,6 +941,7 @@ const mailer = (outside: Outer) => {
   const { letters, returned, routes } = outside;
   return Mailer.of({
     usual: { address: "mail.example.com:587", from: Email.make("billing@example.com") },
+    file: fileOf,
     check: (route) => called(outside, `check ${(route._tag === "Relay" ? route.relay : route).from}`),
     send: (route, letter) =>
       Effect.gen(function* () {

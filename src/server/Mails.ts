@@ -36,10 +36,11 @@ import * as Following from "./Following.ts";
 import * as Jobs from "./Jobs.ts";
 import { refuse } from "./Ledger.ts";
 import { inLog } from "./Logs.ts";
+import { mayKnow } from "./mail/AccountReaders.ts";
 import type { Enclosure } from "./mail/Enclosures.ts";
+import { linesOf, type Past } from "./mail/Head.ts";
+import { Mailer } from "./mail/Mailer.ts";
 import { matterOf } from "./mail/Matters.ts";
-import { fileOf, linesOf, type Past } from "./mail/Mime.ts";
-import { mayKnow } from "./mail/Readers.ts";
 import { subscriberOf } from "./mail/Subscribers.ts";
 import { checkAll } from "./mail/Template.ts";
 import * as Mergers from "./Mergers.ts";
@@ -290,11 +291,12 @@ const enclosedIn = ({ content, customer, head, language }: Effect.Success<Return
 
 /** A mail of the log with its files, as mail programs open it. */
 export const file = Effect.fn("Mails.file")(function* (id: EmailLogId) {
+  const mailer = yield* Mailer;
   const found = yield* entryOf(id);
   return {
     name: `${found.subject}.eml`,
     type: "message/rfc822",
-    content: yield* fileOf(pastOf(found, yield* enclosedIn(found))),
+    content: yield* mailer.file(pastOf(found, yield* enclosedIn(found))),
   } satisfies Enclosure;
 });
 

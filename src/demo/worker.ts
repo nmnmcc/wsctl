@@ -31,6 +31,7 @@ import { type Letter as Sent, Mailer } from "#server/mail/Mailer";
 import * as Browser from "./Browser.ts";
 import * as Company from "./Company.ts";
 import { Channels, scan } from "./Elsewhere.ts";
+import * as Envelope from "./Envelope.ts";
 import type { Request } from "./Exchange.ts";
 import * as Press from "./Press.ts";
 import { lena, staffEmail } from "./Sample.ts";
@@ -122,6 +123,7 @@ const mailer = Layer.effect(
       usual: { address: "mail.example.com:587", from: Email.make("billing@example.com") },
       send: (_, letter) => SubscriptionRef.update(mailbox, (before) => Array.take(Array.prepend(before, letter), room)),
       check: () => Effect.void,
+      file: (past) => Effect.succeed(Envelope.fileOf(past)),
     }),
   ),
 );
