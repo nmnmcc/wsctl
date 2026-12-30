@@ -106,7 +106,8 @@ export const UsagePage = Html.component({
             }),
             service.isWebsite && Tabs(h, words, texts, rights, service, "usage"),
             Loaded(h, words, h.queries.usage, ({ last: now, months }) => {
-              if (now === null) return h.p.class("faint").children(own.unknown);
+              // What its panel tells of its space may be known all the same, and stands below.
+              if (now === null) return rights.space ? h.div() : h.p.class("faint").children(own.unknown);
               const there = Array.filter(Metric.literals, (each) => Array.isReadonlyArrayNonEmpty(known(months, each)));
               const shown = Array.contains(there, metric) ? metric : Option.getOrNull(Array.head(there));
               const newest = Option.getOrNull(Array.last(months))?.from ?? null;
@@ -145,7 +146,14 @@ export const UsagePage = Html.component({
                   ),
               );
             }),
-            rights.space && Space(h, { props: { service, limit: last?.disk?.limit ?? null } }),
+            rights.space &&
+              Space(h, {
+                props: {
+                  service,
+                  limit: last?.disk?.limit ?? null,
+                  isAlone: AsyncResult.isSuccess(h.queries.usage) && last === null,
+                },
+              }),
             Metering(h, { props: { service, isLimiting } }),
           ),
       });

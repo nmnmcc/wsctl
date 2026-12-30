@@ -2317,7 +2317,7 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
             domain: "vps1.toechter.example",
             choices: [],
             addons: [],
-            answers: { ns1_prefix: Redacted.make("ns1"), ns2_prefix: Redacted.make("ns2") },
+            answers: {},
           },
         ],
         domains: [],

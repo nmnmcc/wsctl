@@ -230,7 +230,7 @@ const prefixField = (key: FieldKey, { description, name }: Pick<FieldInput, "des
     asked: true,
     onInvoice: false,
     origin: false,
-    enabled: true,
+    enabled: false,
   }),
 });
 
@@ -246,9 +246,9 @@ const serverFields = [
 ];
 
 /**
- * Gives a product of servers what the order of one usually asks besides its
- * host name and root password: the prefixes of two name servers. They are
- * fields like any other, which staff can change.
+ * Gives a product of servers two fields for the prefixes of its name servers.
+ * Few buyers run any and would know what to fill in, so they are off until
+ * staff want them asked. They are fields like any other, which staff can change.
  */
 export const addServerFields = Effect.fn("CustomFields.addServerFields")(function* (productId: ProductId) {
   const writer = yield* Writer;

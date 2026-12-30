@@ -5,6 +5,14 @@ export const metering = {
   used: "Used",
   included: "Included",
   includedMonthly: "Included per month",
+  /** What a unit costs. Of what is there at a time it is the price for a month, and of what goes through for all of it. */
+  each: {
+    disk: (price: string) => `${price} per GB and month`,
+    traffic: (price: string) => `${price} per GB`,
+    websites: (price: string) => `${price} per website and month`,
+    mailboxes: (price: string) => `${price} per mailbox and month`,
+    databases: (price: string) => `${price} per database and month`,
+  },
   beyond: (price: string, quantity: string) => `${price} beyond ${quantity}`,
   cost: "Cost",
   untilNow: "This month so far",

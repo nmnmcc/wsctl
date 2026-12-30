@@ -8,13 +8,15 @@ import { Part } from "#components/Record";
 import { Status } from "#components/Show";
 import { Rows } from "#components/Table";
 import type { Wording } from "#components/Words";
+import type { Amount } from "#domain/Amount";
+import { Cycle } from "#domain/Cycle";
 import type { Currency } from "#domain/Money";
 import type { ListedTaxes, Offer, StoreExtra, StoreGroup, Storefront } from "#domain/Store";
 import type { CustomerTexts } from "#localization/catalogs/en/customer/index";
 
 import { CustomerRoute } from "../../routes.ts";
 import { taxesIn } from "./OrderSum.ts";
-import { Limits, priceOf, type StoreTexts } from "./Shelf.ts";
+import { Limits, type StoreTexts } from "./Shelf.ts";
 
 export type Listed = StoreGroup["products"][number] & { readonly group: Pick<StoreGroup, "name" | "slug" | "traits"> };
 
@@ -48,32 +50,51 @@ export const TaxNote = <M>(
   return h.p.class("faint small").children(taxesIn(words, texts, taxes, country));
 };
 
-/** What stands in the first column: what a month costs, or else what is paid as often as it is at the shortest. */
-const shortestOf = (offers: ReadonlyArray<Offer>) =>
-  pipe(
-    Array.findFirst(offers, ({ cycle }) => cycle === "monthly"),
-    Option.orElse(() => Option.filter(Array.head(offers), ({ cycle }) => cycle !== "annually")),
+/** What stands on a line: what a month costs, or else what is paid as often as it is at the shortest, and what a year costs. */
+const listedOf = (offers: ReadonlyArray<Offer>): ReadonlyArray<Offer> => {
+  const monthly = Array.findFirst(offers, ({ cycle }) => cycle === "monthly");
+  const shortest = Option.orElse(monthly, () => Array.head(offers));
+  const yearly = Array.findFirst(offers, ({ cycle }) => cycle === "annually");
+  return Array.dedupe(Array.getSomes([shortest, yearly]));
+};
+
+/** What costs nothing costs that every month. */
+const termOf = ({ cycle }: Offer): Cycle => (cycle === "free" ? "monthly" : cycle);
+
+/** A column for each term in which something on the list is paid, so that no price stands below another one than its own. */
+const priceColumns = <M, Row extends { readonly offers: ReadonlyArray<Offer> }>(
+  h: Html.H<M>,
+  words: Wording,
+  texts: StoreTexts,
+  currency: Currency,
+  rows: ReadonlyArray<Row>,
+) => {
+  const money = (amount: Amount) => words.format.money({ amount, currency });
+  const terms = Array.flatMap(rows, ({ offers }) => Array.map(listedOf(offers), termOf));
+  return pipe(
+    Cycle.literals,
+    Array.filter((term) => Array.contains(terms, term)),
+    Array.map((term) => ({
+      name: words.messages.vocabulary.cycle[term],
+      isNumber: true,
+      // The term is told in a narrow window as well.
+      isBeside: false,
+      room: 7.5,
+      cell: ({ offers }: Row) =>
+        Option.getOrNull(
+          Option.map(
+            Array.findFirst(listedOf(offers), (offer) => termOf(offer) === term),
+            ({ price, setupFee }) =>
+              h.div.children(
+                money(price),
+                // What is paid once besides.
+                setupFee > 0 && h.div.class("faint small").children(texts.setupFee(money(setupFee))),
+              ),
+          ),
+        ),
+    })),
   );
-
-const yearlyOf = (offers: ReadonlyArray<Offer>) => Array.findFirst(offers, ({ cycle }) => cycle === "annually");
-
-/** The cycles that the column says, or that need no word. */
-const isSaid = ({ cycle }: Offer) => cycle === "monthly" || cycle === "annually" || cycle === "free";
-
-/** A price, with what is paid once besides. */
-const Costs = <M>(h: Html.H<M>, words: Wording, texts: StoreTexts, currency: Currency, offered: Option.Option<Offer>) =>
-  Option.isSome(offered) &&
-  h.div
-    .class(!isSaid(offered.value) && "price-other")
-    .children(
-      isSaid(offered.value)
-        ? words.format.money({ amount: offered.value.price, currency })
-        : priceOf(words, texts, currency, offered.value),
-      offered.value.setupFee > 0 &&
-        h.div
-          .class("faint small")
-          .children(texts.setupFee(words.format.money({ amount: offered.value.setupFee, currency }))),
-    );
+};
 
 /** What one has with a product in a few words: how much of the first things that its section compares, or what it is for. */
 const inShort = (texts: StoreTexts, { description, group, traits }: Listed): string => {
@@ -91,7 +112,6 @@ export const PriceList = <M>(
   { home, store }: CustomerTexts,
   { currency, rows }: { readonly currency: Currency; readonly rows: Array.NonEmptyReadonlyArray<Listed> },
 ) => {
-  const { cycle } = words.messages.vocabulary;
   const to = ({ group, slug }: Listed) => CustomerRoute.Product.href({ params: { group: group.slug, product: slug } });
   return Rows(h, words, {
     rows,
@@ -112,17 +132,7 @@ export const PriceList = <M>(
       },
       // Words like "Arbeitsspeicher" in the one, and a fee for the setup below the price in the other.
       { name: store.specifications, cell: (row) => inShort(store, row), room: 8 },
-      {
-        name: cycle.monthly,
-        isNumber: true,
-        room: 7.5,
-        cell: ({ offers }) => Costs(h, words, store, currency, shortestOf(offers)),
-      },
-      {
-        name: cycle.annually,
-        isNumber: true,
-        cell: ({ offers }) => Costs(h, words, store, currency, yearlyOf(offers)),
-      },
+      ...priceColumns(h, words, store, currency, rows),
       {
         name: null,
         room: 8,
@@ -151,7 +161,6 @@ export const ExtraList = <M>(
     readonly rows: Array.NonEmptyReadonlyArray<StoreExtra>;
   },
 ) => {
-  const { cycle } = words.messages.vocabulary;
   return Part(
     h,
     { title: store.addons },
@@ -173,17 +182,7 @@ export const ExtraList = <M>(
               Array.flatMap(products, ({ id, name }) => (Array.contains(having, id) ? [name.text] : [])),
             ),
         },
-        {
-          name: cycle.monthly,
-          isNumber: true,
-          isBeside: true,
-          cell: ({ offers }) => Costs(h, words, store, currency, shortestOf(offers)),
-        },
-        {
-          name: cycle.annually,
-          isNumber: true,
-          cell: ({ offers }) => Costs(h, words, store, currency, yearlyOf(offers)),
-        },
+        ...priceColumns(h, words, store, currency, rows),
       ],
     }),
   );

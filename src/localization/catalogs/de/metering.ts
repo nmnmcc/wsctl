@@ -6,6 +6,13 @@ export const metering: MeteringWords = {
   used: "Verbraucht",
   included: "Enthalten",
   includedMonthly: "Im Monat enthalten",
+  each: {
+    disk: (price: string) => `${price} pro GB und Monat`,
+    traffic: (price: string) => `${price} pro GB`,
+    websites: (price: string) => `${price} pro Website und Monat`,
+    mailboxes: (price: string) => `${price} pro Postfach und Monat`,
+    databases: (price: string) => `${price} pro Datenbank und Monat`,
+  },
   beyond: (price: string, quantity: string) => `${price} über ${quantity}`,
   cost: "Kosten",
   untilNow: "Dieser Monat bis jetzt",

@@ -25,7 +25,7 @@ const Prices = <M>(
   const { metering: own } = messages;
   return h.div.children(
     ...Array.map(steps, ({ from, price }, index) => {
-      const each = format.unitPrice(price, currency);
+      const each = own.each[metric](format.unitPrice(price, currency));
       return h.div.key(`${from}`).children(index === 0 ? each : own.beyond(each, usedText(words, metric, from)));
     }),
     steps.length > 1 && h.div.class("faint small").children(own.schemes[scheme]),

@@ -6,6 +6,13 @@ export const metering: MeteringWords = {
   used: "使用量",
   included: "無料分",
   includedMonthly: "月間の無料分",
+  each: {
+    disk: (price: string) => `1 GB あたり月額 ${price}`,
+    traffic: (price: string) => `1 GB あたり ${price}`,
+    websites: (price: string) => `1 サイトあたり月額 ${price}`,
+    mailboxes: (price: string) => `1 メールボックスあたり月額 ${price}`,
+    databases: (price: string) => `1 データベースあたり月額 ${price}`,
+  },
   beyond: (price: string, quantity: string) => `${quantity} 超：${price}`,
   cost: "費用",
   untilNow: "今月（現時点）",

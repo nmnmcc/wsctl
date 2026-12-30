@@ -110,7 +110,8 @@ The key is asked for only where it reaches the server: at [panels that take one]
 a panel, which you set up yourself. Everything else is signed in to with the password.
 
 A new product of that kind also begins with two fields for the prefixes of its name servers, `ns1_prefix` and `ns2_prefix`, such
-as `ns1` and `ns2`. They are fields like all others: change them, or remove them if you do not need them.
+as `ns1` and `ns2`. Few customers run name servers of their own, so both are off, and nobody is asked. If yours do, switch on
+**In use**. They are fields like all others: change them, or remove them if you do not need them.
 
 ## Fields of departments
 
