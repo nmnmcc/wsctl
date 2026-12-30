@@ -116,6 +116,7 @@ const shape: Readonly<Record<Shape, string>> = {
 export const common: Common = {
   details: "详情",
   all: "全部",
+  seeAll: "查看全部",
   new: "新建",
   skip: "跳到正文",
   menu: "菜单",

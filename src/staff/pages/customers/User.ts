@@ -167,7 +167,7 @@ export const User = Html.component({
               visit.sees("Log") &&
               PartLink(h, words, {
                 href: StaffRoute.Log.href({ search: { kind: "Activity", about: params.id } }),
-                label: common.all,
+                label: common.seeAll,
                 of: security.log.title,
               }),
           },

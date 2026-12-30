@@ -88,7 +88,11 @@ export const Announcement = Html.component({
                       h,
                       {
                         title: own.others,
-                        more: PartLink(h, words, { href: CustomerRoute.News.href(), label: own.all, of: own.others }),
+                        more: PartLink(h, words, {
+                          href: CustomerRoute.News.href(),
+                          label: words.messages.common.seeAll,
+                          of: own.others,
+                        }),
                       },
                       Lines(
                         h,

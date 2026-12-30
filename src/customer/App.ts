@@ -314,7 +314,7 @@ const Frame = Html.component({
           entry._tag === "Page"
             ? {
                 key: entry.page,
-                label: Navigation.nameOf(texts, session, entry.page),
+                label: texts.titles[entry.page],
                 href: Navigation.open[entry.page].href(),
                 isCurrent: Navigation.isAt(entry.page, route, session),
                 pages: [],

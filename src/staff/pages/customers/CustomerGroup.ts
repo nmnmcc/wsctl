@@ -189,7 +189,7 @@ export const CustomerGroup = Html.component({
               h.p.children(
                 PartLink(h, words, {
                   href: StaffRoute.Customers.href({ search: { groupId: group.id } }),
-                  label: common.all,
+                  label: common.seeAll,
                   of: texts.titles.Customers,
                 }),
               ),

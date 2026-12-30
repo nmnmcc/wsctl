@@ -105,8 +105,8 @@ export const Overview = Html.component({
         isNew
           ? null
           : h.a
-              .attrs({ href, "aria-label": words.messages.common.about(own.allOffers, title) })
-              .children(own.allOffers);
+              .attrs({ href, "aria-label": words.messages.common.about(words.messages.common.seeAll, title) })
+              .children(words.messages.common.seeAll);
 
       const ownServices = () => {
         const hasOthers = Option.exists(AsyncResult.value(services), ({ entries }) =>

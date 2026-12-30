@@ -694,7 +694,7 @@ layer(services, {
       const texts = (selector: string) => asked(() => table.locator(selector).allInnerTexts());
       assert.deepStrictEqual(yield* texts("thead th"), ["Trial", "Starter", "Business"]);
       // All of them have a certificate, which says nothing about which one to take.
-      const names = ["Storage", "Websites", "Mail accounts", "Daily backups", "TLS certificate"];
+      const names = ["Storage", "Websites", "Mailboxes", "Daily backups", "TLS certificate"];
       assert.deepStrictEqual((yield* texts("tbody th")).slice(2, 7), names);
       assert.deepStrictEqual(yield* texts(".compared-price"), ["€0", "€5", "€12"]);
 

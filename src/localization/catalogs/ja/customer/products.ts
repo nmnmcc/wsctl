@@ -14,11 +14,11 @@ export const products: CustomerTexts["products"] = {
   search: "名前、ドメイン",
   renewals: { automatic: "自動", manual: "手動", soon: (days: string) => `${days} 日以内` },
   none: {
-    all: "商品はありません",
+    all: "ご契約はありません",
     website: "ウェブサイトはありません",
     domain: "ドメインはありません",
     service: "サービスはありません",
-    ended: "終了した商品はありません",
+    ended: "終了したご契約はありません",
   },
   export: "エクスポート",
   renew: "契約を更新",

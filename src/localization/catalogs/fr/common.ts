@@ -118,6 +118,7 @@ const shape: Readonly<Record<Shape, string>> = {
 export const common: Common = {
   details: "Détails",
   all: "Tout",
+  seeAll: "Tout voir",
   new: "Créer",
   skip: "Aller au contenu",
   menu: "Menu",

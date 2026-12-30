@@ -120,6 +120,8 @@ const shape: Readonly<Record<Shape, string>> = {
 export const common = {
   details: "Details",
   all: "All",
+  /** A link beside the first few of something, which leads to them all. */
+  seeAll: "See all",
   new: "New",
   skip: "Skip to the content",
   menu: "Menu",

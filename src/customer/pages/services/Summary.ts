@@ -362,9 +362,9 @@ export const Summary = Html.component({
                 : h.a
                     .attrs({
                       href: hrefOf(service, "usage"),
-                      "aria-label": messages.common.about(texts.home.allOffers, texts.services.parts.usage),
+                      "aria-label": messages.common.about(messages.common.seeAll, texts.services.parts.usage),
                     })
-                    .children(texts.home.allOffers),
+                    .children(messages.common.seeAll),
           },
           machine !== null
             ? Machine.Doing(
@@ -401,9 +401,9 @@ export const Summary = Html.component({
               h.a
                 .attrs({
                   href: hrefOf(service, "access"),
-                  "aria-label": messages.common.about(texts.home.allOffers, texts.services.parts.access),
+                  "aria-label": messages.common.about(messages.common.seeAll, texts.services.parts.access),
                 })
-                .children(texts.home.allOffers),
+                .children(messages.common.seeAll),
           },
           Access(h, words, texts, service, rights.seesPassword),
         );

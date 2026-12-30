@@ -297,7 +297,7 @@ export const Promotion = Html.component({
                     title: titles.Orders,
                     more: PartLink(h, words, {
                       href: StaffRoute.Orders.href({ search: { promotionId: id } }),
-                      label: messages.common.all,
+                      label: messages.common.seeAll,
                       of: titles.Orders,
                     }),
                   },

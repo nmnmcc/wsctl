@@ -133,7 +133,7 @@ export const MailAccount = Html.component({
             title: own.arrivals,
             more: PartLink(h, words, {
               href: StaffRoute.Log.href({ search: { kind: "Incoming", mailAccountId: id } }),
-              label: common.all,
+              label: common.seeAll,
               of: own.arrivals,
             }),
           },
@@ -177,7 +177,7 @@ export const MailAccount = Html.component({
             title: own.undelivered,
             more: PartLink(h, words, {
               href: StaffRoute.Log.href({ search: { kind: "Mail", only: "failed", mailAccountId: id } }),
-              label: common.all,
+              label: common.seeAll,
               of: own.undelivered,
             }),
           },

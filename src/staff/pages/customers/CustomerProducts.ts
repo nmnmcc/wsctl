@@ -118,7 +118,7 @@ export const CustomerProducts = Html.component({
                 }),
               PartLink(h, words, {
                 href: StaffRoute.Billables.href({ search: { customerId: params.id, state: "open" } }),
-                label: common.all,
+                label: common.seeAll,
                 of: titles.Billables,
               }),
             ),

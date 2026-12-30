@@ -547,7 +547,7 @@ to whoever ordered what it was for. Each record that the daily work deals with i
 
 **What happened to one record**, such as a service whose panel did not create it, is in all of these under its ID. What
 happened to an invoice is also among what happened to the services and domains on it. The pages of products, option groups,
-promotions and roles end with who saved them last, for those who may read the logs, and **All** leads there.
+promotions and roles end with who saved them last, for those who may read the logs, and **See all** leads there.
 [The API](api.md) has it as one list, the latest first: `GET /api/staff/history/Service/<ID>` says who did what with the
 service, what its panel was asked, which mails went out about it, and which work for it was given up. It
 answers the same for a `Customer`, `Domain`, `Invoice`, `Order`, `Quote`, `Ticket`, `Project`, `Payment` or `Server`. With

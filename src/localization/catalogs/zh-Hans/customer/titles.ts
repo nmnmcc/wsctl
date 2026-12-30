@@ -36,7 +36,7 @@ export const titles: CustomerTexts["titles"] = {
   Contacts: "联系人",
   Mails: "邮件与文件",
   Files: "文件",
-  Products: "产品",
+  Products: "我的产品",
   Sites: "网站",
   Services: "服务",
   Service: "服务",

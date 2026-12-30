@@ -446,7 +446,7 @@ export const Admin = Html.component({
                     title: logs.views.Activity,
                     more: PartLink(h, words, {
                       href: StaffRoute.Log.href({ search: { kind: "Activity", adminId: id } }),
-                      label: common.all,
+                      label: common.seeAll,
                       of: logs.views.Activity,
                     }),
                   },

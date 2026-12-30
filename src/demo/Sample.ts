@@ -310,7 +310,7 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
         name: {
           en: "Consumption tax",
           ja: "消費税",
-          de: "Verbrauchsteuer",
+          de: "Konsumsteuer",
           fr: "Taxe sur la consommation",
           "pt-BR": "Imposto sobre o consumo",
           "zh-Hans": "消费税",
@@ -773,15 +773,15 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
       },
       {
         name: {
-          en: "Mail accounts",
-          de: "E-Mail-Konten",
-          fr: "Comptes de messagerie",
-          ja: "メールアカウント",
-          "pt-BR": "Contas de e-mail",
-          "zh-Hans": "邮箱账户",
-          "zh-Hant": "郵件帳戶",
+          en: "Mailboxes",
+          de: "Postfächer",
+          fr: "Boîtes e-mail",
+          ja: "メールボックス",
+          "pt-BR": "Caixas de e-mail",
+          "zh-Hans": "邮箱",
+          "zh-Hant": "信箱",
         },
-        had: [number(3), number(3), number(20)],
+        had: [number(3), number(25), number(100)],
       },
       {
         name: {
@@ -1264,7 +1264,7 @@ const questions = Effect.fn("Sample.questions")(function* ({ staff: { fields } }
       owner: { _tag: "Customers" },
       key: "cost_center",
       name: {
-        en: "Cost center",
+        en: "Cost centre",
         "zh-Hans": "成本中心",
         "zh-Hant": "成本中心",
         ja: "コストセンター",
@@ -1313,14 +1313,14 @@ const articles = [
       "zh-Hant": "如何將網域轉入",
     },
     body: {
-      en: "Ask your registrar for the code of the domain, and enter it in our shop under **Domains**. Your site stays reachable.",
-      de: "Lassen Sie sich von Ihrem Registrar den Code der Domain geben, und tragen Sie ihn in unserem Shop unter **Domains** ein. Ihre Website bleibt erreichbar.",
-      fr: "Demandez le code du domaine à votre bureau d’enregistrement, puis saisissez-le dans notre boutique sous **Domaines**. Votre site reste accessible.",
+      en: "Ask your registrar for the code of the domain, and enter it in our store under **Find a domain**. Your site stays reachable.",
+      de: "Lassen Sie sich von Ihrem Registrar den Code der Domain geben, und tragen Sie ihn in unserem Shop unter **Domain suchen** ein. Ihre Website bleibt erreichbar.",
+      fr: "Demandez le code du domaine à votre bureau d’enregistrement, puis saisissez-le dans notre boutique sous **Rechercher un nom de domaine**. Votre site reste accessible.",
       "pt-BR":
-        "Peça o código do domínio ao seu registrador e informe-o na nossa loja, em **Domínios**. Seu site continua no ar.",
-      ja: "現在のレジストラからドメインのコードを受け取り、ストアの **ドメイン** で入力してください。サイトは移管中も表示されます。",
-      "zh-Hans": "请向您的注册商索取域名转移码，然后在商店的 **域名** 中填写。网站在此期间可正常访问。",
-      "zh-Hant": "請向您的註冊商索取網域轉移碼，然後在商店的 **網域** 中填寫。網站在此期間可正常瀏覽。",
+        "Peça o código do domínio ao seu registrador e informe-o na nossa loja, em **Buscar domínio**. Seu site continua no ar.",
+      ja: "現在のレジストラからドメインのコードを受け取り、ストアの **ドメイン検索** で入力してください。サイトは移管中も表示されます。",
+      "zh-Hans": "请向您的注册商索取域名转移码，然后在商店的 **查找域名** 中填写。网站在此期间可正常访问。",
+      "zh-Hant": "請向您的註冊商索取網域轉移碼，然後在商店的 **尋找網域** 中填寫。網站在此期間可正常瀏覽。",
     },
   },
   {
@@ -1361,7 +1361,7 @@ const articles = [
     },
     body: {
       en: "We keep each of the last 30 days. Choose one in the panel under **Backups**, or write to us.",
-      de: "Wir bewahren jeden der letzten 30 Tage auf. Wählen Sie einen im Panel unter **Backups**, oder schreiben Sie uns.",
+      de: "Wir bewahren jeden der letzten 30 Tage auf. Wählen Sie einen in der Verwaltungsoberfläche unter **Sicherungen**, oder schreiben Sie uns.",
       fr: "Nous conservons chacun des 30 derniers jours. Choisissez-en un dans le panneau sous **Sauvegardes**, ou écrivez-nous.",
       "pt-BR": "Guardamos cada um dos últimos 30 dias. Escolha um no painel, em **Backups**, ou escreva para nós.",
       ja: "過去 30 日分を毎日保存しています。コントロールパネルの **バックアップ** から日付を選ぶか、お問い合わせください。",
@@ -1454,7 +1454,7 @@ const articles = [
     },
     body: {
       en: "Add a forwarder in the panel. The mailbox keeps a copy if you want it to.",
-      de: "Legen Sie im Panel eine Weiterleitung an. Auf Wunsch bleibt eine Kopie im Postfach.",
+      de: "Legen Sie in der Verwaltungsoberfläche eine Weiterleitung an. Auf Wunsch bleibt eine Kopie im Postfach.",
       fr: "Ajoutez une redirection dans le panneau. La boîte e-mail garde une copie si vous le souhaitez.",
       "pt-BR": "Adicione um encaminhamento no painel. A caixa de e-mail guarda uma cópia, se você quiser.",
       ja: "コントロールパネルで転送を追加してください。メールボックスにコピーを残すこともできます。",

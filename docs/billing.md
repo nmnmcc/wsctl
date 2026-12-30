@@ -865,7 +865,7 @@ long as there are any. Contacts see of it what they may see.
 
 ### The list of products
 
-**Products** has everything that a customer has and had: websites, other services and domains. A website is a service with a
+**My products** has everything that a customer has and had: websites, other services and domains. A website is a service with a
 domain whose product is **Web hosting** or **Reseller hosting**. Each has its plan with its add-ons, how much space it uses, until when it is
 paid, whether it renews itself and what it costs. What has ended stays, with the day on which it did. The list can be narrowed
 down by plan, status and renewal, searched, and kept as a CSV file.
@@ -1461,7 +1461,7 @@ name servers for an extension, a product or a server hold for what comes from th
 
 ### The search for a domain
 
-**Domains** in the store has the prices of all extensions: for a registration, a transfer and a renewal, and for the redemption,
+**Find a domain** in the menu has the prices of all extensions: for a registration, a transfer and a renewal, and for the redemption,
 which is a renewal with the fee that is due [once the registry has shut the domain](#domains-that-expire). A search shows the name
 with each extension, and below it names that come near to it. All of them are there at once, and each says whether it is available
 as soon as its registry has answered. Customers narrow them down by extension, status and length.

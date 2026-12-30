@@ -144,7 +144,7 @@ export const Home = Html.component({
                   title: titles.News,
                   more: PartLink(h, words, {
                     href: CustomerRoute.News.href(),
-                    label: texts.content.news.all,
+                    label: words.messages.common.seeAll,
                     of: titles.News,
                   }),
                 },
