@@ -109,7 +109,9 @@ export const NewPassword = Html.component({
                   devices > 0 &&
                     fields.checkbox(fields.cell("endsOthers"), { label: choose.others(format.number(devices)) }),
                   back === null ? fields.submit(choose.save) : fields.finish(choose.save, back),
-                  !hasSecondStep && form.sends(Button(h, { label: signIn.passkey, icon: "key" }), password.set(null)),
+                  !hasSecondStep &&
+                    words.knowsPasskeys &&
+                    form.sends(Button(h, { label: signIn.passkey, icon: "key" }), password.set(null)),
                 );
               },
             }),

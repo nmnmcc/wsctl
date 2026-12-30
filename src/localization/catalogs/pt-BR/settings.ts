@@ -221,6 +221,10 @@ export const settings: Messages["settings"] = {
       label: "Tributar itens escritos à mão",
       help: "Valor inicial das linhas que a equipe escreve em faturas e orçamentos",
     },
+    sellsInUnion: {
+      label: "Vender a pessoas físicas em outros países da UE",
+      help: "Empresas com número de IVA confirmado sempre podem fazer pedidos",
+    },
 
     registration: { label: "Criação de contas" },
     verifyEmail: { label: "Exigir e-mail confirmado para pedidos" },

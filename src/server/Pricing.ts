@@ -22,11 +22,11 @@ import {
 
 import * as Amount from "#domain/Amount";
 import * as CalendarDate from "#domain/CalendarDate";
-import type { CartAddon, CartDomain, CartProduct } from "#domain/Cart";
+import type { Cart, CartAddon, CartDomain, CartProduct } from "#domain/Cart";
 import type { Choice, Choices } from "#domain/Choice";
 import * as Cycle from "#domain/Cycle";
 import * as Discount from "#domain/Discount";
-import type { Refused } from "#domain/Errors";
+import type { Refused, Rule } from "#domain/Errors";
 import { type DomainFees, type DomainPrices, fits, takes, type LateTerm, usualPeriods } from "#domain/Extensions";
 import type { CustomerGroupId, CustomerId, OptionValueId, ProductId, ServiceId } from "#domain/Ids";
 import { canHave, type RegistrarName } from "#domain/Modules";
@@ -48,6 +48,7 @@ import { DomainExtra, isBilledService, isSold, OpenServiceStatus, SoldProductSta
 import { during, named } from "#localization/Counted";
 import { quantityText } from "#localization/Measures";
 
+import { Actor, asCustomer } from "./Actor.ts";
 import { Database, type Failure, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import * as Search from "./database/Search.ts";
@@ -76,6 +77,8 @@ export interface Buyer {
   readonly terms: Discount.Terms;
   /** The taxes that they pay. */
   readonly taxes: Tax.Policy;
+  /** Whether the operator sells to them where they are. */
+  readonly isServed: boolean;
   /** The day of the month on which the buyer pays for everything, if the operator bills by customer. */
   readonly billingDay: number | null;
   /** Whether staff sell, who can offer what the store hides. */
@@ -89,7 +92,7 @@ export const billingDayOf = ({ billOnRegistrationDay }: Settings, registeredOn: 
 export const buyerOf = Effect.fn("Pricing.buyerOf")(function* (customer: typeof tables.customers.$inferSelect) {
   const { settings } = yield* Office;
   const { discount } = yield* termsOf(customer);
-  const { relief, taxes } = yield* Taxes.ofAccount(customer);
+  const { isServed, relief, taxes } = yield* Taxes.ofAccount(customer);
   const region = customer.address?.country ?? null;
   return {
     id: customer.id,
@@ -99,9 +102,28 @@ export const buyerOf = Effect.fn("Pricing.buyerOf")(function* (customer: typeof 
     groupId: customer.groupId,
     terms: { discount, relief },
     taxes,
+    isServed,
     billingDay: billingDayOf(settings, CalendarDate.ofInstant(DateTime.setZone(customer.createdAt, settings.timeZone))),
     seesHidden: false,
   } satisfies Buyer;
+});
+
+/** Why someone can order nothing new, if the operator does not sell to them. What they have can be renewed. */
+export const hindranceOf = (
+  { isServed }: Buyer,
+  { domains, products }: Pick<Cart, "domains" | "products">,
+): Rule | null =>
+  isServed || (Array.isReadonlyArrayEmpty(domains) && Array.isReadonlyArrayEmpty(products))
+    ? null
+    : "country_not_served";
+
+/** Refuses something new to a customer to whom the operator does not sell. Staff can sell it to them nevertheless. */
+export const admitBuyer = Effect.fn("Pricing.admitBuyer")(function* (
+  buyer: Buyer,
+  wanted: Pick<Cart, "domains" | "products">,
+) {
+  const hindrance = asCustomer(yield* Actor) ? hindranceOf(buyer, wanted) : null;
+  return Predicate.isNull(hindrance) ? undefined : yield* refuse(hindrance);
 });
 
 /** Products with everything that has a price in the currency. */

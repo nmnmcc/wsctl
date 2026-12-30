@@ -18,6 +18,10 @@ const moment = (text: string, days: DayOrder) =>
     Option.map(Schema.decodeOption(columnsWith({ days }).messages.fields.writtenAt)(text), DateTime.formatIso),
   );
 
+/** A day as it is understood. */
+const day = (text: string, days: DayOrder) =>
+  Option.getOrNull(Schema.decodeOption(columnsWith({ days }).payments.fields.paidOn)(text));
+
 describe("An amount in the files of another system", () => {
   it("has its decimals behind the mark that the plan names", () => {
     assert.strictEqual(amount("4,99", ","), "4.99");
@@ -40,6 +44,28 @@ describe("An amount in the files of another system", () => {
       assert.isNull(amount(text, ","), text);
     for (const text of ["1,50", "4,9", "1,2345", "12,34.50", "1.234,50"]) assert.isNull(amount(text, "."), text);
     for (const text of ["", "free", "1,2,3", "1..2"]) assert.isNull(amount(text, ","), text);
+  });
+});
+
+describe("A day in the files of another system", () => {
+  it("may have a time behind it, which changes nothing about it", () => {
+    for (const text of ["2026-12-14", "2026-12-14 09:12:00", "2026-12-14 00:00:00", "2026-12-14T23:59"])
+      assert.strictEqual(day(text, "ymd"), "2026-12-14", text);
+    assert.strictEqual(day("14.12.2026 09:12", "dmy"), "2026-12-14");
+    assert.strictEqual(day("12/14/2026 9:12", "mdy"), "2026-12-14");
+  });
+
+  it("is that of the clock there, if the time says how far another clock is from UTC", () => {
+    assert.strictEqual(day("2026-12-14T23:30:00Z", "ymd"), "2026-12-15");
+    assert.strictEqual(day("2026-12-14T23:30:00+01:00", "ymd"), "2026-12-14");
+  });
+
+  it("is refused if it is none, or in another order", () => {
+    const wrong = ["2026-02-30", "2026-02-30 09:00", "2026-12-14 25:00", "14.12.2026 09:12", "soon", ""];
+    assert.deepStrictEqual(
+      Array.map(wrong, (text) => day(text, "mdy")),
+      Array.map(wrong, () => null),
+    );
   });
 });
 

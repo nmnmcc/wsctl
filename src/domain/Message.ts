@@ -461,6 +461,8 @@ export const Message = Schema.TaggedUnion({
   StaffFailure: { failureId: FailureId },
   /** Somebody has to do something. */
   StaffTodo: { todoId: TodoId },
+  /** Somebody has to set up a service, as no panel does it. */
+  StaffSetup: { serviceId: ServiceId },
   /** Something has come into a view that the reader watches. The names are those of the entries made last. */
   StaffView: { viewId: SavedViewId, count: Schema.Int, names: Schema.Array(Schema.String) },
   /** Reports and exports that go out by themselves, on the day from which their time is counted. */
@@ -545,6 +547,7 @@ export const noticeOf = {
   StaffReplyDue: "tickets",
   StaffFailure: "failures",
   StaffTodo: "todos",
+  StaffSetup: "todos",
   StaffSummary: "summary",
   StaffDispute: "disputes",
   StaffDisputeDecided: "disputes",
@@ -736,6 +739,7 @@ const mails = {
   StaffDigest: ["staff", "logs"],
   StaffFailure: ["staff", "logs"],
   StaffTodo: ["staff", "services"],
+  StaffSetup: ["staff", "services"],
   StaffView: ["staff", "all"],
   // It can have figures of any area.
   StaffReports: ["staff", "all"],

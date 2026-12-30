@@ -815,13 +815,5 @@ export const objection: Messages["objection"] = {
 };
 
 export const handWork: Messages["handWork"] = {
-  subject: (action, service) =>
-    ({
-      create: `待開通：${service}`,
-      suspend: `待暫停：${service}`,
-      unsuspend: `待恢復：${service}`,
-      terminate: `待刪除：${service}`,
-      change: `待變更：${service}`,
-    })[action],
   note: "無控制面板；伺服器上未做任何變更",
 };

@@ -197,6 +197,10 @@ export const settings: Messages["settings"] = {
       label: "Tax manually added lines",
       help: "Preset for lines that staff write on invoices and quotes",
     },
+    sellsInUnion: {
+      label: "Sell to private customers in other EU countries",
+      help: "Companies with a confirmed VAT number can always order",
+    },
 
     registration: { label: "Account creation" },
     verifyEmail: { label: "Require a confirmed email address for orders" },

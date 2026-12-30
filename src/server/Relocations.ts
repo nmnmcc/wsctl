@@ -42,7 +42,7 @@ import {
   withAccount,
 } from "./Operation.ts";
 import * as Registry from "./plugins/Registry.ts";
-import { about, accountOf, panelOf, type Subject } from "./Provisioning.ts";
+import { about, accountOf, panelNow, panelOf, type Subject } from "./Provisioning.ts";
 import { isOfOwnNetwork } from "./security/Reach.ts";
 import * as Services from "./Services.ts";
 import { isHeld, recordsOf } from "./SharedAccounts.ts";
@@ -78,7 +78,7 @@ const placesOf = ({ customerId, id }: Subject, { fromId, toId }: Pick<Run, "from
 
 /** The other servers of the panel of a service that take accounts. */
 const targetsOf = Effect.fnUntraced(function* (service: Services.Service) {
-  const { place } = yield* panelOf(service);
+  const place = yield* panelNow(service);
   if (place?.panel.relocation === undefined || !isRunningService(service.status)) return [];
   const { read } = yield* Database;
   return yield* read.query.servers.findMany({
@@ -105,7 +105,7 @@ export const view = Effect.fn("Relocations.view")(function* ({ customerId, id }:
           where: { serviceId: id },
           with: { from: place, to: place },
         });
-        const targets = yield* targetsOf(service).pipe(Effect.catchTag("ModuleError", () => Effect.succeed([])));
+        const targets = yield* targetsOf(service);
         return {
           relocation:
             run === undefined || (run.endedAt !== null && DateTime.isLessThan(run.endedAt, since))

@@ -23,7 +23,7 @@ const shape: Readonly<Record<Shape, string>> = {
   country: "国・地域が未選択",
   currency: "3 文字の通貨コード（EUR、JPY など）",
   data_parts: "選択肢にない項目",
-  date: "日付が必要です",
+  date: "形式：2026-12-31",
   email: "メールアドレスではありません",
   end_after_start: "終了が開始より前です",
   once_at_a_server: "サーバーを選んだ、繰り返しのない予定にのみ設定できます",

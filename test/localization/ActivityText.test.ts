@@ -69,6 +69,15 @@ describe("An entry of the log about a change", () => {
     assert.include(toldIn("en", left), "Register töchter.de");
     assert.include(toldIn("de", left), "töchter.de registrieren");
     assert.include(toldIn("zh-Hans", left), "注册 töchter.de");
+    const ofService = Activity.make({
+      _tag: "TodoDone",
+      todoId: TodoId.make("0192f0c1-2b3c-7d4e-8f5a-6b7c8d9e0f1a"),
+      todo: "Server 1",
+      left: { work: "suspend", service: "Server 1" },
+      about: null,
+    });
+    assert.include(toldIn("en", ofService), "Suspend Server 1");
+    assert.include(toldIn("fr", ofService), "À suspendre\u202f: Server 1");
   });
 
   it("writes days as its reader does", () => {

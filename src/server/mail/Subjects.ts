@@ -2659,6 +2659,25 @@ const abouts = {
       }),
     };
   }),
+  StaffSetup: Effect.fnUntraced(function* ({ serviceId: id }) {
+    const { read } = yield* Database;
+    // Whoever was quicker than the mail has set it up already.
+    const service = yield* asked(
+      read.query.services.findFirst({
+        where: { id, status: "pending" },
+        with: { product: ofProduct, customer: ofName },
+      }),
+    );
+    const { href: link } = yield* Site.staffServicePage(id);
+    return {
+      facts: (wording) => ({
+        customer: service.customer.name,
+        product: calledIn(wording, service),
+        domain: service.domain === null ? "" : wording.format.host(service.domain),
+        link,
+      }),
+    };
+  }),
   StaffView: Effect.fnUntraced(function* ({ count, names, viewId: id }) {
     const { read } = yield* Database;
     const { conditions, name: view } = yield* asked(read.query.savedViews.findFirst({ where: { id } }));

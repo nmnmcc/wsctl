@@ -26,7 +26,7 @@ export const profile: StaffTexts["profile"] = {
       tickets: "工单的新消息",
       orders: "新订单和报价单的答复",
       cancellations: "取消申请",
-      todos: "需要人工处理的域名操作",
+      todos: "需要人工处理的操作",
       summary: "每日任务摘要",
       customers: "客户更改资料",
       failures: "失败的任务",

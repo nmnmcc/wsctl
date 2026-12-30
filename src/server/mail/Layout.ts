@@ -230,8 +230,9 @@ const previewIn =
  */
 export const previewOf = (draft: Draft, facts: Facts, title: string): string => {
   const body = marked(draft, { ...facts, greeting: "", signature: "" });
-  // After a greeting some languages go on with a small letter. What somebody filled in stays as it is, as a mark begins it.
-  const paragraphs = paragraphsIn(String.capitalize(body), facts);
+  // After a greeting some languages go on with a small letter. What somebody filled in stays as it is, as a mark begins it,
+  // and so does the name of wsctl.
+  const paragraphs = paragraphsIn(/^\s*wsctl\b/u.test(body) ? body : String.capitalize(body), facts);
   const above = Array.takeWhile(paragraphs, Array.every(Predicate.not(Block.$is("Action"))));
   const said = Array.map(
     Array.flatten(Array.isReadonlyArrayNonEmpty(above) ? above : Array.take(paragraphs, 1)),

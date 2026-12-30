@@ -21,6 +21,7 @@ import * as Postgres from "#server/database/Postgres";
 import * as Queue from "#server/database/Queue";
 import * as Ground from "#server/Ground";
 import * as Health from "#server/Health";
+import * as Installations from "#server/Installations";
 import { Jobs } from "#server/Jobs";
 import * as Smtp from "#server/mail/Smtp";
 import * as Migrations from "#server/Migrations";
@@ -52,8 +53,8 @@ const { health: own } = texts.health;
 
 const line = ({ ok, says }: Check): string => `${ok ? "✓" : "✗"} ${says}`;
 
-const attention = (findings: ReadonlyArray<Finding>) =>
-  Array.isReadonlyArrayEmpty(findings) ? Effect.void : Effect.fail(new Ended({ code: codes.attention }));
+/** Ends with the code for that if not all is well. */
+const attention = (isWell: boolean) => (isWell ? Effect.void : Effect.fail(new Ended({ code: codes.attention })));
 
 /** What findings say in English, as everything of the command line. */
 const saying = Effect.gen(function* () {
@@ -65,6 +66,7 @@ const saying = Effect.gen(function* () {
 const onMachine = (finding: Finding): string | null =>
   Match.value(finding).pipe(
     Match.tag("ClocksApart", () => "Let both machines set their clocks by NTP"),
+    Match.tag("BackupDirectoryClosed", () => "Mount it, or correct WSCTL_BACKUP_DIR"),
     Match.tag("DiskFull", () => "Make room there, or choose a bucket for the files"),
     Match.tag(
       "MailServerClosed",
@@ -77,12 +79,21 @@ const onMachine = (finding: Finding): string | null =>
     Match.orElse(() => null),
   );
 
+/** There is only one thing to do then. A new link stands in the log every hour. */
+const notSetUp: Check = {
+  name: "NotSetUp",
+  ok: false,
+  says: "Nobody can sign in yet. Run `wsctl install`, or open the link that `wsctl serve` writes into its log",
+};
+
 /** What was found, and where something can be done about it: on the machine, on a page, or either way. */
 const spoken = Effect.gen(function* () {
   const said = yield* saying;
+  // No page opens before somebody can sign in.
+  const arePagesOpen = yield* Installations.isSetUp;
   const { url } = yield* Site;
   return (finding: Finding): string => {
-    const place = placeOf(finding);
+    const place = arePagesOpen ? placeOf(finding) : null;
     return Array.join(
       Array.filter(
         [said(finding), onMachine(finding), place === null ? null : `See ${addressIn({ url: url.href }, place.href)}`],
@@ -104,7 +115,8 @@ const checksOf = Effect.fnUntraced(function* ({ findings, fine }: State) {
 /** What there is to say of an installation that could run. */
 const looked = Effect.gen(function* () {
   const state = yield* inquiry(Health.state);
-  return { findings: state.findings, checks: yield* checksOf(state) };
+  const checks = yield* checksOf(state);
+  return (yield* Installations.isSetUp) ? checks : [notSetUp, ...checks];
 });
 
 export const doctor = Command.make("doctor", { json }, (asked) =>
@@ -115,7 +127,7 @@ export const doctor = Command.make("doctor", { json }, (asked) =>
     const state = Array.isReadonlyArrayEmpty(lacks)
       ? yield* Effect.scoped(Effect.flatMap(Layer.build(looking), (context) => Effect.provideContext(looked, context)))
       : null;
-    const checks = [...needed, ...(state === null ? [] : state.checks)];
+    const checks = [...needed, ...(state ?? [])];
     if (asked.json) yield* answer(Examination, { checks });
     else {
       yield* Console.log(Array.join(Array.map(checks, line), "\n"));
@@ -125,7 +137,7 @@ export const doctor = Command.make("doctor", { json }, (asked) =>
         );
     }
     if (Array.isReadonlyArrayNonEmpty(lacks)) return yield* new Ended({ code: codeOf(lacks) });
-    return yield* state === null ? Effect.void : attention(state.findings);
+    return yield* attention(Array.every(checks, ({ ok }) => ok));
   }),
 ).pipe(Command.withDescription("Find out what is missing or not well, and what to do about it"));
 
@@ -133,7 +145,7 @@ export const doctor = Command.make("doctor", { json }, (asked) =>
 const statusOf = Effect.gen(function* () {
   const migrations = yield* Migrations.progress;
   return areCurrent(migrations)
-    ? { ...(yield* inquiry(Health.state)), migrations }
+    ? { ...(yield* inquiry(Health.state)), migrations, isSetUp: yield* Installations.isSetUp }
     : { program: yield* Health.program, migrations };
 });
 
@@ -154,7 +166,7 @@ const written = Effect.fnUntraced(function* (status: Status) {
     ["Migrations", `${number(migrations.applied)} applied, ${number(migrations.pending.length)} pending`],
   ] as const;
   if (!("vitals" in status)) return `${table(general)}\n\n${line(Requirements.ofProgress(migrations))}`;
-  const { fine: _, findings, vitals } = status;
+  const { findings, isSetUp, vitals } = status;
   const said = yield* spoken;
   const moment = (at: DateTime.Utc | null, never: string) => (at === null ? never : instantWithZone(at));
   return `${table([
@@ -169,10 +181,10 @@ const written = Effect.fnUntraced(function* (status: Status) {
     ...(vitals.backups === null ? [] : [[own.lastBackup, moment(vitals.backups.madeAt, own.noBackup)] as const]),
     ...(vitals.lastUpdate === null ? [] : updateOf(vitals.lastUpdate, instantWithZone(vitals.lastUpdate.at))),
   ])}\n\n${
-    Array.isReadonlyArrayEmpty(findings)
+    isSetUp && Array.isReadonlyArrayEmpty(findings)
       ? `✓ ${own.well}`
       : Array.join(
-          Array.map(findings, (finding) => `✗ ${said(finding)}`),
+          [...(isSetUp ? [] : [line(notSetUp)]), ...Array.map(findings, (finding) => `✗ ${said(finding)}`)],
           "\n",
         )
   }`;
@@ -183,7 +195,9 @@ export const status = Command.make("status", { json }, (asked) =>
     const found = yield* statusOf;
     yield* asked.json ? answer(Status, found) : Effect.flatMap(written(found), (text) => Console.log(text));
     if (!areCurrent(found.migrations)) return yield* new Ended({ code: codes.configuration });
-    return yield* "findings" in found ? attention(found.findings) : Effect.void;
+    return yield* "findings" in found
+      ? attention(found.isSetUp && Array.isReadonlyArrayEmpty(found.findings))
+      : Effect.void;
   }),
 ).pipe(
   Command.withDescription("Tell which version runs, whether the tables are up to date, and what is not well"),

@@ -10,6 +10,17 @@ import { Schema } from "effect";
 import { PasskeyId } from "./Ids.ts";
 import { Line } from "./Text.ts";
 
+const local = /^(?:.+\.)?localhost$/;
+
+/**
+ * Whether browsers make passkeys for an address. Each belongs to a name, so that there are none for an IP address, and none
+ * where others can read along.
+ */
+export const arePossibleAt = (url: string): boolean => {
+  const { hostname, protocol } = new URL(url);
+  return !/^\[|^[\d.]+$/.test(hostname) && (protocol === "https:" || local.test(hostname));
+};
+
 const upTo = (letters: number) =>
   Schema.String.check(Schema.isMaxLength(letters)).pipe(Schema.decodeTo(Schema.Uint8ArrayFromBase64Url));
 

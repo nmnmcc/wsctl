@@ -40,7 +40,7 @@ import { Person } from "./Person.ts";
 import { ProductPart } from "./Products.ts";
 import { Departure, Heirs } from "./Staff.ts";
 import { FileKind } from "./StoredFile.ts";
-import { Email, HostName, ZoneName } from "./Text.ts";
+import { Email, HostName, Line, ZoneName } from "./Text.ts";
 import { StaffNotice } from "./Vocabulary.ts";
 
 /**
@@ -50,7 +50,6 @@ import { StaffNotice } from "./Vocabulary.ts";
  */
 export const ServiceJob = Schema.Literals([
   "create",
-  "createSilently",
   "change",
   "suspendOverdue",
   "unsuspendPaid",
@@ -96,10 +95,17 @@ export type HandWork = typeof HandWork.Type;
 export const isHandWork = Schema.is(HandWork);
 
 /** What wsctl leaves to the staff about a domain: what no registrar does, or to give it back once a customer has withdrawn. */
-export const LeftWork = Schema.Literals([...HandWork.literals, "giveBack"]);
+export const DomainLeft = Schema.Literals([...HandWork.literals, "giveBack"]);
+export type DomainLeft = typeof DomainLeft.Type;
+/** What it leaves to them about a service without a panel. One that is not set up waits for them by itself. */
+export const ServiceLeft = Schema.Literals(["suspend", "unsuspend", "terminate", "change"]);
+export const LeftWork = Schema.Literals([...DomainLeft.literals, ...ServiceLeft.literals]);
 export type LeftWork = typeof LeftWork.Type;
-/** The same with its domain, which each of the staff reads in their language. */
-export const LeftTitle = Schema.Struct({ work: LeftWork, domain: HostName });
+/** The same with what it is about, which each of the staff reads in their language. */
+export const LeftTitle = Schema.Union([
+  Schema.Struct({ work: DomainLeft, domain: HostName }),
+  Schema.Struct({ work: ServiceLeft, service: Line }),
+]);
 
 /** Somebody of an account: its owner, or one of its contacts. */
 export const Addressee = Schema.TaggedUnion({ Owner: {}, Contact: { id: ContactId } });
@@ -294,7 +300,7 @@ export const Task = Schema.Literals([
 export type Task = typeof Task.Type;
 
 /** Whether it gets something for a customer that was not there before. */
-export const isBeginning = Schema.is(Task.pick(["create", "createSilently", "register", "transfer"]));
+export const isBeginning = Schema.is(Task.pick(["create", "register", "transfer"]));
 
 export const taskOf = Job.match({
   Provision: ({ work }): Task => work,

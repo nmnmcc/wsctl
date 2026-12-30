@@ -23,6 +23,7 @@ export const imports: StaffTexts["imports"] = {
   files: "ファイル",
   name: "ファイル",
   contents: "内容",
+  contentsOpen: "試行の前に各ファイルの内容の指定が必要",
   file: {
     customers: "顧客",
     contacts: "連絡先",
@@ -129,6 +130,7 @@ export const imports: StaffTexts["imports"] = {
     service: "サービス ID",
     reference: "取引番号",
     fee: "手数料",
+    refund: "返金額",
     refundOf: "返金した支払いの ID",
     note: "メモ",
     guestName: "ゲストの名前",

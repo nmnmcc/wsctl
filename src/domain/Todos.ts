@@ -4,7 +4,7 @@ import { Schema, Struct } from "effect";
 import { CalendarDate } from "./CalendarDate.ts";
 import { DueBy } from "./DueBy.ts";
 import { AdminId, TodoId, TodoStepId } from "./Ids.ts";
-import { HandWork, LeftTitle, type LeftWork } from "./Job.ts";
+import { DomainLeft, HandWork, LeftTitle, type LeftWork } from "./Job.ts";
 import { RecordId, Related } from "./Matter.ts";
 import { Hit } from "./Search.ts";
 import { some } from "./Several.ts";
@@ -20,9 +20,13 @@ export type TodoStepInput = typeof TodoStepInput.Type;
 export const TodoTitle = Schema.Union([Line, LeftTitle]);
 export type TodoTitle = typeof TodoTitle.Type;
 
-/** The same from how it is kept: what wsctl left to the staff is known by the name of its domain. */
-export const titleOf = (title: string, work: LeftWork | null): TodoTitle =>
-  work === null ? title : { work, domain: HostName.make(title) };
+const isOfDomain = Schema.is(DomainLeft);
+
+/** The same from how it is kept: what wsctl left to the staff is known by the name of its domain or service. */
+export const titleOf = (title: string, work: LeftWork | null): TodoTitle => {
+  if (work === null) return title;
+  return isOfDomain(work) ? { work, domain: HostName.make(title) } : { work, service: title };
+};
 
 export const TodoInput = Schema.Struct({
   /** What is to be done. What wsctl left to the staff keeps what it is called. */
@@ -32,7 +36,7 @@ export const TodoInput = Schema.Struct({
   /** Who does it. Everyone looks after what is given to nobody. */
   assigneeId: Schema.NullOr(AdminId),
   /**
-   * The record that it is about. What wsctl wrote down itself stays about its domain, and somebody who may not see the
+   * The record that it is about. What wsctl wrote down itself stays about its record, and somebody who may not see the
    * record that is there cannot take it away.
    */
   about: Schema.NullOr(Related),

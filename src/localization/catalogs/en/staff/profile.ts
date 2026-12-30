@@ -24,7 +24,7 @@ export const profile = {
       tickets: "New messages in tickets",
       orders: "New orders and responses to quotes",
       cancellations: "Cancellation requests",
-      todos: "Manual domain work",
+      todos: "Manual work",
       summary: "Summary of the daily work",
       customers: "Changed customer details",
       failures: "Failed jobs",

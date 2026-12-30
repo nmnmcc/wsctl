@@ -26,6 +26,7 @@ export const imports: StaffTexts["imports"] = {
   files: "Arquivos",
   name: "Arquivo",
   contents: "Conteúdo",
+  contentsOpen: "Conteúdo de cada arquivo obrigatório antes de um teste",
   file: {
     customers: "Clientes",
     contacts: "Contatos",
@@ -132,6 +133,7 @@ export const imports: StaffTexts["imports"] = {
     service: "ID do serviço",
     reference: "Número da transação",
     fee: "Taxa",
+    refund: "Valor reembolsado",
     refundOf: "ID do pagamento reembolsado",
     note: "Nota",
     guestName: "Visitante, nome",

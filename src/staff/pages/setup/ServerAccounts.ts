@@ -274,6 +274,7 @@ export const ServerAccounts = Html.component({
                         words.messages.common.about(own.kinds[kind], serviceTitle(words, texts, of.service)),
                       ),
                       isRequired: true,
+                      blank: words.messages.common.choose,
                       name: `settle-${row.key}`,
                       options: [
                         { value: "There", label: own.settle.There },

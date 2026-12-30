@@ -509,7 +509,7 @@ export interface Vocabulary {
   readonly profileField: Names<ProfilePart>;
   readonly task: Names<Task>;
   /** What wsctl leaves to the staff about a domain. */
-  readonly leftWork: Readonly<Record<LeftWork, (domain: string) => string>>;
+  readonly leftWork: Readonly<Record<HandAction | LeftWork, (name: string) => string>>;
   readonly machineAction: Names<MachineAction>;
   /** What is said when it has been done. */
   readonly machineActed: Names<MachineAction>;
@@ -718,8 +718,6 @@ export interface Messages {
   };
   /** The ticket that tells staff what to do by hand for a service without a panel. */
   readonly handWork: {
-    /** In the language of the customer, who sees the ticket. */
-    readonly subject: (action: HandAction, service: string) => string;
     /** A note that only staff see. */
     readonly note: string;
   };

@@ -540,7 +540,7 @@ layer(World.layer, { buildPerTest: true })("The catalogue", (test) => {
         name: { en: "Starter" },
         place: { _tag: "NewGroup", name: { en: "Web hosting" } },
         kind: "hosting",
-        plan: null,
+        delivery: { _tag: "Staff" },
         price: Price.make(500),
         cycle: "annually",
         status: "draft",
@@ -570,7 +570,11 @@ layer(World.layer, { buildPerTest: true })("The catalogue", (test) => {
       const third = yield* start({
         name: { ja: "★" },
         place: { _tag: "Group", id: first.place.groupId },
-        plan: { name: "hestiacp", settings: { package: Line.make("small"), ip: "" } },
+        delivery: {
+          _tag: "Account",
+          plan: { name: "hestiacp", settings: { package: Line.make("small"), ip: "" } },
+          serverGroup: "",
+        },
       });
       assert.deepStrictEqual(third.place, { groupId: first.place.groupId, slug: Slug.make("new") });
       World.isWith(third.delivery, { _tag: "Account", serverGroup: "" });

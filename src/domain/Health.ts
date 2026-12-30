@@ -43,6 +43,8 @@ export const Finding = Schema.TaggedUnion({
     checks: Schema.NonEmptyArray(ServerCheck),
     since: Schema.DateTimeUtc,
   },
+  /** Nothing can be written into the directory that `WSCTL_BACKUP_DIR` names, whether or not backups go there yet. */
+  BackupDirectoryClosed: { directory: Schema.String, detail: Schema.String },
   /** The daily work has not ended when it should have. */
   DailyWorkLate: { endedAt: Schema.NullOr(Schema.DateTimeUtc) },
   /** A task of the daily work has more to do than it may do by itself, and waits until staff have it done. */
@@ -175,7 +177,15 @@ export const areCurrent = ({ pending, unknown }: Migrations): boolean =>
 const Installed = Schema.Struct({ program: Program, migrations: Migrations });
 
 /** How an installation is, as the command `status` tells it. Only tables that are up to date can tell more. */
-export const Status = Schema.Union([Schema.Struct({ ...Installed.fields, ...Health.fields }), Installed]);
+export const Status = Schema.Union([
+  Schema.Struct({
+    ...Installed.fields,
+    ...Health.fields,
+    /** Whether somebody has set it up. Until then nobody can sign in. */
+    isSetUp: Schema.Boolean,
+  }),
+  Installed,
+]);
 export type Status = typeof Status.Type;
 
 /** Something that was looked at, by what is found if it is not well, and what there is to say of it. */
@@ -208,15 +218,30 @@ export const RequiredStep = Schema.Literals(["company", "mail", "payment", "prod
 export type RequiredStep = typeof RequiredStep.Type;
 
 /** What of the company has to be known before anybody can become a customer. */
-export const Lacking = Schema.Literals(["companyAddress", "companyEmail"]);
+export const CompanyRule = Schema.Literals(["companyAddress", "companyEmail"]);
+export type CompanyRule = typeof CompanyRule.Type;
+
+/** What a step can still lack while the rest of it is there. */
+export const Lacking = Schema.Literals([
+  ...CompanyRule.literals,
+  /** What private customers in the other member states of the European Union pay, if the company is in it. */
+  "unionTaxes",
+  /** That some server has let wsctl in. */
+  "serverAnswer",
+  /** What some extension on sale costs, as nobody can have one without a price. */
+  "extensionPrice",
+]);
 export type Lacking = typeof Lacking.Type;
+
+/** The steps of which it says how much there is. */
+export const CountedStep = Step.pick(["taxes", "server", "product", "extensions", "colleagues", "order"]);
 
 /** What there is of what a step is about. */
 export const Holding = Schema.TaggedUnion({
   Names: { names: Schema.NonEmptyArray(Schema.String) },
   /** What plugins bring is called differently in each language. */
   Modules: { modules: Schema.NonEmptyArray(ModuleName) },
-  Count: { count: Schema.Int },
+  Count: { of: CountedStep, count: Schema.Int },
 });
 export type Holding = typeof Holding.Type;
 

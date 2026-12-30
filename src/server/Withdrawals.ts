@@ -434,7 +434,7 @@ export const reopen = Effect.fn("Withdrawals.reopen")(function* (id: OrderId) {
   yield* writer.update(orders).set({ status: "pending", acceptedAt: null, labelId: null }).where(eq(orders.id, id));
   const waiting = yield* writer
     .update(services)
-    .set({ status: "pending" })
+    .set({ status: "pending", leftToStaffAt: null })
     .where(inArray(services.id, Array.map(returning, Struct.get("id"))))
     .returning();
   yield* Stock.take(waiting);

@@ -970,13 +970,5 @@ export const objection: Messages["objection"] = {
 };
 
 export const handWork: Messages["handWork"] = {
-  subject: (action, service) =>
-    ({
-      create: `À mettre en place : ${service}`,
-      suspend: `À suspendre : ${service}`,
-      unsuspend: `À réactiver : ${service}`,
-      terminate: `À supprimer : ${service}`,
-      change: `À modifier : ${service}`,
-    })[action],
   note: "Sans panneau ; rien n’a été modifié sur un serveur",
 };

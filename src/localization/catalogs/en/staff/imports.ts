@@ -31,6 +31,7 @@ export const imports = {
   files: "Files",
   name: "File",
   contents: "Contents",
+  contentsOpen: "Contents required for each file before a trial",
   file: {
     customers: "Customers",
     contacts: "Contacts",
@@ -140,6 +141,7 @@ export const imports = {
     service: "Service ID",
     reference: "Transaction number",
     fee: "Fee",
+    refund: "Amount paid back",
     refundOf: "ID of the refunded payment",
     note: "Note",
     guestName: "Guest, name",

@@ -62,7 +62,7 @@ export const todos = snakeCase.table(
       .references(() => admins.id, { onDelete: "set null" }),
     /** The record that it is about. It stays if that is deleted, as somebody still has to do it. */
     about: json(Related),
-    /** What wsctl left to the staff about a domain, whose name is the title. */
+    /** What wsctl left to the staff about a domain or a service, whose name is the title. */
     work: handWork(),
     /** Who wrote it down, unless wsctl did. */
     authorId: uuid()
@@ -74,7 +74,11 @@ export const todos = snakeCase.table(
       .default(sql`now()`),
   },
   (t) => [
-    check("todos_work_of_domain", sql`${t.work} is null or coalesce(${t.about} ->> '_tag', '') = 'Domain'`),
+    check(
+      "todos_work_of_record",
+      sql`${t.work} is null or coalesce(${t.about} ->> '_tag', '') =
+        case when ${t.work}::text in ('suspend', 'unsuspend', 'terminate', 'change') then 'Service' else 'Domain' end`,
+    ),
     /** Nothing is written down twice as long as it is not done. */
     uniqueIndex("todos_one_open")
       .on(sql`(${t.about} ->> 'id')`, t.work)

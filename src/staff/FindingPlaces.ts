@@ -28,6 +28,7 @@ export const placeOf = Finding.match({
   StorageClosed: () => ({ tag: "Files" as const, href: StaffRoute.Files.href() }),
   ScannerSilent: () => ({ tag: "Files" as const, href: StaffRoute.Files.href() }),
   VariableUnknown: () => null,
+  BackupDirectoryClosed: () => null,
   KeyReplaced: () => null,
   DiskFull: () => ({ tag: "Files" as const, href: StaffRoute.Files.href() }),
   MailsOnlyLogged: () => ({ tag: "Log" as const, href: StaffRoute.Log.href({ search: { kind: "Mail" } }) }),

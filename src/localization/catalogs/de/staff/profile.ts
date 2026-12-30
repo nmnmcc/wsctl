@@ -26,7 +26,7 @@ export const profile: StaffTexts["profile"] = {
       tickets: "Neue Nachrichten in Anfragen",
       orders: "Neue Bestellungen und Antworten auf Angebote",
       cancellations: "Kündigungsanträge",
-      todos: "Domains, die Handarbeit brauchen",
+      todos: "Was von Hand zu tun ist",
       summary: "Zusammenfassung der täglichen Arbeiten",
       customers: "Geänderte Kundendaten",
       failures: "Fehlgeschlagene Aufgaben",

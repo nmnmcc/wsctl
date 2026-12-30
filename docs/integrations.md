@@ -181,11 +181,18 @@ panel beside it, such as webmail and files. Below are the username, the server, 
 with a button that copies it, the password behind **Show**, and the way to another one. If the panel does not answer, the page says so and shows
 the rest.
 
-**A product without a panel** is set up by staff. What they do on its page changes the status and tells the customer,
-and the rest is done by hand. When wsctl itself sets up, suspends, reactivates, deletes or changes such a service, after
-a payment, a debt or a wish of the customer, it opens a ticket in the **Department for manual work** of **Settings →
-Orders and services**, if one is chosen. The ticket belongs to the customer and names the service. Its message is a note
-for staff, so the customer hears of it only when staff answer.
+**A product without a panel** says under **Panel** who sets it up:
+
+- **None, set up by staff**: when the time of the **Setup timing** has come, the service stays **Pending** and is in **Workbench →
+  To do**, and the staff get a mail. Once somebody has done the work, **Mark as set up** on the page of the service takes its
+  username and domain, makes it **Active** and tells the customer. Nothing says before that it is ready.
+- **None, nothing to set up**: for what needs no work, such as a support plan. The service is **Active** as soon as its time
+  has come, and nobody is asked for anything.
+
+When such a service of the first kind is suspended, reactivated, deleted or changed after a payment, a debt or a wish of the
+customer, its status changes at once, and the staff get a to-do for the rest. With a **Department for manual work** in
+**Settings → Orders and services**, they are asked by a ticket there each time instead, also for setting it up. The ticket belongs to
+the customer and names the service. Its message is a note for staff, so the customer hears of it only when staff answer.
 
 ### cPanel & WHM
 

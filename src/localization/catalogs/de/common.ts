@@ -25,7 +25,7 @@ const shape: Readonly<Record<Shape, string>> = {
   country: "Kein Land und keine Region gewählt",
   currency: "Drei Buchstaben: EUR, JPY",
   data_parts: "Nicht unter den angebotenen Teilen",
-  date: "Datum erforderlich",
+  date: "Format: 2026-12-31",
   email: "Keine E-Mail-Adresse",
   end_after_start: "Ende vor dem Beginn",
   once_at_a_server: "Nur für Termine an einem Server ohne Wiederholung möglich",

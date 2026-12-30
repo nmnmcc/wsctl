@@ -43,6 +43,8 @@ export const findingText = (
       store === null
         ? own.StorageClosed.here(answerText(messages, detail))
         : own.StorageClosed.at(store, answerText(messages, detail)),
+    BackupDirectoryClosed: ({ detail, directory }) =>
+      own.BackupDirectoryClosed(directory, answerText(messages, detail)),
     VariableUnknown: ({ names }) => own.VariableUnknown(format.list(names)),
     DiskFull: ({ free, size }) => own.DiskFull(format.fileSize(free), format.fileSize(size)),
     MailsOnlyLogged: () => own.MailsOnlyLogged,

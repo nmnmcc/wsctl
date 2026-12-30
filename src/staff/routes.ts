@@ -908,7 +908,7 @@ export const StaffRoute = Route.union({
       search: Schema.optionalKey(Schema.String),
       productId: Schema.optionalKey(ProductId),
       /** What sets an add-on up: staff, a change of the account of its service, or a panel by its name. */
-      delivery: Schema.optionalKey(Schema.Union([Schema.Literals(["Staff", "Feature"]), PanelName])),
+      delivery: Schema.optionalKey(Schema.Union([Schema.Literals(["Staff", "Nothing", "Feature"]), PanelName])),
       status: Schema.optionalKey(ProductStatus),
     },
   }),

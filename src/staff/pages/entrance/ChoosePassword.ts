@@ -129,7 +129,12 @@ export const ChoosePassword = Html.component({
       const { link } = h.queries;
       // Whoever has to come from the service of the company in the end begins there.
       const demanded = Array.findFirst(visit.services, (service) => service.demanded);
-      const first = wayOf(Option.match(demanded, { onNone: () => "Passkey", onSome: ({ slug }) => slug }));
+      const first = wayOf(
+        Option.match(demanded, {
+          onNone: () => (words.knowsPasskeys ? "Passkey" : "Password"),
+          onSome: ({ slug }) => slug,
+        }),
+      );
       const isNew = Option.exists(AsyncResult.value(link), (found) => found?._tag === "Invitation");
 
       const accepting = ({
@@ -174,7 +179,7 @@ export const ChoosePassword = Html.component({
                     label: security.ways.title,
                     options: [
                       ...Array.map(visit.services, (service) => ({ value: service.slug, label: service.name })),
-                      { value: "Passkey", label: signIn.passkey },
+                      ...(words.knowsPasskeys ? [{ value: "Passkey", label: signIn.passkey }] : []),
                       { value: "Password", label: needsSecondStep ? own.withAuthenticator : signIn.password },
                     ],
                   },

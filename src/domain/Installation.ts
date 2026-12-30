@@ -5,7 +5,7 @@ import { Address } from "./Address.ts";
 import { FirstKey, LinkToken } from "./Credentials.ts";
 import { Language } from "./Language.ts";
 import { NewPassword } from "./Password.ts";
-import { Rate } from "./Rate.ts";
+import { Share } from "./Rate.ts";
 import { OwnTaxId } from "./TaxId.ts";
 import { CurrencyCode, Email, Line, ZoneName } from "./Text.ts";
 
@@ -47,7 +47,7 @@ export const Company = Schema.Struct({
   companyEmail: Email,
   companyAddress: Address,
   /** The rate of the value added tax that the operator charges where they are. Without one, no taxes are charged. */
-  vatRate: Schema.NullOr(Rate),
+  vatRate: Schema.NullOr(Share),
   /** Whether prices are entered with that tax in them. */
   taxInclusive: Schema.Boolean,
 });

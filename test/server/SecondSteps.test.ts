@@ -468,6 +468,14 @@ layer(World.layer, { buildPerTest: true })("Two-step sign-in", (test) => {
     }),
   );
 
+  test.effect("are not said to be removed to somebody who had none", () =>
+    Effect.gen(function* () {
+      const person = yield* register();
+      assert.isFalse(yield* operation(SecondSteps.removeAll(person)));
+      assert.isEmpty(yield* told);
+    }),
+  );
+
   test.effect("can be removed by staff for who has lost everything", () =>
     Effect.gen(function* () {
       const person = yield* register();

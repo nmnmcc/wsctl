@@ -21,7 +21,7 @@ import {
   Leniency,
   ByHandInput,
   EndingQuotes,
-  PanelAbilities,
+  PanelStanding,
   PanelWork,
   PasswordChange,
   ServiceCounts,
@@ -129,7 +129,7 @@ export class StaffServicesApi extends HttpApiGroup.make("staffServices")
       error: [...error, Forbidden],
     }).annotate(NeedsOfStaff, "services.commands"),
     /** What can be done with the service at its panel. */
-    HttpApiEndpoint.get("abilities", "/services/:id/abilities", { params, success: PanelAbilities, error }),
+    HttpApiEndpoint.get("abilities", "/services/:id/abilities", { params, success: PanelStanding, error }),
     /**
      * What the machine does at the moment: whether it is on, how much of it is in use, and what its addresses are, also
      * while its service is suspended. Nothing if its panel does not tell.
