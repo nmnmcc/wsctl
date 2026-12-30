@@ -6,6 +6,7 @@ import affiliateStepsPlugin from "@nmnmcc/wsctl-affiliate-steps";
 import alipayPlugin from "@nmnmcc/wsctl-alipay";
 import alipayGlobalPlugin from "@nmnmcc/wsctl-alipay-global";
 import authorizeNetPlugin from "@nmnmcc/wsctl-authorize-net";
+import azureBlobPlugin from "@nmnmcc/wsctl-azure-blob";
 import bankTransferPlugin from "@nmnmcc/wsctl-bank-transfer";
 import cpanelPlugin from "@nmnmcc/wsctl-cpanel";
 import directadminPlugin from "@nmnmcc/wsctl-directadmin";
@@ -31,6 +32,7 @@ import proxmoxPlugin from "@nmnmcc/wsctl-proxmox";
 import pterodactylPlugin from "@nmnmcc/wsctl-pterodactyl";
 import recaptchaPlugin from "@nmnmcc/wsctl-recaptcha";
 import resellerclubPlugin from "@nmnmcc/wsctl-resellerclub";
+import s3Plugin from "@nmnmcc/wsctl-s3";
 import sepaDebitPlugin from "@nmnmcc/wsctl-sepa-debit";
 import solusvm1Plugin from "@nmnmcc/wsctl-solusvm1";
 import solusvm2Plugin from "@nmnmcc/wsctl-solusvm2";
@@ -68,6 +70,8 @@ const plugins = [
   ["@nmnmcc/wsctl-hcaptcha", hcaptchaPlugin],
   ["@nmnmcc/wsctl-turnstile", turnstilePlugin],
   ["@nmnmcc/wsctl-recaptcha", recaptchaPlugin],
+  ["@nmnmcc/wsctl-s3", s3Plugin],
+  ["@nmnmcc/wsctl-azure-blob", azureBlobPlugin],
   ["@nmnmcc/wsctl-cpanel", cpanelPlugin],
   ["@nmnmcc/wsctl-plesk", pleskPlugin],
   ["@nmnmcc/wsctl-directadmin", directadminPlugin],

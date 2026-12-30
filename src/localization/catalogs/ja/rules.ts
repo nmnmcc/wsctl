@@ -12,7 +12,7 @@ export const rule: Messages["rule"] = {
   admins_full_access: "すべての権限を持つ、最後の有効な管理者です",
   admins_emergency_account: "すべての権限と 2 段階認証のある緊急用アカウントが 1 つ以上必要です",
   roles_name_taken: "この名前は別の役割で使われています",
-  stores_name_taken: "この名前は別のバケットで使われています",
+  stores_name_taken: "この名前は別のストレージで使われています",
   currencies_pkey: "通貨はすでに一覧にあります",
   currencies_one_default: "既定の通貨はすでに設定されています",
   currencies_default_stays: "ほかに既定の通貨がありません",

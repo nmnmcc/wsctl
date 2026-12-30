@@ -1,0 +1,23 @@
+{
+  "name": "@nmnmcc/wsctl-s3",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Keeps the files of wsctl in buckets of Amazon S3 and of services that speak its API.",
+  "keywords": [
+    "wsctl-plugin"
+  ],
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "devDependencies": {
+    "@effect/vitest": "catalog:",
+    "@nmnmcc/wsctl": "workspace:^",
+    "effect": "catalog:"
+  },
+  "peerDependencies": {
+    "@nmnmcc/wsctl": "workspace:^",
+    "effect": "catalog:"
+  }
+}

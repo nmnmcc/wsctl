@@ -127,6 +127,7 @@ interface WordsOf<Kinds> {
   readonly relays: UsualWords<Kinds>;
   readonly assessors: UsualWords<Kinds>;
   readonly captchas: UsualWords<Kinds>;
+  readonly fileStores: UsualWords<Kinds>;
   readonly bookkeepers: UsualWords<Kinds>;
   readonly connectors: UsualWords<Kinds>;
   readonly deciders: UsualWords<Kinds>;

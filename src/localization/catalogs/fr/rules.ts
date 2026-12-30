@@ -14,7 +14,7 @@ export const rule: Messages["rule"] = {
   admins_emergency_account:
     "Au moins un compte de secours avec tous les droits et la connexion en deux étapes nécessaire",
   roles_name_taken: "Nom déjà utilisé par un autre rôle",
-  stores_name_taken: "Nom déjà utilisé par un autre compartiment",
+  stores_name_taken: "Nom déjà utilisé par un autre espace de stockage",
   currencies_pkey: "Devise déjà dans la liste",
   currencies_one_default: "Devise par défaut déjà définie",
   currencies_default_stays: "Aucune autre devise par défaut",

@@ -12,7 +12,7 @@ export const rule: Messages["rule"] = {
   admins_full_access: "最后一名拥有全部权限的有效管理员",
   admins_emergency_account: "至少需要一个拥有全部权限并启用两步验证的应急账户",
   roles_name_taken: "名称已被其他角色使用",
-  stores_name_taken: "名称已被其他存储桶使用",
+  stores_name_taken: "名称已被其他存储空间使用",
   currencies_pkey: "货币已在列表中",
   currencies_one_default: "已有默认货币",
   currencies_default_stays: "没有其他默认货币",

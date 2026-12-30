@@ -50,7 +50,7 @@ import { Leaks } from "#server/security/Leaks";
 import { OpenId } from "#server/security/OpenId";
 import { Passwords } from "#server/security/Passwords";
 import { Sftp } from "#server/stores/Sftp";
-import { type Place, Storage } from "#server/stores/Storage";
+import { closed, Storage } from "#server/stores/Storage";
 
 import * as Counter from "./Counter.ts";
 import * as Elsewhere from "./Elsewhere.ts";
@@ -98,14 +98,7 @@ const http = Layer.succeed(Http, Http.of({ verifying: offline, pinned: () => off
 /** Nor is there a program that looks at the files of whoever plays with it. */
 const scanner = Layer.succeed(Scanner, null);
 
-const nowhere: Place = {
-  title: "The network",
-  look: unreached,
-  write: () => unreached,
-  read: () => Stream.fromEffect(unreached),
-  remove: () => unreached,
-  list: Stream.fromEffect(unreached),
-};
+const nowhere = closed("The network", unreached);
 
 /** Keeps files on the machine for as long as the world is open. */
 const storage = Layer.sync(Storage, () => {
@@ -137,7 +130,6 @@ const storage = Layer.sync(Storage, () => {
         ),
       ),
     },
-    bucket: () => nowhere,
   });
 });
 

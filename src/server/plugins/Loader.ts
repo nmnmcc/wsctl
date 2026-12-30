@@ -62,6 +62,7 @@ import type { ConnectorModule } from "../modules/Connector.ts";
 import type { DeciderModule } from "../modules/Decider.ts";
 import { discreet, settingsIn } from "../modules/Discretion.ts";
 import type { RateSource } from "../modules/ExchangeRates.ts";
+import type { FileStoreModule } from "../modules/FileStore.ts";
 import type { GatewayModule } from "../modules/Gateway.ts";
 import type { ModuleError } from "../modules/ModuleError.ts";
 import type { PanelDriver, PanelModule } from "../modules/Panel.ts";
@@ -172,6 +173,7 @@ const Needed = Schema.Struct({
   relays: wordsOf(ModuleWords),
   assessors: wordsOf(ModuleWords),
   captchas: wordsOf(ModuleWords),
+  fileStores: wordsOf(ModuleWords),
   bookkeepers: wordsOf(ModuleWords),
   connectors: wordsOf(ModuleWords),
   deciders: wordsOf(ModuleWords),
@@ -349,6 +351,18 @@ const deciders: Family<Kinds.DeciderKind, typeof ModuleWords.Type, DeciderModule
     Effect.succeed({ ...account(kind, module, shared), nature: { decides: kind.decides } }),
 };
 
+const fileStores: Family<Kinds.FileStoreKind, typeof ModuleWords.Type, FileStoreModule> = {
+  shelf: "fileStores",
+  called: "service that keeps files",
+  wrong: ({ where }, fields) =>
+    Array.map(
+      Array.filter(where, (setting) => !Array.some(fields, ({ name }) => name === setting)),
+      (setting) => `Where its files lie is said by ${setting}, which is no setting.`,
+    ),
+  load: (kind, module, _, shared) =>
+    Effect.succeed({ ...account(kind, module, shared), nature: { where: kind.where } }),
+};
+
 const RegistryFields = Schema.Record(Extension, Schema.Array(RegistryField));
 
 /** What a registry is said to ask is data, so it is checked as what comes from outside. */
@@ -450,6 +464,7 @@ const families = {
   connector: connectors,
   decider: deciders,
   panel: panels,
+  fileStore: fileStores,
 } satisfies Record<ModuleKind, unknown>;
 
 /** What a module of each kind is called where an operator reads of it. */
@@ -646,6 +661,7 @@ const check = (
       gateway: describe(gateways, exported, provides.gateways, words.gateways),
       authority: describe(authorities, exported, provides.authorities, words.authorities),
       panel: describe(panels, exported, provides.panels, words.panels),
+      fileStore: describe(fileStores, exported, provides.fileStores, words.fileStores),
       registrar: describe(registrars, exported, provides.registrars, words.registrars),
       accessPoint: describe(accessPoints, exported, provides.accessPoints, words.accessPoints),
       rateSource: describe(rateSources, exported, provides.rateSources, words.rateSources),
@@ -839,6 +855,7 @@ export const playing = <E, R, E2, R2>(
           connector: playedAs("connector"),
           decider: playedAs("decider"),
           panel: over(modules.panel, (module) => ({ ...module, driver: panel(module) })),
+          fileStore: modules.fileStore,
         }),
         Context.add(BroughtReports, yield* BroughtReports),
         Context.add(Listeners, yield* Listeners),
@@ -846,6 +863,9 @@ export const playing = <E, R, E2, R2>(
       );
     }),
   ).pipe(Layer.provide(layer(candidates)));
+
+/** So many are kept open of one module. There is one account at it as a rule, and there can be some stores. */
+const keptOnes = 10;
 
 /**
  * Opens a module once for each of its settings: what it keeps, such as a token
@@ -861,13 +881,20 @@ const keptOpen = <Opened extends object>(
     const own = yield* settingsIn(kind.settings, stored);
     return discreet(yield* discreet({ first: kind.open(stored) }, own).first, own);
   }, Effect.provideContext(shared));
-  const last = MutableRef.make<{ readonly settings: Schema.Json; readonly opened: Opened } | null>(null);
-  return (settings) => {
-    const kept = MutableRef.get(last);
-    return kept !== null && Equal.equals(kept.settings, settings)
-      ? Effect.succeed(kept.opened)
-      : Effect.tap(open(settings), (fresh) => Effect.sync(() => MutableRef.set(last, { settings, opened: fresh })));
-  };
+  const kept = MutableRef.make<ReadonlyArray<{ readonly settings: Schema.Json; readonly opened: Opened }>>([]);
+  return (settings) =>
+    Option.match(
+      Array.findFirst(MutableRef.get(kept), (one) => Equal.equals(one.settings, settings)),
+      {
+        onSome: (one) => Effect.succeed(one.opened),
+        onNone: () =>
+          Effect.tap(open(settings), (fresh) =>
+            Effect.sync(() =>
+              MutableRef.update(kept, (before) => Array.take([{ settings, opened: fresh }, ...before], keptOnes)),
+            ),
+          ),
+      },
+    );
 };
 
 const listenerOf = (listens: Listens, shared: Context.Context<Kinds.Services>): Listener => ({
@@ -922,6 +949,7 @@ export const layer = <E, R>(candidates: Effect.Effect<ReadonlyArray<Candidate>, 
         gateway: loadedAs("gateway"),
         authority: loadedAs("authority"),
         panel: loadedAs("panel"),
+        fileStore: loadedAs("fileStore"),
         registrar: loadedAs("registrar"),
         accessPoint: loadedAs("accessPoint"),
         rateSource: loadedAs("rateSource"),

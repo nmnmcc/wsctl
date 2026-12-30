@@ -1,11 +1,11 @@
 ---
 title: Writing a plugin
-description: How a plugin brings a panel, a registrar, a payment provider, a tax authority, an access point, exchange rates, a way to send emails, a fraud check, a captcha, a program for accounting, a report or rules for prices to wsctl, tells a CRM of what happens there or acts on it, with tables of its own, how it is installed, switched off and removed, and how it is written and tested.
+description: How a plugin brings a panel, a registrar, a payment provider, a tax authority, an access point, exchange rates, a way to send emails, a fraud check, a captcha, a place for files, a program for accounting, a report or rules for prices to wsctl, tells a CRM of what happens there or acts on it, with tables of its own, how it is installed, switched off and removed, and how it is written and tested.
 order: 6.5
 ---
 
 A plugin is a package that brings [panels](#a-panel), [registrars](#a-registrar), [payment
-providers](#a-payment-provider), [tax authorities](#a-tax-authority), [access points](#an-access-point), [exchange rates](#a-source-of-exchange-rates), [ways to send emails](#a-service-that-delivers-emails), [fraud checks](#a-service-that-assesses-orders), [captchas](#a-service-that-tells-people-from-programs), [programs for accounting](#a-program-for-accounting), [reports](#a-report) and [rules for prices and exceptions](#a-decider) to wsctl, tells
+providers](#a-payment-provider), [tax authorities](#a-tax-authority), [access points](#an-access-point), [exchange rates](#a-source-of-exchange-rates), [ways to send emails](#a-service-that-delivers-emails), [fraud checks](#a-service-that-assesses-orders), [captchas](#a-service-that-tells-people-from-programs), [places for files](#a-service-that-keeps-files), [programs for accounting](#a-program-for-accounting), [reports](#a-report) and [rules for prices and exceptions](#a-decider) to wsctl, tells
 [another system](#a-connector) such as a CRM of what happens there, or [acts on it](#hearing-of-what-happens) by itself. Every one of them that wsctl has is a plugin, so that there is
 one way for all: those that come with wsctl are plugins of its source, and others are installed beside them by whoever
 runs the server. What one of them can do, all can. A plugin is a part of wsctl as much as they are: it keeps what it needs in tables of its own,
@@ -38,6 +38,8 @@ whatever it says it does. Install only plugins whose source you have read, or wh
 | `@nmnmcc/wsctl-hcaptcha`            | hCaptcha, which tells people from programs    |
 | `@nmnmcc/wsctl-turnstile`           | Cloudflare Turnstile, which does the same     |
 | `@nmnmcc/wsctl-recaptcha`           | Google reCAPTCHA, which does the same         |
+| `@nmnmcc/wsctl-s3`                  | Amazon S3 and compatible, which keep files    |
+| `@nmnmcc/wsctl-azure-blob`          | Azure Blob Storage, which does the same       |
 | `@nmnmcc/wsctl-lexware`             | Lexware Office, for accounting in Germany     |
 | `@nmnmcc/wsctl-cpanel`              | cPanel & WHM                                  |
 | `@nmnmcc/wsctl-directadmin`         | DirectAdmin                                   |
@@ -112,9 +114,9 @@ of](#hearing-of-what-happens), how often it failed, and the last time, with a li
 stands with what it said.
 
 - **Off**: a plugin that is switched off is loaded but asked for nothing new. Customers cannot pay through its
-  providers, its authorities are not asked, its registrars are not reached, and its panels take no new server. What began
+  providers, its authorities are not asked, its registrars are not reached, its panels take no new server, and no file store is added at its services. What began
   with it goes on: a payment under way is booked when its notification arrives, a payment can be refunded, and an account
-  that a panel has is suspended, changed and deleted as before. It no longer hears of what happens, and its reports are not
+  that a panel has is suspended, changed and deleted as before. Files go to the stores that are there, and come from them. It no longer hears of what happens, and its reports are not
   there. Its settings and tables stay.
 - **Gone**: a plugin that is no longer installed leaves its settings and tables behind. They are listed under **Data of
   removed plugins**, where **Delete** drops them. What wsctl has booked stays as it is: a payment keeps the name of its
@@ -123,7 +125,7 @@ stands with what it said.
 
 A plugin cannot go while something needs it, as a server without its panel or a domain without its registrar could only
 fail. `wsctl migrate` then changes nothing, names what is in the way, and `wsctl serve` does not start: servers and
-products of a panel, extensions and domains of a registrar, and invoices on their way through an access point. Install the
+products of a panel, extensions and domains of a registrar, file stores at a service, and invoices on their way through an access point. Install the
 plugin again, move them elsewhere or let them end, and remove it after that.
 
 The rest can do without the plugin, but something would end or be lost:
@@ -150,7 +152,7 @@ back](operating.md#go-back) to the moment before undoes that. The provider does 
 more. If it is to forget the payment methods as well, remove them on the page of each customer while the plugin is still
 installed.
 
-Each module of a plugin is set up and switched on by itself, under **Settings**: payment providers, tax authorities, registrars, access points, sources of exchange rates, services that deliver emails, those that look for fraud, those that tell people from programs, and programs for accounting each have their page, and a panel is chosen with a new server.
+Each module of a plugin is set up and switched on by itself, under **Settings**: payment providers, tax authorities, registrars, access points, sources of exchange rates, services that deliver emails, those that look for fraud, those that tell people from programs, and programs for accounting each have their page, a panel is chosen with a new server, and a service that keeps files with a new file store.
 
 ## Beginning a plugin
 
@@ -614,6 +616,22 @@ plugin does not load if its script comes from anywhere else, or if one of the ho
 Most services check a token in the same way. `Captcha.siteverify` does that with the address where yours does. Fail with
 `Failure.unreachable` if the service cannot be asked: wsctl then asks for its own puzzle, and the page of the connection says
 what is wrong. Never answer that a token is good if you do not know.
+
+## A service that keeps files
+
+`FileStore.make` takes the settings, `where`, and `open`. The operator adds [file stores](operating.md#where-files-are-kept) at the
+service, as many as they like, each with settings of its own. In `where` you name the settings that say where at the service the
+files lie, such as a bucket and a prefix: they stay as they are once there is a store, as its files would not be found any more.
+
+`open` gives the place itself, and `folder`, which gives another one inside it that shares nothing with it: the backups lie there. A place has five things
+to do. `write` takes the name and the content and answers with how many bytes it wrote, `read` gives the content,
+`remove` deletes a file and succeeds as well if it is gone already, `list` gives what lies there, and `look` finds out whether the service answers. wsctl gives
+each file a name of its own and never writes one twice, so that nothing has to be locked.
+
+Files pass as streams, as a backup is as large as the whole database. `FileStore.inParts` cuts one for a service that takes it in parts,
+so that no more than one part is in the memory. A file that breaks off must not be there in the end: finish it only
+once the stream has ended. `list` gives what lies in the place itself, and nothing of its folders. For each file it says when it was
+written, as wsctl removes what nobody refers to after a day.
 
 ## A program for accounting
 

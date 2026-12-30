@@ -13,7 +13,7 @@ export const rule: Messages["rule"] = {
   admins_full_access: "Last active administrator with full access",
   admins_emergency_account: "At least one emergency account with full access and two-step sign-in needed",
   roles_name_taken: "Name already used by another role",
-  stores_name_taken: "Name already used by another bucket",
+  stores_name_taken: "Name already used by another file store",
   currencies_pkey: "Currency already in the list",
   currencies_one_default: "Default currency already set",
   currencies_default_stays: "Default currency required",

@@ -40,7 +40,6 @@ const shape: Readonly<Record<Shape, string>> = {
   pattern: "Regulärer Ausdruck in der Syntax von RE2, ohne Rückverweise und Lookarounds",
   seen_by_customers: "Pflichtfelder müssen für die Kundschaft sichtbar sein",
   shown_not_secret: "Passwörter stehen weder auf Rechnungen noch in Berichten",
-  bucket: "Buchstaben, Ziffern, Punkte, Binde- und Unterstriche",
   host_key: "Format: SHA256:…, wie von ssh-keygen -l angezeigt",
   certificate_fingerprint: "SHA-256: 32 Paare aus 0–9 und A–F, durch Doppelpunkte getrennt",
   key_digest: "40 bis 128 Zeichen aus 0–9 und A–F",

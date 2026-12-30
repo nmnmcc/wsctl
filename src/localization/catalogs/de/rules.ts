@@ -13,7 +13,7 @@ export const rule: Messages["rule"] = {
   admins_full_access: "Letztes aktives Administrationskonto mit allen Rechten",
   admins_emergency_account: "Mindestens ein Notfallkonto mit allen Rechten und Anmeldung in zwei Schritten nötig",
   roles_name_taken: "Name bereits von einer anderen Rolle verwendet",
-  stores_name_taken: "Name bereits von einem anderen Bucket verwendet",
+  stores_name_taken: "Name bereits von einem anderen Dateispeicher verwendet",
   currencies_pkey: "Währung bereits in der Liste",
   currencies_one_default: "Standardwährung bereits festgelegt",
   currencies_default_stays: "Keine andere Standardwährung vorhanden",

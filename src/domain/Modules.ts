@@ -312,15 +312,15 @@ export type PlainKind = typeof PlainKind.Type;
 export const AccountKind = Schema.Literals(["gateway", "registrar", ...PlainKind.literals]);
 export type AccountKind = typeof AccountKind.Type;
 
-/** What a plugin brings. The operator has no account at a panel, but servers. */
-export const ModuleKind = Schema.Literals([...AccountKind.literals, "panel"]);
+/** What a plugin brings. The operator has no account at a panel, but servers, and as many stores at a service for files as they like. */
+export const ModuleKind = Schema.Literals([...AccountKind.literals, "panel", "fileStore"]);
 export type ModuleKind = typeof ModuleKind.Type;
 
 /** A module of a plugin as pages name it: what it is, and what it is called in every language. */
 export const Named = Schema.Union([
   Schema.Struct({ kind: Schema.Literal("gateway"), label: Words, means: Means }),
   Schema.Struct({ kind: Schema.Literal("registrar"), label: Words, abilities: Schema.Array(Ability) }),
-  Schema.Struct({ kind: Schema.Literals([...PlainKind.literals, "panel"]), label: Words }),
+  Schema.Struct({ kind: Schema.Literals([...PlainKind.literals, "panel", "fileStore"]), label: Words }),
 ]);
 export type Named = typeof Named.Type;
 
@@ -360,6 +360,16 @@ const described = {
   about: Words,
   fields: Schema.Array(Field),
 };
+
+/** A service that keeps files, which the operator can have stores at. */
+export const FileStoreView = Schema.Struct({
+  ...described,
+  /** The settings that say where there the files lie. They stay as they are once there is a store. */
+  where: Schema.Array(Schema.String),
+  /** Whether its plugin is on. One that is off keeps what it has and takes no new store. */
+  enabled: Schema.Boolean,
+});
+export type FileStoreView = typeof FileStoreView.Type;
 
 /** A module with the settings of the account of the operator there. */
 export const ModuleView = Schema.Struct({

@@ -3,8 +3,8 @@ import { Context, type Effect, type Redacted } from "effect";
 
 import type { SftpTarget } from "#domain/Backups";
 
+import type { Place } from "../modules/FileStore.ts";
 import type { ModuleError } from "../modules/ModuleError.ts";
-import type { Place } from "./Storage.ts";
 
 export class Sftp extends Context.Service<
   Sftp,

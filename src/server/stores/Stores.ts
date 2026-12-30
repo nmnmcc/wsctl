@@ -20,31 +20,27 @@ import {
   Option,
   Record,
   Result,
+  type Schema,
   Stream,
-  String,
   Struct,
 } from "effect";
 
 import { Refused, type Rule } from "#domain/Errors";
 import type { StoreId } from "#domain/Ids";
 import { FileKind } from "#domain/StoredFile";
-import {
-  type Bucket,
-  type FilesView,
-  type Homes,
-  type StoreEdit,
-  type StoreInput,
-  type StoreView,
-} from "#domain/Stores";
+import { type FilesView, type Homes, type StoreEdit, type StoreInput, type StoreView } from "#domain/Stores";
 
 import { Database, Writer } from "../database/Database.ts";
 import * as tables from "../database/schema/index.ts";
 import { Jobs } from "../Jobs.ts";
+import * as Modules from "../Modules.ts";
+import type { Listed, Place } from "../modules/FileStore.ts";
 import { isModuleError, isRefusal, type ModuleError, unreachable } from "../modules/ModuleError.ts";
 import { asked, audit, first, known, operation } from "../Operation.ts";
 import * as Outages from "../Outages.ts";
-import { Vault } from "../security/Vault.ts";
-import { type Listed, type Place, Storage } from "./Storage.ts";
+import { fileStoreOf, type Registry } from "../plugins/Registry.ts";
+import type { Vault } from "../security/Vault.ts";
+import { closed as closedPlace, Storage } from "./Storage.ts";
 
 /** A file as its record knows it: by its name, and by the store in which it lies, or none for the machine itself. */
 export interface Kept {
@@ -93,29 +89,35 @@ const records: { readonly [kind in FileKind]: ReadonlyArray<Table> } = {
   look: [lookFiles],
 };
 
-const bucketOf = Effect.fnUntraced(function* (id: StoreId) {
+const storeAt = Effect.fnUntraced(function* (id: StoreId) {
   const { read } = yield* Database;
-  const { secretKey, ...store } = yield* asked(
-    first(read.select().from(stores).where(eq(stores.id, id)).pipe(Effect.orDie)),
+  return yield* asked(first(read.select().from(stores).where(eq(stores.id, id)).pipe(Effect.orDie)));
+});
+
+/** A store as its service opens it. One whose settings nobody can read any more, or that they do not open, answers nothing. */
+const opening = Effect.fnUntraced(function* (id: StoreId) {
+  const { name, service, settings } = yield* storeAt(id);
+  const { open } = yield* fileStoreOf(service);
+  return yield* Effect.matchEffect(Modules.settingsIn("store", settings), {
+    onFailure: () => unreachable("The key that has sealed its settings is not in WSCTL_SECRET_KEY."),
+    onSuccess: open,
+  }).pipe(
+    Effect.catch((error) => {
+      const place = closedPlace(`The store ${name}`, Effect.fail(error));
+      return Effect.succeed({ ...place, folder: () => place });
+    }),
   );
-  return { ...store, secretKey: yield* Vault.use((vault) => vault.open("store", secretKey)) } satisfies Bucket;
 });
 
 /** The place of a store, or the machine itself without one. Files refer to stores that are there. */
 export const placeOf = Effect.fnUntraced(function* (storeId: StoreId | null) {
-  const storage = yield* Storage;
-  return storeId === null ? storage.disk : storage.bucket(yield* Effect.orDie(bucketOf(storeId)));
+  const { disk } = yield* Storage;
+  return storeId === null ? disk : yield* Effect.orDie(opening(storeId));
 });
 
-/** A folder of its own in a store, under its prefix, where the files of wsctl never lie. */
-export const within = Effect.fnUntraced(function* (storeId: StoreId, folder: string) {
-  const { prefix, ...bucket } = yield* bucketOf(storeId);
-  const storage = yield* Storage;
-  return storage.bucket({
-    ...bucket,
-    prefix: Array.join(Array.filter([String.replace(/\/+$/u, "")(prefix), folder], String.isNonEmpty), "/"),
-  });
-});
+/** A folder of its own in a store, where the files of wsctl never lie. */
+export const within = (storeId: StoreId, folder: string) =>
+  Effect.map(opening(storeId), (store) => store.folder(folder));
 
 /** The store into which new files of a kind go. */
 export const homeOf = (kind: FileKind) =>
@@ -165,7 +167,7 @@ export const contentOf = ({ storeId, storedAs }: Kept) =>
 
 /** What a file holds, as a stream that needs nothing more, such as an answer takes it. */
 export const opened = (file: Kept) =>
-  Effect.map(Effect.context<Database | Storage | Vault>(), (services) =>
+  Effect.map(Effect.context<Database | Registry | Storage | Vault>(), (services) =>
     Stream.provideContext(contentOf(file), services),
   );
 
@@ -290,20 +292,7 @@ export const total = Effect.map(counted, (rows) => ({
 
 export const view = Effect.gen(function* () {
   const { read } = yield* Database;
-  const found = yield* read
-    .select({
-      id: stores.id,
-      name: stores.name,
-      endpoint: stores.endpoint,
-      region: stores.region,
-      bucket: stores.bucket,
-      prefix: stores.prefix,
-      pathStyle: stores.pathStyle,
-      accessKey: stores.accessKey,
-    })
-    .from(stores)
-    .orderBy(stores.name)
-    .pipe(Effect.orDie);
+  const found = yield* read.select().from(stores).orderBy(stores.name).pipe(Effect.orDie);
   const homes = yield* read.select().from(fileHomes).pipe(Effect.orDie);
   const files = yield* counted;
   const homeOfKind = (kind: FileKind) =>
@@ -314,10 +303,21 @@ export const view = Effect.gen(function* () {
       ),
     );
   return {
-    stores: Array.map(found, (store): StoreView => ({
-      ...store,
-      files: filesIn(Array.filter(files, ({ storeId }) => storeId === store.id)),
-    })),
+    stores: yield* Effect.forEach(
+      found,
+      Effect.fnUntraced(function* ({ id, name, service, settings: sealed }) {
+        const module = yield* fileStoreOf(service);
+        const settings = yield* Effect.option(Modules.settingsIn("store", sealed));
+        return {
+          id,
+          name,
+          service: yield* Modules.fileStoreView(module),
+          ...(Option.isNone(settings) ? { settings: null, secrets: [] } : yield* Modules.shown(module, settings.value)),
+          files: filesIn(Array.filter(files, ({ storeId }) => storeId === id)),
+        } satisfies StoreView;
+      }),
+    ),
+    services: yield* Modules.fileStoreList,
     kinds: Array.map(FileKind.literals, (kind) => {
       const home = homeOfKind(kind);
       const ofKind = Array.filter(files, (row) => row.kind === kind);
@@ -335,20 +335,16 @@ export const view = Effect.gen(function* () {
 /** Asks for a move of the files of a kind that do not lie in its home. One that is under way follows the home as it is. */
 const orderMove = (kind: FileKind) => Jobs.use((jobs) => jobs.offer({ _tag: "Move", kind }, { id: `move:${kind}` }));
 
-export const add = Effect.fn("Stores.add")(function* ({ name, ...bucket }: StoreInput) {
-  const storage = yield* Storage;
-  yield* trial(storage.bucket(bucket));
-  const secretKey = yield* Vault.use((vault) => vault.seal("store", bucket.secretKey));
+export const add = Effect.fn("Stores.add")(function* ({ name, service, settings: given }: StoreInput) {
+  const module = yield* Modules.fileStoreInUse(service);
+  const entered = yield* Modules.accepted(module, given);
+  yield* trial(yield* module.open(entered));
+  const settings = yield* Modules.sealedOf("store", entered);
   return yield* operation(
     Effect.gen(function* () {
       const writer = yield* Writer;
       const { id } = yield* known(
-        first(
-          writer
-            .insert(stores)
-            .values({ ...bucket, name, secretKey })
-            .returning({ id: stores.id }),
-        ),
+        first(writer.insert(stores).values({ name, service, settings }).returning({ id: stores.id })),
       );
       yield* audit({ _tag: "RecordSaved", record: "store", name });
       return id;
@@ -356,23 +352,23 @@ export const add = Effect.fn("Stores.add")(function* ({ name, ...bucket }: Store
   );
 });
 
-export const edit = Effect.fn("Stores.edit")(function* (id: StoreId, { name, secretKey, ...reach }: StoreEdit) {
-  const storage = yield* Storage;
-  const before = yield* bucketOf(id);
-  const bucket = { ...before, ...reach, secretKey: secretKey ?? before.secretKey };
-  yield* trial(storage.bucket(bucket));
-  const sealed = yield* Vault.use((vault) => vault.seal("store", bucket.secretKey));
+export const edit = Effect.fn("Stores.edit")(function* (id: StoreId, { name, settings: given }: StoreEdit) {
+  const { service, settings: sealed } = yield* storeAt(id);
+  const module = yield* fileStoreOf(service);
+  // If their key is lost, all of them are entered again, also where the files lie.
+  const before = yield* Effect.option(Modules.settingsIn("store", sealed));
+  // What says where the files lie stays, whatever is sent.
+  const stay = Record.filter(Option.getOrElse(before, Record.empty<string, Schema.Json>), (_, setting) =>
+    Array.contains(module.nature.where, setting),
+  );
+  const entered = yield* Modules.accepted(module, given, before, stay);
+  yield* trial(yield* module.open(entered));
+  const settings = yield* Modules.sealedOf("store", entered);
   yield* operation(
     Effect.gen(function* () {
       const writer = yield* Writer;
       yield* asked(
-        first(
-          writer
-            .update(stores)
-            .set({ ...reach, name, secretKey: sealed })
-            .where(eq(stores.id, id))
-            .returning({ id: stores.id }),
-        ),
+        first(writer.update(stores).set({ name, settings }).where(eq(stores.id, id)).returning({ id: stores.id })),
       );
       yield* audit({ _tag: "RecordSaved", record: "store", name });
     }),

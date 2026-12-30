@@ -180,7 +180,7 @@ export const records: Messages["records"] = {
   server: "伺服器",
   serverGroup: "伺服器群組",
   service: "服務",
-  store: "儲存桶",
+  store: "儲存空間",
   settings: "設定",
   taskList: "任務清單",
   taxRule: "稅務規則",

@@ -1068,7 +1068,10 @@ const silent = HttpClient.make((request) =>
 
 const reaching = Layer.effect(
   Http,
-  Effect.map(Outside, (outside) => Http.of({ verifying: silent, pinned: () => silent, outward: listening(outside) })),
+  Effect.gen(function* () {
+    const verifying = yield* S3.beside(silent);
+    return Http.of({ verifying, pinned: () => silent, outward: listening(yield* Outside) });
+  }),
 );
 
 /** Plugins that a test wants besides those that come with wsctl. */
@@ -1344,19 +1347,12 @@ const limits = Layer.effectContext(
   TestClock.withLive(Layer.build(RateLimiter.layer.pipe(Layer.provide(RateLimiter.layerStoreMemory)))),
 );
 
-/** Every test keeps files in a directory of its own, and its buckets are those of a store that is played. */
+/** Every test keeps files in a directory of its own. */
 const storage = Layer.unwrap(
   Effect.gen(function* () {
     const files = yield* FileSystem.FileSystem;
     const env = { WSCTL_DATA_DIR: yield* files.makeTempDirectoryScoped() };
-    const s3 = yield* S3.client;
-    return Layer.provide(
-      Storage.layer,
-      Layer.merge(
-        ConfigProvider.layer(ConfigProvider.fromEnv({ env })),
-        Layer.succeed(Http, Http.of({ verifying: s3, pinned: () => s3, outward: s3 })),
-      ),
-    );
+    return Layer.provide(Storage.layer, ConfigProvider.layer(ConfigProvider.fromEnv({ env })));
   }),
 ).pipe(Layer.provide(NodeServices.layer));
 

@@ -10,12 +10,12 @@ once which of them are missing or cannot be used, and never shows what is in the
 
 ## Variables that are required
 
-| Variable             | Meaning                                                                                                                                                                                                |
-| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `WSCTL_DATABASE_URL` | The database, such as `postgres://wsctl:secret@db.example.com/wsctl`                                                                                                                                   |
-| `WSCTL_SECRET_KEY`   | Seals the credentials that wsctl stores. One key or several, separated by commas. [More below](#the-secret-key)                                                                                        |
-| `WSCTL_URL`          | The public address, such as `https://my.example.com` or `https://example.com/billing`                                                                                                                  |
-| `WSCTL_DATA_DIR`     | The directory for attachments, downloads and pictures that are not in [buckets](operating.md#where-files-are-kept). wsctl makes [more in it](#the-directory-of-data), which only its own user can read |
+| Variable             | Meaning                                                                                                                                                                                                    |
+| -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `WSCTL_DATABASE_URL` | The database, such as `postgres://wsctl:secret@db.example.com/wsctl`                                                                                                                                       |
+| `WSCTL_SECRET_KEY`   | Seals the credentials that wsctl stores. One key or several, separated by commas. [More below](#the-secret-key)                                                                                            |
+| `WSCTL_URL`          | The public address, such as `https://my.example.com` or `https://example.com/billing`                                                                                                                      |
+| `WSCTL_DATA_DIR`     | The directory for attachments, downloads and pictures that are not in [file stores](operating.md#where-files-are-kept). wsctl makes [more in it](#the-directory-of-data), which only its own user can read |
 
 For a socket, the address of the database names the directory of the socket and the user:
 `postgres:///wsctl?host=/var/run/postgresql&user=wsctl`.
@@ -151,7 +151,7 @@ else reads it.
 
 `WSCTL_SECRET_KEY` seals, with AES-256-GCM, what wsctl has to be able to read again:
 
-- what wsctl signs in with at panels, registrars, payment providers, mail accounts and buckets, and its keys for the SFTP
+- what wsctl signs in with at panels, registrars, payment providers, mail accounts and file stores, and its keys for the SFTP
   servers of the [backups](operating.md#backups-by-wsctl) and of [regular reports](operating.md#regular-reports),
 - where notifications lead, and the secrets that they are signed with,
 - the passwords of services at their panels,
@@ -188,7 +188,7 @@ wsctl reseal
 After that all pages open, and what needs a lost secret says so. The page of a service, too, has everything but what its panel
 would tell, and says at its password that it is lost. `wsctl doctor`, **Status** and the log of `serve` say how much is
 lost. You would enter the credentials of panels, registrars, payment providers,
-mail accounts and buckets and the destinations of notifications anew, make a new key for the backups, set new passwords
+mail accounts and file stores and the destinations of notifications anew, make a new key for the backups, set new passwords
 for services, and remove two-step sign-in from everyone who has an authenticator. Invoices and everything else, passkeys
 too, are not affected. Keep the key apart from the backups of the database: whoever has both has everything.
 

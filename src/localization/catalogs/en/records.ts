@@ -904,7 +904,7 @@ export const records: Messages["records"] = {
   server: "server",
   serverGroup: "server group",
   service: "service",
-  store: "bucket",
+  store: "file store",
   settings: "settings",
   taskList: "task list",
   taxRule: "tax rule",

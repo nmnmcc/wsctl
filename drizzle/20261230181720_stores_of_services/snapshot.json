@@ -1,0 +1,394 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "67b6df31-ee18-41f4-a844-f12a35cd213f",
+  "prevIds": [
+    "74273f22-78ee-458e-a82e-9ff31b633eb3"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "file_services"
+      ],
+      "writes": [
+        "s|tbl|public.file_services",
+        "n|tbl|public.file_services",
+        "e|tbl|public.file_services",
+        "n|rel|public.file_services",
+        "n|type|public.file_services",
+        "n|rel|public.file_services_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "stores",
+        "service"
+      ],
+      "writes": [
+        "s|col|public.stores.service",
+        "n|col|public.stores.service",
+        "e|col|public.stores.service"
+      ],
+      "reads": [
+        "n|tbl|public.stores",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "stores",
+        "settings"
+      ],
+      "writes": [
+        "s|col|public.stores.settings",
+        "n|col|public.stores.settings",
+        "e|col|public.stores.settings"
+      ],
+      "reads": [
+        "n|tbl|public.stores",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "stores",
+        "endpoint"
+      ],
+      "writes": [
+        "s|col|public.stores.endpoint",
+        "n|col|public.stores.endpoint",
+        "e|col|public.stores.endpoint"
+      ],
+      "reads": [
+        "n|tbl|public.stores",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "stores",
+        "region"
+      ],
+      "writes": [
+        "s|col|public.stores.region",
+        "n|col|public.stores.region",
+        "e|col|public.stores.region"
+      ],
+      "reads": [
+        "n|tbl|public.stores",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "stores",
+        "bucket"
+      ],
+      "writes": [
+        "s|col|public.stores.bucket",
+        "n|col|public.stores.bucket",
+        "e|col|public.stores.bucket"
+      ],
+      "reads": [
+        "n|tbl|public.stores",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "stores",
+        "prefix"
+      ],
+      "writes": [
+        "s|col|public.stores.prefix",
+        "n|col|public.stores.prefix",
+        "e|col|public.stores.prefix"
+      ],
+      "reads": [
+        "n|tbl|public.stores",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "stores",
+        "path_style"
+      ],
+      "writes": [
+        "s|col|public.stores.path_style",
+        "n|col|public.stores.path_style",
+        "e|col|public.stores.path_style"
+      ],
+      "reads": [
+        "n|tbl|public.stores",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "stores",
+        "access_key"
+      ],
+      "writes": [
+        "s|col|public.stores.access_key",
+        "n|col|public.stores.access_key",
+        "e|col|public.stores.access_key"
+      ],
+      "reads": [
+        "n|tbl|public.stores",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "stores",
+        "secret_key"
+      ],
+      "writes": [
+        "s|col|public.stores.secret_key",
+        "n|col|public.stores.secret_key",
+        "e|col|public.stores.secret_key"
+      ],
+      "reads": [
+        "n|tbl|public.stores",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "stores",
+        "stores_service_index"
+      ],
+      "writes": [
+        "s|idx|public.stores_service_index",
+        "n|idx|public.stores_service_index",
+        "e|idx|public.stores_service_index",
+        "n|rel|public.stores_service_index"
+      ],
+      "reads": [
+        "n|tbl|public.stores",
+        "n|sch|public",
+        "n|col|public.stores.service"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "stores"
+      ],
+      "writes": [
+        "s|fk|public.stores.stores_service_file_services_name_fkey",
+        "n|fk|public.stores.stores_service_file_services_name_fkey",
+        "e|fk|public.stores.stores_service_file_services_name_fkey",
+        "n|con|public.stores.stores_service_file_services_name_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.stores",
+        "n|sch|public",
+        "n|tbl|public.file_services",
+        "n|sch|public",
+        "n|col|public.stores.service",
+        "n|col|public.file_services.name",
+        "e|uniqueness|public.file_services.name"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "file_services",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "file_services",
+        "name": "name",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "file_services",
+        "name": "plugin",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "stores",
+        "name": "service",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "stores",
+        "name": "settings",
+        "type": "bytea",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "stores",
+        "name": "stores_service_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "service",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "stores",
+        "name": "stores_service_file_services_name_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "service"
+        ],
+        "schemaTo": "public",
+        "tableTo": "file_services",
+        "columnsTo": [
+          "name"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "file_services",
+        "name": "file_services_pkey",
+        "columns": [
+          "name"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"stores\",\"endpoint\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"stores\",\"region\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"stores\",\"bucket\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"stores\",\"prefix\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"stores\",\"path_style\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"stores\",\"access_key\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"stores\",\"secret_key\"]"
+    }
+  ]
+}
