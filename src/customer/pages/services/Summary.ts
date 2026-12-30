@@ -48,7 +48,7 @@ import { Pieces } from "./Pieces.ts";
 import { GetBackups, GetMachine, GetMetering, GetUsage } from "./Queries.ts";
 import { ReinstallForm } from "./ReinstallForm.ts";
 import { ReverseForm } from "./ReverseForm.ts";
-import { partsOf, rightsOf } from "./Rights.ts";
+import { partsOf, rightsOf, websiteAt } from "./Rights.ts";
 import { ServiceFiles } from "./ServiceFiles.ts";
 import { ServiceIssues } from "./ServiceIssues.ts";
 import { Meters } from "./Used.ts";
@@ -107,6 +107,7 @@ export const Summary = Html.component({
       const has = (part: (typeof parts)[number]) => Array.contains(parts, part);
       const title = titleOf(words, service);
       const isLive = isLiveService(status);
+      const seenAt = websiteAt(service);
       const machine = Option.getOrNull(AsyncResult.value(h.queries.machine));
       /** The address that gets another name. */
       const named = Array.findFirst(
@@ -449,10 +450,8 @@ export const Summary = Html.component({
                 isAstray
                   ? may("services.change") &&
                     LookButton(h, { props: { subject: id, label: pieces.check, success: pieces.checked } })
-                  : isWebsite &&
-                    status === "active" &&
-                    domain !== null &&
-                    LinkButton(h, { label: own.visit, href: `https://${domain}` }).attrs({
+                  : seenAt !== null &&
+                    LinkButton(h, { label: own.visit, href: seenAt }).attrs({
                       rel: "external noopener",
                       target: "_blank",
                     }),
