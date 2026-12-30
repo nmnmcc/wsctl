@@ -1102,7 +1102,7 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
       extensions: [],
     }),
   });
-  const labels: Readonly<Record<string, ExtensionLabel>> = { com: "hot", org: "sale" };
+  const labels: Readonly<Record<string, ExtensionLabel>> = { com: "hot", jp: "sale" };
   /** What these registries take beside a to z. */
   const letters: Readonly<Record<string, typeof NameLetters.Encoded>> = {
     de: {
@@ -1147,7 +1147,8 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
               currency,
               groupId: null,
               years,
-              register: price,
+              // The first year of these is cheaper for some time.
+              register: extension === "jp" && years === 1 ? price - 400 : price,
               transfer: years === 1 ? price : null,
               renew: price,
             };

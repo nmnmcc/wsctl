@@ -1557,14 +1557,11 @@ fieldset:has([value="sharp"]) > .radios {
     }
   }
 }
-/*
- * The prices of all extensions stay beside each other on a narrow screen, in columns that are as wide as the words of their heads,
- * with the terms in lines below.
- */
+/* The prices of all extensions stay beside each other on a narrow screen, below their name, with the terms in lines below. */
 @container list (width < 40em) {
   .extension-list .list {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) repeat(3, auto);
+    grid-template-columns: repeat(6, 1fr);
 
     & :is(thead, tbody, tr) {
       display: grid;
@@ -1577,19 +1574,21 @@ fieldset:has([value="sharp"]) > .radios {
       padding: 0.75rem 1rem;
     }
     & :is(th, td) {
+      grid-column: span 2;
       min-inline-size: 0;
       padding: 0;
       font-size: 0.875rem;
+      text-align: start;
       white-space: normal;
+    }
+    /* The name has a line of its own, as three words above three prices take all the room that there is. */
+    & :is(th, td):first-child {
+      grid-column: 1 / -1;
     }
     /* Terms say themselves what they are, and two of them share a line. */
     & td:nth-child(n + 5) {
-      grid-column: span 2;
+      grid-column: span 3;
       color: var(--dim);
-      text-align: start;
-    }
-    & thead tr {
-      align-items: end;
     }
     & thead th {
       font: 700 var(--size-12) var(--face);

@@ -875,6 +875,39 @@ layer(World.layer, { buildPerTest: true })("The list of extensions", (test) => {
   );
 });
 
+layer(World.layer, { buildPerTest: true })("A sale", (test) => {
+  test.effect("is told only of an extension that costs less at first than later", () =>
+    Effect.gen(function* () {
+      const extensions = Array.map([".co.uk", ".org"], (extension) => Extension.make(extension));
+      yield* Effect.forEach(extensions, (extension, index) =>
+        operation(
+          Extensions.add({
+            extension,
+            ...World.anExtension({ registrar: "namesilo" }),
+            prices: [
+              {
+                currency: World.usd,
+                groupId: null,
+                years: 1,
+                register: Amount.make(900),
+                transfer: null,
+                renew: Amount.make(900 + index * 300),
+              },
+            ],
+          }),
+        ),
+      );
+      yield* operation(Extensions.change({ extensions, label: "sale" }));
+      const { extensions: sold } = yield* inquiry(Store.extensions(guest));
+      assert.deepStrictEqual<unknown>(Array.map(sold, Struct.pick(["extension", "label"])), [
+        { extension: ".com", label: null },
+        { extension: ".co.uk", label: null },
+        { extension: ".org", label: "sale" },
+      ]);
+    }),
+  );
+});
+
 /** What somebody knows who has read these lines. */
 const knownFrom = (lines: ReadonlyArray<FoundSoFar>) =>
   Option.map(Array.head(lines), (first) => Array.reduce(Array.drop(lines, 1), first, joined));

@@ -456,6 +456,7 @@ export const catalog = {
     redemptionDays: "Redemption",
     label: "Label",
     noLabel: "No label",
+    labelHint: "Sale shown only while registration costs less than renewal",
     categories: "Categories",
     payers: "Customer group",
     everyone: "All customers",

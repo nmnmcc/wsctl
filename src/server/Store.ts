@@ -586,6 +586,13 @@ const hindrance = (name: HostName, extension: StoreExtension): DomainState | nul
         ? null
         : "letters";
 
+/** The label of an extension. A sale is one only where somebody pays less at first than later. */
+const labelOf = ({ label, prices }: Pick<Pricing.OfferedExtension, "label" | "prices">) =>
+  label === "sale" &&
+  !Array.some(prices, ({ register, renew }) => register !== null && renew !== null && register < renew)
+    ? null
+    : label;
+
 export const extensionsFor = Effect.fnUntraced(function* (buyer: Viewer) {
   const { settings } = yield* Office;
   const found = yield* Pricing.findExtensions(buyer);
@@ -599,7 +606,8 @@ export const extensionsFor = Effect.fnUntraced(function* (buyer: Viewer) {
       const { registrar } = extension;
       return {
         extension: extension.tld,
-        ...Struct.pick(extension, ["authCodeRequired", "label", "shortest", "longest", "letters"]),
+        ...Struct.pick(extension, ["authCodeRequired", "shortest", "longest", "letters"]),
+        label: labelOf({ label: extension.label, prices }),
         international: yield* Pricing.isInternationalAt(settings, registrar),
         categories: Array.map(extension.categories, Struct.get("id")),
         extras: Array.map(yield* Pricing.extrasAt(registrar, extension), ({ extra, price }) => ({

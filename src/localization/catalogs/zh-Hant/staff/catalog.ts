@@ -444,6 +444,7 @@ export const catalog: StaffTexts["catalog"] = {
     redemptionDays: "贖回期",
     label: "標籤",
     noLabel: "無",
+    labelHint: "「特價」僅在註冊價低於續費價時顯示",
     categories: "分類",
     payers: "客戶群組",
     everyone: "所有客戶",

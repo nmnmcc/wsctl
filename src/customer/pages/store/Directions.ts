@@ -60,7 +60,7 @@ export const Directions = Html.component({
                   rows,
                   key: ({ key }) => key,
                   columns: [
-                    { name: records.type, cell: ({ type }) => type, isShort: true },
+                    { name: records.type, cell: ({ type }) => h.code(type), isShort: true },
                     { name: records.now, cell: ({ now }) => Address(now) },
                     { name: records.target, cell: ({ target }) => Address(target) },
                     {
