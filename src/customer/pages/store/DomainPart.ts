@@ -1,12 +1,12 @@
 /** The domains of an order: for whom they are registered, for how long, and what each of them can have besides. */
-import { Array } from "effect";
+import { Array, Option, Struct } from "effect";
 import type { View } from "effect/ui";
 import type { Html } from "effect/ui/html";
 
 import { SelectField } from "#components/Control";
 import type { Wording } from "#components/Words";
 import type { KeptDomain } from "#domain/Cart";
-import type { Look } from "#domain/Store";
+import type { CartQuote, Look } from "#domain/Store";
 import type { HostName } from "#domain/Text";
 
 import { TermChoice } from "./Domains.ts";
@@ -29,21 +29,21 @@ export const DomainPart = <M, C extends View.Children<M>[number]>(
     domains,
     forWhom,
     hrefOf,
-    isPremium,
     onPick,
     onYears,
     pointing,
+    quoted,
   }: {
     readonly domains: Array.NonEmptyReadonlyArray<KeptDomain>;
     readonly forWhom: ForWhom;
     /** Where there is more to choose for one of them. */
     readonly hrefOf: (name: HostName) => string;
-    /** Whether it can only be had year by year. */
-    readonly isPremium: (name: HostName) => boolean;
     readonly onPick: (who: "usual" | "other" | "another") => M;
     readonly onYears: (domain: KeptDomain, years: number) => M;
     /** To which website of the customer they point, for whoever has one. */
     readonly pointing: C;
+    /** What is known of the price of one. */
+    readonly quoted: (name: HostName) => Option.Option<CartQuote["domains"][number]>;
   },
 ) => {
   const {
@@ -72,26 +72,28 @@ export const DomainPart = <M, C extends View.Children<M>[number]>(
         onPick,
       }),
       pointing,
-      ...Array.map(domains, (domain) =>
-        h.div
+      ...Array.map(domains, (domain) => {
+        const known = quoted(domain.name);
+        return h.div
           .key(domain.name)
           .class("stack stack-s")
           .children(
-            !isPremium(domain.name) &&
+            // What the registry wants more for can only be had year by year.
+            !Option.exists(known, ({ premium }) => premium) &&
               TermChoice(
                 h,
                 words,
                 texts,
                 look,
-                domain,
+                { ...domain, includedYears: Option.getOrNull(Option.map(known, Struct.get("includedYears"))) },
                 isOnly ? own.years : own.yearsOf(words.format.host(domain.name)),
                 (years) => onYears(domain, years),
               ),
             h.a
               .attr("href", hrefOf(domain.name))
               .children(isOnly ? cart.more : cart.moreOf(words.format.host(domain.name))),
-          ),
-      ),
+          );
+      }),
     ),
   );
 };

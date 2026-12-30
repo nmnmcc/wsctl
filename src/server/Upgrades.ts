@@ -9,7 +9,7 @@
  * the renewal is billed by that instead.
  */
 import { and, eq, getColumns, isNull } from "drizzle-orm";
-import { Array, Effect, Equal, HashSet, Option, pipe, Predicate, Record, Struct } from "effect";
+import { Array, Effect, Equal, HashSet, Option, pipe, Predicate, Record, Result, Struct } from "effect";
 
 import * as Amount from "#domain/Amount";
 import * as CalendarDate from "#domain/CalendarDate";
@@ -45,6 +45,8 @@ import { Actor, columns } from "./Actor.ts";
 import * as Blocks from "./Blocks.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
+import * as Domains from "./Domains.ts";
+import * as IncludedDomains from "./IncludedDomains.ts";
 import * as Invoices from "./Invoices.ts";
 import { alignPlan, changePlan, mailCustomer } from "./Jobs.ts";
 import * as Ledger from "./Ledger.ts";
@@ -302,7 +304,13 @@ export const noticeOf = Effect.fn("Upgrades.noticeOf")(function* ({
 
 /** What a customer sees of a change. */
 const shown = Effect.fnUntraced(function* (situation: Situation, priced: Priced) {
-  const recurring = due(priced.recurringAmount, situation.buyer.terms, priced.product);
+  const { terms } = situation.buyer;
+  const recurring = due(priced.recurringAmount, terms, priced.product);
+  const { currency } = yield* Account;
+  const { settings } = yield* Office;
+  const { includedDomain } = priced.product;
+  const changed = yield* IncludedDomains.changedBy(situation.service, { includedDomain, cycle: priced.cycle });
+  const taxed = { taxable: settings.taxDomains };
   return {
     ...Struct.pick(priced, ["cycle", "quantity", "choices", "labels"]),
     product: Struct.pick(priced.product, ["id", "name"]),
@@ -316,6 +324,10 @@ const shown = Effect.fnUntraced(function* (situation: Situation, priced: Priced)
     ...(yield* invoiced(situation, priced.due, priced.product)),
     period: priced.period ?? null,
     usage: yield* UsagePrices.offersFor(priced.product, situation.buyer),
+    domains: IncludedDomains.changesIn(changed, (agreed) => ({
+      amount: costing(situation, due(agreed, terms, taxed), taxed),
+      currency: Struct.pick(currency, ["code", "decimals"]),
+    })),
     withdrawal: yield* noticeOf(priced),
   } satisfies ChangeQuote;
 });
@@ -643,6 +655,30 @@ export const agreeOn = Effect.fn("Upgrades.agreeOn")(function* (
   return yield* writer.update(tables.upgrades).set({ recurringAmount }).where(plannedOn(id));
 });
 
+/** Makes a service another product or bills it for another time, and the domains go along that come with that or do not. */
+const become = Effect.fnUntraced(function* (
+  service: Services.Service,
+  values: Services.Values & Pick<Services.Service, "cycle" | "productId">,
+) {
+  const { read } = yield* Database;
+  const { cycle, productId } = values;
+  const product =
+    productId === null
+      ? undefined
+      : yield* read.query.products.findFirst({ where: { id: productId }, columns: { includedDomain: true } });
+  const changed = yield* IncludedDomains.changedBy(service, {
+    cycle,
+    includedDomain: product?.includedDomain ?? null,
+  });
+  const [gained, lost] = Array.partition(changed, ({ domain, isIncluded }) =>
+    isIncluded ? Result.succeed(domain) : Result.fail(domain),
+  );
+  // The log calls the service what it is at that moment.
+  yield* Domains.include(lost, null);
+  yield* Services.update(service.id, values);
+  yield* Domains.include(gained, service.id);
+});
+
 /** Makes a change, once. Answers whether it was made only now. */
 const apply = Effect.fnUntraced(function* (id: UpgradeId, end: CalendarDate.CalendarDate | null) {
   const writer = yield* Writer;
@@ -670,7 +706,7 @@ const apply = Effect.fnUntraced(function* (id: UpgradeId, end: CalendarDate.Cale
   const ends = Predicate.isNull(startsOn)
     ? yield* limits(service, upgrade, { on: today, paidUntil: nextDue })
     : yield* limitsFrom(service, upgrade, startsOn);
-  yield* Services.update(serviceId, {
+  yield* become(service, {
     productId,
     cycle,
     quantity,
@@ -718,7 +754,7 @@ export const takeBack = Effect.fn("Upgrades.takeBack")(function* (service: Servi
   const nextDue = isAnew ? CalendarDate.max(formerDue, today) : service.nextDue;
   const anchorDay = isAnew ? (formerAnchorDay ?? service.anchorDay) : service.anchorDay;
   yield* Stock.giveBack([{ productId: change.productId, quantity: moreOf({ ...service, ...former }, change) }]);
-  yield* Services.update(service.id, {
+  yield* become(service, {
     ...former,
     anchorDay,
     ...(isAnew ? { nextDue, nextInvoice: nextDue } : {}),

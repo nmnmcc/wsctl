@@ -169,9 +169,15 @@ const sources = Effect.fnUntraced(function* (seen: Sight) {
         left join ${products} on ${products.id} = ${services.productId}`,
       where: and(
         eq(services.status, "pending"),
-        // Of what waits for a look at its order, or for its payment, nobody has to set anything up.
-        sql`${orders.status} is distinct from 'pending'`,
-        sql`not coalesce(coalesce(${services.setup}, ${products.setup}) = 'payment' and ${invoices.status} <> 'paid', false)`,
+        // Of what waits for a look at its order, or for its payment, nobody has to set anything up, unless the staff
+        // were asked to already.
+        or(
+          isNotNull(services.leftToStaffAt),
+          and(
+            sql`${orders.status} is distinct from 'pending'`,
+            sql`not coalesce(coalesce(${services.setup}, ${products.setup}) = 'payment' and ${invoices.status} <> 'paid', false)`,
+          ),
+        ),
         // What went wrong is in the list by itself.
         sql`not exists (select from ${failures} where ${failures.names} ? ${services.id}::text)`,
       ),

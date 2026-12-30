@@ -1425,7 +1425,7 @@ export const setup: StaffTexts["setup"] = {
     search: "名称或正文",
     topic: "主题",
     topicHint: "以后无法更改",
-    topics: { Customer: "客户", Service: "服务", Domain: "域名", Invoice: "账单", Project: "项目" },
+    topics: { Customer: "客户", Service: "服务", Domain: "域名", Invoice: "账单", Project: "项目", Cart: "购物车" },
     hasText: "已填写",
     incomplete: "未填完",
     text: "正文",

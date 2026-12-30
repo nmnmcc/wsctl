@@ -41,6 +41,7 @@ export const partsOn = {
   ProductDelivery: [
     "kind",
     "requireDomain",
+    "includedDomain",
     "temporaryUnder",
     "delivery",
     "nameservers",
@@ -99,6 +100,7 @@ export const partNames = ({
     withdrawable: settings.section.withdrawal,
     kind: own.kind,
     requireDomain: own.requireDomain,
+    includedDomain: own.includedDomain,
     temporaryUnder: own.temporaryUnder,
     delivery: own.panel,
     nameservers: sales.domain.nameservers,

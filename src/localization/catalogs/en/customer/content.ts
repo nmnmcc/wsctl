@@ -9,7 +9,6 @@ export const content = {
     title: "Title",
     others: "Other news",
     subscribe: "Subscribe",
-    copyLink: "Copy link",
     mail: "Email",
     empty: "No news",
     all: "All",

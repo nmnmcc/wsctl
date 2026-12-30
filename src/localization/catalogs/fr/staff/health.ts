@@ -152,8 +152,7 @@ export const health: StaffTexts["health"] = {
     VariableUnknown: (names: string) => `Inconnues de wsctl et sans effet : ${names}`,
     DiskFull: (free: string, size: string) =>
       `Seulement ${free} libres sur ${size} sur le disque des fichiers de wsctl`,
-    BackupDirectoryClosed: (directory: string, detail: string) =>
-      `Rien ne peut être écrit dans le répertoire des sauvegardes ${directory} (${detail})`,
+    BackupDirectoryClosed: (detail: string) => `Rien ne peut être écrit dans le répertoire des sauvegardes (${detail})`,
     MailServerClosed: (server: string, detail: string) => `Pas d’accès au serveur de messagerie ${server} (${detail})`,
     SenderUnproven: (domain: string, records: string) => `Aucun enregistrement ${records} dans le DNS de ${domain}`,
     SenderDoubted: (domain: string, proofs: string) => `Échec de ${proofs} pour le dernier e-mail de test de ${domain}`,

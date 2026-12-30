@@ -516,6 +516,7 @@ A follow-up goes out with the [daily work](operating.md#the-daily-work), a numbe
 - after somebody has registered,
 - after an order with services that you name was accepted,
 - after an order with services that you name was placed that is still unpaid,
+- after somebody has left something in the cart,
 - before a service that you name is renewed, or
 - after a service that you name has ended, whether it was deleted or cancelled.
 
@@ -524,7 +525,13 @@ for a word of your own, such as whether something stood in the way: the
 [reminders](billing.md#a-renewal-from-invoice-to-suspension) of invoices go out besides. Whoever has paid by that day, has said
 that the money is on its way, or has promised a day does not get it.
 
-Each customer gets it once for each such event: once per order, once per renewal, once per service that ended. It applies
+A mail about a cart counts from the last change of it, from 1 to 60 days. `{{holdings}}` names what is in it that you still sell, and
+`{{link}}` leads there; whoever is not signed in does that first. It is always news or an offer, never a notice, because many countries allow
+such mail only with consent. wsctl knows the cart of whoever [is signed in](customizing.md#the-cart-and-the-checkout), so visitors
+without an account get none. In an account with several people it is about the cart of the owner. Who orders or empties the cart before
+that day gets no mail.
+
+Each customer gets it once for each such event: once per order, once per cart, once per renewal, once per service that ended. It applies
 from the day on which you turn it on; what happened before is not made up for, also when you turn it off and on again. If
 the daily work did not run for some days, the next one sends what was due on them.
 

@@ -1,5 +1,5 @@
 /** Loads another page as a whole, because whoever looks at it is someone else from then on. */
-import { Context, Effect, Layer, Ref, String } from "effect";
+import { Context, Effect, Layer, Ref, Stream, String } from "effect";
 import { Command, Router } from "effect/ui";
 
 /** A path within this site. An address that someone put into a link may lead elsewhere, and is not followed. */
@@ -36,6 +36,10 @@ export const noting = Layer.unwrap(
     );
   }),
 );
+
+/** Tells each time that the browser is about to load something else, also where nothing on the page has led there. */
+export const departures: Stream.Stream<Event> =
+  "document" in globalThis ? Stream.fromEventListener(window, "beforeunload") : Stream.empty;
 
 /** Loads the same page for whoever looks at it from then on. */
 export const AskAgain = Command.make("AskAgain", {}, () => Effect.sync(() => window.location.reload()));

@@ -131,6 +131,12 @@ all of it costs in the first year, item by item, beside the same in another cycl
 with the taxes of today. **Checkout** goes on at once, and **Add to cart** is for whoever wants more than that. The cart opens in
 front of every page, with one line for each thing that is paid for. What is taken out can be put back for some seconds.
 
+### The cart and the checkout
+
+The browser keeps the cart, also for whoever only looks around. Whoever is signed in and may order has it in their account as well, so what they chose
+on a phone is there on their laptop, and what they have ordered is gone from both. If they have filled a cart before they signed
+in, that one counts. You can [remind them](mail.md#follow-ups) of a cart that they left.
+
 The checkout is one page: who the order is from, for whom domains are registered, the promotion code and how it is paid, with
 the order and its sum beside. Where the form of a [payment provider](integrations.md#stripe) can stand there, a card is typed
 in at once. Whoever has an account signs in on the same page. What cannot be ordered any more says so there.
@@ -233,6 +239,39 @@ has it, and the currency is the usual one unless `data-wsctl-currency` names ano
 period, unless `data-wsctl-cycle` names another, such as `annually`. The block of a product can show its name or its
 description as well, with `data-wsctl-name` or `data-wsctl-description` in place of `data-wsctl-price`. The form and the
 links are plain HTML and need no script.
+
+## Links into the store
+
+A link on your website, in a mail or in an advertisement can lead to a product with everything chosen. Open the product in
+the store, choose what the link is to offer, and press **Copy link** below the order. The link has the billing cycle, the
+options, the add-ons, the quantity and the domain that you see there, and the promotion code that is in your cart. The names of
+servers and the key to them are not in it.
+
+Such a link can also be written by hand. After the address of the product, `?` begins what it chooses, and `&` stands between
+two of these:
+
+| In the link              | What it does                                                                                                 |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------ |
+| `cycle=annually`         | Chooses the billing cycle: `monthly`, `quarterly`, `semiannually`, `annually`, `biennially` or `triennially` |
+| `quantity=3`             | Asks for so many                                                                                             |
+| `choice=` with an ID     | Chooses a value of an option, once for each option. `:4` behind the ID asks for so many of it                |
+| `addon=` with an ID      | Adds an add-on, once for each. `:2` behind the ID asks for so many of it                                     |
+| `domain=transfer`        | Chooses how the customer comes by the domain: `register`, `transfer`, `own` or `temporary`                   |
+| `name=example.com`       | Fills in the domain, or the name of the server                                                               |
+| `extra=idProtection`     | Adds what a domain can have besides: `idProtection`, `records` or `forwards`                                 |
+| `promotion=SPRING`       | Puts the [promotion code](billing.md#promotions) into the cart                                               |
+| `to=checkout`            | Leads straight to the checkout, with the product in the cart                                                 |
+| `language=`, `currency=` | Show the store in [a language and with prices in a currency](languages.md#formats-time-zones-and-currencies) |
+
+So `https://my.example.com/store/hosting/starter?cycle=annually&promotion=SPRING` offers a plan by the year with a code. The IDs
+stand in the links that you copy. A promotion code also works in links to the store, to a section of it, to `/domain-search`
+and to `/checkout`.
+
+With `to=checkout`, customers see the form of the product only if something is left to be filled in, such as a domain, or if
+it cannot be ordered so. Whoever follows the link twice has the product in the cart once.
+
+A link keeps working when your offer changes. What it asks for and you no longer have is left out, and the page says in which part
+of the form.
 
 ## Mails
 

@@ -92,6 +92,7 @@ const plan = (values: Partial<ProductInput> = {}) =>
       },
       setup: "payment",
       requireDomain: true,
+      includedDomain: null,
       stock: 3,
       taxable: true,
       withdrawable: "throughout",

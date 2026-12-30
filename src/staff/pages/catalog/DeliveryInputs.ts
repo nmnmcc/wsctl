@@ -4,12 +4,14 @@ import type { View } from "effect/ui";
 import type { Html } from "effect/ui/html";
 
 import * as Fields from "#components/Fields";
-import type * as Form from "#components/Form";
+import * as Form from "#components/Form";
 import type { Wording } from "#components/Words";
 import type { CatalogChoices } from "#domain/Catalog";
+import { Recurring } from "#domain/Cycle";
+import { InclusionTerm } from "#domain/IncludedDomains";
 import { blankSettings, type ModuleSettings, openOf, type PanelPlan, type PanelView } from "#domain/Modules";
 import type { PackageServer } from "#domain/Packages";
-import { ProductKind, Setup } from "#domain/Vocabulary";
+import { DomainKind, ProductKind, Setup } from "#domain/Vocabulary";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
 import { brought, ModuleFields } from "../../ModuleFields.ts";
@@ -36,6 +38,51 @@ const named = <A extends string>(names: Readonly<Record<A, string>>, values: Rea
 
 /** Stands for a setting that no panel names, such as a feature of cPanel. */
 const another = "~another";
+
+/** What comes with a product once staff say that a domain does. */
+const blankInclusion = {
+  extensions: [],
+  kinds: ["register"],
+  cycles: [],
+  lasts: "first",
+} as const satisfies Values["includedDomain"];
+
+/** Which domain costs nothing beside a product that is ordered for one. */
+const InclusionInputs = <M>(
+  fields: Fields.Fields<M, Values>,
+  { catalog: { products: own, promotions }, titles }: StaffTexts,
+  { vocabulary }: Wording["messages"],
+  whole: Form.Cell<Values, Values>,
+) => {
+  const { includedDomain: included, payment } = whole.value;
+  const set = (includedDomain: Values["includedDomain"]): Values => ({ ...whole.value, includedDomain });
+  const chosen = { path: "includedDomain", value: included ?? blankInclusion, set };
+  return [
+    fields.checkbox(
+      { path: "includedDomain", value: included !== null, set: (isOn) => set(isOn ? blankInclusion : null) },
+      { label: own.includedDomain },
+    ),
+    included !== null &&
+      fields.lines(Form.at(chosen, "extensions"), { label: titles.Extensions, hint: own.includedHint, rows: 3 }),
+    included !== null &&
+      fields.checks(Form.at(chosen, "kinds"), {
+        label: promotions.domainKinds,
+        options: named(vocabulary.domainKind, DomainKind.literals),
+      }),
+    included !== null &&
+      payment._tag === "Recurring" &&
+      fields.checks(Form.at(chosen, "cycles"), {
+        label: promotions.cycles,
+        hint: promotions.noneMeansAll,
+        options: named(vocabulary.cycle, Recurring.literals),
+      }),
+    included !== null &&
+      fields.radios(Form.at(chosen, "lasts"), {
+        label: own.includedTerm,
+        options: named(vocabulary.inclusionTerm, InclusionTerm.literals),
+      }),
+  ] as const;
+};
 
 /** The ways in which every product can be set up, by the name of what sets it up. */
 export const usualWays = (panels: CatalogChoices["panels"]) => ({
@@ -183,6 +230,9 @@ export const DeliveryInputs = <M, Stock extends View.Children<M>[number]>(
         fields.checkbox(fields.cell("requireDomain"), {
           label: kind === "server" ? own.requireHostname : own.requireDomain,
         }),
+      ...(place !== null && kind !== "server" && whole.value.requireDomain
+        ? InclusionInputs(fields, texts, words.messages, whole)
+        : []),
       place !== null &&
         kind !== "server" &&
         fields.optionalText(fields.cell("temporaryUnder"), {
@@ -190,7 +240,7 @@ export const DeliveryInputs = <M, Stock extends View.Children<M>[number]>(
           hint: own.temporaryUnderHint,
         }),
       stock,
-      marks(["kind", "requireDomain", "temporaryUnder"]),
+      marks(["kind", "requireDomain", "includedDomain", "temporaryUnder"]),
     ),
     fields.group(
       "setUp",

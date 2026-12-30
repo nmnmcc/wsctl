@@ -150,8 +150,7 @@ export const health: StaffTexts["health"] = {
     ScannerSilent: (detail: string) => `Antivírus sem resposta; arquivos enviados aguardam a verificação (${detail})`,
     VariableUnknown: (names: string) => `Desconhecidas pelo wsctl e sem efeito: ${names}`,
     DiskFull: (free: string, size: string) => `Só ${free} livres de ${size} no disco com os arquivos do wsctl`,
-    BackupDirectoryClosed: (directory: string, detail: string) =>
-      `Nada pode ser gravado no diretório de backups ${directory} (${detail})`,
+    BackupDirectoryClosed: (detail: string) => `Nada pode ser gravado no diretório de backups (${detail})`,
     MailServerClosed: (server: string, detail: string) => `Sem acesso ao servidor de e-mail ${server} (${detail})`,
     SenderUnproven: (domain: string, records: string) => `Nenhum registro de ${records} no DNS de ${domain}`,
     SenderDoubted: (domain: string, proofs: string) => `Falha de ${proofs} no último e-mail de teste de ${domain}`,

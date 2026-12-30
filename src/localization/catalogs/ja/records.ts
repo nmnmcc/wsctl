@@ -31,6 +31,7 @@ export const invoice: Messages["invoice"] = {
   registration: (domain, n) => `ドメイン登録 ${domain}（${n.text} 年）`,
   transfer: (domain, n) => `ドメイン移管 ${domain}（${n.text} 年延長）`,
   renewal: (domain, n) => `ドメイン更新 ${domain}（${n.text} 年）`,
+  includedWith: (name) => `${name} に含まれます`,
   forYears: {
     register: (n) => `新規登録（${n.text} 年）`,
     transfer: (n) => `移管（${n.text} 年延長）`,

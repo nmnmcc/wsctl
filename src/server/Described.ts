@@ -15,7 +15,7 @@ import { Database } from "./database/Database.ts";
 import type * as tables from "./database/schema/index.ts";
 import { Account, known } from "./Operation.ts";
 import { postalOf } from "./Places.ts";
-import { itemName, ofProduct } from "./Reference.ts";
+import { itemName, ofProduct, ofService } from "./Reference.ts";
 
 /** Nothing where a field says nothing. */
 export type Said<Field extends string> = Readonly<Record<Field, LoggedValue | null>>;
@@ -113,7 +113,12 @@ export const service = Effect.fnUntraced(function* (row: typeof tables.services.
 });
 
 export const domain = Effect.fnUntraced(function* (row: typeof tables.domains.$inferSelect) {
+  const { read } = yield* Database;
   const money = yield* inMoney;
+  const including =
+    row.includedIn === null
+      ? undefined
+      : yield* read.query.services.findFirst({ ...ofService, where: { id: row.includedIn } });
   const { premium, registrant } = row;
   const { address, email } = registrant;
   return {
@@ -121,6 +126,7 @@ export const domain = Effect.fnUntraced(function* (row: typeof tables.domains.$i
     status: DomainStatus.make({ status: row.status }),
     price: money(row.recurringAmount),
     priceGuaranteedUntil: day(row.priceGuaranteedUntil),
+    includedIn: including === undefined ? null : Name.make({ name: itemName(including) }),
     years: Number.make({ number: row.years }),
     premium: premium === null ? null : text(`${BigDecimal.format(premium.renew.amount)} ${premium.renew.currency}`),
     expiresOn: day(row.expiresOn),

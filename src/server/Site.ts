@@ -120,6 +120,8 @@ export const panelEntrance = call("/panel/entrance");
 
 export const invoicePage = (id: InvoiceId) => linkWithin(() => CustomerRoute.Invoice.href({ params: { id } }));
 export const orderPage = (id: OrderId) => linkWithin(() => CustomerRoute.Order.href({ params: { id } }));
+/** Whoever is not signed in does that first, as the cart is kept with them. */
+export const ownCartPage = linkWithin(() => CustomerRoute.Checkout.href({ search: { own: "yes" } }));
 export const statementPage = (search: Span) => linkWithin(() => CustomerRoute.Statement.href({ search }));
 export const projectPage = (id: ProjectId) => linkWithin(() => CustomerRoute.Project.href({ params: { id } }));
 

@@ -205,7 +205,7 @@ export const isKnown = (name: string, variables: ReadonlyArray<string>): boolean
 };
 
 /** The variables that are the address of a page. */
-export const pages = ["link", "opinion"] as const satisfies ReadonlyArray<Variable>;
+export const pages = ["change", "link", "opinion"] as const satisfies ReadonlyArray<Variable>;
 
 /** The variables with which someone gets in somewhere. A mail shows them such that they are easy to copy. */
 export const accesses = [
@@ -482,6 +482,7 @@ export const facts = {
   Domain: ofDomain,
   Invoice: [...ofMessages.InvoiceCreated, "paidOn"],
   Project: ["project", "status", "dueOn", "link"],
+  Cart: ["holdings", "link"],
 } as const satisfies Record<Purpose, ReadonlyArray<Variable>>;
 
 /** The variables that words for a purpose have besides the common ones. */
@@ -602,6 +603,7 @@ const actions = {
   Domain: "see_domain",
   Invoice: "see_invoice",
   Project: "see_project",
+  Cart: "see_cart",
   StaffNewOrder: "see_order",
   StaffTicket: "see_ticket",
   StaffHeldMail: "see_ticket",

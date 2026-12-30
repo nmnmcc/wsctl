@@ -41,6 +41,7 @@ export const mail: Messages["mail"] = {
     see_credit: "查看余额",
     see_notes: "查看备注",
     see_order: "打开订单",
+    see_cart: "打开购物车",
     see_payment: "打开付款",
     see_pay_methods: "查看付款方式",
     see_project: "查看项目",

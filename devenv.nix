@@ -20,6 +20,16 @@ let
       pkgs.noto-fonts-cjk-sans-static
     ];
   };
+  # Exactly these fonts, whatever else a system has, so that a line ends at the same word for everyone who tests a page.
+  fontSettings = pkgs.writeText "fonts.conf" ''
+    <?xml version="1.0"?>
+    <!DOCTYPE fontconfig SYSTEM "urn:fontconfig:fonts.dtd">
+    <fontconfig>
+      <dir>${fonts}</dir>
+      <cachedir prefix="xdg">fontconfig</cachedir>
+      <include>${pkgs.fontconfig.out}/etc/fonts/conf.d</include>
+    </fontconfig>
+  '';
   # With the Java that veraPDF needs anyway. By itself it brings another one, of 600 MB.
   saxon = pkgs.saxon-he.override { inherit (pkgs) jre; };
   # The rules of Peppol BIS Billing 3.0 as two stylesheets. OpenPEPPOL publishes them without a licence that allows copies,
@@ -107,7 +117,7 @@ in
   services.mailpit.enable = true;
 
   env = {
-    FONTCONFIG_FILE = pkgs.makeFontsConf { fontDirectories = [ fonts ]; };
+    FONTCONFIG_FILE = "${fontSettings}";
     PLAYWRIGHT_BROWSERS_PATH = "${playwrightBrowsers}";
     # The version of playwright-core that these browsers belong to.
     PLAYWRIGHT_VERSION = pkgs.playwright-driver.version;

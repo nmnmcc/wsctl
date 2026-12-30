@@ -46,7 +46,7 @@ export const Finding = Schema.TaggedUnion({
     since: Schema.DateTimeUtc,
   },
   /** Nothing can be written into the directory that `WSCTL_BACKUP_DIR` names, whether or not backups go there yet. */
-  BackupDirectoryClosed: { directory: Schema.String, detail: Schema.String },
+  BackupDirectoryClosed: { detail: Schema.String },
   /** The daily work has not ended when it should have. */
   DailyWorkLate: { endedAt: Schema.NullOr(Schema.DateTimeUtc) },
   /** A task of the daily work has more to do than it may do by itself, and waits until staff have it done. */

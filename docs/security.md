@@ -1178,6 +1178,9 @@ If a customer asks for their data or for its deletion, you have to know this:
   taken back before anything is gone.
 - What somebody has [looked for in the help and not found](content.md#the-search) is kept for 30 days, without who it was. People
   type names and addresses there too, so only staff who may see the articles see it.
+- What somebody who is signed in has in the [cart](customizing.md#the-cart-and-the-checkout) is kept with them until they order it or take it
+  out, and for 90 days after its last change at most. The code for a transfer, and what they fill in at the checkout, are not
+  part of that. Staff see no carts; **Data** has them.
 
 - Photos tell more than they show: where they were taken, when, and with which device. JPEG, PNG, GIF, WebP, AVIF and HEIC,
   the format of many iPhones, lose that when they are attached to a ticket, a project or a mail, used in a text, or put into

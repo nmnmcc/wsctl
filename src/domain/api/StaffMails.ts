@@ -8,7 +8,7 @@ import { Language } from "../Language.ts";
 import { SenderRecord } from "../MailAccounts.ts";
 import { Belongings, MailAgain, Mailed, Mailing, MailPreview, Meant, Reach } from "../Mailings.ts";
 import { StaffMailEntry, StaffMailView } from "../MailLog.ts";
-import { About, Draft, Purpose, Topic } from "../Message.ts";
+import { Chosen, Draft, Purpose, Topic } from "../Message.ts";
 import { Page } from "../Page.ts";
 import {
   Attempt,
@@ -169,7 +169,7 @@ export class MailingsApi extends HttpApiGroup.make("mailings")
     ),
     /** Answers with the people and the files of the account that a mail is about. */
     HttpApiEndpoint.post("belongings", "/mailings/belongings", {
-      payload: About,
+      payload: Chosen,
       success: Belongings,
       error,
     }).annotate(NeedsOfStaff, "customers"),

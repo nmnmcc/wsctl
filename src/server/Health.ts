@@ -182,7 +182,7 @@ const backupDirectory = Effect.gen(function* () {
   const { copies } = yield* Storage;
   if (copies === null) return null;
   return yield* Effect.match(copies.look, {
-    onFailure: ({ detail }) => [{ _tag: "BackupDirectoryClosed" as const, directory: copies.title, detail }],
+    onFailure: ({ detail }) => [{ _tag: "BackupDirectoryClosed" as const, detail }],
     onSuccess: () => [],
   });
 });

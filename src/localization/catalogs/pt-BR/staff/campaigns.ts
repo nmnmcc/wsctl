@@ -133,6 +133,7 @@ export const campaigns: StaffTexts["campaigns"] = {
       Registered: "Dias depois do cadastro",
       Ordered: "Dias depois de um pedido aceito",
       Unpaid: "Dias depois de um pedido ainda não pago",
+      CartLeft: "Dias depois de um carrinho ser abandonado",
       Renewal: "Dias antes de uma renovação",
       Ended: "Dias depois do fim de um serviço",
     },
@@ -157,6 +158,12 @@ export const campaigns: StaffTexts["campaigns"] = {
           one: `${count.text} dia depois de um pedido não pago`,
           many: `${count.text} de dias depois de um pedido não pago`,
           other: `${count.text} dias depois de um pedido não pago`,
+        }),
+      CartLeft: (count: Count) =>
+        plural(count, {
+          one: `${count.text} dia depois de um carrinho ser abandonado`,
+          many: `${count.text} de dias depois de um carrinho ser abandonado`,
+          other: `${count.text} dias depois de um carrinho ser abandonado`,
         }),
       Renewal: (count: Count) =>
         plural(count, {

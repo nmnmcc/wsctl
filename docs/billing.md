@@ -218,6 +218,27 @@ something before the days begin.
 Some still take the way through the cart: whoever has to confirm an address first or may not order for the account, and whoever
 can register or transfer a domain along with the product.
 
+### A domain that comes with a product
+
+Many hosting plans have a domain in their price. **Included domain** on the page **Setup** of a product says which, once **Domain
+required** is on: enter its extensions, one per line, and choose whether it can be a new one, one that comes from another
+registrar, or both, and with which billing cycles.
+
+- It is the domain that the product is ordered for, for the shortest time that you sell its extension for. More years, a
+  second domain, and names for which the registry wants more than for others cost what they always do, and so do extras
+  such as a hidden registrant.
+- **First term only** has it renewed at your usual price. With **Every term while the service runs** its renewals cost nothing
+  either. Its registrar renews it all the same, with an invoice of nothing.
+- The page of the product in the store names the extensions, and the cart, the invoice and the page of the domain say with
+  what it comes. Where renewals cost nothing, the page of the domain says as well what they cost otherwise.
+
+A domain with every term included pays your usual price again from the first term that begins once its service has ended, is
+suspended or belongs to another customer. Whoever cancels the service reads that before, and so does whoever changes to a plan or a
+billing cycle that brings no domain. A change to one that does includes the domain of the service from its next term on.
+
+What you change at the product counts for new orders. For one domain, **Included in** in its form says with which service of
+its customer it comes, or with none.
+
 ### Temporary addresses
 
 Whoever has no domain yet can choose an address below a name of yours, such as `camille.tokyo1.example.net`. Enter that name in
@@ -411,7 +432,8 @@ time you press **Schedule**, wsctl plans nothing, and you look at it again.
   which is 30 at first. Your contracts or the law may ask for more. Without a mail, a change can begin today.
 - The prices are those before the discount of a customer's group, with the options and the quantity of the service in them.
   The mail names what the customer pays, with the discount.
-- What is free stays free, unless you give 0 as the present price. Premium domains cost what their registry says.
+- What is free stays free, unless you give 0 as the present price. Premium domains cost what their registry says, and
+  domains that [come with a service](#a-domain-that-comes-with-a-product) keep the price that they have without it.
 - Customers see the new price and the first day that costs it on the page of the service or domain.
 - What has a [guaranteed price](#a-guaranteed-price) gets a higher one only with the first period after that. The mail and the
   pages name that day, and the form says how many there are.
@@ -2615,6 +2637,10 @@ the default currency and without the taxes that are added to prices. An order co
 
 The search finds codes and your notes.
 
+The page of each code copies a **Link to the store**. Whoever follows it has the code in the cart and reads so, and each product
+shows what the code takes off, or why it takes off nothing. A code can also stand in
+[any other link into the store](customizing.md#links-into-the-store), such as one to a single plan.
+
 A code is running, planned, or ended: its days are over, it was used as often as allowed, or staff have stopped it. A
 code that is used up is as unknown to customers as one that never was. All others who cannot use a code read why.
 
@@ -3025,7 +3051,9 @@ of it gets no mail, and nobody does without **Monthly affiliate report**.
 
 Whoever has not joined sees on the page **Affiliate program** what each product earns, and by which conditions, and chooses
 the code of the link when joining. It can be changed later, and then the old link leads nowhere any more. The link leads to
-the store, or to the product that the affiliate chooses on the page, which has a QR code of it as well. Below are the visits
+the store, or to the product that the affiliate chooses on the page, which has a QR code of it as well. For just what they want to
+recommend, such as a plan by the year with certain options, they choose that in the store and press **Copy affiliate link** below
+the order. On the page **Affiliate program**, below the link, are the visits
 of the last six months, and the commissions, also as a file for a spreadsheet. An affiliate reads which product earned
 something, and not who bought it.
 
