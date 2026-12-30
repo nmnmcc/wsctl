@@ -135,12 +135,14 @@ export const account = {
   },
   data: {
     copy: "Copy of all data",
-    copyHint: "Everything stored about this account as one JSON file, without passwords and secrets",
+    copyHint:
+      "Everything stored about this account, without passwords and secrets; the PDF has the main facts, the JSON file every detail",
     about: "Copy, information and erasure",
     show: "Show",
-    download: "Download",
-    withNotes: "Download with internal notes",
-    notesUntil: (day: string) => `Internal notes available until ${day}`,
+    download: "Download (JSON)",
+    pdf: "Download (PDF)",
+    given: "Copy from the support team",
+    until: (day: string) => `Available until ${day}`,
     requests: "Requests",
     none: "No requests",
     access: "Request information",

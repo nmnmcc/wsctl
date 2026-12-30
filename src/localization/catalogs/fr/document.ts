@@ -121,5 +121,21 @@ export const document: Messages["document"] = {
     given: "Fourni",
     missing: "Pas encore fourni",
   },
+  taxIds: {
+    title: "Vérifications du numéro de TVA",
+    customer: "Client",
+    authority: "Administration",
+    registered: "Enregistré au nom de",
+    reference: "Référence",
+    checkedAt: "Interrogée le",
+    result: "Résultat",
+    states: { awaited: "Vérification en cours", confirmed: "Confirmé", unknown: "Inconnu", silent: "Sans réponse" },
+  },
+  data: {
+    title: "Copie des données conservées",
+    about:
+      "L’essentiel de chaque enregistrement, sans mots de passe ni secrets. Tous les détails figurent dans le fichier JSON, disponible au même endroit.",
+    records: "Entrées",
+  },
   withdrawal,
 };

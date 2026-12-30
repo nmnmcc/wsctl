@@ -9,6 +9,7 @@ import type { CustomerNeed, CustomerSession, StaffSession, UserSession } from ".
 import type { Actor, ActorKind } from "../Actor.ts";
 import type { CaptchaPlace } from "../Captcha.ts";
 import { Forbidden, NotFound, Outdated, Refused, Reused, Unauthorized, Unconfirmed, Unproven } from "../Errors.ts";
+import type { TakenList } from "../Exports.ts";
 import type { Need, Permission } from "../Permission.ts";
 import type { Person } from "../Person.ts";
 
@@ -29,6 +30,12 @@ export const Momentary = Context.Reference<boolean>("wsctl/api/Momentary", { def
 
 /** What an administrator needs to look at what a group is about. Whatever does more than that says by itself what it needs. */
 export class AreaOfStaff extends Context.Service<AreaOfStaff, StaffNeed>()("wsctl/api/AreaOfStaff") {}
+
+/**
+ * The list that staff take away with a file. The log says that they did before anything of it leaves. `itself` stands for a
+ * call that writes its own entry, as it knows more of what is in the file, and `nobody` for a file that tells of nobody.
+ */
+export class TakesAway extends Context.Service<TakesAway, TakenList | "itself" | "nobody">()("wsctl/api/TakesAway") {}
 
 /** What a call needs by the annotations that apply to it. What the whole group is about is enough only to look. */
 const needOf =

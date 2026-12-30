@@ -327,6 +327,8 @@ export const activity: Messages["activity"] = (format, inWords) => ({
         : "Envoi d’un relevé de compte chaque trimestre",
   CustomerDataExported: ({ parts }) =>
     `Export des données du compte : ${format.list(Array.map(parts, (part) => vocabulary.dataPart[part]))}`,
+  CustomerDataSent: ({ parts, until }) =>
+    `Copie des données mise à disposition jusqu’au ${format.day(until)} : ${format.list(Array.map(parts, (part) => vocabulary.dataPart[part]))}`,
   PayMethodKept: ({ label }) => `Enregistrement du moyen de paiement ${label}`,
   PayMethodsArranged: ({ methods }) => `Les moyens de paiement sont débités dans cet ordre : ${format.list(methods)}`,
   ChargingChosen: () => "Modification du prélèvement automatique des factures",
@@ -893,6 +895,8 @@ export const activity: Messages["activity"] = (format, inWords) => ({
       : `Lancement manuel d’une partie des tâches quotidiennes : ${dailyTasks(format, tasks)}`,
   HookTested: ({ hook }) => `Envoi d’un test par la notification ${hook}`,
   ExportDownloaded: ({ name }) => `Téléchargement de l’export « ${name} »`,
+  ReportDownloaded: ({ report }) => `Téléchargement du rapport « ${report} »`,
+  ListExported: ({ kind }) => `Liste exportée : ${vocabulary.takenList[kind]}`,
   ReportsSent: ({ reports }) => `Rapports envoyés : ${reports}`,
   BooksHandedOver: ({ entries, month }) =>
     `Comptabilité remise (${format.month(month)}) : ${plural(format.count(entries), { one: `${format.number(entries)} écriture`, many: `${format.number(entries)} d’écritures`, other: `${format.number(entries)} écritures` })}`,

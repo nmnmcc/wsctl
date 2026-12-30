@@ -7,6 +7,12 @@ export const views: StaffTexts["views"] = {
   name: "名称",
   conditions: "条件",
   condition: "条件",
+  operator: "运算符",
+  operators: {
+    is: { yes: "是", no: "不是" },
+    holds: { yes: "包含", no: "不包含" },
+    days: { from: "不早于", until: "不晚于" },
+  },
   value: "值",
   more: "新建条件",
   others: "还限定于某一条记录，例如某个客户",

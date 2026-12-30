@@ -233,6 +233,8 @@ export const activity: Messages["activity"] = (format, inWords) => ({
         : "Turned on quarterly statements of account",
   CustomerDataExported: ({ parts }) =>
     `Exported account data: ${format.list(Array.map(parts, (part) => vocabulary.dataPart[part]))}`,
+  CustomerDataSent: ({ parts, until }) =>
+    `Released a copy of the data until ${format.day(until)}: ${format.list(Array.map(parts, (part) => vocabulary.dataPart[part]))}`,
   PayMethodKept: ({ label }) => `Saved the payment method ${label}`,
   PayMethodsArranged: ({ methods }) => `Changed the order of the payment methods: ${format.list(methods)}`,
   ChargingChosen: () => "Changed how invoices are charged",
@@ -753,6 +755,8 @@ export const activity: Messages["activity"] = (format, inWords) => ({
       : `Started tasks of the daily work manually: ${dailyTasks(format, tasks)}`,
   HookTested: ({ hook }) => `Sent a test through the notification ${hook}`,
   ExportDownloaded: ({ name }) => `Downloaded the export “${name}”`,
+  ReportDownloaded: ({ report }) => `Downloaded the report “${report}”`,
+  ListExported: ({ kind }) => `Exported a list: ${vocabulary.takenList[kind]}`,
   ReportsSent: ({ reports }) => `Sent reports: ${reports}`,
   BooksHandedOver: ({ entries, month }) =>
     `Handed over the books of ${format.month(month)}: ${plural(format.count(entries), { one: `${format.number(entries)} entry`, other: `${format.number(entries)} entries` })}`,

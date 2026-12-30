@@ -1,13 +1,14 @@
 import { Effect, Option } from "effect";
 import { HttpApiBuilder } from "effect/http-api";
 
-import { CurrentPerson, CurrentUser } from "#domain/api/Access";
+import { CurrentPerson, CurrentStaff, CurrentUser } from "#domain/api/Access";
 import { Api } from "#domain/api/Api";
 import type { UserId } from "#domain/Ids";
 
 import * as Accounts from "../Accounts.ts";
 import * as Credentials from "../Credentials.ts";
 import { beyond } from "../database/Changes.ts";
+import * as Exports from "../Exports.ts";
 import * as Invitations from "../Invitations.ts";
 import * as Joining from "../Joining.ts";
 import * as LettingIn from "../LettingIn.ts";
@@ -19,6 +20,7 @@ import * as Sessions from "../Sessions.ts";
 import * as SignInLog from "../SignInLog.ts";
 import * as Users from "../Users.ts";
 import { asStranger, enter, keepUnderWay, underWay } from "./Entrance.ts";
+import * as Sheets from "./Sheets.ts";
 import { signIn } from "./SignIn.ts";
 
 /** Does something for whoever is signed in. */
@@ -90,6 +92,8 @@ export const UsersLive = HttpApiBuilder.group(Api, "users", (handlers) =>
   handlers.handleAll({
     list: ({ query }) => inquiry(Users.list(query)),
     counts: ({ query }) => inquiry(Users.counts(query)),
+    file: ({ query }) =>
+      Effect.flatMap(CurrentStaff, ({ session }) => Effect.map(inquiry(Exports.ofUsers(query, session)), Sheets.send)),
     get: ({ params }) => inquiry(Users.view(params.id)),
     edit: ({ params, payload }) => operation(Users.edit(params.id, payload)),
     remove: ({ params }) => operation(Users.remove(params.id)),

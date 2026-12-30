@@ -80,8 +80,6 @@ const spans = [7, 14, 30, 60, 90];
 
 const isAddress = Schema.is(Email);
 
-const inDays = (days: number | undefined) => (days === undefined ? undefined : `${days}`);
-
 export const Customers = Html.component({
   name: "Customers",
   props: Schema.Struct({ route: StaffRoute.subset(["Customers"]) }),
@@ -174,7 +172,7 @@ export const Customers = Html.component({
         FilterChoice({
           label: fields.since,
           name: "joinedWithin",
-          value: inDays(filter.joinedWithin),
+          value: filter.joinedWithin,
           options: Array.map(spans, (days) => ({ value: `${days}`, label: list.joinedIn(words.format.count(days)) })),
         }),
         FilterChoice({
@@ -185,7 +183,7 @@ export const Customers = Html.component({
         }),
         ...(visit.may("services")
           ? [
-              FilterChoice({ label: list.due, name: "dueWithin", value: inDays(filter.dueWithin), options: within }),
+              FilterChoice({ label: list.due, name: "dueWithin", value: filter.dueWithin, options: within }),
               FilterChoice({
                 label: texts.sales.domain.autoRenew,
                 name: "renewal",

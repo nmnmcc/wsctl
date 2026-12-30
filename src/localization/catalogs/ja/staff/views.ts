@@ -7,6 +7,12 @@ export const views: StaffTexts["views"] = {
   name: "名前",
   conditions: "条件",
   condition: "条件",
+  operator: "比較",
+  operators: {
+    is: { yes: "一致", no: "不一致" },
+    holds: { yes: "含む", no: "含まない" },
+    days: { from: "以降", until: "以前" },
+  },
   value: "値",
   more: "条件を追加",
   others: "特定の顧客など 1 件にも絞り込み済み",

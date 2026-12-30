@@ -132,12 +132,13 @@ export const account: CustomerTexts["account"] = {
   data: {
     copy: "全データのコピー",
     copyHint:
-      "このアカウントについて保存されているすべての情報を 1 つの JSON ファイルにまとめます（パスワードと秘密情報を除く）",
+      "このアカウントについて保存されているすべての情報（パスワードと秘密情報を除く）。PDF には主な項目、JSON ファイルにはすべての項目が入ります",
     about: "コピー、開示、消去",
     show: "表示",
-    download: "ダウンロード",
-    withNotes: "社内メモを含めてダウンロード",
-    notesUntil: (day: string) => `社内メモは ${day} までダウンロードできます`,
+    download: "ダウンロード（JSON）",
+    pdf: "ダウンロード（PDF）",
+    given: "サポートからのコピー",
+    until: (day: string) => `${day} までダウンロードできます`,
     requests: "依頼",
     none: "依頼はありません",
     access: "開示を依頼する",

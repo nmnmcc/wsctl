@@ -6,7 +6,7 @@ import { InvoicesInFile, OwnInvoicesInFile } from "../Documents.ts";
 import { Syntax } from "../Electronic.ts";
 import { NotFound, Refused } from "../Errors.ts";
 import { CorrectionId, InvoiceId, QuoteId, TransactionId } from "../Ids.ts";
-import { AreaOfStaff, CustomerAccess, NeedsOfCustomer, StaffAccess, StaffIdentity } from "./Access.ts";
+import { AreaOfStaff, CustomerAccess, NeedsOfCustomer, StaffAccess, StaffIdentity, TakesAway } from "./Access.ts";
 
 const error = [Refused, NotFound];
 const success = HttpApiSchema.StreamUint8Array({ contentType: "application/pdf" });
@@ -75,7 +75,10 @@ export class StaffDocumentsApi extends HttpApiGroup.make("staffDocuments")
     /** The receipt for a payment that has arrived, as PDF. What was paid to the customer, or taken out of the books, has none. */
     HttpApiEndpoint.get("receipt", "/transactions/:id/receipt", { params: { id: TransactionId }, success, error }),
     /** Many invoices in one file. */
-    HttpApiEndpoint.get("invoices", "/documents/invoices", { query: InvoicesInFile, success, error }),
+    HttpApiEndpoint.get("invoices", "/documents/invoices", { query: InvoicesInFile, success, error }).annotate(
+      TakesAway,
+      "invoices",
+    ),
     /** How many that would be. One more than a file can have if there are too many. */
     HttpApiEndpoint.get("invoicesInFile", "/documents/invoices/count", {
       query: InvoicesInFile,

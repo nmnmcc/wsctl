@@ -39,6 +39,7 @@ export const permissions: StaffTexts["permissions"] = {
     "customers.close": "アカウントの閉鎖",
     "customers.access": "ログインと連絡先",
     "customers.act": "顧客としての操作",
+    "customers.export": "ユーザーのエクスポート",
     "billing.refunds": "返金",
     "billing.disputes": "異議申し立ての閲覧",
     "billing.disputes.answer": "異議申し立てへの回答",

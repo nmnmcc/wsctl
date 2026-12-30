@@ -4,6 +4,7 @@
  */
 import { Array, DateTime, Duration, Number, Record, Schema, Struct } from "effect";
 
+import { orAllBut } from "./AllBut.ts";
 import * as Amount from "./Amount.ts";
 import { costOf, Hours } from "./Billables.ts";
 import { CalendarDate } from "./CalendarDate.ts";
@@ -227,13 +228,13 @@ export const ProjectFilter = Schema.Struct({
   /** Part of the title, of what the customer is found by, or of a linked ticket. */
   search: Schema.optionalKey(OptionalLine),
   /** How it stands, or a status of the operator. */
-  state: Schema.optionalKey(Schema.Union([ProjectStanding, ProjectStatusId])),
+  state: Schema.optionalKey(orAllBut(Schema.Union([ProjectStanding, ProjectStatusId]))),
   /** Only those that the reader is given, has a task of, or watches. */
   only: Schema.optionalKey(Schema.Literal("mine")),
   /** Who is responsible. */
-  assigneeId: Schema.optionalKey(AdminId),
+  assigneeId: Schema.optionalKey(orAllBut(AdminId)),
   /** Only those that go on, and are due by then. */
-  due: Schema.optionalKey(DueBy),
+  due: Schema.optionalKey(orAllBut(DueBy)),
   /** Only those whose price, or time that was worked, is not billed yet. */
   billing: Schema.optionalKey(Schema.Literal("unbilled")),
   customerId: Schema.optionalKey(CustomerId),
@@ -272,9 +273,9 @@ export const ProjectTaskFilter = Schema.Struct({
   /** Only those of the reader. */
   only: Schema.optionalKey(Schema.Literal("mine")),
   /** Who does them. */
-  holder: Schema.optionalKey(TaskHolder),
-  projectId: Schema.optionalKey(ProjectId),
-  due: Schema.optionalKey(DueBy),
+  holder: Schema.optionalKey(orAllBut(TaskHolder)),
+  projectId: Schema.optionalKey(orAllBut(ProjectId)),
+  due: Schema.optionalKey(orAllBut(DueBy)),
   ...ProjectTaskOrder.fields,
 });
 export type ProjectTaskFilter = typeof ProjectTaskFilter.Type;

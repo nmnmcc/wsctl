@@ -21,6 +21,8 @@ export const Consequences = <M>(
   result: AsyncResult.AsyncResult<Found, Failure>,
   /** What the page knows by itself. */
   more: ReadonlyArray<Effect> = [],
+  /** What of that counts more than all that the server finds. */
+  first: ReadonlyArray<Effect> = [],
 ) => {
   const { format } = words;
   const { consequences: own } = texts.frame;
@@ -104,6 +106,6 @@ export const Consequences = <M>(
       ...(from === null ? {} : { before: format.day(from) }),
     }),
   });
-  const all = [...Array.map(found, effectOf), ...more];
+  const all = [...first, ...Array.map(found, effectOf), ...more];
   return Array.isReadonlyArrayEmpty(all) ? null : Effects(h, words, all);
 };

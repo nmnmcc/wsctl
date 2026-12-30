@@ -1,4 +1,4 @@
-import { Array, Order, String } from "effect";
+import { Array, Option, Order, String } from "effect";
 import { configDefaults, defineConfig } from "vitest/config";
 import { BaseSequencer, type TestSpecification } from "vitest/node";
 
@@ -12,14 +12,27 @@ const shared = {
 /** One process for many files, and a look at what each leaves in it. */
 const together = { isolate: false, setupFiles: ["test/support/unchanged.ts"] };
 
+/** The files that take much longer than the others, with their seconds on a machine of CI. */
+const long = [
+  ["/test/browser/pages/Customers.", 550],
+  // The walks through the pages for staff.
+  ["/test/browser/pages/", 850],
+  ["/test/browser/Desk.", 680],
+  ["/test/browser/Services.", 330],
+  ["/test/browser/Demo.", 300],
+  ["/test/browser/Store.", 300],
+  ["/test/browser/Account.", 300],
+] as const;
+
 /**
- * What a file takes, roughly, in times of a file without a browser. The walks through all pages of a side take longer
- * than any other.
+ * What a file takes, roughly, in seconds. Files without a browser run beside each other, so that each of them adds
+ * about a second.
  */
-const weightOf = ({ moduleId, project }: TestSpecification): number => {
-  if (String.includes("/test/browser/pages/")(moduleId)) return 120;
-  return project.name === "browser" ? 20 : 1;
-};
+const weightOf = ({ moduleId, project }: TestSpecification): number =>
+  Option.match(
+    Array.findFirst(long, ([name]) => String.includes(name)(moduleId)),
+    { onNone: () => (project.name === "browser" ? 80 : 1), onSome: ([, seconds]) => seconds },
+  );
 
 /**
  * How CI spreads the files over its machines: the heaviest first, each to the machine that has the least to do. By chance

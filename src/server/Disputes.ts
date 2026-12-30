@@ -31,6 +31,7 @@ import { type CustomerName, InvoiceName } from "#domain/Reference";
 import { activityText } from "#localization/ActivityText";
 
 import { Database, Writer } from "./database/Database.ts";
+import { narrowed } from "./database/Narrowed.ts";
 import { ordered } from "./database/Ordered.ts";
 import * as tables from "./database/schema/index.ts";
 import { matching, searchable, within } from "./database/Search.ts";
@@ -206,9 +207,9 @@ const meant = Effect.fnUntraced(function* (selection: DisputeSelection) {
   const { transactionId } = disputes;
   return and(
     customerId === undefined ? undefined : eq(disputes.customerId, customerId),
-    state === undefined ? undefined : eq(disputes.state, state),
-    cause === undefined ? undefined : eq(disputes.cause, cause),
-    gateway === undefined ? undefined : eq(disputes.gateway, gateway),
+    narrowed(state, (one) => eq(disputes.state, one)),
+    narrowed(cause, (one) => eq(disputes.cause, one)),
+    narrowed(gateway, (one) => eq(disputes.gateway, one)),
     from === undefined && until === undefined
       ? undefined
       : within(disputes.createdAt, {

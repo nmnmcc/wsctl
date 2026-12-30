@@ -58,7 +58,7 @@ export const CustomerProfile = Html.component({
       const { texts, visit, words } = h.reads;
       const { data, email, fields, profile, state } = texts.customers;
       const { params, search } = h.props.route;
-      const { before, form, ...chosen } = search;
+      const { before, form, way = "link", ...chosen } = search;
       const opened = (which: typeof form, title: string, isAllowed: boolean) => ({
         name: "form",
         title: form === which && isAllowed ? title : null,
@@ -125,7 +125,9 @@ export const CustomerProfile = Html.component({
           Front(h, {
             key: "data",
             props: opened("data", data.title, mayCopy),
-            slots: { form: DataCopy(h, { props: { id: customer.id, chosen } }) },
+            slots: {
+              form: DataCopy(h, { props: { id: customer.id, chosen, way, isClosed: customer.status === "closed" } }),
+            },
           }),
         ),
       );

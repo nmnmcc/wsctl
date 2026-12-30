@@ -150,12 +150,13 @@ export const FoundTaxId = Schema.Struct({
 /** The same for staff, with the number as authorities write it: without spaces, and in capitals. */
 export const RegisteredTaxId = Schema.Struct({ number: Schema.String, ...FoundTaxId.fields });
 
-/** An answer of an authority, which is kept as evidence. */
+/** What came of asking an authority, which is kept as evidence. */
 export const TaxIdCheck = Schema.Struct({
   id: TaxIdCheckId,
   number: Schema.String,
   authority: AuthorityName,
-  isValid: Schema.Boolean,
+  /** Nothing if the authority did not answer. That is kept once a day at most, and says nothing of the number. */
+  isValid: Schema.NullOr(Schema.Boolean),
   /** The name and the address that belong to the number, if the authority tells them. */
   name: Schema.String,
   address: Schema.String,

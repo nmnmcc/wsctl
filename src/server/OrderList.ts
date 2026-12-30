@@ -14,6 +14,7 @@ import {
 import { oneMore } from "#domain/Page";
 
 import { Database } from "./database/Database.ts";
+import { narrowed } from "./database/Narrowed.ts";
 import { ordered } from "./database/Ordered.ts";
 import * as tables from "./database/schema/index.ts";
 import { isFrom, matching, searchable } from "./database/Search.ts";
@@ -73,9 +74,9 @@ const meant = Effect.fnUntraced(function* (filter: OrderSelection) {
   } = filter;
   const { read } = yield* Database;
   const conditions: ReadonlyArray<SQL | undefined> = [
-    status === undefined ? undefined : eq(stateNow, status),
+    narrowed(status, (one) => eq(stateNow, one)),
     customerId === undefined ? undefined : eq(orders.customerId, customerId),
-    labelId === undefined ? undefined : eq(orders.labelId, labelId),
+    narrowed(labelId, (one) => eq(orders.labelId, one)),
     promotionId === undefined ? undefined : eq(orders.promotionId, promotionId),
     trackingLinkId === undefined ? undefined : eq(orders.trackingLinkId, trackingLinkId),
     ticketId === undefined
@@ -84,7 +85,7 @@ const meant = Effect.fnUntraced(function* (filter: OrderSelection) {
           orders.id,
           read.select({ id: ticketOrders.orderId }).from(ticketOrders).where(eq(ticketOrders.ticketId, ticketId)),
         ),
-    payment === undefined ? undefined : payment === "none" ? or(isNull(invoices.id), paidAs(payment)) : paidAs(payment),
+    narrowed(payment, (one) => (one === "none" ? or(isNull(invoices.id), paidAs(one)) : paidAs(one))),
     network === undefined ? undefined : isFrom(orders.ip, network),
     placedFrom === undefined ? undefined : gte(orders.placedOn, placedFrom),
     placedUntil === undefined ? undefined : lte(orders.placedOn, placedUntil),

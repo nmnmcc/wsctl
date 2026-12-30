@@ -9,7 +9,7 @@ import { expects, fitting } from "./Problem.ts";
 import { Rate, Share, zero } from "./Rate.ts";
 import type { Settings } from "./Settings.ts";
 import { isFree, type Level, Policy } from "./Tax.ts";
-import { type Confirmable, confirmed, read } from "./TaxId.ts";
+import { type Confirmable, confirmed, read, TaxIdCheck } from "./TaxId.ts";
 import { CountryCode, Line } from "./Text.ts";
 import { type Translated, TranslatedLine } from "./Translated.ts";
 
@@ -218,6 +218,12 @@ export const taxation = (
 };
 export type Taxation = ReturnType<typeof taxation>;
 
-/** Which taxes a customer pays now, and the day on which a tax authority is asked about their number again, if one is. */
-export const TaxStanding = Schema.Struct({ policy: Policy, nextOn: Schema.NullOr(CalendarDate) });
+/** Which taxes a customer pays now, and what decides about them. */
+export const TaxStanding = Schema.Struct({
+  policy: Policy,
+  /** What a tax authority has said last about the number that the customer has now, if one has. */
+  last: Schema.NullOr(TaxIdCheck),
+  /** The day on which it is asked again, if it is. */
+  nextOn: Schema.NullOr(CalendarDate),
+});
 export type TaxStanding = typeof TaxStanding.Type;

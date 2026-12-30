@@ -1,5 +1,5 @@
 /** What is printed, with every word, number and date as it will be read. */
-import { Schema } from "effect";
+import { Array, Schema } from "effect";
 
 import { CalendarDate } from "#domain/CalendarDate";
 import { Language } from "#domain/Language";
@@ -78,8 +78,8 @@ export const Sheet = Schema.Struct({
       code: Schema.String,
     }),
   ),
-  /** Another table below the sums, such as the payments, or the steps of the work. */
-  further: Schema.NullOr(Schema.Struct({ title: Schema.String, table: Table })),
+  /** Other tables below the sums, such as the payments, or the steps of the work. */
+  further: Schema.Array(Schema.Struct({ title: Schema.String, table: Table })),
   notes: Schema.NullOr(Titled),
   /** Where somebody can agree to it on the pages. */
   acceptAt: Schema.String,
@@ -89,6 +89,10 @@ export const Sheet = Schema.Struct({
   talk: Schema.Array(Said),
 });
 export type Sheet = typeof Sheet.Type;
+
+/** A further table, or none if there is nothing to say in it. */
+export const tabled = (title: string, columns: Table["columns"], rows: Table["rows"]): Sheet["further"] =>
+  Array.isReadonlyArrayEmpty(rows) ? [] : [{ title, table: { columns, rows, total: null } }];
 
 /** What all sheets of an operator have in common. Everything else is black on white, whatever colours the pages have. */
 export const Stationery = Schema.Struct({

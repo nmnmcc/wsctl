@@ -39,6 +39,7 @@ import * as Colleagues from "./Colleagues.ts";
 import * as Currencies from "./Currencies.ts";
 import { Database, Writer } from "./database/Database.ts";
 import { holderOf } from "./database/Holders.ts";
+import { narrowed } from "./database/Narrowed.ts";
 import { ordered } from "./database/Ordered.ts";
 import * as tables from "./database/schema/index.ts";
 import { folded, matching, searchable } from "./database/Search.ts";
@@ -389,27 +390,22 @@ const waiting = Effect.fnUntraced(function* ({ assignee, due, groupId, ids, kind
       where ${and(
         source.where ?? sql`true`,
         ids === undefined ? undefined : inArray(id, ids),
-        groupId === undefined ? undefined : eq(customers.groupId, groupId),
-        assignee === undefined
-          ? undefined
-          : assignee === "mine"
-            ? or(isOf(me), isNobodys)
-            : assignee === "nobody"
-              ? isNobodys
-              : isOf(assignee),
+        narrowed(groupId, (one) => eq(customers.groupId, one)),
+        narrowed(assignee, (one) =>
+          one === "mine" ? or(isOf(me), isNobodys) : one === "nobody" ? isNobodys : isOf(one),
+        ),
         or(matching(search, source.text), matching(search, searchable.customer(customers))),
       )}`;
   });
-  const until =
-    due === undefined
-      ? undefined
-      : due === "late"
-        ? sql`${DateTime.formatIso(now)}::timestamptz`
-        : endOf(sql`${addDays(today, reach[due])}::date`);
+  const isDue = narrowed(due, (one) =>
+    one === "late"
+      ? sql`due <= ${DateTime.formatIso(now)}::timestamptz`
+      : sql`due <= ${endOf(sql`${addDays(today, reach[one])}::date`)}`,
+  );
   return sql`waiting as (
     select * from (
       select *, coalesce(at, ${endOf(sql`day`)}) as due from (${sql.join(rows, sql` union all `)}) as each_kind
-    ) as dated where ${until === undefined ? sql`true` : sql`due <= ${until}`}
+    ) as dated where ${isDue ?? sql`true`}
   )`;
 });
 

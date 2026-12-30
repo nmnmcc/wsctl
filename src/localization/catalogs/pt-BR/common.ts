@@ -225,6 +225,7 @@ export const common: Common = {
   any: "Todos",
   clear: "Limpar",
   clearAll: "Limpar filtros",
+  allBut: (what) => `Tudo exceto “${what}”`,
   filter: "Filtros",
   order: {
     label: "Ordenar por",

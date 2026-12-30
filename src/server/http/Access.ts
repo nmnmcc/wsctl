@@ -1,5 +1,5 @@
 /** Finds out who calls the API, and lets them do what they may. */
-import { Array, Context, Effect, Layer, Option, Predicate, Redacted, type Types } from "effect";
+import { Array, Context, Effect, Layer, Option, Predicate, Redacted, Schema, type Types } from "effect";
 import type { Digest } from "effect/crypto";
 import { HttpRouter, HttpServerRequest, type HttpServerResponse } from "effect/http";
 import { HttpApiBuilder, type HttpApiEndpoint, type HttpApiGroup } from "effect/http-api";
@@ -27,6 +27,7 @@ import {
   StaffCaller,
   StaffIdentity,
   StaffInPerson,
+  TakesAway,
   UserAccess,
   VisitorAccess,
   WhileLooking,
@@ -34,14 +35,17 @@ import {
 } from "#domain/api/Access";
 import { proofHeader } from "#domain/Captcha";
 import { Forbidden, NotFound, Unauthorized, Unconfirmed } from "#domain/Errors";
+import { TakenList } from "#domain/Exports";
 import { grants, type Need, onlyLooks } from "#domain/Permission";
 import type { Person } from "#domain/Person";
 
 import { inPerson } from "../Actor.ts";
 import * as Captcha from "../Captcha.ts";
-import type { Database } from "../database/Database.ts";
+import { beyond } from "../database/Changes.ts";
+import { Database } from "../database/Database.ts";
 import { OwnSession } from "../Logins.ts";
 import type { Http } from "../modules/Http.ts";
+import { audit, Herald, operation } from "../Operation.ts";
 import * as Reach from "../Reach.ts";
 import type { Vault } from "../security/Vault.ts";
 import * as Sessions from "../Sessions.ts";
@@ -115,11 +119,27 @@ const staffIdentity = Layer.effect(
  */
 const callerOf = ({ program, session }: StaffCaller["Service"]) => Redacted.make(program?.keyId ?? session.id);
 
+const isList = Schema.is(TakenList);
+
+/** Writes into the log which list goes away with the file that a call answers with, before anything of it does. */
+const noted = Effect.map(
+  // Everything else, such as who calls, is that of the call.
+  Effect.map(Effect.context<Database | Herald>(), Context.pick(Database, Herald)),
+  (services) =>
+    <E, R>(called: Called, answer: Effect.Effect<HttpServerResponse.HttpServerResponse, E, R>) => {
+      const list = Option.filter(Context.getOption(annotationsOf(called), TakesAway), isList);
+      if (Option.isNone(list)) return answer;
+      const note = operation(audit({ _tag: "ListExported", kind: list.value }));
+      return Effect.andThen(beyond, Effect.tap(answer, Effect.orDie(Effect.provideContext(note, services))));
+    },
+);
+
 const staffAccess = Layer.effect(
   StaffAccess,
-  Effect.map(
-    once,
-    (guarded) => (httpEffect, called) =>
+  Effect.gen(function* () {
+    const guarded = yield* once;
+    const withNote = yield* noted;
+    return (httpEffect, called) =>
       Effect.gen(function* () {
         const call = yield* StaffCaller;
         const { id, looksAs, needsSecondStep, needsService, permissions } = call.session;
@@ -136,7 +156,7 @@ const staffAccess = Layer.effect(
         if (isIdle && !onlyReads) return yield* new Forbidden({ why: "read_only" });
         if (looksAs !== null && !onlyReads && !Context.get(annotations, WhileLooking))
           return yield* new Forbidden({ why: "looks_as_role" });
-        return yield* guarded(callerOf(call), called, httpEffect).pipe(
+        return yield* guarded(callerOf(call), called, withNote(called, httpEffect)).pipe(
           Effect.provideService(CurrentStaff, call),
           Effect.provideService(SessionToken, call.token),
           Effect.provideService(OwnSession, call.token),
@@ -149,8 +169,8 @@ const staffAccess = Layer.effect(
             errand: null,
           }),
         );
-      }),
-  ),
+      });
+  }),
 );
 
 /** Who the log says did it: an administrator who is there for a customer stays one. */

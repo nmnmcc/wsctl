@@ -11,6 +11,7 @@ import {
   Layer,
   Option,
   pipe,
+  Predicate,
   Record,
   Redacted,
   Result,
@@ -29,6 +30,7 @@ import {
   needOfCustomer,
   needOfStaff,
   NeedsOfStaff,
+  TakesAway,
   WhileLooking,
 } from "#domain/api/Access";
 import { Api } from "#domain/api/Api";
@@ -37,6 +39,7 @@ import type { Cart } from "#domain/Cart";
 import { sets } from "#domain/ContactRights";
 import { OrderWithdrawalView } from "#domain/ContractWithdrawals";
 import { Forbidden } from "#domain/Errors";
+import { TakenList } from "#domain/Exports";
 import type { AdminId, CustomerId, DomainId, OrderId, RoleId, ServiceId, UserId } from "#domain/Ids";
 import { consentPath } from "#domain/MailAccounts";
 import { OrderToQuote, Placement } from "#domain/Orders";
@@ -86,6 +89,8 @@ interface Called {
   readonly isRevealing: boolean;
   /** Whether it is told to which bank account money goes. */
   readonly namesAccount: boolean;
+  /** Of which kinds the file is with which it answers, if it does. */
+  readonly files: ReadonlyArray<string>;
 }
 
 /** Whether something is what is looked for, or has that somewhere in it. */
@@ -131,6 +136,11 @@ HttpApi.reflect(Api, {
       ),
       namesAccount: Iterable.some(endpoint.payload.values(), ({ schemas }) =>
         Array.some(schemas, ({ ast }) => holdsAccount(ast)),
+      ),
+      files: Array.flatMap([...endpoint.success.values()], (success) =>
+        Predicate.hasProperty(success, "contentType") && Predicate.isString(success.contentType)
+          ? [success.contentType]
+          : [],
       ),
     });
   },
@@ -302,6 +312,18 @@ describe("The contract", () => {
       ["billing.change"],
       ["billing.change"],
     ]);
+  });
+
+  it("says of every list that staff can take as a file what of it goes into the log", () => {
+    // A file about one record is no list, unless it is a table.
+    const lists = Array.filter(
+      forStaff,
+      ({ files, path }) =>
+        Array.contains(files, "text/csv") || (Array.isReadonlyArrayNonEmpty(files) && !String.includes(":")(path)),
+    );
+    assert.isAbove(lists.length, 15);
+    const silent = Array.filter(lists, ({ annotations }) => Option.isNone(Context.getOption(annotations, TakesAway)));
+    assert.deepStrictEqual(Array.map(silent, Struct.get("name")), []);
   });
 
   it("guesses of nothing that staff change what it needs", () => {
@@ -794,6 +816,46 @@ layer(services, { buildPerTest: true })("The API", (test) => {
       const both = yield* memberWith(id, "orders", "services.change", "domains.transfer");
       assert.strictEqual(yield* needs(both, site), "done");
       assert.strictEqual(yield* needs(both, registered), "done");
+    }),
+  );
+
+  test.effect("notes who took which list as a file, once it is given and not before", () =>
+    Effect.gen(function* () {
+      yield* World.addCustomer();
+      const id = yield* makeAdmin("taker", ["all"]);
+      const headers = yield* staffSession(id);
+      const { read } = yield* Database;
+      const taken = Effect.map(
+        read.query.activities.findMany({ where: { actorId: id }, orderBy: { id: "asc" } }),
+        Array.flatMap(({ activity }) =>
+          activity._tag === "ListExported"
+            ? [activity.kind]
+            : activity._tag === "ReportDownloaded"
+              ? [activity.report]
+              : [],
+        ),
+      );
+
+      const lists = Array.flatMap(forStaff, ({ annotations, path }) =>
+        Option.match(Option.filter(Context.getOption(annotations, TakesAway), Schema.is(TakenList)), {
+          onNone: () => [],
+          onSome: (list) => (String.includes(":")(path) ? [] : [{ list, path }]),
+        }),
+      );
+      const given = yield* Effect.filter(lists, ({ path }) =>
+        Effect.map(send(path, { headers }), ({ status }) => status === 200),
+      );
+      const names = Array.map(given, Struct.get("list"));
+      const own = ["customers", "users", "services", "domains", "orders", "quotes", "invoices", "queue"] as const;
+      assert.includeMembers<TakenList>(names, [...own]);
+      assert.deepStrictEqual(yield* taken, names);
+
+      yield* send("/api/staff/reports/income/file", { headers });
+      assert.deepStrictEqual(yield* taken, [...names, "Income"]);
+      assert.strictEqual((yield* send("/api/staff/customer-file?status=nobody", { headers })).status, 400);
+      const clerk = yield* staffSession(yield* makeAdmin("clerk", ["customers"]));
+      assert.strictEqual((yield* send("/api/staff/user-file", { headers: clerk })).status, 403);
+      assert.deepStrictEqual(yield* taken, [...names, "Income"]);
     }),
   );
 
@@ -1641,6 +1703,10 @@ layer(services, { buildPerTest: true })("The API", (test) => {
         "query.before",
         "query.status",
       ]);
+      // What can be asked for or left out has two forms, and is told once with both.
+      const [status, ...others] = yield* misfitsOf(yield* send("/api/staff/customers?status=y", { headers }));
+      assert.deepStrictEqual(others, []);
+      assert.match(status?.message ?? "", /Expected "active" .*"open"$/u);
       // A list of many wrong items has no answer that is longer still.
       const many = { method: "POST", body: { ids: Array.replicate("x", 10_000), change: null } };
       assert.lengthOf(yield* problems("/api/staff/domains/many", many), 100);

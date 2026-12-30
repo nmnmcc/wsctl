@@ -5,6 +5,7 @@
  */
 import { Schema, Struct } from "effect";
 
+import { orAllBut } from "./AllBut.ts";
 import { CalendarDate } from "./CalendarDate.ts";
 import { Rights } from "./ContactRights.ts";
 import { FirstKey, LinkToken } from "./Credentials.ts";
@@ -13,6 +14,7 @@ import { Language } from "./Language.ts";
 import { Money } from "./Money.ts";
 import { inParts } from "./Page.ts";
 import { Device } from "./Sessions.ts";
+import { some } from "./Several.ts";
 import { Email, Line, OptionalLine } from "./Text.ts";
 import { AccountMailKind, SignInWay } from "./Vocabulary.ts";
 
@@ -186,9 +188,9 @@ export const refusedFor = 30;
 
 /**
  * What staff look after with somebody who signs in: whether their address is not confirmed, whether they get into no open
- * account, and whether their last try to sign in, within the last 30 days, was refused.
+ * account, whether their last try to sign in, within the last 30 days, was refused, and whether they have never signed in.
  */
-export const UserState = Schema.Literals(["unverified", "unattached", "refused"]);
+export const UserState = Schema.Literals(["unverified", "unattached", "refused", "silent"]);
 export type UserState = typeof UserState.Type;
 
 /** What describes people, whichever part of the list is shown. */
@@ -196,7 +198,7 @@ const described = {
   /** Part of a name or an address. */
   search: Schema.optionalKey(OptionalLine),
   /** Only those who can sign in with this. */
-  way: Schema.optionalKey(OwnWay),
+  way: Schema.optionalKey(orAllBut(OwnWay)),
   /** The days on which they signed in last, both included. */
   from: Schema.optionalKey(CalendarDate),
   until: Schema.optionalKey(CalendarDate),
@@ -206,13 +208,20 @@ const described = {
 export const UserSelection = Schema.Struct({
   ...described,
   /** Only those who show more than the password to sign in, or only those who do not. */
-  twoStep: Schema.optionalKey(Schema.Literals(["on", "off"])),
+  twoStep: Schema.optionalKey(orAllBut(Schema.Literals(["on", "off"]))),
   state: Schema.optionalKey(UserState),
 });
 export type UserSelection = typeof UserSelection.Type;
 
 export const UserFilter = Schema.Struct({ ...UserSelection.fields, ...inParts(UserId) });
 export type UserFilter = typeof UserFilter.Type;
+
+/** Which of them are in a file: all that match, or of those only the ones that staff have chosen. */
+export const UsersInFile = Schema.Struct({
+  ...UserSelection.fields,
+  users: Schema.optionalKey(some(UserId)),
+});
+export type UsersInFile = typeof UsersInFile.Type;
 
 /** Which people are counted. */
 export const UserCountsFilter = Schema.Struct(described);
@@ -226,6 +235,7 @@ export const UserCounts = Schema.Struct({
   unverified: Schema.Int,
   unattached: Schema.Int,
   refused: Schema.Int,
+  silent: Schema.Int,
 });
 export type UserCounts = typeof UserCounts.Type;
 
