@@ -386,8 +386,10 @@ export const invoiceSheet = Effect.fn("Documents.invoiceSheet")(function* (id: I
     ),
   ];
   const left = Array.findLast(sums, ({ isTotal }) => isTotal);
-  const awaited = status === "unpaid" ? yield* awaitedFor(invoice, wording) : null;
-  const charge = yield* ofAccount(invoice.customerId)(Payments.chargeOf(invoice));
+  // Its account is asked only for what is still to come. Once nothing is, it may be erased.
+  const isAwaited = status === "unpaid";
+  const awaited = isAwaited ? yield* awaitedFor(invoice, wording) : null;
+  const charge = isAwaited ? yield* ofAccount(invoice.customerId)(Payments.chargeOf(invoice)) : null;
   const lines = itemized(invoice, items, wording);
   const isTimed = Array.some(lines, ({ period }) => period !== "");
   const sheet = {

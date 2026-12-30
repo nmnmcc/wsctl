@@ -289,7 +289,8 @@ export const InvoiceExport = Html.component({
                     back,
                     Submit(
                       h,
-                      own.submit(format.count(countIn(now))),
+                      // It has no number before one is known.
+                      measured === null ? texts.reports.exports.export : own.submit(format.count(countIn(now))),
                       within.submission,
                       "main",
                       measured !== null && !isPossible(now),
