@@ -12,7 +12,7 @@ import * as Quotes from "../Quotes.ts";
 import { invoiceName } from "../Reference.ts";
 import * as Store from "../Store.ts";
 import { admitted, permitted } from "./Access.ts";
-import { changeOwn, readOwn } from "./Account.ts";
+import { changeOwn, readOwn, withOwn } from "./Account.ts";
 import { download, keeping } from "./Files.ts";
 import { send } from "./Sheets.ts";
 
@@ -49,7 +49,7 @@ export const QuotesLive = HttpApiBuilder.group(Api, "quotes", (handlers) =>
     decline: ({ params }) => changeOwn(Quotes.decline(params.id)),
     write: ({ params, payload }) => changeOwn(QuoteMessages.post(params.id, payload)),
     askForChange: ({ params, payload }) =>
-      keeping(payload, (input, files) => changeOwn(QuoteMessages.askForChange(params.id, input, files)), "attachments"),
+      keeping(payload, (input, files) => withOwn(QuoteMessages.askForChange(params.id, input, files)), "attachments"),
     askAgain: ({ params }) => changeOwn(QuoteMessages.askAgain(params.id)),
     download: ({ params }) => Effect.map(readOwn(QuoteMessages.ownFile(params.id, params.fileId)), download),
   }),

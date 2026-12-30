@@ -18,7 +18,7 @@ const png = (name: string): Upload => ({
 });
 
 const put = (adminId: AdminId, uploads: ReadonlyArray<Upload>) =>
-  Attachments.withFiles(uploads, (files) => operation(Portraits.save(adminId, files)), "portraits");
+  Attachments.withFiles(uploads, (files) => Portraits.save(adminId, files), "portraits", "pictures");
 
 layer(World.layer, { buildPerTest: true })("Pictures of staff", (test) => {
   test.effect("stand for an administrator, one at a time, and are seen by colleagues", () =>

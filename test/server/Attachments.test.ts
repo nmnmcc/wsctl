@@ -17,12 +17,17 @@ import * as World from "../support/world.ts";
 const nothing = () => Effect.void;
 
 const sent = (...uploads: ReadonlyArray<Attachments.Upload>) =>
-  answerOf(Attachments.withFiles(uploads, nothing, "attachments"));
+  answerOf(Attachments.withFiles(uploads, nothing, "attachments", "messages"));
 
 layer(World.layer, { buildPerTest: true })("Attachments", (test) => {
   test.effect("gives back what was written, under the name that its sender gave it", () =>
     Effect.gen(function* () {
-      const files = yield* Attachments.withFiles([upload("grüße (1).txt", "hello")], Effect.succeed, "attachments");
+      const files = yield* Attachments.withFiles(
+        [upload("grüße (1).txt", "hello")],
+        Effect.succeed,
+        "attachments",
+        "messages",
+      );
       const [file] = yield* Effect.forEach(files, Attachments.sending);
       assert.isDefined(file);
       assert.strictEqual(yield* Stream.mkString(Stream.decodeText(file.content)), "hello");
@@ -61,8 +66,8 @@ layer(World.layer, { buildPerTest: true })("Attachments", (test) => {
   test.effect("removes the files if the operation fails, dies or never begins", () =>
     Effect.gen(function* () {
       const files = [upload("a.png"), upload("b.png")];
-      yield* answerOf(Attachments.withFiles(files, () => operation(refuse("department_closed")), "attachments"));
-      yield* Effect.exit(Attachments.withFiles(files, () => Effect.die("broken"), "attachments"));
+      yield* answerOf(Attachments.withFiles(files, () => refuse("department_closed"), "attachments", "messages"));
+      yield* Effect.exit(Attachments.withFiles(files, () => Effect.die("broken"), "attachments", "messages"));
       assert.deepStrictEqual(yield* stored, []);
 
       const begun = yield* Deferred.make<void>();
@@ -70,7 +75,9 @@ layer(World.layer, { buildPerTest: true })("Attachments", (test) => {
         name: "c.png",
         content: Stream.fromEffect(Deferred.succeed(begun, undefined)).pipe(Stream.flatMap(() => Stream.never)),
       };
-      const visitor = yield* Effect.forkChild(Attachments.withFiles([upload("a.png"), stuck], nothing, "attachments"));
+      const visitor = yield* Effect.forkChild(
+        Attachments.withFiles([upload("a.png"), stuck], nothing, "attachments", "messages"),
+      );
       yield* Deferred.await(begun);
       yield* Fiber.interrupt(visitor);
       assert.deepStrictEqual(yield* stored, []);
@@ -86,6 +93,7 @@ layer(World.layer, { buildPerTest: true })("Attachments", (test) => {
           [upload("a.png")],
           () => Effect.andThen(Deferred.succeed(begun, undefined), Deferred.await(ended)),
           "attachments",
+          "messages",
         ),
       );
       yield* Deferred.await(begun);

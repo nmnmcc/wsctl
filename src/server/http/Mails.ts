@@ -46,7 +46,7 @@ export const MailTemplatesLive = HttpApiBuilder.group(Api, "mailTemplates", (han
     deliver: ({ params, payload }) =>
       Effect.andThen(
         mayWrite(params.template),
-        keeping(payload, (input, files) => operation(Templates.deliver(params.template, input, files)), "mails"),
+        keeping(payload, (input, files) => Templates.deliver(params.template, input, files), "mails"),
       ),
     proofs: ({ query }) => inquiry(SenderProofs.of(query.address)),
     own: () => inquiry(Templates.own()),
@@ -64,8 +64,7 @@ export const MailTemplatesLive = HttpApiBuilder.group(Api, "mailTemplates", (han
 
 export const MailingsLive = HttpApiBuilder.group(Api, "mailings", (handlers) =>
   handlers.handleAll({
-    send: ({ payload }) =>
-      keeping(payload, (input, files) => operation(Mails.send(input, files)), "accounts", "messages"),
+    send: ({ payload }) => keeping(payload, (input, files) => Mails.send(input, files), "accounts"),
     count: ({ payload }) => inquiry(Mails.count(payload)),
     belongings: ({ payload }) => inquiry(Mails.belongings(payload)),
     beginnings: ({ query }) => inquiry(Templates.beginnings(query.topic)),

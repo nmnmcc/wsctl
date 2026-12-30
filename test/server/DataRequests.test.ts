@@ -1,12 +1,17 @@
 /** What customers have done with everything that is kept about them. */
 import { assert, layer } from "@effect/vitest";
+import { eq } from "drizzle-orm";
 import { Array, DateTime, Effect, Redacted, String, Struct } from "effect";
 
+import * as Amount from "#domain/Amount";
 import { CalendarDate } from "#domain/CalendarDate";
 import { FieldKey } from "#domain/CustomFields";
 import type { DataRequestKind } from "#domain/DataRequests";
 import { type AdminId, type CustomerId, type DataRequestId, MailId } from "#domain/Ids";
+import type { ProjectParts } from "#domain/Projects";
+import * as Rate from "#domain/Rate";
 import { Email } from "#domain/Text";
+import * as Billables from "#server/Billables";
 import * as Closing from "#server/Closing";
 import * as Closure from "#server/Closure";
 import * as CustomerData from "#server/CustomerData";
@@ -15,11 +20,17 @@ import * as CustomFields from "#server/CustomFields";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import * as DataRequests from "#server/DataRequests";
+import * as Endings from "#server/Endings";
+import * as Invoices from "#server/Invoices";
 import * as Merging from "#server/Merging";
 import { auditAccount, inquiry, known, ofAccount, operation } from "#server/Operation";
+import * as Projects from "#server/Projects";
+import * as Quotes from "#server/Quotes";
+import * as Withdrawals from "#server/Withdrawals";
 import * as Workbench from "#server/Workbench";
 
 import * as Desk from "../support/desk.ts";
+import { blank } from "../support/projects.ts";
 import * as World from "../support/world.ts";
 
 const ask = (id: CustomerId, kind: DataRequestKind, words = "") =>
@@ -141,6 +152,86 @@ layer(World.layer, { buildPerTest: true })("What is kept about a customer", (tes
     }),
   );
 
+  test.effect("is in the file without what staff have not sent, not shown or not said, and with that otherwise", () =>
+    Effect.gen(function* () {
+      const { id } = yield* World.addCustomer();
+      const admin = yield* Desk.addAdmin("Ada");
+      const member = { id: admin, permissions: ["all"] } as const;
+      const amount = Amount.Amount.make(500);
+      const raise = (description: string, draft: boolean) =>
+        World.onAccount(
+          id,
+          Invoices.raise({ lines: [{ kind: "manual", description, amount, taxable: false }], due: World.begin, draft }),
+        );
+      yield* raise("Line of an invoice", false);
+      yield* raise("Line of a draft", true);
+
+      const line = { details: "", quantity: 1, discount: Rate.zero, taxable: true, unitPrice: amount };
+      const offer = (subject: string) =>
+        Quotes.create({
+          recipient: { _tag: "Customer", id },
+          subject,
+          validUntil: day("2025-02-14"),
+          introduction: "",
+          deposit: null,
+          steps: [],
+          notes: "",
+          staffNotes: "",
+          lines: [{ ...line, description: `Line of ${subject}` }],
+        });
+      yield* operation(Effect.flatMap(offer("Offer"), Quotes.send)).pipe(Desk.asAdmin(admin));
+      yield* operation(offer("Thought")).pipe(Desk.asAdmin(admin));
+
+      const work = { worth: { _tag: "Fixed", amount }, taxable: false, plan: { _tag: "Held" }, note: "" } as const;
+      yield* World.onAccount(id, Billables.add({ ...work, description: "Not decided" }));
+
+      const product = yield* World.addProduct({ prices: { monthly: 1000 } });
+      const { order } = yield* World.order(id, { products: [World.cartProduct(product)] });
+      yield* World.onAccount(id, Withdrawals.withdraw(order.id, { reason: "fraud", endsRunning: false }));
+      const ending = { cause: "abuse", reason: "", isMailed: false, isRefunded: false, stopDomain: false } as const;
+      const service = yield* World.running(id, product);
+      yield* World.onAccount(id, Endings.decide(service.id, { ...ending, endsOn: day("2025-02-01") }));
+
+      const project = (title: string, shown: ProjectParts | null) =>
+        Effect.gen(function* () {
+          const made = yield* Projects.create({ ...blank, title, customerId: id }, member);
+          yield* Projects.addTask(
+            made,
+            { title: `Task of ${title}`, assigneeId: null, checklist: [], dueOn: null },
+            member,
+          );
+          yield* Projects.post(made, { message: `Message of ${title}`, toCustomer: true }, [], member);
+          const writer = yield* Writer;
+          yield* writer.update(tables.projects).set({ shown }).where(eq(tables.projects.id, made));
+        });
+      yield* World.setRules({ projects: true, projectsShown: ["messages"] });
+      yield* operation(Effect.andThen(project("Usual", null), project("Open", ["tasks"]))).pipe(Desk.asAdmin(admin));
+
+      const kept = [
+        "Line of a draft",
+        "Thought",
+        "Line of Thought",
+        "Not decided",
+        "fraud",
+        "abuse",
+        "Task of Usual",
+        "Message of Open",
+      ];
+      const shown = ["Line of an invoice", "Offer", "Line of Offer", "Task of Open", "Message of Usual"];
+      const among = (text: string) => Array.filter([...kept, ...shown], (each) => String.includes(`"${each}"`)(text));
+      assert.deepStrictEqual(among(yield* loaded(id)), shown);
+      const noted = Effect.map(World.onAccount(id, CustomerData.file(["notes"])), ({ content }) =>
+        new TextDecoder().decode(content),
+      );
+      assert.deepStrictEqual(Array.intersection(among(yield* noted), kept), kept);
+
+      // Customers whose projects are not shown to them do not learn that there are any.
+      yield* World.setRules({ projects: false });
+      assert.isFalse(String.includes("Usual")(yield* loaded(id)));
+      assert.isTrue(String.includes(`"Message of Usual"`)(yield* noted));
+    }),
+  );
+
   test.effect("is told by staff, who can give out for some days what they noted", () =>
     Effect.gen(function* () {
       const { id } = yield* World.addCustomer();
@@ -183,6 +274,9 @@ layer(World.layer, { buildPerTest: true })("A request about data", (test) => {
 
       yield* World.onAccount(id, DataRequests.withdraw(first));
       assert.strictEqual((yield* latestOf(id)).state, "withdrawn");
+      // Whoever does it in their place cannot keep it from them.
+      yield* World.work;
+      assert.strictEqual(yield* World.mailsOf("DataRequestWithdrawn"), 1);
       assert.deepStrictEqual(yield* queuedFor(admin), []);
       const withdraw = World.onAccount(id, DataRequests.withdraw(first));
       assert.strictEqual(yield* Desk.answerOf(withdraw), "data_request_over");

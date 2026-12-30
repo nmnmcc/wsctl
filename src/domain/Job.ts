@@ -182,7 +182,7 @@ export const Job = Schema.TaggedUnion({
   /** Takes in what has arrived in a mailbox. */
   Mailbox: { accountId: MailAccountId },
   /** Takes in one mail that could not be taken in together with the others. */
-  File: { accountId: MailAccountId, validity: Schema.BigIntFromString, uid: Schema.Int, size: Schema.Int },
+  File: { accountId: MailAccountId, validity: Schema.BigIntFromString, uid: Schema.Int },
   /** Asks the panel of a server what each of its services uses. */
   Usage: { serverId: ServerId },
   /** Compares the accounts of a server with the services here. */

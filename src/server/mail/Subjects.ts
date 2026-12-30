@@ -1390,6 +1390,7 @@ const abouts = {
     return { facts: ({ format }) => ({ customer, at: format.instantWithZone(at), link }) };
   }),
   DataRequested: aboutDataRequest,
+  DataRequestWithdrawn: aboutDataRequest,
   DataTold: Effect.fnUntraced(function* (message) {
     const { facts, request } = yield* aboutDataRequest(message);
     const { answer, answeredAt } = request;

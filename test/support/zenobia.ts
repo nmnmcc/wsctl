@@ -24,7 +24,7 @@ import * as Hooks from "#server/hooks/Hooks";
 import * as JobStore from "#server/JobStore";
 import * as Ledger from "#server/Ledger";
 import * as Modules from "#server/Modules";
-import { inquiry, ofAccount, operation } from "#server/Operation";
+import { inquiry, ofAccount, operation, withAccount } from "#server/Operation";
 import * as PaymentLinks from "#server/PaymentLinks";
 import * as PayoutRequests from "#server/PayoutRequests";
 import * as Projects from "#server/Projects";
@@ -167,24 +167,25 @@ export const lived = Effect.gen(function* () {
   );
   yield* Attachments.withFiles(
     [Desk.upload("zenobia.pdf")],
-    (files) =>
-      World.onAccount(id, Support.asCustomer(Support.reply(ticket.number, { message: "See the file." }, files))),
+    (files) => withAccount(id)(Support.asCustomer(Support.reply(ticket.number, { message: "See the file." }, files))),
     "attachments",
+    "messages",
   );
   yield* Desk.openAsGuest(desk, { email, name: "Zenobia Quill" });
   yield* Attachments.withFiles(
     [Desk.upload("passport of zenobia.pdf")],
     (files) =>
-      World.onAccount(
-        id,
+      withAccount(id)(
         CustomerFiles.add({ title: "Passport of Zenobia", standing: "internal", signBy: null, serviceId: null }, files),
       ),
     "accounts",
+    "downloads",
   );
   yield* Attachments.withFiles(
     [Desk.upload("letter of zenobia.pdf")],
-    (files) => World.onAccount(id, CustomerFiles.send({ answersId: null, serviceId: service.id }, files)),
+    (files) => withAccount(id)(CustomerFiles.send({ answersId: null, serviceId: service.id }, files)),
     "accounts",
+    "messages",
   );
   yield* Desk.actFor(id, admin, { mayChange: true, reason: "Zenobia asked for it" });
   yield* Desk.actFor(id, admin, { as: contact.id });

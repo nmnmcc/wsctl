@@ -49,7 +49,7 @@ import * as Transactions from "../Transactions.ts";
 import * as Ways from "../Ways.ts";
 import * as Withdrawals from "../Withdrawals.ts";
 import { admitted, permitted } from "./Access.ts";
-import { changeOwn, readOwn } from "./Account.ts";
+import { changeOwn, readOwn, withOwn } from "./Account.ts";
 import { change, read } from "./Customers.ts";
 import { explained, summarized } from "./Elsewhere.ts";
 import { keeping } from "./Files.ts";
@@ -132,7 +132,7 @@ export const BillingLive = HttpApiBuilder.group(Api, "billing", (handlers) =>
         yield* admitted((yield* CurrentCustomer).session, "support");
         return yield* keeping(
           payload,
-          (input, files) => changeOwn(Objections.raise(params.id, input, files)),
+          (input, files) => withOwn(Objections.raise(params.id, input, files)),
           "attachments",
         );
       }),

@@ -4,7 +4,7 @@ import { Etag, HttpServerRequest, HttpServerResponse, Multipart } from "effect/h
 import type { RateLimiter } from "effect/persistence";
 
 import { FilesFor, UploadLimit } from "#domain/api/Files";
-import { type FilePurpose, limitsOf } from "#domain/Files";
+import { limitsOf } from "#domain/Files";
 
 import { Actor } from "../Actor.ts";
 import { type sending, type StoredFile, type Upload, withFiles } from "../Attachments.ts";
@@ -38,13 +38,14 @@ export const layer = Layer.effect(
         Effect.gen(function* () {
           yield* Effect.provideContext(countForm(yield* Actor), services);
           const { settings } = yield* Effect.provideContext(office, services);
-          const { megabytes, most } = limitsOf(settings)[Context.get(endpoint.annotations, FilesFor)];
+          const purpose = Context.get(endpoint.annotations, FilesFor);
+          const { megabytes, most } = limitsOf(settings)[purpose];
           const limits = Multipart.limitsServices({
             maxParts: 2 * most,
             maxFieldSize: "1 MiB",
             maxTotalSize: ByteSize.mebibytes((most + 1) * megabytes),
           });
-          return yield* Effect.provideContext(httpEffect, limits);
+          return yield* Effect.provideContext(httpEffect, Context.add(limits, FilesFor, purpose));
         }),
   ),
 );
@@ -64,14 +65,17 @@ export const uploadsOf = ({ files = [] }: Sent) =>
     Array.map(files, ({ name, path }): Upload => ({ name, content: Stream.orDie(stream(path)) })),
   );
 
-/** Keeps the files of a form if what its input is for succeeds. */
-export const keeping = <I, A, E, R>(
+/**
+ * Does in an operation what a form is for, and keeps its files if that succeeds. What the endpoint says that they are for
+ * decides what is accepted, as it has decided how much could be sent.
+ */
+export const keeping = Effect.fnUntraced(function* <I, A, E, R>(
   form: Form<I>,
   record: (input: I, files: ReadonlyArray<StoredFile>) => Effect.Effect<A, E, R>,
   kind: Parameters<typeof withFiles>[2],
-  purpose?: FilePurpose,
-) =>
-  Effect.flatMap(uploadsOf(form), (uploads) => withFiles(uploads, (files) => record(form.input, files), kind, purpose));
+) {
+  return yield* withFiles(yield* uploadsOf(form), (files) => record(form.input, files), kind, yield* FilesFor);
+});
 
 /** Nothing that somebody sent does anything when a browser shows it. */
 const harmless = { "content-security-policy": "default-src 'none'; sandbox", "x-content-type-options": "nosniff" };

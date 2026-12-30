@@ -35,7 +35,7 @@ const gif: Attachments.Upload = {
 };
 
 const add = (file: Attachments.Upload) =>
-  Attachments.withFiles([file], (files) => operation(Effect.forEach(files, Pictures.add)), "pictures").pipe(
+  Attachments.withFiles([file], (files) => Effect.forEach(files, Pictures.add), "pictures", "pictures").pipe(
     Effect.map(([id]) => {
       assert.isDefined(id);
       return id;
@@ -43,7 +43,7 @@ const add = (file: Attachments.Upload) =>
   );
 
 const replace = (id: PictureId, ...files: ReadonlyArray<Attachments.Upload>) =>
-  Attachments.withFiles(files, ([file]) => operation(Pictures.replace(id, file)), "pictures");
+  Attachments.withFiles(files, ([file]) => Pictures.replace(id, file), "pictures", "pictures");
 
 const listed = (filter: PictureFilter) =>
   Effect.map(inquiry(Pictures.list(filter)), ({ entries }) => Array.map(entries, Struct.get("name")));

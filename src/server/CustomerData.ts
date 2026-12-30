@@ -4,8 +4,8 @@
  * whatever is named a password, a secret or a token, so that a column that is
  * added later is in the file unless it is one of those. What staff noted for
  * themselves is a part of its own, wherever they wrote it, and so is what the
- * pages of the customer keep from them of a record that they see otherwise,
- * as that can tell of somebody else.
+ * pages of the customer keep from them: drafts, what a record says that they
+ * are told otherwise, and what can tell of somebody else.
  */
 import { type AnyColumn, getTableColumns, type SQL, sql, type Table } from "drizzle-orm";
 import { Array, DateTime, Effect, Number, Record, Result, Schema, Stream, String } from "effect";
@@ -13,11 +13,12 @@ import { Array, DateTime, Effect, Number, Record, Result, Schema, Stream, String
 import type { DataPart } from "#domain/CustomerData";
 import { HistoryKind } from "#domain/History";
 import type { CustomerId } from "#domain/Ids";
+import type { ProjectPart } from "#domain/Vocabulary";
 
 import { Database } from "./database/Database.ts";
 import { holderOf } from "./database/Holders.ts";
 import * as tables from "./database/schema/index.ts";
-import { Account, auditAccount, Office } from "./Operation.ts";
+import { Account, auditAccount, type KeptSettings, Office } from "./Operation.ts";
 
 const {
   activities,
@@ -91,6 +92,7 @@ interface Source {
 
 /** What staff write for themselves on records that their customer sees otherwise. */
 const remarks: ReadonlyArray<AnyColumn> = [
+  orders.labelId,
   services.notes,
   services.suspensionRemark,
   domains.notes,
@@ -124,6 +126,29 @@ const apart = (source: Source, isShown: SQL): Readonly<Record<"shown" | "kept", 
   kept: { ...source, mine: sql`${source.mine} and (${isShown}) is not true` },
 });
 
+/**
+ * Records that can say what their customer is never told. Those rows say it as the customer hears it, and what is true of
+ * them is with what staff noted.
+ */
+const retold = (
+  source: Source,
+  { as, column, isUntold }: { readonly column: AnyColumn; readonly isUntold: SQL; readonly as: (row: SQL) => SQL },
+): Readonly<Record<"shown" | "kept", Source>> => {
+  const row = sql`to_jsonb(${source.table})`;
+  return {
+    shown: { ...source, row: sql`case when ${isUntold} then ${as(row)} else ${row} end` },
+    kept: { ...source, mine: sql`${source.mine} and ${isUntold}`, told: ["id", column.name] },
+  };
+};
+
+/** Of what was refused as a fraud its customer hears that it was cancelled, as with the order that it came with. */
+const suspected = (source: Source, status: AnyColumn) =>
+  retold(source, {
+    column: status,
+    isUntold: sql`${status} = 'fraud'`,
+    as: (row) => sql`${row} || '{"status": "cancelled"}'::jsonb`,
+  });
+
 /** What staff noted on some records: which it is, and what they wrote. Those without a word are left out. */
 const remarksOn = (table: Table, customer: AnyColumn, id: CustomerId): Source => {
   const columns = Array.filter(Record.values(getTableColumns(table)), isRemark);
@@ -138,7 +163,10 @@ const remarksOn = (table: Table, customer: AnyColumn, id: CustomerId): Source =>
   };
 };
 
-const sourcesOf = (id: CustomerId): Readonly<Record<DataPart, Readonly<Record<string, Source>>>> => {
+const sourcesOf = (
+  id: CustomerId,
+  { projects: areShown, projectsShown }: KeptSettings,
+): Readonly<Record<DataPart, Readonly<Record<string, Source>>>> => {
   const own = (table: Table, customer: AnyColumn) => ({ table, mine: sql`${customer} = ${id}` });
   const invoicesOf = sql`select ${invoices.id} from ${invoices} where ${invoices.customerId} = ${id}`;
   const quotesOf = sql`select ${quotes.id} from ${quotes} where ${quotes.customerId} = ${id}`;
@@ -168,12 +196,62 @@ const sourcesOf = (id: CustomerId): Readonly<Record<DataPart, Readonly<Record<st
     services: apart(of(fieldValues, fieldValues.serviceId, servicesOf), isAsked),
     tickets: apart(of(fieldValues, fieldValues.ticketId, ticketsOf), isAsked),
   };
-  const said = apart(of(projectMessages, projectMessages.projectId, projectsOf), sql`${projectMessages.toCustomer}`);
+  // What staff have not sent, or have not decided on. A draft that was given up never gets a number.
+  const isIssued = sql`${invoices.number} is not null`;
+  const isOffered = sql`${quotes.stage} <> 'draft'`;
+  const offered = (table: Table, quote: AnyColumn) =>
+    apart(of(table, quote, quotesOf), sql`${quote} in (${quotesOf} and ${isOffered})`);
+  const bills = {
+    invoices: apart(own(invoices, invoices.customerId), isIssued),
+    items: apart(
+      of(invoiceItems, invoiceItems.invoiceId, invoicesOf),
+      sql`${invoiceItems.invoiceId} in (${invoicesOf} and ${isIssued})`,
+    ),
+    billables: apart(own(billables, billables.customerId), sql`${billables.plan} ->> '_tag' is distinct from 'Held'`),
+  };
+  const offers = {
+    quotes: apart(own(quotes, quotes.customerId), isOffered),
+    items: offered(quoteItems, quoteItems.quoteId),
+    changes: offered(quoteChanges, quoteChanges.quoteId),
+    orders: offered(quoteOrders, quoteOrders.quoteId),
+  };
+  const suspects = {
+    orders: suspected(own(orders, orders.customerId), orders.status),
+    services: suspected(own(services, services.customerId), services.status),
+    domains: suspected(own(domains, domains.customerId), domains.status),
+  };
+  // Customers read when something ends, and whether they wanted that. Why staff did, they read only in their words.
+  const ends = {
+    customer: retold(own(customers, customers.id), {
+      column: customers.closing,
+      isUntold: sql`${customers.closing} ->> 'cause' <> 'wish'`,
+      as: (row) => sql`${row} #- '{closing,cause}'`,
+    }),
+    services: retold(of(cancelRequests, cancelRequests.serviceId, servicesOf), {
+      column: cancelRequests.cause,
+      isUntold: sql`${cancelRequests.cause} not in ('wish', 'contract_withdrawn')`,
+      as: (row) => sql`${row} - 'cause'`,
+    }),
+  };
+  // What the operator shows of all projects, if any are shown at all, or staff of this one.
+  const usual = areShown ? projectsShown : null;
+  const isPartShown = (project: AnyColumn, part: ProjectPart) =>
+    sql`${usual !== null}::boolean and ${project} in
+      (${projectsOf} and coalesce(${projects.shown} ? ${part}, ${Array.contains(usual ?? [], part)}::boolean))`;
+  const plans = apart(own(projects, projects.customerId), sql`${usual !== null}::boolean`);
+  const tasks = apart(
+    of(projectTasks, projectTasks.projectId, projectsOf),
+    isPartShown(projectTasks.projectId, "tasks"),
+  );
+  const said = apart(
+    of(projectMessages, projectMessages.projectId, projectsOf),
+    sql`${projectMessages.toCustomer} and ${isPartShown(projectMessages.projectId, "messages")}`,
+  );
   // All but the files of the notes of staff.
   const handed = apart(
     of(projectFiles, projectFiles.projectId, projectsOf),
-    sql`${projectFiles.messageId} is null or ${projectFiles.messageId} in
-      (select ${projectMessages.id} from ${projectMessages} where ${projectMessages.toCustomer})`,
+    sql`${isPartShown(projectFiles.projectId, "files")} and (${projectFiles.messageId} is null or ${projectFiles.messageId} in
+      (select ${projectMessages.id} from ${projectMessages} where ${projectMessages.toCustomer}))`,
   );
   // Those that went to someone of the account. Others went to staff, or to somebody else about the account.
   const mails = apart(own(emailLogs, emailLogs.customerId), sql`${emailLogs.isOwn} and ${emailLogs.kind} <> 'staff'`);
@@ -188,7 +266,7 @@ const sourcesOf = (id: CustomerId): Readonly<Record<DataPart, Readonly<Record<st
   );
   return {
     profile: {
-      customer: own(customers, customers.id),
+      customer: ends.customer.shown,
       // The person who signs in as its owner. What they sign in with is sealed or named so, and stays out.
       owner: of(users, users.id, sql`select ${customers.ownerId} from ${customers} where ${customers.id} = ${id}`),
       contacts: own(contacts, contacts.customerId),
@@ -204,33 +282,33 @@ const sourcesOf = (id: CustomerId): Readonly<Record<DataPart, Readonly<Record<st
       dataRequests: own(dataRequests, dataRequests.customerId),
     },
     orders: {
-      orders: own(orders, orders.customerId),
+      orders: suspects.orders.shown,
       contractWithdrawals: own(contractWithdrawals, contractWithdrawals.customerId),
       stockWaits: own(stockWaits, stockWaits.customerId),
     },
     services: {
-      services: own(services, services.customerId),
-      cancelRequests: of(cancelRequests, cancelRequests.serviceId, servicesOf),
+      services: suspects.services.shown,
+      cancelRequests: ends.services.shown,
       // Whom they have let into a control panel. What is in the links is not kept.
       passes: of(passes, passes.serviceId, servicesOf),
-      billables: own(billables, billables.customerId),
+      billables: bills.billables.shown,
       fields: filled.services.shown,
     },
     domains: {
-      domains: own(domains, domains.customerId),
+      domains: suspects.domains.shown,
       watchedNames: own(watchedNames, watchedNames.customerId),
       // Who was asked whether mail may be forwarded to them. What is in the links is not kept.
       forwardConsents: own(forwardConsents, forwardConsents.customerId),
     },
     billing: {
-      invoices: own(invoices, invoices.customerId),
-      invoiceItems: of(invoiceItems, invoiceItems.invoiceId, invoicesOf),
+      invoices: bills.invoices.shown,
+      invoiceItems: bills.items.shown,
       corrections: of(corrections, corrections.invoiceId, invoicesOf),
-      quotes: own(quotes, quotes.customerId),
-      quoteItems: of(quoteItems, quoteItems.quoteId, quotesOf),
-      quoteChanges: of(quoteChanges, quoteChanges.quoteId, quotesOf),
+      quotes: offers.quotes.shown,
+      quoteItems: offers.items.shown,
+      quoteChanges: offers.changes.shown,
       // The names that it registers. What else it orders is sealed, and stays out.
-      quoteOrders: of(quoteOrders, quoteOrders.quoteId, quotesOf),
+      quoteOrders: offers.orders.shown,
       quoteMessages: of(quoteMessages, quoteMessages.quoteId, quotesOf),
       quoteFiles: of(
         quoteFiles,
@@ -266,8 +344,8 @@ const sourcesOf = (id: CustomerId): Readonly<Record<DataPart, Readonly<Record<st
       attachments: attached.shown,
     },
     projects: {
-      projects: own(projects, projects.customerId),
-      tasks: of(projectTasks, projectTasks.projectId, projectsOf),
+      projects: plans.shown,
+      tasks: tasks.shown,
       messages: said.shown,
       files: handed.shown,
     },
@@ -292,10 +370,25 @@ const sourcesOf = (id: CustomerId): Readonly<Record<DataPart, Readonly<Record<st
       customerFields: filled.customer.kept,
       serviceFields: filled.services.kept,
       ticketFields: filled.tickets.kept,
+      draftInvoices: bills.invoices.kept,
+      draftInvoiceItems: bills.items.kept,
+      draftBillables: bills.billables.kept,
+      draftQuotes: offers.quotes.kept,
+      draftQuoteItems: offers.items.kept,
+      draftQuoteChanges: offers.changes.kept,
+      draftQuoteOrders: offers.orders.kept,
+      suspectedOrders: suspects.orders.kept,
+      suspectedServices: suspects.services.kept,
+      suspectedDomains: suspects.domains.kept,
+      closing: ends.customer.kept,
+      cancelRequests: ends.services.kept,
+      projects: plans.kept,
+      projectTasks: tasks.kept,
       projectMessages: said.kept,
       projectFiles: handed.kept,
       mails: mails.kept,
       activities: happened.kept,
+      orders: remarksOn(orders, orders.customerId, id),
       tickets: remarksOn(tickets, tickets.customerId, id),
       services: remarksOn(services, services.customerId, id),
       domains: remarksOn(domains, domains.customerId, id),
@@ -329,7 +422,8 @@ const rowsOf = Effect.fnUntraced(function* ({ mine, row, table, told = plainOf(t
 export const noted = Effect.gen(function* () {
   const { read } = yield* Database;
   const { customer } = yield* Account;
-  const counts = yield* Effect.forEach(Record.values(sourcesOf(customer.id).notes), ({ mine, table }) =>
+  const { settings } = yield* Office;
+  const counts = yield* Effect.forEach(Record.values(sourcesOf(customer.id, settings).notes), ({ mine, table }) =>
     read.$count(sql`${table}`, mine),
   );
   return Number.sumAll(counts);
@@ -338,9 +432,9 @@ export const noted = Effect.gen(function* () {
 /** Some parts of what is kept about the customer as a file. Who asked for it is in the log. */
 export const file = Effect.fn("CustomerData.file")(function* (parts: ReadonlyArray<DataPart>) {
   const { customer } = yield* Account;
-  const { now, today } = yield* Office;
+  const { now, settings, today } = yield* Office;
   yield* auditAccount({ _tag: "CustomerDataExported", parts });
-  const sources = sourcesOf(customer.id);
+  const sources = sourcesOf(customer.id, settings);
   const written = yield* Effect.forEach(parts, (part) =>
     Effect.map(
       Effect.forEach(Record.toEntries(sources[part]), ([name, source]) =>

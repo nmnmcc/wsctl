@@ -37,7 +37,7 @@ import {
 import { Task } from "./Job.ts";
 import { Language } from "./Language.ts";
 import { LoggedValue } from "./Logged.ts";
-import { Matter, RecordId, Related } from "./Matter.ts";
+import { AccountMatter, Matter, RecordId, Related } from "./Matter.ts";
 import { Purpose } from "./Message.ts";
 import { MachineAction } from "./Modules.ts";
 import { Money } from "./Money.ts";
@@ -582,9 +582,11 @@ export const Activity = Schema.TaggedUnion({
   ProjectInvoiceLinked: { ...Project, invoice: Text },
   ProjectInvoiceUnlinked: { ...Project, invoice: Text },
 
-  /** What staff wrote to one customer or to several. */
-  /** `purpose` is the message of wsctl that was sent, or what a mail that somebody wrote is about. */
-  MessageSent: { subject: Text, purpose: Purpose, customers: Schema.Int },
+  /**
+   * What staff wrote to one customer or to several, or a mail that was sent once more. `purpose` is the message of wsctl
+   * that was sent, or what a mail that somebody wrote is about. `matter` is the record that it is about, if it is a single one.
+   */
+  MessageSent: { subject: Text, purpose: Purpose, matter: Schema.NullOr(AccountMatter), customers: Schema.Int },
   /** A campaign begins, rests, goes on or ends. */
   CampaignMoved: { name: Text, status: CampaignStatus },
 

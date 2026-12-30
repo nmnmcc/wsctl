@@ -17,7 +17,7 @@ import { Database } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import * as Handovers from "#server/Handovers";
 import * as Merging from "#server/Merging";
-import { inquiry, known, operation } from "#server/Operation";
+import { inquiry, known, operation, withAccount } from "#server/Operation";
 import * as Projects from "#server/Projects";
 import * as QuoteMessages from "#server/QuoteMessages";
 import * as Quotes from "#server/Quotes";
@@ -81,13 +81,15 @@ const conversations = Effect.fnUntraced(function* (
       yield* World.onAccount(id, QuoteMessages.post(quoteId, { message: "Hello" }));
       yield* Attachments.withFiles(
         [Desk.upload("plan.pdf")],
-        (files) => World.onAccount(id, Projects.write(projectId, { message: "Hello" }, files)),
+        (files) => withAccount(id)(Projects.write(projectId, { message: "Hello" }, files)),
         "attachments",
+        "messages",
       );
       yield* Attachments.withFiles(
         [Desk.upload("letter.pdf")],
-        (files) => World.onAccount(id, CustomerFiles.send({ answersId: null, serviceId: null }, files)),
+        (files) => withAccount(id)(CustomerFiles.send({ answersId: null, serviceId: null }, files)),
         "accounts",
+        "messages",
       );
     }).pipe(Effect.provideService(Actor, { _tag: "User", id: userId, contactId, ip: "::1" })),
   );

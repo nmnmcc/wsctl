@@ -158,7 +158,7 @@ products](billing.md#changes-of-a-product) whose time has come.
 
 Mails, calls to panels and registrars, charges, and what [plugins](plugins.md#hearing-of-what-happens) do about what
 happens are jobs in the database. Each process of wsctl does them beside the requests. A job that fails is tried 8 times
-within about three hours. Then it is on **Operations → Status → Health** under **Failed jobs**, and among [what
+within about three hours, and a try counts as well if wsctl ended during it. Then it is on **Operations → Status → Health** under **Failed jobs**, and among [what
 waits](#what-waits) for those who may see it.
 
 Each entry has a page of its own: every time that it was tried, how long that took and why it failed, what was to be done,

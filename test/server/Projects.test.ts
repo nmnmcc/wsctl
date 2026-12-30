@@ -45,7 +45,7 @@ import * as tables from "#server/database/schema/index";
 import * as Filing from "#server/Filing";
 import { Backend } from "#server/http/Backend";
 import * as Mails from "#server/Mails";
-import { inquiry, known, ofAccount, operation } from "#server/Operation";
+import { inquiry, known, ofAccount, operation, withAccount } from "#server/Operation";
 import * as ProjectList from "#server/ProjectList";
 import * as Projects from "#server/Projects";
 import * as ProjectStatuses from "#server/ProjectStatuses";
@@ -150,9 +150,10 @@ const post = (
 ) =>
   Attachments.withFiles(
     Array.map(files, (name) => ({ name, content: Stream.make(new TextEncoder().encode("9.99")) })),
-    (kept) => by(member, (who) => Projects.post(id, { message, toCustomer }, kept, who)),
+    (kept) => Projects.post(id, { message, toCustomer }, kept, member),
     "attachments",
-  );
+    "messages",
+  ).pipe(Desk.asAdmin(member.id));
 
 const show = (member: Projects.Member, id: ProjectId, part: ProjectPart, shows: boolean) =>
   by(member, (who) => Projects.show(id, part, shows, who));
@@ -711,8 +712,9 @@ layer(World.layer, { buildPerTest: true })("Projects", (test) => {
       const write = (customerId: CustomerId) =>
         Attachments.withFiles(
           [{ name: "prices.txt", content: Stream.make(new TextEncoder().encode("9.99")) }],
-          (files) => World.onAccount(customerId, Projects.write(id, { message: "Here they are." }, files)),
+          (files) => withAccount(customerId)(Projects.write(id, { message: "Here they are." }, files)),
           "attachments",
+          "messages",
         );
       assert.strictEqual(yield* Desk.answerOf(write(lena)), "NotFound");
       // Messages alone are not enough for files.

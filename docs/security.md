@@ -1172,21 +1172,25 @@ If a customer asks for their data or for its deletion, you have to know this:
 - What somebody has [looked for in the help and not found](content.md#the-search) is kept for 30 days, without who it was. People
   type names and addresses there too, so only staff who may see the articles see it.
 
-- Photos tell more than they show: where they were taken, when, and with which device. JPEG, PNG, WebP, AVIF and HEIC, the
-  format of many iPhones, lose that when they are attached to a ticket, a project or a mail, or used in a text, and look as
-  before to the last pixel. Videos are stored as they come, and so is every file that staff put up for download or keep with an account.
+- Photos tell more than they show: where they were taken, when, and with which device. JPEG, PNG, GIF, WebP, AVIF and HEIC,
+  the format of many iPhones, lose that when they are attached to a ticket, a project or a mail, used in a text, or put into
+  an account by its customer, and look as before to the last pixel. The short film that some phones keep in a photo goes as
+  well. Other videos are stored as they come, and so is every file that staff put up for download or keep with an account.
 
 Which law applies to you, and what your privacy notice has to say, wsctl does not know.
 
 ### What customers can do themselves
 
-**Stored data** in the profile of an account is for its owner, and asks them who they are before it gives anything away:
+**Stored data** in the profile of an account is for its owner. It shows what they have asked for and what you answered, which
+they get by mail as well. Before it gives away the copy, and before it sends a request or takes one back, it asks them who they are:
 
 - **Copy of all data** is the same JSON file that staff can load, at once and without anybody of yours. It leaves out what
   staff noted for themselves: notes, to-dos, internal answers in tickets with their files, notes in projects with their
   files, the tags of tickets, fields that only staff see, mails to staff, and remarks on services, domains, quotes,
-  payments and disputes. It leaves out as well what the pages of the customer do not show them, as that can tell of
-  somebody else: mails that wait in a ticket until you let them in, mails that went to others about the account, and
+  payments and disputes. It leaves out as well what the pages of the customer do not show them: drafts of invoices and
+  quotes, items to bill that nobody has decided on, what you do not show of projects, that an order was marked as fraud,
+  for which they read that it was cancelled, and why staff had something end. The same goes for what can tell of somebody
+  else: mails that wait in a ticket until you let them in, mails that went to others about the account, and
   what of the activity log customers are not told of. It says who of your staff did something, but not from which address.
   Each download is in the activity log, and the owner gets a mail about it, as that is what somebody who has taken over an
   account would want.
@@ -1197,8 +1201,8 @@ Which law applies to you, and what your privacy notice has to say, wsctl does no
 - **Request erasure** asks you to erase everything. Whoever closes their account can ask for it with the same form, as they cannot
   get in afterwards.
 
-Each request gets a mail that says by when it is answered, 28 days unless **Settings → Data retention** says otherwise. The
-GDPR gives you a month (article 12 (3)). Staff who may close accounts find it in the queue with that day, and under
+Each request gets a mail that says by when it is answered, 28 days unless **Settings → Data retention** says otherwise, and
+another one if it is taken back. The GDPR gives you a month (article 12 (3)). Staff who may close accounts find it in the queue with that day, and under
 **Customers → Data requests**. If it takes longer, **Postpone** gives it another day, up to three times as long as
 usual, and mails the reason to the customer.
 

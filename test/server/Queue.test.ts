@@ -8,7 +8,7 @@ import { Email, Tag } from "#domain/Text";
 import { withFiles } from "#server/Attachments";
 import * as Filing from "#server/Filing";
 import * as Incoming from "#server/Incoming";
-import { inquiry, known, operation } from "#server/Operation";
+import { inquiry, known, operation, withAccount } from "#server/Operation";
 import * as Support from "#server/Support";
 
 import {
@@ -364,8 +364,9 @@ layer(Post.layer, { buildPerTest: true })("Some tickets", (test) => {
       const ida = yield* addAdmin("Ida", [yield* addDepartment("Sales")]);
       const withFile = yield* withFiles(
         [upload("letter.txt", "Dear all")],
-        (files) => World.onAccount(id, Support.open({ ...question, departmentId: desk }, files)),
+        (files) => withAccount(id)(Support.open({ ...question, departmentId: desk }, files)),
         "attachments",
+        "messages",
       );
       yield* answer(admin, first.id);
       const { replies } = yield* staffView(admin, first.id);

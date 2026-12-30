@@ -4,14 +4,14 @@
  * between, the next round only deletes it.
  *
  * What cannot be taken in is the trouble of one mail, not of its mailbox. A
- * job of its own goes on with it, and the rounds pass it over.
+ * job of its own goes on with it, and the rounds pass it over. This is so as
+ * well if a round came to no end while it read a mail, whatever the reason.
  */
 import { and, eq, sql } from "drizzle-orm";
-import { Array, type Cause, DateTime, Duration, Effect, Option, Predicate } from "effect";
+import { Array, DateTime, Duration, Effect, Option, Predicate } from "effect";
 
 import { NotFound } from "#domain/Errors";
 import type { DepartmentId, MailAccountId } from "#domain/Ids";
-import type { Job } from "#domain/Job";
 
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
@@ -22,7 +22,7 @@ import { type Mailbox, Mailboxes, type Waiting } from "./mail/Mailboxes.ts";
 import { type Account, isOpen, mailboxOf } from "./MailAccounts.ts";
 import { refused, unreachable } from "./modules/ModuleError.ts";
 import { begun } from "./Occasion.ts";
-import { asked, inquiry, Office, operation } from "./Operation.ts";
+import { asked, first, inquiry, known, Office, operation } from "./Operation.ts";
 
 const { mailAccountDays, mailAccounts, takenMails } = tables;
 
@@ -37,77 +37,75 @@ const mostDeleted = 100;
 type Reading = Account & { readonly departmentId: DepartmentId };
 
 type Known = typeof takenMails.$inferSelect;
+/** Which mail it is, for as long as the numbers of its mailbox mean the same. */
+type Key = Pick<Known, "accountId" | "uid" | "validity">;
 
-/** The mails that wsctl knows: it has them and is to delete them there, or a job is to take them in. */
+/** The mails that wsctl has begun to take in. */
 const knownOf = ({ id: accountId }: Account) =>
   inquiry(Database.use(({ read }) => read.query.takenMails.findMany({ where: { accountId } })));
 
-const forget = ({ accountId, uid, validity }: Omit<Known, "isFiled">) =>
-  operation(
-    Writer.use((writer) =>
-      writer
-        .delete(takenMails)
-        .where(and(eq(takenMails.accountId, accountId), eq(takenMails.validity, validity), eq(takenMails.uid, uid))),
-    ),
-  );
+const isThis = ({ accountId, uid, validity }: Key) =>
+  and(eq(takenMails.accountId, accountId), eq(takenMails.validity, validity), eq(takenMails.uid, uid));
 
-const isWhole = ({ size }: Waiting): boolean => size <= Inbound.largestMessage;
+const forget = (mail: Key) => operation(Writer.use((writer) => writer.delete(takenMails).where(isThis(mail))));
 
-const contentOf = (mailbox: Mailbox, mail: Waiting) =>
+const isWhole = ({ size }: Pick<Known, "size">): boolean => size <= Inbound.largestMessage;
+
+const contentOf = (mailbox: Mailbox, mail: Known) =>
   mailbox.read(mail.uid, isWhole(mail) ? Inbound.largestMessage : Inbound.beginning);
 
+const isIn =
+  (intake: Known["intake"]) =>
+  (mail: Known): boolean =>
+    mail.intake === intake;
+
 /** Files a mail, and notes in the same transaction that the database has it. */
-const enter = Effect.fnUntraced(function* (account: Reading, { validity }: Mailbox, mail: Waiting, bytes: Uint8Array) {
+const enter = (account: Reading, mail: Known, bytes: Uint8Array) => {
   const { address, departmentId, id: accountId } = account;
-  const alongside = Writer.use((writer) =>
-    writer
-      .insert(takenMails)
-      .values({ accountId, validity, uid: mail.uid })
-      .onConflictDoUpdate({
-        target: [takenMails.accountId, takenMails.validity, takenMails.uid],
-        set: { isFiled: true },
-      }),
-  );
-  yield* Inbound.takeFrom({ accountId, departmentId, address, alongside }, bytes, isWhole(mail));
+  const alongside = Writer.use((writer) => writer.update(takenMails).set({ intake: "filed" }).where(isThis(mail)));
+  const from = { accountId, departmentId, address, alongside };
+  return Inbound.takeFrom(from, bytes, isWhole(mail));
+};
+
+/** Takes in a mail if it is still there. */
+const takeOut = Effect.fnUntraced(function* (account: Reading, mailbox: Mailbox, mail: Known) {
+  yield* Option.match(yield* contentOf(mailbox, mail), {
+    onNone: () => forget(mail),
+    onSome: (bytes) => enter(account, mail, bytes),
+  });
 });
 
-/** Has a job go on with a mail. */
-const leave = Effect.fnUntraced(function* (
-  { id: accountId }: Account,
-  { validity }: Mailbox,
-  { size, uid }: Waiting,
-  cause: Cause.Cause<unknown>,
-) {
-  yield* Effect.logWarning("A mail could not be taken in, and is tried again by itself", cause);
-  yield* operation(
-    Effect.gen(function* () {
-      const writer = yield* Writer;
-      yield* writer.insert(takenMails).values({ accountId, validity, uid, isFiled: false }).onConflictDoNothing();
-      yield* Jobs.use((jobs) =>
-        jobs.offer({ _tag: "File", accountId, validity, uid, size }, { id: `file:${accountId}:${validity}:${uid}` }),
-      );
+/** Has a job go on with a mail, unless it was filed before something else went wrong. */
+const leave = Effect.fnUntraced(function* (mail: Known) {
+  const { accountId, uid, validity } = mail;
+  const writer = yield* Writer;
+  const isBegun = and(isThis(mail), eq(takenMails.intake, "begun"));
+  const left = yield* writer.update(takenMails).set({ intake: "left" }).where(isBegun).returning();
+  if (Array.isArrayEmpty(left)) return;
+  yield* Jobs.use((jobs) =>
+    jobs.offer({ _tag: "File", accountId, validity, uid }, { id: `file:${accountId}:${validity}:${uid}` }),
+  );
+}, operation);
+
+const begin = Effect.fnUntraced(function* ({ id: accountId }: Account, { validity }: Mailbox, { size, uid }: Waiting) {
+  const writer = yield* Writer;
+  return yield* known(first(writer.insert(takenMails).values({ accountId, validity, uid, size }).returning()));
+}, operation);
+
+/** Takes in a mail that has arrived. What comes of it has nothing to do with the others. */
+const takeIn = Effect.fnUntraced(function* (account: Reading, mailbox: Mailbox, waiting: Waiting) {
+  const mail = yield* begin(account, mailbox, waiting);
+  yield* Effect.catchCause(
+    takeOut(account, mailbox, mail),
+    Effect.fnUntraced(function* (cause) {
+      yield* Effect.logWarning("A mail could not be taken in, and is tried again by itself", cause);
+      yield* leave(mail);
+      // The server may hang up because of this very mail, so that the next round has to begin behind it.
+      if (!(yield* mailbox.isOpen)) return yield* unreachable("The connection broke while a mail was read.");
+      return undefined;
     }),
   );
-});
-
-/** Takes in a mail if it is still there. What comes of it has nothing to do with the others. */
-const takeIn = Effect.fnUntraced(
-  function* (account: Reading, mailbox: Mailbox, mail: Waiting) {
-    const bytes = yield* contentOf(mailbox, mail);
-    if (Option.isSome(bytes)) yield* enter(account, mailbox, mail, bytes.value);
-  },
-  (taking, account, mailbox, mail) =>
-    Effect.catchCause(
-      taking,
-      Effect.fnUntraced(function* (cause) {
-        yield* leave(account, mailbox, mail, cause);
-        // The server may hang up because of this very mail, so that the next round has to begin behind it.
-        if (!(yield* mailbox.isOpen)) return yield* unreachable("The connection broke while a mail was read.");
-        return undefined;
-      }),
-    ),
-  begun,
-);
+}, begun);
 
 /** Deletes in the mailbox what the database has. Answers why, if the server does not delete all of it. */
 const clear = Effect.fnUntraced(function* (mailbox: Mailbox, filed: ReadonlyArray<Known>) {
@@ -122,15 +120,14 @@ const empty = Effect.fn("Collecting.empty")(function* (account: Reading) {
   const mailboxes = yield* Mailboxes;
   const mailbox = yield* mailboxes.open(yield* mailboxOf(account));
   const isOfNow = ({ validity }: Known) => validity === mailbox.validity;
-  const known = yield* knownOf(account);
-  const { gone, isMore, mails } = yield* mailbox.besides(Array.map(Array.filter(known, isOfNow), ({ uid }) => uid));
-  yield* Effect.forEach(
-    Array.filter(known, (mail) => !isOfNow(mail) || Array.contains(gone, mail.uid)),
-    forget,
-    { discard: true },
-  );
+  const noted = yield* knownOf(account);
+  const { gone, isMore, mails } = yield* mailbox.besides(Array.map(Array.filter(noted, isOfNow), ({ uid }) => uid));
+  const isThere = (mail: Known) => isOfNow(mail) && !Array.contains(gone, mail.uid);
+  yield* Effect.forEach(Array.filter(noted, Predicate.not(isThere)), forget, { discard: true });
+  // Nobody else is in the mailbox, so the round that has begun with these is over, maybe because of one of them.
+  yield* Effect.forEach(Array.filter(noted, Predicate.and(isThere, isIn("begun"))), leave, { discard: true });
   yield* Effect.forEach(mails, (mail) => takeIn(account, mailbox, mail), { discard: true });
-  const filed = Array.filter(yield* knownOf(account), ({ isFiled }) => isFiled);
+  const filed = Array.filter(yield* knownOf(account), isIn("filed"));
   return { isMore, trouble: yield* clear(mailbox, Array.take(filed, mostDeleted)) };
 }, Effect.scoped);
 
@@ -203,24 +200,17 @@ export const collect = Effect.fn("Collecting.collect")(function* (id: MailAccoun
   );
 });
 
-type Stuck = Pick<Extract<Job, { readonly _tag: "File" }>, "accountId" | "size" | "uid" | "validity">;
-
 /** Goes on with a mail that could not be taken in. The next round deletes it. */
-export const file = Effect.fn("Collecting.file")(function* ({ accountId, size, uid, validity }: Stuck) {
+export const file = Effect.fn("Collecting.file")(function* ({ accountId, uid, validity }: Key) {
   const account = yield* find(accountId);
   yield* Effect.gen(function* () {
     const mailboxes = yield* Mailboxes;
     const mailbox = yield* mailboxes.open(yield* mailboxOf(account));
     // Its number may mean another mail by now, or the job was interrupted after it was filed.
-    const isWaiting =
-      mailbox.validity === validity &&
-      Array.some(yield* knownOf(account), (mail) => mail.validity === validity && mail.uid === uid && !mail.isFiled);
-    if (!isWaiting) return;
-    const bytes = yield* contentOf(mailbox, { size, uid });
-    yield* Option.match(bytes, {
-      onNone: () => forget({ accountId, validity, uid }),
-      onSome: (content) => enter(account, mailbox, { size, uid }, content),
-    });
+    if (mailbox.validity !== validity) return;
+    const left = Array.filter(yield* knownOf(account), isIn("left"));
+    const mail = Array.findFirst(left, (each) => each.validity === validity && each.uid === uid);
+    if (Option.isSome(mail)) yield* takeOut(account, mailbox, mail.value);
   }).pipe(Effect.scoped, alone(accountId));
 });
 

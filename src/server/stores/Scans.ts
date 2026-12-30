@@ -8,11 +8,13 @@
  * refused unless it has passed: whoever sends it is there and can send another, and no page ever lacks one.
  */
 import { and, eq, isNotNull, sql, type SQL, type SQLWrapper } from "drizzle-orm";
-import { Array, Data, Effect, Option, Stream, Struct } from "effect";
+import { Array, Data, Effect, Option, Schema, Stream, Struct } from "effect";
 
 import { Refused } from "#domain/Errors";
+import type { RecordId } from "#domain/Matter";
+import { pageOf, size } from "#domain/Page";
 import { type FileKind, Scan } from "#domain/StoredFile";
-import type { FilePlace, ScannerState } from "#domain/Stores";
+import { ClosedFile, type FilePlace, type ScannerState } from "#domain/Stores";
 
 import { Actor, system } from "../Actor.ts";
 import { Database, Writer } from "../database/Database.ts";
@@ -27,16 +29,38 @@ import * as Stores from "./Stores.ts";
 const { attachments, customerFiles, downloadVersions, isClosed, mailTemplates, projectFiles } = tables;
 const { quoteFiles, quoteMessages, sendingFiles, templateFiles, ticketReplies } = tables;
 
-/** Whose files can be closed. */
-export const scanned = [
-  attachments,
-  sendingFiles,
-  projectFiles,
-  quoteFiles,
-  customerFiles,
-  templateFiles,
-  downloadVersions,
-] as const;
+/** What a file belongs to, as JSON. */
+const placed = (tag: Exclude<FilePlace["_tag"], "Template">, id: SQLWrapper) =>
+  sql`jsonb_build_object('_tag', ${tag}::text, 'id', ${id})`;
+
+/** Whose files can be closed, and what each of them belongs to. */
+const places = [
+  {
+    table: attachments,
+    kind: "attachments",
+    place: sql`(select ${placed("Ticket", ticketReplies.ticketId)} from ${ticketReplies}
+      where ${ticketReplies.id} = ${attachments.replyId})`,
+  },
+  { table: sendingFiles, kind: "attachments", place: placed("Ticket", sendingFiles.ticketId) },
+  { table: projectFiles, kind: "attachments", place: placed("Project", projectFiles.projectId) },
+  {
+    table: quoteFiles,
+    kind: "attachments",
+    place: sql`(select ${placed("Quote", quoteMessages.quoteId)} from ${quoteMessages}
+      where ${quoteMessages.id} = ${quoteFiles.messageId})`,
+  },
+  { table: customerFiles, kind: "accounts", place: placed("Customer", customerFiles.customerId) },
+  {
+    table: templateFiles,
+    kind: "mails",
+    place: sql`(select jsonb_build_object('_tag', 'Template', 'id', ${mailTemplates.id}, 'message', ${mailTemplates.message})
+      from ${mailTemplates} where ${mailTemplates.id} = ${templateFiles.templateId})`,
+  },
+  { table: downloadVersions, kind: "downloads", place: placed("Download", downloadVersions.downloadId) },
+] as const satisfies ReadonlyArray<{ readonly table: unknown; readonly kind: FileKind; readonly place: SQL }>;
+
+/** The tables that say of their files whether they are closed. */
+export const scanned = Array.map(places, ({ table }) => table);
 type Scanned = (typeof scanned)[number];
 
 const passed = Scan.cases.Passed.make({});
@@ -149,87 +173,45 @@ export const run = Effect.gen(function* () {
   );
 }).pipe(Effect.provideService(Actor, system), Effect.withSpan("Scans.run"));
 
-/** So many of them are listed, of each table. */
-const mostListed = 100;
+const everyClosed = sql.join(
+  Array.map(
+    places,
+    ({ kind, place, table }) => sql`
+      select ${table.id} as id, ${table.storedAs} as "storedAs", ${table.name} as name, ${table.size}::float8 as size,
+        ${kind}::text as kind, ${table.scan} as scan, ${place} as place
+      from ${table} where ${isClosed(table.scan)}`,
+  ),
+  sql` union all `,
+);
+const decodeClosed = Schema.decodeUnknownEffect(Schema.Array(ClosedFile));
 
-/** The files that nobody can load, and what each belongs to. */
-export const closed = Effect.gen(function* () {
-  const { read: reading } = yield* Database;
-  const shown = ["storedAs", "storeId", "name", "size", "scan"] as const;
-  type Row<Id> = Pick<typeof attachments.$inferSelect, (typeof shown)[number]> & { readonly id: Id };
-  const of = <Id>(rows: ReadonlyArray<Row<Id>>, kind: FileKind, placeOf: (id: Id) => FilePlace) =>
-    Array.map(rows, ({ id, ...file }) => ({ ...file, kind, place: placeOf(id) }));
-
-  const inTickets = yield* reading
-    .select({ ...Struct.pick(attachments, shown), id: ticketReplies.ticketId })
-    .from(attachments)
-    .innerJoin(ticketReplies, eq(ticketReplies.id, attachments.replyId))
-    .where(isClosed(attachments.scan))
-    .limit(mostListed);
-  const onTheirWay = yield* reading
-    .select({ ...Struct.pick(sendingFiles, shown), id: sendingFiles.ticketId })
-    .from(sendingFiles)
-    .where(isClosed(sendingFiles.scan))
-    .limit(mostListed);
-  const inProjects = yield* reading
-    .select({ ...Struct.pick(projectFiles, shown), id: projectFiles.projectId })
-    .from(projectFiles)
-    .where(isClosed(projectFiles.scan))
-    .limit(mostListed);
-  const inQuotes = yield* reading
-    .select({ ...Struct.pick(quoteFiles, shown), id: quoteMessages.quoteId })
-    .from(quoteFiles)
-    .innerJoin(quoteMessages, eq(quoteMessages.id, quoteFiles.messageId))
-    .where(isClosed(quoteFiles.scan))
-    .limit(mostListed);
-  const ofAccounts = yield* reading
-    .select({ ...Struct.pick(customerFiles, shown), id: customerFiles.customerId })
-    .from(customerFiles)
-    .where(isClosed(customerFiles.scan))
-    .limit(mostListed);
-  const ofTemplates = yield* reading
-    .select({ ...Struct.pick(templateFiles, shown), id: Struct.pick(mailTemplates, ["id", "message"]) })
-    .from(templateFiles)
-    .innerJoin(mailTemplates, eq(mailTemplates.id, templateFiles.templateId))
-    .where(isClosed(templateFiles.scan))
-    .limit(mostListed);
-  const toDownload = yield* reading
-    .select({ ...Struct.pick(downloadVersions, shown), id: downloadVersions.downloadId })
-    .from(downloadVersions)
-    .where(isClosed(downloadVersions.scan))
-    .limit(mostListed);
-
-  // What stands elsewhere has no file here, and is not closed.
-  const here = Array.flatMap(toDownload, ({ id, name: called, scan, size, storeId, storedAs }) =>
-    called === null || size === null || storedAs === null || scan === null
-      ? []
-      : [{ id, name: called, size, scan, storeId, storedAs }],
+/** A part of the files that nobody can load, and what each belongs to, the latest first. */
+export const closed = Effect.fn("Scans.closed")(function* ({ before }: { readonly before?: RecordId }) {
+  const { stream } = yield* Database;
+  const rows = yield* Stream.runCollect(
+    stream(sql`
+      select * from (${everyClosed}) as closed ${before === undefined ? sql`` : sql`where id < ${before}`}
+      order by id desc limit ${size + 1}`),
   );
-  return Array.take(
-    [
-      ...of([...inTickets, ...onTheirWay], "attachments", (id) => ({ _tag: "Ticket", id })),
-      ...of(inProjects, "attachments", (id) => ({ _tag: "Project", id })),
-      ...of(inQuotes, "attachments", (id) => ({ _tag: "Quote", id })),
-      ...of(ofAccounts, "accounts", (id) => ({ _tag: "Customer", id })),
-      ...of(ofTemplates, "mails", (template) => ({ _tag: "Template", ...template })),
-      ...of(here, "downloads", (id) => ({ _tag: "Download", id })),
-    ],
-    mostListed,
-  );
-}).pipe(Effect.orDie, Effect.withSpan("Scans.closed"));
-
-/** The same without where they lie, which is nobody's business. */
-export const listed = Effect.map(closed, Array.map(Struct.omit(["storeId"])));
+  return pageOf(yield* Effect.orDie(decodeClosed(rows)));
+});
 
 /** Looks once more at a file that is closed, as after the scanner has learnt something or takes larger files. */
 export const again = Effect.fn("Scans.again")(function* (storedAs: string) {
-  const found = Array.findFirst(yield* closed, (file) => file.storedAs === storedAs);
-  const file = yield* asked(Effect.succeed(Option.getOrUndefined(found)));
+  const { read: reading } = yield* Database;
+  const rows = yield* Effect.forEach(scanned, (table: Scanned) =>
+    reading
+      .select({ storeId: table.storeId })
+      .from(table)
+      .where(and(eq(table.storedAs, storedAs), isClosed(table.scan)))
+      .pipe(Effect.orDie),
+  );
+  const { storeId } = yield* asked(Effect.succeed(Array.flatten(rows)[0]));
   const scanner = yield* Scanner;
   const scan =
     scanner === null
       ? passed
-      : yield* scanner.scan(read(file)).pipe(
+      : yield* scanner.scan(read({ storedAs, storeId })).pipe(
           Effect.catchTags({
             ModuleError: (error) => Effect.fail(refusalOf(error)),
             Unread: ({ detail }) => Effect.fail(new Refused({ rule: "file_not_read", detail })),
