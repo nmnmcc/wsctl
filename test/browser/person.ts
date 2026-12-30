@@ -1042,7 +1042,11 @@ const covered = (page: Page) =>
         const [box] = control.getClientRects();
         if (box === undefined) return [];
         const there = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
-        return control.contains(there) ? [] : [control.outerHTML];
+        // What lies over it is named, as that may be gone again by the time anybody looks.
+        return control.contains(there)
+          ? []
+          : // oxlint-disable-next-line effecttsgo/prefer-effect-string -- This runs in the page, which does not have it.
+            [`${control.outerHTML.slice(0, 200)} under ${there?.outerHTML.slice(0, 200) ?? "nothing"}`];
       });
     }),
   );
@@ -1153,10 +1157,7 @@ export const obstacles = Effect.fn("obstacles")(function* (page: Page, kind: "ma
         Array.map(({ html }) => `${help}: ${String.takeLeft(200)(html)}`),
       ),
     ),
-    ...Array.map(
-      Array.union(coveredWhenWide, yield* covered(page)),
-      (html) => `lies below something else: ${String.takeLeft(200)(html)}`,
-    ),
+    ...Array.map(Array.union(coveredWhenWide, yield* covered(page)), (html) => `lies below something else: ${html}`),
     ...astray,
     ...unnamed,
     ...together,
