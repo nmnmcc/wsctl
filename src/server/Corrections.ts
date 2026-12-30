@@ -22,6 +22,7 @@ import { payerOf } from "./Issuing.ts";
 import type { Invoice } from "./Ledger.ts";
 import * as Numbers from "./Numbers.ts";
 import { Account, accountMoney, auditAccount, first, known, Office } from "./Operation.ts";
+import * as Submissions from "./Submissions.ts";
 
 type Item = Invoice["items"][number];
 
@@ -132,6 +133,7 @@ const takeBack = Effect.fnUntraced(function* (
         eq(items.credited, items.amount),
       ),
     );
+  yield* Submissions.order(invoice.id, id);
   if (totals.total === invoice.payable) {
     yield* writer
       .update(invoices)
@@ -239,5 +241,6 @@ export const debit = Effect.fn("Corrections.debit")(function* (
   yield* writer
     .insert(tables.invoiceItems)
     .values(Array.map(lines, (line) => ({ ...line, invoiceId: invoice.id, correctionId: id })));
+  yield* Submissions.order(invoice.id, id);
   return id;
 });

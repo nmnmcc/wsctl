@@ -18,6 +18,8 @@ export const Moment = Schema.TaggedUnion({
   Registered: { days },
   /** Days after an order that was accepted. */
   Ordered: { days, of: ServiceConditions },
+  /** Days after an order that is not paid yet, unless its money is on the way or was promised. */
+  Unpaid: { days, of: ServiceConditions },
   /** Days before the next period of a running service begins. */
   Renewal: { days, of: ServiceConditions },
   /** Days after a service has ended. */
@@ -29,6 +31,7 @@ export type Moment = typeof Moment.Type;
 export const topics: Readonly<Record<Moment["_tag"], Topic>> = {
   Registered: "Customer",
   Ordered: "Customer",
+  Unpaid: "Invoice",
   Renewal: "Service",
   Ended: "Service",
 };

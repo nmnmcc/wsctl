@@ -117,6 +117,7 @@ const places: Readonly<Record<Task, Place | null>> = {
   book: connected("gateway"),
   forget: connected("gateway"),
   deliver: connected("accessPoint"),
+  submit: connected("bookkeeper"),
   mail: connected("mail"),
   tell: connected("hook"),
   taxId: connected("authority"),

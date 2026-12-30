@@ -20,6 +20,7 @@ import type { Invoice } from "./Ledger.ts";
 import * as Numbers from "./Numbers.ts";
 import { Account, known, Office } from "./Operation.ts";
 import { companyLines, type Placed, postalOf } from "./Places.ts";
+import * as Submissions from "./Submissions.ts";
 import { termsOf } from "./Terms.ts";
 
 /** The operator as a document in a language names them now. */
@@ -165,5 +166,6 @@ export const issue = Effect.fn("Issuing.issue")(function* (invoice: Invoice, pol
     })
     .where(eq(tables.invoices.id, invoice.id));
   yield* Electronic.orderDelivery(electronic, invoice.id, null);
+  yield* Submissions.order(invoice.id, null);
   return number;
 });

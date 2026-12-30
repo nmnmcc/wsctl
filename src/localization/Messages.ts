@@ -51,6 +51,7 @@ import type { Section } from "#domain/Settings";
 import type { RuleName } from "#domain/SettingsVersions";
 import type { Change } from "#domain/Statements";
 import type { ClosedBy, FileKind } from "#domain/StoredFile";
+import type { SubmissionState } from "#domain/Submissions";
 import type { Rating, TicketTurn } from "#domain/Support";
 import type { Suspension } from "#domain/Suspension";
 import type { FootPage, MailAction, TemplateName } from "#domain/Templates";
@@ -517,6 +518,7 @@ export interface Vocabulary {
   /** What a customer receives of a document. */
   readonly einvoiceFormat: Names<EinvoiceFormat>;
   readonly deliveryState: Names<DeliveryState>;
+  readonly submissionState: Names<SubmissionState>;
   /** With what people sign in. */
   readonly signInWay: Names<SignInWay>;
   /** What was wrong when somebody could not. */

@@ -126,6 +126,7 @@ interface WordsOf<Kinds> {
   readonly rateSources: UsualWords<Kinds>;
   readonly relays: UsualWords<Kinds>;
   readonly assessors: UsualWords<Kinds>;
+  readonly bookkeepers: UsualWords<Kinds>;
   readonly connectors: UsualWords<Kinds>;
   readonly reports: {
     readonly [Name in keyof Kinds]: Kinds[Name] extends { readonly columns: infer Columns }

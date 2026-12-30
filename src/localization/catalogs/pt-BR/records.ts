@@ -147,6 +147,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   rateSource: "fonte de taxas de câmbio",
   relay: "serviço de envio de e-mails",
   assessor: "serviço antifraude",
+  bookkeeper: "programa de contabilidade",
   connector: "conector",
   authority: "autoridade fiscal",
   staffNote: "nota",
@@ -330,6 +331,16 @@ export const activity: Messages["activity"] = (format, inWords) => ({
     correction === null
       ? `Fatura ${number} pelo Peppol: ${vocabulary.deliveryState[state]}`
       : `${vocabulary.documentKind[correction.kind]} ${correction.number} da fatura ${number} pelo Peppol: ${vocabulary.deliveryState[state]}`,
+  DocumentSubmitted: ({ correction, invoice: number, program }) =>
+    correction === null
+      ? `Fatura ${number} lançada em ${program}`
+      : `${vocabulary.documentKind[correction.kind]} ${correction.number} da fatura ${number} lançada em ${program}`,
+  EarlierDocumentsSubmitted: ({ count, program, since }) =>
+    plural(format.count(count), {
+      one: `${format.number(count)} documento desde ${format.day(since)} enviado para ${program}`,
+      many: `${format.number(count)} de documentos desde ${format.day(since)} enviados para ${program}`,
+      other: `${format.number(count)} documentos desde ${format.day(since)} enviados para ${program}`,
+    }),
   DisputeAnswered: ({ reference, isSubmitted }) =>
     isSubmitted ? `Provas da contestação ${reference} enviadas` : `Provas da contestação ${reference} redigidas`,
   DisputeAccepted: ({ reference }) => `Contestação ${reference} aceita`,

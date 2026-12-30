@@ -147,6 +147,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   rateSource: "source de taux de change",
   relay: "service d’envoi d’e-mails",
   assessor: "service antifraude",
+  bookkeeper: "logiciel de comptabilité",
   connector: "connecteur",
   authority: "administration fiscale",
   staffNote: "note",
@@ -328,6 +329,16 @@ export const activity: Messages["activity"] = (format, inWords) => ({
     correction === null
       ? `Facture ${number} par Peppol : ${vocabulary.deliveryState[state]}`
       : `${vocabulary.documentKind[correction.kind]} ${correction.number} sur la facture ${number} par Peppol : ${vocabulary.deliveryState[state]}`,
+  DocumentSubmitted: ({ correction, invoice: number, program }) =>
+    correction === null
+      ? `Facture ${number} enregistrée dans ${program}`
+      : `${vocabulary.documentKind[correction.kind]} ${correction.number} sur la facture ${number} : enregistrement dans ${program}`,
+  EarlierDocumentsSubmitted: ({ count, program, since }) =>
+    plural(format.count(count), {
+      one: `${format.number(count)} document émis depuis le ${format.day(since)} transmis à ${program}`,
+      many: `${format.number(count)} de documents émis depuis le ${format.day(since)} transmis à ${program}`,
+      other: `${format.number(count)} documents émis depuis le ${format.day(since)} transmis à ${program}`,
+    }),
   DisputeAnswered: ({ reference, isSubmitted }) =>
     isSubmitted ? `Envoi des preuves pour le litige ${reference}` : `Rédaction des preuves pour le litige ${reference}`,
   DisputeAccepted: ({ reference }) => `Abandon du litige ${reference}`,

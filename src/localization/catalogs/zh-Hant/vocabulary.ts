@@ -694,6 +694,7 @@ export const vocabulary: Messages["vocabulary"] = {
     taxRates: "採用公布的稅率",
     costs: "從註冊商讀取網域後綴的成本",
     deliver: "透過 Peppol 送達電子帳單",
+    submit: "向會計軟體傳送單據",
     mail: "寄送郵件",
     mailbox: "讀取信箱",
     file: "接收郵件",
@@ -757,6 +758,11 @@ export const vocabulary: Messages["vocabulary"] = {
     waiting: "等待中",
     transit: "傳送中",
     delivered: "已送達",
+    failed: "失敗",
+  },
+  submissionState: {
+    waiting: "等待中",
+    entered: "已記入",
     failed: "失敗",
   },
   machineAction: {

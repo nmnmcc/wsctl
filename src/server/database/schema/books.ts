@@ -1,14 +1,25 @@
-/** What of the books was handed to an accountant, and what was filed with tax authorities. */
+/** What of the books was handed to an accountant or to their program, and what was filed with tax authorities. */
 import { sql } from "drizzle-orm";
-import { check, index, integer, primaryKey, snakeCase, text, uuid } from "drizzle-orm/pg-core";
+import { check, index, integer, pgEnum, primaryKey, snakeCase, text, unique, uuid } from "drizzle-orm/pg-core";
 import { Schema } from "effect";
 
 import type { Month } from "#domain/CalendarDate";
-import type { AdminId, BookedId, BooksHandoverId, TaxReturnId } from "#domain/Ids";
+import type {
+  AdminId,
+  BookedId,
+  BooksHandoverId,
+  CorrectionId,
+  InvoiceId,
+  SubmissionId,
+  TaxReturnId,
+} from "#domain/Ids";
+import type { BookkeeperName } from "#domain/Modules";
 import { BookAccounts } from "#domain/Settings";
+import { SubmissionState } from "#domain/Submissions";
 import { type ReturnPeriod, TaxFigure, TaxScope } from "#domain/TaxReturns";
 
-import { day, id, instant, json } from "../columns.ts";
+import { address, day, id, instant, json } from "../columns.ts";
+import { corrections, invoices } from "./sales.ts";
 import { admins } from "./system.ts";
 
 /** Entries of a month that were handed over together. */
@@ -38,6 +49,45 @@ export const booksHanded = snakeCase.table(
       .references(() => booksHandovers.id, { onDelete: "cascade" }),
   },
   (t) => [index().on(t.handoverId)],
+);
+
+export const submissionState = pgEnum("submission_state", SubmissionState.literals);
+
+/** A document that a program for accounting is to get, once each. */
+export const submissions = snakeCase.table(
+  "submissions",
+  {
+    /** In the order in which they were issued, or asked for later. */
+    id: id<SubmissionId>(),
+    bookkeeper: text().$type<BookkeeperName>().notNull(),
+    invoiceId: uuid()
+      .$type<InvoiceId>()
+      .notNull()
+      .references(() => invoices.id),
+    /** A credit or debit note of the invoice, or nothing for the invoice itself. */
+    correctionId: uuid()
+      .$type<CorrectionId>()
+      .references(() => corrections.id),
+    state: submissionState().notNull().default("waiting"),
+    /** By what the program knows whoever pays, once it was told of them. The next document of the account names them so. */
+    customer: text(),
+    /** Where people find the document in the program, if that is known. */
+    address: address(),
+    /** When the document came into the books, or was given up. */
+    settledAt: instant(),
+  },
+  (t) => [
+    unique("submissions_once").on(t.bookkeeper, t.invoiceId, t.correctionId).nullsNotDistinct(),
+    index().on(t.invoiceId),
+    index().on(t.correctionId),
+    index().on(t.bookkeeper, t.settledAt),
+    index("submissions_waiting")
+      .on(t.bookkeeper, t.id)
+      .where(sql`${t.state} = 'waiting'`),
+    check("submissions_settled", sql`(${t.state} = 'waiting') = (${t.settledAt} is null)`),
+    check("submissions_customer", sql`${t.state} <> 'entered' or ${t.customer} is not null`),
+    check("submissions_address", sql`${t.address} is null or ${t.state} = 'entered'`),
+  ],
 );
 
 /** The tax returns that the operator files again and again. */

@@ -2,7 +2,7 @@
 import { and, eq, sql, type SQLWrapper } from "drizzle-orm";
 import { Array, DateTime, Effect, Option, String, Struct } from "effect";
 
-import { type DomainId, FailureId, type ServerId, type ServiceId } from "#domain/Ids";
+import { type DomainId, FailureId, type ServerId, type ServiceId, type SubmissionId } from "#domain/Ids";
 import { isBeginning, matterOf, type Job, type Task, taskOf } from "#domain/Job";
 import type {
   AwaitedRetry,
@@ -384,6 +384,12 @@ export const settleSetup = Effect.fn("Failures.settleSetup")(function* (ids: Rea
 export const settleRegistration = Effect.fn("Failures.settleRegistration")(function* (id: DomainId) {
   const writer = yield* Writer;
   yield* writer.delete(failures).where(isRegistration(failures, id));
+});
+
+/** Forgets that programs for accounting did not get some documents, as they are to get them once more. */
+export const settleFor = Effect.fn("Failures.settleFor")(function* (ids: ReadonlyArray<SubmissionId>) {
+  const writer = yield* Writer;
+  yield* writer.delete(failures).where(naming(failures.names, ids));
 });
 
 /** Forgets that a task of wsctl itself came to nothing, as it has been done since. */

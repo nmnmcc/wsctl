@@ -711,6 +711,7 @@ export const vocabulary: Messages["vocabulary"] = {
     taxRates: "Aplicar as alíquotas publicadas",
     costs: "Ler de um registrador os custos das extensões de domínio",
     deliver: "Entregar uma fatura eletrônica pelo Peppol",
+    submit: "Enviar um documento para o programa de contabilidade",
     mail: "Enviar um e-mail",
     mailbox: "Ler uma caixa de e-mail",
     file: "Receber um e-mail",
@@ -775,6 +776,11 @@ export const vocabulary: Messages["vocabulary"] = {
     transit: "A caminho",
     delivered: "Entregue",
     failed: "Falhou",
+  },
+  submissionState: {
+    waiting: "Aguardando",
+    entered: "Lançado",
+    failed: "Com falha",
   },
   machineAction: {
     start: "Iniciar",

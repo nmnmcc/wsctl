@@ -107,6 +107,7 @@ export const campaigns: StaffTexts["campaigns"] = {
     moments: {
       Registered: "注册后的天数",
       Ordered: "订单接受后的天数",
+      Unpaid: "订单仍未付款的天数",
       Renewal: "续费前的天数",
       Ended: "服务结束后的天数",
     },
@@ -116,6 +117,7 @@ export const campaigns: StaffTexts["campaigns"] = {
     when: {
       Registered: (count: Count) => plural(count, { other: `注册后 ${count.text} 天` }),
       Ordered: (count: Count) => plural(count, { other: `下单后 ${count.text} 天` }),
+      Unpaid: (count: Count) => plural(count, { other: `下单 ${count.text} 天后仍未付款` }),
       Renewal: (count: Count) => plural(count, { other: `续期前 ${count.text} 天` }),
       Ended: (count: Count) => plural(count, { other: `服务结束后 ${count.text} 天` }),
     },

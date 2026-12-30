@@ -1,8 +1,11 @@
 /** What wsctl is connected with, whether that works, and what else could be connected. */
 import { assert, layer } from "@effect/vitest";
-import { Array, Effect, Schema, String, Struct } from "effect";
+import { Array, DateTime, Effect, Schema, String, Struct } from "effect";
 import type { Page } from "playwright-core";
 
+import { CalendarDate } from "#domain/CalendarDate";
+import { AccountConnection } from "#domain/Connections";
+import { CustomerId, InvoiceId, SubmissionId } from "#domain/Ids";
 import { WayView } from "#domain/Payments";
 
 import { asked, listenTo, opened, settled, thereAre, wide } from "./person.ts";
@@ -11,6 +14,7 @@ import { at, looks, Office, services } from "./walk.ts";
 const go = (page: Page, address: string) => asked(() => page.goto(at(address), { waitUntil: "networkidle" }));
 const seen = (page: Page, text: string) => asked(() => page.getByText(text, { exact: true }).first().waitFor());
 const count = (page: Page, name: string) => asked(() => page.getByRole("link", { name, exact: true }).count());
+const readConnection = Schema.decodeEffect(Schema.fromJsonString(Schema.toCodecJson(AccountConnection)));
 
 layer(services, { timeout: "2 minutes", excludeTestServices: true })("The connections", (it) => {
   it.effect("are one list, in which each can be tested", () =>
@@ -143,6 +147,94 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The connec
       yield* asked(() => front.waitFor({ state: "detached" }));
       yield* asked(() => page.getByRole("button", { name: "Offer", exact: true }).waitFor());
       assert.notInclude(yield* offers, "GitHub");
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("are programs for accounting too, which say what they have got and are sent earlier documents", () =>
+    Effect.gen(function* () {
+      const page = yield* opened(yield* Office);
+      const problems = listenTo(page);
+      const address = "/admin/connections/bookkeeper/lexware";
+      const response = yield* asked(() => page.request.get(at("/api/staff/connections/bookkeeper/lexware")));
+      const { account } = yield* readConnection(yield* asked(() => response.text()));
+      const now = yield* DateTime.now;
+      const invoiceId = InvoiceId.make("019b3a5e-0000-7000-8000-00000000002a");
+      const known = { id: CustomerId.make("019b3a5e-0000-7000-8000-00000000002b"), name: "Lena Schmidt" };
+      const about = { invoiceId, customer: known, settledAt: now };
+      // The program does not answer here, so only what the server says of it is played.
+      const json = yield* Schema.encodeEffect(Schema.toCodecJson(AccountConnection))({
+        account: { ...account, settings: {} },
+        standing: {
+          state: "good",
+          trouble: null,
+          secretEndsOn: null,
+          days: [
+            { day: CalendarDate.make("2026-12-28"), worked: 0, failed: 0 },
+            { day: CalendarDate.make("2026-12-29"), worked: 3, failed: 1 },
+          ],
+          succeededAt: now,
+          test: null,
+          today: { calls: 4, unanswered: 0 },
+          took: 380,
+          secrets: [],
+          formerUntil: null,
+          funds: null,
+          documents: null,
+          submitted: {
+            waiting: 2,
+            failed: 1,
+            entered: 3,
+            latest: [
+              {
+                ...about,
+                id: SubmissionId.make("019b3a5e-0000-7000-8000-00000000002c"),
+                kind: "credit_note",
+                number: "G-7",
+                state: "entered",
+                address: new URL("https://app.lexware.de/g-7"),
+              },
+              {
+                ...about,
+                id: SubmissionId.make("019b3a5e-0000-7000-8000-00000000002d"),
+                kind: "invoice",
+                number: "R-12",
+                state: "failed",
+                address: null,
+              },
+            ],
+          },
+        },
+      });
+      const sent: Array<unknown> = [];
+      yield* asked(() => page.route("**/api/staff/connections/bookkeeper/lexware", (route) => route.fulfill({ json })));
+      yield* asked(() =>
+        page.route("**/api/staff/bookkeepers/lexware/submissions", (route) => {
+          sent.push(route.request().postDataJSON());
+          return route.fulfill({ json: 2 });
+        }),
+      );
+      yield* asked(() => page.setViewportSize(wide));
+      // The first page comes from the server with what is on it, and any other asks for that.
+      yield* go(page, "/admin/connections/new?kind=bookkeeper");
+      yield* asked(() => page.getByRole("link", { name: "Set up: Lexware Office", exact: true }).click());
+      yield* asked(() => page.getByRole("link", { name: "Invoice R-12", exact: true }).waitFor());
+      const row = page.getByRole("row").filter({ hasText: "Credit note G-7" });
+      const leads = asked(() => row.getByRole("link", { name: "Open in the program: G-7" }).getAttribute("href"));
+      assert.strictEqual(yield* leads, "https://app.lexware.de/g-7");
+      // Nothing but the key is told to it, and that is no configuration.
+      assert.strictEqual(yield* asked(() => page.getByRole("heading", { name: "Configuration" }).count()), 0);
+      const failed = page.locator(".figures > div").filter({ hasText: "Failed" }).getByRole("link");
+      assert.include(yield* asked(() => failed.getAttribute("href")), "/admin/health");
+      yield* looks(page, problems);
+
+      yield* asked(() => page.getByRole("link", { name: "Send earlier documents", exact: true }).click());
+      const front = page.locator("dialog[open]");
+      yield* asked(() => front.getByLabel("Issued since").fill("2026-07-01"));
+      yield* asked(() => front.getByRole("button", { name: "Send documents", exact: true }).click());
+      yield* seen(page, "Sending 2 documents");
+      assert.deepStrictEqual(sent, [{ since: "2026-07-01" }]);
+      yield* asked(() => page.waitForURL(`**${address}`));
       assert.deepStrictEqual(problems, []);
     }).pipe(Effect.scoped),
   );

@@ -700,6 +700,7 @@ export const vocabulary: Messages["vocabulary"] = {
     taxRates: "公表された税率の反映",
     costs: "レジストラからのドメイン拡張子の原価の取得",
     deliver: "Peppol での電子請求書の配信",
+    submit: "会計ソフトへの書類の送信",
     mail: "メールの送信",
     mailbox: "メールボックスの読み込み",
     file: "メールの取り込み",
@@ -763,6 +764,11 @@ export const vocabulary: Messages["vocabulary"] = {
     waiting: "待機中",
     transit: "送信中",
     delivered: "配信済み",
+    failed: "失敗",
+  },
+  submissionState: {
+    waiting: "待機中",
+    entered: "登録済み",
     failed: "失敗",
   },
   machineAction: {

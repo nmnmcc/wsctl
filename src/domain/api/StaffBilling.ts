@@ -75,7 +75,7 @@ import {
 } from "../Invoices.ts";
 import { ActivityEntry } from "../Logs.ts";
 import { MethodLinkInput, MethodLinkView } from "../MethodLinks.ts";
-import { GatewayName } from "../Modules.ts";
+import { BookkeeperName, GatewayName } from "../Modules.ts";
 import { Page } from "../Page.ts";
 import { PaymentLink, StaffPaymentLinkInput } from "../PaymentLinks.ts";
 import {
@@ -106,6 +106,7 @@ import { DeliveryView } from "../Peppol.ts";
 import { UpcomingRenewals } from "../Renewals.ts";
 import { Refusals, some } from "../Several.ts";
 import { InvoiceSimulation, MovedSuspension, MovedSuspensionFilter } from "../Simulation.ts";
+import { EarlierDocuments } from "../Submissions.ts";
 import { OwnTemplateName } from "../Templates.ts";
 import { LinesInput, LinesSum } from "../WrittenLines.ts";
 import { AreaOfStaff, NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
@@ -196,6 +197,17 @@ export class StaffBillingApi extends HttpApiGroup.make("staffBilling")
       success: Schema.Array(DeliveryView),
       error,
     }),
+    /**
+     * Has a program for accounting get the invoices, credit notes and debit notes since a day that it does not have yet, and
+     * those that it did not take. Later ones go there by themselves. Answers how many these are. They go there one after
+     * the other.
+     */
+    HttpApiEndpoint.post("submitEarlier", "/bookkeepers/:bookkeeper/submissions", {
+      params: { bookkeeper: BookkeeperName },
+      payload: EarlierDocuments,
+      success: Schema.Int,
+      error,
+    }).annotate(NeedsOfStaff, "billing.change"),
     /**
      * Changes a draft, or a proforma that is not paid. Answers its ID, which is a new one for a draft that another customer
      * gets.

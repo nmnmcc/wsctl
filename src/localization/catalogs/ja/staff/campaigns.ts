@@ -107,6 +107,7 @@ export const campaigns: StaffTexts["campaigns"] = {
     moments: {
       Registered: "登録からの日数",
       Ordered: "注文の承認からの日数",
+      Unpaid: "未払いの注文からの日数",
       Renewal: "サービス更新までの日数",
       Ended: "サービス終了からの日数",
     },
@@ -116,6 +117,7 @@ export const campaigns: StaffTexts["campaigns"] = {
     when: {
       Registered: (count: Count) => plural(count, { other: `登録の ${count.text} 日後` }),
       Ordered: (count: Count) => plural(count, { other: `注文の ${count.text} 日後` }),
+      Unpaid: (count: Count) => plural(count, { other: `未払いの注文の ${count.text} 日後` }),
       Renewal: (count: Count) => plural(count, { other: `更新の ${count.text} 日前` }),
       Ended: (count: Count) => plural(count, { other: `サービス終了の ${count.text} 日後` }),
     },

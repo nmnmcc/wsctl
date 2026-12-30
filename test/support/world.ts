@@ -129,6 +129,7 @@ import * as Modules from "#server/Modules";
 import type * as AccessPoint from "#server/modules/AccessPoint";
 import type * as Assessor from "#server/modules/Assessor";
 import * as Authority from "#server/modules/Authority";
+import type { Bill, Buyer } from "#server/modules/Bookkeeper";
 import { ExchangeRates } from "#server/modules/ExchangeRates";
 import type * as Gateway from "#server/modules/Gateway";
 import { Http } from "#server/modules/Http";
@@ -290,6 +291,9 @@ export class Outside extends Context.Service<
     readonly balance: Ref.Ref<Cost>;
     /** What a service says of every order about which it is asked. */
     readonly verdict: Ref.Ref<Assessor.Assessment>;
+    /** The buyers whom the program for accounting knows, by the IDs that it gives them, and what it has in its books. */
+    readonly buyers: Ref.Ref<HashMap.HashMap<string, Buyer>>;
+    readonly bills: Ref.Ref<ReadonlyArray<{ readonly bill: Bill; readonly buyer: string }>>;
     /** The tax numbers that the authority knows. */
     readonly taxIds: Ref.Ref<HashSet.HashSet<string>>;
     /** The tax rates that are published. */
@@ -360,6 +364,8 @@ export class Outside extends Context.Service<
       costs: Ref.make<ReadonlyArray<ExtensionCosts>>(priceList),
       balance: Ref.make(cost("100.00")),
       verdict: Ref.make<Assessor.Assessment>(harmless),
+      buyers: Ref.make(HashMap.empty<string, Buyer>()),
+      bills: Ref.make<ReadonlyArray<{ readonly bill: Bill; readonly buyer: string }>>([]),
       taxIds: Ref.make(HashSet.empty<string>()),
       rates: Ref.make(HashMap.empty<CountryCode, Rate.Rate>()),
       exchangeRates: Ref.make(HashMap.make([CurrencyCode.make("EUR"), 1])),
@@ -1111,6 +1117,22 @@ const plugins = Loader.playing(
           from: Email.make("letters@example.com"),
           trial: called(outside, "trial postmark"),
           send: () => Effect.void,
+        },
+      },
+      bookkeeper: {
+        lexware: {
+          trial: asked(outside, "trial lexware"),
+          customer: Effect.fnUntraced(function* (buyer, knownAs) {
+            yield* called(outside, `customer ${buyer.name}`);
+            const id = knownAs ?? `buyer-${HashMap.size(yield* Ref.get(outside.buyers)) + 1}`;
+            yield* Ref.update(outside.buyers, HashMap.set(id, buyer));
+            return id;
+          }),
+          enter: Effect.fnUntraced(function* (bill, buyer) {
+            yield* called(outside, `enter ${bill.number}`);
+            yield* Ref.update(outside.bills, Array.append({ bill, buyer }));
+            return { address: `https://app.lexware.de/${bill.number}` };
+          }),
         },
       },
       assessor: {

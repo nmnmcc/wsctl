@@ -61,6 +61,7 @@
     "@nmnmcc/wsctl-hetzner": "workspace:*",
     "@nmnmcc/wsctl-hmrc": "workspace:*",
     "@nmnmcc/wsctl-interworx": "workspace:*",
+    "@nmnmcc/wsctl-lexware": "workspace:*",
     "@nmnmcc/wsctl-minfraud": "workspace:*",
     "@nmnmcc/wsctl-mollie": "workspace:*",
     "@nmnmcc/wsctl-namecheap": "workspace:*",
