@@ -9,7 +9,7 @@ import type { FailureFilter, FailureView, RetryInput } from "#domain/Logs";
 import type { Matter, RecordId } from "#domain/Matter";
 import type { GatewayName } from "#domain/Modules";
 import { MoneyMoved } from "#domain/MoneyMoved";
-import { pageOf, size } from "#domain/Page";
+import { oneMore, pageOf } from "#domain/Page";
 import type { FailedSetup } from "#domain/Services";
 import { Trouble } from "#domain/Trouble";
 
@@ -195,9 +195,9 @@ const customersOf = Effect.fnUntraced(function* (ids: ReadonlyArray<string>) {
 
 /** The same as `list`, each with whose account it is about, for the list of all logs. */
 export const logged = Effect.fn("Failures.logged")(function* (filter: FailureFilter) {
-  const { entries, isLast } = yield* list(filter);
+  const { entries, next } = yield* list(filter);
   const customerOf = yield* customersOf(Array.flatMap(entries, ({ matter }) => (matter === null ? [] : [matter.id])));
-  return { entries: Array.map(entries, (failure) => ({ ...failure, customer: customerOf(failure.matter) })), isLast };
+  return { entries: Array.map(entries, (failure) => ({ ...failure, customer: customerOf(failure.matter) })), next };
 });
 
 /** One of them, for the page of an entry of any log. */
@@ -473,9 +473,9 @@ export const list = Effect.fn("Failures.list")(function* (filter: FailureFilter)
     ...shown,
     where: { id: after(filter.before), RAW: (failure) => given(isAsked(failure)) },
     orderBy: { id: "desc" },
-    limit: size + 1,
+    limit: oneMore(filter),
   });
-  return pageOf<FailureEntry>(found);
+  return pageOf<FailureEntry>(found, filter);
 });
 
 /** Takes a job off the list. */

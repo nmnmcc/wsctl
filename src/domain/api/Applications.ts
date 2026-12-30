@@ -11,6 +11,7 @@ import {
   ConsentView,
   Onward,
   Question,
+  SignInAsked,
   SignOutAsked,
 } from "../Applications.ts";
 import { ApplicationConnection } from "../Connections.ts";
@@ -47,6 +48,14 @@ export class ConsentsApi extends HttpApiGroup.make("consents")
   )
   .annotate(NeedsOfCustomer, "self")
   .middleware(UserAccess) {}
+
+/** How somebody signs in here because an application asks for it. */
+export class ArrivalsApi extends HttpApiGroup.make("arrivals")
+  .add(
+    /** Which application asks for it, for the page on which they do. */
+    HttpApiEndpoint.get("view", "/consent/application", { query: Question, success: SignInAsked, error }),
+  )
+  .middleware(VisitorAccess) {}
 
 /** How somebody signs out here because an application asks for it. */
 export class PartingsApi extends HttpApiGroup.make("partings")

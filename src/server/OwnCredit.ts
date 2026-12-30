@@ -20,7 +20,7 @@ import {
   reasonsOf,
 } from "#domain/Credit";
 import type { OwnAmount } from "#domain/OwnAmount";
-import { pageOf, size } from "#domain/Page";
+import { oneMore, pageOf } from "#domain/Page";
 import type { Cell } from "#domain/Reports";
 import { creditContents } from "#localization/Cells";
 
@@ -110,7 +110,7 @@ const find = Effect.fnUntraced(function* ({ before, kind, search = "", year }: O
 
 /** How the credit of the account has changed, the latest first. */
 export const list = Effect.fn("OwnCredit.list")(function* (filter: OwnCreditFilter) {
-  return pageOf(yield* find(filter, size + 1));
+  return pageOf(yield* find(filter, oneMore(filter)), filter);
 });
 
 const localized = Effect.fnUntraced(function* (amount: OwnAmount) {

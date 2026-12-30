@@ -4,6 +4,7 @@ import { Array, Option, Schema, String } from "effect";
 import { Address } from "./Address.ts";
 import { TaxIdCheckId } from "./Ids.ts";
 import { AuthorityName } from "./Modules.ts";
+import { inParts } from "./Page.ts";
 import { expects } from "./Problem.ts";
 import { CountryCode, OptionalLine } from "./Text.ts";
 
@@ -148,4 +149,4 @@ export const TaxIdCheck = Schema.Struct({
 });
 export type TaxIdCheck = typeof TaxIdCheck.Type;
 
-export const TaxIdCheckFilter = Schema.Struct({ before: Schema.optionalKey(TaxIdCheckId) });
+export const TaxIdCheckFilter = Schema.Struct(inParts(TaxIdCheckId));

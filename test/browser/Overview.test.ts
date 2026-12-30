@@ -12,6 +12,7 @@ import {
   listenTo,
   narrow,
   obstacles,
+  offTheLine,
   opened,
   settled,
   signIn,
@@ -1089,6 +1090,7 @@ layer(services, {
       const command = page.locator("code", { hasText: "curl" }).locator(".copyable > span").first();
       const [, authorization = "", address = ""] =
         /^curl --header "Authorization: (.+)" (\S+)$/.exec(yield* asked(() => command.innerText())) ?? [];
+      assert.deepStrictEqual(yield* offTheLine(page), []);
       const client = yield* HttpClient.HttpClient;
       assert.strictEqual((yield* client.get(address, { headers: { authorization } })).status, 200);
       const { href } = new URL(at("/api/staff/todos"), address);

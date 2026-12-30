@@ -30,7 +30,7 @@ import { ListedKind, QueueFilter } from "./Workbench.ts";
 
 /** The filter of a list, but for the place where a part of it begins. A search for nothing is no condition. */
 const asking = <Fields extends Schema.Struct.Fields>(fields: Fields) => ({
-  ...Struct.omit(fields, ["before", "search"]),
+  ...Struct.omit(fields, ["before", "limit", "search"]),
   search: Schema.optionalKey(Line),
 });
 

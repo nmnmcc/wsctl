@@ -23,12 +23,13 @@ import {
   ServerId,
   ServiceId,
   TicketId,
+  HeldId,
 } from "./Ids.ts";
 import { Language } from "./Language.ts";
 import { GatewayName, PanelName, RegistrarName, Secret } from "./Modules.ts";
 import { Money } from "./Money.ts";
 import { Network } from "./Network.ts";
-import { ordering } from "./Page.ts";
+import { inParts, ordering } from "./Page.ts";
 import { LinkDays, LinkNote, OtherPayer } from "./PaymentLinks.ts";
 import { PaidBy } from "./Payments.ts";
 import { Named, PlanInOrder, Purchase, Purchases } from "./Purchases.ts";
@@ -592,7 +593,7 @@ const narrowing = {
   /** Part of a number, of a domain, or of the name of a product. */
   search: Schema.optionalKey(OptionalLine),
   /** Only what is for this service or this domain. */
-  about: Schema.optionalKey(Schema.Union([ServiceId, DomainId])),
+  about: Schema.optionalKey(HeldId),
   /** The first and the last day on which it was placed. */
   from: Schema.optionalKey(CalendarDate),
   until: Schema.optionalKey(CalendarDate),
@@ -602,7 +603,7 @@ const narrowing = {
 export const OrderSelection = Schema.Struct(narrowing);
 export type OrderSelection = typeof OrderSelection.Type;
 
-export const OrderFilter = Schema.Struct({ ...narrowing, before: Schema.optionalKey(OrderId) });
+export const OrderFilter = Schema.Struct({ ...narrowing, ...inParts(OrderId) });
 export type OrderFilter = typeof OrderFilter.Type;
 
 /** The orders of customers in the order that staff ask for. */
@@ -651,7 +652,7 @@ export type OrderCounts = typeof OrderCounts.Type;
 
 /** Which orders a file is about: those that staff have chosen, or all that match. */
 export const OrdersInFile = Schema.Struct({
-  ...Struct.omit(StaffOrderFilter.fields, ["before", "order"]),
+  ...Struct.omit(StaffOrderFilter.fields, ["before", "limit", "order"]),
   orders: Schema.optionalKey(some(OrderId)),
 });
 export type OrdersInFile = typeof OrdersInFile.Type;

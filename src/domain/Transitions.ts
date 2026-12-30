@@ -2,7 +2,7 @@
  * What becomes of services because somebody has asked for it: they get another plan, term or other options, or they end.
  * Both are in one list, by the day on which it happens.
  */
-import { Schema } from "effect";
+import { Schema, Struct } from "effect";
 
 import { CalendarDate } from "./CalendarDate.ts";
 import { Cycle } from "./Cycle.ts";
@@ -110,7 +110,7 @@ export const TransitionFilter = Schema.Struct({
   state: Schema.optionalKey(TransitionPart),
   /** Only what happened in so many days until today, and all that is still to come. */
   days: Schema.optionalKey(TransitionSpan),
-  before: TransitionOrder.fields.before,
+  ...Struct.pick(TransitionOrder.fields, ["before", "limit"]),
 });
 export type TransitionFilter = typeof TransitionFilter.Type;
 

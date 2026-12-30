@@ -31,6 +31,9 @@ const steps = "wsctl plugins install && wsctl migrate && systemctl restart wsctl
 /** The part that tells more about one of them. */
 const more = "plugin";
 
+/** Whether whoever runs the installation has added it. */
+const isAdded = ({ source }: PluginView) => source !== "bundled";
+
 /** How often it and what it brings have failed lately. */
 const failuresOf = ({ hearing, modules }: PluginView) =>
   Array.reduce([hearing, ...modules], 0, (sum, { failures }) => sum + failures);
@@ -90,6 +93,9 @@ export const Plugins = Html.component({
           : name;
       const typeOf = (plugin: PluginView) => format.list(Array.map(broughtBy(plugin), (kind) => own.kind[kind]));
 
+      /** What of its kind something is, as several of them can have one name. */
+      const kindAs = (kind: string) => h.span.class("faint").children(` ${kind}`);
+
       const TurnOnOff = (plugin: PluginView) => {
         const { enabled, name } = plugin;
         const label = nameOf(plugin);
@@ -126,7 +132,10 @@ export const Plugins = Html.component({
                     ...Array.map(modules, ({ kind, label, name: module }) =>
                       h.li
                         .key(`${kind}:${module}`)
-                        .children(h.a.attr("href", modulePlace[kind](module).href).children(words.translate(label))),
+                        .children(
+                          h.a.attr("href", modulePlace[kind](module).href).children(words.translate(label)),
+                          kindAs(own.kind[kind]),
+                        ),
                     ),
                     ...Array.map(reports, ({ name: report, title }) =>
                       h.li
@@ -137,6 +146,7 @@ export const Plugins = Html.component({
                                 .attr("href", StaffRoute.Report.href({ params: { name: report } }))
                                 .children(words.translate(title))
                             : words.translate(title),
+                          kindAs(own.kind.report),
                         ),
                     ),
                   ),
@@ -189,6 +199,7 @@ export const Plugins = Html.component({
             Head(h, { title: page.title(h.h1) }),
             Loaded(h, words, h.queries.plugins, ({ plugins, remains }) => {
               const on = Array.filter(plugins, ({ enabled }) => enabled);
+              const added = Array.filter(plugins, isAdded);
               const behind = Array.filter(plugins, ({ newer }) => newer !== null);
               const chosen = Array.findFirst(plugins, ({ name }) => name === open);
               return h.div.class("stack stack-l").children(
@@ -199,6 +210,16 @@ export const Plugins = Html.component({
                     href: StaffRoute.Plugins.href(),
                     isCurrent: only === undefined,
                   },
+                  ...(Array.isReadonlyArrayNonEmpty(added)
+                    ? [
+                        {
+                          label: own.added,
+                          count: format.number(added.length),
+                          href: StaffRoute.Plugins.href({ search: { only: "added" } }),
+                          isCurrent: only === "added",
+                        },
+                      ]
+                    : []),
                   {
                     label: own.on,
                     count: format.number(on.length),
@@ -216,11 +237,12 @@ export const Plugins = Html.component({
                       ]
                     : []),
                 ]),
+                Option.match(chosen, { onNone: () => null, onSome: About }),
                 Table(h, words, {
                   rows: pipe(
-                    only === "on" ? on : only === "behind" ? behind : plugins,
-                    // Those that failed lately come first.
-                    Array.sortWith((plugin) => (failuresOf(plugin) > 0 ? 0 : 1), Order.Number),
+                    { all: plugins, added, on, behind }[only ?? "all"],
+                    // Those that failed lately come first, and then those that were added.
+                    Array.sortWith((plugin) => (failuresOf(plugin) > 0 ? 0 : isAdded(plugin) ? 1 : 2), Order.Number),
                   ),
                   key: ({ name }) => name,
                   current: open,
@@ -258,7 +280,6 @@ export const Plugins = Html.component({
                     { name: null, cell: TurnOnOff },
                   ],
                 }),
-                Option.match(chosen, { onNone: () => null, onSome: About }),
                 Array.isReadonlyArrayNonEmpty(remains) &&
                   Part(
                     h,

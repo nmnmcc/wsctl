@@ -7,7 +7,7 @@ import { Array, DateTime, Duration, Effect, Equal, flow, Option, Record, Schema,
 
 import type { AdminId } from "#domain/Ids";
 import { isWithin } from "#domain/Network";
-import { pageOf, size } from "#domain/Page";
+import { oneMore, pageOf } from "#domain/Page";
 import { departmentsIn, misfits } from "#domain/Settings";
 import {
   type GuardedPublication,
@@ -381,14 +381,21 @@ const newestFirst = {
 } as const;
 
 /** All versions, the newest first. */
-export const versions = Effect.fn("Settings.versions")(function* ({ before }: typeof SettingsVersionFilter.Type) {
+export const versions = Effect.fn("Settings.versions")(function* ({
+  before,
+  limit,
+}: typeof SettingsVersionFilter.Type) {
   const { read } = yield* Database;
   const found = yield* read.query.settingVersions.findMany({
     ...newestFirst,
     ...(before === undefined ? {} : { where: { number: { lt: before } } }),
-    limit: size + 1,
+    limit: oneMore({ limit }),
   });
-  return pageOf(Array.map(found, versionOf));
+  const { entries, next } = pageOf(
+    Array.map(found, (version) => ({ id: version.number, version: versionOf(version) })),
+    { limit },
+  );
+  return { entries: Array.map(entries, Struct.get("version")), next };
 });
 
 /** The version that holds now. */

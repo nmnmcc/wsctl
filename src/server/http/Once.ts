@@ -6,7 +6,7 @@
  * them get the answer of the first.
  */
 import { and, eq, sql } from "drizzle-orm";
-import { Array, Context, Effect, Exit, Predicate, Redacted, Schedule, Schema, String, type Types } from "effect";
+import { Array, Context, Effect, Exit, Predicate, Redacted, Schedule, Schema, String } from "effect";
 import { Digest, SecureRandom } from "effect/crypto";
 import { Cookies, HttpServerRequest, HttpServerResponse } from "effect/http";
 import { HttpApiError } from "effect/http-api";
@@ -15,7 +15,7 @@ import { Denial, Refused, Reused } from "#domain/Errors";
 
 import { Database, Writer } from "../database/Database.ts";
 import { keptCalls } from "../database/schema/index.ts";
-import { Claim, first } from "../Operation.ts";
+import { Claim, first, unclaimed } from "../Operation.ts";
 import { isSame } from "../security/Sameness.ts";
 import * as Tokens from "../security/Tokens.ts";
 import { Vault } from "../security/Vault.ts";
@@ -103,10 +103,7 @@ type Services = Database | Digest.Digest | SecureRandom.SecureRandom | Vault;
 export const once = Effect.map(
   Effect.map(Effect.context<Services>(), Context.pick(Database, Digest.Digest, SecureRandom.SecureRandom, Vault)),
   (services) =>
-    <R>(
-      somebody: Redacted.Redacted,
-      httpEffect: Effect.Effect<HttpServerResponse.HttpServerResponse, Types.unhandled, R>,
-    ) =>
+    <E, R>(somebody: Redacted.Redacted, httpEffect: Effect.Effect<HttpServerResponse.HttpServerResponse, E, R>) =>
       Effect.gen(function* () {
         const key = yield* keyOf;
         // A body that cannot be read is refused by the call itself.
@@ -163,7 +160,7 @@ export const once = Effect.map(
           );
 
         return yield* httpEffect.pipe(
-          Effect.provideService(Claim, claim),
+          Effect.provideService(Claim, { ...unclaimed, begun: claim }),
           Effect.tap((response) =>
             Effect.flatMap(
               Effect.promise(() => HttpServerResponse.toWeb(response).arrayBuffer()),

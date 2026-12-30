@@ -46,7 +46,7 @@ import { type BankDetails, isIban } from "#domain/Electronic";
 import type { AffiliateId, CommissionId, CustomerId, ServiceId } from "#domain/Ids";
 import { convert, type Money } from "#domain/Money";
 import { inDefault } from "#domain/OwnAmount";
-import { pageOf, size } from "#domain/Page";
+import { oneMore, pageOf } from "#domain/Page";
 import { endingOf } from "#domain/Payouts";
 import type { Named } from "#domain/Purchases";
 import type { Settings } from "#domain/Settings";
@@ -362,7 +362,7 @@ const select = Effect.fnUntraced(function* ({
     },
     extras: sums(today),
     orderBy: { id: "desc" },
-    limit: size + 1,
+    limit: oneMore(filter),
   });
 });
 type Found = Effect.Success<ReturnType<typeof select>>[number];
@@ -401,7 +401,10 @@ const entryOf = (
 export const staffList = Effect.fn("Affiliates.staffList")(function* (filter: AffiliateFilter) {
   const { settings } = yield* Office;
   const own = yield* OwnAccount.paying(settings);
-  return pageOf(Array.map(yield* select(filter), (found) => entryOf(found, settings, own)));
+  return pageOf(
+    Array.map(yield* select(filter), (found) => entryOf(found, settings, own)),
+    filter,
+  );
 });
 
 /** What all of them have earned, in each currency, and how many can be paid. */
@@ -607,8 +610,8 @@ const selectCommissions = Effect.fnUntraced(function* (
 /** What the account has earned, the latest first. */
 export const commissionList = Effect.fn("Affiliates.commissionList")(function* (filter: CommissionFilter) {
   const { customer } = yield* Account;
-  const found = yield* selectCommissions({ customerId: customer.id }, filter, size + 1);
-  return pageOf(Array.map(found, Struct.get("entry")));
+  const found = yield* selectCommissions({ customerId: customer.id }, filter, oneMore(filter));
+  return pageOf(Array.map(found, Struct.get("entry")), filter);
 });
 
 /** All that the account has ever earned, the latest first. */
@@ -622,19 +625,19 @@ export const staffCommissionList = Effect.fn("Affiliates.staffCommissionList")(f
   id: AffiliateId,
   filter: CommissionFilter,
 ) {
-  return pageOf(Array.map(yield* selectCommissions({ id }, filter, size + 1), Struct.get("details")));
+  return pageOf(Array.map(yield* selectCommissions({ id }, filter, oneMore(filter)), Struct.get("details")), filter);
 });
 
 const selectPayouts = Effect.fnUntraced(function* (
   affiliate: { readonly id?: AffiliateId; readonly customerId?: CustomerId },
-  { before }: PayoutFilter,
+  { before, limit }: PayoutFilter,
 ) {
   const { read } = yield* Database;
   const found = yield* read.query.payouts.findMany({
     where: { id: after(before), affiliate: { id: given(affiliate.id), customerId: given(affiliate.customerId) } },
     with: { affiliate: { columns: {}, with: { customer: ofCustomer } } },
     orderBy: { id: "desc" },
-    limit: size + 1,
+    limit: oneMore({ limit }),
   });
   return pageOf(
     Array.map(found, ({ affiliate: { customer }, amount, id, paidOn, reference }): PayoutEntry => ({
@@ -643,6 +646,7 @@ const selectPayouts = Effect.fnUntraced(function* (
       reference,
       paidOn,
     })),
+    { limit },
   );
 });
 
@@ -658,7 +662,7 @@ export const staffPayoutList = Effect.fn("Affiliates.staffPayoutList")((id: Affi
 );
 
 /** What was bought through an affiliate, the latest first, and what it has brought them. */
-export const brought = Effect.fn("Affiliates.brought")(function* (id: AffiliateId, { before }: BroughtFilter) {
+export const brought = Effect.fn("Affiliates.brought")(function* (id: AffiliateId, { before, limit }: BroughtFilter) {
   const { read } = yield* Database;
   const { commissions } = tables;
   const found = yield* read.query.referrals.findMany({
@@ -681,7 +685,7 @@ export const brought = Effect.fn("Affiliates.brought")(function* (id: AffiliateI
         ),
     },
     orderBy: { id: "desc" },
-    limit: size + 1,
+    limit: oneMore({ limit }),
   });
   return pageOf(
     Array.map(found, ({ affiliate, commission, createdAt, id: referralId, payments, service }): BroughtEntry => ({
@@ -697,6 +701,7 @@ export const brought = Effect.fn("Affiliates.brought")(function* (id: AffiliateI
       commission: { amount: commission, currency: affiliate.customer.money },
       createdAt,
     })),
+    { limit },
   );
 });
 

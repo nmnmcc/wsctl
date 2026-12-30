@@ -4,6 +4,7 @@ import { Schema } from "effect";
 import { CustomerCountsFilter, HeldProducts } from "./Accounts.ts";
 import { CustomerId } from "./Ids.ts";
 import { Money } from "./Money.ts";
+import { inParts } from "./Page.ts";
 import { Phone } from "./Phone.ts";
 import { CustomerName } from "./Reference.ts";
 import { CurrencyCode, Email } from "./Text.ts";
@@ -66,7 +67,7 @@ export const DuplicateFilter = Schema.Struct({
   trait: Schema.optionalKey(DuplicateTrait),
   /** Those that staff ignore, in place of all others. */
   state: Schema.optionalKey(Schema.Literal("ignored")),
-  before: Schema.optionalKey(DuplicatePlace),
+  ...inParts(DuplicatePlace),
 });
 export type DuplicateFilter = typeof DuplicateFilter.Type;
 

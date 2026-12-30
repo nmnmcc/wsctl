@@ -7,7 +7,7 @@ import { NotFound } from "#domain/Errors";
 import type { CustomerId, EmailLogId } from "#domain/Ids";
 import type { MailFilter } from "#domain/Mail";
 import { isOpen, type MessageName, purposeOf } from "#domain/Message";
-import { pageOf, size } from "#domain/Page";
+import { oneMore, pageOf } from "#domain/Page";
 import type { Email } from "#domain/Text";
 import { AccountMailKind, OwnMailKind } from "#domain/Vocabulary";
 
@@ -58,7 +58,7 @@ const kind = sql<OwnMailKind>`${emailLogs.kind}`;
  * it, and otherwise as the first of them did.
  */
 export const list = Effect.fn("OwnMails.list")(function* (
-  { before, kind: wanted, recipient, search, year }: MailFilter,
+  { before, kind: wanted, limit, recipient, search, year }: MailFilter,
   session: CustomerSession,
 ) {
   const { read } = yield* Database;
@@ -66,7 +66,7 @@ export const list = Effect.fn("OwnMails.list")(function* (
   const inYear = yield* yearOf;
   const id = sql<EmailLogId>`(array_agg(${emailLogs.id} order by ${emailLogs.id}))[1]`;
   const pattern = containing(search ?? "");
-  const { entries, isLast } = pageOf(
+  const { entries, next } = pageOf(
     yield* read
       .select({
         id,
@@ -93,12 +93,13 @@ export const list = Effect.fn("OwnMails.list")(function* (
         ),
       )
       .orderBy(desc(id))
-      .limit(size + 1),
+      .limit(oneMore({ limit })),
+    { limit },
   );
   const standing = yield* standingOf(Array.map(entries, Struct.get("matter")), session);
   return {
     entries: Array.map(entries, ({ matter, ...entry }) => ({ ...entry, about: standing(matter) })),
-    isLast,
+    next,
   };
 });
 

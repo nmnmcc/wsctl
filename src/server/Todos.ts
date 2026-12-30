@@ -8,7 +8,7 @@ import { NotFound, Refused } from "#domain/Errors";
 import type { ActivityId, AdminId, TodoId, TodoStepId } from "#domain/Ids";
 import { DomainLeft, isHandWork } from "#domain/Job";
 import { RelatedKind } from "#domain/Matter";
-import { pageOf, size } from "#domain/Page";
+import { oneMore, pageOf } from "#domain/Page";
 import { grants } from "#domain/Permission";
 import { needsOfHit } from "#domain/Search";
 import type { Colleague } from "#domain/Support";
@@ -118,8 +118,8 @@ const shown = Effect.fnUntraced(function* (found: ReadonlyArray<Found>) {
   }));
 });
 
-/** Nobody has more to do than fits on one page, so that all of it can be ordered by day. */
-const most = 1000;
+/** What has no day comes after all that has one. */
+const placeOf = ({ dueOn, id }: Pick<typeof todos, "dueOn" | "id">) => sql`coalesce(${dueOn}, 'infinity'), ${id}`;
 
 /** Which to-dos somebody asks for, of those that they see. */
 const askedFor = Effect.fnUntraced(function* (filter: Omit<TodoFilter, "before">) {
@@ -146,27 +146,26 @@ const askedFor = Effect.fnUntraced(function* (filter: Omit<TodoFilter, "before">
   };
 });
 
+/** A part of what is open, with what is due first, or of what was done, with the latest first. */
 export const list = Effect.fn("Todos.list")(function* ({ before, ...filter }: TodoFilter) {
   const { read } = yield* Database;
   const where = yield* askedFor(filter);
-  if (filter.state === "done") {
-    const { entries, isLast } = pageOf(
-      yield* read.query.todos.findMany({
-        ...ofTodo,
-        where: { ...where, id: after(before) },
-        orderBy: { id: "desc" },
-        limit: size + 1,
-      }),
-    );
-    return { entries: yield* shown(entries), isLast };
-  }
+  const isBehind = (todo: typeof todos) =>
+    before === undefined
+      ? undefined
+      : sql`(${placeOf(todo)}) > (select ${placeOf(todos)} from ${todos} where ${eq(todos.id, before)})`;
   const found = yield* read.query.todos.findMany({
     ...ofTodo,
-    where,
-    orderBy: { dueOn: "asc", id: "asc" },
-    limit: most,
+    ...(filter.state === "done"
+      ? { where: { ...where, id: after(before) }, orderBy: { id: "desc" } }
+      : {
+          where: { ...where, AND: [...where.AND, { RAW: (todo: typeof todos) => given(isBehind(todo)) }] },
+          orderBy: { dueOn: "asc", id: "asc" },
+        }),
+    limit: oneMore(filter),
   });
-  return { entries: yield* shown(found), isLast: true };
+  const { entries, next } = pageOf(found, filter);
+  return { entries: yield* shown(entries), next };
 });
 
 /** Those that were written down last. */

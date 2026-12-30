@@ -57,11 +57,10 @@ export const MovedSuspensions = Html.component({
       const { setup, titles } = texts;
       const own = setup.settings.flow;
       const { common } = words.messages;
-      const { entries, isLast } = Option.getOrElse(AsyncResult.value(h.queries.moved), () => ({
+      const { entries, next } = Option.getOrElse(AsyncResult.value(h.queries.moved), () => ({
         entries: [],
-        isLast: true,
+        next: null,
       }));
-      const next = isLast ? Option.none() : Option.map(Array.last(entries), ({ id }) => id);
       return (
         h.div
           .class("card")
@@ -95,7 +94,7 @@ export const MovedSuspensions = Html.component({
                   },
                 ],
               }),
-              (Array.isReadonlyArrayNonEmpty(model) || Option.isSome(next)) &&
+              (Array.isReadonlyArrayNonEmpty(model) || next !== null) &&
                 h.nav
                   .class("pager")
                   .attr("aria-label", common.pages.label)
@@ -106,11 +105,13 @@ export const MovedSuspensions = Html.component({
                       isOff: Array.isReadonlyArrayEmpty(model),
                       onPress: Message.Back(),
                     }),
-                    Option.match(next, {
-                      onNone: () => IconButton(h, { label: common.pages.next, icon: "right", isOff: true }),
-                      onSome: (after) =>
-                        IconButton(h, { label: common.pages.next, icon: "right", onPress: Message.Onward({ after }) }),
-                    }),
+                    next === null
+                      ? IconButton(h, { label: common.pages.next, icon: "right", isOff: true })
+                      : IconButton(h, {
+                          label: common.pages.next,
+                          icon: "right",
+                          onPress: Message.Onward({ after: next }),
+                        }),
                   ),
             ),
           )

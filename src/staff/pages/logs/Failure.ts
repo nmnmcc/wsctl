@@ -309,7 +309,7 @@ export const Failure = Html.component({
       return LoadedPage(h, words, h.queries.failure, (failure) => {
         const { createdAt, customer, id, matter, order, server, task, tries, trouble } = failure;
         const name = workName({ texts, words }, failure);
-        const about = objectName(texts, failure);
+        const about = objectName({ texts, words }, failure);
         const page = matter === null ? null : pageOf(matter);
         const mayChange = visit.may("settings.change");
         const serviceId = setupOf(failure);

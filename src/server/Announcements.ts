@@ -19,7 +19,7 @@ import {
 import { NotFound } from "#domain/Errors";
 import type { AnnouncementId } from "#domain/Ids";
 import type { Language } from "#domain/Language";
-import { pageOf, size } from "#domain/Page";
+import { oneMore, pageOf } from "#domain/Page";
 import type { Permission } from "#domain/Permission";
 import type { PriceChange } from "#domain/PriceChanges";
 import type { Translated } from "#domain/Translated";
@@ -372,9 +372,9 @@ export const list = Effect.fn("Announcements.list")(function* ({ before, ...filt
     where: { AND: [after(before), ...(yield* isMeant(filter))] },
     with: detailed,
     orderBy: latestFirst,
-    limit: size + 1,
+    limit: oneMore(filter),
   });
-  const page = pageOf(found);
+  const page = pageOf(found, filter);
   const stateOf = yield* publicationOf;
   const subjectViews = yield* aboutThem(Array.flatMap(page.entries, withSubject));
   return {
@@ -458,15 +458,15 @@ const seen = Effect.fnUntraced(function* (language: Language) {
 /** The news that a reader sees in a place, the latest first. */
 export const shown = Effect.fn("Announcements.shown")(function* (
   reader: Reader,
-  { before, month, place = "page" }: AnnouncementFilter & { readonly place?: NewsPlace } = {},
+  { before, limit, month, place = "page" }: AnnouncementFilter & { readonly place?: NewsPlace } = {},
 ) {
   const { read } = yield* Database;
   const found = yield* read.query.announcements.findMany({
     where: { AND: [yield* shownTo(reader), shownIn(place), after(before), yield* inMonth(month)] },
     orderBy: latestFirst,
-    limit: size + 1,
+    limit: oneMore({ limit }),
   });
-  return pageOf(Array.map(dated(found), yield* seen(reader.language)));
+  return pageOf(Array.map(dated(found), yield* seen(reader.language)), { limit });
 });
 
 /** The months with news that a reader sees, the latest first. */

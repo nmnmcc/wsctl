@@ -5,12 +5,15 @@ import { createServer } from "node:http";
 import { NodeHttpServer } from "@effect/platform-node";
 import { assert, layer } from "@effect/vitest";
 import { ne } from "drizzle-orm";
-import { Array, Effect, FileSystem, Layer, Path, pipe, Redacted, String } from "effect";
+import { Array, Effect, FileSystem, Layer, Path, pipe, Record, Redacted, String } from "effect";
 import { HttpServer } from "effect/http";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
 
 import * as Amount from "#domain/Amount";
+import { Share } from "#domain/Rate";
+import { GroupTerms } from "#domain/Terms";
 import { CurrencyCode } from "#domain/Text";
+import * as Accounts from "#server/Accounts";
 import * as Categories from "#server/Categories";
 import * as Currencies from "#server/Currencies";
 import { Writer } from "#server/database/Database";
@@ -98,6 +101,13 @@ layer(services, { buildPerTest: true })("The samples of the guides", (test) => {
           version: World.version,
         }),
       );
+      const groupId = yield* operation(
+        Accounts.addGroup({
+          name: "Resellers",
+          discount: Share.make(0),
+          ...Record.map(GroupTerms.fields, () => false),
+        }),
+      );
       const { key } = yield* operation(
         Staff.addKey(yield* addAdmin("Ada"), { description: "Shop", permissions: ["all"], networks: [], days: null }),
       );
@@ -134,6 +144,7 @@ layer(services, { buildPerTest: true })("The samples of the guides", (test) => {
             KEY: Redacted.value(key),
             PRODUCT: productId,
             DOWNLOAD: downloadId,
+            GROUP: groupId,
             SERVICE: service?.id ?? "",
           },
         }),

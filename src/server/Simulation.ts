@@ -5,7 +5,7 @@
 import { Array, Effect, HashMap, Option, Order, Stream, Struct } from "effect";
 
 import type { InvoiceId } from "#domain/Ids";
-import { pageOf, size } from "#domain/Page";
+import { oneMore, pageOf } from "#domain/Page";
 import type { InvoiceSimulation, MovedSuspension, MovedSuspensionFilter } from "#domain/Simulation";
 
 import * as Ahead from "./Ahead.ts";
@@ -90,13 +90,14 @@ export const movedBetween = (
 /** The invoices whose services the draft, or an older version, would have suspended on another day, the newest first. */
 export const movedSuspensions = Effect.fn("Simulation.movedSuspensions")(function* ({
   before,
+  limit,
   version,
 }: MovedSuspensionFilter) {
   const { read } = yield* Database;
   const { drafted, now } = yield* both;
   const other = version === undefined ? drafted : (yield* Settings.version(version)).values;
   const moved = yield* movedBetween({ now: now.suspendAfter, next: other.suspendAfter }, { before }).pipe(
-    Stream.take(size + 1),
+    Stream.take(oneMore({ limit })),
     Stream.runCollect,
   );
 
@@ -118,6 +119,7 @@ export const movedSuspensions = Effect.fn("Simulation.movedSuspensions")(functio
         })),
       ),
     ),
+    { limit },
   );
 });
 

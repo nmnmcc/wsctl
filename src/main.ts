@@ -25,6 +25,7 @@ import * as Asking from "#cli/Asking";
 import * as Ending from "#cli/Ending";
 import { doctor, status } from "#cli/Examining";
 import * as Importing from "#cli/Importing";
+import * as PluginReport from "#cli/Plugins";
 import { reseal } from "#cli/Resealing";
 import { migrate, rollback } from "#cli/Updating";
 import { work } from "#cli/Working";
@@ -290,17 +291,7 @@ const receive = Command.make("receive", {}, () =>
 /** Says of each plugin whether it loads, and why not. With one that does not, wsctl would not start. */
 const pluginsReport = Effect.gen(function* () {
   const found = Loader.found(yield* Installed.all);
-  yield* Effect.forEach(found, ({ name, origin, problems, source, version }) =>
-    Console.log(
-      Array.join(
-        [
-          `${name} ${version} (${source}, ${origin}): ${Array.isReadonlyArrayEmpty(problems) ? "loads" : "cannot be loaded"}`,
-          ...Array.map(problems, (problem) => `  ${problem}`),
-        ],
-        "\n",
-      ),
-    ),
-  );
+  yield* Effect.forEach(PluginReport.reportOf(found), (line) => Console.log(line));
   return Array.some(found, ({ problems }) => Array.isReadonlyArrayNonEmpty(problems))
     ? yield* new Ending.Ended({ code: Ending.codes.configuration })
     : undefined;

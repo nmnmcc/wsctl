@@ -21,6 +21,7 @@ import { RecordId } from "./Matter.ts";
 import { MistakeEntry } from "./Mistakes.ts";
 import { Money } from "./Money.ts";
 import { OrderState } from "./Orders.ts";
+import { inParts, partOf } from "./Page.ts";
 import type { Permission } from "./Permission.ts";
 import { ProjectStatus } from "./Projects.ts";
 import { CustomerName, InvoiceName, OrderName, ServiceName } from "./Reference.ts";
@@ -230,7 +231,7 @@ export type SearchPlace = typeof SearchPlace.Type;
 export const SearchFilter = Schema.Struct({
   q: Search.fields.q,
   kind: Schema.optionalKey(HitKind),
-  before: Schema.optionalKey(SearchPlace),
+  ...inParts(SearchPlace),
 });
 export type SearchFilter = typeof SearchFilter.Type;
 
@@ -241,13 +242,13 @@ export const mostOfKind = 1000;
 export const SearchList = Schema.Struct({
   /** How many there are of each kind of which there are any, whatever kind is asked for. */
   counts: Schema.Array(Schema.Struct({ kind: HitKind, count: Schema.Int })),
-  entries: Schema.Array(
+  ...partOf(
     Schema.Struct({
       hit: Hit,
       /** When something was last done with it or, for a customer, with anything of theirs. */
       changedAt: Schema.DateTimeUtc,
     }),
-  ),
-  next: Schema.NullOr(SearchPlace),
+    SearchPlace,
+  ).fields,
 });
 export type SearchList = typeof SearchList.Type;

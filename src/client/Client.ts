@@ -16,10 +16,9 @@ import {
   Schedule,
   Schema,
   String,
-  Struct,
 } from "effect";
 import { Digest, SecureRandom } from "effect/crypto";
-import { FetchHttpClient, HttpClient, HttpClientRequest } from "effect/http";
+import { FetchHttpClient, HttpClient, HttpClientError, HttpClientRequest, type HttpClientResponse } from "effect/http";
 import { HttpApi, HttpApiClient, type HttpApiEndpoint, type HttpApiGroup, type HttpApiSchema } from "effect/http-api";
 
 import { proving, work } from "#components/Proving";
@@ -73,20 +72,37 @@ const OwnKey = Context.Reference<string | null>("wsctl/client/OwnKey", { default
  */
 export const once = (key: string) => Effect.provideService(OwnKey, key);
 
+/** The version of what the caller has read and is about to change, if it says so. */
+const Basis = Context.Reference<string | null>("wsctl/client/Basis", { defaultValue: () => null });
+
+/**
+ * Has a call change something only if that is still as the program has read it, and fail with `Outdated` otherwise. It takes the
+ * answer with which that was read. A call gives it beside the value with `responseMode: "decoded-and-response"`.
+ */
+export const unlessChangedSince = ({ headers }: HttpClientResponse.HttpClientResponse) =>
+  // An answer without a version is none that could be compared. The empty one is that of nothing.
+  Effect.provideService(Basis, headers["etag"] ?? '""');
+
 const repeatable = "idempotency-key";
 
-/** Shows the key to the part of wsctl that knows it, and has each change done once. */
+const replacing = ["PUT", "PATCH", "DELETE"];
+
+/** Shows the key to the part of wsctl that knows it, and has each change done once, and on what it is based on. */
 const asStaff = (key: Redacted.Redacted, newKey: Effect.Effect<string>) =>
-  HttpClient.mapRequestEffect((request) => {
-    if (!String.startsWith("/api/staff/")(request.url)) return Effect.succeed(request);
-    const known = HttpClientRequest.bearerToken(request, key);
-    return request.method === "POST"
-      ? Effect.map(
-          Effect.filterOrElse(OwnKey, Predicate.isNotNull, () => newKey),
-          (id) => HttpClientRequest.setHeader(known, repeatable, id),
-        )
-      : Effect.succeed(known);
-  });
+  HttpClient.mapRequestEffect((request) =>
+    Effect.gen(function* () {
+      if (!String.startsWith("/api/staff/")(request.url)) return request;
+      const known = HttpClientRequest.bearerToken(request, key);
+      const basis = Array.contains(replacing, request.method) ? yield* Basis : null;
+      if (request.method !== "POST" && basis === null) return known;
+      const id = (yield* OwnKey) ?? (yield* newKey);
+      return HttpClientRequest.setHeaders(known, {
+        [repeatable]: id,
+        // Sent again, it would meet its own change. The key says that it is the same one.
+        ...(basis === null ? {} : { "if-match": basis }),
+      });
+    }),
+  );
 
 const isRepeatable = ({ headers, method }: HttpClientRequest.HttpClientRequest): boolean =>
   method !== "POST" || headers[repeatable] !== undefined;
@@ -105,6 +121,25 @@ const patiently = (client: HttpClient.HttpClient): HttpClient.HttpClient => {
   const patient = HttpClient.retryTransient(client, patience);
   return HttpClient.transform(client, (sent, request) => (isRepeatable(request) ? patient.execute(request) : sent));
 };
+
+/**
+ * Whether it may be wsctl that has answered. It never answers with a page, and says in JSON what it does not do. Whoever stands
+ * in front of it and says that it is away for a moment is no other address.
+ */
+const isFromWsctl = ({ headers, status }: HttpClientResponse.HttpClientResponse): boolean => {
+  const type = headers["content-type"] ?? "";
+  return (
+    status >= 500 || (status < 300 ? !String.startsWith("text/html")(type) : /^application\/(?:\S+\+)?json/.test(type))
+  );
+};
+
+/** Says so where another program than wsctl has answered, as the address is the first thing that goes wrong. */
+const onlyFrom = (url: string) =>
+  HttpClient.filterOrFail(isFromWsctl, (response) => {
+    const description = `No wsctl answers at ${url}. The address has to be what WSCTL_URL says there, with its path.`;
+    const reason = new HttpClientError.StatusCodeError({ request: response.request, response, description });
+    return new HttpClientError.HttpClientError({ reason });
+  });
 
 /** wsctl gives its own puzzles to programs. Those of other services are for people. */
 const solving = (digest: Digest.Digest["Service"]) =>
@@ -207,19 +242,11 @@ export const form = <G extends string, E extends string>(
     return data;
   });
 
-/** A part of a list. Lists that people put in order say where the next one begins, and all others whether it is the last. */
-type Part =
-  | { readonly entries: ReadonlyArray<unknown>; readonly next: unknown }
-  | { readonly entries: ReadonlyArray<{ readonly id: unknown }>; readonly isLast: boolean };
-
-/** What the query for the next part has besides. */
-type From<Answer extends Part> = {
-  readonly before: Answer extends { readonly next: infer Place }
-    ? Exclude<Place, null>
-    : Answer["entries"][number] extends { readonly id: infer Id }
-      ? Id
-      : never;
-};
+/** A part of a list, which says where the next one begins, or that it is the last. */
+interface Part<Entry, Place> {
+  readonly entries: ReadonlyArray<Entry>;
+  readonly next: Place | null;
+}
 
 /**
  * Reads a part of a list for `Stream.paginate`: its entries, and what the query for the next part has besides, if there is one.
@@ -235,32 +262,27 @@ type From<Answer extends Part> = {
  * // Two parts of a list, as a call answers with them.
  * const ask = ({ before }: { readonly before?: string }) =>
  *   Effect.succeed(
- *     before === undefined
- *       ? { entries: [{ id: "INV-3" }, { id: "INV-2" }], isLast: false }
- *       : { entries: [{ id: "INV-1" }], isLast: true },
+ *     before === undefined ? { entries: ["INV-3", "INV-2"], next: "INV-2" } : { entries: ["INV-1"], next: null },
  *   );
  *
  * const all = Stream.paginate({}, (from: { readonly before?: string }) => Effect.map(ask(from), Client.part));
  *
- * deepStrictEqual(Effect.runSync(Stream.runCollect(all)), [{ id: "INV-3" }, { id: "INV-2" }, { id: "INV-1" }]);
+ * deepStrictEqual(Effect.runSync(Stream.runCollect(all)), ["INV-3", "INV-2", "INV-1"]);
  * ```
  */
-export function part<Answer extends Part>(answer: Answer): readonly [Answer["entries"], Option.Option<From<Answer>>];
-export function part(answer: Part): readonly [ReadonlyArray<unknown>, Option.Option<{ readonly before: unknown }>] {
-  const before =
-    "next" in answer
-      ? Option.fromNullishOr(answer.next)
-      : answer.isLast
-        ? Option.none()
-        : Option.map(Array.last(answer.entries), Struct.get("id"));
-  return [answer.entries, Option.map(before, (place) => ({ before: place }))];
-}
+export const part = <Entry, Place>({
+  entries,
+  next,
+}: Part<Entry, Place>): readonly [ReadonlyArray<Entry>, Option.Option<{ readonly before: Place }>] => [
+  entries,
+  Option.map(Option.fromNullOr(next), (before) => ({ before })),
+];
 
 /** A client that sends with `fetch`. */
 export const make = ({ key, url }: Options): Effect.Effect<Client> =>
   Effect.gen(function* () {
     const { uuidV4 } = yield* SecureRandom.SecureRandom;
-    const client = (yield* HttpClient.HttpClient).pipe(patiently, solving(yield* Digest.Digest));
+    const client = (yield* HttpClient.HttpClient).pipe(patiently, onlyFrom(`${url}`), solving(yield* Digest.Digest));
     const calls = yield* HttpApiClient.makeWith(Api, {
       httpClient: (key === undefined ? client : asStaff(key, uuidV4())(client)).pipe(
         HttpClient.mapRequest(HttpClientRequest.prependUrl(`${url}`)),

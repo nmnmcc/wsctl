@@ -1005,6 +1005,7 @@ export const setup: StaffTexts["setup"] = {
     updateTo: (version: string): string => `Auf ${version} aktualisieren`,
     unfit: "Braucht eine andere Version von wsctl",
     packed: "Paket",
+    added: "Hinzugefügt",
     brings: "Umfang",
     hears: "Ereignisse",
     failedAt: "Letzter Fehler",

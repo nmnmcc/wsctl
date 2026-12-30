@@ -20,7 +20,7 @@ import type { ActivityEntry, CallAttempt, ModuleLogEntry, TimelineFilter } from 
 import { lineOf } from "#domain/Markdown";
 import type { LogFilter, RecordId } from "#domain/Matter";
 import type { MistakeEntry } from "#domain/Mistakes";
-import { pageOf, size } from "#domain/Page";
+import { oneMore, pageOf, size } from "#domain/Page";
 
 import { Database } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
@@ -123,7 +123,7 @@ const ofTickets = Effect.fnUntraced(function* (entries: ReadonlyArray<ActivityEn
 
 /** What can be asked of what was done. */
 type ActivityFilter = LogFilter &
-  Pick<TimelineFilter, "actor" | "adminId" | "area" | "before" | "event" | "network" | "program">;
+  Pick<TimelineFilter, "actor" | "adminId" | "area" | "before" | "limit" | "event" | "network" | "program">;
 
 /** Whether something that was done is among these. */
 export const isAmong =
@@ -187,9 +187,9 @@ export const activities = Effect.fn("Logs.activities")(function* ({ before, ...f
       id: since(ActivityId, before),
       RAW: (logged) => given(isMeant(logged)),
     },
-    limit: size + 1,
+    limit: oneMore(filter),
   });
-  return pageOf(yield* ofTickets(Array.map(found, entryOf)));
+  return pageOf(yield* ofTickets(Array.map(found, entryOf)), filter);
 });
 
 /** One thing that was done. It is not there for a reader who is not told of it. */
@@ -240,7 +240,7 @@ export const ofCall = {
 
 /** What panels, registrars and processors were asked, the latest first. */
 export const calls = Effect.fn("Logs.calls")(function* (
-  filter: LogFilter & Pick<TimelineFilter, "before" | "module" | "only">,
+  filter: LogFilter & Pick<TimelineFilter, "before" | "limit" | "module" | "only">,
 ) {
   const { read } = yield* Database;
   const { before, module, only } = filter;
@@ -254,9 +254,9 @@ export const calls = Effect.fn("Logs.calls")(function* (
       RAW: (kept) => given(isMeant(kept, joined(kept.action, kept.request, kept.response))),
     },
     orderBy: { id: "desc" },
-    limit: size + 1,
+    limit: oneMore(filter),
   });
-  return pageOf(found);
+  return pageOf(found, filter);
 });
 
 /** So many times before and after a call are told that the same was asked, and so much of what was said against it. */
@@ -314,7 +314,9 @@ export const callOf = Effect.fn("Logs.callOf")(function* (entryId: RecordId) {
 });
 
 /** At what wsctl itself has failed, the latest first. */
-export const mistakes = Effect.fn("Logs.mistakes")(function* (filter: LogFilter & Pick<TimelineFilter, "before">) {
+export const mistakes = Effect.fn("Logs.mistakes")(function* (
+  filter: LogFilter & Pick<TimelineFilter, "before" | "limit">,
+) {
   const { read } = yield* Database;
   const isMeant = yield* inLog(filter);
   const found: ReadonlyArray<MistakeEntry> = yield* read.query.mistakes.findMany({
@@ -330,9 +332,9 @@ export const mistakes = Effect.fn("Logs.mistakes")(function* (filter: LogFilter 
         ),
     },
     orderBy: { id: "desc" },
-    limit: size + 1,
+    limit: oneMore(filter),
   });
-  return pageOf(found);
+  return pageOf(found, filter);
 });
 
 /** One time that wsctl has failed, and how often it did at the same address. */

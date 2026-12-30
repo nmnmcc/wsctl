@@ -18,7 +18,7 @@ import type {
 } from "#domain/Invoices";
 import type { GatewayName } from "#domain/Modules";
 import type { Money } from "#domain/Money";
-import { pageOf, size } from "#domain/Page";
+import { type InParts, oneMore, pageOf } from "#domain/Page";
 import { kindOf, type OfferedWay, type WaysToPay } from "#domain/Payments";
 import { divided } from "#domain/Quotes";
 import * as Rate from "#domain/Rate";
@@ -277,15 +277,15 @@ const viewOf = Effect.fnUntraced(function* (invoice: Found) {
 });
 
 /** What has happened to an invoice, the latest first, with each attempt to pay it. */
-export const log = Effect.fn("Billing.log")(function* (id: InvoiceId, before?: ActivityId) {
+export const log = Effect.fn("Billing.log")(function* (id: InvoiceId, { before, limit }: InParts<ActivityId> = {}) {
   const { read } = yield* Database;
   yield* asked(read.query.invoices.findFirst({ where: { id }, columns: { id: true } }));
   const found = yield* read.query.activities.findMany({
     ...Logs.entry,
     where: { id: after(before), RAW: ({ names }) => naming(names, [id]) },
-    limit: size + 1,
+    limit: oneMore({ limit }),
   });
-  return pageOf(Array.map(found, Logs.entryOf));
+  return pageOf(Array.map(found, Logs.entryOf), { limit });
 });
 
 /** An invoice of the account as it is written. */

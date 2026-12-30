@@ -185,21 +185,17 @@ const askedOf = Effect.fnUntraced(function* ({ day, ...asked }: Pick<DoneFilter,
 });
 
 /** What the staff did on a day, the latest first, of what the one who asks may see. */
-export const list = Effect.fn("Done.list")(function* ({ before, event, ...asked }: DoneFilter) {
-  const filter = yield* askedOf(asked);
+export const list = Effect.fn("Done.list")(function* (asked: DoneFilter) {
+  const filter = yield* askedOf(Struct.pick(asked, ["adminId", "day", "search"]));
   const isTold = yield* told;
-  const { entries, isLast } = yield* Logs.activities(
-    {
-      ...filter,
-      ...(event === undefined ? {} : { event }),
-      ...(before === undefined ? {} : { before: ActivityId.make(before) }),
-    },
+  const { entries, next } = yield* Logs.activities(
+    { ...filter, ...Struct.pick(asked, ["before", "event", "limit"]) },
     isTold,
   );
   const ids = Array.map(yield* reversible(entries), Struct.get("id"));
   return {
     entries: Array.map(entries, (entry) => ({ ...entry, canUndo: Array.contains(ids, entry.id) })),
-    isLast,
+    next,
     events: Array.flatMap(yield* Logs.events(filter, isTold), ({ count, event: each }) =>
       isEvent(each) ? [{ event: each, count }] : [],
     ),

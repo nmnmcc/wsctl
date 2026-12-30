@@ -7,7 +7,7 @@ import { Api } from "#domain/api/Api";
 import * as Access from "./Access.ts";
 import { AccountLive, OwnershipLive } from "./Account.ts";
 import { AffiliateLinksLive, AffiliateLive, StaffAffiliatesLive } from "./Affiliates.ts";
-import { ApplicationsLive, ConsentsLive, PartingsLive } from "./Applications.ts";
+import { ApplicationsLive, ArrivalsLive, ConsentsLive, PartingsLive } from "./Applications.ts";
 import { BackupsLive } from "./Backups.ts";
 import { BankLive } from "./Bank.ts";
 import { BillingLive, StaffBillingLive } from "./Billing.ts";
@@ -141,6 +141,7 @@ export const layer = HttpApiBuilder.layer(Api).pipe(
     ElsewhereLive,
     IdentityProvidersLive,
     ConsentsLive,
+    ArrivalsLive,
     PartingsLive,
     ApplicationsLive,
     CustomerNotesLive,

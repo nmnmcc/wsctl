@@ -86,12 +86,9 @@ const told = Effect.fnUntraced(function* (part: ReadonlyArray<Held.Held>) {
   );
 });
 
-export const list = Effect.fn("OwnProducts.list")(function* (
-  session: CustomerSession,
-  { before, ...selection }: OwnProductFilter,
-) {
-  const { entries, isLast } = Held.partAfter(yield* select(session, selection), before);
-  return { entries: yield* told(entries), isLast };
+export const list = Effect.fn("OwnProducts.list")(function* (session: CustomerSession, filter: OwnProductFilter) {
+  const { entries, next } = Held.partAfter(yield* select(session, filter), filter);
+  return { entries: yield* told(entries), next };
 });
 
 /** Nobody is asked to look for what they were suspected of. */

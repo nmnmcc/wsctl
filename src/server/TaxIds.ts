@@ -9,7 +9,7 @@ import { Array, Cache, Context, DateTime, Duration, Effect, Exit, Layer, Option,
 import * as CalendarDate from "#domain/CalendarDate";
 import type { CustomerId } from "#domain/Ids";
 import type { AuthorityName } from "#domain/Modules";
-import { pageOf, size } from "#domain/Page";
+import { oneMore, pageOf } from "#domain/Page";
 import * as TaxId from "#domain/TaxId";
 import type { Taxed, TaxStanding } from "#domain/TaxRules";
 
@@ -78,16 +78,16 @@ export const standing = Effect.gen(function* () {
 }).pipe(Effect.withSpan("TaxIds.standing"));
 
 /** The answers about the numbers that the account has had, the latest first. */
-export const list = Effect.fn("TaxIds.list")(function* ({ before }: typeof TaxId.TaxIdCheckFilter.Type) {
+export const list = Effect.fn("TaxIds.list")(function* ({ before, limit }: typeof TaxId.TaxIdCheckFilter.Type) {
   const { read } = yield* Database;
   const { customer } = yield* Account;
   const found = yield* read.query.taxIdChecks.findMany({
     columns: { customerId: false },
     where: { id: after(before), customerId: customer.id },
     orderBy: { id: "desc" },
-    limit: size + 1,
+    limit: oneMore({ limit }),
   });
-  return pageOf<TaxId.TaxIdCheck>(found);
+  return pageOf<TaxId.TaxIdCheck>(found, { limit });
 });
 
 /** Keeps an answer, and tells the customer if the number is not valid any more or never was. */

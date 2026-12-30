@@ -69,7 +69,7 @@ export const ContentLive = HttpApiBuilder.group(Api, "content", (handlers) =>
     downloadView: ({ params, query }) =>
       forReader(query.language, (reader) => inquiry(Downloads.view(params.id, reader))),
     downloadVersions: ({ params, query }) =>
-      forReader(query.language, (reader) => inquiry(Downloads.versionsFor(params.id, reader, query.before))),
+      forReader(query.language, (reader) => inquiry(Downloads.versionsFor(params.id, reader, query))),
     downloadFeed: ({ params, query }) =>
       forProgram(query.language, ({ language }) => inquiry(Feeds.versions(params.id, language))),
     download: ({ params, query }) =>
@@ -84,8 +84,7 @@ export const ContentLive = HttpApiBuilder.group(Api, "content", (handlers) =>
       ),
     picture: ({ params }) => Effect.flatMap(inquiry(Pictures.sending(params.id)), picture),
     networkIssues: ({ query }) => forReader(query.language, (reader) => inquiry(Network.openIssues(reader))),
-    pastNetworkIssues: ({ query }) =>
-      forReader(query.language, (reader) => inquiry(Network.pastIssues(reader, query.before))),
+    pastNetworkIssues: ({ query }) => forReader(query.language, (reader) => inquiry(Network.pastIssues(reader, query))),
     networkIssue: ({ params, query }) =>
       forReader(query.language, (reader) => inquiry(Network.issue(params.id, reader))),
     issueNotices: ({ query }) => forReader(query.language, (reader) => inquiry(Network.notices(reader))),
@@ -134,7 +133,7 @@ export const StaffContentLive = HttpApiBuilder.group(Api, "staffContent", (handl
     downloadFile: ({ params, query }) =>
       Effect.map(inquiry(DownloadVersions.sendingOwn(params.id, query.version)), download),
     editDownload: ({ params, payload }) => operation(Downloads.edit(params.id, payload)),
-    downloadVersions: ({ params, query }) => inquiry(DownloadVersions.records(params.id, query.before)),
+    downloadVersions: ({ params, query }) => inquiry(DownloadVersions.records(params.id, query)),
     addDownloadVersion: ({ params, payload }) =>
       keeping(payload, (input, [file]) => DownloadVersions.add(params.id, input, file), "downloads"),
     editDownloadVersion: ({ params, payload }) => operation(DownloadVersions.edit(params.id, params.version, payload)),

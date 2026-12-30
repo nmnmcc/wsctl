@@ -274,6 +274,7 @@ describe("The contract", () => {
       "elsewhere.newcomer",
       "elsewhere.register",
       "elsewhere.order",
+      "arrivals.view",
       "partings.view",
       "calendarPrograms.calendar",
     ]);

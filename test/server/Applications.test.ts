@@ -50,8 +50,15 @@ const bodyOf =
       Schema.decodeUnknownEffect(Schema.toCodecJson(schema)),
     );
 
-const ProtocolError = Schema.Struct({ error: Schema.String });
+const ProtocolError = Schema.Struct({ error: Schema.String, error_description: Schema.String });
 const errorOf = (response: Response) => Effect.map(bodyOf(ProtocolError)(response), ({ error }) => error);
+
+/** The word of the standard, and what is said of it in the characters that the standard allows. */
+const said = (response: Response) =>
+  Effect.map(bodyOf(ProtocolError)(response), ({ error, error_description }) => {
+    assert.match(error_description, /^[ !#-[\]-~]+$/);
+    return `${error}: ${error_description}`;
+  });
 
 const where = (response: Response) => new URL(response.headers.get("location") ?? "");
 
@@ -205,6 +212,11 @@ layer(Layer.merge(World.layer, HttpServer.layerServices), { buildPerTest: true }
           Applications.question(request, person.id, yield* DateTime.now),
         );
         World.isWith(question, { name: "Forum", isAllowed: false, isShown: true });
+        // The page for signing in says it to a stranger.
+        assert.deepStrictEqual(yield* inquiry(Applications.arrival(request)), {
+          name: "Forum",
+          address: question.address,
+        });
 
         const { url } = yield* allowing(person, first);
         const back = new URL(url);
@@ -266,6 +278,57 @@ layer(Layer.merge(World.layer, HttpServer.layerServices), { buildPerTest: true }
           yield* wrong({ ...redeemed(elsewhere), redirect_uri: "https://forum.example/" }),
           "invalid_grant",
         );
+      }),
+    );
+
+    test.effect("says in English what is wrong with what an application sends", () =>
+      Effect.gen(function* () {
+        const { asked, clientId, exchange, person, secret } = yield* forum;
+        const authorization = basic(clientId, Redacted.value(secret));
+        const wrong = (fields: Readonly<Record<string, string>>, shown?: string) =>
+          Effect.flatMap(exchange(fields, shown), said);
+        const fresh = Effect.gen(function* () {
+          return redeemed(yield* allowed(person, yield* asked({ prompt: "consent" })));
+        });
+
+        const inJson = yield* ask("/oauth/token", {
+          method: "POST",
+          body: "{}",
+          headers: { "content-type": "application/json", authorization },
+        });
+        assert.match(yield* said(inJson), /^invalid_request: .*application\/x-www-form-urlencoded/);
+        assert.match(yield* Effect.flatMap(post("/oauth/token", {}), said), /^invalid_request: .*client_id/);
+        assert.match(yield* wrong({}), /^invalid_request: .*grant_type/);
+        assert.match(yield* wrong({ grant_type: "password" }), /^unsupported_grant_type: .*authorization_code/);
+        assert.match(yield* wrong({ grant_type: "authorization_code" }), /^invalid_request: .*code/);
+        assert.match(yield* wrong(yield* fresh, "guessed"), /^invalid_client: .*secret/);
+
+        assert.match(yield* wrong(redeemed("nothing")), /^invalid_grant: There is no such code/);
+        assert.match(yield* wrong({ ...(yield* fresh), code_verifier: challenge }), /^invalid_grant: code_verifier/);
+        const address = { redirect_uri: "https://forum.example/" };
+        assert.match(yield* wrong({ ...(yield* fresh), ...address }), /^invalid_grant: redirect_uri/);
+        const once = yield* fresh;
+        assert.strictEqual((yield* exchange(once)).status, 200);
+        assert.match(yield* wrong(once), /^invalid_grant: The code was used/);
+        const late = yield* fresh;
+        yield* TestClock.adjust(Duration.minutes(3));
+        assert.match(yield* wrong(late), /^invalid_grant: The code is over/);
+
+        assert.match(yield* wrong({ grant_type: "refresh_token", refresh_token: "nothing" }), /^invalid_grant: /);
+        assert.match(
+          yield* Effect.flatMap(post("/oauth/revoke", {}, { authorization }), said),
+          /^invalid_request: .*token/,
+        );
+        assert.match(yield* Effect.flatMap(ask("/oauth/userinfo"), said), /^invalid_token: /);
+
+        const back = Effect.fnUntraced(function* (more: Readonly<Record<string, string>>) {
+          const { searchParams } = where(yield* asked(more));
+          return `${searchParams.get("error")}: ${searchParams.get("error_description")}`;
+        });
+        assert.match(yield* back({ response_type: "token" }), /^unsupported_response_type: .*code/);
+        assert.match(yield* back({ code_challenge_method: "plain" }), /^invalid_request: .*S256/);
+        assert.match(yield* back({ max_age: "soon" }), /^invalid_request: max_age/);
+        assert.match(yield* back({ prompt: "none login" }), /^invalid_request: prompt/);
       }),
     );
 
@@ -392,6 +455,7 @@ layer(Layer.merge(World.layer, HttpServer.layerServices), { buildPerTest: true }
         assert.isTrue(Exit.isFailure(yield* Effect.exit(inquiry(Applications.deny(request)))));
         const now = yield* DateTime.now;
         assert.isTrue(Exit.isFailure(yield* Effect.exit(inquiry(Applications.question(request, person.id, now)))));
+        assert.isTrue(Exit.isFailure(yield* Effect.exit(inquiry(Applications.arrival(request)))));
       }),
     );
 

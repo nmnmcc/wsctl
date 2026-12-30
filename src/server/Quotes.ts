@@ -11,7 +11,7 @@ import { NotFound, Refused } from "#domain/Errors";
 import type { CustomerId, OrderId, QuoteId } from "#domain/Ids";
 import type { Currency } from "#domain/Money";
 import type { OrderToQuote } from "#domain/Orders";
-import { pageOf, size } from "#domain/Page";
+import { type InParts, oneMore, pageOf } from "#domain/Page";
 import {
   amountOf,
   type Deposit,
@@ -933,8 +933,7 @@ const reckoned = Effect.fnUntraced(function* <Filter extends QuoteCountsFilter>(
 });
 
 /** Which quotes are wanted. */
-interface Wanted extends Omit<Asked, "before"> {
-  readonly before?: QuoteId | undefined;
+interface Wanted extends Omit<Asked, "before">, InParts<QuoteId> {
   readonly stages: ReadonlyArray<QuoteStage>;
   /** Whether their last day has passed, if that matters. */
   readonly isExpired?: boolean | undefined;
@@ -942,7 +941,7 @@ interface Wanted extends Omit<Asked, "before"> {
   readonly year?: string | undefined;
 }
 
-const select = Effect.fnUntraced(function* ({ before, isExpired, stages, year, ...filter }: Wanted, most = size + 1) {
+const select = Effect.fnUntraced(function* ({ before, isExpired, stages, year, ...filter }: Wanted) {
   const { read } = yield* Database;
   const { settings, today } = yield* Office;
   const inYear = yield* yearOf;
@@ -966,7 +965,7 @@ const select = Effect.fnUntraced(function* ({ before, isExpired, stages, year, .
     },
     with: { ...ofTotal, depositInvoice: true },
     orderBy: { id: "desc" },
-    limit: most,
+    limit: oneMore(filter),
   });
   return yield* Effect.forEach(found, ({ askedAt, customer, money, prospect, sentAt, ...quote }) =>
     Effect.map(sideOf({ customer, money, prospect }), (side) => ({
@@ -997,6 +996,7 @@ export const staffList = Effect.fn("Quotes.staffList")(function* ({ stage, ...fi
         }),
       ),
     ),
+    filter,
   );
 });
 
@@ -1090,6 +1090,7 @@ export const list = Effect.fn("Quotes.list")(function* ({ state, ...filter }: Ow
         invoices: invoicesOf(quote),
       })),
     ),
+    filter,
   );
 });
 

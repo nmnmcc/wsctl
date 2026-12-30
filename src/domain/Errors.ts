@@ -526,6 +526,13 @@ export class Reused extends Schema.TaggedError<Reused, { readonly brand: unique 
   override readonly [ErrorReporter.ignore] = true;
 }
 
+/** Somebody has changed what a call is about since whoever calls has read it. */
+export class Outdated extends Schema.TaggedError<Outdated, { readonly brand: unique symbol }>()("Outdated", spoken, {
+  httpApiStatus: 412,
+}) {
+  override readonly [ErrorReporter.ignore] = true;
+}
+
 /** What was asked for does not exist or belongs to someone else. Nobody can tell the two apart. */
 export class NotFound extends Schema.TaggedError<NotFound, { readonly brand: unique symbol }>()(
   "NotFound",
@@ -645,6 +652,7 @@ export class TooMany extends Schema.TaggedError<TooMany, { readonly brand: uniqu
 export const Denial = Schema.Union([
   Refused,
   Reused,
+  Outdated,
   NotFound,
   Unauthorized,
   Unproven,

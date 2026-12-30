@@ -455,8 +455,8 @@ layer(World.layer, { buildPerTest: true })("The record of charges", (test) => {
       yield* World.addPayMethod(id, "card");
       const [, card] = yield* inquiry(ofAccount(id)(Payments.methods));
       yield* Payments.pay({ customerId: id, id: invoice.id }, (yield* known(Effect.succeed(card))).id);
-      const { entries, isLast } = yield* chargesOf(id);
-      assert.isTrue(isLast);
+      const { entries, next } = yield* chargesOf(id);
+      assert.isNull(next);
       assert.deepStrictEqual(
         Array.map(entries, ({ isOwed, status }) => [status, isOwed]),
         [

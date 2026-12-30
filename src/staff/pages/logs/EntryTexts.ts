@@ -7,7 +7,7 @@ import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 import { moduleName } from "#localization/Cells";
 
 import { senderNameIn, subjectIn } from "./IncomingParts.ts";
-import { workName } from "./TroubleText.ts";
+import { deedName, workName } from "./TroubleText.ts";
 
 interface Reads {
   readonly words: LogWords;
@@ -19,7 +19,7 @@ export const entryName = ({ texts, words }: Reads) =>
   TimelineEntry.match({
     Activity: ({ activity }) => activityText(words, activity),
     Call: ({ action, module, server }) =>
-      texts.logs.failures.about(server?.name ?? moduleName(module, words.naming), action),
+      texts.logs.failures.about(server?.name ?? moduleName(module, words.naming), deedName(texts, action)),
     Mail: ({ subject }) => subject,
     Incoming: (mail) => subjectIn(texts, mail),
     Failure: (failure) => workName({ texts, words }, failure),

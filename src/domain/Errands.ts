@@ -6,6 +6,7 @@ import { Schema, SchemaIssue } from "effect";
 
 import { HistoryEntry } from "./History.ts";
 import { ActivityId, ContactId, ErrandId } from "./Ids.ts";
+import { inParts } from "./Page.ts";
 import { TicketNumber } from "./Support.ts";
 import { OptionalLine } from "./Text.ts";
 
@@ -47,5 +48,5 @@ export const OwnErrand = Schema.Struct({
 export type OwnErrand = typeof OwnErrand.Type;
 
 /** Which part of the errands: the first, or what comes after one. */
-export const OwnErrands = Schema.Struct({ before: Schema.optionalKey(ErrandId) });
+export const OwnErrands = Schema.Struct(inParts(ErrandId));
 export type OwnErrands = typeof OwnErrands.Type;

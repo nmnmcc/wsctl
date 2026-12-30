@@ -162,19 +162,27 @@ export const Health = Schema.Struct({
 });
 export type Health = typeof Health.Type;
 
-/** The changes that made the tables what they are. */
-export const Migrations = Schema.Struct({
+/** The changes that made some of the tables what they are. */
+const Applied = Schema.Struct({
   applied: Schema.Int,
   /** The names of those that came with this version, and that the database still lacks. */
   pending: Schema.Array(Schema.String),
   /** The names of those that the database has, and that only a newer version knows. */
   unknown: Schema.Array(Schema.String),
 });
+export type Applied = typeof Applied.Type;
+
+/** The same of all tables, and what they say of plugins. */
+export const Migrations = Schema.Struct({
+  ...Applied.fields,
+  /** What plugins have brought that is not there any more, and of which nobody has decided yet what becomes of it. */
+  gone: Schema.Array(Schema.String),
+});
 export type Migrations = typeof Migrations.Type;
 
-/** Whether the tables are as this version knows them. */
-export const areCurrent = ({ pending, unknown }: Migrations): boolean =>
-  Array.isReadonlyArrayEmpty(pending) && Array.isReadonlyArrayEmpty(unknown);
+/** Whether the tables are as this version and its plugins know them. */
+export const areCurrent = ({ gone, pending, unknown }: Migrations): boolean =>
+  Array.isReadonlyArrayEmpty([...gone, ...pending, ...unknown]);
 
 const Installed = Schema.Struct({ program: Program, migrations: Migrations });
 

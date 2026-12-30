@@ -4,7 +4,8 @@ import { Schema } from "effect";
 import { CalendarDate } from "./CalendarDate.ts";
 import { DomainEntry } from "./Domains.ts";
 import { HoldingsOrder } from "./Holdings.ts";
-import { DomainId, ProductId, ServiceId } from "./Ids.ts";
+import { HeldId, ProductId } from "./Ids.ts";
+import { inParts } from "./Page.ts";
 import { ProductName } from "./Reference.ts";
 import { OwnServiceEntry } from "./Services.ts";
 import { Extension, OptionalLine } from "./Text.ts";
@@ -43,7 +44,7 @@ export type OwnProductSelection = typeof OwnProductSelection.Type;
 
 export const OwnProductFilter = Schema.Struct({
   ...narrowing,
-  before: Schema.optionalKey(Schema.Union([ServiceId, DomainId])),
+  ...inParts(HeldId),
 });
 export type OwnProductFilter = typeof OwnProductFilter.Type;
 

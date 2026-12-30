@@ -28,9 +28,15 @@ export const ConsentsLive = HttpApiBuilder.group(Api, "consents", (handlers) =>
   }),
 );
 
+// What a question says of the program that asks is sealed, and good for some minutes only. So neither answer is kept.
+export const ArrivalsLive = HttpApiBuilder.group(Api, "arrivals", (handlers) =>
+  handlers.handleAll({
+    view: ({ query }) => Effect.andThen(beyond, inquiry(Applications.arrival(query.request))),
+  }),
+);
+
 export const PartingsLive = HttpApiBuilder.group(Api, "partings", (handlers) =>
   handlers.handleAll({
-    // What it says of the program that asks is sealed, and good for some minutes only.
     view: ({ query }) => Effect.andThen(beyond, inquiry(Applications.parting(query.request))),
   }),
 );

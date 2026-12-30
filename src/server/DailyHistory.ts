@@ -18,7 +18,7 @@ import {
   type DailyTaskHistory,
 } from "#domain/DailyWork";
 import type { CustomerId, DailyEntryId, DailyRunId, DomainId, InvoiceId, OrderId, ServiceId } from "#domain/Ids";
-import { pageOf, size } from "#domain/Page";
+import { oneMore, pageOf, size } from "#domain/Page";
 
 import { Database } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
@@ -178,16 +178,19 @@ const runOf = (found: Found, counts: ReadonlyArray<DailyCount>): DailyRun => ({
 });
 
 /** Each time that it was done or ordered, the latest first. */
-export const runs = Effect.fn("DailyHistory.runs")(function* ({ before }: DailyFilter) {
+export const runs = Effect.fn("DailyHistory.runs")(function* ({ before, limit }: DailyFilter) {
   const { read } = yield* Database;
   const found = yield* read.query.dailyRuns.findMany({
     ...ofRun,
     where: { id: after(before) },
     orderBy: { id: "desc" },
-    limit: size + 1,
+    limit: oneMore({ limit }),
   });
   const tallies = yield* tallied(Array.map(found, Struct.get("id")));
-  return pageOf(Array.map(found, (one) => runOf(one, countsOf(tallies, one.id))));
+  return pageOf(
+    Array.map(found, (one) => runOf(one, countsOf(tallies, one.id))),
+    { limit },
+  );
 });
 
 /** How many days are told of one by one. */
@@ -284,7 +287,7 @@ const ofEntry = {
   with: ofSubject,
 } as const;
 
-const entriesOf = Effect.fnUntraced(function* (runId: DailyRunId, { before, only, task }: DailyEntryFilter) {
+const entriesOf = Effect.fnUntraced(function* (runId: DailyRunId, { before, limit, only, task }: DailyEntryFilter) {
   const { read } = yield* Database;
   return yield* read.query.dailyEntries.findMany({
     ...ofEntry,
@@ -295,7 +298,7 @@ const entriesOf = Effect.fnUntraced(function* (runId: DailyRunId, { before, only
       ...(only === undefined ? {} : { trouble: { isNotNull: true } }),
     },
     orderBy: { id: "desc" },
-    limit: size + 1,
+    limit: oneMore({ limit }),
   });
 });
 type Entry = Effect.Success<ReturnType<typeof entriesOf>>[number];
@@ -464,7 +467,10 @@ export const report = Effect.fn("DailyHistory.report")(function* (id: DailyRunId
   );
   return {
     ...(yield* summary(id)),
-    entries: pageOf(Array.map(found, (entry) => entryOf(entry, tries))),
+    entries: pageOf(
+      Array.map(found, (entry) => entryOf(entry, tries)),
+      filter,
+    ),
   } satisfies DailyReport;
 });
 

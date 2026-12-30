@@ -29,7 +29,7 @@ import { isAcceptedType } from "#domain/Files";
 import type { CustomerId, DisputeId, InvoiceId, TransactionId } from "#domain/Ids";
 import type { GatewayName } from "#domain/Modules";
 import type { Money } from "#domain/Money";
-import { size } from "#domain/Page";
+import { oneMore } from "#domain/Page";
 import { type CustomerName, InvoiceName } from "#domain/Reference";
 import { activityText } from "#localization/ActivityText";
 
@@ -304,7 +304,7 @@ export const list = Effect.fn("Disputes.list")(function* (filter: DisputeFilter)
       .from(disputes)
       .where(and(yield* meant(filter), order.where))
       .orderBy(...order.orderBy)
-      .limit(size + 1),
+      .limit(oneMore(filter)),
   );
   const found = yield* read.query.disputes.findMany({
     where: { id: { in: Array.map(entries, Struct.get("id")) } },

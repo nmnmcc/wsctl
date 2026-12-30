@@ -6,6 +6,7 @@ import {
   blankSettings,
   canHave,
   fieldsOf,
+  ModuleName,
   ModuleSettings,
   openOf,
   planNamed,
@@ -15,6 +16,11 @@ import * as Problem from "#domain/Problem";
 import * as Setting from "#plugin/Setting";
 
 describe("Modules", () => {
+  it("have a name whose rule is said to whoever breaks it", () => {
+    const why = Schema.decodeResult(ModuleName)("Club Points");
+    assert.include(String(Result.getOrThrow(Result.flip(why))), "2 to 31 lower-case letters, digits and hyphens");
+  });
+
   it("tell a form what their settings are", () => {
     const plugin = Schema.Struct({
       keepMethods: Setting.Flag,

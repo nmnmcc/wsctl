@@ -31,7 +31,7 @@ import {
   StaffNoteView,
   TickedBox,
 } from "../Notes.ts";
-import { Page } from "../Page.ts";
+import { inParts, Page } from "../Page.ts";
 import { RoleName } from "../Reader.ts";
 import { SavedViewEntry, SavedViewInput, ViewConditions, ViewedList, ViewMatches } from "../SavedViews.ts";
 import { Refusals, some } from "../Several.ts";
@@ -70,7 +70,7 @@ export class PlanningApi extends HttpApiGroup.make("planning")
     /** What was done with a to-do, the latest first. */
     HttpApiEndpoint.get("todoLog", "/todos/:id/log", {
       params: todo,
-      query: { before: Schema.optionalKey(ActivityId) },
+      query: inParts(ActivityId),
       success: Page(ActivityEntry),
       error,
     }),

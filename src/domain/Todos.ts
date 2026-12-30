@@ -6,6 +6,7 @@ import { DueBy } from "./DueBy.ts";
 import { AdminId, TodoId, TodoStepId } from "./Ids.ts";
 import { DomainLeft, HandWork, LeftTitle, type LeftWork } from "./Job.ts";
 import { RecordId, Related } from "./Matter.ts";
+import { inParts } from "./Page.ts";
 import { Hit } from "./Search.ts";
 import { some } from "./Several.ts";
 import { Colleague } from "./Support.ts";
@@ -98,6 +99,6 @@ export const TodoFilter = Schema.Struct({
   source: Schema.optionalKey(Schema.Literals(["system", "staff"])),
   /** Only what is about the record with this ID. */
   about: Schema.optionalKey(RecordId),
-  before: Schema.optionalKey(TodoId),
+  ...inParts(TodoId),
 });
 export type TodoFilter = typeof TodoFilter.Type;

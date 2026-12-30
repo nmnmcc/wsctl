@@ -34,7 +34,7 @@ import {
   SetupInput,
   SignInTo,
   StaffServiceEntry,
-  StaffServiceFilter,
+  ServicesWanted,
   StaffServiceUse,
   StaffServiceView,
   Usage,
@@ -60,7 +60,7 @@ const acting = { ...params, action: MachineAction };
 export class StaffServicesApi extends HttpApiGroup.make("staffServices")
   .add(
     /** The services, the newest first. */
-    HttpApiEndpoint.get("list", "/services", { query: StaffServiceFilter, success: Page(StaffServiceEntry), error }),
+    HttpApiEndpoint.get("list", "/services", { query: ServicesWanted, success: Page(StaffServiceEntry), error }),
     /** How many services match in each part of the list. */
     HttpApiEndpoint.get("counts", "/service-counts", { query: ServiceCountsFilter, success: ServiceCounts, error }),
     /** Some services, or all that match, for a spreadsheet, in the language of whoever asks. */

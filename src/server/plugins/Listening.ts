@@ -6,6 +6,7 @@
 import { Array, Cause, Duration, Effect, Option, Schema } from "effect";
 
 import { Refused } from "#domain/Errors";
+import { deeds } from "#domain/Hearing";
 import type { ActivityId } from "#domain/Ids";
 import type { Listener as Who } from "#domain/Modules";
 
@@ -34,9 +35,6 @@ const listenerOf = Effect.fnUntraced(function* ({ as, name }: Who) {
   const listener = (yield* Listeners).get(name);
   return listener !== undefined && (yield* Modules.isOn(name)) ? Option.some(listener) : Option.none();
 });
-
-/** What the log of calls says was done, before the name of the event. So it tells a plugin from a connector of its name. */
-export const deeds = { plugin: "hear", connector: "tell" } satisfies Record<Who["as"], string>;
 
 /** Has a plugin or a connector hear of an activity. One that is switched off, or gone since, hears nothing. */
 export const hear = Effect.fn("Listening.hear")(function* (who: Who, id: ActivityId) {

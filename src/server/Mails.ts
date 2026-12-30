@@ -21,7 +21,7 @@ import type { StaffMailEntry } from "#domain/MailLog";
 import type { LogFilter } from "#domain/Matter";
 import { Chosen, isOpen, kinds, type OpenMessage, purposeOf } from "#domain/Message";
 import type { Subscription } from "#domain/News";
-import { pageOf, size } from "#domain/Page";
+import { oneMore, pageOf } from "#domain/Page";
 import { variablesOf } from "#domain/Templates";
 import { find } from "#domain/Translated";
 import type { NewsChoice } from "#domain/Vocabulary";
@@ -215,7 +215,7 @@ const ofCustomer = { customer: ofName } as const;
 
 /** All mails, or those about one customer, also if they could not be sent. */
 export const log = Effect.fn("Mails.log")(function* (
-  filter: LogFilter & Pick<TimelineFilter, "before" | "mailAccountId" | "only">,
+  filter: LogFilter & Pick<TimelineFilter, "before" | "limit" | "mailAccountId" | "only">,
   customerId?: CustomerId,
 ) {
   const { read } = yield* Database;
@@ -233,9 +233,9 @@ export const log = Effect.fn("Mails.log")(function* (
       RAW: (kept) => given(and(isMeant(kept, searchable.mail(kept)), isTheirs(kept))),
     },
     orderBy: { id: "desc" },
-    limit: size + 1,
+    limit: oneMore(filter),
   });
-  return pageOf(found);
+  return pageOf(found, filter);
 });
 
 /** One mail as the log keeps it, for those who may read it: any, or one about a customer. */

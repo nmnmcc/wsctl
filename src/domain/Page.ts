@@ -1,27 +1,61 @@
 /**
- * Lists in parts. A part begins after an entry of the one before, so that
- * nothing is told twice or left out when the list grows meanwhile. Most lists
- * begin with the newest entry. One that people put in order themselves says by
- * what, and then the place where a part begins names that order too.
+ * Lists in parts. A part says after which of its entries the next one begins,
+ * so that nothing is told twice or left out when the list grows meanwhile.
+ * Most lists begin with the newest entry. One that people put in order
+ * themselves says by what, and then the place where a part begins names that
+ * order too.
  */
-import { Array, Schema, SchemaTransformation, Struct } from "effect";
+import { Array, Option, Schema, SchemaTransformation, Struct } from "effect";
 
-/** How many entries a part has. */
+/** How many entries a part has, unless whoever asks says so, and how many at most. */
 export const size = 50;
+const largest = 200;
 
-export const Page = <S extends Schema.Constraint>(entry: S) =>
-  Schema.Struct({ entries: Schema.Array(entry), isLast: Schema.Boolean });
+/** What a list in parts can be asked for: after which place a part begins, and how many entries it has at most. */
+export const inParts = <P extends Schema.Constraint>(place: P) => ({
+  before: Schema.optionalKey(place),
+  limit: Schema.optionalKey(
+    Schema.FiniteFromString.check(Schema.isInt(), Schema.isBetween({ minimum: 1, maximum: largest })),
+  ),
+});
 
-export interface Page<A> {
+/** A part of a list, with the place after which the next one begins, if there is more. */
+export const partOf = <S extends Schema.Constraint, P extends Schema.Constraint>(entry: S, place: P) =>
+  Schema.Struct({ entries: Schema.Array(entry), next: Schema.NullOr(place) });
+
+/** A part of a list whose entries are known by their IDs. */
+export const Page = <S extends Schema.Constraint & { readonly fields: { readonly id: Schema.Constraint } }>(entry: S) =>
+  partOf<S, S["fields"]["id"]>(entry, entry.fields.id);
+
+export interface Page<A, Place = A extends { readonly id: infer Id } ? Id : never> {
   readonly entries: ReadonlyArray<A>;
-  readonly isLast: boolean;
+  readonly next: Place | null;
 }
 
-/** Makes a part of what a query has found that asked for one entry more than fits. */
-export const pageOf = <A>(found: ReadonlyArray<A>, fitting = size): Page<A> => ({
-  entries: found.slice(0, fitting),
-  isLast: found.length <= fitting,
-});
+/** How many entries whoever asks would like to have. */
+export interface Asked {
+  readonly limit?: number | undefined;
+}
+
+/** What a list in parts is asked for, as `inParts` reads it. */
+export interface InParts<Place> extends Asked {
+  readonly before?: Place | undefined;
+}
+
+/** So many are looked for: one more than fits, which tells whether there is more. */
+export const oneMore = ({ limit = size }: Asked): number => limit + 1;
+
+/** Makes a part of what was found when one entry more was looked for than fits. */
+export const pageOf = <A extends { readonly id: unknown }>(
+  found: ReadonlyArray<A>,
+  { limit = size }: Asked,
+): Page<A, A["id"]> => {
+  const entries = Array.take(found, limit);
+  return {
+    entries,
+    next: found.length > limit ? Option.getOrNull(Option.map(Array.last(entries), Struct.get("id"))) : null,
+  };
+};
 
 /** What an entry can be put in order by: a text, a number, or its age, which its ID tells. */
 export type Trait = keyof typeof written;
@@ -98,16 +132,16 @@ export const ordering = <const Traits extends { readonly [Name in keyof Traits]:
       }),
     ),
   );
-  type Asked = { readonly order?: typeof Order.Type; readonly before?: typeof Place.Type };
+  type Wanted = { readonly order?: typeof Order.Type; readonly before?: typeof Place.Type };
   /** A part goes on in the order in which the list began, whatever is asked for besides. */
-  const of = ({ before, order }: Asked): typeof Order.Type => before?.order ?? order ?? usual;
+  const of = ({ before, order }: Wanted): typeof Order.Type => before?.order ?? order ?? usual;
   return {
     traits,
     of,
     /** What the filter of the list has for it. */
-    fields: { order: Schema.optionalKey(Order), before: Schema.optionalKey(Place) },
+    fields: { order: Schema.optionalKey(Order), ...inParts(Place) },
     /** For the heads of the columns. A text begins with A at first, and anything else with the greatest. */
-    sorting: (asked: Asked): Sorting<keyof Traits & string> => {
+    sorting: (asked: Wanted): Sorting<keyof Traits & string> => {
       const now = of(asked);
       return {
         now,
@@ -115,7 +149,6 @@ export const ordering = <const Traits extends { readonly [Name in keyof Traits]:
       };
     },
     /** A part of the list, with the place after which the next one begins, if there is more. */
-    Part: <S extends Schema.Constraint>(entry: S) =>
-      Schema.Struct({ entries: Schema.Array(entry), next: Schema.NullOr(Place) }),
+    Part: <S extends Schema.Constraint>(entry: S) => partOf(entry, Place),
   };
 };

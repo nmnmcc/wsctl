@@ -25,7 +25,7 @@ import {
 } from "#domain/BankEntries";
 import type { BankEntryId } from "#domain/Ids";
 import { inDecimals, usualDecimals } from "#domain/Money";
-import { pageOf, size } from "#domain/Page";
+import { oneMore, pageOf } from "#domain/Page";
 import { companyCountry } from "#domain/Settings";
 
 import * as Files from "./bank/Files.ts";
@@ -239,6 +239,7 @@ export const list = Effect.fn("BankEntries.list")(function* ({
   accountId,
   before,
   customerId,
+  limit,
   search,
   state,
 }: BankEntryFilter) {
@@ -285,7 +286,7 @@ export const list = Effect.fn("BankEntries.list")(function* ({
       settlement: { columns: { gateway: true, reference: true, day: true } },
     },
     orderBy: { id: "desc" },
-    limit: size + 1,
+    limit: oneMore({ limit }),
   });
   return pageOf(
     Array.map(found, ({ account, amount, isIgnored, payment, settlement, ...entry }): BankEntryView => {
@@ -309,6 +310,7 @@ export const list = Effect.fn("BankEntries.list")(function* ({
               },
       };
     }),
+    { limit },
   );
 });
 

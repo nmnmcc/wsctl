@@ -7,6 +7,7 @@ import { Charge } from "./Charge.ts";
 import { Cycle } from "./Cycle.ts";
 import { AffiliateId, CommissionId, CustomerId, PayoutId, ReferralId } from "./Ids.ts";
 import { Money } from "./Money.ts";
+import { inParts } from "./Page.ts";
 import { AccountEnding, OwnPayouts } from "./Payouts.ts";
 import { expects } from "./Problem.ts";
 import * as Rate from "./Rate.ts";
@@ -171,7 +172,7 @@ export const StaffCommissionEntry = Schema.Struct({
 });
 export type StaffCommissionEntry = typeof StaffCommissionEntry.Type;
 
-export const CommissionFilter = Schema.Struct({ before: Schema.optionalKey(CommissionId) });
+export const CommissionFilter = Schema.Struct(inParts(CommissionId));
 export type CommissionFilter = typeof CommissionFilter.Type;
 
 export const PayoutEntry = Schema.Struct({
@@ -183,7 +184,7 @@ export const PayoutEntry = Schema.Struct({
 });
 export type PayoutEntry = typeof PayoutEntry.Type;
 
-export const PayoutFilter = Schema.Struct({ before: Schema.optionalKey(PayoutId) });
+export const PayoutFilter = Schema.Struct(inParts(PayoutId));
 export type PayoutFilter = typeof PayoutFilter.Type;
 
 /** A line in the list of affiliates. */
@@ -240,7 +241,7 @@ export const AffiliateFilter = Schema.Struct({
   /** Part of a code or of the name of a customer. */
   search: Schema.optionalKey(OptionalLine),
   standing: Schema.optionalKey(AffiliateStanding),
-  before: Schema.optionalKey(AffiliateId),
+  ...inParts(AffiliateId),
 });
 export type AffiliateFilter = typeof AffiliateFilter.Type;
 
@@ -296,7 +297,7 @@ export const BroughtEntry = Schema.Struct({
 });
 export type BroughtEntry = typeof BroughtEntry.Type;
 
-export const BroughtFilter = Schema.Struct({ before: Schema.optionalKey(ReferralId) });
+export const BroughtFilter = Schema.Struct(inParts(ReferralId));
 export type BroughtFilter = typeof BroughtFilter.Type;
 
 /**

@@ -5,7 +5,7 @@ import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema } from "effect/http-api";
 import { BackupPlan, BackupRun, BackupView, CopyName, CopyView, Target } from "../Backups.ts";
 import { NotFound, Refused } from "../Errors.ts";
 import { BackupRunId } from "../Ids.ts";
-import { Page } from "../Page.ts";
+import { inParts, Page } from "../Page.ts";
 import { AreaOfStaff, Confirmed, NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
 
 const error = [Refused, NotFound];
@@ -37,7 +37,7 @@ export class BackupsApi extends HttpApiGroup.make("backups")
      * came of it. It is kept for as long as the backups are.
      */
     HttpApiEndpoint.get("backupRuns", "/backups/runs", {
-      query: { before: Schema.optionalKey(BackupRunId) },
+      query: inParts(BackupRunId),
       success: Page(BackupRun),
       error,
     }),

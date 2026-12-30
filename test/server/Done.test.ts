@@ -1,10 +1,12 @@
 /** What the staff have done on a day, and what of it can be taken back. */
 import { assert, layer } from "@effect/vitest";
-import { Array, DateTime, Effect } from "effect";
+import { Array, DateTime, Effect, Stream, Struct } from "effect";
 
+import * as Client from "#client/Client";
 import { CalendarDate } from "#domain/CalendarDate";
 import type { AdminId } from "#domain/Ids";
 import type { ProjectInput } from "#domain/Projects";
+import type { DoneFilter } from "#domain/Workbench";
 import * as Acceptance from "#server/Acceptance";
 import { Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
@@ -146,6 +148,28 @@ layer(World.layer, { buildPerTest: true })("What was done", (test) => {
       assert.lengthOf(added.entries, 2);
       // The others are still offered.
       assert.deepStrictEqual(added.events, events);
+    }),
+  );
+
+  test.effect("comes in parts, each of which counts the whole day", () =>
+    Effect.gen(function* () {
+      const ada = yield* Desk.addAdmin("Ada");
+      const did = <A, E, R>(effect: Effect.Effect<A, E, R>) => operation(effect).pipe(Desk.asAdmin(ada));
+      const first = yield* did(Todos.add(todo));
+      yield* did(Todos.add({ ...todo, title: "Coffee" }));
+      yield* did(Todos.settle({ isDone: true, todos: [first] }));
+      yield* settle;
+      const parts = Stream.paginate({}, (from: Pick<DoneFilter, "before">) =>
+        Effect.map(inquiry(Done.list({ limit: 1, ...from })), (part) => {
+          assert.deepStrictEqual(Array.map(part.events, Struct.get("count")), [2, 1]);
+          return Client.part(part);
+        }),
+      );
+      const found = yield* Stream.runCollect(parts).pipe(Desk.asAdmin(ada));
+      assert.deepStrictEqual(
+        Array.map(found, ({ activity }) => activity._tag),
+        ["TodoDone", "TodoAdded", "TodoAdded"],
+      );
     }),
   );
 

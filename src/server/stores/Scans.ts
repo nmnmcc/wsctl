@@ -12,7 +12,7 @@ import { Array, Data, Effect, Option, Schema, Stream, Struct } from "effect";
 
 import { Refused } from "#domain/Errors";
 import type { RecordId } from "#domain/Matter";
-import { pageOf, size } from "#domain/Page";
+import { type InParts, oneMore, pageOf } from "#domain/Page";
 import { type FileKind, Held, Scan } from "#domain/StoredFile";
 import { ClosedFile, type FilePlace, type ScannerState } from "#domain/Stores";
 
@@ -189,15 +189,15 @@ const decodeClosed = Schema.decodeUnknownEffect(Schema.Array(ClosedFile));
  * A part of the files that nobody can load, and what each belongs to, the latest first. What goes along with many answers
  * is there once, for the canned reply that it came with.
  */
-export const closed = Effect.fn("Scans.closed")(function* ({ before }: { readonly before?: RecordId }) {
+export const closed = Effect.fn("Scans.closed")(function* ({ before, limit }: InParts<RecordId>) {
   const { stream } = yield* Database;
   const rows = yield* Stream.runCollect(
     stream(sql`
       select * from (select distinct on ("storedAs") * from (${everyClosed}) as named order by "storedAs", id) as closed
       ${before === undefined ? sql`` : sql`where id < ${before}`}
-      order by id desc limit ${size + 1}`),
+      order by id desc limit ${oneMore({ limit })}`),
   );
-  return pageOf(yield* Effect.orDie(decodeClosed(rows)));
+  return pageOf(yield* Effect.orDie(decodeClosed(rows)), { limit });
 });
 
 /** Looks once more at a file that is closed, as after the scanner has learnt something or takes larger files. */

@@ -15,6 +15,7 @@ import { manual } from "./Manual.ts";
 import { modules, tryOut } from "./Modules.ts";
 import { site } from "./Project.ts";
 import * as Reference from "./Reference.ts";
+import { rules } from "./Rules.ts";
 import { index } from "./Search.ts";
 import { fileOf, missing, render, type Sheet } from "./Sheet.ts";
 import { classesOf, style } from "./Style.ts";
@@ -72,7 +73,10 @@ export const pages = Effect.fn("Website.pages")(function* (directory: string) {
   yield* style(directory, HashSet.fromIterable(Array.flatMap(classes, Array.fromIterable)));
   yield* write("colors.css", sheetOf(usual));
   yield* write("sitemap.xml", sitemap(sheets));
-  const whole = yield* contract({ url: "https://my.example.com", description: "Yours, as WSCTL_URL names it" });
+  const whole = yield* contract(
+    { url: "https://my.example.com", description: "Yours, as WSCTL_URL names it" },
+    yield* rules,
+  );
   yield* write("docs/api/openapi.json", yield* encode(whole));
   yield* write("docs/api/openapi/staff.json", yield* encode(sideOf("staff", whole)));
   yield* write("docs/api/openapi/customers.json", yield* encode(sideOf("customers", whole)));
