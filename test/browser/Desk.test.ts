@@ -2107,6 +2107,9 @@ layer(services, {
       yield* asked(() => page.getByRole("link", { name: `Pending ${waiting - 1}`, exact: true }).waitFor());
       assert.strictEqual(yield* asked(() => rows.count()), waiting);
       yield* shows(first);
+      yield* asked(() =>
+        page.locator(".pane-entry .head .status").getByText("Pending", { exact: true }).waitFor({ state: "detached" }),
+      );
       yield* asked(() => page.getByRole("button", { name: "Undo" }).click());
       yield* stands("Pending");
 
@@ -2126,6 +2129,33 @@ layer(services, {
       yield* asked(() => rows.first().waitFor());
       yield* asked(() => shown.waitFor({ state: "hidden" }));
       assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("leave staff at the order to which they have gone on when an earlier one is reopened", () =>
+    Effect.gen(function* () {
+      const page = yield* opened(yield* Office);
+      yield* asked(() => page.setViewportSize(wide));
+      const shown = page.locator(".pane-entry").getByRole("heading", { name: /^Order \d+$/u });
+      const stands = page.locator(".pane-entry .head .status").getByText("Pending", { exact: true });
+      const title = asked(() => shown.innerText());
+      yield* asked(() => page.goto(at("/admin/orders"), { waitUntil: "networkidle" }));
+      yield* asked(() => page.waitForURL(/[?&]open=/u));
+      yield* asked(() => stands.waitFor());
+      const first = yield* title;
+      yield* asked(() => page.keyboard.press("a"));
+      yield* asked(() => stands.waitFor({ state: "detached" }));
+
+      // The answer takes a moment, and whoever works by the keys does not wait for it.
+      yield* asked(() => page.route("**/reopening", (route) => page.waitForTimeout(1000).then(() => route.fallback())));
+      yield* asked(() => page.getByRole("button", { name: "Undo" }).click());
+      yield* asked(() => page.keyboard.press("j"));
+      yield* asked(() => stands.waitFor());
+      const second = yield* title;
+      assert.notStrictEqual(second, first);
+      yield* asked(() => page.getByText(`${first}: Undone`).waitFor());
+      yield* settled(page);
+      assert.strictEqual(yield* title, second);
     }).pipe(Effect.scoped),
   );
 
