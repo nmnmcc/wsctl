@@ -310,6 +310,7 @@ export const services: CustomerTexts["services"] = {
     credit: "残高",
     from: (day: string, cycle: string) => `${cycle}、${day} から`,
     apply: "変更",
+    applyAndPay: (amount: string) => `変更して ${amount} を支払う`,
     changed: "プランを変更しました",
     oncePaid: "支払い後に変更",
   },

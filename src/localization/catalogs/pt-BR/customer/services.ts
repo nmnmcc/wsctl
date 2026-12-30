@@ -334,6 +334,7 @@ export const services: CustomerTexts["services"] = {
     credit: "Crédito",
     from: (day: string, cycle: string) => `${cycle} a partir de ${day}`,
     apply: "Alterar",
+    applyAndPay: (amount: string) => `Alterar e pagar ${amount}`,
     changed: "Plano alterado",
     oncePaid: "Feita assim que for paga",
   },

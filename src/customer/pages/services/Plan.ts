@@ -200,7 +200,7 @@ const Difference = <M, Way extends View.Children<M>[number], Asking extends View
         Array.isReadonlyArrayNonEmpty(quote.usage) && OfferedUse(h, words, currency, quote.usage),
         asking(quote.withdrawal),
         Outcome(h, words, submission),
-        Submit(h, isPaid ? texts.billing.invoice.payAmount(format.money(due)) : own.apply, submission),
+        Submit(h, isPaid ? own.applyAndPay(format.money(due)) : own.apply, submission),
       );
   });
 };
@@ -239,13 +239,16 @@ export const Plan = Html.component({
         }
         const { may } = rightsOf(visit, service);
         const search = payment === "none" ? {} : { payment };
-        // The order says what comes of it, and has the ways to pay. Whoever may do neither sees that the change waits.
+        // Whoever has chosen no way to pay does so next. The order says what comes of a payment, and whoever may see
+        // neither sees that the change waits.
         return $.run(
-          (may("orders")
-            ? Order.push({ params: { id: invoice.order }, search })
-            : may("billing")
-              ? Invoice.push({ params: { id: invoice.id }, search })
-              : going(service)
+          (payment === "none" && may("billing")
+            ? Invoice.push({ params: { id: invoice.id }, search: { form: "pay" } })
+            : may("orders")
+              ? Order.push({ params: { id: invoice.order }, search })
+              : may("billing")
+                ? Invoice.push({ params: { id: invoice.id }, search })
+                : going(service)
           ).pipe(Command.asNoop),
         );
       },

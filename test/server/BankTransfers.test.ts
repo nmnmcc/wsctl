@@ -97,6 +97,11 @@ layer(World.layer, { buildPerTest: true })("A bank transfer", (test) => {
       const awaited = yield* seen;
       World.isWith(awaited, { ways: null, balance: World.dollars(1500) });
       assert.strictEqual(awaited.awaited?.gateway, way);
+      const { invoices: owed } = yield* inquiry(ofAccount(customerId)(OwnInvoices.owed));
+      assert.deepStrictEqual(
+        Array.map(owed, (invoice) => invoice.awaited?.gateway),
+        [way, way],
+      );
 
       yield* World.tell({
         _tag: "Paid",

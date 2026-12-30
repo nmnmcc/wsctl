@@ -164,6 +164,7 @@ const entryOf = Effect.fnUntraced(function* (invoice: Effect.Success<ReturnType<
     about: purchasesBilled(customer.id, items),
     ...paidWith(invoice),
     charge: yield* Payments.chargeOf(invoice),
+    awaited: Billing.awaitedOf(invoice.hold),
     suspendsOn: status === "unpaid" ? yield* Ahead.suspensionOf(invoice) : null,
   } satisfies OwnInvoiceEntry;
 });
@@ -283,7 +284,6 @@ export const view = Effect.fn("OwnInvoices.view")(function* (id: InvoiceId) {
     ...(yield* Billing.view(id)),
     ...(yield* entryOf(invoice)),
     orders,
-    awaited: Billing.awaitedOf(invoice.hold),
     movable: yield* Ahead.chargeSpan(id),
     objecting: yield* Objections.view(invoice),
     taxIdCheck: yield* taxIdCheckOf(invoice),

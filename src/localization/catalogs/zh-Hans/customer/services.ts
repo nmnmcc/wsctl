@@ -310,6 +310,7 @@ export const services: CustomerTexts["services"] = {
     credit: "余额",
     from: (day: string, cycle: string) => `${cycle}，${day} 起`,
     apply: "更改",
+    applyAndPay: (amount: string) => `更改并支付 ${amount}`,
     changed: "套餐已更改",
     oncePaid: "付款后生效",
   },

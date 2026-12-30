@@ -339,6 +339,7 @@ export const services = {
     credit: "Credit",
     from: (day: string, cycle: string) => `${cycle} from ${day}`,
     apply: "Change",
+    applyAndPay: (amount: string) => `Change and pay ${amount}`,
     changed: "Plan changed",
     /** Below a change that was ordered. */
     oncePaid: "Takes effect once paid",

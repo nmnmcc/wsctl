@@ -300,14 +300,23 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("Customers"
       yield* go(page, "/sites/toechter.example");
       yield* follow(page, "Plan");
       yield* asked(() => main.locator("label", { hasText: "Business" }).click());
-      const pay = main.getByRole("button", { name: /^Pay /u });
-      yield* asked(() => pay.waitFor());
+      const change = main.getByRole("button", { name: /^Change and pay /u });
+      yield* asked(() => change.waitFor());
       yield* looksRight;
-      yield* asked(() => pay.click());
-      yield* asked(() => page.waitForURL("**/orders/*"));
+      yield* asked(() => change.click());
+      // It is paid where that is begun, and the invoice with what it is for is behind that.
+      yield* asked(() => page.waitForURL("**/invoices/*?form=pay"));
+      const ways = page.locator("[open]", { has: page.getByRole("heading", { name: "Pay", exact: true }) });
+      yield* asked(() => ways.getByRole("button", { name: /^Pay /u }).waitFor());
+      yield* looksRight;
+      yield* asked(() =>
+        ways
+          .getByRole("button", { name: "Cancel" })
+          .or(ways.getByRole("link", { name: "Cancel" }))
+          .click(),
+      );
       yield* asked(() => main.getByText("Change from Starter to Business").waitFor());
       yield* looksRight;
-      yield* asked(() => main.getByRole("link", { name: /^INV-/u }).first().click());
       yield* follow(page, "Calculation");
       // Lena's invoices are written in German, whatever language she reads the page in.
       yield* asked(() => main.getByRole("row", { name: /^Starter, ungenutzte Tage/u }).waitFor());

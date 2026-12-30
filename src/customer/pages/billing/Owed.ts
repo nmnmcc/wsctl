@@ -27,24 +27,33 @@ export class GetOwed extends UiHttpApi.QueryService<GetOwed>()("customer/GetOwed
 /** Nobody pays again while a payment is under way. */
 export const isPayable = ({ hold, status }: OwnInvoiceEntry): boolean => status === "unpaid" && !isPaying(hold);
 
-const PayLink = <M>(
+/** Where it goes on: to the ways to pay, or to where the money goes whose transfer is waited for. */
+export const nextOf = (
+  { billing: { invoice: own, invoices } }: CustomerTexts,
+  invoice: OwnInvoiceEntry,
+): { readonly label: string; readonly href: string } | null => {
+  const { awaited, hold, id } = invoice;
+  if (isPayable(invoice)) return { label: invoices.pay, href: payLink(id) };
+  return hold === "Transfer" && awaited !== null && awaited.gateway !== null
+    ? {
+        label: own.transfer.details,
+        href: CustomerRoute.BankTransfer.href({ params: { id, gateway: awaited.gateway } }),
+      }
+    : null;
+};
+
+const NextLink = <M>(
   h: Html.H<M>,
   { messages: { common } }: Wording,
-  { billing: { invoices } }: CustomerTexts,
+  texts: CustomerTexts,
   invoice: OwnInvoiceEntry,
 ) => {
-  const { id, number } = invoice;
-  return (
-    isPayable(invoice) &&
-    h.strong(
-      h.a
-        .attrs({
-          href: payLink(id),
-          "aria-label": common.about(invoices.pay, number ?? ""),
-        })
-        .children(invoices.pay),
-    )
-  );
+  const next = nextOf(texts, invoice);
+  if (next === null) return null;
+  const link = h.a
+    .attrs({ href: next.href, "aria-label": common.about(next.label, invoice.number ?? "") })
+    .children(next.label);
+  return isPayable(invoice) ? h.strong(link) : link;
 };
 
 const numberLink = <M>(h: Html.H<M>, { id, number }: OwnInvoiceEntry) =>
@@ -77,7 +86,7 @@ export const OwedTable = <M>(
         cell: ({ suspendsOn }) => suspendsOn !== null && Day(h, words, suspendsOn),
       },
       { name: messages.document.amount, cell: ({ balance }) => format.money(balance), isNumber: true },
-      { name: null, cell: (invoice) => PayLink(h, words, texts, invoice) },
+      { name: null, cell: (invoice) => NextLink(h, words, texts, invoice) },
     ],
   });
 };
@@ -90,7 +99,7 @@ export const OwedBrief = <M>(
   invoices: ReadonlyArray<OwnInvoiceEntry>,
 ) => {
   const { format, messages } = words;
-  const own = texts.billing.owed;
+  const { owed: own, invoices: listed } = texts.billing;
   return Table(h, words, {
     rows: invoices,
     key: ({ id }) => id,
@@ -108,7 +117,16 @@ export const OwedBrief = <M>(
           ]
         : []),
       { name: messages.document.amount, cell: ({ balance }) => format.money(balance), isNumber: true },
-      { name: null, cell: (invoice) => PayLink(h, words, texts, invoice), room: 4.5 },
+      ...(Array.some(invoices, ({ hold }) => hold !== null)
+        ? [
+            {
+              name: listed.status,
+              cell: (invoice: OwnInvoiceEntry) => InvoiceBadge(h, words, invoice),
+              room: 6,
+            },
+          ]
+        : []),
+      { name: null, cell: (invoice) => NextLink(h, words, texts, invoice), room: 4.5 },
     ],
   });
 };
