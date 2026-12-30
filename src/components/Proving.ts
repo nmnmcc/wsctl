@@ -7,7 +7,7 @@ import { Array, Effect, flow, Option } from "effect";
 import { Digest } from "effect/crypto";
 import { HttpClientRequest } from "effect/http";
 
-import { isSolved, proofHeader, type Puzzle, workOf } from "#domain/Captcha";
+import { isSolved, proofHeader, proofOf, type Puzzle } from "#domain/Captcha";
 import { Unproven } from "#domain/Errors";
 
 import { retrying } from "./Retrying.ts";
@@ -23,7 +23,7 @@ export const work =
   ({ bits, challenge }: Work): Effect.Effect<string> => {
     const encoder = new TextEncoder();
     const tried = (number: number) =>
-      Effect.map(Effect.orDie(digest.digest(Digest.sha256, encoder.encode(workOf(challenge, number)))), (hashed) =>
+      Effect.map(Effect.orDie(digest.digest(Digest.sha256, encoder.encode(proofOf(challenge, number)))), (hashed) =>
         isSolved(hashed, bits) ? Option.some(number) : Option.none(),
       );
     const search = (from: number): Effect.Effect<string> =>
@@ -32,7 +32,7 @@ export const work =
         (found) =>
           Option.match(Array.head(Array.getSomes(found)), {
             onNone: () => search(from + batch),
-            onSome: (number) => Effect.succeed(workOf(challenge, number)),
+            onSome: (number) => Effect.succeed(proofOf(challenge, number)),
           }),
       );
     return search(0);

@@ -97,6 +97,9 @@ const core = Program.core.pipe(
   Layer.provideMerge(Layer.merge(Layer.provide(Reach.layer, NodeDns.layer), Postgres.layerClient)),
 );
 
+/** What every command works with that may store something which has to be read again, by itself or by whoever serves. */
+const storing = Layer.provideMerge(Layer.effectDiscard(Requirements.sealing), core);
+
 /** What only the server does: it speaks to other systems, prints documents, and fetches and sends mails. */
 const outside = Layer.mergeAll(Program.mails, Drivers.layer, Ground.layer).pipe(
   Layer.provideMerge(
@@ -109,7 +112,7 @@ const outside = Layer.mergeAll(Program.mails, Drivers.layer, Ground.layer).pipe(
       PluginReleases.layer,
     ),
   ),
-  Layer.provideMerge(core),
+  Layer.provideMerge(storing),
 );
 
 const serve = Command.make("serve", {}, () =>
@@ -264,7 +267,7 @@ const recover = Command.make(
   Command.withDescription(
     "Let an administrator back in who has lost the password or the authenticator. Their two-step sign-in and passkeys are removed",
   ),
-  Command.provide(Requirements.after(Requirements.withoutPages, Layer.merge(core, Layer.succeed(Actor, system)))),
+  Command.provide(Requirements.after(Requirements.withoutPages, Layer.merge(storing, Layer.succeed(Actor, system)))),
 );
 
 const unlock = Command.make("unlock", {}, () =>
@@ -275,12 +278,12 @@ const unlock = Command.make("unlock", {}, () =>
   Command.withDescription(
     "Let staff in from every network again, and without a sign-in service, if they cannot get in otherwise",
   ),
-  Command.provide(Requirements.after(Requirements.withoutPages, Layer.merge(core, Layer.succeed(Actor, system)))),
+  Command.provide(Requirements.after(Requirements.withoutPages, Layer.merge(storing, Layer.succeed(Actor, system)))),
 );
 
 const receive = Command.make("receive", {}, () =>
   // oxlint-disable-next-line effecttsgo/strict-effect-provide -- A mail server has to be told as well that this failed.
-  Stdio.Stdio.use(({ stdin }) => Inbound.receive(stdin).pipe(Effect.provide(core), Inbound.forMailServers)),
+  Stdio.Stdio.use(({ stdin }) => Inbound.receive(stdin).pipe(Effect.provide(storing), Inbound.forMailServers)),
 ).pipe(Command.withDescription("Take in a message for the support departments, as mail servers hand one over"));
 
 /** Says of each plugin whether it loads, and why not. With one that does not, wsctl would not start. */
@@ -403,7 +406,7 @@ Command.make("wsctl").pipe(
     unlock,
     Command.provide(
       reseal,
-      Requirements.after(Requirements.withoutPages, Layer.merge(core, Layer.succeed(Actor, system))),
+      Requirements.after(Requirements.withAnyKey, Layer.merge(core, Layer.succeed(Actor, system))),
     ),
     receive,
     plugins,

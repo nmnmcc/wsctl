@@ -6,7 +6,7 @@
 import { Effect, Option, Predicate } from "effect";
 import { Digest } from "effect/crypto";
 
-import type { CaptchaService, Puzzle } from "#domain/Captcha";
+import { type CaptchaService, proofOf, type Puzzle } from "#domain/Captcha";
 
 import { type Solver, work } from "./Proving.ts";
 import { loadScript } from "./Script.ts";
@@ -97,12 +97,15 @@ export const solver = (said: Effect.Effect<Said>) =>
       (puzzle: Puzzle) =>
         puzzle._tag === "Work"
           ? Effect.asSome(work(digest)(puzzle))
-          : Effect.flatMap(loaded(puzzle.service), (widgets) =>
-              Option.match(widgets, {
-                // wsctl tries whether it reaches the service, and has another puzzle if it does not either.
-                onNone: () => Effect.succeedSome("unavailable"),
-                onSome: (present) =>
-                  Effect.flatMap(said, (now) => tokenOf(puzzle.service, puzzle.siteKey, present, now)),
-              }),
+          : loaded(puzzle.service).pipe(
+              Effect.flatMap(
+                Option.match({
+                  // wsctl tries whether it reaches the service, and has another puzzle if it does not either.
+                  onNone: () => Effect.succeedSome("unavailable"),
+                  onSome: (present) =>
+                    Effect.flatMap(said, (now) => tokenOf(puzzle.service, puzzle.siteKey, present, now)),
+                }),
+              ),
+              Effect.map(Option.map((token) => proofOf(puzzle.challenge, token))),
             ),
   );

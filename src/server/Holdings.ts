@@ -58,27 +58,36 @@ const recipient = Effect.fnUntraced(function* (id: CustomerId) {
   return next.currency === customer.currency ? next : yield* refuse("handover_other_currency");
 });
 
+/** The services that go to a customer, each with its add-ons, also those that have ended. */
+const withAddons = Effect.fnUntraced(function* (ids: ReadonlyArray<ServiceId>) {
+  const { read } = yield* Database;
+  return yield* read.query.services.findMany({
+    where: { OR: [{ id: { in: [...ids] } }, { parentId: { in: [...ids] } }] },
+    orderBy: { id: "asc" },
+  });
+});
+
 /** A service of the account with its add-ons, if they can go, and what is unpaid for their time. */
 const leavingService = Effect.fnUntraced(function* (id: ServiceId) {
   const service = yield* Services.serviceOf(id);
   if (Predicate.isNotNull(service.parentId)) return yield* refuse("handover_addon");
   if (!isLiveService(service.status)) return yield* refuse("service_not_active");
-  const all = [service, ...(yield* Services.addonsOf(id))];
+  const leaving = yield* withAddons([id]);
   // Whoever gets the user of a customer gets into all that this customer has there.
-  const bound = yield* Effect.forEach(all, Provisioning.staysWithUser);
+  const bound = yield* Effect.forEach(leaving, Provisioning.staysWithUser);
   if (Array.some(bound, (isBound) => isBound)) return yield* refuse("handover_one_user");
-  const unpaid = yield* Effect.forEach(all, (one) =>
+  const unpaid = yield* Effect.forEach([service, ...(yield* Services.addonsOf(id))], (one) =>
     Effect.map(Services.unpaidLines(one.id), (lines) => ({ one, lines })),
   );
   const isOwed = Array.some(unpaid, ({ lines, one }) =>
     Array.some(lines, (line) => Services.isFirstPayment(line, one) || line.kind === "usage" || Services.isMade(line)),
   );
-  return isOwed ? yield* refuse("first_invoice_unpaid") : { service, unpaid };
+  return isOwed ? yield* refuse("first_invoice_unpaid") : { service, leaving, unpaid };
 });
 
 /** Gives a service with its add-ons to another customer, who is billed for it from where the old one is not any more. */
 const giveService = Effect.fnUntraced(function* (
-  { service, unpaid }: Effect.Success<ReturnType<typeof leavingService>>,
+  { leaving, service, unpaid }: Effect.Success<ReturnType<typeof leavingService>>,
   to: CustomerId,
 ) {
   const writer = yield* Writer;
@@ -102,7 +111,7 @@ const giveService = Effect.fnUntraced(function* (
   // Whom its customer has let into the panel is none of the next one's business.
   yield* writer.delete(passes).where(inArray(passes.serviceId, ids));
   yield* writer.update(services).set({ orderId: null, gateway: null, payMethodId: null }).where(own);
-  yield* Effect.forEach(unpaid, ({ one }) => Provisioning.leaveUser(one), { discard: true });
+  yield* Effect.forEach(leaving, Provisioning.leaveUser, { discard: true });
   // Its add-ons follow.
   yield* Services.update(id, { customerId: to });
   const reference = yield* Services.reference(service);
@@ -149,15 +158,6 @@ const giverOf = Effect.fnUntraced(function* ({ domains, services: chosen }: Pick
 const hasPassword = Effect.fnUntraced(function* (service: Services.Service) {
   const { password } = yield* Provisioning.abilitiesOf(service);
   return Predicate.isNotNull(password) && !(yield* hasOneUser(service));
-});
-
-/** The services that go to a customer, each with its add-ons. */
-const withAddons = Effect.fnUntraced(function* (ids: ReadonlyArray<ServiceId>) {
-  const { read } = yield* Database;
-  return yield* read.query.services.findMany({
-    where: { OR: [{ id: { in: [...ids] } }, { parentId: { in: [...ids] } }] },
-    orderBy: { id: "asc" },
-  });
 });
 
 /** Gives services, domains and tickets of one customer to another one: all of them, or nothing. */

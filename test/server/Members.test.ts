@@ -30,9 +30,11 @@ import { OrderToQuote } from "#domain/Orders";
 import { Email, HostName } from "#domain/Text";
 import { AccountMailKind, ContactPermission } from "#domain/Vocabulary";
 import { Actor } from "#server/Actor";
+import * as Categories from "#server/Categories";
 import * as Contacts from "#server/Contacts";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
+import * as Downloads from "#server/Downloads";
 import { Backend } from "#server/http/Backend";
 import * as Joining from "#server/Joining";
 import { addressesOf } from "#server/mail/Readers";
@@ -225,6 +227,42 @@ layer(services, { buildPerTest: true })("Somebody who gets to one website only",
       Array.forEach([one, theirs.service, theirs.domain, theirs.ticket, theirs.project], (own) => {
         assert.isTrue(Array.some(seen, String.includes(own)), own);
       });
+    }),
+  );
+
+  test.effect("gets the files that come with what is theirs wherever they read of them", () =>
+    Effect.gen(function* () {
+      const { id: customerId } = yield* World.addCustomer();
+      const theirs = yield* website(customerId, one);
+      const other = yield* website(customerId, two);
+      const permissions = Array.filter(ContactPermission.literals, isOfWebsites);
+      const member = yield* Desk.addMember(customerId, { rights: { ...allRights, permissions, website: one } });
+      const headers = { cookie: cookieOf("customer", yield* enter(member.userId)) };
+      const categoryId = yield* operation(
+        Categories.add({ parentId: null, name: { en: "Files" }, readers: "everyone", position: 0 }),
+      );
+      const fileOf = Effect.fnUntraced(function* ({ service }: Website) {
+        const { productId } = yield* World.serviceNow(service);
+        const access = { _tag: "Owners", products: Array.fromNullishOr(productId) } as const;
+        const title = { en: `File of ${service}` };
+        const id = yield* operation(
+          Downloads.add({ categoryId, title, body: {}, access, position: 0, version: World.version }),
+        );
+        return { id, title: title.en };
+      });
+      const [own, foreign] = [yield* fileOf(theirs), yield* fileOf(other)];
+      const ask = (path: string) => send(path, { headers });
+      const textOf = (path: string) => Effect.flatMap(ask(path), (answer) => Effect.promise(() => answer.text()));
+
+      yield* Effect.forEach([`/api/services/${theirs.service}/downloads`, "/api/knowledge-base"], (path) =>
+        Effect.gen(function* () {
+          const shown = yield* textOf(`${path}?language=en`);
+          assert.include(shown, own.title);
+          assert.notInclude(shown, foreign.title);
+        }),
+      );
+      assert.strictEqual((yield* ask(`/api/downloads/${own.id}/file`)).status, 303);
+      assert.strictEqual((yield* ask(`/api/downloads/${foreign.id}/file`)).status, 404);
     }),
   );
 

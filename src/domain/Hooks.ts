@@ -627,7 +627,7 @@ export const Event = Schema.Struct({
   activity: Activity,
   /** Whose account it concerns. */
   customer: Schema.NullOr(EventCustomer),
-  /** What it is about, as it was afterwards. */
+  /** What it is about, as it was afterwards. A ticket that was deleted is there as it was until then. */
   order: Schema.optionalKey(
     Schema.Struct({
       id: OrderId,
@@ -766,7 +766,7 @@ export const HookChoices = Schema.Struct({
 export type HookChoices = typeof HookChoices.Type;
 
 /** Which records an event is about. */
-export const subjectsOf = (name: EventName) => {
+export const subjectsOf = (name: Activity["_tag"]) => {
   const { fields } = Activity.cases[name];
   return {
     ticket: "ticketId" in fields,
@@ -774,7 +774,7 @@ export const subjectsOf = (name: EventName) => {
     invoice: "invoiceId" in fields,
     service: "serviceId" in fields,
     domain: "domainId" in fields,
-    amount: "orderId" in fields || "invoiceId" in fields || "amount" in fields,
+    amount: Array.some(["amount", "fee", "total", "orderId", "invoiceId"], (field) => field in fields),
   };
 };
 export type Subject = keyof ReturnType<typeof subjectsOf>;
@@ -789,12 +789,8 @@ export const amountOf = ({ activity, invoice, order }: Event): Money | undefined
         ? activity.total
         : (invoice?.total ?? order?.total);
 
-const admits = <A>(allowed: ReadonlyArray<A>, actual: ReadonlyArray<A> | undefined): boolean =>
-  Array.isReadonlyArrayEmpty(allowed) ||
-  actual === undefined ||
-  Array.some(actual, (each) => Array.contains(allowed, each));
-
-const one = <A>(value: A | undefined) => (value === undefined ? undefined : [value]);
+const admits = <A>(allowed: ReadonlyArray<A>, actual: ReadonlyArray<A>): boolean =>
+  Array.isReadonlyArrayEmpty(allowed) || Array.some(actual, (each) => Array.contains(allowed, each));
 
 /** Whether a text has every word of one of some entries. An entry of signs that are no word, such as an accent, is in no text. */
 const says = (entries: ReadonlyArray<string>, text: string): boolean => {
@@ -811,21 +807,30 @@ const says = (entries: ReadonlyArray<string>, text: string): boolean => {
  */
 export const fits = (conditions: HookConditions, event: Event, worth: Amount | null): boolean => {
   const { customer, domain, invoice, order, service, ticket } = event;
-  const products = service === undefined ? order?.products : Array.fromNullishOr(service.product);
+  // What an event is about its kind says, not what is there: a record that is gone fits no condition about it.
+  const about = subjectsOf(event.activity._tag);
+  const products = about.service ? [service?.product] : (order?.products ?? []);
+  const isWorth = (is: (amount: number) => boolean) => !about.amount || (worth !== null && is(Math.abs(worth)));
+  const { atLeast, atMost } = conditions;
   return (
-    admits(conditions.groups, Array.fromNullishOr(customer?.group?.id)) &&
-    admits(conditions.countries, Array.fromNullishOr(customer?.contact?.country)) &&
-    admits(conditions.departments, one(ticket?.department.id)) &&
-    (ticket === undefined || Array.isReadonlyArrayEmpty(conditions.words) || says(conditions.words, ticket.subject)) &&
-    admits(conditions.priorities, one(ticket?.priority)) &&
-    admits(conditions.ticketStatuses, one(ticket?.status)) &&
-    admits(conditions.products, products && Array.map(products, Struct.get("id"))) &&
-    admits(conditions.orderStatuses, one(order?.status)) &&
-    admits(conditions.invoiceStatuses, one(invoice?.status)) &&
-    admits(conditions.serviceStatuses, one(service?.status)) &&
-    admits(conditions.domainStatuses, one(domain?.status)) &&
-    (conditions.atLeast === null || worth === null || Math.abs(worth) >= conditions.atLeast) &&
-    (conditions.atMost === null || worth === null || Math.abs(worth) <= conditions.atMost)
+    admits(conditions.groups, [customer?.group?.id]) &&
+    admits(conditions.countries, [customer?.contact?.country]) &&
+    (!about.ticket ||
+      (admits(conditions.departments, [ticket?.department.id]) &&
+        (Array.isReadonlyArrayEmpty(conditions.words) || says(conditions.words, ticket?.subject ?? "")) &&
+        admits(conditions.priorities, [ticket?.priority]) &&
+        admits(conditions.ticketStatuses, [ticket?.status]))) &&
+    (!(about.service || about.order) ||
+      admits(
+        conditions.products,
+        Array.map(products, (product) => product?.id),
+      )) &&
+    (!about.order || admits(conditions.orderStatuses, [order?.status])) &&
+    (!about.invoice || admits(conditions.invoiceStatuses, [invoice?.status])) &&
+    (!about.service || admits(conditions.serviceStatuses, [service?.status])) &&
+    (!about.domain || admits(conditions.domainStatuses, [domain?.status])) &&
+    (atLeast === null || isWorth((amount) => amount >= atLeast)) &&
+    (atMost === null || isWorth((amount) => amount <= atMost))
   );
 };
 

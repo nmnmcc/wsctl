@@ -174,9 +174,19 @@ A key is 32 random bytes in Base64. Make one with:
 wsctl keygen
 ```
 
-**If the key is lost**, what it sealed is lost. wsctl goes on without it: all pages open, and what needs a lost secret says so.
-`wsctl doctor`, **Status** and the log of `serve` say how much is lost. If you still have the key, put it behind the present one.
-Otherwise you would enter the credentials of panels, registrars, payment providers,
+Every wsctl that uses the database needs the key with which wsctl seals now. One that lacks it does not start, and one that
+runs ends by itself as soon as another one has made a new key the first: it could not read what is stored from then on, and
+would leave out what hangs on it.
+
+**If the key is lost**, what it sealed is lost. As long as you may find it, change nothing. Then put it behind the present one.
+Otherwise set a new key and have wsctl go on with that one:
+
+```bash
+wsctl reseal
+```
+
+After that all pages open, and what needs a lost secret says so. `wsctl doctor`, **Status** and the log of `serve` say how much is
+lost. You would enter the credentials of panels, registrars, payment providers,
 mail accounts and buckets and the destinations of notifications anew, make a new key for the backups, set new passwords
 for services, and remove two-step sign-in from everyone who has an authenticator. Invoices and everything else, passkeys
 too, are not affected. Keep the key apart from the backups of the database: whoever has both has everything.
@@ -189,8 +199,11 @@ Make a new key and put it **before** the old one:
 WSCTL_SECRET_KEY='new key,old key'
 ```
 
-After a restart, wsctl seals with the first key and opens with all of them. Once every wsctl that uses the database has been
-restarted, have it seal anew what the old key has sealed:
+After a restart, wsctl seals with the first key and opens with all of them. If more than one wsctl uses the database, first put
+the new key **behind** the old one for each of them and restart them, as each ends that does not have the key with which
+another one seals. After that put it before the old one.
+
+Then have wsctl seal anew what the old key has sealed:
 
 ```bash
 wsctl reseal

@@ -2,6 +2,7 @@
 import { eq } from "drizzle-orm";
 import { Array, Effect, Equal, HashSet, Option, Predicate } from "effect";
 
+import type { DomainId, ServiceId } from "#domain/Ids";
 import type { HostName } from "#domain/Text";
 import { isLiveService, LiveDomainStatus, LiveServiceStatus, type ServiceStatus } from "#domain/Vocabulary";
 
@@ -79,24 +80,50 @@ export const ofDomain = Effect.fn("OwnNameservers.ofDomain")(function* (domain: 
   ]);
 });
 
+/** Those of the hosting that a domain was ordered with, as long as both are the same customer's and have one name. */
+const ofHosting = Effect.fnUntraced(function* (domain: typeof domains.$inferSelect) {
+  const { customerId, hostingId, name } = domain;
+  if (Predicate.isNull(hostingId)) return Option.none<Hosts>();
+  const { read } = yield* Database;
+  const hosting = yield* read.query.services.findFirst({
+    columns: {},
+    where: { id: hostingId, customerId, domain: name, status: { in: [...LiveServiceStatus.literals] } },
+    with: { product: { columns: { nameservers: true } }, server: { columns: { nameservers: true } } },
+  });
+  if (hosting === undefined) return Option.none<Hosts>();
+  const own = ofAccount(hosting.product, hosting.server);
+  return Option.some(Array.isReadonlyArrayEmpty(own) ? yield* ofDomain(domain) : own);
+});
+
+/**
+ * Where a registrar is to lead a domain, and nothing if to its own name servers. Its record says where the domain leads,
+ * which the registrar is asked again and again, so what is still to be done is worked out from what is wanted.
+ */
+export const wanted = Effect.fn("OwnNameservers.wanted")(function* (domain: typeof domains.$inferSelect) {
+  return domain.arrival.nameservers ?? Option.getOrElse(yield* ofHosting(domain), () => domain.nameservers);
+});
+
 /** Leads a domain that was ordered with its hosting there, once both are there, unless somebody has led it elsewhere. */
-export const follow = Effect.fn("OwnNameservers.follow")(function* ({
-  customerId,
-  name,
-}: Pick<typeof domains.$inferSelect, "customerId" | "name">) {
+export const follow = Effect.fn("OwnNameservers.follow")(function* (
+  which: { readonly hostingId: ServiceId } | { readonly id: DomainId },
+) {
   const { read } = yield* Database;
   const writer = yield* Writer;
   const domain = yield* read.query.domains.findFirst({
-    columns: { id: true, customerId: true, extension: true, name: true, nameservers: true },
-    where: { customerId, name, awaitsHosting: true, status: { in: [...LiveDomainStatus.literals] } },
+    where: { ...which, status: { in: [...LiveDomainStatus.literals] } },
   });
-  if (domain === undefined || !Array.some(yield* hostingsOf(domain), isLive)) return;
-  const nameservers = yield* ofDomain(domain);
+  if (domain === undefined) return;
+  const hosts = yield* ofHosting(domain);
+  if (Option.isNone(hosts)) return;
+  const nameservers = hosts.value;
   const isThere = Equal.equals(HashSet.fromIterable(nameservers), HashSet.fromIterable(domain.nameservers));
   const isLed = isThere || Array.isReadonlyArrayEmpty(nameservers);
-  yield* writer
-    .update(domains)
-    .set({ awaitsHosting: false, ...(isLed ? {} : { nameservers }) })
-    .where(eq(domains.id, domain.id));
+  // Where no registrar does it, staff read on its record where they have to lead it.
+  if (isLed || Predicate.isNull(domain.registrar)) {
+    yield* writer
+      .update(domains)
+      .set({ hostingId: null, ...(isLed ? {} : { nameservers }) })
+      .where(eq(domains.id, domain.id));
+  }
   if (!isLed) yield* registrar(domain.id, "nameservers");
 });

@@ -860,10 +860,10 @@ export const setup = {
     /** Who has published a rate, and for which day. */
     publishedBy: (who: string, day: string) => `${who}, ${day}`,
     bank: "European Central Bank",
-    prices: "Product prices by bank rates",
+    prices: "Product prices by published rates",
     product: "Product",
     cycle: "Billing cycle",
-    /** What a product would cost in a currency by the rates of the bank. */
+    /** What a product would cost in a currency by those rates. */
     next: (code: string) => `${code}, new`,
     more: (count: Count) => `More products: ${count.text}`,
     updates: "Updates",

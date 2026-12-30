@@ -734,7 +734,12 @@ export const activity: Messages["activity"] = (format, inWords) => ({
     `變更檔案的存放位置：${vocabulary.fileKind[fileKind]} → ${store ?? "本伺服器"}`,
   FilesMoved: ({ fileKind, files }) => `移動 ${format.number(files)} 個檔案：${vocabulary.fileKind[fileKind]}`,
   SecretsResealed: ({ secrets }) => `用新金鑰重新加密 ${format.number(secrets)} 項已儲存的機密`,
-  FileHeld: ({ name, what }) => (what === null ? `病毒掃描封鎖檔案 ${name}` : `病毒掃描封鎖檔案 ${name}：${what}`),
+  FileHeld: ({ name, scan }) =>
+    scan._tag === "TooLarge"
+      ? `病毒掃描封鎖檔案 ${name}：檔案過大，無法掃描`
+      : scan.what === null
+        ? `病毒掃描封鎖檔案 ${name}`
+        : `病毒掃描封鎖檔案 ${name}：${scan.what}`,
   FileReleased: ({ name }) => `放行被封鎖的檔案 ${name}`,
   BackupsPlanned: ({ keepDays, where }) =>
     where === null ? "關閉每日備份" : `每日備份保存到 ${where}，保留 ${format.number(keepDays)} 天`,

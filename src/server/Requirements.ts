@@ -32,6 +32,8 @@ import * as Assets from "./http/Assets.ts";
 import * as Migrations from "./Migrations.ts";
 import * as Installed from "./plugins/Installed.ts";
 import * as Loader from "./plugins/Loader.ts";
+import * as SealingKey from "./SealingKey.ts";
+import { Vault } from "./security/Vault.ts";
 import * as Directory from "./stores/Directory.ts";
 import * as Variables from "./Variables.ts";
 import { newest } from "./VersionHistory.ts";
@@ -46,6 +48,7 @@ export const Lack = Schema.Literals([
   "ProgramsMissing",
   "MigrationsPending",
   "TablesNewer",
+  "SealingKeyMissing",
   "DirectoryClosed",
   "PluginUnloadable",
   "FontsMissing",
@@ -124,6 +127,16 @@ export const ofProgress = (progress: Progress): Check => {
       );
 };
 
+/** Whether what is stored from now on can be read here. */
+const ofKey = Effect.map(SealingKey.isHere, (isHere) =>
+  isHere
+    ? met("SealingKeyMissing", "WSCTL_SECRET_KEY has the key with which wsctl seals")
+    : unmet(
+        "SealingKeyMissing",
+        "WSCTL_SECRET_KEY lacks the key with which wsctl seals what it stores. Add that one, also behind another. If it is lost, run `wsctl reseal`, and wsctl goes on without all that it has sealed.",
+      ),
+);
+
 /** Backups are made with these programs, and restored with them. They read no database that is newer than they are. */
 const ofPrograms = Effect.fnUntraced(function* (server: number) {
   const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
@@ -146,6 +159,14 @@ const ofPrograms = Effect.fnUntraced(function* (server: number) {
       );
 });
 
+/** The same for whoever has no keys at hand yet. What is wrong with the variable that has them is said of that. */
+const ofGivenKeys = Layer.build(Vault.layer).pipe(
+  Effect.flatMap((vault) => Effect.provideContext(ofKey, vault)),
+  Effect.map(Array.of),
+  Effect.catchTag("ConfigError", () => Effect.succeed([])),
+  Effect.scoped,
+);
+
 const ofDatabase = Effect.gen(function* () {
   const address = yield* Variables.databaseUrl.config;
   return yield* Effect.gen(function* () {
@@ -156,9 +177,9 @@ const ofDatabase = Effect.gen(function* () {
         array(select name::text from pg_available_extensions) as available
     `.pipe(Effect.flatMap(Schema.decodeUnknownEffect(About)), Effect.catchTag("SchemaError", Effect.die));
     const checks = [met("DatabaseSilent", `The database answers at ${whereaboutsOf(address).place}`), ...judged(about)];
-    return about.major < postgres
-      ? checks
-      : [...checks, yield* ofPrograms(about.major), ofProgress(yield* Migrations.progress)];
+    if (about.major < postgres) return checks;
+    const tables = ofProgress(yield* Migrations.progress);
+    return [...checks, yield* ofPrograms(about.major), tables, ...(tables.ok ? yield* ofGivenKeys : [])];
   }).pipe(
     (looks) => Effect.flatMap(Layer.build(Postgres.layerClient), (context) => Effect.provideContext(looks, context)),
     Effect.catchTag("SqlError", (error) => Effect.succeed([unmet("DatabaseSilent", troubleAt(address, error.reason))])),
@@ -246,6 +267,8 @@ export const beforeMigration: ReadonlyArray<Lack> = ["MigrationsPending", "Pages
 export const withAnyTables: ReadonlyArray<Lack> = [...beforeMigration, "TablesNewer"];
 /** What the commands can do without that serve no pages. */
 export const withoutPages: ReadonlyArray<Lack> = ["PagesMissing"];
+/** The same for the command with which another key takes the place of one that is lost. */
+export const withAnyKey: ReadonlyArray<Lack> = [...withoutPages, "SealingKeyMissing"];
 
 /** Fails if anything is missing but what one can do without. */
 export const examine = (dispensable: ReadonlyArray<Lack>) =>
@@ -260,26 +283,33 @@ export const examine = (dispensable: ReadonlyArray<Lack>) =>
 export const after = <A, E, R>(dispensable: ReadonlyArray<Lack>, layer: Layer.Layer<A, E, R>) =>
   Layer.unwrap(Effect.as(examine(dispensable), layer));
 
+/** Has everybody seal with the first key from here on. Without the one with which they do now, nothing begins. */
+export const sealing = Effect.gen(function* () {
+  const key = yield* ofKey;
+  return yield* key.ok ? SealingKey.take : new Unready({ lacks: [key] });
+}).pipe(Effect.catchTag("SqlError", Effect.die));
+
+const ofAnother = unmet(
+  "TablesNewer",
+  "The tables were made ready for another version of wsctl or of a plugin. Start that one.",
+);
+
 /**
- * Fails as soon as an update has changed the tables, or was taken back. Whoever serves ends then, as it would read and
- * write what it does not know. The tables tell of the update themselves, as the files of the next version may lie where
- * this one was started from.
+ * Fails as soon as an update has changed the tables, or was taken back, or somebody seals with a key that is not here.
+ * Whoever serves ends then, as it would read and write what it does not know. The tables tell of the update themselves, as
+ * the files of the next version may lie where this one was started from.
  */
 export const overtaken = Effect.gen(function* () {
   const own = yield* Postgres.awaiting(newest);
   // One may have come since the tables were looked at.
   const tables = ofProgress(yield* Postgres.awaiting(Migrations.progress));
   if (!tables.ok) return yield* new Unready({ lacks: [tables] });
-  yield* Postgres.announcements.pipe(
-    Stream.mapEffect(() => newest),
+  return yield* Postgres.announcements.pipe(
+    Stream.mapEffect(() => Effect.flatMap(newest, (id) => (id === own ? ofKey : Effect.succeed(ofAnother)))),
     // What happens while the database is away is seen as soon as it is back.
     Stream.retry(Schedule.spaced("5 seconds")),
-    Stream.takeWhile((id) => id === own),
+    Stream.filter(({ ok }) => !ok),
+    Stream.mapEffect((lack) => Effect.fail(new Unready({ lacks: [lack] }))),
     Stream.runDrain,
   );
-  return yield* new Unready({
-    lacks: [
-      unmet("TablesNewer", "The tables were made ready for another version of wsctl or of a plugin. Start that one."),
-    ],
-  });
 });

@@ -176,20 +176,17 @@ export const TransferCourse = Schema.Struct({
 });
 export type TransferCourse = typeof TransferCourse.Type;
 
-/** What of a domain that is on its way can be chosen before it is here. */
-export const ArrivalWork = Schema.Literals(["nameservers", "contacts"]);
-export type ArrivalWork = typeof ArrivalWork.Type;
-export const isArrivalWork = Schema.is(ArrivalWork);
-
 /** What a domain that is on its way is to have once it is here, beside what is on record of it. */
 export const Arrival = Schema.Struct({
-  /** Which of these were changed since it was ordered. */
-  works: Schema.Array(ArrivalWork),
+  /** Where somebody has led it since it was ordered, and none for the name servers of its registrar. */
+  nameservers: Schema.NullOr(Schema.Array(HostName)),
+  /** Whether it has another registrant than its registrar was told. */
+  hasNewRegistrant: Schema.Boolean,
   /** Whether it is locked against transfers then. Nothing leaves that to the registrar. */
   isLocked: Schema.NullOr(Schema.Boolean),
 });
 export type Arrival = typeof Arrival.Type;
-export const asOrdered: Arrival = { works: [], isLocked: null };
+export const asOrdered: Arrival = { nameservers: null, hasNewRegistrant: false, isLocked: null };
 
 /** A registry has to give a domain away so many days after it was asked, unless the present registrar objects. */
 const daysToObject = 5;

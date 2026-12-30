@@ -20,6 +20,7 @@ import * as Products from "#server/Products";
 import type { Reader } from "#server/Readers";
 import { Storage } from "#server/stores/Storage";
 import * as Stores from "#server/stores/Stores";
+import { Tallies } from "#server/Tallies";
 
 import { addAdmin, addClerk, answerOf, as, asAdmin, stored, upload } from "../support/desk.ts";
 import * as World from "../support/world.ts";
@@ -118,6 +119,8 @@ const owners = (...products: ReadonlyArray<ProductId>) => ({ access: { _tag: "Ow
 /** What the servers of files answer from now on. */
 const play = (websites: Internet.Websites) => World.Outside.use((outside) => Ref.set(outside.websites, websites));
 
+const count = (version: DownloadVersionId, ip: string) => Downloads.count(version).pipe(as({ _tag: "Guest", ip }));
+
 const mark = (id: ServiceId, status: "completed" | "suspended") =>
   operation(Writer.use((writer) => writer.update(tables.services).set({ status }).where(eq(tables.services.id, id))));
 
@@ -188,6 +191,34 @@ layer(World.layer, { buildPerTest: true })("Downloads", (test) => {
       assert.deepStrictEqual(yield* seenBy(customer(owner)), []);
       assert.deepStrictEqual(yield* ofService(customer(owner)), []);
       assert.strictEqual(yield* find(own, customer(owner)), "NotFound");
+    }),
+  );
+
+  test.effect("gives nothing for an add-on as long as what it belongs to does not run", () =>
+    Effect.gen(function* () {
+      const category = yield* addCategory();
+      const productId = yield* World.addProduct({ prices: { monthly: 500 } });
+      const addonId = yield* World.addAddon(productId, 100, 0);
+      const { id } = yield* World.addCustomer();
+      const service = yield* World.running(id, productId, {
+        products: [{ ...World.cartProduct(productId), addons: [{ productId: addonId, quantity: 1 }] }],
+      });
+      const { read } = yield* Database;
+      const addon = yield* known(read.query.services.findFirst({ where: { parentId: service.id } }));
+      const extra = yield* add(category, "With add-on", owners(addonId));
+      const reader = customer(id);
+      const given = Effect.all([
+        seenBy(reader),
+        Effect.map(
+          Effect.forEach([service.id, addon.id], (of) => inquiry(Downloads.ofService(of, reader))),
+          Array.map(Array.length),
+        ),
+        find(extra, reader),
+      ]);
+      assert.deepStrictEqual(yield* given, [["With add-on"], [1, 1], "done"]);
+      yield* mark(service.id, "suspended");
+      World.isWith(yield* World.serviceNow(addon.id), { status: "active" });
+      assert.deepStrictEqual(yield* given, [[], [0, 0], "NotFound"]);
     }),
   );
 
@@ -273,8 +304,6 @@ layer(World.layer, { buildPerTest: true })("Downloads", (test) => {
       const [first] = yield* versionsOf(id);
       assert.isDefined(first);
       const second = yield* release(id, { number: "2.0" });
-      const count = (version: DownloadVersionId, ip: string) =>
-        Downloads.count(id, version).pipe(as({ _tag: "Guest", ip }));
       yield* Effect.all(
         [
           count(first.id, "192.0.2.1"),
@@ -284,8 +313,14 @@ layer(World.layer, { buildPerTest: true })("Downloads", (test) => {
         ],
         { concurrency: 4 },
       );
-      assert.deepStrictEqual(Array.map(yield* recordsOf(id), Struct.get("downloads")), [1, 2]);
-      assert.strictEqual((yield* inquiry(Downloads.record(id))).downloads, 3);
+      const counted = Effect.gen(function* () {
+        const { downloads: ofFile } = yield* inquiry(Downloads.record(id));
+        return [ofFile, Array.map(yield* recordsOf(id), Struct.get("downloads"))] as const;
+      });
+      // Whoever loads a file changes nothing, so that all that is kept for others stays as fresh as it was.
+      assert.deepStrictEqual(yield* counted, [0, [0, 0]]);
+      yield* Tallies.use(({ write }) => write);
+      assert.deepStrictEqual(yield* counted, [3, [1, 2]]);
     }),
   );
 

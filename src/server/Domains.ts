@@ -627,9 +627,9 @@ const details = Effect.fnUntraced(function* (
       "order",
       "registeredOn",
       "registrant",
-      "nameservers",
       "priceGuaranteedUntil",
     ]),
+    nameservers: (isExpected(domain) ? domain.arrival.nameservers : null) ?? domain.nameservers,
     hostNameservers: yield* OwnNameservers.ofDomain({ ...domain, customerId: customer.id }),
     registryFields: filledWith(yield* RegistryFields.askedAt(domain), domain.registryValues),
     extras: Array.map(domain.extras, ({ endsOn, extra, recurringAmount, status }) => ({

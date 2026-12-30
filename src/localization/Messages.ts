@@ -561,7 +561,7 @@ export interface MailWords {
   /** The pages below a mail, by what is done there. */
   readonly foot: Names<FootPage>;
   /** What a mail with reports says of each: how many entries it has, and why its file is missing. */
-  readonly reports: Names<"entries" | "gone" | "tooLarge">;
+  readonly reports: Names<"entries" | "gone" | "faulty" | "tooLarge">;
   readonly signInChange: Names<SignInChange>;
   /** What comes next of an order that is not paid yet. */
   readonly onceArrived: string;

@@ -806,7 +806,7 @@ export const setup: StaffTexts["setup"] = {
     published: "公布的汇率",
     publishedBy: (who: string, day: string) => `${who}（${day}）`,
     bank: "欧洲中央银行",
-    prices: "按银行汇率计算的产品价格",
+    prices: "按公布的汇率计算的产品价格",
     product: "产品",
     cycle: "计费周期",
     next: (code: string) => `${code}（新）`,

@@ -103,7 +103,11 @@ const having =
 const enter = (source: string) => answerOf(operation(Inbound.examine(source)));
 
 const examined = (headers: Readonly<Record<string, ReadonlyArray<string>>>) =>
-  examinationIn((name) => headers[name] ?? []);
+  examinationIn(domain, (name) => headers[name] ?? []);
+const nothing = { server: null, SPF: null, DKIM: null, DMARC: null, signatures: [] };
+
+/** What is found in notes that stand above each other. */
+const noted = (...notes: ReadonlyArray<string>) => examined({ "authentication-results": notes });
 
 const only = Effect.gen(function* () {
   const [one, ...others] = yield* inquiry(MailDomains.list);
@@ -310,26 +314,71 @@ layer(Post.layer, { buildPerTest: true })("The domains from which mails come", (
     }),
   );
 
-  test("are judged by each note that names a proof, the last one first", () => {
-    const nothing = { server: null, SPF: null, DKIM: null, DMARC: null, signatures: [] };
+  test("are judged by each note of the server that has looked last", () => {
     assert.deepStrictEqual(examined({}), nothing);
-    // Each program of a mail server can write a note of its own, and a server on the way another one.
+    // Each program of a mail server can write a note of its own.
     assert.deepStrictEqual(
       examined({
         "authentication-results": [
           "mx.host.example; dmarc=pass (p=none dis=none) header.from=example.com",
-          'mx.host.example 1; dkim=fail reason="a; dkim=pass" header.d=other.example; dkim=pass header.d=example.com',
-          "relay.example; dkim=fail; spf=temperror",
+          'mx.host.example 1; dkim=fail reason="bad" header.d=other.example; dkim=pass header.d=example.com',
         ],
         "dkim-signature": ["d=example.com; s=one; b=1", "d=example.com; s=one; b=2", "b=3; d=evil example; s=two"],
       }),
       { server: "mx.host.example", SPF: null, DKIM: true, DMARC: true, signatures: [{ domain, selector: "one" }] },
     );
-    assert.deepStrictEqual(examined({ "received-spf": ["pass (mx: domain of a@example.com)", "fail"] }), {
+    assert.deepStrictEqual(noted("mx.host.example; none"), nothing);
+    // Some servers do not say who they are.
+    assert.deepStrictEqual(noted("spf=pass smtp.mailfrom=example.com; dkim=none"), {
       ...nothing,
       SPF: true,
+      DKIM: false,
     });
+  });
+
+  test("are not judged by what two servers have found, one of which had the mail on its way", () => {
+    const relay = "relay.example; dkim=fail header.d=example.com; spf=pass smtp.mailfrom=example.com";
+    const last = "mx.host.example; dkim=pass header.d=example.com";
+    assert.deepStrictEqual(noted(last, relay), { ...nothing, server: "mx.host.example", DKIM: true });
+    const spf = "pass (example.com: ours) envelope-from=a@example.com;";
+    assert.deepStrictEqual(
+      examined({ "authentication-results": [last], "received-spf": [`${spf} receiver=relay.example`] }),
+      { ...nothing, server: "mx.host.example", DKIM: true },
+    );
+    assert.deepStrictEqual(
+      examined({ "authentication-results": [last], "received-spf": [`${spf} receiver=mx.host.example`, "fail"] }),
+      { ...nothing, server: "mx.host.example", DKIM: true, SPF: true },
+    );
+    assert.deepStrictEqual(examined({ "received-spf": [spf] }), { ...nothing, SPF: true });
     assert.deepStrictEqual(examined({ "received-spf": ["neutral"] }), { ...nothing, SPF: false });
-    assert.deepStrictEqual(examined({ "authentication-results": ["mx.host.example; none"] }), nothing);
+  });
+
+  test("are not proven by what holds for the domain of somebody else, such as the service that sends", () => {
+    const server = "mx.host.example";
+    assert.deepStrictEqual(
+      noted(`${server}; dkim=pass header.d=sender.example; spf=pass smtp.mailfrom=bounce@sender.example; dmarc=fail`),
+      { ...nothing, server, DKIM: false, DMARC: false },
+    );
+    assert.deepStrictEqual(noted(`${server}; dkim=pass header.i=@notexample.com; spf=pass`), {
+      ...nothing,
+      server,
+      DKIM: false,
+    });
+    assert.deepStrictEqual(
+      noted(`${server}; dkim=pass header.i="@mail.example.com"; spf=fail smtp.mailfrom=bounce.example.com`),
+      { ...nothing, server, DKIM: true, SPF: false },
+    );
+    // Another signature says nothing of the one that nobody could look at.
+    assert.deepStrictEqual(noted(`${server}; dkim=temperror header.d=example.com; dkim=pass header.d=sender.example`), {
+      ...nothing,
+      server,
+    });
+  });
+
+  test("are not judged by a note that can be read in two ways", () => {
+    const doubtful = 'mx.host.example; dkim=none (domain of "a);dkim=pass header.d=example.com("@evil.example)';
+    assert.deepStrictEqual(noted(doubtful), nothing);
+    const twice = "mx.host.example; dmarc=fail; dmarc=pass header.from=example.com";
+    assert.deepStrictEqual(noted(twice), nothing);
   });
 });

@@ -3,7 +3,19 @@
  * speaking to a panel. A job offered in a transaction exists if, and only if,
  * that commits.
  */
-import { Array, Context, type DateTime, Duration, Effect, Layer, Option, Record, Schedule, Schema } from "effect";
+import {
+  Array,
+  Context,
+  type DateTime,
+  Duration,
+  Effect,
+  Layer,
+  Option,
+  Record,
+  Schedule,
+  Schema,
+  String,
+} from "effect";
 import { SecureRandom } from "effect/crypto";
 import { Base64Url } from "effect/encoding";
 import { PersistedQueue } from "effect/persistence";
@@ -164,6 +176,56 @@ const redirecting = Effect.map(SqlClient.SqlClient, (sql) =>
   }, Effect.orDie),
 );
 
+const following = ":next";
+
+/** A job that is ordered while one with its ID is under way has the second of these names, or the first if that one has it. */
+const namesOf = (id: string) => [id, `${id}${following}`] as const;
+const plain = (name: string): string => String.replace(/:next$/, "")(name);
+
+/**
+ * Orders a job with an ID. As long as one with it waits, that is enough: it has seen nothing yet, and nobody takes it up
+ * before this transaction is complete, so that it finds what is so then. One that is under way may have seen what was so
+ * before. So another one follows it, and is held back until that one is done, as no two of them are done at once.
+ */
+const ordering = Effect.map(
+  SqlClient.SqlClient,
+  (sql) =>
+    <E, R>(lane: Lane, id: string, add: (name: string) => Effect.Effect<unknown, E, R>) => {
+      const own = sql`queue_name = ${lane} and state = 'pending' and id in ${sql.in(namesOf(id))}`;
+      return Effect.gen(function* () {
+        // Workers pass over what is locked.
+        const waiting = yield* sql`select id from jobs where ${own} and acquired_at is null for share`;
+        if (Array.isReadonlyArrayNonEmpty(waiting)) return true;
+        const [busy] = yield* sql<{ id: string }>`select id from jobs where ${own}`;
+        const [first, second] = namesOf(id);
+        const name = busy?.id === first ? second : first;
+        yield* add(name);
+        if (busy !== undefined) {
+          yield* sql`
+            update jobs set visible_at = 'infinity'
+            where queue_name = ${lane} and state = 'pending' and id = ${name} and acquired_at is null
+          `;
+        }
+        // Somebody else may have added it at the same time, and it may be under way by now.
+        return false;
+      }).pipe(Effect.repeat({ until: (isWaiting) => isWaiting }), sql.withTransaction);
+    },
+);
+
+/** Lets those jobs of a lane go that were held back for one that is done. */
+const releasing = Effect.map(
+  SqlClient.SqlClient,
+  (sql) => (lane: Lane) =>
+    sql`
+      update jobs as held set visible_at = now()
+      where queue_name = ${lane} and state = 'pending' and visible_at = 'infinity' and not exists (
+        select from jobs as other
+        where other.queue_name = held.queue_name and other.state = 'pending' and other.id <> held.id
+          and other.id in (regexp_replace(held.id, ':next$', ''), held.id || ${following})
+      )
+    `.pipe(Effect.asVoid, Effect.orDie),
+);
+
 const encodeIds = Schema.encodeEffect(Schema.fromJsonString(Schema.Array(Schema.String)));
 
 /** A job whose turn is still to come. */
@@ -180,10 +242,12 @@ const looking = Effect.map(
       Effect.flatMap(
         (wanted) => sql`
           select id, floor(extract(epoch from visible_at at time zone current_setting('TimeZone')) * 1000)::float8 as at
-          from jobs where state = 'pending' and visible_at > now() and id in (select json_array_elements_text(${wanted}::json))
+          from jobs where state = 'pending' and visible_at > now() and visible_at < 'infinity'
+            and id in (select json_array_elements_text(${wanted}::json))
         `,
       ),
       Effect.flatMap(Schema.decodeUnknownEffect(Dues)),
+      Effect.map(Array.map((one) => ({ ...one, id: plain(one.id) }))),
       Effect.orDie,
     ),
 );
@@ -201,7 +265,7 @@ const hurrying = Effect.map(
           update jobs
           set visible_at = clock_timestamp() - (json_array_length(${wanted}::json) - place) * interval '1 millisecond'
           from json_array_elements_text(${wanted}::json) with ordinality as wanted (name, place)
-          where id = name and state = 'pending' and acquired_at is null
+          where id = name and state = 'pending' and acquired_at is null and visible_at < 'infinity'
         `,
       ),
       Effect.asVoid,
@@ -224,7 +288,7 @@ export class Unsettled extends Schema.TaggedError<Unsettled, { readonly brand: u
 export class Jobs extends Context.Service<
   Jobs,
   {
-    /** Adds a job. One with an `id` is not added again before it is done. */
+    /** Adds a job. One with an `id` is not added again as long as one with it waits, and never done beside another one. */
     readonly offer: (job: Job, options?: { readonly id: string }) => Effect.Effect<void>;
     /** Adds a mail, and answers with the ID that it gets here. */
     readonly mail: (recipient: Recipient, message: Message) => Effect.Effect<MailId>;
@@ -254,6 +318,11 @@ export class Jobs extends Context.Service<
     Effect.gen(function* () {
       const vault = yield* Vault;
       const redirect = yield* redirecting;
+      const order = yield* ordering;
+      const release = yield* releasing;
+      const look = yield* looking;
+      const hurry = yield* hurrying;
+      const { afterCommit } = yield* SqlClient.SqlClient;
       const queues = yield* Effect.all({
         files: laneQueue("files"),
         intake: laneQueue("intake"),
@@ -266,31 +335,34 @@ export class Jobs extends Context.Service<
       return yield* make({
         offer: Effect.fnUntraced(function* (job, options) {
           const sealed = yield* Effect.provideService(JobStore.seal(job), Vault, vault);
-          yield* Effect.orDie(
-            queues[laneOf(job)].offer(
-              { ...sealed, occasion: yield* Occasion },
-              options === undefined ? {} : { id: options.id, deduplicate: "untilExecuted" },
-            ),
-          );
-        }),
+          const element = { ...sealed, occasion: yield* Occasion };
+          const lane = laneOf(job);
+          const queue = queues[lane];
+          if (options === undefined) return yield* queue.offer(element);
+          yield* order(lane, options.id, (id) => queue.offer(element, { id, deduplicate: "untilExecuted" }));
+          // The one that is under way may be done before this is complete.
+          return yield* afterCommit(release(lane));
+        }, Effect.orDie),
         backlog: yield* backlog,
-        due: yield* looking,
-        hurry: yield* hurrying,
+        due: (ids) => look(Array.flatMap(ids, namesOf)),
+        hurry: (ids) => hurry(Array.flatMap(ids, namesOf)),
         drop: yield* dropping,
         redirect: (from, to, beside) => Effect.provideService(redirect(from, to, beside), Vault, vault),
         take: (lane) => (does) =>
-          queues[lane].take(({ job, occasion }, { attempts: attempt, id }) =>
-            JobStore.open(job).pipe(
-              Effect.provideService(Vault, vault),
-              Effect.catchTag("Refused", () =>
-                Effect.andThen(
-                  Effect.logError("A job cannot be read, as the key that has sealed it is not in WSCTL_SECRET_KEY"),
-                  new Unsettled(),
+          queues[lane]
+            .take(({ job, occasion }, { attempts: attempt, id }) =>
+              JobStore.open(job).pipe(
+                Effect.provideService(Vault, vault),
+                Effect.catchTag("Refused", () =>
+                  Effect.andThen(
+                    Effect.logError("A job cannot be read, as the key that has sealed it is not in WSCTL_SECRET_KEY"),
+                    new Unsettled(),
+                  ),
                 ),
+                Effect.flatMap((opened) => does(opened, { id, attempt, occasion })),
               ),
-              Effect.flatMap((opened) => does(opened, { id, attempt, occasion })),
-            ),
-          ),
+            )
+            .pipe(Effect.ensuring(release(lane))),
       });
     }),
   );

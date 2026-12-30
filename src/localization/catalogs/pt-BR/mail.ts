@@ -97,6 +97,7 @@ export const mail: Messages["mail"] = {
   reports: {
     entries: "Entradas",
     gone: "Não disponível, pois o plugin está desativado ou foi removido",
+    faulty: "Não disponível, pois o plugin tem um erro; detalhes no log do programa",
     tooLarge: "Sem arquivo, pois seria grande demais para um e-mail",
   },
   signInChange: {

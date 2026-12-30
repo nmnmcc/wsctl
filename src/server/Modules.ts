@@ -94,15 +94,22 @@ const sealedOf = Effect.fnUntraced(function* (settings: Schema.JsonObject) {
 });
 
 /**
- * The settings in a row, unsealed. Those whose key is lost count as not entered, so that everything else goes on and staff
- * enter them again. What is lost stands among the findings of `Health`.
+ * The settings in a row, unsealed. Whoever works with them is refused those whose key is lost: that somebody has entered
+ * them is something else than that nobody has, after which there would be nothing to do.
  */
 const unsealed = Effect.fnUntraced(function* (rows: ReadonlyArray<{ readonly value: Schema.Json }>) {
   const row = Array.head(rows);
   if (Option.isNone(row)) return Option.none();
   const { enabled, merchant = null, sealed } = yield* Effect.orDie(Schema.decodeUnknownEffect(Stored)(row.value.value));
-  return Option.map(yield* Effect.option(settingsIn(sealed)), (settings) => ({ enabled, merchant, settings }));
+  return Option.some({ enabled, merchant, settings: yield* settingsIn(sealed) });
 });
+
+/**
+ * Has settings whose key is lost count as not entered where they are shown and entered, so that the pages go on and staff
+ * enter them again. What is lost stands among the findings of `Health`.
+ */
+const ifReadable = <A, R>(found: Effect.Effect<Option.Option<A>, Refused, R>) =>
+  Effect.catchTag(found, "Refused", () => Effect.succeedNone);
 
 const stored = { value: tables.settings.value };
 const at = (key: Key) => eq(tables.settings.key, key);
@@ -348,7 +355,7 @@ const saveModule = Effect.fnUntraced(function* <Nature, Opened, Next, NextNeeds,
   const module = yield* moduleIn(modules, name);
   const key: Key = `${kind}:${name}`;
   const connection = { _tag: "Module", kind, name } as const;
-  const wanted = yield* next(module, yield* settingsOf(key));
+  const wanted = yield* next(module, yield* ifReadable(settingsOf(key)));
   const opened = wanted.enabled ? Option.some(yield* module.open(wanted.settings)) : Option.none();
   const [took, isTested] = yield* Effect.timed(
     Option.match(opened, {
@@ -367,7 +374,8 @@ const saveModule = Effect.fnUntraced(function* <Nature, Opened, Next, NextNeeds,
   yield* operation(
     Effect.gen(function* () {
       const writer = yield* Writer;
-      const before = yield* unsealed(yield* writer.select(stored).from(tables.settings).where(at(key)).for("update"));
+      const rows = yield* writer.select(stored).from(tables.settings).where(at(key)).for("update");
+      const before = yield* ifReadable(unsealed(rows));
       const { enabled, settings: entered } = yield* next(module, before);
       const after = { enabled, settings: Struct.assign(entered, added) };
       const former = Option.getOrNull(Option.flatMapNullishOr(before, Struct.get("merchant")));
@@ -556,7 +564,7 @@ const moduleView = Effect.fnUntraced(function* (record: AccountKind, module: Acc
     settings: null,
     secrets: [],
   };
-  const found = yield* settingsOf(`${record}:${name}`);
+  const found = yield* ifReadable(settingsOf(`${record}:${name}`));
   if (Option.isNone(found)) return unset;
   const { enabled, settings } = found.value;
   const open = yield* Effect.orDie(
@@ -609,7 +617,10 @@ const gatewayView = Effect.fnUntraced(function* (module: GatewayModule) {
     keeps: Option.exists(set, ({ charge }) => charge !== undefined),
     isTest: Option.getOrNull(Option.flatMapNullishOr(set, ({ isTest }) => isTest)),
     merchant: Option.getOrNull(
-      Option.flatMapNullishOr(yield* settingsOf(`gateway:${module.name}`), ({ merchant }) => merchant?.name),
+      Option.flatMapNullishOr(
+        yield* ifReadable(settingsOf(`gateway:${module.name}`)),
+        ({ merchant }) => merchant?.name,
+      ),
     ),
   } satisfies AccountView;
 });
@@ -642,7 +653,7 @@ export const account = Effect.fn("Modules.account")(function* (kind: AccountKind
     registrar: Effect.fnUntraced(function* () {
       const module = yield* moduleIn(registrars, name);
       const view = yield* moduleView(kind, module);
-      const found = yield* settingsOf(`registrar:${name}`);
+      const found = yield* ifReadable(settingsOf(`registrar:${name}`));
       const set = Option.isNone(found) ? Option.none() : yield* Effect.option(module.open(found.value.settings));
       return { ...view, ...plain, isTest: Option.getOrNull(Option.flatMapNullishOr(set, ({ isTest }) => isTest)) };
     }),
@@ -1090,7 +1101,7 @@ export const attempt = Effect.fn("Modules.attempt")(function* (
     merchantOf: MerchantOf<Opened> = nobodySays,
   ) {
     const module = yield* moduleIn(modules, name);
-    const settings = yield* completed(yield* settingsOf(`${kind}:${name}`), given, module);
+    const settings = yield* completed(yield* ifReadable(settingsOf(`${kind}:${name}`)), given, module);
     return yield* stepsOf(name, yield* module.open(settings), trialOf, merchantOf);
   });
   const attempts = {

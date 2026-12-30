@@ -46,7 +46,7 @@ import * as Management from "./Management.ts";
 import * as Modules from "./Modules.ts";
 import { isRefusal, ModuleError, refused } from "./modules/ModuleError.ts";
 import type { Premium } from "./modules/Registrar.ts";
-import { auditAccount, inquiry, Office, operation } from "./Operation.ts";
+import { auditAccount, inquiry, ofAccount, Office, operation } from "./Operation.ts";
 import * as OwnNameservers from "./OwnNameservers.ts";
 import { registrarOf } from "./plugins/Registry.ts";
 import * as Premiums from "./Premiums.ts";
@@ -60,6 +60,7 @@ import * as Whois from "./Whois.ts";
 const orderOf = Effect.fnUntraced(function* (domain: Domains.Domain) {
   const { settings, today } = yield* Office;
   const isLedOn = yield* SiteLeads.isOrdered(domain.id);
+  const chosen = domain.arrival.nameservers ?? domain.nameservers;
   return {
     ...Struct.pick(domain, ["name", "years"]),
     idProtection: Domains.has(domain, "idProtection"),
@@ -69,11 +70,7 @@ const orderOf = Effect.fnUntraced(function* (domain: Domains.Domain) {
     // It was asked when the domain was ordered, but another registrar may do it now.
     fields: (yield* RegistryFields.answeredAt(domain, domain.registryValues, {})).values,
     // Only the registrar itself leads a domain on to a website.
-    nameservers: isLedOn
-      ? []
-      : domain.nameservers.length > 0
-        ? domain.nameservers
-        : yield* OwnNameservers.ofDomain(domain),
+    nameservers: isLedOn ? [] : chosen.length > 0 ? chosen : yield* OwnNameservers.ofDomain(domain),
     /** When the domain will expire, as long as the registrar does not say so. */
     expiresOn: CalendarDate.addYears(today, domain.years),
   };
@@ -149,7 +146,7 @@ const registering = (subject: Subject) =>
         if (isThere) {
           yield* mailCustomer(domain.customerId, { _tag: "DomainRegistered", domainId: domain.id });
           yield* SiteLeads.begin(domain.id);
-          yield* OwnNameservers.follow(domain);
+          yield* OwnNameservers.follow({ id: domain.id });
         }
       }),
   });
@@ -244,14 +241,12 @@ const hasCome = Effect.fnUntraced(function* (domain: Domains.Domain) {
   yield* Domains.update(id, { status: "active", course: null });
   yield* mailCustomer(customerId, { _tag: news[kind], domainId: id });
   yield* SiteLeads.begin(id);
-  yield* OwnNameservers.follow(domain);
+  yield* OwnNameservers.follow({ id });
   if (kind !== "transfer") return;
+  if (Predicate.isNotNull(arrival.nameservers)) yield* orderWork(id, "nameservers");
   // Not every registrar takes more than the registrant with a transfer.
-  const others = Predicate.isNotNull(settings.domainContact) ? ["contacts" as const] : [];
-  const locks = arrival.isLocked === null ? [] : ["lock" as const];
-  yield* Effect.forEach(Array.union(arrival.works, [...others, ...locks]), (work) => orderWork(id, work), {
-    discard: true,
-  });
+  if (arrival.hasNewRegistrant || Predicate.isNotNull(settings.domainContact)) yield* orderWork(id, "contacts");
+  if (Predicate.isNotNull(arrival.isLocked)) yield* orderWork(id, "lock");
 });
 
 /** What the record of a domain says once it follows what its registrar knows. */
@@ -312,9 +307,7 @@ export const sync = (subject: Subject) =>
         const { progress } = information;
         yield* Domains.update(id, {
           ...(Predicate.isNull(expiresOn) ? {} : isOnItsWay ? { expiresOn } : days(domain, expiresOn)),
-          // Those that were chosen before it came are told to its registrar only now.
-          nameservers:
-            isComing && Array.contains(domain.arrival.works, "nameservers") ? domain.nameservers : nameservers,
+          nameservers,
           ...(domain.course !== null && progress !== undefined ? { course: { ...domain.course, progress } } : {}),
         });
         if (status === before) return;
@@ -362,8 +355,9 @@ const jobs = {
   renew,
   sync,
   nameservers: (subject) =>
-    Effect.flatMap(domainAt(subject), ({ nameservers }) =>
-      Management.applyNameservers(subject, nameservers.length > 0 ? nameservers : null),
+    domainAt(subject).pipe(
+      Effect.flatMap((domain) => inquiry(ofAccount(subject.customerId)(OwnNameservers.wanted(domain)))),
+      Effect.flatMap((hosts) => Management.applyNameservers(subject, hosts.length > 0 ? hosts : null)),
     ),
   contacts: (subject) =>
     Effect.flatMap(domainAt(subject), ({ registrant }) =>
@@ -400,6 +394,8 @@ export const recordWork = Effect.fn("Registration.recordWork")(function* (id: Do
     transferFailure: null,
     ...(work === "register" ? { registeredOn: today } : {}),
   });
+  // Staff read on its page where it was to lead.
+  if (Predicate.isNotNull(domain.arrival.nameservers)) yield* Management.ledTo(domain, domain.arrival.nameservers);
   yield* Failures.settleRegistration(id);
   yield* Domains.settle(id);
   yield* mailCustomer(domain.customerId, { _tag: news[work], domainId: id });

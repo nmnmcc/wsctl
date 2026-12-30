@@ -1097,8 +1097,10 @@ export const domains = snakeCase.table(
     premium: json(PremiumCosts),
     registrant: json(Registrant).$type<PlacedRegistrant>().notNull(),
     nameservers: json(Schema.Array(HostName)).notNull(),
-    /** Whether it was ordered with its hosting, to whose name servers it goes once both are there, as nobody has named others. */
-    awaitsHosting: boolean().notNull().default(false),
+    /** The hosting that was ordered with it, to whose name servers it goes once both are there, as nobody has named others. */
+    hostingId: uuid()
+      .$type<ServiceId>()
+      .references(() => services.id, { onDelete: "set null" }),
     /** What its registry asks beside the registrant. The registrar says what that is, so no table can. */
     registryValues: json(RegistryValues).notNull().default({}),
     /** The language of a name in other letters than a to z, as its registry is told. */

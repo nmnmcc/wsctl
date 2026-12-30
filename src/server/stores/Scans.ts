@@ -13,7 +13,7 @@ import { Array, Data, Effect, Option, Schema, Stream, Struct } from "effect";
 import { Refused } from "#domain/Errors";
 import type { RecordId } from "#domain/Matter";
 import { pageOf, size } from "#domain/Page";
-import { type FileKind, Scan } from "#domain/StoredFile";
+import { type FileKind, Held, Scan } from "#domain/StoredFile";
 import { ClosedFile, type FilePlace, type ScannerState } from "#domain/Stores";
 
 import { Actor, system } from "../Actor.ts";
@@ -64,6 +64,7 @@ const places = [
 export const scanned = Array.map(places, ({ table }) => table);
 type Scanned = (typeof scanned)[number];
 
+const isHeld = Schema.is(Held);
 const passed = Scan.cases.Passed.make({});
 const waiting = Scan.cases.Waiting.make({});
 
@@ -130,14 +131,12 @@ const settle = Effect.fnUntraced(function* (storedAs: string, scan: Scan, isMean
   return Option.flatMapNullishOr(Array.head(Array.flatten(rows)), Struct.get("name"));
 });
 
-/** Says in the log and to staff what was found in files, once there is a record of them. */
+/** Says in the log and to staff which files nobody can load for good, and why, once there is a record of them. */
 export const tell = Effect.fnUntraced(function* (files: ReadonlyArray<{ readonly name: string; readonly scan: Scan }>) {
-  const found = Array.flatMap(files, ({ name: file, scan }) =>
-    scan._tag === "Found" ? [{ name: file, what: scan.what }] : [],
-  );
-  if (!Array.isReadonlyArrayNonEmpty(found)) return;
-  yield* Effect.forEach(found, (one) => audit({ _tag: "FileHeld", ...one }), { discard: true });
-  yield* mailStaff({ _tag: "StaffFilesHeld", files: found });
+  const held = Array.flatMap(files, ({ name: file, scan }) => (isHeld(scan) ? [{ name: file, scan }] : []));
+  if (!Array.isReadonlyArrayNonEmpty(held)) return;
+  yield* Effect.forEach(held, (one) => audit({ _tag: "FileHeld", ...one }), { discard: true });
+  yield* mailStaff({ _tag: "StaffFilesHeld", files: held });
 });
 
 /** So many are looked at in a round. */

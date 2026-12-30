@@ -896,7 +896,7 @@ export const setup: StaffTexts["setup"] = {
     published: "Taux publié",
     publishedBy: (who: string, day: string) => `${who}, ${day}`,
     bank: "Banque centrale européenne",
-    prices: "Prix des produits selon les taux de la banque",
+    prices: "Prix des produits selon les taux publiés",
     product: "Produit",
     cycle: "Période de facturation",
     next: (code: string) => `${code}, nouveau`,
