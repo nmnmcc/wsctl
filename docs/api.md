@@ -21,6 +21,7 @@ Tools make clients from it. These were tried, and `ogen` for Go cannot read alte
 | TypeScript | [The client of wsctl](#typescript)                                                        | It is made with wsctl and needs no tool                                                                                                                |
 | TypeScript | [openapi-typescript](https://openapi-ts.dev) 7 with `openapi-fetch`                       | Types and a small client, under any license, for programs without Effect                                                                               |
 | Python     | [openapi-python-client](https://github.com/openapi-generators/openapi-python-client) 0.30 | It leaves out the calls that answer with a file, and forgets to import `Unset` in the three `PUT` calls that take files. Add it there if you need them |
+| PHP        | [A function of 25 lines](#php)                                                            | It needs no tool, and knows no types                                                                                                                   |
 | Go         | [oapi-codegen](https://github.com/oapi-codegen/oapi-codegen) 2                            | Set `always-prefix-enum-values: true` below `compatibility`, or names of values clash with names of types                                              |
 
 The description itself is free of any conditions, under [CC0](https://creativecommons.org/publicdomain/zero/1.0/): a
@@ -502,6 +503,58 @@ npm install https://github.com/nmnmcc/wsctl/releases/download/v0.1.0/nmnmcc-wsct
 ```
 
 Until version 0.1.0 is released, `pnpm --dir packages/client pack` makes that file in a copy of the source.
+
+## PHP
+
+PHP has all that a call needs, if its extension `curl` is there. This function makes any call of the reference:
+
+```php
+<?php
+
+/** Makes a call, and answers with what wsctl answers. */
+function wsctl(string $method, string $path, ?array $body = null, ?string $once = null): mixed
+{
+    $headers = ['Authorization: Bearer ' . getenv('KEY')];
+    $call = curl_init(getenv('WSCTL') . $path);
+    curl_setopt_array($call, [CURLOPT_CUSTOMREQUEST => $method, CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 30]);
+    if ($body !== null) {
+        curl_setopt($call, CURLOPT_POSTFIELDS, json_encode($body, JSON_THROW_ON_ERROR));
+        $headers[] = 'Content-Type: application/json';
+    }
+    if ($once !== null) {
+        $headers[] = "Idempotency-Key: $once";
+    }
+    curl_setopt($call, CURLOPT_HTTPHEADER, $headers);
+
+    $answer = curl_exec($call);
+    if ($answer === false) {
+        throw new RuntimeException('No answer: ' . curl_error($call));
+    }
+    $status = curl_getinfo($call, CURLINFO_RESPONSE_CODE);
+    if ($status >= 400) {
+        throw new RuntimeException("$method $path: $answer", $status);
+    }
+    return $answer === '' ? null : json_decode($answer, true, flags: JSON_THROW_ON_ERROR);
+}
+```
+
+With it, a shop makes a customer and writes the invoice for an order. If the script is stopped and begins from the start, the
+last argument sees to it that both are [there once](#trying-again):
+
+```php
+$customer = wsctl('POST', '/api/staff/customers', [
+    'name' => 'Kim Lee', 'company' => '', 'email' => 'kim@example.com',
+    'address' => null, 'phone' => null, 'taxId' => '',
+    'language' => 'en', 'timeZone' => null, 'currency' => 'EUR', 'marketing' => 'none',
+], once: 'customer-1024');
+
+wsctl('POST', "/api/staff/customers/$customer/invoices", [
+    'due' => '2030-01-31', 'notes' => '',
+    'lines' => [['description' => 'Order 1024 in the shop', 'amount' => 2500, 'taxable' => true]],
+], once: 'order-1024');
+```
+
+A list in PHP that is empty becomes `[]`. Where a call takes an object without anything in it, write `new stdClass()`.
 
 ## A puzzle
 
