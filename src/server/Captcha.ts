@@ -35,7 +35,6 @@ import {
   figuredDays,
   isService,
   isSolved,
-  type Puzzle,
 } from "#domain/Captcha";
 import { Unproven } from "#domain/Errors";
 import { OptionalLine } from "#domain/Text";
@@ -143,35 +142,50 @@ export const figures = Effect.gen(function* () {
 /** Long enough for a form to be filled in after the puzzle was solved. */
 const lifeOfPuzzle = Duration.minutes(10);
 
+/** What wsctl has to know of a puzzle once its answer comes. */
 const Challenge = Schema.fromJsonString(
   Schema.Struct({
-    until: Schema.Int,
-    /** It stands in for a service that could not be asked. */
-    isInstead: Schema.Boolean,
+    /** What the operator had chosen. With another method its answer is of no use. */
+    kind: CaptchaKind,
+    /** Whether it is the puzzle of wsctl, which also stands in for a service that could not be asked. */
+    isWork: Schema.Boolean,
+    askedAt: Schema.DateTimeUtcFromMillis,
+    /** Who was asked. They count as turned away until the answer comes, from wherever that is. */
+    ip: Schema.String,
   }),
 );
+type Challenge = typeof Challenge.Type;
 
-/** The puzzle of wsctl, on its own or instead of that of a service. */
-const workFor = Effect.fnUntraced(function* (isInstead: boolean) {
-  const until = DateTime.addDuration(yield* DateTime.now, lifeOfPuzzle).epochMilliseconds;
-  const text = yield* Effect.orDie(Schema.encodeEffect(Challenge)({ until, isInstead }));
-  const sealed = yield* Vault.use((vault) => vault.seal("puzzle", Redacted.make(text)));
-  return { _tag: "Work", challenge: Base64Url.encode(sealed), bits: yield* Effort } satisfies Puzzle;
+const challengeFor = Effect.fnUntraced(function* (asked: Challenge) {
+  const text = yield* Effect.orDie(Schema.encodeEffect(Challenge)(asked));
+  return Base64Url.encode(yield* Vault.use((vault) => vault.seal("puzzle", Redacted.make(text))));
 });
 
-/** Whether the puzzle of wsctl was solved, in time, and for the first time. Where a service is chosen, only what stands in for it counts. */
-const isWorked = Effect.fnUntraced(function* (shown: string, isInstead: boolean) {
-  const [challenge, number = "", ...rest] = String.split(".")(shown);
-  if (!/^\d{1,16}$/.test(number) || Array.isReadonlyArrayNonEmpty(rest)) return false;
+/** Longer than any token of a service with its challenge. */
+const longest = 5000;
+
+/** The puzzle to which something is the answer, if wsctl has asked for it with the method that is chosen now, and in time. */
+const answeredBy = Effect.fnUntraced(function* (shown: string, kind: CaptchaKind) {
+  if (shown.length > longest) return Option.none();
+  // A token may have dots of its own.
+  const [challenge, ...rest] = String.split(".")(shown);
   const sealed = Result.getOrUndefined(Base64Url.decode(challenge));
   const opened = sealed === undefined ? Option.none() : yield* Vault.use((vault) => vault.tryOpen("puzzle", sealed));
-  const told = Option.flatMap(opened, (text) => Schema.decodeOption(Challenge)(Redacted.value(text)));
   const now = yield* DateTime.now;
-  const isMeant = Option.exists(told, (one) => one.until > now.epochMilliseconds && (one.isInstead || !isInstead));
-  if (!isMeant) return false;
+  return Option.flatMap(opened, (text) => Schema.decodeOption(Challenge)(Redacted.value(text))).pipe(
+    Option.filter(
+      (asked) => asked.kind === kind && DateTime.isGreaterThan(DateTime.addDuration(asked.askedAt, lifeOfPuzzle), now),
+    ),
+    Option.map((asked) => ({ asked, challenge, answer: Array.join(rest, ".") })),
+  );
+});
+
+/** Whether the puzzle of wsctl is solved. */
+const isWorked = Effect.fnUntraced(function* (shown: string, answer: string) {
+  if (!/^\d{1,16}$/.test(answer)) return false;
   const digest = yield* Digest.Digest;
   const hashed = yield* Effect.orDie(digest.digest(Digest.sha256, new TextEncoder().encode(shown)));
-  return isSolved(hashed, yield* Effort) && (yield* Limits.isFirst(["captcha", challenge], lifeOfPuzzle));
+  return isSolved(hashed, yield* Effort);
 });
 
 const verifiers = {
@@ -233,19 +247,32 @@ export const check = Effect.fn("Captcha.check")(function* (
   // Staff, and the programs that act for them, have shown who they are already.
   const isAsked = actor._tag === "Guest" || (chosen.who === "everybody" && actor._tag === "User");
   if (kind === "none" || !isAsked || Option.isNone(place)) return undefined;
-  const tallies = yield* Tallies;
-  const isTold = shown !== "" && shown.length <= 4000;
+  const { check: count, puzzle } = yield* Tallies;
   const { ip } = columns(actor);
-  // Everybody is asked first. Whoever shows a solved puzzle then was not turned away.
-  const pass = Effect.andThen(tallies.check(place.value, "passed"), tallies.turnAway("captcha", ip, -1));
-  if (isTold && (yield* isWorked(shown, isService(kind)))) return yield* pass;
-  const verdict = isTold && isService(kind) ? yield* said(kind, chosen, shown, ip) : "wrong";
-  if (verdict === "right") return yield* pass;
-  yield* tallies.check(place.value, "asked");
-  yield* tallies.turnAway("captcha", ip);
-  const puzzle =
-    isService(kind) && verdict === "wrong"
-      ? ({ _tag: "Widget", service: kind, siteKey } satisfies Puzzle)
-      : yield* workFor(isService(kind));
-  return yield* new Unproven({ puzzle });
+  const found = yield* answeredBy(shown, kind);
+  const verdict = yield* Option.match(found, {
+    onNone: () => Effect.succeed("wrong" as const),
+    onSome: ({ answer, asked }) =>
+      asked.isWork || !isService(kind)
+        ? Effect.map(isWorked(shown, answer), (isRight) => (isRight ? "right" : "wrong"))
+        : said(kind, chosen, answer, ip),
+  });
+  if (verdict === "right" && Option.isSome(found)) {
+    const { asked, challenge } = found.value;
+    // Each is good once.
+    if (yield* Limits.isFirst(["captcha", challenge], lifeOfPuzzle)) {
+      yield* count(place.value, "passed");
+      return yield* puzzle(asked, "solved");
+    }
+  }
+  const isWork = !isService(kind) || verdict === "unknown";
+  const asked = { kind, isWork, askedAt: yield* DateTime.now, ip };
+  yield* count(place.value, "asked");
+  yield* puzzle(asked, "asked");
+  const challenge = yield* challengeFor(asked);
+  return yield* new Unproven({
+    puzzle: isWork
+      ? { _tag: "Work", challenge, bits: yield* Effort }
+      : { _tag: "Widget", challenge, service: kind, siteKey },
+  });
 });

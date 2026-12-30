@@ -234,6 +234,7 @@ const addService = Effect.fnUntraced(function* (
   return {
     id,
     parentId,
+    domain,
     lines: Array.map(lines, (line): Invoices.Line => ({ ...line, serviceId: id })),
   };
 });
@@ -280,12 +281,15 @@ const sealed = (domain: CartDomain) =>
     ? Effect.succeed(null)
     : Vault.use((vault) => vault.seal("authCode", Redacted.make(domain.authCode ?? "")));
 
+/** A service of an order as far as its domains go to it. */
+type Hosting = Pick<typeof tables.services.$inferSelect, "domain" | "id">;
+
 const addDomain = Effect.fnUntraced(function* (
   { isPaid, record }: Ordered,
   priced: Pricing.PricedDomain,
   registrant: PlacedRegistrant,
   { autoRenew = true, leadsTo }: Pick<Booking, "autoRenew" | "leadsTo">,
-  hosted: ReadonlyArray<string>,
+  hostings: ReadonlyArray<Hosting>,
 ) {
   const writer = yield* Writer;
   const { customer } = yield* Account;
@@ -316,8 +320,15 @@ const addDomain = Effect.fnUntraced(function* (
           registrant,
           registryValues: values,
           nameservers: item.nameservers,
-          awaitsHosting:
-            Array.isReadonlyArrayEmpty(item.nameservers) && leadsTo === undefined && Array.contains(hosted, item.name),
+          hostingId:
+            Array.isReadonlyArrayEmpty(item.nameservers) && leadsTo === undefined
+              ? Option.getOrNull(
+                  Option.map(
+                    Array.findFirst(hostings, ({ domain }) => domain === item.name),
+                    Struct.get("id"),
+                  ),
+                )
+              : null,
           language: item.language,
         })
         .returning({ id: tables.domains.id }),
@@ -336,7 +347,7 @@ const addDomains = Effect.fnUntraced(function* (
   ordered: Ordered,
   domains: ReadonlyArray<Pricing.PricedDomain>,
   { registrant, ...wishes }: Pick<Booking, "autoRenew" | "leadsTo" | "registrant">,
-  products: ReadonlyArray<Pricing.PricedItem>,
+  hostings: ReadonlyArray<Hosting>,
 ) {
   if (domains.length === 0) return [];
   const { customer } = yield* Account;
@@ -344,9 +355,8 @@ const addDomains = Effect.fnUntraced(function* (
   const whom = Option.orElse(Option.fromNullOr(registrant), () => ownRegistrant(customer));
   if (Option.isNone(whom)) return yield* Ledger.refuse("registrant_required");
   const placed = yield* verifyRegistrant(whom.value).pipe(inPart("registrant"));
-  const hosted = Array.flatMap(products, ({ domain }) => Array.fromNullishOr(domain));
   return yield* Effect.forEach(domains, (domain, index) =>
-    addDomain(ordered, domain, placed, wishes, hosted).pipe(inPart(`domains.${index}`)),
+    addDomain(ordered, domain, placed, wishes, hostings).pipe(inPart(`domains.${index}`)),
   );
 });
 
@@ -434,7 +444,8 @@ export const book = Effect.fn("Orders.book")(function* (
   });
   const ordered: Ordered = { record: { orderId: order.id, gateway }, isPaid, asking };
   const services = Array.flatten(yield* Effect.forEach(products, (item) => addItem(ordered, item)));
-  const registered = yield* addDomains(ordered, domains, wishes, products);
+  const hostings = Array.filter(services, ({ parentId }) => Predicate.isNull(parentId));
+  const registered = yield* addDomains(ordered, domains, wishes, hostings);
   yield* Renewals.prepare({ renewals, renewedServices });
   const forOthers = yield* RenewalsForOthers.order(renewalsForOthers);
   yield* OrderReview.assess(order.id);

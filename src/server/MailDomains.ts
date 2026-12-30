@@ -191,12 +191,18 @@ const arrive = Effect.fnUntraced(function* (headersOf: HeadersOf, seen: Partial<
   if (!Array.isReadonlyArrayNonEmpty(ids)) return false;
   const writer = yield* Writer;
   const { now: arrivedAt } = yield* Office;
-  const noted = yield* writer
-    .update(mailTrials)
-    .set({ arrivedAt, examination: examinationIn(headersOf), ...seen })
+  const [trial] = yield* writer
+    .select({ domain: mailTrials.domain })
+    .from(mailTrials)
     .where(inArray(mailTrials.mailId, ids))
-    .returning({ domain: mailTrials.domain });
-  return Array.isReadonlyArrayNonEmpty(noted);
+    .for("update");
+  if (trial === undefined) return false;
+  const examination = examinationIn(trial.domain, headersOf);
+  yield* writer
+    .update(mailTrials)
+    .set({ arrivedAt, examination, ...seen })
+    .where(eq(mailTrials.domain, trial.domain));
+  return true;
 });
 
 /** Notes it of a mail that wsctl gets like all others, and answers whether it was a test mail. */

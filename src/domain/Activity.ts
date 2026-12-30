@@ -50,7 +50,7 @@ import { Device } from "./Sessions.ts";
 import { BackupTime } from "./SiteBackups.ts";
 import { Span } from "./Spans.ts";
 import { StatementRhythm } from "./Statements.ts";
-import { FileKind } from "./StoredFile.ts";
+import { FileKind, Held } from "./StoredFile.ts";
 import { Term } from "./Terms.ts";
 import { CountryCode, HostName } from "./Text.ts";
 import {
@@ -847,7 +847,7 @@ export const Activity = Schema.TaggedUnion({
   UnionRulesAdded: { rules: Schema.Int },
   /** A rule has followed the rate that its state publishes. */
   TaxRateChanged: { country: CountryCode, before: Rate, rate: Rate },
-  /** The rates of a central bank were taken, and the prices in other currencies made from them if they follow them. */
+  /** Published exchange rates were taken, and the prices in other currencies made from them if they follow them. */
   ExchangeRatesTaken: { day: CalendarDate, pricesFollowed: Schema.Boolean },
   /** A job was given up. One that was to tell of an event is left out, as it would have to tell that it has failed. */
   JobFailed: { failureId: FailureId, task: Task, subject: Text, matter: Schema.NullOr(Matter) },
@@ -885,8 +885,8 @@ export const Activity = Schema.TaggedUnion({
   FilesMoved: { fileKind: FileKind, files: Schema.Int },
   /** What other keys in `WSCTL_SECRET_KEY` had sealed was sealed anew with the first, and how much that was. */
   SecretsResealed: { secrets: Schema.Int },
-  /** The scanner has found something in a file, and what, if it says so. Nobody can load it. */
-  FileHeld: { name: Schema.String, what: Schema.NullOr(Schema.String) },
+  /** Nobody can load a file, as the scanner has found something in it or does not take one that is as large. */
+  FileHeld: { name: Schema.String, scan: Held },
   /** Staff have let a file through that the scanner had kept from everyone. */
   FileReleased: { name: Schema.String },
   /** Copies go somewhere else from then on, or nowhere, and stay there for so many days. */

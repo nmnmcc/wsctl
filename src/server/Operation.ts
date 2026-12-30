@@ -259,12 +259,8 @@ const HookIds = Schema.Array(HookId);
 
 type Concerned = Pick<typeof tables.activities.$inferInsert, "customerId" | "userId">;
 
-/**
- * Writes into the log what the operation does, and whom it concerns. The
- * hooks that wait for that get to know of it, `hook` whatever it waits for,
- * and the plugins that listen for it.
- */
-const note = Effect.fn("audit")(function* (activity: Activity, concerned: Concerned, hook?: HookId) {
+/** Writes into the log what the operation does, and whom it concerns. Answers what others are to be told of it. */
+const enter = Effect.fn("audit")(function* (activity: Activity, concerned: Concerned, hook?: HookId) {
   const writer = yield* Writer;
   // Such calls are refused before they come here. Were one forgotten, nothing would be changed all the same.
   const actor = yield* Actor.pipe(
@@ -293,15 +289,30 @@ const note = Effect.fn("audit")(function* (activity: Activity, concerned: Concer
     ),
   );
   const found = yield* Effect.orDie(Schema.decodeUnknownEffect(HookIds)(ids));
-  const desk = yield* Newsdesk;
   const { customerId = null, userId = null } = concerned;
-  yield* Ref.update(desk, Array.append({ id, activity, customerId, userId, actor, hooks: found }));
-  return id;
+  return { id, activity, customerId, userId, actor, hooks: found } satisfies News;
+});
+
+/**
+ * Writes into the log what the operation does, and whom it concerns. The
+ * hooks that wait for that get to know of it, `hook` whatever it waits for,
+ * and the plugins that listen for it.
+ */
+const note = Effect.fnUntraced(function* (activity: Activity, concerned: Concerned, hook?: HookId) {
+  const news = yield* enter(activity, concerned, hook);
+  yield* Ref.update(yield* Newsdesk, Array.append(news));
+  return news.id;
 });
 
 /** Writes into the log what the operation does, and whose account it concerns. A hook that is named is told of it. */
 export const audit = (activity: Activity, customerId: CustomerId | null = null, hook?: HookId) =>
   Effect.asVoid(note(activity, { customerId }, hook));
+
+/** The same of what the operation is about to delete. Others are told of it as it still is, since nothing is left at the end. */
+export const auditDeletion = Effect.fnUntraced(function* (activity: Activity, customerId: CustomerId | null) {
+  const { tell } = yield* Herald;
+  yield* tell(yield* enter(activity, { customerId }));
+});
 
 /** The same for whoever has more to say of the entry than the log does, such as to whom something was given by it. */
 export const audited = (activity: Activity, customerId: CustomerId | null = null) => note(activity, { customerId });
@@ -352,12 +363,19 @@ export const accountMoney = (amount: Amount.Amount) =>
   Effect.map(Account, ({ currency: { code, decimals } }): Money => ({ amount, currency: { code, decimals } }));
 
 /**
- * Lets something that is done again and again fail without harm to what is done beside it. What went wrong is in the
- * log of the program. Whoever is stopped comes to no handler, so an interruption that one sees is a failure as any
- * other: what a driver or a plugin gives has interrupted itself.
+ * What comes of something that may fail without harm to what is done beside it. What went wrong is in the log of the
+ * program. Whoever is stopped comes to no handler, so an interruption that one sees is a failure as any other: what a
+ * driver or a plugin gives has interrupted itself.
  */
-export const onItsOwn = <A, E, R>(effect: Effect.Effect<A, E, R>, problem: string): Effect.Effect<void, never, R> =>
+export const unlessItFails = <A, E, R>(
+  effect: Effect.Effect<A, E, R>,
+  problem: string,
+): Effect.Effect<Option.Option<A>, never, R> =>
   effect.pipe(
-    Effect.asVoid,
-    Effect.catchCause((cause) => Effect.logError(problem, cause)),
+    Effect.asSome,
+    Effect.catchCause((cause) => Effect.as(Effect.logError(problem, cause), Option.none())),
   );
+
+/** Lets something that is done again and again fail without harm to what is done beside it. */
+export const onItsOwn = <A, E, R>(effect: Effect.Effect<A, E, R>, problem: string): Effect.Effect<void, never, R> =>
+  Effect.asVoid(unlessItFails(effect, problem));

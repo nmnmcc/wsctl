@@ -29,5 +29,9 @@ export const Scan = Schema.TaggedUnion({
 });
 export type Scan = typeof Scan.Type;
 
+/** Why nobody can load a file that the scanner has looked at, until staff let it through or the scanner takes it after all. */
+export const Held = Schema.Union([Scan.cases.Found, Scan.cases.TooLarge]);
+export type Held = typeof Held.Type;
+
 /** Why nobody can load a file. */
 export type ClosedBy = Exclude<Scan["_tag"], "Passed">;

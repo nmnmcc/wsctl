@@ -16,6 +16,10 @@ import { ofService } from "./Reference.ts";
 
 type Service = typeof tables.services.$inferSelect;
 
+/** Whether the panel has an account for a service, as long as nobody has deleted it there. That of one that has ended can be kept. */
+export const holdsAccount = ({ keptUntil, status }: Pick<Service, "keptUntil" | "status">): boolean =>
+  isLiveService(status) || Predicate.isNotNull(keptUntil);
+
 /** Whether the panel of a service knows its customer as one user, who gets into all that is theirs there. */
 export const hasOneUser = Effect.fn("SharedAccounts.hasOneUser")(function* ({
   productId,
@@ -79,9 +83,8 @@ export const isHeld = Effect.fn("SharedAccounts.isHeld")(function* (serverId: Se
 export const otherHolder = Effect.fn("SharedAccounts.otherHolder")(function* (
   service: Pick<Service, "domain" | "id" | "keptUntil" | "productId" | "serverId" | "status" | "username">,
 ) {
-  const { domain, id, keptUntil, serverId, status, username } = service;
-  const hasAccount = isLiveService(status) || Predicate.isNotNull(keptUntil);
-  if (!hasAccount || Predicate.isNull(serverId) || username === "") return undefined;
+  const { domain, id, serverId, username } = service;
+  if (!holdsAccount(service) || Predicate.isNull(serverId) || username === "") return undefined;
   const isOneUser = yield* hasOneUser(service);
   const { read } = yield* Database;
   return yield* read.query.services.findFirst({

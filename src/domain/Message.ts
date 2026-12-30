@@ -73,6 +73,7 @@ import type { Permission } from "./Permission.ts";
 import { Share } from "./Rate.ts";
 import { Device } from "./Sessions.ts";
 import { Span } from "./Spans.ts";
+import { Held } from "./StoredFile.ts";
 import { Body, Email, HostName, Line } from "./Text.ts";
 import { inEach, inSomeLanguage, MaybeLine } from "./Translated.ts";
 import { Halt } from "./Trouble.ts";
@@ -487,10 +488,8 @@ export const Message = Schema.TaggedUnion({
   StaffVisitorBlocked: { network: Schema.String, email: Schema.String, until: Schema.DateTimeUtc },
   /** Somebody signed in with an emergency account, while everybody else needs the service of the company for that. */
   StaffEmergencySignIn: { adminId: AdminId, at: Schema.DateTimeUtc, device: Device, ip: Schema.String },
-  /** The scanner has found something in files that somebody has sent. */
-  StaffFilesHeld: {
-    files: Schema.NonEmptyArray(Schema.Struct({ name: Schema.String, what: Schema.NullOr(Schema.String) })),
-  },
+  /** The scanner has found something in files that somebody has sent, or does not take any that are as large. */
+  StaffFilesHeld: { files: Schema.NonEmptyArray(Schema.Struct({ name: Schema.String, scan: Held })) },
   /** Where registrars knew something else of domains than what was recorded here, as it was summed up on a day. */
   StaffDomains: { day: CalendarDate },
   /** A key of the API that an administrator has made ends soon. */

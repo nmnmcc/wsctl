@@ -6,8 +6,10 @@ import type { DomainId } from "#domain/Ids";
 import { HostName } from "#domain/Text";
 import * as Domains from "#server/Domains";
 import * as DomainTransfers from "#server/DomainTransfers";
+import * as Failures from "#server/Failures";
 import * as Management from "#server/Management";
-import { inquiry, ofAccount } from "#server/Operation";
+import { ModuleError } from "#server/modules/ModuleError";
+import { inquiry, ofAccount, operation } from "#server/Operation";
 import * as Orders from "#server/Orders";
 import * as Registration from "#server/Registration";
 import { Vault } from "#server/security/Vault";
@@ -152,6 +154,38 @@ layer(World.layer, { buildPerTest: true })("The transfer of a domain that was or
       yield* World.work;
       World.isWith(yield* World.domainNow(domain.id), { status: "active", nameservers: hosts });
       World.isWith(yield* World.knownAt(name), { nameservers: hosts, isLocked: false });
+    }),
+  );
+
+  test.effect("ends where was chosen also if the registrar refuses at first, whatever is heard from it by then", () =>
+    Effect.gen(function* () {
+      const { domain } = yield* World.holding({ kind: "transfer" });
+      const chosen = [HostName.make("ns1.mine.example"), HostName.make("ns2.mine.example")];
+      const before = [HostName.make("ns1.elsewhere.example")];
+      yield* World.asCustomer(domain.customerId)(Management.setNameservers(domain, chosen));
+      yield* World.atRegistrar(name, { status: "active", nameservers: before });
+      yield* Registration.sync(domain);
+      const { trouble } = yield* World.Outside;
+      yield* Ref.set(trouble, new ModuleError({ reason: "Refused", detail: "Come back tomorrow." }));
+      yield* World.work;
+      yield* Ref.set(trouble, undefined);
+      yield* Registration.sync(domain);
+      World.isWith(yield* World.domainNow(domain.id), { status: "active", nameservers: before });
+      yield* operation(Failures.retryAll({}));
+      yield* World.work;
+      World.isWith(yield* World.knownAt(name), { nameservers: chosen });
+      World.isWith(yield* World.domainNow(domain.id), { nameservers: chosen });
+    }),
+  );
+
+  test.effect("ends where was chosen also if staff fetch it by hand", () =>
+    Effect.gen(function* () {
+      const { domain } = yield* World.holding({ kind: "transfer" }, { registrar: null });
+      const chosen = [HostName.make("ns1.mine.example"), HostName.make("ns2.mine.example")];
+      yield* World.asCustomer(domain.customerId)(Management.setNameservers(domain, chosen));
+      const done = { work: "transfer", expiresOn: CalendarDate.make("2030-01-01") } as const;
+      yield* World.onAccount(domain.customerId, Registration.recordWork(domain.id, done));
+      World.isWith(yield* World.domainNow(domain.id), { status: "active", nameservers: chosen });
     }),
   );
 

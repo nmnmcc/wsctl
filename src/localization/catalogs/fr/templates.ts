@@ -172,6 +172,6 @@ export const templates: Pick<Messages["mail"], "title"> = {
     StaffCampaignHalted: "À l’équipe : campagne arrêtée",
     StaffVisitorBlocked: "À l’équipe : trop de connexions échouées",
     StaffEmergencySignIn: "À l’équipe : compte de secours utilisé",
-    StaffFilesHeld: "À l’équipe : logiciel malveillant dans des fichiers envoyés",
+    StaffFilesHeld: "À l’équipe : fichiers bloqués par l’analyse antivirus",
   },
 };

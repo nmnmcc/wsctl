@@ -327,7 +327,12 @@ layer(settled, { timeout: "2 minutes" })("The program", (it) => {
       assert.deepStrictEqual({ code, err }, { code: 0, err: "" });
       const [{ networks }] = yield* Schema.decodeUnknownEffect(
         Schema.Tuple([Schema.Struct({ networks: Schema.Array(Schema.String) })]),
-      )(yield* meddle(env, (sql) => sql`select value -> 'staffNetworks' as networks from settings`));
+      )(
+        yield* meddle(
+          env,
+          (sql) => sql`select value -> 'staffNetworks' as networks from settings where key = 'settings'`,
+        ),
+      );
       assert.deepStrictEqual(networks, []);
     }),
   );

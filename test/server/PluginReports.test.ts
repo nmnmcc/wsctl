@@ -1,7 +1,7 @@
 /** Reports that plugins bring: as a table, as a file, in what goes out regularly, and only for those who may see them. */
 import { NodeHttpServer } from "@effect/platform-node";
 import { assert, describe, it, layer } from "@effect/vitest";
-import { and, asc, eq, gte, lte } from "drizzle-orm";
+import { and, asc, eq, gte, lte, sql } from "drizzle-orm";
 import { Array, DateTime, Effect, HashMap, Layer, Ref, Schema, Stream, Struct } from "effect";
 import { TestClock } from "effect/testing";
 
@@ -21,6 +21,7 @@ import * as tables from "#server/database/schema/index";
 import * as DeliveryServer from "#server/DeliveryServer";
 import * as Dispatches from "#server/Dispatches";
 import { Backend } from "#server/http/Backend";
+import { maxAttempts } from "#server/Jobs";
 import { inquiry, office, operation } from "#server/Operation";
 import * as Plugins from "#server/Plugins";
 import { problems } from "#server/plugins/Loader";
@@ -99,6 +100,37 @@ const bank = Plugin.make({
 
 const name = "our-bank:charges";
 
+/** One has a mistake that shows after its first row, and the other one asks for what this version does not have. */
+const faulty = Plugin.make({
+  name: "our-till",
+  texts: {
+    en: {
+      about: "What is in the till.",
+      reports: {
+        coins: { label: "Coins", about: "What people paid with.", columns: { coin: "Coin" } },
+        notes: { label: "Notes", about: "What people paid with.", columns: { note: "Note" } },
+      },
+    },
+  },
+  provides: {
+    reports: {
+      coins: Report.make({
+        span: null,
+        columns: { coin: "Text" },
+        rows: () => Stream.concat(Stream.make({ coin: "One yen" }), Stream.die(new TypeError("It has no till"))),
+      }),
+      notes: Report.make({
+        span: null,
+        columns: { note: "Text" },
+        rows: () =>
+          Stream.fromIterableEffect(
+            Tables.Database.use(({ read }) => read.select({ note: sql<string>`note` }).from(currencies)),
+          ),
+      }),
+    },
+  },
+});
+
 const yen = CurrencyCode.make("JPY");
 const money = (amount: number, code: CurrencyCode, decimals: number) =>
   Report.Cell.make({ _tag: "Money", value: { amount: Amount.Amount.make(amount), currency: { code, decimals } } });
@@ -149,9 +181,29 @@ const add = (admin: AdminId, values: Partial<typeof DispatchInput.Encoded> = {})
 const turn = (enabled: boolean) => Plugins.switchTo(ModuleName.make("our-bank"), enabled);
 const work = Effect.andThen(Dispatches.order, World.work);
 
-layer(Layer.provideMerge(SftpServer.layer, Post.layer).pipe(Layer.provide(Layer.succeed(World.Others, [bank]))), {
-  buildPerTest: true,
-})("A report of a plugin", (test) => {
+/** Has reports go to a server. */
+const toServer = Effect.gen(function* () {
+  const server = yield* SftpServer;
+  yield* server.authorize(yield* DeliveryServer.makeKey());
+  yield* DeliveryServer.save({
+    _tag: "Sftp",
+    host: HostName.make("127.0.0.1"),
+    port: server.port,
+    user,
+    directory: "reports",
+    hostKey: server.hostKey,
+  });
+});
+
+/** The names of the files that are there. */
+const serverFiles = SftpServer.use(({ files }) =>
+  Effect.map(Ref.get(files), (all) => Array.fromIterable(HashMap.keys(all))),
+);
+
+layer(
+  Layer.provideMerge(SftpServer.layer, Post.layer).pipe(Layer.provide(Layer.succeed(World.Others, [bank, faulty]))),
+  { buildPerTest: true },
+)("A report of a plugin", (test) => {
   test.effect("has its rows of the days that are asked for", () =>
     Effect.gen(function* () {
       yield* paid;
@@ -243,31 +295,59 @@ layer(Layer.provideMerge(SftpServer.layer, Post.layer).pipe(Layer.provide(Layer.
     }),
   );
 
+  test.effect("goes out without one that has a mistake, which the mail says", () =>
+    Effect.gen(function* () {
+      const ada = yield* Desk.addAdmin("Ada");
+      yield* paid;
+      yield* add(ada, { reports: ["our-till:coins", "our-till:notes", name, "income"] });
+      yield* TestClock.adjust("1 hour");
+      yield* work;
+      const { enclosures, text } = yield* Post.letterTo("office@example.com");
+      const reason = "Not available, as its plugin has a fault; details in the server log";
+      assert.include(text, `Coins\n\n${reason}\n`);
+      assert.include(text, `Notes\n\n${reason}\n`);
+      assert.include(text, "Charge: JP¥18 and US$0.24");
+      assert.deepStrictEqual(Array.map(enclosures, Struct.get("name")), [
+        "our-bank-charges-2025-01-15.csv",
+        "income-2025-01-15.csv",
+      ]);
+    }),
+  );
+
+  test.effect("is on the server also if another one has a mistake, of which staff hear", () =>
+    Effect.gen(function* () {
+      const ada = yield* Desk.addAdmin("Ada");
+      yield* toServer;
+      const id = yield* add(ada, { reports: ["our-till:coins", name, "income"], addresses: [], toServer: true });
+      yield* TestClock.adjust("1 hour");
+      yield* work;
+      assert.sameMembers(yield* serverFiles, [
+        "reports/our-bank-charges-2025-01-15.csv",
+        "reports/income-2025-01-15.csv",
+      ]);
+      const day = CalendarDate.make("2025-01-15");
+      yield* World.handle({ _tag: "DeliverReports", dispatchId: id, day }, maxAttempts);
+      const [failure, ...others] = yield* World.failures;
+      assert.isEmpty(others);
+      World.isWith(failure, { task: "deliverReports", subject: "Coins, Charges of the bank and Income" });
+    }),
+  );
+
   test.effect("is put on the server with the others, unless its plugin is off", () =>
     Effect.gen(function* () {
       const ada = yield* Desk.addAdmin("Ada");
-      const server = yield* SftpServer;
-      yield* server.authorize(yield* DeliveryServer.makeKey());
-      yield* DeliveryServer.save({
-        _tag: "Sftp",
-        host: HostName.make("127.0.0.1"),
-        port: server.port,
-        user,
-        directory: "reports",
-        hostKey: server.hostKey,
-      });
+      yield* toServer;
       yield* add(ada, { addresses: [], toServer: true });
-      const names = Effect.map(Ref.get(server.files), (files) => Array.fromIterable(HashMap.keys(files)));
       yield* TestClock.adjust("1 hour");
       yield* work;
-      assert.sameMembers(yield* names, [
+      assert.sameMembers(yield* serverFiles, [
         "reports/our-bank-charges-2025-01-15.csv",
         "reports/our-bank-terminals-2025-01-15.csv",
       ]);
       yield* turn(false);
       yield* TestClock.adjust("1 day");
       yield* work;
-      assert.lengthOf(yield* names, 2);
+      assert.lengthOf(yield* serverFiles, 2);
     }),
   );
 });

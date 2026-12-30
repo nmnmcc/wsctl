@@ -444,11 +444,14 @@ export class SetupApi extends HttpApiGroup.make("setup")
       "settings.delete",
     ),
     /**
-     * What the currencies are worth now, and by the rates that the European Central Bank had when it was asked last: with
-     * the products that would cost something else by those, if prices follow the rates.
+     * What the currencies are worth now, and by the rates that were published when somebody asked last: with who has
+     * published each, and the products that would cost something else by those, if prices follow the rates.
      */
     HttpApiEndpoint.get("exchange", "/currencies/exchange", { success: ExchangeView, error }),
-    /** Asks the European Central Bank for its latest rates. They are only noted, and change nothing until they are taken. */
+    /**
+     * Asks for the latest rates: first your sources of exchange rates, one after the other, and then the European Central
+     * Bank, as long as a currency has no rate. They are only noted, and change nothing until they are taken.
+     */
     HttpApiEndpoint.post("lookUpRates", "/currencies/rates/latest", { error }).annotate(
       NeedsOfStaff,
       "settings.change",
@@ -466,7 +469,7 @@ export class SetupApi extends HttpApiGroup.make("setup")
       NeedsOfStaff,
       "settings.change",
     ),
-    /** Takes the rates that the European Central Bank had when it was asked last, and makes the prices anew if they follow them. */
+    /** Takes the rates that were published when somebody asked last, and makes the prices anew if they follow them. */
     HttpApiEndpoint.post("takeRates", "/currencies/rates", { error }).annotate(NeedsOfStaff, "settings.change"),
 
     /** The taxes, and for which places they are. */

@@ -17,7 +17,7 @@ import { Money } from "#domain/Money";
 import { PayoutSource } from "#domain/Payouts";
 import { DeliveryState } from "#domain/Peppol";
 import { StatementRhythm } from "#domain/Statements";
-import { FileKind } from "#domain/StoredFile";
+import { FileKind, Scan } from "#domain/StoredFile";
 import { Suspension } from "#domain/Suspension";
 import { Term } from "#domain/Terms";
 import { CountryCode, HostName } from "#domain/Text";
@@ -143,7 +143,6 @@ const samples: Readonly<Record<string, ReadonlyArray<Schema.Json>>> = {
   madeAt: ["2026-03-01", "2026-03-31T16:00:00.000Z"],
   minutes: [1, 105],
   name: ["Example"],
-  what: [null, "Win.Example-1"],
   names: [["example.com", "backup"], 1, 75],
   needs: [["billing", "customers.change"]],
   network: ["203.0.113.0/24"],
@@ -192,6 +191,7 @@ const samples: Readonly<Record<string, ReadonlyArray<Schema.Json>>> = {
   status: [...CustomerStatus.literals, ...CampaignStatus.literals],
   sticky: [true, false],
   store: [null, "Copies"],
+  scan: [{ _tag: "TooLarge" }, { _tag: "Found", what: null }, { _tag: "Found", what: "Win.Example-1" }],
   step: ["Order both"],
   // Some states are of several kinds, and each is given once.
   state: Array.dedupe([...PlanState.literals, ...DisputeState.literals, ...DeliveryState.literals]),
@@ -277,6 +277,9 @@ const inWords = HashSet.make(
   "ways",
 );
 
+const isFound = Schema.is(Scan.cases.Found);
+const whatIn = ({ what }: typeof Scan.cases.Found.Type) => Array.fromNullishOr(what);
+
 /** What a reader must find of an entry in its text. */
 const factsOf = (entry: object, format: Format.Format): ReadonlyArray<string> =>
   pipe(
@@ -291,11 +294,13 @@ const factsOf = (entry: object, format: Format.Format): ReadonlyArray<string> =>
             ? [format.country(value)]
             : Schema.is(CalendarDate)(value)
               ? [field === "month" ? format.month(value) : format.day(value)]
-              : Predicate.isString(value)
-                ? [value]
-                : Schema.is(Schema.Array(Schema.String))(value)
-                  ? value
-                  : [],
+              : isFound(value)
+                ? whatIn(value)
+                : Predicate.isString(value)
+                  ? [value]
+                  : Schema.is(Schema.Array(Schema.String))(value)
+                    ? value
+                    : [],
     ),
   );
 

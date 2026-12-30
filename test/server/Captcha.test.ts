@@ -5,7 +5,7 @@ import { TestClock } from "effect/testing";
 
 import { work } from "#components/Proving";
 import type { ActorKind } from "#domain/Actor";
-import type { CaptchaInput, Puzzle } from "#domain/Captcha";
+import { type CaptchaInput, proofOf, type Puzzle } from "#domain/Captcha";
 import { Refused, type Unproven } from "#domain/Errors";
 import { UserId } from "#domain/Ids";
 import * as Captcha from "#server/Captcha";
@@ -31,11 +31,20 @@ const outcome = <R>(effect: Effect.Effect<void, Unproven, R>) =>
     onSuccess: (): Puzzle | "through" => "through",
   });
 
+const kindOf = (puzzle: Puzzle | "through") => (puzzle === "through" ? puzzle : puzzle._tag);
+
 const refusal = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
   Effect.match(effect, {
     onFailure: (error): string => (Schema.is(Refused)(error) ? error.rule : "failed"),
     onSuccess: (): string => "done",
   });
+
+/** Asks for the widget of a service, and gives what is sent back with a token. */
+const answering = Effect.fnUntraced(function* (token: string) {
+  const asked = yield* outcome(Captcha.check(["signIn"], stranger, undefined));
+  if (asked === "through" || asked._tag !== "Widget") return yield* Effect.die("No widget");
+  return proofOf(asked.challenge, token);
+});
 
 /** Asks, and solves the puzzle that comes back. */
 const solved = Effect.fnUntraced(function* () {
@@ -98,13 +107,14 @@ layer(World.layer, { buildPerTest: true })("Showing that a person is there", (te
       World.isWith(yield* Captcha.view, { kind: "hcaptcha", siteKey: "site", hasSecret: true });
       // The secret stays when it is not given again.
       yield* choose({ kind: "hcaptcha", siteKey: "site" });
-      assert.deepStrictEqual(yield* outcome(Captcha.check(["signIn"], stranger, undefined)), {
-        _tag: "Widget",
-        service: "hcaptcha",
-        siteKey: "site",
-      });
-      assert.strictEqual(yield* asking(outcome(Captcha.check(["signIn"], stranger, "good"))), "through");
-      assert.notStrictEqual(yield* asking(outcome(Captcha.check(["signIn"], stranger, "bad"))), "through");
+      const first = yield* outcome(Captcha.check(["signIn"], stranger, undefined));
+      World.isWith(first === "through" ? {} : first, { _tag: "Widget", service: "hcaptcha", siteKey: "site" });
+      const good = yield* answering("good");
+      assert.strictEqual(yield* asking(outcome(Captcha.check(["signIn"], stranger, good))), "through");
+      assert.notStrictEqual(yield* asking(outcome(Captcha.check(["signIn"], stranger, good))), "through");
+      const bad = yield* answering("bad");
+      assert.notStrictEqual(yield* asking(outcome(Captcha.check(["signIn"], stranger, bad))), "through");
+      const early = yield* answering("good");
       const [asked] = yield* received;
       assert.strictEqual(asked?.url.href, "https://api.hcaptcha.com/siteverify");
       const form = new URLSearchParams(asked?.body);
@@ -116,7 +126,9 @@ layer(World.layer, { buildPerTest: true })("Showing that a person is there", (te
       // The secret of one service is none of another.
       assert.strictEqual(yield* refusal(choose({ kind: "turnstile", siteKey: "site" })), "captcha_incomplete");
       yield* choose({ kind: "turnstile", siteKey: "site", secret });
-      assert.strictEqual(yield* asking(outcome(Captcha.check(["signIn"], stranger, "good"))), "through");
+      assert.notStrictEqual(yield* asking(outcome(Captcha.check(["signIn"], stranger, early))), "through");
+      const late = yield* answering("good");
+      assert.strictEqual(yield* asking(outcome(Captcha.check(["signIn"], stranger, late))), "through");
       const all = yield* received;
       assert.strictEqual(all[all.length - 1]?.url.href, "https://challenges.cloudflare.com/turnstile/v0/siteverify");
     }).pipe(Effect.scoped),
@@ -134,15 +146,15 @@ layer(World.layer, { buildPerTest: true })("Showing that a person is there", (te
       const shown = (token: string) =>
         Effect.provideService(outcome(Captcha.check(["signIn"], stranger, token)), Http, Context.get(services, Http));
       yield* choose({ kind: "turnstile", siteKey: "site", secret: Redacted.make("secret") });
-      const widget = { _tag: "Widget", service: "turnstile", siteKey: "site" } as const;
       // What was solved before the service was chosen does not count, nor does a token that the service does not know.
-      assert.deepStrictEqual(yield* shown(early), widget);
-      assert.deepStrictEqual(yield* shown("made up"), widget);
-      const instead = yield* shown("good");
+      assert.strictEqual(kindOf(yield* shown(early)), "Widget");
+      assert.strictEqual(kindOf(yield* shown("good")), "Widget", "nobody was asked for it");
+      assert.strictEqual(kindOf(yield* shown(yield* answering("made up"))), "Widget");
+      const instead = yield* shown(yield* answering("good"));
       if (instead === "through" || instead._tag !== "Work") return yield* Effect.die("Nothing to solve");
       const solution = yield* work(yield* Digest.Digest)(instead);
       assert.strictEqual(yield* shown(solution), "through");
-      return assert.deepStrictEqual(yield* shown(solution), widget);
+      return assert.strictEqual(kindOf(yield* shown(solution)), "Widget");
     }).pipe(Effect.scoped),
   );
 

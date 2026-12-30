@@ -703,7 +703,8 @@ and then the job is among the [failed ones](#work-in-the-background).
 Below the reports, **Regular reports** lists all of it, with when it goes out next and when it did last. There you change it,
 send it now, or pause it. What would have gone out in a pause is not sent afterwards, and what was due several times while
 wsctl did not run goes out once. While the plugin of a report is off or removed, the mail says that the report is not available, and the
-server gets no file of it.
+server gets no file of it. The same is so if a plugin makes a mistake with its report: all the rest arrives. The mail says so, and
+the files for the server are among the failed jobs, as that program cannot be told. What is wrong is in the log of wsctl.
 
 Whoever sets it up needs **Change** of the settings, and must be allowed to see every report and every record that goes out. The same
 is true of each colleague who gets it. Whose role no longer has one of them gets no more of these mails, which the list says beside
@@ -831,7 +832,7 @@ the files of tickets, projects, quotes and accounts, downloads, and what goes al
 | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Nothing is in it | Nobody notices more than a moment                                                                                                                                                    |
 | Malware is in it | The message arrives and the file is **Blocked**. Whoever may change the settings gets a mail with the names of the files and of what was found, which also stand in the activity log |
-| It is too large  | The file is **Blocked** too. Nobody gets a mail, as nothing was found                                                                                                                |
+| It is too large  | The same, as nobody can have the file until you let it through or the scanner takes larger ones                                                                                      |
 | Nothing at all   | The file is there and waits. wsctl asks again every minute, and **Operations → Status → Health** says that the scanner does not answer                                               |
 
 Nobody can load a file that waits or is blocked, by the pages, by the API or with a mail: a mail goes out without it. A version of a
@@ -1001,7 +1002,8 @@ recovery to a point in time.
    ```
 
 3. Put the secret key into `/etc/wsctl/wsctl.env` as it was when the backup was made. With Docker, that is `.env`, unless it is
-   the one in `secret-key` already.
+   the one in `secret-key` already. With another key wsctl does not start. If the key is lost, go on
+   [as described there](configuration.md#the-secret-key).
 4. Before you start wsctl, think of what happened after the backup. wsctl does not know it any more:
    - Invoices that were issued since then are gone, and their numbers would be given again. Choose higher ones on
      **Settings → Document numbers** as soon as wsctl runs. PayPal refuses numbers that it has seen before anyway.

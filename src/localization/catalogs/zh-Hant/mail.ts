@@ -96,6 +96,7 @@ export const mail: Messages["mail"] = {
   reports: {
     entries: "筆數",
     gone: "擴充功能已停用或移除，此報表無法提供",
+    faulty: "擴充功能發生錯誤，此報表無法提供；詳情見程式紀錄",
     tooLarge: "檔案過大，無法隨郵件寄送",
   },
   signInChange: {

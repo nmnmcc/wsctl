@@ -1,11 +1,12 @@
 import { assert, layer } from "@effect/vitest";
-import { Array, Effect, Layer, Predicate, Redacted, Ref } from "effect";
+import { Array, Deferred, Effect, Fiber, Layer, Option, Predicate, Queue, Redacted, Ref } from "effect";
 import { SqlClient } from "effect/sql";
+import { TestClock } from "effect/testing";
 
 import { CustomerId, HookDeliveryId, MailId, UserId } from "#domain/Ids";
 import type { Job } from "#domain/Job";
-import * as Queue from "#server/database/Queue";
-import { Jobs, maxAttempts, nextTries, tell, tellNow, Unsettled } from "#server/Jobs";
+import * as JobQueue from "#server/database/Queue";
+import { Jobs, maxAttempts, nextTries, tell, tellNow, type Turn, Unsettled } from "#server/Jobs";
 
 import * as World from "../support/world.ts";
 
@@ -36,11 +37,18 @@ const stored = Effect.gen(function* () {
   );
 });
 
+/** What comes next while the time goes on, as the queue looks for new jobs once a second. */
+const nextOf = <A>(queue: Queue.Dequeue<A>) =>
+  Effect.raceFirst(
+    Queue.take(queue),
+    Effect.forever(Effect.andThen(TestClock.withLive(Effect.sleep("20 millis")), TestClock.adjust("1 second"))),
+  );
+
 const checkOf = (customerId: CustomerId, number: string): Job => ({ _tag: "TaxId", customerId, number });
 
 layer(World.layer, { buildPerTest: true })("The queue of jobs", (test) => {
   // What tests use in place of the queue writes nothing down, so these take the real one.
-  test.layer(Layer.provide(Jobs.layer, Queue.layer))((real) => {
+  test.layer(Layer.provide(Jobs.layer, JobQueue.layer))((real) => {
     real.effect("writes down only what is sealed, and opens it for whoever does the job", () =>
       Effect.gen(function* () {
         const jobs = yield* Jobs;
@@ -83,6 +91,74 @@ layer(World.layer, { buildPerTest: true })("The queue of jobs", (test) => {
           Array.map(Array.reverse(ids), (deliveryId) => ({ _tag: "Tell" as const, deliveryId })),
         );
         assert.deepStrictEqual(Array.map(ids, yield* nextTries(ids)), [null, null]);
+      }),
+    );
+
+    real.effect("does a job once more that was ordered while it was under way, but never both at once", () =>
+      Effect.gen(function* () {
+        const jobs = yield* Jobs;
+        const offer = jobs.offer({ _tag: "Costs", registrar: "names" }, { id: "costs:names" });
+        const begun = yield* Queue.unbounded<string>();
+        const end = yield* Queue.unbounded<void>();
+        const does = Effect.fnUntraced(function* (_: Job, { id }: Turn) {
+          yield* Queue.offer(begun, id);
+          yield* Queue.take(end);
+        });
+        const worker = Effect.forkChild(Effect.forever(jobs.take("upkeep")(does)));
+        const workers = [yield* worker, yield* worker];
+        const isQuiet = Effect.gen(function* () {
+          yield* TestClock.adjust("1 minute");
+          return Option.isNone(yield* Queue.poll(begun));
+        });
+
+        yield* offer;
+        const first = yield* Queue.take(begun);
+        // What is ordered now may be about something that the first has not seen. Of several one is enough.
+        yield* offer;
+        yield* offer;
+        assert.isTrue(yield* isQuiet);
+        yield* Queue.offer(end, undefined);
+        const again = yield* nextOf(begun);
+        assert.notStrictEqual(again, first);
+
+        // It goes on like that, and ends if nobody has ordered it since.
+        yield* offer;
+        assert.isTrue(yield* isQuiet);
+        yield* Queue.offer(end, undefined);
+        assert.strictEqual(yield* nextOf(begun), first);
+        yield* Queue.offer(end, undefined);
+        assert.isTrue(yield* isQuiet);
+        yield* Fiber.interruptAll(workers);
+      }),
+    );
+
+    real.effect("does not begin a job before what it was ordered for is complete, also if it waited already", () =>
+      Effect.gen(function* () {
+        const jobs = yield* Jobs;
+        const { withTransaction } = yield* SqlClient.SqlClient;
+        const offer = jobs.offer({ _tag: "Costs", registrar: "names" }, { id: "costs:names" });
+        yield* offer;
+        const isOrdered = yield* Deferred.make<void>();
+        const isComplete = yield* Ref.make(false);
+        const ordering = withTransaction(
+          Effect.gen(function* () {
+            yield* offer;
+            yield* Deferred.succeed(isOrdered, undefined);
+            yield* TestClock.withLive(Effect.sleep("300 millis"));
+            yield* Ref.set(isComplete, true);
+          }),
+        );
+        const taking = Effect.andThen(
+          Deferred.await(isOrdered),
+          jobs.take("upkeep")(() => Ref.get(isComplete)),
+        );
+        const ticking = Effect.forever(
+          Effect.andThen(TestClock.withLive(Effect.sleep("50 millis")), TestClock.adjust("1 second")),
+        );
+        const [sawIt] = yield* Effect.all([taking, ordering], { concurrency: "unbounded" }).pipe(
+          Effect.raceFirst(ticking),
+        );
+        assert.isTrue(sawIt);
       }),
     );
 

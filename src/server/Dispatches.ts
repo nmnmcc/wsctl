@@ -5,14 +5,14 @@
  * so may not see all of it any more, for the address may be their own.
  */
 import { and, eq, lt } from "drizzle-orm";
-import { Array, ByteSize, Data, DateTime, Effect, Option, pipe, Ref, Stream, String, Struct } from "effect";
+import { Array, ByteSize, Data, DateTime, Effect, Exit, Option, pipe, Ref, Stream, String, Struct } from "effect";
 
 import { type CalendarDate, ofInstant } from "#domain/CalendarDate";
 import { type DispatchInput, type DispatchView, lastTime, needsOf, nextTime, spanFor } from "#domain/Dispatches";
 import type { DispatchId } from "#domain/Ids";
 import type { Job } from "#domain/Job";
 import { covers, grants } from "#domain/Permission";
-import type { AnyReport } from "#domain/Reports";
+import { type AnyReport, isOwn } from "#domain/Reports";
 import { companyCountry } from "#domain/Settings";
 
 import { actingAdmin, Actor, system } from "./Actor.ts";
@@ -24,7 +24,7 @@ import * as Exports from "./Exports.ts";
 import { deliverReports, mail } from "./Jobs.ts";
 import { refuse } from "./Ledger.ts";
 import type { Enclosure } from "./mail/Enclosures.ts";
-import { asked, audit, first, inquiry, known, Office, office, operation } from "./Operation.ts";
+import { asked, audit, first, inquiry, known, Office, office, operation, unlessItFails } from "./Operation.ts";
 import * as Reports from "./Reports.ts";
 import * as Site from "./Site.ts";
 import { requireOwn, self } from "./Staff.ts";
@@ -304,7 +304,8 @@ const numbered = (names: ReadonlyArray<string>): ReadonlyArray<string> =>
 
 /**
  * Puts all that goes out with it on the server, each report and each export as a file with the day in its name. What is
- * there already under such a name is replaced, so that nothing is there twice once it is tried again.
+ * there already under such a name is replaced, so that nothing is there twice once it is tried again. If a file cannot be
+ * made, the others are there all the same, and then the work has failed.
  */
 export const deliver = Effect.fn("Dispatches.deliver")(function* ({
   day,
@@ -333,21 +334,47 @@ export const deliver = Effect.fn("Dispatches.deliver")(function* ({
       made: Effect.flatMap(readsOfOffice, (reads) => Exports.file(id, reads)),
     })),
   ];
-  yield* Effect.forEach(
+  const tried = yield* Effect.forEach(
     Array.zip(files, numbered(Array.map(files, Struct.get("name")))),
     ([{ made }, name]) =>
       // The database does not wait for the server.
-      Effect.flatMap(inquiry(Effect.flatMap(made, ({ content }) => Stream.mkUint8Array(content))), (content) =>
-        place.write(`${name}-${day}.csv`, Stream.succeed(content)),
+      Effect.exit(inquiry(Effect.flatMap(made, ({ content }) => Stream.mkUint8Array(content)))).pipe(
+        Effect.tap(
+          Exit.match({
+            onFailure: () => Effect.void,
+            onSuccess: (content) => place.write(`${name}-${day}.csv`, Stream.succeed(content)),
+          }),
+        ),
       ),
-    { discard: true },
   );
+  yield* Exit.asVoidAll(tried);
 });
 
 /** So much goes along with one mail at most, as many mailboxes take no more. */
 const mostBytes = 10 * 1024 * 1024;
 
 class TooLarge extends Data.TaggedError("TooLarge") {}
+
+/** Why something is missing: the plugin of a report is off, it has a fault, or a mail has no room for the file any more. */
+type Lack = "gone" | "faulty" | "tooLarge";
+
+/** What a report comes to, or an export, and its file. */
+interface Content {
+  readonly sums: ReadonlyArray<Reports.Sum>;
+  readonly file: Enclosure | null;
+  readonly lack: Lack | null;
+}
+
+const without = (lack: Lack): Content => ({ sums: [], file: null, lack });
+
+/** What is made of a report. Whoever has written a plugin finds its fault in the log, and all the rest goes out without it. */
+const spared = <E, R>(name: AnyReport, content: Effect.Effect<Content, E, R>) =>
+  isOwn(name)
+    ? content
+    : Effect.map(
+        unlessItFails(content, `A regular mail goes out without the report ${name}`),
+        Option.getOrElse(() => without("faulty")),
+      );
 
 /**
  * What goes out with it when its time is counted from a day: each report and each export with what it comes to, and its
@@ -369,34 +396,27 @@ export const contentOf = Effect.fn("Dispatches.contentOf")(function* (id: Dispat
       Effect.asSome,
       Effect.catchTag("TooLarge", () => Effect.succeedNone),
     );
-    if (Option.isNone(content)) return { isTooLarge: true, file: null };
+    if (Option.isNone(content)) return { file: null, lack: "tooLarge" } as const;
     yield* Ref.set(room, left - content.value.length);
-    return { isTooLarge: false, file: { ...file, content: content.value } satisfies Enclosure };
+    return { file: { ...file, content: content.value }, lack: null };
   });
   const ofReports = yield* Effect.forEach(
     dispatch.reports,
     Effect.fnUntraced(function* (name) {
+      const about = { _tag: "Report", name } as const;
       const layout = yield* layoutIfThere(name);
-      if (Option.isNone(layout)) {
-        return {
-          name: { _tag: "Report", name } as const,
-          isAboutDays: false,
-          isGone: true,
-          isTooLarge: false,
-          sums: Array.empty<Reports.Sum>(),
-          file: null,
-          link: null,
-        };
-      }
+      if (Option.isNone(layout)) return { name: about, isAboutDays: false, link: null, ...without("gone") };
+      const isAboutDays = layout.value.span !== null;
+      const content = Effect.gen(function* () {
+        const sums = yield* Reports.totalsOf(name, span);
+        if (!dispatch.withFiles) return { sums, file: null, lack: null };
+        return { sums, ...(yield* enclosed(yield* Reports.file(name, span, reads))) };
+      });
       return {
-        name: { _tag: "Report", name } as const,
-        isAboutDays: layout.value.span !== null,
-        isGone: false,
-        sums: yield* Reports.totalsOf(name, span),
-        ...(dispatch.withFiles
-          ? yield* enclosed(yield* Reports.file(name, span, reads))
-          : { isTooLarge: false, file: null }),
-        link: yield* Site.staffReportPage(name, layout.value.span === null ? null : span),
+        name: about,
+        isAboutDays,
+        link: yield* Site.staffReportPage(name, isAboutDays ? span : null),
+        ...(yield* spared(name, content)),
       };
     }),
   );
@@ -406,7 +426,6 @@ export const contentOf = Effect.fn("Dispatches.contentOf")(function* (id: Dispat
       const count = yield* Exports.count(exportId);
       return {
         name: { _tag: "Export", name } as const,
-        isGone: false,
         sums: [Reports.sumIn(null, [{ _tag: "Count", value: count }])],
         ...(yield* enclosed(yield* Exports.file(exportId, reads))),
         link: yield* Site.staffExportPage(exportId),

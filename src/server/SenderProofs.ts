@@ -1,5 +1,5 @@
 /** What the domains from which mails come have in the DNS, by which mail servers tell their mails from forged ones. */
-import { Array, Effect, Option, String } from "effect";
+import { Array, Effect, Option } from "effect";
 
 import { selectorsOf } from "#domain/MailAccounts";
 import type { Signature } from "#domain/MailDomains";
@@ -9,10 +9,9 @@ import { beyond } from "./database/Changes.ts";
 import { Database } from "./database/Database.ts";
 import { Footing } from "./Footing.ts";
 import * as MailSending from "./MailSending.ts";
+import { isAligned } from "./SenderFindings.ts";
 
 const keyOf = ({ domain, selector }: Signature): string => `${selector}._domainkey.${domain}`;
-
-const isBelow = (name: string, above: string) => name === above || String.endsWith(`.${above}`)(name);
 
 /**
  * The names in the DNS under which the key can be that signs the mails of a domain: those that the mail account says, if
@@ -23,10 +22,7 @@ const keysOf = Effect.fnUntraced(function* (domain: string) {
   const { read } = yield* Database;
   const sending = yield* MailSending.sending;
   const trial = yield* read.query.mailTrials.findFirst({ where: { domain }, columns: { examination: true } });
-  const signed = Array.filter(
-    trial?.examination?.signatures ?? [],
-    (one) => isBelow(one.domain, domain) || isBelow(domain, one.domain),
-  );
+  const signed = Array.filter(trial?.examination?.signatures ?? [], (one) => isAligned(one.domain, domain));
   const said =
     sending._tag === "Account" ? Array.map(selectorsOf(sending.account), (selector) => ({ domain, selector })) : [];
   return Array.dedupe(Array.map([...said, ...signed], keyOf));

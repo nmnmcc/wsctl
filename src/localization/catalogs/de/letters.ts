@@ -171,7 +171,7 @@ export const letters: LetterWords = {
     StaffServer: "{{event}}",
     StaffVisitorBlocked: "Zu viele Fehlversuche bei der Anmeldung als {{email}}",
     StaffEmergencySignIn: "Notfallkonto von {{actor}} benutzt",
-    StaffFilesHeld: "Schadsoftware in hochgeladenen Dateien gefunden",
+    StaffFilesHeld: "Hochgeladene Dateien durch die Virenprüfung gesperrt",
     StaffDomains: "Abweichungen bei Registraren",
     StaffKeyEnding: "API-Schlüssel „{{description}}“ endet am {{until}}",
     StaffInvitation: "Einladung ins Team von {{company}}",
@@ -340,7 +340,8 @@ export const letters: LetterWords = {
     domain_ended: "Sobald die Registry die Domain freigibt, kann sie von allen registriert werden.",
     emergency:
       "Alle anderen melden sich mit ihrem Firmenkonto an. Wenn das niemand aus dem Team war, sperren Sie das Konto und richten Sie seine Anmeldung neu ein.",
-    files_held: "Niemand kann diese Dateien herunterladen. Wenn die Virenprüfung sich irrt, können Sie sie freigeben.",
+    files_held:
+      "Niemand kann diese Dateien herunterladen. Sie können sie freigeben, wenn die Virenprüfung sich irrt oder eine Datei nur zu groß für sie ist.",
     domain_expired:
       "Websites und E-Mail-Adressen unter dieser Domain funktionieren möglicherweise nicht mehr. Nach dem letzten Tag für die Verlängerung können andere sie registrieren.",
     draft_waits: "Die Antwort wartet in der Anfrage als Entwurf.",

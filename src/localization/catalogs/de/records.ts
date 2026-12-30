@@ -861,10 +861,12 @@ export const activity: Messages["activity"] = (format, inWords) => ({
     `${plural(format.count(files), { one: `${format.number(files)} Datei`, other: `${format.number(files)} Dateien` })} verschoben: ${vocabulary.fileKind[fileKind]}`,
   SecretsResealed: ({ secrets }) =>
     `${plural(format.count(secrets), { one: `${format.number(secrets)} hinterlegtes Geheimnis`, other: `${format.number(secrets)} hinterlegte Geheimnisse` })} mit dem neuen Schlüssel verschlüsselt`,
-  FileHeld: ({ name, what }) =>
-    what === null
-      ? `Datei ${name} durch die Virenprüfung gesperrt`
-      : `Datei ${name} durch die Virenprüfung gesperrt: ${what}`,
+  FileHeld: ({ name, scan }) =>
+    scan._tag === "TooLarge"
+      ? `Datei ${name} durch die Virenprüfung gesperrt, da sie zu groß dafür ist`
+      : scan.what === null
+        ? `Datei ${name} durch die Virenprüfung gesperrt`
+        : `Datei ${name} durch die Virenprüfung gesperrt: ${scan.what}`,
   FileReleased: ({ name }) => `Gesperrte Datei ${name} freigegeben`,
   BackupsPlanned: ({ keepDays, where }) =>
     where === null

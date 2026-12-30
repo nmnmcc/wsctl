@@ -41,7 +41,18 @@ import * as Described from "./Described.ts";
 import * as GuestTickets from "./GuestTickets.ts";
 import * as Incoming from "./Incoming.ts";
 import { refuse } from "./Ledger.ts";
-import { asked, audit, audited, first, inquiry, known, ofAccount, Office, operation } from "./Operation.ts";
+import {
+  asked,
+  audit,
+  auditDeletion,
+  audited,
+  first,
+  inquiry,
+  known,
+  ofAccount,
+  Office,
+  operation,
+} from "./Operation.ts";
 import { itemName, ofService } from "./Reference.ts";
 import * as ReplyTimes from "./ReplyTimes.ts";
 import * as Sendings from "./Sendings.ts";
@@ -414,8 +425,8 @@ export const remove = Effect.fn("Filing.remove")(function* (id: TicketId) {
   yield* asStaff(
     id,
     Effect.fnUntraced(function* (ticket) {
+      yield* auditDeletion({ _tag: "TicketDeleted", ...referenceOf(ticket) }, ticket.customerId);
       yield* writer.delete(tickets).where(eq(tickets.id, id));
-      yield* audit({ _tag: "TicketDeleted", ...referenceOf(ticket) }, ticket.customerId);
     }),
   );
 });

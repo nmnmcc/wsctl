@@ -11,6 +11,7 @@ import { TestClock } from "effect/testing";
 
 import { work } from "#components/Proving";
 import { BlockInput } from "#domain/Blocks";
+import type { Puzzle } from "#domain/Captcha";
 import { writtenAs } from "#domain/Network";
 import type { ReportName } from "#domain/Reports";
 import type { SpanFilter } from "#domain/Spans";
@@ -125,15 +126,27 @@ const networksIn = (filter: SpanFilter) =>
 const networks = networksIn({});
 const today = Effect.map(rowsOf("turned_away"), (rows) => Array.last(rows).pipe(Option.getOrUndefined)?.slice(1));
 
-const times = (ip: string, count: number) => Tallies.use((tallies) => tallies.turnAway("sign_in", ip, count));
+const times = (ip: string, count: number) =>
+  Tallies.use(({ turnAway }) =>
+    Effect.forEach(Array.range(1, count), () => turnAway("sign_in", ip), { discard: true }),
+  );
+
+const signIn = (ip: string) =>
+  Effect.flip(
+    Entrance.signIn("customer", { email: Email.make("eve@example.net"), password: Redacted.make("wrong") }),
+  ).pipe(Effect.provideService(Actor, guest(ip)));
+
+/** The puzzle that somebody is asked for. */
+const askedOf = (ip: string) => Effect.map(Effect.flip(Captcha.check(["signIn"], guest(ip))), ({ puzzle }) => puzzle);
+
+const solves = Effect.fnUntraced(function* (ip: string, puzzle: Puzzle) {
+  assert(puzzle._tag === "Work");
+  yield* Captcha.check(["signIn"], guest(ip), yield* work(yield* Digest.Digest)(puzzle));
+});
 
 layer(World.layer, { buildPerTest: true })("Who was turned away", (test) => {
   test.effect("is counted for failed sign-ins, blocks and unsolved puzzles, by network", () =>
     Effect.gen(function* () {
-      const signIn = (ip: string) =>
-        Effect.flip(
-          Entrance.signIn("customer", { email: Email.make("eve@example.net"), password: Redacted.make("wrong") }),
-        ).pipe(Effect.provideService(Actor, guest(ip)));
       yield* signIn("198.51.100.7");
       yield* signIn("198.51.100.200");
       yield* signIn("2001:db8:1:2::3");
@@ -147,19 +160,13 @@ layer(World.layer, { buildPerTest: true })("Who was turned away", (test) => {
       yield* signIn("203.0.113.9");
 
       // Everybody is asked for a puzzle first. Only whoever never solves it was turned away.
-      const asked = (ip: string, solution?: string) =>
-        Effect.flip(Captcha.check(["signIn"], guest(ip), solution)).pipe(Effect.map(({ puzzle }) => puzzle));
       const { read } = yield* Database;
-      yield* asked("192.0.2.1");
-      const puzzle = yield* asked("192.0.2.200");
-      assert.isTrue(puzzle._tag === "Work");
-      if (puzzle._tag !== "Work") return;
-      yield* Captcha.check(["signIn"], guest("192.0.2.200"), yield* work(yield* Digest.Digest)(puzzle));
-      const other = yield* asked("192.0.3.1");
+      yield* askedOf("192.0.2.1");
+      yield* solves("192.0.2.200", yield* askedOf("192.0.2.200"));
+      const other = yield* askedOf("192.0.3.1");
       yield* write;
       assert.strictEqual(yield* read.$count(tables.turnedAway), 5);
-      if (other._tag !== "Work") return;
-      yield* Captcha.check(["signIn"], guest("192.0.3.1"), yield* work(yield* Digest.Digest)(other));
+      yield* solves("192.0.3.1", other);
       yield* write;
       assert.strictEqual(yield* read.$count(tables.turnedAway), 4, "nothing is kept of whoever was not turned away");
 
@@ -170,6 +177,33 @@ layer(World.layer, { buildPerTest: true })("Who was turned away", (test) => {
         ["203.0.113.0/24", null, 1],
         ["2001:db8:1::/48", null, 1],
       ]);
+    }),
+  );
+
+  test.effect(
+    "is whoever was asked for a puzzle, wherever somebody solves one that another network was asked for",
+    () =>
+      Effect.gen(function* () {
+        const theirs = yield* askedOf("192.0.2.1");
+        yield* askedOf("198.51.100.7");
+        yield* solves("198.51.100.7", theirs);
+        yield* write;
+        assert.deepStrictEqual(yield* networks, [["198.51.100.0/24", null, 1]]);
+      }),
+  );
+
+  test.effect("is nobody who solves on the next day what they were asked for", () =>
+    Effect.gen(function* () {
+      const { read } = yield* Database;
+      yield* World.setRules({ timeZone: "UTC" });
+      yield* TestClock.setTime(Date.UTC(2025, 1, 1, 23, 58));
+      const puzzle = yield* askedOf("192.0.2.1");
+      yield* write;
+      assert.strictEqual(yield* read.$count(tables.turnedAway), 1);
+      yield* TestClock.adjust("5 minutes");
+      yield* solves("192.0.2.1", puzzle);
+      yield* write;
+      assert.strictEqual(yield* read.$count(tables.turnedAway), 0);
     }),
   );
 
@@ -315,10 +349,7 @@ layer(World.layer, { buildPerTest: true })("Who was turned away", (test) => {
         });
       yield* some(1, 1200);
       yield* write;
-      assert.deepStrictEqual(Array.map(yield* rowsOf("turned_away_countries"), Array.take(3)), [
-        ["JP", 1000, 1000],
-        [null, 0, 200],
-      ]);
+      assert.deepStrictEqual(Array.map(yield* rowsOf("turned_away_countries"), Array.take(3)), [["JP", 1200, 1200]]);
 
       // On one day there is room for 5,000, and of the others the country is known.
       yield* Effect.forEach(
@@ -326,17 +357,11 @@ layer(World.layer, { buildPerTest: true })("Who was turned away", (test) => {
         (first) => Effect.andThen(some(first, first + 999), write),
         { discard: true },
       );
-      assert.deepStrictEqual(Array.map(yield* rowsOf("turned_away_countries"), Array.take(3)), [
-        ["JP", 5000, 6000],
-        [null, 0, 200],
-      ]);
+      assert.deepStrictEqual(Array.map(yield* rowsOf("turned_away_countries"), Array.take(3)), [["JP", 5000, 6200]]);
       // Whoever is there already goes on to be told apart.
       yield* times("2001:200:1::1", 1);
       yield* write;
-      assert.deepStrictEqual(Array.take(yield* networks, 2), [
-        [null, "JP", 1000],
-        [null, null, 200],
-      ]);
+      assert.deepStrictEqual(Array.take(yield* networks, 1), [[null, "JP", 1000]]);
       assert.deepInclude(yield* networks, ["2001:200:1::/48", "JP", 2]);
     }),
   );
