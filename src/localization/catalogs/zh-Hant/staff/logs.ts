@@ -125,7 +125,7 @@ export const logs: StaffTexts["logs"] = {
     note: "紀錄備註",
     fate: "服務狀態",
     cancelOrder: "取消整個訂單",
-    about: (task: string, subject: string) => `${task}：${subject}`,
+    about: (task: string, subject: string) => `${task}（${subject}）`,
   },
   mistakes: {
     code: "錯誤代碼",
@@ -244,7 +244,7 @@ export const logs: StaffTexts["logs"] = {
       amount: "金額",
       nothing: "沒有排定的工作",
       overdueNotice: "傳送逾期通知",
-      about: (task: string, object: string) => `${task}：${object}`,
+      about: (task: string, object: string) => `${task}（${object}）`,
       /** What an invoice renews, and from which day. */
       from: (names: string, day: string) => `${names}，${day} 起`,
       more: (names: string, count: Count) => `${names} 等，另有 ${count.text} 項`,

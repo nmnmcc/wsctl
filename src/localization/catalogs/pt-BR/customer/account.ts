@@ -152,8 +152,8 @@ export const account: CustomerTexts["account"] = {
     asked: (day: string) => `Solicitado em ${day}`,
     send: "Enviar solicitação",
     sent: "Solicitação enviada",
-    withdraw: "Retirar",
-    withdrawn: "Solicitação retirada",
+    withdraw: "Cancelar solicitação",
+    withdrawn: "Solicitação cancelada",
   },
   accounts: {
     none: "Nenhuma conta",

@@ -1,59 +1,36 @@
 /** What wsctl cannot do about a domain, as no registrar does it. It is left to the staff as a to-do until it is done. */
-import { and, eq, inArray, isNotNull, isNull, sql } from "drizzle-orm";
-import { Effect } from "effect";
+import { and, eq, inArray, isNull, sql } from "drizzle-orm";
+import { Array, Effect, Option } from "effect";
 
 import type { DomainId } from "#domain/Ids";
-import type { HandWork } from "#domain/Job";
+import { type DomainLeft, type HandWork, isHandWork } from "#domain/Job";
 import type { HostName } from "#domain/Text";
 
 import { Database, Writer } from "./database/Database.ts";
 import { todos } from "./database/schema/index.ts";
 import * as LeftWork from "./LeftWork.ts";
-import { audit, Office, officeWording } from "./Operation.ts";
+import { audit, Office } from "./Operation.ts";
 
 const isAbout = (id: DomainId) => eq(sql`${todos.about} ->> 'id'`, id);
 
-/** Leaves something about a domain to the staff in words. */
-const enter = Effect.fnUntraced(function* (
-  domain: { readonly id: DomainId; readonly name: HostName },
-  what: string,
-  work: HandWork | null,
-) {
-  const { format, messages } = yield* officeWording;
-  yield* LeftWork.leave({ _tag: "Domain", id: domain.id }, messages.mail.item(what, format.host(domain.name)), work);
-});
-
 /** Leaves work on a domain to the staff, unless they know of it already. */
-export const leave = Effect.fn("DomainWork.leave")(function* (
-  domain: { readonly id: DomainId; readonly name: HostName },
-  work: HandWork,
-) {
-  const { messages } = yield* officeWording;
-  yield* enter(domain, messages.vocabulary.task[work], work);
-});
-
-/**
- * Leaves it to the staff to give a domain back whose customer has withdrawn from the contract about it, as registries have
- * rules of their own for that.
- */
-export const leaveReturn = Effect.fn("DomainWork.leaveReturn")(function* (domain: {
-  readonly id: DomainId;
-  readonly name: HostName;
-}) {
-  const { messages } = yield* officeWording;
-  yield* enter(domain, messages.handWork.returnDomain, null);
-});
+export const leave = ({ id, name }: { readonly id: DomainId; readonly name: HostName }, work: DomainLeft) =>
+  LeftWork.leave({ _tag: "Domain", id }, name, work);
 
 /** What the staff were left with about a domain, and have not done yet. */
 export const leftOf = Effect.fn("DomainWork.leftOf")(function* (id: DomainId) {
   const { read } = yield* Database;
-  const [open] = yield* read
+  const open = yield* read
     .select({ work: todos.work })
     .from(todos)
-    .where(and(isAbout(id), isNotNull(todos.work), isNull(todos.doneAt)))
-    .orderBy(todos.id)
-    .limit(1);
-  return open?.work ?? null;
+    .where(and(isAbout(id), isNull(todos.doneAt)))
+    .orderBy(todos.id);
+  return Option.getOrNull(
+    Array.findFirst(
+      Array.map(open, ({ work }) => work),
+      isHandWork,
+    ),
+  );
 });
 
 /** Marks work on a domain as done that the staff were left with. */
@@ -64,6 +41,6 @@ export const finish = Effect.fn("DomainWork.finish")(function* (id: DomainId, wo
     .update(todos)
     .set({ doneAt: now })
     .where(and(isAbout(id), inArray(todos.work, [...works]), isNull(todos.doneAt)))
-    .returning({ todoId: todos.id, todo: todos.title, about: todos.about });
-  yield* Effect.forEach(done, (todo) => audit({ _tag: "TodoDone", ...todo }), { discard: true });
+    .returning({ id: todos.id, title: todos.title, work: todos.work, about: todos.about });
+  yield* Effect.forEach(done, (todo) => audit({ _tag: "TodoDone", ...LeftWork.said(todo) }), { discard: true });
 });

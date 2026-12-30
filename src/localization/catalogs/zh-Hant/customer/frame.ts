@@ -3,7 +3,7 @@ import type { CustomerTexts } from "../../en/customer/index.ts";
 export const frame: CustomerTexts["frame"] = {
   history: "紀錄",
   areas: {
-    products: "產品",
+    products: "我的產品",
     billing: "帳單",
     support: "支援",
     account: "帳戶",

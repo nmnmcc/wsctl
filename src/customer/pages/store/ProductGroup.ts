@@ -15,7 +15,6 @@ import { Words } from "#components/Words";
 import { Recurring } from "#domain/Cycle";
 import type { StoreGroup } from "#domain/Store";
 
-import * as Navigation from "../../Navigation.ts";
 import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
@@ -47,7 +46,7 @@ export const ProductGroup = Html.component({
     init: () => null,
     update: ($) => $.model,
     view: (h) => {
-      const { texts, visit, words } = h.reads;
+      const { texts, words } = h.reads;
       const { store } = texts;
       const { params, search } = h.props.route;
       const { cycle: names } = words.messages.vocabulary;
@@ -68,9 +67,7 @@ export const ProductGroup = Html.component({
           view: (page) =>
             h.section.class("stack stack-l").children(
               h.div.class("stack").children(
-                Path(h, words, [
-                  { label: Navigation.nameOf(texts, visit.session, "Store"), href: CustomerRoute.Store.href() },
-                ]),
+                Path(h, words, [{ label: texts.titles.Store, href: CustomerRoute.Store.href() }]),
                 Head(h, {
                   title: page.title(h.h1.class("display").attr("lang", foreign(words, group.name))),
                   about:

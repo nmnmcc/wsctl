@@ -11,6 +11,7 @@ export const content: StaffTexts["content"] = {
     state: "Status",
     draft: "Entwurf",
     planned: "Geplant",
+    published: "Veröffentlicht",
     about: "Verknüpft mit",
     places: "Angezeigt in",
     feedHint: "Nur Meldungen für alle",

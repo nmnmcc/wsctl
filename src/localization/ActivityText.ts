@@ -9,6 +9,7 @@ import { named } from "./Counted.ts";
 import type { Format } from "./Format.ts";
 import type { Messages } from "./Messages.ts";
 import { projectStatusName, statusName } from "./Statuses.ts";
+import { todoNamed } from "./TodoTitle.ts";
 import type { Words } from "./Words.ts";
 
 /** What everything that is told of the log needs of its reader. */
@@ -46,9 +47,14 @@ const valueText = (words: LogWords, value: LoggedValue): string => {
   });
 };
 
-/** The names by which wsctl knows modules and plugins, as the reader knows them. */
-const readable = (activity: Activity, naming: Naming): Activity => {
+/**
+ * The same with the names that the reader has for what the log knows by another: modules and plugins, and what wsctl left to
+ * the staff.
+ */
+const inWords = (words: LogWords, activity: Activity): Activity => {
+  const { naming } = words;
   if ("gateway" in activity) return { ...activity, gateway: moduleName(activity.gateway, naming) };
+  if ("todo" in activity) return { ...activity, todo: todoNamed(words, activity) };
   if (!("task" in activity) || !("subject" in activity) || activity.task !== "hear") return activity;
   return Option.match(heardIn(activity.subject), {
     onNone: () => activity,
@@ -59,6 +65,6 @@ const readable = (activity: Activity, naming: Naming): Activity => {
 /** What someone did, in the words of the reader. */
 export const activityText = (words: LogWords, activity: Activity): string =>
   Activity.match(
-    readable(activity, words.naming),
+    inWords(words, activity),
     words.messages.activity(words.format, (value) => valueText(words, value)),
   );

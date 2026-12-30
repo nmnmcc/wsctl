@@ -81,7 +81,12 @@ layer(World.layer, { buildPerTest: true })("What the staff plan", (test) => {
 
       const [entry] = (yield* inquiry(Todos.list({})).pipe(Desk.asAdmin(all))).entries;
       assert(entry !== undefined);
-      World.isWith(entry, { title: "Register a domain: example.com", author: null, doneAt: null, work: "register" });
+      World.isWith(entry, {
+        title: { work: "register", domain: "example.com" },
+        author: null,
+        doneAt: null,
+        work: "register",
+      });
       assert.strictEqual(yield* World.mailsOf("StaffTodo"), 1);
       assert.strictEqual(yield* World.mailsOf("StaffFailure"), 0);
       assert.isEmpty(yield* Ref.get(calls));
@@ -173,7 +178,15 @@ layer(World.layer, { buildPerTest: true })("What the staff plan", (test) => {
       assert(first !== undefined);
       assert.isEmpty(others);
       yield* operation(Todos.change(first.id, todo("Renew it", { about: { _tag: "Customer", id: customer.id } })));
-      World.isWith((yield* inquiry(Todos.view(first.id))).about ?? undefined, { _tag: "Domain", id: domain.id });
+      const kept = yield* inquiry(Todos.view(first.id));
+      World.isWith(kept.about ?? undefined, { _tag: "Domain", id: domain.id });
+      assert.deepStrictEqual(kept.title, { work: "renew", domain: domain.name });
+      // Somebody ends this by hand, as no state of the domain says that it was given back.
+      yield* operation(DomainWork.leave(domain, "giveBack"));
+      World.isWith(yield* inquiry(Domains.staffView(domain.id)), { left: "renew" });
+      const given = yield* Effect.fromOption(Array.findFirst(yield* left, ({ id }) => id !== first.id));
+      World.isWith(given, { title: { work: "giveBack", domain: domain.name }, work: null });
+      yield* operation(Todos.settle({ isDone: true, todos: [given.id] }));
 
       yield* operation(Todos.settle({ isDone: true, todos: [first.id] }));
       yield* operation(DomainWork.leave(domain, "renew"));

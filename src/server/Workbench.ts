@@ -314,7 +314,8 @@ const sources = Effect.fnUntraced(function* (seen: Sight) {
       since: todos.createdAt,
       assigneeId: todos.assigneeId,
       day: todos.dueOn,
-      said: sql`'title', ${todos.title}`,
+      said: sql`'title', case when ${todos.work} is null then to_jsonb(${todos.title})
+        else jsonb_build_object('work', ${todos.work}, 'domain', ${todos.title}) end`,
     },
     Failure: {
       id: failures.id,

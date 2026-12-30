@@ -3,7 +3,7 @@ export const frame = {
   /** What happened to something that the customer has. */
   history: "History",
   areas: {
-    products: "Products",
+    products: "My products",
     billing: "Billing",
     support: "Support",
     account: "Account",

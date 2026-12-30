@@ -32,7 +32,5 @@ export const products = {
   /** What follows when several do not renew themselves any more. */
   turnedOff: "Each ends at the end of its paid term",
   domainSettings: "Domain settings",
-  /** What a domain costs that is renewed for several years at once. */
-  perYears: (price: string, years: string) => `${price} / ${years} years`,
   newPrice: (price: string) => `New price: ${price}`,
 };

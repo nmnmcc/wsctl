@@ -155,8 +155,8 @@ export const account = {
     asked: (day: string) => `Requested on ${day}`,
     send: "Send request",
     sent: "Request sent",
-    withdraw: "Withdraw",
-    withdrawn: "Request withdrawn",
+    withdraw: "Cancel request",
+    withdrawn: "Request cancelled",
   },
   accounts: {
     none: "No accounts",

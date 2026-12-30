@@ -153,7 +153,7 @@ export const account: CustomerTexts["account"] = {
     asked: (day: string) => `Angefragt am ${day}`,
     send: "Anfrage senden",
     sent: "Anfrage gesendet",
-    withdraw: "Zurückziehen",
+    withdraw: "Anfrage zurückziehen",
     withdrawn: "Anfrage zurückgezogen",
   },
   accounts: {

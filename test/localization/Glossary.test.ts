@@ -12,7 +12,12 @@ const rows = (glossary: string) =>
     Array.drop(1),
     Array.flatMap(String.split("\n")),
     Array.filter(String.startsWith("| `")),
-    Array.map((row) => Array.map(Array.drop(String.split("|")(row), 1), String.trim)),
+    // A bar within a cell has a backslash in Markdown.
+    Array.map((row) =>
+      Array.map(Array.drop(String.split(/(?<!\\)\|/u)(row), 1), (cell) =>
+        String.trim(String.replaceAll("\\|", "|")(cell)),
+      ),
+    ),
   );
 
 /** What stands between quotation marks or backticks. The names around it and within are English everywhere. */

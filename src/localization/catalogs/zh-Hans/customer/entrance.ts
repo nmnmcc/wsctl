@@ -2,12 +2,12 @@ import type { CustomerTexts } from "../../en/customer/index.ts";
 
 export const entrance: CustomerTexts["entrance"] = {
   register: {
-    closed: "暂停新建账户",
-    withOrder: "仅可在下单时新建账户",
+    closed: "暂停注册",
+    withOrder: "仅可在下单时注册",
     known: "使用已有账户登录",
     currency: "货币",
     currencyHint: "之后不可更改",
-    create: "新建账户",
+    create: "注册",
     elsewhere: (provider: string) => `使用 ${provider} 登录`,
     emailHint: "其他地址需验证",
     accountHint: "将使用该邮箱创建账户；凭发送到该邮箱的验证码登录，无需密码",

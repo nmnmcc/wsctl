@@ -11,6 +11,7 @@ export const content: StaffTexts["content"] = {
     state: "状态",
     draft: "草稿",
     planned: "定时发布",
+    published: "已发布",
     about: "关联",
     places: "显示位置",
     feedHint: "仅限面向所有人的新闻",

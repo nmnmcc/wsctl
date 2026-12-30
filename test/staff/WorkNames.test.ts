@@ -25,8 +25,8 @@ describe("What a plugin was told of", () => {
   });
 
   it("has the name of its plugin beside it where the job has failed", () => {
-    assert.strictEqual(objectName({ texts, words }, work), "Club points: Invoice paid");
-    assert.include(workName({ texts, words }, work), "Club points: Invoice paid");
+    assert.strictEqual(objectName({ texts, words }, work), "Club points · Invoice paid");
+    assert.include(workName({ texts, words }, work), "Club points · Invoice paid");
     assert.strictEqual(objectName({ texts, words }, { ...work, task: "charge" }), "club-points InvoicePaid");
   });
 });

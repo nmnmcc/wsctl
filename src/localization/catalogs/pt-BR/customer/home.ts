@@ -13,5 +13,4 @@ export const home: CustomerTexts["home"] = {
   renewal: "Renovação",
   noTickets: "Nenhum chamado aberto",
   endsOn: (day: string) => `Termina em ${day}`,
-  allOffers: "Todos",
 };

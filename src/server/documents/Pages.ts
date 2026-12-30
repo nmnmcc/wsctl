@@ -45,8 +45,22 @@ const stack = (at: Place, blocks: ReadonlyArray<Block>) =>
     { ...place, block },
   ]);
 
+/** So much of the room between groups stays at least where they move together. */
+const tightest = 0.5;
+
+/** Nobody wants a second page with a single line on it: groups move together a little if one page is enough for them then. */
+const together = (groups: ReadonlyArray<Group>, room: number): ReadonlyArray<Group> => {
+  const needed = totalOf(Array.flatMap(groups, Struct.get("blocks")));
+  const between = Number.sumAll(Array.map(Array.drop(groups, 1), ({ apart = 0 }) => apart));
+  // Rounded down, as sums of fractions are never exact.
+  const share = Math.floor(((room - needed) / between) * 1000) / 1000;
+  return share >= tightest && share < 1
+    ? Array.map(groups, ({ apart = 0, ...group }) => ({ ...group, apart: apart * share }))
+    : groups;
+};
+
 /** Gives every block a page and a place on it. A block that is higher than a page has one to itself. */
-export const paginate = (groups: ReadonlyArray<Group>, room: number): ReadonlyArray<Placed> => {
+export const paginate = (all: ReadonlyArray<Group>, room: number): ReadonlyArray<Placed> => {
   const place = (
     end: Place,
     { apart = 0, blocks, head, isHeaded, parts: pieces = [] }: Group,
@@ -54,7 +68,7 @@ export const paginate = (groups: ReadonlyArray<Group>, room: number): ReadonlyAr
     const at = end.top === 0 ? end : { ...end, top: end.top + apart };
     const fits = (some: ReadonlyArray<Block>) => at.top + totalOf(some) <= room;
     if (fits(blocks)) return stack(at, blocks);
-    if (Array.isReadonlyArrayNonEmpty(pieces) && fits(pieces[0].blocks)) return all(at, pieces);
+    if (Array.isReadonlyArrayNonEmpty(pieces) && fits(pieces[0].blocks)) return placing(at, pieces);
     const heads = head === undefined ? [] : [head];
     const whole = isHeaded === true ? blocks : [...heads, ...blocks];
     if (totalOf(whole) <= room) return stack({ page: at.page + 1, top: 0 }, whole);
@@ -65,9 +79,9 @@ export const paginate = (groups: ReadonlyArray<Group>, room: number): ReadonlyAr
     );
     return [last, Array.flatten(parts)];
   };
-  const all = (from: Place, some: ReadonlyArray<Group>): [Place, Array<Placed>] => {
+  const placing = (from: Place, some: ReadonlyArray<Group>): [Place, Array<Placed>] => {
     const [end, placed] = Array.mapAccum(some, from, place);
     return [end, Array.flatten(placed)];
   };
-  return all({ page: 0, top: 0 }, groups)[1];
+  return placing({ page: 0, top: 0 }, together(all, room))[1];
 };

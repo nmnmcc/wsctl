@@ -120,6 +120,7 @@ const shape: Readonly<Record<Shape, string>> = {
 export const common: Common = {
   details: "Détails",
   all: "Tout",
+  seeAll: "Tout voir",
   new: "Créer",
   skip: "Aller au contenu",
   menu: "Menu",
@@ -136,6 +137,7 @@ export const common: Common = {
   notifications: "Notifications",
   signIn: "Se connecter",
   signOut: "Se déconnecter",
+  signOutThere: "Déconnecter",
   source: "Code source (AGPL)",
   save: "Enregistrer",
   saved: "Enregistré",
@@ -150,6 +152,9 @@ export const common: Common = {
   },
   undo: "Annuler",
   undone: "Annulé",
+  carriedOut: (deed) => `Effectué : ${deed}`,
+  turnOn: (name) => `Activer « ${name} »`,
+  turnOff: (name) => `Désactiver « ${name} »`,
   effects: "Effets",
   moreEffects: (count) => `${count} de plus`,
   late: (days: Count): string =>
@@ -160,6 +165,10 @@ export const common: Common = {
     }),
   about: (what, name) => `${what} : ${name}`,
   opened: "À l’écran",
+  numbers: {
+    between: (least, there, most, then) => `Minimum ${least} (${there}), maximum ${most} (${then})`,
+    alike: (value) => `Partout identique : ${value}`,
+  },
   places: {
     name: "Ordre",
     up: (name: string) => `Monter ${name}`,

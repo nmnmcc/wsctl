@@ -125,7 +125,7 @@ export const logs: StaffTexts["logs"] = {
     note: "ログ用のメモ",
     fate: "サービスの状態",
     cancelOrder: "注文全体をキャンセル",
-    about: (task: string, subject: string) => `${task}：${subject}`,
+    about: (task: string, subject: string) => `${task}（${subject}）`,
   },
   mistakes: {
     code: "エラーコード",
@@ -244,7 +244,7 @@ export const logs: StaffTexts["logs"] = {
       amount: "金額",
       nothing: "予定はありません",
       overdueNotice: "督促の送信",
-      about: (task: string, object: string) => `${task}：${object}`,
+      about: (task: string, object: string) => `${task}（${object}）`,
       /** What an invoice renews, and from which day. */
       from: (names: string, day: string) => `${names}、${day} から`,
       more: (names: string, count: Count) => `${names}、ほか ${count.text} 件`,

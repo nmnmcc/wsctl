@@ -2,12 +2,12 @@ import type { CustomerTexts } from "../../en/customer/index.ts";
 
 export const entrance: CustomerTexts["entrance"] = {
   register: {
-    closed: "暫停新增帳戶",
-    withOrder: "僅可在下單時新增帳戶",
+    closed: "暫停註冊",
+    withOrder: "僅可在下單時註冊",
     known: "使用既有帳戶登入",
     currency: "貨幣",
     currencyHint: "之後無法變更",
-    create: "新增帳戶",
+    create: "註冊",
     elsewhere: (provider: string) => `使用 ${provider} 登入`,
     emailHint: "其他地址需驗證",
     accountHint: "將使用該電子郵件地址建立帳戶；憑傳送到該地址的驗證碼登入，無需密碼",

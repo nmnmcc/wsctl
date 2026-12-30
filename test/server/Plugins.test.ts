@@ -153,7 +153,7 @@ layer(World.layer.pipe(Layer.provide(Layer.succeed(World.Others, [ownBank]))), {
         World.isWith(refusal, { _tag: "ModuleError", detail: "bank.example knows no ••••••••." });
         World.isWith((yield* tryBank("https://bank.example/", "expired-key")).trial, {
           _tag: "Fails",
-          detail: "Refused: bank.example knows no ••••••••.",
+          detail: "bank.example knows no ••••••••.",
         });
       }),
     );

@@ -50,7 +50,7 @@ const headOf = <M>(
     visit.sees(all._tag) &&
     PartLink(h, words, {
       href: all.href,
-      label: words.messages.common.all,
+      label: words.messages.common.seeAll,
       of: texts.logs.views.Activity,
     }),
 });

@@ -360,7 +360,7 @@ export const LogEntry = Html.component({
                       occasion !== null &&
                       PartLink(h, words, {
                         href: StaffRoute.Log.href({ search: { occasion } }),
-                        label: words.messages.common.all,
+                        label: words.messages.common.seeAll,
                         of: own.related,
                       }),
                   },

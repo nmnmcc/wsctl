@@ -86,7 +86,7 @@ layer(services, {
         { "account.name": "Sam Reed", email: "sam@example.com", "order.notes": "The old site goes on 1 March." },
         "**/orders/*",
       );
-      const awaited = page.getByText(/^Carried out once .* has arrived$/u);
+      const awaited = page.getByText(/^Order goes ahead once .* has arrived$/u);
       yield* asked(() => awaited.waitFor());
       // What they pay with goes from the page once they have, and how the order stands is far above it on a phone.
       yield* asked(() => page.setViewportSize(narrow));
@@ -143,6 +143,9 @@ layer(services, {
       yield* fillCart(page);
       const cart = page.getByRole("dialog", { name: "Cart" });
       const plan = cart.getByRole("row", { name: /^Starter flow\.example Monthly €5\.00/u });
+      // Whoever does not see it hears its name first, and goes on from there.
+      const focus = page.locator(":focus");
+      yield* asked(() => cart.getByRole("heading", { name: "Cart", exact: true }).and(focus).waitFor());
       yield* asked(() => plan.waitFor());
       // There is one way on, whatever else can be done with the cart.
       assert.deepStrictEqual(yield* asked(() => cart.locator(".button-main").allInnerTexts()), ["Checkout €15.40"]);
@@ -154,7 +157,7 @@ layer(services, {
       yield* asked(() => cart.getByRole("link", { name: "Checkout €15.40" }).waitFor());
 
       yield* asked(() => cart.getByRole("button", { name: /^Remove Starter .*flow\.example$/u }).click());
-      yield* asked(() => cart.getByText("Cart empty").waitFor());
+      yield* asked(() => cart.getByRole("heading", { name: "Cart empty" }).and(focus).waitFor());
       yield* asked(() => cart.getByRole("button", { name: "Undo" }).click());
       yield* asked(() => plan.waitFor());
 
@@ -319,7 +322,7 @@ layer(services, {
       yield* asked(() => other.goto(at("/store"), { waitUntil: "networkidle" }));
       yield* fillCart(other);
       yield* checkOut(other);
-      yield* asked(() => other.locator("main").getByText("Kontoinhaber/-in").waitFor());
+      yield* asked(() => other.locator("main").getByText("Kontoinhaber/‑in").waitFor());
       assert.strictEqual(yield* asked(() => other.locator("main input[name=way]").count()), 0);
       yield* looks(other, wrong);
       yield* asked(() => other.getByRole("button", { name: "Angebot senden" }).click());
@@ -739,7 +742,7 @@ layer(services, {
       const texts = (selector: string) => asked(() => table.locator(selector).allInnerTexts());
       assert.deepStrictEqual(yield* texts("thead th"), ["Trial", "Starter", "Business"]);
       // All of them have a certificate, which says nothing about which one to take.
-      const names = ["Storage", "Websites", "Mail accounts", "Daily backups", "TLS certificate"];
+      const names = ["Storage", "Websites", "Mailboxes", "Daily backups", "TLS certificate"];
       assert.deepStrictEqual((yield* texts("tbody th")).slice(2, 7), names);
       assert.deepStrictEqual(yield* texts(".compared-price"), ["€0", "€5", "€12"]);
 
@@ -1199,7 +1202,7 @@ layer(services, {
       const { url } = yield* Installation;
       const page = yield* opened(yield* visitor(yield* browsers, { baseURL: url, locale: "de-DE", viewport: wide }));
       const taxes = (text: string) => page.getByText(text, { exact: false }).first();
-      const said = taxes("Verbrauchsteuer 10 %, Japan");
+      const said = taxes("Konsumsteuer 10 %, Japan");
       yield* asked(() => page.goto(at("/")));
       yield* asked(() => said.waitFor());
       yield* asked(() => page.goto(at("/store/web-hosting/starter"), { waitUntil: "networkidle" }));

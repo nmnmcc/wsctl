@@ -51,7 +51,7 @@ export const ServerIncome = Html.component({
             visit.sees("Services") &&
             PartLink(h, words, {
               href: StaffRoute.Services.href({ search: { serverId: h.props.id } }),
-              label: own.all,
+              label: words.messages.common.seeAll,
               of: texts.titles.Services,
             }),
         },
@@ -103,7 +103,7 @@ export const ServerStorage = Html.component({
           title: own.storageUse,
           more: PartLink(h, words, {
             href: StaffRoute.Report.href({ params: { name: "usage" } }),
-            label: own.all,
+            label: words.messages.common.seeAll,
             of: own.storageUse,
           }),
         },

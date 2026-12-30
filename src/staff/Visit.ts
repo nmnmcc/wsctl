@@ -25,6 +25,8 @@ export const Visit = Component.define({
       /** Whether they may open what is at an address of ours. The pages of customers are open to all. */
       opens: (address: string): boolean =>
         Option.match(StaffRoute.parse(address), { onNone: () => true, onSome: ({ _tag }) => sees(_tag) }),
+      /** A single key as a page names it beside what it does, as long as it does that for them. */
+      hinted: (key: string): string | undefined => (props.session?.singleKeys === true ? key : undefined),
     };
   },
 }).make({ init: () => null, update: ($) => $.model });

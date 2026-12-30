@@ -9,6 +9,7 @@ import type { Xml } from "effect/encoding";
 import { type HttpClient, HttpClientRequest } from "effect/http";
 
 import type { Bucket } from "#domain/Stores";
+import { unanswered } from "#domain/Unanswered";
 
 import { contentOf, element, elementsAt, elementsIn, write } from "../modules/Elements.ts";
 import { type Answer, exchange, isSuccess, opened } from "../modules/Http.ts";
@@ -32,7 +33,7 @@ const failed = ({ status, text }: Answer) =>
     Effect.flatMap(Effect.fromOption),
     Effect.flatMap((error) => Schema.decodeUnknownEffect(Failure)(contentOf(error))),
     Effect.map(({ Code, Message }) => (Message === undefined ? Code : `${Code}: ${Message}`)),
-    Effect.orElseSucceed(() => `The store answered with status ${status}.`),
+    Effect.orElseSucceed(() => unanswered("statusOfApi", { status: `${status}` })),
     Effect.flatMap((detail) => (status >= 500 || status === 429 ? unreachable(detail) : refused(detail))),
   );
 

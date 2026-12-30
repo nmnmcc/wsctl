@@ -134,9 +134,9 @@ export const AsOf = <M>(
     h.a
       .attrs({
         href: hrefOf(service, "usage"),
-        "aria-label": words.messages.common.about(texts.home.allOffers, texts.services.parts.usage),
+        "aria-label": words.messages.common.about(words.messages.common.seeAll, texts.services.parts.usage),
       })
-      .children(texts.home.allOffers),
+      .children(words.messages.common.seeAll),
   );
 
 /** The key that gets into it, as people tell keys apart. */

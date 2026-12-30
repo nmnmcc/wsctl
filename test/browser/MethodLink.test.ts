@@ -79,7 +79,7 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("A payment 
       yield* asked(() => theirs.setViewportSize(narrow));
       assert.deepStrictEqual(yield* cutOff(theirs), []);
 
-      yield* asked(() => main.getByRole("button", { name: "Withdraw" }).click());
+      yield* asked(() => main.getByRole("button", { name: "Revoke link" }).click());
       yield* asked(() => main.getByText(/^Link sent to/).waitFor({ state: "detached" }));
       yield* asked(() => theirs.goto(link, { waitUntil: "networkidle" }));
       yield* asked(() => asks.getByText("Marta Nowak").waitFor({ state: "detached" }));

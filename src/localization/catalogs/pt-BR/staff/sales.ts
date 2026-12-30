@@ -669,7 +669,7 @@ export const sales: StaffTexts["sales"] = {
       expiring: (days) => `Expira em até ${days.text} dias`,
       late: "Renovação atrasada",
       differing: "Diferente no registrador",
-      elsewhere: "Levam a outro lugar",
+      elsewhere: "Leva a outro lugar",
       unsafe: "Certificados com problemas",
       external: "Externo",
     },

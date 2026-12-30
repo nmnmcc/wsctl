@@ -701,6 +701,7 @@ export const staffColumns = {
   digestHour: admins.digestHour,
   signature: admins.signature,
   afterAnswer: admins.afterAnswer,
+  singleKeys: admins.singleKeys,
   queueLook: admins.queueLook,
   picture: sql<PortraitId | null>`(select ${portraits.id} from ${portraits} where ${portraits.adminId} = ${admins.id})`,
 };

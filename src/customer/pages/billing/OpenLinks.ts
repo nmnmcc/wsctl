@@ -51,7 +51,17 @@ export const OpenLinks = Html.component({
               key: id,
               name,
               about,
-              end: Withdraw(h, { key: id, props: { subject: id, label: own.withdraw, look: "text", object } }),
+              end: Withdraw(h, {
+                key: id,
+                props: {
+                  subject: id,
+                  label: own.withdraw,
+                  look: "text",
+                  object,
+                  doubt: { question: own.withdrawQuestion, consequence: own.withdrawConsequence },
+                  success: own.withdrawn,
+                },
+              }),
             };
           }),
         ),

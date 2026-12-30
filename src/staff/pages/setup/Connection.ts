@@ -208,7 +208,7 @@ export const Connection = Html.component({
             h.h2(own.calls),
             PartLink(h, words, {
               href: StaffRoute.Log.href({ search: { kind: "Call", module: name } }),
-              label: messages.common.all,
+              label: messages.common.seeAll,
               of: own.calls,
             }),
           ),

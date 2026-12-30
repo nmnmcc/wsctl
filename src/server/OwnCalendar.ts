@@ -11,7 +11,7 @@ import * as CalendarDate from "#domain/CalendarDate";
 import { momentAt } from "#domain/ClockTime";
 import { NotFound } from "#domain/Errors";
 import { type Due, type QueueEntry, Waiting } from "#domain/Workbench";
-import type { Messages } from "#localization/Messages";
+import { todoTitle } from "#localization/TodoTitle";
 
 import { Actor, inPerson } from "./Actor.ts";
 import * as Blocks from "./Blocks.ts";
@@ -23,7 +23,7 @@ import { asked, audit, first, known, Office } from "./Operation.ts";
 import { Vault } from "./security/Vault.ts";
 import { ownCalendar, staffCalendarPage } from "./Site.ts";
 import { self } from "./Staff.ts";
-import { wordingFor } from "./Wording.ts";
+import { type Wording, wordingFor } from "./Wording.ts";
 import * as Workbench from "./Workbench.ts";
 
 /** An address has nothing in it but its sealed ID, so nobody finds one, and one that has ended is an ID of nothing. */
@@ -125,7 +125,8 @@ export const written = Effect.fn("OwnCalendar.written")(function* (token: Redact
 
 const entries = Effect.fnUntraced(function* (reader: Pick<typeof admins.$inferSelect, "language" | "timeZone">) {
   const { now, settings, today } = yield* Office;
-  const { messages, translate } = wordingFor({ ...reader, region: null }, settings);
+  const wording = wordingFor({ ...reader, region: null }, settings);
+  const { messages, translate } = wording;
   const window = { from: CalendarDate.addDays(today, -reach.back), to: CalendarDate.addDays(today, reach.ahead) };
   const events = yield* Effect.forEach(yield* Calendar.occurrences(window), (entry) =>
     Effect.gen(function* () {
@@ -147,7 +148,7 @@ const entries = Effect.fnUntraced(function* (reader: Pick<typeof admins.$inferSe
       Effect.gen(function* () {
         return {
           id: `${entry.what._tag}-${entry.id}`,
-          title: yield* titleOf(entry, messages),
+          title: yield* titleOf(entry, wording),
           description: "",
           location: null,
           page: yield* staffCalendarPage({ day }),
@@ -174,8 +175,9 @@ const entries = Effect.fnUntraced(function* (reader: Pick<typeof admins.$inferSe
 });
 
 /** What has to be done, by its kind and by the name of the record. */
-const titleOf = Effect.fnUntraced(function* ({ record, what }: QueueEntry, { feed, vocabulary }: Messages) {
-  if (Waiting.guards.Todo(what)) return what.title;
+const titleOf = Effect.fnUntraced(function* ({ record, what }: QueueEntry, words: Wording) {
+  if (Waiting.guards.Todo(what)) return todoTitle(words, what.title);
+  const { feed, vocabulary } = words.messages;
   const kind = vocabulary.queueKind[what._tag === "Invoices" ? "Invoice" : what._tag];
   if (Waiting.guards.Permission(what)) return feed.due(kind, what.asker.name);
   return record === null ? kind : feed.due(kind, yield* Workbench.nameOf(record));

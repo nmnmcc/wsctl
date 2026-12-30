@@ -180,7 +180,7 @@ export const setup: StaffTexts["setup"] = {
       customerAccess: "客戶",
       passwords: "密碼",
       news: "新聞與優惠",
-      panel: "控制台中的連結",
+      panel: "控制面板中的連結",
       payout: "提取",
       joining: "參與",
       projectWork: "費率和顯示",

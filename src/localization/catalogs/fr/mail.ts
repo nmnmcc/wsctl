@@ -83,8 +83,7 @@ export const mail: Messages["mail"] = {
   fault: "Erreur dans wsctl ; détails dans le journal du programme",
   undelivered: (failed, of) => `${failed} e-mails sur ${of} non remis`,
   taxes: { in: (price) => `${price} TTC`, out: (price) => `${price} HT` },
-  repriced: ({ cycle, next, now }) =>
-    cycle === null ? `${next} au lieu de ${now}` : `${next} au lieu de ${now} (${cycle})`,
+  repriced: ({ next, now }) => `${next} au lieu de ${now}`,
   renewal: {
     automatic: (price) => `Activé, ${price}`,
     paid: "Payé",
@@ -120,7 +119,7 @@ export const mail: Messages["mail"] = {
     second_steps_removed: "connexion en deux étapes supprimée",
     let_in: "connexion autorisée depuis un autre appareil, sans la deuxième étape",
   },
-  onceArrived: "La mise en service suit dès réception du paiement.",
+  onceArrived: "Nous procéderons à la mise en service dès réception du paiement.",
   respite: {
     Later: (day) => `échéance reportée au ${day}`,
     Payment: (day) => `paiement attendu jusqu’au ${day}`,

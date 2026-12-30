@@ -11,6 +11,7 @@ import { Trouble } from "#domain/Trouble";
 import type { LogWords } from "#localization/ActivityText";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 import { moduleName } from "#localization/Cells";
+import { answerText } from "#localization/Refusals";
 
 type Work = Pick<FailureEntry, "subject" | "task">;
 
@@ -26,8 +27,7 @@ export const objectName = ({ texts, words }: Reads, { subject, task }: Work): st
   if (task !== "hear") return subject;
   return Option.match(heardIn(subject), {
     onNone: () => subject,
-    onSome: ({ event, listener }) =>
-      texts.logs.failures.about(moduleName(listener, words.naming), texts.hooks.name[event]),
+    onSome: ({ event, listener }) => `${moduleName(listener, words.naming)} · ${texts.hooks.name[event]}`,
   });
 };
 
@@ -50,8 +50,11 @@ export const TroubleText = <M>(
 ) =>
   Trouble.match(trouble, {
     Rule: ({ detail, rule }) =>
-      h.div(words.messages.rule[rule], detail !== null && h.div.class("written small").children(Stated(h, detail))),
-    Elsewhere: ({ detail }) => h.div.class("written").children(Stated(h, detail)),
+      h.div(
+        words.messages.rule[rule],
+        detail !== null && h.div.class("written small").children(Stated(h, answerText(words.messages, detail))),
+      ),
+    Elsewhere: ({ detail }) => h.div.class("written").children(Stated(h, answerText(words.messages, detail))),
     // What arrives from outside is read by a plugin.
     Fault: () => h.div(task === "hear" ? texts.logs.failures.pluginFault : texts.logs.failures.fault),
   });

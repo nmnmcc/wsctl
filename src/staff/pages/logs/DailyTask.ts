@@ -175,6 +175,7 @@ export const DailyTask = Html.component({
             Array.some(weeks, ({ done }) => done > 0) &&
               Columns(
                 h,
+                words,
                 own.weekly,
                 Array.map(weeks, ({ done, from }) => ({
                   label: format.dayInShort(from),
