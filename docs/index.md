@@ -40,9 +40,9 @@ can let a day or a month pass to see what wsctl does by itself. What you do ther
 
 If you come from another billing system, look here first.
 
-- **It brings what you have from CSV files or from the API of a WHMCS, a HostBill or a FOSSBilling, and not all of it.** Customers, services, domains, invoices of
-  the past, payments, tickets and passwords [come along](moving-in.md). Products, prices, payment methods, custom fields and
-  files do not. Reading them was never tried with a real one, and no other system is read by itself.
+- **It brings what you have from CSV files or from the API of a WHMCS, a HostBill or a FOSSBilling, and not all of it.** Products with their prices, customers, services, domains, invoices of
+  the past, payments, tickets and passwords [come along](moving-in.md), of a HostBill and a FOSSBilling without the products.
+  Kept payment methods and files do not. Reading them was never tried with a real one, and no other system is read by itself.
 - **Plugins bring what wsctl speaks to, and no pages.** A panel, a registrar, a payment provider, a tax authority or an
   access point that is missing can be [added](plugins.md) without a change of wsctl, and a plugin can act on what happens, or tell your CRM of it.
   It cannot add a page, a command or a part of a page, and there are no templates. The [look, the words, the menu and the

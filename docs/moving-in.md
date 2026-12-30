@@ -386,21 +386,59 @@ asks, and changes nothing there.
    `WSCTL_IMPORT_ACCESS_KEY` is for an access key, if you use one there. The address has to begin with `https://`, and nothing
    of this is kept. It asks one question for each account, invoice and ticket, so it takes a while.
 
-3. Go on as [above](#the-way) with `wsctl import try moving`. The names of products, servers, groups and departments are those from
+3. Read what it says at the end, and look at the files. Some of what they say is [made out from other
+   answers](#what-the-api-does-not-tell).
+4. Go on as [above](#the-way) with `wsctl import try moving`. The names of servers, registrars and payment providers are those from
    there. Say in the plan what they are called here.
 
-These come: customers with their terms, the owner of each account and their password, contacts, services, add-ons, domains, invoices
-with their lines, transactions, and tickets with all replies and notes. Add-ons become services with a name of their own. An invoice
-without a number of its own goes by its ID, unless others have numbers: then it is only a request for payment, and
-becomes an invoice here when it is paid.
+These come:
 
-These do not come, and wsctl counts them for you: drafts of invoices, files attached to tickets, custom fields, configurable
-options, extras of domains such as ID protection, and further people who sign in to an account. Products, prices, promotions,
-quotes, orders, affiliates, payment methods that are kept there, and the logs do not come either.
+- **what you sell**: products with their groups, prices, configurable options and the custom fields that are asked for with an
+  order, add-ons, and domain extensions with their prices in each currency,
+- currencies, client groups, departments and statuses of tickets,
+- customers with their terms, the owner of each account and their password, and contacts,
+- services and add-ons with what was chosen and filled in for each, tied to the products that came with them, and domains with
+  their extras,
+- invoices with their lines, transactions, and tickets with all replies and notes. An invoice without a number of its own goes by its
+  ID, unless others have numbers: then it is only a request for payment, and becomes an invoice here when it is paid.
+
+### What the API does not tell
+
+wsctl makes what it can out of its other answers, and says how much of it you should look at. Correct it in the files before you
+take them over, or here afterwards.
+
+| What is missing there                                         | What wsctl writes                                                                                                                                                           | What to do                                                                           |
+| ------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| The names of product groups                                   | The name that services of the group have. A group without services is “Group 1”                                                                                             | Name it in `products.csv`                                                            |
+| Whether a product is hidden                                   | Every product is a draft                                                                                                                                                    | [Put it on sale](#what-you-sell)                                                     |
+| Which package a panel creates for a product                   | Only the panel. Staff set it up                                                                                                                                             | Choose the package under **Setup** on the page of the product                        |
+| Products that are gone but customers still have               | A discontinued product without prices                                                                                                                                       | Nothing. Its services go on at their own price                                       |
+| Which add-ons there are                                       | One of each that customers have, with what most of them pay for it                                                                                                          | Check it in `products.csv` and `prices.csv`, and add those that nobody has           |
+| What a custom field of customers is called                    | “Field 1”, by its ID                                                                                                                                                        | Name it in `fields.csv`                                                              |
+| What kind a custom field is, and what there is to choose from | A tick if only `on` stands there, a text if it has several lines, a password if it is called one, and otherwise a line. Only staff see it, unless it is asked with an order | Set `kind`, `choices` and `internal` in `fields.csv`                                 |
+| Options and values that nobody can choose any more            | Those that customers have, hidden                                                                                                                                           | Nothing                                                                              |
+| At which registrar an extension is                            | The one at which most of your domains with it are                                                                                                                           | Check it in `extensions.csv`                                                         |
+| What ID protection, DNS and forwards of an extension cost     | Nothing, so they are not offered                                                                                                                                            | Enter it in `fees.csv`, or [for many at once](billing.md#several-extensions-at-once) |
+| Prices for a client group                                     | Nothing                                                                                                                                                                     | Enter them in `terms.csv`                                                            |
+| How many of a product are left                                | Nothing, as it does not say whether that is limited at all                                                                                                                  | Enter it as `stock`                                                                  |
+
+### What stays there
+
+| What                                                                                               | What to do instead                                                                                                                                                                                                                                     |
+| -------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Cards and bank accounts that are kept** for renewals. wsctl counts them                          | They are with the payment provider, and only you can speak with it about them. Customers keep a new one when they pay their next invoice, or by [a link that you send them](billing.md#kept-payment-methods). Until then they pay each invoice by hand |
+| The access to servers, registrars and payment providers                                            | Enter it here, before the import. No API gives such secrets away                                                                                                                                                                                       |
+| Further people who sign in to an account, and files attached to tickets. wsctl counts both         | [Invite the people](security.md#how-far-a-member-gets). Save the files that you still need                                                                                                                                                             |
+| Custom fields of tickets                                                                           | They are told by nobody. Read them there                                                                                                                                                                                                               |
+| Drafts of invoices. wsctl counts them                                                              | Issue or delete them there before                                                                                                                                                                                                                      |
+| Promotions, quotes, orders and affiliates                                                          | Enter those that still hold                                                                                                                                                                                                                            |
+| Bundles, upgrade paths, tax rules, texts of mails, announcements, the knowledge base and downloads | Set them up here                                                                                                                                                                                                                                       |
+| Logs                                                                                               | Keep the other system for as long as you need them                                                                                                                                                                                                     |
 
 > **This was never tried with a real WHMCS.** It is written from the public reference of its API alone, and tested against a
 > system that answers as the reference says. So look closely at the first trial. These are the points on which the reference says
-> little or nothing: how nested lists are written, in which time zone times are, whether the total of an invoice is before
+> little or nothing: how nested lists are written, by which numbers the kinds of options go and how the value of one is written, what
+> the settings for several pieces of a product mean, how grace periods of domains are told, in which time zone times are, whether the total of an invoice is before
 > or after credit, for what a line of an invoice is unless it is for hosting, what the price of a service is when there are several of it,
 > whether the next due date moves when an invoice is written or when it is paid, and whether special characters in
 > passwords were changed before they were hashed. If something is not as wsctl expects it, [tell

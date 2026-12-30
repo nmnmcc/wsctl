@@ -5,15 +5,12 @@
  * It follows the public reference of that API and nothing else. What an answer lacks is missing in the files, where the
  * check of the import finds it. What the API does not tell, or what wsctl has no place for, is counted.
  */
-import { Array, Effect, Option, Record, Redacted, Result, Stream, String } from "effect";
-import { HttpClientRequest } from "effect/http";
+import { Array, Effect, Number, Option, Record, Result, String } from "effect";
 
-import type { ImportFile, ImportPlan } from "#domain/Imports";
+import type { ImportPlan } from "#domain/Imports";
 
-import { exchange, Http, json } from "../modules/Http.ts";
-import { isRefusal, ModuleError, refused, unreachable } from "../modules/ModuleError.ts";
+import { isRefusal } from "../modules/ModuleError.ts";
 import {
-  Answer,
   count,
   dayIn,
   type Entry,
@@ -26,113 +23,11 @@ import {
   sumOf,
   taken,
   text,
-  within,
   worded,
   yes,
 } from "./Answers.ts";
-import type { Lines } from "./Reading.ts";
-
-/** How somebody gets in: with a pair of API credentials, and with a key if the addresses that may ask are limited. */
-export interface Access {
-  /** Where the installation is, such as `https://billing.example.com`. */
-  readonly address: URL;
-  readonly identifier: string;
-  readonly secret: Redacted.Redacted;
-  readonly accessKey: Option.Option<Redacted.Redacted>;
-}
-
-/** Some answers have a name such as `domains[domain][0][id]` where others have one thing in another. */
-const nested = (parts: ReadonlyArray<readonly [path: ReadonlyArray<string>, value: unknown]>): Entry =>
-  Record.map(
-    Array.groupBy(parts, ([[name = ""]]) => name),
-    (own) => {
-      const deeper = Array.filter(own, ([path]) => path.length > 1);
-      return Array.isReadonlyArrayEmpty(deeper)
-        ? Array.headNonEmpty(own)[1]
-        : nested(Array.map(deeper, ([path, value]) => [Array.drop(path, 1), value] as const));
-    },
-  );
-
-const unfolded = (answer: Entry): Entry =>
-  nested(
-    Array.map(Record.toEntries(answer), ([name, value]) => [
-      String.split(/\]\[|\[/)(String.replace(/\]$/, "")(name)),
-      value,
-    ]),
-  );
-
-/** The entries of a list, such as those of `clients`, which are in its `client`. An empty list is an empty text. */
-const listIn = (answer: Entry, name: string): ReadonlyArray<Entry> => {
-  const list = answer[name];
-  const [inner] = isEntry(list) ? Record.values(list) : [];
-  const held = Array.isArray(list) ? list : inner;
-  const entries = Array.isArray(held) ? held : isEntry(held) ? Record.values(held) : [];
-  return Array.filter(entries, isEntry);
-};
-
-/** Asks for one thing. */
-const asking = ({ accessKey, address, identifier, secret }: Access) =>
-  Effect.fnUntraced(function* (action: string, given: Readonly<Record<string, string>> = {}) {
-    const { verifying } = yield* Http;
-    const url = within(address, "includes/api.php");
-    const request = HttpClientRequest.post(url).pipe(
-      HttpClientRequest.bodyUrlParams({
-        ...given,
-        identifier,
-        secret: Redacted.value(secret),
-        ...Option.match(accessKey, { onNone: () => ({}), onSome: (key) => ({ accesskey: Redacted.value(key) }) }),
-        action,
-        responsetype: "json",
-      }),
-    );
-    const told = yield* exchange(verifying, request);
-    const answer = unfolded(
-      yield* Effect.mapError(
-        json(Answer)(told),
-        () =>
-          new ModuleError({
-            reason: "Unreachable",
-            detail: `No WHMCS answers at ${url.href} (status ${told.status}).`,
-          }),
-      ),
-    );
-    if (text(answer, "result") === "success") return answer;
-    return yield* refused(`${action}: ${text(answer, "message") || "It did not say why."}`);
-  });
-
-type Ask = ReturnType<typeof asking>;
-
-const atOnce = 250;
-
-/**
- * All entries of a list that comes in parts, which can be smaller than was asked for. What is written there meanwhile
- * moves the parts, so in the end they are counted.
- */
-const listed = Effect.fnUntraced(function* (
-  ask: Ask,
-  action: string,
-  name: string,
-  given: Readonly<Record<string, string>> = {},
-) {
-  const part = Effect.fnUntraced(function* (start: number) {
-    const answer = yield* ask(action, { ...given, limitstart: `${start}`, limitnum: `${atOnce}` });
-    const entries = listIn(answer, name);
-    const next = start + entries.length;
-    const total = Number(text(answer, "totalresults") || Number.NaN);
-    if (!Number.isSafeInteger(total)) return yield* unreachable(`${action} does not say how many there are.`);
-    if (next < total && Array.isReadonlyArrayEmpty(entries)) {
-      return yield* unreachable(`${action} says that there are ${total} and gives ${next}.`);
-    }
-    return [[{ entries, total }], next < total ? Option.some(next) : Option.none()] as const;
-  });
-  const parts = yield* Stream.runCollect(Stream.paginate(0, part));
-  const own = new Map(
-    Array.flatMap(parts, ({ entries }) => Array.map(entries, (entry) => [text(entry, "id"), entry] as const)),
-  );
-  return Array.some(parts, ({ total }) => total !== own.size)
-    ? yield* unreachable(`What ${action} lists has changed meanwhile. Try again when nobody works there.`)
-    : Array.fromIterable(own.values());
-});
+import { type Access, asking, listed, listIn } from "./whmcs/Asking.ts";
+import { addonId, catalogueOf } from "./whmcs/Catalogue.ts";
 
 const cycles: Readonly<Record<string, string>> = {
   "One Time": "onetime",
@@ -212,19 +107,13 @@ const contactOf = (contact: Entry) => ({
   name: personIn(contact),
   company: text(contact, "companyname"),
   ...addressIn(contact),
-  copies: Array.join(
-    Array.flatMap(Record.toEntries(copied), ([flag, kind]) => (isYes(contact, flag) ? [kind] : [])),
-    " ",
-  ),
+  copies: having(contact, copied),
 });
-
-/** Services and their add-ons have IDs of their own, which can be the same. */
-const addonId = (id: string): string => `addon-${id}`;
 
 const serviceOf = (service: Entry) => ({
   id: text(service, "id"),
   customer: text(service, "clientid"),
-  product: text(service, "name"),
+  product: idIn(service, "pid") || text(service, "name"),
   quantity: text(service, "qty"),
   status: worded(text(service, "status")),
   domain: text(service, "domain"),
@@ -248,8 +137,10 @@ const addonOf = (addon: Entry) => ({
   id: addonId(text(addon, "id")),
   customer: text(addon, "userid"),
   parent: text(addon, "serviceid"),
-  name: text(addon, "name"),
-  taxed: isYes(addon, "tax") ? "yes" : "no",
+  // Staff there can sell what is no product as well.
+  ...(idIn(addon, "addonid") === ""
+    ? { product: "", name: text(addon, "name"), taxed: isYes(addon, "tax") ? "yes" : "no" }
+    : { product: addonId(text(addon, "addonid")), name: "", taxed: "" }),
   quantity: text(addon, "qty"),
   status: worded(text(addon, "status")),
   cycle: cycleOf(addon),
@@ -259,6 +150,16 @@ const addonOf = (addon: Entry) => ({
   gateway: text(addon, "paymentmethod"),
   notes: text(addon, "notes"),
 });
+
+/** What a domain has besides its name. */
+const extras = { idprotection: "idProtection", dnsmanagement: "records", emailforwarding: "forwards" };
+
+/** The words for all that an entry has of what it can have. */
+const having = (entry: Entry, words: Readonly<Record<string, string>>): string =>
+  Array.join(
+    Array.flatMap(Record.toEntries(words), ([flag, word]) => (isYes(entry, flag) ? [word] : [])),
+    " ",
+  );
 
 const domainOf = (domain: Entry) => ({
   id: text(domain, "id"),
@@ -275,6 +176,7 @@ const domainOf = (domain: Entry) => ({
   autoRenew: isYes(domain, "donotrenew") ? "no" : "yes",
   gateway: text(domain, "paymentmethod"),
   notes: text(domain, "notes"),
+  extras: having(domain, extras),
 });
 
 const invoiceOf = (invoice: Entry) => {
@@ -380,23 +282,35 @@ const messagesOf = (ticket: Entry) => {
 const attachedTo = (message: Entry): number =>
   Array.filter(listIn(message, "attachments"), (file) => text(file, "filename") !== "").length;
 
-const filledIn = (entry: Entry, name: string): number =>
-  Array.filter(listIn(entry, name), (field) => text(field, "value") !== "").length;
+const groupOf = (group: Entry) => ({
+  name: text(group, "groupname"),
+  discount: text(group, "discountpercent"),
+  overdueExempt: yes(isYes(group, "susptermexempt")),
+  separateInvoices: yes(isYes(group, "separateinvoices")),
+});
+
+/** What the statuses mean that every installation has. Those that somebody added wait for an answer. */
+const meanings: Readonly<Record<string, string>> = { Answered: "resting", "On Hold": "held", Closed: "done" };
 
 /** What stands there for a status that is called otherwise here. */
-const plan: typeof ImportPlan.Encoded = {
-  source: "whmcs",
-  values: { tickets: { status: { "Customer-Reply": "open" } } },
-};
+const ownWords = { "Customer-Reply": "open" };
+const plan: typeof ImportPlan.Encoded = { source: "whmcs", values: { tickets: { status: ownWords } } };
 
 /** Reads everything. It takes as long as the other side needs for a question for each account, invoice and ticket. */
 export const read = Effect.fn("Whmcs.read")(function* (access: Access) {
   const ask = asking(access);
-  const groups = new Map(
-    Array.map(
-      listIn(yield* ask("GetClientGroups"), "groups"),
-      (group) => [text(group, "id"), text(group, "groupname")] as const,
-    ),
+  const groups = listIn(yield* ask("GetClientGroups"), "groups");
+  const groupNames = new Map(Array.map(groups, (group) => [text(group, "id"), text(group, "groupname")] as const));
+  const currencies = listIn(yield* ask("GetCurrencies"), "currencies");
+  const everywhere = { ignore_dept_assignments: "true" };
+  const departments = listIn(yield* ask("GetSupportDepartments", everywhere), "departments");
+  const statuses = listIn(yield* ask("GetSupportStatuses"), "statuses");
+  const products = listIn(yield* ask("GetProducts"), "products");
+  const tariffs = yield* Effect.forEach(currencies, (currency) =>
+    Effect.map(ask("GetTLDPricing", { currencyid: text(currency, "id") }), ({ pricing }) => ({
+      currency: text(currency, "code"),
+      extensions: isEntry(pricing) ? Array.filter(Record.values(pricing), isEntry) : [],
+    })),
   );
   const clients = yield* listed(ask, "GetClients", "clients");
   const accounts = yield* Effect.forEach(
@@ -411,7 +325,9 @@ export const read = Effect.fn("Whmcs.read")(function* (access: Access) {
         Effect.catchIf(isRefusal, () => Effect.succeed("")),
       );
       const transactions = listIn(yield* ask("GetTransactions", { clientid }), "transactions");
-      return { client, transactions, row: customerOf(listing, client, groups, passwordHash) };
+      // They are only counted: what a payment provider knows them by is of no use to anybody else.
+      const kept = listIn(yield* ask("GetPayMethods", { clientid }), "paymethods").length;
+      return { id: clientid, client, transactions, kept, row: customerOf(listing, client, groupNames, passwordHash) };
     }),
     politely,
   );
@@ -428,51 +344,56 @@ export const read = Effect.fn("Whmcs.read")(function* (access: Access) {
     politely,
   );
   const tickets = yield* Effect.forEach(
-    yield* listed(ask, "GetTickets", "tickets", { ignore_dept_assignments: "true" }),
+    yield* listed(ask, "GetTickets", "tickets", everywhere),
     (ticket) => ask("GetTicket", { ticketid: text(ticket, "id"), repliessort: "ASC" }),
     politely,
   );
 
+  const catalogue = yield* catalogueOf({ products, tariffs, clients: accounts, services, addons, domains }, cycleOf);
   const serviceRows = [...Array.map(services, serviceOf), ...Array.map(addons, addonOf)];
   const holding = {
     services: new Set(Array.map(serviceRows, ({ id }) => id)),
     domains: new Set(Array.map(domains, (domain) => text(domain, "id"))),
   };
-  const lines: Readonly<Partial<Record<ImportFile, Lines>>> = {
-    customers: Array.map(accounts, ({ row }) => row),
-    contacts: Array.map(contacts, contactOf),
-    services: serviceRows,
-    domains: Array.map(domains, domainOf),
-    invoices: Array.map(invoices, ({ invoice }) => invoiceOf(invoice)),
-    lines: Array.flatMap(invoices, ({ invoice, whole }) =>
-      Array.map(listIn(whole, "items"), (item) => lineOf(text(invoice, "id"), item, holding)),
-    ),
-    payments: Array.flatMap(accounts, ({ transactions }) =>
-      Array.filter(
-        Array.map(transactions, paymentOf),
-        ({ amount, refund }) => !isNothing(amount) || !isNothing(refund),
-      ),
-    ),
-    tickets: Array.map(tickets, (ticket) => ticketOf(ticket, holding.services)),
-    messages: Array.flatMap(tickets, messagesOf),
-  };
   const messages = Array.flatMap(tickets, (ticket) => [...listIn(ticket, "replies"), ...listIn(ticket, "notes")]);
-  return yield* taken(plan, lines, {
-    drafts: drafts.length,
-    attachments: count(messages, attachedTo),
-    fields: count([...Array.map(accounts, ({ client }) => client), ...services], (entry) =>
-      filledIn(entry, "customfields"),
-    ),
-    options: count(services, (service) => filledIn(service, "configoptions")),
-    extras: count(
-      domains,
-      (domain) =>
-        Array.filter(["dnsmanagement", "emailforwarding", "idprotection"], (extra) => isYes(domain, extra)).length,
-    ),
-    people: count(
-      Array.map(accounts, ({ client }) => client),
-      (client) => Array.filter(listIn(client, "users"), (user) => !isYes(user, "is_owner")).length,
-    ),
-    passwords: Array.filter(accounts, ({ row }) => row.passwordHash === "").length,
-  });
+  return yield* taken(
+    plan,
+    {
+      ...catalogue.lines,
+      currencies: Array.map(currencies, (currency) => ({ code: text(currency, "code"), rate: text(currency, "rate") })),
+      groups: Array.map(groups, groupOf),
+      departments: Array.map(departments, (department) => ({ name: text(department, "name") })),
+      statuses: Array.flatMap(statuses, (status) => {
+        const name = text(status, "title");
+        return name in ownWords ? [] : [{ name, meaning: meanings[name] ?? "" }];
+      }),
+      customers: Array.map(accounts, ({ row }) => row),
+      contacts: Array.map(contacts, contactOf),
+      services: serviceRows,
+      domains: Array.map(domains, domainOf),
+      invoices: Array.map(invoices, ({ invoice }) => invoiceOf(invoice)),
+      lines: Array.flatMap(invoices, ({ invoice, whole }) =>
+        Array.map(listIn(whole, "items"), (item) => lineOf(text(invoice, "id"), item, holding)),
+      ),
+      payments: Array.flatMap(accounts, ({ transactions }) =>
+        Array.filter(
+          Array.map(transactions, paymentOf),
+          ({ amount, refund }) => !isNothing(amount) || !isNothing(refund),
+        ),
+      ),
+      tickets: Array.map(tickets, (ticket) => ticketOf(ticket, holding.services)),
+      messages: Array.flatMap(tickets, messagesOf),
+    },
+    {
+      ...catalogue.told,
+      drafts: drafts.length,
+      attachments: count(messages, attachedTo),
+      kept: Number.sumAll(Array.map(accounts, ({ kept }) => kept)),
+      people: count(
+        Array.map(accounts, ({ client }) => client),
+        (client) => Array.filter(listIn(client, "users"), (user) => !isYes(user, "is_owner")).length,
+      ),
+      passwords: Array.filter(accounts, ({ row }) => row.passwordHash === "").length,
+    },
+  );
 });

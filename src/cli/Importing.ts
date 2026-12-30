@@ -391,8 +391,16 @@ const toldText: Readonly<Record<Told, string>> = {
   returns: "invoices that reverse another one, which comes as refunded",
   attachments: "files of tickets, left there",
   fields: "values of custom fields, left there",
+  kept: "cards and bank accounts, left there: customers keep them here with their next payment, or by a link that you send them",
   options: "configurable options of services, left there",
   extras: "extras of domains, such as the protection of their owner, left there",
+  unnamed:
+    "groups of products or custom fields whose names it does not tell: name those that are called “Group 1” or “Field 1”",
+  guessed:
+    "custom fields whose kinds are guesses, and which only staff see unless they are asked with an order: look at fields.csv",
+  addons:
+    "add-ons made of those that customers have, with what most of them pay, as it does not tell which there are: look at products.csv",
+  unpriced: "domain extensions with extras such as ID protection, whose prices it does not tell: enter them here",
   people: "people who sign in beside the owner of an account, left there",
   passwords: "accounts of which no password came, whose owners have to choose a new one",
   uninvoiced: "services that are not invoiced there, and will be here",
