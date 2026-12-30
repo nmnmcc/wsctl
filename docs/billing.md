@@ -2400,6 +2400,17 @@ then customers find it only at a service that they have. Staff can add it to any
 have one, and what they bring in within a month. Options count there as they cost now, since a service has one price for all of it. It can be narrowed to those of one product, and to the add-ons that a panel, the account of the service or your staff set up, or
 that are in one state.
 
+## Recommended products
+
+**Recommended products**, below **Extras and changes** of a product, are those that the store shows beside it: on its own page, in the
+cart of whoever has put it there, and on the page of the order for the rest of the day on which it was placed. Each has its
+price, and a sentence of yours that says why it goes well with it. Without such a sentence it has the beginning of its description.
+
+- Three are shown at most, in your order. With several products in the cart, the first of each comes before the second of any.
+- What is in the cart, what is sold out or not for sale, and what the customer has already, also if it is only ordered, is left out.
+- An add-on needs no recommendation. The store offers it with the product.
+- They are not shown at the checkout, where nothing is to lead away from the order.
+
 ## The end of a service
 
 With **Cancellation by customers**, customers end a service by themselves, at once or at the end of the time that is

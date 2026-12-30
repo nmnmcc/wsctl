@@ -106,6 +106,7 @@ const plan = (values: Partial<ProductInput> = {}) =>
       addons: [],
       parents: [],
       optionGroups: [],
+      recommended: [],
       ...values,
     } satisfies ProductInput;
   });
@@ -245,6 +246,7 @@ layer(World.layer, { buildPerTest: true })("The catalogue", (test) => {
         upgrades: [],
         addons: [],
         optionGroups: [],
+        recommended: [],
       });
       assert.strictEqual(edited.stock, 3, "a stock that was left out stays");
       assert.strictEqual(yield* Database.use(({ read }) => read.$count(tables.prices)), 5, "prices of the others");

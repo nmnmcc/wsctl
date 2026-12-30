@@ -39,6 +39,7 @@ import {
   ShowProduct,
   ShowWait,
 } from "./Queries.ts";
+import { Recommendations } from "./Recommendations.ts";
 import type { StoreTexts } from "./Shelf.ts";
 import { SoldOut } from "./SoldOut.ts";
 import { StraightOn } from "./StraightOn.ts";
@@ -322,6 +323,7 @@ export const Product = Html.component({
                           : h.div.class("stack stack-l").children(Wrong(h, explain(failure, words)), form()),
                     }),
                 }),
+              Recommendations(h, { props: { products: [id] } }),
             ),
         });
       });

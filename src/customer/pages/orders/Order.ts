@@ -32,6 +32,7 @@ import { canBePaid } from "../billing/OwnInvoice.ts";
 import { Payment } from "../billing/Payment.ts";
 import { ShareForm } from "../billing/ShareForm.ts";
 import { GetTransfer, Payee, Remarks, TransferCode, Withdraw, WithdrawTransfer } from "../billing/Transferring.ts";
+import { Recommendations } from "../store/Recommendations.ts";
 import { Ask } from "../support/Ask.ts";
 import { Running } from "../withdrawals/Running.ts";
 import { FirstKeys, GetKeys, hasNoKey } from "./FirstKeys.ts";
@@ -389,6 +390,11 @@ export const Order = Html.component({
                   },
                   h.p.class("written").children(notes === "" ? "–" : notes),
                 ),
+              // Later on, whoever looks at the order looks for something else.
+              placedOn === words.today &&
+                Recommendations(h, {
+                  props: { products: Array.flatMap(order.services, ({ productId }) => Array.fromNullishOr(productId)) },
+                }),
             ),
         });
       });

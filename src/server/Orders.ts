@@ -982,6 +982,7 @@ const details = Effect.fnUntraced(function* (id: OrderId, customerId?: CustomerI
         services: {
           columns: {
             ...ofService.columns,
+            productId: true,
             parentId: true,
             status: true,
             ordered: true,
@@ -1151,7 +1152,7 @@ const told = (order: Details) => {
     services: Array.map(services, (service) =>
       billed({
         ...nameOf(service, service.ordered),
-        ...Struct.pick(service, ["parentId", "status"]),
+        ...Struct.pick(service, ["parentId", "productId", "status"]),
         ...Struct.pick(service.ordered, ["quantity", "cycle"]),
       }),
     ),

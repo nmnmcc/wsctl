@@ -63,6 +63,7 @@ export const store: CustomerTexts["store"] = {
     }),
   endsAfter: (n: Count): string => plural(n, { one: `Endet nach ${n.text} Tag`, other: `Endet nach ${n.text} Tagen` }),
   addons: "Zusatzleistungen",
+  recommended: "Passt dazu",
   put: "In den Warenkorb",
   copyReferral: "Partnerlink kopieren",
   /** Parts of the form in which something is not as the link to the page wants it. */

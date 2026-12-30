@@ -209,6 +209,7 @@ const tellingIn = (words: Wording, texts: StaffTexts, around: Around): Telling =
     addons: extras,
     parents: extras,
     optionGroups: each(nameIn(optionGroups)),
+    recommended: Array.map(({ id, reason }) => ({ about: nameOf(id), text: translate(reason) })),
   };
 };
 

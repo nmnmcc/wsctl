@@ -680,6 +680,7 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
     addons: [],
     parents: [],
     optionGroups: [],
+    recommended: [],
     stock: null,
   } as const;
   const recurring = {
@@ -917,6 +918,20 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
       quantities: "several",
       requireDomain: true,
       payment: { ...recurring, prices: inEuros(900) },
+      recommended: [
+        {
+          id: business,
+          reason: {
+            en: "For websites and mailboxes that nobody has to maintain",
+            de: "Für Websites und Postfächer, die niemand pflegen muss",
+            fr: "Pour des sites et des boîtes mail sans maintenance",
+            "pt-BR": "Para sites e caixas de e-mail sem manutenção",
+            ja: "保守の要らないウェブサイトとメールに",
+            "zh-Hans": "网站和邮箱，无需自行维护",
+            "zh-Hant": "網站和信箱，無需自行維護",
+          },
+        },
+      ],
     }),
   });
   yield* machines.compare(

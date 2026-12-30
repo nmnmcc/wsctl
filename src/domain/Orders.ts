@@ -17,6 +17,7 @@ import {
   DomainId,
   OrderId,
   OrderLabelId,
+  ProductId,
   PromotionId,
   RenewalForOtherId,
   ServerId,
@@ -313,6 +314,8 @@ const billing = { billed: Schema.NullOr(Billed) };
 
 const OrderedService = Schema.Struct({
   ...ServiceName.fields,
+  /** Which product it is now, unless it is none of them. */
+  productId: Schema.NullOr(ProductId),
   status: ServiceStatus,
   quantity: Schema.Int,
   cycle: Cycle,

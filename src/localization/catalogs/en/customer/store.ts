@@ -60,6 +60,7 @@ export const store = {
     }),
   endsAfter: (n: Count): string => plural(n, { one: `Ends after ${n.text} day`, other: `Ends after ${n.text} days` }),
   addons: "Add-ons",
+  recommended: "Goes well with it",
   put: "Add to cart",
   copyReferral: "Copy affiliate link",
   /** Parts of the form in which something is not as the link to the page wants it. */

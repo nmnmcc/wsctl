@@ -52,6 +52,7 @@ export const store: CustomerTexts["store"] = {
   payments: (n: Count): string => `支払い ${n.text} 回で完了`,
   endsAfter: (n: Count): string => `${n.text} 日後に終了`,
   addons: "追加オプション",
+  recommended: "あわせておすすめ",
   put: "カートに入れる",
   copyReferral: "アフィリエイトリンクをコピー",
   /** Parts of the form in which something is not as the link to the page wants it. */

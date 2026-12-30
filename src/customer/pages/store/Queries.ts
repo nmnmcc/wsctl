@@ -44,6 +44,10 @@ export class ShowProduct extends UiHttpApi.QueryService<ShowProduct>()("customer
   ...from,
   endpoint: "product",
 }) {}
+export class ShowRecommended extends UiHttpApi.QueryService<ShowRecommended>()("customer/ShowRecommended", {
+  ...from,
+  endpoint: "recommended",
+}) {}
 export class ListExtensions extends UiHttpApi.QueryService<ListExtensions>()("customer/ListExtensions", {
   ...from,
   endpoint: "extensions",

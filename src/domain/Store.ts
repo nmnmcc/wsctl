@@ -237,6 +237,22 @@ export const StoreProduct = Schema.Struct({
 });
 export type StoreProduct = typeof StoreProduct.Type;
 
+/** What goes well with some products, for whoever looks at them or orders them. */
+export const Recommended = Schema.Struct({
+  currency: Currency,
+  taxes: ListedTaxes,
+  products: Schema.Array(
+    Schema.Struct({
+      ...product,
+      /** The address of the section in which it is sold. */
+      group: Slug,
+      /** Why it goes well with one of them, if the operator says so. */
+      reason: Schema.NullOr(FoundText),
+    }),
+  ),
+});
+export type Recommended = typeof Recommended.Type;
+
 /** Records of the domain name system that have to change before a domain leads to a product. */
 export const DomainDirection = Schema.Struct({
   type: Schema.Literals(["NS", "A"]),

@@ -176,6 +176,7 @@ export const relations = defineRelations(schema, (r) => ({
     prices: r.many.prices(),
     usageTerms: r.many.usageTerms(),
     exchanges: r.many.productUpgrades({ from: r.products.id, to: r.productUpgrades.productId }),
+    recommended: r.many.productRecommendations({ from: r.products.id, to: r.productRecommendations.productId }),
     addons: r.many.products({
       from: r.products.id.through(r.productAddons.productId),
       to: r.products.id.through(r.productAddons.addonId),

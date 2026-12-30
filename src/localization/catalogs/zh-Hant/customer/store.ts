@@ -52,6 +52,7 @@ export const store: CustomerTexts["store"] = {
   payments: (n: Count): string => `付款 ${n.text} 次後付清`,
   endsAfter: (n: Count): string => `${n.text} 天後終止`,
   addons: "附加服務",
+  recommended: "搭配推薦",
   put: "加入購物車",
   copyReferral: "複製推廣連結",
   /** Parts of the form in which something is not as the link to the page wants it. */

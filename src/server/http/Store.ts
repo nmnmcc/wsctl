@@ -27,6 +27,8 @@ export const StoreLive = HttpApiBuilder.group(Api, "store", (handlers) =>
       Effect.flatMap(visitorWith(query), (visitor) => inquiry(Store.section(params.slug, visitor))),
     product: ({ params, query }) =>
       Effect.flatMap(visitorWith(query), (visitor) => inquiry(Store.product(params.slug, visitor))),
+    recommended: ({ query: { products, ...look } }) =>
+      Effect.flatMap(visitorWith(look), (visitor) => inquiry(Store.recommended(products, visitor))),
     directions: ({ params, query }) => directions(params.id, query.name),
     extensions: ({ query }) => Effect.flatMap(visitorWith(query), (visitor) => inquiry(Store.extensions(visitor))),
     findDomains: ({ query }) => Effect.flatMap(visitorWith(query), (visitor) => Store.findDomains(query, visitor)),

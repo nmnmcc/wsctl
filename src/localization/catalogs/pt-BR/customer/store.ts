@@ -64,6 +64,7 @@ export const store: CustomerTexts["store"] = {
       other: `Termina após ${n.text} dias`,
     }),
   addons: "Adicionais",
+  recommended: "Produtos complementares",
   put: "Adicionar ao carrinho",
   copyReferral: "Copiar link de afiliado",
   /** Parts of the form in which something is not as the link to the page wants it. */

@@ -34,7 +34,7 @@ import { charged, type Fees, type Taxable } from "#domain/Discount";
 import { nameWith, type WantedDomain, wholeName } from "#domain/DomainIdeas";
 import { Refused } from "#domain/Errors";
 import { fits, takes, lengthOf } from "#domain/Extensions";
-import type { CustomerId, ProductGroupId } from "#domain/Ids";
+import type { CustomerId, ProductGroupId, ProductId } from "#domain/Ids";
 import type { IncludedDomain } from "#domain/IncludedDomains";
 import type { Currency } from "#domain/Money";
 import { PromotionRefusal } from "#domain/Promotions";
@@ -53,6 +53,7 @@ import {
   type Look,
   type Narrowing,
   type Offer,
+  type Recommended,
   type StoreExtension,
   type StoreExtensions,
   type StoreExtra,
@@ -74,7 +75,7 @@ import {
   type Slug,
 } from "#domain/Text";
 import type { Found, Translated } from "#domain/Translated";
-import { SoldProductStatus } from "#domain/Vocabulary";
+import { OpenServiceStatus, SoldProductStatus } from "#domain/Vocabulary";
 import { cannotMove } from "#domain/Whois";
 import { quantityText } from "#localization/Measures";
 
@@ -595,6 +596,60 @@ export const product = Effect.fn("Store.product")(function* (slug: Slug, visitor
     ),
     usage: yield* UsagePrices.offersFor(found, buyer),
   } satisfies StoreProduct;
+});
+
+const mostRecommended = 3;
+
+/**
+ * What goes well with some products. The best for each of them comes before the second best for any. What is among them,
+ * what is sold out, and what the account has already is left out.
+ */
+export const recommended = Effect.fn("Store.recommended")(function* (ids: ReadonlyArray<ProductId>, visitor: Visitor) {
+  const { read } = yield* Database;
+  const { buyer, currency } = yield* shopperOf(visitor);
+  const chosen = yield* read.query.productRecommendations.findMany({
+    where: { productId: { in: [...ids] }, recommendedId: { notIn: [...ids] } },
+    orderBy: { position: "asc", productId: "asc" },
+  });
+  const wanted = Array.dedupeWith(chosen, (one, other) => one.recommendedId === other.recommendedId);
+  const wantedIds = Array.map(wanted, Struct.get("recommendedId"));
+  const products = yield* Pricing.findProducts(wantedIds, buyer.currency);
+  const owned =
+    buyer.id === null
+      ? []
+      : yield* read.query.services.findMany({
+          columns: { productId: true },
+          where: {
+            customerId: buyer.id,
+            productId: { in: wantedIds },
+            status: { in: [...OpenServiceStatus.literals] },
+          },
+        });
+  const isSold = Schema.is(SoldProductStatus);
+  const maybeTextOf = maybeTextFor(buyer);
+  return {
+    currency,
+    taxes: taxesFor(buyer),
+    products: pipe(
+      Array.flatMap(wanted, ({ reason, recommendedId }) =>
+        Array.flatMap(products, (one) => {
+          const { group, id, status } = one;
+          return id === recommendedId &&
+            group !== null &&
+            isSold(status) &&
+            !Array.some(owned, ({ productId }) => productId === id)
+            ? Array.map(Option.toArray(entryOf(one, buyer)), (entry) => ({
+                ...entry,
+                group: group.slug,
+                reason: maybeTextOf(reason),
+              }))
+            : [];
+        }),
+      ),
+      Array.filter(({ isSoldOut }) => !isSoldOut),
+      Array.take(mostRecommended),
+    ),
+  } satisfies Recommended;
 });
 
 /** Why a name of an extension on sale could not be registered here, even if it is free. */

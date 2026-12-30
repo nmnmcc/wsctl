@@ -23,6 +23,7 @@ import { Changes, Due } from "./OrderSum.ts";
 import { inquiryOf, PriceBasket, problemOf } from "./Priced.ts";
 import { Promotion } from "./Promotion.ts";
 import { Entry } from "./Quoted.ts";
+import { Recommendations } from "./Recommendations.ts";
 
 const Message = UiSchema.TaggedEnum({ Removed: { removal: Removal }, TookBack: { removal: Removal }, Left: {} });
 
@@ -137,6 +138,9 @@ export const CartContents = Html.component({
             }),
             Button(h, { label: common.cancel, onPress: Message.Left() }),
           ),
+          Recommendations(h, {
+            props: { products: Array.map(contents.items, ({ product: { productId } }) => productId) },
+          }),
         );
       };
 

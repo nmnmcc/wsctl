@@ -15,7 +15,7 @@ import { expects } from "./Problem.ts";
 import { DaysAhead } from "./Renewals.ts";
 import { SearchTexts } from "./SearchTexts.ts";
 import { HostName, Line, OptionalLine, Slug } from "./Text.ts";
-import { TranslatedLine, TranslatedNotes } from "./Translated.ts";
+import { MaybeLine, TranslatedLine, TranslatedNotes } from "./Translated.ts";
 import {
   ExchangeBy,
   PayType,
@@ -103,6 +103,14 @@ export const Extra = Schema.Struct({
 });
 export type Extra = typeof Extra.Type;
 
+/** A product that the store shows beside another one, as it goes well with it. */
+export const Recommendation = Schema.Struct({
+  id: ProductId,
+  /** Why, in one sentence that customers read. It can be left blank. */
+  reason: MaybeLine,
+});
+export type Recommendation = typeof Recommendation.Type;
+
 const parts = {
   /** What has no place in the store is an add-on: it is sold with other products only. */
   place: Schema.NullOr(Place),
@@ -140,6 +148,8 @@ const parts = {
   addons: eachOnce(Extra),
   parents: eachOnce(Extra),
   optionGroups: Schema.UniqueArray(OptionGroupId),
+  /** What the store shows beside it, the best first. An add-on has nothing like that. */
+  recommended: eachOnce(Recommendation).check(Schema.isMaxLength(20)),
 };
 
 const more = {

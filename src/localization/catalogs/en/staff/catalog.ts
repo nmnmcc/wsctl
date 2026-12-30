@@ -282,6 +282,8 @@ export const catalog = {
     addProduct: "Add product",
     addAddon: "Add add-on",
     addOptionGroup: "Add configurable options",
+    recommended: "Recommended products",
+    recommendedFor: "Reason, as customers read it",
     difference: "Difference",
     changesIn: (year: string) => `Changes in ${year}`,
     changedBy: "Changed by",
