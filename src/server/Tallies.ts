@@ -2,8 +2,8 @@
  * How often somebody was turned away by a block, how often people were asked to show that they are there, how it ended
  * that other programs sent them here to sign in, how other services did with which they sign in, and how often own
  * websites asked the store, why codes of promotions did not count, which files were downloaded, and from which networks
- * somebody was turned away by whatever keeps programs out. Programs bring this about by the thousand, so it is counted here and written down together
- * every few seconds: being refused makes the database work for nobody.
+ * somebody was turned away by whatever keeps programs out. Programs bring this about by the thousand, so it is counted
+ * here and written down together every few seconds: being refused makes the database work for nobody.
  */
 import { and, eq, inArray, isNotNull, lt, sql } from "drizzle-orm";
 import {

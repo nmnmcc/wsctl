@@ -461,7 +461,7 @@ export const solve = ({ bits, challenge }: { bits: number; challenge: string }):
 ```
 
 The package for TypeScript does that by itself. If the operator has another service check who is a person, the puzzle has the `_tag`
-`Widget`, and only a person can solve it.
+`Widget`, and only a person can solve it. Then the header takes its `challenge`, a dot and the token that the widget of the service gives.
 
 ## As a customer
 
