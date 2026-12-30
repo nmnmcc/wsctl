@@ -81,7 +81,7 @@ export const Domain = Html.component({
       const { form } = h.props.route.search;
 
       return LoadedPage(h, words, h.queries.domain, (domain) => {
-        const { actions, customer, expiresOn, id, order, recurring, registrant, registrar } = domain;
+        const { actions, customer, expiresOn, id, inclusion, order, recurring, registrant, registrar } = domain;
         const name = format.host(domain.name);
         const proofs = Array.flatMap(domain.notices, proofsOf);
 
@@ -129,7 +129,24 @@ export const Domain = Html.component({
                       own.renewableUntil,
                       renewableUntil === null ? null : h.span.class("late").children(Day(h, words, renewableUntil)),
                     ],
-                    [sales.price, sales.priceFor(format.money(recurring), format.count(domain.years))],
+                    [
+                      sales.price,
+                      h.div(
+                        sales.priceFor(format.money(recurring), format.count(domain.years)),
+                        inclusion !== null &&
+                          h.div
+                            .class("faint small")
+                            .children(
+                              inclusion.until === null
+                                ? common.priceOtherwise(format.money(inclusion.usual))
+                                : common.priceFrom(format.money(inclusion.usual), format.day(inclusion.until)),
+                            ),
+                      ),
+                    ],
+                    [
+                      vocabulary.domainField.includedIn,
+                      inclusion === null ? null : ServiceLink(h, words, visit, inclusion.service),
+                    ],
                     [
                       sales.priceChange.next,
                       domain.planned === null

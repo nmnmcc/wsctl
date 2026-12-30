@@ -13,6 +13,7 @@ import {
   HashSet,
   Number,
   Option,
+  Order,
   pipe,
   Predicate,
   Record,
@@ -29,6 +30,7 @@ import * as Discount from "#domain/Discount";
 import type { Refused, Rule } from "#domain/Errors";
 import { type DomainFees, type DomainPrices, fits, takes, type LateTerm, usualPeriods } from "#domain/Extensions";
 import type { CustomerGroupId, CustomerId, OptionValueId, ProductId, ServiceId } from "#domain/Ids";
+import { comesWith } from "#domain/IncludedDomains";
 import { canHave, type RegistrarName } from "#domain/Modules";
 import { isWithin, rangeFrom } from "#domain/Options";
 import type { PromotionCode } from "#domain/Promotions";
@@ -44,7 +46,14 @@ import {
   type HostName,
   isInternational,
 } from "#domain/Text";
-import { DomainExtra, isBilledService, isSold, OpenServiceStatus, SoldProductStatus } from "#domain/Vocabulary";
+import {
+  DomainExtra,
+  type DomainKind,
+  isBilledService,
+  isSold,
+  OpenServiceStatus,
+  SoldProductStatus,
+} from "#domain/Vocabulary";
 import { during, named } from "#localization/Counted";
 import { quantityText } from "#localization/Measures";
 
@@ -801,15 +810,26 @@ interface ExtraFee {
   readonly price: Amount.Amount;
 }
 
+/** The shortest time for which somebody can have a domain in some way. */
+const shortest = ({ prices }: Pick<OfferedExtension, "prices">, kind: DomainKind): number | null =>
+  pipe(
+    prices,
+    Array.filter((price) => price[kind] !== null),
+    Array.map(Struct.get("years")),
+    (years) => (Array.isReadonlyArrayNonEmpty(years) ? Array.min(years, Order.Number) : null),
+  );
+
 const pricedDomain = Effect.fn("Pricing.domain")(function* (
   offered: ReadonlyArray<OfferedExtension>,
   premiums: Effect.Success<ReturnType<typeof premiumsOf>>,
   item: WantedDomain,
   buyer: Buyer,
   promotion: Promotion | undefined,
+  /** What the same order has a product for each domain of. */
+  products: ReadonlyArray<PricedItem>,
 ) {
   const { settings, today } = yield* Office;
-  const { format, messages } = buyer.wording;
+  const { format, messages, translate } = buyer.wording;
   const offer = pipe(
     Array.findFirst(offered, ({ tld }) => Option.contains(extensionOf(item.name), tld)),
     Option.flatMap((tld) =>
@@ -836,8 +856,28 @@ const pricedDomain = Effect.fn("Pricing.domain")(function* (
   const price = { ...listed, ...premium };
   const full = item.kind === "transfer" ? price.transfer : price.register;
   if (Predicate.isNull(full) || Predicate.isNull(listed[item.kind])) return yield* refuse("domain_not_offered");
-  // Staff can sell it at prices of their own.
-  const fees = item.fees ?? { first: full, renewal: Discount.agree(price.renew ?? full) };
+  // Staff can sell it at prices of their own. What the registry asks more for comes with nothing.
+  const bringing =
+    Predicate.isNullish(item.fees) && premium === null
+      ? Array.findFirst(products, ({ cycle, domain, parentId, product: { includedDomain } }) =>
+          parentId === null && domain === item.name && includedDomain !== null
+            ? comesWith(includedDomain, cycle, { extension: tld.tld, kind: item.kind })
+            : false,
+        )
+      : Option.none();
+  const includedYears = Option.isSome(bringing) ? shortest(tld, item.kind) : null;
+  const inclusion = pipe(
+    bringing,
+    Option.filter(() => item.years === includedYears),
+    Option.flatMap(({ product }) =>
+      Option.map(Option.fromNullOr(product.includedDomain), ({ lasts }) => ({ lasts, product })),
+    ),
+    Option.getOrNull,
+  );
+  const fees = item.fees ?? {
+    first: inclusion === null ? full : Amount.zero,
+    renewal: Discount.agree(price.renew ?? full),
+  };
   const what = { taxable: settings.taxDomains };
   // What the registry asks more for costs the operator more as well.
   const applied =
@@ -882,14 +922,24 @@ const pricedDomain = Effect.fn("Pricing.domain")(function* (
     firstAmount: amount,
     firstDiscount: Amount.subtract(Discount.charged(fees.first, buyer.terms, what), amount),
     recurringAmount: fees.renewal,
+    /** The product that it comes with at no extra cost, and for how long that is so. */
+    inclusion,
+    /** For how many years it would come with one. */
+    includedYears,
     isDiscounted: off > 0,
     period,
     line: {
       kind: ({ register: "domain_register", transfer: "domain_transfer" } as const)[item.kind],
-      description:
-        applied === undefined || off === 0
-          ? description
-          : `${description}\n· ${messages.invoice.promotion(applied.code, format.host(item.name))}`,
+      description: Array.join(
+        [
+          description,
+          ...(inclusion === null ? [] : [messages.invoice.includedWith(translate(inclusion.product.name))]),
+          ...(applied === undefined || off === 0
+            ? []
+            : [messages.invoice.promotion(applied.code, format.host(item.name))]),
+        ],
+        "\n· ",
+      ),
       amount,
       ...what,
       period,
@@ -1082,10 +1132,10 @@ export const quoted = Effect.fn("Pricing.quoted")(function* (
     Array.getSomes(Array.map(given.domains, ({ name }) => extensionOf(name))),
   );
   const premiums = yield* premiumsOf(given.domains, buyer);
-  const eachDomain = yield* Effect.forEach(given.domains, (item, index) =>
-    pricedDomain(extensions, premiums, item, buyer, promotion).pipe(judged(`domains.${index}`)),
-  );
   const products = Array.getSuccesses(eachProduct);
+  const eachDomain = yield* Effect.forEach(given.domains, (item, index) =>
+    pricedDomain(extensions, premiums, item, buyer, promotion, products).pipe(judged(`domains.${index}`)),
+  );
   const domains = Array.getSuccesses(eachDomain);
   const isUsed =
     Array.some(domains, Struct.get("isDiscounted")) ||

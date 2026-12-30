@@ -41,6 +41,7 @@ export const mail: Messages["mail"] = {
     see_credit: "Ver crédito",
     see_notes: "Ver notas",
     see_order: "Abrir pedido",
+    see_cart: "Abrir carrinho",
     see_payment: "Abrir pagamento",
     see_pay_methods: "Ver formas de pagamento",
     see_project: "Ver projeto",

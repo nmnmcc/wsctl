@@ -120,6 +120,8 @@ export const Unmoved = Schema.Literals([
   "promoted",
   /** The registry says what the name costs. */
   "premium",
+  /** It is a domain that costs nothing, as a service includes it. */
+  "included",
   /** Another change is planned for it. */
   "planned",
   /** It ends before the new price counts. */

@@ -667,6 +667,7 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
     quantities: "one",
     setup: "payment",
     requireDomain: false,
+    includedDomain: null,
     temporaryUnder: null,
     nameservers: [],
     taxable: true,
@@ -704,6 +705,7 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
       },
       kind: "hosting",
       requireDomain: true,
+      includedDomain: { extensions: [".com", ".org"], kinds: ["register", "transfer"], cycles: [], lasts: "always" },
       payment: { ...recurring, prices: inEuros(1200) },
     }),
   });
@@ -2013,6 +2015,25 @@ const mailings = Effect.fn("Sample.mailings")(function* ({ staff }: Browser, sta
         en: {
           subject: "Starter is renewed in two weeks",
           body: "{{greeting}}\n\nIf it has become too small, Business has five times the storage.\n\n{{signature}}",
+        },
+      },
+      kind: "offer",
+    }),
+  });
+  yield* staff.followUps.add({
+    payload: yield* given(FollowUpInput, {
+      name: "Still in the cart",
+      sender: usualSender,
+      enabled: true,
+      conditions: { moment: { _tag: "CartLeft", days: 3 }, customers: anyCustomer },
+      draft: {
+        en: {
+          subject: "Still interested?",
+          body: "{{greeting}}\n\nThis is still in your cart: {{holdings}}. If something is unclear, answer this email.\n\n{{link}}\n\n{{signature}}",
+        },
+        de: {
+          subject: "Noch interessiert?",
+          body: "{{greeting}}\n\nDas liegt noch in Ihrem Warenkorb: {{holdings}}. Wenn etwas unklar ist, antworten Sie einfach auf diese E-Mail.\n\n{{link}}\n\n{{signature}}",
         },
       },
       kind: "offer",

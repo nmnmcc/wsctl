@@ -254,7 +254,10 @@ layer(services, {
       yield* asked(() => page.goto(at("/store")));
       yield* fillCart(page);
       yield* checkOut(page);
-      const kept = asked(() => page.evaluate(() => localStorage.getItem("wsctl-cart")));
+      // Besides what is in it, the browser keeps whether the account knows that.
+      const kept = asked(() => page.evaluate(() => localStorage.getItem("wsctl-cart") ?? "")).pipe(
+        Effect.map(String.replace(/"isUntold":(?:true|false)/u, "")),
+      );
       const cart = yield* kept;
       // Nobody else is asked to pay for somebody whom nobody knows.
       assert.strictEqual(yield* asked(() => page.locator("main a[href*='form=handOn']").count()), 0);
@@ -742,6 +745,51 @@ layer(services, {
     }).pipe(Effect.scoped),
   );
 
+  it.effect("keep the cart of somebody for each of their devices, and lead there from a mail", () =>
+    Effect.gen(function* () {
+      const { url } = yield* Installation;
+      const browser = yield* browsers;
+      const home = yield* visitor(browser, { baseURL: url, locale: "en" });
+      yield* signIn(home, url, "customer", lena);
+      // What she has left there before is no part of this.
+      const headers = { "sec-fetch-site": "same-origin" };
+      yield* asked(() =>
+        home.request.put(`${url}/api/cart`, { headers, data: { items: [], domains: [], promotion: null } }),
+      );
+      const laptop = yield* opened(home);
+      yield* asked(() => laptop.goto(at("/store")));
+      const told = laptop.waitForResponse(
+        (answer) => String.endsWith("/api/cart")(answer.url()) && answer.request().method() === "PUT",
+      );
+      yield* fillCart(laptop);
+      yield* asked(() => told);
+
+      const phone = yield* opened(yield* visitor(browser, { baseURL: url, locale: "en", viewport: narrow }));
+      const problems = listenTo(phone);
+      yield* asked(() => phone.goto(at("/checkout?own=yes")));
+      yield* asked(() => phone.waitForURL("**/login?**"));
+      yield* asked(() => phone.locator("main [name=email]").fill(lena));
+      yield* asked(() => phone.locator("main [name=password]").fill(password));
+      yield* asked(() => phone.locator("main form button[type=submit]").first().click());
+      yield* asked(() => phone.waitForURL(`**${at("/checkout?own=yes")}`));
+      const plan = phone.locator("main").getByText("flow.example").first();
+      yield* asked(() => plan.waitFor());
+      yield* looks(phone, problems);
+
+      // What is taken out on one of them is gone from the other as soon as somebody comes back to it.
+      yield* asked(() =>
+        phone
+          .locator("main .order-sum, main")
+          .getByRole("button", { name: /Starter.*entfernen/u })
+          .first()
+          .click(),
+      );
+      yield* asked(() => phone.getByRole("link", { name: "Bestellen", exact: true }).waitFor());
+      yield* asked(() => laptop.evaluate(() => window.dispatchEvent(new Event("focus"))));
+      yield* asked(() => laptop.getByRole("dialog").getByText("Warenkorb leer").waitFor());
+    }).pipe(Effect.scoped),
+  );
+
   it.effect("lead on from an empty cart", () =>
     Effect.gen(function* () {
       const { url } = yield* Installation;
@@ -764,8 +812,8 @@ layer(services, {
       const table = page.locator("main .compared");
       const texts = (selector: string) => asked(() => table.locator(selector).allInnerTexts());
       assert.deepStrictEqual(yield* texts("thead th"), ["Trial", "Starter", "Business"]);
-      // All of them have a certificate, which says nothing about which one to take.
-      const names = ["Storage", "Websites", "Mail accounts", "Daily backups", "TLS certificate"];
+      // All of them have a certificate and backups, which says nothing about which one to take.
+      const names = ["Storage", "Websites", "Mail accounts", "TLS certificate", "Daily backups"];
       assert.deepStrictEqual((yield* texts("tbody th")).slice(2, 7), names);
       assert.deepStrictEqual(yield* texts(".compared-price"), ["€0", "€5", "€12"]);
 
@@ -908,10 +956,11 @@ layer(services, {
 
       yield* asked(() => found.getByRole("button", { name: "Select" }).click());
       yield* asked(() => found.getByRole("button", { name: "Selected" }).waitFor());
-      yield* asked(() => due.getByText("€24.20").waitFor());
+      // The plan brings the domain along.
+      yield* asked(() => due.getByText("€13.20").waitFor());
       // What a domain can have beside its name stands with the add-ons.
       yield* asked(() => page.getByRole("checkbox", { name: /^ID protection/u }).check());
-      yield* asked(() => due.getByText("€27.50").waitFor());
+      yield* asked(() => due.getByText("€16.50").waitFor());
 
       yield* asked(() => page.getByRole("link", { name: "12-month total" }).click());
       const year = page.getByRole("dialog");
@@ -919,10 +968,10 @@ layer(services, {
       yield* asked(() => year.getByRole("columnheader", { name: "Yearly" }).waitFor());
       assert.deepStrictEqual(Array.map(yield* rows, String.replaceAll(/\s+/gu, " ")), [
         "Business €144.00 €120.00",
-        "camille-cuisine.com €10.00 €10.00",
+        "camille-cuisine.com €0.00 €0.00",
         "ID protection €3.00 €3.00",
-        "Consumption tax 10%, Japan €15.70 €13.30",
-        "Total €172.70 €146.30",
+        "Consumption tax 10%, Japan €14.70 €12.30",
+        "Total €161.70 €135.30",
       ]);
       yield* asked(() => page.keyboard.press("Escape"));
       yield* asked(() => year.waitFor({ state: "detached" }));
@@ -932,6 +981,72 @@ layer(services, {
       yield* asked(() => page.waitForURL("**/checkout"));
       yield* asked(() => page.getByText("camille-cuisine.com").first().waitFor());
       assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("follow a link that has chosen for them, up to the order, and copy one to what they have chosen", () =>
+    Effect.gen(function* () {
+      const { url } = yield* Installation;
+      const wishes = { baseURL: url, locale: "en", viewport: wide };
+      const [browser, permissions] = [yield* browsers, ["clipboard-read", "clipboard-write"]];
+      const page = yield* opened(yield* visitor(browser, { ...wishes, permissions }));
+      const problems = listenTo(page);
+      const main = page.locator("main");
+      const sum = main.locator(".order-sum");
+      yield* asked(() => page.goto(at("/store?promotion=WELCOME"), { waitUntil: "networkidle" }));
+      yield* asked(() => main.getByText("Promotion code WELCOME in the cart").waitFor());
+
+      const plan = at("/store/web-hosting/starter");
+      const wanted = "cycle=annually&domain=own&name=flow.example";
+      yield* asked(() => page.goto(`${plan}?${wanted}`, { waitUntil: "networkidle" }));
+      const yearly = main.locator('[name="cycle"][value="annually"]');
+      assert.isTrue(yield* asked(() => yearly.isChecked()));
+      assert.strictEqual(yield* asked(() => main.locator('[name="domain.name"]').inputValue()), "flow.example");
+      // The code of the other link is still in the cart, and says here what it takes off.
+      yield* asked(() => sum.getByRole("listitem").filter({ hasText: "WELCOME" }).getByText("−€").waitFor());
+      yield* asked(() => main.getByRole("checkbox", { name: /^Hourly backups/u }).check());
+      yield* asked(() => sum.getByText("Hourly backups").waitFor());
+      yield* asked(() => main.getByRole("button", { name: "Copy link" }).click());
+      yield* asked(() => page.getByText("Copied", { exact: true }).first().waitFor());
+      const copied = new URL(yield* asked(() => page.evaluate(() => navigator.clipboard.readText())));
+      assert.deepInclude(Record.fromEntries(Array.fromIterable(copied.searchParams)), {
+        cycle: "annually",
+        domain: "own",
+        name: "flow.example",
+        promotion: "WELCOME",
+      });
+
+      const other = yield* opened(yield* visitor(browser, wishes));
+      const troubles = listenTo(other);
+      yield* asked(() => other.goto(copied.href, { waitUntil: "networkidle" }));
+      assert.isTrue(
+        yield* asked(() =>
+          other
+            .locator("main")
+            .getByRole("checkbox", { name: /^Hourly backups/u })
+            .isChecked(),
+        ),
+      );
+      copied.searchParams.set("to", "checkout");
+      // Twice, as somebody does who opens a mail again.
+      yield* Effect.forEach([1, 2], () =>
+        Effect.gen(function* () {
+          yield* asked(() => other.goto(copied.href));
+          yield* asked(() => other.waitForURL(`**${at("/checkout")}`));
+          yield* asked(() => other.locator("main .order-sum").getByText("WELCOME").waitFor());
+          const plans = other
+            .locator("main .order-sum")
+            .getByRole("listitem")
+            .filter({ hasText: /^Starter/u });
+          assert.strictEqual(yield* asked(() => plans.count()), 1);
+        }),
+      );
+
+      // What is not offered any more is said where it can be chosen anew, and nothing is ordered instead.
+      yield* asked(() => other.goto(`${plan}?cycle=triennially&domain=own&name=flow.example&to=checkout`));
+      yield* asked(() => other.getByText("No longer offered as linked: Term").waitFor());
+      assert.strictEqual(new URL(other.url()).pathname, plan);
+      assert.deepStrictEqual([...problems, ...troubles], []);
     }).pipe(Effect.scoped),
   );
 
@@ -1123,7 +1238,7 @@ layer(services, {
       const browser = yield* browsers;
       const { code } = yield* affiliateOf(browser, url);
       const page = yield* opened(yield* visitor(browser, { baseURL: url, locale: "en" }));
-      yield* asked(() => page.goto(at(`/a/${code}?to=web-hosting/business`)));
+      yield* asked(() => page.goto(at(`/a/${code}?to=${encodeURIComponent(at("/store/web-hosting/business"))}`)));
       yield* asked(() => page.waitForURL("**/store/web-hosting/business"));
       const brought = page.locator("main .order-sum").getByText(`Recommended by ${code}`);
       yield* asked(() => brought.waitFor());

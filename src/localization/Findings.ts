@@ -39,7 +39,7 @@ export const findingText = (
     ScannerSilent: ({ detail }) => own.ScannerSilent(detail),
     StorageClosed: ({ detail, store }) =>
       store === null ? own.StorageClosed.here(detail) : own.StorageClosed.at(store, detail),
-    BackupDirectoryClosed: ({ detail, directory }) => own.BackupDirectoryClosed(directory, detail),
+    BackupDirectoryClosed: ({ detail }) => own.BackupDirectoryClosed(detail),
     VariableUnknown: ({ names }) => own.VariableUnknown(format.list(names)),
     DiskFull: ({ free, size }) => own.DiskFull(format.fileSize(free), format.fileSize(size)),
     MailsOnlyLogged: () => own.MailsOnlyLogged,

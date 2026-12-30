@@ -43,6 +43,7 @@ import type {
   AwaitedForwardId,
   BillableId,
   CancelRequestId,
+  CartId,
   CommissionId,
   ContactId,
   ContractRefundId,
@@ -92,6 +93,7 @@ import type { ExpiryMessage } from "#domain/Message";
 import { Statement, Tariff, UsageLimit, type Warning } from "#domain/Metering";
 import { GatewayName, type ModuleName, type RegistrarName } from "#domain/Modules";
 import { OrderedAs } from "#domain/Orders";
+import { OwnCart } from "#domain/OwnCart";
 import type { PanelPage } from "#domain/PanelLinks";
 import { Party } from "#domain/Party";
 import { PaymentStarter } from "#domain/Payments";
@@ -1097,6 +1099,10 @@ export const domains = snakeCase.table(
     recurringAmount: bigint({ mode: "number" }).$type<Agreed>().notNull(),
     /** No term that begins up to this day costs more than that because prices change. */
     priceGuaranteedUntil: day(),
+    /** The service with which each of its renewals costs nothing instead, as long as it runs. */
+    includedIn: uuid()
+      .$type<ServiceId>()
+      .references(() => services.id, { onDelete: "set null" }),
     registeredOn: day().notNull(),
     expiresOn: day(),
     /** The day on which it stopped being here: it expired, was deleted early, or moved away. One that never came has none. */
@@ -1141,6 +1147,9 @@ export const domains = snakeCase.table(
   },
   (t) => [
     index("domains_searchable").using("gin", sql`${searchable.domain(t)} gin_trgm_ops`),
+    index()
+      .on(t.includedIn)
+      .where(sql`${t.includedIn} is not null`),
     index().on(t.customerId),
     index().on(t.orderId),
     uniqueIndex("domains_name_taken")
@@ -1220,6 +1229,27 @@ export const stockWaits = snakeCase.table(
     check("stock_waits_email_lower", sql`${t.email} = lower(${t.email})`),
     check("stock_waits_quantity", sql`${t.quantity} >= 1`),
   ],
+);
+
+/** What a person who is signed in has in the cart. They have one, whichever of their accounts it is for in the end. */
+export const carts = snakeCase.table(
+  "carts",
+  {
+    id: id<CartId>(),
+    userId: uuid()
+      .$type<UserId>()
+      .notNull()
+      .unique()
+      .references(() => users.id, { onDelete: "cascade" }),
+    /** The account in which they have changed it last. */
+    customerId: uuid()
+      .$type<CustomerId>()
+      .notNull()
+      .references(() => customers.id, { onDelete: "cascade" }),
+    contents: json(OwnCart).notNull(),
+    changedAt: instant().notNull(),
+  },
+  (t) => [index().on(t.customerId), index().on(t.changedAt)],
 );
 
 /** Names that somebody else has, and that customers want once they are free. One that is not sold any more is forgotten. */

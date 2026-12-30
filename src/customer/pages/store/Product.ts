@@ -4,6 +4,7 @@ import { AsyncResult } from "effect/reactivity";
 import { Command, Component, Router, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
+import { explain } from "#components/Failure";
 import * as Form from "#components/Form";
 import { Arriving, LoadedPage } from "#components/Loaded";
 import { Page } from "#components/Page";
@@ -11,6 +12,7 @@ import { Path } from "#components/Place";
 import { beginningOf, foreign, Prose } from "#components/Prose";
 import { Figures, Head } from "#components/Record";
 import { Notice, Status } from "#components/Show";
+import { Wrong } from "#components/Submission";
 import { type Wording, Words } from "#components/Words";
 import { mayAccess } from "#domain/Access";
 import type { StoreProduct } from "#domain/Store";
@@ -19,16 +21,17 @@ import * as About from "../../About.ts";
 import { Basket, Change, changing } from "../../Basket.ts";
 import { OpenCart } from "../../CartSheet.ts";
 import * as Navigation from "../../Navigation.ts";
-import { CustomerRoute } from "../../routes.ts";
+import { CustomerRoute, type ProductWish } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
-import { again, Configuration, Subject, usual, wantedOf } from "./Configuration.ts";
+import { again, Configuration, lackingOf, Subject, usual, wantedOf } from "./Configuration.ts";
 import { ConfigurationFields } from "./ConfigurationFields.ts";
 import { FreeOrder, isOrderedAtOnce } from "./FreeOrder.ts";
 import { OrderStages } from "./OrderPart.ts";
 import { openedIn } from "./Priced.ts";
 import {
   FollowDomains,
+  GetAffiliate,
   ListExtensions,
   LookUpDomain,
   lookOf,
@@ -39,6 +42,7 @@ import {
 } from "./Queries.ts";
 import type { StoreTexts } from "./Shelf.ts";
 import { SoldOut } from "./SoldOut.ts";
+import { StraightOn } from "./StraightOn.ts";
 import { Trial, Wanted } from "./Trial.ts";
 
 const ConfigurationForm = Form.about("ConfigurationForm", Subject, {
@@ -65,9 +69,15 @@ const Described = <M>(h: Html.H<M>, words: Wording, { description }: StoreProduc
 
 /** What there is to know of a product before one configures it. */
 const Told = <M>(h: Html.H<M>, words: Wording, texts: StoreTexts, product: StoreProduct) => {
-  const { description, periods, termDays, traits } = product;
-  const { format } = words;
-  if (description.text === "" && periods === null && termDays === null && Array.isReadonlyArrayEmpty(traits)) {
+  const { description, includedDomain, periods, termDays, traits } = product;
+  const { format, messages } = words;
+  if (
+    description.text === "" &&
+    includedDomain === null &&
+    periods === null &&
+    termDays === null &&
+    Array.isReadonlyArrayEmpty(traits)
+  ) {
     return null;
   }
   return h.div
@@ -85,6 +95,26 @@ const Told = <M>(h: Html.H<M>, words: Wording, texts: StoreTexts, product: Store
         ),
         [texts.year.count, periods === null ? null : format.number(periods)],
         [texts.lasts, termDays === null ? null : format.days(termDays)],
+        [
+          texts.domain.title,
+          includedDomain === null
+            ? null
+            : h.div(
+                messages.invoice.includedWith(product.name.text),
+                h.div
+                  .class("small faint")
+                  .children(
+                    Array.join(
+                      [
+                        format.list(Array.map(includedDomain.extensions, format.host)),
+                        ...Array.map(includedDomain.cycles, (cycle) => messages.vocabulary.cycle[cycle]),
+                        messages.vocabulary.inclusionTerm[includedDomain.lasts],
+                      ],
+                      " · ",
+                    ),
+                  ),
+              ),
+        ],
       ]),
     );
 };
@@ -121,6 +151,12 @@ export const Product = Html.component({
               : Option.none(),
           ),
         ),
+    },
+    /** Whoever recommends the shop finds their own link here. */
+    affiliate: {
+      query: GetAffiliate,
+      args: ({ reads: { visit } }) =>
+        visit.session !== null && visit.session.isAffiliate && mayAccess(visit.session, "affiliate") ? {} : undefined,
     },
   },
 })
@@ -167,9 +203,67 @@ export const Product = Html.component({
         );
         const inCart = Option.getOrNull(Option.map(alone, (domain) => format.host(domain.name)));
         const initial =
-          chosen === null
-            ? usual(product, search, kept ?? undefined, inCart)
-            : again(product, chosen.product, contents.domains);
+          chosen === null ? usual(product, search, kept, inCart) : again(product, chosen.product, contents.domains);
+        const subject = { productId: id, waitId, shelf: { group: group.slug, product: slug }, name, look };
+        const lacking = kept === null && chosen === null ? lackingOf(search, initial) : [];
+        /** What the link has chosen, if nothing is left to be said for the order. */
+        const straight =
+          search.to === "checkout" && chosen === null && Array.isReadonlyArrayEmpty(lacking)
+            ? Option.map(Schema.decodeOption(Configuration)(initial), (configuration) =>
+                wantedOf(configuration, subject),
+              )
+            : Option.none();
+        const affiliate = Option.getOrNull(AsyncResult.value(h.queries.affiliate));
+        const linkTo = (wish: ProductWish) => {
+          const { promotion } = contents;
+          const page = CustomerRoute.Product.href({
+            params: route.params,
+            search: { ...wish, ...(promotion === null ? {} : { promotion }) },
+          });
+          return affiliate === null
+            ? { text: new URL(page, visit.site.url).href, label: words.messages.common.copyLink }
+            : {
+                text: new URL(
+                  CustomerRoute.Referral.href({ params: { code: affiliate.code }, search: { to: page } }),
+                  visit.site.url,
+                ).href,
+                label: store.copyReferral,
+              };
+        };
+        const form = () =>
+          ConfigurationForm(h, {
+            key: chosen?.id ?? waitId ?? id,
+            props: { success: null, subject, initial },
+            onEmit: {
+              Sent: ({ result, values }) =>
+                Message.Configured({ wanted: result, leadsTo: values.leadsTo, item: chosen?.id ?? null }),
+            },
+            view: (parts) =>
+              ConfigurationFields(
+                h,
+                {
+                  words,
+                  texts: store,
+                  look,
+                  product,
+                  waitId,
+                  isInCart: chosen !== null,
+                  domains: contents.domains,
+                  promotion: contents.promotion,
+                  link: linkTo,
+                  referral:
+                    contents.referral === null ? null : { code: contents.referral.code, removed: Message.Unreferred() },
+                  year: {
+                    isOpen: search.price === "year",
+                    href: CustomerRoute.Product.href({
+                      params: route.params,
+                      search: { ...search, price: "year" },
+                    }),
+                  },
+                },
+                parts,
+              ),
+          });
         return Page(h, {
           props: {
             title: name.text,
@@ -192,6 +286,26 @@ export const Product = Html.component({
               ),
               kept !== null && Notice(h, "good", wait.kept(format.instant(kept.until))).attr("role", "status"),
               isOver && Notice(h, "info", wait.over).attr("role", "status"),
+              canOrder &&
+                Array.isReadonlyArrayNonEmpty(lacking) &&
+                Notice(
+                  h,
+                  "info",
+                  store.linkedNoMore(
+                    format.list(
+                      Array.map(
+                        lacking,
+                        (part) =>
+                          ({
+                            domain: store.domain.title,
+                            specifications: store.specifications,
+                            cycle: store.billed,
+                            addons: store.addons,
+                          })[part],
+                      ),
+                    ),
+                  ),
+                ).attr("role", "status"),
               canOrder ? Told(h, words, store, product) : Described(h, words, product),
               isAwaited ? Arriving(h, words) : !canOrder && SoldOut(h, words, store, product),
               canOrder &&
@@ -208,42 +322,17 @@ export const Product = Html.component({
                 }),
               canOrder &&
                 !isAtOnce &&
-                ConfigurationForm(h, {
-                  key: chosen?.id ?? waitId ?? id,
-                  props: {
-                    success: null,
-                    subject: { productId: id, waitId, shelf: { group: group.slug, product: slug }, name, look },
-                    initial,
-                  },
-                  onEmit: {
-                    Sent: ({ result, values }) =>
-                      Message.Configured({ wanted: result, leadsTo: values.leadsTo, item: chosen?.id ?? null }),
-                  },
-                  view: (form) =>
-                    ConfigurationFields(
-                      h,
-                      {
-                        words,
-                        texts: store,
-                        look,
-                        product,
-                        waitId,
-                        isInCart: chosen !== null,
-                        domains: contents.domains,
-                        referral:
-                          contents.referral === null
-                            ? null
-                            : { code: contents.referral.code, removed: Message.Unreferred() },
-                        year: {
-                          isOpen: search.price === "year",
-                          href: CustomerRoute.Product.href({
-                            params: route.params,
-                            search: { ...search, price: "year" },
-                          }),
-                        },
-                      },
-                      form,
-                    ),
+                Option.match(straight, {
+                  onNone: form,
+                  onSome: (wanted) =>
+                    StraightOn(h, {
+                      key: "straight",
+                      props: { wanted, look },
+                      view: (failure) =>
+                        failure === null
+                          ? h.div.children(Arriving(h, words))
+                          : h.div.class("stack stack-l").children(Wrong(h, explain(failure, words)), form()),
+                    }),
                 }),
             ),
         });
@@ -256,6 +345,7 @@ export const Product = Html.component({
       ShowKept.layer,
       ShowWait.layer,
       FollowDomains.layer,
+      GetAffiliate.layer,
       ListExtensions.layer,
       LookUpDomain.layer,
       QuoteCart.layer,

@@ -61,6 +61,9 @@ export const store = {
   endsAfter: (n: Count): string => plural(n, { one: `Ends after ${n.text} day`, other: `Ends after ${n.text} days` }),
   addons: "Add-ons",
   put: "Add to cart",
+  copyReferral: "Copy affiliate link",
+  /** Parts of the form in which something is not as the link to the page wants it. */
+  linkedNoMore: (parts: string): string => `No longer offered as linked: ${parts}`,
   /** Leads from a domain that is in the cart to the plans for it. */
   addHosting: "Add hosting",
   taxed: (taxes: string): string => `Including ${taxes}`,
@@ -259,6 +262,7 @@ export const store = {
     checkOutFor: (amount: string): string => `Checkout ${amount}`,
     code: "Promotion code",
     codeUsed: (code: string): string => `Promotion code ${code}`,
+    codeKept: (code: string): string => `Promotion code ${code} in the cart`,
     apply: "Apply",
   },
   checkout: {

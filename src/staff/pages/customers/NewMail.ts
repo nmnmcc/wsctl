@@ -18,7 +18,7 @@ import { Words } from "#components/Words";
 import type { Addressee as Someone } from "#domain/Job";
 import { Language } from "#domain/Language";
 import { type Audience, type Belongings, Mailing, Meant, topicOf } from "#domain/Mailings";
-import { About, needsConsent, Sender, Topic, usualSender } from "#domain/Message";
+import { Chosen, needsConsent, Sender, usualSender } from "#domain/Message";
 import { type Beginning, OwnTemplateInput, TemplateName } from "#domain/Templates";
 import { find } from "#domain/Translated";
 
@@ -122,7 +122,7 @@ const given = ({
   return { _tag: "Customer", id: customer ?? "" };
 };
 
-const isAbout = Schema.is(Topic);
+const isAbout = Schema.is(Schema.Literals(Struct.keys(Chosen.cases)));
 
 const Message = UiSchema.TaggedEnum({
   Chosen: { language: Language },
@@ -176,7 +176,7 @@ export const NewMail = Html.component({
           const draft = fields.cell("draft");
           const topic = topicOf(audience.value._tag);
           const { value: values } = form.whole;
-          const matter = Schema.decodeUnknownOption(About)(values.audience);
+          const matter = Schema.decodeUnknownOption(Chosen)(values.audience);
           const ofAccount = (
             key: "people" | "files",
             draw: (found: Belongings) => ReturnType<typeof fields.checks> | false,

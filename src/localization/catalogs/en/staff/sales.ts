@@ -630,6 +630,7 @@ export const sales = {
       unsold: "Not in the store",
       promoted: "Promotion",
       premium: "Premium domain",
+      included: "Included with a service",
       planned: "Another change scheduled",
       ending: "Ends before",
     },

@@ -23,6 +23,7 @@ import {
   ServiceId,
   TraitId,
 } from "./Ids.ts";
+import { IncludedDomain } from "./IncludedDomains.ts";
 import { Language } from "./Language.ts";
 import { UsageOffer } from "./Metering.ts";
 import { Currency } from "./Money.ts";
@@ -88,6 +89,11 @@ export const QuoteRequest = Schema.Struct({
   ...KeptCart.fields,
   /** Without it, visitors are told the taxes in the country of the operator. Those of customers follow their account. */
   stranger: Schema.optionalKey(Stranger),
+  /**
+   * Whether somebody still chooses what they want, such as on the page of a product. A promotion code that does not
+   * count yet is not counted as rejected then.
+   */
+  isUndecided: Schema.optionalKey(Schema.Boolean),
 }).check(...isOrderable);
 export type QuoteRequest = typeof QuoteRequest.Type;
 
@@ -217,6 +223,8 @@ export const StoreProduct = Schema.Struct({
   takesKey: Schema.Boolean,
   /** The name below which they choose a temporary address, if there are any. */
   temporaryUnder: Schema.NullOr(HostName),
+  /** The domain that comes with it at no extra cost, if one does, with the extensions that are sold. */
+  includedDomain: Schema.NullOr(IncludedDomain),
   /** When it would end if it was ordered today. Nothing if it goes on, or if staff have to do something before it begins. */
   term: Schema.NullOr(
     Schema.Struct({
@@ -423,6 +431,8 @@ export const CartQuote = Schema.Struct({
       lines: Schema.Array(QuotedDomainLine),
       /** Whether the registry wants more for this name than for others. It is ordered and renewed year by year. */
       premium: Schema.Boolean,
+      /** For how many years it costs nothing beside a product of the cart, if it does. */
+      includedYears: Schema.NullOr(Years),
       /** What the registry asks, in the language of the reader, and has to know when the name is ordered. */
       fields: Schema.Array(AskedField),
     }),

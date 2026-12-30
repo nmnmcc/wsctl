@@ -64,6 +64,9 @@ export const store: CustomerTexts["store"] = {
   endsAfter: (n: Count): string => plural(n, { one: `Endet nach ${n.text} Tag`, other: `Endet nach ${n.text} Tagen` }),
   addons: "Zusatzleistungen",
   put: "In den Warenkorb",
+  copyReferral: "Partnerlink kopieren",
+  /** Parts of the form in which something is not as the link to the page wants it. */
+  linkedNoMore: (parts: string): string => `Nicht mehr wie im Link verfügbar: ${parts}`,
   addHosting: "Webhosting hinzufügen",
   taxed: (taxes: string): string => `Einschließlich ${taxes}`,
   untaxed: (taxes: string): string => `Zuzüglich ${taxes}`,
@@ -245,6 +248,7 @@ export const store: CustomerTexts["store"] = {
     checkOutFor: (amount: string): string => `Zur Kasse, ${amount}`,
     code: "Aktionscode",
     codeUsed: (code: string): string => `Aktionscode ${code}`,
+    codeKept: (code: string): string => `Aktionscode ${code} im Warenkorb`,
     apply: "Einlösen",
   },
   checkout: {

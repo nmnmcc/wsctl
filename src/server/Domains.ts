@@ -17,7 +17,7 @@ import {
   TogetherAction,
 } from "#domain/Domains";
 import { LateStage } from "#domain/Extensions";
-import type { CustomerId, DomainId } from "#domain/Ids";
+import type { CustomerId, DomainId, ServiceId } from "#domain/Ids";
 import { HandWork } from "#domain/Job";
 import type { ExpiryMessage } from "#domain/Message";
 import { Ability, type RegistrarName } from "#domain/Modules";
@@ -33,6 +33,7 @@ import * as tables from "./database/schema/index.ts";
 import { after, given, matching, searchable } from "./database/Search.ts";
 import * as Described from "./Described.ts";
 import * as DomainWork from "./DomainWork.ts";
+import { inclusionOf, nextPrice, withIncluded, withIncluding } from "./IncludedDomains.ts";
 import * as Invoices from "./Invoices.ts";
 import { mail, mailCustomer, registrar } from "./Jobs.ts";
 import { refuse } from "./Ledger.ts";
@@ -514,8 +515,26 @@ export const revise = Effect.fn("Domains.revise")(function* (domain: Domain, val
   }
 });
 
+/** Has domains cost nothing for as long as a service runs, or what others pay if there is none. */
+export const include = (which: ReadonlyArray<Pick<Domain, "id">>, includedIn: ServiceId | null) =>
+  Effect.forEach(which, ({ id }) => Effect.flatMap(domainFrom(id), (domain) => revise(domain, { includedIn })), {
+    discard: true,
+  });
+
 /** How the record of a domain says from which day on it is to be paid. */
 export const dueOn = (day: CalendarDate.CalendarDate) => ({ nextDue: day, nextInvoice: day });
+
+/** Makes sure that a service that is to include a domain is its customer's as well, and no add-on. */
+const expectOwnService = Effect.fnUntraced(function* (id: ServiceId) {
+  const { read } = yield* Database;
+  const { customer } = yield* Account;
+  yield* asked(
+    read.query.services.findFirst({
+      where: { id, customerId: customer.id, parentId: { isNull: true } },
+      columns: { id: true },
+    }),
+  );
+});
 
 export const edit = Effect.fn("Domains.edit")(function* (id: DomainId, input: DomainEdit) {
   const { agreed, agreedExtras: _, nextDue, premiumRenewal, ...values } = input;
@@ -523,6 +542,7 @@ export const edit = Effect.fn("Domains.edit")(function* (id: DomainId, input: Do
   const { premium } = domain;
   yield* Predicate.isNotNull(premium) && input.years > 1 ? refuse("premium_yearly") : Effect.void;
   yield* Predicate.isNotNull(input.language) && !isInternational(domain.name) ? refuse("domain_language") : Effect.void;
+  if (input.includedIn !== null) yield* expectOwnService(input.includedIn);
   yield* revise(domain, {
     ...values,
     registrant: yield* verifyRegistrant(values.registrant),
@@ -571,13 +591,15 @@ const select = Effect.fnUntraced(function* ({ before, customerId, endsBefore, id
       status: true,
       expiresOn: true,
       nextDue: true,
+      nextInvoice: true,
       autoRenew: true,
       years: true,
       recurringAmount: true,
       registrar: true,
       gateway: true,
     },
-    with: { ...withExtras, customer: ofPayer, order: WithdrawalRights.ofWait },
+    extras: withIncluded,
+    with: { ...withExtras, ...withIncluding, customer: ofPayer, order: WithdrawalRights.ofWait },
     orderBy: { id: "desc" },
     limit: size + 1,
   });
@@ -597,21 +619,35 @@ const entriesOf = Effect.fnUntraced(function* (
   const { settings } = yield* Office;
   const taxation = yield* Taxes.now;
   const what = yield* taxed;
-  return yield* Effect.forEach(found, ({ recurringAmount, customer: payer, extras, kind, order, ...domain }) =>
-    Effect.map(offeredAt(domain.registrar), (isOffered): StaffDomainEntry => {
+  return yield* Effect.forEach(found, (one) => {
+    const { customer: payer, kind, recurringAmount } = one;
+    const domain = Struct.omit(one, [
+      "customer",
+      "extras",
+      "includedUntil",
+      "including",
+      "kind",
+      "nextInvoice",
+      "order",
+      "recurringAmount",
+    ]);
+    return Effect.map(offeredAt(domain.registrar), (isOffered): StaffDomainEntry => {
       const { customer, due, ...paying } = payerFrom(payer, taxation);
-      const recurring =
-        reader === "customer"
-          ? wholeRenewal(paying, what, { extras, years: domain.years })(recurringAmount)
-          : due(recurringAmount, what);
+      const costs = reader === "customer" ? wholeRenewal(paying, what, one) : (agreed: Agreed) => due(agreed, what);
       const together = Array.filter(
         TogetherAction.literals,
         (action) => Array.contains(allowed, action) && isOffered(action) && isInState(action, { ...domain, kind }),
       );
-      const waitsUntil = WithdrawalRights.waitsUntil({ ...domain, order }, settings);
-      return { ...domain, waitsUntil, recurring, customer, together };
-    }),
-  );
+      return {
+        ...domain,
+        waitsUntil: WithdrawalRights.waitsUntil(one, settings),
+        recurring: costs(nextPrice(one)),
+        inclusion: inclusionOf(one, costs(recurringAmount)),
+        customer,
+        together,
+      };
+    });
+  });
 });
 
 /** Some domains as staff see them, not more than fit into a part of a list. */
@@ -647,10 +683,12 @@ const details = Effect.fnUntraced(function* (
     read.query.domains.findFirst({
       where: { id, customerId: given(customerId) },
       columns: { customerId: false, orderId: false },
+      extras: withIncluded,
       with: {
         tld: { columns: { authCodeRequired: true } },
         ...withExtras,
         ...withPlanned,
+        ...withIncluding,
         customer: ofPayer,
         order: { columns: { ...ofOrder.columns, ...WithdrawalRights.ofWait.columns } },
         notices: {
@@ -671,6 +709,7 @@ const details = Effect.fnUntraced(function* (
     customerId === undefined ? (agreed: Agreed) => agreedNow(agreed, what) : wholeRenewal(paying, what, domain);
   const { settings } = yield* Office;
   const isOffered = yield* offeredAt(domain.registrar);
+  const inclusion = inclusionOf(domain, renewalFor(domain.recurringAmount));
   const own: DomainView = {
     ...Struct.pick(domain, [
       "id",
@@ -698,8 +737,10 @@ const details = Effect.fnUntraced(function* (
     })),
     isPremium: Predicate.isNotNull(domain.premium),
     postal: linesOf(domain.registrant.address),
-    recurring: renewalFor(domain.recurringAmount),
-    planned: plannedView(domain.planned, renewalFor),
+    recurring: renewalFor(nextPrice(domain)),
+    inclusion,
+    // Nobody pays a new price for what costs nothing.
+    planned: inclusion === null ? plannedView(domain.planned, renewalFor) : null,
     actions: Array.filter(
       actions,
       (action) => isOffered(action) && isInState(action, domain) && isPaidFor(action, domain),
@@ -737,7 +778,7 @@ export const staffView = Effect.fn("Domains.staffView")(function* (id: DomainId)
   const { own, domain, customer, first: begun } = yield* details(id, DomainAction.literals);
   return {
     ...own,
-    ...Struct.pick(domain, ["registrar", "syncedAt", "gateway", "notes", "notices", "language"]),
+    ...Struct.pick(domain, ["registrar", "syncedAt", "gateway", "notes", "notices", "language", "includedIn"]),
     customer,
     first: begun,
     agreed: domain.recurringAmount,

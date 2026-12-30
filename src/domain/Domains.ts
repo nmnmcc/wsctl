@@ -11,6 +11,7 @@ import { Reason } from "./Errors.ts";
 import { LateStage } from "./Extensions.ts";
 import { DomainSight } from "./Hosted.ts";
 import { CustomerId, DomainFindingId, DomainId, DomainNoticeId, OrderId, ServiceId } from "./Ids.ts";
+import { Inclusion } from "./IncludedDomains.ts";
 import { HandWork } from "./Job.ts";
 import { ExpiryMessage } from "./Message.ts";
 import { GatewayName, RegistrarName } from "./Modules.ts";
@@ -112,6 +113,8 @@ export const DomainEdit = Schema.Struct({
   agreed: Agreed,
   /** No term that begins up to this day costs more than that because prices change. */
   priceGuaranteedUntil: Schema.NullOr(CalendarDate),
+  /** The service of its customer with which each renewal costs nothing instead, as long as that service runs. */
+  includedIn: Schema.NullOr(ServiceId),
   /** What the registrar asks for a renewal, in its own currency, if the registry wants more for this name. Left out if it shall stay. */
   premiumRenewal: Schema.optionalKey(Schema.Finite.check(Schema.isGreaterThanOrEqualTo(0))),
   expiresOn: Schema.NullOr(CalendarDate),
@@ -293,6 +296,8 @@ export const DomainEntry = Schema.Struct({
   years: Years,
   /** What that costs: its customer reads what is paid with its extras and the taxes, and staff what was agreed for the name. */
   recurring: Money,
+  /** The service with which its next renewal costs nothing, if there is one. */
+  inclusion: Schema.NullOr(Inclusion),
   /** What the reader can have done with it together with other domains, as it is now. */
   together: Schema.Array(DomainAction),
 });
@@ -429,6 +434,7 @@ export const StaffDomainView = Schema.Struct({
   agreed: Agreed,
   agreedExtras: DomainEdit.fields.agreedExtras,
   language: DomainEdit.fields.language,
+  includedIn: DomainEdit.fields.includedIn,
   /** What the registrar asks for a renewal, if the registry wants more for this name than for others. */
   premium: Schema.NullOr(Schema.Struct({ renewal: Schema.Finite, currency: CurrencyCode })),
   /** When its records were last brought up to date with the registrar. */

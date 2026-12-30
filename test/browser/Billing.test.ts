@@ -368,7 +368,8 @@ layer(services, {
   it.effect("join the affiliates with a code of their own, and choose where their link leads", () =>
     Effect.gen(function* () {
       const { url } = yield* Installation;
-      const context = yield* visitor(yield* browsers, { baseURL: url, locale: "en" });
+      const permissions = ["clipboard-read", "clipboard-write"];
+      const context = yield* visitor(yield* browsers, { baseURL: url, locale: "en", permissions });
       yield* signIn(context, url, "customer", joao);
       const page = yield* opened(context);
       const problems = listenTo(page);
@@ -390,7 +391,19 @@ layer(services, {
       yield* asked(() => choice.selectOption(product));
       yield* asked(() => main.getByText(`${url}/a/joao?to=${encodeURIComponent(product ?? "")}`).waitFor());
       yield* asked(() => page.goto(at(`/a/joao?to=${product}`)));
-      yield* asked(() => page.waitForURL(`**/store/${product}`));
+      yield* asked(() => page.waitForURL(`**${product}`));
+
+      // The store has the link to just what they have chosen there, in the language that they read.
+      yield* asked(() => page.goto(at("/store/web-hosting/business?cycle=annually"), { waitUntil: "networkidle" }));
+      yield* asked(() => main.getByRole("button", { name: "Copiar link de afiliado" }).click());
+      yield* asked(() => page.getByText("Copiado", { exact: true }).first().waitFor());
+      const copied = yield* asked(() => page.evaluate(() => navigator.clipboard.readText()));
+      assert.strictEqual(new URL(copied).pathname, at("/a/joao"));
+      yield* asked(() => page.goto(copied));
+      yield* asked(() => page.waitForURL("**/store/web-hosting/business?cycle=annually"));
+      // Nothing but the store is behind it.
+      yield* asked(() => page.goto(at(`/a/joao?to=${encodeURIComponent("https://elsewhere.example/")}`)));
+      yield* asked(() => page.waitForURL(`**${at("/store")}`));
       // The browser tells of the code that was taken as well.
       assert.deepStrictEqual(
         Array.filter(problems, (problem) => !String.includes(problem, "409")),

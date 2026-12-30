@@ -46,6 +46,7 @@ const shape: Readonly<Record<Shape, string>> = {
   file_extension: "Format: .pdf",
   file_size: "File too large",
   file_type: "File type not accepted",
+  needs_consent: "Only news or an offer, since an email about a cart needs consent",
   idn_language: "Language only for new names with characters other than a to z",
   host: "Format: example.com",
   host_below: "Only names below the domain, not @ or *",
@@ -214,6 +215,7 @@ export const common = {
   moveUp: "Move up",
   moveDown: "Move down",
   copy: "Copy",
+  copyLink: "Copy link",
   copied: "Copied",
   notCopied: "Copying failed",
   back: "Back",
@@ -295,6 +297,7 @@ export const common = {
   },
   /** What something costs from a day on. */
   priceFrom: (price: string, day: string) => `${price} from ${day}`,
+  priceOtherwise: (price: string) => `Otherwise ${price}`,
   priceGuaranteedUntil: "Price guaranteed until",
   /** Which days something is about. */
   spans: {

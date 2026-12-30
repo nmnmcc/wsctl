@@ -18,11 +18,12 @@ import * as Billables from "./Billables.ts";
 import * as Corrections from "./Corrections.ts";
 import { Database } from "./database/Database.ts";
 import { given } from "./database/Search.ts";
+import { termPrice, withIncluded } from "./IncludedDomains.ts";
 import * as Invoices from "./Invoices.ts";
 import { Account, accountMoney, Office } from "./Operation.ts";
 import * as OwnFiles from "./OwnFiles.ts";
 import * as Payments from "./Payments.ts";
-import { agreedFor, lastStart, withPlanned } from "./PlannedPrices.ts";
+import { lastStart, withPlanned } from "./PlannedPrices.ts";
 import * as Pricing from "./Pricing.ts";
 import * as Reach from "./Reach.ts";
 import { invoiceName, ofProduct, serviceName } from "./Reference.ts";
@@ -348,6 +349,7 @@ const domains = Effect.fnUntraced(function* (lines: ReadonlyArray<Line>, buyer: 
       status: { in: [...LiveDomainStatus.literals] },
       RAW: (domain) => given(isReached(domain)),
     },
+    extras: withIncluded,
     with: { ...Renewals.withBilled("any"), ...withPlanned },
     orderBy: { id: "asc" },
   });
@@ -361,7 +363,7 @@ const domains = Effect.fnUntraced(function* (lines: ReadonlyArray<Line>, buyer: 
       const extension = yield* extensionOf(domain);
       const linesFor = (period: Cycle.Period) =>
         Renewals.domainLines(domain, extension, buyer, {
-          amount: due(agreedFor(domain, planned, period.start), buyer.terms, { taxable: settings.taxDomains }),
+          amount: due(termPrice(domain, planned, period.start), buyer.terms, { taxable: settings.taxDomains }),
           period,
           years,
         });

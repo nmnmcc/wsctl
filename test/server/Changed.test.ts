@@ -76,6 +76,7 @@ layer(World.layer, { buildPerTest: true })("The log of a change", (test) => {
         "agreedExtras",
         "expiresOn",
         "gateway",
+        "includedIn",
         "language",
         "notes",
         "priceGuaranteedUntil",

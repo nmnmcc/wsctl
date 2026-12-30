@@ -127,8 +127,7 @@ export const health: StaffTexts["health"] = {
     VariableUnknown: (names: string) => `wsctl unbekannt und ohne Wirkung: ${names}`,
     DiskFull: (free: string, size: string) =>
       `Nur ${free} von ${size} frei auf dem Datenträger mit den Dateien von wsctl`,
-    BackupDirectoryClosed: (directory: string, detail: string) =>
-      `In das Verzeichnis für Backups ${directory} lässt sich nichts schreiben (${detail})`,
+    BackupDirectoryClosed: (detail: string) => `In das Verzeichnis für Backups lässt sich nichts schreiben (${detail})`,
     MailServerClosed: (server: string, detail: string) => `Kein Zugang zum Mailserver ${server} (${detail})`,
     SenderUnproven: (domain: string, records: string) => `Kein Eintrag für ${records} im DNS von ${domain}`,
     SenderDoubted: (domain: string, proofs: string) =>

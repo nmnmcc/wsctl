@@ -46,6 +46,7 @@ import * as tables from "./database/schema/index.ts";
 import { given } from "./database/Search.ts";
 import * as Described from "./Described.ts";
 import * as Failures from "./Failures.ts";
+import * as IncludedDomains from "./IncludedDomains.ts";
 import * as Invoices from "./Invoices.ts";
 import { provision } from "./Jobs.ts";
 import { balanceOf, refuse } from "./Ledger.ts";
@@ -1068,6 +1069,9 @@ const details = Effect.fnUntraced(function* (id: ServiceId, customerId?: Custome
       ? (ending?.keptFor ?? settings.keepEndedFor ?? 0)
       : null,
     registration: (yield* registrationOf({ customerId: customer.id, domain: rest.domain })) ?? null,
+    includedDomains: yield* IncludedDomains.broughtBy({ customerId: customer.id, id }, (agreed) =>
+      paying.due(agreed, { taxable: settings.taxDomains }),
+    ),
   };
   return {
     own,

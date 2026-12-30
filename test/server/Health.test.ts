@@ -117,9 +117,7 @@ layer(World.layer, { buildPerTest: true })("The health of wsctl", (test) => {
         inquiry(Health.state).pipe(
           Effect.provideService(Storage, { ...storage, copies: { ...storage.disk, title: "/mnt/backup", look } }),
         );
-      assert.deepStrictEqual((yield* found(refused(detail))).findings, [
-        { _tag: "BackupDirectoryClosed", directory: "/mnt/backup", detail },
-      ]);
+      assert.deepStrictEqual((yield* found(refused(detail))).findings, [{ _tag: "BackupDirectoryClosed", detail }]);
       assert.include((yield* found(Effect.void)).fine, "BackupDirectoryClosed");
       // Nobody has asked for one.
       const none = yield* inquiry(Health.state).pipe(Effect.provideService(Storage, { ...storage, copies: null }));

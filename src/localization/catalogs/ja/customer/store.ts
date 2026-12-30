@@ -53,6 +53,9 @@ export const store: CustomerTexts["store"] = {
   endsAfter: (n: Count): string => `${n.text} 日後に終了`,
   addons: "追加オプション",
   put: "カートに入れる",
+  copyReferral: "アフィリエイトリンクをコピー",
+  /** Parts of the form in which something is not as the link to the page wants it. */
+  linkedNoMore: (parts: string): string => `リンクで指定された次の項目は現在ご利用いただけません：${parts}`,
   addHosting: "ホスティングを追加",
   taxed: (taxes: string): string => `${taxes} を含む`,
   untaxed: (taxes: string): string => `別途 ${taxes}`,
@@ -231,6 +234,7 @@ export const store: CustomerTexts["store"] = {
     checkOutFor: (amount: string): string => `ご注文手続き（${amount}）`,
     code: "プロモーションコード",
     codeUsed: (code: string): string => `プロモーションコード ${code}`,
+    codeKept: (code: string): string => `プロモーションコード ${code} をカートに追加しました`,
     apply: "適用",
   },
   checkout: {

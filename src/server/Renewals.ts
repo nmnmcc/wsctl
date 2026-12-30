@@ -45,6 +45,7 @@ import * as Billables from "./Billables.ts";
 import { Database } from "./database/Database.ts";
 import { given, matching, searchable } from "./database/Search.ts";
 import * as Domains from "./Domains.ts";
+import { isIncluded, termPrice, withIncluded, withIncluding } from "./IncludedDomains.ts";
 import * as Invoices from "./Invoices.ts";
 import * as Ledger from "./Ledger.ts";
 import * as Mergers from "./Mergers.ts";
@@ -73,7 +74,6 @@ import {
   lastStart,
   type Planned,
   plannedFor,
-  type Priced,
   withPlanned,
 } from "./PlannedPrices.ts";
 import * as Postponements from "./Postponements.ts";
@@ -344,8 +344,12 @@ const lateLine = Effect.fnUntraced(function* (
   } satisfies Invoices.Line;
 });
 
-/** The extras of a domain with the time that they are billed for already, perhaps apart from their domain. */
+/**
+ * The extras of a domain with the time that they are billed for already, perhaps apart from their domain, and the service
+ * that includes it.
+ */
 export const withBilled = (which: "any" | "paid") => ({
+  ...withIncluding,
   extras: {
     ...Domains.withExtras.extras,
     with: {
@@ -360,6 +364,8 @@ export const withBilled = (which: "any" | "paid") => ({
 });
 
 export interface Billed extends Domains.Domain {
+  readonly includedUntil: CalendarDate.CalendarDate | null;
+  readonly including: Parameters<typeof itemName>[0] | null;
   readonly extras: ReadonlyArray<Domains.Extra & { readonly lines: Parameters<typeof Invoices.paidThrough>[1] }>;
 }
 
@@ -391,8 +397,9 @@ export const domainLines = Effect.fnUntraced(function* (
   const { settings } = yield* Office;
   const { terms, wording } = buyer;
   const taxed = { taxable: settings.taxDomains };
-  const { id, name } = domain;
+  const { id, including, name } = domain;
   const late = yield* feeNow(domain, extension);
+  const renewal = wording.messages.invoice.renewal(wording.format.host(name), wording.format.count(years));
   const extraLines = yield* Effect.forEach(
     Domains.renewedExtras(domain),
     Effect.fnUntraced(function* ({ extra, id: domainExtraId, lines: billed, recurringAmount }) {
@@ -411,7 +418,10 @@ export const domainLines = Effect.fnUntraced(function* (
     {
       kind: "domain_renew",
       domainId: id,
-      description: wording.messages.invoice.renewal(wording.format.host(name), wording.format.count(years)),
+      description:
+        including === null || amount > 0
+          ? renewal
+          : `${renewal}\n· ${wording.messages.invoice.includedWith(wording.translate(itemName(including)))}`,
       amount,
       ...taxed,
       period,
@@ -435,16 +445,19 @@ export const mostYears = 10;
 /**
  * For how many years the customer of a domain can renew it today at what
  * price, or from when on. There are none if it is too late, or if nobody has
- * ever said what it costs.
+ * ever said what it costs. One that a service includes is renewed by itself,
+ * and can only be asked for once it is late.
  */
 export const offersFor = Effect.fnUntraced(function* (
-  domain: Domains.Domain,
+  domain: Billed,
   extension: Pricing.OfferedExtension,
   { terms }: Pricing.Buyer,
   { settings, today }: Pick<Office["Service"], "settings" | "today">,
 ) {
   const { expiresOn, nextDue, recurringAmount, status, years: usual } = domain;
   const taxed = { taxable: settings.taxDomains };
+  const included = isIncluded(domain, nextDue);
+  if (included && status === "active") return { from: null, offers: [] };
   const isInTime =
     status === "active" || Array.some(yield* Domains.lateTerms(domain, extension), ({ stage }) => stage === status);
   // The price list says nothing about a name for which the registry wants more.
@@ -454,7 +467,12 @@ export const offersFor = Effect.fnUntraced(function* (
   );
   // Where nothing is listed, what was agreed holds.
   const agreed = recurringAmount === 0 ? [] : [{ years: usual, amount: due(recurringAmount, terms, taxed) }];
-  const all = !isInTime ? [] : Array.isReadonlyArrayNonEmpty(listed) ? listed : agreed;
+  const offered = included
+    ? [{ years: usual, amount: Amount.zero }]
+    : Array.isReadonlyArrayNonEmpty(listed)
+      ? listed
+      : agreed;
+  const all = isInTime ? offered : [];
   if (!Array.isReadonlyArrayNonEmpty(all)) return { from: null, offers: [] };
   const daysBefore = extension.renewDaysBefore ?? usualPeriods(extension.tld).renewDaysBefore;
   const begins = [
@@ -489,7 +507,7 @@ const nextLines = Effect.fnUntraced(function* (
 ) {
   const { settings } = yield* Office;
   const { nextDue, planned, years } = domain;
-  const agreed = agreedFor(domain, planned, nextDue);
+  const agreed = termPrice(domain, planned, nextDue);
   const amount = due(agreed, buyer.terms, { taxable: settings.taxDomains });
   return yield* domainLines(domain, extension, buyer, termFrom(domain, { amount, years }));
 });
@@ -501,7 +519,11 @@ export const costOfNext = Effect.fn("Renewals.costOfNext")(function* (id: Domain
   const { read } = yield* Database;
   const { customer } = yield* Account;
   const domain = yield* asked(
-    read.query.domains.findFirst({ where: { id }, with: { ...withBilled("paid"), ...withPlanned } }),
+    read.query.domains.findFirst({
+      where: { id },
+      extras: withIncluded,
+      with: { ...withBilled("paid"), ...withPlanned },
+    }),
   );
   const buyer = yield* Pricing.buyerOf(customer);
   const extension = yield* Pricing.findExtension(buyer, domain.extension);
@@ -518,6 +540,7 @@ export const phases = Effect.fn("Renewals.phases")(function* (id: DomainId) {
   const domain = yield* asked(
     read.query.domains.findFirst({
       where: { id, customerId: customer.id },
+      extras: withIncluded,
       with: { ...withBilled("paid"), ...withPlanned },
     }),
   );
@@ -558,6 +581,7 @@ export const renewable = Effect.fn("Renewals.renewable")(function* ({ domains, s
       status: { in: [...LiveDomainStatus.literals] },
       RAW: (domain) => given(matching(search, searchable.domain(domain))),
     },
+    extras: withIncluded,
     with: withBilled("paid"),
     orderBy: { nextDue: "asc", id: "asc" },
     limit: size + 1,
@@ -621,6 +645,7 @@ export const priced = Effect.fn("Renewals.priced")(function* (renewals: Cart["re
           customerId: buyer.id,
           RAW: (domain) => given(isReached(domain)),
         },
+        extras: withIncluded,
         with: withBilled("paid"),
       });
   const extensionOf = yield* extensionsOf(domains, buyer);
@@ -703,6 +728,7 @@ const pricedNames = Effect.fnUntraced(function* (
         );
       },
     },
+    extras: withIncluded,
     with: withBilled("paid"),
   });
   const extensionOf = yield* extensionsOf(domains, buyer);
@@ -717,7 +743,9 @@ const pricedNames = Effect.fnUntraced(function* (
       }
       const isOwn = found.value.customerId === buyer.id;
       // What was agreed on with whoever has it is no price for others, who pay that of the list or not at all.
-      const domain = isOwn ? found.value : { ...found.value, recurringAmount: agree(Amount.zero) };
+      const domain = isOwn
+        ? found.value
+        : { ...found.value, recurringAmount: agree(Amount.zero), includedUntil: null, including: null };
       const extension = yield* extensionOf(domain);
       const { offers } = yield* offersFor(domain, extension, buyer, office);
       const renewal = yield* (
@@ -937,6 +965,7 @@ const keptBy = Effect.fnUntraced(function* (ids: ReadonlyArray<CustomerId>) {
     ),
     domains: yield* read.query.domains.findMany({
       where: { customerId, status: { in: [...LiveDomainStatus.literals] } },
+      extras: withIncluded,
       with: { ...withBilled("any"), ...withPlanned },
       orderBy: { id: "asc" },
     }),
@@ -975,8 +1004,8 @@ const domainRenewals = Effect.fnUntraced(function* (
   const { id, nextDue, years } = domain;
   const planned = (yield* plannedFor({ domainId: id })) ?? null;
   const last = Array.lastNonEmpty(periods);
-  const priceOf = ({ start }: Cycle.Period) => agreedFor(domain, planned, start);
-  yield* Domains.update(id, { nextInvoice: last.end, recurringAmount: priceOf(last) });
+  const priceOf = ({ start }: Cycle.Period) => termPrice(domain, planned, start);
+  yield* Domains.update(id, { nextInvoice: last.end, recurringAmount: agreedFor(domain, planned, last.start) });
   const open = yield* Invoices.uninvoiced({ domainId: id }, nextDue, periods);
   const lines = yield* Effect.forEach(open, (period) =>
     domainLines(domain, extension, buyer, {
@@ -1400,22 +1429,29 @@ export const upcoming = Effect.gen(function* () {
         Struct.get("invoice"),
       ),
     );
-  const next = (
-    id: DomainId | ServiceId,
-    begins: CalendarDate.CalendarDate,
-    now: Priced & { readonly planned: Planned | null },
-    what: Taxable,
-  ) => ({ begins, price: money(due(agreedFor(now, now.planned, begins), terms, what)), unpaid: unpaidFor(id) });
+  const next = (id: DomainId | ServiceId, begins: CalendarDate.CalendarDate, costs: Agreed, what: Taxable) => ({
+    begins,
+    price: money(due(costs, terms, what)),
+    unpaid: unpaidFor(id),
+  });
   return {
     services: Array.flatMap(services, (service) => {
       const { cycle, id, nextInvoice } = service;
       return Predicate.isNull(nextInvoice) || !Cycle.isRecurring(cycle)
         ? []
-        : [{ ...serviceName(service), cycle, ...next(id, nextInvoice, service, itemTaxable(service)) }];
+        : [
+            {
+              ...serviceName(service),
+              cycle,
+              ...next(id, nextInvoice, agreedFor(service, service.planned, nextInvoice), itemTaxable(service)),
+            },
+          ];
     }),
     domains: Array.map(domains, (domain) => ({
       ...Struct.pick(domain, ["id", "name", "years"]),
-      ...next(domain.id, domain.nextInvoice, domain, { taxable: settings.taxDomains }),
+      ...next(domain.id, domain.nextInvoice, termPrice(domain, domain.planned, domain.nextInvoice), {
+        taxable: settings.taxDomains,
+      }),
     })),
     billables: Array.map(billables, ({ description, id, worth }) => ({ id, description, cost: money(costOf(worth)) })),
   } satisfies UpcomingRenewals;

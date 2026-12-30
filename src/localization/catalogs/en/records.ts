@@ -35,6 +35,7 @@ export const invoice: Messages["invoice"] = {
   transfer: (domain, n) =>
     `Transfer of ${domain} with ${plural(n, { one: `${n.text} more year`, other: `${n.text} more years` })}`,
   renewal: (domain, n) => `Renewal of ${domain} for ${plural(n, { one: `${n.text} year`, other: `${n.text} years` })}`,
+  includedWith: (name) => `Included with ${name}`,
   forYears: {
     register: (n) => plural(n, { one: `Registration, ${n.text} year`, other: `Registration, ${n.text} years` }),
     transfer: (n) => plural(n, { one: `Transfer, ${n.text} more year`, other: `Transfer, ${n.text} more years` }),

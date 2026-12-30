@@ -9,11 +9,12 @@ import type { KeptDomain } from "#domain/Cart";
 import type { ProductId } from "#domain/Ids";
 import type { Language } from "#domain/Language";
 import type { Currency } from "#domain/Money";
+import type { Item } from "#domain/OwnCart";
 import type { CartQuote } from "#domain/Store";
 import type { DomainExtra } from "#domain/Vocabulary";
 import { refusalText } from "#localization/Refusals";
 
-import { Change, type Contents, type Item } from "../../Basket.ts";
+import { Change, type Contents } from "../../Basket.ts";
 import { CustomerRoute } from "../../routes.ts";
 import { domainIn, type Priced, productIn, type QuotedDomain, type QuotedProduct } from "./Priced.ts";
 import type { StoreTexts } from "./Shelf.ts";

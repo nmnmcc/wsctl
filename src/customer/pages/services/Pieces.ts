@@ -246,9 +246,11 @@ export const Pieces = Html.component({
       Piece.match(piece, {
         Domain: () =>
           registration !== null &&
-          (registration.years === 1
-            ? texts.store.price.annually(format.money(registration.recurring))
-            : texts.products.perYears(format.money(registration.recurring), format.number(registration.years))),
+          (registration.inclusion !== null
+            ? messages.invoice.includedWith(translate(registration.inclusion.service.product))
+            : registration.years === 1
+              ? texts.store.price.annually(format.money(registration.recurring))
+              : texts.products.perYears(format.money(registration.recurring), format.number(registration.years))),
         Hosting: () => price(service),
         Certificate: () => null,
         Mail: () => null,
