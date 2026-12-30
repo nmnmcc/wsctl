@@ -1,19 +1,6 @@
 /** From a cart to services, domains and the invoice that pays for them. */
 import { and, eq, exists, inArray, sql, type SQLWrapper } from "drizzle-orm";
-import {
-  Array,
-  Effect,
-  Equal,
-  HashMap,
-  Option,
-  Order,
-  pipe,
-  Predicate,
-  Redacted,
-  Result,
-  String,
-  Struct,
-} from "effect";
+import { Array, Effect, HashMap, Option, Order, pipe, Predicate, Redacted, Result, String, Struct } from "effect";
 
 import type { CustomerSession } from "#domain/Access";
 import * as Amount from "#domain/Amount";
@@ -129,6 +116,7 @@ import * as Stock from "./Stock.ts";
 import { colleague, seenBy } from "./Support.ts";
 import * as Taxes from "./Taxes.ts";
 import * as TimeToPay from "./TimeToPay.ts";
+import { together } from "./Together.ts";
 import * as UsagePrices from "./UsagePrices.ts";
 import * as WithdrawalRights from "./WithdrawalRights.ts";
 
@@ -738,25 +726,22 @@ const contentsOf = (
   const own = new Set<DomainId | ServiceId>(Array.map([...services, ...domains], Struct.get("id")));
   const ordered = Array.flatMap(services, ({ id, ordered: as }) => (as === null ? [] : [{ id, as }]));
   const lines = invoice?.items ?? [];
-  const contents = Array.dedupeWith(
-    [
-      ...Array.map(ordered, ({ as: { product, quantity } }): OrderContent => ({ _tag: "Service", product, quantity })),
-      ...Array.flatMap(domains, ({ kind, orderedYears: years }): ReadonlyArray<OrderContent> =>
-        years === null ? [] : [{ _tag: "Domain", kind, years }],
-      ),
-      ...(upgrade === null ? [] : [OrderContent.cases.Change.make(changeFrom(upgrade))]),
-      // What an order renews is only on its invoice.
-      ...Array.flatMap(lines, ({ about, domain, kind, service }): ReadonlyArray<OrderContent> => {
-        if (kind === "domain_renew_other" || (kind === "domain_renew" && isOwn(domain))) {
-          return [{ _tag: "DomainRenewal" }];
-        }
-        return kind === "service" && isOwn(service) && about !== null && !own.has(service.id)
-          ? [{ _tag: "ServiceRenewal", product: about.product }]
-          : [];
-      }),
-    ],
-    Equal.equals,
-  );
+  const contents = together<OrderContent>([
+    ...Array.map(ordered, ({ as: { product, quantity } }): OrderContent => ({ _tag: "Service", product, quantity })),
+    ...Array.flatMap(domains, ({ kind, orderedYears: years }): ReadonlyArray<OrderContent> =>
+      years === null ? [] : [{ _tag: "Domain", kind, years }],
+    ),
+    ...(upgrade === null ? [] : [OrderContent.cases.Change.make(changeFrom(upgrade))]),
+    // What an order renews is only on its invoice.
+    ...Array.flatMap(lines, ({ about, domain, kind, service }): ReadonlyArray<OrderContent> => {
+      if (kind === "domain_renew_other" || (kind === "domain_renew" && isOwn(domain))) {
+        return [{ _tag: "DomainRenewal" }];
+      }
+      return kind === "service" && isOwn(service) && about !== null && !own.has(service.id)
+        ? [{ _tag: "ServiceRenewal", product: about.product }]
+        : [];
+    }),
+  ]);
   return {
     contents: { first: Array.take(contents, mentioned), count: contents.length },
     about: purchasesIn(customerId, lines, [

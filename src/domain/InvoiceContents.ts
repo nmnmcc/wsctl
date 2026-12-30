@@ -5,7 +5,7 @@ import { HostName } from "./Text.ts";
 import { TranslatedLine } from "./Translated.ts";
 
 export const InvoiceContent = Schema.TaggedUnion({
-  Service: { name: TranslatedLine, quantity: Schema.Int },
+  Service: { product: TranslatedLine, quantity: Schema.Int },
   Domain: { name: HostName },
   Other: { description: Schema.String },
 });
