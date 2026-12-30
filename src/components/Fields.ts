@@ -18,6 +18,7 @@ import type { View } from "effect/ui";
 import type { Html } from "effect/ui/html";
 
 import * as Amount from "#domain/Amount";
+import { domainIn } from "#domain/DomainIdeas";
 import type { FileLimits } from "#domain/Files";
 import { endonyms, Language } from "#domain/Language";
 import { finerDecimals, thousandths, UnitPrice } from "#domain/Metering";
@@ -65,6 +66,7 @@ import { type Ready, type Tools, Writing } from "./Writing.ts";
 
 /** A text that stands as it is. */
 const plain: Form.Notation<string> = { read: identity, show: identity };
+const domains: Form.Notation<string> = { read: domainIn, show: identity };
 
 /** What a form gives to whoever draws it. */
 export interface Parts<Whole> {
@@ -320,6 +322,10 @@ export const of = <M, Whole extends object>(
       placeholder: options.none,
       ...Struct.pick(options, ["autocomplete", "unit"]),
     });
+
+  /** The name of a domain. Whoever pastes the address of a page means the domain in it. */
+  const domain = (cell: Form.Cell<string, Whole>, options: Leading) =>
+    inNotation(cell, domains, options, form.isRequired(cell, ""), { type: "text" });
 
   /** A text that is null as long as there is none. */
   const optionalText = ({ path, set, value }: Form.Cell<string | null, Whole>, options: Texted) =>
@@ -1335,6 +1341,7 @@ export const of = <M, Whole extends object>(
       ...children: C
     ) => grouped(cell.path, options, form.isRequired(cell, []), ...children),
     text,
+    domain,
     optionalText,
     area,
     files,

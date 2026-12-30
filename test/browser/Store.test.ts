@@ -186,7 +186,7 @@ layer(services, {
       yield* asked(() => domain.waitFor());
       assert.strictEqual(yield* asked(() => domain.inputValue()), "flow.example");
       yield* asked(() => page.getByRole("radio", { name: "Yearly" }).check());
-      yield* asked(() => domain.fill("tide.example"));
+      yield* asked(() => domain.fill("https://www.tide.example/"));
       yield* asked(() => page.getByRole("button", { name: "Update cart" }).click());
       yield* asked(() => cart.getByRole("row", { name: /^Starter tide\.example Yearly €50\.00/u }).waitFor());
       assert.strictEqual(yield* asked(() => plan.count()), 0);

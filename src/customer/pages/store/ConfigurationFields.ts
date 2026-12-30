@@ -5,7 +5,7 @@ import type { View } from "effect/ui";
 import type { Html } from "effect/ui/html";
 
 import { Button } from "#components/Button";
-import { rangeText } from "#components/Choices";
+import { CountField } from "#components/Choices";
 import { Segments } from "#components/Control";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
@@ -151,11 +151,7 @@ const OptionField = <M, Whole extends object>(
         { path: quantity.path, value: quantity.value > 0, set: (isOn) => quantity.set(isOn ? 1 : 0) },
         { label: name.text, end: addedBy(context, cycle, values[0]) },
       )
-    : fields.integer(quantity, {
-        label: labelled(name, values[0]),
-        hint: rangeText(words, range),
-        unit: unit?.text,
-      });
+    : CountField(words, fields, quantity, range, { label: labelled(name, values[0]), unit: unit?.text, held: null });
 };
 
 /** Whether it can be looked for already, which the first letters of a name cannot always. */
@@ -275,7 +271,7 @@ const DomainPart = <M, Whole extends object>(
               ? {}
               : { refused: domain.chooseOne }),
         })
-      : (address ?? fields.text(Form.at(cell, "name"), { label: domain.name, hint: domain.nameHint })),
+      : (address ?? fields.domain(Form.at(cell, "name"), { label: domain.name, hint: domain.nameHint })),
     source === "register" && isWanted(cell.value.wanted) && Found(h, context, form, cell),
     source === "own" &&
       // One that is ordered as well leads to the product by itself.

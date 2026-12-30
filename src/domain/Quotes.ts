@@ -18,6 +18,7 @@ import { Registrant } from "./Registrant.ts";
 import { SshKey } from "./SshKey.ts";
 import { Scan } from "./StoredFile.ts";
 import * as Tax from "./Tax.ts";
+import { fitsAddress } from "./TaxId.ts";
 import { Body, CurrencyCode, Email, HostName, Line, Notes, OptionalCode, OptionalLine } from "./Text.ts";
 import { TranslatedLine } from "./Translated.ts";
 import { ServiceChange } from "./Upgrades.ts";
@@ -154,7 +155,7 @@ export const QuoteInput = Schema.Struct({
   recipient: Schema.TaggedUnion({
     Customer: { id: CustomerId },
     /** Amounts for a customer are in the currency of the account. */
-    Prospect: { prospect: Prospect, currency: CurrencyCode },
+    Prospect: { prospect: Prospect.check(fitsAddress), currency: CurrencyCode },
   }),
   subject: Line,
   /** The last day on which it can be accepted. */

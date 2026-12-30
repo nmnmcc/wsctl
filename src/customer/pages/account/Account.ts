@@ -24,11 +24,10 @@ import { Day, Notice } from "#components/Show";
 import * as Toggle from "#components/Toggle";
 import { Words } from "#components/Words";
 import { isOwner, mayAccess } from "#domain/Access";
-import { type AccountView, ProfileChange } from "#domain/Accounts";
+import { type AccountView, located, ProfileChange } from "#domain/Accounts";
 import { addressIn } from "#domain/Address";
 import { questionsOf } from "#domain/CustomFields";
 import { receivesAsUsual } from "#domain/Electronic";
-import { reachable } from "#domain/Phone";
 import { inOneLine } from "#domain/Places";
 import { withAnswers, withQuestions } from "#domain/Questions";
 import type { LockableField } from "#domain/Vocabulary";
@@ -70,7 +69,7 @@ class AllowEntryLinks extends UiHttpApi.CommandService<AllowEntryLinks>()("custo
 
 const Message = UiSchema.TaggedEnum({ Saved: {} });
 
-const Input = reachable(withQuestions(ProfileChange.to.fields));
+const Input = located(withQuestions(ProfileChange.to.fields));
 const ProfileForm = Form.make("ProfileForm", {
   input: Input,
   command: EditAccount,

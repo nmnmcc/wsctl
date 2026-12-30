@@ -279,7 +279,7 @@ export const ChangingPlan = Html.component({
                 ? [fields.integer(fields.cell("quantity"), { label: document.quantity })]
                 : []),
               ...Array.map(offer.options, (option) =>
-                h.div.key(option.id).children(ChoiceField(words, fields, settings, option)),
+                h.div.key(option.id).children(ChoiceField(words, fields, settings, offer.choices, option)),
               ),
             ];
 

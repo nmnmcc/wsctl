@@ -4,7 +4,7 @@ import { Array, Option, Schema, String } from "effect";
 import { Address } from "./Address.ts";
 import { TaxIdCheckId } from "./Ids.ts";
 import { AuthorityName } from "./Modules.ts";
-import { expects } from "./Problem.ts";
+import { expects, fitting } from "./Problem.ts";
 import { CountryCode, OptionalLine } from "./Text.ts";
 
 /** A number that begins with the place where it was given out. */
@@ -96,6 +96,22 @@ export const isWhole = (taxId: string): boolean =>
     onNone: () => true,
     onSome: ({ digits, prefix }) => new RegExp(`^${wholes[prefix] ?? ".*"}$`, "u").test(digits),
   });
+
+/**
+ * The rule for the number of somebody at an address. Only a country whose companies have such numbers says that one which
+ * begins like them is one: elsewhere, a number of another kind may begin with the same letters.
+ */
+export const fitsAddress = fitting(
+  "taxId",
+  "vat_number",
+  ({
+    address,
+    taxId = "",
+  }: {
+    readonly address?: { readonly country: CountryCode } | null | undefined;
+    readonly taxId?: string | undefined;
+  }) => address == null || !isNumbered(address.country) || isWhole(taxId),
+);
 
 /** The number under which the company pays taxes, which stands on every invoice. */
 export const OwnTaxId = OptionalLine.check(Schema.makeFilter(isWhole, expects("vat_number")));

@@ -107,7 +107,7 @@ const OptionFields = <M, Whole extends object>(
   { store }: CustomerTexts,
   fields: Fields.Fields<M, Whole>,
   settings: Form.Cell<Settings, Whole>,
-  { cycle }: PlanOffer,
+  { choices, cycle }: PlanOffer,
   option: ServiceOption,
 ) =>
   option.kind === "select" && option.values.length <= fewValues
@@ -119,7 +119,7 @@ const OptionFields = <M, Whole extends object>(
           end: store.price[cycle](words.format.money(price)),
         })),
       })
-    : ChoiceField(words, fields, settings, option);
+    : ChoiceField(words, fields, settings, choices, option);
 
 /** The money that a change moves, and what the service costs afterwards. */
 const Difference = <M, Way extends View.Children<M>[number], Asking extends View.Children<M>[number]>(

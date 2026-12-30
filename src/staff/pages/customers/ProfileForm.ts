@@ -9,7 +9,7 @@ import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Loaded } from "#components/Loaded";
 import { Words } from "#components/Words";
-import { CustomerFacts, CustomerView } from "#domain/Accounts";
+import { CustomerFacts, CustomerView, located } from "#domain/Accounts";
 import { EmailChange } from "#domain/Credentials";
 import { questionsOf } from "#domain/CustomFields";
 import { CustomerId } from "#domain/Ids";
@@ -45,7 +45,7 @@ const factsOf = <const Names extends ReadonlyArray<keyof typeof CustomerFacts.fi
 
 const Contact = reachable(factsOf(["name", "reading", "company", "phone", "address"]));
 const Address = reachable(factsOf(["address"]));
-const Billing = factsOf(["taxId", "currency", "groupId", "gateway", "chargeDay"]);
+const Billing = located(factsOf(["taxId", "address", "currency", "groupId", "gateway", "chargeDay"]));
 const Receiving = factsOf(["receiving"]);
 const Communication = factsOf(["language", "timeZone", "marketing", "entryLinks"]);
 
@@ -69,7 +69,8 @@ const AddressForm = Form.about("AddressForm", CustomerId, {
 const BillingForm = Form.about("BillingForm", CustomerId, {
   input: Billing,
   command: EditCustomer,
-  args: (payload, id) => ({ params: { id }, payload }),
+  // The address only says what a tax ID looks like there.
+  args: (values, id) => ({ params: { id }, payload: Struct.omit(values, ["address"]) }),
 });
 const ReceivingForm = Form.about("ReceivingForm", CustomerId, {
   input: Receiving,

@@ -13,9 +13,8 @@ import { currencies, ReadingField } from "#components/Profile";
 import { Choose } from "#components/Rereading";
 import { Facts } from "#components/Show";
 import type { Wording } from "#components/Words";
-import { AccountOpening } from "#domain/Accounts";
+import { AccountOpening, located } from "#domain/Accounts";
 import { givenTo } from "#domain/CustomFields";
-import { reachable } from "#domain/Phone";
 import { withAnswers, withQuestions } from "#domain/Questions";
 import type { CustomerVisit, SiteView } from "#domain/Site";
 import * as TaxId from "#domain/TaxId";
@@ -28,7 +27,7 @@ import { taxIdField } from "#localization/TaxId";
 import { Visit } from "../../Visit.ts";
 
 /** What a form asks for an account. Only whoever says that it is for a company is asked for its name. */
-export const OpeningInput = reachable(
+export const OpeningInput = located(
   Schema.Struct({ ...withQuestions(AccountOpening.to.fields).fields, company: Schema.NullOr(Line) }),
 );
 export type OpeningWritten = typeof OpeningInput.Encoded;
