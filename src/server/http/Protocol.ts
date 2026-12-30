@@ -68,6 +68,7 @@ import { office } from "../Operation.ts";
 import { Site } from "../Site.ts";
 import { wordingFor } from "../Wording.ts";
 import { languageOf, readingOf } from "./Reader.ts";
+import { heeded } from "./Unchanged.ts";
 import { address } from "./Whence.ts";
 
 /** Whether only staff may call it. */
@@ -300,6 +301,7 @@ export const layer = Layer.effect(
         Effect.gen(function* () {
           const stray = yield* strays(endpoint);
           if (Array.isReadonlyArrayNonEmpty(stray)) return yield* refusal(Array.take(stray, told));
+          yield* heeded(endpoint);
           const response = yield* httpEffect;
           if (response.status === 415) return yield* unread(endpoint);
           return response.status === 413 ? yield* new TooLarge() : response;

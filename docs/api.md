@@ -221,7 +221,8 @@ browser and no proxy on the way keeps what was meant for one reader. Only docume
 - What a call does not know, it refuses: a field, or a filter in the address. `errors` then names all that it knows. So a typo in a
   filter never answers with the records of everybody.
 - What is read has more than can be saved at the same address, such as the ID and what has a call of its own. So to change a
-  record, read it and send the fields that the call takes. `errors` names each one that is too many.
+  record, read it and send the fields that the call takes, [with the version](#change-only-what-you-have-read) that you have read.
+  `errors` names each field that is too many.
 - **Custom fields** are in `answers`, by their key: `{ "tax_office": "Berlin", "newsletter": true }`. Those that you leave out
   stay as they are. `GET /api/staff/customer-fields/asked` tells which there are.
 
@@ -233,12 +234,16 @@ Long lists come in pages of 50, or of as many as `limit` says, up to 200. Most b
 { "entries": [], "next": null }
 ```
 
-`next` says where the next page begins, and is `null` on the last one. Put it into `before` to go on:
+`next` says where the next page begins, and is `null` on the last one. Put it into `before` to go on, and you have the whole list:
 
 ```bash
-NEXT=$(curl --silent "$WSCTL/api/staff/transactions?limit=200" --header "Authorization: Bearer $KEY" | jq --raw-output '.next')
-
-curl --get "$WSCTL/api/staff/transactions" --data limit=200 --data-urlencode "before=$NEXT" --header "Authorization: Bearer $KEY"
+NEXT=
+while [ "$NEXT" != null ]; do
+  curl --silent --get "$WSCTL/api/staff/transactions" --header "Authorization: Bearer $KEY" \
+    --data limit=200 ${NEXT:+--data-urlencode "before=$NEXT"} --output page.json
+  jq --compact-output '.entries[]' page.json
+  NEXT=$(jq --raw-output '.next' page.json)
+done
 ```
 
 The list of customers can be put in order: `?order=name` begins with A, and `?order=-name` with Z. The same goes for `owed`,
@@ -275,6 +280,7 @@ Everything else is for your program, and is the same in every language.
 | 404    | `{"title": …, "detail": …}`                       | There is no such call                                                                      |
 | 405    | `{"title": …, "detail": …}`                       | The address is right, but the method is not. The header `Allow` has those that are         |
 | 409    | `{"_tag": "Refused", "rule": …}`                  | A rule forbids it. `rule` names it, and the reference has those of each call               |
+| 412    | `{"_tag": "Outdated"}`                            | Somebody else [was faster](#change-only-what-you-have-read)                                |
 | 413    | `{"title": …}`                                    | The body has more than 2 MiB                                                               |
 | 415    | `{"title": …, "detail": …}`                       | The body has another format than the call reads. The header `Accept` names the right one   |
 | 428    | `{"_tag": "Unproven", "puzzle": { … }}`           | You have no key, and wsctl asks for [the solution of a puzzle](#a-puzzle)                  |
@@ -347,7 +353,31 @@ curl "$WSCTL/api/staff/customers/$CUSTOMER/invoices" --header "Authorization: Be
 - Keys are your own: nobody else sees your answers with them. So they need a key of the API or a session. Whoever has neither
   gets status 400.
 
-`GET`, `PUT`, `PATCH` and `DELETE` need no such key, as doing them twice changes no more than doing them once.
+`GET`, `PUT`, `PATCH` and `DELETE` need no such key without a [version](#change-only-what-you-have-read), as doing them twice changes no
+more than doing them once.
+
+## Change only what you have read
+
+A `PUT` replaces a whole record. If somebody else has changed it since your program has read it, that would be undone, such as a
+new price by a program that only mends a description. So every answer in JSON has its version in the header `ETag`, and `PUT`,
+`PATCH` and `DELETE` take it in the header `If-Match`:
+
+```bash
+VERSION=$(curl --silent "$WSCTL/api/staff/customer-groups/$GROUP" --header "Authorization: Bearer $KEY" \
+  --output group.json --write-out '%header{etag}')
+
+jq 'del(.id, .customers, .extensions, .createdAt) + { name: "Partners", tellsCustomers: false }' group.json |
+  curl --request PUT "$WSCTL/api/staff/customer-groups/$GROUP" --header "Authorization: Bearer $KEY" \
+    --header "If-Match: $VERSION" --json @-
+```
+
+If it is no longer as you have read it, nothing is changed and the answer has the status 412. Read it again, and make your change
+to what is there now. Without the header, the last one wins.
+
+The version is that of everything that your answer shows. A call without a `GET` of its own takes that of the record above it, such as
+`/products/{id}` for `/products/{id}/status`. [The reference](https://nmnmcc.github.io/wsctl/docs/api/reference/) names it for each call.
+A few calls have none, such as those that change several entries of a long list. They answer 400 to the header, and never leave it
+unnoticed. Send an [`Idempotency-Key`](#trying-again) with the version, or a call that you send again meets the change that it has made itself.
 
 ## Rate limits
 
@@ -399,6 +429,24 @@ export const bill = Effect.fn(function* (customer: CustomerId, order: number) {
 
 `Client.once` gives the call [a key](#trying-again) that you can tell again. So if your program is stopped before it has the
 answer, it can begin from the start, and there is one invoice for the order.
+
+`Client.unlessChangedSince` changes [only what your program has read](#change-only-what-you-have-read), and fails with `Outdated`
+otherwise. It takes the answer that a call gives beside its value:
+
+```ts
+import { Client } from "@nmnmcc/wsctl-client";
+import type { CustomerGroupId } from "@nmnmcc/wsctl-client/values";
+import { Effect, Struct } from "effect";
+
+/** Gives a group of customers another name. */
+export const rename = Effect.fn(function* (wsctl: Client.Client, id: CustomerGroupId, name: string) {
+  const [group, answer] = yield* wsctl.customers.getGroup({ params: { id }, responseMode: "decoded-and-response" });
+  const terms = Struct.omit(group, ["id", "customers", "extensions", "createdAt"]);
+  yield* wsctl.customers
+    .editGroup({ params: { id }, payload: { ...terms, name, tellsCustomers: false } })
+    .pipe(Client.unlessChangedSince(answer));
+});
+```
 
 What the reference marks with a `?` can be left out here too, wherever it stands. The reference shows the JSON of a call, and in
 TypeScript some of it is a value with parts: an `order` that is `-total` there is `{ by: "total", isDescending: true }`, a moment is a

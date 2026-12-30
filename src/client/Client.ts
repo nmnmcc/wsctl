@@ -18,7 +18,7 @@ import {
   String,
 } from "effect";
 import { Digest, SecureRandom } from "effect/crypto";
-import { FetchHttpClient, HttpClient, HttpClientRequest } from "effect/http";
+import { FetchHttpClient, HttpClient, HttpClientRequest, type HttpClientResponse } from "effect/http";
 import { HttpApi, HttpApiClient, type HttpApiEndpoint, type HttpApiGroup, type HttpApiSchema } from "effect/http-api";
 
 import { proving, work } from "#components/Proving";
@@ -72,20 +72,37 @@ const OwnKey = Context.Reference<string | null>("wsctl/client/OwnKey", { default
  */
 export const once = (key: string) => Effect.provideService(OwnKey, key);
 
+/** The version of what the caller has read and is about to change, if it says so. */
+const Basis = Context.Reference<string | null>("wsctl/client/Basis", { defaultValue: () => null });
+
+/**
+ * Has a call change something only if that is still as the program has read it, and fail with `Outdated` otherwise. It takes the
+ * answer with which that was read. A call gives it beside the value with `responseMode: "decoded-and-response"`.
+ */
+export const unlessChangedSince = ({ headers }: HttpClientResponse.HttpClientResponse) =>
+  // An answer without a version is none that could be compared. The empty one is that of nothing.
+  Effect.provideService(Basis, headers["etag"] ?? '""');
+
 const repeatable = "idempotency-key";
 
-/** Shows the key to the part of wsctl that knows it, and has each change done once. */
+const replacing = ["PUT", "PATCH", "DELETE"];
+
+/** Shows the key to the part of wsctl that knows it, and has each change done once, and on what it is based on. */
 const asStaff = (key: Redacted.Redacted, newKey: Effect.Effect<string>) =>
-  HttpClient.mapRequestEffect((request) => {
-    if (!String.startsWith("/api/staff/")(request.url)) return Effect.succeed(request);
-    const known = HttpClientRequest.bearerToken(request, key);
-    return request.method === "POST"
-      ? Effect.map(
-          Effect.filterOrElse(OwnKey, Predicate.isNotNull, () => newKey),
-          (id) => HttpClientRequest.setHeader(known, repeatable, id),
-        )
-      : Effect.succeed(known);
-  });
+  HttpClient.mapRequestEffect((request) =>
+    Effect.gen(function* () {
+      if (!String.startsWith("/api/staff/")(request.url)) return request;
+      const known = HttpClientRequest.bearerToken(request, key);
+      const basis = Array.contains(replacing, request.method) ? yield* Basis : null;
+      if (request.method !== "POST" && basis === null) return known;
+      const id = (yield* OwnKey) ?? (yield* newKey);
+      return HttpClientRequest.setHeaders(known, {
+        [repeatable]: id,
+        // Sent again, it would meet its own change. The key says that it is the same one.
+        ...(basis === null ? {} : { "if-match": basis }),
+      });
+    }),
+  );
 
 const isRepeatable = ({ headers, method }: HttpClientRequest.HttpClientRequest): boolean =>
   method !== "POST" || headers[repeatable] !== undefined;

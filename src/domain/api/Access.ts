@@ -8,7 +8,7 @@ import { HttpApiError, HttpApiMiddleware, HttpApiSecurity } from "effect/http-ap
 import type { CustomerNeed, CustomerSession, StaffSession, UserSession } from "../Access.ts";
 import type { Actor, ActorKind } from "../Actor.ts";
 import type { CaptchaPlace } from "../Captcha.ts";
-import { Forbidden, NotFound, Refused, Reused, Unauthorized, Unconfirmed, Unproven } from "../Errors.ts";
+import { Forbidden, NotFound, Outdated, Refused, Reused, Unauthorized, Unconfirmed, Unproven } from "../Errors.ts";
 import type { Need, Permission } from "../Permission.ts";
 import type { Person } from "../Person.ts";
 
@@ -23,6 +23,9 @@ export class NeedsOfStaff extends Context.Service<NeedsOfStaff, StaffNeed>()("ws
  * and whoever is in the account of a customer to look. It changes nothing that they look at.
  */
 export const WhileLooking = Context.Reference<boolean>("wsctl/api/WhileLooking", { defaultValue: () => false });
+
+/** Whether every answer is another one, as it says when it was made. Nobody can tell by it whether something has changed. */
+export const Momentary = Context.Reference<boolean>("wsctl/api/Momentary", { defaultValue: () => false });
 
 /** What an administrator needs to look at what a group is about. Whatever does more than that says by itself what it needs. */
 export class AreaOfStaff extends Context.Service<AreaOfStaff, StaffNeed>()("wsctl/api/AreaOfStaff") {}
@@ -143,6 +146,9 @@ export class CurrentPerson extends Context.Service<
  */
 const repeated = [Refused, Reused, HttpApiError.BadRequestProblem];
 
+/** How any call is refused that changes something: also if that is not as it was when whoever calls has read it. */
+const changing = [...repeated, Outdated];
+
 /**
  * Finds out which administrator calls.
  *
@@ -157,21 +163,21 @@ export class StaffIdentity extends HttpApiMiddleware.Service<StaffIdentity, { pr
 export class StaffAccess extends HttpApiMiddleware.Service<
   StaffAccess,
   { requires: StaffCaller; provides: Actor | CurrentStaff | SessionToken }
->()("wsctl/api/StaffAccess", { error: [Forbidden, ...repeated] }) {}
+>()("wsctl/api/StaffAccess", { error: [Forbidden, ...changing] }) {}
 
 /** Lets in who is signed in to an account, and may do it there. What is beyond the website that they are limited to is not there. */
 export class CustomerAccess extends HttpApiMiddleware.Service<
   CustomerAccess,
   { provides: Actor | CurrentCustomer | SessionToken }
 >()("wsctl/api/CustomerAccess", {
-  error: [Unauthorized, Forbidden, NotFound, ...repeated],
+  error: [Unauthorized, Forbidden, NotFound, ...changing],
   security: { customerSession: customerCookie },
 }) {}
 
 /** Lets in everyone. */
 export class VisitorAccess extends HttpApiMiddleware.Service<VisitorAccess, { provides: Actor | CurrentVisitor }>()(
   "wsctl/api/VisitorAccess",
-  { error: [Forbidden, ...repeated] },
+  { error: [Forbidden, ...changing] },
 ) {}
 
 /** Nobody else may change how an administrator signs in. */
@@ -194,7 +200,7 @@ export class UserAccess extends HttpApiMiddleware.Service<
   UserAccess,
   { provides: Actor | CurrentPerson | CurrentUser | SessionToken }
 >()("wsctl/api/UserAccess", {
-  error: [Unauthorized, ...repeated],
+  error: [Unauthorized, ...changing],
   security: { customerSession: customerCookie },
 }) {}
 

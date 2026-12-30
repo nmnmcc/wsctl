@@ -1,7 +1,7 @@
 /** The client of the API for other programs, with wsctl at the other end. */
 import { NodeHttpServer } from "@effect/platform-node";
 import { assert, layer } from "@effect/vitest";
-import { Array, Cause, DateTime, Effect, Layer, Redacted, Result, Schema, Stream } from "effect";
+import { Array, Cause, DateTime, Effect, Layer, Record, Redacted, Result, Schema, Stream } from "effect";
 import { FetchHttpClient, HttpEffect } from "effect/http";
 
 import * as Client from "#client/Client";
@@ -14,7 +14,9 @@ import { TooMany } from "#domain/Errors";
 import { CustomerId, InvoiceId } from "#domain/Ids";
 import { GatewayName } from "#domain/Modules";
 import { size } from "#domain/Page";
+import { Share } from "#domain/Rate";
 import { TicketForCustomerInput } from "#domain/Support";
+import { GroupTerms } from "#domain/Terms";
 import { CurrencyCode, Email } from "#domain/Text";
 import { Database } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
@@ -112,6 +114,32 @@ layer(services, { buildPerTest: true })("The client", (test) => {
       );
       assert.strictEqual(yield* run, yield* run);
       assert.strictEqual(yield* customers, 1);
+    }),
+  );
+
+  test.effect("changes only what is still as it was read, also when the answer to that is lost", () =>
+    Effect.gen(function* () {
+      const wsctl = yield* Client.make({ url: origin, key: yield* addKey });
+      const reach = yield* network;
+      const terms = {
+        name: "Resellers",
+        discount: Share.make(0),
+        ...Record.map(GroupTerms.fields, () => false),
+      };
+      const id = yield* wsctl.customers.addGroup({ payload: terms }).pipe(withFetch(reach));
+      const read = wsctl.customers
+        .getGroup({ params: { id }, responseMode: "decoded-and-response" })
+        .pipe(withFetch(reach));
+      const [, before] = yield* read;
+      const rename = (name: string) =>
+        wsctl.customers
+          .editGroup({ params: { id }, payload: { ...terms, name, tellsCustomers: false } })
+          .pipe(Client.unlessChangedSince(before));
+      yield* patiently(rename("Partners").pipe(withFetch(losing(reach, 2).fetch)));
+      const late = yield* Effect.flip(rename("Friends").pipe(withFetch(reach)));
+      assert.strictEqual(late._tag, "Outdated");
+      const [group] = yield* read;
+      assert.strictEqual(group.name, "Partners");
     }),
   );
 

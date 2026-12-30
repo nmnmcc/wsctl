@@ -44,6 +44,7 @@ import { Site } from "../Site.ts";
 import { exampleOf, singular } from "./Examples.ts";
 import { wordsOfQuery } from "./Filters.ts";
 import { modulesIn, remarks } from "./Remarks.ts";
+import { readAt } from "./Unchanged.ts";
 
 const named = (needs: string): string => `\`${needs}\``;
 
@@ -216,16 +217,40 @@ const ofAccount: OpenApi.OpenAPISpecParameter = {
   description: `The ID of the account that the call is about, for whoever gets into several. The header ${accountHeader} says the same, and without either it is the one that was chosen last.`,
 };
 
-/** The status of `Reused`, which a call has that looks at the key. */
-const reused = "422";
+/** What the header `If-Match` takes, of a call that looks at it. */
+export const versionFor = (endpoint: HttpApiEndpoint.Top): Option.Option<string> =>
+  Option.map(
+    readAt(endpoint),
+    (path) =>
+      `takes the \`ETag\` with which \`GET ${String.replace(/:(\w+)/gu, "{$1}")(path)}\` has answered. If somebody has changed that since, the answer is 412 and nothing is changed.`,
+  );
 
-/** Leaves out answers that a call never gives: about a body that it does not take, or a key that it does not look at. */
-const possible = (method: string, { requestBody, responses }: OpenApi.OpenAPISpecOperation) =>
+/** The header with which a call changes only what its caller has read. */
+const conditional = (words: string): OpenApi.OpenAPISpecParameter => ({
+  name: "If-Match",
+  in: "header",
+  required: false,
+  schema: { type: "string" },
+  description: String.capitalize(words),
+});
+
+/** The header that has the version of what is answered. */
+const version = {
+  ETag: { description: "The version of this answer, for `If-Match`.", schema: { type: "string" } },
+} as const;
+
+/** The status of `Reused`, which a call has that looks at the key, and of `Outdated`, which one has that looks at the version. */
+const reused = "422";
+const outdated = "412";
+
+/** Leaves out answers that a call never gives: about a body that it does not take, or a header that it does not look at. */
+const possible = (endpoint: HttpApiEndpoint.Top, { requestBody, responses }: OpenApi.OpenAPISpecOperation) =>
   Record.filter(
     responses,
     (_, status) =>
       (requestBody !== undefined || !Array.contains(["413", "415"], status)) &&
-      (method === "post" || status !== reused),
+      (endpoint.method === "POST" || status !== reused) &&
+      (Option.isSome(readAt(endpoint)) || status !== outdated),
   );
 
 const json = "application/json";
@@ -394,7 +419,7 @@ export const contract = Effect.fnUntraced(function* (server: { readonly url: str
       if (found === undefined) return;
       const { method, operation, path } = found;
       const { parameters, requestBody } = operation;
-      const responses = possible(method, operation);
+      const responses = possible(endpoint, operation);
       const call = { name: endpoint.identifier, method, path: endpoint.path };
       const words = said.ofCall(group.identifier, call);
       const filters = wordsOfQuery(
@@ -426,12 +451,22 @@ export const contract = Effect.fnUntraced(function* (server: { readonly url: str
             }),
             ...(Iterable.some(endpoint.middlewares, ({ key }) => key === CustomerAccess.key) ? [ofAccount] : []),
             ...(Record.has(responses, reused) ? [repeatable] : []),
+            ...Array.map(Option.toArray(versionFor(endpoint)), conditional),
           ],
           ...(requestBody === undefined
             ? {}
             : { requestBody: within(shown(requestBody, bodies, about), `${called}Input`) }),
           responses: Record.map(responses, (response, status) =>
-            within(shown(response, successes.get(Number(status)) ?? [], about), `${called}${status}`),
+            within(
+              shown(
+                method === "get" && status === "200" && response.content?.[json] !== undefined
+                  ? { ...response, headers: { ...response.headers, ...version } }
+                  : response,
+                successes.get(Number(status)) ?? [],
+                about,
+              ),
+              `${called}${status}`,
+            ),
           ),
         },
       });

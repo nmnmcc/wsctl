@@ -12,7 +12,7 @@ import { chaptersOf } from "#domain/Markdown";
 import { catalogs } from "#localization/Catalogs";
 import { hooks } from "#localization/catalogs/en/staff/hooks";
 import { permissions } from "#localization/catalogs/en/staff/permissions";
-import { accessOf, dictionary, nounOf, phraseOf, summaryOf } from "#server/http/Contract";
+import { accessOf, dictionary, nounOf, phraseOf, summaryOf, versionFor } from "#server/http/Contract";
 import { exampleOf, singular } from "#server/http/Examples";
 import { remarks } from "#server/http/Remarks";
 
@@ -170,16 +170,21 @@ const endpoints = Effect.gen(function* () {
     onEndpoint: ({ endpoint, group, mergedAnnotations, successes }) => {
       const { identifier, method, path, payload, query } = endpoint;
       const { isOpen, words: access } = accessOf(endpoint, mergedAnnotations);
+      const version = Option.match(versionFor(endpoint), {
+        onNone: () => "",
+        onSome: (words) => `The header \`If-Match\` ${words}`,
+      });
       const title = titleOf(group.identifier, identifier);
       const example = exemplified(singular(nounOf(group.identifier)));
       const about = said.ofCall(group.identifier, { name: identifier, method: String.toLowerCase(method), path });
       found.push(
-        Result.map(Result.all([saidIn(about), saidIn(access)]), ([description, holder]) => {
+        Result.map(Result.all([saidIn(about), saidIn(access), saidIn(version)]), ([description, holder, condition]) => {
           const blocks = [
             heading(2, text(title)),
             island("Call", { method, path }),
             ...description,
             island("Access", { to: isOpen ? "all" : "some" }, ...holder),
+            ...condition,
             ...calledBy(`${group.identifier}.${identifier}`, endpoint),
             ...shown("Query", Option.flatMap(Option.fromUndefinedOr(query), typeOf), "in the address"),
             ...Array.flatMap(Array.fromIterable(payload), ([type, { schemas }]) =>

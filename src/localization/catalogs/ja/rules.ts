@@ -458,6 +458,7 @@ export const rule: Messages["rule"] = {
 export const denial: Messages["denial"] = {
   missing: "存在しません",
   reused: "Idempotency-Key は別のリクエストで使われています",
+  outdated: "読み取った後に、ほかの人が変更しました。もう一度読み取ってください",
   unauthorized: {
     unknown: "ログインしていません",
     malformed: "キーが不完全か、このシステムのものではありません",
