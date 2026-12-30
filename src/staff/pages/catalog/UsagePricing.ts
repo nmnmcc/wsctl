@@ -149,19 +149,23 @@ const UsageInputs = <M>(
               start: { included: 0, scheme: "graduated", steps: [stepFrom(0, currencies)] },
             },
             (usage) =>
-              h.div.class("stack").children(
-                h.div.class("columns").children(
-                  fields.quantity(Form.at(usage, "included"), {
-                    label: metering.includedMonthly,
-                    unit: measures[metric].isSize ? own.usage.gigabytes : undefined,
-                  }),
-                  fields.select(Form.at(usage, "scheme"), {
-                    label: own.usage.scheme,
-                    options: Array.map(Scheme.literals, (value) => ({ value, label: metering.schemes[value] })),
-                  }),
+              // What it holds is called the same for each, so whoever only hears it is told for which it is.
+              h.div
+                .attrs({ role: "group", "aria-label": vocabulary.metric[metric] })
+                .class("stack")
+                .children(
+                  h.div.class("columns").children(
+                    fields.quantity(Form.at(usage, "included"), {
+                      label: metering.includedMonthly,
+                      unit: measures[metric].isSize ? own.usage.gigabytes : undefined,
+                    }),
+                    fields.select(Form.at(usage, "scheme"), {
+                      label: own.usage.scheme,
+                      options: Array.map(Scheme.literals, (value) => ({ value, label: metering.schemes[value] })),
+                    }),
+                  ),
+                  steps(metric, usage),
                 ),
-                steps(metric, usage),
-              ),
           ),
         ),
       ),

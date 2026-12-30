@@ -2132,33 +2132,6 @@ layer(services, {
     }).pipe(Effect.scoped),
   );
 
-  it.effect("leave staff at the order to which they have gone on when an earlier one is reopened", () =>
-    Effect.gen(function* () {
-      const page = yield* opened(yield* Office);
-      yield* asked(() => page.setViewportSize(wide));
-      const shown = page.locator(".pane-entry").getByRole("heading", { name: /^Order \d+$/u });
-      const stands = page.locator(".pane-entry .head .status").getByText("Pending", { exact: true });
-      const title = asked(() => shown.innerText());
-      yield* asked(() => page.goto(at("/admin/orders"), { waitUntil: "networkidle" }));
-      yield* asked(() => page.waitForURL(/[?&]open=/u));
-      yield* asked(() => stands.waitFor());
-      const first = yield* title;
-      yield* asked(() => page.keyboard.press("a"));
-      yield* asked(() => stands.waitFor({ state: "detached" }));
-
-      // The answer takes a moment, and whoever works by the keys does not wait for it.
-      yield* asked(() => page.route("**/reopening", (route) => page.waitForTimeout(1000).then(() => route.fallback())));
-      yield* asked(() => page.getByRole("button", { name: "Undo" }).click());
-      yield* asked(() => page.keyboard.press("j"));
-      yield* asked(() => stands.waitFor());
-      const second = yield* title;
-      assert.notStrictEqual(second, first);
-      yield* asked(() => page.getByText(`${first}: Undone`).waitFor());
-      yield* settled(page);
-      assert.strictEqual(yield* title, second);
-    }).pipe(Effect.scoped),
-  );
-
   it.effect("let staff order for a customer whom they find by the address, and say what is missing", () =>
     Effect.gen(function* () {
       const page = yield* opened(yield* Office);

@@ -245,8 +245,8 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The produc
       yield* asked(() => page.getByLabel("Traffic", { exact: true }).check());
       yield* fill(page, "traffic.included", "1000");
       yield* fill(page, "traffic.steps.0.prices.EUR", "0.05");
-      // Disk space and mailboxes have steps of their own, before and after it.
-      yield* asked(() => page.getByRole("button", { name: "Add step", exact: true }).nth(1).click());
+      const traffic = page.getByRole("group", { name: "Traffic", exact: true });
+      yield* asked(() => traffic.getByRole("button", { name: "Add step", exact: true }).click());
       yield* fill(page, "traffic.steps.1.from", "500");
       yield* fill(page, "traffic.steps.1.prices.EUR", "0.0325");
       const usage = page.locator("form").filter({ hasText: "Billing by usage" });

@@ -126,8 +126,7 @@ const Message = UiSchema.TaggedEnum({
   /** A form that leaves the order where it is. */
   Finished: {},
   TookBack: {},
-  /** The order that was shown when somebody wanted that is known, as they may have gone on since. */
-  Reopened: { of: Told, from: Schema.NullOr(OrderId) },
+  Reopened: { of: Told },
 });
 
 /** Asks the service again that has said how likely the order is a fraud. */
@@ -270,20 +269,15 @@ export const OrderWork = Html.component({
             : $.set({ ...model, last: null }).run(
                 ReopenOrder.make(about(last)).pipe(
                   Command.match({
-                    onSuccess: () => Message.Reopened({ of: last, from: id }),
+                    onSuccess: () => Message.Reopened({ of: last }),
                     onFailure: (failure) => Message.Failed({ of: last, failure }),
                   }),
                 ),
               );
         },
-        Reopened: ({ from, of }) => {
-          const { about: concerning, undone: isBack } = words.messages.common;
-          const hasGoneOn = id !== from;
-          const next = $.set(model).send(
-            ToastProvider,
-            told(hasGoneOn ? concerning(own.title(of.number), isBack) : isBack),
-          );
-          return queue === null || hasGoneOn ? next : next.run(goTo(of.id));
+        Reopened: ({ of }) => {
+          const next = $.set(model).send(ToastProvider, told(words.messages.common.undone));
+          return queue === null ? next : next.run(goTo(of.id));
         },
       });
     },
