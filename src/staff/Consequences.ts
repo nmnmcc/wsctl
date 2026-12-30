@@ -86,6 +86,11 @@ export const Consequences = <M>(
       name: own.renewal(serviceTitle(words, texts, service), format.day(day)),
       end: format.money(of),
     }),
+    Pursuit: ({ from }): Effect => ({
+      icon: "schedule",
+      name: own.pursuit,
+      end: from === null ? own.unpursued : own.pursuedFrom(format.day(from)),
+    }),
     Mails: ({ count }): Effect => ({ icon: "mail", name: own.mails, end: format.number(count) }),
     Suspension: ({ from, service, to }): Effect => ({
       icon: "suspend",

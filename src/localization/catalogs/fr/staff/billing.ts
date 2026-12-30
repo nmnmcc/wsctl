@@ -43,6 +43,18 @@ export const billing: StaffTexts["billing"] = {
     unmatched: "Paiement non rapproché",
     worth: "Total converti",
   },
+  holding: {
+    title: "Mettre en attente",
+    kind: "Type",
+    until: { Later: "Nouvelle échéance", Payment: "Attendre jusqu’au" },
+    hint: {
+      Later: "Les rappels repartent de la nouvelle échéance",
+      Payment: "Ensuite, tout reprend comme avant",
+      Collections: "Sans date de fin",
+    },
+    note: "Note interne",
+    notify: "Informer les clients par e-mail",
+  },
   reminder: {
     title: "Envoyer un rappel",
     to: "À",
@@ -92,10 +104,6 @@ export const billing: StaffTexts["billing"] = {
     waivedTime: "Offrir",
     keepOrder: "Conserver la commande",
     cancelReason: "Motif sur l’avoir",
-    defer: "Reporter l’échéance",
-    deferHint: "Les rappels repartent de la nouvelle échéance",
-    deferUntil: "Nouvelle échéance",
-    await: "Attendre un paiement",
     awaitHint: "Ni rappel, ni frais de retard, ni suspension avant l’arrivée du paiement",
     transferHint: (day: string) => `Virement attendu ; ni rappel, ni prélèvement, ni suspension jusqu’au ${day} inclus`,
     postponedHint: (day: string) =>
@@ -103,14 +111,10 @@ export const billing: StaffTexts["billing"] = {
     objectionHint: (day: string) =>
       `Contestée par le client ; ni rappel, ni prélèvement, ni suspension jusqu’au ${day} inclus`,
     promiseHint: (day: string) => `Ni rappel, ni prélèvement, ni suspension jusqu’au ${day} inclus`,
-    awaitUntil: "Attendre jusqu’au",
     awaitNoMore: "Ne plus attendre",
     awaited: "Paiement attendu",
     awaitedReference: "Paiement attendu",
-    collect: "Confier au recouvrement",
-    collectConsequence:
-      "Ni rappels, ni prélèvements, ni frais de retard ensuite ; les services impayés restent suspendus",
-    collectHint: "Ni rappels, ni prélèvements, ni frais de retard",
+    collectHint: "Ni rappels, ni prélèvements, ni frais de retard, ni suspensions",
     collectNoMore: "Retirer du recouvrement",
     copy: "Dupliquer",
     remove: "Supprimer le brouillon",

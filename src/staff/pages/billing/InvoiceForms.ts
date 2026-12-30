@@ -10,11 +10,9 @@ import { Loaded } from "#components/Loaded";
 import { WayField } from "#components/PayMethods";
 import { told } from "#components/Toasts";
 import { Words } from "#components/Words";
-import { addDays, max } from "#domain/CalendarDate";
 import { Collected } from "#domain/Collecting";
-import { PaymentAwaited } from "#domain/Hold";
 import { InvoiceId } from "#domain/Ids";
-import { Deferral, InvoiceEdit, StaffInvoiceView, usualDays, WayChoice, Withdrawal } from "#domain/Invoices";
+import { InvoiceEdit, StaffInvoiceView, WayChoice, Withdrawal } from "#domain/Invoices";
 import { ReceivedPayment, RefundOutcome, StaffPaymentView, WaysToPay } from "#domain/Payments";
 import { Refusals } from "#domain/Several";
 
@@ -26,6 +24,7 @@ import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { CollectForm } from "./CollectForm.ts";
+import { HoldingForm } from "./Holding.ts";
 import { InvoiceFields } from "./InvoiceFields.ts";
 import { CancelEffects, PaymentEffects, readPayment } from "./MoneyEffects.ts";
 import { MoneyFields, recording, usualWay } from "./MoneyFields.ts";
@@ -48,20 +47,10 @@ export class CancelInvoice extends UiHttpApi.CommandService<CancelInvoice>()("st
   group: "staffBilling",
   endpoint: "cancelInvoice",
 }) {}
-class DeferInvoice extends UiHttpApi.CommandService<DeferInvoice>()("staff/DeferInvoice", {
-  ...commands,
-  group: "staffBilling",
-  endpoint: "deferInvoice",
-}) {}
 class ChooseWay extends UiHttpApi.CommandService<ChooseWay>()("staff/ChooseWay", {
   ...commands,
   group: "staffBilling",
   endpoint: "chooseWay",
-}) {}
-class AwaitInvoice extends UiHttpApi.CommandService<AwaitInvoice>()("staff/AwaitInvoice", {
-  ...commands,
-  group: "staffBilling",
-  endpoint: "holdInvoice",
 }) {}
 
 const EditForm = Form.about("InvoiceForm", InvoiceId, {
@@ -79,24 +68,18 @@ const CancelForm = Form.about("CancelForm", InvoiceId, {
   command: CancelInvoice,
   args: (payload, id) => ({ params: { id }, payload }),
 });
-const DeferForm = Form.about("DeferForm", InvoiceId, {
-  input: Deferral,
-  command: DeferInvoice,
-  args: (payload, id) => ({ params: { id }, payload }),
-});
 const WayForm = Form.about("WayForm", InvoiceId, {
   input: WayChoice,
   command: ChooseWay,
   args: (payload, id) => ({ params: { id }, payload }),
 });
-const AwaitForm = Form.about("AwaitForm", InvoiceId, {
-  input: PaymentAwaited,
-  command: AwaitInvoice,
-  args: (payload, id) => ({ params: { id }, payload }),
-});
 
 const Ended = { Finished: {}, Collected: { collected: Collected }, Refunded: { outcome: RefundOutcome } };
-const Message = UiSchema.TaggedEnum({ ...Ended, Reminded: { refused: Refusals(Schema.String) } });
+const Message = UiSchema.TaggedEnum({
+  ...Ended,
+  /** Something that is also done to several invoices at once was done to this one, unless it was refused. */
+  Done: { refused: Refusals(Schema.String), told: Schema.String },
+});
 const Events = UiSchema.TaggedEnum(Ended);
 
 export const InvoiceForms = Html.component({
@@ -110,9 +93,8 @@ export const InvoiceForms = Html.component({
         collect: { ways: WaysToPay },
         payment: {},
         cancel: {},
-        defer: {},
+        hold: {},
         way: {},
-        await: {},
         remind: {},
         refund: { payment: StaffPaymentView },
       }),
@@ -130,11 +112,11 @@ export const InvoiceForms = Html.component({
       Collected: ($, { collected }) => $.emit(Events.Collected({ collected })),
       Refunded: ($, { outcome }) => $.emit(Events.Refunded({ outcome })),
       // It may have been paid while the form was open.
-      Reminded: ($, { refused: [refusal] }) => {
-        const { texts, words } = $.reads;
-        const said = refusal === undefined ? texts.billing.invoice.resent : words.messages.rule[refusal.rule];
-        return $.emit(Events.Finished()).send(ToastProvider, told(said));
-      },
+      Done: ($, { refused: [refusal], told: done }) =>
+        $.emit(Events.Finished()).send(
+          ToastProvider,
+          told(refusal === undefined ? done : $.reads.words.messages.rule[refusal.rule]),
+        ),
     },
     view: (h) => {
       const { texts, visit, words } = h.reads;
@@ -286,18 +268,18 @@ export const InvoiceForms = Html.component({
           },
         });
 
-      const deferring = () =>
-        DeferForm(h, {
-          props: { subject: id, initial: { due: addDays(max(invoice.dueOn, today), usualDays) } },
-          onEmit,
-          view: (form) => {
-            const fields = Fields.of(h, words, form);
-            return fields.form(
-              h.p(own.deferHint),
-              fields.day(fields.cell("due"), { label: own.deferUntil }),
-              fields.finish(common.save, back),
-            );
-          },
+      const holding = () =>
+        ChosenCustomer(h, {
+          props: { chosen: invoice.customer.id },
+          view: ({ card }) =>
+            h.div.children(
+              Loaded(h, words, card, ({ email }) =>
+                HoldingForm(h, {
+                  props: { chosen: [invoice], email, back },
+                  onEmit: { Sent: ({ refused }) => Message.Done({ refused, told: common.saved }) },
+                }),
+              ),
+            ),
         });
 
       const choosing = () =>
@@ -310,24 +292,10 @@ export const InvoiceForms = Html.component({
           },
         });
 
-      const awaiting = () =>
-        AwaitForm(h, {
-          props: { subject: id, initial: { _tag: "Payment", until: addDays(today, visit.paymentWaitDays) } },
-          onEmit,
-          view: (form) => {
-            const fields = Fields.of(h, words, form);
-            return fields.form(
-              h.p(own.awaitHint),
-              fields.day(fields.cell("until"), { label: own.awaitUntil }),
-              fields.finish(common.save, back),
-            );
-          },
-        });
-
       const reminding = () =>
         Reminders(h, {
           props: { chosen: [invoice], back },
-          onEmit: { Sent: ({ refused }) => Message.Reminded({ refused }) },
+          onEmit: { Sent: ({ refused }) => Message.Done({ refused, told: own.resent }) },
         });
 
       const payingBack = ({ dispute, fee, gateway, id: payment, refundable }: StaffPaymentView) =>
@@ -357,9 +325,8 @@ export const InvoiceForms = Html.component({
               collect: ({ ways }) => [billing.collecting.title, collecting(ways)] as const,
               payment: () => [own.enter, paying()] as const,
               cancel: () => [own.cancel, cancelling()] as const,
-              defer: () => [own.defer, deferring()] as const,
+              hold: () => [billing.holding.title, holding()] as const,
               way: () => [common.payMethods.chooseWay, choosing()] as const,
-              await: () => [own.await, awaiting()] as const,
               remind: () => [billing.reminder.title, reminding()] as const,
               refund: ({ payment }) => [refunding.title, payingBack(payment)] as const,
             });
@@ -376,8 +343,6 @@ export const InvoiceForms = Html.component({
       customerQueries,
       AddPayment.layer,
       CancelInvoice.layer,
-      DeferInvoice.layer,
       ChooseWay.layer,
-      AwaitInvoice.layer,
     ]),
   );

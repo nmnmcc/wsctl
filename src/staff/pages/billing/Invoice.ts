@@ -149,9 +149,8 @@ export const Invoice = Html.component({
           edit: !isFinal && (status === "draft" || status === "unpaid"),
           cancel: status === "draft" || status === "unpaid",
           payment: status === "unpaid",
-          defer: status === "unpaid",
           way: status === "draft" || status === "unpaid",
-          await: status === "unpaid",
+          hold: status === "unpaid",
           remind: status === "unpaid" && isRemindable(hold?._tag),
         };
         return isPossible[form] ? { _tag: form } : undefined;

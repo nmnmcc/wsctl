@@ -12,7 +12,7 @@ import type { Settings } from "#domain/Settings";
 import { BilledServiceStatus, RunningServiceStatus } from "#domain/Vocabulary";
 
 import type { relations } from "./database/relations.ts";
-import type { customers, invoices, services } from "./database/schema/index.ts";
+import type { customers, services } from "./database/schema/index.ts";
 import { without } from "./Terms.ts";
 import { isUnreached } from "./Unreached.ts";
 
@@ -26,16 +26,12 @@ export type ServiceCondition = RelationsFilter<typeof relations.services, typeof
 const open: Condition = { status: "unpaid" };
 
 /**
- * What services are stopped for: nobody pays it, and no money for it is waited for, or not any more. Those that are
- * released are on hold no more, although that is not written down yet.
+ * What services are stopped for: nobody pays it, and it is not on hold, for whatever reason. Those that are released are
+ * on hold no more, although that is not written down yet.
  */
-export const unawaited = (released: ReadonlyArray<InvoiceId>): Condition => ({
+export const unheld = (released: ReadonlyArray<InvoiceId>): Condition => ({
   ...open,
-  OR: [
-    { hold: { isNull: true } },
-    { RAW: ({ hold }: Pick<typeof invoices, "hold">) => sql`${hold}->>'_tag' = 'Collections'` },
-    { id: { in: [...released] } },
-  ],
+  OR: [{ hold: { isNull: true } }, { id: { in: [...released] } }],
 });
 
 /**
@@ -48,12 +44,10 @@ export const unpaidFor = (
   invoice: Condition = open,
 ): ServiceCondition => {
   const since = { lt: today, lte: CalendarDate.addDays(today, -days) };
-  const isOwed = { standing: "billed", invoice } as const;
   const isOwedSince = { standing: "billed", invoice: { ...invoice, dueOn: since } } as const;
   return {
     OR: [
-      { nextDue: since, lines: { kind: "service", ...isOwed } } as const,
-      { nextDue: { isNull: true }, lines: { kind: "service", ...isOwedSince } } as const,
+      { OR: [{ nextDue: since }, { nextDue: { isNull: true } }], lines: { kind: "service", ...isOwedSince } } as const,
       { lines: { kind: "rest", ...isOwedSince } } as const,
       { upgrades: { appliedOn: { isNotNull: true }, lines: isOwedSince } } as const,
       { meters: { lines: isOwedSince } },
@@ -94,7 +88,7 @@ export const quietUntil = (lines: ReadonlyArray<Spared | null>): CalendarDate.Ca
 /**
  * What is true of a service that runs and is suspended for what it is late with since so many days, or for an add-on
  * without which it does not run. Whom staff have exempted is not among them, nor, on the day itself, what they spare
- * until a later one, nor that for which money is waited for, nor who was not reached.
+ * until a later one, nor that whose invoice is on hold, nor who was not reached.
  */
 export const suspendedAfter = (
   days: number,
@@ -107,7 +101,7 @@ export const suspendedAfter = (
     status: { in: [...BilledServiceStatus.literals] },
     overdueExempt: false,
     AND: [
-      unpaidFor(days, today, isToday ? unawaited(released) : open),
+      unpaidFor(days, today, isToday ? unheld(released) : open),
       ...(isToday ? [{ OR: [{ spareUntil: { isNull: true } } as const, { spareUntil: { lt: today } }] }] : []),
     ],
   };

@@ -52,6 +52,7 @@ export const letters: LetterWords = {
     InvoiceReminder: "Rappel : facture {{invoice}}, {{balance}}, échéance le {{dueOn}}",
     InvoiceOverdue: "Facture {{invoice}}, {{balance}}, {{daysLate}} de retard",
     SuspensionMoved: "Facture {{invoice}}, suspension désormais le {{suspendOn}}",
+    InvoiceHeld: "Facture {{invoice}}, {{event}}",
     InvoicePaid: "Facture {{invoice}}, {{total}}, payée",
     PaymentPending: "{{invoice}}, {{balance}}, paiement en cours",
     PaymentFailed: "{{invoice}}, {{balance}}, échec du paiement",

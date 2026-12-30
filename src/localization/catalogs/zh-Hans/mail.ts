@@ -118,6 +118,11 @@ export const mail: Messages["mail"] = {
     let_in: "由其他设备批准的登录，未经第二步验证",
   },
   onceArrived: "到账后即为您开通。",
+  respite: {
+    Later: (day) => `到期日改为 ${day}`,
+    Payment: (day) => `等待到账，截至 ${day}`,
+    Collections: () => "已委托催收",
+  },
   withoutPassword: "该账户没有密码。登录时，可让系统向此地址发送验证码。",
   disputeOutcome: {
     won: "争议结果对您有利，款项归您所有。",

@@ -1202,8 +1202,7 @@ difference: what arrives in your bank account, and its gain or loss of exchange,
 
 A bank debit or a transfer is under way for days. Stripe, PayPal, Mollie and GoCardless tell wsctl when one begins, and
 the invoice then shows **Payment under way** for at most 14 days, or as many as **Wait for a payment under way** in **Settings →
-Billing flow** says. For a payment that only you know of, staff open the
-invoice, choose **Await payment** and the day until which they wait for it. A customer who pays by bank transfer
+Billing flow** says. For a payment that only you know of, staff [put the invoice on hold](#invoices-on-hold). A customer who pays by bank transfer
 can announce the transfer: the invoice then shows **Awaiting transfer**, and wsctl waits as many days as **Wait for announced
 transfers** in **Settings → Invoices** says, seven at first, and never shorter than until the invoice is due. If that is empty, customers cannot announce any. Announcing it once more does not make
 the wait longer, and as long as nothing has arrived they can take it back. In the meantime
@@ -1290,10 +1289,8 @@ Tick some invoices to do something to all of them. A bar at the lower edge has t
 | **One payment for several invoices** | unpaid, of one customer    | Leads to the form that makes a [link](#when-somebody-else-pays) for them |
 | **Suspend services**                 | overdue, for a service     | Their late services are suspended now, and customers are told            |
 | **Send again**                       | unpaid or paid             | Each customer gets the mail about the invoice, or the receipt, again     |
-| **Extend due date**                  | unpaid                     | All get the same later day                                               |
-| **Await payment**                    | unpaid                     | All wait until the same day                                              |
+| **Put on hold**                      | unpaid                     | As [below](#invoices-on-hold), with the same day for all                 |
 | **Assign**                           | overdue                    | A colleague looks after them, or nobody does any more                    |
-| **Hand over to collection**          | unpaid and not on hold     | As [below](#debts-that-somebody-else-collects)                           |
 | **Cancel invoices**                  | drafts or unpaid           | With one reason for all of them                                          |
 | **Merge invoices**                   | unpaid, of one customer    | As [with others](#copies-parts-and-one-for-several)                      |
 | **Open as PDF**                      | all that have a number     | One file with all of them                                                |
@@ -1336,11 +1333,24 @@ before. wsctl finds them out by doing all of it and taking it back again, so the
 changes meanwhile. An invoice that is paid, on its way or in collection cannot be reminded of, and neither can one that the
 customer objects to or whose charge they have postponed.
 
-### Debts that somebody else collects
+### Invoices on hold
 
-**Hand over to collection** takes an invoice out of the automatic work: it is not reminded of, not charged and gets no late
-fee. Services that it is for are still suspended and deleted. The customer sees that it is in collection and can still pay
-it, and staff find all such invoices under **On hold**.
+**Put on hold** leaves an unpaid invoice alone. Meanwhile it is not reminded of, not charged and gets no late fee, and
+nothing that it is for is suspended or deleted. There are three kinds:
+
+| Type                | Until when                                            | What changes on the invoice              |
+| ------------------- | ----------------------------------------------------- | ---------------------------------------- |
+| **Later due date**  | The new day, from which reminders and notices restart | Only the day until which it can be paid  |
+| **Awaited payment** | The day by which the money should have arrived        | Nothing. After that day, all goes on     |
+| **Collection**      | No end, until you choose **Recall from collection**   | Nothing. The customer can still pay here |
+
+You can name the ticket in which this was agreed, which then links to the invoice and back. An internal note is kept
+as a [note](operating.md#notes) about the invoice. With **Send email to** the customer hears of it as well: the new day, the
+day until which you wait, or that somebody else collects the debt. Before you press the button, the form says on which day
+reminders and charges go on, and to which day each suspension moves.
+
+What was suspended before stays suspended. A payment that a provider has told of cannot be replaced by another hold before
+it has arrived or failed. Staff find all that is on hold under **On hold**.
 
 ### Late fee
 
@@ -1364,8 +1374,9 @@ that somebody wanted to buy. These stay:
 
 A service is suspended when
 
-- its **Next due date** was at least so many days ago as **Suspend unpaid services** says,
-- the customer was invoiced for that time and has not paid, nor is a payment under way, and
+- its **Next due date** and the due date of the invoice for that time were both at least so many days ago as **Suspend unpaid
+  services** says,
+- that invoice is neither paid nor [on hold](#invoices-on-hold), and
 - neither the customer nor the group is marked as **No suspension when overdue**, nor the service as **Never suspend for
   non-payment**, or with a day until which it is not suspended.
 
@@ -1884,8 +1895,8 @@ You change what has to be different, and wsctl issues a new invoice with the nex
 of today, takes the old one back with a credit note, and pays the new one with what was paid for the old one. Services,
 orders and quotes belong to the new one from then on.
 
-Only the day until which an invoice can be paid is yours to change without a document: **Extend due date** sets a later
-one. The invoice keeps the day that it says, and reminders, late fees and suspension go by the later one.
+Only the day until which an invoice can be paid is yours to change without a document: **Put on hold** with **Later due
+date** sets a later one. The invoice keeps the day that it says, and reminders, late fees and suspension go by the later one.
 
 ### When a customer objects
 

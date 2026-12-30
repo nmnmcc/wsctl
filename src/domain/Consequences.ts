@@ -47,6 +47,8 @@ export const Consequence = Schema.TaggedUnion({
   Customer: { name: Schema.String, email: Email },
   /** A service is billed from a day on, first with so much. */
   Renewal: { service: ServiceName, day: CalendarDate, of: Money },
+  /** The next day on which customers are reminded of an invoice, or charged for it. Without a day neither happens. */
+  Pursuit: { from: Schema.NullOr(CalendarDate) },
   /** A service is suspended on another day than before if nobody pays. Without a day it goes on. */
   Suspension: { service: ServiceName, from: Schema.NullOr(CalendarDate), to: Schema.NullOr(CalendarDate) },
 });

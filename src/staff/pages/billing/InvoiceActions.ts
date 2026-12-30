@@ -34,11 +34,6 @@ class ResendInvoice extends UiHttpApi.CommandService<ResendInvoice>()("staff/Res
   group: "staffBilling",
   endpoint: "resendInvoice",
 }) {}
-class HoldInvoice extends UiHttpApi.CommandService<HoldInvoice>()("staff/HoldInvoice", {
-  ...commands,
-  group: "staffBilling",
-  endpoint: "holdInvoice",
-}) {}
 class ReleaseInvoice extends UiHttpApi.CommandService<ReleaseInvoice>()("staff/ReleaseInvoice", {
   ...commands,
   group: "staffBilling",
@@ -70,10 +65,6 @@ const Deeds = More.make("InvoiceDeeds", Subject, {
     args: ({ id }: typeof Subject.Type) => ({ params: { id }, payload: { announce: false } }),
   }),
   resend: More.doing({ command: ResendInvoice, args: about }),
-  collect: More.doing({
-    command: HoldInvoice,
-    args: ({ id }: typeof Subject.Type) => ({ params: { id }, payload: { _tag: "Collections" as const } }),
-  }),
   release: More.doing({ command: ReleaseInvoice, args: about }),
   copy: More.doing({
     command: CopyInvoice,
@@ -117,7 +108,7 @@ export const InvoiceActions = Html.component({
       const { texts, visit, words } = h.reads;
       const { messages, today } = words;
       const { common } = messages;
-      const { collecting, corrections, invoice: own, pdf, reminder } = texts.billing;
+      const { collecting, corrections, holding, invoice: own, pdf, reminder } = texts.billing;
       const { customer, dueOn, einvoice, hold, id, isProforma, lines, status, ways } = h.props;
       const { combine, correct, collect } = own.groups;
       const params = { id };
@@ -142,7 +133,7 @@ export const InvoiceActions = Html.component({
         success: own.resent,
       };
       const editing = opening("edit", common.edit, "edit", correct);
-      const deferring = opening("defer", own.defer, "schedule", collect);
+      const putting = opening("hold", holding.title, "schedule", collect);
       const releasing: More.Entry = {
         name: "release",
         label: waitsUntil(hold) === null ? own.collectNoMore : own.awaitNoMore,
@@ -163,7 +154,7 @@ export const InvoiceActions = Html.component({
           ways !== null && recording,
           hold !== null && releasing,
           isOverdue ? reminding : resending,
-          hold === null && isOverdue ? deferring : file,
+          hold === null && isOverdue ? putting : file,
         ];
       };
       const changes: ReadonlyArray<More.Entry | false> = [
@@ -183,17 +174,8 @@ export const InvoiceActions = Html.component({
           doubt: { question: own.remove, consequence: own.removeConsequence },
         },
         reminding,
-        isUnpaid && deferring,
+        isUnpaid && putting,
         (isDraft || isUnpaid) && opening("way", common.payMethods.chooseWay, "payment", collect),
-        isUnpaid && hold === null && opening("await", own.await, "schedule", collect),
-        isUnpaid &&
-          hold === null && {
-            name: "collect",
-            label: own.collect,
-            icon: "shield",
-            group: collect,
-            doubt: { question: own.collect, consequence: own.collectConsequence },
-          },
         hold !== null && releasing,
         isUnpaid &&
           hold === null && {
@@ -260,7 +242,6 @@ export const InvoiceActions = Html.component({
       WatchRecord.layer,
       IssueInvoice.layer,
       ResendInvoice.layer,
-      HoldInvoice.layer,
       ReleaseInvoice.layer,
       CopyInvoice.layer,
       RemoveDraft.layer,

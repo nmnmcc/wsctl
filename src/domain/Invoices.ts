@@ -520,10 +520,6 @@ export const DueInvoicing = Schema.Struct({
 });
 export type DueInvoicing = typeof DueInvoicing.Type;
 
-/** A later day until which an invoice can be paid. */
-export const Deferral = Schema.Struct({ due: CalendarDate });
-export type Deferral = typeof Deferral.Type;
-
 /** How an invoice is to be paid, which decides who is charged. Without a way, as the customer likes. */
 export const WayChoice = Schema.Struct({ gateway: Schema.NullOr(GatewayName) });
 export type WayChoice = typeof WayChoice.Type;

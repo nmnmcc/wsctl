@@ -43,7 +43,7 @@ import { Debtor, DebtorFilter, DebtorOrder, Reminder } from "../Debtors.ts";
 import { Answer, DisputeCounts, DisputeCountsFilter, DisputeEntry, DisputeFilter, DisputeOrder } from "../Disputes.ts";
 import { DisputeView } from "../DisputeView.ts";
 import { Forbidden, NotFound, Refused, TooMany } from "../Errors.ts";
-import { HoldInput } from "../Hold.ts";
+import { Holding } from "../Hold.ts";
 import {
   ActivityId,
   BillableId,
@@ -57,7 +57,6 @@ import {
 } from "../Ids.ts";
 import { InvoiceCourse } from "../InvoiceCourse.ts";
 import {
-  Deferral,
   DueInvoicing,
   InvoiceEdit,
   InvoiceInput,
@@ -374,23 +373,12 @@ export class StaffBillingApi extends HttpApiGroup.make("staffBilling")
       success: HttpApiSchema.StreamUint8Array({ contentType: "text/csv" }),
       error,
     }),
-    /** Gives the customer more time to pay. */
-    HttpApiEndpoint.put("deferInvoice", "/invoices/:id/due-day", {
-      params: invoice,
-      payload: Deferral,
-      error,
-    }).annotate(NeedsOfStaff, "billing.change"),
     /** Chooses the payment provider through which the invoice is paid and charged. */
     HttpApiEndpoint.put("chooseWay", "/invoices/:id/way", { params: invoice, payload: WayChoice, error }).annotate(
       NeedsOfStaff,
       "billing.change",
     ),
-    /** Leaves an unpaid invoice alone: it is not reminded of, charged or fined. */
-    HttpApiEndpoint.put("holdInvoice", "/invoices/:id/hold", { params: invoice, payload: HoldInput, error }).annotate(
-      NeedsOfStaff,
-      "billing.change",
-    ),
-    /** Lets reminders and fees go on for an invoice that was held. */
+    /** Lets reminders, charges, fees and suspensions go on for an invoice that was on hold. */
     HttpApiEndpoint.delete("releaseInvoice", "/invoices/:id/hold", { params: invoice, error }).annotate(
       NeedsOfStaff,
       "billing.delete",
@@ -418,15 +406,19 @@ export class StaffBillingApi extends HttpApiGroup.make("staffBilling")
       payload: Schema.Struct({ invoices }),
       ...several,
     }).annotate(NeedsOfStaff, "billing.change"),
-    /** Gives more time to pay several invoices. */
-    HttpApiEndpoint.post("deferSeveral", "/invoice-deferrals", {
-      payload: Schema.Struct({ invoices, ...Deferral.fields }),
+    /**
+     * Leaves unpaid invoices alone: up to a later due day, up to the day by which a payment should have arrived, or for as
+     * long as somebody else collects them. Meanwhile there are no reminders, charges or late fees, and nothing is suspended.
+     */
+    HttpApiEndpoint.post("hold", "/invoice-holds", {
+      payload: Schema.Struct({ invoices, ...Holding.fields }),
       ...several,
     }).annotate(NeedsOfStaff, "billing.change"),
-    /** Notes for several invoices that their payment is under way, or that they were handed over to collection. */
-    HttpApiEndpoint.post("holdSeveral", "/invoice-holds", {
-      payload: Schema.Struct({ invoices, hold: HoldInput }),
-      ...several,
+    /** Holds nothing. It says what that would bring with it. */
+    HttpApiEndpoint.post("foreseeHold", "/invoice-holds/consequences", {
+      payload: Schema.Struct({ invoices, ...Holding.fields }),
+      success: Consequences,
+      error,
     }).annotate(NeedsOfStaff, "billing.change"),
     /**
      * Charges several invoices now with the payment methods that their customers keep for that, as on the day on which

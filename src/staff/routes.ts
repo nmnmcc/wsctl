@@ -545,7 +545,7 @@ export const StaffRoute = Route.union({
       /** Those that are overdue stand below their customers. */
       group: Schema.optionalKey(Schema.Literal("customer")),
       /** The form about those that are chosen, which is open in front of the list. */
-      form: Schema.optionalKey(Schema.Literals(["remind", "defer", "await", "assign", "cancel"])),
+      form: Schema.optionalKey(Schema.Literals(["remind", "hold", "assign", "cancel"])),
       saving,
     },
   }),
@@ -586,9 +586,8 @@ export const StaffRoute = Route.union({
           "collect",
           "payment",
           "cancel",
-          "defer",
+          "hold",
           "way",
-          "await",
           "remind",
           "credit",
           "debit",
