@@ -27,7 +27,6 @@ import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { Charged, methodName } from "./Charged.ts";
-import { InvoiceViews } from "./InvoiceViews.ts";
 import { GetOwed, nextOf } from "./Owed.ts";
 import { PayInvoices } from "./PayInvoices.ts";
 import { ListScheduled, ScheduledTable } from "./Scheduled.ts";
@@ -132,7 +131,6 @@ export const Invoices = Html.component({
                 }),
               ],
             }),
-            InvoiceViews(h, texts, "Invoices"),
             Option.getOrNull(figures),
             Filter(
               h,

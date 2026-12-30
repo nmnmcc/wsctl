@@ -4,7 +4,7 @@ export const frame: CustomerTexts["frame"] = {
   history: "记录",
   areas: {
     products: "产品",
-    billing: "账单",
+    billing: "账务",
     support: "支持",
     account: "账户",
   },

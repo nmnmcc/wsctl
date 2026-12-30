@@ -4,7 +4,7 @@ export const frame: CustomerTexts["frame"] = {
   history: "Verlauf",
   areas: {
     products: "Produkte",
-    billing: "Rechnungen",
+    billing: "Abrechnung",
     support: "Support",
     account: "Konto",
   },
