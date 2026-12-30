@@ -181,6 +181,7 @@ const Known = Schema.Union([
   Schema.Struct({ id: Schema.Literal("effect/schema/isGreaterThan"), payload: Schema.Unknown }),
   Schema.Struct({ id: Schema.Literal("effect/schema/isInt"), payload: Schema.Unknown }),
   Schema.Struct({ id: Schema.Literal("effect/schema/isFinite"), payload: Schema.Unknown }),
+  Schema.Struct({ id: Schema.Literal("effect/schema/isStringFinite"), payload: Schema.Unknown }),
   Schema.Struct({ id: Schema.Literal("effect/schema/isUnique"), payload: Schema.Unknown }),
 ]);
 
@@ -203,6 +204,7 @@ export const ofCheck = ({ annotations }: SchemaAST.Filter<unknown>): Option.Opti
           "effect/schema/isGreaterThan": () => ({ _tag: "NotPositive" }),
           "effect/schema/isFinite": () => ({ _tag: "NotWhole" }),
           "effect/schema/isInt": () => ({ _tag: "NotWhole" }),
+          "effect/schema/isStringFinite": () => notNumber,
           "effect/schema/isUnique": () => ({ _tag: "Misshapen", shape: "unique" }),
         }),
       ),

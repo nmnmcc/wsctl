@@ -1,5 +1,5 @@
 /** What the staff have to do: what they write down themselves, and what wsctl cannot do about domains. */
-import { and, eq, inArray, isNull, notInArray, or, sql, type SQL, type SQLWrapper } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, isNull, lte, notInArray, or, sql, type SQL, type SQLWrapper } from "drizzle-orm";
 import { Array, Effect, HashMap, Option, Predicate, Struct } from "effect";
 
 import { addDays } from "#domain/CalendarDate";
@@ -24,6 +24,7 @@ import {
 import { Actor, adminId } from "./Actor.ts";
 import * as Colleagues from "./Colleagues.ts";
 import { Database, Writer } from "./database/Database.ts";
+import { narrowed } from "./database/Narrowed.ts";
 import * as tables from "./database/schema/index.ts";
 import { after, given, matching, searchable } from "./database/Search.ts";
 import * as Described from "./Described.ts";
@@ -133,15 +134,22 @@ const askedFor = Effect.fnUntraced(function* (filter: Omit<TodoFilter, "before">
       { RAW: (todo: typeof todos) => given(isSeen(todo)) },
       { RAW: (todo: typeof todos) => given(about === undefined ? undefined : isAbout(todo.about, about)) },
       { RAW: (todo: typeof todos) => given(matching(search, searchable.todo(todo))) },
-      assignee === undefined
-        ? {}
-        : assignee === "nobody"
-          ? { assigneeId: nothing }
-          : assignee === "mine"
-            ? { OR: [{ assigneeId: nothing }, { RAW: (todo: typeof todos) => given(isOf(todo, me)) }] }
-            : { RAW: (todo: typeof todos) => given(isOf(todo, assignee)) },
-      due === undefined ? {} : { dueOn: { lte: addDays(today, reach[due]) } },
-      source === undefined ? {} : { work: source === "system" ? something : nothing },
+      {
+        RAW: (todo: typeof todos) =>
+          given(
+            and(
+              narrowed(assignee, (one) =>
+                one === "nobody"
+                  ? isNull(todo.assigneeId)
+                  : one === "mine"
+                    ? or(isNull(todo.assigneeId), isOf(todo, me))
+                    : isOf(todo, one),
+              ),
+              narrowed(due, (one) => lte(todo.dueOn, addDays(today, reach[one]))),
+              narrowed(source, (one) => (one === "system" ? isNotNull(todo.work) : isNull(todo.work))),
+            ),
+          ),
+      },
     ],
   };
 });

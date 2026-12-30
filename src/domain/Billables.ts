@@ -2,6 +2,7 @@
 import { Schema } from "effect";
 
 import { Buyer } from "./Accounts.ts";
+import { orAllBut } from "./AllBut.ts";
 import * as Amount from "./Amount.ts";
 import * as CalendarDate from "./CalendarDate.ts";
 import * as Cycle from "./Cycle.ts";
@@ -178,10 +179,10 @@ export const BillableSumsFilter = Schema.Struct({
   ticketId: Schema.optionalKey(TicketId),
   /** Only the time and the price of this project. */
   projectId: Schema.optionalKey(ProjectId),
-  invoicing: Schema.optionalKey(Schema.Literals(["NextInvoice", "On", "Every"])),
+  invoicing: Schema.optionalKey(orAllBut(Schema.Literals(["NextInvoice", "On", "Every"]))),
   /** Only what this administrator noted, or nobody of the staff. */
-  recorder: Schema.optionalKey(Schema.Union([Schema.Literal("system"), AdminId])),
-  currency: Schema.optionalKey(CurrencyCode),
+  recorder: Schema.optionalKey(orAllBut(Schema.Union([Schema.Literal("system"), AdminId]))),
+  currency: Schema.optionalKey(orAllBut(CurrencyCode)),
 });
 export type BillableSumsFilter = typeof BillableSumsFilter.Type;
 

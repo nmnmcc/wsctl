@@ -17,6 +17,7 @@ import type { CorrectionKind, InvoiceStatus } from "#domain/Vocabulary";
 
 import { changeOf } from "./Corrections.ts";
 import { Database } from "./database/Database.ts";
+import { narrowed } from "./database/Narrowed.ts";
 import * as tables from "./database/schema/index.ts";
 import { after, containing } from "./database/Search.ts";
 import { ofCustomer, ofInvoice } from "./Reference.ts";
@@ -29,15 +30,11 @@ const yearOf = sql<string>`to_char(${corrections.issuedOn}, 'YYYY')`;
 const meant = ({ currency, customerId, issuer, kind, search, year }: StaffCorrectionSelection) => {
   const like = search === undefined || search === "" ? undefined : containing(search);
   return and(
-    kind === undefined ? undefined : eq(corrections.kind, kind),
+    narrowed(kind, (one) => eq(corrections.kind, one)),
     customerId === undefined ? undefined : eq(invoices.customerId, customerId),
-    currency === undefined ? undefined : eq(customers.currency, currency),
-    year === undefined ? undefined : eq(yearOf, year),
-    issuer === undefined
-      ? undefined
-      : issuer === "system"
-        ? sql`${corrections.adminId} is null`
-        : eq(corrections.adminId, issuer),
+    narrowed(currency, (one) => eq(customers.currency, one)),
+    narrowed(year, (one) => eq(yearOf, one)),
+    narrowed(issuer, (one) => (one === "system" ? sql`${corrections.adminId} is null` : eq(corrections.adminId, one))),
     like === undefined
       ? undefined
       : or(

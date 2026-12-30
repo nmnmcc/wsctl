@@ -31,6 +31,7 @@ import * as Announcements from "./Announcements.ts";
 import * as Colleagues from "./Colleagues.ts";
 import * as Compensations from "./Compensations.ts";
 import { Database, Writer } from "./database/Database.ts";
+import { narrowed } from "./database/Narrowed.ts";
 import { isAfter } from "./database/Paging.ts";
 import { emailLogs, issueSummaries, issueUpdates, networkIssues } from "./database/schema/index.ts";
 import { given, inAnyLanguage, matching, naming, within } from "./database/Search.ts";
@@ -251,8 +252,8 @@ const isMeant = ({ from: earliest, kind, search, serverId, stage, until }: Omit<
     ({ now, settings }) =>
       (issue: typeof networkIssues) =>
         and(
-          kind === undefined ? undefined : eq(issue.kind, kind),
-          serverId === undefined ? undefined : eq(issue.serverId, serverId),
+          narrowed(kind, (one) => eq(issue.kind, one)),
+          narrowed(serverId, (one) => eq(issue.serverId, one)),
           stage === undefined ? undefined : eq(stageOf(issue, now), stage),
           matching(search, inAnyLanguage(issue.title)),
           earliest === undefined && until === undefined

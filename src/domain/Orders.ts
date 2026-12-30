@@ -2,6 +2,7 @@
 import { Schema, Struct } from "effect";
 
 import { FirstAccount } from "./Accounts.ts";
+import { orAllBut } from "./AllBut.ts";
 import { Amount } from "./Amount.ts";
 import { OrderAssessment } from "./Assessments.ts";
 import { CalendarDate } from "./CalendarDate.ts";
@@ -616,12 +617,12 @@ export const OrderCountsFilter = Schema.Struct({
   /** Part of a number, of a customer's name or address, or of a domain in it. */
   search: Schema.optionalKey(OptionalLine),
   customerId: Schema.optionalKey(CustomerId),
-  labelId: Schema.optionalKey(OrderLabelId),
+  labelId: Schema.optionalKey(orAllBut(OrderLabelId)),
   /** Only what was asked for in this ticket. */
   ticketId: Schema.optionalKey(TicketId),
   /** Only those that used this promotion. */
   promotionId: Schema.optionalKey(PromotionId),
-  payment: Schema.optionalKey(PaymentState),
+  payment: Schema.optionalKey(orAllBut(PaymentState)),
   /** Only what customers have placed from there. */
   network: Schema.optionalKey(Network),
   /** The first and the last day on which it was placed. */
@@ -631,7 +632,7 @@ export const OrderCountsFilter = Schema.Struct({
 export type OrderCountsFilter = typeof OrderCountsFilter.Type;
 
 export const StaffOrderFilter = Schema.Struct({
-  status: Schema.optionalKey(OrderState),
+  status: Schema.optionalKey(orAllBut(OrderState)),
   ...OrderCountsFilter.fields,
   ...OrderSequence.fields,
 });

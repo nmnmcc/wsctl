@@ -19,6 +19,7 @@ import {
 import { OrderStatus } from "#domain/Vocabulary";
 
 import { Database, Writer } from "./database/Database.ts";
+import { narrowed } from "./database/Narrowed.ts";
 import { orders, products, promotionGroups, promotionProducts, promotions } from "./database/schema/index.ts";
 import { matching, searchable } from "./database/Search.ts";
 import { asked, audit, first, known, Office } from "./Operation.ts";
@@ -63,22 +64,22 @@ const meant = Effect.fnUntraced(function* ({ kind, product, search }: PromotionC
     .where(eq(promotionProducts.promotionId, promotions.id));
   return and(
     matching(search, searchable.promotion(promotions)),
-    kind === undefined ? undefined : eq(sql`${promotions.discount} ->> '_tag'`, kind),
-    product === undefined
-      ? undefined
-      : and(
-          isNull(promotions.domains),
-          or(
-            notExists(named),
-            inArray(
-              promotions.id,
-              read
-                .select({ id: promotionProducts.promotionId })
-                .from(promotionProducts)
-                .where(eq(promotionProducts.productId, product)),
-            ),
+    narrowed(kind, (one) => eq(sql`${promotions.discount} ->> '_tag'`, one)),
+    narrowed(product, (one) =>
+      and(
+        isNull(promotions.domains),
+        or(
+          notExists(named),
+          inArray(
+            promotions.id,
+            read
+              .select({ id: promotionProducts.promotionId })
+              .from(promotionProducts)
+              .where(eq(promotionProducts.productId, one)),
           ),
         ),
+      ),
+    ),
   );
 });
 

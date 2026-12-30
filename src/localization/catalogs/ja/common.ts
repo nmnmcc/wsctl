@@ -210,6 +210,7 @@ export const common: Common = {
   any: "すべて",
   clear: "消去",
   clearAll: "絞り込みを解除",
+  allBut: (what) => `「${what}」以外`,
   filter: "絞り込み",
   order: {
     label: "並べ替え",

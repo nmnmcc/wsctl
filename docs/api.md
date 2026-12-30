@@ -247,7 +247,8 @@ answer `next` in place of `isLast`, which is `null` at the end, and otherwise th
 That text names the order as well.
 
 Entries that are added meanwhile do not shift the pages. Most lists have filters, such as `?status=unpaid` for invoices and
-`?search=` for customers.
+`?search=` for customers. A `-` before a value asks for all others: `?status=-closed` has the customers whose account is not
+closed. [The reference](https://nmnmcc.github.io/wsctl/docs/api/reference/) says of which filters that is true.
 
 `/api/staff/search?q=lovelace` looks in everything at once: customers, contacts, services, domains, invoices, orders, quotes,
 tickets, projects, servers, payments, disputes, cards and errors of wsctl. It answers with the best of each kind, and only with kinds that the key may see. Every word has

@@ -1,7 +1,8 @@
 /** The services of all customers, as staff look for them: where each of them is, and what comes of it next. */
-import { and, inArray, or, sql } from "drizzle-orm";
+import { and, eq, inArray, or, sql } from "drizzle-orm";
 import { Array, Effect, HashMap, HashSet, Option, Order } from "effect";
 
+import { isAllBut } from "#domain/AllBut";
 import * as CalendarDate from "#domain/CalendarDate";
 import type { ServiceId } from "#domain/Ids";
 import { pageOf, size } from "#domain/Page";
@@ -16,6 +17,7 @@ import { isLiveService, isRunningService, LiveServiceStatus } from "#domain/Voca
 
 import * as Ahead from "./Ahead.ts";
 import { Database } from "./database/Database.ts";
+import { narrowed } from "./database/Narrowed.ts";
 import * as tables from "./database/schema/index.ts";
 import { after, given, matching, searchable } from "./database/Search.ts";
 import { isUnmade } from "./Failures.ts";
@@ -63,22 +65,27 @@ const meant = Effect.fnUntraced(function* (filter: ServiceSelection) {
   const office = yield* Office;
   const { customerId, cycle, orderId, productId, search, serverId, status } = filter;
   const theirs = matching(search, searchable.customer(customers));
+  const being = (state: ServiceState) =>
+    read.query.services.findMany({ where: inState(state, office), columns: { id: true } });
   const condition: ServiceCondition = {
     customerId: given(customerId),
-    cycle: given(cycle),
     orderId: given(orderId),
-    productId: given(productId),
-    serverId: given(serverId),
     RAW: (service) =>
       given(
-        theirs === undefined
-          ? undefined
-          : or(
-              matching(search, searchable.service(service)),
-              sql`${service.customerId} in ${read.select({ id: customers.id }).from(customers).where(theirs)}`,
-            ),
+        and(
+          narrowed(cycle, (one) => eq(service.cycle, one)),
+          narrowed(productId, (one) => eq(service.productId, one)),
+          narrowed(serverId, (one) => eq(service.serverId, one)),
+          isAllBut(status) ? sql`${service.id} not in (${being(status.allBut)})` : undefined,
+          theirs === undefined
+            ? undefined
+            : or(
+                matching(search, searchable.service(service)),
+                sql`${service.customerId} in ${read.select({ id: customers.id }).from(customers).where(theirs)}`,
+              ),
+        ),
       ),
-    AND: given(status === undefined ? undefined : [inState(status, office)]),
+    AND: given(status === undefined || isAllBut(status) ? undefined : [inState(status, office)]),
   };
   return condition;
 });

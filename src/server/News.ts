@@ -12,6 +12,7 @@ import { type MailingKind, needsConsent } from "#domain/Message";
 import { OpenCustomerStatus } from "#domain/Vocabulary";
 
 import { Writer } from "./database/Database.ts";
+import { narrowed } from "./database/Narrowed.ts";
 import * as tables from "./database/schema/index.ts";
 import { joined, matching } from "./database/Search.ts";
 import { Office } from "./Operation.ts";
@@ -58,6 +59,6 @@ export const isSought = (
 ): SQL =>
   and(
     matching(search, joined(mail.name, sql`${mail.draft}::text`)),
-    kind === undefined ? undefined : eq(mail.kind, kind),
-    author === undefined ? undefined : eq(mail.adminId, author),
+    narrowed(kind, (one) => eq(mail.kind, one)),
+    narrowed(author, (one) => eq(mail.adminId, one)),
   ) ?? sql`true`;

@@ -4,6 +4,7 @@
  */
 import { Array, Schema, SchemaIssue, String, Struct } from "effect";
 
+import { orAllBut } from "./AllBut.ts";
 import { CalendarDate } from "./CalendarDate.ts";
 import { CustomerId, DisputeId, InvoiceId } from "./Ids.ts";
 import { GatewayName } from "./Modules.ts";
@@ -134,11 +135,11 @@ export const DisputeOrder = ordering({
 export const DisputeSelection = Schema.Struct({
   /** Part of what the provider calls it, of the number of an invoice, or of what the customer is called. */
   search: Schema.optionalKey(OptionalLine),
-  state: Schema.optionalKey(DisputeState),
+  state: Schema.optionalKey(orAllBut(DisputeState)),
   /** Only those with this reason. */
-  cause: Schema.optionalKey(DisputeCause),
+  cause: Schema.optionalKey(orAllBut(DisputeCause)),
   /** Only those at this payment provider. */
-  gateway: Schema.optionalKey(GatewayName),
+  gateway: Schema.optionalKey(orAllBut(GatewayName)),
   /** The days on which they were opened, both included. */
   from: Schema.optionalKey(CalendarDate),
   until: Schema.optionalKey(CalendarDate),

@@ -2,6 +2,7 @@
 import { Array, Schema, SchemaIssue, Struct } from "effect";
 
 import { Address, addressIn, Whereabouts } from "./Address.ts";
+import { orAllBut } from "./AllBut.ts";
 import { Amount } from "./Amount.ts";
 import { CalendarDate } from "./CalendarDate.ts";
 import { Cart } from "./Cart.ts";
@@ -399,27 +400,27 @@ const described = {
    * server.
    */
   search: Schema.optionalKey(OptionalLine),
-  groupId: Schema.optionalKey(CustomerGroupId),
-  country: Schema.optionalKey(CountryCode),
+  groupId: Schema.optionalKey(orAllBut(CustomerGroupId)),
+  country: Schema.optionalKey(orAllBut(CountryCode)),
   /** Those with a service of the product that runs. */
-  productId: Schema.optionalKey(ProductId),
+  productId: Schema.optionalKey(orAllBut(ProductId)),
   /** Those with a service or a domain that costs something again within so many days. */
-  dueWithin: Schema.optionalKey(someDays),
+  dueWithin: Schema.optionalKey(orAllBut(someDays)),
   /** Those with a domain that is not renewed by itself. */
-  renewal: Schema.optionalKey(Schema.Literal("off")),
+  renewal: Schema.optionalKey(orAllBut(Schema.Literal("off"))),
   /** Those with whom this is agreed, for themselves or for their group. */
-  term: Schema.optionalKey(Term),
+  term: Schema.optionalKey(orAllBut(Term)),
 };
 
 /** Nobody is found by what whoever asks may not see: what is owed by those who see no billing, or services and domains. */
 export const CustomerFilter = Schema.Struct({
   ...described,
   /** `open` stands for all that are not closed. */
-  status: Schema.optionalKey(Schema.Literals([...CustomerStatus.literals, "open"])),
+  status: Schema.optionalKey(orAllBut(Schema.Literals([...CustomerStatus.literals, "open"]))),
   /** Those who have something to pay, or only those who should have paid by now. */
-  owing: Schema.optionalKey(Schema.Literals(["any", "overdue"])),
+  owing: Schema.optionalKey(orAllBut(Schema.Literals(["any", "overdue"]))),
   /** Those who became customers within so many days. */
-  joinedWithin: Schema.optionalKey(someDays),
+  joinedWithin: Schema.optionalKey(orAllBut(someDays)),
   ...CustomerOrder.fields,
 });
 export type CustomerFilter = typeof CustomerFilter.Type;

@@ -247,7 +247,8 @@ Programs have the same in the [API](api.md): `GET /api/staff/queue`, `GET /api/s
 
 **Save current view** beside the views of a list keeps it under a name as you have narrowed it down. What waits, to-dos, customers, people, orders,
 services, domains, invoices, payments, disputes, tickets, projects and their tasks, mailings, products, promotions, help articles, news and network issues have such views. In the form you give the view a name, change its conditions and add others, and
-see how many entries it has. The order of the list is kept as well. **Edit view** changes the one that is open.
+see how many entries it has. A condition says what something **is** or **is not**, and of a day before or after which it does not lie:
+**Status**, **is not**, **Closed** leaves out the closed accounts. The filter above the list then shows **All but “Closed”**. The order of the list is kept as well. **Edit view** changes the one that is open.
 
 A view is yours alone unless you may change settings: then you can also make one for everybody with a role, or for all staff. Everyone
 finds in it what their role may see, no more. **Mine and unassigned** means the work of whoever looks at it.

@@ -5,6 +5,7 @@
  */
 import { Schema, Struct } from "effect";
 
+import { orAllBut } from "./AllBut.ts";
 import { CalendarDate } from "./CalendarDate.ts";
 import { Rights } from "./ContactRights.ts";
 import { FirstKey, LinkToken } from "./Credentials.ts";
@@ -196,7 +197,7 @@ const described = {
   /** Part of a name or an address. */
   search: Schema.optionalKey(OptionalLine),
   /** Only those who can sign in with this. */
-  way: Schema.optionalKey(OwnWay),
+  way: Schema.optionalKey(orAllBut(OwnWay)),
   /** The days on which they signed in last, both included. */
   from: Schema.optionalKey(CalendarDate),
   until: Schema.optionalKey(CalendarDate),
@@ -206,7 +207,7 @@ const described = {
 export const UserSelection = Schema.Struct({
   ...described,
   /** Only those who show more than the password to sign in, or only those who do not. */
-  twoStep: Schema.optionalKey(Schema.Literals(["on", "off"])),
+  twoStep: Schema.optionalKey(orAllBut(Schema.Literals(["on", "off"]))),
   state: Schema.optionalKey(UserState),
 });
 export type UserSelection = typeof UserSelection.Type;

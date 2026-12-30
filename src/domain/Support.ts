@@ -14,6 +14,7 @@ import {
 } from "effect";
 
 import { Activity } from "./Activity.ts";
+import { orAllBut } from "./AllBut.ts";
 import { TicketPlanView } from "./Automation.ts";
 import { CalendarDate, Year } from "./CalendarDate.ts";
 import { Answers, AskedField, FieldKey, FilledField } from "./CustomFields.ts";
@@ -809,17 +810,19 @@ export const TicketFilter = Schema.Struct({
    * `pending` stands for every ticket that is not done, `waiting` for those where the next word is with the staff, and
    * `resting` for those where it is with whoever has asked.
    */
-  status: Schema.optionalKey(Schema.Union([Schema.Literals(["pending", "waiting", "resting"]), TicketStatusId])),
-  departmentId: Schema.optionalKey(DepartmentId),
+  status: Schema.optionalKey(
+    orAllBut(Schema.Union([Schema.Literals(["pending", "waiting", "resting"]), TicketStatusId])),
+  ),
+  departmentId: Schema.optionalKey(orAllBut(DepartmentId)),
   customerId: Schema.optionalKey(CustomerId),
   /** Who takes care of it, or `nobody`. */
-  assigneeId: Schema.optionalKey(Schema.Union([Schema.Literal("nobody"), AdminId])),
+  assigneeId: Schema.optionalKey(orAllBut(Schema.Union([Schema.Literal("nobody"), AdminId]))),
   /**
    * A network issue that can be why somebody asked: they did while it lasted, about a service on its server, or without
    * saying about which although they have one there.
    */
   issueId: Schema.optionalKey(NetworkIssueId),
-  tag: Schema.optionalKey(Tag),
+  tag: Schema.optionalKey(orAllBut(Tag)),
   order: Schema.optionalKey(TicketOrder),
   /** What a rule can ask of tickets as well, as JSON. */
   conditions: Schema.optionalKey(Schema.fromJsonString(ListConditions)),

@@ -347,7 +347,6 @@ export const support = {
     needing: { all: "All apply", any: "At least one applies" },
     everyOpen: "All open tickets",
     field: "Field",
-    operator: "Operator",
     value: "Value",
     unit: "Unit",
     addCondition: "New condition",
@@ -372,8 +371,6 @@ export const support = {
       Age: "Age",
     } satisfies Readonly<Record<TicketCondition["_tag"], string>>,
     /** Between what is compared and what it is compared with. */
-    is: { yes: "is", no: "is not" },
-    holds: { yes: "contains", no: "does not contain" },
     reaches: { yes: "≥", no: "<" },
     units: {
       minutes: "Minutes",

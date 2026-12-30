@@ -1,6 +1,7 @@
 /** A mail to many customers that is prepared, sent in portions, and can be stopped. */
 import { Duration, Effect, Schema } from "effect";
 
+import { orAllBut } from "./AllBut.ts";
 import { CustomerConditions } from "./Conditions.ts";
 import { AdminId, CampaignId, CustomerId, PromotionId } from "./Ids.ts";
 import { Language } from "./Language.ts";
@@ -111,9 +112,9 @@ export const stageOf: Readonly<Record<CampaignStage, ReadonlyArray<CampaignStatu
 export const MailingFilter = Schema.Struct({
   /** Part of its name or of its text. */
   search: Schema.optionalKey(Schema.String),
-  kind: Schema.optionalKey(MailingKind),
+  kind: Schema.optionalKey(orAllBut(MailingKind)),
   /** Who of the staff has written it. */
-  author: Schema.optionalKey(AdminId),
+  author: Schema.optionalKey(orAllBut(AdminId)),
 });
 export type MailingFilter = typeof MailingFilter.Type;
 

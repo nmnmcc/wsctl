@@ -2,6 +2,7 @@
 import { Array, Equal, Order, Schema, Struct } from "effect";
 
 import { DomainAction } from "./Activity.ts";
+import { orAllBut } from "./AllBut.ts";
 import { Price } from "./Amount.ts";
 import { addDays, addYears, CalendarDate, isBefore } from "./CalendarDate.ts";
 import { Nameservers, Years } from "./Cart.ts";
@@ -497,10 +498,10 @@ export const DomainSequence = ordering({
 export const DomainCountsFilter = Schema.Struct({
   /** Part of a name, in any script, or of what customers are found by. */
   search: Schema.optionalKey(OptionalLine),
-  registrar: Schema.optionalKey(RegistrarName),
-  extension: Schema.optionalKey(Extension),
+  registrar: Schema.optionalKey(orAllBut(RegistrarName)),
+  extension: Schema.optionalKey(orAllBut(Extension)),
   /** Whether they are renewed by themselves. */
-  renewal: Schema.optionalKey(Schema.Literals(["automatic", "manual"])),
+  renewal: Schema.optionalKey(orAllBut(Schema.Literals(["automatic", "manual"]))),
   /** Lost before this day unless someone does something: it has expired, or it is not renewed. */
   endsBefore: Schema.optionalKey(CalendarDate),
   customerId: Schema.optionalKey(CustomerId),
@@ -510,7 +511,7 @@ export type DomainCountsFilter = typeof DomainCountsFilter.Type;
 
 export const StaffDomainFilter = Schema.Struct({
   ...DomainCountsFilter.fields,
-  status: Schema.optionalKey(DomainStanding),
+  status: Schema.optionalKey(orAllBut(DomainStanding)),
   ...DomainSequence.fields,
 });
 export type StaffDomainFilter = typeof StaffDomainFilter.Type;

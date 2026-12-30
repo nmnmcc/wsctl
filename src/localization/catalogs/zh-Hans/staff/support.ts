@@ -307,7 +307,6 @@ export const support: StaffTexts["support"] = {
     needing: { all: "全部满足", any: "满足任一条" },
     everyOpen: "全部未关闭的工单",
     field: "字段",
-    operator: "运算符",
     value: "值",
     unit: "单位",
     addCondition: "新增条件",
@@ -331,8 +330,6 @@ export const support: StaffTexts["support"] = {
       Silence: "无人留言的时间",
       Age: "已提交时间",
     },
-    is: { yes: "是", no: "不是" },
-    holds: { yes: "包含", no: "不包含" },
     reaches: { yes: "≥", no: "<" },
     units: {
       minutes: "分钟",

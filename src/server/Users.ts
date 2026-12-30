@@ -28,6 +28,7 @@ import {
 
 import * as Credentials from "./Credentials.ts";
 import { Database, Writer } from "./database/Database.ts";
+import { narrowed } from "./database/Narrowed.ts";
 import * as tables from "./database/schema/index.ts";
 import { joined, matching, within } from "./database/Search.ts";
 import * as Erasure from "./Erasure.ts";
@@ -177,7 +178,7 @@ const meant = Effect.fnUntraced(function* ({ from, search, state, twoStep, until
   const inState = yield* states;
   return and(
     search === undefined || search === "" ? undefined : matching(search, joined(users.name, users.email)),
-    way === undefined ? undefined : has[way],
+    narrowed(way, (one) => has[one]),
     from === undefined && until === undefined
       ? undefined
       : within(users.lastLoginAt, {
@@ -185,7 +186,7 @@ const meant = Effect.fnUntraced(function* ({ from, search, state, twoStep, until
           ...(until === undefined ? {} : { until }),
           zone: DateTime.zoneToString(settings.timeZone),
         }),
-    twoStep === undefined ? undefined : twoStep === "on" ? Sessions.isTwoStep.user : not(Sessions.isTwoStep.user),
+    narrowed(twoStep, (one) => (one === "on" ? Sessions.isTwoStep.user : not(Sessions.isTwoStep.user))),
     state === undefined ? undefined : inState[state],
   );
 });

@@ -257,6 +257,15 @@ const referredBy = (part: unknown): Option.Option<string> =>
     ? Option.some(String.replace(shelf, "")(part.$ref))
     : Option.none();
 
+/** What a filter can be: something that is asked for, and often the same with a sign before it, which leaves that out. */
+const alternativesOf = (filter: unknown): ReadonlyArray<unknown> =>
+  Predicate.hasProperty(filter, "anyOf") && Array.isArray(filter.anyOf) ? filter.anyOf : [filter];
+
+const leavesOut = (alternative: unknown): boolean =>
+  Predicate.hasProperty(alternative, "pattern") &&
+  Predicate.isString(alternative.pattern) &&
+  String.startsWith("^-")(alternative.pattern);
+
 /** The name of an alternative that says itself which one it is, such as `Paid` of what a payment provider tells. */
 const tagOf = (schema: unknown): string | undefined => {
   const properties = Predicate.hasProperty(schema, "properties") ? schema.properties : undefined;
@@ -378,7 +387,10 @@ export const contract = Effect.fnUntraced(function* (server: { readonly url: str
       const words = said.ofCall(group.identifier, call);
       const filters = wordsOfQuery(
         `${group.identifier}.${endpoint.identifier}`,
-        Array.map(parameters, ({ name, schema }) => [name, Option.getOrUndefined(referredBy(schema))]),
+        Array.map(parameters, ({ name, schema }) => [
+          name,
+          Option.getOrUndefined(Array.findFirst(alternativesOf(schema), referredBy)),
+        ]),
         said.ofQuery(group.identifier, call),
         (label) => said.schemas[places[label] ?? ""],
       );
@@ -394,7 +406,12 @@ export const contract = Effect.fnUntraced(function* (server: { readonly url: str
           description: `${words} ${accessOf(endpoint, mergedAnnotations).words}`,
           parameters: [
             ...Array.map(parameters, (parameter) =>
-              parameter.in === "query" ? saying(parameter, filters[parameter.name]) : parameter,
+              parameter.in === "query"
+                ? saying(
+                    parameter,
+                    `${filters[parameter.name]}${Array.some(alternativesOf(parameter.schema), leavesOut) ? " With a `-` before it, all others." : ""}`,
+                  )
+                : parameter,
             ),
             ...(Iterable.some(endpoint.middlewares, ({ key }) => key === CustomerAccess.key) ? [ofAccount] : []),
             ...(Record.has(responses, reused) ? [repeatable] : []),

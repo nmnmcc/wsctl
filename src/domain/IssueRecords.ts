@@ -1,6 +1,7 @@
 /** Outages and planned work as staff see them: with drafts, with whom a mail has reached, and with what else happened meanwhile. */
 import { Schema, Struct } from "effect";
 
+import { orAllBut } from "./AllBut.ts";
 import { CalendarDate } from "./CalendarDate.ts";
 import { MailState } from "./Campaigns.ts";
 import { CompensationView } from "./Compensations.ts";
@@ -21,8 +22,8 @@ export type IssueStage = typeof IssueStage.Type;
 export const NetworkIssueFilter = Schema.Struct({
   before: Schema.optionalKey(NetworkIssueId),
   stage: Schema.optionalKey(IssueStage),
-  kind: Schema.optionalKey(IssueKind),
-  serverId: Schema.optionalKey(ServerId),
+  kind: Schema.optionalKey(orAllBut(IssueKind)),
+  serverId: Schema.optionalKey(orAllBut(ServerId)),
   /** Words of the title, in any language. */
   search: Schema.optionalKey(Schema.String),
   /** The first and the last day on which it can have begun. */

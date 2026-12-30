@@ -209,6 +209,7 @@ export const common: Common = {
   any: "全部",
   clear: "清除",
   clearAll: "清除筛选",
+  allBut: (what) => `“${what}”以外`,
   filter: "筛选",
   order: {
     label: "排序",

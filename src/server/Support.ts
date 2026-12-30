@@ -47,6 +47,7 @@ import {
 
 import { contactName } from "#domain/Accounts";
 import type { Activity } from "#domain/Activity";
+import { isAllBut } from "#domain/AllBut";
 import type { FieldSetting, TicketAction } from "#domain/Automation";
 import * as CalendarDate from "#domain/CalendarDate";
 import { isOver } from "#domain/ContactRights";
@@ -131,7 +132,7 @@ import {
 } from "#domain/Support";
 import type { Email, Tag } from "#domain/Text";
 import * as TicketConditions from "#domain/TicketConditions";
-import type { TicketStatus } from "#domain/TicketStatus";
+import type { TicketStatus, TicketStatusId } from "#domain/TicketStatus";
 import { find as findText, resolve, type Translated } from "#domain/Translated";
 import type { DepartmentUses } from "#domain/Uses";
 import {
@@ -150,6 +151,7 @@ import * as Colleagues from "./Colleagues.ts";
 import * as CustomFields from "./CustomFields.ts";
 import { nextOf } from "./database/Counting.ts";
 import { Database, type Failure, Writer } from "./database/Database.ts";
+import { narrowed } from "./database/Narrowed.ts";
 import { isAfter } from "./database/Paging.ts";
 import { last, placeIn } from "./database/Position.ts";
 import * as tables from "./database/schema/index.ts";
@@ -2086,7 +2088,7 @@ const searched = (text: string) => ({
   ],
 });
 
-const having = (status: NonNullable<TicketFilter["status"]>) =>
+const having = (status: "pending" | "resting" | "waiting" | TicketStatusId) =>
   status === "pending"
     ? ({ state: { meaning: { ne: "done" } } } as const)
     : status === "waiting"
@@ -2125,8 +2127,6 @@ const placesOf = Effect.fnUntraced(function* (isByPriority = false) {
   };
 });
 
-const nobodyHas = { assigneeId: { isNull: true } } as const;
-
 /** When something was wrong with a server, or with all of them. It may last still. */
 interface Trouble {
   readonly serverId: ServerId | null;
@@ -2162,17 +2162,25 @@ type TicketSelection = Omit<TicketFilter, "before" | "order">;
 
 /** What a filter asks of the tickets that somebody sees. */
 const meant = Effect.fnUntraced(function* (who: Colleague, filter: TicketSelection) {
-  const { assigneeId, conditions, issueId, search, status, tag } = filter;
+  const { assigneeId, conditions, departmentId, issueId, search, status, tag } = filter;
   const isListed =
     conditions === undefined ? undefined : yield* ofOpenTickets(TicketConditions.asReadBy(who.adminId)(conditions));
   return [
     seenBy(who),
-    Struct.pick(filter, ["customerId", "departmentId"]),
-    assigneeId === undefined ? {} : assigneeId === "nobody" ? nobodyHas : { assigneeId },
-    status === undefined ? {} : having(status),
+    Struct.pick(filter, ["customerId"]),
+    {
+      RAW: (ticket: typeof tickets) =>
+        given(
+          and(
+            narrowed(departmentId, (one) => eq(ticket.departmentId, one)),
+            narrowed(assigneeId, (one) => (one === "nobody" ? isNull(ticket.assigneeId) : eq(ticket.assigneeId, one))),
+            narrowed(tag, (one) => sql`${ticket.tags} ? ${one}`),
+          ),
+        ),
+    },
+    status === undefined ? {} : isAllBut(status) ? { NOT: having(status.allBut) } : having(status),
     issueId === undefined ? {} : yield* askedBecauseOf(issueId),
     search === undefined || search === "" ? {} : searched(search),
-    tag === undefined ? {} : { RAW: ({ tags }: Pick<typeof tickets, "tags">) => sql`${tags} ? ${tag}` },
     isListed === undefined ? {} : { RAW: isListed },
   ];
 });

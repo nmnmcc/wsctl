@@ -4,6 +4,7 @@
  */
 import { Array, Schema, Struct } from "effect";
 
+import { orAllBut } from "./AllBut.ts";
 import * as Amount from "./Amount.ts";
 import { CalendarDate, Year } from "./CalendarDate.ts";
 import { NoteCreditChange } from "./Credit.ts";
@@ -170,14 +171,14 @@ export type OwnCorrectionView = typeof OwnCorrectionView.Type;
 
 /** Which notes staff look for among those of all customers. */
 export const StaffCorrectionSelection = Schema.Struct({
-  kind: Schema.optionalKey(CorrectionKind),
+  kind: Schema.optionalKey(orAllBut(CorrectionKind)),
   /** Part of its number or reason, of the number of its invoice, or of the name of the customer. */
   search: Schema.optionalKey(OptionalLine),
   /** The year in which it was issued. */
-  year: Schema.optionalKey(Year),
+  year: Schema.optionalKey(orAllBut(Year)),
   /** Who issued it: an administrator, or wsctl by itself. */
-  issuer: Schema.optionalKey(Schema.Union([Schema.Literal("system"), AdminId])),
-  currency: Schema.optionalKey(CurrencyCode),
+  issuer: Schema.optionalKey(orAllBut(Schema.Union([Schema.Literal("system"), AdminId]))),
+  currency: Schema.optionalKey(orAllBut(CurrencyCode)),
   customerId: Schema.optionalKey(CustomerId),
 });
 export type StaffCorrectionSelection = typeof StaffCorrectionSelection.Type;

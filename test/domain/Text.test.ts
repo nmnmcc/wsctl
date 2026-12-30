@@ -4,7 +4,7 @@ import { Array, Option, Record, Schema, String } from "effect";
 import { Address } from "#domain/Address";
 import { Phone } from "#domain/Phone";
 import { nameOf, namesOf } from "#domain/Registrant";
-import { Description, Extension, HostName, Line, Reading, Slug, slugOf } from "#domain/Text";
+import { Description, Extension, HostName, Label, Line, Reading, Slug, slugOf, Tag } from "#domain/Text";
 import { resolve, TranslatedLine } from "#domain/Translated";
 import { countries, linesOf } from "#server/Places";
 
@@ -94,6 +94,20 @@ describe("Text", () => {
       "",
     ]);
     assert.deepStrictEqual(decoded(Slug, slugs), [...Array.take(slugs, 4), null]);
+  });
+
+  it("lets no name that a list is narrowed down by begin with the sign that leaves it out", () => {
+    assert.deepStrictEqual<ReadonlyArray<unknown>>(decoded(Tag, ["-Urgent", "－urgent", "follow-up", "-"]), [
+      "urgent",
+      "urgent",
+      "follow-up",
+      null,
+    ]);
+    assert.deepStrictEqual<ReadonlyArray<unknown>>(decoded(Label, ["- Cash", "Cash - safe", " - "]), [
+      "Cash",
+      "Cash - safe",
+      null,
+    ]);
   });
 
   it("takes two ways to encode a letter for the same letter", () => {

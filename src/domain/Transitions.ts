@@ -4,6 +4,7 @@
  */
 import { Schema } from "effect";
 
+import { orAllBut } from "./AllBut.ts";
 import { CalendarDate } from "./CalendarDate.ts";
 import { Cycle } from "./Cycle.ts";
 import { CustomerId, DomainId, ServiceId, TransitionId } from "./Ids.ts";
@@ -106,8 +107,8 @@ export const TransitionOrder = ordering({
 
 export const TransitionFilter = Schema.Struct({
   ...narrowing,
-  kind: Schema.optionalKey(TransitionKind),
-  state: Schema.optionalKey(TransitionPart),
+  kind: Schema.optionalKey(orAllBut(TransitionKind)),
+  state: Schema.optionalKey(orAllBut(TransitionPart)),
   /** Only what happened in so many days until today, and all that is still to come. */
   days: Schema.optionalKey(TransitionSpan),
   before: TransitionOrder.fields.before,

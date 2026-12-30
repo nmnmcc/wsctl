@@ -27,7 +27,9 @@ import type { NewsPlace } from "#domain/Vocabulary";
 
 import { actingAdmin, Actor, columns } from "./Actor.ts";
 import { Database, Writer } from "./database/Database.ts";
+import { narrowed } from "./database/Narrowed.ts";
 import * as tables from "./database/schema/index.ts";
+import { given } from "./database/Search.ts";
 import { matching, searchableOf } from "./database/Words.ts";
 import { refuse } from "./Ledger.ts";
 import * as Limits from "./Limits.ts";
@@ -332,15 +334,21 @@ const isMeant = Effect.fnUntraced(function* ({
   writer,
 }: Omit<StaffAnnouncementFilter, "before">) {
   const { now } = yield* Office;
+  const monthIn = yield* monthOf;
   return [
-    yield* inMonth(month),
-    writer === undefined ? {} : { adminId: writer },
+    {
+      RAW: (announcement: typeof announcements) =>
+        given(
+          and(
+            narrowed(month, (one) => sql`${monthIn(announcement)} = ${one}`),
+            narrowed(writer, (one) => eq(announcement.adminId, one)),
+            narrowed(language, (one) => sql`${announcement.title} ? ${one}`),
+          ),
+        ),
+    },
     state === undefined
       ? {}
       : { publishedAt: { draft: { isNull: true as const }, planned: { gt: now }, published: { lte: now } }[state] },
-    language === undefined
-      ? {}
-      : { RAW: ({ title }: Pick<typeof announcements, "title">) => sql`${title} ? ${language}` },
     {
       RAW: ({ searchable }: Pick<typeof announcements, "searchable">) =>
         Option.getOrElse(
