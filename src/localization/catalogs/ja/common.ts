@@ -67,6 +67,7 @@ const shape: Readonly<Record<Shape, string>> = {
   not_zero: "金額は 0 以外",
   number_format: "{NUMBER} は 1 回だけ必要です。ほかに使えるのは {YEAR}、{MONTH}、{DAY} だけです",
   number_period: "毎年 1 から始める番号には {YEAR}、毎月の場合は {MONTH} も必要です",
+  percentages: "1行に1段階（例: 10 以上で 5% なら「10 5」）",
   phone: "住所の国の番号、または + と国番号で始まる番号",
   promotion_code: "英字、数字、ハイフン、アンダースコアのみ",
   readable: "読み取れない文字があります",

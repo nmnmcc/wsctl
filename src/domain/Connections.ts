@@ -47,6 +47,7 @@ export const ConnectionKind = Schema.Literals([
   "rateSource",
   "assessor",
   "connector",
+  "decider",
 ] satisfies ReadonlyArray<AccountKind | "mail" | "hook" | "signIn">);
 export type ConnectionKind = typeof ConnectionKind.Type;
 

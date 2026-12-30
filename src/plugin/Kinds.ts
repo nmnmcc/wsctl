@@ -17,6 +17,7 @@ import type { Assessor } from "#server/modules/Assessor";
 import type { Authority, Nature as AuthorityNature } from "#server/modules/Authority";
 import type { Bookkeeper, Nature as BookkeeperNature } from "#server/modules/Bookkeeper";
 import type { Connector } from "#server/modules/Connector";
+import type { Decider, Nature as DeciderNature } from "#server/modules/Decider";
 import { settingsIn } from "#server/modules/Discretion";
 import type { RateSource } from "#server/modules/ExchangeRates";
 import type { Gateway, Nature as GatewayNature } from "#server/modules/Gateway";
@@ -129,6 +130,13 @@ export interface ConnectorKind<S extends Settings = Settings> extends Kind<S, Co
 }
 
 /**
+ * Rules about what something costs somebody, what an affiliate earns and what waits.
+ *
+ * @since 0.1.0
+ */
+export interface DeciderKind<S extends Settings = Settings> extends Kind<S, Decider>, DeciderNature {}
+
+/**
  * With what a panel lets wsctl in: the name and the secret of a user, or a key
  * that belongs to nobody.
  *
@@ -193,6 +201,7 @@ export interface Provides {
   readonly assessors?: Readonly<Record<string, AssessorKind>>;
   readonly bookkeepers?: Readonly<Record<string, BookkeeperKind>>;
   readonly connectors?: Readonly<Record<string, ConnectorKind>>;
+  readonly deciders?: Readonly<Record<string, DeciderKind>>;
   readonly reports?: Readonly<Record<string, ReportKind>>;
 }
 

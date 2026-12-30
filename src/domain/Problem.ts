@@ -72,6 +72,7 @@ const shapes = {
   one_day: "an end at most a day after the beginning",
   number_period: "{YEAR} if numbers begin anew, and {MONTH} if they do so each month",
   one_file: "a single file",
+  percentages: "a step in each line, such as 10 5 for 5 % from 10 on",
   phone: "a telephone number as it is dialled in the country of the address, or with + and the country calling code",
   promotion_code: "letters, digits, hyphens and underscores",
   readable: "well-formed text",

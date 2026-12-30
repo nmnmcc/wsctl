@@ -2,6 +2,7 @@
  * The plugins that come with wsctl, in the order in which they load. They are
  * part of its source, and the server and the demo have the same.
  */
+import affiliateStepsPlugin from "@nmnmcc/wsctl-affiliate-steps";
 import alipayPlugin from "@nmnmcc/wsctl-alipay";
 import alipayGlobalPlugin from "@nmnmcc/wsctl-alipay-global";
 import authorizeNetPlugin from "@nmnmcc/wsctl-authorize-net";
@@ -21,6 +22,7 @@ import molliePlugin from "@nmnmcc/wsctl-mollie";
 import namecheapPlugin from "@nmnmcc/wsctl-namecheap";
 import namesiloPlugin from "@nmnmcc/wsctl-namesilo";
 import openExchangeRatesPlugin from "@nmnmcc/wsctl-open-exchange-rates";
+import patiencePlugin from "@nmnmcc/wsctl-patience";
 import paypalPlugin from "@nmnmcc/wsctl-paypal";
 import pleskPlugin from "@nmnmcc/wsctl-plesk";
 import postmarkPlugin from "@nmnmcc/wsctl-postmark";
@@ -35,6 +37,7 @@ import unionpayPlugin from "@nmnmcc/wsctl-unionpay";
 import viesPlugin from "@nmnmcc/wsctl-vies";
 import virtualizorPlugin from "@nmnmcc/wsctl-virtualizor";
 import virtualminPlugin from "@nmnmcc/wsctl-virtualmin";
+import volumeDiscountsPlugin from "@nmnmcc/wsctl-volume-discounts";
 import wechatPayPlugin from "@nmnmcc/wsctl-wechat-pay";
 import { Array, Result } from "effect";
 
@@ -76,6 +79,9 @@ const plugins = [
   ["@nmnmcc/wsctl-namesilo", namesiloPlugin],
   ["@nmnmcc/wsctl-resellerclub", resellerclubPlugin],
   ["@nmnmcc/wsctl-einvoicebe", einvoicebePlugin],
+  ["@nmnmcc/wsctl-affiliate-steps", affiliateStepsPlugin],
+  ["@nmnmcc/wsctl-patience", patiencePlugin],
+  ["@nmnmcc/wsctl-volume-discounts", volumeDiscountsPlugin],
 ] as const;
 
 /** They have the version of wsctl, as they come with it. Where they lie is known where there are files. */

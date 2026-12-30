@@ -95,6 +95,7 @@ const price = Effect.fnUntraced(function* (
       renewedServices: [],
       renewedNames: [],
       promotion: null,
+      adjustments: [],
     },
     // Staff have thought of what the buyer pays less already when they wrote the price.
     { ...buyer, seesHidden: true, terms: { discount: Rate.zero, relief: null } },
@@ -170,6 +171,8 @@ export const order = Effect.fn("QuotedProducts.order")(function* (
       products: Array.flatMap(priced, Struct.get("services")),
       domains: [],
       promotion: undefined,
+      adjustments: [],
+      shares: [],
       renewals: [],
       renewalsForOthers: [],
       renewedServices: [],

@@ -32,6 +32,7 @@ export const invoice: Messages["invoice"] = {
   setupFee: (name) => `${name} – setup fee`,
   unused: (name) => `${name}, unused days`,
   promotion: (code, name) => `Promotion ${code} – ${name}`,
+  adjustment: (reason, name) => `${reason} – ${name}`,
   registration: (domain, n) =>
     `Registration of ${domain} for ${plural(n, { one: `${n.text} year`, other: `${n.text} years` })}`,
   transfer: (domain, n) =>
@@ -857,6 +858,7 @@ export const records: Messages["records"] = {
   assessor: "fraud check service",
   bookkeeper: "accounting program",
   connector: "connector",
+  decider: "set of rules",
   authority: "tax authority",
   staffNote: "note",
   calendarEvent: "event",

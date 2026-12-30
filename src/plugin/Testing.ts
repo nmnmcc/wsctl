@@ -16,11 +16,11 @@ import { Array, Context, DateTime, Effect, Layer, MutableHashMap, Option, pipe, 
 import type { Address } from "#domain/Address";
 import * as Amount from "#domain/Amount";
 import { CalendarDate } from "#domain/CalendarDate";
-import { ActivityId, CustomerId, InvoiceId } from "#domain/Ids";
+import { ActivityId, AffiliateId, CustomerId, InvoiceId, ProductId, ServiceId } from "#domain/Ids";
 import type { Money } from "#domain/Money";
 import { Phone } from "#domain/Phone";
 import { read, type VatNumber } from "#domain/TaxId";
-import { CountryCode, CurrencyCode, Email } from "#domain/Text";
+import { CountryCode, CurrencyCode, Email, Extension, HostName } from "#domain/Text";
 import { Database, Queries, Writer } from "#server/database/Database";
 import * as Pglite from "#server/database/Pglite";
 import * as PgliteMigrations from "#server/database/PgliteMigrations";
@@ -28,6 +28,7 @@ import { currencies } from "#server/database/schema/catalog";
 import { customers, users } from "#server/database/schema/customers";
 import type { Placed as Ordered } from "#server/modules/Assessor";
 import type { Bill, Buyer } from "#server/modules/Bookkeeper";
+import type { Questions } from "#server/modules/Decider";
 import type { Gateway, Holder, Payable, Processor, Visitor } from "#server/modules/Gateway";
 import { type Placed, verifyPlace } from "#server/Places";
 import { problems } from "#server/plugins/Loader";
@@ -352,6 +353,68 @@ export const play = Effect.fnUntraced(function* (kind: GatewayKind, settings: Sc
  * @since 0.1.0
  */
 export const vatNumber = (text: string): VatNumber => Option.getOrThrow(read(text));
+
+const unitsOf = (units: number) => Amount.Amount.make(units);
+
+/**
+ * What a decider is asked, once for each thing that it can decide: about a
+ * customer in Germany who pays in euros, on the first of February 2025.
+ *
+ * @since 0.1.0
+ */
+export const asked: Questions = (() => {
+  const { currency } = money(0, "EUR", 2);
+  const party = { customer: holder.id, group: null, country: CountryCode.make("DE") };
+  const every = { today: CalendarDate.make("2025-02-01"), party, currency };
+  const product = ProductId.make("0194f1b0-0000-7000-8000-00000000000a");
+  const service = ServiceId.make("0194f1b0-0000-7000-8000-00000000000b");
+  const plan = { product, cycle: "monthly", quantity: 1, choices: [] } as const;
+  return {
+    Product: {
+      ...every,
+      ...plan,
+      together: 1,
+      addonOf: null,
+      service: null,
+      price: unitsOf(1000),
+      setup: unitsOf(500),
+    },
+    Domain: {
+      ...every,
+      name: HostName.make("example.com"),
+      extension: Extension.make(".com"),
+      kind: "register",
+      years: 1,
+      together: 1,
+      first: unitsOf(1200),
+      renewal: unitsOf(1500),
+    },
+    Change: { ...every, service, from: plan, to: plan, charge: unitsOf(800), credit: unitsOf(300) },
+    Cart: {
+      ...every,
+      items: [{ _tag: "Product", product, quantity: 1, amount: unitsOf(1500) }],
+      sum: unitsOf(1500),
+      inclusive: true,
+      promotion: null,
+    },
+    Commission: {
+      ...every,
+      affiliate: AffiliateId.make("0194f1b0-0000-7000-8000-00000000000c"),
+      service,
+      product,
+      isRenewal: false,
+      paid: unitsOf(1000),
+      earned: unitsOf(100),
+    },
+    LateFee: {
+      ...every,
+      invoice: InvoiceId.make("0194f1b0-0000-7000-8000-00000000000d"),
+      dueOn: CalendarDate.make("2025-01-15"),
+      open: unitsOf(1000),
+    },
+    Suspension: { ...every, service, product, dueOn: CalendarDate.make("2025-01-15") },
+  };
+})();
 
 /**
  * A module of any kind, opened with `settings` and the services that wsctl

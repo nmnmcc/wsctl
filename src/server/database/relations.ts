@@ -710,6 +710,14 @@ export const relations = defineRelations(schema, (r) => ({
     referral: r.one.referrals({ from: r.commissions.referralId, to: r.referrals.id, optional: false }),
     invoice: r.one.invoices({ from: r.commissions.invoiceId, to: r.invoices.id, optional: false }),
   },
+  decisions: {
+    customer: r.one.customers({ from: r.decisions.customerId, to: r.customers.id, optional: false }),
+    money: r.one.currencies({ from: r.decisions.currency, to: r.currencies.code, optional: false }),
+    order: r.one.orders({ from: r.decisions.orderId, to: r.orders.id }),
+    invoice: r.one.invoices({ from: r.decisions.invoiceId, to: r.invoices.id }),
+    service: r.one.services({ from: r.decisions.serviceId, to: r.services.id }),
+    domain: r.one.domains({ from: r.decisions.domainId, to: r.domains.id }),
+  },
   dataRequests: {
     customer: r.one.customers({ from: r.dataRequests.customerId, to: r.customers.id, optional: false }),
     admin: r.one.admins({ from: r.dataRequests.adminId, to: r.admins.id }),

@@ -2,11 +2,12 @@
  * What a customer would order, as long as somebody still decides about it. It costs what it cost on the first day, whatever
  * becomes of the catalogue and of the terms of the customer meanwhile.
  */
-import { Array, Effect, Option, Predicate, Record, Redacted, Schema, Struct } from "effect";
+import { Array, Effect, Option, pipe, Predicate, Record, Redacted, Schema, Struct } from "effect";
 
-import { Price } from "#domain/Amount";
+import * as Amount from "#domain/Amount";
 import * as CalendarDate from "#domain/CalendarDate";
 import * as Cycle from "#domain/Cycle";
+import { Adjustment, Decided } from "#domain/Decisions";
 import { type Agreed, due } from "#domain/Discount";
 import type { ProductId } from "#domain/Ids";
 import { OrderToQuote } from "#domain/Orders";
@@ -14,7 +15,7 @@ import { PromotionCode } from "#domain/Promotions";
 import type { OwnQuoteAcceptance, QuotedOrder } from "#domain/Quotes";
 import * as Rate from "#domain/Rate";
 import { answersIn } from "#domain/RegistryFields";
-import { SoldDomain, SoldProduct } from "#domain/Selling";
+import { SoldAddon, SoldDomain, SoldProduct } from "#domain/Selling";
 import { extensionOf } from "#domain/Text";
 import { DomainExtra } from "#domain/Vocabulary";
 import { counted } from "#localization/Counted";
@@ -39,14 +40,25 @@ import { Vault } from "./security/Vault.ts";
 import * as TimeToPay from "./TimeToPay.ts";
 import * as WithdrawalRights from "./WithdrawalRights.ts";
 
+/** What a plugin has decided about a price, which stays what it was. */
+const decided = Schema.NullOr(Decided);
+
 const HeldOrder = Schema.Struct({
-  products: Schema.Array(SoldProduct),
+  products: Schema.Array(
+    Schema.Struct({
+      ...SoldProduct.fields,
+      decided,
+      addons: Schema.Array(Schema.Struct({ ...SoldAddon.fields, decided })),
+    }),
+  ),
   domains: Schema.Array(
     Schema.Struct({
       ...SoldDomain.fields,
-      extraFees: Schema.Array(Schema.Struct({ extra: DomainExtra, price: Price })),
+      decided,
+      extraFees: Schema.Array(Schema.Struct({ extra: DomainExtra, price: Amount.Price })),
     }),
   ),
+  adjustments: Schema.Array(Adjustment),
   promotion: Schema.NullOr(PromotionCode),
   /** What the group of the customer took off everything. */
   discount: Rate.Rate,
@@ -84,8 +96,11 @@ const changesByDay = (
       Array.some([service, ...addons], ({ cycle, fees }) => Cycle.isRecurring(cycle) && fees.price > 0),
   );
 
-/** What is free has no price of its own. */
-const feesOf = ({ each, product }: Pricing.PricedService) => (product.payType === "free" ? null : each);
+/** What one costs today, and who has decided that. What is free has no price of its own. */
+const agreedOf = ({ decided: by, each, product }: Pricing.PricedService) => ({
+  fees: product.payType === "free" ? null : each,
+  decided: by,
+});
 
 type Line = Omit<typeof tables.quoteItems.$inferInsert, "id" | "quoteId">;
 
@@ -130,7 +145,7 @@ const writing = ({ currency }: Account["Service"], buyer: Pricing.Buyer) => {
     );
   };
 
-  const ofDomain = ({ extras, inclusion, item, line, recurringAmount }: Pricing.PricedDomain) => {
+  const ofDomain = ({ decided: by, extras, inclusion, item, line, recurringAmount }: Pricing.PricedDomain) => {
     const host = format.host(item.name);
     const { taxable } = line;
     return [
@@ -143,6 +158,7 @@ const writing = ({ currency }: Account["Service"], buyer: Pricing.Buyer) => {
           ...(inclusion === null
             ? []
             : [invoice.includedWith(translate(inclusion.product.name)), vocabulary.inclusionTerm[inclusion.lasts]]),
+          ...(by === null ? [] : [translate(by.reason)]),
           ...(inclusion?.lasts === "always" ? [] : [then(recurringAmount, taxable, item.years)]),
         ],
         unitPrice: line.amount,
@@ -154,7 +170,19 @@ const writing = ({ currency }: Account["Service"], buyer: Pricing.Buyer) => {
     ];
   };
 
-  return { ofDomain, ofService };
+  /** What was added to the order or taken off it, for each thing in it. */
+  const ofShares = (shares: ReadonlyArray<Pricing.Share>) =>
+    pipe(
+      shares,
+      Array.groupBy(({ amount, description, taxable }) => `${amount} ${taxable} ${description}`),
+      Record.values,
+      Array.flatMap((alike) => {
+        const [{ amount: unitPrice, description, taxable }] = alike;
+        return times(alike.length, { description, details: [], unitPrice, taxable });
+      }),
+    );
+
+  return { ofDomain, ofService, ofShares };
 };
 
 /** How many of the things in an order its name says. */
@@ -170,7 +198,7 @@ export const hold = Effect.fn("HeldOrders.hold")(function* ({
   const { today } = yield* Office;
   const buyer = yield* Pricing.buyerOf(account.customer);
   yield* Pricing.admitBuyer(buyer, cart);
-  const { domains, products, totals } = yield* Renewals.cart(
+  const { adjustments, domains, products, shares, totals } = yield* Renewals.cart(
     { ...cart, renewals: [], renewedServices: [], renewedNames: [] },
     buyer,
   );
@@ -181,20 +209,20 @@ export const hold = Effect.fn("HeldOrders.hold")(function* ({
     ...said,
     products: Array.zipWith(cart.products, products, ({ addons, ...item }, service) => ({
       ...item,
-      fees: feesOf(service),
+      ...agreedOf(service),
       addons: Array.map(addons, (addon) => ({
         ...addon,
-        fees: Option.getOrNull(
-          Option.map(
-            Array.findFirst(service.addons, ({ product }) => product.id === addon.productId),
-            feesOf,
-          ),
+        ...Option.match(
+          Array.findFirst(service.addons, ({ product }) => product.id === addon.productId),
+          { onNone: () => ({ fees: null, decided: null }), onSome: agreedOf },
         ),
       })),
     })),
-    domains: Array.zipWith(cart.domains, domains, (item, { extras, fees }) => ({
+    adjustments,
+    domains: Array.zipWith(cart.domains, domains, (item, { decided: by, extras, fees }) => ({
       ...item,
       fees,
+      decided: by,
       extraFees: Array.map(extras, Struct.pick(["extra", "price"])),
     })),
     promotion: cart.promotion,
@@ -224,6 +252,7 @@ export const hold = Effect.fn("HeldOrders.hold")(function* ({
         ),
       ]),
       ...Array.flatMap(domains, lines.ofDomain),
+      ...lines.ofShares(Array.flatten(shares)),
     ],
   };
 });
@@ -360,7 +389,7 @@ export const place = Effect.fn("HeldOrders.place")(function* (
   const buyer = yield* Pricing.buyerOf(customer);
   const priced = yield* Renewals.cart(
     {
-      ...Struct.pick(order, ["domains", "products", "promotion", "since"]),
+      ...Struct.pick(order, ["adjustments", "domains", "products", "promotion", "since"]),
       renewals: [],
       renewedServices: [],
       renewedNames: [],

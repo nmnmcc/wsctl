@@ -18,6 +18,7 @@ export const connections: StaffTexts["connections"] = {
     rateSource: "汇率",
     assessor: "欺诈检测",
     connector: "其他系统",
+    decider: "规则",
   },
   funds: {
     balance: "余额",

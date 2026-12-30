@@ -349,6 +349,7 @@ export const ProgramRule = Schema.Literals([
   "price_notice_again",
   "price_notice_short",
   "price_changed",
+  "decision_failed",
   /** The operator does not sell to private customers there. */
   "country_not_served",
   "price_not_held",
@@ -522,6 +523,7 @@ export class Refused extends Schema.TaggedError<Refused, { readonly brand: uniqu
 ) {
   override readonly [ErrorReporter.ignore] = true;
 }
+export const isRefused = Schema.is(Refused);
 
 /** The key of a call came with another one before. */
 export class Reused extends Schema.TaggedError<Reused, { readonly brand: unique symbol }>()("Reused", spoken, {

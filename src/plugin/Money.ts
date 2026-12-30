@@ -25,12 +25,32 @@
 import { Effect, Option } from "effect";
 
 import * as Amount from "#domain/Amount";
+import type { Language } from "#domain/Language";
 import { inDecimals, type Money } from "#domain/Money";
+import { type Rate, whole } from "#domain/Rate";
 import type { CurrencyCode } from "#domain/Text";
 import { type ModuleError, refused, unreachable } from "#server/modules/ModuleError";
 
 export * as Amount from "#domain/Amount";
+export * as Rate from "#domain/Rate";
 export { inDecimals, type Money, usualDecimals } from "#domain/Money";
+
+/**
+ * A percentage as it is written in a language, such as `2.5%`.
+ *
+ * **Example** (Two and a half percent in German)
+ *
+ * ```ts
+ * import { deepStrictEqual } from "node:assert"
+ * import { Money } from "@nmnmcc/wsctl/plugin"
+ *
+ * deepStrictEqual(Money.percentage("de", Money.Rate.Rate.make(2500)), "2,5\u00a0%")
+ * ```
+ *
+ * @since 0.1.0
+ */
+export const percentage = (language: Language, rate: Rate): string =>
+  new Intl.NumberFormat(language, { style: "percent", maximumFractionDigits: 3 }).format(rate / whole);
 
 /**
  * Refuses an amount that has more digits than the provider takes.

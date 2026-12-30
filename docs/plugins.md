@@ -1,11 +1,11 @@
 ---
 title: Writing a plugin
-description: How a plugin brings a panel, a registrar, a payment provider, a tax authority, an access point, exchange rates, a way to send emails, a fraud check, a program for accounting or a report to wsctl, tells a CRM of what happens there or acts on it, with tables of its own, how it is installed, switched off and removed, and how it is written and tested.
+description: How a plugin brings a panel, a registrar, a payment provider, a tax authority, an access point, exchange rates, a way to send emails, a fraud check, a program for accounting, a report or rules for prices to wsctl, tells a CRM of what happens there or acts on it, with tables of its own, how it is installed, switched off and removed, and how it is written and tested.
 order: 6.5
 ---
 
 A plugin is a package that brings [panels](#a-panel), [registrars](#a-registrar), [payment
-providers](#a-payment-provider), [tax authorities](#a-tax-authority), [access points](#an-access-point), [exchange rates](#a-source-of-exchange-rates), [ways to send emails](#a-service-that-delivers-emails), [fraud checks](#a-service-that-assesses-orders), [programs for accounting](#a-program-for-accounting) and [reports](#a-report) to wsctl, tells
+providers](#a-payment-provider), [tax authorities](#a-tax-authority), [access points](#an-access-point), [exchange rates](#a-source-of-exchange-rates), [ways to send emails](#a-service-that-delivers-emails), [fraud checks](#a-service-that-assesses-orders), [programs for accounting](#a-program-for-accounting), [reports](#a-report) and [rules for prices and exceptions](#a-decider) to wsctl, tells
 [another system](#a-connector) such as a CRM of what happens there, or [acts on it](#hearing-of-what-happens) by itself. Every one of them that wsctl has is a plugin, so that there is
 one way for all: those that come with wsctl are plugins of its source, and others are installed beside them by whoever
 runs the server. What one of them can do, all can. A plugin is a part of wsctl as much as they are: it keeps what it needs in tables of its own,
@@ -53,9 +53,13 @@ whatever it says it does. Install only plugins whose source you have read, or wh
 | `@nmnmcc/wsctl-namesilo`            | NameSilo                                      |
 | `@nmnmcc/wsctl-resellerclub`        | ResellerClub                                  |
 | `@nmnmcc/wsctl-einvoicebe`          | e-invoice.be, an access point of Peppol       |
+| `@nmnmcc/wsctl-volume-discounts`    | Discounts by number, and for large orders     |
+| `@nmnmcc/wsctl-patience`            | Late fees and suspensions that wait           |
+| `@nmnmcc/wsctl-affiliate-steps`     | Commissions that rise with what was brought   |
 
 They are in the folder `plugins` of the source, each with its tests, and they load before any other. What each needs on
-the other side is in [Panels, registrars and payments](integrations.md).
+the other side is in [Panels, registrars and payments](integrations.md), and what the last three do in [Rules of your
+own](billing.md#rules-of-your-own).
 
 ## Installing one
 
@@ -672,6 +676,65 @@ report that reads its rows in parts is never in memory as a whole.
 Each report has a permission of its own, which [roles](security.md#roles) grant one by one or with all reports. So it says no more than whoever
 sees it is meant to know: what it reads is not narrowed down to what they may see elsewhere.
 
+## A decider
+
+A decider has the answers that no setting of wsctl has: what a product, a domain or a change of plan costs somebody, what is added to a cart or taken
+off it, what an affiliate earns, and whether a late fee or a suspension waits. `Decider.make` takes the settings, `open`, which gives what the rules
+need, and `decides`, with a function for each thing that it decides about:
+
+```ts
+import { Decider, Money, Setting } from "@nmnmcc/wsctl/plugin";
+import { Effect, Schema } from "effect";
+
+export const products = Decider.make({
+  settings: Schema.Struct({ steps: Setting.Percentages }),
+  open: ({ steps }) => Effect.succeed({ steps }),
+  decides: {
+    Product: ({ price, together }, { steps }) => {
+      const step = Setting.percentageAt(steps, together);
+      return Effect.succeed(
+        step && {
+          price: Money.Amount.subtract(price, Money.Rate.of(price, step.rate)),
+          reason: { en: `Less from ${step.from} on` },
+        },
+      );
+    },
+  },
+});
+```
+
+| `decides`    | Is asked                                                                | Answers                                                     |
+| ------------ | ----------------------------------------------------------------------- | ----------------------------------------------------------- |
+| `Product`    | for each product in a cart, and for a plan that a service changes to    | another `price` or `setup`                                  |
+| `Domain`     | for each domain in a cart                                               | another `first` price or `renewal`                          |
+| `Change`     | what a change of plan costs for the time that is paid for already       | another `charge`                                            |
+| `Cart`       | once for everything that is ordered, after all prices and promotions    | an `amount`: what is added, or below zero what is taken off |
+| `Commission` | for each payment of a service that an affiliate has brought             | another `earned`                                            |
+| `LateFee`    | on the day on which a late fee would be added                           | `until`: the day on which wsctl asks again                  |
+| `Suspension` | on the day on which a service would be suspended, as it is not paid for | the same                                                    |
+
+Every question says the day, the customer with their group and country as far as they are known, and the currency, in which the answer has to be. `null` leaves
+everything as it would be without the plugin, and each answer has a `reason`, which the customer reads.
+
+- **wsctl does the rest.** It checks the answer, divides what is taken off a cart, works out the taxes, and writes the reason on the invoice. No answer can
+  make anything cost less than nothing.
+- **What was decided is on record**, with the plugin, the reason, and what it would have been without. [Staff see it](billing.md#rules-of-your-own) with
+  the order and the invoice, and in a list of all.
+- **A failure is no answer.** Nothing is sold at the usual price instead. Whoever orders is told that it does not work just now, and a fee or a suspension
+  waits for the next day. So answer `null` only if you mean it.
+- **A decider reads, and changes nothing.** It has the database, such as for the [tables](#tables) of its plugin, and two seconds. It cannot ask another
+  system: keep what you need of it in a table, and bring that up to date when [something happens](#hearing-of-what-happens).
+- **The same question has the same answer on the same day.** A cart is priced each time that somebody looks at it, and once more when it is ordered. If
+  the price is another one by then, wsctl says so before it takes the order.
+
+If several plugins decide about the same, the first that has an answer counts, in the order in which they are loaded. What they add to a cart
+or take off it adds up: each sees the sum that those before it have left.
+
+A cart may be of nobody yet, as visitors have no account until they order. The price of a renewal is never asked for, as it was agreed. What staff
+change by hand is theirs.
+
+`asked` of the module for [tests](#testing) has a question of each kind to begin with, and `open` a decider with its settings.
+
 ## A connector
 
 A connector tells a system of your own, such as a CRM or the books of an accountant, of what happens in wsctl.
@@ -786,8 +849,9 @@ nothing, and is not told later either.
 
 ## What a plugin cannot do
 
-- **Stop or change what happens**, such as refuse an order or add a line to an invoice. It hears of it afterwards. Prices, rules for
-  orders and texts are [settings](customizing.md), and what an order still has to pass can be [accepted by a program](api.md).
+- **Change what happens in ways of its own**, such as refuse an order or write a line on an invoice. It [decides](#a-decider) what wsctl asks it about, and
+  hears of the rest afterwards. Rules for orders and texts are [settings](customizing.md), and what an order still has to pass can be
+  [accepted by a program](api.md).
 - **Add pages**, or boxes on the pages of staff and customers. What it knows of a customer it can write where the pages show it: in a
   [custom field](fields.md) or a note, through the [API](api.md).
 - **Answer calls of its own** below the address of wsctl, apart from the notifications of a payment provider. A program beside

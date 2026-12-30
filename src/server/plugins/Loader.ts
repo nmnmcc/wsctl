@@ -58,6 +58,7 @@ import type { Assessor } from "../modules/Assessor.ts";
 import type { AuthorityModule } from "../modules/Authority.ts";
 import type { BookkeeperModule } from "../modules/Bookkeeper.ts";
 import type { ConnectorModule } from "../modules/Connector.ts";
+import type { DeciderModule } from "../modules/Decider.ts";
 import { discreet, settingsIn } from "../modules/Discretion.ts";
 import type { RateSource } from "../modules/ExchangeRates.ts";
 import type { GatewayModule } from "../modules/Gateway.ts";
@@ -171,6 +172,7 @@ const Needed = Schema.Struct({
   assessors: wordsOf(ModuleWords),
   bookkeepers: wordsOf(ModuleWords),
   connectors: wordsOf(ModuleWords),
+  deciders: wordsOf(ModuleWords),
   reports: wordsOf(ReportWords),
 });
 
@@ -307,6 +309,14 @@ const connectors: Family<Kinds.ConnectorKind, typeof ModuleWords.Type, Connector
     Effect.succeed({ ...account(kind, module, shared), nature: { hears: heardBy(kind.listens) } }),
 };
 
+const deciders: Family<Kinds.DeciderKind, typeof ModuleWords.Type, DeciderModule> = {
+  shelf: "deciders",
+  called: "decider",
+  wrong: ({ decides }) => (Array.isReadonlyArrayEmpty(decides) ? ["It decides nothing that wsctl asks about."] : []),
+  load: (kind, module, _, shared) =>
+    Effect.succeed({ ...account(kind, module, shared), nature: { decides: kind.decides } }),
+};
+
 const RegistryFields = Schema.Record(Extension, Schema.Array(RegistryField));
 
 /** What a registry is said to ask is data, so it is checked as what comes from outside. */
@@ -405,6 +415,7 @@ const families = {
   assessor: assessors,
   bookkeeper: bookkeepers,
   connector: connectors,
+  decider: deciders,
   panel: panels,
 } satisfies Record<ModuleKind, unknown>;
 
@@ -609,6 +620,7 @@ const check = (
       assessor: describe(assessors, exported, provides.assessors, words.assessors),
       bookkeeper: describe(bookkeepers, exported, provides.bookkeepers, words.bookkeepers),
       connector: describe(connectors, exported, provides.connectors, words.connectors),
+      decider: describe(deciders, exported, provides.deciders, words.deciders),
     };
     const reports = describeReports(exported, words.reports);
     const { holds } = exported;
@@ -790,6 +802,7 @@ export const playing = <E, R, E2, R2>(
           assessor: playedAs("assessor"),
           bookkeeper: playedAs("bookkeeper"),
           connector: playedAs("connector"),
+          decider: playedAs("decider"),
           panel: over(modules.panel, (module) => ({ ...module, driver: panel(module) })),
         }),
         Context.add(BroughtReports, yield* BroughtReports),
@@ -881,6 +894,7 @@ export const layer = <E, R>(candidates: Effect.Effect<ReadonlyArray<Candidate>, 
         assessor: loadedAs("assessor"),
         bookkeeper: loadedAs("bookkeeper"),
         connector: loadedAs("connector"),
+        decider: loadedAs("decider"),
       });
       const listeners = new Map(
         Array.flatMap(checked, ({ plugin: { listens, name } }) =>

@@ -22,6 +22,7 @@ const ended: Record<Brought, string> = {
   assessor: "No more fraud checks of orders",
   bookkeeper: "No more documents for accounting",
   connector: "No more messages to other systems",
+  decider: "No more prices and exceptions by its rules",
   report: "No more of its reports",
   listener: "No more reactions to events",
 };
@@ -819,6 +820,7 @@ export const setup = {
       assessor: "Check orders for fraud",
       bookkeeper: "Send documents for accounting",
       connector: "Tell of events",
+      decider: "Apply these rules",
     },
     notifications: "Notifications",
     address: (name: string) => `Address for ${name}:`,
@@ -1071,6 +1073,7 @@ export const setup = {
       assessor: "Fraud check service",
       bookkeeper: "Accounting program",
       connector: "Connector",
+      decider: "Rules for prices and exceptions",
       report: "Reports",
       listener: "Reaction to events",
     },

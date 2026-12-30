@@ -504,6 +504,7 @@ const areaOfRecord: Readonly<Record<RecordKind, EventArea>> = {
   assessor: "settings",
   bookkeeper: "settings",
   connector: "settings",
+  decider: "settings",
   admin: "admins",
   affiliate: "billing",
   announcement: "content",

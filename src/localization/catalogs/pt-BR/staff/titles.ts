@@ -171,6 +171,7 @@ export const titles: StaffTexts["titles"] = {
   Captcha: "Proteção contra robôs",
   Application: "Aplicativo",
   NewApplication: "Novo aplicativo",
+  Decisions: "Decisões de plugins",
   Plugins: "Plugins",
   MailTemplates: "Modelos de e-mail",
   MailDomains: "Domínios de envio",

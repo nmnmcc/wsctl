@@ -18,6 +18,7 @@ const ended = {
   assessor: "Sem mais análise antifraude dos pedidos",
   bookkeeper: "Sem mais envio de documentos para a contabilidade",
   connector: "Sem avisos a outros sistemas",
+  decider: "Sem mais preços e exceções por essas regras",
   report: "Sem os relatórios dele",
   listener: "Sem reação a eventos",
 };
@@ -850,6 +851,7 @@ export const setup: StaffTexts["setup"] = {
       assessor: "Analisar pedidos contra fraude",
       bookkeeper: "Enviar documentos para a contabilidade",
       connector: "Avisar sobre eventos",
+      decider: "Aplicar estas regras",
     },
     notifications: "Notificações",
     address: (name: string) => `Endereço para ${name}:`,
@@ -1093,6 +1095,7 @@ export const setup: StaffTexts["setup"] = {
       assessor: "Serviço antifraude",
       bookkeeper: "Programa de contabilidade",
       connector: "Conector",
+      decider: "Regras de preços e exceções",
       report: "Relatórios",
       listener: "Reação a eventos",
     },

@@ -67,6 +67,7 @@ const shape: Readonly<Record<Shape, string>> = {
   not_zero: "金额不能为零",
   number_format: "{NUMBER} 恰好一次，此外仅可用 {YEAR}、{MONTH} 和 {DAY}",
   number_period: "每年重新编号需包含 {YEAR}，每月重新编号还需包含 {MONTH}",
+  percentages: "每行须为一个档位，例如“10 5”表示从 10 起为 5%",
   phone: "地址所在国家/地区的号码，或以 + 和国际区号开头的号码",
   promotion_code: "仅限字母、数字、连字符和下划线",
   readable: "含有无法识别的字符",

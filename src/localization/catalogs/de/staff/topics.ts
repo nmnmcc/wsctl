@@ -61,6 +61,7 @@ export const topics: StaffTexts["topics"] = {
   Blocks: "gesperrt, Blacklist, IP-Adressen",
   Captcha: "Captcha, Spam, Roboter",
   ApiKeys: "Token, Schnittstelle, Programme",
+  Decisions: "Hooks, eigene Preise, Ausnahmen",
   Plugins: "Module, Erweiterungen",
   Departments: "Support-Teams, Postfächer",
   ReplyTimes: "SLA, Fristen, Arbeitszeiten",

@@ -155,6 +155,8 @@ export interface InvoiceWords {
   /** The days of a plan that are paid back when it changes. */
   readonly unused: (name: string) => string;
   readonly promotion: (code: string, name: string) => string;
+  /** What a plugin has added to a cart or taken off it, for one of the things in it. */
+  readonly adjustment: (reason: string, name: string) => string;
   readonly registration: (domain: string, years: Count) => string;
   readonly transfer: (domain: string, years: Count) => string;
   readonly renewal: (domain: string, years: Count) => string;

@@ -44,8 +44,9 @@ If you come from another billing system, look here first.
   the past, payments, tickets, canned replies, news and passwords [come along](moving-in.md), of a HostBill and a FOSSBilling without
   the products, promotions, replies and news.
   Kept payment methods and files do not. Reading them was never tried with a real one, and no other system is read by itself.
-- **Plugins bring what wsctl speaks to, and no pages.** A panel, a registrar, a payment provider, a tax authority or an
-  access point that is missing can be [added](plugins.md) without a change of wsctl, and a plugin can act on what happens, or tell your CRM of it.
+- **Plugins bring what wsctl speaks to and rules of your own, and no pages.** A panel, a registrar, a payment provider, a tax authority or an
+  access point that is missing can be [added](plugins.md) without a change of wsctl. A plugin can decide what something costs or whether a suspension waits,
+  act on what happens, or tell your CRM of it.
   It cannot add a page, a command or a part of a page, and there are no templates. The [look, the words, the menu and the
   start page](customizing.md) are set up on the pages. The order of what is on any other page cannot be changed.
 - **It reads mailboxes by IMAP, not by POP3**, and sends through SMTP, also at Google, Mailgun, SendGrid and SparkPost. Only at

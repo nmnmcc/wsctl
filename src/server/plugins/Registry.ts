@@ -16,6 +16,7 @@ import type { AssessorModule } from "../modules/Assessor.ts";
 import type { AuthorityModule } from "../modules/Authority.ts";
 import type { BookkeeperModule } from "../modules/Bookkeeper.ts";
 import type { ConnectorModule } from "../modules/Connector.ts";
+import type { DeciderModule } from "../modules/Decider.ts";
 import type { RateSourceModule } from "../modules/ExchangeRates.ts";
 import type { GatewayModule } from "../modules/Gateway.ts";
 import type { PanelModule } from "../modules/Panel.ts";
@@ -35,6 +36,7 @@ export interface ModuleOf {
   readonly assessor: AssessorModule;
   readonly bookkeeper: BookkeeperModule;
   readonly connector: ConnectorModule;
+  readonly decider: DeciderModule;
 }
 
 /** What the account of the operator at a module of a kind is once it is opened. */

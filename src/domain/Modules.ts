@@ -303,6 +303,7 @@ export const PlainKind = Schema.Literals([
   "assessor",
   "bookkeeper",
   "connector",
+  "decider",
 ]);
 export type PlainKind = typeof PlainKind.Type;
 

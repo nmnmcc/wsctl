@@ -294,6 +294,7 @@ const askings: { readonly [Kind in AccountKind]: Asking<ModuleOf[Kind]["nature"]
   assessor: ownTrial,
   bookkeeper: ownTrial,
   connector: ownTrial,
+  decider: trialAlone(nobodySays),
 };
 
 const { formerSettings } = tables;
