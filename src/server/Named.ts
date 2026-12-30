@@ -1,8 +1,9 @@
 /** What the conditions of hooks, rules and lists name, as a record that goes leaves another in its place. */
-import { and, count, eq, or, sql } from "drizzle-orm";
+import { and, count, eq, or, type SQL, sql } from "drizzle-orm";
 import type { AnyPgColumn } from "drizzle-orm/pg-core";
-import { Effect, Number } from "effect";
+import { Array, Effect, Number } from "effect";
 
+import { written } from "#domain/AllBut";
 import type { Uses } from "#domain/Uses";
 
 import { Database, Writer } from "./database/Database.ts";
@@ -10,9 +11,13 @@ import * as tables from "./database/schema/index.ts";
 
 const { hooks, savedViews, ticketMergerRecords, ticketMergers, ticketPlans, ticketRules, tickets } = tables;
 
+/** An ID as some JSON has it: as it is, or in a list that leaves out what is with it. */
+const spelt = (id: string): ReadonlyArray<SQL> =>
+  Array.map([id, written({ allBut: id })], (word) => sql`to_jsonb(${word}::text)::text`);
+
 /** Whether some JSON names `id`. IDs are the same nowhere else, whatever kind of record they are of. */
 const isNamed = (json: AnyPgColumn, id: string) =>
-  sql<boolean>`position(to_jsonb(${id}::text)::text in ${json}::text) > 0`;
+  or(...Array.map(spelt(id), (word) => sql`position(${word} in ${json}::text) > 0`));
 
 /** What names `id`: tickets by the column `held`, rules and plans in what they do as well. */
 export const uses = Effect.fnUntraced(function* (
@@ -38,7 +43,11 @@ export const uses = Effect.fnUntraced(function* (
 export const replace = Effect.fnUntraced(function* (id: string, successor: string) {
   const writer = yield* Writer;
   const renamed = (json: AnyPgColumn) =>
-    sql`replace(${json}::text, to_jsonb(${id}::text)::text, to_jsonb(${successor}::text)::text)::jsonb`;
+    sql`${Array.reduce(
+      Array.zip(spelt(id), spelt(successor)),
+      sql`${json}::text`,
+      (text, [now, then]) => sql`replace(${text}, ${now}, ${then})`,
+    )}::jsonb`;
   yield* Effect.forEach(
     [hooks, savedViews, ticketRules],
     (table) =>

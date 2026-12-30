@@ -81,7 +81,7 @@ export const AboutCustomer = Html.component({
                   h.a
                     .attr("href", StaffRoute.CustomerProfile.href({ params: { id }, search: { form: "tax" } }))
                     .children(taxId),
-                  TaxIdBadge(h, texts, taxIdState),
+                  TaxIdBadge(h, words, taxIdState),
                 ),
         ],
         [labels.language, endonyms[customer.language]],

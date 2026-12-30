@@ -265,11 +265,17 @@ export class OwnDataApi extends HttpApiGroup.make("ownData")
     HttpApiEndpoint.get("get", "/account/data", { success: OwnData, error }),
     /**
      * Everything that is kept about the customer, as one JSON file, without passwords and secrets. What staff noted for
-     * themselves is only in it with `notes`, for whoever was given it.
+     * themselves is only in a copy that they have given out, which `request` names.
      */
     HttpApiEndpoint.get("file", "/account/data/file", {
       query: OwnFileQuery,
       success: HttpApiSchema.StreamUint8Array({ contentType: "application/json" }),
+      error: limited,
+    }).middleware(Confirmed),
+    /** What the file has as a PDF for people to read, with the main facts of each record. */
+    HttpApiEndpoint.get("document", "/account/data/document", {
+      query: OwnFileQuery,
+      success: HttpApiSchema.StreamUint8Array({ contentType: "application/pdf" }),
       error: limited,
     }).middleware(Confirmed),
     /** Asks staff what else they know, or to erase all of it. Both are answered by a day, which the answer names. */

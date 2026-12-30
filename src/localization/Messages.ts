@@ -23,7 +23,7 @@ import type { DisputeCause, DisputeOutcome, DisputeState } from "#domain/Dispute
 import type { Ideas } from "#domain/DomainIdeas";
 import type { Format as EinvoiceFormat } from "#domain/Electronic";
 import type { Obstacle, Rule, Stranger } from "#domain/Errors";
-import type { ExportColumn } from "#domain/Exports";
+import type { ExportColumn, TakenList } from "#domain/Exports";
 import type { ExtensionColumn } from "#domain/ExtensionPrices";
 import type { LateStage } from "#domain/Extensions";
 import type { FeeStanding } from "#domain/Fees";
@@ -54,6 +54,7 @@ import type { ClosedBy, FileKind } from "#domain/StoredFile";
 import type { SubmissionState } from "#domain/Submissions";
 import type { Rating, TicketTurn } from "#domain/Support";
 import type { Suspension } from "#domain/Suspension";
+import type { TaxIdState } from "#domain/TaxId";
 import type { FootPage, MailAction, TemplateName } from "#domain/Templates";
 import type { Term } from "#domain/Terms";
 import type { Unanswered } from "#domain/Unanswered";
@@ -355,6 +356,28 @@ export interface DocumentWords {
     readonly given: string;
     readonly missing: string;
   };
+  /** What tax authorities have said of the numbers of a customer, on the pages for staff and as evidence on paper. */
+  readonly taxIds: {
+    readonly title: string;
+    readonly customer: string;
+    readonly authority: string;
+    /** Whose number it is. */
+    readonly registered: string;
+    /** What proves to the authority that it was asked. */
+    readonly reference: string;
+    readonly checkedAt: string;
+    readonly result: string;
+    /** What is known of a number, or that the authority did not answer. */
+    readonly states: Readonly<Record<TaxIdState | "silent", string>>;
+  };
+  /** What is kept about a customer, for people to read. */
+  readonly data: {
+    readonly title: string;
+    /** What it has, and where the rest is. */
+    readonly about: string;
+    /** How much there is of each part. */
+    readonly records: string;
+  };
   /** What private customers read of their right to withdraw from a contract, in its confirmation as before they order. */
   readonly withdrawal: {
     /**
@@ -412,6 +435,7 @@ export interface Vocabulary {
   readonly price: Readonly<Record<Cycle, (price: string) => string>>;
   readonly priceOfYears: (price: string, years: string) => string;
   readonly dataPart: Names<DataPart>;
+  readonly takenList: Names<TakenList>;
   readonly dataRequestKind: Names<DataRequestKind>;
   readonly dataRequestState: Names<DataRequestState>;
   readonly erasureGround: Names<ErasureGround>;

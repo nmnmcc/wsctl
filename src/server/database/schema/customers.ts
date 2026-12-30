@@ -464,7 +464,10 @@ export const ignoredDuplicates = snakeCase.table(
   ],
 );
 
-/** What an authority answered about the tax number of a customer. It is evidence, so a trigger keeps it as it is. */
+/**
+ * What an authority answered about the tax number of a customer, and the days on which it did not. It is evidence, so a
+ * trigger keeps it as it is.
+ */
 export const taxIdChecks = snakeCase.table(
   "tax_id_checks",
   {
@@ -475,13 +478,17 @@ export const taxIdChecks = snakeCase.table(
       .references(() => customers.id, { onDelete: "cascade" }),
     number: text().notNull(),
     authority: text().$type<AuthorityName>().notNull(),
-    isValid: boolean().notNull(),
+    /** Nothing if there was no answer. */
+    isValid: boolean(),
     name: text().notNull(),
     address: text().notNull(),
     reference: text().notNull(),
     checkedAt: instant().notNull(),
   },
-  (t) => [index().on(t.customerId)],
+  (t) => [
+    index().on(t.customerId),
+    check("tax_id_checks_silence", sql`${t.isValid} is not null or ${t.name} || ${t.address} || ${t.reference} = ''`),
+  ],
 );
 
 /** Someone a customer lets into the account, or tells about it. */

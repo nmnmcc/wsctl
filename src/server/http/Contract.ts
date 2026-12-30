@@ -204,14 +204,16 @@ const numbersIn = (asked: Schema.Constraint | undefined): Readonly<Record<string
     : Record.fromEntries(
         Array.flatMap(asked.ast.propertySignatures, ({ name, type }) => {
           const read = SchemaAST.toType(type);
-          return SchemaAST.isNumber(read)
-            ? [
-                [
-                  globalThis.String(name),
-                  Schema.toJsonSchemaDocument(Schema.toCodecJson(Schema.make(read))).schema,
-                ] as const,
-              ]
-            : [];
+          // What can be left out as well has two forms, one of which is the number.
+          const number = Array.findFirst(SchemaAST.isUnion(read) ? read.types : [read], SchemaAST.isNumber);
+          return Array.map(
+            Option.toArray(number),
+            (one) =>
+              [
+                globalThis.String(name),
+                Schema.toJsonSchemaDocument(Schema.toCodecJson(Schema.make(one))).schema,
+              ] as const,
+          );
         }),
       );
 
@@ -334,6 +336,16 @@ const referredBy = (part: unknown): Option.Option<string> =>
   Predicate.hasProperty(part, "$ref") && Predicate.isString(part.$ref)
     ? Option.some(String.replace(shelf, "")(part.$ref))
     : Option.none();
+
+/** What a filter can be: something that is asked for, and often the same with a sign before it, which leaves that out. */
+const alternativesOf = (filter: unknown): ReadonlyArray<unknown> =>
+  Predicate.hasProperty(filter, "anyOf") && Array.isArray(filter.anyOf) ? filter.anyOf : [filter];
+
+/** Whether it is the form with the sign. */
+const leavesOut = (alternative: unknown): boolean =>
+  Predicate.hasProperty(alternative, "pattern") &&
+  Predicate.isString(alternative.pattern) &&
+  String.startsWith("^-")(alternative.pattern);
 
 /** The name of an alternative that says itself which one it is, such as `Paid` of what a payment provider tells. */
 const tagOf = (schema: unknown): string | undefined => {
@@ -476,7 +488,10 @@ export const contract = Effect.fnUntraced(function* (
       const words = said.ofCall(group.identifier, call);
       const filters = wordsOfQuery(
         `${group.identifier}.${endpoint.identifier}`,
-        Array.map(parameters, ({ name, schema }) => [name, Option.getOrUndefined(referredBy(schema))]),
+        Array.map(parameters, ({ name, schema }) => [
+          name,
+          Option.getOrUndefined(Array.findFirst(alternativesOf(schema), referredBy)),
+        ]),
         said.ofQuery(group.identifier, call),
         (label) => said.schemas[places[label] ?? ""],
       );
@@ -499,12 +514,17 @@ export const contract = Effect.fnUntraced(function* (
             ...Array.map(parameters, (parameter) => {
               const { in: place, name } = parameter;
               const number = numbers[place]?.[name];
-              const one = number === undefined ? parameter : { ...parameter, schema: number };
+              const others = Array.filter(alternativesOf(parameter.schema), leavesOut);
+              const canLeaveOut = Array.isReadonlyArrayNonEmpty(others);
+              const one =
+                number === undefined
+                  ? parameter
+                  : { ...parameter, schema: canLeaveOut ? { anyOf: [number, ...others] } : number };
               const type = Option.getOrUndefined(referredBy(parameter.schema));
               return saying(
                 one,
                 place === "query"
-                  ? filters[name]
+                  ? `${filters[name]}${canLeaveOut ? " With a `-` before it, all others." : ""}`
                   : wordsOfPart(
                       { ...call, group: group.identifier },
                       name,

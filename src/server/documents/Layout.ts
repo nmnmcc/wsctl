@@ -491,8 +491,9 @@ export const drawSheet = (canvas: Canvas, sheet: Sheet, { logo }: Stationery, li
   };
   const summed = Array.isReadonlyArrayEmpty(sheet.sums) ? [] : [sums()];
 
-  const further =
-    sheet.further === null ? [] : table(sheet.further.table, { above: titled(sheet.further.title), apart: partsApart });
+  const further = Array.flatMap(sheet.further, ({ table: own, title }) =>
+    table(own, { above: titled(title), apart: partsApart }),
+  );
 
   /** The page on which somebody can agree without a pen. */
   const acceptAt = (address: string): Block =>

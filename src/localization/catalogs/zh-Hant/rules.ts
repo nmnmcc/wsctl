@@ -81,6 +81,7 @@ export const rule: Messages["rule"] = {
   data_request_waiting: "同類請求正在等待回覆",
   data_request_over: "請求已回覆或已撤回",
   data_request_day: "日期不晚於目前期限，或超出允許範圍",
+  data_asked_in_future: "請求日期晚於今天",
   name_differs: "與帳戶名稱不符",
   action_not_offered: "此機器不提供該操作",
   account_has_credit: "帳戶仍有客戶餘額",

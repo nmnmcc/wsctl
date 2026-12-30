@@ -254,7 +254,8 @@ The list of customers can be put in order: `?order=name` begins with A, and `?or
 names the order as well.
 
 Entries that are added meanwhile do not shift the pages. Most lists have filters, such as `?status=unpaid` for invoices and
-`?search=` for customers.
+`?search=` for customers. A `-` before a value asks for all others: `?status=-closed` has the customers whose account is not
+closed. [The reference](https://nmnmcc.github.io/wsctl/docs/api/reference/) says of which filters that is true.
 
 ### What has changed
 

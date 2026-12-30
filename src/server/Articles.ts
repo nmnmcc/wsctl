@@ -34,6 +34,7 @@ import { resolve, type Translated } from "#domain/Translated";
 import { actingAdmin } from "./Actor.ts";
 import { freeSlug } from "./Catalog.ts";
 import { Database, Writer } from "./database/Database.ts";
+import { narrowed } from "./database/Narrowed.ts";
 import {
   admins,
   articleDrafts,
@@ -451,11 +452,11 @@ const isMeant = Effect.fnUntraced(function* (filter: Omit<ArticleFilter, "before
         ),
     );
   return and(
-    categoryId === undefined ? undefined : eq(articles.categoryId, categoryId),
-    readers === undefined ? undefined : eq(articles.readers, readers),
-    language === undefined ? undefined : sql`${articles.title} ? ${language}`,
+    narrowed(categoryId, (one) => eq(articles.categoryId, one)),
+    narrowed(readers, (one) => eq(articles.readers, one)),
+    narrowed(language, (one) => sql`${articles.title} ? ${one}`),
     state === undefined ? undefined : states[state],
-    writer === undefined ? undefined : isWrittenBy(writer),
+    narrowed(writer, isWrittenBy),
     ticketId === undefined ? undefined : (yield* isOf)(ticketId),
     Option.getOrUndefined(matching(articles.searchable, search))?.where,
   );

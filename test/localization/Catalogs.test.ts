@@ -10,6 +10,7 @@ import { PostponableTask } from "#domain/DailySchedule";
 import { DataRequestKind } from "#domain/DataRequests";
 import { DisputeState } from "#domain/Disputes";
 import { Rule } from "#domain/Errors";
+import { TakenList } from "#domain/Exports";
 import { HoldKind } from "#domain/Hold";
 import { Task } from "#domain/Job";
 import { Language } from "#domain/Language";
@@ -124,12 +125,19 @@ const samples: Readonly<Record<string, ReadonlyArray<Schema.Json>>> = {
   hold: HoldKind.literals,
   hook: ["Bookkeeping"],
   program: ["Lexware Office"],
+  report: ["Income"],
   reports: ["Income, Aged receivables"],
   into: ["TCK-9"],
   invoice: ["INV-2041"],
   invoices: [["INV-2041", "INV-2042"]],
   keepDays: [14],
-  kind: [...CancelKind.literals, ...DataRequestKind.literals, ...PayoutSource.literals, ...QueueKind.literals],
+  kind: Array.dedupe([
+    ...CancelKind.literals,
+    ...DataRequestKind.literals,
+    ...PayoutSource.literals,
+    ...QueueKind.literals,
+    ...TakenList.literals,
+  ]),
   isAutomatic: [true, false],
   isGranted: [true, false],
   isRight: [true, false],

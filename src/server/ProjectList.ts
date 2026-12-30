@@ -35,6 +35,7 @@ import {
 } from "#domain/Projects";
 
 import { Database } from "./database/Database.ts";
+import { narrowed } from "./database/Narrowed.ts";
 import { ordered } from "./database/Ordered.ts";
 import * as tables from "./database/schema/index.ts";
 import { folded, matching, searchable } from "./database/Search.ts";
@@ -106,10 +107,10 @@ const meant = Effect.fnUntraced(function* (filter: Asked) {
       where ${and(eq(projectTickets.projectId, projects.id), which)})`;
   return and(
     yield* isSeen,
-    state === undefined ? undefined : isStatus(state) ? eq(projects.status, state) : standing[state],
+    narrowed(state, (one) => (isStatus(one) ? eq(projects.status, one) : standing[one])),
     only === "mine" ? isMine(projects, me) : undefined,
-    assigneeId === undefined ? undefined : eq(projects.assigneeId, assigneeId),
-    due === undefined ? undefined : and(isWorkedOn, dueBy(projects.dueOn, due, today)),
+    narrowed(assigneeId, (one) => eq(projects.assigneeId, one)),
+    narrowed(due, (one) => and(isWorkedOn, dueBy(projects.dueOn, one, today))),
     billing === "unbilled" ? isUnbilled : undefined,
     customerId === undefined ? undefined : eq(projects.customerId, customerId),
     ticketId === undefined ? undefined : ofTicket(eq(tickets.id, ticketId)),
@@ -289,9 +290,9 @@ const meantTasks = Effect.fnUntraced(function* ({ due, holder, only, projectId, 
     goesOn,
     isMissing(projectTasks.doneAt),
     only === "mine" ? isTaskOf(me) : undefined,
-    holder === undefined ? undefined : holder === "customer" ? eq(projectTasks.isForCustomer, true) : isTaskOf(holder),
-    projectId === undefined ? undefined : eq(projectTasks.projectId, projectId),
-    due === undefined ? undefined : dueBy(projectTasks.dueOn, due, today),
+    narrowed(holder, (one) => (one === "customer" ? eq(projectTasks.isForCustomer, true) : isTaskOf(one))),
+    narrowed(projectId, (one) => eq(projectTasks.projectId, one)),
+    narrowed(due, (one) => dueBy(projectTasks.dueOn, one, today)),
     search === undefined ? undefined : matching(search, folded(sql`${projectTasks.title} || ' ' || ${projects.title}`)),
   );
 });

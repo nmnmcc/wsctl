@@ -52,6 +52,7 @@ export const Exports = Html.component({
     update: { Finished: ($) => $.run(Close.make({ name: "do" }).pipe(Command.asNoop)) },
     view: (h) => {
       const { texts, visit, words } = h.reads;
+      const { takenList } = words.messages.vocabulary;
       const { titles } = texts;
       const own = texts.reports.exports;
       const { sending } = texts.reports;
@@ -113,7 +114,7 @@ export const Exports = Html.component({
                 label: own.kind,
                 name: "kind",
                 value: shown,
-                options: Array.map(ExportKind.literals, (value) => ({ value, label: own.kinds[value] })),
+                options: Array.map(ExportKind.literals, (value) => ({ value, label: takenList[value] })),
               }),
               FilterChoice({
                 label: sending.title,
@@ -137,7 +138,7 @@ export const Exports = Html.component({
                     name: texts.setup.name,
                     cell: ({ id, name }) => h.a.attr("href", StaffRoute.Export.href({ params: { id } })).children(name),
                   },
-                  { name: own.kind, isShort: true, cell: ({ kind }) => own.kinds[kind] },
+                  { name: own.kind, isShort: true, cell: ({ kind }) => takenList[kind] },
                   {
                     name: own.filters,
                     cell: ({ filters, kind }) =>

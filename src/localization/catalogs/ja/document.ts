@@ -107,5 +107,21 @@ export const document: Messages["document"] = {
     given: "入力済み",
     missing: "未入力",
   },
+  taxIds: {
+    title: "VAT 番号の照会",
+    customer: "お客様",
+    authority: "税務当局",
+    registered: "登録名義",
+    reference: "参照番号",
+    checkedAt: "照会日時",
+    result: "結果",
+    states: { awaited: "確認中", confirmed: "確認済み", unknown: "登録なし", silent: "応答なし" },
+  },
+  data: {
+    title: "保存データの写し",
+    about:
+      "各記録の主な項目です。パスワードと秘密情報は含みません。すべての項目は、同じ場所からダウンロードできる JSON ファイルに入っています。",
+    records: "件数",
+  },
   withdrawal,
 };

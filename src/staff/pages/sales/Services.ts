@@ -15,6 +15,7 @@ import { Several } from "#components/Several";
 import { Day, Status, Breaking } from "#components/Show";
 import { lateText } from "#components/Status";
 import { Words } from "#components/Words";
+import { written } from "#domain/AllBut";
 import { Cycle } from "#domain/Cycle";
 import { ServiceState, type StaffServiceEntry, StaffServiceFilter } from "#domain/Services";
 import { addressIn } from "#domain/Site";
@@ -183,7 +184,11 @@ export const Services = Html.component({
             }),
             Loaded(h, words, h.queries.places, () => Filter(h, ...parts)),
             Selection(h, {
-              props: { customerId, by: [orderId, productId, serverId], whole: StaffRoute.Services.href() },
+              props: {
+                customerId,
+                by: [orderId, productId && written(productId), serverId && written(serverId)],
+                whole: StaffRoute.Services.href(),
+              },
             }),
             Loaded(h, words, h.queries.services, (services) =>
               h.div.class("stack").children(

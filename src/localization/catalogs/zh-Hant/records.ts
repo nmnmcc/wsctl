@@ -288,6 +288,8 @@ export const activity: Messages["activity"] = (format, inWords) => ({
     every === null ? "停止定期寄送對帳單" : every === "monthly" ? "對帳單改為每月寄送" : "對帳單改為每季寄送",
   CustomerDataExported: ({ parts }) =>
     `匯出帳戶資料：${format.list(Array.map(parts, (part) => vocabulary.dataPart[part]))}`,
+  CustomerDataSent: ({ parts, until }) =>
+    `提供資料副本，可下載至 ${format.day(until)}：${format.list(Array.map(parts, (part) => vocabulary.dataPart[part]))}`,
   PayMethodKept: ({ label }) => `儲存付款方式 ${label}`,
   PayMethodsArranged: ({ methods }) => `調整付款方式的扣款順序：${format.list(methods)}`,
   ChargingChosen: () => "修改帳單的自動扣款設定",
@@ -746,6 +748,8 @@ export const activity: Messages["activity"] = (format, inWords) => ({
     tasks === null ? "手動啟動每日工作" : `手動啟動部分每日工作：${dailyTasks(format, tasks)}`,
   HookTested: ({ hook }) => `透過通知 ${hook} 傳送測試`,
   ExportDownloaded: ({ name }) => `下載匯出「${name}」`,
+  ReportDownloaded: ({ report }) => `下載報表「${report}」`,
+  ListExported: ({ kind }) => `匯出清單：${vocabulary.takenList[kind]}`,
   ReportsSent: ({ reports }) => `已寄送報表：${reports}`,
   BooksHandedOver: ({ entries, month }) => `已交出 ${format.month(month)} 的帳簿：${format.number(entries)} 筆分錄`,
   BooksTakenBack: ({ month }) => `已撤銷交出 ${format.month(month)} 的帳簿`,

@@ -1,6 +1,7 @@
 /** The products on sale, as staff edit them. */
 import { Array, Predicate, Schema, String, Struct } from "effect";
 
+import { isAsked, orAllBut } from "./AllBut.ts";
 import { Price } from "./Amount.ts";
 import { CalendarDate } from "./CalendarDate.ts";
 import { Nameservers } from "./Cart.ts";
@@ -381,10 +382,10 @@ export type ProductEntry = typeof ProductEntry.Type;
 export const ProductFilter = Schema.Struct({
   /** Part of the name in any language, or of the name of the package. */
   search: Schema.optionalKey(OptionalLine),
-  groupId: Schema.optionalKey(ProductGroupId),
+  groupId: Schema.optionalKey(orAllBut(ProductGroupId)),
   status: Schema.optionalKey(ProductStatus),
-  setup: Schema.optionalKey(Setup),
-  payType: Schema.optionalKey(PayType),
+  setup: Schema.optionalKey(orAllBut(Setup)),
+  payType: Schema.optionalKey(orAllBut(PayType)),
 });
 export type ProductFilter = typeof ProductFilter.Type;
 
@@ -400,10 +401,10 @@ export const inList = (
     products,
     (product) =>
       product.place !== null &&
-      (groupId === undefined || product.place.groupId === groupId) &&
+      isAsked(groupId, (one) => product.place?.groupId === one) &&
       (status === undefined || product.status === status) &&
-      (setup === undefined || product.setup === setup) &&
-      (payType === undefined || product.payType === payType) &&
+      isAsked(setup, (one) => product.setup === one) &&
+      isAsked(payType, (one) => product.payType === one) &&
       (has(product.packageName) || Array.some(Language.literals, (language) => has(product.name[language]))),
   );
 };

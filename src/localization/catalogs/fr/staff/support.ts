@@ -399,7 +399,6 @@ export const support: StaffTexts["support"] = {
     needing: { all: "Toutes remplies", any: "Au moins une remplie" },
     everyOpen: "Toutes les demandes ouvertes",
     field: "Champ",
-    operator: "Opérateur",
     value: "Valeur",
     unit: "Unité",
     addCondition: "Nouvelle condition",
@@ -423,8 +422,6 @@ export const support: StaffTexts["support"] = {
       Silence: "Durée sans message",
       Age: "Ancienneté",
     },
-    is: { yes: "est", no: "n’est pas" },
-    holds: { yes: "contient", no: "ne contient pas" },
     reaches: { yes: "≥", no: "<" },
     units: {
       minutes: "Minutes",

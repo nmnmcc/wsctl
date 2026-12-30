@@ -21,6 +21,31 @@ export const DataPart = Schema.Literals([
 ]);
 export type DataPart = typeof DataPart.Type;
 
+/** How much there is of each part: customers and contacts, orders, invoices or mails. Of the notes it is everything. */
+export const DataCounts = Schema.Record(DataPart, Schema.Int);
+export type DataCounts = typeof DataCounts.Type;
+
+/** What there is of somebody who was erased. */
+export const nothingKept: DataCounts = {
+  profile: 0,
+  orders: 0,
+  services: 0,
+  domains: 0,
+  billing: 0,
+  support: 0,
+  projects: 0,
+  mails: 0,
+  activity: 0,
+  notes: 0,
+};
+
+/** What customers can load of it whenever they want: all but what staff noted for themselves. */
+export const openParts = Array.filter(DataPart.literals, (part) => part !== "notes");
+
+/** How a copy leaves: its customer gets a link to it by mail, or staff load it. */
+export const DataWay = Schema.Literals(["link", "download"]);
+export type DataWay = typeof DataWay.Type;
+
 const isPart = Schema.is(DataPart);
 
 /** Parts as an address writes them: their names between commas, each once. */

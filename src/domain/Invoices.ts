@@ -2,6 +2,7 @@
 import { Schema, Struct } from "effect";
 
 import { Buyer } from "./Accounts.ts";
+import { orAllBut, SomeDays } from "./AllBut.ts";
 import { Amount } from "./Amount.ts";
 import { CalendarDate, Year } from "./CalendarDate.ts";
 import { CorrectionView } from "./Corrections.ts";
@@ -415,19 +416,19 @@ const narrowing = {
   /** Issued on this day or earlier. */
   issuedUntil: Schema.optionalKey(CalendarDate),
   /** Late for at least so many days. With 0 it is due today or was before. */
-  lateBy: Schema.optionalKey(Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 3650 }))),
+  lateBy: Schema.optionalKey(orAllBut(SomeDays)),
   /** Who looks after it while it is overdue. */
   assignee: Schema.optionalKey(WhoseWork),
   /** How it is to be paid, or how some of it was. */
-  gateway: Schema.optionalKey(GatewayName),
-  currency: Schema.optionalKey(CurrencyCode),
+  gateway: Schema.optionalKey(orAllBut(GatewayName)),
+  currency: Schema.optionalKey(orAllBut(CurrencyCode)),
   /** Part of a number, what a customer is called, or an amount. */
   search: Schema.optionalKey(OptionalLine),
   customerId: Schema.optionalKey(CustomerId),
   /** With a line for this service, for a change of it, or for what it has used. */
   serviceId: Schema.optionalKey(ServiceId),
   /** A status, or a part of the unpaid ones: those that are late, and those that are left alone. */
-  status: Schema.optionalKey(Schema.Literals([...InvoiceStatus.literals, "overdue", "held"])),
+  status: Schema.optionalKey(orAllBut(Schema.Literals([...InvoiceStatus.literals, "overdue", "held"]))),
 };
 
 export const StaffInvoiceFilter = Schema.Struct({

@@ -7,6 +7,7 @@ import { type Mood, Status } from "#components/Show";
 import { OrderBadge, QuoteBadge, ServiceBadge } from "#components/Status";
 import type { ViewLink } from "#components/Views";
 import type { Wording } from "#components/Words";
+import type { AllBut } from "#domain/AllBut";
 import type { Publication } from "#domain/Content";
 import type { OrderState } from "#domain/Orders";
 import type { QuoteEntry } from "#domain/Quotes";
@@ -77,7 +78,7 @@ export const stateViews = <State extends string>(
     /** How many there are of all, where that says something. */
     readonly all?: number | undefined;
     /** What the list shows now, which can also be a state that has no view. */
-    readonly now: string | undefined;
+    readonly now: string | AllBut<string> | undefined;
     /** The list with nothing but what is in a state, or with everything. */
     readonly href: (state?: NoInfer<State>) => string;
   },

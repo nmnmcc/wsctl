@@ -39,6 +39,7 @@ export const permissions: StaffTexts["permissions"] = {
     "customers.close": "關閉帳戶",
     "customers.access": "登入與聯絡人",
     "customers.act": "以客戶身分操作",
+    "customers.export": "匯出使用者",
     "billing.refunds": "退款",
     "billing.disputes": "檢視爭議",
     "billing.disputes.answer": "答覆爭議",

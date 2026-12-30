@@ -21,6 +21,7 @@ import { oneMore } from "#domain/Page";
 
 import { costIn } from "./Billables.ts";
 import { Database } from "./database/Database.ts";
+import { narrowed } from "./database/Narrowed.ts";
 import { ordered } from "./database/Ordered.ts";
 import * as tables from "./database/schema/index.ts";
 import { containing, matching, searchable } from "./database/Search.ts";
@@ -47,21 +48,17 @@ const shelves: Readonly<Record<BillableShelf, SQL>> = {
 const meant = Effect.fnUntraced(function* (filter: BillableSumsFilter) {
   const { read } = yield* Database;
   const { currency, customerId, invoicing, projectId, recorder, search, ticketId } = filter;
-  const one = { one: sql`1` };
+  const any = { one: sql`1` };
   return and(
     customerId === undefined ? undefined : eq(billables.customerId, customerId),
-    currency === undefined ? undefined : eq(customers.currency, currency),
-    invoicing === undefined ? undefined : sql`${kind} = ${invoicing}`,
-    recorder === undefined
-      ? undefined
-      : recorder === "system"
-        ? sql`${billables.adminId} is null`
-        : eq(billables.adminId, recorder),
+    narrowed(currency, (one) => eq(customers.currency, one)),
+    narrowed(invoicing, (one) => sql`${kind} = ${one}`),
+    narrowed(recorder, (one) => (one === "system" ? sql`${billables.adminId} is null` : eq(billables.adminId, one))),
     ticketId === undefined
       ? undefined
       : exists(
           read
-            .select(one)
+            .select(any)
             .from(ticketBillables)
             .where(and(eq(ticketBillables.billableId, billables.id), eq(ticketBillables.ticketId, ticketId))),
         ),
@@ -70,13 +67,13 @@ const meant = Effect.fnUntraced(function* (filter: BillableSumsFilter) {
       : or(
           exists(
             read
-              .select(one)
+              .select(any)
               .from(projects)
               .where(and(eq(projects.billableId, billables.id), eq(projects.id, projectId))),
           ),
           exists(
             read
-              .select(one)
+              .select(any)
               .from(timeEntries)
               .where(and(eq(timeEntries.billableId, billables.id), eq(timeEntries.projectId, projectId))),
           ),

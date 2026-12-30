@@ -1,6 +1,7 @@
 /** Discounts for a code, as staff edit them. */
 import { Array, Predicate, Schema, SchemaTransformation, String, Struct } from "effect";
 
+import { orAllBut } from "./AllBut.ts";
 import { Amount, sum, times, zero } from "./Amount.ts";
 import { CalendarDate, isBefore } from "./CalendarDate.ts";
 import { Cycle, Recurring } from "./Cycle.ts";
@@ -127,9 +128,9 @@ export const PromotionCountsFilter = Schema.Struct({
   /** Part of a code, or of the notes of the staff. */
   search: Schema.optionalKey(OptionalLine),
   /** Only those that are for this product. One for all products is for each of them. */
-  product: Schema.optionalKey(ProductId),
+  product: Schema.optionalKey(orAllBut(ProductId)),
   /** Only those that take off something in this way. */
-  kind: Schema.optionalKey(DiscountKind),
+  kind: Schema.optionalKey(orAllBut(DiscountKind)),
 });
 export type PromotionCountsFilter = typeof PromotionCountsFilter.Type;
 

@@ -18,7 +18,7 @@ import {
 } from "../Imports.ts";
 import { partOf } from "../Page.ts";
 import { expects } from "../Problem.ts";
-import { AreaOfStaff, Confirmed, NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
+import { AreaOfStaff, Confirmed, NeedsOfStaff, StaffAccess, StaffIdentity, TakesAway } from "./Access.ts";
 
 const error = [Refused, NotFound];
 
@@ -92,7 +92,7 @@ export class ImportsApi extends HttpApiGroup.make("imports")
       params: { file: ImportFile },
       success: HttpApiSchema.StreamUint8Array({ contentType: "text/csv" }),
       error,
-    }),
+    }).annotate(TakesAway, "nobody"),
     /** Which record of another system the records here were, the newest record here first. */
     HttpApiEndpoint.get("origins", "/imports/origins", {
       query: OriginSearch,

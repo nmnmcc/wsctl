@@ -295,6 +295,8 @@ export const activity: Messages["activity"] = (format, inWords) => ({
         : "取引明細書の送信を四半期ごとに設定",
   CustomerDataExported: ({ parts }) =>
     `アカウントのデータを書き出し：${format.list(Array.map(parts, (part) => vocabulary.dataPart[part]))}`,
+  CustomerDataSent: ({ parts, until }) =>
+    `データの写しを ${format.day(until)} まで公開：${format.list(Array.map(parts, (part) => vocabulary.dataPart[part]))}`,
   PayMethodKept: ({ label }) => `お支払い方法 ${label} を保存`,
   PayMethodsArranged: ({ methods }) => `お支払い方法の決済順を変更：${format.list(methods)}`,
   ChargingChosen: () => "請求書の自動決済の設定を変更",
@@ -772,6 +774,8 @@ export const activity: Messages["activity"] = (format, inWords) => ({
     tasks === null ? "日次処理を手動で開始" : `日次処理の一部を手動で開始：${dailyTasks(format, tasks)}`,
   HookTested: ({ hook }) => `通知 ${hook} でテストを送信`,
   ExportDownloaded: ({ name }) => `エクスポート「${name}」をダウンロード`,
+  ReportDownloaded: ({ report }) => `レポート「${report}」をダウンロード`,
+  ListExported: ({ kind }) => `一覧をエクスポート：${vocabulary.takenList[kind]}`,
   ReportsSent: ({ reports }) => `レポートを送信：${reports}`,
   BooksHandedOver: ({ entries, month }) => `${format.month(month)} の帳簿を提出：仕訳 ${format.number(entries)} 件`,
   BooksTakenBack: ({ month }) => `${format.month(month)} の帳簿の提出を取り消し`,

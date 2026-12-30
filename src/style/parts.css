@@ -2529,6 +2529,18 @@ a > :has(> .breaking) {
 .condition-pair {
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.7fr);
 }
+/* The same where one value is compared. On a narrow screen what it is about has a line of its own. */
+.condition-short {
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.95fr) minmax(0, 1.25fr);
+
+  @media (width < 37.5rem) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+
+    & > :first-child {
+      grid-column: 1 / -1;
+    }
+  }
+}
 .condition-value {
   display: grid;
   grid-auto-columns: minmax(0, 1fr);

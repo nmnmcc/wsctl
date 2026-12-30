@@ -239,7 +239,10 @@ export const ExportInputs = <M>(
         fields.select(
           // Another kind has other columns, so it starts afresh.
           { path: "kind", value: kind, set: (next) => startOf(next, name) },
-          { label: own.kind, options: Array.map(kinds, (value) => ({ value, label: own.kinds[value] })) },
+          {
+            label: own.kind,
+            options: Array.map(kinds, (value) => ({ value, label: words.messages.vocabulary.takenList[value] })),
+          },
         ),
         fields.checks(chosen, { label: own.columns, options: columnChoices }),
       ),

@@ -287,6 +287,8 @@ export const activity: Messages["activity"] = (format, inWords) => ({
     every === null ? "停止定期寄送对账单" : every === "monthly" ? "对账单改为每月寄送" : "对账单改为每季度寄送",
   CustomerDataExported: ({ parts }) =>
     `导出账户数据：${format.list(Array.map(parts, (part) => vocabulary.dataPart[part]))}`,
+  CustomerDataSent: ({ parts, until }) =>
+    `提供数据副本，可下载至 ${format.day(until)}：${format.list(Array.map(parts, (part) => vocabulary.dataPart[part]))}`,
   PayMethodKept: ({ label }) => `保存付款方式 ${label}`,
   PayMethodsArranged: ({ methods }) => `调整付款方式的扣款顺序：${format.list(methods)}`,
   ChargingChosen: () => "修改账单的自动扣款设置",
@@ -745,6 +747,8 @@ export const activity: Messages["activity"] = (format, inWords) => ({
     tasks === null ? "手动启动每日任务" : `手动启动部分每日任务：${dailyTasks(format, tasks)}`,
   HookTested: ({ hook }) => `通过通知 ${hook} 发送测试`,
   ExportDownloaded: ({ name }) => `下载导出“${name}”`,
+  ReportDownloaded: ({ report }) => `下载报表“${report}”`,
+  ListExported: ({ kind }) => `导出列表：${vocabulary.takenList[kind]}`,
   ReportsSent: ({ reports }) => `已发送报表：${reports}`,
   BooksHandedOver: ({ entries, month }) => `已交出 ${format.month(month)} 的账簿：${format.number(entries)} 条分录`,
   BooksTakenBack: ({ month }) => `已撤销交出 ${format.month(month)} 的账簿`,
