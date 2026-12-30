@@ -8,9 +8,22 @@ import { TicketNumber } from "#domain/Support";
 import type * as tables from "../database/schema/index.ts";
 import { Office } from "../Operation.ts";
 import * as Support from "../Support.ts";
+import type { Brought } from "./Catalogue.ts";
 import type { Ground } from "./Ground.ts";
 import { ofOwner, type Services } from "./Holdings.ts";
-import { all, type Candidate, candidates, finder, judging, pass, repeats, unless, wherePossible } from "./Passing.ts";
+import {
+  all,
+  cameBefore,
+  type Candidate,
+  candidates,
+  finder,
+  judging,
+  pass,
+  repeats,
+  unless,
+  wherePossible,
+  withoutWhole,
+} from "./Passing.ts";
 import type { Customers } from "./People.ts";
 import { readIn, type Tables } from "./Reading.ts";
 
@@ -30,6 +43,7 @@ export const tickets = Effect.fn("Tickets.tickets")(function* (
   files: Tables,
   owners: Customers,
   services: Services,
+  { asked }: Brought,
 ) {
   const { now, settings } = yield* Office;
   const { catalog, taken } = ground;
@@ -60,6 +74,7 @@ export const tickets = Effect.fn("Tickets.tickets")(function* (
             ? Result.succeed(null)
             : may("service", record.service, ofOwner(owner, "services", services.find)),
       });
+      const filled = yield* asked.filled("tickets", record.id, ({ departmentId }) => departmentId === department.id);
       if (!Array.isArrayNonEmpty(said)) return yield* Result.fail([problem(null, { _tag: "Silent" })]);
       const waits = Support.waiting(said);
       const due = status.meaning === "resting" ? Support.closesAt(waits.lastReplyAt, department, settings) : null;
@@ -83,13 +98,15 @@ export const tickets = Effect.fn("Tickets.tickets")(function* (
         createdAt: Array.lastNonEmpty(said).createdAt,
       } satisfies Omit<NewTicket, "accessKey" | "number">;
       return {
-        value: { ticket, number: number.value },
+        value: { ticket, number: number.value, filled },
         remarks: [...number.remarks, ...(isOver ? [{ _tag: "Quiet" } as const] : [])],
       };
     });
   };
 
-  const passed = pass("tickets", yield* candidates(ground, "tickets", files.tickets, () => ""), judgeTicket);
+  const parts = [asked.parts.tickets];
+  const passed = pass("tickets", yield* candidates(ground, "tickets", files.tickets, () => "", parts), judgeTicket);
+  const lost = withoutWhole("tickets", cameBefore(ground, "tickets"), files.tickets, parts);
   const find = finder(
     ground,
     "tickets",
@@ -133,6 +150,6 @@ export const tickets = Effect.fn("Tickets.tickets")(function* (
     yield* candidates(ground, "messages", files.messages, ({ writtenAt }) => DateTime.formatIso(writtenAt)),
     judgeMessage,
   );
-  return { tickets: passed, messages };
+  return { tickets: { ...passed, entries: [...passed.entries, ...lost] }, messages };
 });
 export type Conversations = Effect.Success<ReturnType<typeof tickets>>;

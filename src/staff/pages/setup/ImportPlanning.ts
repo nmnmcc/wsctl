@@ -30,15 +30,16 @@ type Held = typeof Held.Type;
 type Written = typeof ImportPlan.Encoded;
 
 /** What other systems call the files that they write, without what is no letter. */
-const alsoFiles: Readonly<Record<ImportFile, ReadonlyArray<string>>> = {
+const alsoFiles: Readonly<Partial<Record<ImportFile, ReadonlyArray<string>>>> = {
+  groups: ["clientgroups", "customergroups"],
+  options: ["configurableoptions", "configoptions"],
+  prices: ["pricing"],
+  fields: ["customfields"],
+  extensions: ["tlds", "domainpricing"],
   customers: ["clients", "users"],
-  contacts: [],
   services: ["hosting"],
-  domains: [],
-  invoices: [],
   lines: ["invoicelines", "invoiceitems", "lineitems"],
   payments: ["transactions"],
-  tickets: [],
   messages: ["replies", "ticketreplies", "ticketmessages"],
 };
 
@@ -48,7 +49,7 @@ export const kindNamed = (name: string, taken: ReadonlyArray<ImportFile | null>)
   return Option.getOrNull(
     Array.findFirst(
       ImportFile.literals,
-      (kind) => (word === kind || Array.contains(alsoFiles[kind], word)) && !Array.contains(taken, kind),
+      (kind) => (word === kind || Array.contains(alsoFiles[kind] ?? [], word)) && !Array.contains(taken, kind),
     ),
   );
 };

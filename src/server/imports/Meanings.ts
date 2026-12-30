@@ -53,7 +53,11 @@ const alsoColumns: Readonly<Partial<Record<ImportColumn, ReadonlyArray<string>>>
 };
 
 /** The same for names that mean something else in each file, such as a date. */
-const alsoIn: Readonly<Record<ImportFile, Readonly<Partial<Record<ImportColumn, ReadonlyArray<string>>>>>> = {
+const alsoIn: Readonly<Partial<Record<ImportFile, Readonly<Partial<Record<ImportColumn, ReadonlyArray<string>>>>>>> = {
+  products: { id: ["Product ID"], productGroup: ["Group", "Group name"], stock: ["Quantity available"] },
+  options: { id: ["Option ID"] },
+  fields: { id: ["Field ID"], name: ["Field name"], kind: ["Field type"], choices: ["Select options"] },
+  extensions: { name: ["Extension", "TLD"] },
   customers: {
     id: ["Client ID", "Customer ID", "User ID"],
     name: ["Full name", "Client name", "Customer name"],
@@ -194,7 +198,7 @@ export const columnsBehind = <A extends Headed>(
 ): ReadonlyArray<A & { readonly column: ImportColumn }> => {
   const meant = byName(
     Array.flatMap(missing, (column) =>
-      Array.map([...(alsoColumns[column] ?? []), ...(alsoIn[file][column] ?? [])], (name) => [name, column] as const),
+      Array.map([...(alsoColumns[column] ?? []), ...(alsoIn[file]?.[column] ?? [])], (name) => [name, column] as const),
     ),
   );
   const found = Array.flatMap(headed, (one) =>

@@ -50,7 +50,8 @@ export const Imports = Html.component({
                   { name: own.source, cell: ({ source }) => source },
                   { name: texts.logs.when, isShort: true, cell: ({ doneAt }) => Recent(h, words, doneAt) },
                   { name: own.by, cell: ({ admin }) => admin?.name ?? own.commandLine },
-                  { name: own.added, cell: ({ counts }) => cameIn(words, texts, counts) },
+                  // There can be many kinds of them.
+                  { name: own.added, room: 12, cell: ({ counts }) => cameIn(words, texts, counts) },
                   {
                     name: own.sums,
                     isShort: true,

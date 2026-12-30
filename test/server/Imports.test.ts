@@ -23,7 +23,6 @@ import { HttpEffect } from "effect/http";
 import { ImportOrder } from "#domain/api/Imports";
 import { CalendarDate } from "#domain/CalendarDate";
 import { ExportInput } from "#domain/Exports";
-import { type ImportFault, ImportFile, type ImportMode, ImportPlan, type ImportReport } from "#domain/Imports";
 import type { Permission } from "#domain/Permission";
 import type { Settings } from "#domain/Settings";
 import { Email } from "#domain/Text";
@@ -50,59 +49,20 @@ import * as Staff from "#server/Staff";
 
 import { jsonOf, origin } from "../support/calls.ts";
 import { addAdmin, addDepartment, answerOf } from "../support/desk.ts";
+import {
+  bytes,
+  inEarnest,
+  outcomes,
+  partly,
+  plan,
+  problems,
+  type Records,
+  run,
+  sheetOf,
+  trial,
+  written,
+} from "../support/imports.ts";
 import * as World from "../support/world.ts";
-
-type Lines = ReadonlyArray<Readonly<Record<string, string>>>;
-type Records = Readonly<Partial<Record<ImportFile, Lines>>>;
-
-const bytes = (text: string): Uint8Array => new TextEncoder().encode(text);
-
-const quoted = (cell: string): string => `"${String.replaceAll('"', '""')(cell)}"`;
-
-/** Writes a file as another system or a spreadsheet would. */
-const sheetOf = (lines: Lines): Uint8Array => {
-  const columns = Array.dedupe(Array.flatMap(lines, Struct.keys));
-  const rows = Array.map(lines, (line) => Array.map(columns, (column) => line[column] ?? ""));
-  return bytes(
-    Array.join(
-      Array.map([columns, ...rows], (row) => Array.join(Array.map(row, quoted), ",")),
-      "\r\n",
-    ),
-  );
-};
-
-const written = (records: Records): Imports.Files =>
-  Record.fromEntries(
-    Array.flatMap(ImportFile.literals, (file) => {
-      const lines = records[file];
-      return lines === undefined ? [] : [[file, sheetOf(lines)] as const];
-    }),
-  );
-
-// oxlint-disable-next-line effecttsgo/schema-sync -- What tests write here is a plan.
-const planOf = Schema.decodeSync(ImportPlan);
-const plan = (values: Partial<typeof ImportPlan.Encoded> = {}) => planOf({ source: "old", ...values });
-
-const inEarnest: ImportMode = { isTrial: false, isPartial: false };
-const trial: ImportMode = { isTrial: true, isPartial: false };
-const partly: ImportMode = { isTrial: false, isPartial: true };
-
-const run = (records: Records, mode = inEarnest, values: Partial<typeof ImportPlan.Encoded> = {}) =>
-  Imports.perform(written(records), plan(values), mode);
-
-/** What became of each record, by its kind and its ID there. */
-const outcomes = ({ entries }: ImportReport) =>
-  Record.fromEntries(Array.map(entries, ({ id, kind, outcome }) => [`${kind} ${id}`, outcome] as const));
-
-/** What is wrong, with where it is. */
-const problems = ({ entries, faults }: ImportReport) =>
-  Array.map(
-    [...faults, ...Array.flatMap(entries, ({ problems: all }) => all)],
-    ({ column, fault, file, line }): readonly [string, ImportFault["_tag"]] => [
-      `${file}:${line} ${column ?? ""}`,
-      fault._tag,
-    ],
-  );
 
 const customer = {
   id: "7",
@@ -1362,12 +1322,13 @@ layer(world, { buildPerTest: true })("An import", (it) => {
 
   it.effect("takes the sample over as it is written", () =>
     Effect.gen(function* () {
-      yield* World.addProduct({ prices: { monthly: 1000 }, values: { name: { en: "Starter" } } });
       yield* addDepartment("Support");
       const report = yield* Imports.perform(yield* Sample.files, plan(Sample.plan), trial);
       assert.deepEqual(problems(report), []);
       assert.deepEqual(report.ignored, []);
-      assert.isTrue(Array.every(report.entries, ({ outcome }) => outcome === "added"));
+      const { "currencies USD": dollar, "extensions .com": extension, ...others } = outcomes(report);
+      assert.deepEqual([dollar, extension], ["known", "known"]);
+      assert.isTrue(Array.every(Record.values(others), (outcome) => outcome === "added"));
     }),
   );
 });
