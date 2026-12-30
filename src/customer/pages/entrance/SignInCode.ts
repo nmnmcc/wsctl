@@ -13,7 +13,9 @@ import { GetBegun } from "#entrance/Begun";
 import { Steps, titleOf } from "#entrance/Steps";
 
 import { CustomerRoute } from "../../routes.ts";
+import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
+import { arrival, Destination, GetArrival } from "./Destination.ts";
 
 const Message = UiSchema.TaggedEnum({ Entered: {} });
 
@@ -24,8 +26,8 @@ export const SignInCode = Html.component({
   props: Schema.Struct({ route: CustomerRoute.subset(["SignInCode"]) }),
   model: Schema.Null,
   message: Message,
-  reads: { words: Words, visit: Visit },
-  queries: { begun: { query: GetBegun, args: () => ({ params: { realm: "customer" } as const }) } },
+  reads: { texts: Texts, visit: Visit, words: Words },
+  queries: { arrival, begun: { query: GetBegun, args: () => ({ params: { realm: "customer" } as const }) } },
 })
   .make({
     init: () => null,
@@ -34,7 +36,7 @@ export const SignInCode = Html.component({
         $.run(Leave.make({ to: within($.props.route.search.next, CustomerRoute.Home.href()) }).pipe(Command.asNoop)),
     },
     view: (h) => {
-      const { visit, words } = h.reads;
+      const { texts, visit, words } = h.reads;
       const { for: purpose = "sign_in", ...search } = h.props.route.search;
       const { begun } = h.queries;
       return Page(h, {
@@ -47,7 +49,7 @@ export const SignInCode = Html.component({
         },
         view: (page) =>
           h.section.class("stack").children(
-            page.title(h.h1),
+            h.hgroup.children(page.title(h.h1), Destination(h, texts, h.queries.arrival)),
             h.div.class("stack").children(
               Loaded(h, words, begun, (now) =>
                 Steps(h, now, {
@@ -69,4 +71,4 @@ export const SignInCode = Html.component({
       });
     },
   })
-  .pipe(Component.provide(GetBegun.layer));
+  .pipe(Component.provide([GetArrival.layer, GetBegun.layer]));

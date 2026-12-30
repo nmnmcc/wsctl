@@ -212,6 +212,11 @@ layer(Layer.merge(World.layer, HttpServer.layerServices), { buildPerTest: true }
           Applications.question(request, person.id, yield* DateTime.now),
         );
         World.isWith(question, { name: "Forum", isAllowed: false, isShown: true });
+        // The page for signing in says it to a stranger.
+        assert.deepStrictEqual(yield* inquiry(Applications.arrival(request)), {
+          name: "Forum",
+          address: question.address,
+        });
 
         const { url } = yield* allowing(person, first);
         const back = new URL(url);
@@ -450,6 +455,7 @@ layer(Layer.merge(World.layer, HttpServer.layerServices), { buildPerTest: true }
         assert.isTrue(Exit.isFailure(yield* Effect.exit(inquiry(Applications.deny(request)))));
         const now = yield* DateTime.now;
         assert.isTrue(Exit.isFailure(yield* Effect.exit(inquiry(Applications.question(request, person.id, now)))));
+        assert.isTrue(Exit.isFailure(yield* Effect.exit(inquiry(Applications.arrival(request)))));
       }),
     );
 

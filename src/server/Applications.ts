@@ -25,6 +25,7 @@ import {
   type SignInEnd,
   SignInFailure,
   type SignInsThere,
+  type SignInAsked,
   type SignOutAsked,
 } from "#domain/Applications";
 import * as CalendarDate from "#domain/CalendarDate";
@@ -542,6 +543,12 @@ const claimsOf = Effect.fnUntraced(function* (
     ...(isFor("email") ? { email: user.email, email_verified: user.verifiedAt !== null } : {}),
     ...(isFor("groups") ? { groups: yield* groupsOf(application, user.id) } : {}),
   } satisfies Claims;
+});
+
+/** Which program asks somebody to sign in, who may still be a stranger. */
+export const arrival = Effect.fn("Applications.arrival")(function* (request: string) {
+  const { application } = yield* opened(request);
+  return { name: application.name, address: new URL(application.address) } satisfies SignInAsked;
 });
 
 /** What someone is asked, whether they have allowed it already, and whether they have to sign in again for it. */
