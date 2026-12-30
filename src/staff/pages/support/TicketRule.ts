@@ -58,9 +58,8 @@ export const TicketRule = Html.component({
     update: ($) => $.model,
     view: (h) => {
       const { texts, visit, words } = h.reads;
-      const { canned, colleagues, departments, groups, placeholders, products, rule: wanted, statuses } = h.queries;
-      const offers = offeredTo(visit, { canned, colleagues, departments, groups, placeholders, products, statuses });
-      return LoadedPage(h, words, AsyncResult.all({ rule: wanted, offered: offers }), ({ offered, rule }) =>
+      const all = { rule: h.queries.rule, offered: offeredTo(visit, h.queries) };
+      return LoadedPage(h, words, AsyncResult.all(all), ({ offered, rule }) =>
         Page(h, {
           props: { title: rule.name },
           view: (page) =>

@@ -90,9 +90,8 @@ export const TicketRules = Html.component({
       const { common } = words.messages;
       const { format } = words;
       const { rules: own } = texts.support;
-      const { canned, colleagues, departments, groups, placeholders, products, rules: found, statuses } = h.queries;
       const add = { label: own.add, icon: "add" as const, href: StaffRoute.NewTicketRule.href() };
-      const offers = offeredTo(visit, { canned, colleagues, departments, groups, placeholders, products, statuses });
+      const all = { rules: h.queries.rules, offered: offeredTo(visit, h.queries) };
       const { ids } = Wish.shown<typeof Order.Type>({}, wish, going);
 
       return Page(h, {
@@ -100,7 +99,7 @@ export const TicketRules = Html.component({
         view: (page) =>
           h.section.class("stack stack-l").children(
             Head(h, { title: page.title(h.h1), actions: [Opening(h, { props: add })] }),
-            Loaded(h, words, AsyncResult.all({ rules: found, offered: offers }), ({ offered, rules }) =>
+            Loaded(h, words, AsyncResult.all(all), ({ offered, rules }) =>
               SortedTable(h, words, {
                 rows: rules,
                 order: ids,

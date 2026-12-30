@@ -44,10 +44,23 @@ export const offeringsLayer = Layer.mergeAll(choicesLayer, ListProducts.layer, L
 /** What of it is there for whoever looks. Nothing is waited for that they are not told. */
 export const offeredTo = <E>(
   visit: Reader,
-  { groups, products, ...others }: { readonly [K in keyof Offers]: AsyncResult.AsyncResult<Offers[K], E> },
+  // The queries of a page are there by their names alone, and nobody gets all of them at once.
+  {
+    canned,
+    colleagues,
+    departments,
+    groups,
+    placeholders,
+    products,
+    statuses,
+  }: { readonly [K in keyof Offers]: AsyncResult.AsyncResult<Offers[K], E> },
 ): AsyncResult.AsyncResult<Offers, E> =>
   AsyncResult.all({
-    ...Struct.pick(others, ["canned", "colleagues", "departments", "placeholders", "statuses"]),
+    canned,
+    colleagues,
+    departments,
+    placeholders,
+    statuses,
     groups: visit.sees("CustomerGroups") ? groups : AsyncResult.success([]),
     products: visit.sees("Products") ? products : AsyncResult.success([]),
   });
@@ -356,7 +369,30 @@ const ConditionFields = <M, Whole extends object, R extends Asked>(
       (kind === "Group" && Array.isReadonlyArrayEmpty(offers.groups)) ||
       (kind === "Product" && Array.isReadonlyArrayEmpty(offers.products))
     );
-  return h.div.class("condition condition-triple").children(
+  const values = Match.valueTags(compared, {
+    Some: ({ name, options, put, value }) => [fields.several(within(name, value, put), { ...says, options })],
+    Texts: ({ isShort, name, put, value }) => [
+      isShort ? fields.names(within(name, value, put), says) : fields.phrases(within(name, value, put), says),
+    ],
+    Number: ({ put, value }) => [fields.integer(within("atLeast", value, put), says)],
+    Time: ({ put, row: time }) => [
+      fields.integer(
+        within("amount", time.amount, (amount) => put({ ...time, amount })),
+        says,
+      ),
+      fields.select<Unit>(
+        within("unit", time.unit, (unit) => put({ ...time, unit })),
+        {
+          label: own.unit,
+          options: Array.map(Unit.literals, (value) => ({ value, label: own.units[value] })),
+        },
+      ),
+    ],
+    Nothing: () => [],
+  });
+  // What compares with nothing has the room for itself.
+  const compares = Array.isReadonlyArrayNonEmpty(values);
+  return h.div.class("condition", compares && "condition-triple").children(
     fields.select<R["_tag"]>(
       { path: `${cell.path}._tag`, value: row._tag, set: (kind) => cell.set(kinds.begun[kind]) },
       {
@@ -381,29 +417,7 @@ const ConditionFields = <M, Whole extends object, R extends Asked>(
         ],
       },
     ),
-    h.div.class("condition-value").children(
-      ...Match.valueTags(compared, {
-        Some: ({ name, options, put, value }) => [fields.several(within(name, value, put), { ...says, options })],
-        Texts: ({ isShort, name, put, value }) => [
-          isShort ? fields.names(within(name, value, put), says) : fields.phrases(within(name, value, put), says),
-        ],
-        Number: ({ put, value }) => [fields.integer(within("atLeast", value, put), says)],
-        Time: ({ put, row: time }) => [
-          fields.integer(
-            within("amount", time.amount, (amount) => put({ ...time, amount })),
-            says,
-          ),
-          fields.select<Unit>(
-            within("unit", time.unit, (unit) => put({ ...time, unit })),
-            {
-              label: own.unit,
-              options: Array.map(Unit.literals, (value) => ({ value, label: own.units[value] })),
-            },
-          ),
-        ],
-        Nothing: () => [],
-      }),
-    ),
+    compares && h.div.class("condition-value").children(...values),
   );
 };
 

@@ -52,24 +52,19 @@ export const NewTicketRule = Html.component({
     update: { Added: ($) => $.run(address.push().pipe(Command.asNoop)) },
     view: (h) => {
       const { texts, visit, words } = h.reads;
-      const { canned, colleagues, departments, groups, placeholders, products, statuses } = h.queries;
-      return LoadedPage(
-        h,
-        words,
-        offeredTo(visit, { canned, colleagues, departments, groups, placeholders, products, statuses }),
-        (offered) =>
-          Page(h, {
-            props: { title: texts.titles.NewTicketRule },
-            view: (page) =>
-              h.section.class("stack stack-l").children(
-                Head(h, { title: page.title(h.h1) }),
-                AddForm(h, {
-                  props: { subject: null, initial: blank },
-                  onEmit: { Sent: () => Message.Added() },
-                  view: (form) => ruleFields(h, h.reads, form, offered, null),
-                }),
-              ),
-          }),
+      return LoadedPage(h, words, offeredTo(visit, h.queries), (offered) =>
+        Page(h, {
+          props: { title: texts.titles.NewTicketRule },
+          view: (page) =>
+            h.section.class("stack stack-l").children(
+              Head(h, { title: page.title(h.h1) }),
+              AddForm(h, {
+                props: { subject: null, initial: blank },
+                onEmit: { Sent: () => Message.Added() },
+                view: (form) => ruleFields(h, h.reads, form, offered, null),
+              }),
+            ),
+        }),
       );
     },
   })
