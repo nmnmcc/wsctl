@@ -1006,7 +1006,7 @@ export const setup = {
     publishedIn: (country: string) => `Published rate: ${country}`,
     /** The tax of India, which is one for the buyer and two or one on the invoice. */
     divided: "GST, divided by state",
-    dividedHint: "Within your state as CGST and SGST or UTGST, to other states as IGST",
+    dividedHint: "Within the same state as CGST and SGST or UTGST, to other states as IGST",
     rate: "Rate",
     range: (least: string, most: string) => `${least} to ${most}`,
     /** Stands in one row for the states in which no customer is. */

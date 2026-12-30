@@ -1028,7 +1028,7 @@ export const setup: StaffTexts["setup"] = {
     published: "Alíquota publicada",
     publishedIn: (country: string) => `Alíquota publicada: ${country}`,
     divided: "GST, dividido por estado",
-    dividedHint: "No seu estado, como CGST e SGST ou UTGST; para outros, como IGST",
+    dividedHint: "No mesmo estado, como CGST e SGST ou UTGST; para outros, como IGST",
     rate: "Alíquota",
     range: (least: string, most: string) => `${least} a ${most}`,
     otherStates: (count: Count) => `Outros países da UE: ${count.text}`,

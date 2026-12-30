@@ -51,7 +51,7 @@ const registered = (name: string, ...statuses: ReadonlyArray<string>) => ({
 });
 
 /** The taxes that are told beside the prices of names, where a test plays what the registries answer. */
-const untaxed = { areIncluded: false, levels: [], country: null };
+const untaxed = { areIncluded: false, kinds: [], country: null };
 
 /** Notes what a page has said to pay each time that this was another amount, from the first picture of it on. */
 const watchDue = `window.wsctlDue = [];
