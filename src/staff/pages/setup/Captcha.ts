@@ -1,5 +1,5 @@
 /** How people show that they are people, where, which of them, and how that went of late. */
-import { Array, Number, Option, Schema, Struct } from "effect";
+import { Array, Number, Option, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
@@ -10,11 +10,14 @@ import * as Form from "#components/Form";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Figures, Part } from "#components/Record";
+import { Facts } from "#components/Show";
 import { Rows } from "#components/Table";
 import { Words } from "#components/Words";
-import { type CaptchaFigures, CaptchaInput, CaptchaKind, CaptchaPlace, CaptchaWho, isService } from "#domain/Captcha";
+import { type CaptchaFigures, CaptchaInput, CaptchaPlace, CaptchaWho } from "#domain/Captcha";
+import { moduleName } from "#localization/Cells";
 
 import { commands, queries } from "../../Client.ts";
+import { modulePlace } from "../../Links.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 
@@ -38,7 +41,6 @@ const CaptchaForm = Form.make("CaptchaForm", {
   input: CaptchaInput,
   command: SaveCaptcha,
   args: (payload) => ({ payload }),
-  forget: (values) => Struct.omit(values, ["secret"]),
 });
 const filled = Form.filled(CaptchaInput);
 
@@ -80,48 +82,47 @@ export const Captcha = Html.component({
         view: (page) =>
           h.section.class("stack stack-l").children(
             page.title(h.h1),
-            Loaded(h, words, h.queries.captcha, ({ hasSecret, ...captcha }) =>
+            Loaded(h, words, h.queries.captcha, ({ service, ...captcha }) =>
               CaptchaForm(h, {
                 props: { subject: null, initial: filled(captcha) },
                 view: (form) => {
                   const fields = Fields.of(h, words, form);
-                  const { kind } = form.whole.value;
                   return fields.form(
-                    fields.select(fields.cell("kind"), {
-                      label: own.kind,
-                      options: Array.map(CaptchaKind.literals, (value) => ({
-                        value,
-                        label: vocabulary.captchaKind[value],
-                      })),
+                    Facts(h, [
+                      [
+                        own.kind,
+                        service === null
+                          ? h.span
+                              .class("row")
+                              .children(
+                                own.own,
+                                h.a
+                                  .attr("href", StaffRoute.NewConnection.href({ search: { kind: "captcha" } }))
+                                  .children(own.service),
+                              )
+                          : h.a
+                              .attr("href", modulePlace.captcha(service).href)
+                              .children(moduleName(service, words.naming)),
+                      ],
+                    ]),
+                    fields.select(fields.cell("who"), {
+                      label: own.who,
+                      options: Array.map(CaptchaWho.literals, (value) => ({ value, label: own[value] })),
                     }),
-                    isService(kind) && fields.text(fields.cell("siteKey"), { label: own.siteKey }),
-                    isService(kind) &&
-                      fields.secret(fields.cell("secret"), {
-                        label: own.secret,
-                        isDemanded: true,
-                        // The secret of one service is of no use with another.
-                        isStored: hasSecret && kind === captcha.kind,
-                      }),
-                    kind !== "none" &&
-                      fields.select(fields.cell("who"), {
-                        label: own.who,
-                        options: Array.map(CaptchaWho.literals, (value) => ({ value, label: own[value] })),
-                      }),
-                    kind !== "none" &&
-                      Rows(h, words, {
-                        rows: CaptchaPlace.literals,
-                        key: (place) => place,
-                        columns: [
-                          {
-                            name: own.place,
-                            cell: (place) =>
-                              fields.member(fields.cell("places"), place, { label: vocabulary.captchaPlace[place] }),
-                          },
-                          { name: own.asked, isNumber: true, cell: (place) => countIn(place, ({ asked }) => asked) },
-                          { name: own.passed, isNumber: true, cell: (place) => countIn(place, ({ passed }) => passed) },
-                          { name: own.stopped, isNumber: true, cell: (place) => countIn(place, stoppedIn) },
-                        ],
-                      }),
+                    Rows(h, words, {
+                      rows: CaptchaPlace.literals,
+                      key: (place) => place,
+                      columns: [
+                        {
+                          name: own.place,
+                          cell: (place) =>
+                            fields.member(fields.cell("places"), place, { label: vocabulary.captchaPlace[place] }),
+                        },
+                        { name: own.asked, isNumber: true, cell: (place) => countIn(place, ({ asked }) => asked) },
+                        { name: own.passed, isNumber: true, cell: (place) => countIn(place, ({ passed }) => passed) },
+                        { name: own.stopped, isNumber: true, cell: (place) => countIn(place, stoppedIn) },
+                      ],
+                    }),
                     fields.save(),
                   );
                 },

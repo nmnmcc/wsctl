@@ -68,6 +68,7 @@ import { Reach } from "./security/Reach.ts";
 import type { Sealed } from "./security/Sealed.ts";
 import { Vault } from "./security/Vault.ts";
 import { notificationsPage, type Site } from "./Site.ts";
+import { Tallies } from "./Tallies.ts";
 
 const Stored = Schema.Struct({
   enabled: Schema.Boolean,
@@ -292,6 +293,7 @@ const askings: { readonly [Kind in AccountKind]: Asking<ModuleOf[Kind]["nature"]
   rateSource: trialAlone(({ latest, trial }) => trial ?? Effect.asVoid(latest)),
   relay: ownTrial,
   assessor: ownTrial,
+  captcha: ownTrial,
   bookkeeper: ownTrial,
   connector: ownTrial,
   decider: trialAlone(nobodySays),
@@ -1012,6 +1014,21 @@ export const answerIn = (cause: Cause.Cause<unknown>): string | null => {
     onSuccess: (mistake) => `Fault: ${Predicate.isError(mistake) ? mistake.name : "nothing is said of it"}`,
   });
 };
+
+/**
+ * Has the log of calls say why a module has not done something, where it is not told what goes well. It is said also if
+ * what the module was asked for is undone. The log of the program has what went wrong.
+ */
+export const lapsed = (
+  module: ModuleName,
+  action: string,
+  about: { readonly customerId: CustomerId | null; readonly request: string },
+) =>
+  Effect.fnUntraced(function* (cause: Cause.Cause<unknown>) {
+    yield* Effect.logWarning(`${module} has not answered: ${action}`, cause);
+    const response = answerIn(cause);
+    if (response !== null) yield* Tallies.use(({ lapse }) => lapse(module, action, { ...about, response }));
+  });
 
 /** Keeps in the log what a module was asked to do and how that went, with what it was about. */
 export const logged =

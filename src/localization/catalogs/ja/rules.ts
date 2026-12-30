@@ -267,7 +267,6 @@ export const rule: Messages["rule"] = {
   elsewhere_other: "サービスで別のアカウントが使われました",
   no_role_there: "この職場アカウントのグループには役割がありません",
   emergency_unfit: "緊急用アカウントには、すべての権限と 2 段階認証が必要です",
-  captcha_incomplete: "サイトキーまたはシークレットキーがありません",
   phone_pin_off: "電話用 PIN はオフになっています",
   phone_pin_wrong: "電話用 PIN が違います",
   module_refused:

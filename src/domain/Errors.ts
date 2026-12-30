@@ -261,7 +261,6 @@ export const ProgramRule = Schema.Literals([
   "no_role_there",
   /** An account is no way in on the day on which the service of the company does not answer. */
   "emergency_unfit",
-  "captcha_incomplete",
   "change_billed",
   "phone_pin_off",
   "phone_pin_wrong",

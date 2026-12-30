@@ -16,6 +16,7 @@ import type { AccessPoint } from "#server/modules/AccessPoint";
 import type { Assessor } from "#server/modules/Assessor";
 import type { Authority, Nature as AuthorityNature } from "#server/modules/Authority";
 import type { Bookkeeper, Nature as BookkeeperNature } from "#server/modules/Bookkeeper";
+import type { CaptchaService, Nature as CaptchaNature } from "#server/modules/Captcha";
 import type { Connector } from "#server/modules/Connector";
 import type { Decider, Nature as DeciderNature } from "#server/modules/Decider";
 import { settingsIn } from "#server/modules/Discretion";
@@ -113,6 +114,13 @@ export interface RelayKind<S extends Settings = Settings> extends Kind<S, Relay>
 export interface AssessorKind<S extends Settings = Settings> extends Kind<S, Assessor> {}
 
 /**
+ * A service that tells people from programs.
+ *
+ * @since 0.1.0
+ */
+export interface CaptchaKind<S extends Settings = Settings> extends Kind<S, CaptchaService>, CaptchaNature {}
+
+/**
  * A program for accounting.
  *
  * @since 0.1.0
@@ -199,6 +207,7 @@ export interface Provides {
   readonly rateSources?: Readonly<Record<string, RateSourceKind>>;
   readonly relays?: Readonly<Record<string, RelayKind>>;
   readonly assessors?: Readonly<Record<string, AssessorKind>>;
+  readonly captchas?: Readonly<Record<string, CaptchaKind>>;
   readonly bookkeepers?: Readonly<Record<string, BookkeeperKind>>;
   readonly connectors?: Readonly<Record<string, ConnectorKind>>;
   readonly deciders?: Readonly<Record<string, DeciderKind>>;

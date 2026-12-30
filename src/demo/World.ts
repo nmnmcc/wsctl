@@ -85,7 +85,7 @@ const openId = Layer.succeed(
   OpenId.of({ depart: () => unreached, redeem: () => unreached, check: () => unreached }),
 );
 
-/** Nor can it reach hCaptcha or Turnstile, if somebody chooses one. */
+/** Nor can it reach anything that a plugin asks, such as whether somebody is a person. */
 const offline = HttpClient.make((request) =>
   Effect.fail(
     new HttpClientError.HttpClientError({

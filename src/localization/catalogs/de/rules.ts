@@ -267,7 +267,6 @@ export const rule: Messages["rule"] = {
   elsewhere_other: "Beim Dienst mit einem anderen Konto angemeldet",
   no_role_there: "Firmenkonto in keiner Gruppe mit einer Rolle in wsctl",
   emergency_unfit: "Notfallkonto nur mit allen Rechten und Anmeldung in zwei Schritten",
-  captcha_incomplete: "Websiteschlüssel oder geheimer Schlüssel fehlt",
   phone_pin_off: "Telefon-PINs ausgeschaltet",
   phone_pin_wrong: "Telefon-PIN falsch",
   module_refused: "Vom Panel, Registrar, Zahlungsanbieter, Mailserver, Speicher oder einem anderen System abgelehnt",

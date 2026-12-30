@@ -1,11 +1,11 @@
 ---
 title: Writing a plugin
-description: How a plugin brings a panel, a registrar, a payment provider, a tax authority, an access point, exchange rates, a way to send emails, a fraud check, a program for accounting, a report or rules for prices to wsctl, tells a CRM of what happens there or acts on it, with tables of its own, how it is installed, switched off and removed, and how it is written and tested.
+description: How a plugin brings a panel, a registrar, a payment provider, a tax authority, an access point, exchange rates, a way to send emails, a fraud check, a captcha, a program for accounting, a report or rules for prices to wsctl, tells a CRM of what happens there or acts on it, with tables of its own, how it is installed, switched off and removed, and how it is written and tested.
 order: 6.5
 ---
 
 A plugin is a package that brings [panels](#a-panel), [registrars](#a-registrar), [payment
-providers](#a-payment-provider), [tax authorities](#a-tax-authority), [access points](#an-access-point), [exchange rates](#a-source-of-exchange-rates), [ways to send emails](#a-service-that-delivers-emails), [fraud checks](#a-service-that-assesses-orders), [programs for accounting](#a-program-for-accounting), [reports](#a-report) and [rules for prices and exceptions](#a-decider) to wsctl, tells
+providers](#a-payment-provider), [tax authorities](#a-tax-authority), [access points](#an-access-point), [exchange rates](#a-source-of-exchange-rates), [ways to send emails](#a-service-that-delivers-emails), [fraud checks](#a-service-that-assesses-orders), [captchas](#a-service-that-tells-people-from-programs), [programs for accounting](#a-program-for-accounting), [reports](#a-report) and [rules for prices and exceptions](#a-decider) to wsctl, tells
 [another system](#a-connector) such as a CRM of what happens there, or [acts on it](#hearing-of-what-happens) by itself. Every one of them that wsctl has is a plugin, so that there is
 one way for all: those that come with wsctl are plugins of its source, and others are installed beside them by whoever
 runs the server. What one of them can do, all can. A plugin is a part of wsctl as much as they are: it keeps what it needs in tables of its own,
@@ -35,6 +35,9 @@ whatever it says it does. Install only plugins whose source you have read, or wh
 | `@nmnmcc/wsctl-open-exchange-rates` | Open Exchange Rates, for about 170 currencies |
 | `@nmnmcc/wsctl-postmark`            | Postmark, which delivers emails               |
 | `@nmnmcc/wsctl-minfraud`            | MaxMind minFraud, which looks for fraud       |
+| `@nmnmcc/wsctl-hcaptcha`            | hCaptcha, which tells people from programs    |
+| `@nmnmcc/wsctl-turnstile`           | Cloudflare Turnstile, which does the same     |
+| `@nmnmcc/wsctl-recaptcha`           | Google reCAPTCHA, which does the same         |
 | `@nmnmcc/wsctl-lexware`             | Lexware Office, for accounting in Germany     |
 | `@nmnmcc/wsctl-cpanel`              | cPanel & WHM                                  |
 | `@nmnmcc/wsctl-directadmin`         | DirectAdmin                                   |
@@ -147,7 +150,7 @@ back](operating.md#go-back) to the moment before undoes that. The provider does 
 more. If it is to forget the payment methods as well, remove them on the page of each customer while the plugin is still
 installed.
 
-Each module of a plugin is set up and switched on by itself, under **Settings**: payment providers, tax authorities, registrars, access points, sources of exchange rates, services that deliver emails, those that look for fraud and programs for accounting each have their page, and a panel is chosen with a new server.
+Each module of a plugin is set up and switched on by itself, under **Settings**: payment providers, tax authorities, registrars, access points, sources of exchange rates, services that deliver emails, those that look for fraud, those that tell people from programs, and programs for accounting each have their page, and a panel is chosen with a new server.
 
 ## Beginning a plugin
 
@@ -594,6 +597,23 @@ service lets wsctl in, and tells it of nobody.
 
 `assess` gets more than most services need, such as the name of the customer. Tell yours only what it cannot do without, and
 write in the README what that is.
+
+## A service that tells people from programs
+
+`Captcha.make` takes the settings, the `widget` that a browser draws, and `open`, which gives the `siteKey` for the pages and
+`verify`. That gets a token of the widget and the address of whoever sends it, and says whether the token is good. While it is
+on, it takes the place of [wsctl's own puzzle](security.md#people-and-programs) wherever the operator has people asked. Of
+several that are on, the first is used, in the order in which the plugins are loaded.
+
+The widget is only described, as no code of a plugin runs in a browser: the address of its script, what that puts on the
+window, what `render` is told beside the site key, and how it comes to be seen. It is drawn as those of reCAPTCHA, hCaptcha
+and Turnstile are: its script calls what the parameter `onload` of its address names once it is ready, and it gives its token to
+the `callback`. Pages let in what comes from its `hosts`, and nothing else. So a
+plugin does not load if its script comes from anywhere else, or if one of the hosts is none.
+
+Most services check a token in the same way. `Captcha.siteverify` does that with the address where yours does. Fail with
+`Failure.unreachable` if the service cannot be asked: wsctl then asks for its own puzzle, and the page of the connection says
+what is wrong. Never answer that a token is good if you do not know.
 
 ## A program for accounting
 

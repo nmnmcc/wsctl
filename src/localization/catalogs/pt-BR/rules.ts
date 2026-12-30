@@ -267,7 +267,6 @@ export const rule: Messages["rule"] = {
   elsewhere_other: "Outra conta foi usada no serviço",
   no_role_there: "Conta corporativa em nenhum grupo com função aqui",
   emergency_unfit: "Conta de emergência só com acesso total e acesso em duas etapas",
-  captcha_incomplete: "Falta a chave do site ou a chave secreta",
   phone_pin_off: "PINs de telefone desativados",
   phone_pin_wrong: "PIN de telefone incorreto",
   module_refused:

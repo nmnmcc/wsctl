@@ -3,7 +3,7 @@
  * refuses what depends on an answer that does not come, so that nothing is ever sold at another price instead. What
  * is decided is written down with who has decided it, in the transaction that acts upon it.
  */
-import { Array, type Cause, Duration, Effect, Option, Schema, Struct } from "effect";
+import { Array, Duration, Effect, Option, Schema, Struct } from "effect";
 
 import * as Amount from "#domain/Amount";
 import { addYears, type CalendarDate } from "#domain/CalendarDate";
@@ -21,7 +21,6 @@ import { type Answers, answers, type Matters, type Party, type Question } from "
 import { refused, unreachable } from "./modules/ModuleError.ts";
 import { Account, known, Office } from "./Operation.ts";
 import { Registry } from "./plugins/Registry.ts";
-import { Tallies } from "./Tallies.ts";
 
 /** An order waits for the answer, so nobody gets longer for it. */
 const longest = Duration.seconds(2);
@@ -83,23 +82,17 @@ const said = Effect.fnUntraced(function* <Point extends DecisionPoint>(
 
 const Text = Schema.fromJsonString(Schema.Unknown);
 
-/** Has the log of calls say why a decider has not answered, also if what needs the answer is undone. */
-const noted = (name: ModuleName, point: DecisionPoint, question: Question<DecisionPoint>) =>
-  Effect.fnUntraced(function* (cause: Cause.Cause<unknown>) {
-    yield* Effect.logWarning(`${name} has not decided: ${point}`, cause);
-    const response = Modules.answerIn(cause);
-    if (response === null) return;
-    const request = yield* Effect.orDie(Schema.encodeEffect(Text)(question));
-    yield* Tallies.use(({ lapse }) => lapse(name, point, { customerId: question.party.customer, request, response }));
-  });
-
 /** Whether whoever acts is not to read which plugins there are. */
 const isOutside = (actor: ActorKind): boolean => asCustomer(actor) || actor._tag === "Guest";
 
 /** Asks one decider. What it does not answer cannot be done just now, and staff are told who it was. */
 const asked = <Point extends DecisionPoint>(name: ModuleName, point: Point, question: Question<Point>) =>
   said(name, point, question).pipe(
-    Effect.tapCause(noted(name, point, question)),
+    Effect.tapCause((cause) =>
+      Effect.flatMap(Effect.orDie(Schema.encodeEffect(Text)(question)), (request) =>
+        Modules.lapsed(name, point, { customerId: question.party.customer, request })(cause),
+      ),
+    ),
     Effect.catchCause(() =>
       Effect.flatMap(Effect.all([Actor, Modules.nameOf(name)]), ([actor, detail]) =>
         Effect.fail(new Refused({ rule: "decision_failed", ...(isOutside(actor) ? {} : { detail }) })),

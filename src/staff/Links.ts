@@ -153,6 +153,7 @@ export const modulePlace: { readonly [Kind in ModuleKind]: (name: string) => Mod
   rateSource: accountPlace("rateSource"),
   relay: accountPlace("relay"),
   assessor: accountPlace("assessor"),
+  captcha: accountPlace("captcha"),
   connector: accountPlace("connector"),
   decider: accountPlace("decider"),
   panel: () => ({ tag: "Servers", href: StaffRoute.Servers.href() }),

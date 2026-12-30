@@ -57,6 +57,7 @@ import type { AccessPoint } from "../modules/AccessPoint.ts";
 import type { Assessor } from "../modules/Assessor.ts";
 import type { AuthorityModule } from "../modules/Authority.ts";
 import type { BookkeeperModule } from "../modules/Bookkeeper.ts";
+import type { CaptchaModule } from "../modules/Captcha.ts";
 import type { ConnectorModule } from "../modules/Connector.ts";
 import type { DeciderModule } from "../modules/Decider.ts";
 import { discreet, settingsIn } from "../modules/Discretion.ts";
@@ -170,6 +171,7 @@ const Needed = Schema.Struct({
   rateSources: wordsOf(ModuleWords),
   relays: wordsOf(ModuleWords),
   assessors: wordsOf(ModuleWords),
+  captchas: wordsOf(ModuleWords),
   bookkeepers: wordsOf(ModuleWords),
   connectors: wordsOf(ModuleWords),
   deciders: wordsOf(ModuleWords),
@@ -278,6 +280,36 @@ const accessPoints = alike<AccessPoint>({ shelf: "accessPoints", called: "access
 const rateSources = alike<RateSource>({ shelf: "rateSources", called: "source of exchange rates" });
 const relays = alike<Relay>({ shelf: "relays", called: "service that delivers emails" });
 const assessors = alike<Assessor>({ shelf: "assessors", called: "service that assesses orders" });
+
+/** What a policy of a page lets in: one host, or all below one, and nothing that ends the list that it stands in. */
+const letIn = /^https:\/\/(?:\*\.)?[a-z\d-]+(?:\.[a-z\d-]+)+$/;
+
+/** Whether something comes from one of the hosts that a page lets in. */
+const isFrom = (address: string, hosts: ReadonlyArray<string>): boolean => {
+  const origin = URL.canParse(address) ? new URL(address).origin : "";
+  return Array.some(
+    hosts,
+    (host) =>
+      host === origin ||
+      (String.startsWith("https://*.")(host) && String.endsWith(String.replace("https://*", "")(host))(origin)),
+  );
+};
+
+const captchas: Family<Kinds.CaptchaKind, typeof ModuleWords.Type, CaptchaModule> = {
+  shelf: "captchas",
+  called: "service that tells people from programs",
+  wrong: ({ hosts, script }) => [
+    ...Array.map(
+      Array.filter(hosts, (host) => !letIn.test(host)),
+      (host) => `Its widget comes from ${host}, which is no host with https:// before it.`,
+    ),
+    ...(isFrom(script, hosts) ? [] : [`The script ${script} is from none of the hosts of its widget.`]),
+  ],
+  load: (kind, module, _, shared) => {
+    const { hosts, name, opens, options, script } = kind;
+    return Effect.succeed({ ...account(kind, module, shared), nature: { hosts, name, opens, options, script } });
+  },
+};
 
 const bookkeepers: Family<Kinds.BookkeeperKind, typeof ModuleWords.Type, BookkeeperModule> = {
   shelf: "bookkeepers",
@@ -413,6 +445,7 @@ const families = {
   rateSource: rateSources,
   relay: relays,
   assessor: assessors,
+  captcha: captchas,
   bookkeeper: bookkeepers,
   connector: connectors,
   decider: deciders,
@@ -618,6 +651,7 @@ const check = (
       rateSource: describe(rateSources, exported, provides.rateSources, words.rateSources),
       relay: describe(relays, exported, provides.relays, words.relays),
       assessor: describe(assessors, exported, provides.assessors, words.assessors),
+      captcha: describe(captchas, exported, provides.captchas, words.captchas),
       bookkeeper: describe(bookkeepers, exported, provides.bookkeepers, words.bookkeepers),
       connector: describe(connectors, exported, provides.connectors, words.connectors),
       decider: describe(deciders, exported, provides.deciders, words.deciders),
@@ -800,6 +834,7 @@ export const playing = <E, R, E2, R2>(
           rateSource: playedAs("rateSource"),
           relay: playedAs("relay"),
           assessor: playedAs("assessor"),
+          captcha: playedAs("captcha"),
           bookkeeper: playedAs("bookkeeper"),
           connector: playedAs("connector"),
           decider: playedAs("decider"),
@@ -892,6 +927,7 @@ export const layer = <E, R>(candidates: Effect.Effect<ReadonlyArray<Candidate>, 
         rateSource: loadedAs("rateSource"),
         relay: loadedAs("relay"),
         assessor: loadedAs("assessor"),
+        captcha: loadedAs("captcha"),
         bookkeeper: loadedAs("bookkeeper"),
         connector: loadedAs("connector"),
         decider: loadedAs("decider"),

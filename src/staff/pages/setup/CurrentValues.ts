@@ -113,7 +113,11 @@ export const currentValues = (
 
     security: rules.staffSecondStep ? now.required : now.optional,
     Blocks: number(state.blocks),
-    Captcha: vocabulary.captchaKind[state.captcha],
+    Captcha: !state.captcha.isAsked
+      ? onOff(false)
+      : state.captcha.service === null
+        ? own.captcha.own
+        : moduleName(state.captcha.service, naming),
     Plugins: now.plugins(number(state.plugins.on), number(state.plugins.all)),
 
     support: rules.closeTicketsAfter === null ? now.stays : now.closes(format.count(rules.closeTicketsAfter)),

@@ -265,7 +265,6 @@ export const rule: Messages["rule"] = {
   elsewhere_other: "在該服務中使用了另一個帳戶",
   no_role_there: "該公司帳戶所在的群組均未指派角色",
   emergency_unfit: "緊急帳戶需要擁有全部權限並啟用兩步驟驗證",
-  captcha_incomplete: "缺少網站金鑰或私密金鑰",
   phone_pin_off: "電話 PIN 碼已關閉",
   phone_pin_wrong: "電話 PIN 碼錯誤",
   module_refused: "遭控制面板、註冊商、付款平台、郵件伺服器、儲存服務或其他系統拒絕",

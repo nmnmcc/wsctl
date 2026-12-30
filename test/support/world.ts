@@ -130,6 +130,7 @@ import type * as AccessPoint from "#server/modules/AccessPoint";
 import type * as Assessor from "#server/modules/Assessor";
 import * as Authority from "#server/modules/Authority";
 import type { Bill, Buyer } from "#server/modules/Bookkeeper";
+import type { CaptchaService } from "#server/modules/Captcha";
 import { ExchangeRates } from "#server/modules/ExchangeRates";
 import type * as Gateway from "#server/modules/Gateway";
 import { Http } from "#server/modules/Http";
@@ -413,6 +414,13 @@ const called = (outside: Outer, call: string) =>
 /** The same for a question that changes nothing. */
 const asked = (outside: Outer, question: string) =>
   Effect.andThen(answering(outside), Ref.update(outside.questions, Array.append(question)));
+
+/** A service whose widget gives good tokens, and others. */
+const captcha = (outside: Outer, name: string): CaptchaService => ({
+  siteKey: "site",
+  trial: asked(outside, `trial ${name}`),
+  verify: ({ ip, token }) => Effect.as(called(outside, `verify ${name} ${token} ${ip}`), token === "good"),
+});
 
 const putAccount = ({ accounts }: Outer, username: string, account: PanelAccount) =>
   Ref.update(accounts, HashMap.set(username, account));
@@ -1143,6 +1151,7 @@ const plugins = Loader.playing(
           assess: ({ number }) => Effect.andThen(called(outside, `assess ${number}`), Ref.get(outside.verdict)),
         },
       },
+      captcha: { hcaptcha: captcha(outside, "hcaptcha"), turnstile: captcha(outside, "turnstile") },
     };
   }),
 ).pipe(Layer.provideMerge(reaching));

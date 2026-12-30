@@ -15,6 +15,7 @@ import type { AccessPointModule } from "../modules/AccessPoint.ts";
 import type { AssessorModule } from "../modules/Assessor.ts";
 import type { AuthorityModule } from "../modules/Authority.ts";
 import type { BookkeeperModule } from "../modules/Bookkeeper.ts";
+import type { CaptchaModule } from "../modules/Captcha.ts";
 import type { ConnectorModule } from "../modules/Connector.ts";
 import type { DeciderModule } from "../modules/Decider.ts";
 import type { RateSourceModule } from "../modules/ExchangeRates.ts";
@@ -34,6 +35,7 @@ export interface ModuleOf {
   readonly rateSource: RateSourceModule;
   readonly relay: RelayModule;
   readonly assessor: AssessorModule;
+  readonly captcha: CaptchaModule;
   readonly bookkeeper: BookkeeperModule;
   readonly connector: ConnectorModule;
   readonly decider: DeciderModule;
