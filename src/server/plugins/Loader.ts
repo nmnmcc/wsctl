@@ -44,7 +44,7 @@ import type { PluginSource } from "#domain/Plugins";
 import { RegistryField } from "#domain/RegistryFields";
 import { Cell, CellKind } from "#domain/Reports";
 import { SpanName } from "#domain/Spans";
-import { Extension } from "#domain/Text";
+import { CountryCode, Extension } from "#domain/Text";
 import { type Heard, type Listens, tell } from "#plugin/Activity";
 import type { Holds } from "#plugin/Customers";
 import type * as Kinds from "#plugin/Kinds";
@@ -66,6 +66,7 @@ import type { ModuleError } from "../modules/ModuleError.ts";
 import type { PanelDriver, PanelModule } from "../modules/Panel.ts";
 import type { RegistrarModule } from "../modules/Registrar.ts";
 import type { Relay } from "../modules/Relay.ts";
+import type { TaxServiceModule } from "../modules/TaxService.ts";
 import type { AccountModule, Module } from "./Module.ts";
 import { type AccountModules, type ModuleOf, type Modules, type OpenedOf, Registry } from "./Registry.ts";
 
@@ -173,6 +174,7 @@ const Needed = Schema.Struct({
   bookkeepers: wordsOf(ModuleWords),
   connectors: wordsOf(ModuleWords),
   deciders: wordsOf(ModuleWords),
+  taxServices: wordsOf(ModuleWords),
   reports: wordsOf(ReportWords),
 });
 
@@ -317,6 +319,23 @@ const deciders: Family<Kinds.DeciderKind, typeof ModuleWords.Type, DeciderModule
     Effect.succeed({ ...account(kind, module, shared), nature: { decides: kind.decides } }),
 };
 
+/** What is wrong with the countries that something is said to be for. */
+const wrongCountries = (countries: ReadonlyArray<string>): ReadonlyArray<string> =>
+  Array.isReadonlyArrayEmpty(countries)
+    ? ["It is for no country."]
+    : Array.map(
+        Array.filter(countries, (code) => !Schema.is(CountryCode)(code)),
+        (code) => `It is for ${code}, which is no country.`,
+      );
+
+const taxServices: Family<Kinds.TaxServiceKind, typeof ModuleWords.Type, TaxServiceModule> = {
+  shelf: "taxServices",
+  called: "service for sales taxes",
+  wrong: ({ countries }) => wrongCountries(countries),
+  load: (kind, module, _, shared) =>
+    Effect.succeed({ ...account(kind, module, shared), nature: { countries: kind.countries } }),
+};
+
 const RegistryFields = Schema.Record(Extension, Schema.Array(RegistryField));
 
 /** What a registry is said to ask is data, so it is checked as what comes from outside. */
@@ -416,6 +435,7 @@ const families = {
   bookkeeper: bookkeepers,
   connector: connectors,
   decider: deciders,
+  taxService: taxServices,
   panel: panels,
 } satisfies Record<ModuleKind, unknown>;
 
@@ -621,6 +641,7 @@ const check = (
       bookkeeper: describe(bookkeepers, exported, provides.bookkeepers, words.bookkeepers),
       connector: describe(connectors, exported, provides.connectors, words.connectors),
       decider: describe(deciders, exported, provides.deciders, words.deciders),
+      taxService: describe(taxServices, exported, provides.taxServices, words.taxServices),
     };
     const reports = describeReports(exported, words.reports);
     const { holds } = exported;
@@ -803,6 +824,7 @@ export const playing = <E, R, E2, R2>(
           bookkeeper: playedAs("bookkeeper"),
           connector: playedAs("connector"),
           decider: playedAs("decider"),
+          taxService: playedAs("taxService"),
           panel: over(modules.panel, (module) => ({ ...module, driver: panel(module) })),
         }),
         Context.add(BroughtReports, yield* BroughtReports),
@@ -895,6 +917,7 @@ export const layer = <E, R>(candidates: Effect.Effect<ReadonlyArray<Candidate>, 
         bookkeeper: loadedAs("bookkeeper"),
         connector: loadedAs("connector"),
         decider: loadedAs("decider"),
+        taxService: loadedAs("taxService"),
       });
       const listeners = new Map(
         Array.flatMap(checked, ({ plugin: { listens, name } }) =>

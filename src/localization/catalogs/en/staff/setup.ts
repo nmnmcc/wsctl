@@ -23,6 +23,7 @@ const ended: Record<Brought, string> = {
   bookkeeper: "No more documents for accounting",
   connector: "No more messages to other systems",
   decider: "No more prices and exceptions by its rules",
+  taxService: "No more rates by exact address, and no more reports of sales",
   report: "No more of its reports",
   listener: "No more reactions to events",
 };
@@ -821,6 +822,7 @@ export const setup = {
       bookkeeper: "Send documents for accounting",
       connector: "Tell of events",
       decider: "Apply these rules",
+      taxService: "Ask for rates and report sales",
     },
     notifications: "Notifications",
     address: (name: string) => `Address for ${name}:`,
@@ -1010,6 +1012,11 @@ export const setup = {
     divided: "GST, divided by state",
     dividedHint: "Within the same state as CGST and SGST or UTGST, to other states as IGST",
     byAddress: "By exact address",
+    /** At a rule whose rate a service tells for each address. */
+    byAddressHint: "Counts until the tax service has told the rate of an address",
+    /** The services that tell these. */
+    services: "Rates by exact address",
+    service: "Service",
     rate: "Rate",
     range: (least: string, most: string) => `${least} to ${most}`,
     /** Stands in one row for the states in which no customer is. */
@@ -1056,6 +1063,8 @@ export const setup = {
       nameHint: "For staff only, such as “Books”",
       code: "Classification code",
       codeHint: "HSN or SAC in India, commodity code elsewhere. Invoices state it",
+      serviceCode: "Code at the tax service",
+      serviceCodeHint: "Such as SW050300 for domain names at Avalara. Without one, the usual product there counts",
       removal: "The tax rules for it are deleted as well",
     },
   },
@@ -1092,6 +1101,7 @@ export const setup = {
       bookkeeper: "Accounting program",
       connector: "Connector",
       decider: "Rules for prices and exceptions",
+      taxService: "Tax service",
       report: "Reports",
       listener: "Reaction to events",
     },

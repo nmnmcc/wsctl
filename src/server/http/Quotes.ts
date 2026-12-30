@@ -12,7 +12,7 @@ import * as Quotes from "../Quotes.ts";
 import { invoiceName } from "../Reference.ts";
 import * as Store from "../Store.ts";
 import { admitted, permitted } from "./Access.ts";
-import { changeOwn, readOwn, withOwn } from "./Account.ts";
+import { askRates, changeOwn, readOwn, withOwn } from "./Account.ts";
 import { download, keeping } from "./Files.ts";
 import { send } from "./Sheets.ts";
 
@@ -39,6 +39,7 @@ export const QuotesLive = HttpApiBuilder.group(Api, "quotes", (handlers) =>
         const { order } = yield* readOwn(Quotes.view(params.id));
         // Since the quote was made somebody else may have got a name, or its registry may want more for it.
         yield* Store.confirm({ domains: order?.domains ?? [] });
+        yield* askRates;
         return yield* changeOwn(
           Quotes.accept(params.id, payload, admitted(session, "orders")).pipe(
             Effect.flatMap(Ledger.invoiceOf),

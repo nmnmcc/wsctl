@@ -19,6 +19,7 @@ export const connections: StaffTexts["connections"] = {
     assessor: "不正検知",
     connector: "その他のシステム",
     decider: "ルール",
+    taxService: "税計算",
   },
   funds: {
     balance: "残高",

@@ -2,18 +2,20 @@
  * Which documents the programs for accounting are to get. Each program that is in use when a document is issued is to get
  * it, which is noted in the same transaction. Earlier ones are noted when staff ask for them.
  */
-import { and, inArray, type SQL, sql } from "drizzle-orm";
-import { Array, Effect, Schema, Stream } from "effect";
+import { and, eq, inArray, type SQL, sql } from "drizzle-orm";
+import { Array, DateTime, Effect, Schema, Stream } from "effect";
 
-import type { CalendarDate } from "#domain/CalendarDate";
+import { type CalendarDate, startOfMonth } from "#domain/CalendarDate";
 import { type CorrectionId, type InvoiceId, SubmissionId } from "#domain/Ids";
+import type { SubmissionState } from "#domain/Submissions";
 
-import { documents } from "./Books.ts";
+import { dayIn, documents } from "./Books.ts";
 import { Database } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import * as Modules from "./Modules.ts";
+import { Office } from "./Operation.ts";
 
-const { customers, submissions } = tables;
+const { customers, submissions, taxRecords } = tables;
 
 const decodeNoted = Schema.decodeUnknownEffect(Schema.Array(Schema.Struct({ id: SubmissionId })));
 
@@ -46,6 +48,22 @@ const note = Effect.fnUntraced(function* ({ currencies, name }: Program, which: 
       returning ${submissions.id}`),
   );
   return Array.map(yield* Effect.orDie(decodeNoted(noted)), ({ id }) => id);
+});
+
+/**
+ * How many documents wait for their turn at some other system, how many it did not take, and how many it has got since the
+ * month began.
+ */
+export const countsOf = Effect.fnUntraced(function* (noted: typeof submissions | typeof taxRecords, isIts: SQL) {
+  const { read } = yield* Database;
+  const { settings, today } = yield* Office;
+  const settledOn = dayIn(noted.settledAt, DateTime.zoneToString(settings.timeZone));
+  const of = (state: SubmissionState) => and(isIts, eq(noted.state, state));
+  return {
+    waiting: yield* read.$count(noted, of("waiting")),
+    failed: yield* read.$count(noted, of("failed")),
+    entered: yield* read.$count(noted, and(of("entered"), sql`${settledOn} >= ${startOfMonth(today)}::date`)),
+  };
 });
 
 /** Has every program that is in use get a document, in the transaction that issues it. */

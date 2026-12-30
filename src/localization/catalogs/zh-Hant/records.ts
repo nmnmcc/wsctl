@@ -139,6 +139,7 @@ export const records: Messages["records"] = {
   bookkeeper: "會計軟體",
   connector: "連接器",
   decider: "規則",
+  taxService: "稅額計算服務",
   authority: "稅務機關",
   staffNote: "便箋",
   calendarEvent: "行程",

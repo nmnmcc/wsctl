@@ -173,6 +173,7 @@ export const logs: StaffTexts["logs"] = {
       settlements: "Ler os repasses dos provedores de pagamento",
       reprice: "Atualizar os preços de domínios premium",
       price_change: "Anunciar novos preços e colocá-los na loja",
+      local_rates: "Consultar as alíquotas dos endereços",
       change_plan: "Mudar planos na renovação",
       meter: "Somar o uso do mês passado",
       invoice: "Emitir faturas",

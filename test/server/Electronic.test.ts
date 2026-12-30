@@ -152,7 +152,7 @@ const unusual: ReadonlyArray<readonly [string, Source]> = [
         `two rates in one invoice, ${inclusive ? "within the prices" : "on top"}`,
         {
           ...sample("facturx", "invoice"),
-          policy: { ...taxedAt(19, { inclusive }), classes: [{ id: reduced, ...taxedAt(7) }], asked: false },
+          policy: { ...taxedAt(19, { inclusive }), classes: [{ id: reduced, ...taxedAt(7) }], place: null },
           lines: Array.map(
             [
               { description: "Server", amount: money(11_900), taxClassId: null, code: "8471" },

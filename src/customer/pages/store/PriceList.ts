@@ -35,7 +35,7 @@ export const TaxNote = <M>(
   h: Html.H<M>,
   words: Wording,
   texts: StoreTexts,
-  { areIncluded, country, kinds }: ListedTaxes,
+  { areIncluded, kinds, ...place }: ListedTaxes,
 ) => {
   const { format } = words;
   const named = (levels: ListedTaxes["kinds"][number]) =>
@@ -54,7 +54,7 @@ export const TaxNote = <M>(
     : Array.isReadonlyArrayNonEmpty(reasons)
       ? format.list(reasons)
       : texts.noTaxes;
-  return h.p.class("faint small").children(taxesIn(words, texts, taxes, country));
+  return h.p.class("faint small").children(taxesIn(words, texts, taxes, place));
 };
 
 /** What stands on a line: what a month costs, or else what is paid as often as it is at the shortest, and what a year costs. */

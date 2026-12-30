@@ -1,16 +1,17 @@
 /** The taxes of countries and their parts, as staff edit them, and which of them someone pays. */
 import { Array, Equal, Option, Order, pipe, Predicate, Schema, String, Struct } from "effect";
 
-import type { Whereabouts } from "./Address.ts";
+import { addressIn, type Whereabouts } from "./Address.ts";
 import { CalendarDate } from "./CalendarDate.ts";
 import { memberStates } from "./EuropeanUnion.ts";
 import { TaxClassId, TaxRuleId } from "./Ids.ts";
 import { dividedBetween, india } from "./IndianTax.ts";
-import { type LocalRates, rateAt } from "./LocalRates.ts";
+import { LocalRates, rateAt } from "./LocalRates.ts";
+import { ModuleName } from "./Modules.ts";
 import { expects, fitting } from "./Problem.ts";
 import { Rate, Share, zero } from "./Rate.ts";
 import type { Settings } from "./Settings.ts";
-import { areFree, type Contained, isFree, type Level, type Levels, levelsOf, none, Policy } from "./Tax.ts";
+import { areFree, type Contained, isFree, type Level, type Levels, levelsOf, none, type Place, Policy } from "./Tax.ts";
 import { type Confirmable, confirmed, read, TaxIdCheck } from "./TaxId.ts";
 import { CountryCode, Line } from "./Text.ts";
 import { type Translated, TranslatedLine } from "./Translated.ts";
@@ -80,6 +81,14 @@ export const TaxRuleView = Schema.Struct({
   customers: Schema.Int,
 });
 export type TaxRuleView = typeof TaxRuleView.Type;
+
+/** A service that knows the sales tax of each address. */
+export const TaxServiceView = Schema.Struct({
+  name: ModuleName,
+  /** The countries whose taxes it knows. */
+  countries: Schema.Array(CountryCode),
+});
+export type TaxServiceView = typeof TaxServiceView.Type;
 
 /** What rules for the European Union can be added, by the usual name of the tax. */
 export const UnionProposal = Schema.Struct({
@@ -228,6 +237,11 @@ export const taxation = (
   /** Whether a service knows the rate of anything that is sold there. */
   const isAskedAt = (region: Region): boolean =>
     Array.some([null, ...classes], (id) => Option.exists(ruleAt(rules, region, 1, id), Struct.get("asked")));
+  /** Where somebody buys, if a service has to be told of that. */
+  const placeOf = (where: Whereabouts | null, isExempt: boolean): Place | null => {
+    const address = addressIn(where);
+    return address !== null && isAskedAt(address) ? { address, isExempt } : null;
+  };
   const at = (who: Placed): Policy => {
     const usual = levelsAt(who, null);
     const told = Array.filter(Array.map(who.localRates?.rates ?? [], Struct.get("taxClassId")), Predicate.isNotNull);
@@ -237,7 +251,7 @@ export const taxation = (
         Array.map(Array.union(classes, told), (id) => ({ id, ...levelsAt(who, id) })),
         Array.filter(({ tax1, tax2 }) => !Equal.equals(usual, { tax1, tax2 })),
       ),
-      asked: isAskedAt(who.address ?? home),
+      place: placeOf(who.address, false),
     };
     // Who pays nothing is charged net amounts, whatever the prices in the list contain.
     return { ...levels, compound, perLine, inclusive: taxInclusive && !isFree(levels), reverseCharge: false };
@@ -246,7 +260,7 @@ export const taxation = (
     tax1: none,
     tax2: none,
     classes: [],
-    asked: false,
+    place: null,
     compound,
     perLine,
     inclusive: false,
@@ -267,7 +281,7 @@ export const taxation = (
       ? reversed
       : who.taxExempt
         ? // A service is told of what it takes no tax on as well.
-          { ...exempt, asked: isAskedAt(who.address ?? home) }
+          { ...exempt, place: placeOf(who.address, true) }
         : at(who);
 
   return {
@@ -284,6 +298,10 @@ export const taxation = (
       isReversed(who) ||
       Predicate.isNull(who.address) ||
       !isOtherState(home.country, who.address.country),
+    /** Whether there are addresses whose rates a service knows. */
+    asks: Array.some(rules, Struct.get("asked")),
+    /** Whether a service knows the rates that someone pays. */
+    isAsked: (who: Taxed): boolean => !who.taxExempt && !isReversed(who) && isAskedAt(who.address ?? home),
     /** Whether someone pays taxes only because nobody has confirmed their number yet. */
     awaits: (who: Taxed): boolean => {
       const number = read(who.taxId);
@@ -316,5 +334,7 @@ export const TaxStanding = Schema.Struct({
   last: Schema.NullOr(TaxIdCheck),
   /** The day on which it is asked again, if it is. */
   nextOn: Schema.NullOr(CalendarDate),
+  /** The service that has told the rates of the exact address, and when. Nothing if the taxes do not follow that. */
+  told: Schema.NullOr(Schema.Struct(Struct.pick(LocalRates.fields, ["service", "askedOn"]))),
 });
 export type TaxStanding = typeof TaxStanding.Type;

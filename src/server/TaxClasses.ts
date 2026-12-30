@@ -26,6 +26,12 @@ export const codes = Effect.map(names, (classes) => {
     Predicate.isNull(id) ? "" : Option.getOrElse(HashMap.get(byId, id), () => "");
 });
 
+/** By what a service for sales taxes knows what is of each class, and what is of none. */
+export const serviceCodes = Effect.map(names, (classes) => [
+  { taxClassId: null, code: "" },
+  ...Array.map(classes, ({ id, serviceCode }) => ({ taxClassId: id, code: serviceCode })),
+]);
+
 /** The classes with how much is sold of each. */
 export const list = Effect.gen(function* () {
   const { read } = yield* Database;

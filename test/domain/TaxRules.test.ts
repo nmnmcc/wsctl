@@ -1,12 +1,13 @@
 import { assert, describe, it } from "@effect/vitest";
 import { Array, Option, Schema, Struct } from "effect";
 
+import type { Address } from "#domain/Address";
 import { Amount } from "#domain/Amount";
 import { CalendarDate } from "#domain/CalendarDate";
 import { charged } from "#domain/Discount";
 import { TaxClassId } from "#domain/Ids";
 import { supplyOf } from "#domain/IndianTax";
-import { placeOf } from "#domain/LocalRates";
+import { textOf } from "#domain/LocalRates";
 import * as Rate from "#domain/Rate";
 import { isSaid, levelsOf, type Policy } from "#domain/Tax";
 import { taxation, type Taxed, type TaxRule, TaxRuleInput } from "#domain/TaxRules";
@@ -90,7 +91,7 @@ describe("Whoever is a company in another country", () => {
       tax1: { name: reverseCharge, rate: Rate.zero },
       tax2: { name: {}, rate: Rate.zero },
       classes: [],
-      asked: false,
+      place: null,
       compound: false,
       perLine: false,
       inclusive: false,
@@ -291,7 +292,9 @@ describe("The tax of India", () => {
   });
 });
 
-const ratesOf = ({ asked, classes, tax1 }: Policy) => [asked, tax1.rate, Array.map(classes, (one) => one.tax1.rate)];
+const ratesOf = ({ classes, place, tax1 }: Policy) => [place, tax1.rate, Array.map(classes, (one) => one.tax1.rate)];
+
+const sold = (address: Address, isExempt = false) => ({ address, isExempt });
 
 describe("Rates that a service knows for each address", () => {
   const seattle = {
@@ -307,7 +310,7 @@ describe("Rates that a service knows for each address", () => {
     address,
     localRates: {
       service: "taxjar",
-      place: placeOf(seattle) ?? "",
+      place: textOf(seattle),
       askedOn: CalendarDate.make("2027-01-20"),
       rates: [
         { taxClassId: null, code: "30070", rate: Rate.Rate.make(usualRate) },
@@ -319,13 +322,13 @@ describe("Rates that a service knows for each address", () => {
   const { policyFor } = taxation([...rules, byAddress], { ...usual, taxInclusive: false }, reverseCharge);
 
   it("count at that address, also for a class that no rule names", () => {
-    assert.deepStrictEqual<unknown>(ratesOf(policyFor(told(seattle, 10_350, 0))), [true, 10_350, [0]]);
+    assert.deepStrictEqual<unknown>(ratesOf(policyFor(told(seattle, 10_350, 0))), [sold(seattle), 10_350, [0]]);
   });
 
   it("are those of the rule as long as nobody has told them, as after a move", () => {
-    assert.deepStrictEqual<unknown>(ratesOf(policyFor(at("US", "WA"))), [true, 6000, []]);
+    assert.deepStrictEqual<unknown>(ratesOf(policyFor(at("US", "WA"))), [null, 6000, []]);
     const moved = { ...seattle, lines: ["1 Pike St"] };
-    assert.deepStrictEqual<unknown>(ratesOf(policyFor(told(moved, 10_350, 0))), [true, 6000, []]);
+    assert.deepStrictEqual<unknown>(ratesOf(policyFor(told(moved, 10_350, 0))), [sold(moved), 6000, []]);
   });
 
   it("change nothing where another rule counts, and nobody is told of what is sold there", () => {
@@ -334,12 +337,12 @@ describe("Rates that a service knows for each address", () => {
       usual,
       reverseCharge,
     );
-    assert.deepStrictEqual<unknown>(ratesOf(withOregon(at("US", "OR"))), [false, 0, []]);
-    assert.isFalse(policyFor(at("DE")).asked);
+    assert.deepStrictEqual<unknown>(ratesOf(withOregon(told({ ...seattle, area: "OR" }, 10_350, 0))), [null, 0, []]);
+    assert.isNull(policyFor(at("DE")).place);
   });
 
   it("are not charged to whoever is exempt, of whom the service is told as well", () => {
     const exempt = policyFor({ ...told(seattle, 10_350, 0), taxExempt: true });
-    assert.deepStrictEqual<unknown>(ratesOf(exempt), [true, 0, []]);
+    assert.deepStrictEqual<unknown>(ratesOf(exempt), [sold(seattle, true), 0, []]);
   });
 });

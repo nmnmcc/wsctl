@@ -30,7 +30,7 @@ const untaxed = {
   tax1: none,
   tax2: none,
   classes: [],
-  asked: false,
+  place: null,
   compound: false,
   inclusive: false,
   perLine: false,

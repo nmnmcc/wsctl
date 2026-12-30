@@ -6,6 +6,7 @@ import affiliateStepsPlugin from "@nmnmcc/wsctl-affiliate-steps";
 import alipayPlugin from "@nmnmcc/wsctl-alipay";
 import alipayGlobalPlugin from "@nmnmcc/wsctl-alipay-global";
 import authorizeNetPlugin from "@nmnmcc/wsctl-authorize-net";
+import avalaraPlugin from "@nmnmcc/wsctl-avalara";
 import bankTransferPlugin from "@nmnmcc/wsctl-bank-transfer";
 import cpanelPlugin from "@nmnmcc/wsctl-cpanel";
 import directadminPlugin from "@nmnmcc/wsctl-directadmin";
@@ -33,6 +34,7 @@ import sepaDebitPlugin from "@nmnmcc/wsctl-sepa-debit";
 import solusvm1Plugin from "@nmnmcc/wsctl-solusvm1";
 import solusvm2Plugin from "@nmnmcc/wsctl-solusvm2";
 import stripePlugin from "@nmnmcc/wsctl-stripe";
+import taxjarPlugin from "@nmnmcc/wsctl-taxjar";
 import unionpayPlugin from "@nmnmcc/wsctl-unionpay";
 import viesPlugin from "@nmnmcc/wsctl-vies";
 import virtualizorPlugin from "@nmnmcc/wsctl-virtualizor";
@@ -58,6 +60,8 @@ const plugins = [
   ["@nmnmcc/wsctl-unionpay", unionpayPlugin],
   ["@nmnmcc/wsctl-vies", viesPlugin],
   ["@nmnmcc/wsctl-hmrc", hmrcPlugin],
+  ["@nmnmcc/wsctl-taxjar", taxjarPlugin],
+  ["@nmnmcc/wsctl-avalara", avalaraPlugin],
   ["@nmnmcc/wsctl-open-exchange-rates", openExchangeRatesPlugin],
   ["@nmnmcc/wsctl-postmark", postmarkPlugin],
   ["@nmnmcc/wsctl-lexware", lexwarePlugin],

@@ -1039,6 +1039,8 @@ export const taxClasses = snakeCase.table(
     id: id<TaxClassId>(),
     name: text().notNull(),
     code: text().notNull().default(""),
+    /** By what a service for sales taxes knows what is of the class. */
+    serviceCode: text().notNull().default(""),
   },
   (t) => [uniqueIndex("tax_classes_name_taken").on(sql`lower(${t.name})`)],
 );

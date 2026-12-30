@@ -155,5 +155,6 @@ export const modulePlace: { readonly [Kind in ModuleKind]: (name: string) => Mod
   assessor: accountPlace("assessor"),
   connector: accountPlace("connector"),
   decider: accountPlace("decider"),
+  taxService: accountPlace("taxService"),
   panel: () => ({ tag: "Servers", href: StaffRoute.Servers.href() }),
 };

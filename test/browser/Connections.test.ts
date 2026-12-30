@@ -5,7 +5,7 @@ import type { Page } from "playwright-core";
 
 import { CalendarDate } from "#domain/CalendarDate";
 import { AccountConnection } from "#domain/Connections";
-import { CustomerId, InvoiceId, SubmissionId } from "#domain/Ids";
+import { CustomerId, InvoiceId } from "#domain/Ids";
 import { WayView } from "#domain/Payments";
 
 import { asked, listenTo, opened, settled, thereAre, wide } from "./person.ts";
@@ -188,7 +188,6 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The connec
             latest: [
               {
                 ...about,
-                id: SubmissionId.make("019b3a5e-0000-7000-8000-00000000002c"),
                 kind: "credit_note",
                 number: "G-7",
                 state: "entered",
@@ -196,7 +195,6 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The connec
               },
               {
                 ...about,
-                id: SubmissionId.make("019b3a5e-0000-7000-8000-00000000002d"),
                 kind: "invoice",
                 number: "R-12",
                 state: "failed",

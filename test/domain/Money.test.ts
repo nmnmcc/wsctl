@@ -22,7 +22,7 @@ const policy = (
   tax1: { name: { en: "VAT" }, rate: Rate.Rate.make(tax1) },
   tax2: { name: { en: "City" }, rate: Rate.Rate.make(tax2) },
   classes: [],
-  asked: false,
+  place: null,
   compound,
   inclusive,
   perLine,
@@ -163,6 +163,25 @@ describe("Tax, rounded for each line", () => {
   it("never leaves less than nothing", () => {
     // Twice 0.38 cents are nothing, and 0.57 cents that are given back are one.
     assert.deepStrictEqual(taxesOf(Tax.compute(policy(19_000, 0, { perLine: true }), taxedLines(2, 2, -3))), [0, 0]);
+  });
+});
+
+describe("The taxes that a document has charged", () => {
+  const lines = [...taxedLines(5000, 2500), { amount: Amount.Amount.make(1000), taxable: false, taxClassId: null }];
+  const byLine = (tax: number) => {
+    const [charge] = Tax.compute(policy(10_000, 0), lines).charges;
+    assert(charge !== undefined);
+    return Tax.chargedByLine(policy(10_000, 0), lines, { charges: [{ ...charge, amount: Amount.Amount.make(tax) }] });
+  };
+
+  it("fall on the lines that are taxed, by their amounts", () => {
+    assert.deepStrictEqual<ReadonlyArray<number>>(byLine(750), [500, 250, 0]);
+  });
+
+  it("are divided to the last cent, also if they were rounded otherwise", () => {
+    assert.deepStrictEqual<ReadonlyArray<number>>(byLine(751), [501, 250, 0]);
+    const gone = Tax.chargedByLine(policy(0, 0), lines, { charges: Tax.compute(policy(10_000, 0), lines).charges });
+    assert.deepStrictEqual<ReadonlyArray<number>>(gone, [500, 250, 0]);
   });
 });
 

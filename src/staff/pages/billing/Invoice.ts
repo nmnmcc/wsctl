@@ -47,6 +47,7 @@ import { DisputeNotice } from "./Disputed.ts";
 import { InvoiceActions } from "./InvoiceActions.ts";
 import { InvoiceForms } from "./InvoiceForms.ts";
 import { InvoiceState, unmatchedOf, wayText } from "./InvoiceState.ts";
+import { TaxRecords } from "./TaxRecords.ts";
 
 class GetInvoice extends UiHttpApi.QueryService<GetInvoice>()("staff/GetInvoice", {
   ...queries,
@@ -536,6 +537,7 @@ export const Invoice = Html.component({
               lines(invoice),
               course !== null && failed(course),
               invoice.notes !== "" && Part(h, { title: document.notes }, h.p.class("written").children(invoice.notes)),
+              Array.isReadonlyArrayNonEmpty(invoice.taxRecords) && TaxRecords(h, words, texts, invoice),
               invoice.einvoice === "peppol" && Deliveries(h, { props: { invoiceId: invoice.id } }),
               ProjectsOf(h, { props: { of: { _tag: "Invoice", invoiceId: invoice.id } } }),
               DecisionsOf(h, { props: { kind: "Invoice", id: invoice.id } }),

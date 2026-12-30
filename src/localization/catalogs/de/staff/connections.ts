@@ -19,6 +19,7 @@ export const connections: StaffTexts["connections"] = {
     assessor: "Betrugsprüfung",
     connector: "Andere Systeme",
     decider: "Regeln",
+    taxService: "Steuerdienste",
   },
   funds: {
     balance: "Guthaben",

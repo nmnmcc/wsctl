@@ -422,6 +422,9 @@ export const customers = {
     asked: "Checked",
     taxes: "Taxes",
     next: "Next check",
+    /** What a service for sales taxes has said of the address, and when. */
+    told: "Rates of the address",
+    toldBy: (service: string, day: string) => `${service}, ${day}`,
   },
   payMethods: {
     title: "Payment methods",

@@ -345,7 +345,7 @@ layer(World.layer.pipe(Layer.provide(Layer.succeed(World.Others, [house]))), { b
           domains: [World.cartDomain("one.com")],
         });
         // 42.00 less 5.00, and 1.00 more, with a fifth of tax.
-        World.isWith(invoice, { subtotal: 3800, tax1: 760, total: 4560 });
+        World.isTaxed(invoice, 760, { subtotal: 3800, total: 4560 });
         assert.deepStrictEqual(yield* linesOf(invoice.id), [
           ["service", 3000],
           ["adjustment", -357],

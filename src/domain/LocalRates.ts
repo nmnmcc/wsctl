@@ -4,7 +4,7 @@
  */
 import { Array, Option, Order, pipe, Schema, String } from "effect";
 
-import { addressIn, type Whereabouts } from "./Address.ts";
+import { type Address, addressIn, type Whereabouts } from "./Address.ts";
 import { CalendarDate, startOfMonth } from "./CalendarDate.ts";
 import { TaxClassId } from "./Ids.ts";
 import { ModuleName } from "./Modules.ts";
@@ -13,7 +13,7 @@ import { Rate } from "./Rate.ts";
 export const LocalRates = Schema.Struct({
   /** Who has told them. */
   service: ModuleName,
-  /** The address that they are for, as `placeOf` writes it. */
+  /** The address that they are for, as `textOf` writes it. */
   place: Schema.String,
   askedOn: CalendarDate,
   /** The taxes of the state, the city and everything else there together, for each tax class and for what is of none. */
@@ -28,23 +28,20 @@ export const LocalRates = Schema.Struct({
 });
 export type LocalRates = typeof LocalRates.Type;
 
-/** An address as one text, so that the same is not asked about twice. Nothing if only its country or state is known. */
-export const placeOf = (where: Whereabouts | null): string | null => {
-  const address = addressIn(where);
-  return address === null
-    ? null
-    : Array.join(
-        Array.map([address.country, address.area, address.postcode, address.locality, ...address.lines], (part) =>
-          pipe(part, String.toLowerCase, String.trim, String.replaceAll(/\s+/gu, " ")),
-        ),
-        "\n",
-      );
-};
+/** An address as one text, so that the same is not asked about twice. */
+export const textOf = ({ area, country, lines, locality, postcode }: Address): string =>
+  Array.join(
+    Array.map([country, area, postcode, locality, ...lines], (part) =>
+      pipe(part, String.toLowerCase, String.trim, String.replaceAll(/\s+/gu, " ")),
+    ),
+    "\n",
+  );
 
 /** What a service is asked about an address: the code of each tax class, and of what is of none. */
 export interface Question {
   readonly service: ModuleName;
-  readonly where: Whereabouts | null;
+  readonly to: Address;
+  readonly on: CalendarDate;
   readonly codes: ReadonlyArray<{ readonly taxClassId: TaxClassId | null; readonly code: string }>;
 }
 
@@ -53,30 +50,27 @@ const ofClass = (known: LocalRates, taxClassId: TaxClassId | null) =>
 
 /**
  * The rate for a tax class at an address, if one has been told. An old one counts until there is another, and a class that
- * nobody was asked about yet is taxed as what is of none.
+ * nobody was asked about yet is taxed as what is of none. There is none where only the country or the state is known.
  */
 export const rateAt = (
   known: LocalRates | null,
   where: Whereabouts | null,
   taxClassId: TaxClassId | null,
-): Option.Option<Rate> =>
-  known === null || known.place !== placeOf(where)
+): Option.Option<Rate> => {
+  const address = addressIn(where);
+  return known === null || address === null || known.place !== textOf(address)
     ? Option.none()
     : pipe(
         ofClass(known, taxClassId),
         Option.orElse(() => ofClass(known, null)),
         Option.map(({ rate }) => rate),
       );
+};
 
 /** Whether the service has to be asked, as it was not since rates could have changed, or about something else. */
-export const isOpen = (known: LocalRates | null, { codes, service, where }: Question, today: CalendarDate): boolean => {
-  const place = placeOf(where);
-  if (place === null) return false;
-  return (
-    known === null ||
-    known.service !== service ||
-    known.place !== place ||
-    Order.isLessThan(Order.String)(known.askedOn, startOfMonth(today)) ||
-    Array.some(codes, ({ code, taxClassId }) => !Option.exists(ofClass(known, taxClassId), (one) => one.code === code))
-  );
-};
+export const isOpen = (known: LocalRates | null, { codes, on, service, to }: Question): boolean =>
+  known === null ||
+  known.service !== service ||
+  known.place !== textOf(to) ||
+  Order.isLessThan(Order.String)(known.askedOn, startOfMonth(on)) ||
+  Array.some(codes, ({ code, taxClassId }) => !Option.exists(ofClass(known, taxClassId), (one) => one.code === code));

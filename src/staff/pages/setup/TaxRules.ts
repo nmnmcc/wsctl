@@ -30,7 +30,14 @@ import { classNamed } from "../../TaxField.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { At, State } from "./ConnectionParts.ts";
-import { GetSettingsDraft, GetUnionRules, ListConnections, ListOffers, ListTaxRules } from "./Parts.ts";
+import {
+  GetSettingsDraft,
+  GetUnionRules,
+  ListConnections,
+  ListOffers,
+  ListTaxRules,
+  ListTaxServices,
+} from "./Parts.ts";
 import { DraftSettings, filled as filledRules, SaveSettings, saying, SectionForm } from "./SectionForm.ts";
 import { SectionHead } from "./SectionHead.ts";
 import { TaxClasses } from "./TaxClasses.ts";
@@ -98,9 +105,11 @@ export const TaxRules = Html.component({
   reads: { words: Words, texts: Texts, visit: Visit },
   queries: {
     rules: { query: ListTaxRules, args: () => ({}) },
+    services: { query: ListTaxServices, args: () => ({}) },
     draft: { query: GetSettingsDraft, args: () => ({}) },
     missing: { query: GetUnionRules, args: () => ({}) },
     authorities: { query: ListOffers, args: () => ({ query: { kind: "authority" as const } }) },
+    taxServices: { query: ListOffers, args: () => ({ query: { kind: "taxService" as const } }) },
     connections: { query: ListConnections, args: () => ({}) },
   },
 })
@@ -279,21 +288,26 @@ export const TaxRules = Html.component({
           },
         });
 
-      const checks = (authorities: ReadonlyArray<ModuleView>, connections: ReadonlyArray<ConnectionView>) => {
+      /** Those who can be asked about taxes, and whether they answer. */
+      const asked = (
+        kind: "authority" | "taxService",
+        modules: ReadonlyArray<ModuleView>,
+        connections: ReadonlyArray<ConnectionView>,
+      ) => {
         const connectionOf = (name: string) =>
           Array.findFirst(
             connections,
-            ({ what }) => what._tag === "Module" && what.kind === "authority" && what.name === name,
+            ({ what }) => what._tag === "Module" && what.kind === kind && what.name === name,
           );
-        const all = Array.map(authorities, ({ label, name }) => ({ label, name, connection: connectionOf(name) }));
+        const all = Array.map(modules, ({ label, name }) => ({ label, name, connection: connectionOf(name) }));
         return Table(h, words, {
           rows: all,
           key: ({ name }) => name,
           empty: { add: null },
           columns: [
             {
-              name: own.authority,
-              cell: ({ label, name }) => h.a.attr("href", modulePlace.authority(name).href).children(translate(label)),
+              name: kind === "authority" ? own.authority : own.service,
+              cell: ({ label, name }) => h.a.attr("href", modulePlace[kind](name).href).children(translate(label)),
             },
             {
               name: own.lastAnswer,
@@ -323,7 +337,11 @@ export const TaxRules = Html.component({
       const missing = Option.filter(AsyncResult.value(h.queries.missing), ({ countries }) =>
         Array.isReadonlyArrayNonEmpty(countries),
       );
-      const ruled = AsyncResult.all({ rules: h.queries.rules, draft: h.queries.draft });
+      const ruled = AsyncResult.all({
+        rules: h.queries.rules,
+        services: h.queries.services,
+        draft: h.queries.draft,
+      });
 
       return Page(h, {
         props: { title: titles.TaxRules },
@@ -354,7 +372,7 @@ export const TaxRules = Html.component({
                 }),
               ],
             }),
-            Loaded(h, words, ruled, ({ draft, rules }) => {
+            Loaded(h, words, ruled, ({ draft, rules, services }) => {
               const now = { ...draft.now, ...draft.rules };
               const { companyAddress } = now;
               const home = companyAddress?.country ?? null;
@@ -369,6 +387,7 @@ export const TaxRules = Html.component({
                       home: companyAddress,
                       settings: now,
                       taxClasses: visit.taxClasses,
+                      asked: Array.flatMap(services, ({ countries }) => countries),
                     };
                     return h.div.class("stack stack-l").children(
                       Editing(h, edit, rules, {
@@ -406,7 +425,12 @@ export const TaxRules = Html.component({
                         },
                       }),
                       Part(h, { title: own.rules }, list(rules, home)),
-                      TaxClasses(h, { props: ofClass === undefined ? {} : { edit: ofClass } }),
+                      TaxClasses(h, {
+                        props: {
+                          isAsked: Array.isReadonlyArrayNonEmpty(services),
+                          ...(ofClass === undefined ? {} : { edit: ofClass }),
+                        },
+                      }),
                       !now.taxes && Notice(h, "warn", h.span(own.areOff)),
                       isUnionOpen(rules, now) &&
                         Notice(
@@ -441,8 +465,18 @@ export const TaxRules = Html.component({
               Loaded(
                 h,
                 words,
-                AsyncResult.all({ authorities: h.queries.authorities, connections: h.queries.connections }),
-                ({ authorities, connections }) => checks(authorities, connections),
+                AsyncResult.all({ modules: h.queries.authorities, connections: h.queries.connections }),
+                ({ connections, modules }) => asked("authority", modules, connections),
+              ),
+            ),
+            Part(
+              h,
+              { title: own.services },
+              Loaded(
+                h,
+                words,
+                AsyncResult.all({ modules: h.queries.taxServices, connections: h.queries.connections }),
+                ({ connections, modules }) => asked("taxService", modules, connections),
               ),
             ),
           ),
@@ -452,6 +486,7 @@ export const TaxRules = Html.component({
   .pipe(
     Component.provide([
       ListTaxRules.layer,
+      ListTaxServices.layer,
       GetSettingsDraft.layer,
       DraftSettings.layer,
       SaveSettings.layer,

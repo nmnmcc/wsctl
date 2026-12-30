@@ -60,7 +60,7 @@ const vat: Tax.Policy = {
   tax1: { name: { de: "USt." }, rate: Rate.Rate.make(19_000) },
   tax2: { name: {}, rate: Rate.zero },
   classes: [],
-  asked: false,
+  place: null,
   compound: false,
   inclusive: false,
   perLine: false,

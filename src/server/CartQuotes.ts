@@ -401,6 +401,7 @@ export const quoteOf = Effect.fn("CartQuotes.quoteOf")(function* (
   return {
     currency,
     taxedIn: null,
+    taxesFollowAddress: false,
     products: Array.zipWith(wanted.products, products, ({ cycle, productId }, priced) => ({
       productId,
       cycle,

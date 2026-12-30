@@ -175,7 +175,10 @@ layer(World.layer, { buildPerTest: true })("Plugins", (test) => {
           label: label.en,
           failedAt,
         })),
-        [{ name: "stripe", kind: "gateway", label: "Stripe", failedAt: null }],
+        [
+          { name: "stripe", kind: "gateway", label: "Stripe", failedAt: null },
+          { name: "stripe-tax", kind: "taxService", label: "Stripe Tax", failedAt: null },
+        ],
       );
 
       // Of what failed, only the last 30 days are counted.

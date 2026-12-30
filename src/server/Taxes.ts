@@ -1,6 +1,7 @@
 /** Which taxes someone pays, and what comes off the prices that contain others. */
 import { Array, Effect, HashMap, Option, Predicate, Record, Struct } from "effect";
 
+import { addressIn } from "#domain/Address";
 import { Amount } from "#domain/Amount";
 import type { ContactId, CustomerId, TaxClassId } from "#domain/Ids";
 import * as Tax from "#domain/Tax";
@@ -80,11 +81,15 @@ export const inExtensions = Effect.gen(function* () {
     contained === null ? null : Tax.within(contained, taxedAs(extension).taxClassId);
 });
 
-/** The taxes that someone pays now, those that prices contain without them paying any, and whether they can buy at all. */
+/**
+ * The taxes that someone pays now, those that prices contain without them paying any, whether they can buy at all, and
+ * whether their exact address will tell other rates.
+ */
 export const of = (who: Taxed) =>
-  Effect.map(now, ({ isServed, policyFor, reliefFor }) => {
+  Effect.map(now, ({ isAsked, isServed, policyFor, reliefFor }) => {
     const taxes = policyFor(who);
-    return { taxes, relief: reliefFor(taxes), isServed: isServed(who) };
+    const followsAddress = isAsked(who) && addressIn(who.address) === null;
+    return { taxes, relief: reliefFor(taxes), isServed: isServed(who), followsAddress };
   });
 
 type Payer = Issuing.Payer &

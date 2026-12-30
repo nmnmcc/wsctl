@@ -28,3 +28,17 @@ Create a webhook endpoint in the Stripe Dashboard (Developers > Webhooks) with t
 
 Then copy its signing secret into the settings. The version of the API that the endpoint is set to does not matter, as
 wsctl asks Stripe about everything that it is told of. Switch on in Stripe the ways to pay that you want to offer.
+
+## Stripe Tax
+
+Knows the sales tax of each address in the United States, whatever your customers pay through. It is a connection of its
+own among the services for sales taxes, with one setting:
+
+- **Secret key**: a restricted key is enough that can read the tax settings, and write tax calculations and transactions.
+
+At Stripe, switch on Stripe Tax, enter the address of your company, the usual tax code (web hosting is `txcd_10701100`)
+and each state in which you have to collect sales tax. In the others the rate is zero.
+
+Stripe is told of every invoice once it is paid, and of every credit note for it. It takes no tax that somebody else has
+calculated, and calculates it once more, for the rates of the day of the invoice, or of thirty days ago if that is
+longer. So its figure can be a cent more or less than the one on the invoice. wsctl shows both.

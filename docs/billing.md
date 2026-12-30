@@ -794,6 +794,41 @@ With a **Tax ID**, which is your GSTIN, in the details of your company, invoices
 supply, as the state with its number, such as Karnataka (29), and whether the buyer owes the tax. An invoice number of
 India has at most 16 characters: mind that when you choose [how numbers look](#numbers).
 
+### Sales tax of the United States
+
+There the tax is that of the state, the county, the city and sometimes a district together, so one side of a street can
+have another rate than the other. A tax service knows them all: Stripe Tax, TaxJar or Avalara AvaTax, with an
+[account of yours](integrations.md#tax-services). Connect one, and choose **By exact address** as the **Rate** of a tax rule for
+the United States or for one of its states. From then on wsctl asks the service for the rates of each address before it bills
+something there.
+
+- The rate in the rule counts until the service has told the one of an address, and where it does not know the address. So
+  nobody waits longer than a few seconds for it, and the daily work bills on time.
+- wsctl asks when somebody enters an address, checks out or changes it, and otherwise on the day on which something is
+  billed. An answer counts for the rest of the month, as rates change on the first of one.
+- The page of the customer says at **Rates of the address** which service has told them, and when.
+- Visitors of whom only the country is known read that the tax depends on their exact address. The checkout has it as
+  soon as they have entered that.
+- A [tax class](#tax-classes) has a field **Code at the tax service** then. With it the service says what the tax on that kind of
+  thing is, as many states tax hosting and not domain names, or the other way round. Without it the usual product
+  counts that you have chosen at the service.
+- Whoever is tax-exempt pays none, and a rule that is more specific counts as before.
+
+The service is also told what you have sold, so that it knows when you have to register in a state, and prepares your
+returns. It gets each invoice once it is paid, each credit note, and each debit note once that is paid, with what was
+charged and by the number that the customer sees. **Reports to the tax service** on the page of an invoice for staff shows them,
+with the tax that the service has come to by itself. What it refuses is among the [failed
+jobs](operating.md#work-in-the-background), with its reason, and can be sent again from there.
+
+- An invoice that is cancelled before anybody has paid is never told. A credit note before the payment is told with it.
+- The day that counts is that of the payment, and for a credit note the day on which it was issued. If you file by the
+  day of the invoice, take the figures from the [reports](#reports) instead.
+- Credit that a customer buys is no sale. What is paid from it is.
+- Invoices from before the rule was there are not told.
+
+In which states you have to charge the tax is for you to find out and to enter at the service. Where you have entered nothing,
+the rate that it tells is zero, and so is the tax.
+
 ### Rates of the European Union
 
 A company in the European Union that sells to consumers in other member states charges the tax of each of them, once it

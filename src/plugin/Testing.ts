@@ -30,6 +30,7 @@ import type { Placed as Ordered } from "#server/modules/Assessor";
 import type { Bill, Buyer } from "#server/modules/Bookkeeper";
 import type { Questions } from "#server/modules/Decider";
 import type { Gateway, Holder, Payable, Processor, Visitor } from "#server/modules/Gateway";
+import type { Sale, Trade } from "#server/modules/TaxService";
 import { type Placed, verifyPlace } from "#server/Places";
 import { problems } from "#server/plugins/Loader";
 
@@ -164,6 +165,44 @@ export const bill: Bill = {
   seller: CountryCode.make("DE"),
   buyer: CountryCode.make("DE"),
   file: { name: "2026-0042.pdf", content: new TextEncoder().encode("%PDF-1.7") },
+};
+
+const portland: Address = {
+  country: CountryCode.make("US"),
+  area: "OR",
+  locality: "Portland",
+  district: "",
+  postcode: "97204",
+  sortingCode: "",
+  lines: ["1000 SW Broadway"],
+};
+
+/**
+ * What decides the sales tax of a sale: from an address in Portland to one in
+ * Seattle, where the state and the city charge a tax.
+ *
+ * @since 0.1.0
+ */
+export const trade: Trade = {
+  from: portland,
+  to: { ...portland, area: "WA", locality: "Seattle", postcode: "98104", lines: ["600 4th Ave", "Floor 2"] },
+  on: CalendarDate.make("2026-03-04"),
+};
+
+/**
+ * An invoice of 110.35 dollars with a sales tax of 10.35 %, which was paid a
+ * week later.
+ *
+ * @since 0.1.0
+ */
+export const sale: Sale = {
+  ...trade,
+  number: "2026-0042",
+  countsOn: CalendarDate.make("2026-03-11"),
+  currency: { code: CurrencyCode.make("USD"), decimals: 2 },
+  customer: holder.id,
+  isExempt: false,
+  sold: [{ kind: "usual", code: "", amount: Amount.Amount.make(100_00), tax: Amount.Amount.make(10_35) }],
 };
 
 /**

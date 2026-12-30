@@ -37,6 +37,7 @@ import { Rate } from "./Rate.ts";
 import { CustomerName, InvoiceName, OrderName } from "./Reference.ts";
 import { Renewing } from "./Renewals.ts";
 import { ofLate } from "./Since.ts";
+import { TaxRecordView } from "./Submissions.ts";
 import { TicketNumber } from "./Support.ts";
 import { Charged, Shares, Taxable } from "./Tax.ts";
 import { CurrencyCode, Description, HostName, Notes, OptionalLine } from "./Text.ts";
@@ -331,6 +332,8 @@ export const StaffInvoiceView = Schema.Struct({
     }),
   ),
   payments: Schema.Array(StaffPaymentView),
+  /** What a service for sales taxes is told of it and of what corrects it. */
+  taxRecords: Schema.Array(TaxRecordView),
   hold: Schema.NullOr(Hold),
   /** How it is to be paid, which decides who is charged. */
   gateway: Schema.NullOr(GatewayName),
