@@ -288,7 +288,8 @@ export const QuoteFields = <M>(h: Html.H<M>, { texts, visit, words }: Reads, for
           ),
       ),
       h.div.class("stack stack-l").children(
-        Part(h, { title: document.total }, LinesTotal(h, { key: "sum", props: { currency, input, part: "sum" } })),
+        input !== null &&
+          Part(h, { title: document.total }, LinesTotal(h, { key: "sum", props: { currency, input, part: "sum" } })),
         !isOfChange &&
           Part(
             h,

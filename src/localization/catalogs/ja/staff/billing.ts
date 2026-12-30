@@ -548,7 +548,7 @@ export const billing: StaffTexts["billing"] = {
     fileKinds: {
       receipt: "領収書または請求書",
       communication: "顧客とのやり取り",
-      contract: "署名のある契約書または注文書",
+      contract: "署名のある契約書または申込書",
       service: "サービス提供の証明",
       cancellation: "解約の条件",
       refund: "返金の条件",
