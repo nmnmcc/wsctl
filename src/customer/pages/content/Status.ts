@@ -12,7 +12,7 @@ import { Loaded, LoadedPage } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Pager } from "#components/Pager";
 import { Head, Part } from "#components/Record";
-import { Day, Status as State, Recent } from "#components/Show";
+import { Day, Moment, Status as State, Recent } from "#components/Show";
 import { IssueBadge } from "#components/Status";
 import { Rows, Table } from "#components/Table";
 import { Words } from "#components/Words";
@@ -27,6 +27,7 @@ import { Visit } from "../../Visit.ts";
 import { Feed } from "./Feed.ts";
 import { Follow } from "./Follow.ts";
 import { IssueLink, maintenanceAddress, OwnServices } from "./Issues.ts";
+import { ServerState } from "./ServerState.ts";
 
 /** Whoever waits for the end of an outage leaves the page open. */
 const often = "1 minute";
@@ -91,13 +92,18 @@ export const Status = Html.component({
       const name = { name: own.issue, cell: (issue: NetworkIssueView) => IssueLink(h, words, issue) };
       const kind = { name: own.kind, cell: (issue: NetworkIssueView) => vocabulary.issueKind[issue.kind] };
       const server = { name: own.server, cell: (issue: NetworkIssueView) => issue.server };
-      const begin = { name: own.begin, cell: (issue: NetworkIssueView) => Recent(h, words, issue.startsAt) };
+      /** Whoever waits for something, or prepares for it, needs the hour. */
+      const begin = { name: own.begin, cell: (issue: NetworkIssueView) => Moment(h, words, issue.startsAt) };
+      const end = (label: string) => ({
+        name: label,
+        cell: ({ endsAt }: NetworkIssueView) => endsAt !== null && Moment(h, words, endsAt),
+      });
       const state = { name: own.state, cell: (issue: NetworkIssueView) => IssueBadge(h, words, standingOf(issue)) };
       const affected = isSignedIn
         ? [
             {
               name: own.services,
-              cell: ({ services }: Pick<NetworkIssueView, "services">) => OwnServices(h, words, services),
+              cell: ({ services }: NetworkIssueView) => OwnServices(h, words, services),
             },
           ]
         : [];
@@ -151,14 +157,7 @@ export const Status = Html.component({
                   Rows(h, words, {
                     rows: current,
                     key: ({ id }) => id,
-                    columns: [
-                      name,
-                      kind,
-                      server,
-                      begin,
-                      { name: own.expected, cell: ({ endsAt }) => endsAt !== null && Recent(h, words, endsAt) },
-                      state,
-                    ],
+                    columns: [name, kind, server, begin, end(own.expected), state],
                   }),
                 ),
               Array.isReadonlyArrayNonEmpty(servers) &&
@@ -169,8 +168,21 @@ export const Status = Html.component({
                     rows: servers,
                     key: ({ id }) => id,
                     columns: [
-                      { name: own.server, isBeside: true, cell: (one: NetworkServer) => one.name },
-                      ...affected,
+                      { name: own.server, cell: (one: NetworkServer) => one.name },
+                      {
+                        name: own.state,
+                        isBeside: true,
+                        cell: (one: NetworkServer) => ServerState(h, words, issues, one),
+                      },
+                      // Those that are on it, whether or not anything is wrong.
+                      ...(isSignedIn
+                        ? [
+                            {
+                              name: texts.titles.Services,
+                              cell: ({ services }: NetworkServer) => OwnServices(h, words, services),
+                            },
+                          ]
+                        : []),
                       ...Array.map(asked, (check) => ({
                         name: vocabulary.serverPart[check],
                         isBeside: false,
@@ -219,7 +231,7 @@ export const Status = Html.component({
                       name,
                       server,
                       begin,
-                      { name: own.end, cell: ({ endsAt }) => endsAt !== null && Recent(h, words, endsAt) },
+                      end(own.end),
                       ...affected,
                       {
                         name: null,
@@ -250,7 +262,7 @@ export const Status = Html.component({
                         name,
                         kind,
                         server,
-                        begin,
+                        { name: own.begin, cell: ({ startsAt }) => Recent(h, words, startsAt) },
                         {
                           name: own.duration,
                           cell: ({ endsAt, startsAt }) => endsAt !== null && format.lasted(startsAt, endsAt),

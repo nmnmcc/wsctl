@@ -1851,7 +1851,7 @@ const publications = Effect.fn("Sample.publications")(function* (baseUrl: string
         "zh-Hant": "儲存設備維護",
       },
       kind: "maintenance",
-      serverId: null,
+      serverId: server?.id ?? null,
       parts: [],
       priority: "medium",
       startsAt: DateTime.add(night, { days: 5 }),

@@ -4,10 +4,23 @@ import { DateTime, Effect, String } from "effect";
 import type { Page } from "playwright-core";
 
 import { open, signIn } from "#demo/Browser";
-import { staffEmail } from "#demo/Sample";
+import { lena, staffEmail } from "#demo/Sample";
 
 import { Installation } from "./installation.ts";
-import { asked, cutOff, entryIn, listenTo, narrow, obstacles, opened, thereAre, wide } from "./person.ts";
+import {
+  asked,
+  browsers,
+  cutOff,
+  entryIn,
+  listenTo,
+  narrow,
+  obstacles,
+  opened,
+  signIn as signInTo,
+  thereAre,
+  visitor,
+  wide,
+} from "./person.ts";
 import { at, Office, services } from "./walk.ts";
 
 const press = (page: Page, name: string) => asked(() => page.getByRole("button", { name, exact: true }).last().click());
@@ -132,6 +145,17 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("An outage"
       const main = page.getByRole("main");
       const front = page.locator("dialog[open]");
       yield* asked(() => page.setViewportSize(wide));
+
+      // Everybody sees how each server is, and which services are on it.
+      const context = yield* visitor(yield* browsers, { baseURL: url, locale: "en" });
+      yield* signInTo(context, url, "customer", lena);
+      const customer = yield* opened(context);
+      yield* asked(() => customer.goto(at("/status"), { waitUntil: "networkidle" }));
+      const servers = customer.locator("section", { has: customer.getByRole("heading", { name: "Servers" }) }).last();
+      yield* asked(() => servers.getByRole("row", { name: /^Tokyo 1 Outage/u }).waitFor());
+      yield* asked(() => servers.getByRole("row", { name: /^Osaka 1 No outages/u }).waitFor());
+      yield* asked(() => servers.getByRole("columnheader", { name: "Services", exact: true }).waitFor());
+
       yield* asked(() => page.goto(at(`/admin/network-issues/${id}`), { waitUntil: "networkidle" }));
       yield* asked(() => main.locator(".head .menu > button").click());
       yield* asked(() => entryIn(page, "Give credit").click());
