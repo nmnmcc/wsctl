@@ -8,6 +8,7 @@ import { CustomerGroupId, ExtensionCategoryId } from "./Ids.ts";
 import { RegistrarName } from "./Modules.ts";
 import { OwnAmount } from "./OwnAmount.ts";
 import { expects, fitting } from "./Problem.ts";
+import { Taxable } from "./Tax.ts";
 import { CurrencyCode, Extension, HostName, Line, SecureAddress } from "./Text.ts";
 import { TranslatedLine } from "./Translated.ts";
 import { normalized } from "./Unicode.ts";
@@ -204,6 +205,8 @@ export const ExtensionEdit = Schema.Struct({
   acceptanceRequired: Schema.Boolean,
   label: Schema.NullOr(ExtensionLabel),
   categories: Categories,
+  /** The tax class of its domains, if domains are taxed at all. */
+  taxClassId: Taxable.fields.taxClassId,
   /** How long an expired domain can still be renewed, and after that be bought back. Empty ones are as usual. */
   graceDays: Days,
   redemptionDays: Days,
@@ -288,6 +291,7 @@ export const ExtensionsChange = Schema.Struct({
   authCodeRequired: Schema.optionalKey(Schema.Boolean),
   acceptanceRequired: Schema.optionalKey(Schema.Boolean),
   label: Schema.optionalKey(ExtensionEdit.fields.label),
+  taxClassId: Schema.optionalKey(ExtensionEdit.fields.taxClassId),
   nameservers: Schema.optionalKey(ExtensionEdit.fields.nameservers),
   /** The categories that they are in from then on, and no others. */
   categories: Schema.optionalKey(Categories),

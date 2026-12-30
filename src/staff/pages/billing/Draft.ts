@@ -2,7 +2,7 @@
  * A draft. What the invoice will say is written on its page, which saves itself. Beside it stand whom it is for, until when
  * it is to be paid, and how it is issued.
  */
-import { Array, Option, Schema } from "effect";
+import { Array, Option, Schema, Struct } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
@@ -105,12 +105,7 @@ export const Draft = Html.component({
             customer: customer.id,
             due: invoice.dueOn,
             notes: invoice.notes,
-            lines: Array.map(lines, ({ amount, description, id: line, taxable }) => ({
-              id: line,
-              description,
-              amount,
-              taxable,
-            })),
+            lines: Array.map(lines, Struct.pick(["id", "description", "amount", "taxable", "taxClassId"])),
           },
         },
         onEmit: { Sent: ({ result }) => Message.Saved({ id: result }) },

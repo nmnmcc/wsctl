@@ -9,15 +9,17 @@ import { type BillableEdit, type BillableEntry, costOf, type Payer, PlanInput, S
 import { CalendarDate } from "#domain/CalendarDate";
 import { usualDays } from "#domain/Invoices";
 import { noNumber } from "#domain/Problem";
+import type { StaffVisit } from "#domain/Site";
 import * as Translated from "#domain/Translated";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
 import { ProductField } from "../../ProductField.ts";
-import { TaxField } from "../../TaxField.ts";
+import { TaxFields } from "../../TaxField.ts";
 
 interface Reads {
   readonly texts: StaffTexts;
   readonly words: Wording;
+  readonly visit: Pick<StaffVisit, "taxClasses">;
 }
 
 type Written = typeof BillableEdit.Encoded;
@@ -27,7 +29,10 @@ type Tag = PlanInput["_tag"] | "Over";
 const readWorth = Schema.decodeOption(Worth);
 
 /** When something is invoiced: not planned, on a day, or again and again from a day on. */
-export const planText = ({ texts, words }: Reads, { nextOn, plan }: Pick<BillableEntry, "nextOn" | "plan">): string => {
+export const planText = (
+  { texts, words }: Pick<Reads, "texts" | "words">,
+  { nextOn, plan }: Pick<BillableEntry, "nextOn" | "plan">,
+): string => {
   const own = texts.billing.billables;
   const { count, day } = words.format;
   return plan === null
@@ -41,8 +46,10 @@ export const planText = ({ texts, words }: Reads, { nextOn, plan }: Pick<Billabl
 };
 
 /** How many hours it is, or that it is one thing. */
-export const quantityText = ({ texts, words: { format } }: Reads, { worth }: Pick<BillableEntry, "worth">): string =>
-  worth._tag === "Hours" ? texts.billing.billables.worked(format.count(worth.hours)) : format.number(1);
+export const quantityText = (
+  { texts, words: { format } }: Pick<Reads, "texts" | "words">,
+  { worth }: Pick<BillableEntry, "worth">,
+): string => (worth._tag === "Hours" ? texts.billing.billables.worked(format.count(worth.hours)) : format.number(1));
 
 const tagOf = (plan: WrittenPlan): Tag => plan?._tag ?? "Over";
 
@@ -51,18 +58,20 @@ const datedOf = (plan: WrittenPlan) => (plan !== null && "daysToPay" in plan ? p
 
 export const BillableFields = <M, Whole extends object>(
   h: Html.H<M>,
-  { texts, words }: Reads,
+  { texts, visit, words }: Reads,
   form: Fields.Parts<Whole>,
   {
     description,
     note,
     plan,
     taxable,
+    taxClassId,
     worth,
   }: {
     readonly description: Form.Cell<string, Whole>;
     readonly worth: Form.Cell<Written["worth"], Whole>;
     readonly taxable: Form.Cell<boolean, Whole>;
+    readonly taxClassId: Form.Cell<string | null, Whole>;
     readonly plan: Form.Cell<WrittenPlan, Whole>;
     readonly note: Form.Cell<string, Whole>;
   },
@@ -75,7 +84,7 @@ export const BillableFields = <M, Whole extends object>(
     readonly payer: Payer;
     readonly kinds: ReadonlyArray<Tag>;
     /** The form with the words and the price of a product. */
-    readonly take: (values: Pick<Written, "description" | "taxable" | "worth">) => Whole;
+    readonly take: (values: Pick<Written, "description" | "taxClassId" | "taxable" | "worth">) => Whole;
     /** What it is until the form is sent, if it is there already. What somebody changes says what it was. */
     readonly before?: Written | null;
   },
@@ -119,10 +128,10 @@ export const BillableFields = <M, Whole extends object>(
 
   return h.div.class("form-pairs stack stack-l").children(
     h.div.class("stack").children(
-      ProductField(h, { texts, words }, form, currency, ({ name, price, taxable: isTaxed }) =>
+      ProductField(h, { texts, words }, form, currency, ({ name, price, ...offer }) =>
         take({
           description: Translated.resolve(name, [language]),
-          taxable: isTaxed,
+          ...Struct.pick(offer, ["taxable", "taxClassId"]),
           worth: { _tag: "Fixed", amount: price },
         }),
       ),
@@ -154,8 +163,13 @@ export const BillableFields = <M, Whole extends object>(
           label: own.rate,
           hint: was(cost.rate, formerHours?.rate, amount),
         }),
-      TaxField(fields, words, texts, taxable, taxes, ({ taxed, untaxed }) =>
-        was(taxable.value, before?.taxable, (isTaxed) => (isTaxed ? taxed : untaxed)),
+      ...TaxFields(
+        fields,
+        { texts, visit, words },
+        { taxable, taxClassId },
+        taxes,
+        before ?? undefined,
+        billing.money.before,
       ),
     ),
     fields.segments(

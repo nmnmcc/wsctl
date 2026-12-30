@@ -227,7 +227,7 @@ layer(World.layer, { buildPerTest: true })("Exports", (test) => {
     Effect.gen(function* () {
       const { id: customerId } = yield* World.addCustomer();
       const write = Effect.fnUntraced(function* (amount: number, isPublished: boolean) {
-        const line = { description: "Work", amount: Amount.Amount.make(amount), taxable: false };
+        const line = { description: "Work", amount: Amount.Amount.make(amount), taxable: false, taxClassId: null };
         const written = World.draft({ due: CalendarDate.make("2025-02-01"), notes: "", lines: [line] });
         const id = yield* World.onAccount(customerId, written);
         if (isPublished) yield* World.onAccount(customerId, Invoices.publish(id, false));
@@ -270,7 +270,7 @@ layer(World.layer, { buildPerTest: true })("Exports", (test) => {
   test.effect("have what customers pay for work and what quotes come to, as their pages say it", () =>
     Effect.gen(function* () {
       const { id } = yield* World.addCustomer("Ann");
-      const item = { taxable: true, plan: { _tag: "Held" }, note: "" } as const;
+      const item = { taxable: true, taxClassId: null, plan: { _tag: "Held" }, note: "" } as const;
       const rate = Amount.Amount.make(8005);
       yield* World.onAccount(
         id,
@@ -298,6 +298,7 @@ layer(World.layer, { buildPerTest: true })("Exports", (test) => {
         unitPrice: Amount.Amount.make(333),
         discount: Rate.Rate.make(Rate.whole / 10),
         taxable: true,
+        taxClassId: null,
       };
       const values = {
         subject: "A new website",
@@ -326,7 +327,7 @@ layer(World.layer, { buildPerTest: true })("Exports", (test) => {
       const { invoice } = yield* World.order(ann.id, { products: [World.cartProduct(plan)] });
       yield* World.order(lena.id, { products: [World.cartProduct(plan)] });
       yield* World.pay(invoice, "ch_1");
-      const item = { taxable: true, plan: { _tag: "Held" }, note: "" } as const;
+      const item = { taxable: true, taxClassId: null, plan: { _tag: "Held" }, note: "" } as const;
       yield* World.onAccount(
         lena.id,
         Billables.add({ ...item, description: "Help", worth: { _tag: "Fixed", amount: Amount.Amount.make(500) } }),

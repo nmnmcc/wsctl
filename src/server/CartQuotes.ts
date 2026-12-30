@@ -48,10 +48,9 @@ interface Returning {
 }
 
 /** Something that is ordered, with its lines before the promotion. What returns of it is what the first line is for. */
-interface Entry<L extends Line = Line> {
+interface Entry<L extends Line = Line> extends Tax.Taxable {
   readonly lines: ReadonlyArray<L>;
   readonly off: Amount.Amount;
-  readonly taxable: boolean;
   readonly returning: Returning | null;
 }
 
@@ -100,7 +99,7 @@ const serviceEntry = (
             ],
     ),
     off: all(firstDiscount),
-    taxable: product.taxable,
+    ...Struct.pick(product, ["taxable", "taxClassId"]),
     returning: isRenewed
       ? {
           months: Cycle.monthsOf(cycle),
@@ -131,7 +130,7 @@ const domainEntries = (
   { terms, wording }: Pricing.Buyer,
 ): ReadonlyArray<Entry<DomainLine>> => {
   const { format, messages } = wording;
-  const { taxable } = line;
+  const taxed = Struct.pick(line, ["taxable", "taxClassId"]);
   const host = format.host(item.name);
   const every = (yearly: Agreed, times: number): Returning => ({
     months: 12 * item.years,
@@ -160,13 +159,13 @@ const domainEntries = (
         },
       ],
       off: firstDiscount,
-      taxable,
+      ...taxed,
       returning: inclusion?.lasts === "always" ? null : every(recurringAmount, 1),
     },
     ...Array.map(extras, ({ extra, line: { amount }, recurringAmount: yearly }) => ({
       lines: [{ extra, name: messages.vocabulary.domainExtra[extra], details: [host], amount }],
       off: Amount.zero,
-      taxable,
+      ...taxed,
       returning: every(yearly, item.years),
     })),
   ];
@@ -177,10 +176,12 @@ const renewedEntry = ({
   amount,
   description,
   taxable,
-}: Pick<Invoices.Content, "amount" | "description" | "taxable">): Entry => ({
+  taxClassId,
+}: Pick<Invoices.Content, "amount" | "description" | "taxClassId" | "taxable">): Entry => ({
   lines: [{ name: description, details: [], amount }],
   off: Amount.zero,
   taxable,
+  taxClassId,
   returning: null,
 });
 
@@ -188,13 +189,19 @@ const linesOf = <L extends Line>(entries: ReadonlyArray<Entry<L>>): ReadonlyArra
   Array.flatMap(entries, ({ lines }) => lines);
 
 /** What is due with some renewals that come on the same day. */
-const chargedFor = (costs: ReadonlyArray<Cost & Pick<Entry, "taxable">>): ReadonlyArray<Tax.Line> =>
-  Array.map(costs, ({ off, price, taxable }) => ({ amount: Amount.subtract(price, off), taxable }));
+const chargedFor = (costs: ReadonlyArray<Cost & Tax.Taxable>): ReadonlyArray<Tax.Line> =>
+  Array.map(costs, ({ off, price, taxable, taxClassId }) => ({
+    amount: Amount.subtract(price, off),
+    taxable,
+    taxClassId,
+  }));
 
 /** What is paid again and again, from when on and until when, each time for everything that is renewed together. */
 const laterOf = (entries: ReadonlyArray<Entry>, policy: Tax.Policy): CartQuote["later"] =>
   pipe(
-    Array.flatMap(entries, ({ returning, taxable }) => (returning === null ? [] : [{ ...returning, taxable }])),
+    Array.flatMap(entries, ({ returning, taxable, taxClassId }) =>
+      returning === null ? [] : [{ ...returning, taxable, taxClassId }],
+    ),
     Array.groupBy(({ isLater, months, startOf }) => `${months} ${isLater} ${startOf(1)}`),
     Record.values,
     Array.flatMap((together) => {
@@ -203,8 +210,8 @@ const laterOf = (entries: ReadonlyArray<Entry>, policy: Tax.Policy): CartQuote["
         Tax.compute(
           policy,
           chargedFor(
-            Array.flatMap(together, ({ costOf, last, taxable }) =>
-              last !== null && renewal > last ? [] : [{ ...costOf(renewal), taxable }],
+            Array.flatMap(together, ({ costOf, last, taxable, taxClassId }) =>
+              last !== null && renewal > last ? [] : [{ ...costOf(renewal), taxable, taxClassId }],
             ),
           ),
         ).total;
@@ -245,14 +252,14 @@ const yearOf = (
   today: CalendarDate.CalendarDate,
 ): CartQuote["year"] => {
   const end = CalendarDate.addYears(today, 1);
-  const renewals = Array.flatMap(entries, ({ returning, taxable }, entry) =>
+  const renewals = Array.flatMap(entries, ({ returning, taxable, taxClassId }, entry) =>
     returning === null
       ? []
       : Array.unfold(1, (renewal: number) => {
           const day = returning.startOf(renewal);
           return day >= end || (returning.last !== null && renewal > returning.last)
             ? Option.none()
-            : Option.some([{ entry, day, taxable, ...returning.costOf(renewal) }, renewal + 1] as const);
+            : Option.some([{ entry, day, taxable, taxClassId, ...returning.costOf(renewal) }, renewal + 1] as const);
         }),
   );
   const later = pipe(
@@ -260,12 +267,8 @@ const yearOf = (
     Array.groupBy(Struct.get("day")),
     Record.values,
     Array.map((together) => {
-      const lines = chargedFor(together);
-      return {
-        day: together[0].day,
-        total: Tax.compute(policy, lines).total,
-        taxes: Tax.charges(policy, lines, wording.translate),
-      };
+      const sums = Tax.compute(policy, chargedFor(together));
+      return { day: together[0].day, total: sums.total, taxes: Tax.charges(sums, wording.translate) };
     }),
     Array.sortBy(Order.mapInput(Order.String, ({ day }) => day)),
   );

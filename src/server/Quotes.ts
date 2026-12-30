@@ -287,7 +287,7 @@ export const offerChange = Effect.fn("Quotes.offerChange")(({ serviceId, ...want
       const { customer } = yield* Account;
       const { today } = yield* Office;
       const wording = yield* accountWording;
-      const { change, due, name, recurring, taxable } = yield* Upgrades.offer(serviceId, wanted);
+      const { change, due, name, recurring, taxed } = yield* Upgrades.offer(serviceId, wanted);
       const { previousDue } = change;
       const usual = CalendarDate.addDays(today, usualDays);
       const last = Predicate.isNull(previousDue) ? usual : CalendarDate.addDays(previousDue, -1);
@@ -297,7 +297,7 @@ export const offerChange = Effect.fn("Quotes.offerChange")(({ serviceId, ...want
         quantity: 1,
         unitPrice: due,
         discount: Rate.zero,
-        taxable,
+        ...taxed,
         isChange: true,
       };
       const values = { customerId: customer.id, subject: name, validUntil: CalendarDate.min(usual, last) };
@@ -601,10 +601,15 @@ const fulfil = Effect.fnUntraced(function* (
     with: QuotedProducts.ofItem,
     orderBy: { id: "asc" },
   });
-  const contents = Array.map(items, ({ description, id, isChange, quantity, taxable, ...price }) => ({
+  const contents = Array.map(items, ({ description, id, isChange, quantity, taxable, taxClassId, ...price }) => ({
     id,
     isChange,
-    line: { description: counted(wording, description, quantity), amount: amountOf({ ...price, quantity }), taxable },
+    line: {
+      description: counted(wording, description, quantity),
+      amount: amountOf({ ...price, quantity }),
+      taxable,
+      taxClassId,
+    },
   }));
   // Once its invoice is paid, the service is changed.
   const [change] = yield* Effect.forEach(
@@ -912,7 +917,7 @@ const ofTotal = {
   money: ofMoney,
   invoice: true,
   items: {
-    columns: { quantity: true, unitPrice: true, discount: true, taxable: true },
+    columns: { quantity: true, unitPrice: true, discount: true, taxable: true, taxClassId: true },
     with: QuotedProducts.ofItem,
   },
 } as const;
@@ -1174,10 +1179,10 @@ export const find = Effect.fn("Quotes.find")(function* (id: QuoteId, customerId?
   const policy = Predicate.isNull(invoice) ? taxes : Corrections.policyOf(invoice);
   const terms = { discount: customer?.group?.discount ?? Rate.zero, relief };
   const billed = Array.flatMap(items, QuotedProducts.billedAs);
-  const { subtotal, total } = Tax.compute(policy, billed);
+  const totals = Tax.compute(policy, billed);
   const deposit = depositOf(quote);
   const parts = Predicate.isNull(deposit) ? null : { ...deposit, ...divided(billed, deposit) };
-  const own: Omit<QuoteView, "dueOn" | "order" | "withdrawal"> = {
+  const own: Omit<QuoteView, "dueOn" | "lines" | "order" | "withdrawal"> & Pick<StaffQuoteView, "lines"> = {
     id,
     number: quote.number,
     subject: quote.subject,
@@ -1194,16 +1199,16 @@ export const find = Effect.fn("Quotes.find")(function* (id: QuoteId, customerId?
     introduction: quote.introduction,
     notes: quote.notes,
     currency: side.currency,
-    lines: Array.map(items, ({ cycle, domain, productId, ...line }) => ({
+    lines: Array.zipWith(items, Tax.ratesByLine(policy, items), ({ cycle, domain, productId, ...line }, taxRate) => ({
       ...Struct.omit(line, ["product"]),
       amount: amountOf(line),
       product: QuotedProducts.productIn({ cycle, domain, productId }),
+      taxRate,
       renewal: QuotedProducts.renewalOf({ ...line, cycle }, terms),
     })),
-    subtotal,
-    taxes: Tax.charges(policy, billed, wording.translate),
+    ...Struct.pick(totals, ["subtotal", "total"]),
+    taxes: Tax.charges(totals, wording.translate),
     taxInclusive: policy.inclusive,
-    total,
     deposit: Predicate.isNull(parts)
       ? null
       : { ...parts, now: Tax.compute(policy, parts.now).total, rest: Tax.compute(policy, parts.rest).total },

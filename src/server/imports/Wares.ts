@@ -208,6 +208,7 @@ export const products = Effect.fn("Wares.products")(function* (shop: Shop, files
               temporaryUnder: null,
               nameservers: [],
               taxable: record.taxed ?? true,
+              taxClassId: null,
               withdrawable: "throughout",
               welcomeTemplateId: null,
               termDays: null,

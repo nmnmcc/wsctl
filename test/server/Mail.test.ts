@@ -805,7 +805,13 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
           }),
         ),
       );
-      const line = { discount: Rate.zero, quantity: 1, taxable: true, unitPrice: Amount.Amount.make(1000) };
+      const line = {
+        discount: Rate.zero,
+        quantity: 1,
+        taxable: true,
+        taxClassId: null,
+        unitPrice: Amount.Amount.make(1000),
+      };
       const offer = {
         subject: "A new shop",
         validUntil: CalendarDate.make("2025-02-14"),
@@ -816,7 +822,7 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
         staffNotes: "",
         lines: [
           { ...line, description: "Design", details: "", quantity: 3 },
-          { ...line, description: "Launch", details: "", taxable: false },
+          { ...line, description: "Launch", details: "", taxable: false, taxClassId: null },
         ],
       };
       const prospect = {

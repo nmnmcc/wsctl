@@ -27,6 +27,7 @@ const line = (description: string, unitPrice: number, values: Partial<QuoteLine>
   unitPrice: Amount.Amount.make(unitPrice),
   discount: Rate.zero,
   taxable: true,
+  taxClassId: null,
   ...values,
 });
 
@@ -41,7 +42,7 @@ const input = (recipient: QuoteInput["recipient"], values: Partial<QuoteInput> =
   staffNotes: "",
   lines: [
     line("Design", 1000, { quantity: 3, discount: Rate.Rate.make(10_000) }),
-    line("Launch", 500, { taxable: false }),
+    line("Launch", 500, { taxable: false, taxClassId: null }),
   ],
   ...values,
 });
@@ -474,7 +475,7 @@ layer(World.layer, { buildPerTest: true })("Quotes", (test) => {
       const { id: customerId } = yield* World.addCustomer(name, { address, language });
       yield* operation(Quotes.edit(id, input(toCustomer(customerId))));
       const invoice = yield* World.invoiceNow(yield* accept(customerId, id, 2));
-      World.isWith(invoice, { total: 3713, tax1: 513 });
+      World.isTaxed(invoice, 513, { total: 3713 });
     }),
   );
 
@@ -483,7 +484,7 @@ layer(World.layer, { buildPerTest: true })("Quotes", (test) => {
       yield* taxed;
       const id = yield* operation(Quotes.create(input({ _tag: "Prospect", prospect, currency: World.usd })));
       const invoice = yield* World.invoiceNow(yield* operation(Quotes.acceptFor(id, { ...usually, told })));
-      World.isWith(invoice, { total: 3713, tax1: 513 });
+      World.isTaxed(invoice, 513, { total: 3713 });
       const { recipient } = yield* staffView(id);
       assert.deepStrictEqual(recipient, { _tag: "Customer", id: invoice.customerId, name: "Grace Hopper" });
       const { read } = yield* Database;
@@ -558,7 +559,7 @@ layer(World.layer, { buildPerTest: true })("Quotes", (test) => {
       const deposit = { share: Rate.Rate.make(33_333), restAfter: 14 };
       const lines = [
         line("Design", 333, { quantity: 3, details: "Three drafts" }),
-        line("Launch", 501, { taxable: false }),
+        line("Launch", 501, { taxable: false, taxClassId: null }),
       ];
       const id = yield* delivered(customerId, { deposit, lines });
       // 999 and 501 are divided into 333 and 167, and 666 and 334. The customer lives in Germany.
@@ -570,12 +571,12 @@ layer(World.layer, { buildPerTest: true })("Quotes", (test) => {
       });
 
       const first = yield* World.invoiceNow(yield* accept(customerId, id));
-      World.isWith(first, { dueOn: World.begin, subtotal: 500, tax1: 63, total: 563 });
+      World.isTaxed(first, 63, { dueOn: World.begin, subtotal: 500, total: 563 });
       const after = yield* view(customerId, id);
       assert.deepStrictEqual(after.deposit, seen.deposit);
       const [, second] = after.invoices;
       const rest = yield* World.invoiceNow(yield* known(Effect.succeed(second?.id)));
-      World.isWith(rest, { dueOn: "2025-01-29", subtotal: 1000, tax1: 127, total: 1127 });
+      World.isTaxed(rest, 127, { dueOn: "2025-01-29", subtotal: 1000, total: 1127 });
       assert.deepStrictEqual(Array.map(first.items, Struct.get("description")), [
         "Deposit (33.333%): 3\u00a0× Design",
         "Deposit (33.333%): Launch",

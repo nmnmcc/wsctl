@@ -24,6 +24,7 @@ import * as Provisioning from "./Provisioning.ts";
 import * as Renewals from "./Renewals.ts";
 import * as Services from "./Services.ts";
 import * as SiteLeads from "./SiteLeads.ts";
+import * as Taxes from "./Taxes.ts";
 
 /** A domain of the account, as far as whoever asks may see what belongs to it. */
 export const view = Effect.fn("OwnDomains.view")(function* (session: CustomerSession, id: DomainId) {
@@ -100,10 +101,9 @@ export const staffView = Effect.fn("OwnDomains.staffView")(function* (id: Domain
   return yield* ofAccount(domain.customer.id)(
     Effect.gen(function* () {
       const { customer } = yield* Account;
-      const { settings } = yield* Office;
       const website = yield* OwnServices.websiteOf(domain.name);
       const late = yield* Renewals.phases(id);
-      const taxable = settings.taxDomains;
+      const taxed = (yield* Taxes.ofDomains)(domain.name);
       const kept = Array.filter(domain.extras, ({ endsOn, status }) => endsOn === null && status === "active");
       return {
         ...domain,
@@ -111,8 +111,8 @@ export const staffView = Effect.fn("OwnDomains.staffView")(function* (id: Domain
         codeLink: yield* CodeLinks.ofDomain(id),
         extrasLeft: Array.map(yield* DomainExtras.offers(id), Struct.pick(["extra", "yearly"])),
         renewal: yield* Pricing.invoiced(yield* Pricing.buyerOf(customer), [
-          { amount: domain.recurring.amount, taxable },
-          ...Array.map(kept, ({ yearly }) => ({ amount: Amount.times(yearly.amount, domain.years), taxable })),
+          { amount: domain.recurring.amount, ...taxed },
+          ...Array.map(kept, ({ yearly }) => ({ amount: Amount.times(yearly.amount, domain.years), ...taxed })),
         ]),
         isRenewable: Array.some(
           (yield* Renewals.renewable({ domains: [id] })).entries,

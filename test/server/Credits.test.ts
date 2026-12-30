@@ -59,7 +59,7 @@ const drafted = (id: CustomerId, cents: number, due: string) =>
     World.draft({
       due: CalendarDate.make(due),
       notes: "",
-      lines: [{ description: "Website work", amount: amount(cents), taxable: false }],
+      lines: [{ description: "Website work", amount: amount(cents), taxable: false, taxClassId: null }],
     }),
   );
 const issued = Effect.fnUntraced(function* (id: CustomerId, cents: number, due: string) {

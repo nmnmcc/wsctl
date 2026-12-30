@@ -38,7 +38,9 @@ const priced = Effect.fnUntraced(function* (id: ServiceId, { addons, ...change }
   const lines: ReadonlyArray<Tax.Line> = isFree
     ? []
     : [
-        ...(changed === null || changed.due <= 0 ? [] : [{ amount: changed.due, taxable: changed.product.taxable }]),
+        ...(changed === null || changed.due <= 0
+          ? []
+          : [{ amount: changed.due, ...Struct.pick(changed.product, ["taxable", "taxClassId"]) }]),
         ...Array.flatMap(items, Pricing.linesOf),
       ];
   return { changed, isFree, items, lines, situation };

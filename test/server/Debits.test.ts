@@ -54,7 +54,9 @@ const invoiceFor = (customerId: CustomerId, amount: number) =>
   World.onAccount(
     customerId,
     Invoices.raise({
-      lines: [{ kind: "manual", description: "Work", amount: Amount.Amount.make(amount), taxable: false }],
+      lines: [
+        { kind: "manual", description: "Work", amount: Amount.Amount.make(amount), taxable: false, taxClassId: null },
+      ],
       due: World.begin,
     }),
   );
@@ -128,7 +130,7 @@ layer(World.layer, { buildPerTest: true })("A debit through the own bank", (test
       World.isWith(yield* Mandates.look(token), {
         _tag: "Open",
         customer: "Ada Lovelace",
-        creditor: { name: "Müller & Söhne Hosting", company: "", taxId: "", country: null, address: [] },
+        creditor: { name: "Müller & Söhne Hosting", company: "", taxId: "", country: null, area: "", address: [] },
         creditorId: "DE98ZZZ09999999999",
         noticeDays: 3,
         needsAddress: false,

@@ -35,6 +35,7 @@ const work = (amount: number): Invoices.Line => ({
   description: "Work",
   amount: Amount.Amount.make(amount),
   taxable: false,
+  taxClassId: null,
 });
 
 const owed = (id: CustomerId) => Effect.map(World.unpaid(id), Array.map(Struct.get("payable")));
@@ -585,6 +586,7 @@ layer(World.layer, { buildPerTest: true })("Renewals", (test) => {
         description: "Work",
         amount: Amount.Amount.make(1000),
         taxable: false,
+        taxClassId: null,
       };
       const invoice = yield* World.onAccount(id, Invoices.raise({ lines: [line], due: World.begin, announce: true }));
       yield* World.pay(invoice, "part", 400);
@@ -596,7 +598,7 @@ layer(World.layer, { buildPerTest: true })("Renewals", (test) => {
           due: invoice.dueOn,
           notes: "",
           lines: Array.map(items, (item) => ({
-            ...Struct.pick(item, ["id", "description", "taxable"]),
+            ...Struct.pick(item, ["id", "description", "taxable", "taxClassId"]),
             amount: Amount.Amount.make(500),
           })),
         }),

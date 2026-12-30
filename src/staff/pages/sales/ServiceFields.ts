@@ -9,6 +9,7 @@ import { Cycle, isRecurring } from "#domain/Cycle";
 import type { Currency } from "#domain/Money";
 import { noNumber } from "#domain/Problem";
 import type { AccountChoices, ServiceEdit, ServicePlaces } from "#domain/Services";
+import type { StaffVisit } from "#domain/Site";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
 import { queries } from "../../Client.ts";
@@ -149,6 +150,7 @@ export const ServiceFields = <M, Whole extends object>(
     mayLink,
     places: { products, servers },
     stored,
+    visit,
   }: {
     readonly currency: Currency;
     readonly places: ServicePlaces;
@@ -156,6 +158,7 @@ export const ServiceFields = <M, Whole extends object>(
     readonly isAddon: boolean;
     /** Whether they may say for which account at a panel it stands. */
     readonly mayLink: boolean;
+    readonly visit: Pick<StaffVisit, "taxClasses">;
     /** Where it is already, whatever its product is for, and how one gets in there. A new one is nowhere. */
     readonly stored: (Pick<Written, "ip" | "serverId" | "username"> & { readonly hasPassword: boolean }) | null;
   },
@@ -193,7 +196,7 @@ export const ServiceFields = <M, Whole extends object>(
   return {
     /** What it is in the record, for whoever changes that in another way. */
     item,
-    what: ItemFields(words, texts, fields, item, products),
+    what: ItemFields(words, { texts, visit }, fields, item, products),
     quantity: fields.integer(Form.at(record, "quantity"), { label: document.quantity }),
     domain: !isAddon && fields.optionalText(Form.at(record, "domain"), { label: titles.Domain }),
     /** Whether there is an account, or can be one. */

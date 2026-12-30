@@ -1,0 +1,348 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "8feff24b-4003-4393-a097-8a0c893b94b0",
+  "prevIds": [
+    "36b506c2-454c-403f-997f-887d53d10bb4"
+  ],
+  "footprints": [
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "invoices",
+        "tax1"
+      ],
+      "writes": [
+        "s|col|public.invoices.tax1",
+        "n|col|public.invoices.tax1",
+        "e|col|public.invoices.tax1"
+      ],
+      "reads": [
+        "n|tbl|public.invoices",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "invoices",
+        "tax2"
+      ],
+      "writes": [
+        "s|col|public.invoices.tax2",
+        "n|col|public.invoices.tax2",
+        "e|col|public.invoices.tax2"
+      ],
+      "reads": [
+        "n|tbl|public.invoices",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "invoices",
+        "tax1_name"
+      ],
+      "writes": [
+        "s|col|public.invoices.tax1_name",
+        "n|col|public.invoices.tax1_name",
+        "e|col|public.invoices.tax1_name"
+      ],
+      "reads": [
+        "n|tbl|public.invoices",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "invoices",
+        "tax2_name"
+      ],
+      "writes": [
+        "s|col|public.invoices.tax2_name",
+        "n|col|public.invoices.tax2_name",
+        "e|col|public.invoices.tax2_name"
+      ],
+      "reads": [
+        "n|tbl|public.invoices",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "invoices",
+        "tax1_rate"
+      ],
+      "writes": [
+        "s|col|public.invoices.tax1_rate",
+        "n|col|public.invoices.tax1_rate",
+        "e|col|public.invoices.tax1_rate"
+      ],
+      "reads": [
+        "n|tbl|public.invoices",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "invoices",
+        "tax2_rate"
+      ],
+      "writes": [
+        "s|col|public.invoices.tax2_rate",
+        "n|col|public.invoices.tax2_rate",
+        "e|col|public.invoices.tax2_rate"
+      ],
+      "reads": [
+        "n|tbl|public.invoices",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "corrections",
+        "tax1"
+      ],
+      "writes": [
+        "s|col|public.corrections.tax1",
+        "n|col|public.corrections.tax1",
+        "e|col|public.corrections.tax1"
+      ],
+      "reads": [
+        "n|tbl|public.corrections",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "corrections",
+        "tax2"
+      ],
+      "writes": [
+        "s|col|public.corrections.tax2",
+        "n|col|public.corrections.tax2",
+        "e|col|public.corrections.tax2"
+      ],
+      "reads": [
+        "n|tbl|public.corrections",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "corrections",
+        "charges"
+      ],
+      "writes": [
+        "s|colprop|public.corrections.charges.notNull"
+      ],
+      "reads": [
+        "n|tbl|public.corrections",
+        "n|sch|public",
+        "n|col|public.corrections.charges"
+      ],
+      "sqlHash": "51cca66d0ba0dd55"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "invoices",
+        "taxes"
+      ],
+      "writes": [
+        "s|colprop|public.invoices.taxes.notNull"
+      ],
+      "reads": [
+        "n|tbl|public.invoices",
+        "n|sch|public",
+        "n|col|public.invoices.taxes"
+      ],
+      "sqlHash": "440f250008ce8044"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "invoices",
+        "charges"
+      ],
+      "writes": [
+        "s|colprop|public.invoices.charges.notNull"
+      ],
+      "reads": [
+        "n|tbl|public.invoices",
+        "n|sch|public",
+        "n|col|public.invoices.charges"
+      ],
+      "sqlHash": "6dd8b96a6463d20b"
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "invoices"
+      ],
+      "writes": [
+        "s|ck|public.invoices.invoices_total",
+        "n|ck|public.invoices.invoices_total",
+        "e|ck|public.invoices.invoices_total",
+        "n|con|public.invoices.invoices_total"
+      ],
+      "reads": [
+        "n|tbl|public.invoices",
+        "n|sch|public",
+        "n|col|public.invoices.total",
+        "n|col|public.invoices.subtotal",
+        "n|col|public.invoices.charges"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "corrections"
+      ],
+      "writes": [
+        "s|ck|public.corrections.corrections_total",
+        "n|ck|public.corrections.corrections_total",
+        "e|ck|public.corrections.corrections_total",
+        "n|con|public.corrections.corrections_total"
+      ],
+      "reads": [
+        "n|tbl|public.corrections",
+        "n|sch|public",
+        "n|col|public.corrections.total",
+        "n|col|public.corrections.subtotal",
+        "n|col|public.corrections.charges"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "invoices"
+      ],
+      "writes": [
+        "s|ck|public.invoices.invoices_reverse_charge",
+        "n|ck|public.invoices.invoices_reverse_charge",
+        "e|ck|public.invoices.invoices_reverse_charge",
+        "n|con|public.invoices.invoices_reverse_charge"
+      ],
+      "reads": [
+        "n|tbl|public.invoices",
+        "n|sch|public",
+        "n|col|public.invoices.reverse_charge",
+        "n|col|public.invoices.charges",
+        "n|col|public.invoices.taxes"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"invoices\",\"tax1\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"invoices\",\"tax2\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"invoices\",\"tax1_name\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"invoices\",\"tax2_name\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"invoices\",\"tax1_rate\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"invoices\",\"tax2_rate\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"corrections\",\"tax1\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"corrections\",\"tax2\"]"
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"corrections\",\"charges\"]",
+      "set": {
+        "notNull": true
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"invoices\",\"taxes\"]",
+      "set": {
+        "notNull": true
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"invoices\",\"charges\"]",
+      "set": {
+        "notNull": true
+      }
+    },
+    {
+      "op": "alter",
+      "key": "checks\u0000[\"public\",\"invoices\",\"invoices_total\"]",
+      "set": {
+        "value": "\"total\" >= 0 and \"total\" = \"subtotal\" + taxes_of(\"charges\")"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "checks\u0000[\"public\",\"corrections\",\"corrections_total\"]",
+      "set": {
+        "value": "\"total\" >= 0 and \"total\" = \"subtotal\" + taxes_of(\"charges\")"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "checks\u0000[\"public\",\"invoices\",\"invoices_reverse_charge\"]",
+      "set": {
+        "value": "not \"reverse_charge\" or (taxes_of(\"charges\") = 0 and not jsonb_path_exists(\"taxes\", '$.**.rate ? (@ > 0)'))"
+      }
+    }
+  ]
+}

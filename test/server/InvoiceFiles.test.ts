@@ -30,6 +30,7 @@ const line = (amount: number) => ({
   description: "Work",
   amount: Amount.Amount.make(amount),
   taxable: false,
+  taxClassId: null,
 });
 
 const raise = (customerId: CustomerId, amount = 100) =>

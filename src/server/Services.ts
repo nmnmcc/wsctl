@@ -915,7 +915,10 @@ export const ofEntry = {
     completesOn: true,
     endsOn: true,
   },
-  with: { order: WithdrawalRights.ofWait, product: { columns: { ...ofProduct.columns, taxable: true } } },
+  with: {
+    order: WithdrawalRights.ofWait,
+    product: { columns: { ...ofProduct.columns, taxable: true, taxClassId: true } },
+  },
 } as const;
 
 type Listed = Pick<Service, keyof typeof ofEntry.columns> &
@@ -1000,6 +1003,7 @@ const details = Effect.fnUntraced(function* (id: ServiceId, customerId?: Custome
             nameservers: true,
             quantities: true,
             taxable: true,
+            taxClassId: true,
           },
         },
         customer: ofPayer,
@@ -1010,7 +1014,7 @@ const details = Effect.fnUntraced(function* (id: ServiceId, customerId?: Custome
         upgrades: {
           columns: { cycle: true, quantity: true, recurringAmount: true, startsOn: true },
           where: PlannedChanges.isPlanned,
-          with: { product: { columns: { ...ofProduct.columns, taxable: true } } },
+          with: { product: { columns: { ...ofProduct.columns, taxable: true, taxClassId: true } } },
         },
         parent: ofService,
         addons: { ...ofEntry, with: { ...ofEntry.with, ...withPlanned }, orderBy: { id: "asc" } },
@@ -1023,6 +1027,7 @@ const details = Effect.fnUntraced(function* (id: ServiceId, customerId?: Custome
   );
   const { customer: payer, firstAmount, addons, cancelRequests, parent, upgrades, ...rest } = service;
   const { settings } = yield* Office;
+  const taxedAs = yield* Taxes.ofDomains;
   const { customer, due, money, whole } = payerFrom(payer, yield* Taxes.now);
   // Customers read what they pay in the end, and staff what was agreed.
   const paying = { due: customerId === undefined ? due : whole };
@@ -1080,8 +1085,8 @@ const details = Effect.fnUntraced(function* (id: ServiceId, customerId?: Custome
       ? (ending?.keptFor ?? settings.keepEndedFor ?? 0)
       : null,
     registration: (yield* registrationOf({ customerId: customer.id, domain: rest.domain })) ?? null,
-    includedDomains: yield* IncludedDomains.broughtBy({ customerId: customer.id, id }, (agreed) =>
-      paying.due(agreed, { taxable: settings.taxDomains }),
+    includedDomains: yield* IncludedDomains.broughtBy({ customerId: customer.id, id }, (agreed, domain) =>
+      paying.due(agreed, taxedAs(domain)),
     ),
   };
   return {

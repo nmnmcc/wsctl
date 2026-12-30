@@ -5,6 +5,7 @@ import { Amount, Positive } from "#domain/Amount";
 import { CalendarDate } from "#domain/CalendarDate";
 import type { CustomerId } from "#domain/Ids";
 import { Rate } from "#domain/Rate";
+import { taxesOf } from "#domain/Tax";
 import { CountryCode, Slug } from "#domain/Text";
 import * as Billing from "#server/Billing";
 import { Database, Writer } from "#server/database/Database";
@@ -79,7 +80,7 @@ layer(World.layer, { buildPerTest: true })("Prices that contain the tax of the o
       const { id, service, big } = yield* bought("Ada", "AT");
       const [first] = yield* inquiry(ofAccount(id)(OwnInvoices.list({}))).pipe(Effect.map(Struct.get("entries")));
       assert(first !== undefined);
-      World.isWith(yield* World.invoiceNow(first.id), { total: 12_008, tax1: 0, taxInclusive: false });
+      World.isTaxed(yield* World.invoiceNow(first.id), 0, { total: 12_008, taxInclusive: false });
 
       const change = { productId: big, cycle: "annually", choices: [], quantity: 1 } as const;
       const { due, recurring } = yield* World.onAccount(id, Upgrades.quote(service.id, change));
@@ -134,12 +135,12 @@ layer(World.layer, { buildPerTest: true })("Prices that contain the tax of the o
       yield* germanShop();
       const written = Effect.fnUntraced(function* (country: string) {
         const { id } = yield* World.addCustomer(country, { address: addressIn(country) });
-        const line = { description: "Work", amount: Amount.make(11_900), taxable: true };
+        const line = { description: "Work", amount: Amount.make(11_900), taxable: true, taxClassId: null };
         const invoice = yield* World.onAccount(
           id,
           Invoices.raise({ lines: [{ kind: "manual", ...line }], due: CalendarDate.make("2025-02-01") }),
         );
-        return [invoice.subtotal, invoice.tax1, invoice.total];
+        return [invoice.subtotal, taxesOf(invoice), invoice.total];
       });
       assert.deepStrictEqual<unknown>(yield* written("AT"), [11_900, 0, 11_900]);
       assert.deepStrictEqual<unknown>(yield* written("DE"), [10_000, 1900, 11_900]);
@@ -154,29 +155,32 @@ layer(World.layer, { buildPerTest: true })("Taxes", (test) => {
       Effect.gen(function* () {
         yield* germanShop({ taxInclusive: false, taxPerLine: true });
         const { id } = yield* World.addCustomer("Ada", { address: addressIn("DE") });
-        const line = { kind: "manual", description: "Work", amount: Amount.make(13), taxable: true } as const;
+        const line = {
+          kind: "manual",
+          description: "Work",
+          amount: Amount.make(13),
+          taxable: true,
+          taxClassId: null,
+        } as const;
         const invoice = yield* World.onAccount(
           id,
           Invoices.raise({ lines: [line, line, line], due: CalendarDate.make("2025-02-01") }),
         );
         // Three times 2.47 cents.
-        World.isWith(invoice, { subtotal: 39, tax1: 6, total: 45 });
+        World.isTaxed(invoice, 6, { subtotal: 39, total: 45 });
 
         yield* World.setRules({ companyAddress: addressIn("DE"), taxes: true });
         const note = yield* World.onAccount(
           id,
           Billing.debit(invoice.id, {
-            lines: [{ description: "Work", amount: Positive.make(13), taxable: true }],
+            lines: [{ description: "Work", amount: Positive.make(13), taxable: true, taxClassId: null }],
             reason: "Forgotten",
             due: invoice.dueOn,
             notify: false,
           }),
         );
         const { read } = yield* Database;
-        World.isWith(yield* known(read.query.corrections.findFirst({ where: { id: note } })), {
-          subtotal: 13,
-          tax1: 2,
-        });
+        World.isTaxed(yield* known(read.query.corrections.findFirst({ where: { id: note } })), 2, { subtotal: 13 });
         World.isWith(yield* World.invoiceNow(invoice.id), { payable: 60 });
       }),
   );
@@ -188,8 +192,8 @@ layer(World.layer, { buildPerTest: true })("Lines that staff write", (test) => {
       yield* germanShop({ taxInclusive: false });
       const { id } = yield* World.addCustomer("Ada", { address: addressIn("DE") });
       const lines = [
-        { amount: Amount.make(1000), taxable: true },
-        { amount: Amount.make(500), taxable: false },
+        { amount: Amount.make(1000), taxable: true, taxClassId: null },
+        { amount: Amount.make(500), taxable: false, taxClassId: null },
       ];
       const summed = yield* inquiry(
         Billing.sumLines({
@@ -239,13 +243,18 @@ layer(World.layer, { buildPerTest: true })("Lines that staff write", (test) => {
       const sold = (amount: number, full: number) => ({
         amount: Amount.make(amount),
         taxable: true,
+        taxClassId: null,
         renewal: { productId, cycle: "annually" as const, amount: Amount.make(full) },
       });
       const { renewals } = yield* inquiry(
         Billing.sumLines({
           payer: { _tag: "Customer", id },
           deposit: null,
-          lines: [sold(24_300, 27_000), sold(1000, 1000), { amount: Amount.make(4900), taxable: true }],
+          lines: [
+            sold(24_300, 27_000),
+            sold(1000, 1000),
+            { amount: Amount.make(4900), taxable: true, taxClassId: null },
+          ],
         }),
       );
       assert.deepStrictEqual(renewals, [{ cycle: "annually", total: Amount.make(33_320) }]);
@@ -353,7 +362,7 @@ layer(World.layer, { buildPerTest: true })("The rates of the European Union", (t
       yield* publish({ AT: 21_000, DE: 19_000, ES: 21_000 });
       yield* World.liveThrough("2025-02-10");
       const [renewal] = yield* World.unpaid(id);
-      World.isWith(renewal, { tax1Rate: 21_000, total: 1210 });
+      World.isTaxed(renewal, 210, { total: 1210 });
       assert.include(yield* rules, "AT 21000 *");
       const { entries } = yield* inquiry(Logs.activities({}));
       assert.deepStrictEqual(

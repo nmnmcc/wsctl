@@ -22,6 +22,7 @@ import { CustomerBeside, CustomerFront, Sticking } from "../../CustomerBar.ts";
 import { History } from "../../History.ts";
 import { CustomerLink, InvoiceNumber } from "../../Links.ts";
 import { StaffRoute } from "../../routes.ts";
+import { classNamed } from "../../TaxField.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { EditBillable } from "./EditBillable.ts";
@@ -92,7 +93,8 @@ export const Billable = Html.component({
       const { params, search } = h.props.route;
 
       return LoadedPage(h, words, h.queries.billable, (billable) => {
-        const { ahead, cost, customer, description, id, invoices, nextOn, note, plan, taxable, worth } = billable;
+        const { ahead, cost, customer, description, id, invoices, nextOn, note, plan, taxable, taxClassId, worth } =
+          billable;
         const mayChange = visit.may("billing.change");
         const wasInvoiced = Array.isReadonlyArrayNonEmpty(invoices);
         const state = plan === null ? "over" : plan._tag === "Held" ? "held" : "planned";
@@ -170,6 +172,7 @@ export const Billable = Html.component({
                       plan?._tag === "Every" ? (plan.left === null ? own.endless : format.number(plan.left)) : null,
                     ],
                     [billing.lines.taxable, taxable ? null : common.no],
+                    [texts.setup.taxRules.classes.one, classNamed(visit, taxClassId)],
                   ]),
                   timeline: Course(h, steps),
                   aside: [

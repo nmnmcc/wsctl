@@ -111,7 +111,9 @@ const usedIn = Effect.fnUntraced(function* ({ metric, serviceId }: Meter, { end,
 const tariffOf = Effect.fnUntraced(function* ({ productId, tariff }: Meter) {
   const { read } = yield* Database;
   const { customer } = yield* Account;
-  const product = yield* known(read.query.products.findFirst({ where: { id: productId }, columns: { taxable: true } }));
+  const product = yield* known(
+    read.query.products.findFirst({ where: { id: productId }, columns: { taxable: true, taxClassId: true } }),
+  );
   const { discount } = yield* termsOf(customer);
   const { relief } = yield* Taxes.ofAccount(customer);
   return tariffFor(tariff, { discount, relief }, product);
@@ -583,7 +585,7 @@ export const dueToday = Effect.gen(function* () {
           "\n· ",
         ),
         amount: sumOf(statement),
-        taxable: product.taxable,
+        ...Struct.pick(product, ["taxable", "taxClassId"]),
         period,
       };
       return line;

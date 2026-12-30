@@ -1,8 +1,9 @@
 /** What it would mean for the taxes of an account if its customer were somewhere else, before they say so. */
-import { Array, Effect, Struct } from "effect";
+import { Effect } from "effect";
 
 import { type CustomerSession, mayAccess } from "#domain/Access";
 import type { Residence, TaxComparison } from "#domain/Residence";
+import { taxesIn } from "#domain/Tax";
 
 import { Account, accountMoney } from "./Operation.ts";
 import * as Outlook from "./Outlook.ts";
@@ -18,10 +19,9 @@ export const compare = Effect.fn("Residence.compare")(function* (
   const address = yield* verifyPlace({ country, area });
   const taxing = Effect.fnUntraced(function* (who: typeof customer) {
     const buyer = yield* Pricing.buyerOf(who);
-    const { tax1, tax2 } = buyer.taxes;
     const { taxes, total } = yield* Outlook.monthFor(buyer);
     return {
-      levels: Array.filter([tax1, tax2], ({ name }) => Array.isReadonlyArrayNonEmpty(Struct.keys(name))),
+      levels: taxesIn(buyer.taxes),
       month: mayAccess(session, "billing")
         ? { taxes: yield* accountMoney(taxes), total: yield* accountMoney(total) }
         : null,

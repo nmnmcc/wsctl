@@ -5,11 +5,12 @@ import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 import { ToastProvider } from "effect/ui/kit";
 
+import { BelowLine, RateColumn } from "#components/BilledLine";
 import { Copyable } from "#components/Copyable";
 import { ElectronicLinks } from "#components/Electronic";
 import { LoadedPage } from "#components/Loaded";
 import { Page } from "#components/Page";
-import { FieldLines, PartyLines } from "#components/PartyLines";
+import { PartyLines } from "#components/PartyLines";
 import { Detail, Figures, Head, Part } from "#components/Record";
 import { Day, Facts, Notice, Recent, Stated, Status } from "#components/Show";
 import { lateText } from "#components/Status";
@@ -359,7 +360,7 @@ export const Invoice = Html.component({
           columns: [
             {
               name: document.description,
-              cell: ({ domainId, fields, serviceId, standing, what }) => {
+              cell: ({ code, domainId, fields, serviceId, standing, what }) => {
                 const href =
                   serviceId !== null && visit.sees("Service")
                     ? StaffRoute.Service.href({ params: { id: serviceId } })
@@ -377,7 +378,7 @@ export const Invoice = Html.component({
                   ...Array.map(details, (detail, index) =>
                     h.div.key(`${index}`).class("faint small").children(Stated(h, detail)),
                   ),
-                  FieldLines(h, words, fields),
+                  BelowLine(h, words, { code, fields }, invoice.seller),
                 );
               },
             },
@@ -414,6 +415,7 @@ export const Invoice = Html.component({
                   },
                 ]
               : []),
+            ...RateColumn(words, rows),
             { name: document.amount, cell: ({ amount }) => money(amount), isNumber: true },
           ],
           sums: [

@@ -149,7 +149,7 @@ renewed now, and `billables` those of [what waits to be invoiced](billing.md#wor
 INVOICE=$(curl --silent "$WSCTL/api/staff/customers/$CUSTOMER/invoices" --header "Authorization: Bearer $KEY" --json '{
   "due": "2030-01-31", "notes": "", "isDraft": false, "notify": true,
   "services": [], "domains": [], "billables": [],
-  "lines": [{ "description": "Consulting, 2 hours", "amount": 18000, "taxable": true }]
+  "lines": [{ "description": "Consulting, 2 hours", "amount": 18000, "taxable": true, "taxClassId": null }]
 }' | jq --raw-output .)
 ```
 
@@ -362,7 +362,7 @@ curl "$WSCTL/api/staff/customers/$CUSTOMER/invoices" --header "Authorization: Be
   --header "Idempotency-Key: order-1024" --json '{
     "due": "2030-01-31", "notes": "", "isDraft": false, "notify": true,
     "services": [], "domains": [], "billables": [],
-    "lines": [{ "description": "Order 1024 in the shop", "amount": 2500, "taxable": true }]
+    "lines": [{ "description": "Order 1024 in the shop", "amount": 2500, "taxable": true, "taxClassId": null }]
   }'
 ```
 
@@ -445,7 +445,7 @@ import { Config, Effect } from "effect";
 export const bill = Effect.fn(function* (customer: CustomerId, order: number) {
   const wsctl = yield* Client.make({ url: yield* Config.URL("WSCTL_URL"), key: yield* Config.Redacted("WSCTL_KEY") });
   const payload = {
-    lines: [{ description: "Consulting, 2 hours", amount: Amount.make(18000), taxable: true }],
+    lines: [{ description: "Consulting, 2 hours", amount: Amount.make(18000), taxable: true, taxClassId: null }],
     services: [],
     domains: [],
     billables: [],
@@ -562,8 +562,9 @@ $customer = wsctl('POST', '/api/staff/customers', [
 ], once: 'customer-1024');
 
 wsctl('POST', "/api/staff/customers/$customer/invoices", [
-    'due' => '2030-01-31', 'notes' => '',
-    'lines' => [['description' => 'Order 1024 in the shop', 'amount' => 2500, 'taxable' => true]],
+    'due' => '2030-01-31', 'notes' => '', 'isDraft' => false, 'notify' => true,
+    'services' => [], 'domains' => [], 'billables' => [],
+    'lines' => [['description' => 'Order 1024 in the shop', 'amount' => 2500, 'taxable' => true, 'taxClassId' => null]],
 ], once: 'order-1024');
 ```
 

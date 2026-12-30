@@ -67,9 +67,12 @@ export const document: Messages["document"] = {
   others: (count) => `${count.text} ${plural(count, { one: "autre", many: "d’autres", other: "autres" })}`,
   valueAddedTax: "TVA",
   anyTax: "Taxe",
+  code: "Code",
+  supplyPlace: "Lieu de la prestation",
   past: "Ceci est une copie d’une facture émise par notre ancien système.",
   pastLine: "Selon la facture émise par notre ancien système",
   reverseCharge: "Autoliquidation",
+  onReverseCharge: "Autoliquidation",
   total: "Total",
   deposit: (share) => `Acompte de ${share}, dû à l’acceptation`,
   rest: (days) =>

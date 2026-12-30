@@ -94,7 +94,7 @@ export const QuoteLine = Schema.Struct({
   quantity: Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 100_000 })),
   unitPrice: Amount.Price,
   discount: Rate.Share,
-  taxable: Schema.Boolean,
+  ...Tax.Taxable.fields,
   /**
    * Whether it is what the change of a service costs that the quote offers. Such a quote has one of these lines, and every
    * other quote has none.
@@ -338,13 +338,15 @@ export const QuoteView = Schema.Struct({
   currency: Currency,
   lines: Schema.Array(
     Schema.Struct({
-      ...QuoteLine.fields,
+      ...Struct.omit(QuoteLine.fields, ["taxClassId"]),
       product: Schema.NullOr(QuotedProduct),
       description: Schema.String,
       details: Schema.String,
       /** Is negative where a promotion takes something off. */
       unitPrice: Amount.Amount,
       amount: Amount.Amount,
+      /** The rate of all taxes on it, if the lines of the quote have different ones. */
+      taxRate: Schema.NullOr(Rate.Rate),
       /** What each further period costs of all that it sells. Nothing if it sells nothing that renews. */
       renewal: Schema.NullOr(Amount.Amount),
     }),
@@ -404,6 +406,9 @@ export type StaffQuoteEntry = typeof StaffQuoteEntry.Type;
 export const StaffQuoteView = Schema.Struct({
   ...Struct.omit(QuoteView.fields, ["withdrawal"]),
   ...reading,
+  lines: Schema.Array(
+    Schema.Struct({ ...QuoteView.fields.lines.value.fields, taxClassId: QuoteLine.fields.taxClassId }),
+  ),
   /** The day on which its invoice is due if it is accepted now and staff name no other. Without an account there is none. */
   dueOn: Schema.NullOr(CalendarDate),
   recipient: Recipient,

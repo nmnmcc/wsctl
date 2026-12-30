@@ -15,6 +15,7 @@ import { OnetimePrices, PaidCycle, Prices, RecurringPrices } from "./Prices.ts";
 import { expects } from "./Problem.ts";
 import { DaysAhead } from "./Renewals.ts";
 import { SearchTexts } from "./SearchTexts.ts";
+import { Taxable } from "./Tax.ts";
 import { HostName, Line, OptionalLine, Slug } from "./Text.ts";
 import { MaybeLine, TranslatedLine, TranslatedNotes } from "./Translated.ts";
 import {
@@ -132,7 +133,7 @@ const parts = {
   temporaryUnder: Schema.NullOr(HostName),
   /** The name servers that a domain needs that leads to it. Without any, they are those of the server on which it is set up. */
   nameservers: Nameservers,
-  taxable: Schema.Boolean,
+  ...Taxable.fields,
   /** For how long private customers can withdraw from a contract about it, where the operator grants them that at all. */
   withdrawable: Withdrawable,
   /** The domain that comes with it at no extra cost, if one does. Add-ons bring none. */
@@ -371,6 +372,7 @@ export const ProductEntry = Schema.Struct({
   prices: Prices,
   /** What it costs in all others for which it has a price. */
   otherPrices: Prices,
+  ...Taxable.fields,
   stock: Schema.NullOr(Schema.Int),
   status: ProductStatus,
   /** How many services of it run. */

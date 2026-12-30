@@ -4,12 +4,12 @@ import { Array, Effect, Equal, HashMap, Number, Option, Record, Struct } from "e
 import type { GroupChange, GroupPrices, GroupSaving, GroupView, Regrouping } from "#domain/Accounts";
 import * as Amount from "#domain/Amount";
 import { isRecurring, monthsOf } from "#domain/Cycle";
-import type { Taxable } from "#domain/Discount";
 import type { CustomerGroupId, CustomerId } from "#domain/Ids";
 import { convert, type Money } from "#domain/Money";
 import { size } from "#domain/Page";
 import * as Rate from "#domain/Rate";
 import type { ProductName } from "#domain/Reference";
+import type { Taxable } from "#domain/Tax";
 import { GroupTerm } from "#domain/Terms";
 import { LiveDomainStatus, LiveServiceStatus, OpenCustomerStatus } from "#domain/Vocabulary";
 
@@ -19,7 +19,7 @@ import { Database } from "./database/Database.ts";
 import type { domains, services } from "./database/schema/index.ts";
 import { nextPrice, withIncluded } from "./IncludedDomains.ts";
 import { mailCustomer } from "./Jobs.ts";
-import { Account, asked, Office } from "./Operation.ts";
+import { Account, asked } from "./Operation.ts";
 import { itemName, itemTaxable, ofPayer, ofProduct, ofService, type Payer, payerFrom } from "./Reference.ts";
 import * as Renewals from "./Renewals.ts";
 import * as Taxes from "./Taxes.ts";
@@ -58,7 +58,7 @@ const ofRegular = {
     services: {
       where: { status: { in: [...LiveServiceStatus.literals] } },
       columns: { ...ofService.columns, cycle: true as const, quantity: true as const, recurringAmount: true as const },
-      with: { product: { columns: { ...ofProduct.columns, taxable: true as const } } },
+      with: { product: { columns: { ...ofProduct.columns, taxable: true as const, taxClassId: true as const } } },
       orderBy: { id: "asc" as const },
     },
     domains: {
@@ -81,12 +81,14 @@ type Service = Pick<typeof services.$inferSelect, "custom" | "cycle" | "quantity
 
 interface Regular extends Payer {
   readonly services: ReadonlyArray<Service>;
-  readonly domains: ReadonlyArray<Parameters<typeof nextPrice>[0] & Pick<typeof domains.$inferSelect, "years">>;
+  readonly domains: ReadonlyArray<
+    Parameters<typeof nextPrice>[0] & Pick<typeof domains.$inferSelect, "name" | "years">
+  >;
 }
 
 /** What somebody would pay in a month for all that renews, in a group with some discount or in none. */
 const inMonth = Effect.gen(function* () {
-  const { settings } = yield* Office;
+  const taxedAs = yield* Taxes.ofDomains;
   const taxation = yield* Taxes.now;
   return ({ domains: names, services: held, ...payer }: Regular, group: Payer["group"]): Money => {
     const { due, money } = payerFrom({ ...payer, group }, taxation);
@@ -98,7 +100,7 @@ const inMonth = Effect.gen(function* () {
             : [],
         ),
         ...Array.map(names, (domain) =>
-          Amount.scale(due(nextPrice(domain), { taxable: settings.taxDomains }).amount, 1, domain.years * 12),
+          Amount.scale(due(nextPrice(domain), taxedAs(domain.name)).amount, 1, domain.years * 12),
         ),
       ]),
     );

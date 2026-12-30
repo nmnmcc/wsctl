@@ -35,7 +35,7 @@ const owe = (id: CustomerId, cents: number) =>
   World.onAccount(
     id,
     Invoices.raise({
-      lines: [{ kind: "manual", description: "Work", amount: Amount.make(cents), taxable: false }],
+      lines: [{ kind: "manual", description: "Work", amount: Amount.make(cents), taxable: false, taxClassId: null }],
       due: CalendarDate.make("2025-03-01"),
     }),
   );

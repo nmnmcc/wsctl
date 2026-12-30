@@ -78,6 +78,7 @@ const busy = Effect.gen(function* () {
           unitPrice: Amount.make(1000),
           discount: Rate.zero,
           taxable: false,
+          taxClassId: null,
         },
       ],
     }),

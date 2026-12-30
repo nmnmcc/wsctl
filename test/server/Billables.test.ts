@@ -29,6 +29,7 @@ const note = (customerId: CustomerId, plan: PlanInput, values: Partial<BillableI
       description: "Backup check",
       worth: { _tag: "Fixed", amount: Amount.Amount.make(500) },
       taxable: true,
+      taxClassId: null,
       plan,
       note: "",
       ...values,
@@ -206,7 +207,15 @@ layer(World.layer, { buildPerTest: true })("Billable items", (test) => {
           due: first.dueOn,
           notes: "",
           reason: "",
-          lines: [{ id: line.id, description: "Backup check in January", amount: line.amount, taxable: false }],
+          lines: [
+            {
+              id: line.id,
+              description: "Backup check in January",
+              amount: line.amount,
+              taxable: false,
+              taxClassId: null,
+            },
+          ],
         }),
       );
       const { invoices, plan } = yield* viewOf(billable);
@@ -235,6 +244,7 @@ layer(World.layer, { buildPerTest: true })("Billable items", (test) => {
         description: "Cables",
         worth: { _tag: "Fixed", amount: Amount.Amount.make(700) },
         taxable: false,
+        taxClassId: null,
         plan: { _tag: "Held" },
         note: "For the new office",
       } as const;
@@ -352,9 +362,18 @@ layer(World.layer, { buildPerTest: true })("Billable items", (test) => {
     Effect.gen(function* () {
       const { id } = yield* World.addCustomer();
       const billable = yield* note(id, { _tag: "Held" });
-      const same = { description: "Backup check", taxable: true, plan: { _tag: "Held" }, note: "" } as const;
+      const same = {
+        description: "Backup check",
+        taxable: true,
+        taxClassId: null,
+        plan: { _tag: "Held" },
+        note: "",
+      } as const;
       yield* World.onAccount(id, Billables.edit(billable, { ...same, worth: fixed(700) }));
-      yield* World.onAccount(id, Billables.edit(billable, { ...same, worth: fixed(700), taxable: false }));
+      yield* World.onAccount(
+        id,
+        Billables.edit(billable, { ...same, worth: fixed(700), taxable: false, taxClassId: null }),
+      );
       yield* World.onAccount(id, Billables.stop(billable));
       yield* World.onAccount(id, Billables.stop(billable));
       yield* World.onAccount(id, Billables.remove(billable));

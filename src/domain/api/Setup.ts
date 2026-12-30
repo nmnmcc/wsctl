@@ -18,7 +18,7 @@ import { Consequences } from "../Consequences.ts";
 import { CurrencyEdit, CurrencyInput, CurrencyView, ExchangeView, OwnAmountCounts } from "../Currencies.ts";
 import { FormatState } from "../Electronic.ts";
 import { NotFound, Refused } from "../Errors.ts";
-import { BlockId, MailAccountId, ServerId, TaxRuleId, TrustedNetworkId } from "../Ids.ts";
+import { BlockId, MailAccountId, ServerId, TaxClassId, TaxRuleId, TrustedNetworkId } from "../Ids.ts";
 import { MailAccountEdit, MailAccountInput, MailAccountView, MailKeeper, MailSending } from "../MailAccounts.ts";
 import { MailDomain, MailHeaders, MailTrialInput } from "../MailDomains.ts";
 import { GatewayAccounts, GatewayName, GatewayView, ModuleView, PanelView, ModuleName } from "../Modules.ts";
@@ -60,6 +60,7 @@ import { SetupState } from "../SetupState.ts";
 import { Refusals, some } from "../Several.ts";
 import { SiteClosingInput, SiteClosings } from "../SiteClosings.ts";
 import { ServerState } from "../Systems.ts";
+import { TaxClassInput, TaxClassView } from "../TaxClasses.ts";
 import { TaxRuleInput, TaxRuleView, UnionProposal, UnionRules } from "../TaxRules.ts";
 import { CurrencyCode, Email } from "../Text.ts";
 import { DocumentKind } from "../Vocabulary.ts";
@@ -72,6 +73,7 @@ const server = { id: ServerId };
 const mailAccount = { id: MailAccountId };
 const currency = { code: CurrencyCode };
 const taxRule = { id: TaxRuleId };
+const taxClass = { id: TaxClassId };
 const block = { id: BlockId };
 
 export class SetupApi extends HttpApiGroup.make("setup")
@@ -507,6 +509,26 @@ export class SetupApi extends HttpApiGroup.make("setup")
     ),
     /** Deletes a tax. Invoices that were issued stay as they are. */
     HttpApiEndpoint.delete("removeTaxRule", "/tax-rules/:id", { params: taxRule, error }).annotate(
+      NeedsOfStaff,
+      "settings.delete",
+    ),
+
+    /** The tax classes: what is taxed alike and reported alike, each with its code. */
+    HttpApiEndpoint.get("taxClasses", "/tax-classes", { success: Schema.Array(TaxClassView), error }),
+    /** Adds a tax class. It has the taxes of everything else until there is a tax for it. */
+    HttpApiEndpoint.post("addTaxClass", "/tax-classes", {
+      payload: TaxClassInput,
+      success: TaxClassId,
+      error,
+    }).annotate(NeedsOfStaff, "settings.change"),
+    /** Changes the name or the code of a tax class. Invoices that were issued keep the code that they have. */
+    HttpApiEndpoint.put("editTaxClass", "/tax-classes/:id", {
+      params: taxClass,
+      payload: TaxClassInput,
+      error,
+    }).annotate(NeedsOfStaff, "settings.change"),
+    /** Deletes a tax class with the taxes for it. It is refused as long as anything that is sold is of it. */
+    HttpApiEndpoint.delete("removeTaxClass", "/tax-classes/:id", { params: taxClass, error }).annotate(
       NeedsOfStaff,
       "settings.delete",
     ),

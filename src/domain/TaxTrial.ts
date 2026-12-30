@@ -3,8 +3,9 @@ import { Array } from "effect";
 
 import type * as Amount from "./Amount.ts";
 import { charged } from "./Discount.ts";
+import type { TaxClassId } from "./Ids.ts";
 import * as Rate from "./Rate.ts";
-import { compute, type Policy, type Totals } from "./Tax.ts";
+import { compute, type Policy, type Taxable, type Totals } from "./Tax.ts";
 import { isNumbered } from "./TaxId.ts";
 import type { Taxation } from "./TaxRules.ts";
 import type { CountryCode } from "./Text.ts";
@@ -28,16 +29,18 @@ export const buyers = (home: CountryCode, countries: ReadonlyArray<CountryCode>)
     return Array.map(kinds, (kind) => ({ country, kind }));
   });
 
-/** What somebody in a place pays for something with a price in the list, and by which taxes. */
+/** What somebody in a place pays for something of a class with a price in the list, and by which taxes. */
 export const paid = (
   { ofCompanyAbroad, policyFor, reliefFor }: Taxation,
   { area = "", country, kind }: Buyer & { readonly area?: string },
   price: Amount.Amount,
+  taxClassId: TaxClassId | null,
 ): { readonly policy: Policy; readonly totals: Totals } => {
   const policy =
     kind === "checked"
       ? ofCompanyAbroad
       : policyFor({ address: { area, country }, taxExempt: false, taxId: "", confirmedTaxId: null });
-  const amount = charged(price, { discount: Rate.zero, relief: reliefFor(policy) }, { taxable: true });
-  return { policy, totals: compute(policy, [{ amount, taxable: true }]) };
+  const what: Taxable = { taxable: true, taxClassId };
+  const amount = charged(price, { discount: Rate.zero, relief: reliefFor(policy) }, what);
+  return { policy, totals: compute(policy, [{ ...what, amount }]) };
 };

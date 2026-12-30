@@ -18,6 +18,7 @@ import * as Payments from "./Payments.ts";
 import * as PluginReports from "./PluginReports.ts";
 import { Site } from "./Site.ts";
 import * as SiteClosings from "./SiteClosings.ts";
+import * as TaxClasses from "./TaxClasses.ts";
 
 const logoOf = ({ darkLogo, logo }: Settings, url: URL): SiteView["logo"] =>
   logo === null
@@ -92,6 +93,7 @@ export const forStaff = (session: StaffSession) =>
     const { settings } = yield* Office;
     return {
       ...Struct.pick(settings, officeRules),
+      taxClasses: yield* TaxClasses.names,
       session,
       site: yield* siteView(settings, yield* namedForStaff(session), yield* SiteClosings.standing),
     } satisfies typeof Surroundings.Type;

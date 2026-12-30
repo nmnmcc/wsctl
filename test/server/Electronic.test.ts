@@ -36,6 +36,7 @@ import type { CustomerId, InvoiceId } from "#domain/Ids";
 import { LeitwegId } from "#domain/LeitwegId";
 import { ModuleName } from "#domain/Modules";
 import * as Rate from "#domain/Rate";
+import { taxesOf, type Totals } from "#domain/Tax";
 import { CountryCode, CurrencyCode } from "#domain/Text";
 import * as Billing from "#server/Billing";
 import * as Connections from "#server/Connections";
@@ -64,10 +65,24 @@ import { inquiry, known, ofAccount, operation } from "#server/Operation";
 import * as Peppol from "#server/Peppol";
 
 import { addAdmin, addClerk, asAdmin } from "../support/desk.ts";
-import { placeIn, problems, sample, taxedAt } from "../support/einvoice.ts";
+import { placeIn, problems, reduced, sample, taxedAt, totalsOf } from "../support/einvoice.ts";
 import * as World from "../support/world.ts";
 
 const money = (amount: number) => Amount.Amount.make(amount);
+
+/** What an invoice at 19 % and 7 % comes to: of each rate, what it is charged on and how much it is. */
+const twoRates = (
+  subtotal: number,
+  { reduced: [base7, amount7], usual: [base19, amount19] }: Readonly<Record<"reduced" | "usual", [number, number]>>,
+  total: number,
+): Totals => ({
+  subtotal: money(subtotal),
+  charges: [
+    { level: 1, name: {}, rate: Rate.Rate.make(19_000), base: money(base19), amount: money(amount19) },
+    { level: 1, name: {}, rate: Rate.Rate.make(7000), base: money(base7), amount: money(amount7) },
+  ],
+  total: money(total),
+});
 
 /** Documents that differ from the sample where the rules differ. */
 const unusual: ReadonlyArray<readonly [string, Source]> = [
@@ -87,8 +102,18 @@ const unusual: ReadonlyArray<readonly [string, Source]> = [
         reference: "PO-7",
       },
       payment: { means: "card", account: null },
-      lines: [{ description: "Server", amount: money(5000), taxable: true, attributes: [], period: null }],
-      totals: { subtotal: money(5000), tax1: money(0), tax2: money(0), total: money(5000) },
+      lines: [
+        {
+          description: "Server",
+          amount: money(5000),
+          taxable: true,
+          taxClassId: null,
+          code: "",
+          attributes: [],
+          period: null,
+        },
+      ],
+      totals: totalsOf(5000, { percent: 0, base: 5000, amount: 0 }, 5000),
     },
   ],
   [
@@ -97,13 +122,51 @@ const unusual: ReadonlyArray<readonly [string, Source]> = [
       ...sample("xrechnung", "invoice"),
       policy: taxedAt(19, { inclusive: true }),
       lines: [
-        { description: "A", amount: money(1000), taxable: true, attributes: [], period: null },
-        { description: "B", amount: money(500), taxable: true, attributes: [], period: null },
+        {
+          description: "A",
+          amount: money(1000),
+          taxable: true,
+          taxClassId: null,
+          code: "",
+          attributes: [],
+          period: null,
+        },
+        {
+          description: "B",
+          amount: money(500),
+          taxable: true,
+          taxClassId: null,
+          code: "",
+          attributes: [],
+          period: null,
+        },
       ],
-      totals: { subtotal: money(1261), tax1: money(239), tax2: money(0), total: money(1500) },
+      totals: totalsOf(1261, { percent: 19, base: 1261, amount: 239 }, 1500),
       paid: money(500),
     },
   ],
+  ...Array.map(
+    [false, true],
+    (inclusive) =>
+      [
+        `two rates in one invoice, ${inclusive ? "within the prices" : "on top"}`,
+        {
+          ...sample("facturx", "invoice"),
+          policy: { ...taxedAt(19, { inclusive }), classes: [{ id: reduced, ...taxedAt(7) }] },
+          lines: Array.map(
+            [
+              { description: "Server", amount: money(11_900), taxClassId: null, code: "8471" },
+              { description: "Books", amount: money(1070), taxClassId: reduced, code: "490199" },
+              { description: "Maps", amount: money(1070), taxClassId: reduced, code: "" },
+            ],
+            (line) => ({ ...line, taxable: true, attributes: [], period: null }),
+          ),
+          totals: inclusive
+            ? twoRates(12_000, { usual: [10_000, 1900], reduced: [2000, 140] }, 14_040)
+            : twoRates(14_040, { usual: [11_900, 2261], reduced: [2140, 150] }, 16_451),
+        },
+      ] as const,
+  ),
   [
     "what is not subject to the tax, by an operator in the trade register",
     {
@@ -111,8 +174,18 @@ const unusual: ReadonlyArray<readonly [string, Source]> = [
       seller: { ...sample("facturx", "invoice").seller, registration: "HRB 12345" },
       policy: taxedAt(0),
       untaxed: { category: "O", reason: "Not taxable here" },
-      lines: [{ description: "A", amount: money(1000), taxable: true, attributes: [], period: null }],
-      totals: { subtotal: money(1000), tax1: money(0), tax2: money(0), total: money(1000) },
+      lines: [
+        {
+          description: "A",
+          amount: money(1000),
+          taxable: true,
+          taxClassId: null,
+          code: "",
+          attributes: [],
+          period: null,
+        },
+      ],
+      totals: totalsOf(1000, { percent: 0, base: 1000, amount: 0 }, 1000),
     },
   ],
   [
@@ -130,8 +203,18 @@ const unusual: ReadonlyArray<readonly [string, Source]> = [
       },
       payment: { means: null, account: { id: "1234567", bic: "", name: "Example Ltd" } },
       policy: taxedAt(0),
-      lines: [{ description: "A", amount: money(1000), taxable: false, attributes: [], period: null }],
-      totals: { subtotal: money(1000), tax1: money(0), tax2: money(0), total: money(1000) },
+      lines: [
+        {
+          description: "A",
+          amount: money(1000),
+          taxable: false,
+          taxClassId: null,
+          code: "",
+          attributes: [],
+          period: null,
+        },
+      ],
+      totals: { subtotal: money(1000), charges: [], total: money(1000) },
     },
   ],
 ];
@@ -249,6 +332,7 @@ const line = (description: string, amount: number, taxable = true) => ({
   description,
   amount: Amount.Amount.make(amount),
   taxable,
+  taxClassId: null,
 });
 
 const raise = (customerId: CustomerId) =>
@@ -290,7 +374,7 @@ layer(world, { buildPerTest: true, timeout: "120 seconds" })("An e-invoice", (it
         buyerReference: "04011000-1234512345-06",
       });
       assert.strictEqual(grossOf(description), invoice.total);
-      assert.strictEqual(taxOf(description), invoice.tax1);
+      assert.strictEqual(taxOf(description), taxesOf(invoice));
       assert.deepStrictEqual(yield* broken(description, "ubl"), []);
       assert.deepStrictEqual(yield* broken(description, "cii"), []);
 
@@ -393,7 +477,7 @@ layer(world, { buildPerTest: true, timeout: "120 seconds" })("An e-invoice", (it
       yield* operation(
         changed(
           Billing.debit(id, {
-            lines: [{ description: "Anfahrt", amount: Amount.Positive.make(300), taxable: true }],
+            lines: [{ description: "Anfahrt", amount: Amount.Positive.make(300), taxable: true, taxClassId: null }],
             reason: "Vergessen",
             due: CalendarDate.make("2025-02-01"),
             notify: false,

@@ -194,7 +194,7 @@ export const services = Effect.fn("Holdings.services")(function* (
           productId: product?.id ?? null,
           custom:
             product === null && name !== null
-              ? { name: { [settings.language]: name }, taxable: record.taxed ?? true }
+              ? { name: { [settings.language]: name }, taxable: record.taxed ?? true, taxClassId: null }
               : null,
           quantity: record.quantity ?? 1,
           serverId: server?.id ?? null,

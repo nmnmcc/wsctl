@@ -16,7 +16,7 @@ import * as Workbench from "#server/Workbench";
 import * as Desk from "../support/desk.ts";
 import * as World from "../support/world.ts";
 
-const line = { details: "", quantity: 1, discount: Rate.zero, taxable: true };
+const line = { details: "", quantity: 1, discount: Rate.zero, taxable: true, taxClassId: null };
 
 const input = (customerId: CustomerId, values: Partial<QuoteInput> = {}): QuoteInput => ({
   recipient: { _tag: "Customer", id: customerId },

@@ -39,6 +39,7 @@ const blank: typeof BillableInput.Encoded = {
   description: "",
   worth: { _tag: "Fixed", amount: noNumber },
   taxable: true,
+  taxClassId: null,
   plan: { _tag: "Held" },
   note: "",
 };
@@ -82,12 +83,13 @@ export const NewBillable = Html.component({
                         return fields.form(
                           BillableFields(
                             h,
-                            { texts, words },
+                            { texts, visit, words },
                             form,
                             {
                               description: fields.cell("description"),
                               worth: fields.cell("worth"),
                               taxable: fields.cell("taxable"),
+                              taxClassId: fields.cell("taxClassId"),
                               plan: { ...plan, set: (next) => plan.set(next ?? plan.value) },
                               note: fields.cell("note"),
                             },

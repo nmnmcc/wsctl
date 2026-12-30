@@ -83,6 +83,7 @@ layer(World.layer, { buildPerTest: true })("What customers pay for a product", (
         Products.draft(id, {
           payment: { ...payment, prices: [{ ...price, price: Price.make(1500) }] },
           taxable: false,
+          taxClassId: null,
         }),
       );
       const { currency, cycles } = yield* inquiry(ProductCharges.view(id, CurrencyCode.make("CHF")));

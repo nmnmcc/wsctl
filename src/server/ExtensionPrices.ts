@@ -50,8 +50,8 @@ import { type Reads, wordingFor } from "./Wording.ts";
 const books = Effect.gen(function* () {
   const currencies = yield* Currencies.list;
   const own = yield* Currencies.standard;
-  const contained = yield* Taxes.inDomains;
-  return { currencies, own, contained, exchange: Currencies.exchange(currencies) };
+  const containedIn = yield* Taxes.inExtensions;
+  return { currencies, own, containedIn, exchange: Currencies.exchange(currencies) };
 });
 type Books = Effect.Success<typeof books>;
 type Currency = Books["own"];
@@ -110,11 +110,15 @@ const pricesIn = (
 });
 
 /** What is left of a price, if both it and its cost are known. */
-const leftOf = ({ contained }: Books, price: Amount.Amount | null, cost: Amount.Amount | null) =>
-  Predicate.isNull(price) || Predicate.isNull(cost) ? null : marginOf(price, cost, contained);
+const leftOf = (
+  { containedIn }: Books,
+  extension: Extension,
+  price: Amount.Amount | null,
+  cost: Amount.Amount | null,
+) => (Predicate.isNull(price) || Predicate.isNull(cost) ? null : marginOf(price, cost, containedIn(extension)));
 
-const marginsOf = (all: Books, prices: Yearly, costs: Yearly): Yearly =>
-  each((kind) => leftOf(all, prices[kind], costs[kind]));
+const marginsOf = (all: Books, extension: Extension, prices: Yearly, costs: Yearly): Yearly =>
+  each((kind) => leftOf(all, extension, prices[kind], costs[kind]));
 
 /**
  * What a rule makes of the costs in one currency. A price whose cost nobody
@@ -122,9 +126,10 @@ const marginsOf = (all: Books, prices: Yearly, costs: Yearly): Yearly =>
  */
 const madeIn = (all: Books, rule: PriceRule, subject: Subject, to: Currency) => {
   const costs = costsIn(all, subject, to);
+  const contained = all.containedIn(subject.tld);
   const steps = each((kind) => {
     const cost = costs[kind];
-    return Predicate.isNull(cost) ? null : stepsOf(cost, rule, { own: all.own, to, contained: all.contained });
+    return Predicate.isNull(cost) ? null : stepsOf(cost, rule, { own: all.own, to, contained });
   });
   const settled = (made: Amount.Amount | null, before: Amount.Amount | null, isOpen: boolean) => {
     if (Predicate.isNull(made)) return isOpen ? before : null;
@@ -277,12 +282,19 @@ export const list = Effect.fn("ExtensionPrices.list")(function* ({ currency, yea
     return {
       extension: tld,
       registrar,
-      ...Struct.pick(subject, ["acceptanceRequired", "authCodeRequired", "isOnSale", "label", "nameservers"]),
+      ...Struct.pick(subject, [
+        "acceptanceRequired",
+        "authCodeRequired",
+        "isOnSale",
+        "label",
+        "nameservers",
+        "taxClassId",
+      ]),
       isPriced: HashSet.has(priced, tld),
       categories: Array.map(categories, Struct.get("id")),
       prices,
       costs,
-      margins: marginsOf(all, prices, costs),
+      margins: marginsOf(all, tld, prices, costs),
       changedAt: Option.getOrNull(HashMap.get(changeOf, keyOf({ registrar, tld }))),
       rule,
       domains: domainsWith(tld),
@@ -422,7 +434,6 @@ export const changes = Effect.fn("ExtensionPrices.changes")(function* (filter: C
     .orderBy(desc(costChanges.id))
     .limit(oneMore(filter));
   const sold = yield* soldAmong(Array.dedupe(Array.map(found, Struct.get("tld"))));
-  const context = { own: all.own, to: all.own, contained: all.contained };
   return pageOf(
     Array.map(found, ({ after, before: was, kind, tld, ...change }): CostChange => {
       const subject = Array.findFirst(sold, (one) => one.tld === tld);
@@ -440,8 +451,11 @@ export const changes = Effect.fn("ExtensionPrices.changes")(function* (filter: C
         before: all.exchange(was, all.own),
         after: cost,
         price,
-        margin: leftOf(all, price, cost),
-        byRule: Predicate.isNull(rule) || Predicate.isNull(cost) ? null : stepsOf(cost, rule, context).price,
+        margin: leftOf(all, tld, price, cost),
+        byRule:
+          Predicate.isNull(rule) || Predicate.isNull(cost)
+            ? null
+            : stepsOf(cost, rule, { own: all.own, to: all.own, contained: all.containedIn(tld) }).price,
         domains: domainsWith(tld),
       };
     }),
@@ -464,8 +478,8 @@ export const propose = Effect.fn("ExtensionPrices.propose")(function* (input: Ex
       steps: made.steps,
       before,
       after,
-      marginsBefore: marginsOf(all, before, costs),
-      marginsAfter: marginsOf(all, after, costs),
+      marginsBefore: marginsOf(all, subject.tld, before, costs),
+      marginsAfter: marginsOf(all, subject.tld, after, costs),
       others: Array.flatMap(all.currencies, (to) =>
         to.code === own.code ? [] : [{ currency: to.code, prices: yearIn(madeIn(all, input.rule, subject, to)) }],
       ),

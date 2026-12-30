@@ -6,7 +6,7 @@ import { Recurring } from "./Cycle.ts";
 import { CustomerId, ProductId } from "./Ids.ts";
 import { Language } from "./Language.ts";
 import { Deposit, DividedDeposit } from "./Quotes.ts";
-import { Shares } from "./Tax.ts";
+import { Shares, Taxable } from "./Tax.ts";
 import { CountryCode } from "./Text.ts";
 
 /** Lines that staff write for an invoice or a quote, and who is to pay them. */
@@ -25,7 +25,7 @@ export const LinesInput = Schema.Struct({
   lines: Schema.Array(
     Schema.Struct({
       amount: Amount,
-      taxable: Schema.Boolean,
+      ...Taxable.fields,
       /** What it sells that renews, and what each further period of that costs in the list. */
       renewal: Schema.optionalKey(Schema.Struct({ productId: ProductId, cycle: Recurring, amount: Amount })),
     }),

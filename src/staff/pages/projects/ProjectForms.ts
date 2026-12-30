@@ -202,11 +202,12 @@ export const ProjectForms = Html.component({
                   entries: Array.map(Array.flatten(billableIn(project)), (entry) => entry.id),
                   rate: billing.rate ?? noNumber,
                   taxable: true,
+                  taxClassId: null,
                   invoicing: "next",
                 },
               },
               onEmit: finished,
-              view: (sent) => BillFields(h, { texts, words }, sent, project, billing),
+              view: (sent) => BillFields(h, h.reads, sent, project, billing),
             });
 
       const keeping = () =>

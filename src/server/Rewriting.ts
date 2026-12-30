@@ -14,6 +14,7 @@ import { charged } from "#domain/Discount";
 import type { InvoiceId } from "#domain/Ids";
 import type { InvoiceMerger, InvoiceReplacement, InvoiceSplit } from "#domain/Invoices";
 import * as Rate from "#domain/Rate";
+import * as Tax from "#domain/Tax";
 import * as TaxId from "#domain/TaxId";
 
 import * as Billing from "./Billing.ts";
@@ -36,7 +37,10 @@ export const copy = Effect.fn("Rewriting.copy")(function* (id: InvoiceId) {
     lines: pipe(
       items,
       Array.filter(({ correctionId }) => Predicate.isNull(correctionId)),
-      Array.map((item) => ({ kind: "manual" as const, ...Struct.pick(item, ["amount", "description", "taxable"]) })),
+      Array.map((item) => ({
+        kind: "manual" as const,
+        ...Struct.pick(item, ["amount", "description", "taxable", "taxClassId"]),
+      })),
     ),
     due: today,
     notes,
@@ -171,7 +175,7 @@ export const relieve = Effect.fn("Rewriting.relieve")(function* () {
     taxes.reverseCharge &&
     TaxId.read(invoice.buyer.taxId).pipe(Option.exists(({ text }) => text === customer.confirmedTaxId)) &&
     (invoice.status === "unpaid" || invoice.status === "paid") &&
-    Amount.sum(invoice.tax1, invoice.tax2) > 0 &&
+    Tax.taxesOf(invoice) > 0 &&
     Ledger.fundsOf(invoice) === 0
       ? Result.succeed(invoice)
       : Result.fail(invoice.id),
@@ -188,7 +192,7 @@ export const relieve = Effect.fn("Rewriting.relieve")(function* () {
           due: invoice.dueOn,
           lines: Array.map(Corrections.billedOf(invoice), (item) => ({
             ...subjectOf(item),
-            ...Struct.pick(item, ["description", "taxable"]),
+            ...Struct.pick(item, ["description", "taxable", "taxClassId"]),
             amount: charged(restOf(item), { discount: Rate.zero, relief }, item),
           })),
           ...Struct.pick(invoice, ["notes", "purchaseOrder"]),
@@ -243,7 +247,7 @@ export const merge = Effect.fn("Rewriting.merge")(function* ({ invoices: ids }: 
     Array.flatMap(Corrections.billedOf),
     Array.map((item) => ({
       ...subjectOf(item),
-      ...Struct.pick(item, ["description", "taxable"]),
+      ...Struct.pick(item, ["description", "taxable", "taxClassId"]),
       amount: restOf(item),
     })),
   );

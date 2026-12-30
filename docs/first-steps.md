@@ -62,7 +62,8 @@ else that you charge:
 1. Switch on **Charge taxes** in **Settings → Taxes**. Decide about **Prices include taxes** there as well, before you
    enter prices, since it changes what a price means.
 2. Add a rule for each tax there with **New tax rule**: its name on the invoice, its **Rate**, and where it applies. The
-   rule for an area comes before the one for its country, and that before the one for everywhere. The **Sample calculation**
+   rule for an area comes before the one for its country, and that before the one for everywhere. If some of what you sell has
+   another rate, make a [tax class](billing.md#tax-classes) for it. The **Sample calculation**
    below the rules shows what a private person and a company in some country pay for one of your products by them.
 
 If you are in the European Union, a rule for your own country is not enough, as private customers in the other member states

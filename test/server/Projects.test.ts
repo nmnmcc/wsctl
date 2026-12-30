@@ -135,7 +135,11 @@ const lengthsOf = (time: ProjectView["time"]) =>
 
 const bill = (member: Projects.Member, id: ProjectId, entries: ReadonlyArray<TimeEntryId>, rate: number) =>
   by(member, (who) =>
-    ProjectTime.bill(id, { entries, rate: Amount.Price.make(rate), taxable: false, invoicing: "now" }, who),
+    ProjectTime.bill(
+      id,
+      { entries, rate: Amount.Price.make(rate), taxable: false, taxClassId: null, invoicing: "now" },
+      who,
+    ),
   );
 
 const start = (member: Projects.Member, id: ProjectId, on: ProjectTaskId | null) =>

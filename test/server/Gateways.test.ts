@@ -72,7 +72,7 @@ const invoiced = Effect.gen(function* () {
   const id = yield* World.onAccount(
     customerId,
     Effect.gen(function* () {
-      const line = { description: "Work", amount: Amount.make(1000), taxable: false };
+      const line = { description: "Work", amount: Amount.make(1000), taxable: false, taxClassId: null };
       const draft = yield* World.draft({ due: CalendarDate.make("2025-02-01"), notes: "", lines: [line] });
       yield* Invoices.publish(draft, false);
       return draft;
@@ -378,7 +378,9 @@ layer(services, { buildPerTest: true })("The way back from a processor", (test) 
   test.effect("is asked about for whoever looks at a code, but not for each code and not too often", () =>
     Effect.gen(function* () {
       const { customerId, id } = yield* invoiced;
-      const lines = [{ kind: "manual", description: "Work", amount: Amount.make(500), taxable: false }] as const;
+      const lines = [
+        { kind: "manual", description: "Work", amount: Amount.make(500), taxable: false, taxClassId: null },
+      ] as const;
       const second = yield* World.onAccount(customerId, Invoices.raise({ lines, due: World.begin }));
       const asked = yield* Ref.make<ReadonlyArray<string>>([]);
       const scan = (subject: InvoiceId) => Payments.scanned({ customerId, id: subject }, "stripe");

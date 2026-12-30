@@ -5,7 +5,7 @@ import { Array, BigDecimal, Effect, Function, Option, Predicate, Schema, String,
 import { DomainAction } from "#domain/Activity";
 import * as Amount from "#domain/Amount";
 import * as CalendarDate from "#domain/CalendarDate";
-import type { Agreed, Taxable } from "#domain/Discount";
+import type { Agreed } from "#domain/Discount";
 import type { DomainFacts } from "#domain/DomainFindings";
 import {
   comesBy,
@@ -26,6 +26,7 @@ import type { Money } from "#domain/Money";
 import { oneMore, pageOf } from "#domain/Page";
 import { filledWith } from "#domain/RegistryFields";
 import type { Settings } from "#domain/Settings";
+import type { Taxable } from "#domain/Tax";
 import { type HostName, isInternational } from "#domain/Text";
 import { type DomainExtra, DomainField, isComingDomain, isLiveDomain, LiveDomainStatus } from "#domain/Vocabulary";
 
@@ -619,9 +620,6 @@ const select = Effect.fnUntraced(function* ({ before, customerId, endsBefore, id
 
 type Found = Effect.Success<ReturnType<typeof select>>[number];
 
-/** Domains are taxed all or none. */
-const taxed = Effect.map(Office, ({ settings }) => ({ taxable: settings.taxDomains }));
-
 /** Entries of the list, with what whoever may do these actions can have done with each together with other domains. */
 const entriesOf = Effect.fnUntraced(function* (
   found: ReadonlyArray<Found>,
@@ -630,9 +628,10 @@ const entriesOf = Effect.fnUntraced(function* (
 ) {
   const { settings } = yield* Office;
   const taxation = yield* Taxes.now;
-  const what = yield* taxed;
+  const taxedAs = yield* Taxes.ofDomains;
   return yield* Effect.forEach(found, (one) => {
     const { customer: payer, kind, recurringAmount } = one;
+    const what = taxedAs(one.name);
     const domain = Struct.omit(one, [
       "customer",
       "extras",
@@ -714,7 +713,7 @@ const details = Effect.fnUntraced(function* (
     }),
   );
   const { customer, due: agreedNow, money, whole, ...paying } = payerFrom(domain.customer, yield* Taxes.now);
-  const what = yield* taxed;
+  const what = (yield* Taxes.ofDomains)(domain.name);
   // Customers read what they pay in the end, and staff what was agreed.
   const due = customerId === undefined ? agreedNow : whole;
   const renewalFor =

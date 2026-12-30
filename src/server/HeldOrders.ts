@@ -15,6 +15,7 @@ import type { OwnQuoteAcceptance, QuotedOrder } from "#domain/Quotes";
 import * as Rate from "#domain/Rate";
 import { answersIn } from "#domain/RegistryFields";
 import { type SoldCart, SoldDomain, SoldProduct } from "#domain/Selling";
+import type { Taxable } from "#domain/Tax";
 import { extensionOf } from "#domain/Text";
 import { usually } from "#domain/Usual";
 import { DomainExtra } from "#domain/Vocabulary";
@@ -104,13 +105,13 @@ const writing = ({ currency }: Account["Service"], buyer: Pricing.Buyer) => {
     {
       details,
       ...line
-    }: Pick<Line, "description" | "taxable" | "unitPrice"> & { readonly details: ReadonlyArray<string> },
+    }: Pick<Line, "description" | "taxClassId" | "taxable" | "unitPrice"> & { readonly details: ReadonlyArray<string> },
   ): ReadonlyArray<Line> => {
     const written = { ...line, details: Array.join(details, "\n"), discount: Rate.zero };
     return taxes.perLine ? Array.replicate({ ...written, quantity: 1 }, count) : [{ ...written, quantity: count }];
   };
-  const then = (recurring: Agreed, taxable: boolean, term: Cycle.Cycle | number) =>
-    invoice.priceThen(priceWithTerm(wording, { amount: due(recurring, terms, { taxable }), currency }, term));
+  const then = (recurring: Agreed, taxed: Taxable, term: Cycle.Cycle | number) =>
+    invoice.priceThen(priceWithTerm(wording, { amount: due(recurring, terms, taxed), currency }, term));
 
   const ofService = (service: Pricing.PricedService, count: number) => {
     const { cycle, domain, labels, lines, product, quantity, recurringAmount } = service;
@@ -119,23 +120,24 @@ const writing = ({ currency }: Account["Service"], buyer: Pricing.Buyer) => {
       ...(Predicate.isNull(domain) ? [] : [format.host(domain)]),
       ...labels,
       Cycle.isRecurring(cycle) && product.periods !== 1
-        ? then(recurringAmount, product.taxable, cycle)
+        ? then(recurringAmount, product, cycle)
         : vocabulary.cycle[cycle],
     ];
-    return Array.flatMap(lines, ({ amount: unitPrice, description, kind, taxable }) =>
+    return Array.flatMap(lines, ({ amount: unitPrice, description, kind, taxable, taxClassId }) =>
       times(count, {
         ...(kind === "service"
           ? { description: counted(wording, name, quantity), details }
           : { description, details: [] }),
         unitPrice,
         taxable,
+        taxClassId,
       }),
     );
   };
 
   const ofDomain = ({ extras, inclusion, item, line, recurringAmount }: Pricing.PricedDomain) => {
     const host = format.host(item.name);
-    const { taxable } = line;
+    const taxed = Struct.pick(line, ["taxable", "taxClassId"]);
     return [
       ...times(1, {
         description: { register: invoice.registration, transfer: invoice.transfer }[item.kind](
@@ -146,13 +148,13 @@ const writing = ({ currency }: Account["Service"], buyer: Pricing.Buyer) => {
           ...(inclusion === null
             ? []
             : [invoice.includedWith(translate(inclusion.product.name)), vocabulary.inclusionTerm[inclusion.lasts]]),
-          ...(inclusion?.lasts === "always" ? [] : [then(recurringAmount, taxable, item.years)]),
+          ...(inclusion?.lasts === "always" ? [] : [then(recurringAmount, taxed, item.years)]),
         ],
         unitPrice: line.amount,
-        taxable,
+        ...taxed,
       }),
       ...Array.flatMap(extras, ({ extra, line: { amount: unitPrice } }) =>
-        times(1, { description: vocabulary.domainExtra[extra], details: [host], unitPrice, taxable }),
+        times(1, { description: vocabulary.domainExtra[extra], details: [host], unitPrice, ...taxed }),
       ),
     ];
   };

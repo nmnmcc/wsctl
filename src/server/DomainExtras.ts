@@ -27,6 +27,7 @@ import { refuse } from "./Ledger.ts";
 import { Account, accountMoney, accountWording, auditAccount, known, Office } from "./Operation.ts";
 import { abilitiesOf } from "./plugins/Registry.ts";
 import * as Pricing from "./Pricing.ts";
+import * as Taxes from "./Taxes.ts";
 import * as TimeToPay from "./TimeToPay.ts";
 
 const { domainExtras } = tables;
@@ -49,12 +50,12 @@ const isKept = ({ endsOn }: Domains.Extra) => Predicate.isNull(endsOn);
 /** What a domain can get, with what its customer pays until it is renewed. */
 const offered = Effect.fnUntraced(function* (domain: Domains.Domain) {
   const { customer } = yield* Account;
-  const { settings, today } = yield* Office;
+  const { today } = yield* Office;
   const buyer = yield* Pricing.buyerOf(customer);
   if (domain.status !== "active") return [];
   const extension = yield* Pricing.findExtension(buyer, domain.extension);
   const period = { start: today, end: domain.nextDue };
-  const taxed = { taxable: settings.taxDomains };
+  const taxed = (yield* Taxes.ofDomains)(domain.name);
   const sold = yield* Pricing.extrasAt(domain.registrar, extension);
   return yield* Effect.forEach(
     Array.filter(sold, ({ extra }) => !Array.some(domain.extras, (held) => held.extra === extra && isKept(held))),
@@ -117,10 +118,10 @@ const catchUp = Effect.fnUntraced(function* (
   const years = Domains.yearsOwed(from, domain.nextInvoice);
   if (years <= 0 || recurringAmount === 0) return undefined;
   const { customer } = yield* Account;
-  const { settings } = yield* Office;
+  const taxed = (yield* Taxes.ofDomains)(domain.name);
   const { terms, wording } = yield* Pricing.buyerOf(customer);
   const period = { start: from, end: domain.nextInvoice };
-  const amount = Amount.times(due(recurringAmount, terms, { taxable: settings.taxDomains }), years);
+  const amount = Amount.times(due(recurringAmount, terms, taxed), years);
   const line = yield* Pricing.extraLine(wording, { extra, name: domain.name, period }, amount);
   return yield* Invoices.raise({
     lines: [{ ...line, domainExtraId: id }],

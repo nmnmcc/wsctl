@@ -52,6 +52,7 @@ const begin = Effect.fnUntraced(function* () {
         description,
         worth: { _tag: "Hours", hours: 1.5, rate: Amount.Price.make(6000) },
         taxable: false,
+        taxClassId: null,
         plan,
         note: "",
       }),
@@ -70,7 +71,7 @@ layer(World.layer, { buildPerTest: true })("An invoice that staff put together",
         services: [service.id],
         domains: [domain.id],
         billables: [held],
-        lines: [{ description: "Contract by post", amount: Amount.Amount.make(450), taxable: false }],
+        lines: [{ description: "Contract by post", amount: Amount.Amount.make(450), taxable: false, taxClassId: null }],
         notes: "Thank you",
       };
       const mails = yield* telling(compose(id, chosen));
@@ -163,7 +164,12 @@ layer(World.layer, { buildPerTest: true })("An invoice that staff put together",
     }),
   );
 
-  const work = { description: "Move of a website", amount: Amount.Amount.make(4900), taxable: true };
+  const work = {
+    description: "Move of a website",
+    amount: Amount.Amount.make(4900),
+    taxable: true,
+    taxClassId: null,
+  };
   const edit = { due: nothing.due, notes: "Moved on Monday", lines: [work] };
 
   test.effect(
@@ -197,7 +203,7 @@ layer(World.layer, { buildPerTest: true })("An invoice that staff put together",
 
         const owned = yield* compose(id, { lines: [work], billables: [held], isDraft: true });
         const { items } = yield* World.invoiceNow(owned);
-        const all = Array.map(items, Struct.pick(["id", "description", "amount", "taxable"]));
+        const all = Array.map(items, Struct.pick(["id", "description", "amount", "taxable", "taxClassId"]));
         const giveAll = operation(Composing.rewrite(owned, { ...edit, lines: all, customer: other.id }));
         assert.strictEqual(yield* answerOf(giveAll), "draft_not_for_others");
         assert.isFalse((yield* inquiry(Billing.staffView(owned))).draft?.isForOthers);

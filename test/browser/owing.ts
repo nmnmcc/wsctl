@@ -22,7 +22,7 @@ export const invoiced = (staff: Browser["staff"], id: CustomerId, amounts: Reado
             services: [],
             domains: [],
             billables: [],
-            lines: [{ description: "Beratung", amount, taxable: false }],
+            lines: [{ description: "Beratung", amount, taxable: false, taxClassId: null }],
             due: today,
             notes: "",
             isDraft: false,

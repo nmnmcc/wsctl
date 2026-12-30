@@ -40,7 +40,7 @@ import { type Span, spanOf } from "#domain/Spans";
 import * as TaxId from "#domain/TaxId";
 import { CountryCode, CurrencyCode } from "#domain/Text";
 
-import { dayIn, documents, grants, isOwnCredit, movements } from "./Books.ts";
+import { Charging, dayIn, documents, grants, isOwnCredit, movements, salesOf } from "./Books.ts";
 import { encode } from "./Csv.ts";
 import { Database } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
@@ -55,12 +55,7 @@ const Invoice = { invoiceId: InvoiceId, invoice: Schema.String };
 /** An invoice or a note, with what it adds of each part, which is negative for a credit note. */
 const Document = {
   ...Invoice,
-  total: Amount.Amount,
-  tax: Amount.Amount,
-  funds: Amount.Amount,
-  untaxed: Amount.Amount,
-  rate: Rate.Rate,
-  twoTaxes: Schema.Boolean,
+  ...Charging,
   reverseCharge: Schema.Boolean,
   /** The buyer, as the invoice names them. */
   country: Schema.optionalKey(CountryCode),
@@ -127,15 +122,13 @@ export const bookings = Effect.fnUntraced(function* ({ from, part, until }: Aske
       select booked.day, booked.id, booked.customer_id, booked.what, ${booksHanded.handoverId} as handover_id,
         jsonb_build_object('code', ${currencies.code}, 'decimals', ${currencies.decimals}) as currency,
         case when ${currencies.code} <> 'EUR' then 'currency'
-          when (booked.what ->> 'twoTaxes')::boolean then 'two_taxes' end as omission
+          when jsonb_path_exists(booked.what, '$.charges[*] ? (@.level == 2 && @.amount != 0)') then 'two_taxes'
+          end as omission
       from (
         select documents.day, documents.id, documents.customer_id, jsonb_strip_nulls(jsonb_build_object(
           '_tag', documents.kind, 'invoiceId', documents.invoice_id, 'invoice', documents.invoice,
-          'note', documents.note, 'total', documents.total, 'tax', documents.tax1 + documents.tax2,
-          'funds', documents.funds, 'untaxed', documents.untaxed,
-          'rate', case when documents.tax1 <> 0 then ${invoices.tax1Rate}
-            when documents.tax2 <> 0 then ${invoices.tax2Rate} else 0 end,
-          'twoTaxes', documents.tax1 <> 0 and documents.tax2 <> 0, 'reverseCharge', ${invoices.reverseCharge},
+          'note', documents.note, 'total', documents.total, 'charges', documents.charges,
+          'funds', documents.funds, 'untaxed', documents.untaxed, 'reverseCharge', ${invoices.reverseCharge},
           'country', ${invoices.buyer} ->> 'country', 'taxId', ${invoices.buyer} ->> 'taxId'
         )) as what
         from documents join ${invoices} on ${invoices.id} = documents.invoice_id
@@ -217,7 +210,7 @@ interface Revenue {
   readonly abroad: Abroad | null;
 }
 
-/** The same of all that a document taxes, with the account of its tax. */
+/** The same of what a document taxes at one rate, with the account of that tax. */
 interface Taxed extends Revenue {
   readonly tax: string;
 }
@@ -234,6 +227,7 @@ export const revenueAt = ({ revenue }: BookAccounts, rate: Rate.Rate, country: C
 const revenueAccount = Effect.fnUntraced(function* (
   accounts: BookAccounts,
   document: Document,
+  at: Rate.Rate,
   format: Words["format"],
 ) {
   const { settings } = yield* Office;
@@ -244,10 +238,10 @@ const revenueAccount = Effect.fnUntraced(function* (
     const abroad = Option.map(buyer, ({ text }): Abroad => ({ place: text, rate: null }));
     return { account: accounts.reverseCharge, abroad: Option.getOrNull(abroad), tax: accounts.tax } satisfies Taxed;
   }
-  if (document.rate === Rate.zero) {
+  if (at === Rate.zero) {
     return { account: accounts.untaxed, abroad: null, tax: accounts.tax } satisfies Taxed;
   }
-  const found = revenueAt(accounts, document.rate, document.country ?? null);
+  const found = revenueAt(accounts, at, document.country ?? null);
   const {
     account,
     country,
@@ -258,7 +252,7 @@ const revenueAccount = Effect.fnUntraced(function* (
       () =>
         new Refused({
           rule: "books_rate_without_account",
-          detail: Array.join([format.rate(document.rate), document.invoice], ", "),
+          detail: Array.join([format.rate(at), document.invoice], ", "),
         }),
     ),
   );
@@ -278,20 +272,21 @@ const partsOf = Effect.fnUntraced(function* (
   isGross: boolean,
   format: Words["format"],
 ) {
-  const { tax, ...revenue } = yield* revenueAccount(accounts, document, format);
-  const charged = Amount.subtract(Amount.subtract(document.total, document.funds), document.untaxed);
-  const untaxed = { account: accounts.untaxed, abroad: null };
-  const parts: ReadonlyArray<readonly [Revenue, Amount.Amount]> = isGross
-    ? [
-        [revenue, charged],
-        [untaxed, document.untaxed],
-      ]
-    : [
-        [revenue, Amount.subtract(charged, document.tax)],
-        [{ account: tax, abroad: null }, document.tax],
-        [untaxed, document.untaxed],
-      ];
-  return parts;
+  const { second, sold, untaxed } = salesOf(document);
+  const parts = yield* Effect.forEach(
+    sold,
+    Effect.fnUntraced(function* ({ net, rate, tax }) {
+      const { tax: account, ...revenue } = yield* revenueAccount(accounts, document, rate, format);
+      return isGross
+        ? [[revenue, Amount.sum(net, tax)] as const]
+        : [[revenue, net] as const, [{ account, abroad: null }, tax] as const];
+    }),
+  );
+  return [
+    ...Array.flatten(parts),
+    [{ account: accounts.tax, abroad: null }, second],
+    [{ account: accounts.untaxed, abroad: null }, untaxed],
+  ] satisfies ReadonlyArray<readonly [Revenue, Amount.Amount]>;
 });
 
 const moneyAccount = (accounts: BookAccounts, gateway: string) => accounts.money[gateway] ?? accounts.elsewhere;

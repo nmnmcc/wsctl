@@ -57,16 +57,22 @@ const HandoverMenu = More.make("BooksHandoverMenu", BooksHandoverId, {
   takeBack: More.doing({ command: TakeBack, args: (id) => ({ params: { id } }) }),
 });
 
-/** One posting, or an entry that has none yet. */
+/** One posting, what an entry sells that has no account yet, or an entry that has neither. */
 interface Line {
   readonly key: string;
   readonly entry: BooksEntry;
   readonly posting: BooksEntry["postings"][number] | null;
+  readonly unplaced: BooksEntry["unplaced"][number] | null;
 }
-const linesOf = (entry: BooksEntry): ReadonlyArray<Line> =>
-  Array.isReadonlyArrayEmpty(entry.postings)
-    ? [{ key: entry.id, entry, posting: null }]
-    : Array.map(entry.postings, (posting, index) => ({ key: `${entry.id}-${index}`, entry, posting }));
+const linesOf = (entry: BooksEntry): ReadonlyArray<Line> => {
+  const lines = [
+    ...Array.map(entry.postings, (posting) => ({ entry, posting, unplaced: null })),
+    ...Array.map(entry.unplaced, (unplaced) => ({ entry, posting: null, unplaced })),
+  ];
+  return Array.isReadonlyArrayNonEmpty(lines)
+    ? Array.map(lines, (line, index) => ({ key: `${entry.id}-${index}`, ...line }))
+    : [{ key: entry.id, entry, posting: null, unplaced: null }];
+};
 
 /** The entries that a file has, and since when somebody has it. */
 interface File {
@@ -177,7 +183,7 @@ export const BooksMonth = Html.component({
                   },
                   {
                     name: column.description,
-                    cell: ({ entry: { customer, isHanded, unplaced: revenue }, posting }) =>
+                    cell: ({ entry: { customer, isHanded }, posting, unplaced: revenue }) =>
                       h.div(
                         Stated(h, revenue === null ? (posting?.text ?? "") : unplaced(revenue)),
                         h.div
@@ -191,8 +197,8 @@ export const BooksMonth = Html.component({
                   {
                     name: column.amount,
                     isNumber: true,
-                    cell: ({ entry, posting }) => {
-                      const money = posting?.amount ?? entry.unplaced?.amount;
+                    cell: ({ posting, unplaced: revenue }) => {
+                      const money = posting?.amount ?? revenue?.amount;
                       return money === undefined ? "" : format.money(money);
                     },
                   },

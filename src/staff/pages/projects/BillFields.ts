@@ -9,19 +9,25 @@ import type { Wording } from "#components/Words";
 import * as Amount from "#domain/Amount";
 import { costOf } from "#domain/Billables";
 import { hoursOf, limitOf, minutesIn, type ProjectView, type TimeBilling } from "#domain/Projects";
+import type { StaffVisit } from "#domain/Site";
 import * as Tax from "#domain/Tax";
 import { Invoicing } from "#domain/Vocabulary";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
 import { StaffRoute } from "../../routes.ts";
-import { TaxField } from "../../TaxField.ts";
+import { TaxFields } from "../../TaxField.ts";
 import { billableIn } from "./Sums.ts";
 
 const readRate = Schema.decodeOption(Amount.Price);
+const readTaxable = Schema.decodeOption(Tax.Taxable);
 
 export const BillFields = <M>(
   h: Html.H<M>,
-  { texts, words }: { readonly texts: StaffTexts; readonly words: Wording },
+  {
+    texts,
+    visit,
+    words,
+  }: { readonly texts: StaffTexts; readonly words: Wording; readonly visit: Pick<StaffVisit, "taxClasses"> },
   form: Fields.Parts<typeof TimeBilling.Encoded>,
   project: ProjectView,
   { currency, nextInvoiceOn, taxes }: NonNullable<ProjectView["billing"]>,
@@ -32,7 +38,7 @@ export const BillFields = <M>(
   const { costs, id, tasks } = project;
   const fields = Fields.of(h, words, form);
   const entries = fields.cell("entries");
-  const { rate: written, taxable, invoicing } = form.whole.value;
+  const { rate: written, taxable, taxClassId, invoicing } = form.whole.value;
   const rate = readRate(written);
 
   // The time of a task becomes one item, however often somebody worked on it.
@@ -50,18 +56,20 @@ export const BillFields = <M>(
   const amountOf = ({ hours }: Row) => Option.map(rate, (known) => costOf({ _tag: "Hours", hours, rate: known }));
   const chosen = Array.filter(rows, (row) => Array.contains(entries.value, row.entries[0]));
 
-  const lines = Option.all(Array.map(chosen, (row) => Option.map(amountOf(row), (amount) => ({ amount, taxable }))));
+  const lines = Option.flatMap(readTaxable(form.whole.value), (taxed) =>
+    Option.all(Array.map(chosen, (row) => Option.map(amountOf(row), (amount) => ({ ...taxed, amount })))),
+  );
   const totals = Option.map(lines, (known) => Tax.compute(taxes, known));
-  const charges = Option.match(lines, {
+  const charges = Option.match(totals, {
     onNone: () => [],
-    onSome: (known) => Tax.charges(taxes, known, words.translate),
+    onSome: (known) => Tax.charges(known, words.translate),
   });
   const money = (amount: Option.Option<Amount.Amount>) =>
     Option.match(amount, { onNone: () => "–", onSome: (known) => format.money({ amount: known, currency }) });
   const total = money(Option.map(totals, (known) => known.total));
   const minutes = Number.sumAll(Array.map(chosen, (row) => row.minutes));
   const limit = limitOf(costs);
-  const isTaxed = taxable && !Tax.isFree(taxes);
+  const isTaxed = taxable && !Tax.areFree(Tax.levelsOf(taxes, taxClassId));
 
   return fields.form(
     fields.composed(
@@ -97,7 +105,17 @@ export const BillFields = <M>(
         options: Array.map(Invoicing.literals, (value) => ({ value, label: vocabulary.invoicing[value] })),
       }),
     ),
-    !Tax.isFree(taxes) && TaxField(fields, words, texts, fields.cell("taxable"), taxes),
+    !Tax.isFree(taxes) &&
+      h.div
+        .class("columns columns-s")
+        .children(
+          ...TaxFields(
+            fields,
+            { texts, visit, words },
+            { taxable: fields.cell("taxable"), taxClassId: fields.cell("taxClassId") },
+            taxes,
+          ),
+        ),
     h.div
       .class("stack stack-s")
       .children(

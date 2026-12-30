@@ -152,9 +152,14 @@ layer(database())("Lexware Office", (it) => {
     Effect.gen(function* () {
       const there = { "GET /v1/profile": json({ smallBusiness: false, distanceSalesPrinciple: "DESTINATION" }) };
       const small = { "GET /v1/profile": json({ smallBusiness: true }) };
-      const free = { taxed: amount(0), taxes: [], untaxed: amount(100_00), total: amount(100_00) };
-      const owed = { ...free, taxed: amount(100_00), untaxed: amount(0), isReverseCharge: true };
-      const austrian = { taxes: [{ percent: 20, amount: amount(20_00) }], total: amount(120_00) };
+      const free = { taxed: [], untaxed: amount(100_00), total: amount(100_00) };
+      const owed = {
+        ...free,
+        taxed: [{ percent: 0, amount: amount(100_00), tax: amount(0) }],
+        untaxed: amount(0),
+        isReverseCharge: true,
+      };
+      const austrian = { taxed: [{ percent: 20, amount: amount(100_00), tax: amount(20_00) }], total: amount(120_00) };
       assert.deepStrictEqual(yield* itemsOf({ buyer: country("AT") }), [["d73b880f", 119, 19, 19]]);
       assert.deepStrictEqual(yield* itemsOf({ ...austrian, buyer: country("AT") }, there), [["7ecea006", 120, 20, 20]]);
       assert.deepStrictEqual(yield* itemsOf({ ...owed, buyer: country("AT") }), [["380a20cb", 100, 0, 0]]);
@@ -166,6 +171,17 @@ layer(database())("Lexware Office", (it) => {
         ["8f8664a0", 119, 19, 19],
         ["8f8664a0", 5, 0, 0],
       ]);
+      const rates = {
+        taxed: [
+          { percent: 19, amount: amount(100_00), tax: amount(19_00) },
+          { percent: 7, amount: amount(10_00), tax: amount(70) },
+        ],
+        total: amount(129_70),
+      };
+      assert.deepStrictEqual(yield* itemsOf(rates), [
+        ["8f8664a0", 119, 19, 19],
+        ["8f8664a0", 10.7, 0.7, 7],
+      ]);
     }),
   );
 
@@ -174,13 +190,9 @@ layer(database())("Lexware Office", (it) => {
       const { calls, opened: program } = yield* opened();
       const refused = (one: Partial<Bookkeeper.Bill>) =>
         Effect.map(Effect.flip(program.enter({ ...bill, ...one }, "c-1")), ({ reason }) => reason);
-      const taxes = [
-        { percent: 5, amount: amount(5_00) },
-        { percent: 9.975, amount: amount(9_98) },
-      ];
-      assert.strictEqual(yield* refused({ taxes }), "Refused");
+      assert.strictEqual(yield* refused({ secondTax: amount(9_98) }), "Refused");
       assert.strictEqual(yield* refused({ advance: amount(10_00) }), "Refused");
-      assert.strictEqual(yield* refused({ isReverseCharge: true, taxes: [] }), "Refused");
+      assert.strictEqual(yield* refused({ isReverseCharge: true }), "Refused");
       assert.deepStrictEqual(yield* calls, []);
     }),
   );

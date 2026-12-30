@@ -365,11 +365,12 @@ export const CorrectionForms = Html.component({
               buyer,
               due: CalendarDate.max(invoice.dueOn, CalendarDate.addDays(today, usualDays)),
               notes: invoice.notes,
-              lines: Array.map(billed, ({ description, id: line, rest, taxable }) => ({
+              lines: Array.map(billed, ({ description, id: line, rest, taxable, taxClassId }) => ({
                 id: line,
                 description,
                 amount: rest,
                 taxable,
+                taxClassId,
               })),
               reason: "",
               notify: true,

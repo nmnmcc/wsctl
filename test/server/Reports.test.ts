@@ -33,10 +33,11 @@ const yen = CurrencyCode.make("JPY");
 const amount = (value: number) => Amount.Amount.make(value);
 const reader = { language: "en", timeZone: null } as const;
 
-const party = { name: "", company: "", taxId: "", country: null, address: [] };
+const party = { name: "", company: "", taxId: "", country: null, area: "", address: [] };
 const untaxed: Tax.Policy = {
   tax1: { name: {}, rate: Rate.zero },
   tax2: { name: {}, rate: Rate.zero },
+  classes: [],
   compound: false,
   inclusive: false,
   perLine: false,
@@ -51,7 +52,7 @@ const buyerIn = (country: string, taxId = "", company = "") => ({
   country: CountryCode.make(country),
 });
 
-const line = (value: number, taxable = true): Tax.Line => ({ amount: amount(value), taxable });
+const line = (value: number, taxable = true): Tax.Line => ({ amount: amount(value), taxable, taxClassId: null });
 
 /** Enters money that an invoice got as a whole. */
 const book = Effect.fnUntraced(function* (values: typeof tables.transactions.$inferInsert, invoiceId: InvoiceId) {
@@ -96,15 +97,8 @@ const invoiced = (
               seller: party,
               buyer,
               ...totals,
-              tax1Name: policy.tax1.name,
-              tax2Name: policy.tax2.name,
-              tax1Rate: policy.tax1.rate,
-              tax2Rate: policy.tax2.rate,
-              taxCompound: policy.compound,
-              taxInclusive: policy.inclusive,
+              ...World.taxedBy(policy),
               groupsLines: true,
-              taxPerLine: policy.perLine,
-              reverseCharge: policy.reverseCharge,
             })
             .returning(),
         ),
@@ -346,6 +340,7 @@ layer(World.layer, { buildPerTest: true })("Reports", (test) => {
       const policy = {
         tax1: { name: { en: "GST" }, rate: Rate.Rate.make(5000) },
         tax2: { name: { en: "PST" }, rate: Rate.Rate.make(10_000) },
+        classes: [],
         compound: false,
         inclusive: false,
         perLine: false,

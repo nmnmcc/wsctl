@@ -566,6 +566,7 @@ const areaOfRecord: Readonly<Record<RecordKind, EventArea>> = {
   settings: "settings",
   staffNote: "customers",
   store: "settings",
+  taxClass: "settings",
   taskList: "projects",
   taxRule: "settings",
   taxReturn: "billing",

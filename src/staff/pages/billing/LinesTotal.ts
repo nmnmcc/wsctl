@@ -20,10 +20,9 @@ class SumLines extends UiHttpApi.QueryService<SumLines>()("staff/SumLines", {
 }) {}
 
 const isLine = Schema.is(LinesInput.fields.lines.value);
+type LinesWritten = (typeof LinesInput.Encoded)["lines"];
 
-interface Summable extends Pick<LinesInput["lines"][number], "renewal" | "taxable"> {
-  readonly amount: number;
-}
+type Summable = LinesWritten[number];
 
 /** Those lines of a form that have an amount already. */
 export const summable = (
@@ -32,9 +31,10 @@ export const summable = (
   deposit: LinesInput["deposit"] = null,
 ): LinesInput | null => {
   const written = Array.filter(
-    Array.map(lines, ({ amount, renewal, taxable }) => ({
+    Array.map(lines, ({ amount, renewal, taxable, taxClassId }) => ({
       amount,
       taxable,
+      taxClassId,
       ...(renewal === undefined ? {} : { renewal }),
     })),
     isLine,

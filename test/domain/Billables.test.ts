@@ -27,6 +27,7 @@ describe("Billables", () => {
         description: "Work",
         worth: { _tag: "Hours", hours, rate: Amount.Amount.make(100) },
         taxable: true,
+        taxClassId: null,
         plan: { _tag: "Held" },
         note: "",
       });

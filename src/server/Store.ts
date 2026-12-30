@@ -9,6 +9,7 @@
  * see the prices of their group, and quotes are never kept.
  */
 import { and, inArray, sql } from "drizzle-orm";
+import { Equal } from "effect";
 import {
   Array,
   Effect,
@@ -30,7 +31,7 @@ import * as CalendarDate from "#domain/CalendarDate";
 import type { Cart, CartDomain } from "#domain/Cart";
 import type { PremiumCosts } from "#domain/Costs";
 import * as Cycle from "#domain/Cycle";
-import { charged, type Fees, type Taxable } from "#domain/Discount";
+import { charged, type Fees } from "#domain/Discount";
 import { nameWith, type WantedDomain, wholeName } from "#domain/DomainIdeas";
 import { Refused } from "#domain/Errors";
 import { fits, takes, lengthOf } from "#domain/Extensions";
@@ -198,32 +199,41 @@ const searchTextsFor = ({ wording }: Pricing.Buyer, { description, title }: Sear
 const listed = (
   amount: Amount.Amount,
   { prices, taxes }: Pick<Viewer, "prices" | "taxes">,
-  { taxable }: Taxable,
+  what: Tax.Taxable,
 ): Amount.Amount => {
   if (prices === undefined) return amount;
-  const { subtotal, total } = Tax.compute(taxes, [{ amount, taxable }]);
+  const { subtotal, total } = Tax.compute(taxes, [{ ...what, amount }]);
   return prices === "with_taxes" ? total : subtotal;
 };
 
 /** What the reader is told of the taxes on what is listed. */
-const taxesFor = ({ country, prices, taxes, wording }: Viewer): ListedTaxes => ({
+const taxesFor = ({ country, prices, taxes, wording }: Viewer, what: ReadonlyArray<Tax.Taxable>): ListedTaxes => ({
   country,
   areIncluded: prices === undefined ? taxes.inclusive : prices === "with_taxes",
-  levels: pipe(
-    [taxes.tax1, taxes.tax2],
-    Array.map(({ name, rate }) => ({ name: wording.translate(name), rate })),
-    Array.filter(({ name }) => name !== ""),
+  kinds: pipe(
+    Array.filter(what, Struct.get("taxable")),
+    Array.map(({ taxClassId }) => {
+      const { tax1, tax2 } = Tax.levelsOf(taxes, taxClassId);
+      return Array.filter(
+        Array.map([tax1, tax2], ({ name, rate }) => ({ name: wording.translate(name), rate })),
+        ({ name }) => name !== "",
+      );
+    }),
+    Array.dedupeWith(Equal.equals),
   ),
 });
 
 /** What something costs whoever looks at it. */
-const offerFor = (cycle: Cycle.Cycle, fees: Fees, viewer: Viewer, what: Taxable): Offer => {
+const offerFor = (cycle: Cycle.Cycle, fees: Fees, viewer: Viewer, what: Tax.Taxable): Offer => {
   const { price, setup } = Pricing.charged(fees, viewer, what);
   return { cycle, price: listed(price, viewer, what), setupFee: listed(setup, viewer, what) };
 };
 
 /** The cycles in which a product can be ordered, the shortest first, with what it costs the buyer. */
-const offersOf = (product: Pick<Pricing.Product, "taxable"> & Pricing.Sold, buyer: Viewer): ReadonlyArray<Offer> =>
+const offersOf = (
+  product: Pick<Pricing.Product, "taxClassId" | "taxable"> & Pricing.Sold,
+  buyer: Viewer,
+): ReadonlyArray<Offer> =>
   pipe(
     product.payType === "recurring" ? Cycle.Recurring.literals : [product.payType],
     Array.map((wanted) =>
@@ -235,7 +245,7 @@ const offersOf = (product: Pick<Pricing.Product, "taxable"> & Pricing.Sold, buye
 const entryOf = (
   product: Pick<
     Pricing.Product,
-    "description" | "id" | "name" | "periods" | "quantities" | "slug" | "stock" | "taxable" | "termDays"
+    "description" | "id" | "name" | "periods" | "quantities" | "slug" | "stock" | "taxClassId" | "taxable" | "termDays"
   > &
     Pricing.Sold,
   buyer: Viewer,
@@ -334,7 +344,7 @@ const extrasOf = (products: ReadonlyArray<Pricing.Product>, buyer: Viewer): Read
         // What is sold in steps is listed by one of them.
         const quantity = option.kind === "quantity" ? option.step : 1;
         const offers = Array.map(
-          offersOf({ ...Struct.pick(product, ["payType", "taxable"]), prices: value.prices }, buyer),
+          offersOf({ ...Struct.pick(product, ["payType", "taxable", "taxClassId"]), prices: value.prices }, buyer),
           ({ cycle, price, setupFee }) => ({
             cycle,
             price: Amount.times(price, quantity),
@@ -396,10 +406,11 @@ const sections = Effect.fnUntraced(function* (
       Array.map(group.products, ({ id }) => Array.findFirst(products, (product) => product.id === id)),
     ),
   }));
+  const offered = Array.flatMap(sold, Struct.get("products"));
   return {
     groups: Array.map(sold, (group) => sectionOf(group, compared, buyer)),
-    extras: extrasOf(Array.flatMap(sold, Struct.get("products")), buyer),
-    taxes: taxesFor(buyer),
+    extras: extrasOf(offered, buyer),
+    taxes: taxesFor(buyer, [...offered, ...Array.flatMap(offered, (product) => Pricing.addonsAtOrder(product, buyer))]),
   };
 });
 
@@ -413,10 +424,11 @@ export const sectionWith = Effect.fn("Store.sectionWith")(function* (
   const { read } = yield* Database;
   const { buyer, currency } = yield* shopperOf({ ...look, customerId: null });
   const found = yield* asked(read.query.productGroups.findFirst({ columns: sectionColumns, where: { id } }));
+  const product = priced(buyer.currency);
   return {
     currency,
-    taxes: taxesFor(buyer),
-    group: sectionOf({ ...found, products: [priced(buyer.currency)] }, yield* Traits.inGroups([id]), buyer),
+    taxes: taxesFor(buyer, [product]),
+    group: sectionOf({ ...found, products: [product] }, yield* Traits.inGroups([id]), buyer),
     extras: [],
   } satisfies StoreSection;
 });
@@ -446,7 +458,7 @@ type Offers = StoreProduct["offers"];
 const optionOf = (
   { hidden, values, ...option }: Pricing.Product["optionGroups"][number]["options"][number],
   offers: Offers,
-  product: Taxable,
+  product: Tax.Taxable,
   buyer: Viewer,
 ) => {
   const textOf = textsFor(buyer);
@@ -473,7 +485,7 @@ const optionOf = (
 
 /** An add-on with the cycles of the product that it can be had in, if there are any. */
 const addonOf = (
-  { id, name, description, payType, prices, quantities, stock, taxable }: Pricing.Product["addons"][number],
+  { id, name, description, payType, prices, quantities, stock, taxable, taxClassId }: Pricing.Product["addons"][number],
   offers: Offers,
   buyer: Viewer,
 ) => {
@@ -483,7 +495,7 @@ const addonOf = (
     Array.map(({ cycle }) =>
       Option.map(Pricing.offerIn({ payType, prices }, cycle), ({ cycle: billed, fees }) => ({
         with: cycle,
-        ...offerFor(billed, fees, buyer, { taxable }),
+        ...offerFor(billed, fees, buyer, { taxable, taxClassId }),
       })),
     ),
     Array.getSomes,
@@ -630,7 +642,7 @@ export const recommended = Effect.fn("Store.recommended")(function* (ids: Readon
   const maybeTextOf = maybeTextFor(buyer);
   return {
     currency,
-    taxes: taxesFor(buyer),
+    taxes: taxesFor(buyer, products),
     products: pipe(
       Array.flatMap(wanted, ({ reason, recommendedId }) =>
         Array.flatMap(products, (one) => {
@@ -673,14 +685,15 @@ const labelOf = ({ label, prices }: Pick<Pricing.OfferedExtension, "label" | "pr
 export const extensionsFor = Effect.fnUntraced(function* (buyer: Viewer) {
   const { settings } = yield* Office;
   const found = yield* Pricing.findExtensions(buyer);
-  const taxed = { taxable: settings.taxDomains };
-  const costs = (price: Amount.Amount) => listed(charged(price, buyer.terms, taxed), buyer, taxed);
-  const shown = (price: Amount.Amount | null) => (Predicate.isNull(price) ? null : costs(price));
+  const taxedAs = yield* Taxes.ofExtensions;
   const sold = Array.filter(found, ({ isOnSale, prices }) => isOnSale && prices.length > 0);
   return yield* Effect.forEach(
     sold,
     Effect.fnUntraced(function* ({ late, prices, ...extension }) {
       const { registrar } = extension;
+      const taxed = taxedAs(extension.tld);
+      const costs = (price: Amount.Amount) => listed(charged(price, buyer.terms, taxed), buyer, taxed);
+      const shown = (price: Amount.Amount | null) => (Predicate.isNull(price) ? null : costs(price));
       return {
         extension: extension.tld,
         ...Struct.pick(extension, ["authCodeRequired", "shortest", "longest", "letters"]),
@@ -708,15 +721,17 @@ export const extensionsFor = Effect.fnUntraced(function* (buyer: Viewer) {
 export const extensions = Effect.fn("Store.extensions")(function* (visitor: Visitor) {
   const { read } = yield* Database;
   const { buyer, currency } = yield* shopperOf(visitor);
-  const { settings } = yield* Office;
+  const taxedAs = yield* Taxes.ofExtensions;
   const textOf = textsFor(buyer);
   const offered = yield* extensionsFor(buyer);
   const used = HashSet.fromIterable(Array.flatMap(offered, Struct.get("categories")));
   const categories = yield* read.query.extensionCategories.findMany({ orderBy: { position: "asc", id: "asc" } });
   return {
     currency,
-    // Domains may be free of the taxes that everything else has.
-    taxes: { ...taxesFor(buyer), ...(settings.taxDomains ? {} : { levels: [] }) },
+    taxes: taxesFor(
+      buyer,
+      Array.map(offered, ({ extension }) => taxedAs(extension)),
+    ),
     extensions: offered,
     categories: pipe(
       categories,
@@ -768,9 +783,10 @@ export const counterFor = (visitor: Visitor) =>
       const { currency, extensions: offered, taxes } = yield* extensions(visitor);
       const to = yield* known(read.query.currencies.findFirst({ where: { code: currency.code } }));
       const pricesOf = yield* Premiums.pricer;
-      const premiumOf = (costs: PremiumCosts | null): FoundDomain["premium"] => {
-        const prices = Predicate.isNull(costs) ? null : pricesOf(costs, to);
-        const taxed = { taxable: settings.taxDomains };
+      const taxedAs = yield* Taxes.ofExtensions;
+      const premiumOf = (extension: Extension, costs: PremiumCosts | null): FoundDomain["premium"] => {
+        const prices = Predicate.isNull(costs) ? null : pricesOf(extension, costs, to);
+        const taxed = taxedAs(extension);
         const shown = (price: Amount.Amount) => listed(charged(price, buyer.terms, taxed), buyer, taxed);
         return Predicate.isNull(prices) ? null : { register: shown(prices.register), renew: shown(prices.renew) };
       };
@@ -786,7 +802,7 @@ export const counterFor = (visitor: Visitor) =>
           name,
           state: Predicate.isNull(extension) ? "not_offered" : (hindrance(name, extension) ?? status),
           extension,
-          premium: premiumOf(costs),
+          premium: Option.getOrNull(Option.map(extensionOf(name), (one) => premiumOf(one, costs))),
         } satisfies FoundDomain;
       };
       const { today } = yield* Office;

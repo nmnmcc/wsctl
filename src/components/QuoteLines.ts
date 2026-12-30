@@ -6,6 +6,7 @@ import type { Amount } from "#domain/Amount";
 import type { QuoteView } from "#domain/Quotes";
 import { depositOf, detailsOf, sumsOf } from "#localization/Sums";
 
+import { RateColumn } from "./BilledLine.ts";
 import { Table } from "./Table.ts";
 import type { Wording } from "./Words.ts";
 
@@ -37,6 +38,7 @@ export const QuoteLines = <M>(h: Html.H<M>, words: Wording, quote: Omit<QuoteVie
         cell: ({ discount }) => (discount === 0 ? null : format.rate(discount)),
         isNumber: true,
       },
+      ...RateColumn(words, rows),
       { name: document.amount, cell: ({ amount }) => money(amount), isNumber: true },
     ],
     sums: [...sumsOf(quote, words), ...depositOf(quote, words)],

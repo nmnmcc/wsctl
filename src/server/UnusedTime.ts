@@ -5,6 +5,7 @@
 import { Array, Effect, pipe, Struct } from "effect";
 
 import * as Amount from "#domain/Amount";
+import * as Tax from "#domain/Tax";
 
 import * as Corrections from "./Corrections.ts";
 import { Database } from "./database/Database.ts";
@@ -50,8 +51,12 @@ const byInvoice = Effect.fnUntraced(function* (parts: ReadonlyArray<Part>) {
 /** What the credit notes over some lines come to, with their taxes. */
 export const worthOf = Effect.fn("UnusedTime.worthOf")(function* (parts: ReadonlyArray<Part>) {
   const notes = Array.map(yield* byInvoice(parts), ({ invoice, taken }) => Corrections.worthOf(invoice, taken));
-  const sum = (part: keyof (typeof notes)[number]) => Amount.sumAll(Array.map(notes, Struct.get(part)));
-  return { subtotal: sum("subtotal"), tax1: sum("tax1"), tax2: sum("tax2"), total: sum("total") };
+  const sum = (part: "subtotal" | "total") => Amount.sumAll(Array.map(notes, Struct.get(part)));
+  return {
+    subtotal: sum("subtotal"),
+    charges: Array.reduce(Array.map(notes, Struct.get("charges")), Array.empty<Tax.Charge>(), Tax.sum),
+    total: sum("total"),
+  };
 });
 
 /** Writes these credit notes, and has what they come to become credit. */

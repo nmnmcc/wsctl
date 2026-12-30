@@ -8,7 +8,11 @@ import * as Tax from "#domain/Tax";
 
 const between = (minimum: number, maximum: number) => Schema.Int.check(Schema.isBetween({ minimum, maximum }));
 const Lines = Schema.Array(
-  Schema.Struct({ amount: between(1, 10_000_000).pipe(Schema.brand("Amount")), taxable: Schema.Boolean }),
+  Schema.Struct({
+    amount: between(1, 10_000_000).pipe(Schema.brand("Amount")),
+    taxable: Schema.Boolean,
+    taxClassId: Schema.Null,
+  }),
 ).check(Schema.isMinLength(1), Schema.isMaxLength(6));
 const Policy = Schema.Struct({
   tax1: between(0, 30_000).pipe(Schema.brand("Rate")),
@@ -21,18 +25,31 @@ const Parts = Schema.Array(between(1, 99)).check(Schema.isMinLength(1), Schema.i
 const policyOf = ({ compound, inclusive, tax1, tax2 }: typeof Policy.Type): Tax.Policy => ({
   tax1: { name: { en: "VAT" }, rate: tax1 },
   tax2: { name: { en: "City" }, rate: tax2 },
+  classes: [],
   compound,
   inclusive,
   perLine: false,
   reverseCharge: false,
 });
 
-const cents = (amount: number, taxable: boolean): Tax.Line => ({ amount: Amount.Amount.make(amount), taxable });
+const cents = (amount: number, taxable: boolean): Tax.Line => ({
+  amount: Amount.Amount.make(amount),
+  taxable,
+  taxClassId: null,
+});
 
 const note = (totals: Tax.Totals) => ({ ...totals, kind: "credit_note" as const });
 
-const isSound = ({ subtotal, tax1, tax2, total }: Tax.Totals) =>
-  total === subtotal + tax1 + tax2 && Math.min(subtotal, tax1, tax2, total) >= 0;
+const isSound = ({ charges, subtotal, total }: Tax.Totals) =>
+  total === subtotal + Tax.taxesOf({ charges }) &&
+  Math.min(subtotal, total, ...Array.flatMap(charges, ({ amount, base }) => [amount, base])) >= 0;
+
+/** The sums of a document, without what each tax is charged on. */
+const sumsOf = ({ charges, subtotal, total }: Tax.Totals) => [
+  subtotal,
+  ...Array.map(charges, ({ amount }) => amount),
+  total,
+];
 
 describe("Credit notes", () => {
   it.effect.prop(
@@ -51,12 +68,9 @@ describe("Credit notes", () => {
           ];
         });
         assert.isTrue(Array.every(notes, isSound));
-        assert.deepStrictEqual(corrected(whole, notes), {
-          subtotal: Amount.zero,
-          tax1: Amount.zero,
-          tax2: Amount.zero,
-          total: Amount.zero,
-        });
+        const { charges, subtotal, total } = corrected(whole, notes);
+        assert.deepStrictEqual([subtotal, total], [0, 0]);
+        assert.isTrue(Array.every(charges, ({ amount, base }) => amount === 0 && base === 0));
       }),
   );
 
@@ -65,7 +79,7 @@ describe("Credit notes", () => {
     const policy = policyOf({ tax1: Rate.Rate.make(19_000), tax2: Rate.zero, compound: false, inclusive: true });
     const lines = [...Array.replicate(cents(3, true), 5), cents(1, false)];
     const whole = Tax.compute(policy, lines);
-    assert.deepStrictEqual(whole, { subtotal: 14, tax1: 2, tax2: 0, total: 16 });
+    assert.deepStrictEqual(sumsOf(whole), [14, 2, 0, 16]);
     const notes = Array.reduce(Array.range(0, 4), [] as ReadonlyArray<ReturnType<typeof note>>, (before, index) => [
       ...before,
       note(
@@ -78,7 +92,7 @@ describe("Credit notes", () => {
       ),
     ]);
     assert.isTrue(Array.every(notes, isSound));
-    assert.deepStrictEqual(corrected(whole, notes), { subtotal: 1, tax1: 0, tax2: 0, total: 1 });
+    assert.deepStrictEqual(sumsOf(corrected(whole, notes)), [1, 0, 0, 1]);
   });
 
   it.effect.prop(
@@ -111,11 +125,17 @@ describe("Credit notes", () => {
 
   it("take back what is left of an invoice of which only taxes are left", () => {
     // Of a few cents the net amount can be gone before the taxes are.
-    const left = { subtotal: Amount.zero, tax1: Amount.Amount.make(1), tax2: Amount.Amount.make(1) };
-    const { lines, totals } = creditFor(Amount.Amount.make(1), { ...left, total: Amount.Amount.make(2) }, false, [
-      Amount.zero,
-    ]);
-    assert.deepStrictEqual(totals, { subtotal: 0, tax1: 1, tax2: 0, total: 1 });
+    const cent = { rate: Rate.Rate.make(19_000), base: Amount.zero, amount: Amount.Amount.make(1) };
+    const left: Tax.Totals = {
+      subtotal: Amount.zero,
+      charges: [
+        { ...cent, level: 1, name: { en: "VAT" } },
+        { ...cent, level: 2, name: { en: "City" } },
+      ],
+      total: Amount.Amount.make(2),
+    };
+    const { lines, totals } = creditFor(Amount.Amount.make(1), left, false, [Amount.zero]);
+    assert.deepStrictEqual(sumsOf(totals), [0, 1, 0, 1]);
     assert.deepStrictEqual(lines, [Amount.zero]);
   });
 
@@ -123,7 +143,7 @@ describe("Credit notes", () => {
     const lines = Array.map([1000, -333, 250], (amount) => Amount.Amount.make(amount));
     const left = Tax.compute(
       policyOf({ tax1: Rate.zero, tax2: Rate.zero, compound: false, inclusive: false }),
-      Array.map(lines, (amount) => ({ amount, taxable: false })),
+      Array.map(lines, (amount) => ({ amount, taxable: false, taxClassId: null })),
     );
     const { lines: taken } = creditFor(Amount.Amount.make(100), left, false, lines);
     assert.strictEqual(Amount.sumAll(taken), 100);

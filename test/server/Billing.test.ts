@@ -36,7 +36,7 @@ type Written = Pick<Composition, "due" | "lines" | "notes">;
 const input = (amount: number, values: Partial<Written> = {}): Written => ({
   due: CalendarDate.make("2025-02-01"),
   notes: "",
-  lines: [{ description: "Work by hand", amount: Amount.make(amount), taxable: true }],
+  lines: [{ description: "Work by hand", amount: Amount.make(amount), taxable: true, taxClassId: null }],
   ...values,
 });
 
@@ -227,11 +227,14 @@ layer(World.layer, { buildPerTest: true })("Invoices", (test) => {
       assert(line !== undefined && otherLine !== undefined);
       const edit = (lines: ReadonlyArray<Written["lines"][number] & { readonly id?: typeof line.id }>) =>
         operation(Billing.withOwnerOf(id)(Billing.edit(id, { ...input(0), notes: "Thank you", lines })));
-      const fresh = { description: "Travel", amount: Amount.make(250), taxable: false };
+      const fresh = { description: "Travel", amount: Amount.make(250), taxable: false, taxClassId: null };
 
       assert.strictEqual(yield* answerOf(edit([{ ...fresh, id: otherLine.id }])), "NotFound");
       assert.strictEqual(yield* answerOf(edit([{ ...fresh, amount: Amount.make(-1) }])), "invoices_total");
-      yield* edit([{ id: line.id, description: "Work", amount: Amount.make(800), taxable: true }, fresh]);
+      yield* edit([
+        { id: line.id, description: "Work", amount: Amount.make(800), taxable: true, taxClassId: null },
+        fresh,
+      ]);
       World.isWith(yield* staffView(id), { subtotal: 1050, notes: "Thank you", status: "draft" });
       const resend = operation(Billing.withOwnerOf(id)(Billing.resend(id)));
       assert.strictEqual(yield* answerOf(resend), "invoices_transition");
@@ -463,7 +466,10 @@ layer(World.layer, { buildPerTest: true })("Customers pay", (test) => {
       const { id: customerId } = yield* World.addCustomer();
       yield* grant(customerId, 5000);
       const id = yield* World.onAccount(customerId, OwnCredit.buy({ amount: positive(2000) }));
-      const debit = { lines: [{ description: "Work", amount: positive(100), taxable: true }], reason: "Work" };
+      const debit = {
+        lines: [{ description: "Work", amount: positive(100), taxable: true, taxClassId: null }],
+        reason: "Work",
+      };
       const add = Billing.debit(id, { ...debit, due: CalendarDate.make("2025-02-01"), notify: false });
       assert.strictEqual(yield* answerOf(operation(Billing.withOwnerOf(id)(add))), "invoice_sells_credit");
       World.isWith((yield* viewFor(customerId, id)).ways ?? undefined, { credit: 0 });

@@ -417,7 +417,7 @@ layer(World.layer, { buildPerTest: true })("New prices", (test) => {
         ],
         "a service becomes as much dearer as its product",
       );
-      yield* operation(Products.draft(product, { taxable: false }));
+      yield* operation(Products.draft(product, { taxable: false, taxClassId: null }));
       const { payment } = yield* inquiry(Products.view(product));
       assert(payment._tag === "Recurring");
       yield* operation(

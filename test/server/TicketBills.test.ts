@@ -24,9 +24,9 @@ import * as Desk from "../support/desk.ts";
 import * as World from "../support/world.ts";
 
 const charge = (admin: AdminId, ticket: TicketId, values: Pick<TicketBill, "terms"> & Partial<TicketBill>) =>
-  operation(TicketBills.bill(ticket, { description: "New design", taxable: true, offer: null, ...values })).pipe(
-    Desk.asAdmin(admin),
-  );
+  operation(
+    TicketBills.bill(ticket, { description: "New design", taxable: true, taxClassId: null, offer: null, ...values }),
+  ).pipe(Desk.asAdmin(admin));
 
 const byAmount = (amount: number, invoicing: Invoicing = "next", quantity = 1): TicketBill["terms"] => ({
   _tag: "Fixed",
@@ -185,7 +185,7 @@ layer(World.layer, { buildPerTest: true })("Paid work in a ticket", (test) => {
           return yield* operation(
             ProjectTime.bill(
               project,
-              { entries: [entry], rate: Amount.Price.make(5000), taxable: true, invoicing: "now" },
+              { entries: [entry], rate: Amount.Price.make(5000), taxable: true, taxClassId: null, invoicing: "now" },
               who,
             ),
           ).pipe(Desk.asAdmin(ada), Desk.answerOf);
