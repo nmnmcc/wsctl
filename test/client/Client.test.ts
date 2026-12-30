@@ -208,6 +208,30 @@ layer(services, { buildPerTest: true })("The client", (test) => {
     }),
   );
 
+  test.effect("says that no wsctl is there, if the address is another one", () =>
+    Effect.gen(function* () {
+      const wsctl = yield* Client.make({ url: "https://www.example.com/shop", key: Redacted.make("a key") });
+      const saidOf = (body: string, status: number, type: string) =>
+        Effect.map(
+          Effect.sandbox(wsctl.staffHosted.lookAgain()).pipe(
+            Effect.flip,
+            withFetch(() => Promise.resolve(new Response(body, { status, headers: { "content-type": type } }))),
+          ),
+          Cause.pretty,
+        );
+      const nobody = "No wsctl answers at https://www.example.com/shop.";
+      assert.include(yield* saidOf("<h1>Not Found</h1>", 404, "text/html"), nobody);
+      assert.include(yield* saidOf("Not Found", 404, "text/plain"), nobody);
+      assert.include(yield* saidOf("<h1>Welcome</h1>", 200, "text/html; charset=utf-8"), nobody);
+      // Who stands in front of wsctl says so when it is not there for a moment.
+      assert.notInclude(yield* saidOf("<h1>Bad Gateway</h1>", 501, "text/html"), nobody);
+      const reach = yield* network;
+      const here = yield* Client.make({ url: origin, key: Redacted.make("a key") });
+      const said = yield* Effect.sandbox(here.staffHosted.lookAgain()).pipe(Effect.flip, withFetch(reach));
+      assert.notInclude(Cause.pretty(said), "No wsctl answers");
+    }),
+  );
+
   test.effect("takes a call without what has a usual value, wherever that stands in it", () =>
     Effect.gen(function* () {
       const reach = withFetch(yield* network);

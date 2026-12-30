@@ -18,7 +18,7 @@ import {
   String,
 } from "effect";
 import { Digest, SecureRandom } from "effect/crypto";
-import { FetchHttpClient, HttpClient, HttpClientRequest, type HttpClientResponse } from "effect/http";
+import { FetchHttpClient, HttpClient, HttpClientError, HttpClientRequest, type HttpClientResponse } from "effect/http";
 import { HttpApi, HttpApiClient, type HttpApiEndpoint, type HttpApiGroup, type HttpApiSchema } from "effect/http-api";
 
 import { proving, work } from "#components/Proving";
@@ -121,6 +121,25 @@ const patiently = (client: HttpClient.HttpClient): HttpClient.HttpClient => {
   const patient = HttpClient.retryTransient(client, patience);
   return HttpClient.transform(client, (sent, request) => (isRepeatable(request) ? patient.execute(request) : sent));
 };
+
+/**
+ * Whether it may be wsctl that has answered. It never answers with a page, and says in JSON what it does not do. Whoever stands
+ * in front of it and says that it is away for a moment is no other address.
+ */
+const isFromWsctl = ({ headers, status }: HttpClientResponse.HttpClientResponse): boolean => {
+  const type = headers["content-type"] ?? "";
+  return (
+    status >= 500 || (status < 300 ? !String.startsWith("text/html")(type) : /^application\/(?:\S+\+)?json/.test(type))
+  );
+};
+
+/** Says so where another program than wsctl has answered, as the address is the first thing that goes wrong. */
+const onlyFrom = (url: string) =>
+  HttpClient.filterOrFail(isFromWsctl, (response) => {
+    const description = `No wsctl answers at ${url}. The address has to be what WSCTL_URL says there, with its path.`;
+    const reason = new HttpClientError.StatusCodeError({ request: response.request, response, description });
+    return new HttpClientError.HttpClientError({ reason });
+  });
 
 /** wsctl gives its own puzzles to programs. Those of other services are for people. */
 const solving = (digest: Digest.Digest["Service"]) =>
@@ -263,7 +282,7 @@ export const part = <Entry, Place>({
 export const make = ({ key, url }: Options): Effect.Effect<Client> =>
   Effect.gen(function* () {
     const { uuidV4 } = yield* SecureRandom.SecureRandom;
-    const client = (yield* HttpClient.HttpClient).pipe(patiently, solving(yield* Digest.Digest));
+    const client = (yield* HttpClient.HttpClient).pipe(patiently, onlyFrom(`${url}`), solving(yield* Digest.Digest));
     const calls = yield* HttpApiClient.makeWith(Api, {
       httpClient: (key === undefined ? client : asStaff(key, uuidV4())(client)).pipe(
         HttpClient.mapRequest(HttpClientRequest.prependUrl(`${url}`)),
