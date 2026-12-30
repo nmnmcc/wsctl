@@ -91,6 +91,12 @@ export const accountHeader = "wsctl-account";
 /** The part of an address that says the same: that of a page, or of what a page loads or a mail leads to. */
 export const accountInAddress = "account";
 
+/**
+ * With this the pages say which other website has led a visitor to them. It is written down with how somebody has signed
+ * up, and nowhere before.
+ */
+export const fromHeader = "wsctl-from";
+
 interface Call {
   /** The address that the call comes from. */
   readonly ip: string;

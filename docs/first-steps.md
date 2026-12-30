@@ -73,7 +73,7 @@ European Union and Northern Ireland and needs nothing but the switch. **HMRC** k
 needs an [application of yours](integrations.md#tax-authorities) there. [Billing](billing.md#reverse-charge) says what
 follows.
 
-Who pays no taxes for another reason, such as a charity, gets **Tax-exempt** under **Terms** on their page. wsctl does
+Who pays no taxes for another reason, such as a charity, gets **Tax-exempt** under **Billing** on their page. wsctl does
 not decide that by itself.
 
 ## 3. Currencies

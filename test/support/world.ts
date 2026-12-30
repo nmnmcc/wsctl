@@ -2205,7 +2205,11 @@ export const comeUnproven = Effect.fnUntraced(function* ({ email, password: chos
   const passwordHash = yield* (yield* Passwords).hash(chosen);
   return yield* operation(
     Effect.gen(function* () {
-      const { person } = yield* Accounts.welcome({ ...newcomer, email }, { passwordHash, verifiedAt: null });
+      const { person } = yield* Accounts.welcome(
+        { ...newcomer, email },
+        { passwordHash, verifiedAt: null },
+        { way: { _tag: "Password" }, from: null },
+      );
       return { person, token: yield* Sessions.begin(person, ["password"]) };
     }),
   );
@@ -2223,6 +2227,7 @@ export const knowing = ({ id }: Person) =>
     device: deviceOf(""),
     before: [{ id, at: DateTime.makeUnsafe("9999-01-01T00:00:00Z") }],
     timeZone: null,
+    from: null,
   });
 
 /** Chooses a password with the link from a mail, on a page in some language. */

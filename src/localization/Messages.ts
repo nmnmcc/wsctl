@@ -381,7 +381,6 @@ export interface StatementWords {
   readonly balance: string;
   /** Says what a negative balance means. */
   readonly inFavour: string;
-  readonly empty: string;
   readonly change: (format: Format) => Cases<Change>;
   /** What a payment provider kept of a payment. */
   readonly fee: (payment: string) => string;

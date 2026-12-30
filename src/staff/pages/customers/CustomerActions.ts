@@ -121,13 +121,13 @@ export const CustomerActions = Html.component({
           group: bill,
         },
         bills && {
-          href: StaffRoute.CustomerCredit.href({ params, search: { form: "credit" } }),
+          href: StaffRoute.CustomerBilling.href({ params, search: { form: "credit" } }),
           label: credit.change,
           icon: "payment",
           group: bill,
         },
         page({
-          href: StaffRoute.CustomerStatement.href({ params }),
+          href: StaffRoute.CustomerBilling.href({ params }),
           label: statement.open,
           icon: "send",
           group: bill,

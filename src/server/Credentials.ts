@@ -9,7 +9,7 @@ import { AddressProof } from "#domain/Credentials";
 import { NotFound } from "#domain/Errors";
 import type { UserId } from "#domain/Ids";
 import type { Job } from "#domain/Job";
-import type { SecondStepsRemoval } from "#domain/LettingIn";
+import { grace, type SecondStepsRemoval } from "#domain/LettingIn";
 import type { Message } from "#domain/Message";
 import type { Person } from "#domain/Person";
 import type { Email } from "#domain/Text";
@@ -546,9 +546,6 @@ export const moveUser = Effect.fn("Credentials.moveUser")(function* (id: UserId,
   if (Logins.isInvited(login)) yield* invite(person);
   else yield* sendVerification(person, to);
 });
-
-/** For how long somebody can keep their second steps after staff were asked to take them away. */
-const grace = Duration.hours(24);
 
 /** Tells someone that their second steps end, and how they keep them. */
 const endSecondSteps = Effect.fnUntraced(function* (person: UserPerson) {

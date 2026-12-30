@@ -231,11 +231,19 @@ export const customers: StaffTexts["customers"] = {
     unchecked: "未核对",
     atOnce: "立即",
     aDayLater: "24 小时后",
+    endsAt: "最早失效时间",
     keepMail: "邮件，含保留链接",
     signOuts: "退出会话",
     passwordChanged: "密码更改时间",
     signOutAll: "退出全部会话",
     signOutQuestion: (name: string) => `退出 ${name} 的全部会话`,
+  },
+  origin: {
+    title: "注册信息",
+    country: "国家/地区",
+    way: "注册方式",
+    from: "来源",
+    by: "创建者",
   },
   people: {
     search: "姓名或电子邮箱",
@@ -411,6 +419,7 @@ export const customers: StaffTexts["customers"] = {
     next: "下次核对",
   },
   payMethods: {
+    title: "付款方式",
     empty: "没有付款方式",
     entry: "填写方式",
     byLink: "发送链接",
@@ -418,6 +427,8 @@ export const customers: StaffTexts["customers"] = {
     lasting: "有效期",
     charged: "立即扣款",
     first: "设为默认",
+    isFirst: "默认",
+    makeFirst: "设为默认",
     automatic: "自动扣款",
     sent: "链接已发送",
     open: (address: string, day: string) => `链接已发送至 ${address}，有效期至 ${day}`,
@@ -425,7 +436,9 @@ export const customers: StaffTexts["customers"] = {
     withdrawn: "链接已撤销",
   },
   credit: {
+    title: "余额",
     change: "调整余额",
+    unchanged: "没有变动",
     kind: "类型",
     kinds: { Given: "增加", Taken: "扣除", Invoiced: "预付账单" },
     amount: "金额",
@@ -443,8 +456,9 @@ export const customers: StaffTexts["customers"] = {
     by: "操作人员",
   },
   statement: {
-    download: "下载（PDF）",
-    send: "通过邮件发送",
+    title: "对账单",
+    download: "下载 PDF",
+    send: "发送",
     sent: "已发送",
     open: "发送对账单",
   },
@@ -489,6 +503,7 @@ export const customers: StaffTexts["customers"] = {
   },
   totals: {
     title: "汇总",
+    invoices: ({ text }: Count) => `${text} 张`,
     standing: {
       paid: "已付",
       open: "未付（未到期）",

@@ -30,12 +30,14 @@ import {
 import { IdentityProviderId, RoleId } from "#domain/Ids";
 import { Language } from "#domain/Language";
 import { Person } from "#domain/Person";
+import type { SignUp } from "#domain/Sessions";
 import type { Settings } from "#domain/Settings";
-import { Email, Slug } from "#domain/Text";
+import { Email, HostName, Slug } from "#domain/Text";
 import { StaffRoute } from "#staff/routes";
 
 import * as Accounts from "./Accounts.ts";
 import { Actor, asThemselves, columns } from "./Actor.ts";
+import { Arrival } from "./Arrivals.ts";
 import * as ConnectionSecrets from "./ConnectionSecrets.ts";
 import * as ConnectionTests from "./ConnectionTests.ts";
 import * as Credentials from "./Credentials.ts";
@@ -85,6 +87,8 @@ const Stage = Schema.TaggedUnion({
     verifier: Schema.RedactedFromValue(Schema.String),
     /** Where they go on, or where they came from if they change their mind there. */
     next: Schema.String,
+    /** The website that had led them here before. */
+    from: Schema.NullOr(HostName),
     aim: Aim,
     until: Schema.Int,
   },
@@ -101,6 +105,7 @@ const Stage = Schema.TaggedUnion({
     /** The role that the service says they have among the staff, if it is asked for that. */
     roleId: Schema.NullOr(RoleId),
     next: Schema.String,
+    from: Schema.NullOr(HostName),
     until: Schema.Int,
   },
 });
@@ -365,7 +370,8 @@ const depart = Effect.fnUntraced(function* (realm: Realm, slug: Slug, next: stri
     service.id,
     OpenId.use((openId) => openId.depart(service, returnUrl, aim._tag === "Confirm")),
   );
-  const note = yield* seal({ _tag: "Away", realm, slug, ...visit, next, aim, until: yield* until });
+  const { from } = yield* Arrival;
+  const note = yield* seal({ _tag: "Away", realm, slug, ...visit, next, from, aim, until: yield* until });
   return { url: url.href, note };
 });
 
@@ -608,11 +614,11 @@ export const arrive = Effect.fn("Identities.arrive")(function* (
   if (away._tag !== "Away" || away.realm !== realm || away.slug !== slug || away.state !== state) {
     return yield* refuse("sign_in_expired");
   }
-  const { aim, next } = away;
+  const { aim, from, next } = away;
   if (code === null) {
     const { SignIn } = realm === "staff" ? StaffRoute : CustomerRoute;
-    const from = aim._tag === "Enter" ? SignIn.href({ search: { next } }) : next;
-    return { ...nothing, answer: { _tag: "Declined", next: from } as const };
+    const back = aim._tag === "Enter" ? SignIn.href({ search: { next } }) : next;
+    return { ...nothing, answer: { _tag: "Declined", next: back } as const };
   }
   yield* visiting(realm);
   const service = yield* inquiry(providerBy(realm, slug));
@@ -634,6 +640,7 @@ export const arrive = Effect.fn("Identities.arrive")(function* (
     provider: service.name,
     roleId: standing._tag === "Role" ? standing.roleId : null,
     next,
+    from,
   };
   const holder = yield* inquiry(holderOf(back));
   if (standing._tag === "None") {
@@ -692,6 +699,9 @@ export const join = Effect.fn("Identities.join")(function* (here: Here, note: st
   return { next: back.next };
 });
 
+/** That they sign in with the service from then on. */
+const signUpWith = ({ from, provider }: Back): SignUp => ({ way: { _tag: "Service", name: provider }, from });
+
 /** Makes an account for them together with their first order, with which they sign in at the service. */
 export const welcome = Effect.fn("Identities.welcome")(function* (
   back: Effect.Success<ReturnType<typeof registering>>,
@@ -701,7 +711,11 @@ export const welcome = Effect.fn("Identities.welcome")(function* (
   const { now } = yield* Office;
   // The service has shown that the address is theirs, if it is still the same.
   const isReached = back.isVerified && back.email === values.email;
-  const made = yield* Accounts.welcome(values, { passwordHash: null, verifiedAt: isReached ? now : null });
+  const made = yield* Accounts.welcome(
+    values,
+    { passwordHash: null, verifiedAt: isReached ? now : null },
+    signUpWith(back),
+  );
   yield* connect(made.person, back).pipe(asThemselves(made.person, ip));
   return made;
 });
@@ -722,7 +736,11 @@ export const register = Effect.fn("Identities.register")(function* (
       const back = yield* registering(note);
       const { email, id } = yield* SignIns.newcomer(token);
       yield* SignIns.take(token, "new_account");
-      const { person } = yield* Accounts.welcome({ ...values, email }, { id, passwordHash: null, verifiedAt });
+      const { person } = yield* Accounts.welcome(
+        { ...values, email },
+        { id, passwordHash: null, verifiedAt },
+        signUpWith(back),
+      );
       yield* connect(person, back).pipe(asThemselves(person, ip));
       return { token: yield* Sessions.begin(person, ["service"], back.providerId), next: back.next };
     }),

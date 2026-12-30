@@ -2,6 +2,7 @@
 import { Array, Option, Schema, String } from "effect";
 
 import { ActivityId, CustomerId, SessionId } from "./Ids.ts";
+import { CountryCode, HostName } from "./Text.ts";
 import { Guessed, SignInWay } from "./Vocabulary.ts";
 
 /** Browsers and systems by the names that their makers gave them, which are the same in every language. */
@@ -52,14 +53,33 @@ export const deviceOf = (userAgent: string): Device => {
   return { browser: named(browsers, text), system: named(systems, text) };
 };
 
+/** With what somebody who is new signs in from then on. A service is one that the operator has set up, by its name. */
+export const FirstWay = Schema.TaggedUnion({ Password: {}, Passkey: {}, Mail: {}, Service: { name: Schema.String } });
+export type FirstWay = typeof FirstWay.Type;
+
+/** How somebody has made an account for themselves. */
+export const SignUp = Schema.Struct({
+  way: FirstWay,
+  /** The other website that has led them here, if their browser says so. */
+  from: Schema.NullOr(HostName),
+});
+export type SignUp = typeof SignUp.Type;
+
+/** Where somebody was, by the network that they used. */
+const Whereabouts = {
+  /** The address that they came from. */
+  ip: Schema.String,
+  /** The country to which its network was given, if that is known. They need not be there. */
+  country: Schema.NullOr(CountryCode),
+};
+
 /** That somebody signed in, or tried to. Tries that failed one after the other from the same place are one of them. */
 export const SignInEvent = Schema.Struct({
   id: ActivityId,
   /** The moment of the last of them, if there were several. */
   at: Schema.DateTimeUtc,
   device: Device,
-  /** The address that they came from. */
-  ip: Schema.String,
+  ...Whereabouts,
   outcome: Schema.TaggedUnion({
     /** They are in, with what they have shown, the first thing first. */
     Entered: { ways: Schema.Array(SignInWay) },
@@ -72,8 +92,7 @@ export type SignInEvent = typeof SignInEvent.Type;
 export const SessionView = Schema.Struct({
   id: SessionId,
   device: Device,
-  /** The address from which they signed in. */
-  ip: Schema.String,
+  ...Whereabouts,
   createdAt: Schema.DateTimeUtc,
   /** When it was last used, to a few minutes. */
   seenAt: Schema.DateTimeUtc,

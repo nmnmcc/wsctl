@@ -41,9 +41,9 @@ export interface Reads {
 const views = {
   overview: ["Customer"],
   holdings: ["CustomerProducts"],
-  billing: ["CustomerCredit", "CustomerPayMethods", "CustomerStatement", "CustomerTaxId"],
+  billing: ["CustomerBilling"],
   records: ["CustomerHistory", "CustomerMails", "CustomerNotes", "CustomerFiles"],
-  profile: ["CustomerProfile", "CustomerContacts", "CustomerData"],
+  profile: ["CustomerProfile", "CustomerContacts", "CustomerTaxId", "CustomerData"],
 } as const;
 type Tab = (typeof views)[keyof typeof views][number];
 
@@ -95,7 +95,7 @@ export const CustomerPage = <M, C extends View.Content<M, any>>(
               CustomerActions(h, {
                 props: {
                   ...Struct.pick(found, ["id", "owner", "status"]),
-                  isMain: current === "Customer" || current === "CustomerProducts",
+                  isMain: current === "Customer" || current === "CustomerProducts" || current === "CustomerBilling",
                 },
               }),
             ],

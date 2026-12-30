@@ -21,13 +21,13 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("A payment 
       const problems = listenTo(page);
       const main = page.locator("main");
       const front = page.locator("dialog[open]");
-      const methods = at(`/admin/customers/${id}/payment-methods`);
+      const methods = at(`/admin/customers/${id}/billing`);
       yield* asked(() => page.setViewportSize(wide));
 
       // As long as no provider keeps any, there is nothing to add.
       yield* asked(() => page.goto(methods, { waitUntil: "networkidle" }));
       yield* settled(page);
-      assert.strictEqual(yield* asked(() => main.getByRole("link", { name: "New payment method" }).count()), 0);
+      assert.strictEqual(yield* asked(() => main.getByRole("link", { name: "New: Payment method" }).count()), 0);
       yield* staff.connections.saveAccount({
         params: { kind: "gateway", name: "stripe" },
         payload: yield* given(AccountInput, {
@@ -44,7 +44,7 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("A payment 
 
       yield* asked(() => page.goto(methods, { waitUntil: "networkidle" }));
       yield* settled(page);
-      yield* asked(() => main.getByRole("link", { name: "New payment method" }).click());
+      yield* asked(() => main.getByRole("link", { name: "New: Payment method" }).click());
       yield* asked(() => front.getByRole("radio", { name: "Send link" }).waitFor());
       yield* asked(() => front.getByText("€61.00").waitFor());
       assert.deepStrictEqual(yield* obstacles(page), []);

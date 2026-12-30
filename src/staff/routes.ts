@@ -57,9 +57,9 @@ import {
   CustomerFileId,
   CustomerGroupId,
   CustomerId,
-  DataRequestId,
   CustomerNoteId,
   DailyRunId,
+  DataRequestId,
   DepartmentId,
   DispatchId,
   DisputeId,
@@ -74,8 +74,8 @@ import {
   FollowUpId,
   HookDeliveryId,
   HookId,
-  IncomingMailId,
   IdentityProviderId,
+  IncomingMailId,
   InvoiceId,
   MailAccountId,
   NetworkIssueId,
@@ -83,6 +83,7 @@ import {
   OrderId,
   OwnProjectStatusId,
   OwnTicketStatusId,
+  PayMethodId,
   PayoutId,
   PayoutRequestId,
   PictureId,
@@ -127,7 +128,7 @@ import { PanelName, AccountKind, GatewayName, ModuleName, RegistrarName } from "
 import { StaffNoteFilter } from "#domain/Notes";
 import { OrderState, StaffOrderFilter } from "#domain/Orders";
 import { TextArea, TextView } from "#domain/OwnWords";
-import { PayMethodsSearch, TransactionFilter } from "#domain/Payments";
+import { KeptOutcome, TransactionFilter } from "#domain/Payments";
 import { type Need, neededTo, OwnPermission, type Permission, PermissionArea } from "#domain/Permission";
 import { PictureFilter } from "#domain/Pictures";
 import { PriceChangeState, RepricedState } from "#domain/PriceChanges";
@@ -352,10 +353,17 @@ export const StaffRoute = Route.union({
     params: { id: CustomerId },
     search: { edit: editing(ContactId) },
   }),
-  CustomerCredit: Route.make("/admin/customers/:id/credit", {
+  /** The statement for some days, the payment methods, the credit with its changes, and what is agreed. */
+  CustomerBilling: Route.make("/admin/customers/:id/billing", {
     params: { id: CustomerId },
-    /** `form` is the change of the credit, while it is written. */
-    search: { ...CreditFilter.fields, form: Schema.optionalKey(Schema.Literal("credit")) },
+    search: {
+      ...SpanFilter.fields,
+      ...CreditFilter.fields,
+      /** What is written in front of the page: a change of the credit, a new payment method, or one that is there. */
+      form: Schema.optionalKey(Schema.Union([Schema.Literals(["credit", "method"]), PayMethodId])),
+      /** What came of a payment method that was given to a provider. */
+      kept: Schema.optionalKey(KeptOutcome),
+    },
   }),
   CustomerProducts: Route.make("/admin/customers/:id/products", {
     params: { id: CustomerId },
@@ -364,10 +372,6 @@ export const StaffRoute = Route.union({
       /** What is asked about what staff have chosen, before it is done. */
       form: Schema.optionalKey(HoldingsDeed),
     },
-  }),
-  CustomerStatement: Route.make("/admin/customers/:id/statement", {
-    params: { id: CustomerId },
-    search: SpanFilter.fields,
   }),
   /** What happened, all of it or one part. */
   CustomerHistory: Route.make("/admin/customers/:id/history", {
@@ -391,10 +395,6 @@ export const StaffRoute = Route.union({
   CustomerTaxId: Route.make("/admin/customers/:id/tax-id", {
     params: { id: CustomerId },
     search: TaxIdCheckFilter.fields,
-  }),
-  CustomerPayMethods: Route.make("/admin/customers/:id/payment-methods", {
-    params: { id: CustomerId },
-    search: PayMethodsSearch,
   }),
   CustomerMails: Route.make("/admin/customers/:id/mails", {
     params: { id: CustomerId },
@@ -1335,10 +1335,8 @@ export const needs: Readonly<Record<Tag, Need | ReadonlyArray<Permission> | "any
   EndCustomer: ["customers", "customers.close"],
   CustomerProfile: "customers",
   CustomerContacts: "customers",
-  CustomerCredit: ["customers", "billing"],
+  CustomerBilling: ["customers", "billing"],
   CustomerProducts: "services",
-  CustomerPayMethods: ["customers", "billing"],
-  CustomerStatement: ["customers", "billing"],
   CustomerHistory: "customers",
   CustomerNotes: "customers",
   CustomerFiles: "customers",
@@ -1569,15 +1567,13 @@ const isOfCustomer = Schema.is(
     "EndCustomer",
     "CustomerProfile",
     "CustomerContacts",
-    "CustomerCredit",
+    "CustomerBilling",
     "CustomerProducts",
-    "CustomerStatement",
     "CustomerHistory",
     "CustomerNotes",
     "CustomerFiles",
     "CustomerData",
     "CustomerTaxId",
-    "CustomerPayMethods",
     "CustomerMails",
     "CustomerMail",
     "Renewals",

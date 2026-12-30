@@ -24,7 +24,7 @@ import {
   visitor,
   wide,
 } from "./person.ts";
-import { at, affiliateOf, checkOut, fillCart, looks, send, services } from "./walk.ts";
+import { at, affiliateOf, checkOut, fillCart, firstOf, looks, send, services } from "./walk.ts";
 
 /** What a domain says and has to say that somebody has elsewhere. The installation has none, so it is played. */
 const elsewhere = [
@@ -396,7 +396,9 @@ layer(services, {
       const stranger = yield* opened(yield* visitor(browser, { baseURL: url, locale: "en-GB" }));
       const strangerProblems = listenTo(stranger);
       const card = stranger.locator("main .order-sum");
-      yield* asked(() => stranger.goto(at("/store/web-hosting/trial")));
+      // Another website has led them here.
+      const referer = "https://www.example.org/hosts?of=2026";
+      yield* asked(() => stranger.goto(at("/store/web-hosting/trial"), { referer }));
       yield* asked(() => stranger.locator("main [name='configuration.domain.name']").fill("www"));
       yield* asked(() => card.getByText("Address not available").waitFor());
       yield* asked(() => stranger.locator("main [name='configuration.domain.name']").fill("Camille"));
@@ -411,6 +413,15 @@ layer(services, {
         "**/orders/*",
       );
       yield* asked(() => stranger.getByText("camille.tokyo1.example.net").first().waitFor());
+
+      const office = yield* visitor(browser, { baseURL: url, locale: "en" });
+      yield* signIn(office, url, "staff", staffEmail);
+      const { id } = yield* firstOf(office, "customers?search=moreau@example.com");
+      const desk = yield* opened(office);
+      yield* asked(() => desk.goto(at(`/admin/customers/${id}`)));
+      const registration = desk.locator("section", { has: desk.getByRole("heading", { name: "Registration" }) });
+      yield* asked(() => registration.getByText("Email code").waitFor());
+      yield* asked(() => registration.getByText("www.example.org", { exact: true }).waitFor());
 
       const context = yield* visitor(browser, { baseURL: url, locale: "en" });
       yield* signIn(context, url, "customer", lena);

@@ -232,11 +232,19 @@ export const customers: StaffTexts["customers"] = {
     unchecked: "未確認",
     atOnce: "すぐに",
     aDayLater: "24 時間後",
+    endsAt: "終了日時（最短）",
     keepMail: "維持用リンク付きのメール",
     signOuts: "ログアウトされるセッション",
     passwordChanged: "パスワード変更日時",
     signOutAll: "すべてログアウトする",
     signOutQuestion: (name: string) => `${name} 様をすべてログアウトする`,
+  },
+  origin: {
+    title: "登録情報",
+    country: "国",
+    way: "登録方法",
+    from: "参照元",
+    by: "作成者",
   },
   people: {
     search: "名前またはメールアドレス",
@@ -413,6 +421,7 @@ export const customers: StaffTexts["customers"] = {
     next: "次回の確認",
   },
   payMethods: {
+    title: "お支払い方法",
     empty: "お支払い方法なし",
     entry: "入力方法",
     byLink: "リンクを送信",
@@ -420,6 +429,8 @@ export const customers: StaffTexts["customers"] = {
     lasting: "有効期間",
     charged: "すぐに決済",
     first: "既定のお支払い方法",
+    isFirst: "既定",
+    makeFirst: "既定に設定",
     automatic: "自動決済",
     sent: "リンクを送信しました",
     open: (address: string, day: string) => `${address} にリンクを送信済み、${day} まで有効`,
@@ -427,7 +438,9 @@ export const customers: StaffTexts["customers"] = {
     withdrawn: "リンクを取り消しました",
   },
   credit: {
+    title: "残高",
     change: "残高を調整する",
+    unchanged: "変動なし",
     kind: "種類",
     kinds: { Given: "追加", Taken: "差し引き", Invoiced: "請求" },
     amount: "金額",
@@ -445,8 +458,9 @@ export const customers: StaffTexts["customers"] = {
     by: "変更したスタッフ",
   },
   statement: {
-    download: "ダウンロード（PDF）",
-    send: "メールで送信",
+    title: "取引明細",
+    download: "PDF をダウンロード",
+    send: "送信",
     sent: "送信済み",
     open: "取引明細を送信",
   },
@@ -491,6 +505,7 @@ export const customers: StaffTexts["customers"] = {
   },
   totals: {
     title: "集計",
+    invoices: ({ text }: Count) => `${text} 件`,
     standing: {
       paid: "支払い済み",
       open: "未払い（期限前）",

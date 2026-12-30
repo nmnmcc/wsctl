@@ -48,7 +48,7 @@ import { AccountEnding, PayoutSource } from "./Payouts.ts";
 import { DeliveryState } from "./Peppol.ts";
 import { Need } from "./Permission.ts";
 import { Rate } from "./Rate.ts";
-import { Device } from "./Sessions.ts";
+import { Device, SignUp } from "./Sessions.ts";
 import { BackupTime } from "./SiteBackups.ts";
 import { Span } from "./Spans.ts";
 import { StatementRhythm } from "./Statements.ts";
@@ -604,7 +604,8 @@ export const Activity = Schema.TaggedUnion({
   /** A campaign begins, rests, goes on or ends. */
   CampaignMoved: { name: Text, status: CampaignStatus },
 
-  AccountCreated: {},
+  /** With how somebody has signed up, if they were new. */
+  AccountCreated: { signUp: Schema.optionalKey(SignUp) },
   /** Its unpaid invoices and pending orders were cancelled. */
   AccountClosed: {},
   /** Staff have said when it closes and when its customer is erased. What goes on in it by itself has got an end by that. */

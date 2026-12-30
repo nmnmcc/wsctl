@@ -3,9 +3,11 @@ import { Array } from "effect";
 import type { ProjectChange, TicketChange } from "#domain/Activity";
 import type { DailyTask } from "#domain/DailyWork";
 import { endonyms } from "#domain/Language";
+import type { SignUp } from "#domain/Sessions";
 import type { ContactPermission, ServerCheck, SignInNotice, SignInWay } from "#domain/Vocabulary";
 import { outlineOf } from "#domain/Zone";
 
+import { firstWay } from "../../FirstWays.ts";
 import type { Format } from "../../Format.ts";
 import { listed } from "../../Listed.ts";
 import type { Messages } from "../../Messages.ts";
@@ -211,6 +213,12 @@ const asked = ({ list }: Format, checks: ReadonlyArray<ServerCheck>): string =>
 /** With what somebody signed in, if that is known. */
 const signedInWith = ({ list }: Format, ways: ReadonlyArray<SignInWay>): string =>
   Array.isReadonlyArrayEmpty(ways) ? "" : ` (${list(Array.map(ways, (way) => vocabulary.signInWay[way]))})`;
+
+/** With what somebody signed up, and which website had led them here. */
+const signedUpWith = ({ host }: Format, { from, way }: SignUp): string => {
+  const name = firstWay(way, vocabulary.signInWay);
+  return from === null ? name : `${name}, via ${host(from)}`;
+};
 
 /** What somebody has mails about that concerns how they sign in. */
 const noticed = ({ list }: Format, notices: ReadonlyArray<SignInNotice>): string =>
@@ -635,7 +643,8 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   TicketsClaimed: ({ tickets }) => `Reprise dans le compte des demandes antérieures : ${format.list(tickets)}`,
   TicketClosed: ({ ticket }) => `Fermeture de la demande ${ticket}`,
   TicketReopened: ({ ticket }) => `Réouverture de la demande ${ticket}`,
-  AccountCreated: () => "Création du compte",
+  AccountCreated: ({ signUp }) =>
+    signUp === undefined ? "Création du compte" : `Création du compte (${signedUpWith(format, signUp)})`,
   AccountClosed: () => "Fermeture du compte",
   ClosurePlanned: ({ closesOn, erasesOn }) =>
     erasesOn === null

@@ -360,13 +360,6 @@ export const KeepingWishes = Schema.Struct({
 });
 export type KeepingWishes = typeof KeepingWishes.Type;
 
-/** What the page of the kept payment methods shows staff: one in a form, the form for a new one, or what came of one. */
-export const PayMethodsSearch = {
-  edit: Schema.optionalKey(PayMethodId),
-  form: Schema.optionalKey(Schema.Literal("add")),
-  kept: Schema.optionalKey(KeptOutcome),
-};
-
 /** What became of a payment or a refund that was asked for. If it is not booked yet, the processor will tell later. */
 export const Outcome = Schema.Struct({ isBooked: Schema.Boolean });
 

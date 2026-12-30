@@ -20,6 +20,7 @@ import { ChargeDay } from "./Payments.ts";
 import { Phone, reachable } from "./Phone.ts";
 import { Share } from "./Rate.ts";
 import { CustomerName, GroupName, InvoiceName } from "./Reference.ts";
+import { SignUp } from "./Sessions.ts";
 import { some } from "./Several.ts";
 import { TaxIdState } from "./TaxId.ts";
 import { GroupTerm, GroupTerms, Term, Terms } from "./Terms.ts";
@@ -229,6 +230,8 @@ export const CustomerView = Schema.Struct({
     id: UserId,
     name: Schema.String,
     email: Email,
+    /** Whether they have shown that the address is theirs. */
+    isVerified: Schema.Boolean,
     /** Whether they show more than the password to sign in. */
     isTwoStep: Schema.Boolean,
     /** When they last signed in, to whichever account. */
@@ -704,3 +707,18 @@ export const GroupView = Schema.Struct({
   createdAt: Schema.DateTimeUtc,
 });
 export type GroupView = typeof GroupView.Type;
+
+/** How the account of a customer came to be. */
+export const AccountOrigin = Schema.TaggedUnion({
+  /** Somebody has made it for themselves. */
+  SignedUp: {
+    /** Nothing for somebody who was signed in already, with another account. */
+    signUp: Schema.NullOr(SignUp),
+    ip: Schema.String,
+    /** The country to which the network of the address was given, if that is known. */
+    country: Schema.NullOr(CountryCode),
+  },
+  /** Staff have made it, whose name is still known. */
+  Added: { by: Schema.String },
+});
+export type AccountOrigin = typeof AccountOrigin.Type;

@@ -238,11 +238,19 @@ export const customers: StaffTexts["customers"] = {
     unchecked: "Non vérifiée",
     atOnce: "Immédiatement",
     aDayLater: "24 heures plus tard",
+    endsAt: "Prend fin au plus tôt",
     keepMail: "E-mail avec un lien pour la conserver",
     signOuts: "Sessions fermées",
     passwordChanged: "Mot de passe modifié",
     signOutAll: "Déconnecter partout",
     signOutQuestion: (name: string) => `Déconnecter ${name} partout`,
+  },
+  origin: {
+    title: "Inscription",
+    country: "Pays",
+    way: "Inscription avec",
+    from: "Provenance",
+    by: "Créé par",
   },
   people: {
     search: "Nom ou adresse e-mail",
@@ -419,6 +427,7 @@ export const customers: StaffTexts["customers"] = {
     next: "Prochaine vérification",
   },
   payMethods: {
+    title: "Moyens de paiement",
     empty: "Aucun moyen de paiement",
     entry: "Saisie",
     byLink: "Envoyer un lien",
@@ -426,6 +435,8 @@ export const customers: StaffTexts["customers"] = {
     lasting: "Validité",
     charged: "Prélever immédiatement",
     first: "Moyen de paiement par défaut",
+    isFirst: "Par défaut",
+    makeFirst: "Définir par défaut",
     automatic: "Prélèvement automatique",
     sent: "Lien envoyé",
     open: (address: string, day: string) => `Lien envoyé à ${address}, valable jusqu’au ${day}`,
@@ -433,7 +444,9 @@ export const customers: StaffTexts["customers"] = {
     withdrawn: "Lien annulé",
   },
   credit: {
+    title: "Crédit",
     change: "Ajuster le crédit",
+    unchanged: "Aucun mouvement",
     kind: "Type",
     kinds: { Given: "Ajouter", Taken: "Retirer", Invoiced: "Facturer" },
     amount: "Montant",
@@ -451,8 +464,9 @@ export const customers: StaffTexts["customers"] = {
     by: "Modifié par",
   },
   statement: {
-    download: "Télécharger (PDF)",
-    send: "Envoyer par e-mail",
+    title: "Relevé de compte",
+    download: "Télécharger le PDF",
+    send: "Envoyer",
     sent: "Envoyé",
     open: "Envoyer un relevé",
   },
@@ -498,6 +512,8 @@ export const customers: StaffTexts["customers"] = {
   },
   totals: {
     title: "Totaux",
+    invoices: (n: Count) =>
+      plural(n, { one: `${n.text} facture`, many: `${n.text} de factures`, other: `${n.text} factures` }),
     standing: {
       paid: "Payées",
       open: "Impayées, non échues",

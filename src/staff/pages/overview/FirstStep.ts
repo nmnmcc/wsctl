@@ -5,6 +5,7 @@ import { Html } from "effect/ui/html";
 
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
+import { Head } from "#components/Record";
 import { Words } from "#components/Words";
 import { RequiredStep, stepsLeft } from "#domain/Health";
 import { MailAccountId } from "#domain/Ids";
@@ -17,7 +18,7 @@ import { GetFirstSteps } from "./Counts.ts";
 import { MailStep } from "./MailStep.ts";
 import { PaymentStep } from "./PaymentStep.ts";
 import { ProductStep } from "./ProductStep.ts";
-import { StepList } from "./StepList.ts";
+import { needed, StepList } from "./StepList.ts";
 
 const { FirstStep: one, FirstSteps: all, MailAccount: account } = Router.navigable(StaffRoute);
 
@@ -43,7 +44,7 @@ export const FirstStep = Html.component({
       Waits: ($, { id }) => $.run(account.push({ params: { id } }).pipe(Command.asNoop)),
     },
     view: (h) => {
-      const { texts, words } = h.reads;
+      const { texts, visit, words } = h.reads;
       const { step } = h.props.route.params;
       const title = texts.health.first.step[step];
       return Page(h, {
@@ -56,6 +57,11 @@ export const FirstStep = Html.component({
                 // What was just done may not have come back from the server yet.
                 next: Option.getOrNull(Array.findFirst(stepsLeft(steps), (left) => left !== step)),
               });
+            if (!visit.may(needed[step])) {
+              return h.section
+                .class("stack stack-l")
+                .children(Head(h, { title: slots.title }), h.div.class("stepwise").children(slots.steps));
+            }
             return h.section.children(
               {
                 company: () => CompanyStep(h, { key: step, slots, onEmit: { Did } }),

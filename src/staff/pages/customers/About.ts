@@ -6,7 +6,7 @@ import { Html } from "effect/ui/html";
 import { Copyable } from "#components/Copyable";
 import { keptFactsWith } from "#components/CustomFields";
 import * as Revealed from "#components/Revealed";
-import { Facts } from "#components/Show";
+import { Breaking, Facts, Status } from "#components/Show";
 import { Words } from "#components/Words";
 import { CustomerView } from "#domain/Accounts";
 import { FieldKey } from "#domain/CustomFields";
@@ -45,10 +45,17 @@ export const AboutCustomer = Html.component({
     view: (h) => {
       const { texts, words } = h.reads;
       const { format, messages } = words;
-      const { fields: labels } = texts.customers;
+      const { fields: labels, people } = texts.customers;
       const { customer } = h.props;
-      const { address, fields, id, postal, taxId, taxIdState, unwanted } = customer;
+      const { address, fields, id, owner, postal, taxId, taxIdState, unwanted } = customer;
       return Facts(h, [
+        [
+          people.owner,
+          h.div(
+            Breaking(h, owner.email),
+            owner.isVerified ? Status(h, "good", people.verified) : Status(h, "warn", people.unverified),
+          ),
+        ],
         [labels.reading, customer.reading],
         [
           labels.company,

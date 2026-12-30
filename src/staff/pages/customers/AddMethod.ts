@@ -50,7 +50,7 @@ const LinkForm = Form.about("MethodLinkForm", CustomerId, {
   }),
   command: SendMethodLink,
   args: (payload, id) => ({ params: { id }, payload }),
-  backTo: (id) => StaffRoute.CustomerPayMethods.href({ params: { id } }),
+  backTo: (id) => StaffRoute.CustomerBilling.href({ params: { id } }),
 });
 
 /** Asks for one in a mail, and says what is charged to it. */
@@ -147,7 +147,7 @@ const AskByLink = Html.component({
                   }),
                 })),
               ]),
-              fields.finish(own.byLink, StaffRoute.CustomerPayMethods.href({ params: { id } })),
+              fields.finish(own.byLink, StaffRoute.CustomerBilling.href({ params: { id } })),
             );
           },
         }),

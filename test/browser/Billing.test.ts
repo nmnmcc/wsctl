@@ -550,7 +550,7 @@ layer(services, {
       // Staff can tell why his credit pays no invoice.
       const theirs = yield* opened(yield* Office);
       const facts = theirs.locator("main .facts").filter({ hasText: /Use credit for new invoices\s*No/u });
-      yield* asked(() => theirs.goto(at(`/admin/customers/${params.id}/credit`), { waitUntil: "networkidle" }));
+      yield* asked(() => theirs.goto(at(`/admin/customers/${params.id}/billing`), { waitUntil: "networkidle" }));
       yield* asked(() => facts.waitFor());
     }).pipe(Effect.scoped),
   );

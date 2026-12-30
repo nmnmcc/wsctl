@@ -145,8 +145,8 @@ In **Customers → People** staff see everyone who can sign in: which accounts t
 whether two-step sign-in is on, whether their address is confirmed, and when and from where they last signed in. The list has
 [views](operating.md#saved-views) of those without two-step sign-in, those whose address is not confirmed, those who get into no
 open account, and those whose last try to sign in within 30 days was refused. The page of each has what they may do in these accounts and when they were last in
-them, the last times that they signed in or tried to, with the IP address and the device, and all places where they are
-signed in now. Tries that failed one after the other from the same place are one line. There staff also sign them out, in one
+them, the last times that they signed in or tried to, with the IP address, the [country of its network](#who-was-turned-away) and the device, and
+all places where they are signed in now. Tries that failed one after the other from the same place are one line. There staff also sign them out, in one
 place or everywhere, send links for a new password and take two-step sign-in away from whoever
 [has lost what it asks for](#a-second-step-that-is-lost). Somebody who is in no account can be deleted there or delete
 themselves, and is forgotten anyway after 90 days.
@@ -168,6 +168,12 @@ either. Nobody chooses a password there. The browser with which they ordered is 
 a [code from a mail](#signing-in), and can choose a password in **Sign-in and security**, once the address is confirmed.
 Only where you **require a confirmed email address** does the account come before the order. If the address has an account
 already, the page asks them to sign in, and the order goes on with what they had filled in.
+
+**Registration** on the page of a customer says how the account came to be: the IP address and the [country of its
+network](#who-was-turned-away), with what they have signed in since, and which other website had led them to you, or who of the staff has
+made it. A browser says that website only if the site lets it, and only its name is kept, not the page. The browser keeps nothing
+for it, so it is known of whoever makes the account in the same visit. It is part of the entry in the activity log and goes with
+it, at the age that you say under **Settings → Data retention**.
 
 In the [block list](#block-list) you turn away addresses of providers that only give out throwaway mailboxes, with
 everything below those domains. It holds for new accounts, for somebody new who follows an invitation, and for another address
@@ -1142,7 +1148,7 @@ If you find a hole in wsctl, please tell the maintainers before you tell everyon
 
 wsctl stores of a person who signs in: name, address, language, and when and from which IP address they last did. It
 stores of a customer: name, company, addresses, phone number and tax number; what your [custom fields](fields.md) ask; what they
-ordered, paid and wrote; the
+ordered, paid and wrote; which website had led them to you when they [signed up](#who-can-make-an-account); the
 mails that they got; what they did, with the time and the IP address; and for domains the data of the registrant.
 
 Some of it goes to others, because it has to: to the registrar (the registrant of a domain), to the payment provider (the

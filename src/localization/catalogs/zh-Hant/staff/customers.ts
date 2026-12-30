@@ -231,11 +231,19 @@ export const customers: StaffTexts["customers"] = {
     unchecked: "未核對",
     atOnce: "立即",
     aDayLater: "24 小時後",
+    endsAt: "最早失效時間",
     keepMail: "郵件，含保留連結",
     signOuts: "登出工作階段",
     passwordChanged: "密碼變更時間",
     signOutAll: "登出全部工作階段",
     signOutQuestion: (name: string) => `登出 ${name} 的全部工作階段`,
+  },
+  origin: {
+    title: "註冊資訊",
+    country: "國家／地區",
+    way: "註冊方式",
+    from: "來源",
+    by: "建立者",
   },
   people: {
     search: "姓名或電子郵件地址",
@@ -411,6 +419,7 @@ export const customers: StaffTexts["customers"] = {
     next: "下次核對",
   },
   payMethods: {
+    title: "付款方式",
     empty: "沒有付款方式",
     entry: "填寫方式",
     byLink: "寄送連結",
@@ -418,6 +427,8 @@ export const customers: StaffTexts["customers"] = {
     lasting: "有效期限",
     charged: "立即扣款",
     first: "設為預設",
+    isFirst: "預設",
+    makeFirst: "設為預設",
     automatic: "自動扣款",
     sent: "連結已寄送",
     open: (address: string, day: string) => `連結已寄送至 ${address}，有效期限至 ${day}`,
@@ -425,7 +436,9 @@ export const customers: StaffTexts["customers"] = {
     withdrawn: "連結已撤銷",
   },
   credit: {
+    title: "餘額",
     change: "調整餘額",
+    unchanged: "沒有變動",
     kind: "類型",
     kinds: { Given: "增加", Taken: "扣除", Invoiced: "預付帳單" },
     amount: "金額",
@@ -443,8 +456,9 @@ export const customers: StaffTexts["customers"] = {
     by: "操作人員",
   },
   statement: {
-    download: "下載（PDF）",
-    send: "以郵件寄送",
+    title: "對帳單",
+    download: "下載 PDF",
+    send: "傳送",
     sent: "已寄出",
     open: "寄送對帳單",
   },
@@ -489,6 +503,7 @@ export const customers: StaffTexts["customers"] = {
   },
   totals: {
     title: "彙總",
+    invoices: ({ text }: Count) => `${text} 張`,
     standing: {
       paid: "已付",
       open: "未付（未到期）",

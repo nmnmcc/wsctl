@@ -54,6 +54,7 @@ import type { FieldKey } from "#domain/CustomFields";
 import type { CustomerGroupId, CustomerId, UserId } from "#domain/Ids";
 import type { Language } from "#domain/Language";
 import { size } from "#domain/Page";
+import type { FirstWay, SignUp } from "#domain/Sessions";
 import type { Settings } from "#domain/Settings";
 import { GroupTerm, Term, type TermCounts, Terms, type TermsChange } from "#domain/Terms";
 import type { CountryCode, CurrencyCode, Email } from "#domain/Text";
@@ -69,6 +70,7 @@ import {
 } from "#domain/Vocabulary";
 
 import { Actor, asThemselves, columns } from "./Actor.ts";
+import { Arrival } from "./Arrivals.ts";
 import * as Blocks from "./Blocks.ts";
 import { dayIn } from "./Books.ts";
 import * as Credentials from "./Credentials.ts";
@@ -137,6 +139,7 @@ const noteConsent = Effect.fnUntraced(function* (
 const insert = Effect.fnUntraced(function* (
   { answers = {}, ...values }: NewCustomer & { readonly ownerId: UserId },
   asking: CustomFields.Asking,
+  signUp?: SignUp,
 ) {
   const writer = yield* Writer;
   const address = yield* verifyPlace(values.address);
@@ -150,7 +153,7 @@ const insert = Effect.fnUntraced(function* (
     ),
   );
   yield* CustomFields.answer({ _tag: "Customer", customerId: id }, answers, asking);
-  yield* audit({ _tag: "AccountCreated" }, id);
+  yield* audit({ _tag: "AccountCreated", ...(signUp === undefined ? {} : { signUp }) }, id);
   yield* noteConsent(id, values.marketing, "none", values.language);
   yield* TaxIds.order({ id, taxId: values.taxId ?? "", confirmedTaxId: null });
   return id;
@@ -187,6 +190,7 @@ const requireComplete = (told: Parameters<typeof isComplete>[0], required: Param
 export const welcome = Effect.fn("Accounts.welcome")(function* (
   { cart, ...values }: Introduction,
   login: Pick<Users.Values, "id" | "passwordHash" | "verifiedAt">,
+  signUp: SignUp,
 ) {
   const { ip } = columns(yield* Actor);
   const { settings } = yield* Office;
@@ -195,7 +199,7 @@ export const welcome = Effect.fn("Accounts.welcome")(function* (
   yield* requireComplete(values, settings.requiredFields);
   yield* requireOffered(values.language);
   const person = yield* Users.add({ ...Struct.pick(values, ["email", "language", "name"]), ...login });
-  const id = yield* insert({ ...values, ownerId: person.id }, "first").pipe(asThemselves(person, ip));
+  const id = yield* insert({ ...values, ownerId: person.id }, "first", signUp).pipe(asThemselves(person, ip));
   if (Predicate.isNullish(login.verifiedAt)) {
     // One mail says both, that there is an account and that the address is to be confirmed. They are greeted once it is.
     const hasPassword = Predicate.isNotNullish(login.passwordHash);
@@ -223,7 +227,9 @@ export const register = Effect.fn("Accounts.register")(function* (
     Effect.gen(function* () {
       const { now: verifiedAt } = yield* Office;
       yield* SignIns.take(token, "new_account");
-      const { person } = yield* welcome({ ...values, email }, { id, passwordHash, verifiedAt });
+      const { from } = yield* Arrival;
+      const way: FirstWay = passwordHash === null ? { _tag: "Passkey" } : { _tag: "Password" };
+      const { person } = yield* welcome({ ...values, email }, { id, passwordHash, verifiedAt }, { way, from });
       const codes = yield* FirstKeys.keep(person, key);
       return { codes, token: yield* Sessions.begin(person, ["mail"]) };
     }),
@@ -509,7 +515,7 @@ export const staffView = Effect.gen(function* () {
   const owner = yield* known(
     read.query.users.findFirst({
       where: { id: ownerId },
-      columns: { id: true, name: true, email: true, totpSecret: true, lastLoginAt: true },
+      columns: { id: true, name: true, email: true, totpSecret: true, lastLoginAt: true, verifiedAt: true },
       with: { passkeys: { columns: { id: true } } },
     }),
   );
@@ -550,7 +556,11 @@ export const staffView = Effect.gen(function* () {
           },
         }
       : {}),
-    owner: { ...Struct.pick(owner, ["id", "name", "email", "lastLoginAt"]), isTwoStep: isTwoStep(owner) },
+    owner: {
+      ...Struct.pick(owner, ["id", "name", "email", "lastLoginAt"]),
+      isVerified: Predicate.isNotNull(owner.verifiedAt),
+      isTwoStep: isTwoStep(owner),
+    },
     group,
     terms: Struct.pick(customer, Term.literals),
     payer: Predicate.isNull(payerId)

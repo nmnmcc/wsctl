@@ -238,11 +238,19 @@ export const customers: StaffTexts["customers"] = {
     unchecked: "Não verificada",
     atOnce: "Imediatamente",
     aDayLater: "24 horas depois",
+    endsAt: "Termina, no mínimo, em",
     keepMail: "E-mail com link para manter",
     signOuts: "Sessões encerradas",
     passwordChanged: "Senha alterada",
     signOutAll: "Sair de todos os dispositivos",
     signOutQuestion: (name: string) => `Encerrar todas as sessões de ${name}`,
+  },
+  origin: {
+    title: "Cadastro",
+    country: "País",
+    way: "Cadastro com",
+    from: "Origem",
+    by: "Criada por",
   },
   people: {
     search: "Nome ou e-mail",
@@ -419,6 +427,7 @@ export const customers: StaffTexts["customers"] = {
     next: "Próxima verificação",
   },
   payMethods: {
+    title: "Formas de pagamento",
     empty: "Nenhuma forma de pagamento",
     entry: "Preenchimento",
     byLink: "Enviar link",
@@ -426,6 +435,8 @@ export const customers: StaffTexts["customers"] = {
     lasting: "Validade",
     charged: "Cobrar imediatamente",
     first: "Forma de pagamento padrão",
+    isFirst: "Padrão",
+    makeFirst: "Definir como padrão",
     automatic: "Cobrança automática",
     sent: "Link enviado",
     open: (address: string, day: string) => `Link enviado a ${address}, válido até ${day}`,
@@ -433,7 +444,9 @@ export const customers: StaffTexts["customers"] = {
     withdrawn: "Link cancelado",
   },
   credit: {
+    title: "Crédito",
     change: "Ajustar crédito",
+    unchanged: "Nenhuma movimentação",
     kind: "Tipo",
     kinds: { Given: "Adicionar", Taken: "Retirar", Invoiced: "Faturar" },
     amount: "Valor",
@@ -451,8 +464,9 @@ export const customers: StaffTexts["customers"] = {
     by: "Alterado por",
   },
   statement: {
-    download: "Baixar (PDF)",
-    send: "Enviar por e-mail",
+    title: "Extrato",
+    download: "Baixar PDF",
+    send: "Enviar",
     sent: "Enviado",
     open: "Enviar extrato",
   },
@@ -497,6 +511,8 @@ export const customers: StaffTexts["customers"] = {
   },
   totals: {
     title: "Totais",
+    invoices: (n: Count) =>
+      plural(n, { one: `${n.text} fatura`, many: `${n.text} de faturas`, other: `${n.text} faturas` }),
     standing: {
       paid: "Pagas",
       open: "Em aberto, não vencidas",

@@ -186,6 +186,10 @@ const samples: Readonly<Record<string, ReadonlyArray<Schema.Json>>> = {
   server: ["One"],
   sessions: [1, 3],
   service: ["example.org"],
+  signUp: [
+    { way: { _tag: "Service", name: "Example ID" }, from: "example.org" },
+    { way: { _tag: "Passkey" }, from: null },
+  ],
   shared: [true, false],
   size: [52_428_800],
   source: ["old-system"],

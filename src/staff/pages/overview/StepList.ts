@@ -7,45 +7,58 @@ import { type Mood, Recent, Status } from "#components/Show";
 import { Rows } from "#components/Table";
 import type { Wording } from "#components/Words";
 import { Holding, isRequired, type RequiredStep, type Step, type StepState, stepsLeft } from "#domain/Health";
+import type { Need } from "#domain/Permission";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 import { moduleName } from "#localization/Cells";
 
 import { connectionsOf } from "../../Links.ts";
 import { StaffRoute } from "../../routes.ts";
 
+/** What it takes to do a step that has a page here. Without that there is nothing on the page but how far all of them are. */
+export const needed: Readonly<Record<RequiredStep, Need>> = {
+  company: "settings.change",
+  mail: "all",
+  payment: "settings.change",
+  product: "catalog.change",
+};
+
 interface Place {
   /** The page that has what comes of the step. Whoever may not open it has nothing to do in the step either. */
   readonly tag: StaffRoute["_tag"];
-  /** Where the step is done, or, once it is, where there is what came of it. */
-  readonly href: (isDone: boolean) => string;
+  /** Where the step is done. */
+  readonly work: () => string;
+  /** Where there is what came of it, if that is another page. */
+  readonly result?: () => string;
 }
 
 /** The page on which a step is done that nobody can do without. */
-const here = (step: RequiredStep) => StaffRoute.FirstStep.href({ params: { step } });
+const here = (step: RequiredStep) => () => StaffRoute.FirstStep.href({ params: { step } });
 
 const places: Readonly<Record<Step, Place>> = {
-  company: { tag: "Settings", href: () => here("company") },
-  mail: { tag: "Connections", href: () => here("mail") },
-  payment: { tag: "Connections", href: () => here("payment") },
-  product: { tag: "Products", href: (isDone) => (isDone ? StaffRoute.Products.href() : here("product")) },
-  server: { tag: "Servers", href: (isDone) => (isDone ? StaffRoute.Servers : StaffRoute.NewServer).href() },
+  company: { tag: "Settings", work: here("company") },
+  mail: { tag: "Connections", work: here("mail") },
+  payment: { tag: "Connections", work: here("payment") },
+  product: { tag: "Products", work: here("product"), result: () => StaffRoute.Products.href() },
+  server: { tag: "Servers", work: () => StaffRoute.NewServer.href(), result: () => StaffRoute.Servers.href() },
   registrar: {
     tag: "Connections",
-    href: (isDone) =>
-      isDone ? connectionsOf("registrar") : StaffRoute.NewConnection.href({ search: { kind: "registrar" } }),
+    work: () => StaffRoute.NewConnection.href({ search: { kind: "registrar" } }),
+    result: () => connectionsOf("registrar"),
   },
-  extensions: { tag: "Extensions", href: () => StaffRoute.Extensions.href() },
-  currencies: { tag: "Currencies", href: () => StaffRoute.Currencies.href() },
-  colleagues: { tag: "Admins", href: () => StaffRoute.Admins.href() },
-  security: { tag: "Security", href: () => StaffRoute.Security.href() },
+  extensions: { tag: "Extensions", work: () => StaffRoute.Extensions.href() },
+  currencies: { tag: "Currencies", work: () => StaffRoute.Currencies.href() },
+  colleagues: { tag: "Admins", work: () => StaffRoute.Admins.href() },
+  security: { tag: "Security", work: () => StaffRoute.Security.href() },
   backups: {
     tag: "Backups",
-    href: (isDone) => StaffRoute.Backups.href(isDone ? {} : { search: { do: "settings" } }),
+    work: () => StaffRoute.Backups.href({ search: { do: "settings" } }),
+    result: () => StaffRoute.Backups.href(),
   },
 };
 
 /** Whoever may open a page. */
 interface Seeing {
+  readonly may: (needed: Need) => boolean;
   readonly sees: (tag: StaffRoute["_tag"]) => boolean;
   readonly opens: (address: string) => boolean;
 }
@@ -56,11 +69,12 @@ interface Reads {
   readonly words: Wording;
 }
 
-/** Where a step leads whoever looks, if they may go there. */
+/** Where a step leads whoever looks, if they may go there and there is something for them. */
 const wayTo = ({ visit }: Reads, { isDone, step }: StepState): string | undefined => {
-  const { href, tag } = places[step];
-  const address = href(isDone);
-  return visit.sees(tag) && visit.opens(address) ? address : undefined;
+  const { result, tag, work } = places[step];
+  const way = isDone && result !== undefined ? result : isRequired(step) && !visit.may(needed[step]) ? undefined : work;
+  const address = way?.();
+  return address !== undefined && visit.sees(tag) && visit.opens(address) ? address : undefined;
 };
 
 const heldText = ({ texts, words: { format, naming } }: Reads, holding: Holding): string =>

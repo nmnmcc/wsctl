@@ -1003,7 +1003,7 @@ and staff decide for each invoice. Customers can turn this on or off for their a
 that of their payment methods, and what they choose there counts from then on, whatever the setting is. A customer who
 pays can use the credit and pay the rest in another way in one step. Credit cannot buy credit.
 
-The page of the customer lists each change with what it was for, its invoice, and the credit after it. The list can be
+**Credit** under **Billing** on the page of the customer lists each change with what it was for and its invoice. The list can be
 searched, narrowed down to a kind or a year, and kept as a file for a spreadsheet. Above it stand the credit, and what was
 added, used and earned as commission in this year.
 
@@ -1018,7 +1018,7 @@ refused.
 
 #### Adjusting credit
 
-**Adjust credit** is on the list of all customers' credit and on the credit page of a customer. It has three kinds:
+**Adjust credit** is on the list of all customers' credit and under **Billing** on the page of a customer. It has three kinds:
 
 - **Add** gives an amount, with whether it is compensation, goodwill, a promotion or a correction. That word is for your
   staff. The reason that you write is what the customer reads.
@@ -1075,7 +1075,7 @@ There, a payment method gets a name of its own and an address for its bills, if 
 of a card can be changed after the bank has sent a new one; Stripe learns both. When the bank tells Stripe of a new end
 or number by itself, wsctl takes it over. A bank account has no end.
 
-Customers put them in the order in which they are charged, and staff can do the same on the page of the customer. Whether
+Customers put them in the order in which they are charged, and with **Set as default** staff put one first. Whether
 customers can also remove one is **Deletion of saved payment methods by customers** in **Settings → Invoices**. If it is off,
 only staff can, so that renewals are charged as agreed. Before one is removed, the customer sees what it would have paid and
 what is charged instead. Removing one here removes it at the provider as well. wsctl charges the first one:
@@ -1102,8 +1102,8 @@ Customers decide on the same page how that goes for their account:
   that changes.
 - **After a decline, charge the next one**: without it, only the first one is charged.
 
-Below that are the coming charges, and every charge that was made or declined. Staff read what a customer has chosen in **Payment
-methods** and in **Credit** on the page of the customer, such as when somebody asks why their credit was not used.
+Below that are the coming charges, and every charge that was made or declined. Staff read what a customer has chosen below
+the payment methods on the page of the customer, such as when somebody asks why their credit was not used.
 
 Customers can move the next charge of an invoice to a later day, from the menu of its page. **Postponement of charges by customers** in **Settings → Invoices** says how many days after the one on which the invoice is due that can be, seven at
 first; if it is empty, customers cannot move any. They never get as far as a day on which a late fee is added, or something is
@@ -1787,8 +1787,8 @@ Who sees disputes, who answers them and who gives them up are three permissions 
 
 A statement shows what a customer owed when a period began, every change in it with what it was for or how it was paid and what they owed after it, and what they
 owe at its end. What is negative, they have in credit. Customers find it as **Statement** beside their invoices, for the
-last twelve months or for the days that they choose, and keep it as a PDF or as a CSV file. Staff find it on the page of the customer, where **Send by email** sends it to the customer with the PDF
-in their language.
+last twelve months or for the days that they choose, and keep it as a PDF or as a CSV file. Staff find it under **Billing** on the page of the customer, where **Send** mails it to the
+customer with the PDF in their language.
 
 With **Regular statements** customers get the statement by themselves, for each month or for each quarter of a year: the daily
 work mails it with the PDF on the first day after that. The page names the day of the next one. A month or quarter in which
@@ -1811,9 +1811,13 @@ Days are those of your time zone.
 
 ### Totals of a customer
 
-**Totals** below the statement of a customer count their invoices by standing: paid, unpaid and not due yet, overdue, drafts,
-cancelled and refunded. Of unpaid ones they say what is left to pay, and of all others what they were issued for. Below them are the money received, paid back and kept by
-payment providers as fees, and what is left as net income; a payment that was taken out of the books is in none of them.
+**Billing** on the page of a customer begins with what is still to be paid, how many invoices are overdue, the credit, the
+money received, what you paid back, what payment providers kept as fees, and what is left as net income. A payment that was
+taken out of the books is in none of them. Below that are the statement, the payment methods, the credit and the
+[terms](#terms-for-one-customer).
+
+**Totals** below the statement count the invoices by standing: paid, unpaid and not due yet, overdue, drafts, cancelled and
+refunded. Of unpaid ones they say what is left to pay, and of all others what they were issued for.
 What a payment provider kept of a payment that a dispute took back, and what it kept for the dispute, stay among the fees.
 They also say how many services and domains are active, how many quotes and tickets are open, and for how many months
 the customer has been one.
@@ -2741,7 +2745,7 @@ ordered.
 
 ## Terms for one customer
 
-**Terms** on the page of a customer are what is agreed with them apart from all others. Each is a switch that holds at once,
+**Terms** under **Billing** on the page of a customer are what is agreed with them apart from all others. Each is a switch that holds at once,
 and **Undo** takes it back. The log says who agreed on what, and two of you can agree on different things at the same time.
 What the group of the customer has already is on, and is changed there. Whoever may not change customers sees how all of
 them stand.

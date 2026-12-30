@@ -3657,7 +3657,7 @@ layer(services, {
         asked(() =>
           page.waitForRequest((request) => request.method() === "PATCH" && String.endsWith(end)(request.url())),
         );
-      yield* asked(() => page.goto(at(`/admin/customers/${id}`), { waitUntil: "networkidle" }));
+      yield* asked(() => page.goto(at(`/admin/customers/${id}/billing`), { waitUntil: "networkidle" }));
       const term = page.getByRole("switch", { name: "No late fees" });
       const [agreed] = yield* Effect.all([sent(`/${id}/terms`), asked(() => term.click())], {
         concurrency: "unbounded",

@@ -59,17 +59,11 @@ export const pages = {
   CustomerTaxId: Component.lazy("CustomerTaxId", () =>
     import("./pages/customers/CustomerTaxId.ts").then((file) => file.CustomerTaxId),
   ),
-  CustomerCredit: Component.lazy("CustomerCredit", () =>
-    import("./pages/customers/CustomerCredit.ts").then((file) => file.CustomerCredit),
+  CustomerBilling: Component.lazy("CustomerBilling", () =>
+    import("./pages/customers/CustomerBilling.ts").then((file) => file.CustomerBilling),
   ),
   CustomerProducts: Component.lazy("CustomerProducts", () =>
     import("./pages/customers/CustomerProducts.ts").then((file) => file.CustomerProducts),
-  ),
-  CustomerPayMethods: Component.lazy("CustomerPayMethods", () =>
-    import("./pages/customers/CustomerPayMethods.ts").then((file) => file.CustomerPayMethods),
-  ),
-  CustomerStatement: Component.lazy("CustomerStatement", () =>
-    import("./pages/customers/CustomerStatement.ts").then((file) => file.CustomerStatement),
   ),
   CustomerData: Component.lazy("CustomerData", () =>
     import("./pages/customers/CustomerData.ts").then((file) => file.CustomerData),
@@ -463,10 +457,8 @@ export const show = <M>(h: Html.H<M>, words: Wording, at: StaffRoute) => {
     CustomerNotes: (route) => pages.CustomerNotes(h, of(route)),
     CustomerFiles: (route) => pages.CustomerFiles(h, of(route)),
     CustomerContacts: (route) => pages.CustomerContacts(h, of(route)),
-    CustomerCredit: (route) => pages.CustomerCredit(h, of(route)),
+    CustomerBilling: (route) => pages.CustomerBilling(h, of(route)),
     CustomerProducts: (route) => pages.CustomerProducts(h, of(route)),
-    CustomerPayMethods: (route) => pages.CustomerPayMethods(h, of(route)),
-    CustomerStatement: (route) => pages.CustomerStatement(h, of(route)),
     CustomerData: (route) => pages.CustomerData(h, of(route)),
     DataRequests: (route) => pages.DataRequests(h, of(route)),
     DataRequest: (route) => pages.DataRequest(h, of(route)),

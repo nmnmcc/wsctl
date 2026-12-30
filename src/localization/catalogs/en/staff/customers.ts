@@ -232,11 +232,19 @@ export const customers = {
     unchecked: "Not checked",
     atOnce: "Immediately",
     aDayLater: "24 hours later",
+    endsAt: "Ends no earlier than",
     keepMail: "Email with a link to keep it",
     signOuts: "Sessions signed out",
     passwordChanged: "Password changed",
     signOutAll: "Sign out everywhere",
     signOutQuestion: (name: string) => `Sign out ${name} everywhere`,
+  },
+  origin: {
+    title: "Registration",
+    country: "Country",
+    way: "Registered with",
+    from: "Came from",
+    by: "Added by",
   },
   people: {
     search: "Name or email address",
@@ -417,6 +425,7 @@ export const customers = {
     next: "Next check",
   },
   payMethods: {
+    title: "Payment methods",
     empty: "No payment methods",
     entry: "Entry",
     byLink: "Send link",
@@ -424,6 +433,8 @@ export const customers = {
     lasting: "Valid for",
     charged: "Charge right away",
     first: "Default payment method",
+    isFirst: "Default",
+    makeFirst: "Set as default",
     automatic: "Automatic charge",
     sent: "Link sent",
     open: (address: string, day: string) => `Link sent to ${address}, valid until ${day}`,
@@ -431,7 +442,9 @@ export const customers = {
     withdrawn: "Link withdrawn",
   },
   credit: {
+    title: "Credit",
     change: "Adjust credit",
+    unchanged: "No changes",
     kind: "Type",
     kinds: { Given: "Add", Taken: "Deduct", Invoiced: "Invoice" },
     amount: "Amount",
@@ -449,8 +462,9 @@ export const customers = {
     by: "Changed by",
   },
   statement: {
-    download: "Download (PDF)",
-    send: "Send by email",
+    title: "Statement",
+    download: "Download PDF",
+    send: "Send",
     sent: "Sent",
     open: "Send statement",
   },
@@ -496,6 +510,7 @@ export const customers = {
   },
   totals: {
     title: "Totals",
+    invoices: (n: Count) => plural(n, { one: `${n.text} invoice`, other: `${n.text} invoices` }),
     standing: {
       paid: "Paid",
       open: "Unpaid, not due",
