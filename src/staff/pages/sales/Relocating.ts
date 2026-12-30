@@ -15,7 +15,7 @@ import { Rows } from "#components/Table";
 import { type Wording, Words } from "#components/Words";
 import { addDays } from "#domain/CalendarDate";
 import { ServerId, ServiceId } from "#domain/Ids";
-import { type ArrivalCheck, Relocation, RelocationInput } from "#domain/Relocations";
+import { type Arrival, type ArrivalCheck, Relocation, RelocationInput } from "#domain/Relocations";
 import { ServiceCourse } from "#domain/ServiceCourse";
 import { StaffServiceView } from "#domain/Services";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
@@ -78,37 +78,53 @@ const valueOf = <M>(h: Html.H<M>, words: Wording, texts: StaffTexts, check: Arri
   return check._tag === "Space" ? own.space(size(check.needed), size(check.free)) : h.code(check.name);
 };
 
-/** All that the new server needs, and whether it has that. */
+/** All that the new server needs, and whether it has that. A move that has failed says nothing of the domain. */
 const Checks = <M>(
   h: Html.H<M>,
   words: Wording,
   texts: StaffTexts,
   checks: Array.NonEmptyReadonlyArray<ArrivalCheck>,
+  zone?: Arrival["zone"],
 ) => {
   const own = texts.sales.service.relocation;
+  const asked = Array.map(checks, (check) => ({
+    key: check._tag,
+    name: own.check[check._tag],
+    value: valueOf(h, words, texts, check),
+    result: Status(h, check.isMet ? "good" : "bad", check.isMet ? own.met : own.missing),
+  }));
+  const isAutomatic = zone?.isAutomatic === true;
   return Rows(h, words, {
-    rows: checks,
-    key: ({ _tag }) => _tag,
+    rows:
+      zone === undefined
+        ? asked
+        : [
+            ...asked,
+            {
+              key: "Zone",
+              name: own.zone,
+              value: zone === null ? own.unknown : words.format.list(Array.map(zone.nameservers, words.format.host)),
+              result: Status(h, isAutomatic ? "good" : "warn", isAutomatic ? own.byItself : own.byHand),
+            },
+          ],
+    key: ({ key }) => key,
     columns: [
-      { name: own.checks, cell: ({ _tag }) => own.check[_tag] },
-      { name: own.value, cell: (check) => valueOf(h, words, texts, check) },
-      {
-        name: own.result,
-        cell: ({ isMet }) => Status(h, isMet ? "good" : "bad", isMet ? own.met : own.missing),
-      },
+      { name: own.checks, cell: ({ name }) => name },
+      { name: own.value, cell: ({ value }) => value },
+      { name: own.result, cell: ({ result }) => result },
     ],
   });
 };
 
 /** The same, asked of a server that somebody has chosen. */
-const Arrival = Html.component({
-  name: "Arrival",
+const TargetChecks = Html.component({
+  name: "TargetChecks",
   props: Schema.Struct({ id: ServiceId, serverId: ServerId }),
   model: Schema.Null,
   message: Schema.Never,
   reads: { words: Words, texts: Texts },
   queries: {
-    checks: {
+    arrival: {
       query: GetArrival,
       args: ({ props: { id, serverId } }) => ({ params: { id }, query: { serverId } }),
     },
@@ -119,7 +135,7 @@ const Arrival = Html.component({
     update: ($) => $.model,
     view: (h) => {
       const { texts, words } = h.reads;
-      return Loaded(h, words, h.queries.checks, (checks) => Checks(h, words, texts, checks));
+      return Loaded(h, words, h.queries.arrival, ({ checks, zone }) => Checks(h, words, texts, checks, zone));
     },
   })
   .pipe(Component.provide([GetArrival.layer]));
@@ -175,7 +191,7 @@ export const Relocating = Html.component({
                   fields.optionalMoment(fields.cell("startsAt"), { label: own.startsAt, hint: own.startsAtHint }),
                   fields.integer(fields.cell("sshPort"), { label: own.sshPort, hint: own.sshPortHint }),
                 ),
-              isServer(serverId) && Arrival(h, { key: serverId, props: { id, serverId } }),
+              isServer(serverId) && TargetChecks(h, { key: serverId, props: { id, serverId } }),
               fields.integer(fields.cell("keptFor"), {
                 label: own.keptFor,
                 unit: texts.setup.settings.units.days(format.count(keptFor)),

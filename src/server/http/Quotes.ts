@@ -69,7 +69,7 @@ export const StaffQuotesLive = HttpApiBuilder.group(Api, "staffQuotes", (handler
     note: ({ params, payload }) => operation(Quotes.keepNote(params.id, payload)),
     remove: ({ params }) => operation(Quotes.remove(params.id)),
     duplicate: ({ params }) => operation(Quotes.duplicate(params.id)),
-    send: ({ params }) => operation(Quotes.send(params.id)),
+    send: ({ params, payload }) => operation(Quotes.send(params.id, payload)),
     accept: ({ params: { id }, payload }) =>
       operation(
         Effect.gen(function* () {

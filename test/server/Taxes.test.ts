@@ -229,6 +229,27 @@ layer(World.layer, { buildPerTest: true })("Lines that staff write", (test) => {
       World.isWith(yield* stranger("US"), { total: 1500, taxes: [] });
     }),
   );
+
+  test.effect("say what each further period of what they sell costs, without the discount for the first", () =>
+    Effect.gen(function* () {
+      yield* germanShop({ taxInclusive: false });
+      const { id } = yield* World.addCustomer("Ada", { address: addressIn("DE") });
+      const productId = yield* World.addProduct({ prices: { annually: 9000 } });
+      const sold = (amount: number, full: number) => ({
+        amount: Amount.make(amount),
+        taxable: true,
+        renewal: { productId, cycle: "annually" as const, amount: Amount.make(full) },
+      });
+      const { renewals } = yield* inquiry(
+        Billing.sumLines({
+          payer: { _tag: "Customer", id },
+          deposit: null,
+          lines: [sold(24_300, 27_000), sold(1000, 1000), { amount: Amount.make(4900), taxable: true }],
+        }),
+      );
+      assert.deepStrictEqual(renewals, [{ cycle: "annually", total: Amount.make(33_320) }]);
+    }),
+  );
 });
 
 const publish = (rates: Readonly<Record<string, number>>) =>

@@ -19,7 +19,7 @@ import { type GatewayKind, opening, type Services, type Settings } from "./Kinds
 
 export type { Balance, Holdings, Movement, NextPayout } from "#domain/Balances";
 export type { Payee } from "#domain/BankTransfers";
-export type { DisputeCause, DisputeState, Evidence } from "#domain/Disputes";
+export type { DisputeCause, DisputeState, Evidence, EvidenceKind } from "#domain/Disputes";
 export { CustomerId, PayableId } from "#domain/Ids";
 export type { MoneyMoved } from "#domain/MoneyMoved";
 export type { Merchant } from "#domain/Modules";
@@ -32,6 +32,7 @@ export type {
   Elsewhere,
   Embedded,
   Event,
+  EvidenceFile,
   Gateway,
   Holder,
   Instructions,

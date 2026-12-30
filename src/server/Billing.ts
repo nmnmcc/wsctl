@@ -4,6 +4,8 @@ import { Array, Effect, Option, Order, pipe, Predicate, Record, Struct } from "e
 
 import * as Amount from "#domain/Amount";
 import { type CreditNoteInput, type DebitNoteInput, restOf, type TimeLeft } from "#domain/Corrections";
+import { Recurring } from "#domain/Cycle";
+import * as Discount from "#domain/Discount";
 import { type Hold, isPaying } from "#domain/Hold";
 import type { ActivityId, CustomerId, InvoiceId, PayableId } from "#domain/Ids";
 import type {
@@ -19,6 +21,7 @@ import type { Money } from "#domain/Money";
 import { pageOf, size } from "#domain/Page";
 import { kindOf, type OfferedWay, type WaysToPay } from "#domain/Payments";
 import { divided } from "#domain/Quotes";
+import * as Rate from "#domain/Rate";
 import * as Tax from "#domain/Tax";
 import { resolve, type Translated } from "#domain/Translated";
 import { LinesInput, type LinesSum } from "#domain/WrittenLines";
@@ -52,6 +55,7 @@ import {
 } from "./Operation.ts";
 import * as Payables from "./Payables.ts";
 import * as Payments from "./Payments.ts";
+import * as Pricing from "./Pricing.ts";
 import * as ReceiptAddresses from "./ReceiptAddresses.ts";
 import { disputeAmong, ofCustomer, ofDispute, ofInvoice, ofOrder, ofTicket } from "./Reference.ts";
 import * as Services from "./Services.ts";
@@ -514,11 +518,28 @@ export const removeDraft = Effect.fn("Billing.removeDraft")(function* (id: Invoi
   return yield* auditAccount({ _tag: "DraftDeleted", total: yield* accountMoney(invoice.total) });
 });
 
-/** What lines come to with the taxes of whoever is to pay them. */
+/** What lines come to with the taxes of whoever is to pay them, and what of them is to be paid again. */
 export const sumLines = Effect.fn("Billing.sumLines")(function* ({ deposit, lines, payer }: LinesInput) {
-  const summed = (taxes: Tax.Policy, { translate }: Wording): LinesSum => {
+  const { read } = yield* Database;
+  const renewing = Array.flatMap(lines, ({ renewal }) => Array.fromNullishOr(renewal));
+  const products = yield* read.query.products.findMany({
+    where: { id: { in: Array.map(renewing, Struct.get("productId")) } },
+    columns: { id: true, taxable: true },
+  });
+  const summed = (taxes: Tax.Policy, terms: Discount.Terms, { translate }: Wording): LinesSum => {
     const { subtotal, total } = Tax.compute(taxes, lines);
     const parts = Predicate.isNull(deposit) ? null : divided(lines, deposit);
+    const renewed = Array.flatMap(renewing, ({ amount, cycle, productId }) =>
+      pipe(
+        Array.findFirst(products, ({ id }) => id === productId),
+        Option.map(({ taxable }) => ({
+          cycle,
+          taxable,
+          amount: Discount.due(Discount.agree(amount), terms, { taxable }),
+        })),
+        Option.toArray,
+      ),
+    );
     return {
       subtotal,
       taxes: Tax.charges(taxes, lines, translate),
@@ -528,21 +549,26 @@ export const sumLines = Effect.fn("Billing.sumLines")(function* ({ deposit, line
         Predicate.isNull(deposit) || Predicate.isNull(parts)
           ? null
           : { ...deposit, now: Tax.compute(taxes, parts.now).total, rest: Tax.compute(taxes, parts.rest).total },
+      renewals: Array.flatMap(Recurring.literals, (cycle) => {
+        const those = Array.filter(renewed, (line) => line.cycle === cycle);
+        return Array.isReadonlyArrayEmpty(those) ? [] : [{ cycle, total: Tax.compute(taxes, those).total }];
+      }),
     };
   };
   return yield* LinesInput.fields.payer.match(payer, {
     Customer: ({ id }) =>
       ofAccount(id)(
         Effect.gen(function* () {
-          const { customer } = yield* Account;
-          return summed((yield* Taxes.ofAccount(customer)).taxes, yield* accountWording);
+          const { taxes, terms, wording } = yield* Effect.flatMap(Account, ({ customer }) => Pricing.buyerOf(customer));
+          return summed(taxes, terms, wording);
         }),
       ),
     Prospect: ({ address, language, taxId }) =>
       Effect.gen(function* () {
         const { settings } = yield* Office;
-        const { taxes } = yield* Taxes.of({ address, taxId, confirmedTaxId: null, taxExempt: false });
-        return summed(taxes, wordingFor({ language, region: address?.country ?? null, timeZone: null }, settings));
+        const { relief, taxes } = yield* Taxes.of({ address, taxId, confirmedTaxId: null, taxExempt: false });
+        const wording = wordingFor({ language, region: address?.country ?? null, timeZone: null }, settings);
+        return summed(taxes, { discount: Rate.zero, relief }, wording);
       }),
   });
 });

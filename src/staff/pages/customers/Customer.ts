@@ -238,7 +238,7 @@ export const Customer = Html.component({
         {
           title: titles.Orders,
           all: StaffRoute.Orders.href({ search: ofCustomer }),
-          making: ["NewOrder", StaffRoute.NewOrder.href({ params })],
+          making: ["NewOrder", StaffRoute.NewOrder.href({ search: { customer: params.id } })],
         },
         (rows) =>
           Table(h, words, {

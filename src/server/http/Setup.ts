@@ -74,6 +74,8 @@ export const SetupLive = HttpApiBuilder.group(Api, "setup", (handlers) =>
       inquiry(
         Effect.all({
           systems: Systems.ofServer(params.id),
+          outage: Systems.outageOf(params.id),
+          isLettingIn: Systems.isLettingIn(params.id),
           failures: Failures.countAt(params.id),
           issues: Network.issuesOf(params.id),
         }),

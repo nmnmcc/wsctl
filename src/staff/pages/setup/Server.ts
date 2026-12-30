@@ -19,7 +19,7 @@ import { inDefault } from "#domain/OwnAmount";
 import { ServerEdit } from "#domain/Servers";
 import { moduleName } from "#localization/Cells";
 
-import { commands, queries } from "../../Client.ts";
+import { commands } from "../../Client.ts";
 import { NotesAbout } from "../../NotesAbout.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
@@ -34,6 +34,7 @@ import {
   EditServer,
   filled,
   GetServer,
+  GetServerState,
   ListPanels,
   panelIn,
   secretOf,
@@ -43,12 +44,6 @@ import {
 } from "./ServerForm.ts";
 
 /** The servers are looked at every minute. */
-class GetServerState extends UiHttpApi.QueryService<GetServerState>()("staff/GetServerState", {
-  ...queries,
-  group: "setup",
-  endpoint: "serverState",
-  refetchInterval: "1 minute",
-}) {}
 
 class RemoveServer extends UiHttpApi.CommandService<RemoveServer>()("staff/RemoveServer", {
   ...commands,

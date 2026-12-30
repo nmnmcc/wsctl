@@ -205,6 +205,7 @@ export const hooks: StaffTexts["hooks"] = {
     UnmatchedMailChanged: "E-mails pour des adresses inconnues d’un service modifiés",
     SiteRedirectsChanged: "Redirections web d’un service modifiées",
     AddressNamed: "DNS inverse d’une machine modifié",
+    ConnectionsSwitched: "Connexions d’une machine autorisées ou bloquées",
     ServiceEdited: "Service modifié par l’équipe",
     ServiceEntered: "Service saisi à la main",
     ServiceHandedOver: "Service transféré à un autre client",

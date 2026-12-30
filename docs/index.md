@@ -59,8 +59,7 @@ If you come from another billing system, look here first.
   on the pages of wsctl, and pays on a page of the provider instead, as they always do at Mollie. Chargebacks at Mollie
   cannot be answered from wsctl, Authorize.net tells none, and the fees of both are not booked. Authorize.net takes one
   currency, and pays back bank payments only in its Merchant Interface. A way that takes another currency is booked in
-  the currency of the invoice, and the gain or loss of exchange until the payout is not booked. Evidence for a dispute
-  is text: files, such as a signed contract, are attached at Stripe.
+  the currency of the invoice, and the gain or loss of exchange until the payout is not booked.
 - **It bills five things by their use:** traffic, disk space, websites, mailboxes and databases, as far as [the panel tells
   them](integrations.md#what-services-use) or a program of yours reports them, by the month and [afterwards](billing.md#paying-by-use).
 - **Its [projects](projects.md) are lists of tasks with time.** There are no dependencies between tasks, no Gantt charts and no

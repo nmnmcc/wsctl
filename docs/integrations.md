@@ -250,6 +250,9 @@ missing or unknown, nothing begins:
 | **Username**   | No account has the username there, and no service in wsctl stands for one that is to have it |
 | **SSH key**    | The key `wsctl` is there. Whether the old server takes it shows only when the copy begins    |
 
+Below them stands who answers for the domain. If these are the name servers of the old server, its records follow by
+themselves; otherwise somebody has to change them where they are.
+
 A move begins at once or at the time under **Start**. Until then it can be cancelled without a trace. Once it has begun,
 **Cancel move** tells the new server to stop, and the service stays locked until that has ended. If the copy was finished
 before, the service has moved.
@@ -432,7 +435,8 @@ not be the user of wsctl.
 
 Make an API token, such as `root@pam!billing`, and enter this as its name. If the token has its own permissions, it needs
 those to make, change, start, stop and delete guests, on the storage as well. For [what a machine
-does](#what-a-machine-does) it needs `VM.Audit`, and for the addresses of virtual machines `VM.GuestAgent.Audit`.
+does](#what-a-machine-does) it needs `VM.Audit`, and for the addresses of virtual machines `VM.GuestAgent.Audit`. To
+[stop connections](#connections-of-a-machine) it needs `VM.Config.Network`, and `Sys.Audit` for the whole data center.
 
 - A **Container (LXC)** is made from a **Container template**, with an address from DHCP. Its user is `root`, who also gets
   the SSH key of the customer.
@@ -649,6 +653,30 @@ they can reinstall it, such as after a break-in, before they resume the service.
 - Hetzner gives each machine a network of IPv6. The page names it, such as `2001:db8::/64`, as the machine chooses its
   addresses in it.
 - The names to which the addresses lead back are those at Hetzner. Proxmox VE does not know them.
+
+### Connections of a machine
+
+A machine that somebody has broken into often attacks others. On the page of its service at Hetzner Cloud or Proxmox VE,
+staff have switches under **Network** that stop some of its connections outside of the machine, where nobody on it can
+change that:
+
+- **Outgoing connections** are those that the machine makes to others.
+- **Incoming connections, port 22** are those by SSH.
+- **Incoming connections, other ports** are all others, such as those to its websites.
+
+What answers to a connection that gets through gets through as well. So with only port 22 left, the customer can still
+repair the machine by SSH, while it attacks nobody and shows nobody its websites. The page of the customer says what is
+blocked. The switches stay as they are when the machine is restarted or reinstalled, and while the service is suspended.
+Each change is in the log.
+
+- At **Hetzner Cloud**, wsctl makes a firewall for each mix of what gets through, seven at most in a project, and gives it
+  to the machines that need it. Leave the label `wsctl-lets-through` on it. If a machine has a firewall of your own too,
+  wsctl does not stop anything, as what one of several firewalls lets through gets through. Hetzner does not end connections that
+  are open already, and its firewalls do not count within your private networks.
+- At **Proxmox VE**, the firewall of the data center has to be on. Look at its rules before you switch it on, so that you do not
+  lock yourself out. wsctl then switches the firewall of the guest on, with rules before all others that have `wsctl` as
+  their comment. Your own rules stay. If the guest had no firewall, everything else gets through as before.
+- The other panels do not say how to do this for one machine, so there are no switches.
 
 ### A machine made anew
 

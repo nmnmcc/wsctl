@@ -4,12 +4,13 @@ import { Array, Effect, Layer, Redacted, Schema, Struct } from "effect";
 
 import * as Amount from "#domain/Amount";
 import { addDays, CalendarDate } from "#domain/CalendarDate";
-import type { AdminId, CustomerId, QuoteId } from "#domain/Ids";
+import type { AdminId, CustomerId, ProductId, QuoteId } from "#domain/Ids";
 import type { OrderToQuote } from "#domain/Orders";
 import type { PromotionInput } from "#domain/Promotions";
 import { PromotionCode } from "#domain/Promotions";
 import { QuotedOrder } from "#domain/Quotes";
 import * as Rate from "#domain/Rate";
+import { SoldCart } from "#domain/Selling";
 import { Email, HostName } from "#domain/Text";
 import { Actor, type ActorKind } from "#server/Actor";
 import { Database, Writer } from "#server/database/Database";
@@ -20,6 +21,7 @@ import * as Orders from "#server/Orders";
 import * as Promotions from "#server/Promotions";
 import * as QuoteMessages from "#server/QuoteMessages";
 import * as Quotes from "#server/Quotes";
+import * as ServiceCourse from "#server/ServiceCourse";
 import * as Staff from "#server/Staff";
 import * as Store from "#server/Store";
 
@@ -143,6 +145,11 @@ layer(Layer.provideMerge(Post.layer, Layer.provide(enclosures, World.layer)), { 
         assert.isNull(yield* quoteFor(yield* addAdmin("Kim", [], { roleId })));
         const service = yield* Database.use(({ read }) => read.query.services.findFirst());
         World.isWith(service, { orderId: order?.id, status: "pending", recurringAmount: 1000, firstAmount: 400 });
+        const course = yield* known(Effect.succeed(service)).pipe(
+          Effect.flatMap((found) => inquiry(ofAccount(customerId)(ServiceCourse.of(found.id)))),
+          asAdmin(yield* addAdmin("Alan")),
+        );
+        assert.strictEqual(course.quote?.id, id);
         World.isWith(yield* World.onlyDomain, { name: "example.com", recurringAmount: 1200, firstAmount: 960 });
 
         const accepted = yield* view(customerId, id);
@@ -383,3 +390,56 @@ layer(Layer.provideMerge(Post.layer, Layer.provide(enclosures, World.layer)), { 
     );
   },
 );
+
+/** What staff sell in one of them. */
+const cartOf = (productId: ProductId, values: Partial<typeof SoldCart.Encoded> = {}) =>
+  Schema.decodeEffect(SoldCart)({
+    products: [{ ...World.cartProduct(productId), domain: "example.com", fees: { price: 700, setup: 0 }, addons: [] }],
+    domains: [],
+    reduction: {
+      _tag: "Own",
+      discount: { _tag: "Percent", rate: 10_000 },
+      recurring: false,
+      renewals: null,
+    },
+    ...values,
+  });
+
+layer(World.layer, { buildPerTest: true })("A quote that staff make of an order", (test) => {
+  const told = { registrant: World.registrant, notes: "As agreed.", remark: "Ask again in May" };
+
+  test.effect("is seen by its customer once it is sent, and becomes the order that they agreed on", () =>
+    Effect.gen(function* () {
+      const { id } = yield* World.addCustomer("Ada");
+      const clerk = asAdmin(yield* addAdmin("Clara"));
+      // The store shows it to nobody, and staff sell it all the same.
+      const plan = yield* World.addProduct({ prices: { monthly: 1000 }, values: { status: "unlisted" } });
+      const quoteId = yield* clerk(Quotes.quoteSale(id, { ...told, cart: yield* cartOf(plan) }));
+      const written = yield* inquiry(Quotes.staffView(quoteId));
+      World.isWith(written, { stage: "draft", total: 630, staffNotes: "Ask again in May", validUntil: "2025-02-14" });
+      assert.strictEqual(yield* answerOf(view(id, quoteId)), "NotFound");
+      assert.lengthOf(yield* ordered, 0);
+
+      yield* clerk(operation(Quotes.send(quoteId)));
+      yield* changeEverything;
+      yield* accept(id, quoteId);
+      const [order, ...others] = yield* ordered;
+      assert.isEmpty(others);
+      // Staff have agreed on it already.
+      World.isWith(order ?? {}, { customerId: id, notes: "As agreed.", status: "active" });
+      const [invoice] = yield* World.unpaid(id);
+      assert.strictEqual(invoice?.total, 630);
+    }),
+  );
+
+  test.effect("is not made of what could not be ordered", () =>
+    Effect.gen(function* () {
+      const { id } = yield* World.addCustomer("Ada");
+      const clerk = asAdmin(yield* addAdmin("Clara"));
+      const plan = yield* World.addProduct({ prices: { monthly: 1000 }, values: { stock: 0 } });
+      const refused = yield* answerOf(clerk(Quotes.quoteSale(id, { ...told, cart: yield* cartOf(plan) })));
+      assert.strictEqual(refused, "products_in_stock");
+      assert.lengthOf((yield* inquiry(Quotes.staffList({}))).entries, 0);
+    }),
+  );
+});

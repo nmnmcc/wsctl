@@ -374,7 +374,7 @@ export const rule: Messages["rule"] = {
   quote_not_open: "報價單已結束",
   quote_not_sent: "報價單尚未寄送",
   quote_of_change: "變更服務的報價單不支援此設定",
-  quote_of_order: "客戶自行產生的報價單不支援此操作",
+  quote_of_order: "由訂單產生的報價單不支援此操作",
   quote_open: "報價單仍可接受",
   quote_outdated: "報價後服務已變更",
   quote_without_account: "報價單沒有客戶",

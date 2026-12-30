@@ -220,6 +220,7 @@ export const reports: StaffTexts["reports"] = {
       commissions: "Commissions des affiliés",
       services: "Services",
       transactions: "Paiements et remboursements",
+      disputes: "Litiges",
     },
     columns: "Colonnes",
     filters: "Filtres",

@@ -10,6 +10,7 @@ import type { CustomersInFile } from "#domain/Accounts";
 import type { BillableSumsFilter } from "#domain/Billables";
 import * as CalendarDate from "#domain/CalendarDate";
 import type { StaffCorrectionSelection } from "#domain/Corrections";
+import type { DisputeSelection } from "#domain/Disputes";
 import type { DomainsInFile } from "#domain/Domains";
 import {
   type ExportView,
@@ -45,6 +46,7 @@ import { encode } from "./Csv.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { containing } from "./database/Search.ts";
+import * as Disputes from "./Disputes.ts";
 import * as DomainList from "./DomainList.ts";
 import * as InvoiceList from "./InvoiceList.ts";
 import * as Modules from "./Modules.ts";
@@ -67,6 +69,7 @@ const {
   currencies,
   customerGroups,
   customers,
+  disputes,
   domains,
   exports,
   invoiceItems,
@@ -107,6 +110,12 @@ const zoned = (zone: string): { readonly [Kind in ExportKind]: Query<Kind> } => 
   const reader = (what: "email" | "name") =>
     sql`coalesce(${customers[what]}, ${quotes.prospect} ->> ${sql.raw(`'${what}'`)})`;
   const full = sql`(${quoteItems.quantity}::numeric * ${quoteItems.unitPrice})`;
+  // Money may be for several invoices at once.
+  const paidBy = (transaction: SQLWrapper) => sql`(
+    select string_agg(${invoices.number}, ', ' order by ${invoices.number}) from ${allocations}
+    join ${invoices} on ${invoices.id} = ${allocations.invoiceId}
+    where ${allocations.transactionId} = ${transaction}
+  )`;
   return {
     customers: {
       columns: {
@@ -314,12 +323,7 @@ const zoned = (zone: string): { readonly [Kind in ExportKind]: Query<Kind> } => 
       columns: {
         ...customer,
         day: transactions.paidOn,
-        // Money may be for several invoices at once.
-        invoice: sql`(
-          select string_agg(${invoices.number}, ', ' order by ${invoices.number}) from ${allocations}
-          join ${invoices} on ${invoices.id} = ${allocations.invoiceId}
-          where ${allocations.transactionId} = ${transactions.id}
-        )`,
+        invoice: paidBy(transactions.id),
         gateway: transactions.gateway,
         reference: transactions.reference,
         amount: money(sql`${transactions.amount}`),
@@ -329,6 +333,24 @@ const zoned = (zone: string): { readonly [Kind in ExportKind]: Query<Kind> } => 
       from: owned(transactions, transactions.customerId),
       order: sql`${transactions.paidOn}, ${transactions.id}`,
       apart: { past: sql`${transactions.isPast}` },
+    },
+    disputes: {
+      columns: {
+        ...customer,
+        reference: disputes.reference,
+        invoice: paidBy(disputes.transactionId),
+        gateway: disputes.gateway,
+        disputeCause: disputes.cause,
+        reported: disputes.reason,
+        status: disputes.state,
+        openedOn: day(disputes.createdAt),
+        respondBy: day(disputes.dueBy),
+        answeredOn: day(disputes.submittedAt),
+        amount: money(sql`${disputes.amount}`),
+        fee: money(sql`${disputes.fee}`),
+      },
+      from: owned(disputes, disputes.customerId),
+      order: sql`${disputes.createdAt}, ${disputes.id}`,
     },
   };
 };
@@ -655,6 +677,18 @@ export const ofTransactions = Effect.fn("Exports.ofTransactions")(function* (
     { name: "payments", kind: "transactions", columns: Struct.keys(kinds.transactions), filters: [] },
     reader,
     inArray(transactions.id, yield* Transactions.thoseThatMatch(filter)),
+  );
+});
+
+/** The same of the disputes that match. */
+export const ofDisputes = Effect.fn("Exports.ofDisputes")(function* (
+  filter: DisputeSelection,
+  reader: Omit<Reads, "region">,
+) {
+  return yield* written(
+    { name: "disputes", kind: "disputes", columns: Struct.keys(kinds.disputes), filters: [] },
+    reader,
+    inArray(disputes.id, yield* Disputes.thoseThatMatch(filter)),
   );
 });
 

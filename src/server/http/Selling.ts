@@ -6,6 +6,7 @@ import { isRelinked } from "#domain/Services";
 
 import * as Entering from "../Entering.ts";
 import { inquiry, ofAccount, operation, withAccount } from "../Operation.ts";
+import * as Quotes from "../Quotes.ts";
 import * as Selling from "../Selling.ts";
 import { permitted } from "./Access.ts";
 
@@ -19,6 +20,7 @@ export const SellingLive = HttpApiBuilder.group(Api, "selling", (handlers) =>
         payload.invoicing._tag === "Charged" ? permitted("billing.change") : Effect.void,
         Selling.sell(params.id, payload),
       ),
+    quoteSale: ({ params, payload }) => Quotes.quoteSale(params.id, payload),
     enterService: ({ params, payload }) =>
       Effect.andThen(
         isRelinked({ serverId: null, username: "" }, payload) ? permitted("services.passwords") : Effect.void,

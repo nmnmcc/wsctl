@@ -52,6 +52,13 @@ export type Limit = keyof typeof limits;
 export const MachineAction = Schema.Literals(["start", "shutdown", "reboot", "reinstall"]);
 export type MachineAction = typeof MachineAction.Type;
 
+/**
+ * The connections of a virtual machine that can be let through or stopped outside of it: those that it makes to others,
+ * those of others to its port 22, which is that of SSH, and those of others to all its other ports.
+ */
+export const MachineConnection = Schema.Literals(["outgoing", "ssh", "incoming"]);
+export type MachineConnection = typeof MachineConnection.Type;
+
 /** A part of a panel that customers can be signed in to directly, instead of its first page. */
 export const Shortcut = Schema.Literals(["mail", "webmail", "files", "databases", "backups", "domains"]);
 export type Shortcut = typeof Shortcut.Type;

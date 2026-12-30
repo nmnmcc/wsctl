@@ -378,7 +378,7 @@ export const rule: Messages["rule"] = {
   quote_not_open: "Orçamento não está mais aberto",
   quote_not_sent: "Orçamento ainda não enviado",
   quote_of_change: "Não é possível em um orçamento que altera um serviço",
-  quote_of_order: "Não é possível em um orçamento feito pelo cliente",
+  quote_of_order: "Não é possível em um orçamento feito a partir de um pedido",
   quote_open: "O orçamento ainda pode ser aceito",
   quote_outdated: "Serviço alterado depois do orçamento",
   quote_without_account: "Orçamento sem cliente",

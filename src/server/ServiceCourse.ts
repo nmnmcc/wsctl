@@ -1,6 +1,6 @@
 /** What a service costs, when what happens with it, and what it is connected with, as its page tells staff. */
 import { sql } from "drizzle-orm";
-import { Array, DateTime, Effect, HashMap, Option, pipe } from "effect";
+import { Array, DateTime, Effect, HashMap, Option, pipe, Predicate, Record, Struct } from "effect";
 
 import type { ServiceAction } from "#domain/Activity";
 import * as CalendarDate from "#domain/CalendarDate";
@@ -17,11 +17,14 @@ import * as Ledger from "./Ledger.ts";
 import { nameOf, whoActed } from "./Logs.ts";
 import { addressesOf } from "./mail/Readers.ts";
 import { Account, accountMoney, Office } from "./Operation.ts";
+import * as Orders from "./Orders.ts";
 import * as Outlook from "./Outlook.ts";
 import { invoiceName } from "./Reference.ts";
 import * as Services from "./Services.ts";
 import { self } from "./Staff.ts";
 import * as Support from "./Support.ts";
+import * as Traits from "./Traits.ts";
+import * as Usage from "./Usage.ts";
 
 type Step = ServiceStep;
 
@@ -99,12 +102,35 @@ const ticketsOf = Effect.fnUntraced(function* (id: ServiceId) {
   });
 });
 
+/** What the product of a service has, and those of its add-ons, by what their sections compare them by. */
+const includedIn = Effect.fnUntraced(function* (id: ServiceId) {
+  const { read } = yield* Database;
+  const { customer } = yield* Account;
+  const all = yield* read.query.services.findMany({
+    where: { customerId: customer.id, OR: [{ id }, { parentId: id }] },
+    columns: { id: true, productId: true },
+    orderBy: { id: "asc" },
+  });
+  const traits = yield* Traits.ofProducts(
+    Array.dedupe(Array.filter(Array.map(all, Struct.get("productId")), Predicate.isNotNull)),
+  );
+  return Array.map(all, (each) => ({
+    id: each.id,
+    traits: Array.flatMap(traits, ({ had, name }) =>
+      Option.match(each.productId === null ? Option.none() : Record.get(had, each.productId), {
+        onNone: () => [],
+        onSome: (value) => [{ name, value }],
+      }),
+    ),
+  }));
+});
+
 export const of = Effect.fn("ServiceCourse.of")(function* (id: ServiceId) {
   const { read } = yield* Database;
   const { customer } = yield* Account;
   const { settings, today } = yield* Office;
   const { permissions } = yield* self;
-  const { registeredOn, status } = yield* Services.serviceOf(id);
+  const { orderId, registeredOn, status } = yield* Services.serviceOf(id);
   const { cost, next } = yield* Outlook.costOf(id);
   const { isCharged, paidUntil, steps, suspendAfter, unpaid, way } = yield* Ahead.ofService(id, next);
   const { late, suspensions, terminations } = yield* Ahead.stopsOf([customer.id]);
@@ -171,6 +197,9 @@ export const of = Effect.fn("ServiceCourse.of")(function* (id: ServiceId) {
       ? { all: yield* addressesOf(customer.id, { _tag: "ServiceSuspended", serviceId: id }), owner: customer.email }
       : null,
     password: { changedAt: (yield* lastDone(id, "password"))?.createdAt ?? null, length: settings.panelPasswordLength },
+    included: yield* includedIn(id),
+    quote: orderId === null ? null : yield* Orders.quoteOf(orderId),
+    holds: yield* Usage.heldBy(id),
     invoices: invoices.length,
     tickets: yield* ticketsOf(id),
   } satisfies ServiceCourse;

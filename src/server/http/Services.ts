@@ -230,9 +230,15 @@ export const StaffServicesLive = HttpApiBuilder.group(Api, "staffServices", (han
     machine: ({ params }) => Effect.flatMap(subjectOf(params.id), Machines.view),
     act: ({ params }) =>
       explained(Effect.flatMap(subjectOf(params.id), (subject) => Machines.act(subject, params.action))),
+    letThrough: ({ params, payload }) =>
+      explained(
+        Effect.flatMap(subjectOf(params.id), (subject) =>
+          Machines.letThrough(subject, params.connection, payload.isOpen),
+        ),
+      ),
     relocation: ({ params }) => Effect.flatMap(subjectOf(params.id), Relocations.view),
     arrival: ({ params, query }) =>
-      explained(Effect.flatMap(subjectOf(params.id), (subject) => Relocations.arrival(subject, query.serverId))),
+      explained(Effect.flatMap(subjectOf(params.id), (subject) => Relocations.arrivalAt(subject, query.serverId))),
     relocate: ({ params, payload }) =>
       explained(Effect.flatMap(subjectOf(params.id), (subject) => Relocations.order(subject, payload))),
     stay: ({ params }) => explained(Effect.flatMap(subjectOf(params.id), Relocations.cancel)),

@@ -6,7 +6,7 @@ import { Html } from "effect/ui/html";
 
 import * as Action from "#components/Action";
 import * as Fields from "#components/Fields";
-import { Part } from "#components/Filter";
+import { currencyOf, Part } from "#components/Filter";
 import * as Form from "#components/Form";
 import { Front } from "#components/Front";
 import { Rights } from "#components/Rights";
@@ -14,6 +14,7 @@ import { Facts } from "#components/Show";
 import { Views } from "#components/Views";
 import { Words, type Wording } from "#components/Words";
 import { SavedViewId } from "#domain/Ids";
+import { noNumber } from "#domain/Problem";
 import { ReaderKind } from "#domain/Reader";
 import { mostInView, type SavedViewEntry, SavedViewInput, ViewConditions, ViewedList } from "#domain/SavedViews";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
@@ -80,7 +81,7 @@ export const countText = ({ format }: Wording, { search }: StaffTexts, count: nu
 interface Condition {
   readonly name: string;
   readonly label: string;
-  readonly says: "day" | "text" | ReadonlyArray<{ readonly value: string; readonly label: string }>;
+  readonly says: "amount" | "day" | "text" | ReadonlyArray<{ readonly value: string; readonly label: string }>;
 }
 
 /** What the parts of a filter ask, one by one. */
@@ -92,6 +93,11 @@ const conditionsOf = ({ messages: { common } }: Wording, parts: ReadonlyArray<Pa
       Span: ({ from, label, until }): ReadonlyArray<Condition> => [
         { name: from.name, label: `${label} – ${common.spans.from}`, says: "day" },
         { name: until.name, label: `${label} – ${common.spans.until}`, says: "day" },
+      ],
+      Amount: ({ currencies, from, label, name, until }): ReadonlyArray<Condition> => [
+        { name, label, says: Array.map(currencies, ({ code }) => ({ value: code, label: code })) },
+        { name: from.name, label: `${label} – ${common.amounts.least}`, says: "amount" },
+        { name: until.name, label: `${label} – ${common.amounts.most}`, says: "amount" },
       ],
       Choice: ({ label, name, options }): ReadonlyArray<Condition> =>
         Array.isReadonlyArrayNonEmpty(options) ? [{ name, label, says: options }] : [],
@@ -109,7 +115,7 @@ interface Row {
 /** What it says at first. */
 const begun = ({ name, says }: Condition): Row => ({
   name,
-  value: typeof says === "string" ? "" : (says[0]?.value ?? ""),
+  value: typeof says !== "string" ? (says[0]?.value ?? "") : says === "amount" ? `${noNumber}` : "",
 });
 
 /** What it is asked with one of them, as far as the form can show that. A product that nobody has any more is no choice. */
@@ -262,6 +268,21 @@ export const SavedViews = Html.component({
         const free = Array.filter(possible, ({ name }) => !(name in conditions.value.filter));
         const others = Record.keys<string, unknown>({ ...asking(conditions.value, possible, []).filter });
 
+        /** The currency that the filter has now, or the one that is meant without any. */
+        const currency = pipe(
+          Array.findFirst(parts, Part.guards.Amount),
+          Option.flatMap((part) => {
+            const chosen = Array.findFirst(rows.value, ({ name }) => name === part.name);
+            return currencyOf({
+              ...part,
+              value: Option.getOrElse(
+                Option.map(chosen, ({ value }) => value),
+                () => part.currencies[0]?.code,
+              ),
+            });
+          }),
+        );
+
         const row = (cell: Form.Cell<Row, Typed>) => {
           const { name } = cell.value;
           const condition = Array.findFirst(possible, (each) => each.name === name);
@@ -293,7 +314,21 @@ export const SavedViews = Html.component({
                   ? fields.text(value, says)
                   : ways === "day"
                     ? fields.day(value, says)
-                    : fields.select(value, { ...says, options: ways }),
+                    : ways === "amount"
+                      ? Option.match(currency, {
+                          onNone: () => null,
+                          onSome: (unit) =>
+                            fields.amount(
+                              {
+                                path: value.path,
+                                value: Number(value.value),
+                                set: (amount) => value.set(`${amount}`),
+                              },
+                              unit,
+                              says,
+                            ),
+                        })
+                      : fields.select(value, { ...says, options: ways }),
             }),
           );
         };

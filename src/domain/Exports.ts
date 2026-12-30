@@ -8,6 +8,7 @@ import { Array, Option, Predicate, Record, Schema, Struct } from "effect";
 
 import { CalendarDate } from "./CalendarDate.ts";
 import { Cycle } from "./Cycle.ts";
+import { DisputeCause, DisputeState } from "./Disputes.ts";
 import { ExportId } from "./Ids.ts";
 import { Language } from "./Language.ts";
 import { type ModuleKind, ModuleName, type NamedModules } from "./Modules.ts";
@@ -45,6 +46,8 @@ const asked = {
   Document: "choice",
   OrderStatus: "choice",
   QuoteStage: "choice",
+  DisputeState: "choice",
+  DisputeCause: "choice",
   Cycle: "choice",
   Gateway: "choice",
   Registrar: "choice",
@@ -65,6 +68,8 @@ const choices: Partial<Record<Filterable, ReadonlyArray<string>>> = {
   Document: CorrectionKind.literals,
   OrderStatus: OrderStatus.literals,
   QuoteStage: QuoteStage.literals,
+  DisputeState: DisputeState.literals,
+  DisputeCause: DisputeCause.literals,
   Cycle: Cycle.literals,
 };
 
@@ -260,6 +265,23 @@ export const kinds = {
     fee: "Money",
     past: "Answer",
   },
+  disputes: {
+    reference: "Text",
+    customer: "Text",
+    email: "Text",
+    invoice: "Text",
+    gateway: "Gateway",
+    disputeCause: "DisputeCause",
+    /** In the words of the provider. */
+    reported: "Text",
+    status: "DisputeState",
+    openedOn: "Day",
+    respondBy: "Day",
+    answeredOn: "Day",
+    currency: "Text",
+    amount: "Money",
+    fee: "Money",
+  },
 } as const satisfies Readonly<Record<string, Readonly<Record<string, Filterable>>>>;
 
 export const ExportKind = Schema.Literals(Struct.keys(kinds));
@@ -282,6 +304,7 @@ export const neededFor: Readonly<Record<ExportKind, Permission>> = {
   commissions: "billing",
   services: "services",
   transactions: "billing",
+  disputes: "billing.disputes",
 };
 
 /** What somebody has to be allowed to see for what an export tells, also of those that it leaves out. */

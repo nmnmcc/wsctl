@@ -54,6 +54,10 @@ export type SystemView = typeof SystemView.Type;
 export const ServerState = Schema.Struct({
   /** Its panel and what else takes connections there, over the last day. */
   systems: Schema.Array(SystemView),
+  /** When its panel did not answer the last time, if it is asked for that every minute, and since when it does again. */
+  outage: Schema.NullOr(Schema.Struct({ from: Schema.DateTimeUtc, until: Schema.NullOr(Schema.DateTimeUtc) })),
+  /** Whether its panel has let wsctl in and has refused nothing since. */
+  isLettingIn: Schema.Boolean,
   /** How many jobs about it and its services were given up and wait for somebody. */
   failures: Schema.Int,
   /** What was wrong there and what is planned, the latest first. */

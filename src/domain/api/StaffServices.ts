@@ -10,11 +10,11 @@ import { Forbidden, NotFound, Refused, TooMany } from "../Errors.ts";
 import { ServerId, ServiceId, TransitionId } from "../Ids.ts";
 import { MachineRead } from "../Machines.ts";
 import { UsageLimit } from "../Metering.ts";
-import { MachineAction } from "../Modules.ts";
+import { MachineAction, MachineConnection } from "../Modules.ts";
 import { Page } from "../Page.ts";
 import { ShownPassword } from "../Password.ts";
 import { InvoiceName } from "../Reference.ts";
-import { ArrivalCheck, RelocationInput, RelocationView } from "../Relocations.ts";
+import { Arrival, RelocationInput, RelocationView } from "../Relocations.ts";
 import { DueDayMove, DueDayQuote, Movable } from "../Renewals.ts";
 import { ServiceCourse } from "../ServiceCourse.ts";
 import {
@@ -147,13 +147,22 @@ export class StaffServicesApi extends HttpApiGroup.make("staffServices")
       NeedsOfStaff,
       "services.commands",
     ),
+    /**
+     * Lets connections of the machine through or stops them, which its provider does outside of it, also while its service
+     * is suspended. So its owner can repair a machine that somebody has broken into, while it does nobody any harm.
+     */
+    HttpApiEndpoint.put("letThrough", "/services/:id/machine/connections/:connection", {
+      params: { ...params, connection: MachineConnection },
+      payload: Schema.Struct({ isOpen: Schema.Boolean }),
+      error,
+    }).annotate(NeedsOfStaff, "services.commands"),
     /** The last move of the service to another server of its panel, and to which servers it could go. */
     HttpApiEndpoint.get("relocation", "/services/:id/relocation", { params, success: RelocationView, error }),
     /** Whether a server has all that it needs to get the account of the service. It asks both servers, and changes nothing. */
     HttpApiEndpoint.get("arrival", "/services/:id/relocation/arrival", {
       params,
       query: Schema.Struct({ serverId: ServerId }),
-      success: Schema.NonEmptyArray(ArrivalCheck),
+      success: Arrival,
       error,
     }).annotate(NeedsOfStaff, "services.commands"),
     /**

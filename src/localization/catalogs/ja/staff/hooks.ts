@@ -190,6 +190,7 @@ export const hooks: StaffTexts["hooks"] = {
     UnmatchedMailChanged: "サービスの未登録アドレス宛てメールの扱いの変更",
     SiteRedirectsChanged: "サービスのウェブ転送の変更",
     AddressNamed: "マシンの逆引き DNS の変更",
+    ConnectionsSwitched: "マシンの接続の許可または遮断",
     ServiceEdited: "スタッフによるサービスの編集",
     ServiceEntered: "サービスの手動登録",
     ServiceHandedOver: "サービスの別の顧客への移管",

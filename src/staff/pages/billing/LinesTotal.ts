@@ -11,6 +11,7 @@ import { LinesInput } from "#domain/WrittenLines";
 import { depositOf, sumsOf } from "#localization/Sums";
 
 import { queries } from "../../Client.ts";
+import { Texts } from "../../Texts.ts";
 
 class SumLines extends UiHttpApi.QueryService<SumLines>()("staff/SumLines", {
   ...queries,
@@ -20,14 +21,22 @@ class SumLines extends UiHttpApi.QueryService<SumLines>()("staff/SumLines", {
 
 const isLine = Schema.is(LinesInput.fields.lines.value);
 
+interface Summable extends Pick<LinesInput["lines"][number], "renewal" | "taxable"> {
+  readonly amount: number;
+}
+
 /** Those lines of a form that have an amount already. */
 export const summable = (
   payer: LinesInput["payer"],
-  lines: ReadonlyArray<{ readonly amount: number; readonly taxable: boolean }>,
+  lines: ReadonlyArray<Summable>,
   deposit: LinesInput["deposit"] = null,
 ): LinesInput | null => {
   const written = Array.filter(
-    Array.map(lines, ({ amount, taxable }) => ({ amount, taxable })),
+    Array.map(lines, ({ amount, renewal, taxable }) => ({
+      amount,
+      taxable,
+      ...(renewal === undefined ? {} : { renewal }),
+    })),
     isLine,
   );
   return Array.isReadonlyArrayNonEmpty(written) ? { payer, deposit, lines: written } : null;
@@ -35,10 +44,15 @@ export const summable = (
 
 export const LinesTotal = Html.component({
   name: "LinesTotal",
-  props: Schema.Struct({ currency: Currency, input: Schema.NullOr(LinesInput) }),
+  props: Schema.Struct({
+    currency: Currency,
+    input: Schema.NullOr(LinesInput),
+    /** What of it is shown: the sum with its taxes, or how it is paid, now, later and for each further period. */
+    part: Schema.Literals(["sum", "payment"]),
+  }),
   model: Schema.Null,
   message: Schema.Never,
-  reads: { words: Words },
+  reads: { words: Words, texts: Texts },
   queries: {
     sum: {
       query: SumLines,
@@ -51,17 +65,28 @@ export const LinesTotal = Html.component({
     init: () => null,
     update: ($) => $.model,
     view: (h) => {
-      const { words } = h.reads;
-      const { currency } = h.props;
-      return h.div
-        .attrs({ "aria-live": "polite", "aria-atomic": "true" })
-        .children(
-          Option.getOrNull(
-            Option.map(AsyncResult.value(h.queries.sum), (sum) =>
-              Reckoning(h, [...sumsOf({ ...sum, currency }, words), ...depositOf({ ...sum, currency }, words)]),
+      const { texts, words } = h.reads;
+      const { currency, part } = h.props;
+      const { vocabulary } = words.messages;
+      return h.div.attrs({ "aria-live": "polite", "aria-atomic": "true" }).children(
+        Option.getOrNull(
+          Option.map(AsyncResult.value(h.queries.sum), (sum) =>
+            Reckoning(
+              h,
+              part === "sum"
+                ? sumsOf({ ...sum, currency }, words)
+                : [
+                    ...depositOf({ ...sum, currency }, words),
+                    ...Array.map(sum.renewals, ({ cycle, total: amount }) => ({
+                      label: texts.billing.quote.renewal(vocabulary.cycle[cycle]),
+                      value: words.format.money({ amount, currency }),
+                      isTotal: false,
+                    })),
+                  ],
             ),
           ),
-        );
+        ),
+      );
     },
   })
   .pipe(Component.provide(SumLines.layer));

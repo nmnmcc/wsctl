@@ -377,7 +377,7 @@ export const rule: Messages["rule"] = {
   quote_not_open: "Angebot nicht mehr offen",
   quote_not_sent: "Angebot noch nicht versandt",
   quote_of_change: "Bei einem Angebot für die Änderung eines Dienstes nicht möglich",
-  quote_of_order: "Bei einem Angebot, das im Kundenkonto erstellt wurde, nicht möglich",
+  quote_of_order: "Bei einem Angebot, das aus einer Bestellung entstanden ist, nicht möglich",
   quote_open: "Angebot kann noch angenommen werden",
   quote_outdated: "Dienst seit dem Angebot geändert",
   quote_without_account: "Angebot ohne Kundenkonto",

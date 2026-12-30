@@ -150,6 +150,7 @@ export const reports: StaffTexts["reports"] = {
       commissions: "Provisionen im Partnerprogramm",
       services: "Dienste",
       transactions: "Zahlungen und Erstattungen",
+      disputes: "Zahlungsanfechtungen",
     },
     columns: "Spalten",
     filters: "Filter",

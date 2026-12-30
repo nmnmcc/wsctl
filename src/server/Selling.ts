@@ -22,6 +22,7 @@ import * as Invoices from "./Invoices.ts";
 import { mailCustomer } from "./Jobs.ts";
 import { balanceOf, refuse } from "./Ledger.ts";
 import { refusalOf } from "./modules/ModuleError.ts";
+import * as Notes from "./Notes.ts";
 import { Account, asked, auditAccount, Office, operation, withAccount } from "./Operation.ts";
 import * as Orders from "./Orders.ts";
 import * as Payments from "./Payments.ts";
@@ -91,6 +92,7 @@ export const assortment = Effect.gen(function* () {
   const money = (amount: Pricing.PricedService["firstAmount"]) => ({ amount, currency });
   return {
     currency,
+    taxes: Struct.pick(buyer.taxes, ["reverseCharge", "tax1", "tax2"]),
     products: Array.map(products, ({ group, prices, status, taxable, ...product }): SellableProduct => ({
       ...Struct.pick(product, ["id", "name", "payType", "quantities"]),
       needsName: needsName(product),
@@ -151,12 +153,11 @@ const reducing = Effect.fnUntraced(function* (reduction: Reduction | null, buyer
   if (reduction._tag === "Code") return reduction.code;
   if (!isIn(reduction.discount, buyer.currency)) return yield* refuse("promotion_not_valid");
   return {
-    ...Struct.pick(reduction, ["discount", "recurring", "renewals"]),
+    ...Struct.pick(reduction, ["discount", "domains", "recurring", "renewals"]),
+    products: Array.map(reduction.products, (id) => ({ id })),
     id: null,
     code: PromotionCode.make("-"),
     cycles: [],
-    products: [],
-    domains: null,
   } satisfies Pricing.Promotion;
 });
 
@@ -181,20 +182,15 @@ export const quote = Effect.fn("Selling.quote")(function* ({ reduction, ...cart 
 });
 
 /** Records what was agreed for one order as a promotion that nobody can use again, and gives its code. */
-const codeOf = Effect.fnUntraced(function* (reduction: Reduction | null) {
+export const codeOf = Effect.fnUntraced(function* (reduction: Reduction | null) {
   if (Predicate.isNull(reduction)) return null;
   if (reduction._tag === "Code") return reduction.code;
   const { today } = yield* Office;
-  const { discount, recurring, renewals } = reduction;
   const code = yield* Promotions.secretCode;
   yield* Promotions.add({
+    ...Struct.pick(reduction, ["discount", "domains", "products", "recurring", "renewals"]),
     code,
-    discount,
-    recurring,
-    renewals,
     cycles: [],
-    products: [],
-    domains: null,
     startsOn: today,
     endsOn: today,
     maxUses: 1,
@@ -231,6 +227,7 @@ const order = Effect.fn("Selling.sell")(function* ({
   invoicing,
   isAccepted,
   isConfirmed,
+  remark,
   ticketId,
   ...sale
 }: Sale) {
@@ -249,6 +246,7 @@ const order = Effect.fn("Selling.sell")(function* ({
   const booked = yield* Orders.book(priced, { ...sale, isPaid, asking: "staff" });
   const { id, number } = booked.order;
   if (ticketId !== undefined) yield* askedFor(booked.order, ticketId);
+  if (remark !== "") yield* Notes.about({ _tag: "Order", id }, remark);
 
   if (isConfirmed) yield* mailCustomer(customer.id, { _tag: "OrderConfirmation", orderId: id });
   const invoice = isPaid

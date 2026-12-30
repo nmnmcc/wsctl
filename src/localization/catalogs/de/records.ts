@@ -393,6 +393,8 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   FormerAccountDeleted: ({ server, service }) => `Früheres Konto des Dienstes ${service} auf ${server} gelöscht`,
   UnmatchedMailChanged: ({ service }) => `Umgang mit E-Mails an unbekannte Adressen von Dienst ${service} geändert`,
   SiteRedirectsChanged: ({ service }) => `Webweiterleitungen von Dienst ${service} geändert`,
+  ConnectionsSwitched: ({ connection, isOpen, service }) =>
+    `Für Service ${service} ${isOpen ? "zugelassen" : "gesperrt"}: ${vocabulary.machineConnection[connection]}`,
   AddressNamed: ({ address, name, service }) =>
     name === null
       ? `Reverse DNS von ${address} von Dienst ${service} zurückgesetzt`

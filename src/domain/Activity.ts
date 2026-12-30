@@ -39,7 +39,7 @@ import { Language } from "./Language.ts";
 import { LoggedValue } from "./Logged.ts";
 import { AccountMatter, Matter, RecordId, Related } from "./Matter.ts";
 import { Purpose } from "./Message.ts";
-import { MachineAction } from "./Modules.ts";
+import { MachineAction, MachineConnection } from "./Modules.ts";
 import { Money } from "./Money.ts";
 import { FailureCause } from "./Payments.ts";
 import { AccountEnding, PayoutSource } from "./Payouts.ts";
@@ -420,6 +420,8 @@ export const Activity = Schema.TaggedUnion({
   SiteRedirectsChanged: Service,
   /** An address of a machine leads back to another name. Without one, it is the name that it had at first. */
   AddressNamed: { ...Service, address: Text, name: Schema.NullOr(Text) },
+  /** Staff let connections of a machine through or stop them. */
+  ConnectionsSwitched: { ...Service, connection: MachineConnection, isOpen: Schema.Boolean },
   CancellationRequested: { ...Service, endsOn: CalendarDate },
   CancellationDismissed: Service,
   /** Without a limit it was lifted. */

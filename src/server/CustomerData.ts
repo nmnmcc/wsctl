@@ -36,6 +36,7 @@ const {
   customerNotes,
   customers,
   dataRequests,
+  disputeFiles,
   disputes,
   domains,
   errands,
@@ -397,6 +398,11 @@ const sourcesOf = (
       transactions: remarksOn(transactions, transactions.customerId, id),
       creditEntries: remarksOn(creditEntries, creditEntries.customerId, id),
       disputes: remarksOn(disputes, disputes.customerId, id),
+      disputeFiles: of(
+        disputeFiles,
+        disputeFiles.disputeId,
+        sql`select ${disputes.id} from ${disputes} where ${disputes.customerId} = ${id}`,
+      ),
       // How likely a service took a fraud to be.
       orderAssessments: of(orderAssessments, orderAssessments.orderId, ordersOf),
     },

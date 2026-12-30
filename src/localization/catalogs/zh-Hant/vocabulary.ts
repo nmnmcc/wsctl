@@ -777,6 +777,11 @@ export const vocabulary: Messages["vocabulary"] = {
     reboot: "機器已重新啟動",
     reinstall: "機器已重新安裝",
   },
+  machineConnection: {
+    outgoing: "連出連線",
+    ssh: "連入連線，連接埠 22",
+    incoming: "連入連線，其他連接埠",
+  },
   signInWay: {
     password: "密碼",
     passkey: "通行金鑰",

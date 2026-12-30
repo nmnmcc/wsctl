@@ -190,6 +190,7 @@ export const hooks: StaffTexts["hooks"] = {
     UnmatchedMailChanged: "已變更服務未符合地址郵件的處理方式",
     SiteRedirectsChanged: "服務的網址轉址已變更",
     AddressNamed: "已變更伺服器的反向解析",
+    ConnectionsSwitched: "已允許或封鎖機器的連線",
     ServiceEdited: "員工修改了服務",
     ServiceEntered: "已手動登錄服務",
     ServiceHandedOver: "服務已轉移至另一位客戶",

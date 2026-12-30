@@ -783,6 +783,11 @@ export const vocabulary: Messages["vocabulary"] = {
     reboot: "マシンを再起動しました",
     reinstall: "マシンを再インストールしました",
   },
+  machineConnection: {
+    outgoing: "外向きの接続",
+    ssh: "内向きの接続（ポート 22）",
+    incoming: "内向きの接続（その他のポート）",
+  },
   signInWay: {
     password: "パスワード",
     passkey: "パスキー",

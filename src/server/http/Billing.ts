@@ -56,7 +56,7 @@ import { admitted, permitted } from "./Access.ts";
 import { changeOwn, readOwn, withOwn } from "./Account.ts";
 import { change, read } from "./Customers.ts";
 import { explained, summarized } from "./Elsewhere.ts";
-import { keeping } from "./Files.ts";
+import { download, keeping } from "./Files.ts";
 import { holdNote, visitor } from "./Gateways.ts";
 import { send } from "./Sheets.ts";
 
@@ -289,7 +289,24 @@ export const StaffBillingLive = HttpApiBuilder.group(Api, "staffBilling", (handl
     strikePayment: ({ params }) => explained(Payments.strike(params.id)),
     disputes: ({ query }) => inquiry(Disputes.list(query)),
     disputeCounts: ({ query }) => inquiry(Disputes.counts(query)),
+    disputeFile: ({ query }) =>
+      Effect.flatMap(CurrentStaff, ({ session }) => Effect.map(inquiry(Exports.ofDisputes(query, session)), send)),
     dispute: ({ params }) => inquiry(Disputes.view(params.id)),
+    keepEvidenceFile: ({ params, payload }) =>
+      explained(
+        Disputes.alone(
+          keeping(
+            { input: null, ...payload },
+            (_, files) => Disputes.keepFile(params.id, params.kind, files),
+            "accounts",
+          ),
+          params.id,
+        ),
+      ),
+    evidenceFile: ({ params }) => Effect.map(inquiry(Disputes.file(params.id, params.kind)), download),
+    removeEvidenceFile: ({ params }) =>
+      explained(Disputes.alone(operation(Disputes.removeFile(params.id, params.kind)), params.id)),
+    foreseeAcceptance: ({ params }) => CorrectionPreviews.ofAcceptance(params.id),
     answerDispute: ({ params, payload }) => explained(Disputes.answer(params.id, payload.evidence, payload.submit)),
     acceptDispute: ({ params }) => explained(Disputes.accept(params.id)),
     payoutRequests: ({ query }) => inquiry(PayoutRequests.list(query)),

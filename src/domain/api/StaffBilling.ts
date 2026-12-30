@@ -41,7 +41,16 @@ import {
   StaffCreditEntryView,
 } from "../Credit.ts";
 import { Debtor, DebtorFilter, DebtorOrder, Reminder, ReminderPreview } from "../Debtors.ts";
-import { Answer, DisputeCounts, DisputeCountsFilter, DisputeEntry, DisputeFilter, DisputeOrder } from "../Disputes.ts";
+import {
+  Answer,
+  DisputeCounts,
+  DisputeCountsFilter,
+  DisputeEntry,
+  DisputeFilter,
+  DisputeOrder,
+  DisputeSelection,
+  EvidenceKind,
+} from "../Disputes.ts";
 import { DisputeView } from "../DisputeView.ts";
 import { Forbidden, NotFound, Refused, TooMany } from "../Errors.ts";
 import { Holding } from "../Hold.ts";
@@ -110,10 +119,13 @@ import { EarlierDocuments } from "../Submissions.ts";
 import { OwnTemplateName } from "../Templates.ts";
 import { LinesInput, LinesSum } from "../WrittenLines.ts";
 import { AreaOfStaff, NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
+import { Download, FilesFor, OnlyFiles, UploadLimit } from "./Files.ts";
 
 const error = [Refused, NotFound];
 const limited = [...error, TooMany];
 const invoice = { id: InvoiceId };
+/** There is one file of each kind with a dispute. */
+const evidence = { id: DisputeId, kind: EvidenceKind };
 const invoices = some(InvoiceId);
 /** What is done to each of several invoices. Those that were refused are left as they were. */
 const several = { success: Refusals(InvoiceId), error };
@@ -605,6 +617,12 @@ export class StaffBillingApi extends HttpApiGroup.make("staffBilling")
       success: DisputeCounts,
       error,
     }).annotate(NeedsOfStaff, "billing.disputes"),
+    /** All disputes that match, for a spreadsheet, in the language of whoever asks. */
+    HttpApiEndpoint.get("disputeFile", "/dispute-file", {
+      query: DisputeSelection,
+      success: HttpApiSchema.StreamUint8Array({ contentType: "text/csv" }),
+      error,
+    }).annotate(NeedsOfStaff, "billing.disputes"),
     /** A dispute, with a first draft of its evidence until staff write their own. */
     HttpApiEndpoint.get("dispute", "/disputes/:id", {
       params: { id: DisputeId },
@@ -617,6 +635,35 @@ export class StaffBillingApi extends HttpApiGroup.make("staffBilling")
       payload: Answer,
       error,
     }).annotate(NeedsOfStaff, "billing.disputes.answer"),
+    /**
+     * Keeps a file with a dispute, in the place of one that shows the same. It takes a form with the field `files` and one file
+     * in it. The file goes to the bank together with the evidence, once that is submitted.
+     */
+    HttpApiEndpoint.put("keepEvidenceFile", "/disputes/:id/files/:kind", {
+      params: evidence,
+      payload: OnlyFiles,
+      error,
+    })
+      .annotate(NeedsOfStaff, "billing.disputes.answer")
+      .annotate(FilesFor, "downloads")
+      .middleware(UploadLimit),
+    /** A file that is kept with a dispute. */
+    HttpApiEndpoint.get("evidenceFile", "/disputes/:id/files/:kind", {
+      params: evidence,
+      success: Download,
+      error,
+    }).annotate(NeedsOfStaff, "billing.disputes"),
+    /** Takes a file away that has not gone to the bank yet. */
+    HttpApiEndpoint.delete("removeEvidenceFile", "/disputes/:id/files/:kind", { params: evidence, error }).annotate(
+      NeedsOfStaff,
+      "billing.disputes.answer",
+    ),
+    /** What it would bring with it that a dispute is given up. It changes nothing. */
+    HttpApiEndpoint.post("foreseeAcceptance", "/disputes/:id/acceptance/consequences", {
+      params: { id: DisputeId },
+      success: Consequences,
+      error,
+    }).annotate(NeedsOfStaff, "billing.disputes.close"),
     /** Gives a dispute up: the payer keeps the money, and the payment leaves the books. */
     HttpApiEndpoint.post("acceptDispute", "/disputes/:id/acceptance", {
       params: { id: DisputeId },

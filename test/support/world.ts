@@ -419,7 +419,7 @@ const putAccount = ({ accounts }: Outer, username: string, account: PanelAccount
 const changeAccount = Effect.fnUntraced(function* (
   outside: Outer,
   call: string,
-  account: Panel.Account,
+  account: Pick<Panel.Account, "domain" | "username">,
   values: Partial<PanelAccount>,
 ) {
   yield* called(outside, `${call} ${account.domain}`);
@@ -637,6 +637,7 @@ export const idle: MachineState = {
     { address: "203.0.113.24", reverse: null },
     { address: "2001:db8::24", reverse: null },
   ],
+  connections: null,
 };
 
 /** Virtual machines, which can also be started, shut down, restarted and reinstalled. */
@@ -656,6 +657,8 @@ const machines = (outside: Outer): Panel.PanelDriver => ({
           asked(outside, `machine ${account.domain}`),
           telling(outside, ({ machine }) => machine, idle)(account),
         ),
+      letThrough: (account, connections) =>
+        changeAccount(outside, "let through", account, { machine: { ...idle, connections } }),
       act: actingAt(outside),
     });
   },

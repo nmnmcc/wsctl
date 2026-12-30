@@ -9,7 +9,7 @@ import type { CalendarDate } from "#domain/CalendarDate";
 import type { PanelAccount } from "#domain/Comparison";
 import type { ServiceId } from "#domain/Ids";
 import type { Language } from "#domain/Language";
-import type { MachineState } from "#domain/Machines";
+import type { MachineConnections, MachineState } from "#domain/Machines";
 import type { MachineAction, PanelAccess, Shortcut } from "#domain/Modules";
 import type { PanelPackage } from "#domain/Packages";
 import type { ArrivalCheck } from "#domain/Relocations";
@@ -373,6 +373,12 @@ export interface Panel {
   readonly machine?: (account: Held) => Effect.Effect<MachineState, ModuleError>;
   /** Has an address of a machine lead back to a name, or without one to that which it had at first. */
   readonly nameAddress?: (account: Held, address: string, name: HostName | null) => Effect.Effect<void, ModuleError>;
+  /**
+   * Lets the connections of a machine through that are to get through, and stops the others, outside of the machine, so
+   * that nobody on it can change that. What answers to a connection that was let through has to get through. It stays so
+   * until the next call, also while the machine is off or made anew. Then `machine` tells which get through.
+   */
+  readonly letThrough?: (account: Held, connections: MachineConnections) => Effect.Effect<void, ModuleError>;
   /**
    * Has the provider let somebody to the screen and the keyboard of a machine. Only for a provider that gives a way of its
    * own for once, as wsctl passes nothing on that comes through there. Without that, there is no console.

@@ -382,7 +382,7 @@ export const rule: Messages["rule"] = {
   quote_not_open: "Ce devis est clos",
   quote_not_sent: "Devis pas encore envoyé",
   quote_of_change: "Impossible dans un devis qui modifie un service",
-  quote_of_order: "Impossible pour un devis établi par le client",
+  quote_of_order: "Impossible pour un devis établi à partir d’une commande",
   quote_open: "Le devis peut encore être accepté",
   quote_outdated: "Service modifié depuis le devis",
   quote_without_account: "Devis sans client",

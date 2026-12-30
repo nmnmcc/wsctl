@@ -3,9 +3,9 @@
  * asked: once a day, and several times where something is paid for by how much
  * of it is used. What a panel does not tell is not kept.
  */
-import { and, asc, between, countDistinct, eq, exists, gte, inArray, isNull, lt, sql } from "drizzle-orm";
+import { and, asc, between, countDistinct, desc, eq, exists, gte, inArray, isNull, lt, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
-import { Array, Cause, DateTime, Effect, Number, Predicate, Record, Ref, Result, Struct } from "effect";
+import { Array, Cause, DateTime, Effect, Number, Option, Predicate, Record, Ref, Result, Struct } from "effect";
 
 import type { CustomerSession } from "#domain/Access";
 import * as CalendarDate from "#domain/CalendarDate";
@@ -13,7 +13,7 @@ import type { Refused } from "#domain/Errors";
 import type { ServerId, ServiceId } from "#domain/Ids";
 import { measures } from "#domain/Metering";
 import type { Cell } from "#domain/Reports";
-import type { Reading, Usage, UsageDay, UsageHistory, UsageMonth } from "#domain/Services";
+import type { HeldData, Reading, Usage, UsageDay, UsageHistory, UsageMonth } from "#domain/Services";
 import type { Span } from "#domain/Spans";
 import { LiveServiceStatus, Metric, RunningServiceStatus } from "#domain/Vocabulary";
 
@@ -73,6 +73,25 @@ const inMonth = (days: ReadonlyArray<Pick<Kept, "amount" | "metric">>): UsageMon
         : Array.lastNonEmpty(amounts)
       : null;
   });
+
+/** What the panel of a service has of it, as it told last. */
+export const heldBy = Effect.fn("Usage.heldBy")(function* (serviceId: ServiceId) {
+  const { read } = yield* Database;
+  const { usageDays } = tables;
+  const told = yield* read
+    .selectDistinctOn([usageDays.metric], { metric: usageDays.metric, amount: usageDays.amount })
+    .from(usageDays)
+    .where(and(eq(usageDays.serviceId, serviceId), inArray(usageDays.metric, ["disk", "mailboxes"])))
+    .orderBy(asc(usageDays.metric), desc(usageDays.day));
+  const last = (metric: Metric) =>
+    Option.getOrNull(
+      Option.map(
+        Array.findFirst(told, (each) => each.metric === metric),
+        ({ amount }) => amount,
+      ),
+    );
+  return { diskMegabytes: last("disk"), mailboxes: last("mailboxes") } satisfies HeldData;
+});
 
 /** What a service of the account uses, and has used in the last twelve months. */
 export const history = Effect.fn("Usage.history")(function* (serviceId: ServiceId) {

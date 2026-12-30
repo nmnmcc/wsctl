@@ -61,6 +61,7 @@ import * as OrderList from "./OrderList.ts";
 import * as Products from "./Products.ts";
 import * as ProjectList from "./ProjectList.ts";
 import * as Promotions from "./Promotions.ts";
+import * as Quotes from "./Quotes.ts";
 import * as ServiceList from "./ServiceList.ts";
 import { self } from "./Staff.ts";
 import * as Support from "./Support.ts";
@@ -141,6 +142,10 @@ const matches = (conditions: ViewConditions, most: number) =>
     Disputes: ({ filter }) =>
       Effect.map(Disputes.newest(filter, most), (found) =>
         Array.map(found, ({ id, reference }) => ({ id, about: null, title: reference })),
+      ),
+    Quotes: ({ filter }) =>
+      Effect.map(Quotes.newest(filter, most), (found) =>
+        Array.map(found, ({ id, subject }) => ({ id, about: { _tag: "Quote" as const, id }, title: subject })),
       ),
     Tickets: ({ filter }) => Effect.map(Support.idsOf(filter, most), being("Ticket")),
     Mailings: ({ filter }) => mailings(filter, most),

@@ -86,6 +86,11 @@ export const sales = {
     missing: { domain: "Domain missing", rest: "Incomplete" },
     written: (language: string) => `Language of the invoice: ${language}`,
     submit: "Place order",
+    submitFor: (amount: string) => `Place order ${amount}`,
+    asQuote: "Save as quote",
+    remark: "Internal note",
+    range: "Applies to",
+    wholeOrder: "Whole order",
   },
   enter: {
     groups: {
@@ -295,6 +300,8 @@ export const sales = {
   service: {
     awaitsUser: "In the panel, the account still belongs to the previous customer’s user",
     /** Its account goes to another server of its panel. */
+    /** What a panel has of a service. */
+    mailboxes: (n: Count) => plural(n, { one: `${n.text} mailbox`, other: `${n.text} mailboxes` }),
     relocation: {
       link: "Change server",
       from: (server: string, hostname: string): string => `Now on ${server}, ${hostname}`,
@@ -308,6 +315,9 @@ export const sales = {
       value: "Value",
       result: "Result",
       check: { Plan: "Package", Space: "Disk space", Username: "Username", Key: "SSH key" },
+      zone: "DNS",
+      byItself: "Automatic",
+      byHand: "By hand",
       met: "Available",
       missing: "Missing",
       unknown: "unknown",
@@ -354,6 +364,15 @@ export const sales = {
       nextTry: "Next attempt",
       answer: "Response",
       took: "Duration",
+      number: "No.",
+      outage: "Last outage",
+      awaySince: (moment: string) => `Since ${moment}`,
+      answered: "Last response",
+      access: "Access",
+      isLettingIn: "Valid",
+      packageNamed: (name: string) => `Package ${name}`,
+      isThere: "On the server",
+      isNotThere: "Not on the server",
       next: "Next server with room",
       usernameHint: "Empty: a new one is generated",
       byHand: "Mark as set up",
@@ -366,6 +385,7 @@ export const sales = {
     /** The parts of the menu. */
     groups: { account: "Account", terms: "Terms", state: "Status" },
     contents: "Contents",
+    specification: "Specification",
     totalWithTaxes: (taxes: string) => `Total, including ${taxes} in taxes`,
     unpaid: "Unpaid invoices",
     suspendedOn: "Suspended on",
@@ -403,7 +423,6 @@ export const sales = {
       renewal: "Renewal",
     },
     since: "Since",
-    options: "Options",
     noPanel: "No panel; only the status changes and the customer is emailed",
     activate: "Activate",
     endConsequence: "No more billing; data on servers stays; cannot be undone",

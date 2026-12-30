@@ -795,6 +795,11 @@ export const vocabulary: Messages["vocabulary"] = {
     reboot: "Machine restarted",
     reinstall: "Machine reinstalled",
   },
+  machineConnection: {
+    outgoing: "Outgoing connections",
+    ssh: "Incoming connections, port 22",
+    incoming: "Incoming connections, other ports",
+  },
   signInWay: {
     password: "Password",
     passkey: "Passkey",

@@ -33,7 +33,7 @@ import type { CertificateState, Leading, Unread } from "#domain/Hosted";
 import type { Task } from "#domain/Job";
 import type { LoggedValue } from "#domain/Logged";
 import type { Draft, MessageName } from "#domain/Message";
-import type { Limit, MachineAction } from "#domain/Modules";
+import type { Limit, MachineAction, MachineConnection } from "#domain/Modules";
 import type { ObjectionKind } from "#domain/Objections";
 import type { OrderColumn } from "#domain/Orders";
 import type { Learnt } from "#domain/Others";
@@ -511,6 +511,7 @@ export interface Vocabulary {
   readonly machineAction: Names<MachineAction>;
   /** What is said when it has been done. */
   readonly machineActed: Names<MachineAction>;
+  readonly machineConnection: Names<MachineConnection>;
   readonly fileKind: Names<FileKind>;
   readonly leading: Names<Leading>;
   readonly certificateState: Names<CertificateState>;
@@ -802,6 +803,10 @@ export interface SharedMessages extends Pick<
     readonly reinstallConsequence: string;
     /** The public key that gets into it. */
     readonly sshKey: string;
+    readonly network: string;
+    /** What is said of connections that get through, and of those that are stopped. */
+    readonly allowed: string;
+    readonly blocked: string;
   };
   readonly metering: MeteringWords;
   /** How the servers were in the last days. */

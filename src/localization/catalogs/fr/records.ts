@@ -402,6 +402,8 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   UnmatchedMailChanged: ({ service }) =>
     `Modification du traitement des e-mails pour des adresses inconnues du service ${service}`,
   SiteRedirectsChanged: ({ service }) => `Redirections web du service ${service} modifiées`,
+  ConnectionsSwitched: ({ connection, isOpen, service }) =>
+    `${isOpen ? "Autorisées" : "Bloquées"} pour le service ${service} : ${vocabulary.machineConnection[connection]}`,
   AddressNamed: ({ address, name, service }) =>
     name === null
       ? `Réinitialisation du DNS inverse de ${address} du service ${service}`

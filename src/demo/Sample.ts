@@ -2664,7 +2664,7 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
       staffNotes: "Die Zugangsdaten schickt uns die bisherige Agentur.",
     }),
   });
-  yield* office.staff.staffQuotes.send({ params: { id: quote } });
+  yield* office.staff.staffQuotes.send({ params: { id: quote }, payload: {} });
   // Somebody without an account gets one as soon as this is accepted, and the machines are ordered with it.
   const offer = yield* office.staff.staffQuotes.add({
     payload: yield* given(QuoteInput, {
@@ -2708,7 +2708,7 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
       staffNotes: "Wants to open in spring.",
     }),
   });
-  yield* office.staff.staffQuotes.send({ params: { id: offer } });
+  yield* office.staff.staffQuotes.send({ params: { id: offer }, payload: {} });
 
   const { projects, projectSetup } = office.staff;
   // Whoever orders the move of a website gets a project with these tasks.

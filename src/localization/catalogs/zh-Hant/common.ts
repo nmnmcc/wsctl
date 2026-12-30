@@ -264,6 +264,7 @@ export const common: Common = {
   },
   priceFrom: (price: string, day: string) => `${day} 起 ${price}`,
   priceGuaranteedUntil: "價格保證至",
+  amounts: { least: "最低", most: "最高" },
   /** Which days something is about. */
   spans: {
     label: "期間",

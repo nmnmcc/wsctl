@@ -49,6 +49,9 @@ export const shared: SharedMessages = {
     reinstallQuestion: (name) => `${name} neu installieren`,
     reinstallConsequence: "Löscht alle Daten auf den Datenträgern; die Adresse bleibt",
     sshKey: "SSH-Schlüssel",
+    network: "Netzwerk",
+    allowed: "Zugelassen",
+    blocked: "Gesperrt",
   },
   metering,
   network: {

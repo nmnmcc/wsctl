@@ -136,6 +136,7 @@ export const reports: StaffTexts["reports"] = {
       commissions: "アフィリエイトの報酬",
       services: "サービス",
       transactions: "お支払いと返金",
+      disputes: "異議申し立て",
     },
     columns: "列",
     filters: "フィルター",

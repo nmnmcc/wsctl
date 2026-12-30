@@ -1,0 +1,323 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "424db6c1-1add-4ae5-9dea-c69e6e70ebde",
+  "prevIds": [
+    "94c773aa-1a05-4b1d-a6c2-af6c3f24491f"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "quotes",
+        "remind_days"
+      ],
+      "writes": [
+        "s|col|public.quotes.remind_days",
+        "n|col|public.quotes.remind_days",
+        "e|col|public.quotes.remind_days"
+      ],
+      "reads": [
+        "n|tbl|public.quotes",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "quotes",
+        "remind_times"
+      ],
+      "writes": [
+        "s|col|public.quotes.remind_times",
+        "n|col|public.quotes.remind_times",
+        "e|col|public.quotes.remind_times"
+      ],
+      "reads": [
+        "n|tbl|public.quotes",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "quotes",
+        "told_on"
+      ],
+      "writes": [
+        "s|col|public.quotes.told_on",
+        "n|col|public.quotes.told_on",
+        "e|col|public.quotes.told_on"
+      ],
+      "reads": [
+        "n|tbl|public.quotes",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "quotes",
+        "closed_for"
+      ],
+      "writes": [
+        "s|col|public.quotes.closed_for",
+        "n|col|public.quotes.closed_for",
+        "e|col|public.quotes.closed_for"
+      ],
+      "reads": [
+        "n|tbl|public.quotes",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "quotes",
+        "written_at"
+      ],
+      "writes": [
+        "s|col|public.quotes.written_at",
+        "n|col|public.quotes.written_at",
+        "e|col|public.quotes.written_at"
+      ],
+      "reads": [
+        "n|tbl|public.quotes",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "quotes",
+        "reminded_of"
+      ],
+      "writes": [
+        "s|col|public.quotes.reminded_of",
+        "n|col|public.quotes.reminded_of",
+        "e|col|public.quotes.reminded_of"
+      ],
+      "reads": [
+        "n|tbl|public.quotes",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "quotes"
+      ],
+      "writes": [
+        "s|ck|public.quotes.quotes_closed",
+        "n|ck|public.quotes.quotes_closed",
+        "e|ck|public.quotes.quotes_closed",
+        "n|con|public.quotes.quotes_closed"
+      ],
+      "reads": [
+        "n|tbl|public.quotes",
+        "n|sch|public",
+        "n|col|public.quotes.closed_for",
+        "n|col|public.quotes.stage"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "quotes"
+      ],
+      "writes": [
+        "s|ck|public.quotes.quotes_reminder",
+        "n|ck|public.quotes.quotes_reminder",
+        "e|ck|public.quotes.quotes_reminder",
+        "n|con|public.quotes.quotes_reminder"
+      ],
+      "reads": [
+        "n|tbl|public.quotes",
+        "n|sch|public",
+        "n|col|public.quotes.remind_days",
+        "n|col|public.quotes.remind_times"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "quotes"
+      ],
+      "writes": [
+        "s|ck|public.quotes.quotes_remind_days",
+        "n|ck|public.quotes.quotes_remind_days",
+        "e|ck|public.quotes.quotes_remind_days",
+        "n|con|public.quotes.quotes_remind_days"
+      ],
+      "reads": [
+        "n|tbl|public.quotes",
+        "n|sch|public",
+        "n|col|public.quotes.remind_days"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "quotes"
+      ],
+      "writes": [
+        "s|ck|public.quotes.quotes_remind_times",
+        "n|ck|public.quotes.quotes_remind_times",
+        "e|ck|public.quotes.quotes_remind_times",
+        "n|con|public.quotes.quotes_remind_times"
+      ],
+      "reads": [
+        "n|tbl|public.quotes",
+        "n|sch|public",
+        "n|col|public.quotes.remind_times"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quotes",
+        "name": "remind_days",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quotes",
+        "name": "remind_times",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quotes",
+        "name": "told_on",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quotes",
+        "name": "closed_for",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "''",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quotes",
+        "name": "written_at",
+        "type": "timestamptz",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quotes",
+        "name": "quotes_closed",
+        "value": "\"closed_for\" = '' or \"stage\" in ('on_hold', 'lost', 'withdrawn')",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quotes",
+        "name": "quotes_reminder",
+        "value": "(\"remind_days\" is null) = (\"remind_times\" is null)",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quotes",
+        "name": "quotes_remind_days",
+        "value": "\"remind_days\" between 0 and 3650",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quotes",
+        "name": "quotes_remind_times",
+        "value": "\"remind_times\" between 1 and 5",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"quotes\",\"reminded_of\"]"
+    }
+  ]
+}

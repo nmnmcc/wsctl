@@ -14,7 +14,7 @@ import { LoadedPage } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Detail, Figures, Part, PartLink } from "#components/Record";
 import * as Revealed from "#components/Revealed";
-import { BareNotice, Breaking, Day, Facts, Notice, Status } from "#components/Show";
+import { BareNotice, Day, Facts, Notice, Status } from "#components/Show";
 import { lateText, ServiceBadge } from "#components/Status";
 import { Timeline } from "#components/Timeline";
 import { type Wording, Words } from "#components/Words";
@@ -32,7 +32,7 @@ import { counted } from "#localization/Counted";
 import { commands } from "../../Client.ts";
 import { CustomerBeside, Sticking } from "../../CustomerBar.ts";
 import { History } from "../../History.ts";
-import { CustomerLink, DomainLink, InvoiceLink, OrderLink, ServiceLink } from "../../Links.ts";
+import { CustomerLink, DomainLink, InvoiceLink, OrderLink, QuoteLink, ServerLink, ServiceLink } from "../../Links.ts";
 import { NotesAbout } from "../../NotesAbout.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
@@ -156,16 +156,7 @@ export const Service = Html.component({
           PartLink(h, words, { href: StaffRoute.EditService.href({ params: { id } }), label: common.edit, of });
 
         const whose = [titles.Customer, CustomerLink(h, words, visit, customer)] as const;
-        const where = [
-          titles.Server,
-          service.server === null
-            ? null
-            : service.serverId !== null && visit.sees("Server")
-              ? h.a
-                  .attr("href", StaffRoute.Server.href({ params: { id: service.serverId } }))
-                  .children(Breaking(h, format.host(service.server.hostname)))
-              : format.host(service.server.hostname),
-        ] as const;
+        const where = [titles.Server, ServerLink(h, visit, service)] as const;
         /** Its last day, whether that was agreed on or asked for. If nothing is due until then, nothing is due any more. */
         const lastDay = service.cancellation?.endsOn ?? service.endsOn;
         const isPaidUp = cost === null && lastDay !== null && isOpenService(status);
@@ -285,6 +276,7 @@ export const Service = Html.component({
               : DomainLink(h, words, visit, { id: registration.id, name: domain }),
           ],
           [own.parent, parent === null ? null : ServiceLink(h, words, visit, parent)],
+          [titles.Quote, course.quote === null ? null : QuoteLink(h, visit, course.quote)],
           [titles.Order, order === null ? null : OrderLink(h, visit, order)],
           [
             titles.Invoices,
@@ -383,7 +375,7 @@ export const Service = Html.component({
                   aside: [
                     failedSetup !== null &&
                       service.serverId !== null &&
-                      AtServer(h, { props: { id: service.serverId } }),
+                      AtServer(h, { props: { id: service.serverId, account: service.account } }),
                     isLate && mayChange && ServiceLeniency(h, { props: { service } }),
                     service.suspensionRemark !== "" &&
                       Part(
@@ -409,7 +401,7 @@ export const Service = Html.component({
                 isOwing && visit.sees("Invoices") && UnpaidInvoices(h, { props: { of: { customerId: customer.id } } }),
                 (abilities.machine || Array.isReadonlyArrayNonEmpty(abilities.actions)) &&
                   Machine(h, { props: { service, abilities, title } }),
-                ServiceContents(h, h.reads, service, cost),
+                ServiceContents(h, h.reads, service, course),
                 failedSetup === null && ServiceAccount(h, { props: { service, abilities } }),
                 service.productId !== null && Metering(h, { props: { service, form: isAboutUse ? form : null } }),
                 Array.isReadonlyArrayNonEmpty(service.fields) &&

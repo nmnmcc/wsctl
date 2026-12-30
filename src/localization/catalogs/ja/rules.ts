@@ -378,7 +378,7 @@ export const rule: Messages["rule"] = {
   quote_not_open: "見積書の受付は終了しています",
   quote_not_sent: "見積書はまだ送付されていません",
   quote_of_change: "サービスを変更する見積書では指定できません",
-  quote_of_order: "顧客が作成した見積書では行えません",
+  quote_of_order: "注文から作成した見積書では行えません",
   quote_open: "見積書はまだ承諾できます",
   quote_outdated: "見積書の作成後にサービスが変更されています",
   quote_without_account: "見積書に顧客が割り当てられていません",

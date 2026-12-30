@@ -1300,7 +1300,7 @@ const askedIn = Effect.fnUntraced(function* (id: OrderId) {
 });
 
 /** The quote of which an order came, if whoever looks is somebody who may see it. */
-const quoteOf = Effect.fnUntraced(function* (id: OrderId) {
+export const quoteOf = Effect.fnUntraced(function* (id: OrderId) {
   if ((yield* Actor)._tag !== "Admin" || !(yield* permitted)("billing")) return null;
   const { read } = yield* Database;
   const forIt = { orders: { id } };

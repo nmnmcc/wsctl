@@ -80,6 +80,7 @@ export const needsOfHistory = {
   UnmatchedMailChanged: "services",
   SiteRedirectsChanged: "services",
   AddressNamed: "services",
+  ConnectionsSwitched: "services",
   CancellationRequested: "services",
   CancellationDismissed: "services",
   UsageLimitSet: "services",

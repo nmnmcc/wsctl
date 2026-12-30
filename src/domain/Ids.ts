@@ -252,6 +252,8 @@ export type OwnTicketStatusId = typeof OwnTicketStatusId.Type;
 
 export const DisputeId = id().pipe(Schema.brand("DisputeId"));
 export type DisputeId = typeof DisputeId.Type;
+export const DisputeFileId = id().pipe(Schema.brand("DisputeFileId"));
+export type DisputeFileId = typeof DisputeFileId.Type;
 export const OwnProjectStatusId = id().pipe(Schema.brand("OwnProjectStatusId"));
 export type OwnProjectStatusId = typeof OwnProjectStatusId.Type;
 

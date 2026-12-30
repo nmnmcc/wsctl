@@ -90,6 +90,11 @@ export const sales: StaffTexts["sales"] = {
     missing: { domain: "Domaine manquant", rest: "Incomplet" },
     written: (language: string) => `Langue de la facture : ${language}`,
     submit: "Passer commande",
+    submitFor: (amount) => `Commander, ${amount}`,
+    asQuote: "Enregistrer comme devis",
+    remark: "Note interne",
+    range: "S’applique à",
+    wholeOrder: "Toute la commande",
   },
   enter: {
     groups: {
@@ -310,6 +315,12 @@ export const sales: StaffTexts["sales"] = {
   service: {
     awaitsUser: "Sur le panneau, le compte appartient encore à l’utilisateur du client précédent",
     /** Its account goes to another server of its panel. */
+    mailboxes: (n) =>
+      plural(n, {
+        one: `${n.text} boîte e-mail`,
+        many: `${n.text} boîtes e-mail`,
+        other: `${n.text} boîtes e-mail`,
+      }),
     relocation: {
       link: "Changer de serveur",
       from: (server, hostname) => `Actuellement sur ${server}, ${hostname}`,
@@ -323,6 +334,9 @@ export const sales: StaffTexts["sales"] = {
       value: "Valeur",
       result: "Résultat",
       check: { Plan: "Formule du panneau", Space: "Espace disque", Username: "Nom d’utilisateur", Key: "Clé SSH" },
+      zone: "DNS",
+      byItself: "Automatique",
+      byHand: "À la main",
       met: "Disponible",
       missing: "Manquant",
       unknown: "inconnu",
@@ -368,6 +382,15 @@ export const sales: StaffTexts["sales"] = {
       nextTry: "Prochaine tentative",
       answer: "Réponse",
       took: "Durée",
+      number: "N°",
+      outage: "Dernière panne",
+      awaySince: (moment: string) => `Depuis le ${moment}`,
+      answered: "Dernière réponse",
+      access: "Accès",
+      isLettingIn: "Valide",
+      packageNamed: (name: string) => `Forfait ${name}`,
+      isThere: "Présent sur le serveur",
+      isNotThere: "Absent du serveur",
       next: "Prochain serveur disponible",
       usernameHint: "Vide : un nouveau nom est choisi",
       byHand: "Marquer comme mis en place",
@@ -379,6 +402,7 @@ export const sales: StaffTexts["sales"] = {
     account: "Compte",
     groups: { account: "Compte", terms: "Contrat", state: "État" },
     contents: "Composition",
+    specification: "Caractéristiques",
     totalWithTaxes: (taxes: string) => `Total, dont ${taxes} de taxes`,
     unpaid: "Factures impayées",
     suspendedOn: "Suspendu le",
@@ -415,7 +439,6 @@ export const sales: StaffTexts["sales"] = {
       renewal: "Renouvellement",
     },
     since: "Depuis le",
-    options: "Options",
     noPanel: "Pas de panneau ; seul l’état change et le client reçoit un e-mail",
     activate: "Activer",
     endConsequence: "N’est plus facturé ; les données sur les serveurs restent ; action définitive",

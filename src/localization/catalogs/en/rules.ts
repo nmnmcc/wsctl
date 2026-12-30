@@ -376,7 +376,7 @@ export const rule: Messages["rule"] = {
   quote_not_open: "Quote no longer open",
   quote_not_sent: "Quote not sent yet",
   quote_of_change: "Not possible in a quote that changes a service",
-  quote_of_order: "Not possible in a quote created by a customer",
+  quote_of_order: "Not possible in a quote made from an order",
   quote_open: "Quote can still be accepted",
   quote_outdated: "Service changed since the quote was written",
   quote_without_account: "Quote without a customer",

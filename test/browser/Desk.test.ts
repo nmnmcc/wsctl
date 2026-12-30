@@ -2210,9 +2210,9 @@ layer(services, {
       yield* asked(() => page.goto(at("/admin"), { waitUntil: "networkidle" }));
       yield* asked(() => page.getByRole("button", { name: "New", exact: true }).click());
       yield* asked(() => entryIn(page, "Order").click());
-      yield* asked(() => page.getByRole("dialog").getByRole("combobox", { name: "Customer" }).click());
+      yield* asked(() => page.locator("main").getByRole("combobox", { name: "Customer" }).click());
       yield* take(joao, "João Souza");
-      yield* asked(() => page.waitForURL("**/new-order"));
+      yield* asked(() => page.waitForURL(/\/orders\/new\?customer=/u));
 
       yield* asked(() => page.getByRole("combobox", { name: "Add product" }).click());
       yield* take("hosting start", "Starter");
@@ -2225,7 +2225,12 @@ layer(services, {
       yield* asked(() => sum.getByText(/^Monthly from /u).waitFor());
       assert.strictEqual(yield* asked(() => sum.getByText("Domain missing").count()), 0);
       assert.deepStrictEqual(yield* obstacles(page), []);
-      yield* asked(() => sum.getByRole("button", { name: "Place order" }).click());
+      yield* asked(() =>
+        page
+          .locator("main .form-head")
+          .getByRole("button", { name: /^Place order \D*\d/u })
+          .click(),
+      );
       const order = page.getByRole("heading", { level: 1, name: /^Order \d+$/u });
       yield* asked(() => order.waitFor());
       const title = yield* asked(() => order.innerText());

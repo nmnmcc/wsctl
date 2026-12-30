@@ -45,6 +45,7 @@ import {
 import * as Services from "./Services.ts";
 import { otherHolder } from "./SharedAccounts.ts";
 import * as Taxes from "./Taxes.ts";
+import * as Usage from "./Usage.ts";
 
 const { cancelRequests, customers, orders, products, services, upgrades } = tables;
 
@@ -336,7 +337,6 @@ const endingsOf = Effect.fnUntraced(function* (id: ServiceId, on: CalendarDate) 
       with: {
         customer: ofPayer,
         product: { columns: { module: true } },
-        usageDays: { where: { metric: "disk" }, orderBy: { day: "desc" }, limit: 1 },
         addons: {
           where: { status: { in: [...OpenServiceStatus.literals] } },
           columns: { ...ofService.columns, cycle: true, recurringAmount: true },
@@ -369,7 +369,7 @@ const endingsOf = Effect.fnUntraced(function* (id: ServiceId, on: CalendarDate) 
           {
             _tag: "Account" as const,
             domain: service.domain,
-            diskMegabytes: service.usageDays[0]?.amount ?? null,
+            ...(yield* Usage.heldBy(id)),
             on,
           },
         ]

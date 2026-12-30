@@ -7,12 +7,16 @@ import { AddressFields, blankAddress } from "#components/Address";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { currencies, languages } from "#components/Profile";
+import { Part } from "#components/Record";
 import type { Wording } from "#components/Words";
-import { allocate, type Amount } from "#domain/Amount";
+import { Amount, allocate, times } from "#domain/Amount";
+import { CalendarDate } from "#domain/CalendarDate";
+import { isRecurring } from "#domain/Cycle";
+import { CustomerId } from "#domain/Ids";
 import type { Language } from "#domain/Language";
 import type { Currency } from "#domain/Money";
 import { noNumber } from "#domain/Problem";
-import { amountOf, Deposit, type QuoteInput, QuoteLine } from "#domain/Quotes";
+import { amountOf, Deposit, type QuoteInput, QuoteLine, QuoteReminder, remindersOf } from "#domain/Quotes";
 import type { StaffVisit } from "#domain/Site";
 import * as Translated from "#domain/Translated";
 import { LinesInput } from "#domain/WrittenLines";
@@ -46,9 +50,16 @@ export const blankLine = (taxable: boolean): Written["lines"][number] => ({
 const knownPlace = Schema.decodeUnknownOption(LinesInput.fields.payer.cases.Prospect.fields.address);
 
 const knownDeposit = Schema.decodeUnknownOption(Deposit);
+const knownReminder = Schema.decodeUnknownOption(QuoteReminder);
+const isCustomer = Schema.is(CustomerId);
+const isDay = Schema.is(CalendarDate);
+const isAmount = Schema.is(Amount);
 
 /** So many services are set up for a line at most. */
 const mostServices = 50;
+
+/** So often its reader is reminded of it at most. */
+const mostReminders = 5;
 
 /** What a line costs as soon as its numbers are there. */
 const costOf = (line: Written["lines"][number]) =>
@@ -56,6 +67,12 @@ const costOf = (line: Written["lines"][number]) =>
     Schema.decodeOption(Schema.Struct(Struct.pick(QuoteLine.fields, ["discount", "quantity", "unitPrice"])))(line),
     amountOf,
   );
+
+/** What each further period costs of what a line sells, as soon as its numbers are there. */
+const renewalIn = ({ product = null, quantity, unitPrice }: Written["lines"][number]) =>
+  product === null || !isRecurring(product.cycle) || !isAmount(unitPrice) || !Number.isInteger(quantity)
+    ? {}
+    : { renewal: { productId: product.productId, cycle: product.cycle, amount: times(unitPrice, quantity) } };
 
 export const QuoteFields = <M>(h: Html.H<M>, { texts, visit, words }: Reads, form: Fields.Parts<Written>) => {
   const { format, language, messages } = words;
@@ -68,30 +85,43 @@ export const QuoteFields = <M>(h: Html.H<M>, { texts, visit, words }: Reads, for
   const recipient = fields.cell("recipient");
   const lines = fields.cell("lines");
   const deposit = fields.cell("deposit");
+  const reminder = fields.cell("reminder");
+  const { value: reader } = recipient;
   /** What a quote says of a service holds for its customer alone, and is paid at once. */
   const isOfChange = Array.some(lines.value, ({ isChange }) => isChange === true);
 
-  const nobody = (tag: Recipient["_tag"]): Recipient =>
-    tag === "Customer"
-      ? { _tag: "Customer", id: "" }
-      : {
-          _tag: "Prospect",
-          prospect: { name: "", company: "", email: "", address: null, taxId: "", language },
-          currency: site.currencies[0]?.code ?? "",
-        };
-  const kind: Form.Cell<Recipient["_tag"], Written> = {
-    path: "kind",
-    value: recipient.value._tag,
-    set: (tag) => recipient.set(nobody(tag)),
+  /** Whoever has an account is chosen by it, and everybody else by their address, with all that was written of them. */
+  const chosen: Form.Cell<string, Written> = {
+    path: `${recipient.path}.id`,
+    value: reader._tag === "Customer" ? reader.id : reader.prospect.email,
+    set: (value) =>
+      recipient.set(
+        value === "" || isCustomer(value)
+          ? { _tag: "Customer", id: value }
+          : reader._tag === "Prospect"
+            ? { ...reader, prospect: { ...reader.prospect, email: value } }
+            : {
+                _tag: "Prospect",
+                prospect: { name: "", company: "", email: value, address: null, taxId: "", language },
+                currency: site.currencies[0]?.code ?? "",
+              },
+      ),
   };
 
   const prospectFields = (cell: Form.Cell<Prospect, Written>) => {
     const prospect = Form.at(cell, "prospect");
     const address = Form.at(prospect, "address");
     return h.div.class("stack").children(
-      fields.text(Form.at(prospect, "name"), { label: labels.name }),
-      fields.text(Form.at(prospect, "company"), { label: labels.company }),
-      fields.text(Form.at(prospect, "email"), { label: messages.entrance.signIn.email, type: "email" }),
+      h.div.class("columns columns-s").children(
+        fields.text(Form.at(prospect, "name"), { label: labels.name }),
+        fields.text(Form.at(prospect, "company"), { label: labels.company }),
+        fields.select(Form.at(cell, "currency"), {
+          label: labels.currency,
+          options: currencies(words, site.currencies),
+        }),
+        fields.select(Form.at(prospect, "language"), { label: labels.language, options: languages }),
+        fields.text(Form.at(prospect, "taxId"), taxIdField(address.value?.country, { label: labels.taxId })),
+      ),
       fields.checkbox(
         {
           path: "hasAddress",
@@ -101,17 +131,15 @@ export const QuoteFields = <M>(h: Html.H<M>, { texts, visit, words }: Reads, for
         { label: own.withAddress },
       ),
       address.value !== null && AddressFields(h, words, fields, { ...address, value: address.value }),
-      fields.text(Form.at(prospect, "taxId"), taxIdField(address.value?.country, { label: labels.taxId })),
-      fields.select(Form.at(prospect, "language"), {
-        label: labels.language,
-        options: languages,
-      }),
-      fields.select(Form.at(cell, "currency"), {
-        label: labels.currency,
-        options: currencies(words, site.currencies),
-      }),
     );
   };
+
+  const whom = Part(
+    h,
+    { title: own.kind },
+    !isOfChange && CustomerField(h, { texts, words }, form, chosen, { label: own.reader, stranger: own.prospect }),
+    reader._tag === "Prospect" && prospectFields({ ...recipient, value: reader }),
+  );
 
   /** What is ordered with a line that was taken from a product. Whoever wants it only billed leaves the product out. */
   const soldFields = (line: Form.Cell<Written["lines"][number], Written>) => {
@@ -131,166 +159,211 @@ export const QuoteFields = <M>(h: Html.H<M>, { texts, visit, words }: Reads, for
     ];
   };
 
+  const lineFields = (currency: Currency) => (line: Form.Cell<Written["lines"][number], Written>) =>
+    h.div.class("stack").children(
+      fields.text(Form.at(line, "description"), { label: document.description }),
+      fields.area(Form.at(line, "details"), { label: own.details, rows: 2 }),
+      h.div
+        .class("columns columns-xs")
+        .children(
+          fields.integer(Form.at(line, "quantity"), { label: document.quantity }),
+          fields.amount(Form.at(line, "unitPrice"), currency, { label: document.unitPrice }),
+          fields.rate(Form.at(line, "discount"), { label: document.discount }),
+        ),
+      fields.checkbox(Form.at(line, "taxable"), { label: ownLines.taxable }),
+      ...soldFields(line),
+      Option.match(costOf(line.value), {
+        onNone: () => null,
+        onSome: (amount) => h.p(ownLines.cost(format.money({ amount, currency }))),
+      }),
+    );
+
+  /** What the lines come to. Each service has a line of its own on the invoice, for which its taxes may be rounded. */
+  const summed = (payer: LinesInput["payer"]) =>
+    summable(
+      payer,
+      Array.flatMap(lines.value, (line) => {
+        const { product = null, quantity, taxable } = line;
+        const services = product === null || quantity > mostServices ? 1 : quantity;
+        return Option.match(costOf(line), {
+          onNone: () => [{ amount: noNumber, taxable }],
+          onSome: (cost) =>
+            Array.map(allocate(cost, Array.replicate(1, services)), (amount, index) => ({
+              amount,
+              taxable,
+              ...(index === 0 ? renewalIn(line) : {}),
+            })),
+        });
+      }),
+      Option.getOrNull(knownDeposit(deposit.value)),
+    );
+
+  /** The days on which its reader is reminded, as soon as it is known when it ends. */
+  const { value: last } = fields.cell("validUntil");
+  const remindsOn = isDay(last)
+    ? Option.map(knownReminder(reminder.value), (known) => remindersOf(last, known))
+    : Option.none();
+
   /** The rest can only be written once it is known in which currency. */
   const offer = ({
     currency,
-    language: reader,
+    language: read,
     payer,
   }: {
     readonly currency: Currency;
     readonly language: Language;
     readonly payer: LinesInput["payer"];
   }) => {
-    const money = (amount: Amount) => format.money({ amount, currency });
-    return h.div.class("stack").children(
-      fields.text(fields.cell("subject"), { label: own.subject }),
-      fields.day(fields.cell("validUntil"), { label: document.validUntil }),
-      fields.area(fields.cell("introduction"), { label: own.introduction }),
-      fields.entries(lines, {
-        label: ownLines.title,
-        add: ownLines.add,
-        isLasting: ({ isChange }) => isChange === true,
-        blank: blankLine(visit.taxWrittenLines),
-        entry: (line) =>
-          h.div.class("stack").children(
-            fields.text(Form.at(line, "description"), { label: document.description }),
-            fields.area(Form.at(line, "details"), { label: own.details }),
-            h.div
-              .class("row")
-              .children(
-                fields.integer(Form.at(line, "quantity"), { label: document.quantity }),
-                fields.amount(Form.at(line, "unitPrice"), currency, { label: document.unitPrice }),
-                fields.rate(Form.at(line, "discount"), { label: document.discount }),
-              ),
-            fields.checkbox(Form.at(line, "taxable"), { label: ownLines.taxable }),
-            ...soldFields(line),
-            Option.match(costOf(line.value), {
-              onNone: () => null,
-              onSome: (cost) => h.p(ownLines.cost(money(cost))),
-            }),
-          ),
-      }),
-      ProductField(
-        h,
-        { texts, words },
-        form,
-        currency,
-        ({ cycle, description, id, isOrderable, name, price, taxable }) => {
-          const line = {
-            ...blankLine(taxable),
-            description: Translated.resolve(name, [reader]),
-            details: Translated.resolve(description, [reader]),
-            unitPrice: price,
-            taxable,
-            // The change of a service is an order by itself.
-            product: isOrderable && !isOfChange ? { productId: id, cycle, domain: null } : null,
-          };
-          const written = Array.filter(
-            lines.value,
-            ({ description: text, unitPrice }) => text !== "" || !Number.isNaN(unitPrice),
-          );
-          return lines.set([...written, line]);
-        },
-      ),
-      LinesTotal(h, {
-        props: {
-          currency,
-          input: summable(
-            payer,
-            Array.flatMap(lines.value, (line) => {
-              const { product = null, quantity, taxable } = line;
-              // Each service has a line of its own on the invoice, for which its taxes may be rounded.
-              const services = product === null || quantity > mostServices ? 1 : quantity;
-              return Option.match(costOf(line), {
-                onNone: () => [{ amount: noNumber, taxable }],
-                onSome: (cost) =>
-                  Array.map(allocate(cost, Array.replicate(1, services)), (amount) => ({ amount, taxable })),
-              });
-            }),
-            Option.getOrNull(knownDeposit(deposit.value)),
-          ),
-        },
-      }),
-      !isOfChange &&
-        fields.checkbox(
-          {
-            path: "hasDeposit",
-            value: deposit.value !== null,
-            set: (isAsked) => deposit.set(isAsked ? { share: noNumber, restAfter: noNumber } : null),
-          },
-          { label: own.withDeposit },
+    const input = summed(payer);
+    return [
+      h.div.class("stack stack-l").children(
+        whom,
+        Part(
+          h,
+          { title: own.content },
+          h.div
+            .class("columns columns-s")
+            .children(
+              fields.text(fields.cell("subject"), { label: own.subject }),
+              fields.day(fields.cell("validUntil"), { label: document.validUntil }),
+            ),
+          fields.area(fields.cell("introduction"), { label: own.introduction }),
         ),
-      deposit.value !== null &&
-        h.div.class("row").children(
-          fields.rate(Form.at({ ...deposit, value: deposit.value }, "share"), { label: own.deposit }),
-          fields.integer(Form.at({ ...deposit, value: deposit.value }, "restAfter"), {
-            label: own.restAfter,
+        h.section.class("stack").children(
+          fields.entries(lines, {
+            label: ownLines.title,
+            add: ownLines.add,
+            isLasting: ({ isChange }) => isChange === true,
+            blank: blankLine(visit.taxWrittenLines),
+            entry: lineFields(currency),
+          }),
+          ProductField(
+            h,
+            { texts, words },
+            form,
+            currency,
+            ({ cycle, description, id, isOrderable, name, price, taxable }) => {
+              const line = {
+                ...blankLine(taxable),
+                description: Translated.resolve(name, [read]),
+                details: Translated.resolve(description, [read]),
+                unitPrice: price,
+                taxable,
+                // The change of a service is an order by itself.
+                product: isOrderable && !isOfChange ? { productId: id, cycle, domain: null } : null,
+              };
+              const written = Array.filter(
+                lines.value,
+                ({ description: text, unitPrice }) => text !== "" || !Number.isNaN(unitPrice),
+              );
+              return lines.set([...written, line]);
+            },
+          ),
+        ),
+        h.section.class("stack").children(
+          fields.entries(fields.cell("steps"), {
+            label: document.steps,
+            add: own.addStep,
+            blank: { name: "", begins: "", takes: "" },
+            isOrdered: true,
+            entry: (step) =>
+              h.div
+                .class("stack")
+                .children(
+                  fields.text(Form.at(step, "name"), { label: document.step }),
+                  h.div
+                    .class("row")
+                    .children(
+                      fields.text(Form.at(step, "begins"), { label: document.begins }),
+                      fields.text(Form.at(step, "takes"), { label: document.takes }),
+                    ),
+                ),
           }),
         ),
-      fields.entries(fields.cell("steps"), {
-        label: document.steps,
-        add: own.addStep,
-        blank: { name: "", begins: "", takes: "" },
-        isOrdered: true,
-        entry: (step) =>
-          h.div
-            .class("stack")
-            .children(
-              fields.text(Form.at(step, "name"), { label: document.step }),
-              h.div
-                .class("row")
-                .children(
-                  fields.text(Form.at(step, "begins"), { label: document.begins }),
-                  fields.text(Form.at(step, "takes"), { label: document.takes }),
-                ),
+        h.section
+          .class("stack")
+          .children(
+            fields.area(fields.cell("notes"), { label: document.notes }),
+            fields.area(fields.cell("staffNotes"), { label: own.staffNotes }),
+          ),
+      ),
+      h.div.class("stack stack-l").children(
+        Part(h, { title: document.total }, LinesTotal(h, { key: "sum", props: { currency, input, part: "sum" } })),
+        !isOfChange &&
+          Part(
+            h,
+            { title: own.payment },
+            fields.switched(
+              deposit,
+              { label: own.withDeposit, start: { share: noNumber, restAfter: noNumber }, isSwitch: true },
+              (terms) =>
+                h.div
+                  .class("columns columns-s")
+                  .children(
+                    fields.rate(Form.at(terms, "share"), { label: own.deposit }),
+                    fields.integer(Form.at(terms, "restAfter"), { label: own.restAfter }),
+                  ),
             ),
-      }),
-      fields.area(fields.cell("notes"), { label: document.notes }),
-      fields.area(fields.cell("staffNotes"), { label: own.staffNotes }),
-    );
+            LinesTotal(h, { key: "payment", props: { currency, input, part: "payment" } }),
+          ),
+        // Before it is saved for the first time it is as usual.
+        reminder.value !== undefined &&
+          Part(
+            h,
+            { title: own.reminder },
+            fields.switched(
+              { ...reminder, value: reminder.value },
+              { label: own.reminds, start: { days: 3, times: 1 }, isSwitch: true },
+              (when) => {
+                const times = Form.at(when, "times");
+                return h.div.class("columns columns-s").children(
+                  fields.integer(Form.at(when, "days"), { label: own.remindDays }),
+                  fields.placeOf(
+                    { path: times.path, value: times.value - 1, set: (index) => times.set(index + 1) },
+                    {
+                      label: own.remindTimes,
+                      options: Array.makeBy(mostReminders, (index) => format.number(index + 1)),
+                    },
+                  ),
+                );
+              },
+            ),
+            Option.getOrNull(
+              Option.map(remindsOn, (days) =>
+                h.p.class("faint").children(own.remindsOn(format.list(Array.map(days, format.day)))),
+              ),
+            ),
+          ),
+      ),
+    ] as const;
   };
 
-  const { value } = recipient;
-  return h.div.class("stack").children(
-    !isOfChange &&
-      fields.select(kind, {
-        label: own.kind,
-        options: [
-          { value: "Customer", label: own.customer },
-          { value: "Prospect", label: own.prospect },
-        ],
-      }),
-    value._tag === "Prospect"
-      ? prospectFields({ ...recipient, value })
-      : !isOfChange &&
-          CustomerField(h, { texts, words }, form, Form.at({ ...recipient, value }, "id"), {
-            label: texts.titles.Customer,
-          }),
-    ChosenCustomer(h, {
-      props: { chosen: value._tag === "Customer" ? value.id : "" },
-      view: ({ card }) =>
-        pipe(
-          value._tag === "Customer"
-            ? Option.map(AsyncResult.value(card), ({ currency, id, language: reader }) => ({
+  return ChosenCustomer(h, {
+    props: { chosen: reader._tag === "Customer" ? reader.id : "" },
+    view: ({ card }) =>
+      h.div.class("form-beside").children(
+        ...pipe(
+          reader._tag === "Customer"
+            ? Option.map(AsyncResult.value(card), ({ currency, id, language: read }) => ({
                 currency,
-                language: reader,
+                language: read,
                 payer: { _tag: "Customer" as const, id },
               }))
             : Option.map(
-                Array.findFirst(site.currencies, ({ code }) => code === value.currency),
+                Array.findFirst(site.currencies, ({ code }) => code === reader.currency),
                 (currency) => ({
                   currency,
-                  language: value.prospect.language,
+                  language: reader.prospect.language,
                   payer: {
                     _tag: "Prospect" as const,
-                    address: Option.getOrNull(knownPlace(value.prospect.address)),
-                    taxId: value.prospect.taxId,
-                    language: value.prospect.language,
+                    address: Option.getOrNull(knownPlace(reader.prospect.address)),
+                    taxId: reader.prospect.taxId,
+                    language: reader.prospect.language,
                   },
                 }),
               ),
-          Option.match({ onNone: () => h.p.class("faint").children(own.chooseFirst), onSome: offer }),
+          Option.match({ onNone: () => [whom] as const, onSome: offer }),
         ),
-    }),
-  );
+      ),
+  });
 };

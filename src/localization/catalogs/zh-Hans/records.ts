@@ -350,6 +350,8 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   FormerAccountDeleted: ({ server, service }) => `已删除服务 ${service} 在 ${server} 上的旧账户`,
   UnmatchedMailChanged: ({ service }) => `更改服务 ${service} 未匹配地址邮件的处理方式`,
   SiteRedirectsChanged: ({ service }) => `更改服务 ${service} 的网址转发`,
+  ConnectionsSwitched: ({ connection, isOpen, service }) =>
+    `${isOpen ? "已允许" : "已阻止"}服务 ${service} 的连接：${vocabulary.machineConnection[connection]}`,
   AddressNamed: ({ address, name, service }) =>
     name === null
       ? `恢复服务 ${service} 的 ${address} 的默认反向解析`

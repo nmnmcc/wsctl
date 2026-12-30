@@ -359,6 +359,8 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   FormerAccountDeleted: ({ server, service }) => `サービス ${service} の以前のアカウントを ${server} から削除`,
   UnmatchedMailChanged: ({ service }) => `サービス ${service} の未登録アドレス宛てメールの扱いを変更`,
   SiteRedirectsChanged: ({ service }) => `サービス ${service} のウェブ転送を変更`,
+  ConnectionsSwitched: ({ connection, isOpen, service }) =>
+    `サービス ${service} の${vocabulary.machineConnection[connection]}を${isOpen ? "許可" : "遮断"}`,
   AddressNamed: ({ address, name, service }) =>
     name === null
       ? `サービス ${service} の ${address} の逆引き DNS を既定に戻す`

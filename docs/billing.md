@@ -340,22 +340,26 @@ is not cancelled but reminded, suspended and ended like an unpaid renewal.
 
 ### Orders that staff place
 
-**New order** places one for a customer, such as on the phone. It is on the page of the customer, and in the menu that makes
-something new and above the list of orders, where you first choose the customer. It works like the store, and goes further:
+**New order** places one for a customer, such as on the phone. It is on the page of the customer, in the menu that makes
+something new and above the list of orders. Its first field is the customer. Below that stand their country, their currency, the
+taxes that they pay and what they have to pay already. It works like the store, and goes further:
 
 - **Add product** finds one by its name or its group, hidden ones too, and `Enter` takes it.
 - **Custom price** stands in the place of the one of the catalogue, with its own setup fee, and makes it possible to sell
   a product in a billing cycle that the catalogue has no price for. It includes the options that are chosen, and the
   discount of the customer's group is taken off it, as of any price. The service keeps it for its renewals.
 - The discount can be a promotion code, or one for this order alone: a percentage, an amount or the setup fee, for the first
-  payment only or for renewals as well. It is listed with the promotions afterwards, as used up.
+  payment only or for renewals as well. It is for the whole order, or for one of its products or its domains alone. It is
+  listed with the promotions afterwards, as used up.
 - The order is accepted at once, or waits like any other.
 - A payment method that is kept for the customer can be charged at once, by whoever may change billing. If its bank declines
   that, the order stands all the same, and its invoice is there to be paid.
 - Otherwise the customer gets the invoice by mail, or not, and so it is with the confirmation of the order.
 - With **No invoice** everything counts as paid until its first renewal, and is set up, registered or transferred at once.
+- An **Internal note** stands on the page of the order, where staff alone read it.
+- **Save as quote** orders nothing, and makes a [quote](#a-quote-of-an-order) of it instead.
 
-Above the form is what the customer has to pay already. Beside it you see what the order comes to by now, taxes included, and what is still missing, such as the domain of
+Beside the form you see what the order comes to by now, taxes included, and what is still missing, such as the domain of
 a product that needs one. Under **Renewals** is what the customer pays after that: how often, from which day on and how
 much. You read all of it in your language, and it says in which one the invoice is written. What the stock or the limit
 of a product forbids is refused for staff as well. For somebody who is no customer yet, add the customer first.
@@ -994,8 +998,8 @@ and wsctl forgets the address once the receipt is sent, when the payment fails o
 Staff can ask for it as well. **One payment with others** on the page of an invoice lists what else the customer has not paid,
 with a sum of what is ticked, and money at your bank that is probably from them. From there staff mail a
 [link](#when-somebody-else-pays) to the customer, who finds the payment in their account as well, or to anybody else who
-pays. They say for how long it is good and whether the invoices are attached, and without a recipient they get the link to pass
-it on. You can switch this off for customers under **Joint payment of several invoices** in the settings. Staff can always do it.
+pays. They say for how long it is good and whether the invoices are attached. **Copy link** makes the link without a mail, for
+staff to pass on. You can switch this off for customers under **Joint payment of several invoices** in the settings. Staff can always do it.
 
 ### When somebody else pays
 
@@ -1818,8 +1822,12 @@ the disputes were opened, searched for a reference, a customer or the number of 
 - A dispute at Stripe is answered on its page. wsctl fills in what the account says, such as the name,
   the address and what the invoices were for, and staff add the rest: when the service was given, that it was used, and
   your terms for cancelling and refunds. **Save** keeps it at Stripe as a draft. With **Send to the bank** it goes to
-  the bank, after which it can change no more. Files cannot be attached here; add them at Stripe if you need them.
-- **Give up** ends the dispute at Stripe at once: the customer keeps the money.
+  the bank, after which it can change no more.
+- **Add file** keeps a file that proves something, such as the invoice, your messages with the customer or a signed
+  contract. Stripe takes PDF, JPEG and PNG files, one for each thing that they show, 4 MB in total, and a PDF should have fewer
+  than 50 pages. They stay at wsctl until you send the evidence, and go to the bank together with it.
+- **Give up** ends the dispute at Stripe at once: the customer keeps the money. Before you confirm, the form shows what that
+  does to the invoices, and the fee that Stripe keeps.
 - A dispute at PayPal is answered at PayPal. Its page leads there.
 
 As long as a dispute is open, the payment, its invoices and its order are marked as **Disputed** and say until when you can answer.
@@ -2935,16 +2943,28 @@ Some reports look ahead or compare:
 ## Quotes
 
 Staff write a quote for a customer or for somebody without an account, and send it with a day until which it can be accepted.
-Above its lines stands what you propose in your own words, and each line can say more below its description. **Take from
+The first field takes both: a part of a name finds the customer, and an email address that is of none stands for somebody
+without an account, whose name, currency and language are asked for then. Above its lines stands what you propose in your own words, and each line can say more below its description. **Take from
 product** fills in a line with the name, the description and the price of a product, which is then [ordered with the
 quote](#a-quote-that-sells-products). **Internal notes** are seen by nobody else, and can be changed on the page of the quote
-also once it is accepted. The quote goes out as a mail with the PDF. If nobody has answered it, a mail reminds of it so many days before it ends as
-**Remind about open quotes** in **Settings → Invoices** says, unless it was sent only then. After its last day nobody can accept it.
+also once it is accepted. Beside the lines you read what they come to with the taxes of the recipient, what is due when, and
+what each further period of a product costs.
+
+Until it is sent a quote is a draft, which only staff see. Its page saves itself while you write, says when it did that last, and
+has **Preview**, which opens the PDF, and **Send quote**. The quote goes out as a mail with the PDF.
+
+If nobody has answered it, mails remind of it. **Reminder** says how many days before the end the first one goes out and
+how many there are, which are spread evenly over these days. So with 10 days and 2 reminders they go out 10 and 5 days before
+the end. A new quote has one, so many days before as **Remind about open quotes** in **Settings → Invoices** says, or none.
+Whoever gets a quote only then is not reminded of it on the same day. After its last day nobody can accept it.
+
+**Close quote** notes that a quote waits, that nobody wanted it or that you have withdrawn it, and why. Nobody can accept it
+then until you send it again. The customer gets no email and reads no reason.
 
 **Sales → Quotes** has a view for each state with how many quotes are in it, and says what each comes to with the taxes of its
 recipient. The list says how often the customer has opened a quote and when last, until when it can be accepted, and when the
-mail reminds of it. You narrow it down to who has sent the quotes and to the days on which they end. **Export** makes a file of
-those that the list has. The page of a quote says when it was sent and opened, what comes next, and what was done with it since.
+mail reminds of it. You narrow it down to who has sent the quotes, to the days on which they end, and to what they come to in
+one of your currencies. **Save current view** keeps such a list under a name. **Export** makes a file of those that the list has. The page of a quote says when it was sent and opened, what comes next, and what was done with it since.
 
 A quote counts as opened once somebody of the account sees its page in a browser, once an hour for each person. Staff who look
 at the account do not count, and neither does the PDF in the mail, of which wsctl does not know whether anybody reads it: its mails
@@ -3015,6 +3035,16 @@ before you send it. Nothing is ordered before the quote is accepted, and the ser
   the same reason nobody can accept it once the service has another plan, quantity, price or due date than on the day of the
   quote. Write a new one then.
 - It stays with the customer of the service, has no deposit, and cannot be duplicated.
+
+### A quote of an order
+
+**Save as quote** on the page of a [new order](#orders-that-staff-place) writes a draft of all that is filled in there, with
+your prices and your discount. The customer sees it once you send it. When it is accepted, the order is placed as it was
+written, and needs nobody to accept it once more.
+
+What is said below of quotes that customers make holds for it as well: its prices stay, nothing is reserved, and it has neither
+passwords nor what costs something else on another day. Its lines cannot be changed, as they stand for the order. Make a new
+one for that.
 
 ### A quote that a customer makes
 

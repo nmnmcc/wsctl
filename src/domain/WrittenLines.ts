@@ -2,7 +2,8 @@
 import { Schema } from "effect";
 
 import { Amount } from "./Amount.ts";
-import { CustomerId } from "./Ids.ts";
+import { Recurring } from "./Cycle.ts";
+import { CustomerId, ProductId } from "./Ids.ts";
 import { Language } from "./Language.ts";
 import { Deposit, DividedDeposit } from "./Quotes.ts";
 import { Shares } from "./Tax.ts";
@@ -21,10 +22,14 @@ export const LinesInput = Schema.Struct({
   }),
   /** What of a quote is due as soon as it is accepted, if that is not all of it. */
   deposit: Schema.NullOr(Deposit),
-  lines: Schema.Array(Schema.Struct({ amount: Amount, taxable: Schema.Boolean })).check(
-    Schema.isMinLength(1),
-    Schema.isMaxLength(200),
-  ),
+  lines: Schema.Array(
+    Schema.Struct({
+      amount: Amount,
+      taxable: Schema.Boolean,
+      /** What it sells that renews, and what each further period of that costs in the list. */
+      renewal: Schema.optionalKey(Schema.Struct({ productId: ProductId, cycle: Recurring, amount: Amount })),
+    }),
+  ).check(Schema.isMinLength(1), Schema.isMaxLength(200)),
 });
 export type LinesInput = typeof LinesInput.Type;
 
@@ -33,5 +38,7 @@ export const LinesSum = Schema.Struct({
   ...Shares.fields,
   total: Amount,
   deposit: DividedDeposit,
+  /** What is paid for each further period of all that renews in the same cycle, with what the payer pays less by then. */
+  renewals: Schema.Array(Schema.Struct({ cycle: Recurring, total: Amount })),
 });
 export type LinesSum = typeof LinesSum.Type;

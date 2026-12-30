@@ -201,6 +201,7 @@ export const needsOfEvent = {
   UnmatchedMailChanged: "services",
   SiteRedirectsChanged: "services",
   AddressNamed: "services",
+  ConnectionsSwitched: "services",
   ServiceEdited: "services",
   ServiceEntered: "services",
   ServiceHandedOver: "services",

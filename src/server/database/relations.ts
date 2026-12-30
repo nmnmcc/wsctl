@@ -452,6 +452,7 @@ export const relations = defineRelations(schema, (r) => ({
     customer: r.one.customers({ from: r.disputes.customerId, to: r.customers.id, optional: false }),
     payment: r.one.transactions({ from: r.disputes.transactionId, to: r.transactions.id, optional: false }),
     strike: r.one.transactions({ from: r.disputes.strikeId, to: r.transactions.id }),
+    files: r.many.disputeFiles({ from: r.disputes.id, to: r.disputeFiles.disputeId }),
   },
   allocations: {
     transaction: r.one.transactions({

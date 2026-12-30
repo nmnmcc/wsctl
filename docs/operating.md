@@ -657,7 +657,7 @@ A command that cannot do its work says why in a line, or in one line for each th
 ## Exports
 
 **Reports → Exports** puts together tables for a spreadsheet: of customers, services, domains and orders, of invoices, their
-lines, credit and debit notes, payments and refunds, and of quotes, billable items and commissions of affiliates. An export has a name, the columns that you choose and up to five filters. It is kept, and its file has what is
+lines, credit and debit notes, payments, refunds and disputes, and of quotes, billable items and commissions of affiliates. An export has a name, the columns that you choose and up to five filters. It is kept, and its file has what is
 there on the day it is downloaded. **Order in the file** says which column comes first: drag them, or use the arrow keys on
 the grip. **Preview** shows the first rows while you choose, and how many there are. Each filter asks one column for a text that it
 contains, a value that it is, a number or an amount that it reaches or does not exceed, or a day on or after, or on or before,

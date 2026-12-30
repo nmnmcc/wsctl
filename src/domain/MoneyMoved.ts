@@ -61,7 +61,7 @@ export const MoneyMoved = Schema.TaggedUnion({
     cause: Schema.optional(DisputeCause),
     state: DisputeState,
     dueBy: Schema.NullOr(Schema.DateTimeUtcFromString),
-    /** What the provider kept for it, once it is lost. */
+    /** What the provider keeps for it as far as that is known by now. Null if it keeps nothing, or does not tell. */
     fee: Schema.NullOr(Money),
     /**
      * Whether losing it takes the payment back. Where the provider tells of a

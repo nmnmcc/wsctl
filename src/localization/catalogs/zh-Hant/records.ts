@@ -351,6 +351,8 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   FormerAccountDeleted: ({ server, service }) => `已刪除服務 ${service} 在 ${server} 上的舊帳戶`,
   UnmatchedMailChanged: ({ service }) => `變更服務 ${service} 未符合地址郵件的處理方式`,
   SiteRedirectsChanged: ({ service }) => `變更服務 ${service} 的網址轉址`,
+  ConnectionsSwitched: ({ connection, isOpen, service }) =>
+    `${isOpen ? "已允許" : "已封鎖"}服務 ${service} 的連線：${vocabulary.machineConnection[connection]}`,
   AddressNamed: ({ address, name, service }) =>
     name === null
       ? `恢復服務 ${service} 的 ${address} 的預設反向解析`

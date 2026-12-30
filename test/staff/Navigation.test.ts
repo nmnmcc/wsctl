@@ -21,7 +21,7 @@ const above = (page: string) => aboveAt(`/admin/customers/01981b6c-0000-7000-800
 
 describe("The menu of staff", () => {
   it("has what is made for a customer below the list that it will be in", () => {
-    assert.deepStrictEqual(above("new-order"), Option.some(["Sales", "Orders"]));
+    assert.deepStrictEqual(aboveAt("/admin/orders/new"), Option.some(["Sales", "Orders"]));
     assert.deepStrictEqual(aboveAt("/admin/invoices/new"), Option.some(["Billing", "Invoices"]));
     assert.deepStrictEqual(above("new-billable"), Option.some(["Billing", "Billable items"]));
     assert.deepStrictEqual(above("new-transaction"), Option.some(["Billing", "Payments"]));

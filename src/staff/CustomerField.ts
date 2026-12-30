@@ -10,6 +10,7 @@ import { Lookup, type Offer } from "#components/Lookup";
 import { type Wording, Words } from "#components/Words";
 import type { CustomerCard, FoundCustomer } from "#domain/Accounts";
 import { CustomerId, InvoiceId } from "#domain/Ids";
+import { Email } from "#domain/Text";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
 import { queries } from "./Client.ts";
@@ -77,6 +78,13 @@ const invoiceOf = (found: AsyncResult.AsyncResult<ReadonlyArray<FoundCustomer>, 
 /** Whoever gives something to another customer, who has to have the same currency. */
 type Giver = Pick<CustomerCard, "currency" | "id">;
 
+interface Taking {
+  /** Only others with the same currency can be chosen. */
+  readonly giver?: Giver | undefined;
+  /** What is said of an address that is of no customer. Without it only customers can be chosen. */
+  readonly stranger?: string | undefined;
+}
+
 /** Who cannot take what is given stands there all the same, with the currency if it is another one. */
 const offerOf =
   (giver: Giver | undefined) =>
@@ -94,7 +102,12 @@ const offerOf =
     };
   };
 
-/** What the field offers: whoever was found for the text, or the one who is chosen as long as nobody types. */
+const isEmail = Schema.is(Email);
+
+/**
+ * What the field offers: whoever was found for the text, or the one who is chosen as long as nobody types. With a `stranger`
+ * it takes an address too of whoever has no account, and says that of it.
+ */
 const offering = (
   { texts, words }: { readonly texts: StaffTexts; readonly words: Wording },
   chosen: string,
@@ -106,19 +119,24 @@ const offering = (
     readonly card: AsyncResult.AsyncResult<CustomerCard, unknown>;
     readonly found: AsyncResult.AsyncResult<ReadonlyArray<FoundCustomer>, unknown>;
   },
-  giver?: Giver,
+  { giver, stranger }: Taking = {},
 ) => {
   const own = texts.sales.customerField;
+  const address = search === "" ? chosen : search;
   return {
-    found: Array.map(
-      search === ""
-        ? Option.toArray(AsyncResult.value(card))
-        : Option.getOrElse(AsyncResult.value(found), Array.empty<FoundCustomer>),
-      offerOf(giver),
-    ),
+    found: [
+      ...Array.map(
+        search === ""
+          ? Option.toArray(AsyncResult.value(card))
+          : Option.getOrElse(AsyncResult.value(found), Array.empty<FoundCustomer>),
+        offerOf(giver),
+      ),
+      ...(stranger !== undefined && isEmail(address) ? [{ value: address, label: address, detail: stranger }] : []),
+    ],
     empty: search === "" ? own.hint : found.waiting ? words.messages.common.loading : own.nobody,
     // Whoever nobody may see any more has no name that would still come, and somebody else can be chosen.
-    isComing: chosen !== "" && Option.isNone(AsyncResult.value(card)) && !AsyncResult.isFailure(card),
+    isComing:
+      chosen !== "" && !isEmail(chosen) && Option.isNone(AsyncResult.value(card)) && !AsyncResult.isFailure(card),
   };
 };
 
@@ -172,14 +190,13 @@ export const WhichCustomer = Html.component({
   },
 });
 
-/** The field for a part of a form that holds the ID of a customer. */
+/** The field for a part of a form that holds the ID of a customer, or an address with a `stranger`. */
 export const CustomerField = <M, Whole extends object>(
   h: Html.H<M>,
   { texts, words }: { readonly texts: StaffTexts; readonly words: Wording },
   form: Fields.Parts<Whole>,
   cell: Form.Cell<string, Whole>,
-  /** With a `giver`, only others with the same currency can be chosen. */
-  { giver, ...options }: Fields.Labelled & { readonly giver?: Giver },
+  { giver, stranger, ...options }: Fields.Labelled & Taking,
 ) => {
   const fields = Fields.of(h, words, form);
   const search = String.trim(fields.looking(cell));
@@ -189,7 +206,7 @@ export const CustomerField = <M, Whole extends object>(
     view: (cards) =>
       fields.lookup(cell, {
         ...options,
-        ...offering({ texts, words }, cell.value, search, cards, giver),
+        ...offering({ texts, words }, cell.value, search, cards, { giver, stranger }),
       }),
   });
 };

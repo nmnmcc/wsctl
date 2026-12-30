@@ -27,7 +27,7 @@ import { Visit } from "../../Visit.ts";
 import { GetUsage } from "./GetService.ts";
 import { AgainButton } from "./ServiceMenu.ts";
 
-export class GetUsageDays extends UiHttpApi.QueryService<GetUsageDays>()("staff/GetUsageDays", {
+class GetUsageDays extends UiHttpApi.QueryService<GetUsageDays>()("staff/GetUsageDays", {
   ...queries,
   group: "staffServices",
   endpoint: "usageDays",

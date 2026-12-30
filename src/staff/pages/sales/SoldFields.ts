@@ -23,7 +23,7 @@ import { DomainExtra } from "#domain/Vocabulary";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
 import { queries } from "../../Client.ts";
-import { usual, type Written, type WrittenItem } from "./OrderInput.ts";
+import { rangeOf, usual, type Written, type WrittenItem } from "./OrderInput.ts";
 
 export class GetChoosable extends UiHttpApi.QueryService<GetChoosable>()("staff/GetChoosable", {
   ...queries,
@@ -312,9 +312,17 @@ type Off = Extract<WrittenReduction, { readonly _tag: "Own" }>["discount"];
 
 /** A code, or a discount for this order alone. */
 export const ReductionFields = <M, Whole extends object>(
-  { currency, texts: { catalog, sales } }: Scene,
+  { currency, texts: { catalog, sales, titles } }: Scene,
   fields: Fields.Fields<M, Whole>,
   { path, set, value }: Form.Cell<WrittenReduction | null, Whole>,
+  /** What is ordered. */
+  {
+    domains,
+    products,
+  }: {
+    readonly domains: Written["domains"];
+    readonly products: ReadonlyArray<{ readonly productId: string; readonly name: string }>;
+  },
 ) => {
   const own = sales.sell;
   const { promotions } = catalog;
@@ -324,7 +332,14 @@ export const ReductionFields = <M, Whole extends object>(
       ? null
       : kind === "Code"
         ? { _tag: "Code", code: "" }
-        : { _tag: "Own", discount: { _tag: "Percent", rate: noNumber }, recurring: false, renewals: null };
+        : {
+            _tag: "Own",
+            discount: { _tag: "Percent", rate: noNumber },
+            recurring: false,
+            renewals: null,
+            products: [],
+            domains: null,
+          };
   const chosen = fields.select<keyof typeof kinds>(
     { path, value: value?._tag ?? "none", set: (kind) => set(blank(kind)) },
     {
@@ -336,6 +351,7 @@ export const ReductionFields = <M, Whole extends object>(
   if (value._tag === "Code")
     return [chosen, fields.text(Form.at({ path, set, value }, "code"), { label: promotions.code })];
   const { discount } = value;
+  const range = rangeOf({ domains, products }, value);
   const put = (next: Off) => set({ ...value, discount: next });
   const offs: Readonly<Record<"Fixed" | "FreeSetup" | "Percent", Off>> = {
     Percent: { _tag: "Percent", rate: noNumber },
@@ -370,9 +386,37 @@ export const ReductionFields = <M, Whole extends object>(
         currency,
         { label: promotions.amount },
       ),
-    fields.checkbox(Form.at({ path, set, value }, "recurring"), {
-      label: promotions.recurring,
-    }),
+    products.length + domains.length > 1 &&
+      fields.select(
+        {
+          path: `${path}.range`,
+          value: range.domains === null ? (range.products[0] ?? "") : "domains",
+          set: (chosenRange) =>
+            set({
+              ...value,
+              products: Array.filter(
+                Array.map(products, ({ productId }) => productId),
+                (id) => id === chosenRange,
+              ),
+              ...(chosenRange === "domains"
+                ? // What is agreed for the first years of a domain says nothing of its renewals.
+                  { domains: { extensions: [], kinds: [], years: [] }, recurring: false, renewals: null }
+                : { domains: null }),
+            }),
+        },
+        {
+          label: own.range,
+          options: [
+            { value: "", label: own.wholeOrder },
+            ...Array.map(products, ({ name, productId }) => ({ value: productId, label: name })),
+            ...(Array.isReadonlyArrayEmpty(domains) ? [] : [{ value: "domains", label: titles.Domains }]),
+          ],
+        },
+      ),
+    range.domains === null &&
+      fields.checkbox(Form.at({ path, set, value }, "recurring"), {
+        label: promotions.recurring,
+      }),
     value.recurring &&
       fields.optionalInteger(Form.at({ path, set, value }, "renewals"), {
         label: promotions.renewals,

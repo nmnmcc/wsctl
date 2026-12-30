@@ -452,14 +452,12 @@ export const StaffRoute = Route.union({
       status: Schema.optionalKey(Schema.Union([Schema.Literal("any"), OrderState])),
       open: Schema.optionalKey(OrderId),
       form: Schema.optionalKey(OrdersForm),
-      edit: asked,
       saving,
     },
   }),
   /** What a customer asked for in a ticket is ordered from there. */
-  NewOrder: Route.make("/admin/customers/:id/new-order", {
-    params: { id: CustomerId },
-    search: { ticket: Schema.optionalKey(TicketId) },
+  NewOrder: Route.make("/admin/orders/new", {
+    search: { customer: Schema.optionalKey(CustomerId), ticket: Schema.optionalKey(TicketId) },
   }),
   Order: Route.make("/admin/orders/:id", {
     params: { id: OrderId },
@@ -615,16 +613,19 @@ export const StaffRoute = Route.union({
     search: { ...CreditHoldingFilter.fields, changesBefore: CreditMoveFilter.fields.before, edit: asked },
   }),
   Balances: Route.make("/admin/balances/providers"),
-  Dispute: Route.make("/admin/disputes/:id", { params: { id: DisputeId } }),
+  Dispute: Route.make("/admin/disputes/:id", {
+    params: { id: DisputeId },
+    search: { form: Schema.optionalKey(Schema.Literals(["file", "accept"])) },
+  }),
   PayoutRequest: Route.make("/admin/payout-requests/:id", {
     params: { id: PayoutRequestId },
     search: { form: Schema.optionalKey(Schema.Literals(["pay", "decline"])) },
   }),
-  Quotes: Route.make("/admin/quotes", { search: StaffQuoteFilter.fields }),
+  Quotes: Route.make("/admin/quotes", { search: { ...StaffQuoteFilter.fields, saving } }),
   NewQuote: Route.make("/admin/quotes/new", { search: { customer: Schema.optionalKey(CustomerId) } }),
   Quote: Route.make("/admin/quotes/:id", {
     params: { id: QuoteId },
-    search: { form: Schema.optionalKey(Schema.Literals(["accept", "edit", "note"])) },
+    search: { form: Schema.optionalKey(Schema.Literals(["accept", "close", "edit", "note"])) },
   }),
   Affiliates: Route.make("/admin/affiliates", {
     search: {

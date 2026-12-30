@@ -136,6 +136,7 @@ export const reports: StaffTexts["reports"] = {
       commissions: "推廣佣金",
       services: "服務",
       transactions: "付款與退款",
+      disputes: "爭議",
     },
     columns: "欄位",
     filters: "篩選條件",

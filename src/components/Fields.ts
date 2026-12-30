@@ -1254,22 +1254,27 @@ export const of = <M, Whole extends object>(
     /** A page that is nothing but a long form, which begins with its `head`. */
     page: around("stack stack-l form-page"),
     /** The top of such a page: what the form is about, what sends it, and the way back. It stays in view. */
-    head: ({
+    head: <
+      Title extends Content<M>,
+      State extends Content<M> = null,
+      Line extends Content<M> = null,
+      More extends Content<M> = null,
+    >({
       back,
       label,
       look,
-      more = null,
+      more,
       ...top
     }: {
-      readonly title: Content<M>;
-      readonly state?: Content<M>;
-      readonly about?: Content<M>;
+      readonly title: Title;
+      readonly state?: State;
+      readonly about?: Line;
       /** What the button says that sends the form. */
       readonly label: string;
       readonly look?: Look;
       readonly back: string;
       /** Another way to send it, such as one that keeps it as a draft. */
-      readonly more?: Content<M>;
+      readonly more?: More;
     }) =>
       h.div.class("form-head").children(
         Head(h, {

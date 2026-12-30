@@ -198,18 +198,20 @@ export const CustomerActions = Html.component({
           },
       ];
 
-      return h.div
-        .class("actions")
-        .children(
-          isOpen &&
-            visit.sees("NewOrder") &&
-            LinkButton(h, { label: titles.NewOrder, href: StaffRoute.NewOrder.href({ params }), look }),
-          !isOpen && ReturnButton(h, { props: { subject: id, label: state.open, look } }),
-          !isOpen &&
-            visit.sees("CustomerData") &&
-            LinkButton(h, { label: titles.CustomerData, href: StaffRoute.CustomerData.href({ params }) }),
-          CustomerMenu(h, { props: { subject: { id, ownerId: owner.id }, entries, shown: writing === false ? 0 : 1 } }),
-        );
+      return h.div.class("actions").children(
+        isOpen &&
+          visit.sees("NewOrder") &&
+          LinkButton(h, {
+            label: titles.NewOrder,
+            href: StaffRoute.NewOrder.href({ search: { customer: params.id } }),
+            look,
+          }),
+        !isOpen && ReturnButton(h, { props: { subject: id, label: state.open, look } }),
+        !isOpen &&
+          visit.sees("CustomerData") &&
+          LinkButton(h, { label: titles.CustomerData, href: StaffRoute.CustomerData.href({ params }) }),
+        CustomerMenu(h, { props: { subject: { id, ownerId: owner.id }, entries, shown: writing === false ? 0 : 1 } }),
+      );
     },
   })
   .pipe(Component.provide([ListWatched.layer, WatchRecord.layer, MarkCustomer.layer, SendReset.layer]));

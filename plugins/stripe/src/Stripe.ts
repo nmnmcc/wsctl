@@ -47,6 +47,7 @@ const Settings = Schema.Struct({
 });
 
 const base = "https://api.stripe.com/v1";
+const fileBase = "https://files.stripe.com/v1";
 const version = "2026-12-16.endive";
 
 /**
@@ -572,10 +573,15 @@ const stateOf = ({ evidence_details: { due_by: due }, status }: typeof Dispute.T
   return status === "won" || status === "warning_closed" || status === "prevented" ? "won" : "waits";
 };
 
-/** What Stripe kept of the operator for a dispute, in the currency of the payment. */
+/** What Stripe keeps of the operator for a dispute, in the currency of the payment. Some of it can have come back. */
 const disputeFee = ({ balance_transactions: moves, currency }: typeof Dispute.Type) => {
-  const fees = Array.filter(moves, (move) => move.currency === currency && move.fee > 0);
-  return Array.isReadonlyArrayNonEmpty(fees) ? fromStripe(sumAll(Array.map(fees, Struct.get("fee"))), currency) : null;
+  const fee = sumAll(
+    Array.map(
+      Array.filter(moves, (move) => move.currency === currency),
+      Struct.get("fee"),
+    ),
+  );
+  return fee > 0 ? fromStripe(fee, currency) : null;
 };
 
 /** What Stripe calls the causes of a dispute. The others are too general to say more than its own words. */
@@ -606,7 +612,7 @@ const disputedBy = (payment: string, dispute: typeof Dispute.Type): Gateway.Even
     cause: disputeCauses[dispute.reason],
     state,
     dueBy: state === "answer" && due !== null ? DateTime.makeUnsafe(due * 1000) : null,
-    fee: state === "lost" ? disputeFee(dispute) : null,
+    fee: disputeFee(dispute),
     takesBack: true,
   };
 };
@@ -623,6 +629,17 @@ const evidenceOf = (evidence: Gateway.Evidence) => ({
   refund_policy_disclosure: evidence.refundPolicyDisclosure,
   uncategorized_text: evidence.uncategorizedText,
 });
+
+/** The field of the evidence into which each kind of file goes. */
+const fileFields: Readonly<Record<Gateway.EvidenceKind, string>> = {
+  receipt: "receipt",
+  communication: "customer_communication",
+  contract: "customer_signature",
+  service: "service_documentation",
+  cancellation: "cancellation_policy",
+  refund: "refund_policy",
+  other: "uncategorized_file",
+};
 
 const refundedBy = (payment: string, { amount, currency, id }: typeof Refund.Type): Gateway.Event => ({
   _tag: "Refunded",
@@ -689,7 +706,19 @@ const connect = (client: HttpClient.HttpClient, secretKey: Redacted.Redacted) =>
   const remove = (path: string) =>
     ask(Schema.Struct({ deleted: Schema.Boolean }), HttpClientRequest.delete(`${base}${path}`));
 
-  return { get, post, remove };
+  /** Brings a file to Stripe, and answers what it is called there. It can be used once. */
+  const upload = ({ content, name, type }: Pick<Gateway.EvidenceFile, "content" | "name" | "type">, purpose: string) =>
+    Effect.map(
+      ask(
+        Schema.Struct({ id: Schema.String }),
+        HttpClientRequest.post(`${fileBase}/files`).pipe(
+          HttpClientRequest.bodyFormDataRecord({ purpose, file: new File([content], name, { type }) }),
+        ),
+      ),
+      Struct.get("id"),
+    );
+
+  return { get, post, remove, upload };
 };
 
 /**
@@ -769,7 +798,7 @@ export const stripe = Gateway.make({
   open: Effect.fnUntraced(function* ({ keepMethods, publishableKey, secretKey, webhookSecret }) {
     const { verifying: client } = yield* Http.Http;
     const signed = Effect.provideService(Mac.Mac, yield* Mac.Mac);
-    const { get, post, remove } = connect(client, secretKey);
+    const { get, post, remove, upload } = connect(client, secretKey);
 
     const paymentOf = (id: string): Events =>
       Effect.map(get(DetailedIntent, `/payment_intents/${id}`, { "expand[]": details }), outcomeOf);
@@ -1160,11 +1189,19 @@ export const stripe = Gateway.make({
         });
       }),
 
-      answer: Effect.fn("Stripe.answer")(function* (reference, evidence, submit) {
+      answer: Effect.fn("Stripe.answer")(function* (reference, evidence, submit, files) {
         const id = yield* Gateway.named(DisputeId, reference);
-        const dispute = yield* post(Dispute, `/disputes/${id}`, { evidence: evidenceOf(evidence), submit });
-        return yield* disputed(dispute);
+        const uploaded = yield* Effect.forEach(
+          files,
+          (file) => Effect.map(upload(file, "dispute_evidence"), (name) => [fileFields[file.kind], name] as const),
+          { concurrency: 3 },
+        );
+        const told = { ...evidenceOf(evidence), ...Record.fromEntries(uploaded) };
+        return yield* disputed(yield* post(Dispute, `/disputes/${id}`, { evidence: told, submit }));
       }),
+
+      // Stripe takes 4.5 million bytes for all files of a dispute together.
+      evidenceFiles: { types: [".jpeg", ".jpg", ".pdf", ".png"], megabytes: 4 },
 
       accept: Effect.fn("Stripe.accept")(function* (reference) {
         const id = yield* Gateway.named(DisputeId, reference);

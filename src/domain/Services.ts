@@ -321,6 +321,13 @@ export const Usage = Schema.Struct({
 } satisfies Record<Metric, typeof Told>);
 export type Usage = typeof Usage.Type;
 
+/** What a panel has of a service that is lost with it, as far as the panel has told last. */
+export const HeldData = Schema.Struct({
+  diskMegabytes: Schema.NullOr(Schema.Finite),
+  mailboxes: Schema.NullOr(Schema.Finite),
+});
+export type HeldData = typeof HeldData.Type;
+
 /** What a service uses, as its panel told it last. */
 export const UsageRead = Schema.Struct({ readAt: Schema.DateTimeUtc, ...Usage.fields });
 export type UsageRead = typeof UsageRead.Type;
@@ -617,7 +624,15 @@ export type StaffServiceEntry = typeof StaffServiceEntry.Type;
 export const SetupAttempt = Schema.Struct({
   id: ModuleLogId,
   /** The server that was asked, unless it was deleted since. */
-  server: Schema.NullOr(Schema.Struct({ id: ServerId, name: Schema.String })),
+  server: Schema.NullOr(
+    Schema.Struct({
+      id: ServerId,
+      name: Schema.String,
+      hostname: HostName,
+      /** Where its panel answers. Nothing if the panel has no port of its own. */
+      port: Schema.NullOr(Schema.Int),
+    }),
+  ),
   /** What it said, in its own words. */
   detail: Schema.String,
   /** How long the answer took, in milliseconds. */

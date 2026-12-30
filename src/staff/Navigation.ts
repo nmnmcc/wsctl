@@ -468,7 +468,7 @@ const made: ReadonlyArray<Making> = [
     page: "NewOrder",
     icon: "order",
     keys: ["n", "o"],
-    href: forCustomer(StaffRoute.NewOrder, StaffRoute.Orders),
+    href: aboutCustomer(StaffRoute.NewOrder),
   },
   {
     tag: "NewInvoice",
@@ -642,8 +642,6 @@ export interface Here {
 /** The list that something will be in which is made for a customer. */
 const listOf = (route: StaffRoute) => {
   switch (route._tag) {
-    case "NewOrder":
-      return StaffRoute.Orders;
     case "NewService":
       return StaffRoute.Services;
     case "NewDomain":

@@ -40,6 +40,7 @@ export const addressOf = (conditions: ViewConditions, { as, ...form }: Beyond = 
     Corrections: ({ filter }) => StaffRoute.Corrections.href({ search: { ...filter, ...form } }),
     Transactions: ({ filter }) => StaffRoute.Transactions.href({ search: { ...filter, ...form } }),
     Disputes: ({ filter }) => StaffRoute.Disputes.href({ search: { ...filter, ...form } }),
+    Quotes: ({ filter }) => StaffRoute.Quotes.href({ search: { ...filter, ...form } }),
     Mailings: ({ filter }) => StaffRoute.Mailings.href({ search: { ...filter, ...form } }),
     Products: ({ filter }) => StaffRoute.Products.href({ search: { ...filter, ...form } }),
     Promotions: ({ filter }) => StaffRoute.Promotions.href({ search: { ...filter, ...form } }),
@@ -68,7 +69,7 @@ const longest = { order: { by: "placed", isDescending: false } } as const;
 
 /** What the list of orders is asked: those that wait for staff. Whoever looks for something, or for the orders of a customer, wants all. */
 export const ordersAsked = ({ status, ...shown }: Shown<"Orders">): StaffOrderFilter => {
-  const search = Struct.omit(shown, ["edit", "form", "open", "saving"]);
+  const search = Struct.omit(shown, ["form", "open", "saving"]);
   if (status === "any") return search;
   if (status === "pending") return { ...longest, ...search, status };
   if (status !== undefined) return { ...search, status };

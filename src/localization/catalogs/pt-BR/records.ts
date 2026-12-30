@@ -399,6 +399,8 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   UnmatchedMailChanged: ({ service }) =>
     `Destino dos e-mails para endereços desconhecidos do serviço ${service} alterado`,
   SiteRedirectsChanged: ({ service }) => `Redirecionamentos web do serviço ${service} alterados`,
+  ConnectionsSwitched: ({ connection, isOpen, service }) =>
+    `${isOpen ? "Permitidas" : "Bloqueadas"} para o serviço ${service}: ${vocabulary.machineConnection[connection]}`,
   AddressNamed: ({ address, name, service }) =>
     name === null
       ? `DNS reverso de ${address} do serviço ${service} redefinido`

@@ -14,8 +14,9 @@ import { PromotionCode } from "#domain/Promotions";
 import type { OwnQuoteAcceptance, QuotedOrder } from "#domain/Quotes";
 import * as Rate from "#domain/Rate";
 import { answersIn } from "#domain/RegistryFields";
-import { SoldDomain, SoldProduct } from "#domain/Selling";
+import { type SoldCart, SoldDomain, SoldProduct } from "#domain/Selling";
 import { extensionOf, type HostName } from "#domain/Text";
+import { usually } from "#domain/Usual";
 import { DomainExtra } from "#domain/Vocabulary";
 import { counted } from "#localization/Counted";
 import { firstOf } from "#localization/Purchases";
@@ -51,6 +52,8 @@ const HeldOrder = Schema.Struct({
   discount: Rate.Rate,
   /** The day whose prices these are. */
   since: CalendarDate.CalendarDate,
+  /** Whether staff have put it together, who also sell what the store hides, and need not accept it once more. */
+  isByStaff: Schema.Boolean.pipe(usually(false)),
   ...Struct.pick(OrderToQuote.fields, ["notes", "referrer", "registrant"]),
 });
 export type HeldOrder = typeof HeldOrder.Type;
@@ -156,12 +159,16 @@ const mentioned = 3;
 /** Holds what a customer would order at what it costs today, and says what a quote says of it. */
 export const hold = Effect.fn("HeldOrders.hold")(function* ({
   cart,
+  isByStaff = false,
   total,
   ...said
-}: Pick<OrderToQuote, "cart" | "notes" | "referrer" | "registrant" | "total">) {
+}: Pick<OrderToQuote, "notes" | "referrer" | "registrant" | "total"> &
+  Partial<Pick<HeldOrder, "isByStaff">> & {
+    readonly cart: OrderToQuote["cart"] | (Omit<SoldCart, "reduction"> & Pick<HeldOrder, "promotion">);
+  }) {
   const account = yield* Account;
   const { today } = yield* Office;
-  const buyer = yield* Pricing.buyerOf(account.customer);
+  const buyer = { ...(yield* Pricing.buyerOf(account.customer)), seesHidden: isByStaff };
   const { domains, products, totals } = yield* Renewals.cart(
     { ...cart, renewals: [], renewedServices: [], renewedNames: [] },
     buyer,
@@ -171,6 +178,7 @@ export const hold = Effect.fn("HeldOrders.hold")(function* ({
   const lines = writing(account, buyer);
   const order: HeldOrder = {
     ...said,
+    isByStaff,
     products: Array.zipWith(cart.products, products, ({ addons, ...item }, service) => ({
       ...item,
       fees: feesOf(service),
@@ -333,16 +341,15 @@ export const confirmRight = ({
 }: Pick<typeof tables.orders.$inferSelect, "customerId" | "id" | "withdrawal">) =>
   withdrawal === null ? Effect.void : mailCustomer(customerId, { _tag: "OrderConfirmation", orderId: id });
 
-/** Places an order that was held, whose invoice the customer pays as they like. */
+/** Places an order that was held, whose invoice the customer pays as they like. Whether they may order now is asked before. */
 export const place = Effect.fn("HeldOrders.place")(function* (
-  { discount, ...order }: HeldOrder,
+  { discount, isByStaff, ...order }: HeldOrder,
   {
     beginsAtOnce,
     ...bill
   }: Pick<Invoices.Bill, "announce" | "notes" | "purchaseOrder"> & Pick<OwnQuoteAcceptance, "beginsAtOnce">,
 ) {
   const { customer } = yield* Account;
-  yield* Orders.admit;
   yield* refusePasswords(order.products);
   if (Predicate.isNotNull(order.promotion)) yield* Pricing.lockPromotion(order.promotion);
   const buyer = yield* Pricing.buyerOf(customer);
@@ -353,7 +360,7 @@ export const place = Effect.fn("HeldOrders.place")(function* (
       renewedServices: [],
       renewedNames: [],
     },
-    { ...buyer, terms: { ...buyer.terms, discount } },
+    { ...buyer, seesHidden: isByStaff, terms: { ...buyer.terms, discount } },
   );
   // A registry may want more for a name by now, and a product may be billed until a fixed day.
   if (changesByDay(priced, buyer)) return yield* Ledger.refuse("price_changed");

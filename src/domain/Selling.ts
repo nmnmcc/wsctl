@@ -1,5 +1,5 @@
 /** What staff sell to a customer: an order that they place, at the prices of the catalogue or at others. */
-import { Schema } from "effect";
+import { Schema, Struct } from "effect";
 
 import { Whereabouts } from "./Address.ts";
 import { Price } from "./Amount.ts";
@@ -16,7 +16,8 @@ import { InvoiceName, OrderName, ProductName } from "./Reference.ts";
 import { Registrant } from "./Registrant.ts";
 import { RegistryField } from "./RegistryFields.ts";
 import { StoreExtension } from "./Store.ts";
-import { Notes } from "./Text.ts";
+import { Policy } from "./Tax.ts";
+import { Notes, OptionalLine } from "./Text.ts";
 import { TranslatedLine } from "./Translated.ts";
 import { ServiceOption } from "./Upgrades.ts";
 import { usually } from "./Usual.ts";
@@ -54,12 +55,19 @@ export const SoldDomain = Schema.Struct({
 });
 export type SoldDomain = typeof SoldDomain.Type;
 
-const { discount, recurring, renewals } = PromotionInput.fields;
+const { discount, domains, products, recurring, renewals } = PromotionInput.fields;
 
 /** What is taken off an order: what a code says, or something that was agreed for this order alone. */
 export const Reduction = Schema.TaggedUnion({
   Code: { code: PromotionCode },
-  Own: { discount, recurring, renewals },
+  Own: {
+    discount,
+    recurring,
+    renewals,
+    /** The products of the order that it is for; none means all. */
+    products: products.pipe(usually([])),
+    domains,
+  },
 });
 export type Reduction = typeof Reduction.Type;
 
@@ -90,6 +98,8 @@ export const Sale = Schema.Struct({
   /** How the customer wants to pay. */
   gateway: Schema.NullOr(GatewayName).pipe(usually(null)),
   notes: Notes.pipe(usually("")),
+  /** What staff write down for each other. It becomes a note about the order. */
+  remark: OptionalLine.pipe(usually("")),
   /** Whether the order is accepted at once. */
   isAccepted: Schema.Boolean,
   /** Whether the customer gets the mail that confirms the order. */
@@ -104,6 +114,10 @@ export const Sale = Schema.Struct({
   ticketId: Schema.optionalKey(TicketId),
 });
 export type Sale = typeof Sale.Type;
+
+/** What staff would sell to a customer, for a quote. Once that is accepted, all of it is ordered as it was written. */
+export const SaleToQuote = Schema.Struct(Struct.pick(Sale.fields, ["cart", "notes", "registrant", "remark"]));
+export type SaleToQuote = typeof SaleToQuote.Type;
 
 /** What came of a sale. */
 export const Sold = Schema.Struct({
@@ -132,6 +146,8 @@ export type SellableProduct = typeof SellableProduct.Type;
 /** What staff can sell to a customer, and what is known about whoever a domain would be registered for. */
 export const Assortment = Schema.Struct({
   currency: Currency,
+  /** The taxes that the customer pays on what is taxed. */
+  taxes: Schema.Struct(Struct.pick(Policy.fields, ["reverseCharge", "tax1", "tax2"])),
   products: Schema.Array(SellableProduct),
   /** With what the registry of each asks when a name is ordered. */
   extensions: Schema.Array(Schema.Struct({ ...StoreExtension.fields, fields: Schema.Array(RegistryField) })),

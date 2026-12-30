@@ -6,6 +6,7 @@ import type { CalendarWindow } from "#domain/Calendar";
 import { NotFound } from "#domain/Errors";
 import type { StaffNoteId, StaffNoteVersionId } from "#domain/Ids";
 import { boxesOf, ticked } from "#domain/Markdown";
+import type { Related } from "#domain/Matter";
 import type {
   NoteDays,
   NoteRight,
@@ -278,6 +279,18 @@ export const add = Effect.fn("Notes.add")(function* (input: StaffNoteInput) {
   yield* tell(settings, "RecordSaved", input);
   return id;
 });
+
+/** Notes something about a record that was just made, for everyone who sees that. */
+export const about = (record: Related, title: string) =>
+  add({
+    title,
+    text: "",
+    reader: { _tag: "Everyone" },
+    readersChange: false,
+    pinned: false,
+    about: record,
+    days: null,
+  });
 
 /** Changes what a note says. All that its author decides stays as it is. */
 export const write = Effect.fn("Notes.write")(function* (id: StaffNoteId, said: StaffNoteText) {

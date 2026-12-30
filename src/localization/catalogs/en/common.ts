@@ -294,6 +294,8 @@ export const common = {
   /** What something costs from a day on. */
   priceFrom: (price: string, day: string) => `${price} from ${day}`,
   priceGuaranteedUntil: "Price guaranteed until",
+  /** What limits an amount. */
+  amounts: { least: "At least", most: "At most" },
   /** Which days something is about. */
   spans: {
     label: "Period",

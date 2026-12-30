@@ -153,6 +153,7 @@ export const reports = {
       commissions: "Commissions of affiliates",
       services: "Services",
       transactions: "Payments and refunds",
+      disputes: "Disputes",
     },
     columns: "Columns",
     filters: "Filters",

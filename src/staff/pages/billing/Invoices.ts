@@ -183,6 +183,7 @@ export const Invoices = Html.component({
               title: page.title(h.h1),
               actions: [
                 Opening(h, {
+                  key: "new",
                   props: {
                     label: titles.NewInvoice,
                     look: "main",
@@ -193,6 +194,7 @@ export const Invoices = Html.component({
                   },
                 }),
                 Opening(h, {
+                  key: "export",
                   props: {
                     label: texts.reports.exports.export,
                     icon: "download",

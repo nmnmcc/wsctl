@@ -167,6 +167,8 @@ export const cellText = (
     Document: ({ value }) => messages.vocabulary.documentKind[value],
     OrderStatus: ({ value }) => messages.vocabulary.orderStatus[value],
     QuoteStage: ({ value }) => messages.vocabulary.quoteStage[value],
+    DisputeState: ({ value }) => messages.vocabulary.disputeState[value],
+    DisputeCause: ({ value }) => messages.vocabulary.disputeCause[value],
     Cycle: ({ value }) => messages.vocabulary.cycle[value],
     Term: ({ value }) =>
       Predicate.isNumber(value) ? messages.report.everyYears(format.count(value)) : messages.vocabulary.cycle[value],

@@ -3,10 +3,12 @@ import { Array, Option, pipe, Schema, Struct } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
+import { ToastProvider } from "effect/ui/kit";
 
 import * as Action from "#components/Action";
+import { Button } from "#components/Button";
 import { Segments } from "#components/Control";
-import { Copyable } from "#components/Copyable";
+import { Copy, Copyable } from "#components/Copyable";
 import { LinkDaysField, WrittenDays } from "#components/domain/LinkDays";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
@@ -17,6 +19,7 @@ import { PatchAddress } from "#components/Searching";
 import { Day, Empty, Facts, Notice } from "#components/Show";
 import { InvoiceBadge } from "#components/Status";
 import { Rows } from "#components/Table";
+import { told } from "#components/Toasts";
 import { Words } from "#components/Words";
 import * as Amount from "#domain/Amount";
 import { isPaying } from "#domain/Hold";
@@ -76,6 +79,7 @@ const Message = UiSchema.TaggedEnum({
   Chose: { invoices: Schema.Array(InvoiceId) },
   Turned: { way: Schema.Literals(["link", "merge"]) },
   Linked: { made: Made },
+  Tried: { isCopied: Schema.Boolean },
   Merged: { id: InvoiceId },
 });
 
@@ -117,7 +121,16 @@ export const GatherInvoices = Html.component({
         $.run(
           PatchAddress.make({ patch: { way: way === "merge" ? way : undefined }, isStep: false }).pipe(Command.asNoop),
         ),
-      Linked: ($, { made }) => ({ ...$.model, made }),
+      // Without a recipient the link is for whoever has pressed the button.
+      Linked: ($, { made }) => {
+        const next = $.set({ ...$.model, made });
+        return made.recipient === null
+          ? next.run(Copy.make({ text: made.link.url }).pipe(Command.map((isCopied) => Message.Tried({ isCopied }))))
+          : next;
+      },
+      // Where the browser does not let the page copy it, it stands there with a button.
+      Tried: ($, { isCopied }) =>
+        isCopied ? $.set($.model).send(ToastProvider, told($.reads.words.messages.common.copied)) : $.model,
       Merged: ($, { id }) => $.run(address.push({ params: { id } }).pipe(Command.asNoop)),
     },
     view: (h, { chosen, made }) => {
@@ -171,7 +184,14 @@ export const GatherInvoices = Html.component({
                     LinkDaysField(words, own, fields, fields.cell("days")),
                     recipient.value !== null &&
                       fields.checkbox(fields.cell("isEnclosed"), { label: billing.reminder.files }),
-                    fields.finish(recipient.value === null ? own.submit : billing.collecting.send, back),
+                    recipient.value === null
+                      ? fields.finish(own.copy, back)
+                      : fields.finish(
+                          billing.collecting.send,
+                          back,
+                          "main",
+                          form.sends(Button(h, { label: own.copy }), recipient.set(null)),
+                        ),
                   );
                 },
               });

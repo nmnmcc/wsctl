@@ -50,6 +50,9 @@ export const shared: SharedMessages = closely({
     reinstallQuestion: (name) => `重装 ${name}`,
     reinstallConsequence: "删除磁盘上的全部数据，保留地址",
     sshKey: "SSH 密钥",
+    network: "网络",
+    allowed: "允许",
+    blocked: "已阻止",
   },
   metering,
   network: {

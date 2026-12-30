@@ -1278,8 +1278,7 @@ fieldset:has([value="sharp"]) > .radios {
 .form-beside:has(> .form-rest) {
   grid-template-rows: auto 1fr;
 }
-.sum,
-.sum-bar {
+.sum {
   display: grid;
   gap: var(--gap-m);
 }
@@ -1488,29 +1487,10 @@ fieldset:has([value="sharp"]) > .radios {
   .sum {
     display: contents;
   }
-  .sum-lines,
   .sum > .renewals {
     margin-inline: calc(-1 * var(--margin));
     padding: 1rem var(--margin);
     background: var(--surface);
-  }
-  .sum-bar {
-    position: sticky;
-    inset-block-end: 0;
-    z-index: 2;
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: center;
-    margin-inline: calc(-1 * var(--margin));
-    padding: 0.75rem var(--margin);
-    border-block-start: 1px solid var(--edge);
-    background: var(--surface);
-
-    & > .notice {
-      grid-column: 1 / -1;
-    }
-  }
-  html:has(.sum-bar) {
-    scroll-padding-block-end: 12rem;
   }
 }
 

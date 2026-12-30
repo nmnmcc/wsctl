@@ -10,6 +10,7 @@ import {
   QuoteCounts,
   QuoteCountsFilter,
   QuotedChange,
+  QuoteDelivery,
   QuoteInput,
   QuoteMessageInput,
   QuoteNote,
@@ -55,7 +56,7 @@ export class StaffQuotesApi extends HttpApiGroup.make("staffQuotes")
     ),
     /** A quote, with what staff have written about it. */
     HttpApiEndpoint.get("get", "/quotes/:id", { params, success: StaffQuoteView, error }),
-    /** Changes a quote. */
+    /** Changes a quote. One that was sent changes for its reader too, and has another version. */
     HttpApiEndpoint.put("edit", "/quotes/:id", { params, payload: QuoteInput, error }).annotate(
       NeedsOfStaff,
       "billing.change",
@@ -72,8 +73,11 @@ export class StaffQuotesApi extends HttpApiGroup.make("staffQuotes")
       NeedsOfStaff,
       "billing.change",
     ),
-    /** Sends a quote to the customer. */
-    HttpApiEndpoint.post("send", "/quotes/:id/delivery", { params, error }).annotate(NeedsOfStaff, "billing.change"),
+    /** Sends a quote to the customer, and changes it before that if you say so. */
+    HttpApiEndpoint.post("send", "/quotes/:id/delivery", { params, payload: QuoteDelivery, error }).annotate(
+      NeedsOfStaff,
+      "billing.change",
+    ),
     /**
      * Accepts a quote for its recipient, and answers the invoice that is due now. Whoever has no account gets one, with a link
      * by mail to choose a password, for which `customers.change` is needed too. What its lines sell is ordered.

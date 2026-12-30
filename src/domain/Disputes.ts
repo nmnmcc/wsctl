@@ -65,6 +65,22 @@ export const Evidence = Schema.Struct({
 });
 export type Evidence = typeof Evidence.Type;
 
+/** What a file shows the bank. It reads one of each. */
+export const EvidenceKind = Schema.Literals([
+  /** That the payer was told of the payment. */
+  "receipt",
+  /** What they have written, or were told. */
+  "communication",
+  /** A contract or an order with their signature. */
+  "contract",
+  /** That they got what they have paid for. */
+  "service",
+  "cancellation",
+  "refund",
+  "other",
+]);
+export type EvidenceKind = typeof EvidenceKind.Type;
+
 /** What a bank asks for whatever the dispute is about. The rest is sent if there is something to say. */
 export const neededEvidence = [
   "productDescription",
@@ -107,7 +123,7 @@ export const DisputeEntry = Schema.Struct({
   /** The same in ours, if they say one of these. */
   cause: Schema.NullOr(DisputeCause),
   state: DisputeState,
-  /** What the provider has kept for it, once the payment has left the books. */
+  /** What the provider keeps for it, if it does and tells of it. */
   fee: Schema.NullOr(Money),
   /** Until when it can be answered, if it can. */
   dueBy: Schema.NullOr(Schema.DateTimeUtc),

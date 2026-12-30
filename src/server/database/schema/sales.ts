@@ -32,7 +32,7 @@ import { PremiumCosts } from "#domain/Costs";
 import { CreditCause, CreditReason, CreditRefundOutcome } from "#domain/Credit";
 import { Printed } from "#domain/CustomFields";
 import type { Agreed } from "#domain/Discount";
-import { DisputeCause, DisputeState, Evidence } from "#domain/Disputes";
+import { DisputeCause, DisputeState, Evidence, EvidenceKind } from "#domain/Disputes";
 import { Arrival, asOrdered, DomainFacts, TransferCourse } from "#domain/Domains";
 import { Description } from "#domain/Electronic";
 import { Hold } from "#domain/Hold";
@@ -52,6 +52,7 @@ import type {
   CustomerFileId,
   CustomerGroupId,
   CustomerId,
+  DisputeFileId,
   DisputeId,
   DomainExtraId,
   DomainFindingId,
@@ -1844,6 +1845,7 @@ export const conversions = snakeCase.table(
 
 export const disputeState = pgEnum("dispute_state", DisputeState.literals);
 export const disputeCause = pgEnum("dispute_cause", DisputeCause.literals);
+export const evidenceKind = pgEnum("evidence_kind", EvidenceKind.literals);
 
 /** A payment that its payer questions at their bank or at the provider. */
 export const disputes = snakeCase.table(
@@ -1870,6 +1872,10 @@ export const disputes = snakeCase.table(
     cause: disputeCause(),
     state: disputeState().notNull(),
     dueBy: instant(),
+    /** What the provider keeps for it, in the currency of the payment, as far as it has told. */
+    fee: bigint({ mode: "number" }).$type<Amount.Amount>(),
+    /** Whether losing it takes the payment back. Otherwise the provider gives it back as a refund. */
+    takesBack: boolean().notNull(),
     /** When the provider told the latest of it. What it told before that changes nothing. */
     toldAt: instant()
       .notNull()
@@ -1892,6 +1898,25 @@ export const disputes = snakeCase.table(
     index("disputes_searchable").using("gin", sql`${searchable.dispute(t)} gin_trgm_ops`),
     check("disputes_amount", sql`${t.amount} > 0`),
   ],
+);
+
+/** What goes to the bank with the evidence of a dispute. There is one file of each kind. */
+export const disputeFiles = snakeCase.table(
+  "dispute_files",
+  {
+    id: id<DisputeFileId>(),
+    disputeId: uuid()
+      .$type<DisputeId>()
+      .notNull()
+      .references(() => disputes.id, { onDelete: "cascade" }),
+    kind: evidenceKind().notNull(),
+    name: text().notNull(),
+    size: bigint({ mode: "number" }).notNull(),
+    /** A random name, by which its store knows it. */
+    storedAs: text().notNull(),
+    storeId: storeOf(),
+  },
+  (t) => [unique().on(t.disputeId, t.kind), unique().on(t.storedAs), index().on(t.storeId)],
 );
 
 /** What each payment provider told of what it holds when it was last asked, which stays when it does not answer. */
@@ -2147,8 +2172,11 @@ export const quotes = snakeCase.table(
     /** Goes up with each change of what it says. Whoever accepts the quote has read this one. */
     version: integer().notNull().default(1),
     validUntil: day().notNull(),
-    /** The last day of which its reader was reminded. If it moves, they are reminded again. */
-    remindedOf: day(),
+    /** How many days before its last one its reader is reminded of it, and how often. */
+    remindDays: integer(),
+    remindTimes: integer(),
+    /** The day on which its reader has heard last when it ends: when they got it, or when they were reminded. */
+    toldOn: day(),
     /** How often its customer has opened it, and when they did for the last time. */
     openings: integer().notNull().default(0),
     openedAt: instant(),
@@ -2166,6 +2194,12 @@ export const quotes = snakeCase.table(
     askedAt: instant(),
     /** What staff wrote down when they accepted it for the customer. */
     told: json(ToldAcceptance),
+    /** Why staff have closed it or put it on hold. */
+    closedFor: text().notNull().default(""),
+    /** When staff have changed it for the last time. */
+    writtenAt: instant()
+      .notNull()
+      .default(sql`now()`),
     createdAt: instant()
       .notNull()
       .default(sql`now()`),
@@ -2181,6 +2215,10 @@ export const quotes = snakeCase.table(
       .where(sql`${t.askedAt} is not null`),
     check("quotes_invoice", sql`(${t.invoiceId} is not null) = (${t.stage} = 'accepted')`),
     check("quotes_told", sql`${t.told} is null or ${t.stage} = 'accepted'`),
+    check("quotes_closed", sql`${t.closedFor} = '' or ${t.stage} in ('on_hold', 'lost', 'withdrawn')`),
+    check("quotes_reminder", sql`(${t.remindDays} is null) = (${t.remindTimes} is null)`),
+    check("quotes_remind_days", sql`${t.remindDays} between 0 and 3650`),
+    check("quotes_remind_times", sql`${t.remindTimes} between 1 and 5`),
     check("quotes_deposit", sql`(${t.depositShare} is null) = (${t.restAfter} is null)`),
     check("quotes_deposit_share", sql`${t.depositShare} between 1 and 99999`),
     check("quotes_rest_after", sql`${t.restAfter} > 0`),

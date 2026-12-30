@@ -450,6 +450,14 @@ layer(host, { timeout: "3 minutes", excludeTestServices: true })("The demo", (it
       yield* asked(() => button("Save").click());
       yield* asked(() => office.getByText("Saved", { exact: true }).waitFor());
       yield* fill(/^Refund terms/u, "Within 14 days, part 7 of the terms");
+
+      // What was typed stays while a file is added in front of it.
+      const front = office.locator("dialog[open]");
+      const receipt = { name: "receipt.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4 a receipt") };
+      yield* asked(() => main.getByRole("link", { name: "Add file" }).click());
+      yield* asked(() => front.locator("input[type=file]").setInputFiles(receipt));
+      yield* asked(() => front.getByRole("button", { name: "Add file" }).click());
+      yield* asked(() => main.getByText("receipt.pdf").waitFor());
       yield* asked(() => button("Send to the bank").click());
       yield* asked(() => main.getByText("Evidence sent").waitFor());
       yield* asked(() => main.getByText("Within 14 days, part 7 of the terms").waitFor());

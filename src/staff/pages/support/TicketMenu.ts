@@ -135,7 +135,7 @@ export const TicketMenu = Html.component({
               visit.sees("NewOrder") && {
                 label: texts.titles.NewOrder,
                 icon: "cart",
-                href: StaffRoute.NewOrder.href({ params: { id: customerId }, search: { ticket: id } }),
+                href: StaffRoute.NewOrder.href({ search: { customer: customerId, ticket: id } }),
               },
             customerId !== null &&
               visit.may("billing.change") && {

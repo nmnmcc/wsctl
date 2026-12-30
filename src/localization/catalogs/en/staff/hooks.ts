@@ -197,6 +197,7 @@ export const hooks = {
     UnmatchedMailChanged: "Handling of email to unknown addresses of a service changed",
     SiteRedirectsChanged: "Web forwards of a service changed",
     AddressNamed: "Reverse DNS of a machine changed",
+    ConnectionsSwitched: "Connections of a machine allowed or blocked",
     ServiceEdited: "Service edited by staff",
     ServiceEntered: "Service added manually",
     ServiceHandedOver: "Service moved to another customer",

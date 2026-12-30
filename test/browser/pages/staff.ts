@@ -141,6 +141,7 @@ const own = [
   "Promotions",
   "Queue",
   "Quote",
+  "Quotes",
   "Role",
   "Security",
   "Service",

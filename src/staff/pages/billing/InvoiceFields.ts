@@ -89,7 +89,9 @@ export const LineFields = <M, Whole extends object>(
       return lines.set([...Array.filter(lines.value, isWritten), line]);
     }),
     payer !== null &&
-      LinesTotal(h, { props: { currency, input: summable({ _tag: "Customer", id: payer }, lines.value) } }),
+      LinesTotal(h, {
+        props: { currency, input: summable({ _tag: "Customer", id: payer }, lines.value), part: "sum" },
+      }),
   );
 };
 

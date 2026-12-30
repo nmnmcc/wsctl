@@ -25,7 +25,6 @@ import { contentsName } from "#localization/Ordered";
 import { placesName } from "#localization/Purchases";
 
 import { addresses, queries } from "../../Client.ts";
-import { ForWhom } from "../../ForWhom.ts";
 import { CustomerLink } from "../../Links.ts";
 import { countOf, Pager } from "../../Pager.ts";
 import { OrderForm, StaffRoute } from "../../routes.ts";
@@ -242,7 +241,7 @@ export const Orders = Html.component({
         href: (status) =>
           StaffRoute.Orders.href({
             search: {
-              ...Struct.omit(search, ["before", "edit", "form", "open", "saving"]),
+              ...Struct.omit(search, ["before", "form", "open", "saving"]),
               status: status ?? ("any" as const),
             },
           }),
@@ -250,10 +249,9 @@ export const Orders = Html.component({
 
       const adding = {
         label: titles.NewOrder,
-        href:
-          search.customerId === undefined
-            ? StaffRoute.Orders.href({ search: { ...Struct.omit(search, ["form", "saving"]), edit: "new" } })
-            : StaffRoute.NewOrder.href({ params: { id: search.customerId } }),
+        href: StaffRoute.NewOrder.href({
+          search: search.customerId === undefined ? {} : { customer: search.customerId },
+        }),
       };
       /** Nothing of the queue is there, and nothing is open that was just done. */
       const isBare =
@@ -291,12 +289,11 @@ export const Orders = Html.component({
                     label: own.labels.title,
                     look: "side",
                     href: StaffRoute.Orders.href({
-                      search: { ...Struct.omit(search, ["edit", "saving"]), form: "labels" },
+                      search: { ...Struct.omit(search, ["saving"]), form: "labels" },
                     }),
                   }),
               ],
             }),
-            ForWhom(h, { props: { of: "NewOrder", isOpen: search.edit === "new" } }),
             Front(h, {
               key: "labels",
               props: { name: "form", title: isLabelling ? own.labels.title : null },
