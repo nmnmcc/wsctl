@@ -74,6 +74,7 @@ export const assortment = Effect.gen(function* () {
       requireDomain: true,
       temporaryUnder: true,
       taxable: true,
+      taxClassId: true,
     },
     where: { status: { in: [...SoldProductStatus.literals] }, groupId: { isNotNull: true } },
     with: {
@@ -91,7 +92,7 @@ export const assortment = Effect.gen(function* () {
   const money = (amount: Pricing.PricedService["firstAmount"]) => ({ amount, currency });
   return {
     currency,
-    products: Array.map(products, ({ group, prices, status, taxable, ...product }): SellableProduct => ({
+    products: Array.map(products, ({ group, prices, status, ...product }): SellableProduct => ({
       ...Struct.pick(product, ["id", "name", "payType", "quantities"]),
       needsName: needsName(product),
       isHidden: status === "unlisted",
@@ -101,7 +102,7 @@ export const assortment = Effect.gen(function* () {
         Array.map((wanted) => Pricing.offerIn({ payType: product.payType, prices }, wanted)),
         Array.getSomes,
         Array.map(({ cycle, fees }) => {
-          const { price, setup } = Pricing.charged(fees, buyer, { taxable });
+          const { price, setup } = Pricing.charged(fees, buyer, product);
           return { cycle, price: money(price), setup: money(setup) };
         }),
       ),

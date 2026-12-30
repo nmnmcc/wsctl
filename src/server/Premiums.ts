@@ -10,7 +10,8 @@ import type { Amount } from "#domain/Amount";
 import { type Cost, type PremiumCosts, premiumMarkup, stepsOf } from "#domain/Costs";
 import { agree } from "#domain/Discount";
 import type { Quoted } from "#domain/Money";
-import type { HostName } from "#domain/Text";
+import type { Within } from "#domain/Tax";
+import type { Extension, HostName } from "#domain/Text";
 
 import * as Currencies from "./Currencies.ts";
 import { Database, Writer } from "./database/Database.ts";
@@ -30,17 +31,18 @@ export const pricer = Effect.gen(function* () {
   const { premiumDomains } = (yield* Office).settings;
   const own = yield* Currencies.standard;
   const exchange = Currencies.exchange(yield* Currencies.list);
-  const contained = yield* Taxes.inDomains;
-  const inOne = (cost: Cost, to: Quoted): Amount | null => {
+  const containedIn = yield* Taxes.inExtensions;
+  const inOne = (contained: Within | null, cost: Cost, to: Quoted): Amount | null => {
     const usual = exchange(cost, own);
     const there = exchange(cost, to);
     return Predicate.isNull(premiumDomains) || Predicate.isNull(usual) || Predicate.isNull(there)
       ? null
       : stepsOf(there, { markup: premiumMarkup(usual, premiumDomains), ending: null }, { contained, own, to }).price;
   };
-  return (costs: PremiumCosts, to: Quoted): PremiumPrices | null => {
-    const register = inOne(costs.register, to);
-    const renew = inOne(costs.renew, to);
+  return (extension: Extension, costs: PremiumCosts, to: Quoted): PremiumPrices | null => {
+    const contained = containedIn(extension);
+    const register = inOne(contained, costs.register, to);
+    const renew = inOne(contained, costs.renew, to);
     return Predicate.isNull(register) || Predicate.isNull(renew) ? null : { register, renew };
   };
 });
@@ -89,12 +91,13 @@ export const note = (answers: ReadonlyArray<Answer>) =>
 
 /** Makes the price of a domain's renewals from what its registrar asks, by the margin and the rates of today. */
 export const reprice = Effect.fn("Premiums.reprice")(function* ({
+  extension,
   id,
   premium,
-}: Pick<Domains.Domain, "id" | "premium">) {
+}: Pick<Domains.Domain, "extension" | "id" | "premium">) {
   const writer = yield* Writer;
   const { currency } = yield* Account;
-  const prices = Predicate.isNull(premium) ? null : (yield* pricer)(premium, currency);
+  const prices = Predicate.isNull(premium) ? null : (yield* pricer)(extension, premium, currency);
   if (Predicate.isNull(prices)) return;
   const recurringAmount = agree(prices.renew);
   yield* writer

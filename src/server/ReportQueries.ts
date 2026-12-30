@@ -3,7 +3,7 @@
  * are quick however much there is. Days and months are those of the operator.
  */
 import { and, type AnyColumn, eq, inArray, lt, type SQL, sql, type SQLWrapper } from "drizzle-orm";
-import { Array, Struct } from "effect";
+import { Array, Option, Result, Struct } from "effect";
 
 import type { Defence } from "#domain/Blocks";
 import * as CalendarDate from "#domain/CalendarDate";
@@ -38,6 +38,7 @@ const {
   customers,
   departments,
   domainExtras,
+  tlds,
   domainNotices,
   domains,
   emailLogs,
@@ -82,7 +83,7 @@ export interface Question {
   /** The language of the operator. */
   readonly language: Language;
   /** Who does not pay the taxes that prices contain, if anyone is asked what they pay. */
-  readonly relieved: Relieved;
+  readonly relieved: ReadonlyArray<Relieved>;
 }
 
 export interface Query<Name extends ReportName> {
@@ -227,10 +228,34 @@ const currency = currencies.code;
 const shareOf = (part: SQLWrapper, whole: SQLWrapper) =>
   sql`case when ${part} >= 0 and ${whole} > 0 then round((${part} * ${Rate.whole}::float8 / ${whole})::numeric, -2)::bigint end`;
 
+/** Whether something is taxed, and the tax class that it is of. */
+type Taxed = Readonly<Record<"taxable" | "taxClassId", SQLWrapper>>;
+
+/** What a customer pays of a price, by whether they are one of those who do not pay the taxes in it. */
+const paidBy = ({ customers: ids, share }: Relieved) =>
+  sql`case when ${customers.id} = any(${sql.param(ids)}::uuid[]) then ${share}::float8 else 1 end`;
+
+/** The same by what is priced, as other taxes may be in what is of a class. */
+const shareFor = ({ taxable, taxClassId }: Taxed, relieved: ReadonlyArray<Relieved>) => {
+  const [ofClasses, usual] = Array.partition(relieved, (one) =>
+    one.taxClassId === null ? Result.fail(one) : Result.succeed(one),
+  );
+  return sql`case when not ${taxable} then 1 ${sql.join(
+    Array.map(ofClasses, (one) => sql`when ${taxClassId} = ${one.taxClassId}::uuid then ${paidBy(one)}`),
+    sql` `,
+  )} else ${Option.match(Array.head(usual), { onNone: () => sql`1`, onSome: paidBy })} end`;
+};
+
 /** What a customer pays of what was agreed, after the discount of their group and without taxes that they do not pay. */
-const due = (agreed: SQLWrapper, taxable: SQLWrapper, { customers: ids, share }: Relieved) =>
+const due = (agreed: SQLWrapper, taxed: Taxed, relieved: ReadonlyArray<Relieved>) =>
   sql`(${agreed} - round(${agreed}::numeric * coalesce(${customerGroups.discount}, 0) / ${Rate.whole}::int))
-    * case when ${taxable} and ${customers.id} = any(${sql.param(ids)}::uuid[]) then ${share}::float8 else 1 end`;
+    * ${shareFor(taxed, relieved)}`;
+
+/** What domains are taxed as: all or none are taxed, each as its extension is. */
+const domainTaxed = ({ areDomainsTaxed }: Question): Taxed => ({
+  taxable: sql`${areDomainsTaxed}::boolean`,
+  taxClassId: sql`(select ${tlds.taxClassId} from ${tlds} where ${tlds.tld} = ${domains.extension})`,
+});
 
 /** A name in the language of the operator, or else in any other. By that they know a tax in whatever language it was written. */
 const ownName = (name: SQL, { language }: Question) =>
@@ -249,17 +274,16 @@ const newest = (value: SQL) => sql`(array_agg(${value} order by charged.invoice_
  */
 const charged = (question: Question) => sql`${entries(question)},
   papers as (
-    select day, month, invoice_id, correction_id, coalesce(sum(amount) filter (where taxable), 0) as amount
-    from entries
-    group by day, month, invoice_id, correction_id
+    select distinct day, month, invoice_id, correction_id from entries
   ),
   charged as (
     select papers.day, papers.month, ${customers.currency} as currency, papers.invoice_id, ${customers.id} as customer_id,
       coalesce(${corrections.number}, ${invoices.number}) as document,
       ${invoices.reverseCharge} as reverse_charge, ${invoices.buyer} as buyer, ${invoices.buyer} ->> 'country' as country,
       upper(regexp_replace(${invoices.buyer} ->> 'taxId', '[^[:alnum:]+*]', '', 'g')) as number,
-      level.name, ${ownName(sql`level.name`, question)} as own_name, level.rate, level.amount,
-      papers.amount + level.more - case when ${invoices.taxInclusive} then tax.one + tax.two else 0 end as base
+      tax.charge -> 'name' as name, ${ownName(sql`tax.charge -> 'name'`, question)} as own_name,
+      (tax.charge ->> 'rate')::bigint as rate, direction.sign * (tax.charge ->> 'amount')::bigint as amount,
+      direction.sign * (tax.charge ->> 'base')::bigint as base
     from papers
     join ${invoices} on ${invoices.id} = papers.invoice_id
     join ${customers} on ${customers.id} = ${invoices.customerId}
@@ -267,15 +291,8 @@ const charged = (question: Question) => sql`${entries(question)},
     cross join lateral (
       select case ${corrections.kind} when 'credit_note' then -1 else 1 end as sign
     ) as direction
-    cross join lateral (
-      select sign * coalesce(${corrections.tax1}, ${invoices.tax1}) as one,
-        sign * coalesce(${corrections.tax2}, ${invoices.tax2}) as two
-    ) as tax
-    cross join lateral (values
-      (${invoices.tax1Name}, ${invoices.tax1Rate}, tax.one, 0),
-      (${invoices.tax2Name}, ${invoices.tax2Rate}, tax.two, case when ${invoices.taxCompound} then tax.one else 0 end)
-    ) as level (name, rate, amount, more)
-    where level.name <> '{}' and papers.amount <> 0
+    cross join lateral jsonb_array_elements(coalesce(${corrections.charges}, ${invoices.charges})) as tax (charge)
+    where tax.charge -> 'name' <> '{}'
   )`;
 
 /** What was charged in each month, by country, tax and rate, for the returns that the operator files. */
@@ -307,10 +324,10 @@ const theirGroup = sql`left join ${customerGroups} on ${customerGroups.id} = ${c
 /** What something that recurs costs in a month. */
 export const monthly = (
   { cycle, recurringAmount }: Readonly<Record<"cycle" | "recurringAmount", SQLWrapper>>,
-  taxable: SQLWrapper,
+  taxed: Taxed,
   { relieved }: Pick<Question, "relieved">,
 ) =>
-  sql`${due(recurringAmount, taxable, relieved)} / case ${cycle} ${sql.join(
+  sql`${due(recurringAmount, taxed, relieved)} / case ${cycle} ${sql.join(
     Array.map(Recurring.literals, (each) => sql`when ${each} then ${monthsOf(each)}::int`),
     sql` `,
   )} end`;
@@ -319,9 +336,12 @@ export const monthly = (
 const sourceOf = ({ parentId }: Readonly<Record<"parentId", AnyColumn>>) =>
   sql`case when ${parentId} is null then 'product' else 'addon' end`;
 
-/** What a service is called, and whether it is taxed: after its product, or as staff have written it. */
+/** What a service is called, and what it is taxed as: after its product, or as staff have written it. */
 export const itemName = sql`coalesce(${products.name}, ${services.custom} -> 'name')`;
-export const itemTaxable = sql`coalesce(${products.taxable}, (${services.custom} ->> 'taxable')::boolean)`;
+export const itemTaxed: Taxed = {
+  taxable: sql`coalesce(${products.taxable}, (${services.custom} ->> 'taxable')::boolean)`,
+  taxClassId: sql`coalesce(${products.taxClassId}, ${services.taxClassId})`,
+};
 
 export const isRecurring = ({ cycle, status }: Readonly<Record<"cycle" | "status", AnyColumn>>) =>
   and(eq(status, "active"), inArray(cycle, Recurring.literals));
@@ -464,7 +484,7 @@ const leaves = (question: Question) => {
       coalesce(${services.terminatedOn}, asked.ends_on) as ending,
       coalesce(asked.cause::text, case when ${services.nextDue} < ${services.terminatedOn} then 'unpaid' else 'other' end) as cause,
       nullif(asked.reason, '') as reason, ${services.terminatedOn} is not null as is_ended,
-      case when ${inArray(services.cycle, Recurring.literals)} then ${monthly(services, itemTaxable, question)} end as amount
+      case when ${inArray(services.cycle, Recurring.literals)} then ${monthly(services, itemTaxed, question)} end as amount
     from ${services}
     left join ${products} on ${products.id} = ${services.productId}
     join ${customers} on ${customers.id} = ${services.customerId}
@@ -484,7 +504,7 @@ const leaves = (question: Question) => {
     select ${domains.customerId}, ${named("Domain", domains.id, domains.name)}, 'domain', to_jsonb(${domains.extension}),
       ${domains.registeredOn}, null,
       ${domains.endedOn}, ${domains.status}::text, null, true,
-      ${due(priceOn(domains.nextInvoice), sql`${question.areDomainsTaxed}::boolean`, question.relieved)} / (12 * ${domains.years})
+      ${due(priceOn(domains.nextInvoice), domainTaxed(question), question.relieved)} / (12 * ${domains.years})
     from ${domains}
     join ${customers} on ${customers.id} = ${domains.customerId}
     ${theirGroup}
@@ -504,8 +524,8 @@ const keptOf = (question: Question) =>
 /** By how much another plan makes what a service costs in a month more, or less. */
 const changeOf = (question: Question) => {
   const { cycle, previousAmount, previousCycle, recurringAmount } = upgrades;
-  const before = monthly({ cycle: previousCycle, recurringAmount: previousAmount }, itemTaxable, question);
-  return sql`coalesce(${monthly({ cycle, recurringAmount }, itemTaxable, question)}, 0) - coalesce(${before}, 0)`;
+  const before = monthly({ cycle: previousCycle, recurringAmount: previousAmount }, itemTaxed, question);
+  return sql`coalesce(${monthly({ cycle, recurringAmount }, itemTaxed, question)}, 0) - coalesce(${before}, 0)`;
 };
 
 /**
@@ -519,7 +539,7 @@ const hosted = (question: Question) =>
         (select parent.server_id from ${services} as parent where parent.id = ${services.parentId})
       ) as server_id,
       ${itemName} as product, ${services.status} as status,
-      case when ${isRecurring(services)} then ${worth(monthly(services, itemTaxable, question))} end as worth
+      case when ${isRecurring(services)} then ${worth(monthly(services, itemTaxed, question))} end as worth
     from ${services}
     left join ${products} on ${products.id} = ${services.productId}
     join ${customers} on ${customers.id} = ${services.customerId}
@@ -621,7 +641,7 @@ export const queries: { readonly [Name in ReportName]: (question: Question) => Q
   recurring: (question) => ({
     given: sql`lines as (
       select ${sourceOf(services)} as source, ${itemName} as name,
-        ${customers.currency} as currency, ${monthly(services, itemTaxable, question)} as amount
+        ${customers.currency} as currency, ${monthly(services, itemTaxed, question)} as amount
       from ${services}
       left join ${products} on ${products.id} = ${services.productId}
       join ${customers} on ${customers.id} = ${services.customerId}
@@ -629,8 +649,8 @@ export const queries: { readonly [Name in ReportName]: (question: Question) => Q
       where ${isRecurring(services)}
       union all
       select 'domain', to_jsonb(${domains.extension}), ${customers.currency},
-        ${due(priceOn(domains.nextInvoice), sql`${question.areDomainsTaxed}::boolean`, question.relieved)} / (12 * ${domains.years}) + coalesce((
-          select sum(${due(domainExtras.recurringAmount, sql`${question.areDomainsTaxed}::boolean`, question.relieved)}) / 12
+        ${due(priceOn(domains.nextInvoice), domainTaxed(question), question.relieved)} / (12 * ${domains.years}) + coalesce((
+          select sum(${due(domainExtras.recurringAmount, domainTaxed(question), question.relieved)}) / 12
           from ${domainExtras}
           where ${domainExtras.domainId} = ${domains.id} and ${domainExtras.status} = 'active' and ${domainExtras.endsOn} is null
         ), 0)
@@ -666,7 +686,7 @@ export const queries: { readonly [Name in ReportName]: (question: Question) => Q
     return {
       given: sql`${leaves(question)},
         moves (movement, source, name, currency, amount) as (
-          select 'new', ${sourceOf(services)}, ${itemName}, ${customers.currency}, ${monthly(begun, itemTaxable, question)}
+          select 'new', ${sourceOf(services)}, ${itemName}, ${customers.currency}, ${monthly(begun, itemTaxed, question)}
           from ${services}
           -- What it has become since is told by the changes of its plan.
           left join lateral (
@@ -683,7 +703,7 @@ export const queries: { readonly [Name in ReportName]: (question: Question) => Q
             and (${inArray(services.status, LiveServiceStatus.literals)} or ${services.terminatedOn} is not null)
           union all
           select 'new', 'domain', to_jsonb(${domains.extension}), ${customers.currency},
-            ${due(priceOn(domains.nextInvoice), sql`${question.areDomainsTaxed}::boolean`, question.relieved)} / (12 * ${domains.years})
+            ${due(priceOn(domains.nextInvoice), domainTaxed(question), question.relieved)} / (12 * ${domains.years})
           from ${domains}
           join ${customers} on ${customers.id} = ${domains.customerId}
           ${theirGroup}
@@ -725,7 +745,7 @@ export const queries: { readonly [Name in ReportName]: (question: Question) => Q
       planned (customer_id, item, awaited, day, amount) as (
         select ${services.customerId}, ${named("Service", services.id, itemName)},
           case when ${invoices.status} = 'unpaid' then 'payment' when ${orders.status} = 'pending' then 'review' else 'setup' end,
-          null::date, ${monthly(services, itemTaxable, question)}
+          null::date, ${monthly(services, itemTaxed, question)}
         from ${services}
         left join ${products} on ${products.id} = ${services.productId}
         join ${customers} on ${customers.id} = ${services.customerId}
@@ -773,7 +793,7 @@ export const queries: { readonly [Name in ReportName]: (question: Question) => Q
     return {
       given: sql`renewals as (
         select date_trunc('month', renewal.day)::date as month, ${customers.currency} as currency,
-          ${due(services.recurringAmount, itemTaxable, question.relieved)} as amount
+          ${due(services.recurringAmount, itemTaxed, question.relieved)} as amount
         from ${services}
         left join ${products} on ${products.id} = ${services.productId}
         join ${customers} on ${customers.id} = ${services.customerId}
@@ -786,7 +806,7 @@ export const queries: { readonly [Name in ReportName]: (question: Question) => Q
           and (${services.endsOn} is null or renewal.day < ${services.endsOn})
         union all
         select date_trunc('month', renewal.day)::date, ${customers.currency},
-          ${due(priceOn(sql`renewal.day`), sql`${question.areDomainsTaxed}::boolean`, question.relieved)}
+          ${due(priceOn(sql`renewal.day`), domainTaxed(question), question.relieved)}
         from ${domains}
         join ${customers} on ${customers.id} = ${domains.customerId}
         ${theirGroup}

@@ -292,7 +292,7 @@ layer(World.layer)("The reader of HostBill", (it) => {
       World.isWith(navy, { name: "navy-yard.com", expiresOn: "2025-03-01" });
 
       const [paid, open] = yield* read.query.invoices.findMany({ orderBy: { issuedOn: "asc" } });
-      World.isWith(paid, { number: "2024-1", status: "paid", total: 2380, tax1: 380, paidOn: "2024-12-20" });
+      World.isTaxed(paid, 380, { number: "2024-1", status: "paid", total: 2380, paidOn: "2024-12-20" });
       World.isWith(open, { number: "2", proforma: "2", isFinal: false, status: "unpaid", total: 1200 });
 
       const [asked] = yield* read.query.tickets.findMany({ with: { replies: { orderBy: { createdAt: "asc" } } } });

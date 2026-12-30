@@ -14,7 +14,7 @@ import { refundDays } from "#domain/ContractWithdrawals";
 import { type Cycle, isRecurring } from "#domain/Cycle";
 import type { DailyCount } from "#domain/DailyWork";
 import { loadableUntil } from "#domain/DataRequests";
-import type { Agreed, Taxable } from "#domain/Discount";
+import type { Agreed } from "#domain/Discount";
 import { NotFound } from "#domain/Errors";
 import { daysOf } from "#domain/Extensions";
 import { heardIn } from "#domain/Hearing";
@@ -66,6 +66,7 @@ import * as Rate from "#domain/Rate";
 import { needsOfHit } from "#domain/Search";
 import { deletionOn } from "#domain/Services";
 import { Suspension } from "#domain/Suspension";
+import type { Taxable } from "#domain/Tax";
 import * as Tax from "#domain/Tax";
 import { confirmed, read as readTaxId } from "#domain/TaxId";
 import { type MailAction, type VariableOf, usualDelivery } from "#domain/Templates";
@@ -229,7 +230,7 @@ const mostFindings = 50;
 
 const costOfInvoice = (invoice: Omit<Invoice, "corrections">, currency: Currency, wording: Wording) => {
   const policy = policyOf(invoice);
-  const taxes = Tax.charges(policy, invoice.items, wording.translate, invoice);
+  const taxes = Tax.charges(invoice, wording.translate);
   return costOf(shown(invoice, invoice.items, wording), taxes, policy.inclusive, currency, wording);
 };
 
@@ -597,7 +598,7 @@ const findOrder = Effect.fnUntraced(function* (id: OrderId) {
       description: purchaseName(wording, alike[0].about),
       amount: Amount.sumAll(Array.map(alike, Struct.get("amount"))),
     }));
-    const taxes = Tax.charges(policy, invoice.items, wording.translate, invoice);
+    const taxes = Tax.charges(invoice, wording.translate);
     return costOf(things, taxes, policy.inclusive, customer.money, wording);
   };
   const factsOf = (wording: Wording) => ({
@@ -855,7 +856,6 @@ const prospectOf = (
 const aboutExpiry = (...statuses: ReadonlyArray<DomainStatus>) =>
   Effect.fnUntraced(function* ({ domainId: id }: { readonly domainId: DomainId }) {
     const { read } = yield* Database;
-    const { settings } = yield* Office;
     const { customer: payer, ...domain } = yield* asked(
       read.query.domains.findFirst({
         where: { id, status: { in: [...statuses] }, expiresOn: { isNotNull: true } },
@@ -868,7 +868,7 @@ const aboutExpiry = (...statuses: ReadonlyArray<DomainStatus>) =>
     const { href } = yield* Site.domainPage(domain.name);
     const { whole } = payerFrom(payer, yield* Taxes.now);
     const agreed = termPrice(domain, domain.planned, domain.nextDue);
-    const renewal = whole(agreed, { taxable: settings.taxDomains });
+    const renewal = whole(agreed, (yield* Taxes.ofDomains)(domain.name));
     const says = yield* saysTaxes;
     // One that is to be paid says itself what it costs.
     const invoice = yield* read.query.invoices.findFirst({
@@ -1944,6 +1944,7 @@ const abouts = {
   PricesChanged: Effect.fnUntraced(function* ({ changeId, customerId }) {
     const { settings } = yield* Office;
     const { day, items, reason } = yield* PriceChanges.toldOf(changeId, customerId);
+    const taxedAs = yield* Taxes.ofDomains;
     const { whole } = payerFrom(items[0].customer, yield* Taxes.now);
     const says = yield* saysTaxes;
     const { link, ...way } = yield* pageOfThings(
@@ -1964,7 +1965,7 @@ const abouts = {
           }
           if (domain === null) return [];
           const renewal = invoice.renewal(format.host(domain.name), format.count(months / 12));
-          return [line(renewal, { taxable: settings.taxDomains }, null)];
+          return [line(renewal, taxedAs(domain.name), null)];
         });
         return {
           day: format.day(day),
@@ -1979,7 +1980,7 @@ const abouts = {
     };
   }),
   DiscountChanged: Effect.fnUntraced(function* ({ after, before, customerId }) {
-    const { settings } = yield* Office;
+    const taxedAs = yield* Taxes.ofDomains;
     const { domains, services, ...customer } = yield* Regrouping.regularOf(customerId);
     const taxation = yield* Taxes.now;
     const taxExempt = customer.group?.taxExempt ?? false;
@@ -2014,7 +2015,7 @@ const abouts = {
             line(
               messages.invoice.renewal(format.host(name), format.count(years)),
               recurringAmount,
-              { taxable: settings.taxDomains },
+              taxedAs(name),
               null,
             ),
           ),

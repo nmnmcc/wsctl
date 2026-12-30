@@ -905,6 +905,7 @@ export const records: Messages["records"] = {
   settings: "settings",
   taskList: "task list",
   taxRule: "tax rule",
+  taxClass: "tax class",
   taxReturn: "tax return",
   template: "email template",
   ticketRule: "ticket rule",

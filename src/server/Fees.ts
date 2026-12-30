@@ -14,9 +14,10 @@ import * as Taxes from "./Taxes.ts";
 
 export type Fee = typeof ticketFees.$inferSelect;
 
-export const lineOf = ({ taxable, terms }: Pick<Fee, "taxable" | "terms">): Tax.Line => ({
+export const lineOf = ({ taxable, taxClassId, terms }: Pick<Fee, "taxClassId" | "taxable" | "terms">): Tax.Line => ({
   amount: costOf(terms),
   taxable,
+  taxClassId,
 });
 
 /** What was proposed too long ago has expired, unless it was answered in time. */

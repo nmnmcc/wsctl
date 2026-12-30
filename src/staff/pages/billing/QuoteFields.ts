@@ -21,12 +21,13 @@ import { taxIdField } from "#localization/TaxId";
 
 import { ChosenCustomer, CustomerField } from "../../CustomerField.ts";
 import { ProductField } from "../../ProductField.ts";
+import { TaxClassField } from "../../TaxField.ts";
 import { LinesTotal, summable } from "./LinesTotal.ts";
 
 interface Reads {
   readonly texts: StaffTexts;
   readonly words: Wording;
-  readonly visit: Pick<StaffVisit, "reading" | "site" | "taxWrittenLines">;
+  readonly visit: Pick<StaffVisit, "reading" | "site" | "taxClasses" | "taxWrittenLines">;
 }
 
 type Written = typeof QuoteInput.Encoded;
@@ -40,6 +41,7 @@ export const blankLine = (taxable: boolean): Written["lines"][number] => ({
   unitPrice: noNumber,
   discount: 0,
   taxable,
+  taxClassId: null,
 });
 
 /** Where somebody is, as soon as that is written. The rest of their address says nothing of their taxes. */
@@ -163,6 +165,11 @@ export const QuoteFields = <M>(h: Html.H<M>, { texts, visit, words }: Reads, for
                 fields.rate(Form.at(line, "discount"), { label: document.discount }),
               ),
             fields.checkbox(Form.at(line, "taxable"), { label: ownLines.taxable }),
+            TaxClassField(
+              fields,
+              { texts, visit },
+              { taxable: Form.at(line, "taxable"), taxClassId: Form.at(line, "taxClassId") },
+            ),
             ...soldFields(line),
             Option.match(costOf(line.value), {
               onNone: () => null,
@@ -175,13 +182,13 @@ export const QuoteFields = <M>(h: Html.H<M>, { texts, visit, words }: Reads, for
         { texts, words },
         form,
         currency,
-        ({ cycle, description, id, isOrderable, name, price, taxable }) => {
+        ({ cycle, description, id, isOrderable, name, price, taxable, taxClassId }) => {
           const line = {
             ...blankLine(taxable),
             description: Translated.resolve(name, [reader]),
             details: Translated.resolve(description, [reader]),
             unitPrice: price,
-            taxable,
+            taxClassId,
             // The change of a service is an order by itself.
             product: isOrderable && !isOfChange ? { productId: id, cycle, domain: null } : null,
           };
@@ -198,13 +205,17 @@ export const QuoteFields = <M>(h: Html.H<M>, { texts, visit, words }: Reads, for
           input: summable(
             payer,
             Array.flatMap(lines.value, (line) => {
-              const { product = null, quantity, taxable } = line;
+              const { product = null, quantity, taxable, taxClassId } = line;
               // Each service has a line of its own on the invoice, for which its taxes may be rounded.
               const services = product === null || quantity > mostServices ? 1 : quantity;
               return Option.match(costOf(line), {
-                onNone: () => [{ amount: noNumber, taxable }],
+                onNone: () => [{ amount: noNumber, taxable, taxClassId }],
                 onSome: (cost) =>
-                  Array.map(allocate(cost, Array.replicate(1, services)), (amount) => ({ amount, taxable })),
+                  Array.map(allocate(cost, Array.replicate(1, services)), (amount) => ({
+                    amount,
+                    taxable,
+                    taxClassId,
+                  })),
               });
             }),
             Option.getOrNull(knownDeposit(deposit.value)),

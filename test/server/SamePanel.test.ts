@@ -79,7 +79,7 @@ layer(World.layer, { buildPerTest: true })("A product that customers can switch 
       const small = yield* World.addProduct({ prices: { monthly: 1000 } });
       const big = yield* World.addProduct({ prices: { monthly: 4000 } });
       yield* World.makeExchangeable(small, big);
-      yield* save(big, { taxable: false });
+      yield* save(big, { taxable: false, taxClassId: null });
       assert.deepStrictEqual(yield* targetsOf(small), [big]);
       yield* save(big, { delivery: { _tag: "Staff" }, upgrades: [] });
       assert.deepStrictEqual([yield* targetsOf(small), yield* targetsOf(big)], [[], []]);
@@ -117,7 +117,7 @@ layer(World.layer, { buildPerTest: true })("A service at a server", (test) => {
       const invoice = yield* World.onAccount(customerId, Upgrades.order(id, change));
       assert(invoice !== undefined);
       yield* refusal(save(big, { delivery }), "services_panel");
-      const custom = { name: { en: "Moved" }, taxable: true };
+      const custom = { name: { en: "Moved" }, taxable: true, taxClassId: null };
       yield* refusal(edit(id, { item: { _tag: "Custom", custom }, serverId }), "services_panel");
       yield* World.pay(invoice, "change");
       World.isWith(yield* World.serviceNow(id), { productId: big });

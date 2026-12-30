@@ -19,15 +19,16 @@ class SumLines extends UiHttpApi.QueryService<SumLines>()("staff/SumLines", {
 }) {}
 
 const isLine = Schema.is(LinesInput.fields.lines.value);
+type LinesWritten = (typeof LinesInput.Encoded)["lines"];
 
 /** Those lines of a form that have an amount already. */
 export const summable = (
   payer: LinesInput["payer"],
-  lines: ReadonlyArray<{ readonly amount: number; readonly taxable: boolean }>,
+  lines: LinesWritten,
   deposit: LinesInput["deposit"] = null,
 ): LinesInput | null => {
   const written = Array.filter(
-    Array.map(lines, ({ amount, taxable }) => ({ amount, taxable })),
+    Array.map(lines, ({ amount, taxable, taxClassId }) => ({ amount, taxable, taxClassId })),
     isLine,
   );
   return Array.isReadonlyArrayNonEmpty(written) ? { payer, deposit, lines: written } : null;

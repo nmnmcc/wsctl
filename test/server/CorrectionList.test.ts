@@ -22,7 +22,9 @@ const raise = (customerId: CustomerId, amount = 1000) =>
   World.onAccount(
     customerId,
     Invoices.raise({
-      lines: [{ kind: "manual", description: "Work", amount: Amount.Amount.make(amount), taxable: false }],
+      lines: [
+        { kind: "manual", description: "Work", amount: Amount.Amount.make(amount), taxable: false, taxClassId: null },
+      ],
       due: World.begin,
       owed: true,
     }),
@@ -40,7 +42,7 @@ const debit = (id: InvoiceId, amount: number) =>
   operation(
     Billing.withOwnerOf(id)(
       Billing.debit(id, {
-        lines: [{ description: "Travel", amount: Amount.Positive.make(amount), taxable: false }],
+        lines: [{ description: "Travel", amount: Amount.Positive.make(amount), taxable: false, taxClassId: null }],
         reason: "Forgotten",
         due: World.begin,
         notify: false,
@@ -118,7 +120,15 @@ layer(World.layer, { buildPerTest: true })("Credit notes and debit notes of all 
           due: World.begin,
           notes: "",
           reason: "Other name",
-          lines: [{ id: line.id, description: "Work for Ada", amount: Amount.NotZero.make(900), taxable: false }],
+          lines: [
+            {
+              id: line.id,
+              description: "Work for Ada",
+              amount: Amount.NotZero.make(900),
+              taxable: false,
+              taxClassId: null,
+            },
+          ],
         }),
       );
       const { replacedBy } = yield* view(invoice.id);

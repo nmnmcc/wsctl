@@ -92,7 +92,7 @@ layer(World.layer, { buildPerTest: true })("What happened", (test) => {
       const { id } = yield* World.addCustomer();
       const paid = Effect.fnUntraced(function* (reference: string) {
         const lines = [
-          { kind: "manual", description: "Work", amount: Amount.Amount.make(1000), taxable: false },
+          { kind: "manual", description: "Work", amount: Amount.Amount.make(1000), taxable: false, taxClassId: null },
         ] as const;
         const { id: invoiceId } = yield* World.onAccount(id, Invoices.raise({ lines, due: World.begin }));
         yield* World.pay(yield* World.invoiceNow(invoiceId), reference);

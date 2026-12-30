@@ -106,6 +106,7 @@ export const EditService = Html.component({
                 isAddon: service.parent !== null,
                 mayLink: visit.may("services.passwords"),
                 stored: service,
+                visit,
               },
             );
             const cells = {

@@ -55,19 +55,22 @@ const logged = Effect.fnUntraced(function* (
   yield* record(ticket, { _tag, ...referenceOf(ticket), description, amount: yield* accountMoney(amount) }, ticket);
 });
 
-type Work = Pick<Fee, "adminId" | "description" | "dueOn" | "taxable" | "terms">;
+type Work = Pick<Fee, "adminId" | "description" | "dueOn" | "taxClassId" | "taxable" | "terms">;
 
 /** Makes of work that is agreed what it becomes: a billable item, which its ticket keeps, or a project. */
 const begin = Effect.fnUntraced(function* (
   { customerId, id, serviceId }: Ticket,
-  { adminId, description, dueOn, taxable, terms }: Work,
+  { adminId, description, dueOn, terms, ...work }: Work,
 ) {
   const writer = yield* Writer;
   yield* FeeTerms.match(terms, {
     Fixed: ({ amount, invoicing }) =>
       Effect.gen(function* () {
         const worth = { _tag: "Fixed", amount } as const;
-        const made = yield* Renewals.charge([{ description, worth, taxable }], invoicing);
+        const made = yield* Renewals.charge(
+          [{ description, worth, ...Struct.pick(work, ["taxable", "taxClassId"]) }],
+          invoicing,
+        );
         yield* writer.insert(ticketBillables).values(Array.map(made, (billableId) => ({ billableId, ticketId: id })));
       }),
     Hours: ({ hours, rate }) =>
@@ -98,7 +101,7 @@ const propose = Effect.fnUntraced(function* (ticket: Ticket, adminId: AdminId, w
 /** Bills the customer of a ticket for work, or asks them first. */
 export const bill = Effect.fn("TicketBills.bill")(function* (
   id: TicketId,
-  { description, offer, taxable, terms: input }: TicketBill,
+  { description, offer, taxable, taxClassId, terms: input }: TicketBill,
 ) {
   yield* asStaff(id, (ticket, adminId) =>
     forCustomer(
@@ -114,6 +117,7 @@ export const bill = Effect.fn("TicketBills.bill")(function* (
           // An invoice has no column for how many it are.
           description: input._tag === "Fixed" ? counted(wording, description, input.quantity) : description,
           taxable,
+          taxClassId,
           terms,
         };
         if (offer === null) yield* begin(ticket, { ...work, dueOn: null });
@@ -231,18 +235,16 @@ export const view = Effect.fn("TicketBills.view")(function* (
     read.query.ticketFees.findFirst({ where: { id, ticketId }, with: { proposer: { columns: { name: true } } } }),
   );
   const { taxes: policy, wording } = yield* Pricing.buyerOf(customer);
-  const lines = [lineOf(fee)];
-  const { subtotal, total } = Tax.compute(policy, lines);
-  const { currency } = yield* accountMoney(total);
+  const totals = Tax.compute(policy, [lineOf(fee)]);
+  const { currency } = yield* accountMoney(totals.total);
   return {
     ...Struct.pick(fee, ["id", "description", "details", "terms", "dueOn", "validUntil"]),
     standing: standingOf(fee, today),
     proposer: proposer?.name ?? null,
     currency,
-    subtotal,
-    taxes: Tax.charges(policy, lines, wording.translate),
+    ...Struct.pick(totals, ["subtotal", "total"]),
+    taxes: Tax.charges(totals, wording.translate),
     taxInclusive: policy.inclusive,
-    total,
-    invoice: yield* invoiceOf(fee.terms, total, session),
+    invoice: yield* invoiceOf(fee.terms, totals.total, session),
   } satisfies FeeView;
 });

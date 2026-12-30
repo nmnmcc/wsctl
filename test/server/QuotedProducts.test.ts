@@ -26,6 +26,7 @@ const sale = (productId: ProductId, unitPrice: number, values: Partial<QuoteLine
   unitPrice: Amount.Amount.make(unitPrice),
   discount: Rate.zero,
   taxable: true,
+  taxClassId: null,
   product: { productId, cycle: "annually", domain: null },
   ...values,
 });
@@ -37,6 +38,7 @@ const work: QuoteLine = {
   unitPrice: Amount.Amount.make(4900),
   discount: Rate.zero,
   taxable: true,
+  taxClassId: null,
 };
 
 const written = (customerId: CustomerId, lines: ReadonlyArray<QuoteLine>, deposit: QuoteInput["deposit"] = null) =>

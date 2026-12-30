@@ -201,7 +201,7 @@ layer(World.layer, { buildPerTest: true })("Reports of what is to come and what 
         World.onAccount(
           id,
           Invoices.raise({
-            lines: [{ kind: "manual", description: "Work", amount: amount(500), taxable: false }],
+            lines: [{ kind: "manual", description: "Work", amount: amount(500), taxable: false, taxClassId: null }],
             due: World.begin,
             draft,
           }),

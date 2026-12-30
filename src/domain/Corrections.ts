@@ -247,7 +247,7 @@ export type CreditNoteInput = typeof CreditNoteInput.Type;
 /** What staff add to an invoice. */
 export const DebitNoteInput = Schema.Struct({
   lines: Schema.Array(
-    Schema.Struct({ description: Description, amount: Amount.Positive, taxable: Schema.Boolean }),
+    Schema.Struct({ description: Description, amount: Amount.Positive, ...Tax.Taxable.fields }),
   ).check(Schema.isMinLength(1), Schema.isMaxLength(200)),
   reason: Line,
   /** The day until which the customer has time to pay what is open then. */
@@ -258,22 +258,17 @@ export type DebitNoteInput = typeof DebitNoteInput.Type;
 
 type Kept = Tax.Totals & { readonly kind: CorrectionKind };
 
-const combined =
-  (combine: (self: Amount.Amount, that: Amount.Amount) => Amount.Amount) =>
-  (self: Tax.Totals, that: Tax.Totals): Tax.Totals => ({
-    subtotal: combine(self.subtotal, that.subtotal),
-    tax1: combine(self.tax1, that.tax1),
-    tax2: combine(self.tax2, that.tax2),
-    total: combine(self.total, that.total),
-  });
-const plus = combined(Amount.sum);
-const minus = combined(Amount.subtract);
-
 /** What an invoice comes to after everything that corrects it. */
 export const corrected = (invoice: Tax.Totals, corrections: ReadonlyArray<Kept>): Tax.Totals =>
-  Array.reduce(corrections, Struct.pick(invoice, ["subtotal", "tax1", "tax2", "total"]), (totals, correction) =>
-    (correction.kind === "debit_note" ? plus : minus)(totals, correction),
-  );
+  Array.reduce(corrections, Struct.pick(invoice, ["subtotal", "charges", "total"]), (totals, correction) => {
+    const isAdded = correction.kind === "debit_note";
+    const [amounts, charges] = isAdded ? [Amount.sum, Tax.sum] : [Amount.subtract, Tax.less];
+    return {
+      subtotal: amounts(totals.subtotal, correction.subtotal),
+      charges: charges(totals.charges, correction.charges),
+      total: amounts(totals.total, correction.total),
+    };
+  });
 
 /**
  * What a credit note over some lines comes to. Its taxes are those left on the
@@ -288,15 +283,22 @@ export const creditOf = (
   kept: ReadonlyArray<Tax.Line>,
 ): Tax.Totals => {
   const { subtotal, total } = Tax.compute(policy, taken);
-  const after = Tax.compute(policy, kept);
   // A note for an amount spreads the taxes otherwise, so what is left may differ from them by what was rounded. A note
   // takes back no less tax than nothing, and none that its lines do not cost.
-  const tax1 = Amount.max(Amount.zero, Amount.subtract(left.tax1, after.tax1));
-  const tax2 = Amount.max(Amount.zero, Amount.subtract(left.tax2, after.tax2));
-  if (!policy.inclusive) return { subtotal, tax1, tax2, total: Amount.sum(subtotal, Amount.sum(tax1, tax2)) };
-  const within1 = Amount.min(tax1, Amount.max(Amount.zero, total));
-  const within2 = Amount.min(tax2, Amount.max(Amount.zero, Amount.subtract(total, within1)));
-  return { subtotal: Amount.subtract(total, Amount.sum(within1, within2)), tax1: within1, tax2: within2, total };
+  const back = Array.map(Tax.less(left.charges, Tax.compute(policy, kept).charges), ({ amount, base, ...charge }) => ({
+    ...charge,
+    base: Amount.max(Amount.zero, base),
+    amount: Amount.max(Amount.zero, amount),
+  }));
+  const [, within] = Array.mapAccum(back, Amount.max(Amount.zero, total), (rest, charge) => {
+    const amount = Amount.min(charge.amount, rest);
+    return [Amount.subtract(rest, amount), { ...charge, amount }];
+  });
+  const charges = Array.filter(policy.inclusive ? within : back, ({ amount, base }) => amount > 0 || base > 0);
+  const taxes = Tax.taxesOf({ charges });
+  return policy.inclusive
+    ? { subtotal: Amount.subtract(total, taxes), charges, total }
+    : { subtotal, charges, total: Amount.sum(subtotal, taxes) };
 };
 
 /**
@@ -310,11 +312,16 @@ export const creditFor = (
   inclusive: boolean,
   lines: ReadonlyArray<Amount.Amount>,
 ): { readonly totals: Tax.Totals; readonly lines: ReadonlyArray<Amount.Amount> } => {
-  // Both taxes are rounded as one, as each for itself could come to more than the amount.
-  const allTaxes = Amount.sum(left.tax1, left.tax2);
+  // All taxes are rounded as one, as each for itself could come to more than the amount.
+  const allTaxes = Tax.taxesOf(left);
   const taxes = Amount.scale(allTaxes, amount, left.total);
-  const [tax1 = Amount.zero, tax2 = Amount.zero] = Amount.shares(taxes, [left.tax1, left.tax2], allTaxes);
+  const parts = Amount.shares(taxes, Array.map(left.charges, Struct.get("amount")), allTaxes);
   const subtotal = Amount.subtract(amount, taxes);
+  const charges = Array.zipWith(left.charges, parts, (charge, part) => ({
+    ...charge,
+    base: Amount.scale(charge.base, amount, left.total),
+    amount: part,
+  }));
   const [taken, whole] = inclusive ? [amount, left.total] : [subtotal, left.subtotal];
-  return { totals: { subtotal, tax1, tax2, total: amount }, lines: Amount.shares(taken, lines, whole) };
+  return { totals: { subtotal, charges, total: amount }, lines: Amount.shares(taken, lines, whole) };
 };

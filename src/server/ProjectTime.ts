@@ -177,7 +177,7 @@ export const remove = Effect.fn("ProjectTime.remove")(function* (id: ProjectId, 
  */
 export const bill = Effect.fn("ProjectTime.bill")(function* (
   id: ProjectId,
-  { entries, invoicing, rate, taxable }: TimeBilling,
+  { entries, invoicing, rate, taxable, taxClassId }: TimeBilling,
   member: Member,
 ) {
   yield* switchedOn;
@@ -210,6 +210,7 @@ export const bill = Effect.fn("ProjectTime.bill")(function* (
           description: task === null ? project.title : messages.invoice.projectTask(project.title, task.title),
           worth,
           taxable,
+          taxClassId,
         };
       });
       const amount = Amount.sumAll(Array.map(items, ({ worth }) => costOf(worth)));

@@ -1,14 +1,15 @@
 /** The taxes of countries and their parts, as staff edit them, and which of them someone pays. */
-import { Array, Option, Order, pipe, Predicate, Schema, String } from "effect";
+import { Array, Equal, Option, Order, pipe, Predicate, Schema, String, Struct } from "effect";
 
 import type { Address } from "./Address.ts";
 import { CalendarDate } from "./CalendarDate.ts";
 import { memberStates } from "./EuropeanUnion.ts";
-import { TaxRuleId } from "./Ids.ts";
+import { TaxClassId, TaxRuleId } from "./Ids.ts";
+import { dividedBetween, india } from "./IndianTax.ts";
 import { expects, fitting } from "./Problem.ts";
 import { Rate, Share, zero } from "./Rate.ts";
 import type { Settings } from "./Settings.ts";
-import { isFree, type Level, Policy } from "./Tax.ts";
+import { areFree, type Contained, isFree, type Level, type Levels, levelsOf, none, Policy } from "./Tax.ts";
 import { type Confirmable, confirmed, read, TaxIdCheck } from "./TaxId.ts";
 import { CountryCode, Line } from "./Text.ts";
 import { type Translated, TranslatedLine } from "./Translated.ts";
@@ -28,25 +29,37 @@ export const MemberState = CountryCode.check(Schema.makeFilter(isInUnion, expect
 /**
  * Where the rate of a rule comes from: somebody has entered it, or it is the one that a member state of the European
  * Union has published, and changes as soon as the state changes it. That can be another state than the one that the rule
- * is for, such as that of a small company that charges the taxes of its own country everywhere.
+ * is for, such as that of a small company that charges the taxes of its own country everywhere. The tax of India is
+ * entered as a whole, and divided by the states of the seller and the buyer.
  */
 export const RateSource = Schema.TaggedUnion({
   Fixed: { rate: Share },
   Published: { country: MemberState },
+  Divided: { rate: Share },
 });
 export type RateSource = typeof RateSource.Type;
 
-/** Without a country or an area it is for any. On each level the most specific rule counts. */
+/**
+ * Without a country or an area it is for any, and without a class for everything. On each level the most specific rule
+ * counts: one for the class before those for any, and among them one for the area before one for the country.
+ */
 export const TaxRuleInput = Schema.Struct({
   level: TaxLevel,
   name: TranslatedLine,
+  taxClassId: Schema.NullOr(TaxClassId),
   country: Schema.NullOr(CountryCode),
   /** The area of an address, by its code where its country has a list of them. */
   area: Schema.NullOr(Line),
   source: RateSource,
 }).check(
   fitting("area", "area_with_country", ({ country, area }) => Predicate.isNull(area) || Predicate.isNotNull(country)),
-  fitting("source", "whole_member_state", ({ area, source }) => source._tag === "Fixed" || Predicate.isNull(area)),
+  fitting("source", "whole_member_state", ({ area, source }) => source._tag !== "Published" || Predicate.isNull(area)),
+  fitting(
+    "source",
+    "whole_india",
+    ({ area, country, level, source }) =>
+      source._tag !== "Divided" || (country === india && Predicate.isNull(area) && level === 1),
+  ),
 );
 export type TaxRuleInput = typeof TaxRuleInput.Type;
 
@@ -96,36 +109,51 @@ interface Region {
 }
 
 /** What of a rule decides what somebody pays. */
-export type TaxRule = Pick<TaxRuleView, "area" | "country" | "level" | "name" | "rate">;
-type Place = Pick<TaxRule, "area" | "country">;
+export interface TaxRule extends Pick<TaxRuleView, "area" | "country" | "level" | "name" | "rate" | "taxClassId"> {
+  /** Whether its rate is that of the tax of India as a whole. */
+  readonly divided: boolean;
+}
+
+/** A rule as staff see it, as what it does to the taxes that somebody pays. */
+export const applied = ({
+  source,
+  ...rule
+}: Pick<TaxRule, "area" | "country" | "level" | "name" | "rate" | "taxClassId"> & {
+  readonly source: RateSource;
+}): TaxRule => ({ ...rule, divided: source._tag === "Divided" });
+
+type Scope = Pick<TaxRule, "area" | "country" | "taxClassId">;
 
 const isFor =
-  ({ area, country }: Region) =>
-  (rule: Place): boolean =>
+  ({ area, country }: Region, taxClassId: TaxClassId | null) =>
+  (rule: Scope): boolean =>
+    (Predicate.isNull(rule.taxClassId) || rule.taxClassId === taxClassId) &&
     (Predicate.isNull(rule.country) || rule.country === country) &&
     (Predicate.isNull(rule.area) || String.toLowerCase(rule.area) === String.toLowerCase(area));
 
-/** Puts a rule for an area before one for its country, and that before one for everywhere. */
-const specificFirst = Order.combine(
-  Order.mapInput(Order.Boolean, ({ area }: Place) => Predicate.isNull(area)),
-  Order.mapInput(Order.Boolean, ({ country }: Place) => Predicate.isNull(country)),
-);
+/** Puts a rule for a class before all others, and then one for an area before one for its country and one for everywhere. */
+const specificFirst = Order.combineAll([
+  Order.mapInput(Order.Boolean, ({ taxClassId }: Scope) => Predicate.isNull(taxClassId)),
+  Order.mapInput(Order.Boolean, ({ area }: Scope) => Predicate.isNull(area)),
+  Order.mapInput(Order.Boolean, ({ country }: Scope) => Predicate.isNull(country)),
+]);
 
-/** The rule of a level that counts somewhere. */
-export const ruleAt = <A extends Pick<TaxRule, "area" | "country" | "level">>(
+/** The rule of a level that counts somewhere for something of a class, or of none. */
+export const ruleAt = <A extends Pick<TaxRule, "level"> & Scope>(
   rules: ReadonlyArray<A>,
   region: Region,
   wanted: TaxLevel,
+  taxClassId: TaxClassId | null = null,
 ): Option.Option<A> =>
   pipe(
-    Array.filter(rules, (rule) => rule.level === wanted && isFor(region)(rule)),
+    Array.filter(rules, (rule) => rule.level === wanted && isFor(region, taxClassId)(rule)),
     Array.sortBy(specificFirst),
     Array.head,
   );
 
 /** The other member states in which private customers pay no tax, only because no rule is for them. */
 export const unruledStates = (
-  rules: ReadonlyArray<Pick<TaxRule, "area" | "country" | "level">>,
+  rules: ReadonlyArray<Pick<TaxRule, "level"> & Scope>,
   home: string | null,
 ): ReadonlyArray<CountryCode> =>
   Array.filter(
@@ -143,8 +171,6 @@ export const isUnionOpen = (
   companyAddress !== null &&
   isInUnion(companyAddress.country) &&
   Array.isReadonlyArrayNonEmpty(unruledStates(rules, companyAddress.country));
-
-const none: Level = { name: {}, rate: zero };
 
 /**
  * How the operator charges taxes: the rules, and what is set for all of them.
@@ -167,18 +193,42 @@ export const taxation = (
   reverseCharge: Translated,
 ) => {
   const rules = taxes ? all : [];
-  const levelAt = (region: Region, wanted: TaxLevel): Level =>
-    Option.match(ruleAt(rules, region, wanted), {
-      onNone: () => none,
-      onSome: ({ name, rate }) => ({ name, rate }),
-    });
   const home: Region = companyAddress ?? { country: null, area: "" };
+  const levelsAt = (region: Region, taxClassId: TaxClassId | null): Levels => {
+    const first = ruleAt(rules, region, 1, taxClassId);
+    const second = ruleAt(rules, region, 2, taxClassId);
+    const levelOf = Option.match({
+      onNone: () => none,
+      onSome: ({ name, rate }: TaxRule): Level => ({ name, rate }),
+    });
+    return Option.match(Option.filter(first, Struct.get("divided")), {
+      onNone: () => ({ tax1: levelOf(first), tax2: levelOf(second) }),
+      onSome: ({ rate }) => dividedBetween(home.country === india ? home.area : null, region.area, rate),
+    });
+  };
+  /** The classes that a rule names, and may be taxed otherwise. */
+  const classes = Array.dedupe(Array.filter(Array.map(rules, Struct.get("taxClassId")), Predicate.isNotNull));
   const at = (region: Region): Policy => {
-    const levels = { tax1: levelAt(region, 1), tax2: levelAt(region, 2) };
+    const usual = levelsAt(region, null);
+    const levels = {
+      ...usual,
+      classes: pipe(
+        Array.map(classes, (id) => ({ id, ...levelsAt(region, id) })),
+        Array.filter(({ tax1, tax2 }) => !Equal.equals(usual, { tax1, tax2 })),
+      ),
+    };
     // Who pays nothing is charged net amounts, whatever the prices in the list contain.
     return { ...levels, compound, perLine, inclusive: taxInclusive && !isFree(levels), reverseCharge: false };
   };
-  const exempt: Policy = { tax1: none, tax2: none, compound, perLine, inclusive: false, reverseCharge: false };
+  const exempt: Policy = {
+    tax1: none,
+    tax2: none,
+    classes: [],
+    compound,
+    perLine,
+    inclusive: false,
+    reverseCharge: false,
+  };
   const reversed: Policy = { ...exempt, tax1: { name: reverseCharge, rate: zero }, reverseCharge: true };
   const contained = taxInclusive ? at(home) : null;
   const isAbroad = (country: CountryCode) => home.country !== null && country !== home.country;
@@ -212,8 +262,18 @@ export const taxation = (
       const confirmedTaxId = Option.getOrNull(Option.map(number, ({ text }) => text));
       return !isFree(policyFor(who)) && isReversed({ ...who, confirmedTaxId });
     },
-    /** What comes off the prices for someone who pays nothing of what they contain. */
-    reliefFor: (policy: Policy): Policy | null => (isFree(policy) ? contained : null),
+    /** What comes off the prices of what someone pays no taxes on, though they contain some. */
+    reliefFor: (policy: Policy): Contained | null => {
+      if (contained === null) return null;
+      const off = (id: TaxClassId | null): Levels =>
+        areFree(levelsOf(policy, id)) ? levelsOf(contained, id) : { tax1: none, tax2: none };
+      const relief = {
+        ...off(null),
+        classes: Array.map(classes, (id) => ({ id, ...off(id) })),
+        compound,
+      };
+      return isFree(relief) ? null : relief;
+    },
   };
 };
 export type Taxation = ReturnType<typeof taxation>;

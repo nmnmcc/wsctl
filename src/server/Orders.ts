@@ -921,17 +921,22 @@ const ofBill = {
     dueOn: true,
     hold: true,
     reverseCharge: true,
-    tax1Name: true,
-    tax1Rate: true,
-    tax2Name: true,
-    tax2Rate: true,
+    taxes: true,
     taxCompound: true,
     taxInclusive: true,
     taxPerLine: true,
   },
   with: {
     items: {
-      columns: { about: true, kind: true, amount: true, taxable: true, periodStart: true, periodEnd: true },
+      columns: {
+        about: true,
+        kind: true,
+        amount: true,
+        taxable: true,
+        taxClassId: true,
+        periodStart: true,
+        periodEnd: true,
+      },
       // What a debit note added is about something else.
       where: { correctionId: { isNull: true } },
       with: {
@@ -1004,6 +1009,7 @@ const details = Effect.fnUntraced(function* (id: OrderId, customerId?: CustomerI
                 serverGroup: true,
                 setup: true,
                 taxable: true,
+                taxClassId: true,
               },
             },
             server: ofServer,
@@ -1210,16 +1216,16 @@ const renewsOn = ({ domains, services, status }: Details, today: CalendarDate.Ca
 /** What the customer pays then, with the taxes of today. */
 const nextOf = Effect.fnUntraced(function* (order: Details) {
   const { customer } = yield* Account;
-  const { settings, today } = yield* Office;
+  const { today } = yield* Office;
   const on = renewsOn(order, today);
   if (on === null) return null;
   const { relief, taxes } = yield* Taxes.ofAccount(customer);
   const terms = { discount: order.customer.group?.discount ?? Rate.zero, relief };
-  const line = (agreed: Discount.Agreed, times: number, what: Discount.Taxable) => ({
+  const line = (agreed: Discount.Agreed, times: number, what: Tax.Taxable) => ({
     ...what,
     amount: Amount.times(Discount.due(agreed, terms, what), times),
   });
-  const ofDomains = { taxable: settings.taxDomains };
+  const taxedAs = yield* Taxes.ofDomains;
   const lines = [
     ...Array.flatMap(order.services, (service) =>
       renewalOf(service) === on ? [line(service.recurringAmount, 1, itemTaxable(service))] : [],
@@ -1227,8 +1233,10 @@ const nextOf = Effect.fnUntraced(function* (order: Details) {
     ...Array.flatMap(order.domains, (domain) =>
       renewalOfDomain(domain) === on
         ? [
-            line(domain.recurringAmount, 1, ofDomains),
-            ...Array.map(domain.extras, ({ recurringAmount: yearly }) => line(yearly, domain.years, ofDomains)),
+            line(domain.recurringAmount, 1, taxedAs(domain.name)),
+            ...Array.map(domain.extras, ({ recurringAmount: yearly }) =>
+              line(yearly, domain.years, taxedAs(domain.name)),
+            ),
           ]
         : [],
     ),
@@ -1273,7 +1281,7 @@ export const note = Effect.fn("Orders.note")(function* (id: OrderId, { notes }: 
 
 /** What the things in an order cost from now on, where they are, and what was chosen with them. */
 const goingOn = Effect.fnUntraced(function* ({ customer, domains, services }: Details) {
-  const { settings } = yield* Office;
+  const taxedAs = yield* Taxes.ofDomains;
   const chosen = yield* Services.chosenAmong(Array.map(services, Struct.get("choices")));
   const { due } = payerFrom(customer, yield* Taxes.now);
   const stoppable = Array.map(yield* Effect.filter(domains, Domains.isStoppable), Struct.get("id"));
@@ -1283,10 +1291,10 @@ const goingOn = Effect.fnUntraced(function* ({ customer, domains, services }: De
       options: chosen(service.choices),
       recurring: renewalOf(service) === null ? null : due(service.recurringAmount, itemTaxable(service)),
     }),
-    heldFor: ({ id, recurringAmount, registrar, status: now }: Details["domains"][number]) => ({
+    heldFor: ({ id, name, recurringAmount, registrar, status: now }: Details["domains"][number]) => ({
       registrar,
       isStoppable: Array.contains(stoppable, id),
-      recurring: isOpenDomain(now) ? due(recurringAmount, { taxable: settings.taxDomains }) : null,
+      recurring: isOpenDomain(now) ? due(recurringAmount, taxedAs(name)) : null,
     }),
   };
 });

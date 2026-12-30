@@ -10,6 +10,7 @@ import type { AdminId, CustomerId, OrderId, UserId } from "#domain/Ids";
 import { type OrdersInFile, OrderSequence, StaffOrderEntry, StaffOrderFilter, StaffOrderView } from "#domain/Orders";
 import { PromotionCode } from "#domain/Promotions";
 import * as Rate from "#domain/Rate";
+import { taxesOf } from "#domain/Tax";
 import { CountryCode, Email, HostName } from "#domain/Text";
 import * as Acceptance from "#server/Acceptance";
 import * as Accounts from "#server/Accounts";
@@ -300,8 +301,8 @@ layer(World.layer, { buildPerTest: true })("What an order is made of", (test) =>
   /** A plan with a fee for setting it up and an add-on, and a promotion that takes something off the plan. */
   const mixed = Effect.gen(function* () {
     yield* addVat;
-    const plan = yield* World.addProduct({ prices: { monthly: 1001 }, values: { taxable: true } });
-    const backup = yield* World.addAddon(plan, 333, 0, "monthly", { taxable: true });
+    const plan = yield* World.addProduct({ prices: { monthly: 1001 }, values: { taxable: true, taxClassId: null } });
+    const backup = yield* World.addAddon(plan, 333, 0, "monthly", { taxable: true, taxClassId: null });
     const promotion = PromotionCode.make("SPRING");
     yield* operation(
       Effect.gen(function* () {
@@ -336,7 +337,7 @@ layer(World.layer, { buildPerTest: true })("What an order is made of", (test) =>
         assert.lengthOf(billed, 4);
         const sumOf = (what: "tax" | "total") => Amount.sumAll(Array.map(billed, (one) => one[what].amount));
         assert.strictEqual(sumOf("total"), invoice.total);
-        assert.strictEqual(sumOf("tax"), Amount.sum(invoice.tax1, invoice.tax2));
+        assert.strictEqual(sumOf("tax"), taxesOf(invoice));
         assert.isAbove(sumOf("tax"), 0);
         World.isWith(billed[0], { price: World.dollars(1501), discount: World.dollars(150) });
         World.isWith(billed[0]?.period ?? undefined, { start: "2025-01-15", end: "2025-02-15" });

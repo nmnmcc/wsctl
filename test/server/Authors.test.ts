@@ -60,6 +60,7 @@ const conversations = Effect.fnUntraced(function* (
             quantity: 1,
             discount: Rate.zero,
             taxable: true,
+            taxClassId: null,
             unitPrice: World.dollars(3000).amount,
           },
         ],

@@ -24,6 +24,7 @@ const work = (amount: number): Invoices.Line => ({
   description: "Work",
   amount: Amount.Amount.make(amount),
   taxable: true,
+  taxClassId: null,
 });
 
 const { begin } = World;
@@ -87,7 +88,7 @@ layer(World.layer, { buildPerTest: true })("Orders and payments", (test) => {
       const { id } = yield* World.addCustomer("Ada Lovelace", { address: World.registrant.address });
       yield* World.onAccount(id, Ledger.grant(Amount.Amount.make(500), { _tag: "Adjusted", note: "goodwill" }));
       const invoice = yield* World.onAccount(id, Invoices.raise({ lines: [work(1000)], due: begin, announce: true }));
-      World.isWith(invoice, { tax1: 200, total: 1200, credit: 500 });
+      World.isTaxed(invoice, 200, { total: 1200, credit: 500 });
       assert.strictEqual(Ledger.balanceOf(invoice), Amount.Amount.make(700));
       yield* World.onAccount(
         id,

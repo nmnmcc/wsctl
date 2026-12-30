@@ -548,10 +548,11 @@ layer(World.layer, { buildPerTest: true })("A commission", (test) => {
           Rewriting.replace(invoice.id, {
             notify: true,
             due: World.begin,
-            lines: Array.map(items, ({ description, id, taxable }) => ({
+            lines: Array.map(items, ({ description, id, taxable, taxClassId }) => ({
               id,
               description,
               taxable,
+              taxClassId,
               amount: Amount.NotZero.make(500),
             })),
             notes: "",

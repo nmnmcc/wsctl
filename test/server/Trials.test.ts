@@ -46,7 +46,9 @@ const raise = (name: string, amount: number) =>
     return yield* World.onAccount(
       id,
       Invoices.raise({
-        lines: [{ kind: "manual", description: "Work", amount: Amount.Amount.make(amount), taxable: true }],
+        lines: [
+          { kind: "manual", description: "Work", amount: Amount.Amount.make(amount), taxable: true, taxClassId: null },
+        ],
         due: World.begin,
       }),
     );

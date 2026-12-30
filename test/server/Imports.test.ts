@@ -455,7 +455,7 @@ layer(world, { buildPerTest: true })("An import", (it) => {
       World.isWith(second, {
         parentId: first?.id,
         domain: "navy.example",
-        custom: { name: { en: "More space" }, taxable: true },
+        custom: { name: { en: "More space" }, taxable: true, taxClassId: null },
       });
       const secret = yield* known(Effect.succeed(first?.password ?? undefined));
       assert.strictEqual(Redacted.value(yield* (yield* Vault).open("service", secret)), "panel password");
@@ -472,11 +472,10 @@ layer(world, { buildPerTest: true })("An import", (it) => {
         Array.sort(Array.map(refunded?.allocations ?? [], Struct.get("amount")), Order.Number),
         [-800, 800],
       );
-      World.isWith(paid, {
+      World.isTaxed(paid, 190, {
         number: "A-50",
         status: "paid",
         subtotal: 1000,
-        tax1: 190,
         paid: 1190,
         paidOn: "2024-12-20",
       });
@@ -862,8 +861,8 @@ layer(world, { buildPerTest: true })("An import", (it) => {
       });
       assert.deepEqual(problems(right), []);
       const invoices = yield* Database.use(({ read }) => read.query.invoices.findMany({ orderBy: { number: "asc" } }));
-      World.isWith(invoices[0], { subtotal: 840, tax1: 160, total: 1000, paid: 1000, taxInclusive: true });
-      World.isWith(invoices[1], { subtotal: 840, tax1: 160, total: 1000, paid: 600, credit: 400, taxInclusive: false });
+      World.isTaxed(invoices[0], 160, { subtotal: 840, total: 1000, paid: 1000, taxInclusive: true });
+      World.isTaxed(invoices[1], 160, { subtotal: 840, total: 1000, paid: 600, credit: 400, taxInclusive: false });
       World.isWith(invoices[2], { total: 1000, paid: 0, credit: 1000, status: "paid" });
       World.isWith(invoices[3], { proforma: "P-4", total: 1000, paid: 0, status: "unpaid" });
       assert.deepEqual(

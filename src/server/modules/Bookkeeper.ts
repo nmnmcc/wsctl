@@ -43,10 +43,10 @@ export interface Bill {
   readonly currency: Currency;
   /** All of it: what is taxed, the taxes, what is not taxed, and what is paid in advance. */
   readonly total: Amount;
-  /** What is sold with taxes, without them. Under reverse charge, what the buyer owes the tax for. */
-  readonly taxed: Amount;
-  /** The taxes on that, two at most. There are none under reverse charge. */
-  readonly taxes: ReadonlyArray<{ readonly percent: number; readonly amount: Amount }>;
+  /** What is sold at each rate, without its tax, and that tax. Under reverse charge, what the buyer owes the tax for, at 0. */
+  readonly taxed: ReadonlyArray<{ readonly percent: number; readonly amount: Amount; readonly tax: Amount }>;
+  /** What another tax adds on the same, such as that of a province. It is nothing nearly everywhere. */
+  readonly secondTax: Amount;
   /** What is sold without taxes. */
   readonly untaxed: Amount;
   /** What becomes credit of the customer, and so is no revenue yet. */

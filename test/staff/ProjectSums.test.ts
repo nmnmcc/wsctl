@@ -26,7 +26,15 @@ const worked = (task: number, minutes: number, state: TimeState): ProjectView["t
 });
 
 const none = { name: {}, rate: Rate.make(0) };
-const untaxed = { tax1: none, tax2: none, compound: false, inclusive: false, perLine: false, reverseCharge: false };
+const untaxed = {
+  tax1: none,
+  tax2: none,
+  classes: [],
+  compound: false,
+  inclusive: false,
+  perLine: false,
+  reverseCharge: false,
+};
 
 const project = (terms: ProjectTerms, time: ProjectView["time"], billed = 0) => ({
   billing: {

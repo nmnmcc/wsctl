@@ -83,6 +83,7 @@ import type {
   ServerId,
   ServiceId,
   StockWaitId,
+  TaxClassId,
   TrackingLinkId,
   TransactionId,
   UpgradeId,
@@ -111,6 +112,7 @@ import { WebLead } from "#domain/SiteLeads";
 import { SshKey } from "#domain/SshKey";
 import { Scan } from "#domain/StoredFile";
 import { Suspension } from "#domain/Suspension";
+import * as Tax from "#domain/Tax";
 import {
   type CountryCode,
   type CurrencyCode,
@@ -143,7 +145,18 @@ import {
 import type { Placed, PlacedRegistrant } from "../../Places.ts";
 import { bytes, day, id, instant, json, ownAmount, sealed } from "../columns.ts";
 import { searchable } from "../Search.ts";
-import { currencies, customerGroups, cycle, metric, products, promotions, servers, setup, tlds } from "./catalog.ts";
+import {
+  currencies,
+  customerGroups,
+  cycle,
+  metric,
+  products,
+  promotions,
+  servers,
+  setup,
+  taxClasses,
+  tlds,
+} from "./catalog.ts";
 import { actorKind, contacts, customers, users, payMethods } from "./customers.ts";
 import { gateways, registrars } from "./drivers.ts";
 import { admins, documentKind, isClosed, storeOf } from "./system.ts";
@@ -411,8 +424,6 @@ export const invoices = snakeCase.table(
     /** The custom fields of the customer that it prints, as they were when it was issued. */
     fields: json(Schema.Array(Printed)).notNull().default([]),
     subtotal: bigint({ mode: "number" }).$type<Amount.Amount>().notNull(),
-    tax1: bigint({ mode: "number" }).$type<Amount.Amount>().notNull(),
-    tax2: bigint({ mode: "number" }).$type<Amount.Amount>().notNull(),
     total: bigint({ mode: "number" }).$type<Amount.Amount>().notNull(),
     /** What debit notes added less what credit notes took back. */
     adjusted: bigint({ mode: "number" }).$type<Amount.Amount>().notNull().default(Amount.zero),
@@ -420,11 +431,13 @@ export const invoices = snakeCase.table(
       .$type<Amount.Amount>()
       .notNull()
       .generatedAlwaysAs(sql`total + adjusted`),
-    /** In every language that the operator wrote them in. The invoice shows one of them, and a report adds up all. */
-    tax1Name: json(TranslatedNotes).notNull(),
-    tax2Name: json(TranslatedNotes).notNull(),
-    tax1Rate: bigint({ mode: "number" }).$type<Rate>().notNull(),
-    tax2Rate: bigint({ mode: "number" }).$type<Rate>().notNull(),
+    /**
+     * The taxes that it knows, for what is of no class and for each class that has others. Their names are in every language
+     * that the operator wrote them in: the invoice shows one of them, and a report adds up all.
+     */
+    taxes: json(Tax.Rates).notNull(),
+    /** Those that it charges. */
+    charges: json(Schema.Array(Tax.Charge)).notNull(),
     taxCompound: boolean().notNull(),
     taxInclusive: boolean().notNull(),
     /** Whether its readers see lines that are alike as one. */
@@ -479,11 +492,11 @@ export const invoices = snakeCase.table(
     index("invoices_due")
       .on(t.dueOn)
       .where(sql`${t.status} = 'unpaid'`),
-    check("invoices_total", sql`${t.total} >= 0 and ${t.total} = ${t.subtotal} + ${t.tax1} + ${t.tax2}`),
+    check("invoices_total", sql`${t.total} >= 0 and ${t.total} = ${t.subtotal} + taxes_of(${t.charges})`),
     check("invoices_credited", sql`${t.adjusted} = 0 or (${t.isFinal} and ${t.payable} >= 0)`),
     check(
       "invoices_reverse_charge",
-      sql`not ${t.reverseCharge} or (${t.tax1Rate} = 0 and ${t.tax2Rate} = 0 and ${t.tax1} = 0 and ${t.tax2} = 0)`,
+      sql`not ${t.reverseCharge} or (taxes_of(${t.charges}) = 0 and not jsonb_path_exists(${t.taxes}, '$.**.rate ? (@ > 0)'))`,
     ),
     check("invoices_paid", sql`${t.paid} >= 0 and ${t.paid} + ${t.credit} >= 0`),
     check("invoices_numbered", sql`${t.number} is not null or ${t.status} in ('draft', 'cancelled')`),
@@ -537,6 +550,11 @@ export const services = snakeCase.table(
       .references(() => products.id),
     /** What it is, if it is none of the products. */
     custom: json(CustomItem),
+    /** The tax class of that, which stays as long as this is of it. */
+    taxClassId: uuid()
+      .$type<TaxClassId>()
+      .generatedAlwaysAs(sql`(custom ->> 'taxClassId')::uuid`)
+      .references(() => taxClasses.id),
     /** What was ordered with it. Of what it has become since, its order says nothing. */
     ordered: json(OrderedAs),
     quantity: integer().notNull().default(1),
@@ -1526,8 +1544,7 @@ export const corrections = snakeCase.table(
     issuedOn: day().notNull(),
     reason: text().notNull(),
     subtotal: bigint({ mode: "number" }).$type<Amount.Amount>().notNull(),
-    tax1: bigint({ mode: "number" }).$type<Amount.Amount>().notNull(),
-    tax2: bigint({ mode: "number" }).$type<Amount.Amount>().notNull(),
+    charges: json(Schema.Array(Tax.Charge)).notNull(),
     total: bigint({ mode: "number" }).$type<Amount.Amount>().notNull(),
     /** What it says as EN 16931 describes it, if its invoice has such a description. */
     electronic: json(Description),
@@ -1537,7 +1554,7 @@ export const corrections = snakeCase.table(
     index().on(t.invoiceId),
     index().on(t.adminId),
     check("corrections_kind", sql`${t.kind} in ('credit_note', 'debit_note')`),
-    check("corrections_total", sql`${t.total} >= 0 and ${t.total} = ${t.subtotal} + ${t.tax1} + ${t.tax2}`),
+    check("corrections_total", sql`${t.total} >= 0 and ${t.total} = ${t.subtotal} + taxes_of(${t.charges})`),
   ],
 );
 
@@ -1570,6 +1587,10 @@ export const billables = snakeCase.table(
     description: text().notNull(),
     worth: json(Worth).notNull(),
     taxable: boolean().notNull(),
+    /** What it is taxed as, if not as everything else. */
+    taxClassId: uuid()
+      .$type<TaxClassId>()
+      .references(() => taxClasses.id),
     /** When it is invoiced next. Nothing is left to invoice if there is none. */
     plan: json(Plan),
     /** What only staff read. */
@@ -1635,6 +1656,10 @@ export const invoiceItems = snakeCase.table(
     fields: json(Schema.Array(Printed)).notNull().default([]),
     amount: bigint({ mode: "number" }).$type<Amount.Amount>().notNull(),
     taxable: boolean().notNull(),
+    /** What it is taxed as, by which the invoice knows its taxes. The invoice says that also when the class is gone. */
+    taxClassId: uuid().$type<TaxClassId>(),
+    /** The code that authorities have for what it sells, as its class had it when the invoice was issued. */
+    code: text().notNull().default(""),
     periodStart: day(),
     periodEnd: day(),
     /** How the amount comes about if that is not the price of one cycle. */
@@ -2247,6 +2272,10 @@ export const quoteItems = snakeCase.table(
     unitPrice: bigint({ mode: "number" }).$type<Amount.Amount>().notNull(),
     discount: bigint({ mode: "number" }).$type<Rate>().notNull(),
     taxable: boolean().notNull(),
+    /** What it is taxed as, if not as everything else. */
+    taxClassId: uuid()
+      .$type<TaxClassId>()
+      .references(() => taxClasses.id),
     /** Whether it is what the change of a service costs that the quote offers. */
     isChange: boolean().notNull().default(false),
     /** What it sells, and for which domain. Without a product it is only billed. */

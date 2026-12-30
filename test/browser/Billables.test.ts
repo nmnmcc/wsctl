@@ -11,7 +11,7 @@ import { owing } from "./owing.ts";
 import { asked, cutOff, listenTo, narrow, obstacles, opened, settled, thereAre, wide } from "./person.ts";
 import { at, Office, services } from "./walk.ts";
 
-const blank = { taxable: false, note: "" };
+const blank = { taxable: false, taxClassId: null, note: "" };
 
 layer(services, { timeout: "2 minutes", excludeTestServices: true })("Billable items", (it) => {
   it.effect("are noted by the hour, planned together, and gone through in parts", () =>

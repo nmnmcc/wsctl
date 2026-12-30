@@ -23,8 +23,10 @@ import { ChildProcess, ChildProcessSpawner } from "effect/process";
 import * as Amount from "#domain/Amount";
 import { CalendarDate } from "#domain/CalendarDate";
 import type { Format, Source, Syntax } from "#domain/Electronic";
+import { TaxClassId } from "#domain/Ids";
 import { LeitwegId } from "#domain/LeitwegId";
 import * as Rate from "#domain/Rate";
+import type { Totals } from "#domain/Tax";
 import { CountryCode, CurrencyCode } from "#domain/Text";
 
 const here = `${import.meta.dirname}/einvoice`;
@@ -155,11 +157,26 @@ export const taxedAt = (
 ) => ({
   tax1: { name: {}, rate: Rate.Rate.make(percent * 1000) },
   tax2: { name: {}, rate: Rate.zero },
+  classes: [],
   compound: false,
   inclusive: others.inclusive ?? false,
   perLine: false,
   reverseCharge: others.reverseCharge ?? false,
 });
+
+/** What an invoice with one rate comes to. */
+export const totalsOf = (
+  subtotal: number,
+  { amount, base, percent }: Readonly<Record<"amount" | "base" | "percent", number>>,
+  total: number,
+): Totals => ({
+  subtotal: money(subtotal),
+  charges: [{ level: 1, name: {}, rate: Rate.Rate.make(percent * 1000), base: money(base), amount: money(amount) }],
+  total: money(total),
+});
+
+/** A tax class with a rate of its own beside the usual one. */
+export const reduced = TaxClassId.make("01942c3c-5a00-7000-8000-000000000007");
 
 /**
  * A German operator who bills a public buyer in Germany for hosting with tax, a domain without, and a discount: 10.00,
@@ -204,15 +221,33 @@ export const sample = (format: Format, kind: Source["kind"]): Source => ({
       description: "Hosting L",
       amount: money(1000),
       taxable: true,
+      taxClassId: null,
+      code: "63.11.12",
       attributes: [
         { name: "Kostenstelle", value: "4711 <A> & B" },
         { name: "System", value: "Debian\nohne Panel" },
       ],
       period: { start: on("2026-12-01"), end: on("2027-01-01") },
     },
-    { description: "example.de", amount: money(1200), taxable: false, attributes: [], period: null },
-    { description: "Discount", amount: money(-100), taxable: true, attributes: [], period: null },
+    {
+      description: "example.de",
+      amount: money(1200),
+      taxable: false,
+      taxClassId: null,
+      code: "85234910",
+      attributes: [],
+      period: null,
+    },
+    {
+      description: "Discount",
+      amount: money(-100),
+      taxable: true,
+      taxClassId: null,
+      code: "",
+      attributes: [],
+      period: null,
+    },
   ],
-  totals: { subtotal: money(2100), tax1: money(171), tax2: money(0), total: money(2271) },
+  totals: totalsOf(2100, { percent: 19, base: 900, amount: 171 }, 2271),
   paid: money(0),
 });

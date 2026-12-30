@@ -63,6 +63,7 @@ export const store: CustomerTexts["store"] = {
   taxed: (taxes: string): string => `Dont ${taxes}`,
   untaxed: (taxes: string): string => `Plus ${taxes}`,
   tax: (name: string, rate: string): string => `${name} ${rate}`,
+  byProduct: (taxes: string): string => `${taxes}, selon le produit`,
   taxIn: (tax: string, country: string): string => `${tax}, ${country}`,
   noTaxes: "Aucune taxe",
   listed: { label: "Prix", with_taxes: "Taxes comprises", without_taxes: "Hors taxes" },

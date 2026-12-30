@@ -18,7 +18,7 @@ export const view = Effect.fn("ProductPreview.view")(function* (id: ProductId, l
   const place = yield* asked(Effect.succeed(product.place ?? undefined));
   const { payType, periods } = Products.paymentColumns(product.payment);
   const entry = {
-    ...Struct.pick(product, ["id", "name", "description", "quantities", "stock", "taxable", "termDays"]),
+    ...Struct.pick(product, ["id", "name", "description", "quantities", "stock", "taxable", "taxClassId", "termDays"]),
     slug: place.slug,
     payType,
     periods,

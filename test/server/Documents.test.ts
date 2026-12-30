@@ -88,6 +88,7 @@ const line = (description: string, amount: number, taxable = true) => ({
   description,
   amount: Amount.Amount.make(amount),
   taxable,
+  taxClassId: null,
 });
 
 /** A line that bills a service. */
@@ -588,6 +589,7 @@ layer(world, { buildPerTest: true })("The document of", (test) => {
               unitPrice: Amount.Amount.make(10_000),
               discount: Rate.Rate.make(10_000),
               taxable: true,
+              taxClassId: null,
             },
           ],
         }),
@@ -648,6 +650,7 @@ layer(world, { buildPerTest: true })("The document of", (test) => {
               unitPrice: Amount.Amount.make(10_000),
               discount: Rate.Rate.make(0),
               taxable: true,
+              taxClassId: null,
             },
           ],
         }),
@@ -687,7 +690,7 @@ layer(world, { buildPerTest: true })("The document of", (test) => {
     Effect.gen(function* () {
       yield* office;
       const { id } = yield* World.addCustomer("Ada");
-      const bill = { lines: [{ ...line("Work", 10_000), taxable: false }], due: World.begin };
+      const bill = { lines: [{ ...line("Work", 10_000), taxable: false, taxClassId: null }], due: World.begin };
       const invoice = yield* World.onAccount(id, Invoices.raise(bill));
       const [item] = (yield* World.invoiceNow(invoice.id)).items;
       const note = yield* operation(

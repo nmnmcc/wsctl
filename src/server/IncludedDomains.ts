@@ -8,6 +8,7 @@ import type { Cycle } from "#domain/Cycle";
 import { agree, type Agreed } from "#domain/Discount";
 import { type AttachedDomain, comesWith, type IncludedDomain, type Inclusion } from "#domain/IncludedDomains";
 import type { Money } from "#domain/Money";
+import type { HostName } from "#domain/Text";
 import { OpenDomainStatus, RunningServiceStatus } from "#domain/Vocabulary";
 
 import { Database } from "./database/Database.ts";
@@ -91,6 +92,9 @@ const ofAttached = {
   extras: withIncluded,
 } as const;
 
+/** What somebody pays of what was agreed for a domain. */
+type Due = (agreed: Agreed, domain: HostName) => Money;
+
 /** A domain of a service as whoever has both sees it. */
 const attached = (
   {
@@ -101,13 +105,13 @@ const attached = (
     years,
   }: Pick<typeof domains.$inferSelect, "id" | "name" | "nextInvoice" | "recurringAmount" | "years">,
   isFree: boolean,
-  due: (agreed: Agreed) => Money,
-): AttachedDomain => ({ id, name, years, from: nextInvoice, isIncluded: isFree, usual: due(recurringAmount) });
+  due: Due,
+): AttachedDomain => ({ id, name, years, from: nextInvoice, isIncluded: isFree, usual: due(recurringAmount, name) });
 
 /** The domains that came with a service and are still there. */
 export const broughtBy = Effect.fn("IncludedDomains.broughtBy")(function* (
   { customerId, id }: Pick<Services.Service, "customerId" | "id">,
-  due: (agreed: Agreed) => Money,
+  due: Due,
 ) {
   const { read } = yield* Database;
   const found = yield* read.query.domains.findMany({
@@ -163,6 +167,6 @@ export const changedBy = Effect.fn("IncludedDomains.changedBy")(function* (
 /** What such a change does to renewals, as whoever has the service sees it. */
 export const changesIn = (
   changed: Effect.Success<ReturnType<typeof changedBy>>,
-  due: (agreed: Agreed) => Money,
+  due: Due,
 ): ReadonlyArray<AttachedDomain> =>
   Array.map(changed, ({ domain, isIncluded: isFree }) => attached(domain, isFree, due));

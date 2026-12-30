@@ -225,7 +225,7 @@ export const view = Effect.fn("BillableList.view")(function* (id: BillableId) {
   const found = yield* asked(
     read.query.billables.findFirst({
       where: { id },
-      columns: { ...ofEntry.columns, taxable: true, note: true },
+      columns: { ...ofEntry.columns, taxable: true, taxClassId: true, note: true },
       with: {
         ...ofEntry.with,
         lines: {
@@ -235,7 +235,7 @@ export const view = Effect.fn("BillableList.view")(function* (id: BillableId) {
       },
     }),
   );
-  const { lines, note, plan, taxable } = found;
+  const { lines, note, plan, taxable, taxClassId } = found;
   const entry = entryOf(found, dayFor(yield* nextInvoices([found]), found.customer.id));
   // One invoice has it more than once if the daily work did not run for long.
   const onInvoice = (invoiceId: InvoiceId) =>
@@ -243,6 +243,7 @@ export const view = Effect.fn("BillableList.view")(function* (id: BillableId) {
   return {
     ...entry,
     taxable,
+    taxClassId,
     note,
     ahead: plan !== null && "day" in plan ? daysAhead(plan, mostAhead) : Array.fromNullishOr(entry.nextOn),
     invoices: pipe(
