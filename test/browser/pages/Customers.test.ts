@@ -93,11 +93,11 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The pages"
           at("/account/payment-methods"),
         ]);
         // A service that is no website has pages of its own once it runs.
-        const running = yield* walk(context, CustomerRoute, [yield* serverOf()], isOfService);
+        const running = yield* walk(context, CustomerRoute, [yield* serverOf()], { isWanted: isOfService });
         // The other customer is a company. Only private ones can withdraw from a contract.
         const alone = yield* visitor(browser, { baseURL: url, locale: "pt-BR" });
         yield* signIn(alone, url, "customer", joao);
-        const consumers = yield* walk(alone, CustomerRoute, [at("/withdrawals")], isOfWithdrawal);
+        const consumers = yield* walk(alone, CustomerRoute, [at("/withdrawals")], { isWanted: isOfWithdrawal });
         // A program of the operator lets them in too, but only to one account, and not to what is theirs alone.
         const entry = yield* entryOf();
         const entered = yield* look(yield* visitor(browser, { baseURL: url, locale: "en" }), entry);

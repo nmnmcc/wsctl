@@ -20,4 +20,5 @@ CREATE INDEX "tax_records_correction_id_index" ON "tax_records" ("correction_id"
 CREATE INDEX "tax_records_of_id_index" ON "tax_records" ("of_id");--> statement-breakpoint
 ALTER TABLE "tax_records" ADD CONSTRAINT "tax_records_invoice_id_invoices_id_fkey" FOREIGN KEY ("invoice_id") REFERENCES "invoices"("id");--> statement-breakpoint
 ALTER TABLE "tax_records" ADD CONSTRAINT "tax_records_correction_id_corrections_id_fkey" FOREIGN KEY ("correction_id") REFERENCES "corrections"("id");--> statement-breakpoint
-ALTER TABLE "tax_records" ADD CONSTRAINT "tax_records_of_id_tax_records_id_fkey" FOREIGN KEY ("of_id") REFERENCES "tax_records"("id");
+ALTER TABLE "tax_records" ADD CONSTRAINT "tax_records_of_id_tax_records_id_fkey" FOREIGN KEY ("of_id") REFERENCES "tax_records"("id");--> statement-breakpoint
+CREATE TRIGGER note_change AFTER INSERT OR UPDATE OR DELETE OR TRUNCATE ON "tax_records" FOR EACH STATEMENT EXECUTE FUNCTION note_change();
