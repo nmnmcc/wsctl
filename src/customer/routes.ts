@@ -393,7 +393,12 @@ export const CustomerRoute = Route.union({
   Tickets: Route.make("/tickets", { search: OwnTicketFilter.fields }),
   /** What the message is about, if a page leads here that is about it. */
   NewTicket: Route.make("/tickets/new", {
-    search: { service: Schema.optionalKey(ServiceId), subject: Schema.optionalKey(Line) },
+    search: {
+      service: Schema.optionalKey(ServiceId),
+      subject: Schema.optionalKey(Line),
+      /** A domain that shall go to another provider. The page writes itself what is asked for then. */
+      leaving: Schema.optionalKey(HostName),
+    },
   }),
   /** Whoever has written without an account and has lost the link gets another one there. */
   LostTicket: Route.make("/tickets/link"),

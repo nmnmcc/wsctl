@@ -19,6 +19,11 @@ export const support = {
     priority: "Priority",
     /** Until when staff mean to answer. */
     answerBy: "Reply by",
+    /** What customers write who want to go elsewhere with a domain. They can change it. */
+    leaving: (domain: string) => ({
+      subject: `Transfer code for ${domain}`,
+      message: `Domain: ${domain}\nNeeded: transfer code (auth code), domain unlocked\nReason: move to another provider`,
+    }),
     send: "Send",
     nobody: "No department accepts messages",
   },

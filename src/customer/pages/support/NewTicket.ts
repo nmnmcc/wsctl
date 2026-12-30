@@ -160,6 +160,7 @@ export const NewTicket = Html.component({
       const { question: own } = texts.support;
       const { session, site } = visit;
       const languages = languagesFor(site, words.language);
+      const leaving = search.leaving === undefined ? null : own.leaving(words.format.host(search.leaving));
       const about = Option.map(AsyncResult.value(h.queries.about), (service) => serviceChoice(words, service));
       const isAsking = search.service !== undefined && seesServices(session) && AsyncResult.isInitial(h.queries.about);
       const services = [
@@ -219,8 +220,8 @@ export const NewTicket = Html.component({
                           initial: {
                             departmentId: only,
                             questions: questionsIn(kept?.texts?.["departmentId"] ?? only),
-                            subject: search.subject ?? "",
-                            message: "",
+                            subject: leaving?.subject ?? search.subject ?? "",
+                            message: leaving?.message ?? "",
                             priority: usualPriority,
                             copies: [],
                             serviceId: Option.getOrNull(Option.map(about, ({ value }) => value)),

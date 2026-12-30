@@ -751,6 +751,12 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("Customers"
       const heir = yield* newcomer("Noor");
       const { page, problems } = yield* arriving(lena);
       yield* go(page, `/domains/${domain}/transfer`);
+      // No registrar tells its code here, so the staff are asked for it.
+      yield* follow(page, "Request transfer code");
+      const subject = page.getByRole("textbox", { name: "Subject" });
+      assert.strictEqual(yield* asked(() => subject.inputValue()), `Transfer code for ${domain}`);
+      yield* looksRightOn(page, problems);
+      yield* go(page, `/domains/${domain}/transfer`);
       yield* asked(() => page.getByRole("textbox", { name: "Email address of the customer" }).fill(heir));
       yield* press(page, "Hand over");
       yield* asked(() => page.getByRole("button", { name: "Withdraw offer" }).waitFor());
