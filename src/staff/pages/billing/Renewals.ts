@@ -132,12 +132,16 @@ export const Renewals = Html.component({
                     !Array.every(all, isFree) &&
                       h.section.class("stack").children(
                         h.h2(own.owed),
-                        Facts(
-                          h,
-                          Array.flatMap(all, (one) =>
+                        h.ul.class("lines").children(
+                          ...Array.flatMap(all, (one) =>
                             one.unpaid === null
                               ? []
-                              : [[nameOf(one), InvoiceLink(h, words, visit, one.unpaid)] as const],
+                              : [
+                                  h.li
+                                    .key(one.id)
+                                    .class("row-apart")
+                                    .children(h.span(nameOf(one)), InvoiceLink(h, words, visit, one.unpaid)),
+                                ],
                           ),
                         ),
                       ),
