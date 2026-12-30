@@ -468,7 +468,7 @@ export const EnterHoldings = Html.component({
                         ).attr("role", "status"),
                     ),
                     h.div
-                      .class("parts", "entering")
+                      .class("stack", "entering")
                       .children(
                         Array.isReadonlyArrayNonEmpty(all.found) &&
                           h.div

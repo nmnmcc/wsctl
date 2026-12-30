@@ -35,11 +35,13 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("What nobod
       const form = main.locator("form");
       const enter = form.getByRole("button", { name: /^Add \d/ });
       const last = form.locator("tbody tr").last();
-      /** Says of the last row whose it is, what it is and what it costs. */
+      const products = last.getByLabel("Product");
+      const monthly = products.locator("option", { hasText: "Monthly" }).first();
+      /** Says of the last row whose it is, what it is and what it costs by the month. */
       const say = Effect.gen(function* () {
         yield* asked(() => last.getByRole("combobox", { name: "Customer" }).fill("Chorverein"));
         yield* asked(() => page.getByRole("option", { name: /Chorverein/ }).click());
-        yield* asked(() => last.getByLabel("Product").selectOption({ index: 1 }));
+        yield* asked(async () => products.selectOption(await monthly.getAttribute("value")));
         yield* asked(() => last.getByLabel("Price").fill("5"));
       });
       assert.isTrue(yield* asked(() => enter.isDisabled()));
