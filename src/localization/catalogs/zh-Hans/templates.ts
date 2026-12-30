@@ -161,6 +161,7 @@ export const templates: Pick<Messages["mail"], "title"> = {
     StaffDigest: "致员工：每日通知摘要",
     StaffFailure: "致员工：任务失败",
     StaffTodo: "致员工：待办事项",
+    StaffSetup: "致员工：待开通的服务",
     StaffView: "致员工：已保存的视图中有新内容",
     StaffReports: "致员工：定期发送的报表",
     StaffSummary: "致员工：每日任务摘要",

@@ -524,7 +524,10 @@ export const textsOf = Effect.fn("CustomFields.textsOf")(function* (whose: Whose
   );
 });
 
-/** Every value of a service by the keys of its fields, with its passwords, for the module that sets it up. */
+/**
+ * Every value of a service by the keys of its fields, with its passwords, for the module that sets it up. A password that was
+ * lost with its key is as one that nobody has filled in, so that all else can still be done for the service.
+ */
 export const secretsOf = Effect.fn("CustomFields.secretsOf")(function* ({
   id,
   productId,
@@ -543,9 +546,12 @@ export const secretsOf = Effect.fn("CustomFields.secretsOf")(function* ({
   return Record.fromEntries(
     yield* Effect.forEach(rows, ({ key, secret, value }) =>
       secret === null
-        ? Effect.succeed([key, Redacted.make(textOf(value ?? ""))] as const)
-        : Effect.map(vault.open("field", secret), (opened) => [key, opened] as const),
-    ),
+        ? Effect.succeed([[key, Redacted.make(textOf(value ?? ""))] as const])
+        : Effect.match(vault.open("field", secret), {
+            onSuccess: (opened) => [[key, opened] as const],
+            onFailure: () => [],
+          }),
+    ).pipe(Effect.map(Array.flatten)),
   );
 });
 

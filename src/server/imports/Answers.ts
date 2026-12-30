@@ -80,9 +80,6 @@ export const sumOf = (entry: Entry, names: ReadonlyArray<string>): string =>
 
 export const isNothing = (amount: string): boolean => Number(amount) === 0;
 
-/** What a transaction has moved, where what came in and what went out are written apart. */
-export const movedBy = (paid: string, returned: string): string => (isNothing(paid) ? `-${returned}` : paid);
-
 export const entriesIn = (list: unknown): ReadonlyArray<Entry> =>
   Array.isArray(list) ? Array.filter(list, isEntry) : [];
 
@@ -109,13 +106,6 @@ const languages: Readonly<Record<string, string>> = {
 
 /** The language that goes by its English name, or none if wsctl does not speak it. */
 export const languageNamed = (name: string): string => languages[String.toLowerCase(name)] ?? "";
-
-/**
- * How an invoice is called. Where invoices get numbers of their own when they are paid, an unpaid one without a number is
- * only a request for payment. Elsewhere its ID is its number.
- */
-export const namesOf = (id: string, number: string, isRequestable: boolean) =>
-  isRequestable && number === "" ? { number: "", proforma: id } : { number: number || id, proforma: "" };
 
 const marks: Readonly<Record<string, string>> = {
   "&lt;": "<",

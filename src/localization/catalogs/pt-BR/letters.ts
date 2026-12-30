@@ -160,6 +160,7 @@ export const letters: LetterWords = {
     StaffDigest: "Resumo de {{day}}",
     StaffFailure: "Falha: {{task}}{{#subject}}, {{subject}}{{/subject}}",
     StaffTodo: "A fazer: {{todo}}",
+    StaffSetup: `A configurar: ${service}`,
     StaffView: "{{view}}: novidades ({{count}})",
     StaffReports: "Relatórios: {{period}}",
     StaffSummary: "Tarefas diárias de {{day}}{{#failures}}: {{failures}} com falha{{/failures}}",

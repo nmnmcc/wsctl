@@ -377,6 +377,7 @@ export const quoteOf = Effect.fn("CartQuotes.quoteOf")(function* (
   const credit =
     seesCredit && buyer.id !== null ? yield* ofAccount(buyer.id)(Invoices.creditAtOnce(totals.total)) : Amount.zero;
   const left = Amount.subtract(totals.total, credit);
+  const hindrance = Pricing.hindranceOf(buyer, wanted);
   const found = { products: Array.getSuccesses(cart.products), domains: Array.getSuccesses(cart.domains) };
   const exempt = WithdrawalRights.exemptIn(settings, {
     products: Array.flatMap(found.products, (item) => Array.map([item, ...item.addons], Struct.get("product"))),
@@ -446,6 +447,7 @@ export const quoteOf = Effect.fn("CartQuotes.quoteOf")(function* (
     credit,
     later: laterOf(entries, buyer.taxes),
     year: yearOf(entries, cart, buyer, today),
+    refusal: hindrance === null ? null : { rule: hindrance },
     // What the credit pays needs no way to pay.
     ways:
       credit > 0 && credit === totals.total

@@ -245,7 +245,8 @@ export const catalog = {
     days: "days",
     setup: "Setup",
     panel: "Panel",
-    noPanel: "None (manual)",
+    noPanel: "None, set up by staff",
+    nothing: "None, nothing to set up",
     /** The head of the column that says on which servers it is set up, and as which package there. */
     whereabouts: "Server and package",
     /** What the search looks through. */

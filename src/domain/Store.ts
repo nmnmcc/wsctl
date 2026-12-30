@@ -465,6 +465,8 @@ export const CartQuote = Schema.Struct({
   credit: Amount,
   later: Schema.Array(Returning),
   year: FirstYear,
+  /** Why whoever asks can order none of it, such as that the operator does not sell to their country. */
+  ...refusal,
   /** The ways in which whoever orders can pay for it, in their order. */
   ways: Schema.Array(WayToOrder),
   /** What private customers are told of their right to withdraw from it, if the operator grants them one. */

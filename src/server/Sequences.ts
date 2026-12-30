@@ -1,5 +1,5 @@
 /** How each kind of document is numbered, as staff see and change it. `Numbers.ts` gives the numbers. */
-import { count, eq, isNotNull } from "drizzle-orm";
+import { and, count, eq, isNotNull, isNull } from "drizzle-orm";
 import { Array, Effect, Option } from "effect";
 
 import type * as Numbering from "#domain/Numbering";
@@ -12,13 +12,13 @@ import * as Numbers from "./Numbers.ts";
 import { Office } from "./Operation.ts";
 import * as Settings from "./Settings.ts";
 
-/** How many documents of each kind there are. */
+/** How many documents of each kind have their number from here. Those of an import brought theirs along. */
 const issued = Effect.gen(function* () {
   const { read } = yield* Database;
   const [invoices, proformas, kinds] = yield* Effect.all(
     [
-      read.$count(tables.invoices, eq(tables.invoices.isFinal, true)),
-      read.$count(tables.invoices, isNotNull(tables.invoices.proforma)),
+      read.$count(tables.invoices, and(eq(tables.invoices.isFinal, true), isNull(tables.invoices.past))),
+      read.$count(tables.invoices, and(isNotNull(tables.invoices.proforma), isNull(tables.invoices.past))),
       read
         .select({ kind: tables.corrections.kind, count: count() })
         .from(tables.corrections)

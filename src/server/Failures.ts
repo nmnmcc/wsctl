@@ -257,7 +257,7 @@ type Unfinished = Pick<typeof attempts | typeof failures, "matter" | "task">;
 
 /** Whether something that came to nothing is the setting up of a service. */
 const isSetup = ({ matter, task }: Unfinished, id: SQLWrapper | ServiceId) =>
-  sql`(${matter} ->> 'id' = ${id}::text and ${task} in ('"create"'::jsonb, '"createSilently"'::jsonb))`;
+  sql`(${matter} ->> 'id' = ${id}::text and ${task} = '"create"'::jsonb)`;
 
 /** The same of a domain that was to be registered or to come from another registrar. */
 const isRegistration = ({ matter, task }: Unfinished, id: SQLWrapper | DomainId) =>
@@ -265,7 +265,7 @@ const isRegistration = ({ matter, task }: Unfinished, id: SQLWrapper | DomainId)
 
 /** Whether something that came to nothing would have got a customer something that they wait for. */
 export const isMissed = ({ task }: Unfinished) =>
-  sql`${task} in ('"create"'::jsonb, '"createSilently"'::jsonb, '"register"'::jsonb, '"transfer"'::jsonb)`;
+  sql`${task} in ('"create"'::jsonb, '"register"'::jsonb, '"transfer"'::jsonb)`;
 
 /** Whether a service could not be set up so far, be it that it is tried again by itself or was given up. */
 export const isUnmade = (id: SQLWrapper) =>
@@ -356,14 +356,7 @@ export const setupOf = Effect.fn("Failures.setupOf")(function* (id: ServiceId) {
     attempts: count,
     latest,
     nextAt: again?.next?.at ?? null,
-    isWelcomed: failure.task !== "createSilently",
   } satisfies FailedSetup;
-});
-
-/** Whether a service that could not be set up was to be set up without a mail to the customer. */
-export const isSilent = Effect.fn("Failures.isSilent")(function* (id: ServiceId) {
-  const failure = (yield* goingOn(id)) ?? (yield* givenUp(id));
-  return failure?.task === "createSilently";
 });
 
 /** Forgets that services could not be set up, as they do not wait for it any more. */

@@ -45,12 +45,13 @@ Do not let both systems work on the same customers. Both would write invoices an
 
 ### On the page
 
-**Settings → Imports → New import** takes the files, and says what is in each by its name. For one with another name you choose
-its **Contents**. If there is a [plan](#the-plan), add it with them. Then say how the files are written:
+**Settings → Imports → New import** takes the files, and says what is in each by its name, also where another system calls it
+otherwise, such as `transactions.csv` for payments. For one with another name you choose its **Contents**, without which nothing
+can be tried. If there is a [plan](#the-plan), add it with them. Then say how the files are written:
 
 - **Source** is a name for the other system. Keep it when you import again.
 - **Dates**, **Amounts** and **Time zone** are how the files write days and numbers, and where the clock was that their times are
-  of.
+  of. A day can have a time behind it, as databases write it, and zeros such as `0000-00-00` are no day.
 
 **Try** does all of the work and takes it back. Below it stands what would come: how many records of each kind are new, unchanged,
 changed in the source, or rejected, then what is wrong with its file, line and column, what is worth knowing, and the sums of both
@@ -161,20 +162,23 @@ the time since. The report says so beside each.
 | **`id`**, **`customer`**, **`issuedOn`**                       |                                                                                        |
 | **`status`**                                                   | `unpaid`, `paid`, `cancelled` or `refunded`. A draft was never issued, so leave it out |
 | **`total`**                                                    | With all taxes, and before anything is paid                                            |
-| `number`                                                       | The number by which your books know it. What is paid or refunded must have one         |
+| `number`                                                       | The number by which your books know it. Without one, the `id` is taken for it          |
 | `proforma`                                                     | The number of a request for payment that is no invoice yet                             |
 | `dueOn`, `paidOn`                                              |                                                                                        |
 | `tax1Name`, `tax1Rate`, `tax1`, `tax2Name`, `tax2Rate`, `tax2` | The name, the rate in percent and the amount of each tax                               |
 | `credit`                                                       | What of it was paid from what the customer had in advance                              |
 | `gateway`, `notes`                                             |                                                                                        |
 
+If some invoices of the file have a number, one without that was never paid is only a request for payment, as in a system that
+numbers what is paid: its `id` is the number of a proforma, and it gets a number of an invoice once it is paid here.
+
 `lines.csv` has the lines of all invoices: **`invoice`**, **`description`**, **`amount`**, and whether each is `taxed`. If an unpaid
 invoice renews a service or a domain, `service` or `domain` names it, and the day until which it is paid moves on as soon as
 the invoice is paid here. The lines have to come to the total without the taxes, or with them if your prices contain them. An
 invoice without lines gets one with its total.
 
-`payments.csv` has **`id`**, **`customer`**, **`paidOn`** and **`amount`**, which is negative if money was paid back. `invoice` says for
-which invoice it was, `gateway` and `reference` who took it and under which number, `fee` what they kept of it, `refundOf` which
+`payments.csv` has **`id`**, **`customer`**, **`paidOn`** and **`amount`**, which is negative if money was paid back. Files with
+a column of its own for that, such as **Amount Out**, have it as `refund`. `invoice` says for which invoice it was, `gateway` and `reference` who took it and under which number, `fee` what they kept of it, `refundOf` which
 payment was paid back, and `note` whatever else there is to say.
 
 An invoice that is marked as paid without payments that explain it is taken over as paid, and the report names what nobody
@@ -211,6 +215,8 @@ says it, and the page reads that as well:
 - `source` is a name for the other system. Its IDs are only told apart within one source, so keep the name when you
   import again. Nothing else has to be there.
 - `days` is `ymd`, `dmy` or `mdy`, for days such as 31.12.2026 or 12/31/2026. A day that begins with its year is always understood.
+  With a time behind it, such as `2026-12-31 23:30:00`, it is the day that it was then in `timeZone`. Zeros such as `0000-00-00`
+  count as empty.
 - `decimal` is the decimal sign, `.` or `,`.
 - `timeZone` is that of the times. Without it, it is that of the company.
 - `columns` says what a column is called in your file, if not as here. Several that make one stand in a list, and get a space

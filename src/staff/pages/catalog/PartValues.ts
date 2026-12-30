@@ -151,6 +151,7 @@ const tellingIn = (words: Wording, texts: StaffTexts, around: Around): Telling =
     farewellTemplateId: mail,
     delivery: Match.valueTags({
       Staff: () => line(own.noPanel),
+      Nothing: () => line(own.nothing),
       Feature: ({ feature: { key, value } }) => [
         { text: own.feature },
         { about: own.featureKey, text: key },

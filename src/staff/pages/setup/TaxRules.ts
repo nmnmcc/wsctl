@@ -21,7 +21,7 @@ import { memberStates } from "#domain/EuropeanUnion";
 import { TaxRuleId } from "#domain/Ids";
 import type { ModuleView } from "#domain/Modules";
 import { type SettingsForm as Rules, sectionOf } from "#domain/Settings";
-import type { TaxRuleView } from "#domain/TaxRules";
+import { isUnionOpen, type TaxRuleView, unruledStates } from "#domain/TaxRules";
 
 import { commands } from "../../Client.ts";
 import { modulePlace } from "../../Links.ts";
@@ -240,6 +240,7 @@ export const TaxRules = Html.component({
             const { cell } = fields;
             const box = (
               name:
+                | "sellsInUnion"
                 | "taxCompound"
                 | "taxDomains"
                 | "taxes"
@@ -264,6 +265,7 @@ export const TaxRules = Html.component({
                   box("taxDomains"),
                   box("taxLateFees"),
                   box("taxWrittenLines"),
+                  box("sellsInUnion"),
                 ),
               fields.save("main", texts.setup.versions.atOnce),
             );
@@ -383,7 +385,7 @@ export const TaxRules = Html.component({
                             onNone: () => null,
                             onSome: (proposal) =>
                               UnionForm(h, {
-                                props: { subject: null, initial: { name: proposal.name, rateOf: null } },
+                                props: { subject: null, initial: { name: proposal.name, way: "theirs" } },
                                 onEmit: { Sent: () => Message.Saved() },
                                 view: (form) => unionFields(h, words, texts, form, { missing: proposal, home }),
                               }),
@@ -392,6 +394,14 @@ export const TaxRules = Html.component({
                       }),
                       Part(h, { title: own.rules }, list(rules, home)),
                       !now.taxes && Notice(h, "warn", h.span(own.areOff)),
+                      isUnionOpen(rules, now) &&
+                        Notice(
+                          h,
+                          "warn",
+                          h.a
+                            .attr("href", StaffRoute.TaxRules.href({ search: { union: "new" } }))
+                            .children(own.unionOpen(format.count(unruledStates(rules, home).length))),
+                        ),
                       companyAddress !== null &&
                         now.taxes &&
                         TaxTrial(h, {

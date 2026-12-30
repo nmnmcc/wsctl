@@ -302,7 +302,7 @@ const connect = Effect.fnUntraced(function* ({ staff: { catalog, connections, se
       settings: { accountId: "4711", licenseKey: Redacted.make("played"), service: "factors", limit: 20 },
     }),
   });
-  yield* setup.addUnionTaxRules({ payload: { name: (yield* setup.unionTaxRules()).name, rateOf: null } });
+  yield* setup.addUnionTaxRules({ payload: { name: (yield* setup.unionTaxRules()).name, way: "theirs" } });
   yield* Effect.forEach(yield* catalog.extensions({ query: {} }), ({ extension }) =>
     Effect.gen(function* () {
       const params = { extension };

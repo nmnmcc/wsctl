@@ -1,9 +1,9 @@
 /** How wsctl gets into a mail server, be it to read mails or to send them. */
-import { Effect, Option, Redacted, Schema } from "effect";
+import { Effect, Option, Redacted, Schema, String } from "effect";
 
 import type { Encryption } from "#domain/MailAccounts";
 
-import { ModuleError, ofSystem } from "../modules/ModuleError.ts";
+import { ModuleError, ofSystem, type Remedy } from "../modules/ModuleError.ts";
 import * as Outages from "../Outages.ts";
 
 export interface Login {
@@ -44,6 +44,40 @@ export const atServer = (login: Login) => {
       Effect.mapError((error) => ofSystem(error, system)),
     );
 };
+
+/** What tells a wrong encryption from a server that is not there. */
+interface Signs {
+  readonly message: string;
+  /** Whether the server did not take the command to begin with TLS. */
+  readonly refusesStartTls: boolean;
+  /** Whether it was reached and said nothing, as one does that waits for TLS. */
+  readonly isSilent: boolean;
+}
+
+const remedyOf = (
+  { encryption }: Pick<Login, "encryption">,
+  { isSilent, message, refusesStartTls }: Signs,
+): Remedy | null => {
+  if (encryption === "implicit") {
+    return String.includes("wrong version number")(message) ? "mail_server_without_tls" : null;
+  }
+  if (refusesStartTls) return "mail_server_without_starttls";
+  return isSilent ? "mail_server_silent" : null;
+};
+
+/** What the log says of each, and the tests of connections that are kept. */
+const advice: Readonly<Record<Remedy, string>> = {
+  mail_server_without_tls: "The server answers, but not with TLS from the first byte. Try STARTTLS.",
+  mail_server_without_starttls: "The server answers, but offers no STARTTLS. Try TLS or another port.",
+  mail_server_silent: "The server was reached, but says nothing. Try TLS.",
+};
+
+/** The failure that says which encryption to try, if it was the wrong one. */
+export const wrongEncryption = (login: Pick<Login, "encryption">, signs: Signs): Option.Option<ModuleError> =>
+  Option.map(
+    Option.fromNullOr(remedyOf(login, signs)),
+    (remedy) => new ModuleError({ reason: "Unreachable", detail: advice[remedy], remedy }),
+  );
 
 /** What has failed, as the schema of a library says it. */
 export const explainedBy =

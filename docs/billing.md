@@ -730,6 +730,14 @@ common tax area. The list shows your own country and those where you have custom
 which opens and closes. A company that sells less than that charges everyone the tax of its own country: choose its rate in place of
 the **Rate of each country**, and all of the rules get it.
 
+If you do not sell to private customers in the other member states at all, choose **No sales**. That switches off
+**Sell to private customers in other EU countries**, and nobody there can order in the store unless their VAT number was
+[confirmed](#reverse-charge). The checkout tells them so. Staff can still enter orders for them, and services that they have
+already are renewed as before.
+
+As long as you do sell there and a member state has no rule, private customers in it pay no taxes. The page says of how many states
+that is true, the **Sample calculation** shows what one of them pays, and **First steps** calls the taxes unfinished.
+
 Such a rule has a **Published rate** as its **Source**, that of its own country or of yours. With a **Fixed rate** it keeps what
 you enter. wsctl asks for the rates when you save the rule, and then each day before it issues invoices. A rate that has changed is in the **Activity log**, and counts for the
 invoices that are written from then on. If nobody answers, the invoices of the day have the rates of the day before, and

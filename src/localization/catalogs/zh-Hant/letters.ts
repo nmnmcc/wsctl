@@ -160,6 +160,7 @@ export const letters: LetterWords = {
     StaffDigest: "{{day}} 通知摘要",
     StaffFailure: "失敗：{{task}}{{#subject}}（{{subject}}）{{/subject}}",
     StaffTodo: "待辦：{{todo}}",
+    StaffSetup: `待開通：${service}`,
     StaffView: "{{view}}：新增 {{count}} 項",
     StaffReports: "報表：{{period}}",
     StaffSummary: "{{day}} 每日工作{{#failures}}：{{failures}} 項失敗{{/failures}}",

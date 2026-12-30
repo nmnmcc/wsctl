@@ -9,7 +9,7 @@ import { Http } from "../modules/Http.ts";
 import { ModuleError } from "../modules/ModuleError.ts";
 import * as Variables from "../Variables.ts";
 import * as Graph from "./Graph.ts";
-import { atServer, authOf, explainedBy, type Login, patience } from "./Login.ts";
+import { atServer, authOf, explainedBy, type Login, patience, wrongEncryption } from "./Login.ts";
 import { type Letter, Mailer, named, type ServerRoute } from "./Mailer.ts";
 import { handedOver, mailOf } from "./Mime.ts";
 
@@ -18,6 +18,7 @@ const Failure = Schema.Struct({
   command: Schema.optional(Schema.String),
   responseCode: Schema.optional(Schema.Int),
   response: Schema.optional(Schema.String),
+  timeoutType: Schema.optional(Schema.String),
   message: Schema.String,
 });
 
@@ -31,15 +32,18 @@ const isFinal = ({ code, command, responseCode }: typeof Failure.Type): boolean 
   command !== "MAIL FROM" &&
   (responseCode === undefined || (responseCode >= 500 && responseCode !== 503));
 
-const explain = (isRefusal: (failure: typeof Failure.Type) => boolean) =>
-  explainedBy(
-    Failure,
-    (failure) =>
-      new ModuleError({
-        reason: isRefusal(failure) ? "Refused" : "Unreachable",
-        detail: failure.response ?? failure.message,
+const explain = (login: Login, isRefusal: (failure: typeof Failure.Type) => boolean) =>
+  explainedBy(Failure, (failure) => {
+    const { command, message, response, timeoutType } = failure;
+    return Option.getOrElse(
+      wrongEncryption(login, {
+        message,
+        refusesStartTls: command === "STARTTLS" && response !== undefined,
+        isSilent: timeoutType === "GREETING_TIMEOUT",
       }),
-  );
+      () => new ModuleError({ reason: isRefusal(failure) ? "Refused" : "Unreachable", detail: response ?? message }),
+    );
+  });
 
 const transportOf = (login: Login) => {
   const { encryption, hostname, port } = login;
@@ -61,7 +65,7 @@ const transportOf = (login: Login) => {
 const sendOn = ({ from, login }: ServerRoute, letter: Letter) =>
   Effect.tryPromise({
     try: () => transportOf(login).sendMail({ ...mailOf(from, letter), envelope: { from, to: letter.recipient } }),
-    catch: explain(isFinal),
+    catch: explain(login, isFinal),
   }).pipe(atServer(login), Effect.asVoid);
 
 /** Only says what it would send. Links and codes in letters let people in, so the log has them only with the details. */
@@ -126,7 +130,7 @@ export const layer = Layer.effect(
           Server: ({ login }) =>
             Effect.tryPromise({
               try: () => transportOf(login).verify(),
-              catch: explain(({ code }) => code === "EAUTH"),
+              catch: explain(login, ({ code }) => code === "EAUTH"),
             }).pipe(atServer(login), Effect.asVoid),
         }),
       ),

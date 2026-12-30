@@ -232,7 +232,7 @@ export const Server = Html.component({
                         [secret === undefined ? own.access : translate(secret.label), own.stored],
                         [
                           own.certificate,
-                          server.verified ? own.valid : fingerprint === null ? own.unproven : h.code(fingerprint),
+                          server.verified ? own.mustBeValid : fingerprint === null ? own.unproven : h.code(fingerprint),
                         ],
                       ]),
                     ),

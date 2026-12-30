@@ -59,7 +59,7 @@ const prepareDomain = Effect.fnUntraced(function* (
 /** Has everything set up that waits for nothing else any more. */
 const setUp = Effect.fnUntraced(function* (order: Found, domains: Acceptance["domains"] = []) {
   yield* Effect.forEach(order.services, (service) =>
-    isDue(order, service) ? provision(service.id, service.isWelcomed ? "create" : "createSilently") : Effect.void,
+    isDue(order, service) ? provision(service.id, "create") : Effect.void,
   );
   yield* Effect.forEach(order.domains, (domain) => {
     const isOrdered = Option.match(

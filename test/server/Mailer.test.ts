@@ -1,11 +1,15 @@
 import { assert, describe, it } from "@effect/vitest";
-import { Array, Effect, Option, Redacted, Ref } from "effect";
+import { Array, Cause, Effect, Option, Redacted, Ref } from "effect";
 import { Base64 } from "effect/encoding";
 import PostalMime from "postal-mime";
 
+import type { Encryption } from "#domain/MailAccounts";
 import { Email } from "#domain/Text";
+import { wrongEncryption } from "#server/mail/Login";
 import type { GraphRoute, Letter, ServerRoute } from "#server/mail/Mailer";
+import { refusalOf } from "#server/modules/ModuleError";
 import type * as Relay from "#server/modules/Relay";
+import { troubleOf } from "#server/Trouble";
 
 import { json, type Reply, simulate } from "../support/http.ts";
 import * as Smtp from "../support/smtp.ts";
@@ -162,6 +166,39 @@ describe("Mailer", () => {
       });
     }),
   );
+
+  it.live("says which encryption to try if the server speaks another one", () =>
+    Effect.gen(function* () {
+      const { mailer, port } = yield* Smtp.start();
+      const told = (encryption: Encryption) =>
+        Effect.gen(function* () {
+          const login = { hostname: "127.0.0.1", port, encryption, as: null };
+          const error = yield* Effect.flip(
+            mailer.check({ _tag: "Server", from: Email.make("desk@example.org"), login }),
+          );
+          return [refusalOf(error).rule, troubleOf(Cause.fail(error))];
+        });
+      assert.deepStrictEqual(yield* told("implicit"), [
+        "mail_server_without_tls",
+        { _tag: "Rule", rule: "mail_server_without_tls", detail: null },
+      ]);
+      assert.deepStrictEqual(yield* told("starttls"), [
+        "mail_server_without_starttls",
+        { _tag: "Rule", rule: "mail_server_without_starttls", detail: null },
+      ]);
+    }),
+  );
+
+  it("takes a server that says nothing for one that waits for TLS", () => {
+    const silent = { message: "Greeting never received", refusesStartTls: false, isSilent: true };
+    const remedyOf = (encryption: Encryption) =>
+      Option.getOrNull(Option.map(wrongEncryption({ encryption }, silent), ({ remedy }) => remedy));
+    assert.deepStrictEqual(Array.map(["none", "starttls", "implicit"] as const, remedyOf), [
+      "mail_server_silent",
+      "mail_server_silent",
+      null,
+    ]);
+  });
 
   it.live("knows what may pass and what is for good", () =>
     Effect.gen(function* () {

@@ -409,6 +409,7 @@ export const Checkout = Html.component({
       const asksFor = (what: Remedy["_tag"]) =>
         stopped !== null && remedy?._tag === what && Wrong(h, explain(stopped, words));
       const isRefused = Array.isReadonlyArrayNonEmpty(refused);
+      const unserved = quote?.refusal ?? null;
 
       const who = registrant === null ? Option.none() : readRegistrant(registrant);
 
@@ -432,9 +433,10 @@ export const Checkout = Html.component({
             onNone: () => null,
             onSome: (failure) => Wrong(h, explain(failure, words)),
           }),
+          unserved !== null && Wrong(h, refusalText(unserved, messages)),
           ...above,
           remedy === null && Outcome(h, words, submission),
-          Submit(h, label, submission, "main", isRefused || isWaiting || quote === null),
+          Submit(h, label, submission, "main", isRefused || unserved !== null || isWaiting || quote === null),
           Array.isReadonlyArrayNonEmpty(ways) &&
             goesTo === null &&
             LinkButton(h, {

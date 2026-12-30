@@ -129,7 +129,10 @@ layer(World.layer, { buildPerTest: true })("Services, domains and orders", (test
       const { id } = yield* World.addCustomer();
       const shown = (module: "cpanel" | null) =>
         Effect.gen(function* () {
-          const product = yield* World.addProduct({ prices: { monthly: 1000 }, values: { module } });
+          const product = yield* World.addProduct({
+            prices: { monthly: 1000 },
+            values: { module, needsNothing: module === null },
+          });
           return yield* inquiry(Services.staffView((yield* World.running(id, product)).id));
         });
       World.isWith(yield* shown("cpanel"), {

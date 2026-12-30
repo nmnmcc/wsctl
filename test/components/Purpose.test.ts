@@ -14,6 +14,7 @@ import { Telling } from "#components/Frame";
 import { Front } from "#components/Front";
 import * as GoingOn from "#components/GoingOn";
 import * as More from "#components/More";
+import { Page } from "#components/Page";
 import { Around } from "#components/Place";
 import { Purpose } from "#components/Purpose";
 import { Rights } from "#components/Rights";
@@ -40,9 +41,9 @@ const Read = Html.component({
   view: (h) => h.output(`${h.reads.purpose.operation}, ${h.reads.purpose.object}`),
 });
 
-const Page = Component.provide(
+const Everything = Component.provide(
   Html.component({
-    name: "Page",
+    name: "Everything",
     props: Schema.Struct({ title: Schema.NullOr(Schema.String) }),
     model: Schema.Null,
     message: Schema.Never,
@@ -76,7 +77,8 @@ const Page = Component.provide(
               shown: 1,
             },
           }),
-          calling("page"),
+          calling("alone"),
+          Page(h, { props: { title: "Settings" }, view: () => calling("page") }),
           Front(h, { props: { name: "do", title: h.props.title }, slots: { form: calling("front") } }),
           Read(h, {}),
         ),
@@ -98,7 +100,7 @@ const read = Locator.tag("output");
 layer(services, { buildPerTest: true })("What somebody has asked for", (test) => {
   test.effect("is what they pressed, and about what", () =>
     Effect.gen(function* () {
-      const play = yield* HtmlPlay.make(Page, { title: null });
+      const play = yield* HtmlPlay.make(Everything, { title: null });
       yield* play.click(button("Connect: Aoi ID"));
       yield* play.expect(read).toHaveText("Connect, Aoi ID");
       yield* play.click(button("Remove"));
@@ -107,13 +109,15 @@ layer(services, { buildPerTest: true })("What somebody has asked for", (test) =>
       yield* play.click(button("Lock"));
       yield* play.expect(read).toHaveText("Lock, Work laptop");
       yield* play.click(button("Call page"));
-      yield* play.expect(read).toHaveText("null, page");
+      yield* play.expect(read).toHaveText("Settings, page");
+      yield* play.click(button("Call alone"));
+      yield* play.expect(read).toHaveText("null, alone");
     }),
   );
 
   test.effect("has the title of the form in front of the page", () =>
     Effect.gen(function* () {
-      const play = yield* HtmlPlay.make(Page, { title: "Add member" });
+      const play = yield* HtmlPlay.make(Everything, { title: "Add member" });
       yield* play.click(button("Call front"));
       yield* play.expect(read).toHaveText("Add member, front");
     }),

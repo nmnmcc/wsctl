@@ -1,9 +1,13 @@
 /** Why another system did not do what it was asked to. */
 import { Effect, Schema } from "effect";
 
-import { Refused } from "#domain/Errors";
+import { Refused, Rule } from "#domain/Errors";
 import { FailureCause } from "#domain/Payments";
 import { Fingerprint } from "#domain/Servers";
+
+/** What staff have to choose anew for a system that was reached, but not in the way that it wants. */
+export const Remedy = Rule.pick(["mail_server_without_tls", "mail_server_without_starttls", "mail_server_silent"]);
+export type Remedy = typeof Remedy.Type;
 
 export class ModuleError extends Schema.TaggedError<ModuleError, { readonly brand: unique symbol }>()("ModuleError", {
   /**
@@ -16,6 +20,8 @@ export class ModuleError extends Schema.TaggedError<ModuleError, { readonly bran
   detail: Schema.String,
   /** Why a payment was declined, for whoever pays, if a payment provider told it. */
   cause: Schema.optionalKey(FailureCause),
+  /** What says better than the words of the other system what is to be done. */
+  remedy: Schema.optionalKey(Remedy),
   /** The certificate that a server showed in place of the one that staff trust. */
   certificate: Schema.optionalKey(Fingerprint),
   /** What staff call the system, once it is known which one was asked. */
@@ -30,12 +36,13 @@ export class ModuleError extends Schema.TaggedError<ModuleError, { readonly bran
 export const isModuleError = Schema.is(ModuleError);
 
 /** The same, which says as well what staff call the system. */
-export const ofSystem = ({ cause, certificate, detail, reason }: ModuleError, system: string) =>
+export const ofSystem = ({ cause, certificate, detail, reason, remedy }: ModuleError, system: string) =>
   new ModuleError({
     reason,
     detail,
     system,
     ...(cause !== undefined && { cause }),
+    ...(remedy !== undefined && { remedy }),
     ...(certificate !== undefined && { certificate }),
   });
 
@@ -50,7 +57,8 @@ export const ruleOf = ({ reason }: ModuleError) => rules[reason];
 
 /** The same for staff, who learn what the other system said, so that they can do something about it. */
 export const refusalOf = (error: ModuleError) => {
-  const { detail, system } = error;
+  const { detail, remedy, system } = error;
+  if (remedy !== undefined) return new Refused({ rule: remedy });
   return new Refused({ rule: ruleOf(error), detail, ...(system === undefined ? {} : { system }) });
 };
 

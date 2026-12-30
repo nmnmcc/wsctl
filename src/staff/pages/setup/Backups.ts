@@ -461,8 +461,10 @@ export const Backups = Html.component({
                       [own.restoredOn, plan.restoredOn === null ? null : Day(h, words, plan.restoredOn)],
                     ]),
                   failed !== null && broken(failed),
-                  // The place itself may not answer, while what is known of the copies is here.
-                  AsyncResult.isFailure(h.queries.copies) && Loaded(h, words, h.queries.copies, () => h.span()),
+                  // The place itself may not answer, while what is known of the copies is here. A copy that failed has said why.
+                  failed === null &&
+                    AsyncResult.isFailure(h.queries.copies) &&
+                    Loaded(h, words, h.queries.copies, () => h.span()),
                   Table(h, words, {
                     rows: lines,
                     key: ({ name }) => name,

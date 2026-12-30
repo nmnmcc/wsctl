@@ -161,6 +161,7 @@ export const templates: Pick<Messages["mail"], "title"> = {
     StaffDigest: "To staff: daily digest",
     StaffFailure: "To staff: failed job",
     StaffTodo: "To staff: to-do",
+    StaffSetup: "To staff: service to set up",
     StaffView: "To staff: new matches in a saved view",
     StaffReports: "To staff: regular reports",
     StaffSummary: "To staff: summary of the daily work",

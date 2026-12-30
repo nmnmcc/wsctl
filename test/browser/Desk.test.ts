@@ -3426,7 +3426,7 @@ layer(services, {
       // What was given up is on the page of how wsctl is, and each of it has a page of its own.
       yield* asked(() => page.goto(at("/admin/health"), { waitUntil: "networkidle" }));
       const failed = page.getByRole("row", { name: "taken.example" });
-      yield* asked(() => failed.getByRole("link", { name: "Set up a service without a welcome email" }).click());
+      yield* asked(() => failed.getByRole("link", { name: "Set up a service", exact: true }).click());
       yield* asked(() => page.getByRole("heading", { level: 1, name: /: taken\.example$/u }).waitFor());
       yield* asked(() => page.getByRole("link", { name: "taken.example" }).waitFor());
       assert.deepStrictEqual(yield* obstacles(page), []);

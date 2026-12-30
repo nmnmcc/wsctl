@@ -525,7 +525,9 @@ export const place = Effect.fn("Orders.place")(function* (placement: Placement) 
   const { settings } = yield* Office;
   yield* admit;
   if (Predicate.isNotNull(cart.promotion)) yield* Pricing.lockPromotion(cart.promotion);
-  const priced = yield* Renewals.cart(cart, yield* Pricing.buyerOf(customer));
+  const buyer = yield* Pricing.buyerOf(customer);
+  yield* Pricing.admitBuyer(buyer, cart);
+  const priced = yield* Renewals.cart(cart, buyer);
   const { total } = priced.totals;
   if (placement.total !== undefined && placement.total !== total) return yield* Ledger.refuse("price_changed");
   const isAgreed = byStaff(actor);

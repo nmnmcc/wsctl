@@ -174,13 +174,19 @@ const movingOf = (
       const invoice = invoiceOf(record);
       const owner = yield* line.must("customer", owners.find(record.customer));
       const payerId = invoice === undefined ? undefined : payer(invoice);
+      const inColumn = amountIn(line, owner.decimals);
       const { amount, fee } = yield* all({
         amount: Result.filterOrFail(
-          amountIn(line, owner.decimals)("amount", record.amount),
+          Result.map(
+            all({ came: inColumn("amount", record.amount), went: inColumn("refund", record.refund) }),
+            (moved) =>
+              // What is paid back is written with a minus by some, and without by others.
+              Amount.sum(moved.came, moved.went > 0 ? Amount.negate(moved.went) : moved.went),
+          ),
           (moved) => moved !== 0,
           () => [line.problem("amount", { _tag: "Field", problem: { _tag: "Misshapen", shape: "not_zero" } })],
         ),
-        fee: amountIn(line, owner.decimals)("fee", record.fee),
+        fee: inColumn("fee", record.fee),
         isOwn: unless(payerId !== undefined && payerId !== owner.id, () =>
           line.problem("invoice", { _tag: "OfAnother", kind: "invoices", id: invoice ?? "" }),
         ),
@@ -319,7 +325,6 @@ export const money = Effect.fn("Money.money")(function* (
         tax2: price("tax2", record.tax2),
         credit: price("credit", record.credit),
         number: status === "paid" || status === "refunded" ? given("number", nameIfFinal(record)) : Result.void,
-        name: status === "unpaid" ? given("number", nameOf(record)) : Result.void,
         isOnce: unless(isRepeated(record), () =>
           problem(record.number === undefined ? "proforma" : "number", { _tag: "Twice", value: nameOf(record) ?? "" }),
         ),

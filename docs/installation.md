@@ -37,7 +37,8 @@ wsctl is not set up yet. Do that within an hour at https://my.example.com/admin/
 It opens a page that asks in three steps for what wsctl needs:
 
 1. **Administrator**: your name, your address, the language in which you see the pages of the staff, and whether you sign in
-   with a passkey, which your device makes at the end, or with a password.
+   with a passkey, which your device makes at the end, or with a password. Where `WSCTL_URL` has an IP address instead of a
+   name, there is only the password, as browsers make no passkeys for those.
 2. **Company**: its name, the email address that customers write to, its address and tax number, the currency, the rate of
    your value added tax if you charge one and whether your prices include it, the time zone, and the language of whoever
    reads none that wsctl speaks. The currency, and whether prices include the tax, follow the country that you choose, and you
@@ -241,7 +242,7 @@ wsctl doctor
 ✓ PostgreSQL 18 or later (18.7)
 ✓ The extensions btree_gist and pg_trgm of PostgreSQL
 ✓ The programs pg_dump, pg_restore and psql, as new as PostgreSQL
-✗ The database has no tables yet. Run `wsctl install`.
+✗ The database has no tables yet. Run `wsctl install`, or `wsctl migrate` and then `wsctl serve` to set wsctl up in a browser.
 ✓ A directory for files (/var/lib/wsctl)
 ✓ The plugins
 ✓ Noto Sans and Noto Sans CJK

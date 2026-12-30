@@ -43,11 +43,12 @@ export const databaseUrl = variable(
   always,
 );
 
-const Several = Schema.Int.check(Schema.isGreaterThan(0));
+/** One is kept by whoever listens for changes, so another has to be there for everything else. */
+const Several = Schema.Int.check(Schema.isGreaterThanOrEqualTo(2));
 
 export const databaseConnections = variable(
   "WSCTL_DATABASE_CONNECTIONS",
-  "a number of connections, such as 20",
+  "a number of connections, two at least, such as 20",
   (name) => Config.schema(Several, name).pipe(Config.withDefault(20)),
 );
 
