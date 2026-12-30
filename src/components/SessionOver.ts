@@ -1,7 +1,8 @@
 /**
  * What a page does once its session is over. It hears of it from the first answer that says so, as many pages ask for
  * something by themselves. The server knows best where to go on, so the page is asked for again, but not while something
- * on it is not saved. Who sends that is led to the sign-in in another window, and can send it again afterwards.
+ * on it is not saved. Who sends that is led to the sign-in in another window, and can send it again afterwards. Whoever is
+ * on the way to another page gets there first, as asking for this one would stop them.
  */
 import { Context, Effect, Layer, Schema, Stream, SubscriptionRef } from "effect";
 import { HttpClient } from "effect/http";
@@ -10,7 +11,8 @@ import { Html } from "effect/ui/html";
 
 import { Button, LinkButton } from "./Button.ts";
 import { Dialog } from "./Dialog.ts";
-import { AskAgain } from "./Leave.ts";
+import { Arrive } from "./GoingOn.ts";
+import { AskAgain, departures } from "./Leave.ts";
 import { Unsaved } from "./Unsaved.ts";
 import { Words } from "./Words.ts";
 
@@ -36,15 +38,22 @@ export const heeding = (standing: SessionStanding["Service"]) =>
     return isQuestion || status >= 400 ? Effect.void : SubscriptionRef.set(standing, "lasts");
   });
 
-const Anew = Html.component({ name: "Anew", props: Schema.Struct({}), model: Schema.Null, message: Schema.Never }).make(
-  {
-    init: ($) => $.set(null).run(AskAgain.make().pipe(Command.asNoop)),
-    update: ($) => $.model,
-    view: (h) => h.span.attr("hidden", ""),
-  },
-);
+const Turn = UiSchema.TaggedEnum({ Arrived: {} });
 
-const Message = UiSchema.TaggedEnum({ Told: { standing: Standing }, Closed: {} });
+const Anew = Html.component({ name: "Anew", props: Schema.Struct({}), model: Schema.Null, message: Turn }).make({
+  init: ($) => $.set(null).run(Arrive.make({}).pipe(Command.as(Turn.Arrived()))),
+  update: { Arrived: ($) => $.run(AskAgain.make().pipe(Command.asNoop)) },
+  view: (h) => h.span.attr("hidden", ""),
+});
+
+const Message = UiSchema.TaggedEnum({
+  Told: { standing: Standing },
+  Closed: {},
+  /** The browser is about to load something else in this window. */
+  Left: {},
+  /** The page is still there after a while, as with a file that was only kept. */
+  Stayed: {},
+});
 
 export const SessionOver = Html.component({
   name: "SessionOver",
@@ -52,20 +61,29 @@ export const SessionOver = Html.component({
     /** Where they sign in, and come back to this page. */
     door: Schema.String,
   }),
-  model: Schema.Struct({ isOver: Schema.Boolean, isAsking: Schema.Boolean }),
+  model: Schema.Struct({ isOver: Schema.Boolean, isAsking: Schema.Boolean, isLeaving: Schema.Boolean }),
   message: Message,
   reads: { words: Words, unsaved: Unsaved },
 }).make({
-  init: () => ({ isOver: false, isAsking: false }),
+  init: () => ({ isOver: false, isAsking: false, isLeaving: false }),
   update: {
     Told: ($, { standing }) => ({
+      ...$.model,
       isOver: standing !== "lasts",
       isAsking: standing === "refuses" || (standing === "over" && $.model.isAsking),
     }),
     // Whether they have signed in is told by the next answer.
-    Closed: () => ({ isOver: false, isAsking: false }),
+    Closed: ($) => ({ ...$.model, isOver: false, isAsking: false }),
+    Left: ($) => ({ ...$.model, isLeaving: true }),
+    Stayed: ($) => ({ ...$.model, isLeaving: false }),
   },
-  subscriptions: () => [
+  subscriptions: ({ model }) => [
+    Subscription.make(
+      "leaving",
+      Stream.map(departures, () => Message.Left()),
+    ),
+    model.isLeaving &&
+      Subscription.make("stay", Stream.fromEffect(Effect.as(Effect.sleep("30 seconds"), Message.Stayed()))),
     Subscription.make(
       "standing",
       Stream.unwrap(
@@ -75,10 +93,10 @@ export const SessionOver = Html.component({
       ),
     ),
   ],
-  view: (h, { isAsking, isOver }) => {
+  view: (h, { isAsking, isLeaving, isOver }) => {
     const { unsaved, words } = h.reads;
     const { common, denial } = words.messages;
-    if (isOver && !unsaved.isHolding) return Anew(h, { props: {} });
+    if (isOver && !unsaved.isHolding) return isLeaving ? h.span.attr("hidden", "") : Anew(h, { props: {} });
     return Dialog(
       h,
       words,
