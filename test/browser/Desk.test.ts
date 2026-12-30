@@ -14,7 +14,6 @@ import { Installation } from "./installation.ts";
 import {
   asked,
   browsers,
-  confirm,
   cutOff,
   entryIn,
   holding,
@@ -3055,7 +3054,8 @@ layer(services, {
       yield* asked(() => page.setViewportSize(wide));
       const { id } = yield* firstOf(office, `customers?search=${lena}`);
       const front = page.getByRole("dialog", { name: "Check caller" });
-      yield* confirm(office, url, "staff");
+      // It asks for a password that was entered a short while ago.
+      yield* signIn(office, url, "staff", staffEmail);
       // A code from a mail is there for those who have no PIN, and nobody has one unless the operator wants that.
       yield* asked(() => page.goto(at(`/admin/customers/${id}?form=call`), { waitUntil: "networkidle" }));
       yield* asked(() => front.getByRole("button", { name: "Send code by email" }).click());
@@ -3128,7 +3128,8 @@ layer(services, {
       Effect.gen(function* () {
         const office = yield* Office;
         const { url } = yield* Installation;
-        yield* confirm(office, url, "staff");
+        // It asks for a password that was entered a short while ago.
+        yield* signIn(office, url, "staff", staffEmail);
         const page = yield* opened(office);
         const problems = listenTo(page);
         yield* asked(() => page.setViewportSize(wide));
@@ -3370,7 +3371,8 @@ layer(services, {
     Effect.gen(function* () {
       const office = yield* Office;
       const { url } = yield* Installation;
-      yield* confirm(office, url, "staff");
+      // It asks for a password that was entered a short while ago.
+      yield* signIn(office, url, "staff", staffEmail);
       const page = yield* opened(office);
       const problems = listenTo(page);
       yield* asked(() => page.setViewportSize(wide));

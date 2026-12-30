@@ -125,19 +125,6 @@ export const signIn = (context: BrowserContext, url: string, realm: Realm, email
   );
 };
 
-/** Shows again who is signed in, which some changes ask for once that was more than a few minutes ago. */
-export const confirm = (context: BrowserContext, url: string, realm: Realm) =>
-  Effect.filterOrFail(
-    asked(() =>
-      context.request.post(`${url}/api/sessions/${realm}/confirmation`, {
-        headers: { "sec-fetch-site": "same-origin" },
-        data: { password },
-      }),
-    ),
-    (response) => response.ok(),
-    (response) => new Cause.IllegalArgumentError(`Nobody was confirmed: ${response.status()}`),
-  );
-
 /** Strangers are answered with a puzzle first, which the page solves before it asks again. That is nothing wrong. */
 const puzzle = 428;
 const isPuzzle = String.includes(`status of ${puzzle}`);
