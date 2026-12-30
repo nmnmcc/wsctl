@@ -84,6 +84,8 @@ export const mail: Messages["mail"] = {
   taxes: { in: (price) => `${price} TTC`, out: (price) => `${price} HT` },
   repriced: ({ cycle, next, now }) =>
     cycle === null ? `${next} au lieu de ${now}` : `${next} au lieu de ${now} (${cycle})`,
+  anotherCycle: ({ before, begins, cycle, next, now }) =>
+    `${next} (${cycle})${begins === null ? "" : ` à partir du ${begins}`}, au lieu de ${now} (${before})`,
   renewal: {
     automatic: (price) => `Activé, ${price}`,
     paid: "Payé",

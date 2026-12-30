@@ -82,6 +82,8 @@ export const mail: Messages["mail"] = {
   undelivered: (failed, of) => `${of} 封郵件中有 ${failed} 封未送達`,
   taxes: { in: (price) => `含稅 ${price}`, out: (price) => `未稅 ${price}` },
   repriced: ({ cycle, next, now }) => (cycle === null ? `${next}（原為 ${now}）` : `${next}（原為 ${now}，${cycle}）`),
+  anotherCycle: ({ before, begins, cycle, next, now }) =>
+    `${next}（${cycle}）${begins === null ? "" : `，自 ${begins} 起`}，原為 ${now}（${before}）`,
   renewal: {
     automatic: (price) => `已開啟，${price}`,
     paid: "已付款",

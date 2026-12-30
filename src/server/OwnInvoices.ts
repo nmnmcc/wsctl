@@ -39,7 +39,7 @@ import { after, comingTo, folded, given, matching, naming, searchable } from "./
 import * as Holds from "./Holds.ts";
 import * as InvoiceList from "./InvoiceList.ts";
 import * as Ledger from "./Ledger.ts";
-import { addressesOf } from "./mail/Readers.ts";
+import { addressesOf } from "./mail/AccountReaders.ts";
 import * as Modules from "./Modules.ts";
 import * as Objections from "./Objections.ts";
 import { Account, accountMoney, asked, Office } from "./Operation.ts";

@@ -1424,6 +1424,22 @@ export const upcoming = Effect.gen(function* () {
   } satisfies UpcomingRenewals;
 }).pipe(Effect.withSpan("Renewals.upcoming"));
 
+/** The next invoice of some services of an account, for whoever sees what a change of them brings with it. */
+export const nextOf = Effect.fn("Renewals.nextOf")(function* (ids: ReadonlyArray<ServiceId>) {
+  const { services } = yield* upcoming;
+  const issuedOn = yield* invoicedOn;
+  return pipe(
+    services,
+    Array.filter(({ id, price }) => Array.contains(ids, id) && price.amount > 0),
+    Array.map(({ begins, cycle, price, ...service }) => ({
+      _tag: "Renewal" as const,
+      service: Struct.pick(service, ["id", "product", "domain"]),
+      day: issuedOn(renewedAs(cycle), begins),
+      of: price,
+    })),
+  );
+});
+
 /** The day on which each of some customers gets the next invoice for what they keep. Who has nothing to renew is left out. */
 export const nextInvoices = Effect.fn("Renewals.nextInvoices")(function* (ids: ReadonlyArray<CustomerId>) {
   const { domains, services } = yield* keptBy(ids);

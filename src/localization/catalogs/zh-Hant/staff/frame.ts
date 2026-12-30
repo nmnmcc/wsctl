@@ -25,6 +25,7 @@ export const frame: StaffTexts["frame"] = {
     proposals: "已提出的收費工作將刪除",
     customer: (name: string) => `新客戶 ${name}`,
     renewal: (service: string, day: string) => `${service} 的帳單，${day}`,
+    billing: (day: string) => `${day} 的帳單`,
   },
   related: "相關",
   areas: {

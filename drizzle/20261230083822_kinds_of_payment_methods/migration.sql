@@ -1,0 +1,1 @@
+ALTER TABLE "method_links" ADD COLUMN "kinds" jsonb;

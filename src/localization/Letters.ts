@@ -461,6 +461,7 @@ const parts: Readonly<Record<WordedName, ReadonlyArray<Part>>> = {
   ServiceChanged: [rows("service", maybe("price")), link],
   PricesChanged: [plain("{{items}}"), rows(maybe("reason")), say("new_price"), link],
   DiscountChanged: [plain("{{items}}"), say("new_prices"), link],
+  CyclesChanged: [plain("{{items}}"), link],
   UsageWarning: [rows("service", "metric", "used", "included"), say("beyond"), link],
   UsageLimitReached: [rows("service", "soFar", "limit"), say("goes_on"), link],
   CancellationReceived: [rows("service", maybe("endsOn"), maybe("deletedOn")), link],

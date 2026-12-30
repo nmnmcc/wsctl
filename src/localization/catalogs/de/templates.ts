@@ -80,6 +80,7 @@ export const templates: Pick<Messages["mail"], "title"> = {
     ServiceChanged: "Dienst geändert",
     PricesChanged: "Neue Preise",
     DiscountChanged: "Neuer Rabatt",
+    CyclesChanged: "Neuer Abrechnungszeitraum",
     UsageWarning: "Enthaltene Menge aufgebraucht",
     UsageLimitReached: "Verbrauchsgrenze erreicht",
     CancellationReceived: "Kündigung erhalten",

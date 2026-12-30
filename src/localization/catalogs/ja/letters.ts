@@ -83,6 +83,7 @@ export const letters: LetterWords = {
     ServiceChanged: `サービスの変更：${service}`,
     PricesChanged: "{{day}} からの新しい料金",
     DiscountChanged: "次回の請求書からの新しい料金",
+    CyclesChanged: "新しいお支払いサイクル：{{cycle}}",
     UsageWarning: `無料分の {{share}} を使用：${service}`,
     UsageLimitReached: `上限 {{limit}} に到達：${service}`,
     CancellationReceived: `解約の受付：${service}`,

@@ -83,6 +83,8 @@ export const mail: Messages["mail"] = {
   undelivered: (failed, of) => `${of} 件中 ${failed} 件のメールが未達`,
   taxes: { in: (price) => `税込 ${price}`, out: (price) => `税抜 ${price}` },
   repriced: ({ cycle, next, now }) => (cycle === null ? `${next}（現在 ${now}）` : `${next}（現在 ${now}、${cycle}）`),
+  anotherCycle: ({ before, begins, cycle, next, now }) =>
+    `${next}（${cycle}）${begins === null ? "" : `、${begins} から`}。変更前は ${now}（${before}）`,
   renewal: {
     automatic: (price) => `オン（${price}）`,
     paid: "お支払い済み",

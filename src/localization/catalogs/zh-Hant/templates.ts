@@ -80,6 +80,7 @@ export const templates: Pick<Messages["mail"], "title"> = {
     ServiceChanged: "服務已變更",
     PricesChanged: "新價格",
     DiscountChanged: "新折扣",
+    CyclesChanged: "付款週期已變更",
     UsageWarning: "包含用量已用完",
     UsageLimitReached: "已達到用量上限",
     CancellationReceived: "已收到取消申請",

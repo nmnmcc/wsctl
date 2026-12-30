@@ -25,6 +25,7 @@ export const frame: StaffTexts["frame"] = {
     proposals: "提案済みの有償作業を削除",
     customer: (name: string) => `新しい顧客 ${name}`,
     renewal: (service: string, day: string) => `${service} の請求書、${day}`,
+    billing: (day: string) => `${day} 発行の請求書`,
   },
   related: "関連",
   areas: {

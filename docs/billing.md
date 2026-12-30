@@ -530,10 +530,11 @@ items that wait for an invoice.
 Tick services in **Sales → Services**, domains in **Sales → Domains**, or both under **Products** on the page of a customer, and choose
 below the list what is to be done with all of them:
 
-- set the price for each period or guarantee it, set the billing cycle, the next due date or the payment method, put off the
-  suspension, or set another status. This changes the records and nothing at the panel or registrar. Without a price of your own, another cycle
-  costs what the catalog asks for in it, options and promotion included. A due date moves no money: what was paid stays paid,
-  and nothing is invoiced for the days that are skipped. A price can be set as long as all customers have the same currency.
+- set the price for each period or guarantee it, set the next due date or the payment method, put off the suspension, or set
+  another status. This changes the records and nothing at the panel or registrar. A due date moves no money: what was paid
+  stays paid, and nothing is invoiced for the days that are skipped. A price can be set as long as all customers have the
+  same currency.
+- set the **Billing cycle**, as [described below](#another-billing-cycle-for-several-services).
 - have it set up, suspended, resumed or deleted at the panel, or registered, renewed or compared at the registrar.
 - lock or unlock domains against transfers, or give them other **Name servers**. The registrars do that at once, and wsctl
   asks for your password if you have not entered it for a few minutes. To unlock several, confirm it for the whole selection.
@@ -541,6 +542,21 @@ below the list what is to be done with all of them:
 
 Each of them is done on its own. If one cannot be done, such as a due date for something that is paid once, it stays as it
 was, and the page says which one and why. All others are done.
+
+### Another billing cycle for several services
+
+**Billing cycle** below the list has all services that you ticked billed in another cycle, such as yearly instead of
+monthly. For each of them the form shows the old price and the new one, and what both come to in 12 months, apart for each
+currency. The new price is what the catalog asks for in that cycle, options and promotion included. Change it where you
+agreed on something else, and enter it where the catalog has none for that cycle. All prices are before the discount of a
+customer group.
+
+- Without a **Start**, each service changes as soon as the period ends that has been invoiced.
+- With a **Start**, all of them change on that day. The days until then cost what they do now and are invoiced at once, on
+  one invoice for each customer.
+
+**Effects** says which invoices follow, with their dates and amounts, and who gets an email. Each customer gets one email
+for all of their services, unless you switch that off. Either all services change or none: if one cannot, the form says why.
 
 ### Renewals ahead of time
 
@@ -1068,8 +1084,9 @@ provider there, for what the customer tells them, except for PayPal: only the cu
 approve it. Or they **ask for it with a link**, so that no number of a card passes through their hands. For the link they
 choose
 
-- who of the account gets it by mail, and for 7, 14, 30 or 60 days,
-- at which providers the method can be kept,
+- who of the account gets it by mail, and for how many days it is good, at most 60,
+- at which providers the method can be kept, and at Stripe also which kinds it can be, such as a card or a SEPA Direct
+  Debit, of those that you have switched on there,
 - which unpaid invoices are charged to it at once,
 - whether it is charged before the others from then on, and whether renewals are charged automatically.
 

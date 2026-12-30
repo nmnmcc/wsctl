@@ -8,6 +8,8 @@ import { Realm } from "./Access.ts";
 import { CalendarDate } from "./CalendarDate.ts";
 import { ServiceConditions } from "./Conditions.ts";
 import { PermissionRequest, Permissions } from "./ContactRights.ts";
+import { Recurring } from "./Cycle.ts";
+import { Agreed } from "./Discount.ts";
 import { DisputeOutcome } from "./Disputes.ts";
 import { Rule } from "./Errors.ts";
 import { RespiteKind } from "./Hold.ts";
@@ -309,6 +311,20 @@ export const Message = Schema.TaggedUnion({
   PricesChanged: { customerId: CustomerId, changeId: PriceChangeId },
   /** All that a customer has costs something else, as their group has another discount. */
   DiscountChanged: { customerId: CustomerId, before: Share, after: Share },
+  /** Some services are billed in another cycle from the days on with which their next periods begin. */
+  CyclesChanged: {
+    customerId: CustomerId,
+    before: Schema.NonEmptyArray(
+      Schema.Struct({
+        serviceId: ServiceId,
+        cycle: Recurring,
+        price: Agreed,
+        /** Nothing is known of that before it is set up. */
+        begins: Schema.NullOr(CalendarDate),
+      }),
+    ),
+    cycle: Recurring,
+  },
   /** Most or all is used up of what a month includes. */
   UsageWarning: { meterId: MeterId, percent: Warning },
   /** The use of a month costs as much as the customer has set as its limit. */
@@ -657,6 +673,7 @@ const mails = {
   ServiceChanged: ["product", "services"],
   PricesChanged: ["product", "services"],
   DiscountChanged: ["product", "services"],
+  CyclesChanged: ["product", "services"],
   UsageWarning: ["product", "services"],
   UsageLimitReached: ["product", "services"],
   CancellationReceived: ["product", "services"],

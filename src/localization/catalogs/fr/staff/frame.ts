@@ -25,6 +25,7 @@ export const frame: StaffTexts["frame"] = {
     proposals: "Prestations payantes proposées supprimées",
     customer: (name: string) => `Nouveau client ${name}`,
     renewal: (service: string, day: string) => `Facture pour ${service}, ${day}`,
+    billing: (day: string) => `Facture du ${day}`,
   },
   related: "Éléments liés",
   areas: {

@@ -24,6 +24,7 @@ export const frame = {
     proposals: "Proposed paid work deleted",
     customer: (name: string) => `New customer ${name}`,
     renewal: (service: string, day: string) => `Invoice for ${service}, ${day}`,
+    billing: (day: string) => `Invoice on ${day}`,
   },
   /** What else belongs to the thing that a page is about. */
   related: "Related",

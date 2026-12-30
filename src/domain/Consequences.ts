@@ -17,8 +17,8 @@ export const Consequence = Schema.TaggedUnion({
   Copies: { count: Schema.Int },
   /** So many files are deleted. */
   Files: { count: Schema.Int },
-  /** So many mails go out. */
-  Mails: { count: Schema.Int },
+  /** So many mails go out. The addresses are there if it is one to a customer. */
+  Mails: { count: Schema.Int, to: Schema.optionalKey(Schema.NonEmptyArray(Email)) },
   /** Nobody has to pay an invoice any more, or only so much less of it. */
   Relief: { invoice: InvoiceName, by: Money, isWhole: Schema.Boolean },
   /**
@@ -46,6 +46,8 @@ export const Consequence = Schema.TaggedUnion({
   Customer: { name: Schema.String, email: Email },
   /** A service is billed from a day on, first with so much. */
   Renewal: { service: ServiceName, day: CalendarDate, of: Money },
+  /** So much is invoiced on a day for all that is changed, before anything else that the invoice has. */
+  Billing: { day: CalendarDate, of: Money },
   /** The next day on which customers are reminded of an invoice, or charged for it. Without a day neither happens. */
   Pursuit: { from: Schema.NullOr(CalendarDate) },
   /** A service is suspended on another day than before if nobody pays. Without a day it goes on. */

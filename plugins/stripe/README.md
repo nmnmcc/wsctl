@@ -11,7 +11,8 @@ through Stripe, and wsctl hears when one fails later. Disputes are answered or g
   and their renewals are then charged automatically.
 - **Publishable key**: beside the secret key in the Stripe Dashboard, beginning with `pk_`. With it, customers pay in
   a form of Stripe on your pages, also right at the checkout; without it, on a page of Stripe.
-- **Secret key**: in the Stripe Dashboard under Developers > API keys, beginning with `sk_` or `rk_`.
+- **Secret key**: in the Stripe Dashboard under Developers > API keys, beginning with `sk_` or `rk_`. A restricted key
+  that can read the payment method configurations lets staff choose which kinds of payment method a customer may leave.
 - **Webhook signing secret**: of the webhook endpoint below, beginning with `whsec_`.
 
 ## At Stripe

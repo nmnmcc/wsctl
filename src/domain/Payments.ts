@@ -26,6 +26,13 @@ import { CurrencyCode, Email, Line, OptionalLine } from "./Text.ts";
 import { TranslatedNotes } from "./Translated.ts";
 import { TransactionKind } from "./Vocabulary.ts";
 
+/**
+ * What a payment provider can keep where it keeps more than one kind: a card, a bank account in the euro area that is
+ * debited through SEPA, or one in the United States that is debited through ACH.
+ */
+export const KeptKind = Schema.Literals(["card", "sepa", "ach"]);
+export type KeptKind = typeof KeptKind.Type;
+
 /** A month, written `YYYY-MM`, such as the last one in which a card is valid. Such texts sort as months follow each other. */
 export const Month = Schema.String.check(Schema.isPattern(/^\d{4}-(0[1-9]|1[0-2])$/, expects("month")));
 export type Month = typeof Month.Type;

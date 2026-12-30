@@ -327,6 +327,7 @@ layer(Post.layer, { buildPerTest: true })("A handover", (test) => {
           Splittable: ({ until }) => `splittable: ${until}`,
           Bill: ({ customer, of }) => `${customer.name}: ${of.amount}`,
           Owed: ({ of }) => `owed again: ${of.amount}`,
+          Billing: ({ day, of }) => `invoice of ${day}: ${of.amount}`,
           Uncharged: ({ on }) => `not charged: ${on}`,
           Credit: ({ to }) => `credit: ${to.amount}`,
           CreditNote: ({ number }) => `credit note: ${number}`,

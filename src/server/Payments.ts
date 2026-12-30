@@ -50,6 +50,7 @@ import {
   type Keepers,
   type Keeping as KeepingView,
   KeepingWishes,
+  type KeptKind,
   type KeptMethod,
   kindOf,
   type KeptOutcome,
@@ -1785,6 +1786,29 @@ const keepersOf = Effect.fnUntraced(function* (byHolder: boolean) {
 /** Those with which the holder has one kept, whoever asks. */
 export const keepersOfHolder = keepersOf(true).pipe(Effect.withSpan("Payments.keepersOfHolder"));
 
+/** The kinds of payment method that each of them keeps for an account now, where it keeps more than one. */
+export const kindsFor = Effect.fn("Payments.kindsFor")(function* (customerId: CustomerId) {
+  const { code, gateways } = yield* inquiry(
+    ofAccount(customerId)(
+      Effect.gen(function* () {
+        const { currency } = yield* Account;
+        return { code: currency.code, gateways: yield* keepersOfHolder };
+      }),
+    ),
+  );
+  return yield* Effect.filterMapEffect(
+    gateways,
+    (gateway) =>
+      Modules.gateway(gateway).pipe(
+        Effect.flatMap(({ kinds }) => (kinds === undefined ? Effect.succeed([]) : kinds(code))),
+        // Without an answer everything can be left that the provider keeps, as without a choice.
+        Effect.orElseSucceed((): ReadonlyArray<KeptKind> => []),
+        Effect.map((kinds) => (kinds.length > 1 ? Result.succeed({ gateway, kinds }) : Result.failVoid)),
+      ),
+    { concurrency: "unbounded" },
+  );
+});
+
 /**
  * What someone on a side can do to the kept payment methods of the account.
  * Staff can remove them in any case, and add only those that the holder
@@ -1834,10 +1858,12 @@ interface Origin {
   /** With which link, if they need not sign in. */
   readonly link?: Redacted.Redacted;
   readonly wishes?: KeepingWishes;
+  /** The kinds of which it is to be one, unless any will do. */
+  readonly kinds?: ReadonlyArray<KeptKind> | null;
 }
 
 /** Who has a payment method kept, as a processor sees them, and where they come back to. */
-const keepingOf = Effect.fnUntraced(function* (gateway: GatewayName, { link, side }: Origin) {
+const keepingOf = Effect.fnUntraced(function* (gateway: GatewayName, { kinds = null, link, side }: Origin) {
   const { currency, customer } = yield* Account;
   const { settings } = yield* Office;
   const { messages } = yield* accountWording;
@@ -1849,6 +1875,7 @@ const keepingOf = Effect.fnUntraced(function* (gateway: GatewayName, { link, sid
     returnUrl: yield* link === undefined ? keptPage(side, customer.id, gateway) : methodReturnPage(link, gateway),
     cancelUrl: yield* link === undefined ? payMethodsPage(side, customer.id) : methodLinkPage(link),
     notifyUrl: yield* notificationsPage(gateway),
+    ...(kinds !== null && { kinds }),
   } satisfies Keeping;
 });
 

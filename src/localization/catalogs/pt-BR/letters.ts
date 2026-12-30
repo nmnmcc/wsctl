@@ -83,6 +83,7 @@ export const letters: LetterWords = {
     ServiceChanged: `Serviço alterado: ${service}`,
     PricesChanged: "Novos preços a partir de {{day}}",
     DiscountChanged: "Novos preços a partir da sua próxima fatura",
+    CyclesChanged: "Novo ciclo de cobrança: {{cycle}}",
     UsageWarning: `{{share}} da quantidade incluída usados: ${service}`,
     UsageLimitReached: `Limite de {{limit}} atingido: ${service}`,
     CancellationReceived: `Cancelamento: ${service}`,

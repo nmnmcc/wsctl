@@ -215,10 +215,23 @@ export const customers: StaffTexts["customers"] = {
       Remove: "Einträge löschen",
     },
     nextDueHint: "Übersprungene Tage werden nicht berechnet",
-    listed: "Vor Gruppenrabatt; leer: Katalogpreis",
     work: "Aktion",
     certain: "Für die ganze Auswahl bestätigen",
     removeHint: "Nur Beendetes ohne offene oder bezahlte Rechnung, samt Zusatzleistungen; nicht rückgängig zu machen",
+    cycles: {
+      starts: "Beginn",
+      startsHint: "Leer: mit dem jeweils nächsten Zeitraum",
+      now: "Bisheriger Preis",
+      next: "Neuer Preis",
+      nowYear: "Bisheriger Preis, 12 Monate",
+      nextYear: "Neuer Preis, 12 Monate",
+      unlisted: "Nicht im Katalog",
+      once: (count: Count) =>
+        plural(count, {
+          one: `${count.text} ausgewählter Dienst wird nicht wiederkehrend abgerechnet`,
+          other: `${count.text} ausgewählte Dienste werden nicht wiederkehrend abgerechnet`,
+        }),
+    },
   },
   access: {
     noPassword: "Kein Passwort",
@@ -425,6 +438,8 @@ export const customers: StaffTexts["customers"] = {
     entry: "Eingabe",
     byLink: "Link senden",
     here: (provider: string) => `Formular von ${provider} hier öffnen`,
+    kind: "Art",
+    kinds: { card: "Karte", sepa: "SEPA-Lastschrift", ach: "US-Bankkonto (ACH)" },
     lasting: "Gültigkeit",
     charged: "Sofort abbuchen",
     first: "Standardzahlungsmittel",

@@ -558,7 +558,13 @@ const assessor: Assessor = {
 const bundledPlayed = Loader.playing(
   Effect.succeed(bundled),
   Effect.map(Effect.all({ panel, processor, registry }), (played) => ({
-    gateway: Record.fromEntries(Array.map(processors, (name) => [name, played.processor])),
+    gateway: {
+      ...Record.fromEntries(Array.map(processors, (name) => [name, played.processor])),
+      stripe: {
+        ...played.processor,
+        kinds: (currency) => Effect.succeed(currency === "EUR" ? ["card", "sepa"] : ["card"]),
+      },
+    },
     authority: { vies: authority, hmrc: authority },
     panel: played.panel,
     registrar: registrarsOf(play(played.registry)),

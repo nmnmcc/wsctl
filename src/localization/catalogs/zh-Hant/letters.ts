@@ -83,6 +83,7 @@ export const letters: LetterWords = {
     ServiceChanged: `服務已變更：${service}`,
     PricesChanged: "{{day}} 起的新價格",
     DiscountChanged: "下一張帳單起的新價格",
+    CyclesChanged: "新的付款週期：{{cycle}}",
     UsageWarning: `已使用包含用量的 {{share}}：${service}`,
     UsageLimitReached: `已達到上限 {{limit}}：${service}`,
     CancellationReceived: `已收到取消申請：${service}`,

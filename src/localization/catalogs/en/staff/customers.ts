@@ -216,10 +216,24 @@ export const customers = {
       Remove: "Delete records",
     },
     nextDueHint: "Skipped days are not invoiced",
-    listed: "Before group discount; empty: catalog price",
     work: "Action",
     certain: "Confirm for the whole selection",
     removeHint: "Only ended ones without open or paid invoices, with their add-ons; cannot be undone",
+    /** Another billing cycle for several services, whose prices stand side by side. */
+    cycles: {
+      starts: "Start",
+      startsHint: "Empty: with the next period of each",
+      now: "Old price",
+      next: "New price",
+      nowYear: "Old price, 12 months",
+      nextYear: "New price, 12 months",
+      unlisted: "Not in the catalog",
+      once: (count: Count) =>
+        plural(count, {
+          one: `${count.text} selected service is not billed in cycles`,
+          other: `${count.text} selected services are not billed in cycles`,
+        }),
+    },
   },
   access: {
     noPassword: "No password",
@@ -430,6 +444,8 @@ export const customers = {
     entry: "Entry",
     byLink: "Send link",
     here: (provider: string) => `Open the form of ${provider} here`,
+    kind: "Type",
+    kinds: { card: "Card", sepa: "SEPA Direct Debit", ach: "Bank account (ACH)" },
     lasting: "Valid for",
     charged: "Charge right away",
     first: "Default payment method",

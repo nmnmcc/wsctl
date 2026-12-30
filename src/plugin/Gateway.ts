@@ -37,6 +37,7 @@ export type {
   Instructions,
   Keeping,
   Kept,
+  KeptKind,
   Means,
   Notification,
   Payable,

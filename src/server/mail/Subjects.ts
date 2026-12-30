@@ -96,6 +96,7 @@ import * as Books from "../Books.ts";
 import { servicesMeant } from "../Conditions.ts";
 import { policyOf } from "../Corrections.ts";
 import * as CustomFields from "../CustomFields.ts";
+import * as CycleChanges from "../CycleChanges.ts";
 import * as DailyHistory from "../DailyHistory.ts";
 import { Database } from "../database/Database.ts";
 import type * as tables from "../database/schema/index.ts";
@@ -134,6 +135,7 @@ import { shared } from "../Support.ts";
 import * as Taxes from "../Taxes.ts";
 import * as WithdrawalRights from "../WithdrawalRights.ts";
 import type { Wording } from "../Wording.ts";
+import type { Reader } from "./AccountReaders.ts";
 import type { Enclosure } from "./Enclosures.ts";
 import {
   type Fact,
@@ -147,7 +149,6 @@ import {
   valuesOf,
 } from "./Facts.ts";
 import { drawn, type Passage, passageOf } from "./Passage.ts";
-import type { Reader } from "./Readers.ts";
 
 export interface Ticket {
   readonly id: typeof tables.tickets.$inferSelect.id;
@@ -1875,6 +1876,39 @@ const abouts = {
           ),
         ];
         return { items: itemsOf(lines, messages), lines, link: href };
+      },
+    };
+  }),
+  CyclesChanged: Effect.fnUntraced(function* ({ before, customerId, cycle }) {
+    const services = yield* CycleChanges.toldOf(customerId, Array.map(before, Struct.get("serviceId")));
+    // All of them have gone to somebody else meanwhile.
+    if (!Array.isReadonlyArrayNonEmpty(services)) return yield* new NotFound();
+    const { whole } = payerFrom(services[0].customer, yield* Taxes.now);
+    const says = yield* saysTaxes;
+    const { href } = yield* Site.servicesPage;
+    return {
+      facts: (wording) => {
+        const { format, messages } = wording;
+        const cycles = messages.vocabulary.cycle;
+        const lines = Array.flatMap(services, (service) =>
+          Array.map(
+            Array.filter(before, ({ serviceId }) => serviceId === service.id),
+            ({ begins, cycle: former, price }) => {
+              const what = itemTaxable(service);
+              return {
+                description: namedFor(wording, wording.translate(itemName(service)), service),
+                amount: messages.mail.anotherCycle({
+                  now: format.money(whole(price, what)),
+                  before: cycles[former],
+                  next: says.whole(wording, whole(service.recurringAmount, what)),
+                  cycle: cycles[cycle],
+                  begins: begins === null ? null : format.day(begins),
+                }),
+              };
+            },
+          ),
+        );
+        return { cycle: cycles[cycle], items: itemsOf(lines, messages), lines, link: href };
       },
     };
   }),
