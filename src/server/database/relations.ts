@@ -579,6 +579,7 @@ export const relations = defineRelations(schema, (r) => ({
     customer: r.one.customers({ from: r.domains.customerId, to: r.customers.id, optional: false }),
     order: r.one.orders({ from: r.domains.orderId, to: r.orders.id }),
     hosting: r.one.services({ from: r.domains.hostingId, to: r.services.id }),
+    including: r.one.services({ from: r.domains.includedIn, to: r.services.id }),
     tld: r.one.tlds({ from: r.domains.extension, to: r.tlds.tld, optional: false }),
     lines: r.many.invoiceItems(),
     notices: r.many.domainNotices(),
@@ -648,6 +649,9 @@ export const relations = defineRelations(schema, (r) => ({
     change: r.one.quoteChanges({ from: r.quotes.id, to: r.quoteChanges.quoteId }),
     order: r.one.quoteOrders({ from: r.quotes.id, to: r.quoteOrders.quoteId }),
     messages: r.many.quoteMessages(),
+  },
+  carts: {
+    customer: r.one.customers({ from: r.carts.customerId, to: r.customers.id, optional: false }),
   },
   stockWaits: {
     product: r.one.products({ from: r.stockWaits.productId, to: r.products.id, optional: false }),

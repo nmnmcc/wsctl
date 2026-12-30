@@ -1,12 +1,14 @@
 /** Mails that go out by themselves: who gets one next, what became of the others, and who answered. */
 import { assert, layer } from "@effect/vitest";
-import { Array, DateTime, Effect, Struct } from "effect";
+import { Array, DateTime, Effect, Result, Schema, String, Struct } from "effect";
 
 import { anyCustomer, anyService } from "#domain/Conditions";
-import type { FollowUpInput, FollowUpPlan, Moment } from "#domain/FollowUps";
+import { FollowUpInput, type FollowUpPlan, type Moment } from "#domain/FollowUps";
 import type { FollowUpId } from "#domain/Ids";
 import { RecordId } from "#domain/Matter";
 import { usualSender } from "#domain/Message";
+import { Line } from "#domain/Text";
+import * as Carts from "#server/Carts";
 import * as FollowUps from "#server/FollowUps";
 import * as Holds from "#server/Holds";
 import * as Incoming from "#server/Incoming";
@@ -100,6 +102,70 @@ layer(Post.layer, { buildPerTest: true })("The plan of a follow-up", (test) => {
       // Each order brings one mail, however long it stays unpaid.
       yield* World.liveThrough("2025-01-19");
       assert.lengthOf(yield* historyOf(id), 1);
+    }),
+  );
+
+  test.effect("reminds of a cart that its owner has left, once, and only whoever wants such mails", () =>
+    Effect.gen(function* () {
+      const plan = yield* World.addProduct({ prices: { monthly: 1000 } });
+      const filling = Effect.fnUntraced(function* (name: string, marketing: "all" | "none" = "all") {
+        const { id: customerId, email } = yield* World.addCustomer(name, { marketing });
+        const { id: ownerId } = yield* World.ownerOf(customerId);
+        const { domain: _, ...product } = World.cartProduct(plan);
+        const fill = (quantity: number) =>
+          World.onAccount(
+            customerId,
+            Carts.keep(ownerId, {
+              items: [
+                {
+                  id: "one",
+                  product: { ...product, domain: null, quantity },
+                  shelf: null,
+                  name: { text: Line.make("Starter"), language: "en" },
+                },
+              ],
+              domains: [Struct.omit(World.cartDomain(`${String.toLowerCase(name)}.com`), ["authCode"])],
+              promotion: null,
+            }),
+          );
+        yield* fill(1);
+        return { customerId, email, fill };
+      });
+      const moment = { _tag: "CartLeft", days: 2 } as const;
+      // A cart is no contract, so that the mail about it is an offer and never a notice.
+      assert.isTrue(Result.isFailure(Schema.decodeResult(Schema.toType(FollowUpInput))(input(moment))));
+      const draft = { en: { subject: "Still interested?", body: "{{greeting}}\n\n{{holdings}}\n\n{{link}}" } };
+      const id = yield* operation(FollowUps.add(input(moment, { draft, kind: "offer" })));
+      const grace = yield* filling("Grace");
+      const alan = yield* filling("Alan");
+      const ada = yield* filling("Ada");
+      yield* filling("Mary", "none");
+      assert.deepStrictEqual(yield* planOf(id), ["2025-01-17 Grace", "2025-01-17 Alan", "2025-01-17 Ada"]);
+
+      yield* World.liveThrough("2025-01-16");
+      // Whoever goes on with it is not reminded yet, and whoever orders not at all.
+      yield* alan.fill(2);
+      yield* World.asCustomer(ada.customerId)(
+        World.order(ada.customerId, {
+          products: [{ ...World.cartProduct(plan), domain: null }],
+          domains: [World.cartDomain("ada.com")],
+        }),
+      );
+      yield* Post.clear;
+      yield* World.liveThrough("2025-01-17");
+      assert.deepStrictEqual(yield* historyOf(id), [["2025-01-17", "Grace", "sent", null]]);
+      const { subject, text } = yield* Post.letterTo(grace.email);
+      assert.strictEqual(subject, "Still interested?");
+      assert.include(text, "Plan 1 and grace.com");
+      assert.include(text, "/checkout?own=yes");
+
+      yield* grace.fill(3);
+      yield* World.liveThrough("2025-01-18");
+      yield* World.liveThrough("2025-01-25");
+      assert.deepStrictEqual(yield* historyOf(id), [
+        ["2025-01-18", "Alan", "sent", null],
+        ["2025-01-17", "Grace", "sent", null],
+      ]);
     }),
   );
 

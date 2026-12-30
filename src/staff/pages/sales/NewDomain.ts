@@ -23,6 +23,7 @@ import { CustomerLink } from "../../Links.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
+import { ListCustomerServices } from "../customers/Records.ts";
 import { GetAssortment } from "./Assortment.ts";
 import { DomainFields } from "./DomainFields.ts";
 import { RecordGroups } from "./RecordGroups.ts";
@@ -49,7 +50,14 @@ export const NewDomain = Html.component({
   model: Schema.Null,
   message: Message,
   reads: { words: Words, texts: Texts, visit: Visit },
-  queries: { assortment: { query: GetAssortment, args: ({ props: { route } }) => ({ params: route.params }) } },
+  queries: {
+    assortment: { query: GetAssortment, args: ({ props: { route } }) => ({ params: route.params }) },
+    services: {
+      query: ListCustomerServices,
+      args: ({ props: { route }, reads: { visit } }) =>
+        visit.may("services") ? { query: { customerId: route.params.id } } : undefined,
+    },
+  },
 })
   .make({
     init: () => null,
@@ -74,6 +82,7 @@ export const NewDomain = Html.component({
               years: 1,
               agreed: noNumber,
               priceGuaranteedUntil: null,
+              includedIn: null,
               firstAmount: 0,
               isInvoiced: false,
               gateway: null,
@@ -94,7 +103,15 @@ export const NewDomain = Html.component({
               texts,
               fields,
               { path: "", value, set: (next) => set({ ...value, ...next }) },
-              { name: Option.getOrNull(Schema.decodeOption(HostName)(value.name)), currency, premium: null },
+              {
+                name: Option.getOrNull(Schema.decodeOption(HostName)(value.name)),
+                currency,
+                premium: null,
+                services: Option.match(AsyncResult.value(h.queries.services), {
+                  onNone: () => [],
+                  onSome: ({ entries }) => entries,
+                }),
+              },
             );
             return fields.sheet(
               ...RecordGroups(
@@ -153,4 +170,4 @@ export const NewDomain = Html.component({
       });
     },
   })
-  .pipe(Component.provide([customerQueries, GetAssortment.layer, EnterDomain.layer]));
+  .pipe(Component.provide([customerQueries, GetAssortment.layer, ListCustomerServices.layer, EnterDomain.layer]));

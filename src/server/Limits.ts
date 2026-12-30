@@ -46,6 +46,9 @@ export const allow = (key: Key, { limit, window }: Limit, tokens = 1) =>
     Effect.asVoid,
   );
 
+/** Gives back a try that was none, as with the right answer. It has to be counted first, since too many get no answer at all. */
+export const giveBack = (key: Key, limit: Limit) => allow(key, limit, -1);
+
 /** How often something may be done for somebody, by each who asks for it and by all of them together. */
 interface Shares {
   readonly each: Limit;

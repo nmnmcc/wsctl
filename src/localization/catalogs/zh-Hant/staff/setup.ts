@@ -1422,7 +1422,7 @@ export const setup: StaffTexts["setup"] = {
     search: "名稱或內文",
     topic: "主題",
     topicHint: "之後無法變更",
-    topics: { Customer: "客戶", Service: "服務", Domain: "網域", Invoice: "帳單", Project: "專案" },
+    topics: { Customer: "客戶", Service: "服務", Domain: "網域", Invoice: "帳單", Project: "專案", Cart: "購物車" },
     hasText: "已填寫",
     incomplete: "未填完",
     text: "內文",

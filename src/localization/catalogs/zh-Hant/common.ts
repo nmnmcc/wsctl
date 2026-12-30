@@ -42,6 +42,7 @@ const shape: Readonly<Record<Shape, string>> = {
   file_extension: "格式：.pdf",
   file_size: "檔案過大",
   file_type: "不接受該檔案類型",
+  needs_consent: "關於購物車的郵件需要收件人同意，因此只能是消息或優惠",
   idn_language: "僅含 a 至 z 以外字元的新網域需要語言",
   host: "格式：example.com",
   host_below: "只能是網域之下的名稱，不能是 @ 或 *",
@@ -191,6 +192,7 @@ export const common: Common = {
   moveUp: "上移",
   moveDown: "下移",
   copy: "複製",
+  copyLink: "複製連結",
   copied: "已複製",
   notCopied: "複製失敗",
   back: "返回",
@@ -263,6 +265,7 @@ export const common: Common = {
     planned: (moment: string): string => `計畫自 ${moment} 起`,
   },
   priceFrom: (price: string, day: string) => `${day} 起 ${price}`,
+  priceOtherwise: (price: string) => `否則 ${price}`,
   priceGuaranteedUntil: "價格保證至",
   /** Which days something is about. */
   spans: {

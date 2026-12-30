@@ -45,6 +45,7 @@ import type {
   TraitId,
   TrialId,
 } from "#domain/Ids";
+import { IncludedDomain } from "#domain/IncludedDomains";
 import type { Quantity, Scheme, UnitPrice } from "#domain/Metering";
 import type { ModuleName, PanelName, RegistrarName } from "#domain/Modules";
 import { PackageLimits } from "#domain/Packages";
@@ -349,6 +350,8 @@ export const products = snakeCase.table(
     taxable: boolean().notNull().default(true),
     /** For how long a private customer can withdraw from a contract about it, if they can. */
     withdrawable: withdrawable().notNull().default("throughout"),
+    /** The domain that comes with it at no extra cost. */
+    includedDomain: json(IncludedDomain),
     status: productStatus().notNull().default("listed"),
     /** The first day on which nobody can order it any more, and what its address in the store leads to from then on. */
     retiresOn: day(),

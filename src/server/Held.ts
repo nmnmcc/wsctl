@@ -8,6 +8,7 @@ import { isLiveDomain, isOpenDomain, isOpenService } from "#domain/Vocabulary";
 
 import { Database } from "./database/Database.ts";
 import { given, inAnyLanguage, matching, searchable } from "./database/Search.ts";
+import { nextPrice, withIncluded } from "./IncludedDomains.ts";
 import * as Reach from "./Reach.ts";
 import { itemTaxable, ofProduct } from "./Reference.ts";
 import * as Services from "./Services.ts";
@@ -85,13 +86,16 @@ export const domains = Effect.fn("Held.domains")(function* (customerId: Customer
       registrar: true,
       registeredOn: true,
       nextDue: true,
+      nextInvoice: true,
       autoRenew: true,
       endedOn: true,
     },
+    extras: withIncluded,
   });
   return Array.map(found, ({ autoRenew, nextDue, registeredOn, status, ...domain }) => ({
     _tag: "Domain" as const,
     ...domain,
+    recurringAmount: nextPrice(domain),
     status,
     isOver: !isOpenDomain(status),
     // Nobody gets a domain back from redemption without saying so, as that costs much more.

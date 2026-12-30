@@ -119,6 +119,7 @@ export const campaigns = {
       Registered: "Days after registration",
       Ordered: "Days after an accepted order",
       Unpaid: "Days after an order that is still unpaid",
+      CartLeft: "Days after a cart was left",
       Renewal: "Days before a renewal",
       Ended: "Days after the end of a service",
     },
@@ -134,6 +135,11 @@ export const campaigns = {
         plural(count, {
           one: `${count.text} day after an unpaid order`,
           other: `${count.text} days after an unpaid order`,
+        }),
+      CartLeft: (count: Count) =>
+        plural(count, {
+          one: `${count.text} day after a cart was left`,
+          other: `${count.text} days after a cart was left`,
         }),
       Renewal: (count: Count) =>
         plural(count, { one: `${count.text} day before a renewal`, other: `${count.text} days before a renewal` }),
