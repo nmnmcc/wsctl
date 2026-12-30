@@ -159,16 +159,18 @@ export const keep = Effect.fn("SecondSteps.keep")(function* (person: Person) {
   if (yield* stay(person)) yield* auditPerson(person, { _tag: "SecondStepsKept" });
 });
 
-/** Does without all second steps of someone who cannot show any of them any more. */
+/** Does without all second steps of someone who cannot show any of them any more. Answers whether they had any. */
 export const removeAll = Effect.fn("SecondSteps.removeAll")(function* (person: Person) {
   const writer = yield* Writer;
   const login = yield* Logins.hold(person);
+  if (!Logins.isTwoStep(login)) return false;
   yield* stay(person);
   yield* Logins.change(login, Logins.withoutTotp);
   yield* writer.delete(passkeys).where(Logins.isOf(passkeys, person));
   yield* writer.delete(recoveryCodes).where(Logins.isOf(recoveryCodes, person));
   yield* auditPerson(person, { _tag: "SecondStepsRemoved" });
   yield* tell(person, "second_steps_removed");
+  return true;
 });
 
 /**
