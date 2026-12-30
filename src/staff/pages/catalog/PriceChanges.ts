@@ -93,6 +93,8 @@ export const PriceChanges = Html.component({
       const { format, translate } = words;
       const { search } = h.props.route;
       const { before, ...filter } = filterOf(search);
+      // One thing at a time is in front of the page.
+      const shown = Struct.omit(search, ["form", "saving"]);
       const add = { label: texts.titles.NewPriceChange, href: StaffRoute.NewPriceChange.href() };
       const products = Option.match(AsyncResult.value(h.queries.choices), {
         onNone: () => [],
@@ -189,7 +191,7 @@ export const PriceChanges = Html.component({
                 more:
                   visit.may("services.change") &&
                   PartLink(h, words, {
-                    href: at({ ...search, form: "guarantee" }),
+                    href: at({ ...shown, form: "guarantee" }),
                     label: words.messages.common.add,
                     of: own.guarantees.title,
                   }),
@@ -211,7 +213,7 @@ export const PriceChanges = Html.component({
                     guaranteed,
                     ({ before: place }) =>
                       at({
-                        ...Struct.omit(search, ["guaranteed"]),
+                        ...Struct.omit(shown, ["guaranteed"]),
                         ...(place === undefined ? {} : { guaranteed: place }),
                       }),
                     { about: own.guarantees.title },

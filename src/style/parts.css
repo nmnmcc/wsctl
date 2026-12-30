@@ -1392,7 +1392,7 @@ div.empty {
   }
   /* The page tells more about this one. */
   & tr[aria-current] {
-    background: var(--key);
+    background: var(--chosen);
   }
   /* It is as high as a line, and so does not make its row higher. */
   & :is(.action, .check-bare, .box-noted, .menu, .switch) {
