@@ -162,12 +162,23 @@ layer(World.layer, { buildPerTest: true })("What is kept about a customer", (tes
       const raise = (description: string, draft: boolean) =>
         World.onAccount(
           id,
-          Invoices.raise({ lines: [{ kind: "manual", description, amount, taxable: false }], due: World.begin, draft }),
+          Invoices.raise({
+            lines: [{ kind: "manual", description, amount, taxable: false, taxClassId: null }],
+            due: World.begin,
+            draft,
+          }),
         );
       yield* raise("Line of an invoice", false);
       yield* raise("Line of a draft", true);
 
-      const line = { details: "", quantity: 1, discount: Rate.zero, taxable: true, unitPrice: amount };
+      const line = {
+        details: "",
+        quantity: 1,
+        discount: Rate.zero,
+        taxable: true,
+        taxClassId: null,
+        unitPrice: amount,
+      };
       const offer = (subject: string) =>
         Quotes.create({
           recipient: { _tag: "Customer", id },
@@ -183,7 +194,13 @@ layer(World.layer, { buildPerTest: true })("What is kept about a customer", (tes
       yield* operation(Effect.flatMap(offer("Offer"), Quotes.send)).pipe(Desk.asAdmin(admin));
       yield* operation(offer("Thought")).pipe(Desk.asAdmin(admin));
 
-      const work = { worth: { _tag: "Fixed", amount }, taxable: false, plan: { _tag: "Held" }, note: "" } as const;
+      const work = {
+        worth: { _tag: "Fixed", amount },
+        taxable: false,
+        taxClassId: null,
+        plan: { _tag: "Held" },
+        note: "",
+      } as const;
       yield* World.onAccount(id, Billables.add({ ...work, description: "Not decided" }));
 
       const product = yield* World.addProduct({ prices: { monthly: 1000 } });

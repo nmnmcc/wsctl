@@ -148,6 +148,7 @@ export const InvoiceForms = Html.component({
                 description: line.description,
                 amount: line.amount,
                 taxable: line.taxable,
+                taxClassId: line.taxClassId,
               })),
             },
           },

@@ -479,7 +479,15 @@ layer(Post.layer, { buildPerTest: true })("Filing", (test) => {
         World.onAccount(
           customerId,
           Invoices.raise({
-            lines: [{ kind: "manual", description: "Work", amount: Amount.Amount.make(1000), taxable: false }],
+            lines: [
+              {
+                kind: "manual",
+                description: "Work",
+                amount: Amount.Amount.make(1000),
+                taxable: false,
+                taxClassId: null,
+              },
+            ],
             due: CalendarDate.make("2025-02-15"),
           }),
         ),

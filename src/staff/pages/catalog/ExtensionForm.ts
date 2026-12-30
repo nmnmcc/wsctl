@@ -16,6 +16,7 @@ import type { CurrencyView } from "#domain/Currencies";
 import type { ExtensionEntry } from "#domain/ExtensionPrices";
 import { type ExtensionEdit, Script, usualPeriods } from "#domain/Extensions";
 import { abilitiesIn, canHave } from "#domain/Modules";
+import type { TaxClassName } from "#domain/TaxClasses";
 import { DomainExtra, ExtensionLabel } from "#domain/Vocabulary";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 import { moduleName } from "#localization/Cells";
@@ -54,6 +55,7 @@ export const ExtensionInputs = <M, Picks extends View.Children<M>[number]>(
     entry,
     picks,
     shown: { currency, group },
+    taxClasses,
   }: {
     readonly currencies: ReadonlyArray<CurrencyView>;
     readonly choices: CatalogChoices;
@@ -63,6 +65,7 @@ export const ExtensionInputs = <M, Picks extends View.Children<M>[number]>(
       readonly currency: CurrencyView;
       readonly group: CatalogChoices["customerGroups"][number] | null;
     };
+    readonly taxClasses: ReadonlyArray<TaxClassName>;
     /** The controls that change this. */
     readonly picks: Picks;
   },
@@ -203,6 +206,12 @@ export const ExtensionInputs = <M, Picks extends View.Children<M>[number]>(
               none: own.noLabel,
               options: labelsOf(words),
             }),
+            Array.isReadonlyArrayNonEmpty(taxClasses) &&
+              fields.optionalSelect<string>(cell("taxClassId"), {
+                label: texts.setup.taxRules.classes.one,
+                none: texts.setup.taxRules.classes.none,
+                options: Array.map(taxClasses, ({ id, name }) => ({ value: id, label: name })),
+              }),
             fields.integer(cell("shortest"), { label: own.shortest, unit: own.characters }),
             fields.integer(cell("longest"), { label: own.longest, unit: own.characters }),
             fields.optionalSelect(

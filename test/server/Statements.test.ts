@@ -25,6 +25,7 @@ const line = (amount: number) => ({
   description: "Work",
   amount: Amount.Amount.make(amount),
   taxable: false,
+  taxClassId: null,
 });
 
 const invoiced = (id: CustomerId, amount: number) =>

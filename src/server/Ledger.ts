@@ -831,7 +831,7 @@ const deliveredFor = (invoice: Invoice): Amount.Amount => {
       pipe(
         Corrections.billedOf(invoice),
         Array.filter(({ correctionId }) => correctionId === id),
-        Array.map((item) => ({ amount: restOf(item), taxable: item.taxable })),
+        Array.map((item) => ({ amount: restOf(item), ...Struct.pick(item, ["taxable", "taxClassId"]) })),
       ),
     ),
   );

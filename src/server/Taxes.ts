@@ -1,11 +1,12 @@
 /** Which taxes someone pays, and what comes off the prices that contain others. */
-import { Array, Effect, Option, pipe, Predicate, Record, Struct } from "effect";
+import { Array, Effect, HashMap, Option, Predicate, Record, Struct } from "effect";
 
 import { Amount } from "#domain/Amount";
-import type { ContactId, CustomerId } from "#domain/Ids";
+import type { ContactId, CustomerId, TaxClassId } from "#domain/Ids";
 import * as Tax from "#domain/Tax";
 import { taxation, type Taxed, type TaxRule } from "#domain/TaxRules";
 import { holds } from "#domain/Terms";
+import { type Extension, extensionOf, type HostName } from "#domain/Text";
 import { catalogs } from "#localization/Catalogs";
 
 import { remembering } from "./database/Changes.ts";
@@ -27,10 +28,56 @@ export const now = Effect.gen(function* () {
   return taxation(yield* rules, settings, reverseCharge);
 });
 
+/** The classes of the extensions whose domains have one. */
+const extensionClasses = remembering<HashMap.HashMap<Extension, TaxClassId>>()(
+  "extensionClasses",
+  Database.use(({ read }) =>
+    read.query.tlds.findMany({ where: { taxClassId: { isNotNull: true } }, columns: { tld: true, taxClassId: true } }),
+  ).pipe(
+    Effect.map((found) =>
+      HashMap.fromIterable(
+        Array.flatMap(found, ({ taxClassId, tld }) => (taxClassId === null ? [] : [[tld, taxClassId] as const])),
+      ),
+    ),
+    Effect.orDie,
+    Effect.withSpan("Taxes.extensionClasses"),
+  ),
+);
+
+/** What domains are taxed as: all or none are taxed, each as its extension is. */
+export const ofExtensions = Effect.gen(function* () {
+  const { settings } = yield* Office;
+  const classes = yield* extensionClasses;
+  return (extension: Extension): Tax.Taxable => ({
+    taxable: settings.taxDomains,
+    taxClassId: Option.getOrNull(HashMap.get(classes, extension)),
+  });
+});
+
+/** The same for domains by their names. */
+export const ofDomains = Effect.map(
+  ofExtensions,
+  (taxedAs) =>
+    (name: HostName): Tax.Taxable =>
+      Option.match(extensionOf(name), {
+        // What is no name below an extension is never sold.
+        onNone: () => ({ taxable: false, taxClassId: null }),
+        onSome: taxedAs,
+      }),
+);
+
 /** The taxes that the prices of domains contain. Nothing if they come on top, or if there are none on domains. */
 export const inDomains = Effect.gen(function* () {
   const { settings } = yield* Office;
   return settings.taxDomains ? (yield* now).contained : null;
+});
+
+/** Those within the prices of one extension. */
+export const inExtensions = Effect.gen(function* () {
+  const contained = yield* inDomains;
+  const taxedAs = yield* ofExtensions;
+  return (extension: Extension): Tax.Within | null =>
+    contained === null ? null : Tax.within(contained, taxedAs(extension).taxClassId);
 });
 
 /** The taxes that someone pays now, those that prices contain without them paying any, and whether they can buy at all. */
@@ -59,19 +106,18 @@ export const ofAccount = Effect.fn("Taxes.ofAccount")(function* (customer: Payer
   return yield* of(yield* taxedOf(customer));
 });
 
-/** The customers who do not pay the taxes that prices contain, and the share of such a price that they pay. */
+/** The customers who do not pay the taxes that the prices of a class contain, and the share of such a price that they pay. */
 export interface Relieved {
+  readonly taxClassId: TaxClassId | null;
   readonly customers: ReadonlyArray<CustomerId>;
   readonly share: number;
 }
 
-export const nobody: Relieved = { customers: [], share: 1 };
-
-/** Everybody to whom that applies now. */
+/** Everybody to whom that applies now, for what is of no class before each class that has other taxes for anybody. */
 export const relieved = Effect.gen(function* () {
   const { read } = yield* Database;
-  const { contained, policyFor } = yield* now;
-  if (Predicate.isNull(contained)) return nobody;
+  const { contained, policyFor, reliefFor } = yield* now;
+  if (Predicate.isNull(contained)) return [];
   const customers = yield* read.query.customers.findMany({
     columns: { id: true, address: true, taxExempt: true, taxId: true, confirmedTaxId: true, payerId: true },
     with: { group: { columns: { taxExempt: true } } },
@@ -88,13 +134,16 @@ export const relieved = Effect.gen(function* () {
     );
     return { ...customer, address, taxId, taxExempt: holds("taxExempt", customer, group) };
   };
+  const reliefs = Array.map(customers, (customer) => ({
+    id: customer.id,
+    relief: reliefFor(policyFor(paying(customer))),
+  }));
   const much = Amount.make(1_000_000_000);
-  return {
-    customers: pipe(
-      customers,
-      Array.filter((customer) => Tax.isFree(policyFor(paying(customer)))),
-      Array.map(Struct.get("id")),
+  return Array.map([null, ...Array.map(contained.classes, Struct.get("id"))], (taxClassId): Relieved => ({
+    taxClassId,
+    customers: Array.flatMap(reliefs, ({ id, relief }) =>
+      relief === null || Tax.areFree(Tax.levelsOf(relief, taxClassId)) ? [] : [id],
     ),
-    share: Tax.net(contained, much) / much,
-  } satisfies Relieved;
+    share: Tax.net(Tax.within(contained, taxClassId), much) / much,
+  }));
 }).pipe(Effect.withSpan("Taxes.relieved"));

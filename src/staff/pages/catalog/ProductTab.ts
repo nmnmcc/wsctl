@@ -89,7 +89,7 @@ export const ProductTab = Html.component({
                           route._tag === "ProductPrices" &&
                             values.payment._tag !== "Free" &&
                             ProductCharges(h, { props: { id, search: route.search } }),
-                          h.reads.visit.pricesFollowRates,
+                          h.reads.visit,
                         ),
                       ),
                       Match.when("ProductMatch", () =>

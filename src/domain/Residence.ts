@@ -22,7 +22,7 @@ const Month = Schema.Struct({
 });
 
 export const Taxing = Schema.Struct({
-  /** None, one or two. One of nothing at all is there if it has a name, such as that the buyer owes it. */
+  /** All that somebody there pays on anything. One of nothing at all is there if it has a name, such as that the buyer owes it. */
   levels: Schema.Array(Level),
   /** Nothing for somebody who may not see what the account pays. */
   month: Schema.NullOr(Month),

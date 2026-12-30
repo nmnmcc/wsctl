@@ -34,6 +34,7 @@ export const rule: Messages["rule"] = {
   promotions_dates: "優惠的結束日期早於開始日期",
   tax_rules_area_needs_country: "州、省或縣市未指定國家或地區",
   tax_rules_region_taken: "該地區和級別已有稅務規則",
+  tax_classes_name_taken: "已有同名的稅務類別",
   servers_username: "缺少使用者名稱",
   tlds_pkey: "網域後綴已在清單中",
   blocks_domain_taken: "網域已在清單中",

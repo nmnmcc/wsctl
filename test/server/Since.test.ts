@@ -62,7 +62,9 @@ layer(World.layer, { buildPerTest: true })("What has changed since a moment", (t
       });
 
       const later = yield* moment;
-      const lines = [{ kind: "manual", description: "Work", amount: Amount.make(500), taxable: false }] as const;
+      const lines = [
+        { kind: "manual", description: "Work", amount: Amount.make(500), taxable: false, taxClassId: null },
+      ] as const;
       const invoice = yield* World.onAccount(kim.id, Invoices.raise({ lines, due: World.begin }));
       const written = yield* moment;
       yield* World.pay(invoice, "work");

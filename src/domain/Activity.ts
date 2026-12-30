@@ -181,6 +181,7 @@ export const RecordKind = Schema.Literals([
   "staffNote",
   "store",
   "taskList",
+  "taxClass",
   "taxRule",
   "taxReturn",
   "template",

@@ -174,7 +174,7 @@ export const counts = Effect.fn("Transitions.counts")(function* (filter: Transit
   );
 });
 
-const ofPlan = { columns: { ...ofProduct.columns, taxable: true } } as const;
+const ofPlan = { columns: { ...ofProduct.columns, taxable: true, taxClassId: true } } as const;
 
 const changesWith = Effect.fnUntraced(function* (ids: ReadonlyArray<TransitionId>) {
   const { read } = yield* Database;

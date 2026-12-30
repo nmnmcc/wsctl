@@ -5,12 +5,15 @@ import * as Amount from "#domain/Amount";
 import type { CalendarDate } from "#domain/CalendarDate";
 import type { CorrectionView } from "#domain/Corrections";
 import type { Printed } from "#domain/CustomFields";
+import { india } from "#domain/IndianTax";
 import type { InvoiceView, JointPaymentView } from "#domain/Invoices";
 import type { Currency } from "#domain/Money";
+import type { Party } from "#domain/Party";
 import type { PaymentView } from "#domain/Payments";
 import type { Named } from "#domain/Purchases";
 import type { QuoteView } from "#domain/Quotes";
-import type { Shares } from "#domain/Tax";
+import type { Rate } from "#domain/Rate";
+import type { Shares, Taxable } from "#domain/Tax";
 
 import { counted, during, named } from "./Counted.ts";
 import type { Messages } from "./Messages.ts";
@@ -20,18 +23,35 @@ import type { Words } from "./Words.ts";
 
 type Wording = Pick<Words<Pick<Messages, "document" | "vocabulary">>, "format" | "messages">;
 
-interface Shown {
+interface Shown extends Taxable {
   readonly description: string;
+  /** The code that authorities have for what it sells. Empty if there is none. */
+  readonly code: string;
   readonly fields: ReadonlyArray<Printed>;
   readonly amount: Amount.Amount;
-  readonly taxable: boolean;
 }
 
-/** What a line says of what is billed: its description, and below it the custom fields that are printed. */
-export const linesOf = (
-  { description, fields }: Pick<Shown, "description" | "fields">,
+type Seller = Pick<Party, "country">;
+
+/** What a line says below what it bills: the code of that, by the name that it has where the seller is, and custom fields. */
+export const belowLine = (
+  { code, fields }: Pick<Shown, "code" | "fields">,
+  { country }: Seller,
   wording: Words<Pick<Messages, "document">>,
-): string => Array.join([description, ...printedLines(wording, fields)], "\n");
+): ReadonlyArray<string> => {
+  const { document } = wording.messages;
+  return [
+    ...(code === "" ? [] : [document.field(country === india ? "HSN/SAC" : document.code, code)]),
+    ...printedLines(wording, fields),
+  ];
+};
+
+/** What a line says of what is billed: its description, and what is written below it. */
+export const linesOf = (
+  line: Pick<Shown, "code" | "description" | "fields">,
+  seller: Seller,
+  wording: Words<Pick<Messages, "document">>,
+): string => Array.join([line.description, ...belowLine(line, seller, wording)], "\n");
 
 /** What a line of a quote says below its name: what was written there, and what it costs from the second period on. */
 export const detailsOf = (
@@ -48,18 +68,19 @@ export const detailsOf = (
 interface Grouping {
   /** Whether lines that are alike are told as one. */
   readonly groupsLines: boolean;
+  readonly seller: Seller;
 }
 
 /** The lines of an invoice, each with how many of its kind there are, which is one if all are told by themselves. */
 const grouped = <L extends Shown>(
-  { groupsLines }: Grouping,
+  { groupsLines, seller }: Grouping,
   lines: ReadonlyArray<L>,
   wording: Words<Pick<Messages, "document">>,
 ): ReadonlyArray<{ readonly line: L; readonly times: number }> =>
   groupsLines
     ? pipe(
         lines,
-        Array.groupBy((line) => `${line.amount} ${line.taxable} ${linesOf(line, wording)}`),
+        Array.groupBy((line) => `${line.amount} ${line.taxable} ${line.taxClassId} ${linesOf(line, seller, wording)}`),
         Record.values,
         Array.map((alike) => ({ line: alike[0], times: alike.length })),
       )
@@ -84,6 +105,8 @@ export const shown = <L extends Shown>(
 interface Billed extends Shown {
   /** What the service was that it bills. */
   readonly about: Named | null;
+  /** The rate of all taxes on it, if the lines have different ones. */
+  readonly taxRate: Rate | null;
   readonly periodStart: CalendarDate | null;
   readonly periodEnd: CalendarDate | null;
 }
@@ -95,7 +118,7 @@ export const itemized = (
   wording: Words<Pick<Messages, "document" | "invoice">>,
 ) =>
   Array.map(grouped(grouping, lines, wording), ({ line, times }) => {
-    const { about, description, fields, periodEnd, periodStart } = line;
+    const { about, description, periodEnd, periodStart, taxRate } = line;
     const { format, translate } = wording;
     const period = periodStart === null || periodEnd === null ? undefined : { start: periodStart, end: periodEnd };
     const time = period === undefined ? "" : format.period(period);
@@ -110,18 +133,19 @@ export const itemized = (
     return {
       what:
         service === null
-          ? linesOf(line, wording)
+          ? linesOf(line, grouping.seller, wording)
           : Array.join(
               [
                 translate(service.product),
                 ...(service.domain === null ? [] : [format.host(service.domain)]),
                 ...details,
-                ...printedLines(wording, fields),
+                ...belowLine(line, grouping.seller, wording),
               ],
               "\n",
             ),
       period: service === null && String.includes(time)(title) ? "" : time,
       quantity,
+      taxRate,
       /** There is none if the amount cannot be divided. */
       unitPrice: amount % quantity === 0 ? Amount.Amount.make(amount / quantity) : null,
       amount,

@@ -32,11 +32,12 @@ import { OpenLink } from "./PaymentLinks.ts";
 import { FailureCause, KeptMethod, PaidBy, PaymentView, Receivers, StaffPaymentView, WaysToPay } from "./Payments.ts";
 import { Purchase, Purchases } from "./Purchases.ts";
 import { Pursuit } from "./Pursuit.ts";
+import { Rate } from "./Rate.ts";
 import { CustomerName, InvoiceName, OrderName } from "./Reference.ts";
 import { Renewing } from "./Renewals.ts";
 import { ofLate } from "./Since.ts";
 import { TicketNumber } from "./Support.ts";
-import { Charged, Shares } from "./Tax.ts";
+import { Charged, Shares, Taxable } from "./Tax.ts";
 import { CurrencyCode, Description, HostName, Notes, OptionalLine } from "./Text.ts";
 import { InvoiceItemKind, InvoiceStatus, Standing } from "./Vocabulary.ts";
 import { WhoseWork } from "./WhoseWork.ts";
@@ -112,6 +113,10 @@ export const InvoiceLine = Schema.Struct({
   description: Schema.String,
   amount: Amount,
   taxable: Schema.Boolean,
+  /** The rate of all taxes on it, if the lines of the invoice have different ones. */
+  taxRate: Schema.NullOr(Rate),
+  /** The code that authorities have for what it sells, as it was when the invoice was issued. Empty if there is none. */
+  code: Schema.String,
   /** The time that it pays for. */
   period: Schema.NullOr(Period),
   /** How the amount comes about if that is not the price of one cycle. They add up to it. */
@@ -147,6 +152,8 @@ export const InvoiceView = Schema.Struct({
   /** Who issued it and who pays it, as they were when it was issued. */
   seller: Party,
   buyer: Party,
+  /** The state in which it counts as supplied, with its number, as a tax invoice of India names it. Empty anywhere else. */
+  supplyPlace: Schema.String,
   /** The custom fields of the customer that are printed on it, as they were when it was issued. */
   fields: Schema.Array(Printed),
   lines: Schema.Array(InvoiceLine),
@@ -312,6 +319,7 @@ export const StaffInvoiceView = Schema.Struct({
       /** The debit note that added it. The others are on the invoice itself. */
       correctionId: Schema.NullOr(CorrectionId),
       kind: InvoiceItemKind,
+      taxClassId: Taxable.fields.taxClassId,
       standing: Standing,
       /** How much of it credit notes took back. */
       credited: Amount,
@@ -473,7 +481,7 @@ export const InvoiceSums = Schema.Struct({
 });
 export type InvoiceSums = typeof InvoiceSums.Type;
 
-const WrittenLine = Schema.Struct({ description: Description, amount: Amount, taxable: Schema.Boolean });
+const WrittenLine = Schema.Struct({ description: Description, amount: Amount, ...Taxable.fields });
 
 const linesOf = <S extends Schema.Constraint>(line: S) =>
   Schema.Array(line).check(Schema.isMinLength(1), Schema.isMaxLength(200));

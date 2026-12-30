@@ -719,7 +719,7 @@ Nothing is invoiced for a service whose end was asked for, and nothing for an ac
 
 With **Charge taxes** on, wsctl looks for the [tax rules](first-steps.md#2-taxes) that fit the address of the customer.
 There are two levels, for countries where two taxes are due. On each level the most specific rule counts: one for the
-area before one for the country before one for everywhere. As long as the address of a customer is not known, they count
+[tax class](#tax-classes) before one for everything, and then one for the area before one for the country before one for everywhere. As long as the address of a customer is not known, they count
 as someone at the address of your company.
 
 So do visitors until they choose a country, which they can beside the list of products, a product and a search for domains.
@@ -757,6 +757,42 @@ the taxes. Staff read what was agreed.
 Customers read in **Profile** which taxes they pay. Before they save another country, area or tax ID there, they see the
 taxes and what they pay each month with them, as it is and as it will be, and on which day the first invoice says so.
 Invoices that are issued stay as they are.
+
+### Tax classes
+
+Where not everything has the same rate, or where an authority wants to read what kind of thing you sell, make a
+**tax class** in **Settings → Taxes**: a name for your staff, and its **Classification code**, if there is one. Then
+choose the class where the box **Taxable** is: in the payment settings of a product, an add-on or a domain extension,
+for several extensions at once, for a billable item, and for a line that staff write on an invoice or a quote. What has
+no class is taxed as everything else.
+
+- A tax rule can be for one class. It comes before every rule for everything, wherever that one applies: a rule for
+  books everywhere also counts in a country with a rule of its own. So one state can tax hosting and another not, or a
+  country have a reduced rate. What has a class for which no rule is, only has the code.
+- An invoice, a quote or a credit note with several rates has the rate beside each line, and below them the sum of each
+  tax with the amount that it is charged on. The same tax at the same rate stands there once, whatever classes it is
+  for.
+- The code stands below each line of the invoice, and in its [e-invoice](#e-invoices). In India it is the **HSN/SAC**,
+  such as 998315 for hosting. It is fixed when the invoice is issued.
+- Prices that include taxes include those of the class, so what is left for a customer who pays none depends on it.
+- The [books](operating.md#books-for-your-accountant) have what was sold at each rate on the account for that rate.
+- A class stays as long as anything is of it. Deleting it takes its rules with it. Invoices keep their taxes and codes.
+
+### Goods and services tax of India
+
+India has one tax that goes to two places. For a rule for all of India, choose **GST, divided by state** and enter the
+whole rate, such as 18 %. wsctl does the rest by the state in the address of your company and the one of the customer:
+
+- Within a state, half is charged as CGST and half as SGST. In Andaman and Nicobar, Chandigarh, Dadra and Nagar Haveli
+  and Daman and Diu, Ladakh and Lakshadweep it is UTGST.
+- From one state to another, all of it is IGST. So it is if your company is outside of India.
+- Customers abroad pay none, unless a rule says so. A rule for everywhere with a rate of 0 % puts the words on the
+  invoice that an export needs, such as “Supply meant for export under letter of undertaking without payment of
+  integrated tax”.
+
+With a **Tax ID**, which is your GSTIN, in the details of your company, invoices and credit notes also say the place of
+supply, as the state with its number, such as Karnataka (29), and whether the buyer owes the tax. An invoice number of
+India has at most 16 characters: mind that when you choose [how numbers look](#numbers).
 
 ### Rates of the European Union
 
@@ -2047,6 +2083,9 @@ An e-invoice is described once when its document is issued, from the same lines,
 with it, so that both say the same to the cent and the file never changes. Staff download it at the invoice, as
 **XML (UBL)** and as **XML (CII)**, for the invoice and each of its credit and debit notes. Customers download it there
 too, unless their account receives PDF only.
+
+The code of a [tax class](#tax-classes) is in the lines of the e-invoice, with the name of the list that it is from: eight digits are
+from the Combined Nomenclature, four or six from the Harmonised System, and everything else, such as a CPA or a SAC, from a list for statistics.
 
 [Custom fields that are printed](#custom-fields-on-invoices) are in the e-invoice too: those of the customer below the
 notes, as the standard has no place of its own for them, and those of a service as attributes of what its line bills.

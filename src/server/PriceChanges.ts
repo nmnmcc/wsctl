@@ -1086,7 +1086,7 @@ export const entries = Effect.fn("PriceChanges.entries")(function* (
 /** A service with what else a mail says of its price. */
 const ofTold = {
   columns: { ...ofService.columns, cycle: true, quantity: true },
-  with: { product: { columns: { ...ofProduct.columns, taxable: true } } },
+  with: { product: { columns: { ...ofProduct.columns, taxable: true, taxClassId: true } } },
 } as const;
 
 /** What a customer is told of a change, as long as it is planned: the services and domains that get another price. */

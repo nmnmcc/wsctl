@@ -7,7 +7,7 @@ import * as CalendarDate from "./CalendarDate.ts";
 import { TicketFeeId } from "./Ids.ts";
 import { Currency, Money } from "./Money.ts";
 import { QuoteLine } from "./Quotes.ts";
-import { Charged } from "./Tax.ts";
+import { Charged, Taxable } from "./Tax.ts";
 import { Line, Notes } from "./Text.ts";
 import { Invoicing } from "./Vocabulary.ts";
 
@@ -33,7 +33,7 @@ export const TicketBill = Schema.Struct({
     /** Hours become a project, on which no more is billed than they come to. */
     Hours: FeeTerms.cases.Hours.fields,
   }),
-  taxable: Schema.Boolean,
+  ...Taxable.fields,
   /** What the customer gets a mail about, and can accept for 14 days. Without it they are not asked. */
   offer: Schema.NullOr(
     Schema.Struct({

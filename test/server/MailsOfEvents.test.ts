@@ -41,7 +41,7 @@ const lastNotice = Effect.gen(function* () {
 
 /** Has a quote accepted by its customer. */
 const accepted = Effect.fnUntraced(function* (customerId: CustomerId, deposit: QuoteInput["deposit"]) {
-  const line = { details: "", quantity: 1, discount: Rate.zero, taxable: true };
+  const line = { details: "", quantity: 1, discount: Rate.zero, taxable: true, taxClassId: null };
   const id = yield* operation(
     Quotes.create({
       recipient: { _tag: "Customer", id: customerId },

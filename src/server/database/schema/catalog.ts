@@ -38,6 +38,7 @@ import type {
   ProductId,
   PromotionId,
   ServerId,
+  TaxClassId,
   TaxRuleId,
   TldFeeId,
   TldPriceId,
@@ -348,6 +349,10 @@ export const products = snakeCase.table(
     /** The day on which there will be more of it, once it is sold out. */
     arrivesOn: day(),
     taxable: boolean().notNull().default(true),
+    /** What it is taxed as, if not as everything else. */
+    taxClassId: uuid()
+      .$type<TaxClassId>()
+      .references(() => taxClasses.id),
     /** For how long a private customer can withdraw from a contract about it, if they can. */
     withdrawable: withdrawable().notNull().default("throughout"),
     /** The domain that comes with it at no extra cost. */
@@ -795,6 +800,10 @@ export const tlds = snakeCase.table(
     /** Which name servers its domains get, if not those of the settings. */
     nameservers: json(Schema.Array(HostName)).notNull().default([]),
     label: extensionLabel(),
+    /** What its domains are taxed as, if not as everything else. */
+    taxClassId: uuid()
+      .$type<TaxClassId>()
+      .references(() => taxClasses.id),
     /** What a year costs the operator, as long as no registrar says so. */
     cost: ownAmount(),
     /** How its prices are made from what it costs. Without a rule they are set by hand. */
@@ -1023,6 +1032,17 @@ export const promotionGroups = snakeCase.table(
   (t) => [primaryKey({ columns: [t.promotionId, t.groupId] })],
 );
 
+/** What is taxed alike, by the code that authorities know it by. It stays as long as anything is of it. */
+export const taxClasses = snakeCase.table(
+  "tax_classes",
+  {
+    id: id<TaxClassId>(),
+    name: text().notNull(),
+    code: text().notNull().default(""),
+  },
+  (t) => [uniqueIndex("tax_classes_name_taken").on(sql`lower(${t.name})`)],
+);
+
 /** A tax of a region. Without a country or an area it is for any. */
 export const taxRules = snakeCase.table(
   "tax_rules",
@@ -1030,16 +1050,23 @@ export const taxRules = snakeCase.table(
     id: id<TaxRuleId>(),
     level: integer().$type<TaxLevel>().notNull(),
     name: json(TranslatedLine).notNull(),
+    /** What it is for, if not for everything. */
+    taxClassId: uuid()
+      .$type<TaxClassId>()
+      .references(() => taxClasses.id, { onDelete: "cascade" }),
     country: text().$type<KnownCountry>(),
     /** The area of an address, by its code where its country has a list of them. */
     area: text().$type<KnownArea>(),
     rate: bigint({ mode: "number" }).$type<Rate>().notNull(),
     /** The member state of the European Union whose published rate it has. Without one, somebody has entered the rate. */
     follows: text().$type<CountryCode>(),
+    /** Whether it is the tax of India, which goes to the union, a state or both by where the buyer is. */
+    divided: boolean().notNull().default(false),
   },
   (t) => [
     uniqueIndex("tax_rules_region_taken").on(
       t.level,
+      sql`coalesce(${t.taxClassId}::text, '')`,
       sql`coalesce(${t.country}, '')`,
       sql`lower(coalesce(${t.area}, ''))`,
     ),
@@ -1047,6 +1074,10 @@ export const taxRules = snakeCase.table(
     check("tax_rules_rate", sql`${t.rate} >= 0`),
     check("tax_rules_area_needs_country", sql`${t.area} is null or ${t.country} is not null`),
     check("tax_rules_follows_state", sql`${t.follows} is null or ${t.area} is null`),
+    check(
+      "tax_rules_divided",
+      sql`not ${t.divided} or (${t.country} is not null and ${t.country} = 'IN' and ${t.area} is null and ${t.level} = 1 and ${t.follows} is null)`,
+    ),
   ],
 );
 

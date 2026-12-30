@@ -92,6 +92,7 @@ const fill = Effect.fnUntraced(function* (
     TicketBills.bill(ticket.id, {
       description: `Work of ${name}`,
       taxable: true,
+      taxClassId: null,
       offer: null,
       terms: { _tag: "Fixed", unitPrice: Price.make(100), quantity: 1, invoicing: "next" },
     }),
@@ -100,6 +101,7 @@ const fill = Effect.fnUntraced(function* (
     TicketBills.bill(ticket.id, {
       description: `Offer of ${name}`,
       taxable: true,
+      taxClassId: null,
       offer: { details: "All of it", dueOn: null },
       terms: { _tag: "Fixed", unitPrice: Price.make(100), quantity: 1, invoicing: "next" },
     }),
@@ -115,7 +117,7 @@ const fill = Effect.fnUntraced(function* (
   const { id: invoice } = yield* World.onAccount(
     id,
     Invoices.raise({
-      lines: [{ kind: "manual", description: name, amount: Amount.make(1000), taxable: false }],
+      lines: [{ kind: "manual", description: name, amount: Amount.make(1000), taxable: false, taxClassId: null }],
       due: CalendarDate.make("2025-02-15"),
     }),
   );

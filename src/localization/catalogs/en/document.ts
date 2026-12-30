@@ -60,6 +60,8 @@ export const document: Messages["document"] = {
   others: (count) => `${count.text} more`,
   valueAddedTax: "VAT",
   anyTax: "Tax",
+  code: "Code",
+  supplyPlace: "Place of supply",
   past: "This is a copy of an invoice issued by our earlier system.",
   pastLine: "As stated on the invoice from our earlier system",
   reverseCharge: "Reverse charge",

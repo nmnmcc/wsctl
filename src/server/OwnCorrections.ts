@@ -24,6 +24,7 @@ import type { NoteCreditChange } from "#domain/Credit";
 import type { CorrectionId } from "#domain/Ids";
 import { oneMore, pageOf } from "#domain/Page";
 import type { Cell } from "#domain/Reports";
+import * as Tax from "#domain/Tax";
 import type { CorrectionKind } from "#domain/Vocabulary";
 import { correctionKindName, destinationName } from "#localization/Cells";
 import { shown } from "#localization/Sums";
@@ -309,17 +310,16 @@ export const view = Effect.fn("OwnCorrections.view")(function* (id: CorrectionId
   );
   const wording = wordingFor({ language: invoice.language, region: invoice.buyer.country, timeZone: null }, settings);
   const lines = [
-    ...Array.map(added, Struct.pick(["amount", "description", "fields", "taxable"])),
+    ...Array.map(added, Struct.pick(["amount", "code", "description", "fields", "taxable", "taxClassId"])),
     ...Array.map(credited, ({ amount, item }) => ({
       amount,
-      ...Struct.pick(item, ["description", "fields", "taxable"]),
+      ...Struct.pick(item, ["code", "description", "fields", "taxable", "taxClassId"]),
     })),
   ];
   const earlier = Array.takeWhile(invoice.corrections, (other) => other.id !== id);
   const was = corrected(invoice, earlier);
   const now = corrected(was, [note]);
-  const { tax1, tax2 } = Corrections.policyOf(invoice);
-  const change = (part: keyof typeof was) => ({ was: was[part], now: now[part] });
+  const change = (part: "subtotal" | "total") => ({ was: was[part], now: now[part] });
   const held = Array.filter(note.granted, ({ refund }) => refund !== null && refund.outcome === null);
   return {
     ...Struct.pick(note, ["id", "kind", "number", "issuedOn", "reason"]),
@@ -331,13 +331,10 @@ export const view = Effect.fn("OwnCorrections.view")(function* (id: CorrectionId
       amount: Corrections.changeOf(note.kind, amount),
     })),
     subtotal: change("subtotal"),
-    taxes: Array.filter(
-      [
-        { name: wording.translate(tax1.name), rate: tax1.rate, ...change("tax1") },
-        { name: wording.translate(tax2.name), rate: tax2.rate, ...change("tax2") },
-      ],
-      ({ name }) => name !== "",
-    ),
+    taxes: Array.map(Tax.changes(was.charges, now.charges), ({ name, ...tax }) => ({
+      ...tax,
+      name: wording.translate(name),
+    })),
     total: change("total"),
     ...Struct.pick(invoice, ["seller", "buyer"]),
     einvoice: electronic?.format ?? null,

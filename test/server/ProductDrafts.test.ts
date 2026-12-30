@@ -58,7 +58,14 @@ layer(World.layer, { buildPerTest: true })("Changes of a product", (test) => {
     Effect.gen(function* () {
       const id = yield* World.addProduct({ prices: { monthly: 1000 } });
       const before = yield* viewed(id);
-      yield* operation(Products.draft(id, { name: { en: "Large" }, payment: monthly(1200), taxable: before.taxable }));
+      yield* operation(
+        Products.draft(id, {
+          name: { en: "Large" },
+          payment: monthly(1200),
+          taxable: before.taxable,
+          taxClassId: null,
+        }),
+      );
       assert.deepStrictEqual(yield* viewed(id), before);
       assert.sameMembers(yield* waiting(id), ["name", "payment"]);
 
@@ -85,13 +92,13 @@ layer(World.layer, { buildPerTest: true })("Changes of a product", (test) => {
       );
       assert.isEmpty(yield* waiting(id));
 
-      yield* operation(Products.draft(id, { name: { en: "Large" }, taxable: false }));
+      yield* operation(Products.draft(id, { name: { en: "Large" }, taxable: false, taxClassId: null }));
       yield* operation(Products.draft(id, { name: now.name }));
       assert.deepStrictEqual(yield* waiting(id), ["taxable"]);
-      yield* operation(Products.edit(id, { ...now, taxable: false }));
+      yield* operation(Products.edit(id, { ...now, taxable: false, taxClassId: null }));
       assert.isEmpty(yield* waiting(id));
 
-      yield* operation(Products.draft(id, { name: { en: "Large" }, taxable: true }));
+      yield* operation(Products.draft(id, { name: { en: "Large" }, taxable: true, taxClassId: null }));
       yield* operation(ProductDrafts.undo(id, "name"));
       assert.deepStrictEqual(yield* waiting(id), ["taxable"]);
       yield* operation(ProductDrafts.undo(id, null));
@@ -116,7 +123,9 @@ layer(World.layer, { buildPerTest: true })("Changes of a product with a time", (
     Effect.gen(function* () {
       const id = yield* World.addProduct({ prices: { monthly: 1000 } });
       const ada = yield* addAdmin("Ada");
-      yield* operation(Products.draft(id, { name: { en: "Large" }, taxable: false, quantities: "several" }));
+      yield* operation(
+        Products.draft(id, { name: { en: "Large" }, taxable: false, taxClassId: null, quantities: "several" }),
+      );
       yield* schedule(id, "name", "taxable").pipe(asAdmin(ada));
       assert.deepStrictEqual(yield* times(id), { name: soon, taxable: soon, quantities: null });
 
@@ -128,7 +137,7 @@ layer(World.layer, { buildPerTest: true })("Changes of a product with a time", (
       yield* Products.orderPublications;
       assert.deepStrictEqual(yield* World.waiting, ["publish"]);
       yield* World.work;
-      World.isWith(yield* viewed(id), { name: { en: "Large" }, taxable: false, quantities: "one" });
+      World.isWith(yield* viewed(id), { name: { en: "Large" }, taxable: false, taxClassId: null, quantities: "one" });
       assert.deepStrictEqual(yield* times(id), { quantities: null });
       const [version] = yield* inquiry(ProductVersions.list(id));
       World.isWith(version, { admin: "Ada", parts: ["name", "taxable"] });
@@ -138,7 +147,9 @@ layer(World.layer, { buildPerTest: true })("Changes of a product with a time", (
   test.effect("lose it once somebody changes them again, or takes it back", () =>
     Effect.gen(function* () {
       const id = yield* World.addProduct({ prices: { monthly: 1000 } });
-      yield* operation(Products.draft(id, { name: { en: "Large" }, taxable: false, quantities: "several" }));
+      yield* operation(
+        Products.draft(id, { name: { en: "Large" }, taxable: false, taxClassId: null, quantities: "several" }),
+      );
       yield* schedule(id, "name", "taxable", "quantities");
       yield* operation(Products.postpone(id, "taxable"));
       yield* operation(Products.draft(id, { name: { en: "Huge" }, quantities: "several" }));
@@ -162,7 +173,7 @@ layer(World.layer, { buildPerTest: true })("Changes of a product with a time", (
         const id = yield* World.addProduct({ prices: { monthly: 1000 } });
         yield* addAdmin("Ada");
         const [ben, cleo] = [yield* addAdmin("Ben"), yield* addAdmin("Cleo")];
-        yield* operation(Products.draft(id, { name: { en: "Large" }, taxable: false }));
+        yield* operation(Products.draft(id, { name: { en: "Large" }, taxable: false, taxClassId: null }));
         yield* schedule(id, "name").pipe(asAdmin(ben));
         yield* schedule(id, "taxable").pipe(asAdmin(cleo));
         yield* operation(Staff.endSessions(ben, null));

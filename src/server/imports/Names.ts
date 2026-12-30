@@ -216,6 +216,7 @@ export const extensions = Effect.fn("Names.extensions")(function* (catalog: Cata
               acceptanceRequired: false,
               label: record.label ?? null,
               categories: [],
+              taxClassId: null,
               graceDays: record.graceDays ?? null,
               redemptionDays: record.redemptionDays ?? null,
               renewDaysBefore: null,

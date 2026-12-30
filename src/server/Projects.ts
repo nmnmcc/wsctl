@@ -340,7 +340,7 @@ const billPrice = Effect.fnUntraced(function* (project: Project) {
   yield* Effect.gen(function* () {
     const writer = yield* Writer;
     const [made] = yield* Renewals.charge(
-      [{ description: title, worth: { _tag: "Fixed", amount }, taxable: true }],
+      [{ description: title, worth: { _tag: "Fixed", amount }, taxable: true, taxClassId: null }],
       invoicing === "done" ? "now" : invoicing,
     );
     yield* writer.update(projects).set({ billableId: made }).where(eq(projects.id, id));

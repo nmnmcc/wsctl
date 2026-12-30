@@ -64,7 +64,7 @@ const accountant = operation(
 );
 
 const bill = {
-  lines: [{ kind: "manual", description: "Work", amount: Amount.Amount.make(100), taxable: false }],
+  lines: [{ kind: "manual", description: "Work", amount: Amount.Amount.make(100), taxable: false, taxClassId: null }],
   due: World.begin,
 } as const;
 

@@ -116,6 +116,7 @@ layer(World.layer, { buildPerTest: true })("An invoice without taxes because of 
         TaxRules.add({
           name: { en: "VAT" },
           level: 1,
+          taxClassId: null,
           country: CountryCode.make("AT"),
           area: null,
           source: { _tag: "Fixed", rate: Rate.Rate.make(20_000) },

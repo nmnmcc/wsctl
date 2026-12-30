@@ -8,9 +8,11 @@ import type { Wording } from "#components/Words";
 import type { CurrencyView } from "#domain/Currencies";
 import type { Payment } from "#domain/Products";
 import { type DaysAhead, earliest } from "#domain/Renewals";
+import type { StaffVisit } from "#domain/Site";
 import { Quantities, Withdrawable } from "#domain/Vocabulary";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
+import { TaxClassField } from "../../TaxField.ts";
 import { DaysAheadFields } from "../DaysAheadFields.ts";
 import type { Marks, Values } from "./Drafts.ts";
 import { OnetimeFields, RecurringFields } from "./PriceFields.ts";
@@ -30,8 +32,7 @@ export const PaymentInputs = <M, Outcome extends View.Children<M>[number]>(
   marks: Marks<M>,
   /** What comes of it, which stands beside how it is billed. */
   outcome: Outcome,
-  /** Prices in other currencies follow the exchange rates. */
-  isFollowing: boolean,
+  visit: Pick<StaffVisit, "pricesFollowRates" | "taxClasses">,
 ) => {
   const fields = Fields.of(h, words, form);
   const { vocabulary } = words.messages;
@@ -55,7 +56,7 @@ export const PaymentInputs = <M, Outcome extends View.Children<M>[number]>(
           set: (next) => ({ ...whole.value, payment: { ...onetime, prices: next } }),
         },
         currencies,
-        { isFollowing },
+        { isFollowing: visit.pricesFollowRates },
       ),
     Recurring: (recurring) =>
       RecurringFields(
@@ -69,7 +70,7 @@ export const PaymentInputs = <M, Outcome extends View.Children<M>[number]>(
           set: (next) => ({ ...whole.value, payment: { ...recurring, prices: next } }),
         },
         currencies,
-        { isFollowing },
+        { isFollowing: visit.pricesFollowRates },
       ),
   });
 
@@ -135,6 +136,11 @@ export const PaymentInputs = <M, Outcome extends View.Children<M>[number]>(
           options: Array.map(Quantities.literals, (value) => ({ value, label: vocabulary.quantities[value] })),
         }),
         fields.checkbox(fields.cell("taxable"), { label: common.taxable }),
+        TaxClassField(
+          fields,
+          { texts, visit },
+          { taxable: fields.cell("taxable"), taxClassId: fields.cell("taxClassId") },
+        ),
         fields.select(fields.cell("withdrawable"), {
           label: texts.settings.section.withdrawal,
           options: Array.map(Withdrawable.literals, (value) => ({ value, label: vocabulary.withdrawable[value] })),
@@ -164,7 +170,7 @@ export const PaymentInputs = <M, Outcome extends View.Children<M>[number]>(
               unit: (days) => texts.setup.settings.units.days(words.format.count(days)),
             },
           ),
-        marks(["payment", "quantities", "taxable", "withdrawable"]),
+        marks(["payment", "quantities", "taxable", "taxClassId", "withdrawable"]),
       ),
       outcome,
     ),

@@ -49,7 +49,7 @@ const billed = (customerId: CustomerId, cents: number) =>
     World.onAccount(
       customerId,
       Invoices.raise({
-        lines: [{ kind: "manual", description: "Work", amount: Amount.make(cents), taxable: false }],
+        lines: [{ kind: "manual", description: "Work", amount: Amount.make(cents), taxable: false, taxClassId: null }],
         due: CalendarDate.make("2025-03-01"),
       }),
     ),

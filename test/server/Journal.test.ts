@@ -20,6 +20,7 @@ import { first, inquiry, known, ofAccount, operation } from "#server/Operation";
 import * as Payments from "#server/Payments";
 import * as Transactions from "#server/Transactions";
 
+import { reduced } from "../support/einvoice.ts";
 import { addressIn } from "../support/places.ts";
 import * as World from "../support/world.ts";
 
@@ -58,6 +59,7 @@ const books = World.setRules({
 const vat: Tax.Policy = {
   tax1: { name: { de: "USt." }, rate: Rate.Rate.make(19_000) },
   tax2: { name: {}, rate: Rate.zero },
+  classes: [],
   compound: false,
   inclusive: false,
   perLine: false,
@@ -67,9 +69,9 @@ const vat: Tax.Policy = {
 /** The same at another rate. */
 const at = (rate: number): Tax.Policy => ({ ...vat, tax1: { ...vat.tax1, rate: Rate.Rate.make(rate) } });
 
-const party = { name: "", company: "", taxId: "", country: CountryCode.make("DE"), address: [] };
+const party = { name: "", company: "", taxId: "", country: CountryCode.make("DE"), area: "", address: [] };
 
-const line = (value: number, taxable = true): Tax.Line => ({ amount: amount(value), taxable });
+const line = (value: number, taxable = true): Tax.Line => ({ amount: amount(value), taxable, taxClassId: null });
 
 /** A customer who pays in euros, which the world has not yet. */
 const customerInEuros = operation(
@@ -107,15 +109,8 @@ const taxedInvoice = (
               seller: party,
               buyer: { ...party, ...buyer },
               ...totals,
-              tax1Name: policy.tax1.name,
-              tax2Name: policy.tax2.name,
-              tax1Rate: policy.tax1.rate,
-              tax2Rate: policy.tax2.rate,
-              taxCompound: policy.compound,
-              taxInclusive: policy.inclusive,
+              ...World.taxedBy(policy),
               groupsLines: true,
-              taxPerLine: policy.perLine,
-              reverseCharge: policy.reverseCharge,
             })
             .returning(),
         ),
@@ -339,6 +334,32 @@ layer(World.layer, { buildPerTest: true })("The books", (test) => {
     }),
   );
 
+  test.effect("book what one invoice sells at different rates by each of them", () =>
+    Effect.gen(function* () {
+      yield* World.setRules({
+        bookAccounts: {
+          ...accounts,
+          revenue: [
+            { rate: 19_000, account: "8400" },
+            { rate: 7000, account: "8300", tax: "1771" },
+          ],
+        },
+      });
+      const { id } = yield* customerInEuros;
+      const book = { ...line(5000), taxClassId: reduced };
+      yield* taxedInvoice(id, [line(10_000), book], { ...vat, classes: [{ id: reduced, ...at(7000) }] });
+      const rows = Array.map(String.split(yield* journalOf(january), "\r\n"), (row) =>
+        Array.drop(String.split(row, ","), 4).slice(0, 2),
+      );
+      assert.includeDeepMembers(rows, [
+        ["8400", "100.00"],
+        ["1776", "19.00"],
+        ["8300", "50.00"],
+        ["1771", "3.50"],
+      ]);
+    }),
+  );
+
   test.effect("say what is missing before they can be made", () =>
     Effect.gen(function* () {
       const { id } = yield* customerInEuros;
@@ -374,7 +395,7 @@ layer(World.layer, { buildPerTest: true })("The books", (test) => {
         World.onAccount(
           id,
           Invoices.raise({
-            lines: [{ kind: "manual", description: "Work", amount: amount(value), taxable: false }],
+            lines: [{ kind: "manual", description: "Work", amount: amount(value), taxable: false, taxClassId: null }],
             due: World.begin,
           }),
         );

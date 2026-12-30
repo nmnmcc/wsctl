@@ -55,6 +55,7 @@ import type {
   ReplyReminderId,
   ServerId,
   ServiceId,
+  TaxClassId,
   TicketFeeId,
   TicketId,
   TicketPlanId,
@@ -95,7 +96,7 @@ import { RestDays, WorkWeek } from "#domain/WorkTime";
 
 import { address, bytes, day, id, instant, json, sealed } from "../columns.ts";
 import { searchable } from "../Search.ts";
-import { products, servers } from "./catalog.ts";
+import { products, servers, taxClasses } from "./catalog.ts";
 import { contacts, customers, users } from "./customers.ts";
 import { priceChanges } from "./repricing.ts";
 import { billables, invoices, orders, services } from "./sales.ts";
@@ -742,6 +743,10 @@ export const ticketFees = snakeCase.table(
     details: text().notNull(),
     terms: json(FeeTerms).notNull(),
     taxable: boolean().notNull(),
+    /** What it is taxed as, if not as everything else. */
+    taxClassId: uuid()
+      .$type<TaxClassId>()
+      .references(() => taxClasses.id),
     dueOn: day(),
     /** The last day on which it can be accepted. */
     validUntil: day().notNull(),

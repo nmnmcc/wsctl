@@ -420,7 +420,9 @@ export const firstSteps = Effect.gen(function* () {
   });
   const letIn = yield* read.$count(servers, eq(servers.isLetIn, true));
   const lacking = Array.filter(CompanyRule.literals, (rule) => settings[rule] === null);
-  const rules = yield* read.query.taxRules.findMany({ columns: { area: true, country: true, level: true } });
+  const rules = yield* read.query.taxRules.findMany({
+    columns: { area: true, country: true, level: true, taxClassId: true },
+  });
   const counted = (step: keyof typeof counts) => of(step, { _tag: "Count", count: counts[step] }, counts[step] > 0);
   const used = (step: "payment" | "registrar", modules: ReadonlyArray<ModuleName>) => ({
     ...of(

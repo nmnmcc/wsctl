@@ -12,6 +12,7 @@ const rate = Rate.Rate.make(20_000);
 const ruleFor = (code: string, customers = 0, area: string | null = null): TaxRuleView => ({
   id: TaxRuleId.make("0193b2c4-5d6e-7f80-91a2-b3c4d5e6f708"),
   level: 1,
+  taxClassId: null,
   name: { en: "VAT" },
   country: CountryCode.make(code),
   area,

@@ -60,6 +60,8 @@ export const document: Messages["document"] = {
   others: (count) => `${count.text} weitere`,
   valueAddedTax: "USt.",
   anyTax: "Steuer",
+  code: "Code",
+  supplyPlace: "Ort der Leistung",
   past: "Dies ist eine Kopie einer Rechnung aus unserem früheren System.",
   pastLine: "Wie auf der Rechnung aus unserem früheren System angegeben",
   reverseCharge: "Steuerschuldnerschaft des Leistungsempfängers",

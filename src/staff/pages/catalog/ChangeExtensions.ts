@@ -17,6 +17,7 @@ import { DomainExtra } from "#domain/Vocabulary";
 import { moduleName } from "#localization/Cells";
 
 import { commands } from "../../Client.ts";
+import { classNamed } from "../../TaxField.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { categoriesOf, labelsOf, registrarsOf } from "./ExtensionForm.ts";
@@ -64,6 +65,7 @@ export const ChangeExtensions = Html.component({
       const { format } = words;
       const own = texts.catalog.extensions;
       const { change: ask } = own;
+      const { classes } = texts.setup.taxRules;
       const { domainExtra, extensionLabel } = words.messages.vocabulary;
       const [currency] = visit.site.currencies;
 
@@ -95,7 +97,8 @@ export const ChangeExtensions = Html.component({
               | "categories"
               | "label"
               | "nameservers"
-              | "registrar",
+              | "registrar"
+              | "taxClassId",
           >(
             key: Key,
           ) =>
@@ -191,6 +194,24 @@ export const ChangeExtensions = Html.component({
             },
             (cell) => fields.optionalSelect(cell, { label: own.label, none: own.noLabel, options: labelsOf(words) }),
           ),
+          Array.isReadonlyArrayNonEmpty(visit.taxClasses) &&
+            ticked(
+              "taxClassId",
+              classes.one,
+              {
+                value: Option.fromUndefinedOr(value.taxClassId),
+                now: shared((one): string | null => one.taxClassId),
+                said: (now) => classNamed(visit, now) ?? classes.none,
+                start: null,
+                set: put("taxClassId"),
+              },
+              (cell) =>
+                fields.optionalSelect(cell, {
+                  label: classes.one,
+                  none: classes.none,
+                  options: Array.map(visit.taxClasses, ({ id, name }) => ({ value: id, label: name })),
+                }),
+            ),
           ticked(
             "acceptanceRequired",
             ask.registers,

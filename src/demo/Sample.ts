@@ -333,7 +333,7 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
     ],
     ({ rate, ...rule }) =>
       Effect.flatMap(
-        given(TaxRuleInput, { level: 1, area: null, source: { _tag: "Fixed", rate }, ...rule }),
+        given(TaxRuleInput, { level: 1, area: null, taxClassId: null, source: { _tag: "Fixed", rate }, ...rule }),
         (payload) => setup.addTaxRule({ payload }),
       ),
   );
@@ -671,6 +671,7 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
     temporaryUnder: null,
     nameservers: [],
     taxable: true,
+    taxClassId: null,
     withdrawable: "throughout",
     status: "listed",
     welcomeTemplateId: null,
@@ -1141,6 +1142,7 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
         acceptanceRequired: false,
         label: labels[extension] ?? null,
         categories: [extension.length === 2 ? countries : everywhere],
+        taxClassId: null,
         graceDays: null,
         redemptionDays: null,
         renewDaysBefore: null,
@@ -2520,6 +2522,7 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
       description: "Neue Startseite",
       terms: { _tag: "Hours", hours: 8, rate: 6000 },
       taxable: true,
+      taxClassId: null,
       offer: { details: "Entwurf, Umsetzung und eine Runde mit Änderungen.", dueOn: null },
     }),
   });
@@ -2610,7 +2613,7 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
     payload: yield* given(InvoiceInput, {
       due: CalendarDate.addDays(today, 14),
       notes: "",
-      lines: [{ description: "Beratung, 2,5 Stunden", amount: 22_500, taxable: true }],
+      lines: [{ description: "Beratung, 2,5 Stunden", amount: 22_500, taxable: true, taxClassId: null }],
     }),
   });
   yield* office.staff.staffBilling.issueInvoice({ params: { id: advice }, payload: { announce: true } });
@@ -2652,6 +2655,7 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
       description: "Pflege der Websites",
       worth: { _tag: "Hours", hours: 1.5, rate: 9000 },
       taxable: true,
+      taxClassId: null,
       plan: { _tag: "NextInvoice" },
       note: "",
     }),
@@ -2689,6 +2693,7 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
           unitPrice: 4900,
           discount: 10_000,
           taxable: true,
+          taxClassId: null,
         },
       ],
       deposit: { share: 30_000, restAfter: 14 },
@@ -2736,6 +2741,7 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
           unitPrice: 9000,
           discount: 10_000,
           taxable: true,
+          taxClassId: null,
           product: { productId: machine, cycle: "annually", domain: null },
         },
       ],

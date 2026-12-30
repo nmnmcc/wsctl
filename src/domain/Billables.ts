@@ -12,7 +12,7 @@ import { ordering } from "./Page.ts";
 import { expects } from "./Problem.ts";
 import { CustomerName, InvoiceName } from "./Reference.ts";
 import { some } from "./Several.ts";
-import { Policy } from "./Tax.ts";
+import { Policy, Taxable } from "./Tax.ts";
 import { CurrencyCode, Email, Line, OptionalLine } from "./Text.ts";
 import { TranslatedLine, TranslatedNotes } from "./Translated.ts";
 
@@ -110,7 +110,7 @@ export const daysAhead = (plan: Plan | null, most: number): ReadonlyArray<Calend
 export const BillableInput = Schema.Struct({
   description: Line,
   worth: Worth,
-  taxable: Schema.Boolean,
+  ...Taxable.fields,
   plan: PlanInput,
   /** What only staff read. */
   note: OptionalLine,
@@ -140,7 +140,7 @@ export type BillableEntry = typeof BillableEntry.Type;
 
 export const BillableView = Schema.Struct({
   ...BillableEntry.fields,
-  taxable: Schema.Boolean,
+  ...Taxable.fields,
   note: Schema.String,
   /** The next days on which it is invoiced by itself, up to three. */
   ahead: Schema.Array(CalendarDate.CalendarDate),
@@ -222,7 +222,7 @@ export const ProductOffer = Schema.Struct({
   description: TranslatedNotes,
   cycle: Cycle.Cycle,
   price: Amount.Price,
-  taxable: Schema.Boolean,
+  ...Taxable.fields,
   /** Whether an order can come of it, and not only words and a price: what is on sale and stands for itself, not an add-on. */
   isOrderable: Schema.Boolean,
 });

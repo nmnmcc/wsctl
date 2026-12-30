@@ -57,6 +57,8 @@ export const document: Messages["document"] = {
   others: (count) => `ほか ${count.text} 件`,
   valueAddedTax: "付加価値税",
   anyTax: "税",
+  code: "コード",
+  supplyPlace: "供給地",
   past: "この請求書は、以前のシステムで発行したものの写しです。",
   pastLine: "以前のシステムで発行した請求書に記載のとおり",
   reverseCharge: "リバースチャージ（Reverse charge）",

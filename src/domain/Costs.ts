@@ -57,7 +57,7 @@ export const premiumMarkup = (cost: Amount.Amount, { beyond, ranges }: PremiumPr
   );
 
 /** What is left of a price without the taxes that it contains and without its cost. */
-export const marginOf = (price: Amount.Amount, cost: Amount.Amount, contained: Tax.Contained | null): Amount.Amount =>
+export const marginOf = (price: Amount.Amount, cost: Amount.Amount, contained: Tax.Within | null): Amount.Amount =>
   Amount.subtract(Predicate.isNull(contained) ? price : Tax.net(contained, price), cost);
 
 /** What prices end with, in hundredths of their currency: 95 for 12.95. */
@@ -115,7 +115,7 @@ export type PriceSteps = typeof PriceSteps.Type;
 export const stepsOf = (
   cost: Amount.Amount,
   { ending, markup }: Pricing,
-  { contained, own, to }: { readonly own: Quoted; readonly to: Quoted; readonly contained: Tax.Contained | null },
+  { contained, own, to }: { readonly own: Quoted; readonly to: Quoted; readonly contained: Tax.Within | null },
 ): PriceSteps => {
   const added = Markup.match(markup, {
     Share: ({ rate }) => Rate.of(cost, rate),

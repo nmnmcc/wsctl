@@ -92,6 +92,13 @@ export const placeOf = (country: CountryCode): Place => {
   };
 };
 
+/** What a state or province is called in Latin letters, by its code. */
+export const areaName = (country: CountryCode, code: string): string =>
+  Option.match(
+    Array.findFirst(placeOf(country).areas, (area) => area.code === code),
+    { onNone: () => code, onSome: ({ latinName, name }) => latinName ?? name },
+  );
+
 /** The lines of an address in the order of its country, without the country. */
 export const linesOf = (address: Address, recipient?: Recipient): ReadonlyArray<string> =>
   addressLines(address, placeOf(address.country), recipient);

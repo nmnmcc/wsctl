@@ -275,6 +275,10 @@ export interface DocumentWords {
   readonly valueAddedTax: string;
   /** A tax of which only is known that it is one. */
   readonly anyTax: string;
+  /** Before the code that authorities have for what a line sells. */
+  readonly code: string;
+  /** Where something counts as supplied, as a tax invoice of India names it: the state with its number. */
+  readonly supplyPlace: string;
   /** Stands on an invoice that the operator issued before they had wsctl. */
   readonly past: string;
   /** What such an invoice was for, if nothing else is known of it. */

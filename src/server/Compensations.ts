@@ -22,7 +22,7 @@ import * as tables from "./database/schema/index.ts";
 import { Jobs } from "./Jobs.ts";
 import { refuse } from "./Ledger.ts";
 import { asked, audit, first, Office, officeWording, operation, withAccount } from "./Operation.ts";
-import { isRecurring, itemTaxable, monthly } from "./ReportQueries.ts";
+import { isRecurring, itemTaxed, monthly } from "./ReportQueries.ts";
 import * as Taxes from "./Taxes.ts";
 
 const { admins, currencies, customerGroups, customers, issueCompensations, issueCredits } = tables;
@@ -47,7 +47,7 @@ const hitBy = Effect.fnUntraced(function* (id: NetworkIssueId, share: Rate.Rate)
   );
   if (serverId === null) return [];
   const last = CalendarDate.ofInstant(DateTime.setZone(endsAt ?? now, settings.timeZone));
-  const monthlyPrice = monthly(services, itemTaxable, { relieved: yield* Taxes.relieved });
+  const monthlyPrice = monthly(services, itemTaxed, { relieved: yield* Taxes.relieved });
   const amount = sql`sum(round((${monthlyPrice})::numeric * ${share}::int / ${Rate.whole}::int))`.mapWith(
     issueCredits.amount,
   );

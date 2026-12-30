@@ -90,6 +90,7 @@ export const fields = {
   stores_name_taken: ["name"],
   tax_rules_area_needs_country: ["country"],
   tax_rules_region_taken: ["country"],
+  tax_classes_name_taken: ["name"],
   termination_before_suspension: ["terminateAfter"],
   terms_too_early: ["startsOn"],
   time_in_future: ["endedAt", "day"],

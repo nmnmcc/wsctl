@@ -32,6 +32,7 @@ import { some } from "./Several.ts";
 import { ofLate } from "./Since.ts";
 import { NamedKey } from "./SshKey.ts";
 import { Suspension } from "./Suspension.ts";
+import { Taxable } from "./Tax.ts";
 import { HostName, Line, Notes, OptionalLine } from "./Text.ts";
 import { MaybeLine, TranslatedLine } from "./Translated.ts";
 import { Trouble } from "./Trouble.ts";
@@ -48,7 +49,7 @@ import {
 } from "./Vocabulary.ts";
 
 /** Something that a customer has and that is none of the products, in the words of the staff. */
-export const CustomItem = Schema.Struct({ name: TranslatedLine, taxable: Schema.Boolean });
+export const CustomItem = Schema.Struct({ name: TranslatedLine, ...Taxable.fields });
 export type CustomItem = typeof CustomItem.Type;
 
 /** What a service is. */

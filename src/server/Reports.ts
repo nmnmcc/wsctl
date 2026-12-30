@@ -67,7 +67,7 @@ export const questionOf = Effect.fnUntraced(function* (name: ReportName, filter:
     zone: DateTime.zoneToString(settings.timeZone),
     language: settings.language,
     areDomainsTaxed: settings.taxDomains,
-    relieved: Array.contains(ofRecurring, name) ? yield* Taxes.relieved : Taxes.nobody,
+    relieved: Array.contains(ofRecurring, name) ? yield* Taxes.relieved : [],
   } satisfies Question;
 });
 

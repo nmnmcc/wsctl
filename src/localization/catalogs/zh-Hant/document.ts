@@ -59,6 +59,8 @@ export const document: Messages["document"] = {
   others: (count) => `另外 ${count.text} 項`,
   valueAddedTax: "增值稅",
   anyTax: "稅",
+  code: "代碼",
+  supplyPlace: "供應地",
   past: "本帳單為我們原有系統所開帳單的副本。",
   pastLine: "見我們原有系統所開的帳單",
   reverseCharge: "反向徵收（Reverse charge）",

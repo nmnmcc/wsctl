@@ -18,6 +18,7 @@ import { PluginReport } from "./PluginReports.ts";
 import { ShareNetwork } from "./Sharing.ts";
 import { PagesState, SiteClosedNotice, SiteClosingNotice } from "./SiteClosings.ts";
 import { PricesListed } from "./Store.ts";
+import { TaxClassName } from "./TaxClasses.ts";
 import { CountryCode, CurrencyCode, Line } from "./Text.ts";
 import { inEach } from "./Translated.ts";
 import { ProfileField, Readers, RegistrationMode } from "./Vocabulary.ts";
@@ -183,10 +184,16 @@ const office = {
 /** The rules of the operator that these are. */
 export const officeRules = Struct.keys(office);
 
+const ofStaff = {
+  ...office,
+  /** The tax classes that something can be of. Whoever has none is not asked for one. */
+  taxClasses: Schema.Array(TaxClassName),
+};
+
 /** Someone looks at a page for staff. */
 export const StaffVisit = Schema.Struct({
   ...visit,
-  ...office,
+  ...ofStaff,
   session: Schema.NullOr(StaffSession),
   /** The services with which the staff sign in. */
   services: Schema.Array(StaffService),
@@ -194,4 +201,4 @@ export const StaffVisit = Schema.Struct({
 export type StaffVisit = typeof StaffVisit.Type;
 
 /** What staff can change while they look at a page that shows it: the installation, and what they may do themselves. */
-export const Surroundings = Schema.Struct({ ...office, site: SiteView, session: StaffSession });
+export const Surroundings = Schema.Struct({ ...ofStaff, site: SiteView, session: StaffSession });

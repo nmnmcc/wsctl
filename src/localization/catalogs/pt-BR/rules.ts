@@ -35,6 +35,7 @@ export const rule: Messages["rule"] = {
   promotions_dates: "Promoção termina antes de começar",
   tax_rules_area_needs_country: "Estado ou província sem país",
   tax_rules_region_taken: "Regra de imposto já existente para esta região e este nível",
+  tax_classes_name_taken: "Classe de impostos já existente com este nome",
   servers_username: "Falta o nome de usuário",
   tlds_pkey: "Extensão de domínio já na lista",
   blocks_domain_taken: "Domínio já na lista",

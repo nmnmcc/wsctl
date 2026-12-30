@@ -771,7 +771,7 @@ layer(World.layer, { buildPerTest: true })("The reader of WHMCS", (it) => {
       assert.lengthOf(ends, 1);
       World.isWith(ends[0], { serviceId: hosting?.id, endsOn: "2025-02-01", reason: "It is too slow" });
       const [paid, open] = yield* read.query.invoices.findMany({ with: { items: true }, orderBy: { issuedOn: "asc" } });
-      World.isWith(paid, { number: "2024-1", status: "paid", total: 1190, tax1: 190, paidOn: "2024-12-20" });
+      World.isTaxed(paid, 190, { number: "2024-1", status: "paid", total: 1190, paidOn: "2024-12-20" });
       // It has no number, though others have one: it is only a request for payment.
       World.isWith(open, { number: "2", proforma: "2", isFinal: false, status: "unpaid", total: 1200 });
       const [asked] = yield* read.query.tickets.findMany({ with: { replies: { orderBy: { createdAt: "asc" } } } });

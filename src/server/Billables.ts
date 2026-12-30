@@ -70,7 +70,7 @@ export const costIn = ({ worth }: { readonly worth: SQLWrapper }): SQL =>
   )`;
 
 /** What something is on an invoice. */
-const lineOf = Effect.fnUntraced(function* ({ description, id, taxable, worth }: Billable) {
+const lineOf = Effect.fnUntraced(function* ({ description, id, taxable, taxClassId, worth }: Billable) {
   const { currency } = yield* Account;
   const { format, messages } = yield* accountWording;
   const line: Invoices.Line = {
@@ -83,6 +83,7 @@ const lineOf = Effect.fnUntraced(function* ({ description, id, taxable, worth }:
     }),
     amount: costOf(worth),
     taxable,
+    taxClassId,
   };
   return line;
 });
@@ -262,7 +263,7 @@ export const withOwnerOf =
 export const offers = Effect.fn("Billables.offers")(function* (currency: CurrencyCode) {
   const { read } = yield* Database;
   const products = yield* read.query.products.findMany({
-    columns: { id: true, name: true, description: true, taxable: true, status: true, groupId: true },
+    columns: { id: true, name: true, description: true, taxable: true, taxClassId: true, status: true, groupId: true },
     with: { prices: { where: { currency }, columns: { cycle: true, price: true } } },
     orderBy: { position: "asc", id: "asc" },
   });
