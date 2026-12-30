@@ -30,7 +30,32 @@ const leaving = `<!doctype html>
   </script>
 </html>`;
 
+/** A page whose only button lies under something. */
+const under = (above: string) => `<!doctype html>
+<html lang="en">
+  <title>Backups</title>
+  <main>
+    <h1>Backups</h1>
+    <button type="button" style="position: fixed; inset: auto 0 0 auto; padding: 1rem">Download</button>
+    <div class="${above}" style="position: fixed; inset: auto 0 0 auto; padding: 2rem; background: white">Saved</div>
+  </main>
+</html>`;
+
 describe("What keeps people from using a page", () => {
+  it.live("is what lies over a button, unless it is a message that goes by itself", () =>
+    Effect.scoped(
+      Effect.gen(function* () {
+        const page = yield* opened(yield* visitor(yield* browsers, { viewport: wide }));
+        yield* asked(() => page.setContent(under("banner")));
+        const [found = "", ...others] = yield* obstacles(page);
+        assert.match(found, /^lies below something else: .*Download/u);
+        assert.deepStrictEqual(others, []);
+        yield* asked(() => page.setContent(under("toasts")));
+        assert.deepStrictEqual(yield* obstacles(page), []);
+      }),
+    ),
+  );
+
   it.live("is not what is half gone while it is looked for", () =>
     Effect.scoped(
       Effect.gen(function* () {
