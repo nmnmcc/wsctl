@@ -1,6 +1,6 @@
 /** What plugins decide in place of wsctl: that it holds, is on record with who has decided it, and never happens unseen. */
 import { assert, layer } from "@effect/vitest";
-import { Array, Effect, Layer, Number, Order, Schema, Struct } from "effect";
+import { Array, Context, Effect, Layer, Number, Order, Ref, Schema, Struct } from "effect";
 import { TestClock } from "effect/testing";
 
 import * as Amount from "#domain/Amount";
@@ -163,6 +163,29 @@ const house = Plugin.make({
       }),
     },
   },
+});
+
+/** What a plugin was asked, in the order in which it was. */
+class Heard extends Context.Service<Heard, Ref.Ref<ReadonlyArray<string>>>()("test/server/Decisions/Heard") {}
+
+/** Notes what it is asked, and never has an answer. */
+const listener = Effect.map(Heard, (heard) => {
+  const note = (what: string) => () => Effect.as(Ref.update(heard, Array.append(what)), null);
+  return Plugin.make({
+    name: "listener",
+    texts: {
+      en: { about: "It listens.", deciders: { listener: { label: "Listener", about: "It listens.", settings: {} } } },
+    },
+    provides: {
+      deciders: {
+        listener: Decider.make({
+          settings: Schema.Struct({}),
+          open: (rules) => Effect.succeed(rules),
+          decides: { Product: note("Product"), Domain: note("Domain"), Cart: note("Cart") },
+        }),
+      },
+    },
+  });
 });
 
 const named = (name: string) => ModuleName.make(name);
@@ -775,137 +798,137 @@ layer(World.layer.pipe(Layer.provide(Layer.succeed(World.Others, [house]))), { b
   },
 );
 
-layer(World.layer.pipe(Layer.provide(Layer.succeed(World.Others, [house]))), { buildPerTest: true })(
-  "A bundle whose parts cost what a plugin decides",
-  (test) => {
-    const guest = { language: "en", customerId: null, currency: World.usd } as const;
-    const quoted = (cart: Cart) => inquiry(Store.quote(cart, guest));
-
-    test.effect("costs its sum, divided by what each part would cost by itself", () =>
-      Effect.gen(function* () {
-        yield* use("by-number", { from: 1 });
-        const { cart } = yield* together({ ...costing(1200), recurring: true });
-        const { bundles, total } = yield* quoted(cart);
-        // By themselves they would be 900 and 600.
-        assert.deepStrictEqual([total, bundles[0]?.off], [units(1200), units(300)]);
-        const { id: customerId } = yield* World.addCustomer();
-        const { invoice, order } = yield* World.order(customerId, cart);
-        World.isWith(invoice, { total: 1200 });
-        World.isWith((yield* servicesOf(order.id))[0], { firstAmount: 720, recurringAmount: 720 });
-        World.isWith(yield* World.onlyDomain, { firstAmount: 480 });
-        assert.deepStrictEqual(
-          Array.map(yield* decisions, ({ decision: { _tag } }): string => _tag),
-          ["Product", "Domain"],
-        );
-      }),
-    );
-
-    test.effect("costs the same sum when a part has become dearer, and all of that part belongs to it", () =>
-      Effect.gen(function* () {
-        yield* use("season");
-        const { cart } = yield* together({ ...costing(1200), recurring: true });
-        // By themselves they would be 1500 and 1200.
-        World.isWith(yield* quoted(cart), { total: 1200 });
-        const { id: customerId } = yield* World.addCustomer();
-        const { invoice, order } = yield* World.order(customerId, cart);
-        World.isWith(invoice, { total: 1200 });
-        World.isWith((yield* servicesOf(order.id))[0], { firstAmount: 667, recurringAmount: 667 });
-        World.isWith(yield* World.onlyDomain, { firstAmount: 533 });
-      }),
-    );
-
-    test.effect("never costs more than its parts do by themselves", () =>
-      Effect.gen(function* () {
-        yield* use("by-number", { from: 1 });
-        const { cart } = yield* together(costing(1999));
-        const { bundles, total } = yield* quoted(cart);
-        assert.deepStrictEqual([total, bundles[0]?.off], [units(1500), units(0)]);
-      }),
-    );
-
-    test.effect("takes off each part what it says of the price that was decided, which counts again later", () =>
-      Effect.gen(function* () {
-        yield* use("by-number", { from: 1 });
-        const { cart } = yield* together({ discounts: [percent(20), percent(100)] });
-        const { id: customerId } = yield* World.addCustomer();
-        const { invoice, order } = yield* World.order(customerId, cart);
-        World.isWith(invoice, { total: 720 });
-        World.isWith((yield* servicesOf(order.id))[0], { firstAmount: 720, recurringAmount: 900 });
-        yield* World.pay(invoice, "first");
-        yield* World.work;
-        yield* World.liveThrough("2025-02-01");
-        assert.deepStrictEqual(
-          Array.map(yield* World.unpaid(customerId), ({ total }): number => total),
-          [900],
-        );
-      }),
-    );
-
-    test.effect("leaves for the rules of the whole cart what it comes to, with the tax of each part", () =>
-      Effect.gen(function* () {
-        yield* World.setRules({ taxes: true });
-        yield* World.addTax(null, 20_000);
-        const reduced = yield* operation(reduceTax(7000));
-        yield* use("counter", { amount: 500 });
-        const { cart } = yield* together(costing(1999), reduced);
-        const { adjustments, bundles, total } = yield* quoted(cart);
-        assert.deepStrictEqual(adjustments, [{ reason: "Taken off", amount: units(-500) }]);
-        assert.strictEqual(bundles[0]?.off, units(201));
-        // 1000 and 1200 become 909 and 1090, and 500 are 227 and 273 of these.
-        const { id: customerId } = yield* World.addCustomer();
-        const { invoice, order } = yield* World.order(customerId, cart);
-        World.isWith(invoice, { subtotal: 1499, total });
-        assert.strictEqual(total, 1499 + Math.round(682 * 0.07) + Math.round(817 * 0.2));
-        const lines = yield* linesOf(invoice.id);
-        assert.strictEqual(Number.sumAll(Array.map(lines, ([, amount]) => amount)), 1499);
-        assert.deepStrictEqual(
-          Array.filter(lines, ([kind]) => kind === "adjustment"),
-          [
-            ["adjustment", -227],
-            ["adjustment", -273],
-          ],
-        );
-        World.isWith((yield* servicesOf(order.id))[0], { firstAmount: 682, recurringAmount: 1000 });
-        World.isWith(yield* World.onlyDomain, { firstAmount: 817 });
-      }),
-    );
-
-    test.effect("is held by a quote at what was decided then", () =>
-      Effect.gen(function* () {
-        yield* use("by-number", { from: 1 });
-        yield* use("counter", { amount: 100 });
-        const { bundleId, cart } = yield* together(costing(1200));
-        const { id: customerId } = yield* World.addCustomer();
-        const { order } = yield* World.onAccount(
-          customerId,
-          HeldOrders.hold({ cart, notes: "", referrer: null, registrant: World.registrant }),
-        );
-        yield* use("by-number", { from: 1 }, false);
-        yield* use("counter", { amount: 900 });
-        yield* operation(Bundles.stop(bundleId, { isStopped: true }));
-        const { invoice } = yield* World.onAccount(customerId, HeldOrders.place(order, {}));
-        World.isWith(invoice, { total: 1100 });
-        assert.deepStrictEqual(Array.map(yield* decisions, Struct.get("by")), ["by-number", "by-number", "counter"]);
-      }),
-    );
-
-    test.effect("has each question asked once, and none for what the store lists", () =>
-      Effect.gen(function* () {
-        yield* use("by-number", { from: 1 });
-        yield* use("counter", { amount: 100 });
-        const { cart, slug } = yield* together(costing(1200));
-        const asked = Effect.andThen(
-          Tallies.use(({ write }) => write),
-          Effect.map(inquiry(Logs.calls({})), ({ entries }) =>
-            Array.sort(Array.map(entries, Struct.get("action")), Order.String),
-          ),
-        );
-        const shown = yield* inquiry(Store.bundle(slug, guest));
-        assert.deepStrictEqual(yield* asked, []);
-        assert.strictEqual(shown.offer?.price.price, units(1200));
-        yield* quoted(cart);
-        assert.deepStrictEqual(yield* asked, ["Cart", "Domain", "Product"]);
-      }),
-    );
-  },
+const withListener = World.layer.pipe(
+  Layer.provide(
+    Layer.effect(
+      World.Others,
+      Effect.map(listener, (one) => [house, one]),
+    ),
+  ),
+  Layer.provideMerge(Layer.effect(Heard, Ref.make<ReadonlyArray<string>>([]))),
 );
+
+layer(withListener, { buildPerTest: true })("A bundle whose parts cost what a plugin decides", (test) => {
+  const guest = { language: "en", customerId: null, currency: World.usd } as const;
+  const quoted = (cart: Cart) => inquiry(Store.quote(cart, guest));
+
+  test.effect("costs its sum, divided by what each part would cost by itself", () =>
+    Effect.gen(function* () {
+      yield* use("by-number", { from: 1 });
+      const { cart } = yield* together({ ...costing(1200), recurring: true });
+      const { bundles, total } = yield* quoted(cart);
+      // By themselves they would be 900 and 600.
+      assert.deepStrictEqual([total, bundles[0]?.off], [units(1200), units(300)]);
+      const { id: customerId } = yield* World.addCustomer();
+      const { invoice, order } = yield* World.order(customerId, cart);
+      World.isWith(invoice, { total: 1200 });
+      World.isWith((yield* servicesOf(order.id))[0], { firstAmount: 720, recurringAmount: 720 });
+      World.isWith(yield* World.onlyDomain, { firstAmount: 480 });
+      assert.deepStrictEqual(
+        Array.map(yield* decisions, ({ decision: { _tag } }): string => _tag),
+        ["Product", "Domain"],
+      );
+    }),
+  );
+
+  test.effect("costs the same sum when a part has become dearer, and all of that part belongs to it", () =>
+    Effect.gen(function* () {
+      yield* use("season");
+      const { cart } = yield* together({ ...costing(1200), recurring: true });
+      // By themselves they would be 1500 and 1200.
+      World.isWith(yield* quoted(cart), { total: 1200 });
+      const { id: customerId } = yield* World.addCustomer();
+      const { invoice, order } = yield* World.order(customerId, cart);
+      World.isWith(invoice, { total: 1200 });
+      World.isWith((yield* servicesOf(order.id))[0], { firstAmount: 667, recurringAmount: 667 });
+      World.isWith(yield* World.onlyDomain, { firstAmount: 533 });
+    }),
+  );
+
+  test.effect("never costs more than its parts do by themselves", () =>
+    Effect.gen(function* () {
+      yield* use("by-number", { from: 1 });
+      const { cart } = yield* together(costing(1999));
+      const { bundles, total } = yield* quoted(cart);
+      assert.deepStrictEqual([total, bundles[0]?.off], [units(1500), units(0)]);
+    }),
+  );
+
+  test.effect("takes off each part what it says of the price that was decided, which counts again later", () =>
+    Effect.gen(function* () {
+      yield* use("by-number", { from: 1 });
+      const { cart } = yield* together({ discounts: [percent(20), percent(100)] });
+      const { id: customerId } = yield* World.addCustomer();
+      const { invoice, order } = yield* World.order(customerId, cart);
+      World.isWith(invoice, { total: 720 });
+      World.isWith((yield* servicesOf(order.id))[0], { firstAmount: 720, recurringAmount: 900 });
+      yield* World.pay(invoice, "first");
+      yield* World.work;
+      yield* World.liveThrough("2025-02-01");
+      assert.deepStrictEqual(
+        Array.map(yield* World.unpaid(customerId), ({ total }): number => total),
+        [900],
+      );
+    }),
+  );
+
+  test.effect("leaves for the rules of the whole cart what it comes to, with the tax of each part", () =>
+    Effect.gen(function* () {
+      yield* World.setRules({ taxes: true });
+      yield* World.addTax(null, 20_000);
+      const reduced = yield* operation(reduceTax(7000));
+      yield* use("counter", { amount: 500 });
+      const { cart } = yield* together(costing(1999), reduced);
+      const { adjustments, bundles, total } = yield* quoted(cart);
+      assert.deepStrictEqual(adjustments, [{ reason: "Taken off", amount: units(-500) }]);
+      assert.strictEqual(bundles[0]?.off, units(201));
+      // 1000 and 1200 become 909 and 1090, and 500 are 227 and 273 of these.
+      const { id: customerId } = yield* World.addCustomer();
+      const { invoice, order } = yield* World.order(customerId, cart);
+      World.isWith(invoice, { subtotal: 1499, total });
+      assert.strictEqual(total, 1499 + Math.round(682 * 0.07) + Math.round(817 * 0.2));
+      const lines = yield* linesOf(invoice.id);
+      assert.strictEqual(Number.sumAll(Array.map(lines, ([, amount]) => amount)), 1499);
+      assert.deepStrictEqual(
+        Array.filter(lines, ([kind]) => kind === "adjustment"),
+        [
+          ["adjustment", -227],
+          ["adjustment", -273],
+        ],
+      );
+      World.isWith((yield* servicesOf(order.id))[0], { firstAmount: 682, recurringAmount: 1000 });
+      World.isWith(yield* World.onlyDomain, { firstAmount: 817 });
+    }),
+  );
+
+  test.effect("is held by a quote at what was decided then", () =>
+    Effect.gen(function* () {
+      yield* use("by-number", { from: 1 });
+      yield* use("counter", { amount: 100 });
+      const { bundleId, cart } = yield* together(costing(1200));
+      const { id: customerId } = yield* World.addCustomer();
+      const { order } = yield* World.onAccount(
+        customerId,
+        HeldOrders.hold({ cart, notes: "", referrer: null, registrant: World.registrant }),
+      );
+      yield* use("by-number", { from: 1 }, false);
+      yield* use("counter", { amount: 900 });
+      yield* operation(Bundles.stop(bundleId, { isStopped: true }));
+      const { invoice } = yield* World.onAccount(customerId, HeldOrders.place(order, {}));
+      World.isWith(invoice, { total: 1100 });
+      assert.deepStrictEqual(Array.map(yield* decisions, Struct.get("by")), ["by-number", "by-number", "counter"]);
+    }),
+  );
+
+  test.effect("has each question asked once, and none for what the store lists", () =>
+    Effect.gen(function* () {
+      yield* use("listener");
+      const heard = Ref.get(yield* Heard);
+      const { cart, slug } = yield* together(costing(1200));
+      assert.strictEqual((yield* inquiry(Store.bundle(slug, guest))).offer?.price, units(1200));
+      assert.deepStrictEqual(yield* heard, []);
+      World.isWith(yield* quoted(cart), { total: 1200 });
+      assert.deepStrictEqual(Array.sort(yield* heard, Order.String), ["Cart", "Domain", "Product"]);
+    }),
+  );
+});
