@@ -22,6 +22,7 @@ import {
   Record,
   Ref,
   Schema,
+  Scope,
   Semaphore,
   String,
   Struct,
@@ -180,21 +181,9 @@ const deadEnds = Effect.fn("deadEnds")(function* (page: Page) {
   return [];
 });
 
-/** Where there is nothing, which is a page as any other, and asks for nothing. */
-const nowhere = (address: string) => at(String.startsWith(at("/admin"))(address) ? "/admin/nowhere" : "/nowhere");
-const isNowhere = ({ pathname }: URL) => String.endsWith("/nowhere")(pathname);
-
-/**
- * What whoever comes to a page by a link hears of it, if that is not its name. A page that is loaded as a whole, such as one of
- * the other side, is told by the browser. They come from nowhere and go back there, so that nothing is loaded for the next.
- */
-const unnamed = Effect.fn("unnamed")(function* (page: Page, address: string) {
-  const isListening = asked(() => page.evaluate("window.wsctlHeard !== undefined"));
-  if ((yield* isListening) !== true) {
-    yield* asked(() => page.goto(nowhere(address), { waitUntil: "networkidle" }));
-    yield* hears(page);
-  }
-  yield* asked(() => page.evaluate("window.wsctlHeard.length = 0"));
+/** Goes to an address as a link on the page does. */
+const goOn = Effect.fnUntraced(function* (page: Page, address: string) {
+  const from = page.url();
   yield* asked(() =>
     page.locator("main").evaluate((main, href) => {
       const link = document.createElement("a");
@@ -203,14 +192,30 @@ const unnamed = Effect.fn("unnamed")(function* (page: Page, address: string) {
       link.click();
     }, address),
   );
-  yield* asked(() => page.waitForURL((url) => !isNowhere(url)));
+  yield* asked(() => page.waitForURL(({ href }) => href !== from));
+  return from;
+});
+
+/**
+ * What whoever comes to a page by a link hears of it, if that is not its name. A page that is loaded as a whole, such as one of
+ * the other side, is told by the browser. They come from a page on which there is nothing, or from the one to sign in on if they
+ * have to, and go back there, so that nothing is loaded for the next.
+ */
+const unnamed = Effect.fn("unnamed")(function* (page: Page, address: string) {
+  const isListening = asked(() => page.evaluate("window.wsctlHeard !== undefined"));
+  if ((yield* isListening) !== true) {
+    const nowhere = at(String.startsWith(at("/admin"))(address) ? "/admin/nowhere" : "/nowhere");
+    yield* asked(() => page.goto(nowhere, { waitUntil: "networkidle" }));
+    yield* hears(page);
+  }
+  yield* asked(() => page.evaluate("window.wsctlHeard.length = 0"));
+  const from = yield* goOn(page, address);
   // Whoever has to sign in for a page is led on from it, and the page for that is loaded as a whole.
   yield* asked(() => page.locator(heading).first().waitFor({ state: "attached" }));
   if ((yield* isListening) !== true) return [];
   const name = yield* asked(() => page.title());
   const heard = yield* heardOn(page);
-  yield* asked(() => page.goBack());
-  yield* asked(() => page.waitForURL(isNowhere));
+  yield* goOn(page, from);
   yield* settled(page);
   // Spaces of all kinds are heard alike, such as the narrow one in a time of the day.
   return Array.contains(heard, String.replaceAll(/\s+/gu, " ")(name))
@@ -228,9 +233,14 @@ const windowsOf = Effect.fnUntraced(function* (context: BrowserContext) {
 });
 type Windows = Effect.Success<ReturnType<typeof windowsOf>>;
 
-/** Leaves a page as if its window was closed: nothing that was written there comes back on the next one. */
+/**
+ * Leaves a page as if its window was closed: nothing that was written there comes back on the next one. Nobody waits until the
+ * page is calm, as some ask again and again for what does not arrive.
+ */
 const leave = Effect.fn("leave")(function* (page: Page) {
-  yield* asked(() => page.goto(at("/healthz")));
+  const next = at("/healthz");
+  yield* asked(() => page.evaluate((address) => location.assign(address), next));
+  yield* asked(() => page.waitForURL(`**${next}`));
   yield* asked(() => page.evaluate("sessionStorage.clear()"));
   // Only now, as whatever the page still sends is not to arrive.
   yield* asked(() => page.unrouteAll({ behavior: "wait" }));
@@ -328,8 +338,10 @@ export const walk = Effect.fn("walk")(function* (
   const problems = yield* Ref.make<ReadonlyArray<string>>([]);
   const reloads = yield* Ref.make<ReadonlyArray<string>>([]);
   const offering = yield* Ref.make(HashMap.empty<string, string>());
+  // They end with the walk, and tell what they did if it fails.
+  const scope = yield* Effect.scope;
   const windows = yield* Pool.makeWithTTL({
-    acquire: windowsOf(context),
+    acquire: Scope.provide(windowsOf(context), scope),
     min: 1,
     max: atOnce,
     timeToLive: "1 hour",
@@ -389,7 +401,9 @@ export const walk = Effect.fn("walk")(function* (
         ? yield* Pool.use(windows, (open) => lookIn(open, address))
         : { ...said, reloads: Array.empty<string>() };
       const here = Array.map((problem: string) => `${address}: ${problem}`);
-      yield* Ref.update(problems, Array.appendAll(here(found.problems)));
+      // On the side of staff the server answers for such an address as for any page.
+      const dead = tag === "NotFound" ? [`does not exist, and ${before} leads there`] : [];
+      yield* Ref.update(problems, Array.appendAll(here([...dead, ...found.problems])));
       // What is asked with a secret is never sent along, so a page has to ask for it again.
       if (!isSecret) yield* Ref.update(reloads, Array.appendAll(here(found.reloads)));
       if (isWanted(tag) && found.offers) {
