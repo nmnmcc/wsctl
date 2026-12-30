@@ -147,7 +147,7 @@ export const NewCustomer = Html.component({
                           h.div.class("stack stack-l").children(
                             Part(
                               h,
-                              { title: profile.parts.contact },
+                              { title: profile.contact },
                               h.div.class("columns columns-s").children(
                                 fields.text(fields.cell("email"), {
                                   label: entrance.signIn.email,
@@ -159,11 +159,11 @@ export const NewCustomer = Html.component({
                               known !== null &&
                                 fields.checkbox({ ...fields.cell("isKnown"), value: isKnown }, { label: add.link }),
                             ),
-                            Part(h, { title: profile.parts.address }, AddressInputs(h, h.reads, fields, all)),
+                            Part(h, { title: texts.customers.fields.address }, AddressInputs(h, h.reads, fields, all)),
                             Array.isReadonlyArrayNonEmpty(asked) &&
                               Part(
                                 h,
-                                { title: profile.parts.questions },
+                                { title: profile.questions },
                                 h.div
                                   .class("columns columns-s")
                                   .children(...QuestionFields(h, words, fields, fields.cell("questions"), asked)),
@@ -173,7 +173,7 @@ export const NewCustomer = Html.component({
                             known !== null && FoundAccounts(h, { key: known, props: { id: known } }),
                             Part(
                               h,
-                              { title: profile.parts.billing },
+                              { title: profile.billing },
                               h.div.class("columns columns-s").children(
                                 ...billingFields(h, h.reads, fields, all, {
                                   country: where,
@@ -194,7 +194,7 @@ export const NewCustomer = Html.component({
                             ),
                             Part(
                               h,
-                              { title: profile.parts.communication },
+                              { title: profile.communication },
                               h.div
                                 .class("columns columns-s")
                                 .children(...communicationFields(h, h.reads, fields, all)),

@@ -1288,6 +1288,18 @@ const abouts = {
       facts: ({ format }) => ({ customer: customer.name, until: format.instantWithZone(until), link }),
     };
   }),
+  MemberInvited: Effect.fnUntraced(function* ({ customerId, name: invited, permissions }) {
+    const customer = yield* nameOfAccount(customerId);
+    const { href: link } = yield* Effect.provideService(Site.membersPage, Site.Within, customerId);
+    return {
+      facts: (words) => ({
+        customer,
+        invited,
+        permissions: listed(permissions, (all) => permissionsIn(words, all)),
+        link,
+      }),
+    };
+  }),
   InvitationDeclined: Effect.fnUntraced(function* ({ customerId, name: invited }) {
     const customer = yield* nameOfAccount(customerId);
     return { facts: () => ({ customer, invited }) };

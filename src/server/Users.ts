@@ -141,24 +141,13 @@ export const removeIdle = Effect.gen(function* () {
   yield* Erasure.forgetUsers(Array.map(idle, Struct.get("id")));
 }).pipe(Effect.withSpan("Users.removeIdle"));
 
-/** The services with which somebody can sign in now. */
-const services = {
-  columns: { subject: true },
-  where: { provider: { enabled: true } },
-  with: { provider: { columns: { name: true }, optional: false } },
-} as const;
-
-type Known = typeof users.$inferSelect & {
-  readonly passkeys: ReadonlyArray<{ readonly isAlone: boolean }>;
-  readonly identities: ReadonlyArray<{ readonly provider: { readonly name: string } }>;
-};
+type Known = typeof users.$inferSelect & Parameters<typeof Logins.meansOf>[0];
 
 const shown = ({ verifiedAt, ...user }: Known): UserEntry => ({
   ...Struct.pick(user, ["createdAt", "email", "id", "language", "lastLoginAt", "lastLoginIp", "name"]),
   isVerified: Predicate.isNotNull(verifiedAt),
   isTwoStep: Logins.isTwoStep(user),
-  ways: Array.dedupe(Logins.ownWays(user)),
-  signInWith: Array.map(user.identities, ({ provider }) => provider.name),
+  ...Logins.meansOf(user),
 });
 
 /** With what somebody can sign in without a mail. */
@@ -237,7 +226,7 @@ export const list = Effect.fn("Users.list")(function* ({ before, ...selection }:
   const ids = Array.map(entries, Struct.get("id"));
   const found = yield* read.query.users.findMany({
     where: { id: { in: ids } },
-    with: { passkeys: { columns: { isAlone: true } }, identities: services },
+    with: Logins.withMeans,
     orderBy: { id: "desc" },
   });
   const places = Array.groupBy(yield* Sessions.placesOf(ids), Struct.get("userId"));
@@ -262,7 +251,7 @@ export const view = Effect.fn("Users.view")(function* (id: UserId) {
       where: { id },
       with: {
         passkeys: { columns: { id: true, name: true, createdAt: true, isAlone: true }, orderBy: { id: "asc" } },
-        identities: services,
+        identities: Logins.withMeans.identities,
       },
     }),
   );

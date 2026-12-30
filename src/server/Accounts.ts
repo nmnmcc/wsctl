@@ -88,7 +88,7 @@ import { mail, mailCustomer, mailStaff } from "./Jobs.ts";
 import { requireOffered } from "./Languages.ts";
 import { balanceOf, refuse } from "./Ledger.ts";
 import * as Limits from "./Limits.ts";
-import { isProven, isTwoStep, proof, requireProvenActor } from "./Logins.ts";
+import { isProven, isTwoStep, meansOf, proof, requireProvenActor, withMeans } from "./Logins.ts";
 import * as Mergers from "./Mergers.ts";
 import {
   Account,
@@ -396,7 +396,12 @@ export const join = Effect.fn("Accounts.join")(function* (groupId: CustomerGroup
 });
 
 /** Changes what is written down about an account, as far as staff say something of it. */
-export const edit = Effect.fn("Accounts.edit")(function* ({ address, answers = {}, groupId, ...values }: CustomerEdit) {
+export const edit = Effect.fn("Accounts.edit")(function* ({
+  address,
+  answers = {},
+  groupId,
+  ...values
+}: Omit<CustomerEdit, "payerId">) {
   const { customer } = yield* Account;
   const { currency, taxId } = values;
   if (currency !== undefined) yield* currencyOf(currency);
@@ -515,8 +520,16 @@ export const staffView = Effect.gen(function* () {
   const owner = yield* known(
     read.query.users.findFirst({
       where: { id: ownerId },
-      columns: { id: true, name: true, email: true, totpSecret: true, lastLoginAt: true, verifiedAt: true },
-      with: { passkeys: { columns: { id: true } } },
+      columns: {
+        id: true,
+        name: true,
+        email: true,
+        passwordHash: true,
+        totpSecret: true,
+        lastLoginAt: true,
+        verifiedAt: true,
+      },
+      with: withMeans,
     }),
   );
   const group = Predicate.isNull(customer.groupId)
@@ -560,6 +573,7 @@ export const staffView = Effect.gen(function* () {
       ...Struct.pick(owner, ["id", "name", "email", "lastLoginAt"]),
       isVerified: Predicate.isNotNull(owner.verifiedAt),
       isTwoStep: isTwoStep(owner),
+      ...meansOf(owner),
     },
     group,
     terms: Struct.pick(customer, Term.literals),

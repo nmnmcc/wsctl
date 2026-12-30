@@ -20,6 +20,7 @@ export const templates: Pick<Messages["mail"], "title"> = {
     SignInChanged: "Connexion modifiée",
     NewSignIn: "Connexion avec un nouveau navigateur",
     AccountInvitation: "Invitation au compte de quelqu’un d’autre",
+    MemberInvited: "Invitation à un compte par l’équipe",
     InvitationDeclined: "Invitation à un compte refusée",
     InvitationWanted: "Nouvelle invitation à un compte demandée",
     PermissionsRequested: "Droits demandés par un membre",

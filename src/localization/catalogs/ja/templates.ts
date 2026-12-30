@@ -20,6 +20,7 @@ export const templates: Pick<Messages["mail"], "title"> = {
     SignInChanged: "ログイン方法の変更",
     NewSignIn: "新しいブラウザーでのログイン",
     AccountInvitation: "ほかの人のアカウントへの招待",
+    MemberInvited: "スタッフによるアカウントへの招待",
     InvitationDeclined: "アカウントへの招待の辞退",
     InvitationWanted: "アカウントへの新しい招待の希望",
     PermissionsRequested: "メンバーからの権限の申請",

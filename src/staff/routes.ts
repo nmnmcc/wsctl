@@ -191,18 +191,6 @@ const dispatching = { do: Schema.optionalKey(Schema.Literal("send")) };
 export const CalendarView = Schema.Literals(["month", "week"]);
 export type CalendarView = typeof CalendarView.Type;
 
-/** What of the details of a customer is changed by itself. */
-export const ProfilePart = Schema.Literals([
-  "contact",
-  "email",
-  "address",
-  "billing",
-  "einvoices",
-  "communication",
-  "questions",
-]);
-export type ProfilePart = typeof ProfilePart.Type;
-
 /** The forms that can be in front of a ticket. */
 export const TicketForm = Schema.Literals(["description", "fields", "hand", "people", "plan", "bill", "merge"]);
 export type TicketForm = typeof TicketForm.Type;
@@ -349,13 +337,18 @@ export const StaffRoute = Route.union({
   }),
   /** On which day the account closes, and what is still open in it. */
   EndCustomer: Route.make("/admin/customers/:id/end", { params: { id: CustomerId } }),
+  /** The people of the account, and all that is written down about it. */
   CustomerProfile: Route.make("/admin/customers/:id/profile", {
     params: { id: CustomerId },
-    search: { edit: Schema.optionalKey(ProfilePart) },
-  }),
-  CustomerContacts: Route.make("/admin/customers/:id/contacts", {
-    params: { id: CustomerId },
-    search: { edit: editing(ContactId) },
+    search: {
+      ...TaxIdCheckFilter.fields,
+      ...DataQuery.fields,
+      /**
+       * What is in front of the page: a new contact or one that is there, another address for the mails, what authorities have
+       * said of the tax number, or a copy of the data.
+       */
+      form: Schema.optionalKey(Schema.Union([Schema.Literals(["contact", "email", "tax", "data"]), ContactId])),
+    },
   }),
   /** The statement for some days, the payment methods, the credit with its changes, and what is agreed. */
   CustomerBilling: Route.make("/admin/customers/:id/billing", {
@@ -390,15 +383,10 @@ export const StaffRoute = Route.union({
     params: { id: CustomerId },
     search: { edit: editing(CustomerFileId) },
   }),
-  CustomerData: Route.make("/admin/customers/:id/data", { params: { id: CustomerId }, search: DataQuery.fields }),
   DataRequests: Route.make("/admin/data-requests", { search: DataRequestFilter.fields }),
   DataRequest: Route.make("/admin/data-requests/:id", {
     params: { id: DataRequestId },
     search: { form: Schema.optionalKey(Schema.Literals(["tell", "decline", "postpone"])) },
-  }),
-  CustomerTaxId: Route.make("/admin/customers/:id/tax-id", {
-    params: { id: CustomerId },
-    search: TaxIdCheckFilter.fields,
   }),
   CustomerMails: Route.make("/admin/customers/:id/mails", {
     params: { id: CustomerId },
@@ -1325,16 +1313,13 @@ export const needs: Readonly<Record<Tag, Need | ReadonlyArray<Permission> | "any
   MergeCustomers: ["customers.delete", "customers.access"],
   EndCustomer: ["customers", "customers.close"],
   CustomerProfile: "customers",
-  CustomerContacts: "customers",
   CustomerBilling: ["customers", "billing"],
   CustomerProducts: "services",
   CustomerHistory: "customers",
   CustomerNotes: "customers",
   CustomerFiles: "customers",
-  CustomerData: ["customers", "customers.close"],
   DataRequests: "customers.close",
   DataRequest: "customers.close",
-  CustomerTaxId: "customers",
   CustomerMails: "customers",
   CustomerMail: "customers",
   CustomerGroups: "customers",
@@ -1557,14 +1542,11 @@ const isOfCustomer = Schema.is(
     "MergeCustomers",
     "EndCustomer",
     "CustomerProfile",
-    "CustomerContacts",
     "CustomerBilling",
     "CustomerProducts",
     "CustomerHistory",
     "CustomerNotes",
     "CustomerFiles",
-    "CustomerData",
-    "CustomerTaxId",
     "CustomerMails",
     "CustomerMail",
     "Renewals",

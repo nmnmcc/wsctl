@@ -6,6 +6,7 @@ export const search: StaffTexts["search"] = {
   found: (count: Count) => `${count.text} 个结果`,
   pages: "页面",
   cards: "已保存的银行卡",
+  contacts: "联系人",
   tooShort: "至少三个字母或两个汉字",
   nothing: "没有结果",
   all: "显示全部结果",

@@ -19,6 +19,7 @@ export const letters: LetterWords = {
     SecondStepsEnding: "Anmeldung in zwei Schritten endet am {{until}}",
     Invitation: "Konto bei {{company}}: {{email}}",
     AccountInvitation: "Einladung zum Konto von {{customer}}",
+    MemberInvited: "{{invited}} wurde zu Ihrem Konto eingeladen",
     InvitationDeclined: "{{invited}} hat die Einladung abgelehnt",
     InvitationWanted: "{{invited}} bittet um eine neue Einladung",
     PermissionsRequested: "{{member}} bittet um weitere Rechte",

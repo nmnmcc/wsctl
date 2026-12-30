@@ -78,7 +78,9 @@ export const AboutCustomer = Html.component({
             : h.div
                 .class("row")
                 .children(
-                  h.a.attr("href", StaffRoute.CustomerTaxId.href({ params: { id } })).children(taxId),
+                  h.a
+                    .attr("href", StaffRoute.CustomerProfile.href({ params: { id }, search: { form: "tax" } }))
+                    .children(taxId),
                   TaxIdBadge(h, texts, taxIdState),
                 ),
         ],

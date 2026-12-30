@@ -19,6 +19,7 @@ export const letters: LetterWords = {
     SecondStepsEnding: "两步验证将于 {{until}} 取消",
     Invitation: "{{company}} 账户：{{email}}",
     AccountInvitation: "加入 {{customer}} 账户的邀请",
+    MemberInvited: "已邀请 {{invited}} 加入您的账户",
     InvitationDeclined: "{{invited}} 拒绝了邀请",
     InvitationWanted: "{{invited}} 申请新的邀请",
     PermissionsRequested: "{{member}} 申请更多权限",

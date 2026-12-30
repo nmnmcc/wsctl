@@ -1,38 +1,36 @@
-/** What is written down about a customer, in parts. Each is changed by itself, so that nobody undoes what others do meanwhile. */
-import { Array, Option, Schema } from "effect";
-import { AsyncResult } from "effect/reactivity";
+/** The people of an account and all that is written down about its customer, with what they have agreed to. */
+import { Array, Schema } from "effect";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import { LinkButton } from "#components/Button";
-import { Copyable } from "#components/Copyable";
-import { keptFacts, withGaps } from "#components/CustomFields";
-import { peppolIdText } from "#components/Electronic";
 import { Front } from "#components/Front";
 import { Loaded } from "#components/Loaded";
 import { Part } from "#components/Record";
-import { Breaking, Empty, Facts } from "#components/Show";
+import { Empty } from "#components/Show";
 import { Words } from "#components/Words";
-import { endonyms } from "#domain/Language";
 import { activityText } from "#localization/ActivityText";
-import { moduleName } from "#localization/Cells";
 
 import { queries } from "../../Client.ts";
-import { GroupTag } from "../../Links.ts";
-import { type ProfilePart, StaffRoute } from "../../routes.ts";
+import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { doerOf } from "../logs/EntryTexts.ts";
 import { Days, LogLine } from "../logs/LogParts.ts";
-import { type Customer, CustomerPage, GetCustomer } from "./Frame.ts";
-import { ListGroups } from "./Groups.ts";
-import { needOf, ProfileForm } from "./ProfileForm.ts";
+import { DataCopy } from "./DataCopy.ts";
+import { Details } from "./Details.ts";
+import { CustomerPage, GetCustomer } from "./Frame.ts";
+import { MovingAddress } from "./MovingAddress.ts";
+import { People } from "./People.ts";
+import { ListDataRequests, RequestsTable } from "./RequestsTable.ts";
+import { TaxIdRecord } from "./TaxIdRecord.ts";
 
 class ListConsents extends UiHttpApi.QueryService<ListConsents>()("staff/ListConsents", {
   ...queries,
   group: "customers",
   endpoint: "consents",
 }) {}
+
 const Message = UiSchema.TaggedEnum({ Saved: {} });
 
 const { CustomerProfile: address } = Router.navigable(StaffRoute);
@@ -45,8 +43,12 @@ export const CustomerProfile = Html.component({
   reads: { words: Words, texts: Texts, visit: Visit },
   queries: {
     customer: { query: GetCustomer, args: ({ props }) => ({ params: props.route.params }) },
-    groups: { query: ListGroups, args: () => ({}) },
     consents: { query: ListConsents, args: ({ props }) => ({ params: props.route.params }) },
+    requests: {
+      query: ListDataRequests,
+      args: ({ props, reads: { visit } }) =>
+        visit.may("customers.close") ? { query: { customerId: props.route.params.id } } : undefined,
+    },
   },
 })
   .make({
@@ -54,127 +56,79 @@ export const CustomerProfile = Html.component({
     update: { Saved: ($) => $.run(address.push({ params: $.props.route.params }).pipe(Command.asNoop)) },
     view: (h) => {
       const { texts, visit, words } = h.reads;
-      const { format, messages } = words;
-      const { common, entrance, vocabulary } = messages;
-      const { edit, parts } = texts.customers.profile;
-      const own = texts.customers.fields;
+      const { data, email, fields, profile, state } = texts.customers;
       const { params, search } = h.props.route;
+      const { before, form, ...chosen } = search;
+      const opened = (which: typeof form, title: string, isAllowed: boolean) => ({
+        name: "form",
+        title: form === which && isAllowed ? title : null,
+      });
+      const mayCopy = visit.may("customers.close");
 
-      const opening = (part: ProfilePart, label: string) =>
-        visit.may(needOf(part)) &&
-        LinkButton(h, {
-          label,
-          look: "text",
-          href: StaffRoute.CustomerProfile.href({ params, search: { edit: part } }),
-        }).attr("aria-label", edit[part]);
-
-      const given = (value: string | null) => (value === null || value === "" ? common.notGiven : value);
-      const answer = (isSo: boolean) => (isSo ? common.yes : common.no);
-
-      const factsIn = {
-        contact: ({ company, email, name, phone }: Customer) =>
-          Facts(h, [
-            [own.name, name],
-            [own.company, company === "" ? common.notGiven : Copyable(h, { props: { text: company, isName: true } })],
-            [entrance.signIn.email, h.div.class("row").children(Breaking(h, email), opening("email", edit.email))],
-            [own.phone, phone === null ? common.notGiven : format.phone(phone)],
-          ]),
-        address: ({ address: place, postal }: Customer) =>
-          place === null
-            ? h.p.class("faint").children(common.notGiven)
-            : h.div.children(
-                ...Array.map([...postal, format.country(place.country)], (line, index) =>
-                  h.div.key(`${index}`).children(line),
-                ),
-              ),
-        billing: ({ chargeDay, currency, gateway, groupId, taxId }: Customer) =>
-          Facts(h, [
-            [own.taxId, given(taxId)],
-            [own.currency, format.currency(currency)],
-            [
-              own.group,
-              Option.match(
-                Option.flatMap(
-                  AsyncResult.value(h.queries.groups),
-                  Array.findFirst(({ id }) => id === groupId),
-                ),
-                { onNone: () => common.none, onSome: (group) => GroupTag(h, group) },
-              ),
-            ],
-            [own.gateway, gateway === null ? common.none : moduleName(gateway, words.naming)],
-            [common.charging.day, chargeDay === null ? common.charging.whenDue : format.number(chargeDay)],
-          ]),
-        einvoices: ({ receiving: { format: kind, leitwegId, peppolId, reference } }: Customer) =>
-          Facts(h, [
-            [
-              common.einvoice.format,
-              kind === null
-                ? common.einvoice.usual(vocabulary.einvoiceFormat[visit.site.einvoices.usual])
-                : vocabulary.einvoiceFormat[kind],
-            ],
-            [common.einvoice.leitwegId, given(leitwegId)],
-            [common.einvoice.reference, given(reference)],
-            [common.einvoice.peppolValue, given(peppolId === null ? null : peppolIdText(peppolId))],
-          ]),
-        communication: ({ entryLinks, language, marketing, timeZone }: Customer) =>
-          Facts(h, [
-            [own.language, endonyms[language]],
-            [own.timeZone, timeZone ?? own.timeZoneNone],
-            [own.marketing, vocabulary.newsChoice[marketing]],
-            [own.entryLinks, answer(entryLinks)],
-          ]),
-        questions: ({ fields }: Customer) => Facts(h, withGaps(words, keptFacts(words, fields))),
-      };
-
-      const part = (name: Exclude<ProfilePart, "email">, customer: Customer) =>
-        h.div
-          .key(name)
-          .class("card")
-          .children(Part(h, { title: parts[name], more: opening(name, common.edit) }, factsIn[name](customer)));
-
-      const consents = Part(
-        h,
-        { title: own.consents },
-        Loaded(h, words, h.queries.consents, (entries) =>
-          Array.isReadonlyArrayNonEmpty(entries)
-            ? Days(h, h.reads, entries, (entry) =>
-                LogLine(h, words, {
-                  id: entry.id,
-                  title: activityText(h.reads.words, entry.activity),
-                  about: [doerOf(h.reads, entry), entry.ip],
-                  createdAt: entry.createdAt,
-                  icon: "customer",
+      return CustomerPage(h, h.reads, h.queries.customer, "CustomerProfile", (customer) =>
+        h.div.class("stack-l stack").children(
+          People(h, { props: { customer, edit: form ?? null } }),
+          Details(h, { key: customer.id, props: { customer } }),
+          mayCopy &&
+            Part(
+              h,
+              { title: profile.account },
+              h.div.class("row").children(
+                LinkButton(h, {
+                  label: data.title,
+                  href: StaffRoute.CustomerProfile.href({ params, search: { form: "data" } }),
                 }),
-              )
-            : Empty(h, { text: own.noConsents }),
-        ),
-      );
-
-      return CustomerPage(h, h.reads, h.queries.customer, "CustomerProfile", (customer) => {
-        const which = search.edit !== undefined && visit.may(needOf(search.edit)) ? search.edit : null;
-        return h.div.class("stack-l stack").children(
-          h.div
-            .class("columns columns-l")
-            .children(
-              part("contact", customer),
-              part("address", customer),
-              part("billing", customer),
-              part("einvoices", customer),
-              part("communication", customer),
-              Array.isReadonlyArrayNonEmpty(customer.fields) && part("questions", customer),
+                (customer.status === "active" || customer.status === "inactive") &&
+                  LinkButton(h, { label: state.close, href: StaffRoute.EndCustomer.href({ params }) }),
+              ),
             ),
+          mayCopy &&
+            Loaded(h, words, h.queries.requests, ({ entries }) =>
+              Array.isReadonlyArrayEmpty(entries)
+                ? h.div
+                : Part(h, { title: texts.titles.DataRequests }, RequestsTable(h, h.reads, entries, true)),
+            ),
+          Part(
+            h,
+            { title: fields.consents },
+            Loaded(h, words, h.queries.consents, (entries) =>
+              Array.isReadonlyArrayNonEmpty(entries)
+                ? Days(h, h.reads, entries, (entry) =>
+                    LogLine(h, words, {
+                      id: entry.id,
+                      title: activityText(words, entry.activity),
+                      about: [doerOf(h.reads, entry), entry.ip],
+                      createdAt: entry.createdAt,
+                      icon: "customer",
+                    }),
+                  )
+                : Empty(h, { text: fields.noConsents }),
+            ),
+          ),
           Front(h, {
-            props: { name: "edit", title: which === null ? null : edit[which] },
+            key: "email",
+            props: opened("email", email.open, visit.may("customers.access")),
             slots: {
-              form:
-                which === null
-                  ? null
-                  : ProfileForm(h, { props: { customer, part: which }, onEmit: { Saved: () => Message.Saved() } }),
+              form: MovingAddress(h, {
+                props: { id: customer.id, email: customer.email },
+                onEmit: { Saved: () => Message.Saved() },
+              }),
             },
           }),
-          consents,
-        );
-      });
+          Front(h, {
+            key: "tax",
+            props: opened("tax", customer.taxId === "" ? fields.taxId : customer.taxId, true),
+            slots: {
+              form: TaxIdRecord(h, { props: { customer, ...(before === undefined ? {} : { before }) } }),
+            },
+          }),
+          Front(h, {
+            key: "data",
+            props: opened("data", data.title, mayCopy),
+            slots: { form: DataCopy(h, { props: { id: customer.id, chosen } }) },
+          }),
+        ),
+      );
     },
   })
-  .pipe(Component.provide([ListConsents.layer, GetCustomer.layer, ListGroups.layer]));
+  .pipe(Component.provide([ListConsents.layer, ListDataRequests.layer, GetCustomer.layer]));

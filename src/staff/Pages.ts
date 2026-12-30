@@ -47,26 +47,17 @@ export const pages = {
   CustomerNotes: Component.lazy("CustomerNotes", () =>
     import("./pages/customers/CustomerNotes.ts").then((file) => file.CustomerNotes),
   ),
-  CustomerContacts: Component.lazy("CustomerContacts", () =>
-    import("./pages/customers/CustomerContacts.ts").then((file) => file.CustomerContacts),
-  ),
   MergeCustomers: Component.lazy("MergeCustomers", () =>
     import("./pages/customers/MergeCustomers.ts").then((file) => file.MergeCustomers),
   ),
   EndCustomer: Component.lazy("EndCustomer", () =>
     import("./pages/customers/EndCustomer.ts").then((file) => file.EndCustomer),
   ),
-  CustomerTaxId: Component.lazy("CustomerTaxId", () =>
-    import("./pages/customers/CustomerTaxId.ts").then((file) => file.CustomerTaxId),
-  ),
   CustomerBilling: Component.lazy("CustomerBilling", () =>
     import("./pages/customers/CustomerBilling.ts").then((file) => file.CustomerBilling),
   ),
   CustomerProducts: Component.lazy("CustomerProducts", () =>
     import("./pages/customers/CustomerProducts.ts").then((file) => file.CustomerProducts),
-  ),
-  CustomerData: Component.lazy("CustomerData", () =>
-    import("./pages/customers/CustomerData.ts").then((file) => file.CustomerData),
   ),
   DataRequests: Component.lazy("DataRequests", () =>
     import("./pages/customers/DataRequests.ts").then((file) => file.DataRequests),
@@ -456,15 +447,12 @@ export const show = <M>(h: Html.H<M>, words: Wording, at: StaffRoute) => {
     CustomerHistory: (route) => pages.CustomerHistory(h, of(route)),
     CustomerNotes: (route) => pages.CustomerNotes(h, of(route)),
     CustomerFiles: (route) => pages.CustomerFiles(h, of(route)),
-    CustomerContacts: (route) => pages.CustomerContacts(h, of(route)),
     CustomerBilling: (route) => pages.CustomerBilling(h, of(route)),
     CustomerProducts: (route) => pages.CustomerProducts(h, of(route)),
-    CustomerData: (route) => pages.CustomerData(h, of(route)),
     DataRequests: (route) => pages.DataRequests(h, of(route)),
     DataRequest: (route) => pages.DataRequest(h, of(route)),
     MergeCustomers: (route) => pages.MergeCustomers(h, of(route)),
     EndCustomer: (route) => pages.EndCustomer(h, of(route)),
-    CustomerTaxId: (route) => pages.CustomerTaxId(h, of(route)),
     CustomerMails: (route) => pages.CustomerMails(h, of(route)),
     CustomerMail: (route) => pages.CustomerMail(h, of(route)),
     CustomerGroups: (route) => pages.CustomerGroups(h, of(route)),

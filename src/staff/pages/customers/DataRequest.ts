@@ -107,7 +107,10 @@ export const DataRequest = Html.component({
               notes > 0 &&
                 h.p.children(
                   h.a
-                    .attr("href", StaffRoute.CustomerData.href({ params: customer, search: { parts: "notes" } }))
+                    .attr(
+                      "href",
+                      StaffRoute.CustomerProfile.href({ params: customer, search: { form: "data", parts: "notes" } }),
+                    )
                     .children(own.readNotes),
                 ),
               fields.finish(own.tell, back),

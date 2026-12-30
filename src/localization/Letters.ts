@@ -360,6 +360,7 @@ const parts: Readonly<Record<WordedName, ReadonlyArray<Part>>> = {
   SecondStepsEnding: [rows("endsAt"), say("step_ending"), link],
   Invitation: [say("account_made"), rows("email", "until"), link],
   AccountInvitation: [say("invited"), rows("account", "until"), link],
+  MemberInvited: [rows("invited", "account", "permissions"), say("unknown"), link],
   InvitationDeclined: [rows("invited", "account")],
   InvitationWanted: [rows("invited", "account"), say("invitation_expired"), link],
   PermissionsRequested: [rows("member", "account", "permissions", "time", maybe("reason")), link],

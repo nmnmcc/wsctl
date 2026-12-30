@@ -19,6 +19,7 @@ export const letters: LetterWords = {
     SecondStepsEnding: "2 段階認証の解除（{{until}}）",
     Invitation: "{{company}} のアカウント：{{email}}",
     AccountInvitation: "{{customer}} 様のアカウントへのご招待",
+    MemberInvited: "{{invited}} 様をアカウントに招待しました",
     InvitationDeclined: "{{invited}} 様が招待を辞退されました",
     InvitationWanted: "{{invited}} 様が新しい招待を希望されています",
     PermissionsRequested: "{{member}} 様からの権限の申請",

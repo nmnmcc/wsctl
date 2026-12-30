@@ -811,7 +811,7 @@ number are filled in where they have not written any, and can be changed. If it 
 the sum with taxes, and that is what they are charged. The answer is kept with the account that the order makes.
 
 Each answer is kept, with the name and address that the authority has for the number, and with a reference that proves
-your question if your own VAT number is in **Settings → Company details**. You find them at the customer, under **VAT number**,
+your question if your own VAT number is in **Settings → Company details**. You find them under **Details** of the customer, with **VAT number checks** beside **Billing**,
 where you can ask again as well, and where you read which taxes the customer pays now and on which day the authority is asked
 again. Nobody can change them. The customer reads on each invoice without tax for this reason
 what the authority has last said about the number that is on it: whether it is valid, when that was checked, and the registered name.
@@ -1999,7 +1999,7 @@ receives its documents in one of four ways:
 | Peppol            | The e-invoice as Peppol BIS Billing 3.0, delivered [through your access point](#delivery-through-peppol). The mail has the PDF |
 
 Accounts receive what **Invoice format** in **Settings → E-invoices** says, unless they chose for themselves: in
-**Profile** under **Billing details**, or staff for them in the **Customer details**. Peppol is there to choose once your
+**Profile** under **Billing details**, or staff for them under **Details** of the customer. Peppol is there to choose once your
 company has a **Peppol ID**.
 
 What an account gives there goes into each of its documents:
@@ -2680,8 +2680,8 @@ promotion that nobody has used can be deleted.
 
 An invoice is written to the customer: name, company, address and tax number stand in the account. If somebody else
 pays, such as the parent company or the client of an agency, add them in **Contacts** with their address. Customers turn
-**Name on invoices** on there, or choose the name below the table of their contacts. Staff choose **Use name on invoices**
-in the menu of the contact. From then on new invoices have the name and the address of that contact, and the taxes of
+**Name on invoices** on there, or choose the name below the table of their contacts. Staff choose it under **Details** of the
+customer, or with **Use name on invoices** in the menu of the contact. From then on new invoices have the name and the address of that contact, and the taxes of
 their place. Those that were issued stay as they are. The mails still
 go to the account, and to the contact if they get copies of those about invoices. If the contact is deleted, leaves the account
 by themselves or becomes its owner, invoices are written to the account again, and its log says so.
@@ -2826,7 +2826,7 @@ them stand.
   signed in for the time in **Mark customers as inactive**, 90 at first. This only sorts your lists, and an order makes
   them active again.
 
-The **Preferred payment method** is under **Billing** in the **Customer details**. It is proposed first on all open and
+The **Preferred payment method** is under **Billing** in the **Details** of a customer. It is proposed first on all open and
 new invoices, unless the customer chose another in the order. Beside it is the [day of the month](#kept-payment-methods) on which
 the customer is charged, for whoever asks you for that.
 

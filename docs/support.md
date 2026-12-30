@@ -327,8 +327,10 @@ Beside that are how to reach them, notes, terms, and the last things that happen
 [**View as customer**](security.md#staff-in-the-account-of-a-customer) are at the top, and the menu beside them has everything
 else that can be done, also what there is nothing of yet.
 
-The **Customer details** are in parts, such as **Contact** and **Billing**, and each is changed by itself. If two of you
-change different parts at the same time, both changes stay.
+The last tab, **Details**, has at the top everybody who gets into the account or gets copies of its mails: with which
+permissions, with what they sign in, and when they last did. Below that is all that is written down about the customer in one
+form. Only what you change in it is saved. If two of you change different things at the same time, both changes stay. The email
+address is changed for itself with **Edit** beside it, as it decides who gets into the account.
 
 Every service, domain, order, invoice, quote, payment, billable item, project and ticket says below its heading whose it is,
 with the state of the account, what is owed, and the notes that are kept in sight. If the window is wide enough, the button

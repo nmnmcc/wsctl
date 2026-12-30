@@ -145,7 +145,7 @@ export const PayMethodsOf = Html.component({
             const canAdd = mayChange && Array.isReadonlyArrayNonEmpty([...asked.gateways, ...gateways]);
             const isAdding = canAdd && form === "method";
             const rows = Array.map(methods, (method, index) => ({ ...method, isFirst: index === 0 }));
-            const editing = Option.getOrNull(Array.findFirst(methods, (method) => method.id === form));
+            const editing = Option.getOrNull(Array.findFirst(methods, (method) => mayChange && method.id === form));
             return Part(
               h,
               {
@@ -167,14 +167,11 @@ export const PayMethodsOf = Html.component({
                     }),
                 ),
               Front(h, {
-                props: { title: isAdding ? shared.add : null, name: "form" },
-                slots: { form: isAdding ? AddMethod(h, { props: { id, asked, here: gateways } }) : null },
-              }),
-              Front(h, {
-                props: { title: editing === null ? null : shared.edit, name: "edit" },
+                props: { title: isAdding ? shared.add : editing === null ? null : shared.edit, name: "form" },
                 slots: {
-                  form:
-                    editing === null
+                  form: isAdding
+                    ? AddMethod(h, { props: { id, asked, here: gateways } })
+                    : editing === null
                       ? null
                       : EditForm(h, {
                           key: editing.id,
@@ -228,7 +225,9 @@ export const PayMethodsOf = Html.component({
                           about: label,
                           entries: [
                             ...(isFirst ? [] : [{ name: "first", label: own.makeFirst, icon: "check" as const }]),
-                            { label: common.edit, icon: "edit", href: here({ form: method }) },
+                            ...(mayChange
+                              ? [{ label: common.edit, icon: "edit" as const, href: here({ form: method }) }]
+                              : []),
                             {
                               name: "remove",
                               label: common.remove,

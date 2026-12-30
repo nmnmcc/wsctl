@@ -82,13 +82,14 @@ import { Body, Email, HostName, Line } from "./Text.ts";
 import { inEach, inSomeLanguage, MaybeLine } from "./Translated.ts";
 import { Halt } from "./Trouble.ts";
 import {
+  ContactPermission,
   LockableField,
   type MailKind,
+  QueueKind,
   QuoteStage,
   RefusedMail,
   ServerCheck,
   SignInChange,
-  QueueKind,
   type StaffNotice,
 } from "./Vocabulary.ts";
 
@@ -181,6 +182,8 @@ export const Message = Schema.TaggedUnion({
   Invitation: { link: Link, until: Schema.DateTimeUtc },
   /** The owner of an account asks a contact to come in. */
   AccountInvitation: { contactId: ContactId, link: Link, until: Schema.DateTimeUtc },
+  /** Staff have invited somebody into their account. */
+  MemberInvited: { customerId: CustomerId, name: Schema.String, permissions: Schema.Array(ContactPermission) },
   /** Somebody whom they have invited into an account does not want to come. */
   InvitationDeclined: { customerId: CustomerId, name: Schema.String },
   /** Somebody whom they have invited came when the link did not work any more, and wants another one. */
@@ -614,6 +617,7 @@ const mails = {
   SecondStepsEnding: ["signIn", "customers"],
   Invitation: ["signIn", "customers"],
   AccountInvitation: ["general", "customers"],
+  MemberInvited: ["general", "customers"],
   InvitationDeclined: ["general", "customers"],
   InvitationWanted: ["general", "customers"],
   PermissionsRequested: ["general", "customers"],
