@@ -752,6 +752,9 @@ unless you say otherwise. Enter the new one in the application within that time,
 with which secret the application still comes, and **End now** ends the former one before its time. If somebody else may
 have the secret, choose **Ends immediately** when you replace it.
 
+Whoever writes the application reads the same in what wsctl answers it: beside `error`, which has the word of the standard,
+`error_description` says in English what is wrong, such as a code that is over or a `redirect_uri` that is another one.
+
 Some things wsctl does not do as a provider: it tells no application that somebody has signed out at wsctl, and applications do
 not register themselves. Staff do not sign in to these applications as staff. Whoever has come to wsctl by [a link from your portal](api.md#lead-someone-in-from-a-portal), or was
 [let in](#a-second-step-that-is-lost) without their second step, has not shown who they are, so they sign in once on their way to an application, and an application that asks with `prompt=none` gets `login_required`.
