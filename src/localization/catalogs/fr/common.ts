@@ -44,6 +44,7 @@ const shape: Readonly<Record<Shape, string>> = {
   file_extension: "Format : .pdf",
   file_size: "Fichier trop volumineux",
   file_type: "Type de fichier non accepté",
+  needs_consent: "Seulement une nouvelle ou une offre, car un e-mail sur un panier demande un consentement",
   idn_language: "Langue uniquement pour les nouveaux noms avec d’autres lettres que a à z",
   host: "Format : example.com",
   host_below: "Seulement des noms sous le domaine, ni @ ni *",
@@ -203,6 +204,7 @@ export const common: Common = {
   moveUp: "Monter",
   moveDown: "Descendre",
   copy: "Copier",
+  copyLink: "Copier le lien",
   copied: "Copié",
   notCopied: "Échec de la copie",
   back: "Retour",
@@ -276,6 +278,7 @@ export const common: Common = {
     planned: (moment: string): string => `Prévu à partir du ${moment}`,
   },
   priceFrom: (price: string, day: string) => `${price} à partir du ${day}`,
+  priceOtherwise: (price: string) => `Sinon ${price}`,
   priceGuaranteedUntil: "Prix garanti jusqu’au",
   /** Which days something is about. */
   spans: {

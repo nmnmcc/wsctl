@@ -438,11 +438,11 @@ layer(World.layer, { buildPerTest: true })("The store", (test) => {
   );
 });
 
-const quote = (cart: Partial<Cart>, visitor = guest) =>
+const quote = (cart: Partial<Cart>, visitor = guest, isUndecided = false) =>
   inquiry(
     Store.quote(
       { products: [], domains: [], renewals: [], renewedServices: [], renewedNames: [], promotion: null, ...cart },
-      visitor,
+      { ...visitor, isUndecided },
     ),
   );
 
@@ -639,8 +639,8 @@ layer(World.layer, { buildPerTest: true })("A quote for a cart", (test) => {
           oncePerCustomer: true,
         }),
       );
-      const from = (ip: string, code = over) =>
-        quote({ products, promotion: code }).pipe(Desk.as({ _tag: "Guest", ip }));
+      const from = (ip: string, code = over, isUndecided = false) =>
+        quote({ products, promotion: code }, guest, isUndecided).pipe(Desk.as({ _tag: "Guest", ip }));
       const refusals = Effect.gen(function* () {
         yield* Tallies.use(({ write }) => write);
         return (yield* inquiry(PromotionSales.use(id))).refusals;
@@ -650,6 +650,9 @@ layer(World.layer, { buildPerTest: true })("A quote for a cart", (test) => {
       yield* from("192.0.2.2");
       // Whoever tries a code that nobody knows brings about nothing.
       yield* from("192.0.2.3", PromotionCode.make("GUESS"));
+      // Nor does whoever still chooses, with a code that a link has brought.
+      const { promotion: brought } = yield* from("192.0.2.4", over, true);
+      assert.strictEqual(brought?.refusal?.rule, "promotion_over");
       assert.deepStrictEqual(yield* refusals, [{ rule: "promotion_over", times: 2 }]);
 
       yield* TestClock.adjust(Duration.days(2));
@@ -660,6 +663,24 @@ layer(World.layer, { buildPerTest: true })("A quote for a cart", (test) => {
         { rule: "promotion_other_cycle", times: 1 },
       ]);
     }),
+  );
+
+  test.effect(
+    "lets nobody find a code by trying, and whoever has one ask with it as often as they change their mind",
+    () =>
+      Effect.gen(function* () {
+        const products = [World.cartProduct(yield* World.addProduct({ prices: { monthly: 1000 } }))];
+        yield* addPromotion("MINE", {});
+        const ask = (code: string) => quote({ products, promotion: PromotionCode.make(code) }, guest, true);
+        yield* Effect.repeat(ask("MINE"), { times: 100 });
+        yield* Effect.forEach(Array.range(1, 60), (number) => ask(`GUESS-${number}`));
+        // Whoever has guessed too often does not learn either that one is right.
+        const refused = yield* Effect.all([Effect.flip(ask("GUESS-60")), Effect.flip(ask("MINE"))]);
+        World.isWith(refused[0], { _tag: "TooMany", policy: "promotion", limit: 60, seconds: 60 });
+        World.isWith(refused[1], { _tag: "TooMany" });
+        yield* TestClock.adjust("1 second");
+        assert.isNull((yield* ask("MINE")).promotion?.refusal);
+      }),
   );
 
   test.effect("takes a promotion for some customers only from them", () =>

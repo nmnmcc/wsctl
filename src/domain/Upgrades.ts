@@ -7,6 +7,7 @@ import { Choices } from "./Choice.ts";
 import { CartWithdrawal } from "./ContractWithdrawals.ts";
 import { Cycle, Period } from "./Cycle.ts";
 import { OptionId, OptionValueId, OrderId, ProductId, TraitId } from "./Ids.ts";
+import { AttachedDomain } from "./IncludedDomains.ts";
 import { UsageOffer } from "./Metering.ts";
 import { Money } from "./Money.ts";
 import { Range } from "./Options.ts";
@@ -146,6 +147,8 @@ export const ChangeQuote = Schema.Struct({
   period: Schema.NullOr(Period),
   /** What it costs from then on by how much of it is used, on top of the price. */
   usage: Schema.Array(UsageOffer),
+  /** The domains whose renewals cost nothing from then on, or cost something again. */
+  domains: Schema.Array(AttachedDomain),
   /** What a private customer is told of the right to withdraw from it, if there is one. */
   withdrawal: Schema.NullOr(CartWithdrawal),
 });

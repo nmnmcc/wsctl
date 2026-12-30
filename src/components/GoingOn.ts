@@ -28,7 +28,7 @@ class GoOn extends Command.Service<GoOn>()("GoOn", { args: { href: Schema.String
 }
 
 /** Ends once the page is there to which somebody is on the way. */
-class Arrive extends Command.Service<Arrive>()("Arrive", {}) {
+export class Arrive extends Command.Service<Arrive>()("Arrive", {}) {
   static readonly layer = this.toLayer(
     Effect.gen(function* () {
       const router = yield* Router.Router;

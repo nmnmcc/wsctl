@@ -17,6 +17,7 @@ import * as Accounts from "./Accounts.ts";
 import * as Currencies from "./Currencies.ts";
 import { Database } from "./database/Database.ts";
 import type { domains, services } from "./database/schema/index.ts";
+import { nextPrice, withIncluded } from "./IncludedDomains.ts";
 import { mailCustomer } from "./Jobs.ts";
 import { Account, asked, Office } from "./Operation.ts";
 import { itemName, itemTaxable, ofPayer, ofProduct, ofService, type Payer, payerFrom } from "./Reference.ts";
@@ -62,7 +63,13 @@ const ofRegular = {
     },
     domains: {
       where: { status: { in: [...LiveDomainStatus.literals] } },
-      columns: { name: true as const, recurringAmount: true as const, years: true as const },
+      columns: {
+        name: true as const,
+        nextInvoice: true as const,
+        recurringAmount: true as const,
+        years: true as const,
+      },
+      extras: withIncluded,
       orderBy: { id: "asc" as const },
     },
   },
@@ -74,7 +81,7 @@ type Service = Pick<typeof services.$inferSelect, "custom" | "cycle" | "quantity
 
 interface Regular extends Payer {
   readonly services: ReadonlyArray<Service>;
-  readonly domains: ReadonlyArray<Pick<typeof domains.$inferSelect, "recurringAmount" | "years">>;
+  readonly domains: ReadonlyArray<Parameters<typeof nextPrice>[0] & Pick<typeof domains.$inferSelect, "years">>;
 }
 
 /** What somebody would pay in a month for all that renews, in a group with some discount or in none. */
@@ -90,8 +97,8 @@ const inMonth = Effect.gen(function* () {
             ? [Amount.scale(due(recurringAmount, itemTaxable(service)).amount, 1, monthsOf(cycle))]
             : [],
         ),
-        ...Array.map(names, ({ recurringAmount, years }) =>
-          Amount.scale(due(recurringAmount, { taxable: settings.taxDomains }).amount, 1, years * 12),
+        ...Array.map(names, (domain) =>
+          Amount.scale(due(nextPrice(domain), { taxable: settings.taxDomains }).amount, 1, domain.years * 12),
         ),
       ]),
     );

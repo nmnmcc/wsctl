@@ -18,7 +18,10 @@ const quote = (id: Id<"Quote">) => (Predicate.isNullish(id) ? null : AccountMatt
 /** Messages name records of many kinds. What these belong to is looked up. */
 export const matterOf = Effect.fn("Matters.matterOf")(function* (message: Message) {
   const { read } = yield* Database;
-  if (message._tag === "Custom") return message.about._tag === "Customer" ? null : message.about;
+  if (message._tag === "Custom") {
+    const { about } = message;
+    return about._tag === "Customer" || about._tag === "Cart" ? null : about;
+  }
   if (message._tag === "PaymentReminder") return message.invoices.length === 1 ? invoice(message.invoices[0]) : null;
   if (message._tag === "QuoteMessage" || message._tag === "StaffQuoteMessage") {
     return quote((yield* read.query.quoteMessages.findFirst({ where: { id: message.messageId } }))?.quoteId);

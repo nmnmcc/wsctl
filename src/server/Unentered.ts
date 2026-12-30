@@ -227,6 +227,7 @@ const enterDomain = Effect.fnUntraced(function* ({
           agreed: agree(agreed),
           priceGuaranteedUntil: null,
           agreedExtras: [],
+          includedIn: null,
           expiresOn,
           nextDue: nextDue ?? expiresOn ?? CalendarDate.addYears(today, 1),
           registrant: registrant.value,

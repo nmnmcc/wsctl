@@ -61,6 +61,7 @@ const domain = {
   registrant: World.registrant,
   language: null,
   agreedExtras: [],
+  includedIn: null,
   priceGuaranteedUntil: null,
   gateway: null,
   notes: "",
