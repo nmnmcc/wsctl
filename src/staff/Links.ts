@@ -138,6 +138,7 @@ export const modulePlace: { readonly [Kind in ModuleKind]: (name: string) => Mod
   authority: accountPlace("authority"),
   registrar: accountPlace("registrar"),
   accessPoint: accountPlace("accessPoint"),
+  bookkeeper: accountPlace("bookkeeper"),
   rateSource: accountPlace("rateSource"),
   relay: accountPlace("relay"),
   assessor: accountPlace("assessor"),

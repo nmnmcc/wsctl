@@ -15,6 +15,7 @@ import type { Database, Failure } from "#server/database/Database";
 import type { AccessPoint } from "#server/modules/AccessPoint";
 import type { Assessor } from "#server/modules/Assessor";
 import type { Authority, Nature as AuthorityNature } from "#server/modules/Authority";
+import type { Bookkeeper, Nature as BookkeeperNature } from "#server/modules/Bookkeeper";
 import type { Connector } from "#server/modules/Connector";
 import { settingsIn } from "#server/modules/Discretion";
 import type { RateSource } from "#server/modules/ExchangeRates";
@@ -111,6 +112,13 @@ export interface RelayKind<S extends Settings = Settings> extends Kind<S, Relay>
 export interface AssessorKind<S extends Settings = Settings> extends Kind<S, Assessor> {}
 
 /**
+ * A program for accounting.
+ *
+ * @since 0.1.0
+ */
+export interface BookkeeperKind<S extends Settings = Settings> extends Kind<S, Bookkeeper>, BookkeeperNature {}
+
+/**
  * A system that is told of what happens in wsctl.
  *
  * @since 0.1.0
@@ -183,6 +191,7 @@ export interface Provides {
   readonly rateSources?: Readonly<Record<string, RateSourceKind>>;
   readonly relays?: Readonly<Record<string, RelayKind>>;
   readonly assessors?: Readonly<Record<string, AssessorKind>>;
+  readonly bookkeepers?: Readonly<Record<string, BookkeeperKind>>;
   readonly connectors?: Readonly<Record<string, ConnectorKind>>;
   readonly reports?: Readonly<Record<string, ReportKind>>;
 }

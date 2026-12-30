@@ -138,6 +138,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   rateSource: "為替レートの提供元",
   relay: "メール配信サービス",
   assessor: "不正検知サービス",
+  bookkeeper: "会計ソフト",
   connector: "外部連携",
   authority: "税務当局",
   staffNote: "メモ",
@@ -299,6 +300,12 @@ export const activity: Messages["activity"] = (format, inWords) => ({
     correction === null
       ? `Peppol での請求書 ${number}：${vocabulary.deliveryState[state]}`
       : `Peppol での請求書 ${number} に対する${vocabulary.documentKind[correction.kind]} ${correction.number}：${vocabulary.deliveryState[state]}`,
+  DocumentSubmitted: ({ correction, invoice: number, program }) =>
+    correction === null
+      ? `請求書 ${number} を ${program} に登録`
+      : `請求書 ${number} に対する${vocabulary.documentKind[correction.kind]} ${correction.number} を ${program} に登録`,
+  EarlierDocumentsSubmitted: ({ count, program, since }) =>
+    `${format.day(since)} 以降の書類 ${format.number(count)} 件を ${program} に送信`,
   DisputeAnswered: ({ reference, isSubmitted }) =>
     isSubmitted ? `異議申し立て ${reference} の証拠を提出` : `異議申し立て ${reference} の証拠を作成`,
   DisputeAccepted: ({ reference }) => `異議申し立て ${reference} を受け入れ`,

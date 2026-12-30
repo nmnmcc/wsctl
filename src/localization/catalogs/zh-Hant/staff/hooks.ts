@@ -129,6 +129,8 @@ export const hooks: StaffTexts["hooks"] = {
     DisputeOpened: "付款被提出爭議",
     DisputeChanged: "爭議狀態已變更",
     DeliveryChanged: "透過 Peppol 傳送的電子帳單狀態已變更",
+    DocumentSubmitted: "單據已記入會計軟體",
+    EarlierDocumentsSubmitted: "已向會計軟體傳送先前的單據",
     DisputeAnswered: "已為爭議提交證據",
     DisputeAccepted: "已放棄爭議",
     DraftCreated: "已建立帳單草稿",

@@ -1148,7 +1148,8 @@ mails that they got; what they did, with the time and the IP address; and for do
 Some of it goes to others, because it has to: to the registrar (the registrant of a domain), to the payment provider (the
 invoice with name and address), to the panel (the name and the email address), to your mail server or the provider of your
 mail accounts or [the service that delivers your mails](mail.md#without-a-mail-server), to a tax authority that you have switched on (the VAT number, with your own), to a [service that looks for
-fraud](billing.md#fraud-checks) if you use one, to where your
+fraud](billing.md#fraud-checks) if you use one, to a [program for accounting](operating.md#straight-into-a-program-for-accounting) if you use one
+(whoever pays, with address, phone number and tax number, and each invoice), to where your
 [notifications](notifications.md#what-is-sent-and-what-never-is) lead, and to a collector of OpenTelemetry if you have one.
 
 wsctl sends nothing to its makers.
@@ -1230,6 +1231,7 @@ the name of the account. If you chose a day for that when the account closed, th
 | Payments, refunds and credit, and what they paid                                                                  | Stay                                                                | The same                                                       |
 | What tax authorities answered about the tax number                                                                | Stays if there is an invoice                                        | It proves that an invoice was right to charge no tax           |
 | Deliveries of invoices through Peppol                                                                             | Stay                                                                | They prove that the invoice was delivered                      |
+| Which invoices and notes a program for accounting has got, and by what it knows the customer                      | Stays                                                               | They are the same books                                        |
 | What was paid to an affiliate, without the code and whom they brought                                             | Stays                                                               | It is an expense in the books                                  |
 | Bank accounts to which credit or commission was sent                                                              | Go                                                                  |                                                                |
 | Name, company, addresses, phone and tax number of the account                                                     | Go. Lists show **Erased** instead                                   |                                                                |

@@ -138,6 +138,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   rateSource: "汇率来源",
   relay: "邮件发送服务",
   assessor: "欺诈检测服务",
+  bookkeeper: "会计软件",
   connector: "连接器",
   authority: "税务机关",
   staffNote: "便笺",
@@ -292,6 +293,12 @@ export const activity: Messages["activity"] = (format, inWords) => ({
     correction === null
       ? `通过 Peppol 发送的账单 ${number}：${vocabulary.deliveryState[state]}`
       : `通过 Peppol 发送的针对账单 ${number} 的${vocabulary.documentKind[correction.kind]} ${correction.number}：${vocabulary.deliveryState[state]}`,
+  DocumentSubmitted: ({ correction, invoice: number, program }) =>
+    correction === null
+      ? `将账单 ${number} 录入 ${program}`
+      : `将针对账单 ${number} 的${vocabulary.documentKind[correction.kind]} ${correction.number} 录入 ${program}`,
+  EarlierDocumentsSubmitted: ({ count, program, since }) =>
+    `向 ${program} 发送 ${format.day(since)} 以来的 ${format.number(count)} 份单据`,
   DisputeAnswered: ({ reference, isSubmitted }) =>
     isSubmitted ? `提交争议 ${reference} 的证据` : `撰写争议 ${reference} 的证据`,
   DisputeAccepted: ({ reference }) => `放弃争议 ${reference}`,

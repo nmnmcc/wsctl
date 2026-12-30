@@ -98,6 +98,10 @@ export type RegistrarName = ModuleName;
 export const AccessPointName = ModuleName;
 export type AccessPointName = ModuleName;
 
+/** A program for accounting, by the name that its plugin gives it. */
+export const BookkeeperName = ModuleName;
+export type BookkeeperName = ModuleName;
+
 /** What some registrars can do and others cannot. */
 export const Ability = Schema.Literals([
   /** Tells the code for a transfer to another registrar, or mails it to the registrant. */
@@ -300,6 +304,7 @@ export const ModuleKind = Schema.Literals([
   "rateSource",
   "relay",
   "assessor",
+  "bookkeeper",
   "connector",
 ]);
 export type ModuleKind = typeof ModuleKind.Type;
@@ -313,6 +318,7 @@ export const AccountKind = ModuleKind.pick([
   "rateSource",
   "relay",
   "assessor",
+  "bookkeeper",
   "connector",
 ]);
 export type AccountKind = typeof AccountKind.Type;
@@ -322,7 +328,16 @@ export const Named = Schema.Union([
   Schema.Struct({ kind: Schema.Literal("gateway"), label: Words, means: Means }),
   Schema.Struct({ kind: Schema.Literal("registrar"), label: Words, abilities: Schema.Array(Ability) }),
   Schema.Struct({
-    kind: ModuleKind.pick(["authority", "panel", "accessPoint", "rateSource", "relay", "assessor", "connector"]),
+    kind: ModuleKind.pick([
+      "authority",
+      "panel",
+      "accessPoint",
+      "rateSource",
+      "relay",
+      "assessor",
+      "bookkeeper",
+      "connector",
+    ]),
     label: Words,
   }),
 ]);

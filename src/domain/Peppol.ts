@@ -11,7 +11,7 @@ import { LeitwegId } from "./LeitwegId.ts";
 import { expects, fitting } from "./Problem.ts";
 import { CustomerName } from "./Reference.ts";
 import { OptionalCode } from "./Text.ts";
-import { DocumentKind } from "./Vocabulary.ts";
+import { BillKind } from "./Vocabulary.ts";
 
 /**
  * The schemes of electronic addresses that Peppol BIS Billing 3.0 accepts, by their code in ISO 6523 or in the list of
@@ -136,9 +136,6 @@ export const DeliveryStep = Schema.Struct({
 });
 export type DeliveryStep = typeof DeliveryStep.Type;
 
-/** The documents of which it can tell. */
-const Carried = DocumentKind.pick(["invoice", "credit_note", "debit_note"]);
-
 /** So many documents are named at an access point, the latest first. The rest is at the invoices. */
 export const mostCarried = 10;
 
@@ -152,7 +149,7 @@ export const CarriedDocuments = Schema.Struct({
     Schema.Struct({
       id: DeliveryId,
       invoiceId: InvoiceId,
-      kind: Carried,
+      kind: BillKind,
       number: Schema.String,
       customer: CustomerName,
       /** To whom it went in the network: the scheme and the ID, as `9930:DE123456789`. */
@@ -170,7 +167,7 @@ export type CarriedDocuments = typeof CarriedDocuments.Type;
 /** How a document of an invoice went through Peppol, with every step, the newest first. */
 export const DeliveryView = Schema.Struct({
   id: DeliveryId,
-  kind: Carried,
+  kind: BillKind,
   number: Schema.String,
   state: DeliveryState,
   steps: Schema.Array(DeliveryStep),

@@ -144,6 +144,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   rateSource: "Quelle für Wechselkurse",
   relay: "Versanddienst für E-Mails",
   assessor: "Dienst zur Betrugsprüfung",
+  bookkeeper: "Buchhaltungsprogramm",
   connector: "Anbindung",
   authority: "Steuerbehörde",
   staffNote: "Notiz",
@@ -320,6 +321,15 @@ export const activity: Messages["activity"] = (format, inWords) => ({
     correction === null
       ? `Rechnung ${number} über Peppol: ${vocabulary.deliveryState[state]}`
       : `${vocabulary.documentKind[correction.kind]} ${correction.number} zu Rechnung ${number} über Peppol: ${vocabulary.deliveryState[state]}`,
+  DocumentSubmitted: ({ correction, invoice: number, program }) =>
+    correction === null
+      ? `Rechnung ${number} in ${program} erfasst`
+      : `${vocabulary.documentKind[correction.kind]} ${correction.number} zu Rechnung ${number} in ${program} erfasst`,
+  EarlierDocumentsSubmitted: ({ count, program, since }) =>
+    plural(format.count(count), {
+      one: `${format.number(count)} Dokument ab ${format.day(since)} an ${program} übergeben`,
+      other: `${format.number(count)} Dokumente ab ${format.day(since)} an ${program} übergeben`,
+    }),
   DisputeAnswered: ({ reference, isSubmitted }) =>
     isSubmitted
       ? `Nachweise zur Zahlungsanfechtung ${reference} eingereicht`

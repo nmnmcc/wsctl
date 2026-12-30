@@ -12,6 +12,7 @@ import type { DeliveryState } from "#domain/Peppol";
 import type { ProjectStatus } from "#domain/Projects";
 import { type InvoiceName, isLate } from "#domain/Reference";
 import type { ClosedBy } from "#domain/StoredFile";
+import type { SubmissionState } from "#domain/Submissions";
 import { type TicketTurn, turnOf } from "#domain/Support";
 import type { TicketStatus } from "#domain/TicketStatus";
 import type {
@@ -72,6 +73,12 @@ export const DeliveryBadge = badge<DeliveryState>((names) => names.deliveryState
   waiting: "warn",
   transit: "quiet",
   delivered: "good",
+  failed: "bad",
+});
+
+export const SubmissionBadge = badge<SubmissionState>((names) => names.submissionState, {
+  waiting: "warn",
+  entered: "good",
   failed: "bad",
 });
 

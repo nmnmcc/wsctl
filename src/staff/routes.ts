@@ -1006,6 +1006,8 @@ export const StaffRoute = Route.union({
     params: { kind: AccountKind, name: ModuleName },
     search: {
       edit: Schema.optionalKey(Schema.Literal("yes")),
+      /** Whether earlier documents are to be sent there. */
+      earlier: Schema.optionalKey(Schema.Literal("yes")),
       /** The setting of which the secret is replaced. */
       secret: Schema.optionalKey(Schema.String),
     },

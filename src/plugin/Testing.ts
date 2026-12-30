@@ -14,7 +14,8 @@ import { PgliteClient } from "@effect/sql-pglite";
 import { Array, Context, DateTime, Effect, Layer, MutableHashMap, Option, pipe, Record, Schema, String } from "effect";
 
 import type { Address } from "#domain/Address";
-import { Amount } from "#domain/Amount";
+import * as Amount from "#domain/Amount";
+import { CalendarDate } from "#domain/CalendarDate";
 import { ActivityId, CustomerId, InvoiceId } from "#domain/Ids";
 import type { Money } from "#domain/Money";
 import { Phone } from "#domain/Phone";
@@ -26,6 +27,7 @@ import * as PgliteMigrations from "#server/database/PgliteMigrations";
 import { currencies } from "#server/database/schema/catalog";
 import { customers, users } from "#server/database/schema/customers";
 import type { Placed as Ordered } from "#server/modules/Assessor";
+import type { Bill, Buyer } from "#server/modules/Bookkeeper";
 import type { Gateway, Holder, Payable, Processor, Visitor } from "#server/modules/Gateway";
 import { type Placed, verifyPlace } from "#server/Places";
 import { problems } from "#server/plugins/Loader";
@@ -78,7 +80,7 @@ export const database = (migrations?: URL): Layer.Layer<Database> => {
  * @since 0.1.0
  */
 export const money = (amount: number, code: string, decimals: number): Money => ({
-  amount: Amount.make(amount),
+  amount: Amount.Amount.make(amount),
   currency: { code: CurrencyCode.make(code), decimals },
 });
 
@@ -93,6 +95,16 @@ export const holder: Holder = {
   email: Email.make("ada@example.com"),
   language: "en",
   country: null,
+};
+
+const berlin: Address = {
+  country: CountryCode.make("DE"),
+  area: "",
+  locality: "Berlin",
+  district: "",
+  postcode: "10117",
+  sortingCode: "",
+  lines: ["Unter den Linden 1"],
 };
 
 /**
@@ -110,17 +122,47 @@ export const order: Ordered = {
     name: holder.name,
     company: "",
     phone: Phone.make("+493012345678"),
-    where: {
-      country: CountryCode.make("DE"),
-      area: "",
-      locality: "Berlin",
-      district: "",
-      postcode: "10117",
-      sortingCode: "",
-      lines: ["Unter den Linden 1"],
-    },
+    where: berlin,
   },
   email: { address: holder.email, isConfirmed: true },
+};
+
+/**
+ * Whoever pays the bill below, at an address in Berlin.
+ *
+ * @since 0.1.0
+ */
+export const buyer: Buyer = {
+  id: holder.id,
+  name: holder.name,
+  company: "Rechen GmbH",
+  taxId: "DE123456789",
+  email: holder.email,
+  phone: order.customer.phone,
+  where: berlin,
+};
+
+/**
+ * An invoice of 119.00 euros with 19 % taxes.
+ *
+ * @since 0.1.0
+ */
+export const bill: Bill = {
+  kind: "invoice",
+  number: "2026-0042",
+  corrects: null,
+  issuedOn: CalendarDate.make("2026-03-04"),
+  dueOn: CalendarDate.make("2026-03-18"),
+  currency: { code: CurrencyCode.make("EUR"), decimals: 2 },
+  total: Amount.Amount.make(119_00),
+  taxed: Amount.Amount.make(100_00),
+  taxes: [{ percent: 19, amount: Amount.Amount.make(19_00) }],
+  untaxed: Amount.zero,
+  advance: Amount.zero,
+  isReverseCharge: false,
+  seller: CountryCode.make("DE"),
+  buyer: CountryCode.make("DE"),
+  file: { name: "2026-0042.pdf", content: new TextEncoder().encode("%PDF-1.7") },
 };
 
 /**

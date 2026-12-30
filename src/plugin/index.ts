@@ -8,6 +8,7 @@ export * as AccessPoint from "./AccessPoint.ts";
 export * as Activity from "./Activity.ts";
 export * as Assessor from "./Assessor.ts";
 export * as Authority from "./Authority.ts";
+export * as Bookkeeper from "./Bookkeeper.ts";
 export * as Certificates from "./Certificates.ts";
 export * as Connector from "./Connector.ts";
 export * as Customers from "./Customers.ts";

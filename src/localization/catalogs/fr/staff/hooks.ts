@@ -144,6 +144,8 @@ export const hooks: StaffTexts["hooks"] = {
     DisputeOpened: "Paiement contesté",
     DisputeChanged: "État d’un litige modifié",
     DeliveryChanged: "Acheminement d’une facture électronique par Peppol modifié",
+    DocumentSubmitted: "Document enregistré dans un logiciel de comptabilité",
+    EarlierDocumentsSubmitted: "Documents antérieurs transmis à un logiciel de comptabilité",
     DisputeAnswered: "Preuves enregistrées pour un litige",
     DisputeAccepted: "Litige abandonné",
     DraftCreated: "Brouillon de facture créé",

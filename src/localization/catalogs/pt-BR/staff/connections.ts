@@ -13,6 +13,7 @@ export const connections: StaffTexts["connections"] = {
     hook: "Chat e webhooks",
     signIn: "Serviços de acesso",
     accessPoint: "Pontos de acesso",
+    bookkeeper: "Contabilidade",
     authority: "Autoridades fiscais",
     rateSource: "Taxas de câmbio",
     assessor: "Análise antifraude",
@@ -35,6 +36,22 @@ export const connections: StaffTexts["connections"] = {
     givenAt: "Encaminhado",
     took: "Duração",
     state: "Status",
+  },
+  submitted: {
+    entered: "Lançados neste mês",
+    waiting: "Aguardando",
+    failed: "Com falha",
+    earlier: "Enviar documentos anteriores",
+    since: "Emitidos desde",
+    send: "Enviar documentos",
+    ordered: (count) =>
+      plural(count, {
+        one: `Enviando ${count.text} documento`,
+        many: `Enviando ${count.text} de documentos`,
+        other: `Enviando ${count.text} documentos`,
+      }),
+    nothing: "Nenhum documento faltando",
+    open: "Abrir no programa",
   },
   states: {
     good: "Funcionando",

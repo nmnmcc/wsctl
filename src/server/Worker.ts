@@ -15,6 +15,7 @@ import { Actor, system } from "./Actor.ts";
 import * as Attempts from "./Attempts.ts";
 import * as Automation from "./Automation.ts";
 import * as Backups from "./Backups.ts";
+import * as Bookkeeping from "./Bookkeeping.ts";
 import * as Campaigns from "./Campaigns.ts";
 import * as Collecting from "./Collecting.ts";
 import * as Comparison from "./Comparison.ts";
@@ -152,6 +153,7 @@ const perform = Job.match({
   Reimburse: ContractWithdrawals.reimburse,
   RefundCredit: CreditRefunds.carryOut,
   Assess: ({ orderId }) => OrderAssessments.assess(orderId),
+  Submit: ({ submissionId }) => Bookkeeping.submit(submissionId),
   RenewForOther: RenewalsForOthers.make,
   Push: Pushes.deliver,
   Daily: ({ runId }) =>
@@ -253,6 +255,7 @@ const subjectOf = Job.match({
   Reimburse: ({ invoiceId }) => Effect.map(findInvoice(invoiceId), ({ number }) => number ?? invoiceId),
   RefundCredit: ({ invoiceId }) => Effect.map(findInvoice(invoiceId), ({ number }) => number ?? invoiceId),
   Assess: ({ orderId }) => inquiry(OrderAssessments.numberOf(orderId)),
+  Submit: ({ submissionId }) => inquiry(Bookkeeping.numberOf(submissionId)),
   RenewForOther: RenewalsForOthers.nameOf,
   Push: (job) => inquiry(Pushes.nameOf(job)),
   Daily: ({ runId }) => inquiry(DailyHistory.dayOf(runId)),
@@ -279,6 +282,7 @@ const giveUp = (job: Job, turn: Turn, { subject, took, trouble }: Lapse) =>
       // The mail about the same has gone out, so that nobody has to do anything about it.
       if (job._tag === "Push") return null;
       const id = yield* Failures.record(job, subject, trouble, { took, earlier });
+      if (job._tag === "Submit") yield* Bookkeeping.giveUp(job.submissionId);
       if (job._tag === "Registrar" && isHandWork(job.work))
         yield* DomainWork.leave(yield* findDomain(job.domainId), job.work);
       return id;
@@ -348,6 +352,7 @@ export const handle = (job: Job, turn: Turn) =>
   );
 
 const workers: ReadonlyArray<readonly [Lane, number]> = [
+  ["books", 1],
   ["files", 2],
   ["intake", 2],
   ["mail", 4],
@@ -399,6 +404,7 @@ export const layer = Layer.effectDiscard(
     yield* everyMinute(Collecting.order, "No mailbox was ordered to be read");
     yield* everyMinute(Campaigns.advance, "No campaign went on");
     yield* everyMinute(Peppol.orderLooks, "No access point was ordered to be asked about deliveries");
+    yield* everyMinute(Bookkeeping.orderNext, "No document was ordered to go to a program for accounting");
     yield* everyMinute(Departures.leaveOnTime, "No colleague has left whose time has come");
     yield* everyMinute(Automation.run, "The planned work was not done");
     yield* everyMoment(Sendings.run, "The answers that wait were not sent");

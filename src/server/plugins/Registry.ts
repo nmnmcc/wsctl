@@ -14,6 +14,7 @@ import type { GatewayName, ModuleKind, ModuleName } from "#domain/Modules";
 import type { AccessPointModule } from "../modules/AccessPoint.ts";
 import type { AssessorModule } from "../modules/Assessor.ts";
 import type { AuthorityModule } from "../modules/Authority.ts";
+import type { BookkeeperModule } from "../modules/Bookkeeper.ts";
 import type { ConnectorModule } from "../modules/Connector.ts";
 import type { RateSourceModule } from "../modules/ExchangeRates.ts";
 import type { GatewayModule } from "../modules/Gateway.ts";
@@ -31,6 +32,7 @@ export interface ModuleOf {
   readonly rateSource: RateSourceModule;
   readonly relay: RelayModule;
   readonly assessor: AssessorModule;
+  readonly bookkeeper: BookkeeperModule;
   readonly connector: ConnectorModule;
 }
 
