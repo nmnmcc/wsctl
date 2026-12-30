@@ -8,7 +8,7 @@ import type { MigrationConfig } from "drizzle-orm/migrator";
 import { Array, Effect, Number, Path, Result, Schema, Struct } from "effect";
 import { SqlClient } from "effect/sql";
 
-import type { Migrations } from "#domain/Health";
+import type { Applied } from "#domain/Health";
 import { schemaOf } from "#domain/Plugins";
 
 import { type Candidate, type Checked, fitting, loadable } from "./Loader.ts";
@@ -85,7 +85,7 @@ export const migrations = Effect.fn("Plugins.migrations")(function* <E, R>(
  */
 export const progress = Effect.fn("Plugins.progress")(function* <E, R>(
   candidates: ReadonlyArray<Candidate>,
-  progressOf: (config: MigrationConfig) => Effect.Effect<Migrations, E, R>,
+  progressOf: (config: MigrationConfig) => Effect.Effect<Applied, E, R>,
 ) {
   const each = yield* Effect.forEach(yield* withTables(fitting(candidates)), ({ config, name }) =>
     Effect.map(progressOf(config), ({ applied, pending, unknown }) => {
@@ -97,5 +97,5 @@ export const progress = Effect.fn("Plugins.progress")(function* <E, R>(
     applied: Number.sumAll(Array.map(each, Struct.get("applied"))),
     pending: Array.flatMap(each, Struct.get("pending")),
     unknown: Array.flatMap(each, Struct.get("unknown")),
-  } satisfies Migrations;
+  } satisfies Applied;
 });

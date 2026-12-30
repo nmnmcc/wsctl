@@ -280,11 +280,11 @@ export const run = Effect.fn("Enrolment.run")(function* (
   return forgotten;
 }, Effect.orDie);
 
-/** What the tables lack or have too much. It waits for that as tables wait for their migrations. */
-export const pending = Effect.fn("Enrolment.pending")(
+/** What the tables still lack of what plugins bring, and what they have that is gone. */
+export const progress = Effect.fn("Enrolment.progress")(
   function* (candidates: ReadonlyArray<Candidate>) {
     const { added, gone } = yield* differing(fitting(candidates));
-    return Array.map([...added, ...gone], written);
+    return { pending: Array.map(added, written), gone: Array.map(gone, written) };
   },
   Effect.catchTag("SchemaError", Effect.die),
 );

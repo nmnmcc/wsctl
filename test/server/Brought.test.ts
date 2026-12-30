@@ -326,7 +326,7 @@ layer(installed, { buildPerTest: true })("The database", (test) => {
     Effect.gen(function* () {
       const service = yield* hosted;
       const domain = yield* registered;
-      assert.includeMembers(yield* Enrolment.pending(bundled), [
+      assert.includeMembers((yield* Enrolment.progress(bundled)).gone, [
         "acme/acme-panel",
         "acme/acme-names",
         "acme/acme-pay",
@@ -352,7 +352,7 @@ layer(installed, { buildPerTest: true })("The database", (test) => {
       assert.include(yield* without(), "the registrar acme-names of acme (domains that it has or had: 1)");
       World.isWith(yield* World.domainNow(domain.id), { registrar: "acme-names", status: "transferred_away" });
       assert.strictEqual(yield* without("acme-names"), "");
-      assert.deepStrictEqual(yield* Enrolment.pending(bundled), []);
+      assert.deepStrictEqual(yield* Enrolment.progress(bundled), { pending: [], gone: [] });
       World.isWith(yield* World.domainNow(domain.id), { registrar: null, status: "transferred_away" });
     }),
   );
@@ -439,8 +439,8 @@ layer(World.layer.pipe(Layer.provide(Layer.succeed(World.Others, [club]))), { bu
     test.effect("does not go without a word, but only once somebody gives it up", () =>
       Effect.gen(function* () {
         yield* Connections.save("connector", { name: "club-points", enabled: true, settings: {} });
-        const pending = Enrolment.pending(bundled);
-        assert.includeMembers(yield* pending, ["club", "club/club-points"]);
+        const progress = Enrolment.progress(bundled);
+        assert.deepStrictEqual(yield* progress, { pending: [], gone: ["club/club-points", "club"] });
         const refusal = yield* without();
         assert.include(refusal, "the connector club-points of club (it is switched on)");
         assert.include(refusal, "the plugin club (it hears of what happens)");
@@ -448,7 +448,7 @@ layer(World.layer.pipe(Layer.provide(Layer.succeed(World.Others, [club]))), { bu
         assert.include(yield* without("club"), "the connector club-points of club (it is switched on)");
 
         assert.strictEqual(yield* without("club", "club-points"), "");
-        assert.deepStrictEqual(yield* pending, []);
+        assert.deepStrictEqual(yield* progress, { pending: [], gone: [] });
         // Once it is back, it asks nobody before staff have it switched on again.
         const connector = Effect.map(
           inquiry(Modules.connectorList),
