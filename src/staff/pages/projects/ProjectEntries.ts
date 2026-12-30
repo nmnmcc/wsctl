@@ -1,38 +1,30 @@
 /** The entries of the time of a project, narrowed down by the address, with what all that are shown come to, and the form for one of them. */
-import { Array, Number, Order, Record, Schema, String, Struct } from "effect";
+import { Array, Order, Schema, String, Struct } from "effect";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import * as Action from "#components/Action";
-import { LinkIconButton } from "#components/Button";
+import { Doubt } from "#components/Doubt";
 import { Editing } from "#components/Editing";
 import * as Fields from "#components/Fields";
 import { Filter, FilterChoice, FilterText } from "#components/Filter";
 import * as Form from "#components/Form";
-import { Icon } from "#components/Icon";
-import { Day, type Mood, Status } from "#components/Show";
-import { Table } from "#components/Table";
+import { Opening } from "#components/Opening";
+import { Several, Worked, Chosen } from "#components/Several";
 import { Words } from "#components/Words";
-import * as Amount from "#domain/Amount";
 import { ProjectId, TimeEntryId } from "#domain/Ids";
-import {
-  minutesIn,
-  ProjectView,
-  stateOfTime,
-  type TimeEntryView,
-  TimeInput,
-  type TimeSpan,
-  TimeState,
-} from "#domain/Projects";
+import { ProjectView, stateOfTime, type TimeEntryView, TimeInput, type TimeSpan, TimeState } from "#domain/Projects";
+import { Refusals } from "#domain/Several";
 import { Colleague } from "#domain/Support";
 
 import { commands } from "../../Client.ts";
-import { Clock } from "../../Clock.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
-import { StopTimer, workersIn } from "./Queries.ts";
-import { amountsIn } from "./Sums.ts";
+import { BillingTicked } from "./Billing.ts";
+import { EntryRows, taskOf } from "./EntryRows.ts";
+import { workersIn } from "./Queries.ts";
+import { billableIn } from "./Sums.ts";
 import { blankTime, TimeFields } from "./TimeFields.ts";
 
 const of = { ...commands, group: "projects" } as const;
@@ -42,6 +34,10 @@ class EditTime extends UiHttpApi.CommandService<EditTime>()("staff/EditTime", { 
 class RemoveTime extends UiHttpApi.CommandService<RemoveTime>()("staff/RemoveTime", {
   ...of,
   endpoint: "removeTime",
+}) {}
+class RemoveSomeTime extends UiHttpApi.CommandService<RemoveSomeTime>()("staff/RemoveSomeTime", {
+  ...of,
+  endpoint: "removeSomeTime",
 }) {}
 
 const Of = Schema.Struct({ id: ProjectId, entryId: TimeEntryId });
@@ -57,18 +53,34 @@ const EditForm = Form.about("EditTimeForm", Of, {
   args: (payload, params) => ({ params, payload }),
 });
 const RemoveButton = Action.make("RemoveTimeButton", Of, { command: RemoveTime, args: (params) => ({ params }) });
-const PauseButton = Action.make("PauseTimeButton", ProjectId, {
-  command: StopTimer,
-  args: (id) => ({ params: { id } }),
+
+const Some = Schema.Struct({ id: ProjectId, entries: Schema.Array(TimeEntryId) });
+const RemoveSomeButton = Action.make("RemoveSomeTimeButton", Some, {
+  command: RemoveSomeTime,
+  args: ({ entries, id }) => ({ params: { id }, payload: { entries } }),
+});
+
+/** Deletes what is ticked, and leaves ticked what was refused. */
+const RemoveTicked = Html.component({
+  name: "RemoveTicked",
+  props: Schema.Struct({ subject: Some, label: Schema.String, doubt: Doubt }),
+  model: Schema.Null,
+  message: UiSchema.TaggedEnum({ Done: { refused: Refusals(TimeEntryId) } }),
+}).make({
+  init: () => null,
+  update: { Done: ($, { refused }) => $.send(Chosen, Worked({ refused })) },
+  view: (h) =>
+    RemoveSomeButton(h, {
+      props: { ...h.props, look: "bad" },
+      onEmit: { Done: ({ result }) => ({ _tag: "Done", refused: result }) },
+    }),
 });
 
 const Message = UiSchema.TaggedEnum({ Closed: {} });
 
 const { ProjectTime: address } = Router.navigable(StaffRoute);
 
-const moods = { running: "info", unbilled: "quiet", billed: "good", free: "quiet" } as const satisfies Readonly<
-  Record<TimeState, Mood>
->;
+const ids = (entries: ReadonlyArray<TimeEntryView>) => Array.map(entries, (entry) => entry.id);
 
 /** What runs stands above the rest. */
 const runningFirst = Order.mapInput(Order.Boolean, ({ span }: TimeEntryView) => span._tag !== "Running");
@@ -88,7 +100,7 @@ export const ProjectEntries = Html.component({
   }),
   model: Schema.Null,
   message: Message,
-  reads: { words: Words, texts: Texts, visit: Visit, clock: Clock },
+  reads: { words: Words, texts: Texts, visit: Visit },
 })
   .make({
     init: () => null,
@@ -99,9 +111,9 @@ export const ProjectEntries = Html.component({
       },
     },
     view: (h) => {
-      const { clock, texts, visit, words } = h.reads;
+      const { texts, visit, words } = h.reads;
       const { format, messages } = words;
-      const { common, document } = messages;
+      const { common } = messages;
       const { project: shown } = common;
       const { time: own } = texts.projects;
       const { project, workers } = h.props;
@@ -112,15 +124,12 @@ export const ProjectEntries = Html.component({
       const me = visit.session?.id;
       const people = visit.may("projects.edit") ? workersIn(workers, visit.session) : null;
       const isBilledByTime = billing !== null && costs.terms._tag === "Hours";
-      const amounts = amountsIn(project, clock.now);
-      const titles = Record.fromEntries(Array.map(tasks, (task) => [task.id, task.title] as const));
-      const taskOf = ({ taskId }: TimeEntryView) => (taskId === null ? null : (titles[taskId] ?? null));
       const sought = String.toLowerCase(String.trim(search.search ?? ""));
       const rows = Array.sort(
         Array.filter(
           time,
           (entry) =>
-            Array.some([taskOf(entry) ?? "", entry.note], (text) =>
+            Array.some([taskOf(project, entry) ?? "", entry.note], (text) =>
               String.includes(sought)(String.toLowerCase(text)),
             ) &&
             (search.person === undefined || entry.admin?.id === search.person) &&
@@ -129,13 +138,6 @@ export const ProjectEntries = Html.component({
         ),
         runningFirst,
       );
-      const states: Readonly<Record<TimeState, string>> = {
-        running: own.running,
-        unbilled: own.unbilled,
-        billed: own.billed,
-        free: own.free,
-      };
-
       const admins = Array.flatMap(time, ({ admin }) => (admin === null ? [] : [admin]));
       const worked = Array.dedupeWith(admins, (one, other) => one.id === other.id);
       const changeable = Array.flatMap(time, (entry): ReadonlyArray<Changeable> => {
@@ -144,42 +146,8 @@ export const ProjectEntries = Html.component({
         return isTheirs && billed === null && span._tag !== "Running" ? [{ ...entry, admin, span }] : [];
       });
 
-      /** What can still be done with an entry. */
-      const deedOf = (entry: TimeEntryView) => {
-        if (entry.billed !== null) {
-          return visit.sees("Billable")
-            ? LinkIconButton(h, {
-                icon: "lock",
-                label: own.billed,
-                isBare: true,
-                href: StaffRoute.Billable.href({ params: { id: entry.billed.billableId } }),
-              })
-            : h.span.class("faint").attr("title", own.billed).children(Icon(h, "lock"));
-        }
-        if (entry.span._tag === "Running") {
-          return (
-            entry.admin?.id === me &&
-            PauseButton(h, {
-              key: entry.id,
-              props: { subject: id, label: texts.projects.project.stop, icon: "pause", isBare: true },
-            })
-          );
-        }
-        return (
-          Array.some(changeable, (each) => each.id === entry.id) &&
-          LinkIconButton(h, {
-            icon: "edit",
-            label: common.edit,
-            isBare: true,
-            href: StaffRoute.ProjectTime.href({ params, search: { ...search, edit: entry.id } }),
-          })
-        );
-      };
-
-      const money = (amount: Amount.Amount | undefined) =>
-        billing === null || amount === undefined ? "–" : format.money({ amount, currency: billing.currency });
-      const minutes = Number.sumAll(Array.map(rows, ({ span }) => minutesIn(span, clock.now)));
-      const all = Amount.sumAll(Array.flatMap(rows, (entry) => Array.fromNullishOr(amounts[entry.id])));
+      const billable = ids(visit.may("projects.bill") ? Array.flatten(billableIn(project)) : []);
+      const open = Array.union(billable, ids(changeable));
 
       return h.div.class("stack").children(
         Array.isReadonlyArrayNonEmpty(time) &&
@@ -206,55 +174,47 @@ export const ProjectEntries = Html.component({
                 label: own.state,
                 name: "state",
                 value: search.state,
-                options: Array.map(TimeState.literals, (value) => ({ value, label: states[value] })),
+                options: Array.map(TimeState.literals, (value) => ({ value, label: own[value] })),
               }),
           ),
-        Table(h, words, {
-          rows,
-          key: (entry) => entry.id,
-          empty: { text: Array.isReadonlyArrayEmpty(time) ? own.empty : common.notFound, add: null },
-          columns: [
-            {
-              name: shown.task,
-              cell: (entry) =>
-                h.div(
-                  h.span.class(entry.taskId === null && "faint").children(taskOf(entry) ?? own.noTask),
-                  entry.note !== "" && h.div.class("faint small").children(entry.note),
-                ),
-            },
-            { name: own.who, cell: ({ admin }) => admin?.name ?? own.former },
-            {
-              name: own.day,
-              cell: ({ span }) => Day(h, words, span._tag === "Day" ? span.day : format.dayOf(span.startedAt)),
-            },
-            {
-              name: own.clock,
-              cell: ({ span }) =>
-                span._tag === "Clock"
-                  ? format.times(span)
-                  : span._tag === "Running"
-                    ? own.since(format.time(span.startedAt))
-                    : null,
-            },
-            {
-              name: own.state,
-              cell: (entry) => {
-                const state = stateOfTime(entry);
-                return (isBilledByTime || state === "running") && Status(h, moods[state], states[state]);
-              },
-            },
-            {
-              name: shown.duration,
-              isNumber: true,
-              cell: ({ span }) => format.worked(minutesIn(span, clock.now)),
-            },
-            ...(isBilledByTime
-              ? [{ name: document.amount, isNumber: true, cell: (entry: TimeEntryView) => money(amounts[entry.id]) }]
-              : []),
-            { name: null, cell: deedOf },
-          ],
-          total: isBilledByTime ? [format.worked(minutes), money(all)] : [format.worked(minutes)],
-        }),
+        Several(
+          h,
+          words,
+          {
+            rows,
+            name: (entry) => taskOf(project, entry) ?? own.noTask,
+            actions:
+              Array.isReadonlyArrayNonEmpty(Array.intersection(ids(rows), open)) &&
+              ((chosen) => {
+                const gone = Array.intersection(ids(changeable), ids(chosen));
+                return [
+                  Array.isReadonlyArrayNonEmpty(Array.intersection(billable, ids(chosen))) &&
+                    Opening(h, {
+                      key: "bill",
+                      props: {
+                        label: texts.projects.forms.bill,
+                        href: StaffRoute.ProjectTime.href({ params, search: { ...search, form: "bill" } }),
+                        needs: "projects.bill",
+                      },
+                    }),
+                  Array.isReadonlyArrayNonEmpty(gone) &&
+                    RemoveTicked(h, {
+                      key: "remove",
+                      props: {
+                        subject: { id, entries: gone },
+                        label: common.remove,
+                        doubt: {
+                          question: own.removeMany(format.count(gone.length)),
+                          consequence: own.removeConsequence,
+                        },
+                      },
+                    }),
+                ];
+              }),
+          },
+          EntryRows(h, { props: { project, rows, open, changeable: ids(changeable), route: h.props.route } }),
+          BillingTicked(h, { props: { project, route: h.props.route } }),
+        ),
         Editing(h, search.edit, changeable, {
           adding: {
             title: own.enter,
@@ -307,4 +267,4 @@ export const ProjectEntries = Html.component({
       );
     },
   })
-  .pipe(Component.provide([EnterTime.layer, EditTime.layer, RemoveTime.layer, StopTimer.layer]));
+  .pipe(Component.provide([EnterTime.layer, EditTime.layer, RemoveTime.layer, RemoveSomeTime.layer]));

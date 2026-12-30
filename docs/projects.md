@@ -50,7 +50,8 @@ change under **Properties**, such as the status, who is responsible, the due day
 to until now. Above the tasks a line shows what was done last, what is due next, and when it is billed.
 
 **Time** lists all that was worked, with what it comes to, and adds up what you see. Narrow it down to a person, a task, or
-to what is not billed yet. **History** has every change, as the log does.
+to what is not billed yet. Tick some of it to bill or to delete it at once. What was billed has a lock, and cannot be
+ticked any more. **History** has every change, as the log does.
 
 ## Status and tasks
 

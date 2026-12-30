@@ -122,7 +122,10 @@ export const ProjectPage = <M, C extends View.Children<M>[number]>(
                       key: "bill",
                       props: {
                         label: texts.projects.forms.bill,
-                        href: StaffRoute.Project.href({ params, search: { form: "bill" } }),
+                        href:
+                          current === "ProjectTime"
+                            ? StaffRoute.ProjectTime.href({ params, search: { form: "bill" } })
+                            : StaffRoute.Project.href({ params, search: { form: "bill" } }),
                         needs: "projects.bill",
                       },
                     }),

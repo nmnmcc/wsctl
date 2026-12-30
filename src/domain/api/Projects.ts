@@ -55,6 +55,7 @@ import {
   TimerInput,
   Workdays,
 } from "../Projects.ts";
+import { Refusals, some } from "../Several.ts";
 import { Colleague } from "../Support.ts";
 import { ProjectPart } from "../Vocabulary.ts";
 import {
@@ -205,6 +206,13 @@ export class ProjectsApi extends HttpApiGroup.make("projects")
       NeedsOfStaff,
       "projects.change",
     ),
+    /** Deletes several entries of time. Answers those that were billed or belong to others, which stay. */
+    HttpApiEndpoint.post("removeSomeTime", "/projects/:id/time-removals", {
+      params,
+      payload: Schema.Struct({ entries: some(TimeEntryId) }),
+      success: Refusals(TimeEntryId),
+      error,
+    }).annotate(NeedsOfStaff, "projects.change"),
     /** Makes billable items of time, and perhaps an invoice at once. */
     HttpApiEndpoint.post("bill", "/projects/:id/billings", { params, payload: TimeBilling, error }).annotate(
       NeedsOfStaff,

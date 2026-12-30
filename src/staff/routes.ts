@@ -760,6 +760,8 @@ export const StaffRoute = Route.union({
       state: Schema.optionalKey(TimeState),
       /** The time that is entered or changed. */
       edit: editing(TimeEntryId),
+      /** What is ticked is billed, or all that can be. */
+      form: Schema.optionalKey(Schema.Literal("bill")),
     },
   }),
   ProjectLog: Route.make("/admin/projects/:id/log", {

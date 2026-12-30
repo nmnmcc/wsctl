@@ -14,7 +14,6 @@ import * as Tax from "#domain/Tax";
 import { Invoicing } from "#domain/Vocabulary";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
-import { StaffRoute } from "../../routes.ts";
 import { TaxFields } from "../../TaxField.ts";
 import { billableIn } from "./Sums.ts";
 
@@ -31,11 +30,12 @@ export const BillFields = <M>(
   form: Fields.Parts<typeof TimeBilling.Encoded>,
   project: ProjectView,
   { currency, nextInvoiceOn, taxes }: NonNullable<ProjectView["billing"]>,
+  back: string,
 ) => {
   const { format, messages, openedAt } = words;
   const { document, vocabulary } = messages;
   const { forms: own, project: about, time: times } = texts.projects;
-  const { costs, id, tasks } = project;
+  const { costs, tasks } = project;
   const fields = Fields.of(h, words, form);
   const entries = fields.cell("entries");
   const { rate: written, taxable, taxClassId, invoicing } = form.whole.value;
@@ -154,7 +154,7 @@ export const BillFields = <M>(
       ]),
     fields.finish(
       Option.isSome(totals) && Array.isReadonlyArrayNonEmpty(chosen) ? own.billAmount(total) : own.bill,
-      StaffRoute.Project.href({ params: { id } }),
+      back,
     ),
   );
 };
