@@ -308,6 +308,15 @@ layer(World.layer, { buildPerTest: true })("The calendar", (test) => {
       const [ahead] = yield* issuing;
       const customer = { id, name: "Grace Hopper" };
       World.isWith(ahead, { count: 1, subject: { _tag: "Customer", customer }, runId: null });
+      // The whole month is told, however late in it something happens.
+      yield* sql`update services set next_due = '2026-02-20', next_invoice = '2026-02-14'`;
+      const { [0]: later, length } = yield* Effect.map(
+        ada(entriesOf("automatic", "2026-01-26", "2026-03-01")),
+        Array.filter((one) => one._tag === "Task" && one.task === "invoice"),
+      );
+      assert.strictEqual(length, 1);
+      World.isWith(later, { count: 1, subject: { _tag: "Customer", customer }, runId: null });
+      yield* sql`update services set next_due = '2026-01-20', next_invoice = '2026-01-11'`;
 
       yield* World.setDay("2026-01-11");
       yield* World.dailyWork;

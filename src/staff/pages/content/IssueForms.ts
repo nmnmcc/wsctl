@@ -1,10 +1,8 @@
 /** What is asked about an outage or planned work, what is told of it next, and whom that reaches. */
-import { Array, Option, Schema } from "effect";
-import { AsyncResult } from "effect/reactivity";
+import { Array, Schema } from "effect";
 import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
-import { Effects } from "#components/Effects";
 import type * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Loaded } from "#components/Loaded";
@@ -40,7 +38,7 @@ export class ListIssueColleagues extends UiHttpApi.QueryService<ListIssueColleag
   endpoint: "networkIssueColleagues",
 }) {}
 
-class CountAudience extends UiHttpApi.QueryService<CountAudience>()("staff/CountAudience", {
+export class CountAudience extends UiHttpApi.QueryService<CountAudience>()("staff/CountAudience", {
   ...queries,
   group: "staffContent",
   endpoint: "networkIssueAudience",
@@ -132,13 +130,13 @@ export const wordsField = <M, Whole extends object>(
     markdown: picturesIn(texts, words, pictures),
   });
 
-/** Whom a mail about an issue reaches: how many get which text because of their language, or only how many. */
+/** Whom a mail about an issue reaches: how many get which text because of their language. */
 export const Audience = Html.component({
   name: "Audience",
   props: Schema.Struct({
     asked: AudienceQuery,
-    /** The title and what is said below it, as they are written so far. Without them it is only said how many. */
-    parts: Schema.NullOr(Schema.Array(TranslatedNotes)),
+    /** The title and what is said below it, as they are written so far. */
+    parts: Schema.Array(TranslatedNotes),
   }),
   model: Schema.Null,
   message: Schema.Never,
@@ -150,20 +148,9 @@ export const Audience = Html.component({
     update: ($) => $.model,
     view: (h) => {
       const { texts, visit, words } = h.reads;
-      const { format } = words;
-      const { networkIssues: own } = texts.content;
       const { campaigns, titles } = texts;
       const { asked, parts } = h.props;
       const { serverId } = asked;
-      if (parts === null) {
-        const recipients = Option.map(AsyncResult.value(h.queries.audience), (found) => found.recipients);
-        return h.div
-          .attr("role", "status")
-          .children(
-            Option.isSome(recipients) &&
-              Effects(h, words, [{ icon: "mail", name: own.mails, end: format.number(recipients.value) }]),
-          );
-      }
       return Part(
         h,
         {

@@ -1544,15 +1544,19 @@ export interface Foreseen {
  * invoice that is not issued yet.
  */
 export const ahead = Effect.fn("Daily.ahead")(function* (tasks: ReadonlyArray<ScheduledTask>, many: number) {
-  const found = yield* Effect.forEach(yield* DailyHistory.times(many), (then) =>
-    Effect.gen(function* () {
-      const released = Array.map(yield* unanswered, Struct.get("id"));
-      return yield* Effect.forEach(tasks, (task) =>
-        Effect.map(parts[task].due(task), ({ subjects }) =>
-          Array.map(subjects, (subject): Foreseen => ({ task, subject, day: then.today, at: then.now })),
-        ),
-      ).pipe(Effect.provideService(Holds.Released, released));
-    }).pipe(Effect.provideService(Office, then)),
+  const found = yield* Effect.forEach(
+    yield* DailyHistory.times(many),
+    (then) =>
+      Effect.gen(function* () {
+        const released = Array.map(yield* unanswered, Struct.get("id"));
+        return yield* Effect.forEach(tasks, (task) =>
+          Effect.map(parts[task].due(task), ({ subjects }) =>
+            Array.map(subjects, (subject): Foreseen => ({ task, subject, day: then.today, at: then.now })),
+          ),
+        ).pipe(Effect.provideService(Holds.Released, released));
+      }).pipe(Effect.provideService(Office, then)),
+    // Each day is some dozens of queries.
+    { concurrency: 4 },
   );
   const all = Array.flatten(Array.flatten(found));
   return Array.map(

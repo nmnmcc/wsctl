@@ -79,7 +79,7 @@ cancelled, which is red. Each line has
 the day and the hour, the customer, the invoice and the amount. It is as true as the records are now. Once somebody pays,
 the reminder and the suspension are gone from it, and an invoice that is not issued yet has no reminders in it. If a card is
 kept for an invoice, only the charge is listed, since what comes after it only comes if that fails. The filter shows only
-one task, a customer group, only the next run, or the next 14 days.
+one task, a customer group, only the next run, or the next 14 or 42 days.
 
 **Postpone** at the end of a line has wsctl do this later, on the day that you choose or after it. Tick several lines to
 postpone them together. The pages of the customer, the invoice and the service then say the new day as well, and customers
@@ -433,8 +433,8 @@ shown is up to you, by the ticks beside it:
 - **To-dos and deadlines**: what [waits for you](#what-waits) and has to be done by a day, and when each
   [tax return](#tax-returns) is due that is not filed, although its period may still run. Invoices that are late are not
   there, as they are in the queue by customer.
-- **Automatic tasks**: what the [daily work](#the-daily-work) has done on a day, and what it will do in the next 14 days. That is
-  told by what is known now, so it changes as customers pay and order.
+- **Automatic tasks**: what the [daily work](#the-daily-work) has done on a day, and what it will do in the next 42 days, so that
+  the whole month is there. That is told by what is known now, so it changes as customers pay and order, and the later days the most.
 - **Renewals and expiry** of services and domains. They are only there once you tick them, and only for who may see services.
 
 An **event** takes a day or several, with times or without, and can come again from every day to every year. What begins on the 31st
@@ -443,10 +443,10 @@ events. In a week you drag an event to another day or time, and can take that ba
 in its form, with all of its repetitions.
 
 An event at a server can be **published under "Network status"**, if you may change issues. It is planned work from then on: customers
-read of it, get a mail if you say so, and it is changed on its page under **Operations → Network issues**. In the calendar it stays where it
+read of it, get a mail at once if you say so and others 7 days and one day before it begins, and it is changed on its page under **Operations → Network issues**. In the calendar it stays where it
 was.
 
-Other calendar programs, on a phone say, get the calendar at your **iCal address**, which **Show** makes under **Subscribe**
+Other calendar programs, on a phone say, get the calendar at your **iCal address**, which **Copy** makes under **Subscribe**
 beside the month. It has the events, the notes with days, the planned work and what waits for you by a day, from a month ago to a year ahead. Whoever has the
 address reads that without signing in, so give it to nobody. **Revoke address** ends it, and the next one is another.
 
