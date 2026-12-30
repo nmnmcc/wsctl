@@ -655,6 +655,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
     ({
       done: `Exécution de l’action planifiée pour la demande ${ticket}`,
       dropped: `Annulation de l’action planifiée pour la demande ${ticket}`,
+      unmet: `Action planifiée non exécutée pour la demande ${ticket} : conditions non remplies`,
       failed: `Échec de l’action planifiée pour la demande ${ticket}`,
     })[state],
   TicketJudged: ({ ticket }) => `Évaluation de l’assistance dans la demande ${ticket}`,

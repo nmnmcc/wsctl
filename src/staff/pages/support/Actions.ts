@@ -5,7 +5,15 @@ import type { Html } from "effect/ui/html";
 import { keptText, QuestionField } from "#components/CustomFields";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
-import { type FieldSetting, noAction, type TicketAction } from "#domain/Automation";
+import {
+  doesSomething,
+  type FieldSetting,
+  noAction,
+  noTelling,
+  tellsSomebody,
+  type TicketAction,
+  type TicketTelling,
+} from "#domain/Automation";
 import { questionOf } from "#domain/CustomFields";
 import { beginningOf } from "#domain/Markdown";
 import { askedBy, type DepartmentField } from "#domain/Support";
@@ -87,35 +95,31 @@ const takersIn = ({ texts }: Told, colleagues: Choices["colleagues"]) => {
   ];
 };
 
-/** A choice of one. Where it can stay as it is, that is one of the choices. */
+/** A choice of one. */
 interface Chosen<A> {
   readonly label: string;
   readonly options: ReadonlyArray<{ readonly value: A; readonly label: string }>;
 }
 
-/**
- * What can be done with a ticket, each with the field that says it. A plan shows all of them, and what is left alone
- * there is unchanged. A rule shows those that somebody has added.
- */
+/** What can be done with a ticket, each with the field that says it. */
 const controls = <M, Whole extends object>(
   h: Html.H<M>,
   told: Told,
   form: Fields.Parts<Whole>,
   cell: Form.Cell<typeof TicketAction.Encoded, Whole>,
   { canned, colleagues, departments, placeholders, statuses }: Choices,
-  { before, isAll }: { readonly before: string | null; readonly isAll: boolean },
+  /** The department that the ticket is in before, if that is one. */
+  before: string | null,
 ) => {
   const { texts, words } = told;
   const fields = Fields.of(h, words, form);
   const { actions: own, tickets } = texts.support;
   const { vocabulary } = words.messages;
   const select = <A extends string>({ path, set, value }: Form.Cell<A | null, Whole>, { label, options }: Chosen<A>) =>
-    isAll
-      ? fields.optionalSelect({ path, value, set }, { label, options, none: own.unchanged })
-      : fields.select<A | "">(
-          { path, value: value ?? "", set: (chosen) => set(chosen === "" ? null : chosen) },
-          { label, options },
-        );
+    fields.select<A | "">(
+      { path, value: value ?? "", set: (chosen) => set(chosen === "" ? null : chosen) },
+      { label, options },
+    );
   const assignment = Form.at(cell, "assignment");
   const pinned = Form.at(cell, "pinned");
   const settable = settableIn(departments, cell.value.departmentId ?? before);
@@ -176,47 +180,45 @@ const controls = <M, Whole extends object>(
   } satisfies Readonly<Record<keyof TicketAction, () => unknown>>;
 };
 
-export const ActionFields = <M, Whole extends object>(
-  h: Html.H<M>,
-  told: Told,
-  form: Fields.Parts<Whole>,
-  cell: Form.Cell<typeof TicketAction.Encoded, Whole>,
-  offered: Choices,
-  /** The department that the ticket is in before, if that is one. */
-  before: string | null,
-) => {
-  const fields = controls(h, told, form, cell, offered, { before, isAll: true });
-  const isSettable = Array.isReadonlyArrayNonEmpty(settableIn(offered.departments, cell.value.departmentId ?? before));
-  return h.div
-    .class("stack")
-    .children(
-      fields.status(),
-      fields.departmentId(),
-      fields.priority(),
-      fields.assignment(),
-      fields.tags(),
-      fields.pinned(),
-      isSettable && fields.field(),
-      fields.note(),
-      Array.isReadonlyArrayNonEmpty(offered.canned) && fields.cannedId(),
-      fields.answer(),
-    );
-};
-
-/** What a rule can do: anything that a plan can, and tell people. */
+/** What a rule or a plan can do: something with a ticket, and tell people. */
 export const Deed = Schema.Literals([...Struct.keys(noAction), "tells"]);
 export type Deed = typeof Deed.Type;
 
-/** What a rule does as a form holds it, with the rows that somebody has opened for it. */
+/** What a rule or a plan does as a form holds it, with the rows that somebody has opened for it. */
 interface Doing {
   readonly does: typeof TicketAction.Encoded;
-  readonly tells: { readonly adminIds: ReadonlyArray<string>; readonly department: boolean };
+  readonly tells: typeof TicketTelling.Encoded;
   readonly shown: ReadonlyArray<Deed>;
 }
 
-const noTelling: Doing["tells"] = { adminIds: [], department: false };
+/** What has to be right about the rows besides what is in them. */
+export const rowsRight = [
+  Schema.makeFilter(
+    ({ shown }: Pick<Doing, "shown">) =>
+      Array.isReadonlyArrayNonEmpty(shown) || { path: ["shown"], issue: "an action" },
+    { problem: { _tag: "Misshapen", shape: "some_action" } },
+  ),
+  // A row that says nothing yet was opened for something.
+  Schema.makeFilter(
+    ({
+      does,
+      shown,
+      tells,
+    }: {
+      readonly does: TicketAction;
+      readonly shown: ReadonlyArray<Deed>;
+      readonly tells: TicketTelling;
+    }) => {
+      const empty = Array.filter(shown, (deed) =>
+        deed === "tells" ? !tellsSomebody(tells) : !doesSomething({ ...noAction, [deed]: does[deed] }),
+      );
+      return Array.map(empty, (deed) => ({ path: deed === "tells" ? [deed] : ["does", deed], issue: "something" }));
+    },
+    { problem: { _tag: "Missing" } },
+  ),
+] as const;
 
-/** What each part of a rule does at first, once somebody has added it. What is written begins empty. */
+/** What each part does at first, once somebody has added it. What is written begins empty. */
 const begun = (
   { canned, departments, statuses }: Choices,
   settable: ReadonlyArray<DepartmentField>,
@@ -232,10 +234,10 @@ const begun = (
   ),
 });
 
-/** All who can be told, with the whole department before them. */
-const wholeDepartment = "department";
+/** Those who can be told without a name of their own, before everybody who has one. */
+const unnamed = ["assignee", "department"] as const;
 
-/** What a rule does, one thing in each row, with a button that adds another. */
+/** What a rule or a plan does, one thing in each row, with a button that adds another. */
 export const DeedRows = <M, Whole extends Doing>(
   h: Html.H<M>,
   told: Told,
@@ -246,7 +248,7 @@ export const DeedRows = <M, Whole extends Doing>(
   change: (next: Doing) => Whole,
 ) => {
   const { texts, words } = told;
-  const { actions, newTicket, rules: own, tickets } = texts.support;
+  const { actions, newTicket, replyTimes, rules: own, tickets } = texts.support;
   const { does, shown, tells } = form.whole.value;
   const fields = Fields.of(h, words, form);
   const cell: Form.Cell<typeof TicketAction.Encoded, Whole> = {
@@ -261,7 +263,7 @@ export const DeedRows = <M, Whole extends Doing>(
       }),
   };
   const settable = settableIn(offered.departments, does.departmentId ?? before);
-  const doing = controls(h, told, form, cell, offered, { before, isAll: false });
+  const doing = controls(h, told, form, cell, offered, before);
   const names: Readonly<Record<Deed, string>> = {
     departmentId: tickets.department,
     status: tickets.state,
@@ -291,25 +293,27 @@ export const DeedRows = <M, Whole extends Doing>(
       : { does: { ...does, [deed]: noAction[deed] }, tells, shown: others };
   const beginning = (now: Doing, deed: Deed): Doing =>
     deed === "tells"
-      ? { ...now, tells: { adminIds: [], department: true } }
+      ? { ...now, tells: { ...noTelling, assignee: true } }
       : { ...now, does: { ...now.does, ...Struct.pick(beginnings, deed in beginnings ? [deed] : []) } };
 
   const people = [
-    { value: wholeDepartment, label: own.tellsDepartment },
+    { value: "assignee", label: replyTimes.readers.Assignee },
+    { value: "department", label: own.tellsDepartment },
     ...colleaguesIn(offered.colleagues, null, tickets.me),
   ];
   const telling = () =>
     fields.several(
       {
         path: "tells",
-        value: [...(tells.department ? [wholeDepartment] : []), ...tells.adminIds],
+        value: [...Array.filter(unnamed, (each) => tells[each]), ...tells.adminIds],
         set: (chosen) =>
           change({
             does,
             shown,
             tells: {
-              department: Array.contains(chosen, wholeDepartment),
-              adminIds: Array.filter(chosen, (each) => each !== wholeDepartment),
+              assignee: Array.contains(chosen, "assignee"),
+              department: Array.contains(chosen, "department"),
+              adminIds: Array.filter(chosen, (each) => !Array.contains(unnamed, each)),
             },
           }),
       },
@@ -379,12 +383,10 @@ export const DeedRows = <M, Whole extends Doing>(
   );
 };
 
-/** What a rule does already, whose rows a form shows from the beginning. */
+/** What is done already, whose rows a form shows from the beginning. */
 export const deedsOf = ({ does, tells }: Pick<Doing, "does" | "tells">): ReadonlyArray<Deed> =>
   Array.filter(Deed.literals, (deed) =>
-    deed === "tells"
-      ? tells.department || Array.isReadonlyArrayNonEmpty(tells.adminIds)
-      : !Equal.equals(does[deed], noAction[deed]),
+    deed === "tells" ? tellsSomebody(tells) : !Equal.equals(does[deed], noAction[deed]),
   );
 
 const labelOf = <A extends string>(
@@ -426,16 +428,16 @@ const settingText = (
     Option.getOrUndefined,
   );
 
-/** What happens to a ticket, part by part, and who is told of it by a rule. */
+/** What happens to a ticket, part by part, and who is told of it. */
 export const Doings = <M>(
   h: Html.H<M>,
   told: Told,
-  { does, tells = noTelling }: Pick<Doing, "does"> & Partial<Pick<Doing, "tells">>,
+  { does, tells }: Pick<Doing, "does" | "tells">,
   { canned, colleagues, departments, statuses }: Choices,
 ) => {
   const { texts, words } = told;
   const { answer, assignment, cannedId, departmentId, field, note, pinned, priority, status, tags } = does;
-  const { actions: own, newTicket, rules, tickets } = texts.support;
+  const { actions: own, newTicket, replyTimes, rules, tickets } = texts.support;
   const setting = field === null ? undefined : settingText(told, departments, field);
   const named = Array.filter(colleagues, ({ id }) => Array.contains(tells.adminIds, id));
   return Lines(h, [
@@ -452,6 +454,7 @@ export const Doings = <M>(
     [
       rules.tells,
       words.format.list([
+        ...(tells.assignee ? [replyTimes.readers.Assignee] : []),
         ...(tells.department ? [rules.tellsDepartment] : []),
         ...Array.map(named, ({ name }) => name),
       ]),

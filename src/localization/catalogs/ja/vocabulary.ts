@@ -475,15 +475,11 @@ export const vocabulary: Messages["vocabulary"] = {
     next: "次回の請求書と一緒に",
     held: "未定",
   },
-  planLimit: {
-    always: "常に実行",
-    until_reply: "それまでに顧客の返信がない場合",
-    until_change: "それまでにお問い合わせに動きがない場合",
-  },
   planState: {
     planned: "予定",
     done: "実行済み",
     dropped: "取り消し済み",
+    unmet: "条件不一致",
     failed: "失敗",
   },
   closers: { requester: "問い合わせ元とスタッフ", staff: "スタッフのみ" },

@@ -491,15 +491,11 @@ export const vocabulary: Messages["vocabulary"] = {
     next: "Avec la prochaine facture",
     held: "Pas encore",
   },
-  planLimit: {
-    always: "Toujours",
-    until_reply: "Sauf si le client répond avant",
-    until_change: "Sauf si la demande change avant",
-  },
   planState: {
     planned: "Planifié",
     done: "Fait",
     dropped: "Annulé",
+    unmet: "Conditions non remplies",
     failed: "Échoué",
   },
   closers: { requester: "Demandeur et équipe", staff: "Équipe seulement" },

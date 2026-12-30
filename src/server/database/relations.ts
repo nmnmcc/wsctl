@@ -791,6 +791,10 @@ export const relations = defineRelations(schema, (r) => ({
   ticketPlans: {
     ticket: r.one.tickets({ from: r.ticketPlans.ticketId, to: r.tickets.id, optional: false }),
     planner: r.one.admins({ from: r.ticketPlans.plannerId, to: r.admins.id }),
+    readers: r.many.ticketPlanReaders(),
+  },
+  ticketPlanReaders: {
+    plan: r.one.ticketPlans({ from: r.ticketPlanReaders.planId, to: r.ticketPlans.id, optional: false }),
   },
   ticketFees: {
     ticket: r.one.tickets({ from: r.ticketFees.ticketId, to: r.tickets.id, optional: false }),

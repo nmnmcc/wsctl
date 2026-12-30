@@ -156,6 +156,7 @@ export const templates: Pick<Messages["mail"], "title"> = {
     StaffKeyEnding: "スタッフ宛：API キーの有効期限が近い",
     StaffInvitation: "スタッフ宛：招待",
     StaffTicketRule: "スタッフ宛：未対応のお問い合わせ",
+    StaffTicketPlan: "スタッフ宛：予定した操作の実行",
     StaffTicketNews: "スタッフ宛：ウォッチ中のお問い合わせの更新",
     StaffMention: "スタッフ宛：メモでのメンション",
     StaffProjectNews: "スタッフ宛：ウォッチ中のプロジェクトの更新",

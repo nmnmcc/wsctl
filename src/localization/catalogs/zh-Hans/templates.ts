@@ -156,6 +156,7 @@ export const templates: Pick<Messages["mail"], "title"> = {
     StaffKeyEnding: "致员工：API 密钥即将到期",
     StaffInvitation: "致员工：加入邀请",
     StaffTicketRule: "致员工：等待过久的工单",
+    StaffTicketPlan: "致员工：计划操作已执行",
     StaffTicketNews: "致员工：所关注工单的动态",
     StaffMention: "致员工：备注中提到了您",
     StaffProjectNews: "致员工：所关注项目的动态",

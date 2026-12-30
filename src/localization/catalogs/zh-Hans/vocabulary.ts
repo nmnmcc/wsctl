@@ -469,15 +469,11 @@ export const vocabulary: Messages["vocabulary"] = {
     next: "随下一张账单",
     held: "暂不出账",
   },
-  planLimit: {
-    always: "始终执行",
-    until_reply: "客户在此之前未回复",
-    until_change: "工单在此之前无变动",
-  },
   planState: {
     planned: "已计划",
     done: "已执行",
     dropped: "已取消",
+    unmet: "条件不成立",
     failed: "失败",
   },
   closers: { requester: "提交人和员工", staff: "仅员工" },

@@ -476,6 +476,8 @@ export const Message = Schema.TaggedUnion({
   StaffAnswerUnsent: { ticketId: TicketId, rule: Rule },
   /** A rule of the operator has found a ticket that is left waiting. */
   StaffTicketRule: { ticketId: TicketId, rule: Schema.String },
+  /** What somebody has planned for a ticket is done. */
+  StaffTicketPlan: { ticketId: TicketId },
   /** Something has happened to a ticket that the reader watches. The message is named if one was written. */
   StaffTicketNews: { activityId: ActivityId, ticketId: TicketId, replyId: Schema.NullOr(TicketReplyId) },
   /** A colleague has named the reader in a note. */
@@ -772,6 +774,7 @@ const mails = {
   StaffReplyDue: ["staff", "support"],
   StaffAnswerUnsent: ["staff", "support"],
   StaffTicketRule: ["staff", "support"],
+  StaffTicketPlan: ["staff", "support"],
   StaffTicketNews: ["staff", "support"],
   StaffMention: ["staff", "support"],
   StaffProjectNews: ["staff", "projects"],

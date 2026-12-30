@@ -641,6 +641,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
     ({
       done: `Ação agendada executada no chamado ${ticket}`,
       dropped: `Ação agendada cancelada no chamado ${ticket}`,
+      unmet: `Ação agendada não executada no chamado ${ticket}: condições não atendidas`,
       failed: `Ação agendada falhou no chamado ${ticket}`,
     })[state],
   TicketJudged: ({ ticket }) => `Suporte no chamado ${ticket} avaliado`,

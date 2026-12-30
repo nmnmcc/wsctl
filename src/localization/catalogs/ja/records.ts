@@ -569,6 +569,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
     ({
       done: `お問い合わせ ${ticket} に予定した操作を実行`,
       dropped: `お問い合わせ ${ticket} に予定した操作を取り消し`,
+      unmet: `お問い合わせ ${ticket} に予定した操作を見送り（条件不一致）`,
       failed: `お問い合わせ ${ticket} に予定した操作に失敗`,
     })[state],
   TicketJudged: ({ ticket }) => `お問い合わせ ${ticket} の対応を評価`,

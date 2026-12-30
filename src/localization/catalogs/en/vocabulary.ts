@@ -486,15 +486,11 @@ export const vocabulary: Messages["vocabulary"] = {
     next: "With the next invoice",
     held: "Not yet",
   },
-  planLimit: {
-    always: "Always",
-    until_reply: "Unless the customer replies first",
-    until_change: "Unless the ticket changes first",
-  },
   planState: {
     planned: "Scheduled",
     done: "Done",
     dropped: "Cancelled",
+    unmet: "Conditions not met",
     failed: "Failed",
   },
   closers: { requester: "Requester and staff", staff: "Staff only" },

@@ -247,6 +247,7 @@ export type Titled =
   | "StaffReplyDue"
   | "StaffTicket"
   | "StaffTicketNews"
+  | "StaffTicketPlan"
   | "StaffTicketRule"
   | "TicketClosed"
   | "TicketFee"
@@ -565,6 +566,7 @@ const parts: Readonly<Record<WordedName, ReadonlyArray<Part>>> = {
   StaffReplyDue: [rows("dueBy"), by("customer"), link],
   StaffAnswerUnsent: [rows("reason"), say("draft_waits"), by("customer"), link],
   StaffTicketRule: [rows("rule"), by("customer"), link],
+  StaffTicketPlan: [by("customer"), link],
   StaffTicketNews: [rows("actor", "event"), message, link],
   StaffMention: [by("actor"), link],
   StaffProjectNews: [rows("actor", "event"), link],

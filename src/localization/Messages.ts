@@ -91,7 +91,6 @@ import type {
   PermissionArea,
   PermissionSet,
   PermissionTime,
-  PlanLimit,
   PlanState,
   PriceInvoicing,
   Priority,
@@ -526,7 +525,6 @@ export interface Vocabulary {
   readonly projectField: Names<ProjectField>;
   readonly projectTerms: Names<ProjectTerms["_tag"]>;
   readonly invoicing: Names<PriceInvoicing>;
-  readonly planLimit: Names<PlanLimit>;
   readonly planState: Names<PlanState>;
   /** Who may close a ticket. */
   readonly closers: Names<Closers>;

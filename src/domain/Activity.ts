@@ -581,7 +581,7 @@ export const Activity = Schema.TaggedUnion({
   TicketReplyDue: Ticket,
   TicketPlanned: Ticket,
   /** Something planned was done, or will not be any more. */
-  TicketPlanSettled: { ...Ticket, state: PlanState.pick(["done", "dropped", "failed"]) },
+  TicketPlanSettled: { ...Ticket, state: PlanState.pick(["done", "dropped", "unmet", "failed"]) },
 
   ProjectCreated: Project,
   ProjectEdited: { ...Project, changes: Schema.Array(ProjectChange) },

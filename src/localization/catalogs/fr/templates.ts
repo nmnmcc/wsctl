@@ -156,6 +156,7 @@ export const templates: Pick<Messages["mail"], "title"> = {
     StaffKeyEnding: "À l’équipe : une clé d’API expire bientôt",
     StaffInvitation: "À l’équipe : invitation à la rejoindre",
     StaffTicketRule: "À l’équipe : demande en attente",
+    StaffTicketPlan: "À l’équipe : action planifiée effectuée",
     StaffTicketNews: "À l’équipe : du nouveau dans une demande suivie",
     StaffMention: "À l’équipe : mention dans une note",
     StaffProjectNews: "À l’équipe : du nouveau dans un projet suivi",

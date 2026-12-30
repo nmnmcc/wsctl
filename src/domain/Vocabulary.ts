@@ -381,11 +381,8 @@ export type ProjectTermsKind = typeof ProjectTermsKind.Type;
 export const PriceInvoicing = Schema.Literals(["done", ...Invoicing.literals]);
 export type PriceInvoicing = typeof PriceInvoicing.Type;
 
-/** Until when something planned for a ticket shall happen: in any case, or only if nobody writes or does anything before. */
-export const PlanLimit = Schema.Literals(["always", "until_reply", "until_change"]);
-export type PlanLimit = typeof PlanLimit.Type;
-
-export const PlanState = Schema.Literals(["planned", "done", "dropped", "failed"]);
+/** Unmet is what was due when the ticket was not as the plan asks. */
+export const PlanState = Schema.Literals(["planned", "done", "dropped", "unmet", "failed"]);
 export type PlanState = typeof PlanState.Type;
 
 export const Priority = Schema.Literals(["low", "medium", "high"]);

@@ -2519,6 +2519,10 @@ const abouts = {
     // The whole department is told, whoever takes care of the ticket.
     return { ticket: { ...ticket, assigneeId: null }, facts: () => ({ ...facts(), rule }) };
   }),
+  StaffTicketPlan: Effect.fnUntraced(function* ({ ticketId }) {
+    const { facts, ticket } = yield* aboutTicketForStaff(yield* lastReplyOf(ticketId));
+    return { ticket: { ...ticket, assigneeId: null }, facts };
+  }),
   StaffAnswerUnsent: Effect.fnUntraced(function* ({ rule, ticketId }) {
     const { facts, ticket } = yield* aboutTicketForStaff(yield* lastReplyOf(ticketId));
     return {

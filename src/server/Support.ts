@@ -48,7 +48,7 @@ import {
 import { contactName } from "#domain/Accounts";
 import type { Activity } from "#domain/Activity";
 import { isAllBut } from "#domain/AllBut";
-import type { FieldSetting, TicketAction } from "#domain/Automation";
+import type { FieldSetting, TicketAction, TicketTelling } from "#domain/Automation";
 import * as CalendarDate from "#domain/CalendarDate";
 import { isOver } from "#domain/ContactRights";
 import { sendsAfter } from "#domain/Drafts";
@@ -2284,6 +2284,8 @@ export const counts = Effect.gen(function* () {
 }).pipe(Effect.withSpan("Support.counts"));
 
 type ActionColumns = Omit<TicketAction, "assignment" | "field"> & {
+  readonly tellsAssignee: boolean;
+  readonly tellsDepartment: boolean;
   readonly assigneeId: AdminId | null;
   readonly sharing: "FewestOpen" | "InTurn" | null;
   readonly fieldId: FieldId | null;
@@ -2298,9 +2300,27 @@ export const actionOf = ({ assigneeId, fieldId, fieldValue, sharing, ...action }
   field: Predicate.isNull(fieldId) || Predicate.isNull(fieldValue) ? null : { fieldId, value: fieldValue },
 });
 
-/** The same as its record keeps it. */
-export const actionColumns = ({ assignment, field, ...action }: TicketAction): ActionColumns => ({
+/** Who is told of it. */
+export const tellingOf = ({
+  readers,
+  tellsAssignee,
+  tellsDepartment,
+}: Pick<ActionColumns, "tellsAssignee" | "tellsDepartment"> & {
+  readonly readers: ReadonlyArray<{ readonly adminId: AdminId }>;
+}): TicketTelling => ({
+  adminIds: Array.map(readers, Struct.get("adminId")),
+  assignee: tellsAssignee,
+  department: tellsDepartment,
+});
+
+/** The same as its record keeps it. Those who are told by name have records of their own. */
+export const actionColumns = (
+  { assignment, field, ...action }: TicketAction,
+  { assignee, department }: TicketTelling,
+): ActionColumns => ({
   ...action,
+  tellsAssignee: assignee,
+  tellsDepartment: department,
   assigneeId: assignment?._tag === "Person" ? assignment.adminId : null,
   sharing: assignment === null || assignment._tag === "Person" ? null : assignment._tag,
   fieldId: field?.fieldId ?? null,
@@ -2336,7 +2356,7 @@ export const staffView = Effect.fn("Support.staffView")(function* (name: TicketI
   });
   const plans = yield* read.query.ticketPlans.findMany({
     where: { ticketId: id },
-    with: { planner: { columns: { name: true } } },
+    with: { planner: { columns: { name: true } }, readers: true },
     orderBy: { dueAt: "asc", id: "asc" },
   });
   return {
@@ -2379,8 +2399,9 @@ export const staffView = Effect.fn("Support.staffView")(function* (name: TicketI
       name: doerIn(ticket)(event),
     })),
     plans: Array.map(plans, ({ planner, ...plan }) => ({
-      ...Struct.pick(plan, ["id", "dueAt", "limit", "state", "trouble"]),
+      ...Struct.pick(plan, ["id", "dueAt", "conditions", "state", "trouble"]),
       does: actionOf(plan),
+      tells: tellingOf(plan),
       planner: planner?.name ?? null,
     })),
   } satisfies StaffTicketView;

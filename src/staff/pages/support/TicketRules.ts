@@ -24,8 +24,8 @@ import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { Doings } from "./Actions.ts";
-import { ConditionLines } from "./Conditions.ts";
-import { EditRule, offeredTo, offerings, offeringsLayer } from "./RuleForm.ts";
+import { ConditionLines, offeredTo, offerings, offeringsLayer, ofRules, rowOf } from "./Conditions.ts";
+import { EditRule } from "./RuleForm.ts";
 
 class ListRules extends UiHttpApi.QueryService<ListRules>()("staff/ListRules", {
   ...queries,
@@ -117,7 +117,10 @@ export const TicketRules = Html.component({
                   },
                   {
                     name: own.when,
-                    cell: ({ conditions }) => ConditionLines(h, h.reads, conditions, offered),
+                    cell: ({ conditions: { needs, of } }) =>
+                      Array.isReadonlyArrayEmpty(of)
+                        ? own.everyOpen
+                        : ConditionLines(h, h.reads, { needs, of: Array.map(of, rowOf) }, ofRules, offered),
                   },
                   { name: own.does, cell: (rule) => Doings(h, h.reads, rule, offered) },
                   {

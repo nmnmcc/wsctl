@@ -368,7 +368,7 @@ export const Talk = Html.component({
           return {
             title: plans.add,
             form: Planning(h, {
-              props: { ticketId: id, departmentId: ticket.departmentId, choices: offered },
+              props: { ticket },
               onEmit: { Planned: finished },
             }),
           };
@@ -446,9 +446,7 @@ export const Talk = Html.component({
           }),
       ] as const;
       const further = [
-        Loaded(h, words, offers, (offered) =>
-          Plans(h, { props: { ticketId: id, plans: ticket.plans, choices: offered } }),
-        ),
+        Plans(h, { props: { ticketId: id, plans: ticket.plans } }),
         Related(h, { props: { ticketId: id, customerId, ...Struct.pick(ticket, ["fees", "invoices"]) } }),
         NotesAbout(h, { props: { about: { _tag: "Ticket", id } } }),
         !isClosed && opinion,

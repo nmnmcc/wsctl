@@ -10,7 +10,7 @@ import { ContactDetails, GroupInput, type Introduction, Invitation, Registration
 import * as Amount from "#domain/Amount";
 import { ApplicationInput } from "#domain/Applications";
 import { ArticleTextInput } from "#domain/ArticleTexts";
-import { noAction, TicketPlanInput } from "#domain/Automation";
+import { noAction, noTelling, TicketPlanInput } from "#domain/Automation";
 import { BillableInput } from "#domain/Billables";
 import { BlockInput, TrustedNetworkInput } from "#domain/Blocks";
 import { CalendarEventInput } from "#domain/Calendar";
@@ -2456,7 +2456,7 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
         ],
       },
       does: { ...noAction, priority: "high", note: "This one has waited **too long**." },
-      tells: { adminIds: [], department: true },
+      tells: { ...noTelling, department: true },
     }),
   });
   yield* office.staff.desk.addCannedReply({
@@ -2596,9 +2596,10 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
   yield* office.staff.staffTickets.plan({
     params: { id: asked.id },
     payload: yield* given(TicketPlanInput, {
-      due: { _tag: "After", hours: 48 },
+      dueAt: DateTime.add(yield* DateTime.now, { days: 2 }),
       skipsRestDays: true,
-      limit: "until_reply",
+      conditions: { needs: "all", of: [{ _tag: "Replied", isNot: true }] },
+      tells: noTelling,
       does: {
         ...noAction,
         answer: "Avez-vous pu passer commande ? Si quelque chose vous manque encore, répondez simplement à ce message.",

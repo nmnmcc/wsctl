@@ -554,6 +554,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
     ({
       done: `執行工單 ${ticket} 的預定操作`,
       dropped: `取消工單 ${ticket} 的預定操作`,
+      unmet: `未執行工單 ${ticket} 的預定操作：條件不成立`,
       failed: `工單 ${ticket} 的預定操作失敗`,
     })[state],
   TicketJudged: ({ ticket }) => `評價工單 ${ticket} 的支援`,

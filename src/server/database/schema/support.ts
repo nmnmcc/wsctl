@@ -71,7 +71,7 @@ import { noSearchTexts, SearchTexts } from "#domain/SearchTexts";
 import { Scan } from "#domain/StoredFile";
 import { CopyRecord, type Rating, StaffReplyInput, type TicketNumber } from "#domain/Support";
 import { type Email, type Slug, Tag, Tags } from "#domain/Text";
-import { TicketConditions } from "#domain/TicketConditions";
+import { PlanConditions, TicketConditions } from "#domain/TicketConditions";
 import type { TicketStatusId } from "#domain/TicketStatus";
 import { TranslatedBody, TranslatedLine, TranslatedNotes } from "#domain/Translated";
 import { Trouble } from "#domain/Trouble";
@@ -82,7 +82,6 @@ import {
   IssueStatus,
   NewsPlace,
   type Notation,
-  PlanLimit,
   PlanState,
   Priority,
   Readers,
@@ -111,7 +110,6 @@ export const ticketSource = pgEnum("ticket_source", TicketSource.literals);
 export const ticketSharing = pgEnum("ticket_sharing", ["InTurn", "FewestOpen"]);
 export const ticketMeaning = pgEnum("ticket_meaning", TicketMeaning.literals);
 export const feeState = pgEnum("fee_state", FeeState.literals);
-export const planLimit = pgEnum("plan_limit", PlanLimit.literals);
 export const closers = pgEnum("closers", Closers.literals);
 export const planState = pgEnum("plan_state", PlanState.literals);
 
@@ -640,6 +638,8 @@ const action = () => ({
   /** By what somebody of the department is chosen to take care of it, if not one person is named. */
   sharing: ticketSharing(),
   tags: json(Tags).notNull().default([]),
+  tellsAssignee: boolean().notNull(),
+  tellsDepartment: boolean().notNull(),
 });
 
 /** A field that is set has a value to be set to. */
@@ -669,7 +669,6 @@ export const ticketRules = snakeCase.table(
     assigneeId: uuid()
       .$type<AdminId>()
       .references(() => admins.id),
-    tellsDepartment: boolean().notNull(),
     /** Tickets that are older are not its matter. */
     since: instant()
       .notNull()
@@ -683,22 +682,22 @@ export const ticketRules = snakeCase.table(
   ],
 );
 
+/** Who gets a mail when a rule or a plan has done something. */
+const reader = () =>
+  uuid()
+    .$type<AdminId>()
+    .notNull()
+    .references(() => admins.id, { onDelete: "cascade" });
+
 const ofRule = () =>
   uuid()
     .$type<TicketRuleId>()
     .notNull()
     .references(() => ticketRules.id, { onDelete: "cascade" });
 
-/** Who gets a mail when a rule has done something. */
 export const ticketRuleReaders = snakeCase.table(
   "ticket_rule_readers",
-  {
-    ruleId: ofRule(),
-    adminId: uuid()
-      .$type<AdminId>()
-      .notNull()
-      .references(() => admins.id, { onDelete: "cascade" }),
-  },
+  { ruleId: ofRule(), adminId: reader() },
   (t) => [primaryKey({ columns: [t.ruleId, t.adminId] })],
 );
 
@@ -780,7 +779,8 @@ export const ticketPlans = snakeCase.table(
       .$type<AdminId>()
       .references(() => admins.id, { onDelete: "set null" }),
     dueAt: instant().notNull(),
-    limit: planLimit().notNull(),
+    /** How the ticket has to be then. */
+    conditions: json(PlanConditions).notNull(),
     /** The last thing that had happened to the ticket when it was planned. */
     since: uuid().$type<ActivityId>().notNull(),
     ...action(),
@@ -807,6 +807,18 @@ export const ticketPlans = snakeCase.table(
     index().on(t.fieldId),
     index().on(t.cannedId),
   ],
+);
+
+export const ticketPlanReaders = snakeCase.table(
+  "ticket_plan_readers",
+  {
+    planId: uuid()
+      .$type<TicketPlanId>()
+      .notNull()
+      .references(() => ticketPlans.id, { onDelete: "cascade" }),
+    adminId: reader(),
+  },
+  (t) => [primaryKey({ columns: [t.planId, t.adminId] })],
 );
 
 /** Within which time staff answer, and when they are there, in one row once the operator has said so. */

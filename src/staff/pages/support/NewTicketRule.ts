@@ -8,13 +8,14 @@ import { LoadedPage } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Head } from "#components/Record";
 import { Words } from "#components/Words";
-import { noAction } from "#domain/Automation";
+import { noAction, noTelling } from "#domain/Automation";
 
 import { commands } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
-import { offeredTo, offerings, offeringsLayer, ruleFields, ruleInput, ruleOf, valuesOf } from "./RuleForm.ts";
+import { offeredTo, offerings, offeringsLayer } from "./Conditions.ts";
+import { ruleFields, ruleInput, ruleOf, valuesOf } from "./RuleForm.ts";
 
 class AddRule extends UiHttpApi.CommandService<AddRule>()("staff/AddRule", {
   ...commands,
@@ -32,7 +33,7 @@ const blank = valuesOf({
   enabled: true,
   conditions: { needs: "all", of: [{ _tag: "Silence", isNot: false, minutes: 240, inWorkTime: false }] },
   does: { ...noAction, pinned: true },
-  tells: { adminIds: [], department: false },
+  tells: noTelling,
 });
 
 const Message = UiSchema.TaggedEnum({ Added: {} });

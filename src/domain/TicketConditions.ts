@@ -97,6 +97,21 @@ export const asReadBy =
     }),
   });
 
+/** What can be asked besides when something planned is due, of what has happened since somebody planned it. */
+export const PlanCondition = Schema.TaggedUnion({
+  ...cases,
+  ...persons,
+  /** The side that asked has written. */
+  Replied: isNot,
+  /** Somebody has done something with the ticket. What wsctl does by itself does not count, and neither does planning more. */
+  Changed: isNot,
+});
+export type PlanCondition = typeof PlanCondition.Type;
+
+/** How a ticket has to be for what is planned to be done. It can have any status, unless this asks for it. */
+export const PlanConditions = Schema.Struct({ ...needs, of: Schema.Array(PlanCondition).check(most) });
+export type PlanConditions = typeof PlanConditions.Type;
+
 export const everyTicket: TicketConditions = { needs: "all", of: [] };
 
 /**

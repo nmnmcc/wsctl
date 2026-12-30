@@ -16,7 +16,8 @@ import { commands, queries } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
-import { EditRule, offeredTo, offerings, offeringsLayer, ruleFields, ruleInput, ruleOf, valuesOf } from "./RuleForm.ts";
+import { offeredTo, offerings, offeringsLayer } from "./Conditions.ts";
+import { EditRule, ruleFields, ruleInput, ruleOf, valuesOf } from "./RuleForm.ts";
 
 class GetRule extends UiHttpApi.QueryService<GetRule>()("staff/GetRule", {
   ...queries,
