@@ -66,9 +66,10 @@ WSCTL_PLUGINS=@acme/wsctl-pay@1.4.0,/srv/wsctl/plugins/our-bank
 ```
 
 `wsctl plugins install` installs the npm packages that it names into `plugins` in `WSCTL_DATA_DIR`, with a lockfile and
-without running any script of theirs, and then says of each of them whether it would load, and why not, and of those that come with wsctl in one line. `wsctl plugins`
-says the same without installing anything. `wsctl migrate` brings the [tables](#tables) of the plugins up to date after
-those of wsctl, and has the database know what the plugins bring. `wsctl serve` never downloads: it loads what is installed, once, when it starts. So adding, updating or
+without running any script of theirs. Then it says of each of them whether it would load, and why not. Of those that come with
+wsctl it only says how many load, and names one if it does not. `wsctl plugins` says the same without installing anything.
+`wsctl migrate` brings the [tables](#tables) of the plugins up to date after those of wsctl, and has the database know what
+the plugins bring. `wsctl serve` never downloads: it loads what is installed, once, when it starts. So adding, updating or
 removing a plugin is what an [update](operating.md#updates) of wsctl is: install, migrate, restart.
 
 **Settings → Plugins** says when npm has a newer version of a plugin that comes from there, and whether it takes your version of
