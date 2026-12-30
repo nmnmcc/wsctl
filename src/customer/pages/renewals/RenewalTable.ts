@@ -1,4 +1,5 @@
 /** What is paid for again and again, one thing in each row, with what pays for it now. */
+import { Array, Option } from "effect";
 import type { Html } from "effect/ui/html";
 
 import { Day, type Nothing } from "#components/Show";
@@ -16,6 +17,10 @@ import { AutoRenewal } from "./AutoRenewal.ts";
 import { kindOf, nameOf, pageOf } from "./Name.ts";
 
 const monthsIn = (what: Renewing): number => (what._tag === "Domain" ? what.years * 12 : monthsOf(what.cycle));
+
+/** What is due after that at another price, such as an announced one, or once a discount has ended. */
+export const nextPrice = ({ day, payments, price }: Pick<OutlookEntry, "day" | "payments" | "price">) =>
+  Array.findFirst(payments, (payment) => payment.day > day && payment.price.amount !== price.amount);
 
 /** Whether it is over on its day, and nothing is to be paid for it any more. */
 const ends = ({ invoice, isAutomatic }: OutlookEntry): boolean => !isAutomatic && invoice === null;
@@ -63,7 +68,20 @@ export const RenewalTable = <M>(
         cell: ({ day, method }) => method !== null && Charged(h, words, method, day),
       },
       { name: own.automatic, cell: (entry) => AutoRenewal(h, words, texts, session, entry, true) },
-      { name: document.amount, cell: (entry) => (ends(entry) ? null : format.money(entry.price)), isNumber: true },
+      {
+        name: document.amount,
+        cell: (entry) =>
+          !ends(entry) &&
+          h.div(
+            format.money(entry.price),
+            Option.match(nextPrice(entry), {
+              onNone: () => null,
+              onSome: ({ day, price }) =>
+                h.div.class("small faint").children(messages.common.priceFrom(format.money(price), format.day(day))),
+            }),
+          ),
+        isNumber: true,
+      },
       { name: null, cell: paying },
     ],
   });
