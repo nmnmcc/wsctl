@@ -13,7 +13,7 @@ import { Part } from "#components/Record";
 import { Status } from "#components/Show";
 import { type Wording, Words } from "#components/Words";
 import { CustomerRoute } from "#customer/routes";
-import { Holding, isRequired, RequiredStep, type Step, type StepState, stepsLeft } from "#domain/Health";
+import { CompanyRule, Holding, isRequired, RequiredStep, type Step, type StepState, stepsLeft } from "#domain/Health";
 import { MailAccountId } from "#domain/Ids";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 import { moduleName } from "#localization/Cells";
@@ -56,7 +56,8 @@ const places: Readonly<Record<Step, Place>> = {
   server: {
     icon: "server",
     tag: "Servers",
-    href: (isDone) => (isDone ? StaffRoute.Servers : StaffRoute.NewServer).href(),
+    href: (isDone, lacks) =>
+      (isDone || Array.contains(lacks, "serverAnswer") ? StaffRoute.Servers : StaffRoute.NewServer).href(),
   },
   product: {
     icon: "coupon",
@@ -99,11 +100,13 @@ interface Reads {
   readonly words: Wording;
 }
 
-const heldText = ({ format, naming }: Wording, holding: Holding): string =>
+const isCompanyRule = Schema.is(CompanyRule);
+
+const heldText = ({ health }: StaffTexts, { format, naming }: Wording, holding: Holding): string =>
   Holding.match(holding, {
     Names: ({ names }) => format.list(names),
     Modules: ({ modules }) => format.list(Array.map(modules, (name) => moduleName(name, naming))),
-    Count: ({ count }) => format.number(count),
+    Count: ({ count, of }) => health.first.count[of](format.count(count)),
   });
 
 /** A line for each step, which leads to where it is done and says whether it is. */
@@ -119,7 +122,7 @@ const Steps = <M>(h: Html.H<M>, { texts, visit, words }: Reads, label: string, s
         key: step,
         name: own.step[step],
         icon,
-        about: holding === null ? undefined : heldText(words, holding),
+        about: holding === null ? undefined : heldText(texts, words, holding),
         href: visit.sees(tag) && visit.opens(address) ? address : undefined,
         end: isTest
           ? Status(h, "warn", own.test)
@@ -132,7 +135,7 @@ const Steps = <M>(h: Html.H<M>, { texts, visit, words }: Reads, label: string, s
                   own.lacks(
                     words.format.list(
                       Array.map(lacks, (what) =>
-                        what === "unionTaxes" ? own.unionTaxes : texts.settings.setting[what].label,
+                        isCompanyRule(what) ? texts.settings.setting[what].label : own.missing[what],
                       ),
                     ),
                   ),

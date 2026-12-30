@@ -1479,12 +1479,12 @@ export const space = Effect.fn("Provisioning.space")(function* (subject: Subject
   return { readAt: yield* DateTime.now, ...inOrder(told) } satisfies SpaceRead;
 });
 
-/** A server with its driver. */
+/** A server with its driver, and whether it has let wsctl in before. */
 export const reach = Effect.fnUntraced(function* (id: ServerId) {
   const { read } = yield* Database;
   const server = yield* inquiry(asked(read.query.servers.findFirst({ where: { id } })));
   const { driver } = yield* Registry.panelOf(server.module);
-  return { driver, module: server.module, server: yield* serverOf(server) };
+  return { driver, isLetIn: server.isLetIn, module: server.module, server: yield* serverOf(server) };
 });
 
 /** Signs whoever asks in to the panel of a server, as the user of wsctl there. */
@@ -1503,13 +1503,10 @@ export const enter = Effect.fn("Provisioning.enter")(function* (id: ServerId) {
 
 /** Whether a server can be reached and lets wsctl in. */
 export const connection = Effect.fn("Provisioning.connection")(function* (id: ServerId) {
-  const { driver, server } = yield* reach(id);
-  return yield* driver.test(server).pipe(
-    Effect.match({
-      onSuccess: (): ServerConnection => ({ trouble: null }),
-      onFailure: (failure): ServerConnection => ({ trouble: troubleOf(failure) }),
-    }),
-  );
+  const { driver, isLetIn, server } = yield* reach(id);
+  const trouble = yield* Effect.match(driver.test(server), { onSuccess: () => null, onFailure: troubleOf });
+  if (trouble === null && !isLetIn) yield* operation(Servers.keepLetIn(id));
+  return { trouble } satisfies ServerConnection;
 });
 
 /**

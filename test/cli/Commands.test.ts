@@ -10,7 +10,17 @@ import { ImportReport } from "#domain/Imports";
 import * as Variables from "#server/Variables";
 
 import * as TestDatabase from "../support/database.ts";
-import { administrator, complete, freePort, installed, installedBy, meddle, run } from "../support/program.ts";
+import {
+  administrator,
+  complete,
+  freePort,
+  installed,
+  installedBy,
+  meddle,
+  run,
+  untouched,
+} from "../support/program.ts";
+import * as World from "../support/world.ts";
 
 const examined = Schema.decodeUnknownEffect(Schema.fromJsonString(Schema.toCodecJson(Examination)));
 const told = Schema.decodeUnknownEffect(Schema.fromJsonString(Schema.toCodecJson(Status)));
@@ -155,9 +165,31 @@ layer(settled, { timeout: "2 minutes" })("The program", (it) => {
     }),
   );
 
+  it.effect("says that nobody can sign in before it is set up, and leads to no page until then", () =>
+    Effect.gen(function* () {
+      const env = yield* installed;
+      const status = yield* run(["status", "--json"], env);
+      World.isWith(yield* told(status.out), { isSetUp: false });
+      assert.strictEqual(status.code, 1);
+      const says =
+        "Nobody can sign in yet. Run `wsctl install`, or open the link that `wsctl serve` writes into its log";
+      const { checks } = yield* examined((yield* run(["doctor", "--json"], env)).out);
+      assert.deepInclude(checks, { name: "NotSetUp", ok: false, says });
+      for (const command of ["doctor", "status"]) {
+        const { code, out } = yield* run([command], env);
+        assert.include(out, `✗ ${says}\n`);
+        assert.notInclude(out, "/admin");
+        assert.strictEqual(code, 1);
+      }
+      const { err } = yield* run(["serve"], yield* untouched);
+      assert.include(err, "`wsctl migrate` and then `wsctl serve` to set wsctl up in a browser");
+    }),
+  );
+
   it.effect("tells how an installation is, to people and to programs alike", () =>
     Effect.gen(function* () {
       const env = { ...(yield* installed), WSCTL_TRUSTED_PROXIES: "", WSCTL_SMTP_HOTS: "mail.example.com" };
+      yield* meddle(env, (sql) => sql`insert into settings (key, value) values ('settings', '{}') returning key`);
       assert.deepStrictEqual(yield* run(["migrate"], env), {
         out: "The tables were up to date already.\n",
         err: "",
@@ -240,7 +272,7 @@ layer(settled, { timeout: "2 minutes" })("The program", (it) => {
         Effect.map(({ code, err }) => ({ code, err: String.trim(err) })),
       );
       assert.deepStrictEqual(found, [
-        { code: 64, err: "--currency: Three letters: EUR, JPY" },
+        { code: 64, err: "--currency: Not a currency of ISO 4217, such as EUR or JPY" },
         { code: 64, err: "--time-zone: Not the name of a time zone, such as Asia/Tokyo" },
         { code: 64, err: "--company: Required" },
         { code: 78, err: "WSCTL_ADMIN_PASSWORD: At least 12 characters" },
@@ -472,11 +504,20 @@ layer(settled, { timeout: "2 minutes" })("The program", (it) => {
   it.effect("asks another system for its records only over TLS, and with a secret that nobody sees", () =>
     Effect.gen(function* () {
       const plain = yield* run(["import", "whmcs", "moving", "--address=http://billing.example.com"], {});
-      assert.include(plain.err, "an address that begins with https://");
+      assert.match(
+        plain.err,
+        /^Invalid value for flag --address: "[^"]+"\. The address has to begin with https:\/\/[^\n]*\n$/,
+      );
       assert.strictEqual(plain.code, 64);
       const silent = yield* run(["import", "whmcs", "moving", "--address=https://billing.example.com"], {});
       assert.match(silent.err, /^Set WSCTL_IMPORT_IDENTIFIER and WSCTL_IMPORT_SECRET to /);
       assert.strictEqual(silent.code, 78);
+      // What ends the command is said once, and not in its log as well.
+      const away = yield* run(["import", "whmcs", "moving", "--address=https://nobody.invalid"], {
+        WSCTL_IMPORT_IDENTIFIER: "one",
+        WSCTL_IMPORT_SECRET: "two",
+      });
+      assert.lengthOf(Array.fromIterable(String.matchAll(/nobody\.invalid/g)(away.err)), 1, away.err);
       const keyless = yield* run(["import", "fossbilling", "moving", "--address=https://billing.example.com"], {});
       assert.match(keyless.err, /^Set WSCTL_IMPORT_SECRET to the API key of an administrator /);
       assert.strictEqual(keyless.code, 78);

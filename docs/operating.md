@@ -605,7 +605,7 @@ else there is to say goes to the standard error:
 
 - `status --json` has `program` with the versions, `migrations` with the number of those that are `applied` and the names of
   those that are `pending`, or `unknown` as a newer version made them, and, if there are neither, `findings`, `fine` and
-  `vitals` as the page has them.
+  `vitals` as the page has them, and `isSetUp`, which is false until [somebody can sign in](installation.md#make-the-first-administrator).
 - `doctor --json` has `checks`, a list of what was looked at, each with its `name`, whether it is `ok`, and what it `says`.
 
 ### The daily work by hand
@@ -961,7 +961,7 @@ install -d -o wsctl -g wsctl -m 0700 /mnt/backups/wsctl
 ```
 
 wsctl does not make it. If the disk is not mounted one day, the directory is not there, and the backup fails and says so instead of
-filling the disk below. The [unit for systemd](installation.md#run-it-as-a-service) lets wsctl write only into its own directory, so
+filling the disk below. `wsctl doctor` and **Operations → Status → Health** say so as well, even before a backup goes there. The [unit for systemd](installation.md#run-it-as-a-service) lets wsctl write only into its own directory, so
 add a line to it, and with Docker mount the directory into the containers of wsctl:
 
 ```ini

@@ -8,6 +8,7 @@ export const health: StaffTexts["health"] = {
     well: "Tudo em ordem",
     fine: "Em ordem",
     check: {
+      BackupDirectoryClosed: "Diretório de backups",
       SecretsLost: "Chave dos segredos guardados",
       KeyReplaced: "Chave antiga dos segredos guardados",
       ServerSilent: "Servidores",
@@ -149,6 +150,8 @@ export const health: StaffTexts["health"] = {
     ScannerSilent: (detail: string) => `Antivírus sem resposta; arquivos enviados aguardam a verificação (${detail})`,
     VariableUnknown: (names: string) => `Desconhecidas pelo wsctl e sem efeito: ${names}`,
     DiskFull: (free: string, size: string) => `Só ${free} livres de ${size} no disco com os arquivos do wsctl`,
+    BackupDirectoryClosed: (directory: string, detail: string) =>
+      `Nada pode ser gravado no diretório de backups ${directory} (${detail})`,
     MailServerClosed: (server: string, detail: string) => `Sem acesso ao servidor de e-mail ${server} (${detail})`,
     SenderUnproven: (domain: string, records: string) => `Nenhum registro de ${records} no DNS de ${domain}`,
     SenderDoubted: (domain: string, proofs: string) => `Falha de ${proofs} no último e-mail de teste de ${domain}`,
@@ -222,7 +225,41 @@ export const health: StaffTexts["health"] = {
     test: "Modo de teste",
     /** What of a step is not there yet. */
     lacks: (what) => `Falta: ${what}`,
-    unionTaxes: "outros países da UE",
+    missing: { unionTaxes: "outros países da UE", serverAnswer: "conexão", extensionPrice: "preço" },
+    count: {
+      taxes: (count: Count) =>
+        plural(count, { one: `${count.text} regra`, many: `${count.text} de regras`, other: `${count.text} regras` }),
+      server: (count: Count) =>
+        plural(count, {
+          one: `${count.text} servidor`,
+          many: `${count.text} de servidores`,
+          other: `${count.text} servidores`,
+        }),
+      product: (count: Count) =>
+        plural(count, {
+          one: `${count.text} produto`,
+          many: `${count.text} de produtos`,
+          other: `${count.text} produtos`,
+        }),
+      extensions: (count: Count) =>
+        plural(count, {
+          one: `${count.text} extensão`,
+          many: `${count.text} de extensões`,
+          other: `${count.text} extensões`,
+        }),
+      colleagues: (count: Count) =>
+        plural(count, {
+          one: `${count.text} pessoa`,
+          many: `${count.text} de pessoas`,
+          other: `${count.text} pessoas`,
+        }),
+      order: (count: Count) =>
+        plural(count, {
+          one: `${count.text} pedido`,
+          many: `${count.text} de pedidos`,
+          other: `${count.text} pedidos`,
+        }),
+    },
     ready: "Nenhuma etapa obrigatória pendente",
     left: (steps: Count) =>
       plural(steps, {

@@ -179,6 +179,8 @@ export const servers = snakeCase.table(
     /** Empty if the secret is a key that lets wsctl in by itself. Which panels have such keys their drivers say. */
     username: text().notNull(),
     secret: sealed("server").notNull(),
+    /** Whether it has let wsctl in since staff last said where it is and how. */
+    isLetIn: boolean().notNull().default(false),
     nameservers: json(Schema.Array(HostName)).notNull(),
     maxAccounts: integer(),
     disabled: boolean().notNull().default(false),

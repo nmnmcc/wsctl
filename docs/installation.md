@@ -242,7 +242,7 @@ wsctl doctor
 ✓ PostgreSQL 18 or later (18.7)
 ✓ The extensions btree_gist and pg_trgm of PostgreSQL
 ✓ The programs pg_dump, pg_restore and psql, as new as PostgreSQL
-✗ The database has no tables yet. Run `wsctl install`.
+✗ The database has no tables yet. Run `wsctl install`, or `wsctl migrate` and then `wsctl serve` to set wsctl up in a browser.
 ✓ A directory for files (/var/lib/wsctl)
 ✓ The plugins
 ✓ Noto Sans and Noto Sans CJK

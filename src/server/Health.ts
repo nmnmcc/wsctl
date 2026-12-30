@@ -1,5 +1,5 @@
 /** Whether wsctl is well, and whether customers can come. */
-import { gt, ne, type SQL, sql } from "drizzle-orm";
+import { eq, gt, ne, type SQL, sql } from "drizzle-orm";
 import { Array, DateTime, Effect, Option, Schema, Stream, Struct } from "effect";
 
 import { LimitedTask } from "#domain/DailyWork";
@@ -31,6 +31,7 @@ import { beyond } from "./database/Changes.ts";
 import { Database } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import * as DownloadVersions from "./DownloadVersions.ts";
+import * as Extensions from "./Extensions.ts";
 import { Footing } from "./Footing.ts";
 import * as Funds from "./Funds.ts";
 import { Jobs } from "./Jobs.ts";
@@ -42,6 +43,7 @@ import { Office } from "./Operation.ts";
 import * as SealedSecrets from "./SealedSecrets.ts";
 import { Vault } from "./security/Vault.ts";
 import * as Scans from "./stores/Scans.ts";
+import { Storage } from "./stores/Storage.ts";
 import * as Stores from "./stores/Stores.ts";
 import * as Usage from "./Usage.ts";
 import { lastUpdate } from "./VersionHistory.ts";
@@ -170,6 +172,16 @@ const heldBack = Effect.gen(function* () {
   });
 });
 
+/** Whether something could be written into the directory for backups, if there is to be one. */
+const backupDirectory = Effect.gen(function* () {
+  const { copies } = yield* Storage;
+  if (copies === null) return null;
+  return yield* Effect.match(copies.look, {
+    onFailure: ({ detail }) => [{ _tag: "BackupDirectoryClosed" as const, directory: copies.title, detail }],
+    onSuccess: () => [],
+  });
+});
+
 /** Looks at everything, the worst first. */
 const looked = Effect.gen(function* () {
   const { read } = yield* Database;
@@ -212,6 +224,7 @@ const looked = Effect.gen(function* () {
           : backups.madeAt === null
             ? null
             : [],
+    BackupDirectoryClosed: yield* backupDirectory,
     ServerSilent: yield* silentServers,
     DailyWorkLate: daily.isLate ? [{ _tag: "DailyWorkLate", endedAt: daily.endedAt }] : [],
     TaskHeldBack: yield* heldBack,
@@ -320,6 +333,7 @@ export const firstSteps = Effect.gen(function* () {
   const counts = yield* Effect.all({
     taxes: read.$count(taxRules),
     server: read.$count(servers),
+    serverLetIn: read.$count(servers, eq(servers.isLetIn, true)),
     product: read.$count(products, ne(products.status, "draft")),
     extensions: read.$count(tlds),
     colleagues: read.$count(tables.admins),
@@ -329,6 +343,8 @@ export const firstSteps = Effect.gen(function* () {
   const lacks: Partial<Record<Step, ReadonlyArray<Lacking>>> = {
     company: Array.filter(CompanyRule.literals, (rule) => settings[rule] === null),
     taxes: isUnionOpen(rules, settings) ? ["unionTaxes"] : [],
+    server: counts.server > 0 && counts.serverLetIn === 0 ? ["serverAnswer"] : [],
+    extensions: counts.extensions > 0 && !(yield* Extensions.areSold) ? ["extensionPrice"] : [],
   };
   const isDone = {
     company: true,
@@ -371,7 +387,7 @@ export const firstSteps = Effect.gen(function* () {
             })
           : counts[step] === 0
             ? null
-            : { _tag: "Count", count: counts[step] };
+            : { _tag: "Count", of: step, count: counts[step] };
   return Array.map(Step.literals, (step): StepState => ({
     step,
     isDone: isDone[step] && Array.isReadonlyArrayEmpty(lacks[step] ?? []),
