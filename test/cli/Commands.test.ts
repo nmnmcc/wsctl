@@ -452,8 +452,17 @@ layer(settled, { timeout: "2 minutes" })("The program", (it) => {
       assert.strictEqual(early.code, 78);
 
       const env = yield* installedBy(resolve("."));
+      // It brings all that its records need.
+      const whole = yield* run(["import", "try", folder], env);
+      assert.include(whole.out, "Nothing was imported, as this was only a trial.");
+      assert.strictEqual(whole.code, 0, whole.out);
+      const tables = yield* files.readDirectory(folder);
+      yield* Effect.forEach(
+        Array.filter(tables, (name) => /^(?:products|options|values|prices|choices)\./.test(name)),
+        (name) => files.remove(join(folder, name)),
+      );
       const tried = yield* run(["import", "try", folder, "--report", report], env);
-      assert.include(tried.out, "✗ services.csv:2 product: No “Starter” in wsctl");
+      assert.include(tried.out, "✗ services.csv:2 product: No “1” in wsctl");
       assert.include(tried.out, "Nothing was imported, as something is rejected.");
       assert.strictEqual(tried.code, 1, tried.err);
       assert.include(yield* files.readFileString(join(report, "refused", "services.csv")), "problem");

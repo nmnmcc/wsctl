@@ -2,7 +2,7 @@
  * What the readers of other systems share: how to read answers that promise little, and how what was read becomes the
  * files and the plan of an import.
  */
-import { Array, BigDecimal, Effect, Match, Option, Predicate, Record, Schema, String } from "effect";
+import { Array, BigDecimal, Effect, Match, Option, Predicate, Record, Result, Schema, String } from "effect";
 
 import { ImportFile, type ImportPlan } from "#domain/Imports";
 
@@ -20,12 +20,20 @@ export const isEntry = Predicate.isObject;
  * - `returns`: invoices that only reverse another one, which comes as refunded
  * - `attachments`: files of tickets
  * - `fields`: values of custom fields
+ * - `kept`: cards and bank accounts that can be charged
  * - `options`: configurable options of services
  * - `extras`: what domains have besides the name, such as the protection of their owner
- * - `people`: people who sign in to an account beside its owner
+ * - `unnamed`: groups of products and custom fields, of which nobody tells what they are called
+ * - `guessed`: custom fields, of which nobody tells what is filled in there
+ * - `addons`: products that were made of the add-ons that customers have, as nobody tells which ones there are
+ * - `unpriced`: extensions that have extras, of which nobody tells what these cost
+ * - `people`: people who sign in to an account beside its owner, and are contacts without access in the files
  * - `passwords`: accounts of which no password came
  * - `uninvoiced`: services for which the other system writes no invoices, as wsctl will
- * - `ending`: services that end there with what is paid, and go on here
+ * - `lapsed`: promotions that nobody can use any more
+ * - `conditional`: promotions that ask for something to which wsctl has no rule
+ * - `reduced`: services whose promotion ends with one of their renewals, which nobody will know here
+ * - `translations`: news in another language than the original
  * - `marked`: texts that were written as HTML, such as `R&amp;D`, and are plain ones in the files
  */
 export type Told =
@@ -33,12 +41,20 @@ export type Told =
   | "returns"
   | "attachments"
   | "fields"
+  | "kept"
   | "options"
   | "extras"
+  | "unnamed"
+  | "guessed"
+  | "addons"
+  | "unpriced"
   | "people"
   | "passwords"
   | "uninvoiced"
-  | "ending"
+  | "lapsed"
+  | "conditional"
+  | "reduced"
+  | "translations"
   | "marked";
 
 /** An address in the folder in which the other system is installed. */
@@ -132,13 +148,17 @@ const unmarked = (written: string): string =>
 /** What was read as the files and the plan of an import, with what somebody has to know of besides. */
 export const taken = Effect.fnUntraced(function* (
   plan: typeof ImportPlan.Encoded,
-  lines: Readonly<Record<ImportFile, Lines>>,
+  lines: Readonly<Partial<Record<ImportFile, Lines>>>,
   told: Readonly<Partial<Record<Told, number>>>,
 ) {
-  const files = yield* Effect.forEach(
-    Array.filter(ImportFile.literals, (file) => Array.isReadonlyArrayNonEmpty(lines[file])),
-    (file) => Effect.map(fileOf(file, Array.map(lines[file], Record.map(unmarked))), (bytes) => [file, bytes] as const),
+  const own = Array.filterMap(ImportFile.literals, (file) => {
+    const rows = lines[file] ?? [];
+    return Array.isReadonlyArrayNonEmpty(rows) ? Result.succeed({ file, rows }) : Result.failVoid;
+  });
+  const files = yield* Effect.forEach(own, ({ file, rows }) =>
+    Effect.map(fileOf(file, Array.map(rows, Record.map(unmarked))), (bytes) => [file, bytes] as const),
   );
-  const marked = Array.filter(Array.flatMap(Record.values(lines), Array.flatMap(Record.values)), isMarked).length;
+  const texts = Array.flatMap(own, ({ rows }) => Array.flatMap(rows, Record.values));
+  const marked = Array.filter(texts, isMarked).length;
   return { files: Record.fromEntries(files), plan, told: { ...told, marked } };
 });

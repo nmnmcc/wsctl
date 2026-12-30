@@ -204,8 +204,8 @@ When everything is as it should be, put in the real keys of the payment provider
 
 ## Customers you already have
 
-If they are in another billing system, bring them [from there](moving-in.md), with their services, invoices, tickets and
-passwords. If there is none, or it lets nothing out, the way begins at the panels.
+If they are in another billing system, bring them [from there](moving-in.md), with what you sell, their services, invoices,
+tickets and passwords. If there is none, or it lets nothing out, the way begins at the panels.
 
 Their accounts on a panel that [lists them](integrations.md#panels) bring them in. Add the server in **Operations →
 Servers**, open it and choose **Account check**. wsctl asks the server for all its accounts, and shows a row for each

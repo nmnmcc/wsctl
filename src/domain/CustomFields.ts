@@ -259,7 +259,10 @@ export const printedOf = ({ name, shape }: Pick<AskedField, "name" | "shape">, v
   Option.map(shownOf(shape, value), (shown): Printed => ({ name, value: shown }));
 
 /** What a form asks of a field, with what is kept of it already. */
-export const questionOf = ({ key, required, shape }: AskedField, kept?: Kept): Question => {
+export const questionOf = (
+  { key, required, shape }: Pick<AskedField, "key" | "required" | "shape">,
+  kept?: Kept,
+): Question => {
   if (shape._tag === "Tick") return { _tag: "Tick", key, required, value: kept === true };
   if (shape._tag === "Password") {
     const isStored = Predicate.isObject(kept) && kept.isStored;
