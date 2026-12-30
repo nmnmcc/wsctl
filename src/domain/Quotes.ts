@@ -458,8 +458,9 @@ export const StaffQuoteFilter = Schema.Struct({
   endsFrom: Schema.optionalKey(CalendarDate),
   /** The last day on which it may end. */
   endsUntil: Schema.optionalKey(CalendarDate),
-  /** The least and the most that it may come to with the taxes of today, in the currency below. */
+  /** The least that it may come to with the taxes of today, in `currency`. */
   totalFrom: Schema.optionalKey(Amount.Price),
+  /** The most that it may come to with the taxes of today, in `currency`. */
   totalUntil: Schema.optionalKey(Amount.Price),
   /** Without this, amounts are in the currency of the operator. */
   currency: Schema.optionalKey(CurrencyCode),

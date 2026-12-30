@@ -287,12 +287,8 @@ export const kinds = {
 export const ExportKind = Schema.Literals(Struct.keys(kinds));
 export type ExportKind = typeof ExportKind.Type;
 
-/**
- * Whoever may see the records of a kind may download their exports, and nobody
- * else, as an export holds them all. Exports are kept for everyone, so that to
- * make, change or remove one is to change what belongs to that part.
- */
-export const neededFor: Readonly<Record<ExportKind, Permission>> = {
+/** The part of wsctl that the records of a kind belong to. */
+const parts = {
   customers: "customers",
   domains: "services",
   invoices: "billing",
@@ -304,8 +300,11 @@ export const neededFor: Readonly<Record<ExportKind, Permission>> = {
   commissions: "billing",
   services: "services",
   transactions: "billing",
-  disputes: "billing.disputes",
-};
+  disputes: "billing",
+} as const satisfies Readonly<Record<ExportKind, Permission>>;
+
+/** Whoever may see the records of a kind may download their exports, and nobody else, as an export holds them all. */
+export const neededFor: Readonly<Record<ExportKind, Permission>> = { ...parts, disputes: "billing.disputes" };
 
 /** What somebody has to be allowed to see for what an export tells, also of those that it leaves out. */
 export const needsOfExport = ({
@@ -317,11 +316,13 @@ export const needsOfExport = ({
     ? [neededFor[kind], "billing"]
     : [neededFor[kind]];
 
-export const changingOf = (kind: ExportKind): Permission => neededTo(OwnPermission.literals, "POST", neededFor[kind]);
+/** Exports are kept for everyone, so that to make, change or remove one is to change what belongs to its part. */
+export const changingOf = (kind: ExportKind): Permission =>
+  neededTo<Permission>(OwnPermission.literals, "POST", parts[kind]);
 
 /** The kinds of which someone may make exports, by what they may do. */
 export const kindsFor = (may: (needed: Permission) => boolean): ReadonlyArray<ExportKind> =>
-  Array.filter(ExportKind.literals, (kind) => may(changingOf(kind)));
+  Array.filter(ExportKind.literals, (kind) => may(neededFor[kind]) && may(changingOf(kind)));
 
 /** The columns of a kind, and of all of them if none is named. */
 export type ExportColumn<Kind extends ExportKind = ExportKind> = {
