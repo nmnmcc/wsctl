@@ -669,7 +669,7 @@ layer(World.layer, { buildPerTest: true })("A commission", (test) => {
         '<InstdAmt Ccy="EUR">12.34</InstdAmt>',
         "<BICFI>COBADEFFXXX</BICFI>",
         "<CdtrAcct><Id><IBAN>DE89370400440532013000</IBAN></Id></CdtrAcct>",
-        "<Ustrd>AB-1223 &amp; more</Ustrd>",
+        "<Ustrd>AB-1223 + more</Ustrd>",
       ]) {
         assert.include(order, part);
       }

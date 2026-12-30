@@ -149,7 +149,7 @@ layer(World.layer, { buildPerTest: true })("A bank transfer", (test) => {
       World.isWith(yield* viewOf(customerId, id), { isAnnounced: true, waitsUntil: "2025-02-21" });
       World.isWith(yield* invoiceOf(customerId, id), {
         hold: "Transfer",
-        awaited: { gateway: way, reference: null, until: "2025-02-21" },
+        awaited: { gateway: way, reference: null, on: null, until: "2025-02-21" },
         ways: null,
       });
       assert.deepStrictEqual(
