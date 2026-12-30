@@ -1,6 +1,7 @@
 import { assert, layer } from "@effect/vitest";
 import { Array, Effect, Option, Stream, String } from "effect";
 
+import type { FilePurpose } from "#domain/Files";
 import { PictureType } from "#domain/Pictures";
 import * as Attachments from "#server/Attachments";
 import { measuresOf, plain, withoutTraces } from "#server/PictureData";
@@ -132,6 +133,82 @@ const heic = (brand: string, picture: Uint8Array, known: Uint8Array, written: Ui
   return joined([before(before(0).length + 8), box("mdat", content)]);
 };
 
+const gps = "52.5200 N, Ada Lovelace";
+/** That, or as much of nothing. */
+const stray = (isTold: boolean) => (isTold ? text(gps) : new Uint8Array(gps.length));
+/** A box that tells of a photo, or one that is free. */
+const aside = (name: string, isTold: boolean) => box(isTold ? name : "free", stray(isTold));
+
+const place = (id: number, from: number, size: number) =>
+  joined([number(id, 2), number(0, 2), number(1, 2), number(from, 4), number(size, 4)]);
+
+/** A photo that tells of itself wherever there is room for that, and the same without it. */
+const strange = (kinds: string, isTold: boolean) => {
+  const picture = text("the picture itself");
+  const entry = (id: number, type: string) =>
+    box(
+      "infe",
+      bytes(2, 0, 0, 0),
+      number(id, 2),
+      number(0, 2),
+      text(`${type}${isTold ? gps : String.repeat(gps.length)(" ")}\0`),
+    );
+  const before = (from: number) =>
+    joined([
+      box("ftyp", text(`${String.takeLeft(4)(kinds)}\0\0\0\0${kinds}`)),
+      box(
+        "meta",
+        number(0, 4),
+        box("iinf", number(0, 4), number(2, 2), entry(1, "hvc1"), entry(2, "uri ")),
+        box(
+          "iloc",
+          bytes(0, 0, 0, 0, 0x44, 0),
+          number(2, 2),
+          place(1, from + gps.length, picture.length),
+          place(2, from + gps.length + picture.length, gps.length),
+        ),
+        box("iprp", box("ipco", box("ispe", number(0, 4), number(640, 4), number(480, 4)), aside("udes", isTold))),
+        aside("xml ", isTold),
+      ),
+    ]);
+  return joined([
+    before(before(0).length + 8),
+    // Some bytes belong to no part, and what is behind the last box is none.
+    box("mdat", stray(isTold), picture, stray(isTold), stray(isTold)),
+    aside("uuid", isTold),
+    aside("mpvd", isTold),
+    aside("free", isTold),
+    isTold ? text(gps) : box("free", new Uint8Array(gps.length - 8)),
+  ]);
+};
+
+/** Some pictures that move, whose boxes are those of a film. */
+const sequence = (isTold: boolean) => {
+  const times = isTold ? number(0xe000_0000, 4) : number(0, 4);
+  const head = (name: string) => box(name, number(0, 4), times, times, number(1000, 4));
+  const media = box("mdia", head("mdhd"), box("minf", box("stbl", box("stsd", number(0, 8)))));
+  return joined([
+    box("ftyp", text("avis\0\0\0\0avismsf1")),
+    box("moov", head("mvhd"), box("trak", head("tkhd"), media, aside("meta", isTold)), aside("udta", isTold)),
+    // Where in it each picture lies is not looked up.
+    box("mdat", text("the pictures")),
+  ]);
+};
+
+/** A GIF of one pixel. */
+const gif = (...told: ReadonlyArray<Uint8Array>) =>
+  joined([
+    text("GIF89a"),
+    bytes(1, 0, 1, 0, 0x80, 0, 0, 0, 0, 0, 0xff, 0xff, 0xff),
+    bytes(0x21, 0xff, 11),
+    text("NETSCAPE2.0"),
+    bytes(3, 1, 0, 0, 0),
+    ...told,
+    bytes(0x21, 0xf9, 4, 0, 0, 0, 0, 0),
+    bytes(0x2c, 0, 0, 0, 0, 1, 0, 1, 0, 0, 2, 2, 0x44, 1, 0),
+    bytes(0x3b),
+  ]);
+
 /** What is kept of a file that comes in two pieces. */
 const plainer = (file: Uint8Array) =>
   Stream.mkUint8Array(withoutTraces(Stream.make(file.subarray(0, 5), file.subarray(5))));
@@ -243,6 +320,38 @@ layer(World.layer, { buildPerTest: true })("What pictures tell", (test) => {
       }),
   );
 
+  test.effect(
+    "a photo of a telephone tells nothing in any other place either, and what shows it stays where it was",
+    () =>
+      Effect.gen(function* () {
+        yield* Effect.forEach(["heicmif1", "avifmif1miaf", "avcimif1", "heixmif2"], (kinds) =>
+          Effect.gen(function* () {
+            const once = yield* plainer(strange(kinds, true));
+            assert.deepStrictEqual(once, strange(kinds, false));
+            assert.deepStrictEqual(yield* plainer(once), once);
+          }),
+        );
+        assert.deepStrictEqual(yield* plainer(sequence(true)), sequence(false));
+        const whole = strange("heicmif1", true);
+        yield* Effect.forEach(Array.range(12, whole.length), (length) =>
+          Effect.map(plainer(whole.subarray(0, length)), (file) => {
+            assert.strictEqual(file.length, length);
+            assert.isFalse(holds(file, "52.5"), `after ${length} bytes`);
+          }),
+        );
+      }),
+  );
+
+  test("a GIF keeps its pictures and how they move, and no comment", () => {
+    const comment = joined([bytes(0x21, 0xfe, gps.length), text(gps), bytes(0)]);
+    const xmp = joined([bytes(0x21, 0xff, 11), text("XMP DataXMP"), bytes(gps.length), text(gps), bytes(0)]);
+    const whole = joined([gif(comment, xmp), text(gps)]);
+    assert.deepStrictEqual(plain["image/gif"](whole), gif());
+    Array.forEach(Array.range(0, whole.length), (length) => {
+      assert.isFalse(holds(plain["image/gif"](whole.subarray(0, length)), "52.5"));
+    });
+  });
+
   test.effect("a photo of an iPhone that breaks off, or that lies, is read as far as it goes", () =>
     Effect.gen(function* () {
       const whole = heic("heic", text("the picture"), exif(6), text("<x>52.5200 N</x>"));
@@ -264,9 +373,9 @@ layer(World.layer, { buildPerTest: true })("What pictures tell", (test) => {
     Effect.gen(function* () {
       const whole = photo(6);
       const content = Stream.map(Stream.fromIterable(whole), (byte) => bytes(byte));
-      const written = (kind: "attachments" | "downloads" | "portraits", name = "rack.jpg") =>
+      const written = (purpose: FilePurpose, name = "rack.jpg") =>
         Effect.gen(function* () {
-          const files = yield* Attachments.withFiles([{ name, content }], Effect.succeed, kind);
+          const files = yield* Attachments.withFiles([{ name, content }], Effect.succeed, "accounts", purpose);
           const read = yield* Effect.forEach(files, (file) => Stream.mkUint8Array(Stores.contentOf(file)));
           assert.deepStrictEqual(
             Array.map(files, ({ size }) => size),
@@ -274,10 +383,10 @@ layer(World.layer, { buildPerTest: true })("What pictures tell", (test) => {
           );
           return joined(read);
         });
-      assert.deepStrictEqual(yield* written("attachments"), plain["image/jpeg"](whole));
-      assert.deepStrictEqual(yield* written("portraits"), plain["image/jpeg"](whole));
+      assert.deepStrictEqual(yield* written("messages"), plain["image/jpeg"](whole));
+      assert.deepStrictEqual(yield* written("pictures"), plain["image/jpeg"](whole));
       // Whatever its name says, a picture is one.
-      assert.deepStrictEqual(yield* written("attachments", "rack.txt"), plain["image/jpeg"](whole));
+      assert.deepStrictEqual(yield* written("messages", "rack.txt"), plain["image/jpeg"](whole));
       assert.deepStrictEqual(yield* written("downloads"), whole);
     }),
   );
@@ -323,7 +432,11 @@ layer(World.layer, { buildPerTest: true })("What pictures tell", (test) => {
       ],
       4,
     );
-    const times = Array.map([crowded, overlapping], (file) => {
+    // Everything in it is a kind of picture that it is, or a box, or a part.
+    const boxes = joined([box("ftyp", text("heic\0\0\0\0")), ...Array.replicate(box("uuid"), 200_000)]);
+    const kinds = box("ftyp", new Uint8Array(16 * 1024 * 1024));
+    const parts = lying(Array.replicate(known(1), 60_000), [new Uint8Array(8)], 1);
+    const times = Array.map([crowded, overlapping, boxes, kinds, parts], (file) => {
       const before = performance.now();
       const kept = Effect.runSync(Stream.mkUint8Array(withoutTraces(Stream.make(file))));
       assert.strictEqual(kept.length, file.length);

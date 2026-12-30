@@ -278,8 +278,11 @@ export class OwnDataApi extends HttpApiGroup.make("ownData")
       success: DataRequestId,
       error: limited,
     }).middleware(Confirmed),
-    /** Takes a request back that nobody has answered. */
-    HttpApiEndpoint.delete("withdraw", "/account/data/requests/:id", { params: { id: DataRequestId }, error }),
+    /** Takes a request back that nobody has answered. The owner gets a mail about it, as about the request. */
+    HttpApiEndpoint.delete("withdraw", "/account/data/requests/:id", {
+      params: { id: DataRequestId },
+      error,
+    }).middleware(Confirmed),
   )
   .annotate(NeedsOfCustomer, "owner")
   .middleware(CustomerInPerson)

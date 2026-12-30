@@ -47,9 +47,6 @@ const sightOf = <E, R>(
     return Option.some((id: SQLWrapper) => sql`${id} in ${theirs}`);
   });
 
-/** Whether an ID is that of a record that somebody sees, if they may look at any of its kind. */
-type Sight = Effect.Success<ReturnType<typeof sightOf>>;
-
 const ofTickets = sightOf(tickets, "support", Support.isSeen);
 const ofProjects = sightOf(projects, "projects", Projects.isSeen);
 
@@ -79,6 +76,13 @@ export const ofMails = Effect.gen(function* () {
     );
 });
 
+/** The IDs of all records of a kind that an entry names, by a field of their own or as something that it is about. */
+const namedIn = (activity: AnyColumn, kind: "Project" | "Ticket", field: "projectId" | "ticketId") =>
+  sql`jsonb_array_elements_text(
+    jsonb_path_query_array(${activity}, ${`$.${field}`}::jsonpath)
+    || jsonb_path_query_array(${activity}, ${`strict $.** ? (@._tag == "${kind}").id`}::jsonpath)
+  )`;
+
 /**
  * What was done that whoever acts is told of where the whole log is not theirs to read: the kinds of events that they may
  * see, about the tickets and the projects that they see, and of the mails that somebody sent those whose words they may
@@ -91,15 +95,16 @@ export const ofDeeds = Effect.gen(function* () {
   const purposes = Array.filter(Purpose.literals, (purpose) => may(needsOfMail[purpose]));
   return (activity: AnyColumn): SQL | undefined => {
     const tag = sql`${activity} ->> '_tag'`;
-    const isAbout = (key: "projectId" | "ticketId", isSeen: Sight) => {
-      const id = sql`(${activity} ->> ${key})::uuid`;
-      return or(isNull(id), ...Array.map(Option.toArray(isSeen), (sees) => sees(id)));
-    };
+    const id = sql`named.id::uuid`;
+    const [ticket, project] = [
+      Option.match(inTickets, { onNone: () => sql`false`, onSome: (isSeen) => isSeen(id) }),
+      Option.match(inProjects, { onNone: () => sql`false`, onSome: (isSeen) => isSeen(id) }),
+    ];
     return and(
       inArray(tag, events),
       or(ne(tag, "MessageSent"), inArray(sql`${activity} ->> 'purpose'`, purposes)),
-      isAbout("ticketId", inTickets),
-      isAbout("projectId", inProjects),
+      sql`not exists (select from ${namedIn(activity, "Ticket", "ticketId")} as named(id) where not ${ticket})`,
+      sql`not exists (select from ${namedIn(activity, "Project", "projectId")} as named(id) where not ${project})`,
     );
   };
 });

@@ -82,8 +82,9 @@ const planning = (text: string) =>
     const project = yield* operation(Projects.create({ ...blank, title: "Move" }, lead)).pipe(asAdmin(lead.id));
     yield* withFiles(
       [upload("plan.txt", text)],
-      (files) => operation(Projects.addFiles(project, files, lead)),
+      (files) => Projects.addFiles(project, files, lead),
       "attachments",
+      "messages",
     ).pipe(asAdmin(lead.id));
   });
 
@@ -199,8 +200,9 @@ layer(World.layer, { buildPerTest: true })("Stores", (test) => {
       const { id: customerId } = yield* World.addCustomer();
       yield* withFiles(
         [upload("form.pdf", "the form")],
-        (files) => operation(Support.addCannedReply({ category: "", name: "Form", message: { en: "Here." } }, files)),
+        (files) => Support.addCannedReply({ category: "", name: "Form", message: { en: "Here." } }, files),
         "attachments",
+        "messages",
       ).pipe(asAdmin(ada));
       const [canned] = yield* inquiry(Support.cannedReplyList);
       const cannedFiles = Array.map(canned?.files ?? [], (file) => file.id);

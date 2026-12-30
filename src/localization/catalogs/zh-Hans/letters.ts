@@ -37,6 +37,7 @@ export const letters: LetterWords = {
     AccountClosed: "{{customer}} 的账户已关闭",
     DataLoaded: "{{customer}} 的账户数据已被下载",
     DataRequested: "已收到请求：{{event}}",
+    DataRequestWithdrawn: "已撤回请求：{{event}}",
     DataTold: "关于您的数据的答复",
     ErasureDeclined: "未清除 {{customer}} 的数据",
     DataRequestPostponed: "将在 {{dueOn}} 前答复您的请求",

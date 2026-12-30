@@ -378,6 +378,7 @@ const parts: Readonly<Record<WordedName, ReadonlyArray<Part>>> = {
   AccountClosed: [rows("account", maybe("erasedOn")), say("closed"), say("unknown")],
   DataLoaded: [rows("account", "at"), say("sign_out"), link],
   DataRequested: [rows("account", "request", "answeredBy"), link],
+  DataRequestWithdrawn: [rows("account", "request"), say("unknown"), link],
   DataTold: [message, rows("account", maybe("notesUntil")), link],
   ErasureDeclined: [rows("account", "reason"), message, say("reviewed"), link],
   DataRequestPostponed: [rows("account", "request", "answeredBy", "reason"), link],

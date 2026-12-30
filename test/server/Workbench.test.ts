@@ -432,9 +432,14 @@ layer(World.layer, { buildPerTest: true })("What waits for the staff", (test) =>
         yield* World.setRules({ projects: true });
         const ada = yield* Desk.addAdmin("Ada");
         const [sales, support] = [yield* Desk.addDepartment("Sales"), yield* Desk.addDepartment("Support")];
-        const clara = yield* Desk.addColleague("Clara", ["support", "projects"], [support]);
+        const clara = yield* Desk.addColleague("Clara", ["support", "projects", "logs"], [support]);
         const { id: customerId } = yield* World.addCustomer();
         const [theirs, other] = [yield* Desk.open(customerId, support), yield* Desk.open(customerId, sales)];
+        yield* Effect.forEach([theirs, other], ({ id }) =>
+          Workbench.schedule({ entries: [{ kind: "Ticket", id }], dueOn: CalendarDate.make("2025-02-10") }).pipe(
+            Desk.asAdmin(ada),
+          ),
+        );
         yield* Desk.answer(ada, theirs.id);
         yield* Desk.answer(ada, other.id);
         const member = { id: ada, permissions: ["all"] } as const;
@@ -452,19 +457,33 @@ layer(World.layer, { buildPerTest: true })("What waits for the staff", (test) =>
             Effect.map(({ entries }) =>
               Array.dedupe(
                 Array.flatMap(entries, ({ activity }) =>
-                  "project" in activity ? [activity.project] : "ticketId" in activity ? [activity.ticketId] : [],
+                  "project" in activity
+                    ? [activity.project]
+                    : "ticketId" in activity
+                      ? [activity.ticketId]
+                      : activity._tag === "WorkScheduled"
+                        ? [`due ${activity.about?.id}`]
+                        : [],
                 ),
               ),
             ),
           );
-        assert.deepStrictEqual(yield* aboutWhat(clara), ["Hers", theirs.id]);
-        assert.deepStrictEqual(yield* aboutWhat(ada), ["Secret", "Hers", other.id, theirs.id]);
+        const hers = ["Hers", theirs.id, `due ${theirs.id}`];
+        assert.deepStrictEqual(yield* aboutWhat(clara), hers);
+        assert.deepStrictEqual(yield* aboutWhat(ada), [
+          "Secret",
+          "Hers",
+          other.id,
+          theirs.id,
+          `due ${other.id}`,
+          `due ${theirs.id}`,
+        ]);
         // Whoever sees all of them is told of those that are gone, too.
         yield* operation(Projects.remove(secret, member)).pipe(Desk.asAdmin(ada));
         yield* settle;
         const { entries } = yield* inquiry(Workbench.done({ adminId: ada })).pipe(Desk.asAdmin(ada));
         assert.strictEqual(entries[0]?.activity._tag, "ProjectDeleted");
-        assert.deepStrictEqual(yield* aboutWhat(clara), ["Hers", theirs.id]);
+        assert.deepStrictEqual(yield* aboutWhat(clara), hers);
       }),
   );
 });

@@ -831,19 +831,17 @@ export const openAsGuest = Effect.fn("Support.openAsGuest")(function* <E = never
   const owner = { guestName: name, guestEmail: email, language };
   return yield* withFiles(
     uploads,
-    (files) =>
-      operation(
-        Effect.gen(function* () {
-          yield* checkDepartment(question.departmentId, "guest");
-          const opened = yield* begin(owner, { author: "guest", sender: null }, question, files);
-          // Not the key of the mails, which only who reads them at this address is to have.
-          const writer = yield* Writer;
-          const openerKey = yield* GuestKeys.make;
-          yield* writer.update(tickets).set({ openerKey }).where(eq(tickets.id, opened.id));
-          return { ...opened, key: yield* GuestKeys.open(openerKey) };
-        }),
-      ),
+    Effect.fnUntraced(function* (files) {
+      yield* checkDepartment(question.departmentId, "guest");
+      const opened = yield* begin(owner, { author: "guest", sender: null }, question, files);
+      // Not the key of the mails, which only who reads them at this address is to have.
+      const writer = yield* Writer;
+      const openerKey = yield* GuestKeys.make;
+      yield* writer.update(tickets).set({ openerKey }).where(eq(tickets.id, opened.id));
+      return { ...opened, key: yield* GuestKeys.open(openerKey) };
+    }),
     "attachments",
+    "messages",
   );
 });
 

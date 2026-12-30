@@ -323,8 +323,9 @@ layer(Post.layer, { buildPerTest: true })("Filing", (test) => {
       const { admin, desk, id } = yield* office;
       const ticket = yield* withFiles(
         [upload("key.txt", "secret")],
-        (files) => World.onAccount(id, Support.open({ ...question, departmentId: desk }, files)),
+        (files) => withAccount(id)(Support.open({ ...question, departmentId: desk }, files)),
         "attachments",
+        "messages",
       );
       const only = yield* addAdmin("Sales", [yield* addDepartment("Sales")]);
       const remove = operation(Filing.remove(ticket.id));

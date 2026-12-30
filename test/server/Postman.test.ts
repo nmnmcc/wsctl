@@ -30,8 +30,9 @@ const deliver = (
 ) =>
   Attachments.withFiles(
     files,
-    (added) => operation(Templates.deliver(template, { ...usualDelivery, files: [], ...delivery }, added)),
+    (added) => Templates.deliver(template, { ...usualDelivery, files: [], ...delivery }, added),
     "mails",
+    "messages",
   );
 
 const addTemplate = (topic: "Customer" | "Domain" | "Invoice" | "Service", subject: string, body: string) =>

@@ -9,7 +9,7 @@ import { computer } from "#plugin/Testing";
 import * as Billing from "#server/Billing";
 import { Database } from "#server/database/Database";
 import * as Failures from "#server/Failures";
-import { Unsettled } from "#server/Jobs";
+import { maxAttempts, Unsettled } from "#server/Jobs";
 import { ModuleError } from "#server/modules/ModuleError";
 import { inquiry, operation } from "#server/Operation";
 import * as Payments from "#server/Payments";
@@ -106,6 +106,18 @@ layer(World.layer, { buildPerTest: true })("Jobs", (test) => {
       yield* World.work;
       World.isWith(yield* World.serviceNow(service.id), { status: "active" });
       assert.isUndefined(yield* retried);
+    }),
+  );
+
+  test.effect("are given up without another try if the last one has ended wsctl", () =>
+    Effect.gen(function* () {
+      const { job, service } = yield* paid;
+      yield* World.handle(job, maxAttempts + 1);
+      World.isWith(yield* World.serviceNow(service.id), { status: "pending" });
+      const [failure] = yield* failures;
+      World.isWith(failure ?? {}, { job, trouble: { _tag: "Fault" } });
+      yield* World.work;
+      assert.strictEqual(yield* World.mailsOf("StaffFailure"), 1);
     }),
   );
 

@@ -36,6 +36,7 @@ import * as Following from "./Following.ts";
 import * as Jobs from "./Jobs.ts";
 import { refuse } from "./Ledger.ts";
 import { inLog } from "./Logs.ts";
+import { matterOf } from "./mail/Matters.ts";
 import { mayKnow } from "./mail/Readers.ts";
 import { subscriberOf } from "./mail/Subscribers.ts";
 import { checkAll } from "./mail/Template.ts";
@@ -145,9 +146,10 @@ export const send = Effect.fn("Mails.send")(function* (mailing: Mailing, added: 
   );
   if (Array.isArrayNonEmpty(readers)) {
     const subject = find(written.draft, [settings.language])?.text.subject ?? "";
+    const matter = one === undefined || one._tag === "Customer" ? null : one;
     yield* audit(
-      { _tag: "MessageSent", subject, purpose: topic, customers: readers.length },
-      isAbout(audience) ? readers[0].id : null,
+      { _tag: "MessageSent", subject, purpose: topic, matter, customers: readers.length },
+      one === undefined ? null : readers[0].id,
     );
   }
   return { customers: readers.length };
@@ -282,8 +284,8 @@ export const again = Effect.fn("Mails.again")(function* (customerId: CustomerId,
   yield* withAccount(customerId)(
     Effect.gen(function* () {
       yield* Jobs.mail(recipient, message);
-      const purpose = purposeOf(message);
-      yield* audit({ _tag: "MessageSent", subject: preview.subject, purpose, customers: 1 }, customerId);
+      const [purpose, matter] = [purposeOf(message), yield* matterOf(message)];
+      yield* audit({ _tag: "MessageSent", subject: preview.subject, purpose, matter, customers: 1 }, customerId);
     }),
   ).pipe(following(occasion));
 });

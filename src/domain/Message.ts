@@ -221,6 +221,8 @@ export const Message = Schema.TaggedUnion({
   DataLoaded: { customerId: CustomerId, at: Schema.DateTimeUtc },
   /** What the owner asked to be done with the data has arrived, and is answered by a day. */
   DataRequested: { dataRequestId: DataRequestId },
+  /** It was taken back, which its owner has to know if it was not them. */
+  DataRequestWithdrawn: { dataRequestId: DataRequestId },
   /** What staff tell somebody who wanted to know what is kept about them. */
   DataTold: { dataRequestId: DataRequestId },
   /** Nothing is erased now, and why. */
@@ -604,6 +606,7 @@ const mails = {
   AccountClosed: ["general", "customers"],
   DataLoaded: ["general", "customers"],
   DataRequested: ["general", "customers"],
+  DataRequestWithdrawn: ["general", "customers"],
   DataTold: ["general", "customers"],
   ErasureDeclined: ["general", "customers"],
   DataRequestPostponed: ["general", "customers"],

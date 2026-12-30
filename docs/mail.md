@@ -608,8 +608,8 @@ mailbox.
   its sender gets a mail that says so, at most three within a day.
 - If the mailbox cannot be read, wsctl asks again less and less often, at least once an hour. After five times the staff
   get a mail, and the account shows what the server said.
-- If a single message cannot be read or filed, it stays in the mailbox, and the others do not wait for it. wsctl tries
-  it again by itself for about three hours. After that it is in **Operations → Status → Health** as **Process a received email**, and the staff get a mail about it. Press **Try again** there once the cause is gone, or answer the message in
+- If a single message cannot be read or filed, or wsctl ended while it read it, it stays in the mailbox, and the others do
+  not wait for it. wsctl tries it again by itself for about three hours. After that it is in **Operations → Status → Health** as **Process a received email**, and the staff get a mail about it. Press **Try again** there once the cause is gone, or answer the message in
   the mailbox and delete it.
 - If the mail server does not delete a message that wsctl has, the staff get a mail as well. wsctl goes on reading the
   mailbox, and takes in no message twice.

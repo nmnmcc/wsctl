@@ -6,7 +6,6 @@ import { Api } from "#domain/api/Api";
 import type { AdminId } from "#domain/Ids";
 
 import * as AccessRequests from "../AccessRequests.ts";
-import { withFiles } from "../Attachments.ts";
 import { beyond } from "../database/Changes.ts";
 import * as Departures from "../Departures.ts";
 import { inquiry, operation } from "../Operation.ts";
@@ -15,7 +14,7 @@ import * as Portraits from "../Portraits.ts";
 import * as Sessions from "../Sessions.ts";
 import * as Staff from "../Staff.ts";
 import * as Surroundings from "../Surroundings.ts";
-import { portrait, uploadsOf } from "./Files.ts";
+import { keeping, portrait } from "./Files.ts";
 import { signIn } from "./SignIn.ts";
 
 const own = <A, E, R>(run: (id: AdminId) => Effect.Effect<A, E, R>) =>
@@ -31,11 +30,7 @@ export const StaffSelfLive = HttpApiBuilder.group(Api, "staffSelf", (handlers) =
     edit: ({ payload }) => own((id) => operation(Staff.changeProfile(id, payload))),
     surroundings: () => Effect.flatMap(CurrentStaff, ({ session }) => inquiry(Surroundings.forStaff(session))),
     savePicture: ({ payload }) =>
-      own((id) =>
-        Effect.flatMap(uploadsOf(payload), (uploads) =>
-          withFiles(uploads, (files) => operation(Portraits.save(id, files)), "portraits"),
-        ),
-      ),
+      own((id) => keeping({ input: null, ...payload }, (_, files) => Portraits.save(id, files), "portraits")),
     removePicture: () => own((id) => operation(Portraits.remove(id))),
     picture: ({ params }) => Effect.map(inquiry(Portraits.sending(params.id)), portrait),
   }),

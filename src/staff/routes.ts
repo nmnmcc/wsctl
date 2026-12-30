@@ -1014,7 +1014,7 @@ export const StaffRoute = Route.union({
   Ways: Route.make("/admin/payment-methods", {
     search: { edit: Schema.optionalKey(GatewayName), customer: Schema.optionalKey(CustomerId) },
   }),
-  Files: Route.make("/admin/files", { search: { edit: editing(StoreId) } }),
+  Files: Route.make("/admin/files", { search: { edit: editing(StoreId), before: Schema.optionalKey(RecordId) } }),
   /** With the settings in front of the list. */
   Backups: Route.make("/admin/backups", {
     search: { before: Schema.optionalKey(BackupRunId), do: Schema.optionalKey(Schema.Literal("settings")) },

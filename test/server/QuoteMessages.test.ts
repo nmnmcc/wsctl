@@ -6,7 +6,7 @@ import type { CustomerId, QuoteId } from "#domain/Ids";
 import type { OwnQuoteFilter, QuoteInput } from "#domain/Quotes";
 import * as Rate from "#domain/Rate";
 import * as Attachments from "#server/Attachments";
-import { inquiry, ofAccount, operation } from "#server/Operation";
+import { inquiry, ofAccount, operation, withAccount } from "#server/Operation";
 import * as QuoteMessages from "#server/QuoteMessages";
 import * as Quotes from "#server/Quotes";
 import * as Rewriting from "#server/Rewriting";
@@ -93,8 +93,9 @@ layer(World.layer, { buildPerTest: true })("What is written about a quote", (tes
       const ask = (wanted: Partial<typeof change>) =>
         Attachments.withFiles(
           [{ name: "plan.txt", content: Stream.make(new TextEncoder().encode("Six of us")) }],
-          (files) => World.onAccount(customerId, QuoteMessages.askForChange(id, { ...change, ...wanted }, files)),
+          (files) => withAccount(customerId)(QuoteMessages.askForChange(id, { ...change, ...wanted }, files)),
           "attachments",
+          "messages",
         );
       yield* ask({});
       const { messages, stage, version } = yield* view(customerId, id);

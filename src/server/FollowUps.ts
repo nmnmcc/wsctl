@@ -36,6 +36,7 @@ import {
   topics,
 } from "#domain/FollowUps";
 import { type CustomerId, type FollowUpId, type MailId, ServiceId } from "#domain/Ids";
+import { AccountMatter } from "#domain/Matter";
 import type { About } from "#domain/Message";
 import { pageOf, size } from "#domain/Page";
 import { variablesOf } from "#domain/Templates";
@@ -470,12 +471,12 @@ export const send = Effect.fn("FollowUps.send")(function* ({
         yield* writer.update(mails).set({ sentAt: null, passedOver: "news" }).where(eq(mails.mailId, mailId));
         return;
       }
-      const about: About =
-        serviceId === null ? { _tag: "Customer", id: customerId } : { _tag: "Service", id: serviceId };
+      const matter = serviceId === null ? null : AccountMatter.cases.Service.make({ id: serviceId });
+      const about: About = matter ?? { _tag: "Customer", id: customerId };
       const message = { _tag: "Custom", draft, about, templateId: null, sender, kind } as const;
       yield* mailKept(mailId, customerId, substitute === null ? message : { ...message, substitute });
       const subject = textOf(draft, [settings.language])?.text.subject ?? "";
-      yield* audit({ _tag: "MessageSent", subject, purpose: about._tag, customers: 1 }, customerId);
+      yield* audit({ _tag: "MessageSent", subject, purpose: about._tag, matter, customers: 1 }, customerId);
     }),
     { discard: true },
   );

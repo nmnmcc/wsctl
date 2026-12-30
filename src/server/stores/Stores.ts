@@ -329,7 +329,7 @@ export const view = Effect.gen(function* () {
         elsewhere: filesIn(Array.filter(ofKind, ({ storeId }) => storeId !== home)),
       };
     }),
-  } satisfies Omit<FilesView, "closed" | "scanner">;
+  } satisfies Omit<FilesView, "scanner">;
 }).pipe(Effect.withSpan("Stores.view"));
 
 /** Asks for a move of the files of a kind that do not lie in its home. One that is under way follows the home as it is. */

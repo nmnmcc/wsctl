@@ -13,7 +13,7 @@ import * as ProjectStatuses from "../ProjectStatuses.ts";
 import * as ProjectTime from "../ProjectTime.ts";
 import * as ReplyTimes from "../ReplyTimes.ts";
 import * as TaskLists from "../TaskLists.ts";
-import { changeOwn, readOwn } from "./Account.ts";
+import { changeOwn, readOwn, withOwn } from "./Account.ts";
 import { download, keeping } from "./Files.ts";
 
 /** Whoever calls, as a member of staff who works on projects. */
@@ -56,15 +56,11 @@ export const ProjectsLive = HttpApiBuilder.group(Api, "projects", (handlers) =>
     bill: ({ params, payload }) => change((who) => ProjectTime.bill(params.id, payload, who)),
     post: ({ params, payload }) =>
       Effect.flatMap(member, (who) =>
-        keeping(payload, (input, files) => operation(Projects.post(params.id, input, files, who)), "attachments"),
+        keeping(payload, (input, files) => Projects.post(params.id, input, files, who), "attachments"),
       ),
     addFiles: ({ params, payload }) =>
       Effect.flatMap(member, (who) =>
-        keeping(
-          { input: null, ...payload },
-          (_, files) => operation(Projects.addFiles(params.id, files, who)),
-          "attachments",
-        ),
+        keeping({ input: null, ...payload }, (_, files) => Projects.addFiles(params.id, files, who), "attachments"),
       ),
     download: ({ params }) =>
       Effect.map(
@@ -103,14 +99,10 @@ export const OwnProjectsLive = HttpApiBuilder.group(Api, "ownProjects", (handler
     get: ({ params }) =>
       Effect.flatMap(CurrentCustomer, ({ session }) => readOwn(Projects.ownView(params.id, session))),
     write: ({ params, payload }) =>
-      keeping(payload, (input, files) => changeOwn(Projects.write(params.id, input, files)), "attachments"),
+      keeping(payload, (input, files) => withOwn(Projects.write(params.id, input, files)), "attachments"),
     answer: ({ params, payload }) => changeOwn(Projects.answerTask(params.id, params.taskId, payload)),
     addFiles: ({ params, payload }) =>
-      keeping(
-        { input: null, ...payload },
-        (_, files) => changeOwn(Projects.giveFiles(params.id, files)),
-        "attachments",
-      ),
+      keeping({ input: null, ...payload }, (_, files) => withOwn(Projects.giveFiles(params.id, files)), "attachments"),
     download: ({ params }) => Effect.map(readOwn(Projects.ownFile(params.id, params.fileId)), download),
   }),
 );

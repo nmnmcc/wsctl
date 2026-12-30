@@ -78,6 +78,11 @@ class Unfinished extends Schema.TaggedError<Unfinished, { readonly brand: unique
   failures: Schema.Int,
 }) {}
 
+/** Every try of a job that was left has been made, and the last of them came to no end. */
+class Cut extends Schema.TaggedError<Cut, { readonly brand: unique symbol }>()("Cut", {}) {
+  override readonly message = "wsctl has ended while it did this for the last time.";
+}
+
 const findService = (id: ServiceId) =>
   Database.use(({ read }) => read.query.services.findFirst({ where: { id } })).pipe(asked, inquiry);
 const findDomain = (id: DomainId) =>
@@ -156,6 +161,12 @@ const perform = Job.match({
   Move: ({ kind }) => Stores.move(kind),
   Backup: () => Backups.make,
   Prune: () => Backups.prune,
+});
+
+const attempted = Effect.fnUntraced(function* (job: Job, { attempt }: Turn) {
+  // It comes once more only to be given up.
+  if (attempt > maxAttempts) return yield* new Cut();
+  return yield* perform(job);
 });
 
 /** Rules that say there is nothing to do any more. */
@@ -320,7 +331,7 @@ const unfinished = Effect.fnUntraced(function* (job: Job, turn: Turn, cause: Cau
  * the job's own, as what a plugin gives may interrupt itself.
  */
 export const handle = (job: Job, turn: Turn) =>
-  Effect.timed(Effect.exit(perform(job))).pipe(
+  Effect.timed(Effect.exit(attempted(job, turn))).pipe(
     Effect.flatMap(([duration, exit]) =>
       Exit.isSuccess(exit)
         ? Effect.as(settle(turn), "done" as const)

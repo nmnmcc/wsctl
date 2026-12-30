@@ -5,7 +5,7 @@
  * the parts that are needed to show it, and nothing else. It looks as before to
  * the last bit, as nothing is compressed again.
  */
-import { Array, HashMap, Number, Option, Order, Stream, String, Struct } from "effect";
+import { Array, HashMap, Number, Option, Order, Predicate, Stream, String, Struct } from "effect";
 
 import { type PictureType, pictureTypeOf } from "#domain/Pictures";
 
@@ -155,62 +155,170 @@ const plainWebp = (bytes: Uint8Array): Uint8Array => {
   return whole;
 };
 
-/** A picture without what it does not show. A GIF has no place for what cameras know. */
+/** What programs may add to a GIF that is seen: how often it moves, and its colours. */
+const ofGif = ["NETSCAPE2.0", "ANIMEXTS1.0", "ICCRGBG1012"];
+
+const plainGif = (bytes: Uint8Array): Uint8Array => {
+  /** How many bytes a table of colours has, as some flags say. */
+  const coloursAt = (at: number): number => {
+    const flags = bytes[at] ?? 0;
+    return flags < 0x80 ? 0 : 3 * 2 ** ((flags & 7) + 1);
+  };
+  /** Where some blocks end. Each says how long it is, and the last one is empty. */
+  const behind = (from: number): number => {
+    let at = from;
+    for (let size = bytes[at] ?? 0; size > 0; size = bytes[at] ?? 0) at += size + 1;
+    return at + 1;
+  };
+  const first = 13 + coloursAt(10);
+  const parts = walk(first, bytes.length, (at): Step => {
+    const [mark, kind = 0] = bytes.subarray(at, at + 2);
+    if (mark === 0x3b) return [[bytes.subarray(at, at + 1)], bytes.length];
+    if (mark !== 0x21 && mark !== 0x2c) return [[], at + 1];
+    const end = behind(mark === 0x2c ? at + 11 + coloursAt(at + 9) : at + 2);
+    // A picture, a text that is drawn, or how long the next one is seen.
+    const isShown = mark === 0x2c || kind === 0x01 || kind === 0xf9;
+    const isKept = isShown || (kind === 0xff && Array.some(ofGif, (name) => begins(bytes.subarray(at + 3), name)));
+    return [isKept ? [bytes.subarray(at, end)] : [], end];
+  });
+  return joined([bytes.subarray(0, first), parts]);
+};
+
+/** A picture without what it does not show. */
 export const plain: Readonly<Record<PictureType, (bytes: Uint8Array) => Uint8Array>> = {
-  "image/gif": (bytes) => bytes,
+  "image/gif": plainGif,
   "image/jpeg": plainJpeg,
   "image/png": plainPng,
   "image/webp": plainWebp,
 };
 
 // The photos of phones: HEIC, HEIF and AVIF. They are kept in boxes (ISO/IEC 14496-12), one of which says where each part of
-// the picture is, by its place in the file. So nothing moves: what a camera knows is written over.
+// the picture is, by its place in the file. So nothing moves: what does not show the picture is written over.
 
-const brands = ["avif", "avis", "heic", "heim", "heis", "heix", "hevc", "hevx", "mif1", "msf1"];
+const wordsOf = String.split(" ");
+
+/** What a file says that it can be read as. One of them comes first, and its others behind that. */
+const brands = wordsOf("avci avcs avif avis heic heim heis heix hevc hevm hevs hevx miaf mif1 mif2 msf1");
 
 /** A whole number of some bytes, the highest first. What is not there any more counts as nothing. */
 const wholeAt = (bytes: Uint8Array, at: number, size: number): number =>
   Array.reduce([...bytes.subarray(at, at + size)], 0, (sum, byte) => sum * 256 + byte);
 
-interface Box {
-  readonly name: string;
-  /** Where its content begins and ends. */
+const wordAt = (bytes: Uint8Array, at: number): string => latin.decode(bytes.subarray(at, at + 4));
+
+/** Some bytes of a file. */
+interface Span {
   readonly from: number;
   readonly to: number;
 }
 
-/** The boxes that stand one after the other. One that says that it is larger than what it stands in is none. */
+interface Box extends Span {
+  readonly name: string;
+  /** Where it begins. Between that and its content are its size and its name. */
+  readonly at: number;
+}
+
+/**
+ * The boxes that stand one after the other. One that says that it is larger than what it stands in is none, except for
+ * the data of a picture, in which a file can break off.
+ */
 const boxesIn = (bytes: Uint8Array, from: number, to: number): ReadonlyArray<Box> =>
   listed(from, (at) => {
     if (at + 8 > to) return Option.none();
+    const name = wordAt(bytes, at + 4);
     const size = wholeAt(bytes, at, 4);
     const begin = at + (size === 1 ? 16 : 8);
-    const end = size === 0 ? to : at + (size === 1 ? wholeAt(bytes, at + 8, 8) : size);
+    const says = size === 0 ? to : at + (size === 1 ? wholeAt(bytes, at + 8, 8) : size);
+    const end = name === "mdat" ? Number.min(says, to) : says;
     if (!Number.between(end, { minimum: begin, maximum: to })) return Option.none();
-    const box: Box = { name: latin.decode(bytes.subarray(at + 4, at + 8)), from: begin, to: end };
+    const box: Box = { name, at, from: begin, to: end };
     return Option.some([box, end]);
   });
 
 const named = (boxes: ReadonlyArray<Box>, name: string) => Array.findFirst(boxes, (box) => box.name === name);
 
-/** What the camera knows, in Exif or in XMP, by the numbers of the parts that say it. */
-const knownIn = (bytes: Uint8Array, info: Box): HashMap.HashMap<number, boolean> => {
-  // The number of entries has more room since the second version.
-  const entries = info.from + (wholeAt(bytes, info.from, 1) === 0 ? 6 : 8);
-  return HashMap.fromIterable(
-    Array.flatMap(boxesIn(bytes, entries, info.to), ({ from }): ReadonlyArray<[id: number, isExif: boolean]> => {
-      const size = wholeAt(bytes, from, 1) < 3 ? 2 : 4;
-      const type = latin.decode(bytes.subarray(from + 6 + size, from + 10 + size));
-      return type === "Exif" || type === "mime" ? [[wholeAt(bytes, from + 4, size), type === "Exif"]] : [];
-    }),
-  );
+const among = (words: string) => {
+  const names = wordsOf(words);
+  return (name: string): boolean => Array.contains(names, name);
 };
 
-/** Some bytes of a part, by where they lie in the file. */
+/** Which boxes of a file show a picture, or say how: `mini` is a whole picture in the fewest bytes, `moov` some that move. */
+const isOfPicture = among("ftyp meta mdat moov moof mini");
+
+/** The same for the boxes in some of them. Everything can be in one, so only those in which something else was found. */
+const isOfBox: Readonly<Record<string, (name: string) => boolean>> = {
+  meta: among("hdlr pitm iinf iloc iref iprp idat dinf grpl ipro"),
+  iprp: among("ipco ipma"),
+  // What is true of a part is listed here, as a codec needs it. These are what people have written about it, and when.
+  ipco: Predicate.not(among("udes altt crtt mdft taic itai uuid free skip")),
+  moov: among("mvhd mvex trak"),
+  trak: among("tkhd edts tref mdia"),
+  mdia: among("mdhd hdlr minf"),
+};
+
+/** These begin with when something was made and when it was changed. */
+const isDated = among("mvhd tkhd mdhd");
+
+/** A box in which there is nothing. */
+const free = (bytes: Uint8Array, { at, from, to }: Omit<Box, "name">): void => {
+  bytes.set(new TextEncoder().encode("free"), at + 4);
+  bytes.fill(0, from, to);
+};
+
+/** Empties the boxes that show nothing. Each stays as large as it was, as others are counted or lie behind it. */
+const emptyOthers = (bytes: Uint8Array, { from, to }: Span, isNeeded: (name: string) => boolean): void => {
+  const boxes = boxesIn(bytes, from, to);
+  Array.forEach(boxes, (box) => {
+    if (!isNeeded(box.name)) {
+      free(bytes, box);
+      return;
+    }
+    const isDeeperNeeded = isOfBox[box.name];
+    const begin = box.from + (box.name === "meta" ? 4 : 0);
+    if (isDeeperNeeded !== undefined) emptyOthers(bytes, { from: begin, to: box.to }, isDeeperNeeded);
+    if (isDated(box.name))
+      bytes.fill(0, box.from + 4, Number.min(box.to, box.from + (bytes[box.from] === 1 ? 20 : 12)));
+  });
+  // What is behind the last box is none, and becomes one if it has room for that.
+  const end = Option.match(Array.last(boxes), { onNone: () => from, onSome: Struct.get("to") });
+  bytes.fill(0, end, to);
+  if (to - end < 8) return;
+  viewOf(bytes).setUint32(end, to - end);
+  free(bytes, { at: end, from: end + 8, to });
+};
+
+/** What a part of the file is, and where its name stands. */
+interface Item {
+  readonly id: number;
+  readonly type: string;
+  readonly name: Span;
+}
+
+const itemsIn = (bytes: Uint8Array, info: Box): ReadonlyArray<Item> => {
+  // The number of entries has more room since the second version.
+  const entries = info.from + (wholeAt(bytes, info.from, 1) === 0 ? 6 : 8);
+  return Array.map(boxesIn(bytes, entries, info.to), ({ from, to }) => {
+    const version = wholeAt(bytes, from, 1);
+    const size = version < 3 ? 2 : 4;
+    // Before the third version nothing had a type, and nothing was a picture.
+    const type = version < 2 ? "" : wordAt(bytes, from + 6 + size);
+    const begin = Number.min(to, from + 6 + size + type.length);
+    const length = bytes.subarray(begin, to).indexOf(0);
+    return { id: wholeAt(bytes, from + 4, size), type, name: { from: begin, to: length < 0 ? to : begin + length } };
+  });
+};
+
+/** Parts of a file that are no picture and no part of one: what a camera or a program knows, as Exif, XMP or anything else. */
+const isTold = (type: string): boolean => Array.contains(["Exif", "mime", "uri ", ""], type);
+
+/** Some bytes of a part, by where they lie. */
 interface Piece {
   readonly id: number;
+  /** In the file, in a box beside this one, or in another part. */
+  readonly way: number;
   readonly from: number;
-  readonly to: number;
+  /** Nothing means up to the end. */
+  readonly size: number;
 }
 
 /** Where the list of the pieces is read: at which part, and at which of its pieces. */
@@ -240,48 +348,79 @@ const piecesIn = (bytes: Uint8Array, places: Box, beside: number): ReadonlyArray
       if (piece >= pieces || place >= places.to) {
         return Option.some([[], { at: first + pieces * each, index: index + 1, piece: 0 }]);
       }
-      const isBeside = version > 0 && (wholeAt(bytes, at + ofId, 2) & 15) === 1;
-      const from = wholeAt(bytes, base, ofBase) + (isBeside ? beside : 0) + wholeAt(bytes, place, ofOffset);
-      const found = { id: wholeAt(bytes, at, ofId), from, to: from + wholeAt(bytes, place + ofOffset, ofLength) };
+      const way = version === 0 ? 0 : wholeAt(bytes, at + ofId, 2) & 15;
+      const from = wholeAt(bytes, base, ofBase) + (way === 1 ? beside : 0) + wholeAt(bytes, place, ofOffset);
+      const found = { id: wholeAt(bytes, at, ofId), way, from, size: wholeAt(bytes, place + ofOffset, ofLength) };
       return Option.some([[found], { at, index, piece: piece + 1 }]);
     }),
   );
 };
 
-const byBeginning = Order.mapInput(Order.Number, ({ from }: Pick<Piece, "from">) => from);
+const byBeginning = Order.mapInput(Order.Number, ({ from }: Span) => from);
+
+/** A file can name the same bytes as often as it likes. These are the same spans with each byte once, in the first of them. */
+const once = <A extends Span>(spans: ReadonlyArray<A>, end: number): ReadonlyArray<A> => {
+  const [, apart] = Array.mapAccum(Array.sort(spans, byBeginning), 0, (reach, span) => {
+    const to = Number.min(span.to, end);
+    return [Number.max(reach, to), { ...span, from: Number.min(Number.max(span.from, reach), end), to }];
+  });
+  return Array.filter(apart, ({ from, to }) => from < to);
+};
 
 /** What says of a photo that there is nothing to say: where the Exif begins, and that it has no entries. */
 const nothingKnown = joined([Uint8Array.of(0, 0, 0, 0), new TextEncoder().encode("MM\0*"), Uint8Array.of(0, 0, 0, 8)]);
 
-/** The same photo, with nothing where the camera has written what it knows. */
+/** The same photo, with nothing where something else stands than what shows it. */
 const plainHeif = (bytes: Uint8Array): Uint8Array => {
-  const meta = named(boxesIn(bytes, 0, bytes.length), "meta");
-  if (Option.isNone(meta)) return bytes;
-  const inside = boxesIn(bytes, meta.value.from + 4, meta.value.to);
-  const [info, places] = [named(inside, "iinf"), named(inside, "iloc")];
-  if (Option.isNone(info) || Option.isNone(places)) return bytes;
-  const beside = Option.getOrElse(Option.map(named(inside, "idat"), Struct.get("from")), () => 0);
-  const known = knownIn(bytes, info.value);
-  const telling = Array.flatMap(piecesIn(bytes, places.value, beside), ({ id, ...piece }) =>
-    Option.match(HashMap.get(known, id), { onNone: () => [], onSome: (isExif) => [{ ...piece, isExif }] }),
-  );
-  // A file can name the same bytes as often as it likes. Each is written over once, in the piece that reaches it first.
-  const [, once] = Array.mapAccum(Array.sort(telling, byBeginning), 0, (reach, { from, to, ...piece }) => [
-    Number.max(reach, to),
-    { ...piece, from: Number.max(from, reach), to },
-  ]);
   const plainer = bytes.slice();
-  Array.forEach(once, ({ from, isExif, to }) => {
+  const boxes = boxesIn(bytes, 0, bytes.length);
+  const inside = Option.match(named(boxes, "meta"), {
+    onNone: () => [],
+    onSome: ({ from, to }) => boxesIn(bytes, from + 4, to),
+  });
+  const beside = Array.filter(inside, ({ name }) => name === "idat");
+  const start = Option.match(Array.head(beside), { onNone: () => 0, onSome: Struct.get("from") });
+  const items = Array.flatMap(Option.toArray(named(inside, "iinf")), (info) => itemsIn(bytes, info));
+  const pieces = Array.flatMap(Option.toArray(named(inside, "iloc")), (places) => piecesIn(bytes, places, start));
+  const told = HashMap.fromIterable(
+    Array.flatMap(items, ({ id, type }): ReadonlyArray<[number, string]> => (isTold(type) ? [[id, type]] : [])),
+  );
+  const shown = Array.filter(pieces, ({ id }) => !HashMap.has(told, id));
+
+  // Of pictures that move it is another list that says where they lie, and of a part of a part it is that one.
+  const isListed = Option.isNone(named(boxes, "moov")) && Array.every(shown, ({ way }) => way < 2);
+  if (isListed) {
+    const data = Array.filter(boxes, ({ name }) => name === "mdat");
+    Array.forEach([...data, ...beside], ({ from, to }) => plainer.fill(0, from, to));
+    const spans = Array.map(shown, ({ from, size }) => ({ from, to: size === 0 ? bytes.length : from + size }));
+    Array.forEach(once(spans, bytes.length), ({ from, to }) => plainer.set(bytes.subarray(from, to), from));
+  }
+  const known = Array.flatMap(pieces, ({ from, id, size, way }) =>
+    way > 1 ? [] : Array.map(Option.toArray(HashMap.get(told, id)), (type) => ({ type, from, to: from + size })),
+  );
+  Array.forEach(once(known, bytes.length), ({ from, to, type }) => {
     const place = plainer.subarray(from, to);
     // A text of nothing but spaces is one that says nothing.
-    place.fill(isExif ? 0 : 0x20);
-    if (isExif && place.length >= nothingKnown.length) place.set(nothingKnown);
+    place.fill(type === "mime" ? 0x20 : 0);
+    if (type === "Exif" && place.length >= nothingKnown.length) place.set(nothingKnown);
   });
+  Array.forEach(items, ({ name }) => plainer.fill(0x20, name.from, name.to));
+  emptyOthers(plainer, { from: 0, to: bytes.length }, isOfPicture);
   return plainer;
 };
 
-const isHeif = (bytes: Uint8Array): boolean =>
-  latin.decode(bytes.subarray(4, 8)) === "ftyp" && Array.contains(brands, latin.decode(bytes.subarray(8, 12)));
+/** As many bytes say what kind of picture a file is, if it is one, and as what else it can be read. */
+const enough = 128;
+
+/** Whether a file says that it is such a picture. The second of its words is a version. */
+const isHeif = (bytes: Uint8Array): boolean => {
+  if (wordAt(bytes, 4) !== "ftyp") return false;
+  const words = Math.floor((Number.min(wholeAt(bytes, 0, 4), enough) - 8) / 4);
+  return Array.some(
+    Array.makeBy(Number.max(words, 1), (index) => 8 + index * 4),
+    (at) => at !== 12 && Array.contains(brands, wordAt(bytes, at)),
+  );
+};
 
 /** What takes from a file what a camera has written into it, if it is a picture, as its first bytes say. */
 const plainerFor = (bytes: Uint8Array): Option.Option<(bytes: Uint8Array) => Uint8Array> =>
@@ -360,9 +499,6 @@ export const measuresOf = (type: PictureType, bytes: Uint8Array): Option.Option<
 type Reading =
   | { readonly is: "unknown" | "picture"; readonly held: ReadonlyArray<Uint8Array> }
   | { readonly is: "other" };
-
-/** As many bytes say what kind of picture a file is, if it is one. */
-const enough = 12;
 
 const begun = (): Reading => ({ is: "unknown", held: [] });
 

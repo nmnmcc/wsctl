@@ -23,8 +23,9 @@ const reply = { category: "", name: "Form", message: { en: "Please fill in the f
 const add = (admin: AdminId, files: ReadonlyArray<string>) =>
   withFiles(
     Array.map(files, (name) => Desk.upload(name, `This is ${name}`)),
-    (stored) => operation(Support.addCannedReply(reply, stored)),
+    (stored) => Support.addCannedReply(reply, stored),
     "attachments",
+    "messages",
   ).pipe(Desk.asAdmin(admin));
 
 const filesOf = (id: CannedReplyId) =>
@@ -64,8 +65,9 @@ layer(World.layer, { buildPerTest: true })("A file of a canned reply", (test) =>
       assert(form !== undefined);
       yield* withFiles(
         [Desk.upload("terms.pdf")],
-        (stored) => operation(Support.editCannedReply(id, { ...reply, files: [form.id] }, stored)),
+        (stored) => Support.editCannedReply(id, { ...reply, files: [form.id] }, stored),
         "attachments",
+        "messages",
       ).pipe(Desk.asAdmin(ada));
       const names = Array.map(Struct.get<{ readonly name: string }, "name">("name"));
       assert.deepStrictEqual(names(yield* filesOf(id)), ["form.pdf", "terms.pdf"]);
@@ -78,8 +80,9 @@ layer(World.layer, { buildPerTest: true })("A file of a canned reply", (test) =>
       const many = Array.makeBy(maxAttachments, (index) => `${index}.pdf`);
       const more = withFiles(
         Array.map(many, (name) => Desk.upload(name)),
-        (stored) => operation(Support.editCannedReply(id, { ...reply, files: [form.id] }, stored)),
+        (stored) => Support.editCannedReply(id, { ...reply, files: [form.id] }, stored),
         "attachments",
+        "messages",
       );
       assert.strictEqual(yield* Desk.answerOf(more.pipe(Desk.asAdmin(ada))), "attachments_too_many");
     }),
@@ -91,11 +94,13 @@ layer(World.layer, { buildPerTest: true })("A file of a canned reply", (test) =>
       const canned = yield* add(ada, ["form.pdf"]);
       const cannedFiles = Array.map(yield* filesOf(canned), Struct.get("id"));
       const other = yield* Desk.open(customerId, departmentId);
+      yield* TestClock.adjust("1 minute");
 
       yield* withFiles(
         [Desk.upload("own.txt", "My own")],
-        (stored) => operation(Drafts.answer(ticket.id, input({ canned: [canned], cannedFiles }), stored)),
+        (stored) => Drafts.answer(ticket.id, input({ canned: [canned], cannedFiles }), stored),
         "attachments",
+        "messages",
       ).pipe(Desk.asAdmin(ada));
       const sending = yield* operation(Sendings.add(other.id, input({ cannedFiles }), [])).pipe(Desk.asAdmin(ada));
       assert.strictEqual(sending.files, 1);
