@@ -10,6 +10,7 @@ import { Api } from "#domain/api/Api";
 import { openapiPath } from "#domain/api/StaffSide";
 import { unknown } from "#server/http/CallRules";
 import * as Contract from "#server/http/Contract";
+import { filler } from "#server/http/Examples";
 import { Site } from "#server/Site";
 
 import { jsonOf, origin } from "../support/calls.ts";
@@ -103,6 +104,24 @@ layer(NodeServices.layer)("The description of the API", (it) => {
         [],
         "Examples.ts has nothing that a call takes",
       );
+    }),
+  );
+
+  it.effect("shows for each text what stands there, such as an address or the end of a key", () =>
+    Effect.gen(function* () {
+      const untold = Array.empty<string>();
+      const look = (value: unknown, at: string): void => {
+        if (Predicate.isString(value) && String.includes(filler)(value)) untold.push(at);
+        Array.forEach(Record.toEntries(partsOf(value)), ([name, one]) => {
+          look(one, `${at}.${name}`);
+        });
+      };
+      Array.forEach(operationsOf(yield* described), (operation) => {
+        Array.forEach(mediaOf(operation), (media) => {
+          look(media?.example, operation.operationId);
+        });
+      });
+      assert.deepStrictEqual(Array.dedupe(untold), [], "Examples.ts does not say what the field stands for");
     }),
   );
 
