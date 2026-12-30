@@ -6,10 +6,10 @@ import { Html } from "effect/ui/html";
 import { Filter, FilterChoice } from "#components/Filter";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
-import { Pager } from "#components/Pager";
 import { Words } from "#components/Words";
 import { DataRequestFilter, DataRequestKind } from "#domain/DataRequests";
 
+import { Pager } from "../../Pager.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Selection } from "../../Selection.ts";
 import { Texts } from "../../Texts.ts";

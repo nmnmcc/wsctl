@@ -7,7 +7,6 @@ import { Html } from "effect/ui/html";
 import { Loaded } from "#components/Loaded";
 import { Opening } from "#components/Opening";
 import { Page } from "#components/Page";
-import { Pager } from "#components/Pager";
 import { Head } from "#components/Record";
 import { Day } from "#components/Show";
 import { Table } from "#components/Table";
@@ -16,6 +15,7 @@ import { Words } from "#components/Words";
 
 import { queries } from "../../Client.ts";
 import { nothingIn } from "../../Nothing.ts";
+import { Pager } from "../../Pager.ts";
 import { StaffRoute } from "../../routes.ts";
 import { stateViews } from "../../States.ts";
 import { Texts } from "../../Texts.ts";

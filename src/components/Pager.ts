@@ -2,7 +2,7 @@
  * Leads through a list that comes in parts. A part knows only where the next one begins, so the way back is what one has
  * come through: it is kept here, together with how much there was on it, which tells where in the list one is.
  */
-import { Array, Number, Option, Schema } from "effect";
+import { Array, Number, Option, Schema, Tuple } from "effect";
 import { UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
@@ -47,19 +47,25 @@ const Message = UiSchema.TaggedEnum({
   Left: { ...Passed.fields, isOnward: Schema.Boolean },
 });
 
-const Parts = Html.component({
+/** A part of a list as it is shown: where it stands, and what there is before and after it. */
+export const Shown = Schema.Struct({
+  /** The address of the first part, which may say other things as well, such as the part of another list. */
+  first: Schema.String,
+  /** The parameter that says where a part begins. A list that is all in one part has none. */
+  name: Schema.String,
+  here: Passed.fields.place,
+  /** Nothing after the last part. */
+  next: Schema.NullOr(Schema.String),
+  count: Schema.Int,
+});
+export type Shown = typeof Shown.Type;
+
+export const Parts = Html.component({
   name: "Parts",
   props: Schema.Struct({
-    /** The address of the first part, which may say other things as well, such as the part of another list. */
-    first: Schema.String,
-    /** The parameter that says where a part begins. */
-    name: Schema.String,
-    here: Passed.fields.place,
-    /** Nothing after the last part. */
-    next: Schema.NullOr(Schema.String),
-    count: Schema.Int,
-    /** How many entries the whole list has, where that is known. */
-    all: Schema.NullOr(Schema.Int),
+    ...Shown.fields,
+    /** How many entries the whole list has, as it is written, where that is known. */
+    all: Schema.NullOr(Schema.String),
   }),
   model: Schema.Struct({
     passed: Schema.Array(Passed),
@@ -97,7 +103,7 @@ const Parts = Html.component({
     const from = Number.sumAll(Array.map(passed, (part) => part.count)) + 1;
     const until = from + count - 1;
     // The last part says how many there are in all.
-    const total = all ?? (next === null ? until : null);
+    const total = all ?? (next === null ? format.number(until) : null);
     const range = format.numbers(from, until);
     return h.nav
       .class("pager")
@@ -105,7 +111,7 @@ const Parts = Html.component({
       .children(
         isWhole &&
           count > 0 &&
-          h.span.class("number faint small").children(total === null ? range : own.of(range, format.number(total))),
+          h.span.class("number faint small").children(total === null ? range : own.of(range, total)),
         Option.match(before, {
           onNone: () => turn(own.first, "left", here === null ? null : first),
           onSome: ({ place }) => turn(own.previous, "left", partAt(first, name, place)),
@@ -115,42 +121,43 @@ const Parts = Html.component({
   },
 });
 
+/** What there is to say of a part, of which the address is made by `href`. */
+export const shownOf = <Place>(
+  current: Place | undefined,
+  found: Found<NoInfer<Place>>,
+  href: (more: { readonly before?: Place }) => string,
+): Shown => {
+  const first = href({});
+  const placeOf = (place: Place | null | undefined) =>
+    Option.flatMap(Option.fromNullishOr(place), (before) => placeIn(first, href({ before })));
+  const here = placeOf(current);
+  const next = placeOf(nextOf(found));
+  const said = Option.orElse(here, () => next);
+  return {
+    first,
+    name: Option.getOrElse(Option.map(said, Tuple.get(0)), () => ""),
+    here: Option.getOrNull(Option.map(here, Tuple.get(1))),
+    next: Option.getOrNull(Option.map(next, Tuple.get(1))),
+    count: found.entries.length,
+  };
+};
+
+/** Whether the list has other parts than this one. */
+export const isPart = ({ here, next }: Shown): boolean => here !== null || next !== null;
+
+/** Below a list that has more than fits. What it has all in one part says that by itself. */
 export const Pager = <M, Place>(
   h: Html.H<M>,
   current: Place | undefined,
   found: Found<NoInfer<Place>>,
   href: (more: { readonly before?: Place }) => string,
   {
-    all = null,
     name = "list",
   }: {
-    /** How many entries the whole list has, where that is known. */
-    readonly all?: number | null;
     /** What tells it from the pager of another list on the page. */
     readonly name?: string;
   } = {},
 ) => {
-  const first = href({});
-  const placeOf = (place: Place | null | undefined) =>
-    Option.flatMap(Option.fromNullishOr(place), (before) => placeIn(first, href({ before })));
-  const here = placeOf(current);
-  const next = placeOf(nextOf(found));
-  return Option.match(
-    Option.orElse(here, () => next),
-    {
-      onNone: () => null,
-      onSome: ([parameter]) =>
-        Parts(h, {
-          key: `pager ${name}`,
-          props: {
-            first,
-            name: parameter,
-            here: Option.getOrNull(Option.map(here, ([, place]) => place)),
-            next: Option.getOrNull(Option.map(next, ([, place]) => place)),
-            count: found.entries.length,
-            all,
-          },
-        }),
-    },
-  );
+  const shown = shownOf(current, found, href);
+  return isPart(shown) ? Parts(h, { key: `pager ${name}`, props: { ...shown, all: null } }) : null;
 };

@@ -447,6 +447,7 @@ export const customers: StaffTexts["customers"] = {
     download: "Herunterladen (PDF)",
     send: "Per E-Mail senden",
     sent: "Gesendet",
+    open: "Kontoauszug senden",
   },
   data: {
     about: "Ohne Passwörter, Geheimnisse und Dateien von Anfragen",

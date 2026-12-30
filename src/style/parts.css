@@ -343,6 +343,36 @@
     display: none;
   }
 }
+/* A page that is one long form can be sent from wherever one is in it. */
+.form-head {
+  display: grid;
+  gap: var(--gap-m);
+}
+@media (width >= 37.5rem) and (height >= 40rem) {
+  .form-page > .form-head {
+    position: sticky;
+    inset-block-start: var(--bar);
+    z-index: 2;
+    margin: -0.75rem calc(-1 * var(--margin));
+    padding: 0.75rem var(--margin);
+    background: var(--base);
+  }
+}
+/* A small window has no room for more than the buttons. */
+@media (width < 37.5rem) or (height < 40rem) {
+  .form-page > .form-head,
+  .form-page > .form-head > .head {
+    display: contents;
+  }
+  .form-page > .form-head > .head > .head-actions {
+    position: sticky;
+    inset-block-start: var(--bar);
+    z-index: 2;
+    margin: -0.5rem calc(-1 * var(--margin));
+    padding: 0.5rem var(--margin);
+    background: var(--base);
+  }
+}
 .action {
   display: inline-grid;
   gap: var(--gap-s);
@@ -459,6 +489,19 @@
     scroll-snap-align: center;
     box-shadow: inset 0 -4px var(--main);
     font-weight: 700;
+  }
+}
+/* It fades out where it goes on. */
+:is(.views, .segments, .within):is([data-before], [data-after]) {
+  --before: 0rem;
+  --after: 0rem;
+  mask-image: linear-gradient(to right, transparent, #000 var(--before), #000 calc(100% - var(--after)), transparent);
+
+  &[data-before] {
+    --before: 3rem;
+  }
+  &[data-after] {
+    --after: 3rem;
   }
 }
 /* No view of its own, but the way to keep one. */

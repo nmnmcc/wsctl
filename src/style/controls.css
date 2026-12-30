@@ -1180,6 +1180,19 @@ dialog::backdrop {
     .menu-head {
       display: none;
     }
+    .menu-body:has(.menu-wide) {
+      max-inline-size: min(40rem, 100vi - 2rem);
+    }
+    .menu-wide {
+      columns: 2 15rem;
+      column-gap: 0;
+      column-rule: 1px solid var(--line);
+
+      & > .menu-part {
+        break-inside: avoid;
+        border-block-start: 0;
+      }
+    }
   }
 }
 @keyframes appear {
