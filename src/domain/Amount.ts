@@ -96,7 +96,7 @@ export const allocate = (self: Amount, weights: ReadonlyArray<number>): Readonly
 /**
  * Divides `self` among parts in proportion to their sizes, of which `whole` is the sum, so that the shares add up to
  * exactly `self`. Each share is the difference of two rounded running sums. With the parts below zero last, no running
- * sum is below zero, where rounding goes the other way.
+ * sum is below zero, where rounding goes the other way. Nothing is divided among parts that come to nothing.
  *
  * **Example** (The net amounts in prices of 10.00 and 5.00 that contain 2.39 of tax)
  *
@@ -116,7 +116,7 @@ export const shares = (self: Amount, parts: ReadonlyArray<Amount>, whole: Amount
     Array.sortWith(({ part }) => part, Order.flip(Order.Number)),
     Array.mapAccum({ before: zero, given: zero }, ({ before, given }, { index, part }) => {
       const running = sum(before, part);
-      const now = scale(running, self, whole);
+      const now = whole === 0 ? zero : scale(running, self, whole);
       return [
         { before: running, given: now },
         { index, share: subtract(now, given) },
