@@ -1,8 +1,8 @@
 /**
- * What a call can be asked for in its address, in words. Most say it beside the field. What means the same wherever it stands,
- * such as `before`, says it here once.
+ * What a call can be asked for in its address, and what it is about there, in words. Most say it beside the field. What means
+ * the same wherever it stands, such as `before`, says it here once.
  */
-import { Array, Record } from "effect";
+import { Array, pipe, Record, String } from "effect";
 
 import type { Words } from "./Remarks.ts";
 
@@ -128,3 +128,64 @@ export const wordsOfQuery = (
       beside[name] ?? usual[`${call}.${name}`] ?? usual[name] ?? (type === undefined ? undefined : ofType(type)) ?? "",
     ]),
   );
+
+/** What a part of an address is, by its group or its call and its name, by its name, or by its type. */
+const parts: Words = {
+  action: "What the machine is to do.",
+  "services.backup": "The `id` of a backup, as the list of them has it.",
+  bookkeeper: "The program for accounting, by the name that its plugin has.",
+  code: "The code of the affiliate, as their link has it.",
+  domain: "The name of the domain.",
+  event: "The name of the event.",
+  extension: "The extension, such as `.com`.",
+  from: "The first day of the period.",
+  gateway: "The payment provider, by the name that its plugin has.",
+  key: "The key, as the list of them has it.",
+  kind: "Of which kind it is.",
+  label: "What stands before the domain in the name of the name server, such as `ns1`.",
+  language: "The language of the text.",
+  mailbox: "The address of the mailbox.",
+  name: "The name of the domain.",
+  "connections.name": "The module, by the name that its plugin has.",
+  "setup.name": "The plugin, or what one has brought, by its name.",
+  number: "The number of the version.",
+  "customers.findTaxId.number": "The tax ID, with the letters of its country.",
+  part: "Which part of the product it is.",
+  realm: "The side on which somebody signs in.",
+  registrar: "The registrar, by the name that its plugin has.",
+  setting: "The name of the setting.",
+  slug: "The end of the address of its page.",
+  "elsewhere.slug": "The service at which somebody signs in, by its `slug`.",
+  "self.slug": "The service at which somebody signs in, by its `slug`.",
+  "staffSignIn.slug": "The service at which somebody signs in, by its `slug`.",
+  token: "What the link has at its end.",
+  BillableId: "The ID of the work that is to be billed.",
+  EmailLogId: "The ID of the mail.",
+  LetInId: "The ID of the request.",
+  PayableId: "The ID of the invoice, or of the payment of several.",
+};
+
+/** What a type is called where people read of it, such as "API key" for `ApiKeyId`. */
+const nounOf = (type: string): string =>
+  pipe(
+    String.replace(/Id$/u, "")(type),
+    String.split(/(?=[A-Z])/u),
+    Array.map(String.toLowerCase),
+    Array.join(" "),
+    String.replace(/\bapi\b/u, "API"),
+  );
+
+/** The words for a part of an address: those for this call, or else of its type, or what it means wherever it stands. */
+export const wordsOfPart = (
+  { group, name: call }: { readonly group: string; readonly name: string },
+  name: string,
+  type: string | undefined,
+  ofType: (type: string) => string | undefined,
+): string =>
+  parts[`${group}.${call}.${name}`] ??
+  parts[`${group}.${name}`] ??
+  (type === undefined
+    ? undefined
+    : (parts[type] ?? (String.endsWith("Id")(type) ? `The ID of the ${nounOf(type)}.` : ofType(type)))) ??
+  parts[name] ??
+  "";

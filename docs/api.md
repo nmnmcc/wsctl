@@ -10,14 +10,16 @@ call: what it does, who may make it, an example of what it takes and answers, an
 
 Your own installation describes itself at `/api/openapi.json`, in OpenAPI 3.1: every call has a name, a summary and an example
 there, and every schema the name that it has in the source of wsctl. Where one of several things can stand, each is a schema of
-its own, and the field `_tag` says which it is. A client of all calls is large. `/api/openapi/staff.json` has those with a key
-alone, and `/api/openapi/customers.json` the others.
+its own, and the field `_tag` says which it is. Each call names the rules that can forbid it, under the status 409. A client of
+all calls is large. `/api/openapi/staff.json` has only what a program can call with a key, and `/api/openapi/customers.json` what
+customers and visitors call. What staff only do in person, such as making a key, is in neither.
 
 Tools make clients from it. These were tried, and `ogen` for Go cannot read alternatives:
 
 | Language   | Tool                                                                                      | What to know                                                                                                                                           |
 | ---------- | ----------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | TypeScript | [The client of wsctl](#typescript)                                                        | It is made with wsctl and needs no tool                                                                                                                |
+| TypeScript | [openapi-typescript](https://openapi-ts.dev) 7 with `openapi-fetch`                       | Types and a small client, under any license, for programs without Effect                                                                               |
 | Python     | [openapi-python-client](https://github.com/openapi-generators/openapi-python-client) 0.30 | It leaves out the calls that answer with a file, and forgets to import `Unset` in the three `PUT` calls that take files. Add it there if you need them |
 | Go         | [oapi-codegen](https://github.com/oapi-codegen/oapi-codegen) 2                            | Set `always-prefix-enum-values: true` below `compatibility`, or names of values clash with names of types                                              |
 

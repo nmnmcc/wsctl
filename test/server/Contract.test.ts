@@ -8,6 +8,7 @@ import { HttpApi } from "effect/http-api";
 import { CustomerAccess, needOfCustomer, needOfStaff, StaffAccess } from "#domain/api/Access";
 import { Api } from "#domain/api/Api";
 import { openapiPath } from "#domain/api/StaffSide";
+import { unknown } from "#server/http/CallRules";
 import * as Contract from "#server/http/Contract";
 import { Site } from "#server/Site";
 
@@ -17,12 +18,16 @@ const Media = Schema.Struct({
   schema: Schema.Record(Schema.String, Schema.Json),
   example: Schema.optionalKey(Schema.Json),
 });
-const Body = Schema.Struct({ content: Schema.optionalKey(Schema.Record(Schema.String, Media)) });
+const Body = Schema.Struct({
+  description: Schema.optionalKey(Schema.String),
+  content: Schema.optionalKey(Schema.Record(Schema.String, Media)),
+});
 const Operation = Schema.Struct({
   operationId: Schema.String,
   summary: Schema.String,
   description: Schema.String,
   tags: Schema.Array(Schema.String),
+  security: Schema.Array(Schema.Record(Schema.String, Schema.Json)),
   parameters: Schema.Array(
     Schema.Struct({
       name: Schema.String,
@@ -42,13 +47,16 @@ const Document = Schema.Struct({
 });
 
 const here = { url: origin, description: "Here" };
-const described = Effect.flatMap(Contract.contract(here), Schema.decodeUnknownEffect(Document));
+const described = Effect.flatMap(Contract.contract(here, unknown), Schema.decodeUnknownEffect(Document));
 
 const operationsOf = ({ paths }: typeof Document.Type): ReadonlyArray<Operation> =>
   Array.flatMap(Record.values(paths), Record.values);
 
 const namesOf = (operations: ReadonlyArray<Operation>, isMeant: Predicate.Predicate<Operation>) =>
   Array.map(Array.filter(operations, isMeant), ({ operationId }) => operationId);
+
+const takesKey = ({ security }: Operation) => Array.some(security, (way) => "key" in way);
+const isForPeople = ({ description }: Operation) => String.includes("A program cannot")(description);
 
 /** What there is in a part of the document, if it has parts. */
 const partsOf = (value: unknown): Readonly<Record<string, unknown>> => (Predicate.isObject(value) ? { ...value } : {});
@@ -60,14 +68,14 @@ const mediaOf = ({ requestBody, responses }: Operation) =>
       [requestBody, ...Array.map(Record.toEntries(responses), ([status, body]) => (status < "300" ? body : undefined))],
       (body) => body?.content?.["application/json"],
     ),
-    (media) => media !== undefined && media.schema["format"] !== "binary",
+    (media) => media !== undefined && media.schema["additionalProperties"] !== true,
   );
 
 layer(NodeServices.layer)("The description of the API", (it) => {
   it.effect("may be made into a program under any license", () =>
     Effect.gen(function* () {
       const { info } = yield* Effect.flatMap(
-        Contract.contract(here),
+        Contract.contract(here, unknown),
         Schema.decodeUnknownEffect(
           Schema.Struct({ info: Schema.Struct({ license: Schema.Struct({ identifier: Schema.String }) }) }),
         ),
@@ -123,6 +131,52 @@ layer(NodeServices.layer)("The description of the API", (it) => {
     });
     assert.deepStrictEqual(closed, []);
   });
+
+  it.effect("offers programs with a key only what a key is enough for", () =>
+    Effect.gen(function* () {
+      const whole = yield* Contract.contract(here, unknown);
+      const staff = operationsOf(yield* Schema.decodeUnknownEffect(Document)(Contract.sideOf("staff", whole)));
+      assert.deepStrictEqual(namesOf(staff, Predicate.not(takesKey)), []);
+      assert.deepStrictEqual(namesOf(staff, isForPeople), []);
+      const all = operationsOf(yield* Schema.decodeUnknownEffect(Document)(whole));
+      assert.include(namesOf(all, isForPeople), "staffSignIn.keys");
+      assert.deepStrictEqual(
+        namesOf(all, (operation) => isForPeople(operation) && takesKey(operation)),
+        [],
+      );
+    }),
+  );
+
+  it.effect("names the rules of each call where it is refused", () =>
+    Effect.gen(function* () {
+      const whole = yield* Contract.contract(here, (call) => (call === "catalog.removeGroup" ? ["in_use"] : []));
+      const { responses } = yield* Effect.fromOption(
+        Array.findFirst(
+          operationsOf(yield* Schema.decodeUnknownEffect(Document)(whole)),
+          ({ operationId }) => operationId === "catalog.removeGroup",
+        ),
+      );
+      assert.include(responses["409"]?.description, "`in_use`");
+      assert.strictEqual(responses["204"]?.description, "There is no body.");
+    }),
+  );
+
+  it.effect("says what each part of an address is, and nothing of how wsctl makes its answers", () =>
+    Effect.gen(function* () {
+      const whole = yield* Contract.contract(here, unknown);
+      const untold = Array.flatMap(
+        operationsOf(yield* Schema.decodeUnknownEffect(Document)(whole)),
+        ({ operationId, parameters }) =>
+          Array.map(
+            Array.filter(parameters, (one) => (one.description ?? "") === ""),
+            ({ name }) => `${operationId}: ${name}`,
+          ),
+      );
+      assert.deepStrictEqual(untold, [], "Filters.ts has no words for it");
+      const text = yield* Schema.encodeUnknownEffect(Schema.fromJsonString(Schema.Unknown))(whole);
+      assert.notInclude(text, '"x-');
+    }),
+  );
 
   it.effect("says of everything that a list can be asked for what it means, and in which unit", () =>
     Effect.gen(function* () {
@@ -243,9 +297,9 @@ layer(NodeServices.layer)("The description of the API", (it) => {
       const { paths } = yield* described;
       for (const item of Record.values(paths)) {
         for (const [method, { operationId, parameters, requestBody, responses }] of Record.toEntries(item)) {
-          const takesKey = Array.some(parameters, ({ name }) => name === "Idempotency-Key");
-          assert.strictEqual(takesKey, Record.has(responses, "422"), operationId);
-          assert.isTrue(!takesKey || method === "post", operationId);
+          const isRepeatable = Array.some(parameters, ({ name }) => name === "Idempotency-Key");
+          assert.strictEqual(isRepeatable, Record.has(responses, "422"), operationId);
+          assert.isTrue(!isRepeatable || method === "post", operationId);
           assert.isTrue(requestBody !== undefined || !Record.has(responses, "415"), operationId);
         }
       }
@@ -261,16 +315,26 @@ layer(NodeServices.layer)("The description of the API", (it) => {
         Array.filter(shapes, (shape, index) => shapes.indexOf(shape) !== index),
         [],
       );
-      const { servers } = yield* Contract.contract(here);
+      const { servers } = yield* Contract.contract(here, unknown);
       assert.deepStrictEqual(servers, [here]);
     }),
   );
 
   it.effect("is there for each side alone, with all that it needs and nothing else", () =>
     Effect.gen(function* () {
-      const whole = yield* Contract.contract(here);
+      const whole = yield* Contract.contract(here, unknown);
       const parts = { staff: Contract.sideOf("staff", whole), customers: Contract.sideOf("customers", whole) };
-      assert.strictEqual(Record.size(parts.staff.paths) + Record.size(parts.customers.paths), Record.size(whole.paths));
+      const callsIn = (part: unknown) =>
+        Effect.map(Schema.decodeUnknownEffect(Document)(part), (document) =>
+          namesOf(operationsOf(document), Function.constTrue),
+        );
+      const [all, forPrograms, forCustomers] = yield* Effect.forEach([whole, parts.staff, parts.customers], callsIn);
+      // Whatever staff do in person is in neither.
+      const inPerson = Array.filter(operationsOf(yield* Schema.decodeUnknownEffect(Document)(whole)), isForPeople);
+      assert.sameMembers(
+        [...(forPrograms ?? []), ...(forCustomers ?? []), ...Array.map(inPerson, ({ operationId }) => operationId)],
+        [...(all ?? [])],
+      );
       assert.isTrue(Array.every(Record.keys(parts.staff.paths), String.startsWith("/api/staff/")));
       for (const part of Record.values(parts)) {
         const text = yield* Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown))(part);
@@ -288,7 +352,7 @@ layer(NodeServices.layer)("The description of the API", (it) => {
 
   it.effect("has a schema for each alternative that has a tag, by which programs find it", () =>
     Effect.gen(function* () {
-      const { components, paths, webhooks } = yield* Contract.contract(here);
+      const { components, paths, webhooks } = yield* Contract.contract(here, unknown);
       const schemas: Readonly<Record<string, unknown>> = components.schemas;
       const meant = (schema: unknown) => {
         const { $ref } = partsOf(schema);

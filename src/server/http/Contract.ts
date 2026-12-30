@@ -20,7 +20,6 @@ import {
   SchemaAST,
   type SchemaRepresentation,
   String,
-  Struct,
 } from "effect";
 import { HttpRouter, HttpServerResponse } from "effect/http";
 import { HttpApi, type HttpApiEndpoint, OpenApi } from "effect/http-api";
@@ -33,6 +32,7 @@ import {
   CustomerInPerson,
   needOfCustomer,
   needOfStaff,
+  StaffIdentity,
   StaffInPerson,
 } from "#domain/api/Access";
 import { Api } from "#domain/api/Api";
@@ -41,8 +41,9 @@ import { Event } from "#domain/Hooks";
 
 import packageJson from "../../../package.json" with { type: "json" };
 import { Site } from "../Site.ts";
+import * as CallRules from "./CallRules.ts";
 import { exampleOf, singular } from "./Examples.ts";
-import { wordsOfQuery } from "./Filters.ts";
+import { wordsOfPart, wordsOfQuery } from "./Filters.ts";
 import { modulesIn, remarks } from "./Remarks.ts";
 import { readAt } from "./Unchanged.ts";
 
@@ -72,6 +73,13 @@ const callersOf = (method: string, annotations: Context.Context<never>): Option.
       ),
   );
 
+const isBehind = ({ middlewares }: HttpApiEndpoint.Top, { key }: { readonly key: string }) =>
+  Iterable.some(middlewares, (one) => one.key === key);
+
+/** Whether a program can make a call with its key. Some take whoever has the key in person. */
+export const takesKey = (endpoint: HttpApiEndpoint.Top): boolean =>
+  isBehind(endpoint, StaffIdentity) && !isBehind(endpoint, StaffInPerson);
+
 /** What a call asks for besides a permission. */
 const conditions = [
   [StaffInPerson, "A program cannot, as it takes a person who is signed in."],
@@ -80,10 +88,9 @@ const conditions = [
 ] as const;
 
 /** Who may make a call, in Markdown. */
-export const accessOf = ({ method, middlewares }: HttpApiEndpoint.Top, annotations: Context.Context<never>) => {
-  const keys = Array.map(Array.fromIterable(middlewares), Struct.get("key"));
-  const callers = callersOf(method, annotations);
-  const besides = Array.filter(conditions, ([{ key }]) => Array.contains(keys, key));
+export const accessOf = (endpoint: HttpApiEndpoint.Top, annotations: Context.Context<never>) => {
+  const callers = callersOf(endpoint.method, annotations);
+  const besides = Array.filter(conditions, ([one]) => isBehind(endpoint, one));
   return {
     isOpen: Option.isNone(callers),
     words: Array.join(
@@ -268,6 +275,31 @@ const shown = <A extends { readonly content?: OpenApi.OpenApiSpecContent }>(
     : { ...body, content: { ...body.content, [json]: { ...media, example: example.value } } };
 };
 
+const Binary = Schema.Struct({ format: Schema.Literal("binary") });
+const isBinary = Schema.is(Binary);
+
+/** What comes back, in words: with what a call can be refused, and that there is no body where there is none. */
+const answered = (
+  status: string,
+  { content, description }: OpenApi.OpenApiSpecResponse,
+  rules: ReadonlyArray<string>,
+): string =>
+  status === "409" && Array.isReadonlyArrayNonEmpty(rules)
+    ? `A rule forbids it, which is one of these: ${Array.join(Array.map(rules, named), ", ")}.`
+    : content === undefined
+      ? "There is no body."
+      : description;
+
+/** Whether an answer is there as a whole before it is sent, so that it has a version. */
+const isWhole = ({ content }: OpenApi.OpenApiSpecResponse): boolean =>
+  content?.[json] !== undefined && !isBinary(content[json].schema);
+
+/** The content of an answer. How it is made is nobody's concern, and a file of JSON is what is in it. */
+const contentOf = (content: OpenApi.OpenApiSpecContent) =>
+  Record.map(content, ({ schema }, type) => ({
+    schema: type === json && isBinary(schema) ? { type: "object", additionalProperties: true } : schema,
+  }));
+
 /** What wsctl itself calls: the programs that hooks lead to. */
 const event = () => {
   const { definitions, dialect, schema } = Schema.toJsonSchemaDocument(Schema.toCodecJson(Event), {
@@ -364,9 +396,22 @@ const referredIn = (part: unknown): ReadonlyArray<string> =>
       ? [...Option.toArray(referredBy(part)), ...Array.flatMap(Record.values({ ...part }), referredIn)]
       : [];
 
+/** Whether a call is on a side. That of the staff is for programs, so it has what they can call with a key. */
+const isOn = (
+  side: keyof typeof openapiPaths,
+  path: string,
+  { security }: { readonly security: ReadonlyArray<object> },
+) =>
+  String.startsWith("/api/staff/")(path)
+    ? side === "staff" && Array.some(security, (way) => "key" in way)
+    : side === "customers";
+
 /** The part of the document about one side, with no schema that its calls do not need. */
 export const sideOf = (side: keyof typeof openapiPaths, whole: Effect.Success<ReturnType<typeof contract>>) => {
-  const paths = Record.filter(whole.paths, (_, path) => String.startsWith("/api/staff/")(path) === (side === "staff"));
+  const paths = Record.filter(
+    Record.map(whole.paths, (item, path) => Record.filter(item, (operation) => isOn(side, path, operation))),
+    Predicate.not(Record.isEmptyReadonlyRecord),
+  );
   const { schemas } = whole.components;
   const needed = new Set<string>();
   const { tags, webhooks, ...rest } = whole;
@@ -390,8 +435,11 @@ export const sideOf = (side: keyof typeof openapiPaths, whole: Effect.Success<Re
   };
 };
 
-/** The description as a program gets it, with where the installation is that it is about. */
-export const contract = Effect.fnUntraced(function* (server: { readonly url: string; readonly description: string }) {
+/** The description as a program gets it, with where the installation is that it is about, and the rules of each call. */
+export const contract = Effect.fnUntraced(function* (
+  server: { readonly url: string; readonly description: string },
+  rulesOf: CallRules.RulesOf,
+) {
   const said = yield* remarks;
   const known = yield* names;
   const labels = new Map(Array.map(known, ({ ast, label }) => [ast, label] as const));
@@ -410,7 +458,11 @@ export const contract = Effect.fnUntraced(function* (server: { readonly url: str
   const described = Array.empty<{
     readonly path: string;
     readonly method: string;
-    readonly operation: { readonly tags: ReadonlyArray<string>; readonly [part: string]: unknown };
+    readonly operation: {
+      readonly tags: ReadonlyArray<string>;
+      readonly security: ReadonlyArray<object>;
+      readonly [part: string]: unknown;
+    };
   }>();
   HttpApi.reflect(Api, {
     onGroup: Function.constVoid,
@@ -440,6 +492,7 @@ export const contract = Effect.fnUntraced(function* (server: { readonly url: str
         method,
         operation: {
           ...operation,
+          security: Array.filter(operation.security, (way) => takesKey(endpoint) || !("key" in way)),
           summary: summaryOf(words),
           description: `${words} ${accessOf(endpoint, mergedAnnotations).words}`,
           parameters: [
@@ -447,7 +500,18 @@ export const contract = Effect.fnUntraced(function* (server: { readonly url: str
               const { in: place, name } = parameter;
               const number = numbers[place]?.[name];
               const one = number === undefined ? parameter : { ...parameter, schema: number };
-              return place === "query" ? saying(one, filters[name]) : one;
+              const type = Option.getOrUndefined(referredBy(parameter.schema));
+              return saying(
+                one,
+                place === "query"
+                  ? filters[name]
+                  : wordsOfPart(
+                      { ...call, group: group.identifier },
+                      name,
+                      type,
+                      (label) => said.schemas[places[label] ?? ""],
+                    ),
+              );
             }),
             ...(Iterable.some(endpoint.middlewares, ({ key }) => key === CustomerAccess.key) ? [ofAccount] : []),
             ...(Record.has(responses, reused) ? [repeatable] : []),
@@ -459,9 +523,12 @@ export const contract = Effect.fnUntraced(function* (server: { readonly url: str
           responses: Record.map(responses, (response, status) =>
             within(
               shown(
-                method === "get" && status === "200" && response.content?.[json] !== undefined
-                  ? { ...response, headers: { ...response.headers, ...version } }
-                  : response,
+                {
+                  ...response,
+                  description: answered(status, response, rulesOf(`${group.identifier}.${endpoint.identifier}`)),
+                  ...(response.content === undefined ? {} : { content: contentOf(response.content) }),
+                  ...(method === "get" && status === "200" && isWhole(response) ? { headers: version } : {}),
+                },
                 successes.get(Number(status)) ?? [],
                 about,
               ),
@@ -500,7 +567,8 @@ export const layer = HttpRouter.use((router) =>
   Effect.gen(function* () {
     const services = yield* Effect.context<FileSystem.FileSystem | Path.Path>();
     const { url } = yield* Site;
-    const whole = yield* contract({ url: String.replace(/\/$/, "")(url.href), description: "This installation" }).pipe(
+    const here = { url: String.replace(/\/$/, "")(url.href), description: "This installation" };
+    const whole = yield* Effect.flatMap(CallRules.noted, (rulesOf) => contract(here, rulesOf)).pipe(
       Effect.orDie,
       Effect.provideContext(services),
       Effect.uninterruptible,
