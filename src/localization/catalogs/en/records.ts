@@ -738,8 +738,12 @@ export const activity: Messages["activity"] = (format, inWords) => ({
     `Moved ${plural(format.count(files), { one: `${format.number(files)} file`, other: `${format.number(files)} files` })}: ${vocabulary.fileKind[fileKind]}`,
   SecretsResealed: ({ secrets }) =>
     `Encrypted ${plural(format.count(secrets), { one: `${format.number(secrets)} stored secret`, other: `${format.number(secrets)} stored secrets` })} with the new key`,
-  FileHeld: ({ name, what }) =>
-    what === null ? `Virus check blocked the file ${name}` : `Virus check blocked the file ${name}: ${what}`,
+  FileHeld: ({ name, scan }) =>
+    scan._tag === "TooLarge"
+      ? `Virus check blocked the file ${name}, as it is too large for it`
+      : scan.what === null
+        ? `Virus check blocked the file ${name}`
+        : `Virus check blocked the file ${name}: ${scan.what}`,
   FileReleased: ({ name }) => `Released the blocked file ${name}`,
   BackupsPlanned: ({ keepDays, where }) =>
     where === null

@@ -832,7 +832,7 @@ the files of tickets, projects, quotes and accounts, downloads, and what goes al
 | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Nothing is in it | Nobody notices more than a moment                                                                                                                                                    |
 | Malware is in it | The message arrives and the file is **Blocked**. Whoever may change the settings gets a mail with the names of the files and of what was found, which also stand in the activity log |
-| It is too large  | The file is **Blocked** too. Nobody gets a mail, as nothing was found                                                                                                                |
+| It is too large  | The same, as nobody can have the file until you let it through or the scanner takes larger ones                                                                                      |
 | Nothing at all   | The file is there and waits. wsctl asks again every minute, and **Operations → Status → Health** says that the scanner does not answer                                               |
 
 Nobody can load a file that waits or is blocked, by the pages, by the API or with a mail: a mail goes out without it. A version of a

@@ -171,7 +171,7 @@ export const letters: LetterWords = {
     StaffServer: "{{event}}",
     StaffVisitorBlocked: "Tentativas demais de acesso como {{email}}",
     StaffEmergencySignIn: "Conta de emergência de {{actor}} usada",
-    StaffFilesHeld: "Malware encontrado em arquivos enviados",
+    StaffFilesHeld: "Arquivos enviados bloqueados pela verificação de vírus",
     StaffDomains: "Diferenças nos registradores",
     StaffKeyEnding: "A chave de API “{{description}}” expira em {{until}}",
     StaffInvitation: "Convite para a equipe da {{company}}",
@@ -338,7 +338,8 @@ export const letters: LetterWords = {
     domain_ended: "Assim que o registro liberar o domínio, qualquer pessoa poderá registrá-lo.",
     emergency:
       "Todos os outros entram com a conta corporativa. Se ninguém da equipe fez isso, bloqueie a conta e redefina suas formas de acesso.",
-    files_held: "Ninguém pode baixar estes arquivos. Se a verificação de vírus estiver enganada, você pode liberá-los.",
+    files_held:
+      "Ninguém pode baixar estes arquivos. Você pode liberá-los se a verificação de vírus estiver enganada ou se um arquivo for apenas grande demais para ela.",
     domain_expired:
       "Sites e endereços de e-mail deste domínio talvez não funcionem mais. Depois do último dia para a renovação, outras pessoas podem registrá-lo.",
     draft_waits: "A resposta aguarda no chamado como rascunho.",

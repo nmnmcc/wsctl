@@ -172,6 +172,6 @@ export const templates: Pick<Messages["mail"], "title"> = {
     StaffCampaignHalted: "スタッフ宛：キャンペーンの停止",
     StaffVisitorBlocked: "スタッフ宛：ログイン失敗の多発",
     StaffEmergencySignIn: "スタッフ宛：緊急用アカウントの使用",
-    StaffFilesHeld: "スタッフ宛：アップロードされたファイルのマルウェア",
+    StaffFilesHeld: "スタッフ宛：ウイルス検査でブロックされたファイル",
   },
 };

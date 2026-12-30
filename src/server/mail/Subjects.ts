@@ -2815,13 +2815,18 @@ const abouts = {
   }),
   StaffFilesHeld: Effect.fnUntraced(function* ({ files }) {
     const { href: link } = yield* Site.staffStoresPage;
-    const found = Array.dedupe(Array.flatMap(files, ({ what }) => (what === null ? [] : [what])));
     return {
-      facts: ({ format }) => ({
-        file: format.list(Array.map(files, Struct.get("name"))),
-        reason: format.list(found),
-        link,
-      }),
+      facts: ({ format, messages }) => {
+        const { TooLarge } = messages.vocabulary.fileScan;
+        const reasons = Array.flatMap(files, ({ scan }) =>
+          scan._tag === "TooLarge" ? [TooLarge] : Array.fromNullishOr(scan.what),
+        );
+        return {
+          file: format.list(Array.map(files, Struct.get("name"))),
+          reason: format.list(Array.dedupe(reasons)),
+          link,
+        };
+      },
     };
   }),
   StaffEmergencySignIn: Effect.fnUntraced(function* ({ adminId: id, at, device, ip }) {

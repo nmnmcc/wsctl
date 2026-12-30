@@ -879,10 +879,12 @@ export const activity: Messages["activity"] = (format, inWords) => ({
     `${plural(format.count(files), { one: `${format.number(files)} fichier déplacé`, many: `${format.number(files)} de fichiers déplacés`, other: `${format.number(files)} fichiers déplacés` })} : ${vocabulary.fileKind[fileKind]}`,
   SecretsResealed: ({ secrets }) =>
     `${plural(format.count(secrets), { one: `${format.number(secrets)} secret enregistré chiffré`, many: `${format.number(secrets)} de secrets enregistrés chiffrés`, other: `${format.number(secrets)} secrets enregistrés chiffrés` })} avec la nouvelle clé`,
-  FileHeld: ({ name, what }) =>
-    what === null
-      ? `Fichier ${name} bloqué par l’analyse antivirus`
-      : `Fichier ${name} bloqué par l’analyse antivirus : ${what}`,
+  FileHeld: ({ name, scan }) =>
+    scan._tag === "TooLarge"
+      ? `Fichier ${name} bloqué par l’analyse antivirus, car trop volumineux pour elle`
+      : scan.what === null
+        ? `Fichier ${name} bloqué par l’analyse antivirus`
+        : `Fichier ${name} bloqué par l’analyse antivirus : ${scan.what}`,
   FileReleased: ({ name }) => `Fichier bloqué ${name} autorisé`,
   BackupsPlanned: ({ keepDays, where }) =>
     where === null

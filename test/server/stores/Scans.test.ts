@@ -26,7 +26,8 @@ import * as Scans from "#server/stores/Scans";
 import * as Support from "#server/Support";
 import * as Templates from "#server/Templates";
 
-import { addDepartment, answerOf, stored, upload } from "../../support/desk.ts";
+import { addAdmin, addDepartment, answerOf, stored, upload } from "../../support/desk.ts";
+import * as Post from "../../support/mail.ts";
 import * as World from "../../support/world.ts";
 
 /** A scanner that takes files of so many letters, and knows by one word what is harmful. */
@@ -91,7 +92,7 @@ layer(World.layer, { buildPerTest: true })("What a scanner says of files", (test
         ["harmful.txt", "file_held"],
       ]);
       assert.strictEqual(yield* told, 1);
-      const held = { name: "harmful.txt", what: "Win.Test.Harmful-1" };
+      const held = { name: "harmful.txt", scan: { _tag: "Found", what: "Win.Test.Harmful-1" } } as const;
       assert.deepStrictEqual(yield* logged, [{ _tag: "FileHeld", ...held }]);
 
       const [closed, ...more] = (yield* listed()).entries;
@@ -100,7 +101,7 @@ layer(World.layer, { buildPerTest: true })("What a scanner says of files", (test
       assert.deepStrictEqual(Struct.omit(closed, ["id", "storedAs"]), {
         name: held.name,
         size: "harmful".length,
-        scan: { _tag: "Found", what: held.what },
+        scan: held.scan,
         kind: "attachments",
         place: { _tag: "Ticket", id },
       });
@@ -222,15 +223,16 @@ layer(World.layer, { buildPerTest: true })("What a scanner says of files", (test
       }),
   );
 
-  test.effect("holds what is too large for the scanner until it takes larger ones", () =>
+  test.effect("holds what is too large for the scanner until it takes larger ones, and tells staff of it", () =>
     Effect.gen(function* () {
       const { by, most } = yield* playing;
-      yield* by(ask(String.repeat(10)("long")));
+      const long = String.repeat(10)("long");
+      yield* by(ask(long));
       const [file] = (yield* listed()).entries;
       assert.isDefined(file);
       assert.deepStrictEqual(file.scan, { _tag: "TooLarge" });
-      // Nothing was found in it, so nobody is woken.
-      assert.strictEqual(yield* told, 0);
+      assert.strictEqual(yield* told, 1);
+      assert.deepStrictEqual(yield* logged, [{ _tag: "FileHeld", name: `${long}.txt`, scan: { _tag: "TooLarge" } }]);
       yield* Ref.set(most, 100);
       assert.deepStrictEqual(yield* by(Scans.again(file.storedAs)), { _tag: "Passed" });
       assert.isEmpty((yield* listed()).entries);
@@ -314,4 +316,18 @@ layer(World.layer, { buildPerTest: true })("What a scanner says of files", (test
     );
     assert.sameMembers(Array.map(Scans.scanned, getTableName), saying);
   });
+});
+
+layer(Post.layer, { buildPerTest: true })("The mail about files that nobody can load", (test) => {
+  test.effect("says why, of what is too large as well", () =>
+    Effect.gen(function* () {
+      const { by } = yield* playing;
+      yield* addAdmin("Ada", [], { notices: { security: "now" } });
+      yield* by(ask("harmful", String.repeat(10)("long")));
+      yield* World.work;
+      const { subject, text } = yield* Post.letterTo("ada@staff.example");
+      assert.strictEqual(subject, "Uploaded files blocked by the virus check");
+      assert.include(text, "Win.Test.Harmful-1 and Blocked: too large for the virus check");
+    }),
+  );
 });

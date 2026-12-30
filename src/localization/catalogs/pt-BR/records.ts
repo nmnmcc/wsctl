@@ -853,10 +853,12 @@ export const activity: Messages["activity"] = (format, inWords) => ({
     `${plural(format.count(files), { one: `${format.number(files)} arquivo movido`, many: `${format.number(files)} de arquivos movidos`, other: `${format.number(files)} arquivos movidos` })}: ${vocabulary.fileKind[fileKind]}`,
   SecretsResealed: ({ secrets }) =>
     `${plural(format.count(secrets), { one: `${format.number(secrets)} segredo guardado criptografado`, many: `${format.number(secrets)} de segredos guardados criptografados`, other: `${format.number(secrets)} segredos guardados criptografados` })} com a nova chave`,
-  FileHeld: ({ name, what }) =>
-    what === null
-      ? `Arquivo ${name} bloqueado pela verificação de vírus`
-      : `Arquivo ${name} bloqueado pela verificação de vírus: ${what}`,
+  FileHeld: ({ name, scan }) =>
+    scan._tag === "TooLarge"
+      ? `Arquivo ${name} bloqueado pela verificação de vírus por ser grande demais para ela`
+      : scan.what === null
+        ? `Arquivo ${name} bloqueado pela verificação de vírus`
+        : `Arquivo ${name} bloqueado pela verificação de vírus: ${scan.what}`,
   FileReleased: ({ name }) => `Arquivo bloqueado ${name} liberado`,
   BackupsPlanned: ({ keepDays, where }) =>
     where === null

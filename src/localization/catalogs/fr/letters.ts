@@ -171,7 +171,7 @@ export const letters: LetterWords = {
     StaffServer: "{{event}}",
     StaffVisitorBlocked: "Trop de connexions échouées avec {{email}}",
     StaffEmergencySignIn: "Compte de secours de {{actor}} utilisé",
-    StaffFilesHeld: "Logiciel malveillant trouvé dans des fichiers envoyés",
+    StaffFilesHeld: "Fichiers envoyés bloqués par l’analyse antivirus",
     StaffDomains: "Écarts avec les bureaux d’enregistrement",
     StaffKeyEnding: "La clé d’API « {{description}} » expire le {{until}}",
     StaffInvitation: "Invitation à rejoindre l’équipe de {{company}}",
@@ -340,7 +340,7 @@ export const letters: LetterWords = {
     emergency:
       "Tous les autres se connectent avec leur compte professionnel. Si personne de l’équipe n’en est à l’origine, bloquez le compte et changez ses moyens de connexion.",
     files_held:
-      "Personne ne peut télécharger ces fichiers. Si l’analyse antivirus se trompe, vous pouvez les autoriser.",
+      "Personne ne peut télécharger ces fichiers. Vous pouvez les autoriser si l’analyse antivirus se trompe ou si un fichier est seulement trop volumineux pour elle.",
     domain_expired:
       "Les sites et les adresses e-mail de ce domaine ne fonctionnent peut-être plus. Après le dernier jour de renouvellement, d’autres peuvent l’enregistrer.",
     draft_waits: "La réponse attend dans la demande sous forme de brouillon.",
