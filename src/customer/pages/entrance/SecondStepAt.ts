@@ -39,6 +39,7 @@ export const SecondStepAt = Html.component({
               realm: "customer",
               service: params.service,
               isConfirming: search.do === "confirm",
+              state: search.state,
               again: person === null ? CustomerRoute.SignIn.href() : CustomerRoute.Security.href(),
               email: person?.email ?? "",
               company: site.companyName,

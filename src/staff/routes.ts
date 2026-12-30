@@ -295,8 +295,11 @@ export const StaffRoute = Route.union({
   /** Where a service sends back whoever shows a second step on its pages. What it says stands in the address as well. */
   SecondStepAt: Route.make("/admin/login/step/:service", {
     params: { service: ModuleName },
-    /** Whether they go there to show again that it is them. */
-    search: { do: Schema.optionalKey(Schema.Literal("confirm")) },
+    search: {
+      state: text,
+      /** Whether they go there to show again that it is them. */
+      do: Schema.optionalKey(Schema.Literal("confirm")),
+    },
   }),
   /** For whoever cannot sign in: a colleague lets them in, or they choose another password. */
   Recover: Route.make("/admin/password", {

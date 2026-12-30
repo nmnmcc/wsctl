@@ -114,7 +114,6 @@
     "uqr": "catalog:"
   },
   "devDependencies": {
-    "@axe-core/playwright": "catalog:",
     "@effect/docgen": "catalog:",
     "@effect/platform-browser": "catalog:",
     "@effect/tsgo": "catalog:",
@@ -131,6 +130,7 @@
     "@types/pdfkit": "catalog:",
     "@types/punycode": "catalog:",
     "@types/ssh2": "catalog:",
+    "axe-core": "catalog:",
     "drizzle-kit": "catalog:",
     "oxfmt": "catalog:",
     "oxlint": "catalog:",

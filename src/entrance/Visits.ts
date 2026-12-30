@@ -8,10 +8,10 @@ import { Button, LinkButton } from "#components/Button";
 import { Failure } from "#components/Failure";
 import { Leave } from "#components/Leave";
 import { shared, SharedClient } from "#components/SharedClient";
+import { Notice } from "#components/Show";
 import { failed, idle, Outcome, pending, Submission } from "#components/Submission";
 import { Words } from "#components/Words";
 import { Realm } from "#domain/Access";
-import { Refused } from "#domain/Errors";
 import { ModuleName } from "#domain/Modules";
 import { RecoveryCodes } from "#domain/Password";
 import { StepReturn } from "#domain/SecondSteps";
@@ -109,13 +109,12 @@ class Arrive extends Command.Service<Arrive>()("entrance/ArriveFromService", {
     Effect.gen(function* () {
       const { secondSteps } = yield* SharedClient;
       return ({ realm }) =>
-        Effect.suspend(() => {
-          const said = new URLSearchParams(window.location.search);
-          // Without it nobody has come from a service, so there is nothing to ask about.
-          return said.has("state")
-            ? secondSteps.arrive({ params: { realm }, payload: Record.fromEntries(said) })
-            : Effect.fail(new Refused({ rule: "sign_in_expired" }));
-        }).pipe(HttpApiClientError.wrap);
+        Effect.suspend(() =>
+          secondSteps.arrive({
+            params: { realm },
+            payload: Record.fromEntries(new URLSearchParams(window.location.search)),
+          }),
+        ).pipe(HttpApiClientError.wrap);
     }),
   );
 }
@@ -134,6 +133,8 @@ export const BackFromService = Html.component({
     realm: Realm,
     service: ModuleName,
     isConfirming: Schema.Boolean,
+    /** Which visit they come back from, as the service says. */
+    state: Schema.optional(Schema.String),
     /** Where whoever did not get in begins again. */
     again: Schema.String,
     /** Whose recovery codes they are that come with the first second step, and where. */
@@ -155,14 +156,19 @@ export const BackFromService = Html.component({
 })
   .make({
     init: ($) => {
-      const { again, isConfirming, realm, service } = $.props;
-      const begin = $.set({ progress: pending, isConfirmed: false, next: null, codes: [] });
-      return isConfirming
-        ? begin.run(
-            SetOutToConfirm.make({ params: { realm, service }, payload: { next: again } }).pipe(
-              Command.match({ onSuccess: ({ url }) => Message.Away({ url }), onFailure }),
-            ),
-          )
+      const { again, isConfirming, realm, service, state } = $.props;
+      const nothing = { progress: idle, isConfirmed: false, next: null, codes: [] };
+      const begin = $.set({ ...nothing, progress: pending });
+      if (isConfirming) {
+        return begin.run(
+          SetOutToConfirm.make({ params: { realm, service }, payload: { next: again } }).pipe(
+            Command.match({ onSuccess: ({ url }) => Message.Away({ url }), onFailure }),
+          ),
+        );
+      }
+      // Whoever opens the page by themselves comes from no visit, so there is nothing to ask about.
+      return state === undefined
+        ? nothing
         : begin.run(
             Arrive.make({ realm }).pipe(
               Command.match({ onSuccess: (answer) => Message.Answered({ answer }), onFailure }),
@@ -186,7 +192,7 @@ export const BackFromService = Html.component({
       }),
     view: (h, { codes, isConfirmed, next, progress }) => {
       const { words } = h.reads;
-      const { common, entrance } = words.messages;
+      const { common, entrance, rule } = words.messages;
       const { again, company, email } = h.props;
       if (isConfirmed) return h.p.attr("role", "status").children(entrance.elsewhere.confirmed);
       if (next !== null) {
@@ -198,11 +204,13 @@ export const BackFromService = Html.component({
           }),
         );
       }
-      return progress._tag === "Failed"
-        ? h.div
-            .class("stack")
-            .children(Outcome(h, words, progress), LinkButton(h, { label: common.back, look: "main", href: again }))
-        : h.p.attr("role", "status").children(entrance.second.returning);
+      if (progress._tag === "Pending") return h.p.attr("role", "status").children(entrance.second.returning);
+      return h.div
+        .class("stack")
+        .children(
+          progress._tag === "Failed" ? Outcome(h, words, progress) : Notice(h, "bad", rule.sign_in_expired),
+          LinkButton(h, { label: common.back, look: "main", href: again }),
+        );
     },
   })
   .pipe(Component.provide([Arrive.layer, SetOutToConfirm.layer]));

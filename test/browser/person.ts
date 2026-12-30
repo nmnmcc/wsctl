@@ -1,6 +1,6 @@
 /** Someone with a browser, who notices what is wrong with a page. */
-import { AxeBuilder } from "@axe-core/playwright";
 import { assert } from "@effect/vitest";
+import axe, { type RuleObject } from "axe-core";
 import { Array, Cause, Effect, MutableRef, pipe, Record, Schedule, Schema, String, Struct } from "effect";
 import {
   type Browser,
@@ -19,6 +19,13 @@ import type { Realm } from "#domain/Access";
 
 import { proofFor } from "../support/proof.ts";
 import { requestsOf, telling } from "./diary.ts";
+
+declare global {
+  interface Window {
+    /** Once its source has run in the page. */
+    readonly axe: typeof axe;
+  }
+}
 
 /** Something that a browser is asked. One that never answers is named with its place, while the test still has time for it. */
 export const asked = <A>(ask: () => Promise<A>) => {
@@ -91,13 +98,13 @@ const staying = (page: Page, requests: ReturnType<typeof requestsOf>): Page => {
  * A page of somebody, which closes once nobody looks at it any more. Nobody waits for that: a browser that is asked to
  * close a page in the moment in which it shows another document may never answer, and then the page goes with its visitor.
  */
-export const opened = Effect.fnUntraced(function* (context: BrowserContext) {
+export const opened = Effect.fnUntraced(function* (context: BrowserContext, { isForMany = false } = {}) {
   const page = yield* Effect.acquireRelease(
     asked(() => context.newPage()),
     (own) => Effect.sync(() => void own.close()),
   );
   const requests = requestsOf(page);
-  yield* telling(page, requests);
+  yield* telling(page, requests, isForMany);
   return staying(page, requests);
 });
 
@@ -208,9 +215,11 @@ export const isInSight = (page: Page, part: Locator) =>
 const isFocusable = String.includes('tabindex="0"');
 
 /** Notes in the page when it last changed. */
-const watchChanges = `window.wsctlChanged = performance.now();
-new MutationObserver(() => { window.wsctlChanged = performance.now(); })
-  .observe(document, { subtree: true, childList: true, attributes: true, characterData: true });`;
+const watchChanges = `if (window.wsctlChanged === undefined) {
+  new MutationObserver(() => { window.wsctlChanged = performance.now(); })
+    .observe(document, { subtree: true, childList: true, attributes: true, characterData: true });
+}
+window.wsctlChanged = performance.now();`;
 
 /**
  * When the page last changed, if it has stayed as it is for a while and nothing moves in time but what moves for ever,
@@ -1136,6 +1145,23 @@ const ofPrograms = {
   region: { enabled: false },
 };
 
+/**
+ * What Axe finds in a page. It goes into the page itself: the package that brings it to Playwright opens another page each
+ * time, only to write its report there, which took as long as all that Axe does here.
+ */
+const inaccessible = (page: Page, rules: RuleObject) =>
+  page.evaluate(axe.source).then(() =>
+    page.evaluate(
+      (own) =>
+        // What a frame shows is looked at as a page of its own, or is a mail, in which no script runs.
+        window.axe.run(document, { iframes: false, resultTypes: ["violations"], rules: own }).then(({ violations }) =>
+          // oxlint-disable-next-line effecttsgo/prefer-effect-array -- This runs in the page, which does not have it.
+          violations.flatMap(({ help, id, nodes }) => nodes.map(({ html }) => ({ help, id, html }))),
+        ),
+      rules,
+    ),
+  );
+
 /** A page that makes something and has a field to write in, but not the cursor there: whoever writes at once sets off keys. */
 export const unbegun = (page: Page) =>
   Effect.map(
@@ -1183,12 +1209,8 @@ const nameless = (page: Page) =>
  * does not fit on a small screen. It stays narrow.
  */
 export const obstacles = Effect.fn("obstacles")(function* (page: Page, kind: "mail" | "page" = "page") {
-  // What a frame shows is looked at as a page of its own, or is a mail, in which no script runs.
-  const rules = kind === "mail" ? ofPrograms : {};
   // Axe names a field only by what can be seen of its label, and a dialog that is still opening shows nothing yet.
-  const { violations } = yield* inStillness(page, () =>
-    new AxeBuilder({ page }).options({ iframes: false, rules }).analyze(),
-  );
+  const violations = yield* inStillness(page, () => inaccessible(page, kind === "mail" ? ofPrograms : {}));
   const coveredWhenWide = yield* covered(page);
   const astray = yield* adrift(page);
   // The tables of a mail only place its parts.
@@ -1198,12 +1220,10 @@ export const obstacles = Effect.fn("obstacles")(function* (page: Page, kind: "ma
   const unnamed = yield* headless(page);
   const together = yield* runTogether(page);
   return [
-    ...Array.flatMap(violations, ({ help, id, nodes }) =>
-      pipe(
-        nodes,
-        Array.filter(({ html }) => !(id === "scrollable-region-focusable" && isFocusable(html))),
-        Array.map(({ html }) => `${help}: ${String.takeLeft(200)(html)}`),
-      ),
+    ...pipe(
+      violations,
+      Array.filter(({ html, id }) => !(id === "scrollable-region-focusable" && isFocusable(html))),
+      Array.map(({ help, html }) => `${help}: ${String.takeLeft(200)(html)}`),
     ),
     ...Array.map(Array.union(coveredWhenWide, yield* covered(page)), (html) => `lies below something else: ${html}`),
     ...astray,
