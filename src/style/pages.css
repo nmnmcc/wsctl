@@ -1185,6 +1185,10 @@ fieldset:has([value="sharp"]) > .radios {
 .week {
   container-type: inline-size;
 }
+/* The time zone of the days is as wide as they are, as the names of some are long. */
+.field:has(+ .week) {
+  grid-column: 1 / -1;
+}
 .week-day {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto 6.5rem;

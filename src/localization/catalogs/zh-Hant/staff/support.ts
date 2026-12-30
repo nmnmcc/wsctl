@@ -382,7 +382,7 @@ export const support: StaffTexts["support"] = {
     until: (day) => `${day}，結束`,
     rests: "休息",
     zone: "時區",
-    companyZone: (zone) => `公司時區：${zone}`,
+    companyZone: (zone) => `公司：${zone}`,
     restDays: "休息日",
     addRestDay: "新增休息日",
     day: "日期",

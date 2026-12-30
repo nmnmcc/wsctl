@@ -424,7 +424,7 @@ export const support = {
     until: (day: string): string => `${day}, until`,
     rests: "Closed",
     zone: "Time zone",
-    companyZone: (zone: string): string => `Company time zone: ${zone}`,
+    companyZone: (zone: string): string => `Company: ${zone}`,
     restDays: "Holidays",
     addRestDay: "New holiday",
     day: "Day",
