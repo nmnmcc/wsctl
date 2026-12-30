@@ -112,6 +112,12 @@ export const registry: RegistryWords = {
     missing: "Fehlt",
     silent: "Keine Antwort",
     result: "Ergebnis",
+    copyMissing: "Fehlende Einträge kopieren",
+    copyCount: (count) =>
+      plural(count, {
+        one: `${count.text} fehlenden Eintrag kopieren`,
+        other: `${count.text} fehlende Einträge kopieren`,
+      }),
   },
   ownServers: {
     missing: "Ohne Wirkung: Die Domain nutzt andere Nameserver",

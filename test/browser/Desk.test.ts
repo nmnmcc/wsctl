@@ -216,10 +216,21 @@ layer(services, {
 
   it.effect("count an answer as given above the list of tickets, for as long as it waits to be sent", () =>
     Effect.gen(function* () {
-      const page = yield* opened(yield* Office);
+      const office = yield* Office;
+      const subject = "Counted at once";
+      yield* writeTicket(office, subject, "cleo@example.com");
+      const page = yield* opened(office);
       yield* asked(() => page.setViewportSize(wide));
       const problems = listenTo(page);
-      yield* asked(() => page.goto(at("/admin/tickets"), { waitUntil: "networkidle" }));
+      const { id } = yield* firstOf(office, "tickets?search=Counted");
+      // It waits for staff, though they have written it themselves.
+      yield* asked(() =>
+        office.request.patch(at(`/api/staff/tickets/${id}`), {
+          headers: { "sec-fetch-site": "same-origin" },
+          data: { status: "open" },
+        }),
+      );
+      yield* asked(() => page.goto(at(`/admin/tickets?open=${id}`), { waitUntil: "networkidle" }));
       const view = (name: string) =>
         Effect.map(
           asked(() => page.locator("main nav").getByRole("link", { name }).locator(".views-count").textContent()),

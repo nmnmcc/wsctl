@@ -547,6 +547,10 @@ export const activity: Messages["activity"] = (format, inWords) => ({
       changed: `Modification d’enregistrements DNS du domaine ${format.host(domain)} : ${what}`,
     }[way];
   },
+  RecordsCopied: ({ added, domain }) => {
+    const what = listed(format, outlineOf({ added, removed: [] }).named);
+    return `Copie d’enregistrements DNS du domaine ${format.host(domain)} vers son hébergement : ${what}`;
+  },
   AutoRenewChanged: ({ domain, on }) =>
     `${on ? "Activation" : "Désactivation"} du renouvellement automatique du domaine ${format.host(domain)}`,
   DomainExtraOrdered: ({ domain, extra }) =>

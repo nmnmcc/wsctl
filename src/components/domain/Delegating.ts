@@ -4,17 +4,19 @@ import { AsyncResult } from "effect/reactivity";
 import { Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
-import { Delegation } from "#domain/Domains";
+import { Delegation, DelegationInput } from "#domain/Domains";
 import { DomainId } from "#domain/Ids";
 import { HostName } from "#domain/Text";
+import type { Compared } from "#domain/Zone";
 
+import { Button } from "../Button.ts";
 import { Effects } from "../Effects.ts";
 import * as Fields from "../Fields.ts";
 import * as Form from "../Form.ts";
 import { Arriving } from "../Loaded.ts";
 import { asked, told } from "../RegistrarClient.ts";
 import { Words } from "../Words.ts";
-import { Comparison } from "./Comparison.ts";
+import { Compare, Comparing, Comparison } from "./Comparison.ts";
 
 class GetRecords extends UiHttpApi.QueryService<GetRecords>()("registrar/GetDelegatedRecords", {
   ...asked,
@@ -33,10 +35,7 @@ const Filled = Schema.Array(Schema.String).pipe(
   }),
 );
 const delegationOf = Schema.decodeUnknownOption(Filled);
-const ServersInput = Schema.Struct({
-  /** Nothing stands for those of the registrar. */
-  nameservers: Schema.NullOr(Filled),
-});
+const ServersInput = Schema.Struct({ ...DelegationInput.fields, nameservers: Schema.NullOr(Filled) });
 type Entered = typeof ServersInput.Encoded;
 
 const ServersForm = Form.about("ServersForm", DomainId, {
@@ -93,7 +92,7 @@ export const Delegating = Html.component({
       // Whose name servers they are is known only then, and nobody chooses before it changes under their hand.
       if (keepsRecords && AsyncResult.isInitial(h.queries.zone)) return Arriving(h, words);
       const current = Array.map(nameservers, format.host);
-      const initial: Entered = { nameservers: current };
+      const initial: Entered = { nameservers: current, copiesMissing: true };
       /** What the registrar answers for the domain now, if it does, and would not once that is led elsewhere. */
       const served = Option.filter(AsyncResult.value(h.queries.zone), ({ isServed }) => isServed);
       const lost = Option.match(served, {
@@ -117,6 +116,18 @@ export const Delegating = Html.component({
           const names = cell.value ?? [];
           const provider = providerOf(parts.whole.value);
           const wanted = delegationOf(names);
+          /** The box for what can be copied, as far as anybody knows that. Without any of it there is none. */
+          const copying = (lines: ReadonlyArray<Compared> | null) => {
+            const { comparison } = messages.registry;
+            const isKnown = lines !== null && !Array.some(lines, ({ canBeCopied }) => canBeCopied === null);
+            const count = Array.countBy(lines ?? [], ({ canBeCopied }) => canBeCopied === true);
+            return (
+              (!isKnown || count > 0) &&
+              fields.checkbox(fields.cell("copiesMissing"), {
+                label: isKnown ? comparison.copyCount(format.count(count)) : comparison.copyMissing,
+              })
+            );
+          };
           return fields.beside(
             h.div.class("form").children(
               fields.radios(
@@ -167,20 +178,37 @@ export const Delegating = Html.component({
                 ),
               fields.finish(messages.common.save, back),
             ),
-            h.aside
-              .class("stack stack-l")
-              .children(
-                provider !== "registrar" &&
-                  lost > 0 &&
-                  Effects(h, words, [{ icon: "close", name: own.recordsEnd, end: format.number(lost) }]),
-                keepsRecords &&
-                  provider !== "registrar" &&
-                  Option.isSome(wanted) &&
-                  Comparison(h, { props: { id, nameservers: wanted.value } }),
-              ),
+            Comparing(h, {
+              props: {
+                id,
+                nameservers: keepsRecords && provider !== "registrar" ? Option.getOrNull(wanted) : null,
+                isAtOnce: provider === "host" && !Equal.equals(usual, current),
+              },
+              view: ({ check, lines }) =>
+                h.aside
+                  .class("stack stack-l")
+                  .children(
+                    provider !== "registrar" &&
+                      lost > 0 &&
+                      Effects(h, words, [{ icon: "close", name: own.recordsEnd, end: format.number(lost) }]),
+                    provider === "host" &&
+                      lines !== null &&
+                      !AsyncResult.isInitial(lines) &&
+                      copying(Option.getOrNull(AsyncResult.value(lines))),
+                    keepsRecords &&
+                      provider !== "registrar" &&
+                      Option.isSome(wanted) &&
+                      Comparison(
+                        h,
+                        words,
+                        check(Button(h, { label: messages.registry.comparison.check, look: "text" })),
+                        lines,
+                      ),
+                  ),
+            }),
           );
         },
       });
     },
   })
-  .pipe(Component.provide([GetRecords.layer, SetNameservers.layer]));
+  .pipe(Component.provide([Compare.layer, GetRecords.layer, SetNameservers.layer]));

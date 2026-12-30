@@ -213,6 +213,7 @@ export const hooks: StaffTexts["hooks"] = {
     ChangeWithdrawn: "プラン変更の取下げ",
     DomainActed: "レジストラでのドメインの操作",
     ZoneChanged: "ドメインの DNS レコードの変更",
+    RecordsCopied: "ドメインの DNS レコードのレンタルサーバーへのコピー",
     DomainEdited: "スタッフによるドメインの編集",
     TransferPrepared: "ドメインの認証コードの追加",
     DomainEntered: "ドメインの手動登録",

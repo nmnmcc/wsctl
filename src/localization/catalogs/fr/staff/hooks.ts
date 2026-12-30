@@ -228,6 +228,7 @@ export const hooks: StaffTexts["hooks"] = {
     ChangeWithdrawn: "Changement de formule annulé",
     DomainActed: "Domaine modifié chez son bureau d’enregistrement",
     ZoneChanged: "Enregistrements DNS d’un domaine modifiés",
+    RecordsCopied: "Enregistrements DNS d’un domaine copiés vers son hébergement",
     DomainEdited: "Domaine modifié par l’équipe",
     TransferPrepared: "Code de transfert d’un domaine ajouté",
     DomainEntered: "Domaine saisi à la main",

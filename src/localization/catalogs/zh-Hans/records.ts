@@ -460,6 +460,10 @@ export const activity: Messages["activity"] = (format, inWords) => ({
       changed: `修改域名 ${format.host(domain)} 的 DNS 记录：${what}`,
     }[way];
   },
+  RecordsCopied: ({ added, domain }) => {
+    const what = listed(format, outlineOf({ added, removed: [] }).named);
+    return `将域名 ${format.host(domain)} 的 DNS 记录复制到虚拟主机：${what}`;
+  },
   AutoRenewChanged: ({ domain, on }) => `${on ? "开启" : "关闭"}域名 ${format.host(domain)} 的自动续费`,
   DomainExtraOrdered: ({ domain, extra }) => `为域名 ${format.host(domain)} 订购“${vocabulary.domainExtra[extra]}”`,
   DomainExtraEnded: ({ domain, endsOn, extra }) =>

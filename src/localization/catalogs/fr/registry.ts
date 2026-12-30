@@ -117,6 +117,13 @@ export const registry: RegistryWords = {
     missing: "Manquant",
     silent: "Pas de réponse",
     result: "Résultat",
+    copyMissing: "Copier les enregistrements manquants",
+    copyCount: (count) =>
+      plural(count, {
+        one: `Copier ${count.text} enregistrement manquant`,
+        many: `Copier ${count.text} d’enregistrements manquants`,
+        other: `Copier ${count.text} enregistrements manquants`,
+      }),
   },
   ownServers: {
     missing: "Sans effet : le domaine utilise d’autres serveurs de noms",

@@ -433,6 +433,10 @@ export const activity: Messages["activity"] = (format, inWords) => ({
       changed: `Changed DNS records of ${format.host(domain)}: ${what}`,
     }[way];
   },
+  RecordsCopied: ({ added, domain }) => {
+    const what = listed(format, outlineOf({ added, removed: [] }).named);
+    return `Copied DNS records of ${format.host(domain)} to its hosting: ${what}`;
+  },
   AutoRenewChanged: ({ domain, on }) =>
     on ? `Turned on auto-renewal of ${format.host(domain)}` : `Turned off auto-renewal of ${format.host(domain)}`,
   DomainExtraOrdered: ({ domain, extra }) => `Ordered ${vocabulary.domainExtra[extra]} for ${format.host(domain)}`,

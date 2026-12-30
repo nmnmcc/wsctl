@@ -314,6 +314,10 @@ const panel = Effect.map(
         setUnmatched: () => Effect.void,
       },
     };
+    // Neither are the records that it is given for a domain.
+    const naming: Pick<Panel.Panel, "zone"> = {
+      zone: { takes: ({ _tag }) => _tag !== "Redirect" && _tag !== "Frame", add: () => Effect.void },
+    };
     // One is made each night, and thirty of them are kept. What is in them is nothing that a demo could hand out.
     const keeping: Pick<Panel.Panel, "backups"> = {
       backups: {
@@ -354,6 +358,7 @@ const panel = Effect.map(
           ...(Array.contains(choosing, name) ? newPasswords(played) : played),
           ...(name === "cpanel" && {
             ...mailing,
+            ...naming,
             ...keeping,
             space: (account: Panel.Held) => Effect.succeed(spaceIn(account)),
           }),

@@ -1229,6 +1229,11 @@ Customers and staff can take the records elsewhere, or bring them from there:
   those that are there, and kinds that wsctl does not know. It deletes nothing.
 - Before a domain gets other name servers, **Check** asks these for each of its records and says which are missing there or
   different. Only name servers on the internet are asked, and up to 20 times an hour for one domain.
+- If the domain goes to your hosting, those are asked at once. Where its website has an account at cPanel & WHM, HestiaCP, Plesk or
+  Virtualmin, **Copy missing records** puts what is missing there before the domain follows, and the log names the records. If that
+  does not succeed, the domain stays where it is. What the hosting answers differently is left to it, and so is an alias (CNAME)
+  where it has an address, or the reverse. Texts with quotes cannot be copied to HestiaCP and Virtualmin, nor SRV and CAA records to
+  Plesk. cPanel lets an account do so only if its package has the features of the zone editor.
 
 For customers, the page of the records has more:
 

@@ -117,6 +117,13 @@ export const registry: RegistryWords = {
     missing: "Ausente",
     silent: "Sem resposta",
     result: "Resultado",
+    copyMissing: "Copiar registros ausentes",
+    copyCount: (count) =>
+      plural(count, {
+        one: `Copiar ${count.text} registro ausente`,
+        many: `Copiar ${count.text} de registros ausentes`,
+        other: `Copiar ${count.text} registros ausentes`,
+      }),
   },
   ownServers: {
     missing: "Sem efeito: o domínio usa outros servidores de nomes",

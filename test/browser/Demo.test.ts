@@ -499,7 +499,7 @@ layer(host, { timeout: "3 minutes", excludeTestServices: true })("The demo", (it
       assert.isFalse(yield* asked(() => provider("Another provider").isChecked()));
       yield* asked(() => main.locator("label", { hasText: "Aoi Hosting" }).click());
       yield* asked(() => main.getByText("Records at the registrar no longer used").waitFor());
-      yield* asked(() => main.getByRole("button", { name: "Check" }).click());
+      // Those of the hosting are asked at once.
       yield* asked(() => main.getByRole("row", { name: /^MX @/u }).getByText("Different").waitFor());
       yield* asked(() =>
         main
@@ -515,6 +515,23 @@ layer(host, { timeout: "3 minutes", excludeTestServices: true })("The demo", (it
       yield* asked(() => inFront.getByRole("button", { name: "Add 1 record" }).click());
       yield* asked(() => inFront.waitFor({ state: "detached" }));
       yield* asked(() => main.getByText("203.0.113.12").first().waitFor());
+      assert.deepStrictEqual([...problems, ...(yield* obstacles(page))], []);
+
+      // What the hosting does not have yet is copied there before the domain follows.
+      yield* asked(() => link("Overview").click());
+      yield* asked(() => office.getByRole("alertdialog").getByRole("button", { name: "Discard" }).click());
+      yield* asked(() => link("Name servers").click());
+      yield* asked(() => main.locator("label", { hasText: "Aoi Hosting" }).click());
+      yield* asked(() => main.getByRole("checkbox", { name: "Copy 1 missing record", checked: true }).waitFor());
+      yield* asked(() => main.getByRole("button", { name: "Save" }).click());
+      yield* asked(() => office.getByText("Name servers saved").first().waitFor());
+      yield* asked(() => link("Overview").click());
+      yield* asked(() =>
+        main
+          .getByText(/^Copied DNS records of toechter.de to its hosting: TXT/u)
+          .first()
+          .waitFor(),
+      );
       assert.deepStrictEqual([...problems, ...(yield* obstacles(page))], []);
     }).pipe(Effect.scoped),
   );

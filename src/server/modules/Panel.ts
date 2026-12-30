@@ -30,6 +30,7 @@ import type { SiteRedirect } from "#domain/SiteRedirects";
 import type { SpaceUse } from "#domain/Space";
 import type { SshKey } from "#domain/SshKey";
 import type { CountryCode, Email, HostName } from "#domain/Text";
+import type { ZoneRecord } from "#domain/Zone";
 
 import type { Module } from "../plugins/Module.ts";
 import type { ModuleError } from "./ModuleError.ts";
@@ -181,6 +182,14 @@ export interface PanelRedirects {
   readonly canBeAlone: boolean;
   readonly add: (account: Mailed, redirect: SiteRedirect) => Effect.Effect<void, ModuleError>;
   readonly remove: (account: Mailed, redirect: SiteRedirect) => Effect.Effect<void, ModuleError>;
+}
+
+/** What the name servers of a panel answer for the domain of an account, as far as records can be put beside it. */
+export interface PanelZone {
+  /** Whether the panel can keep a record just as it is, for as long as it says to be remembered or not. */
+  readonly takes: (record: ZoneRecord) => boolean;
+  /** Puts records there. The panel has none of the same name and kind yet, and leaves all others as they are. */
+  readonly add: (account: Mailed, records: ReadonlyArray<ZoneRecord>) => Effect.Effect<void, ModuleError>;
 }
 
 /** How a panel brings back what is in a backup. */
@@ -355,6 +364,8 @@ export interface Panel {
   readonly mail?: PanelMail;
   /** Where the addresses of the website of an account lead on to. */
   readonly redirects?: PanelRedirects;
+  /** The records of the domain of the account, if the panel answers for them. */
+  readonly zone?: PanelZone;
   /** The backups of the account, if it can go back to one here or get one. */
   readonly backups?: PanelBackups;
   /** The SSH keys of the account. */

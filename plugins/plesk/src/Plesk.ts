@@ -14,6 +14,7 @@ import { HttpClientRequest } from "effect/http";
 
 import { mailOf } from "./Mail.ts";
 import { textsAt, within } from "./Reading.ts";
+import { zoneOf } from "./Zone.ts";
 
 /** A reseller is made without a website, so a product cannot say its address. */
 const unaddressedReseller = Schema.makeFilter(
@@ -670,6 +671,7 @@ export const plesk = Panel.make({
 
       return {
         mail: mailOf({ one, read }, siteOf),
+        zone: zoneOf({ one }, siteOf),
         space,
         usage,
         // The customer may be there without the subscription.

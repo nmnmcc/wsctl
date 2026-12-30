@@ -474,7 +474,7 @@ export const support: StaffTexts["support"] = {
     until: (day) => `${day}, à`,
     rests: "Fermé",
     zone: "Fuseau horaire",
-    companyZone: (zone) => `Fuseau horaire de l’entreprise : ${zone}`,
+    companyZone: (zone) => `Fuseau horaire de l’entreprise : ${zone}`,
     restDays: "Jours de repos",
     addRestDay: "Nouveau jour de repos",
     day: "Jour",

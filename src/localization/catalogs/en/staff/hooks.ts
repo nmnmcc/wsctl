@@ -220,6 +220,7 @@ export const hooks = {
     ChangeWithdrawn: "Plan change withdrawn",
     DomainActed: "Domain changed at its registrar",
     ZoneChanged: "DNS records of a domain changed",
+    RecordsCopied: "DNS records of a domain copied to its hosting",
     DomainEdited: "Domain edited by staff",
     TransferPrepared: "Transfer code of a domain added",
     DomainEntered: "Domain added manually",

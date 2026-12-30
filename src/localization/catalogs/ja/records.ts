@@ -474,6 +474,10 @@ export const activity: Messages["activity"] = (format, inWords) => ({
       changed: `ドメイン ${format.host(domain)} の DNS レコードを変更：${what}`,
     }[way];
   },
+  RecordsCopied: ({ added, domain }) => {
+    const what = listed(format, outlineOf({ added, removed: [] }).named);
+    return `ドメイン ${format.host(domain)} の DNS レコードをレンタルサーバーにコピー：${what}`;
+  },
   AutoRenewChanged: ({ domain, on }) => `ドメイン ${format.host(domain)} の自動更新を${on ? "有効化" : "無効化"}`,
   DomainExtraOrdered: ({ domain, extra }) =>
     `ドメイン ${format.host(domain)} に「${vocabulary.domainExtra[extra]}」を注文`,

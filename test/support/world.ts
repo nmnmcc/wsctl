@@ -100,6 +100,7 @@ import { type Policy, taxesOf, type Totals } from "#domain/Tax";
 import { CountryCode, CurrencyCode, Email, Extension, HostName, Slug } from "#domain/Text";
 import type { Translated } from "#domain/Translated";
 import type { ContactPermission, ExchangeBy } from "#domain/Vocabulary";
+import { shortly } from "#domain/Zone";
 import type { Plugin } from "#plugin/Plugin";
 import * as Accounts from "#server/Accounts";
 import { Actor, inPerson, system } from "#server/Actor";
@@ -563,6 +564,11 @@ const played = (outside: Outer, plan: string): Panel.Panel => ({
         called(outside, `redirect ${domain}${redirect.path} removed`),
         Ref.update(outside.redirects, (all) => Array.filter(all, (one) => !Equal.equals(one, redirect))),
       ),
+  },
+  zone: {
+    takes: ({ _tag }) => _tag !== "CAA",
+    add: ({ domain }, records) =>
+      called(outside, `records ${domain}: ${Array.join(Array.map(records, shortly), ", ")}`),
   },
   mail: {
     mailboxes: (account) => Effect.map(mailAt(outside, account), ({ mailboxes }) => mailboxes),

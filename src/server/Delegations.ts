@@ -1,16 +1,23 @@
 /** What other name servers would answer for a domain, so that nothing is missing when it is led to them. */
-import { Array, Effect, Match, Option, Schema } from "effect";
+import { Array, Effect, Equal, HashSet, Match, Option, Predicate, Schema } from "effect";
 import type * as Dns from "effect/net/Dns";
 import * as NetAddress from "effect/net/NetAddress";
 
-import type { Delegation } from "#domain/Domains";
+import type { Delegation, DelegationInput } from "#domain/Domains";
 import type { HostName } from "#domain/Text";
+import { isRunningService } from "#domain/Vocabulary";
 import { type Compared, ZoneRecord } from "#domain/Zone";
 import * as ZoneFile from "#domain/ZoneFile";
 
+import * as Domains from "./Domains.ts";
 import * as Limits from "./Limits.ts";
 import * as Management from "./Management.ts";
+import { logged } from "./Modules.ts";
 import { NameServers, withoutDot } from "./modules/NameServers.ts";
+import type { PanelZone } from "./modules/Panel.ts";
+import { auditAccount, inquiry, operation, withAccount } from "./Operation.ts";
+import * as OwnNameservers from "./OwnNameservers.ts";
+import { about, type Errand, heldOf, running } from "./Provisioning.ts";
 import { domainAt, type Subject } from "./Registrars.ts";
 
 /** Each comparison asks for up to as many records as a domain can have. */
@@ -40,14 +47,15 @@ const saidBy = Match.type<Dns.DnsRecord>().pipe(
   Match.orElse(() => null),
 );
 
+const nameOf = (domain: HostName, { host }: Pick<ZoneRecord, "host">) => (host === "@" ? domain : `${host}.${domain}`);
+
 /** What name servers say of the name and the kind of a record. Nothing if they do not answer. */
 const answersFor = (
   dns: Dns.Dns["Service"],
   delegatesOf: (name: string) => Effect.Effect<Option.Option<ReadonlyArray<string>>>,
-  domain: HostName,
+  name: string,
   { _tag, host, ttl }: ZoneRecord & typeof Askable.Type,
 ): Effect.Effect<ReadonlyArray<ZoneRecord> | null> => {
-  const name = host === "@" ? domain : `${host}.${domain}`;
   const among = Array.flatMap((said: object | null) =>
     Option.toArray(Schema.decodeUnknownOption(ZoneRecord)({ ...said, host, ttl })),
   );
@@ -68,8 +76,65 @@ const answersFor = (
   return Effect.map(said, Option.getOrNull);
 };
 
+/**
+ * The records that the hosting of a domain here answers for it, if these name servers are those of that and the panel lets
+ * others be put there.
+ */
+const zoneAt = Effect.fnUntraced(function* (subject: Subject, nameservers: Delegation, errand: Errand) {
+  const { customerId } = subject;
+  const domain = yield* domainAt(subject);
+  const [own, hostings] = yield* inquiry(
+    Effect.all([OwnNameservers.ofDomain(domain), OwnNameservers.hostingsOf(domain)]),
+  );
+  const isOwn = Equal.equals(HashSet.fromIterable(own), HashSet.fromIterable(nameservers));
+  const hosting = Array.findFirst(hostings, ({ status }) => isRunningService(status));
+  if (!isOwn || Option.isNone(hosting)) return null;
+  const { id } = hosting.value;
+  const { module, panel, serverId, service } = yield* running({ customerId, id }, errand);
+  const { zone } = panel;
+  if (zone === undefined) return null;
+  return {
+    takes: zone.takes,
+    add: (records: ReadonlyArray<ZoneRecord>) =>
+      zone
+        .add({ ...heldOf(service), domain: domain.name }, records)
+        .pipe(logged(module, "addRecords", domain.name, about(customerId, id, serverId))),
+  };
+});
+
+/** Nothing if it is not known whether there is one. */
+type Zone = Option.Option<Pick<PanelZone, "takes"> | null>;
+
+/** A CNAME stands alone, so the domain itself, whose name servers are written there, has none. */
+const canStand = ({ _tag, host }: ZoneRecord) => _tag !== "CNAME" || host !== "@";
+
+/** What an account has from the start and a record cannot stand beside. */
+const inTheWay = ({ _tag }: ZoneRecord) => (_tag === "CNAME" ? (["A", "AAAA"] as const) : (["CNAME"] as const));
+
+/** Compares a record with what name servers answer, and tells whether it can be copied if they answer nothing. */
+const compared = Effect.fnUntraced(function* (
+  dns: Dns.Dns["Service"],
+  record: ZoneRecord,
+  name: string,
+  found: ReadonlyArray<ZoneRecord> | null,
+  zone: Zone,
+) {
+  const isMissing = found !== null && Array.isReadonlyArrayEmpty(found);
+  if (!isMissing) return { record, found, canBeCopied: false };
+  if (Option.isNone(zone)) return { record, found, canBeCopied: null };
+  const isTaken = canStand(record) && (zone.value?.takes(record) ?? false);
+  const others = isTaken
+    ? yield* Effect.forEach(inTheWay(record), (kind) => Effect.option(dns.resolve(name, kind)))
+    : [];
+  return {
+    record,
+    found,
+    canBeCopied: isTaken && !Array.some(others, Option.exists(Array.isReadonlyArrayNonEmpty)),
+  };
+});
+
 /** What these name servers answer for each record of a domain. */
-export const compare = Effect.fn("Delegations.compare")(function* (subject: Subject, nameservers: Delegation) {
+const compareWith = Effect.fnUntraced(function* (subject: Subject, nameservers: Delegation, zone: Zone) {
   yield* Limits.allow(["comparison", subject.id], comparisons);
   const { name } = yield* domainAt(subject);
   const { records } = yield* Management.records(subject);
@@ -81,9 +146,17 @@ export const compare = Effect.fn("Delegations.compare")(function* (subject: Subj
         onNone: () => Effect.succeedNone,
         onSome: (dns) =>
           Effect.asSome(
-            Effect.forEach(asked, (record) => answersFor(dns, (host) => delegatesOf(nameservers, host), name, record), {
-              concurrency: 10,
-            }),
+            Effect.forEach(
+              asked,
+              (record) => {
+                const host = nameOf(name, record);
+                return Effect.flatMap(
+                  answersFor(dns, (delegated) => delegatesOf(nameservers, delegated), host, record),
+                  (answers) => compared(dns, record, host, answers, zone),
+                );
+              },
+              { concurrency: 10 },
+            ),
           ),
       }),
     ),
@@ -91,7 +164,39 @@ export const compare = Effect.fn("Delegations.compare")(function* (subject: Subj
     Effect.timeoutOption(patience),
     Effect.map(Option.flatten),
   );
-  return Array.map(asked, (record, index): Compared => ({ record, found: Option.getOrNull(found)?.[index] ?? null }));
+  return Option.getOrElse(found, () =>
+    Array.map(asked, (record): Compared => ({ record, found: null, canBeCopied: false })),
+  );
+});
+
+/** The same for whoever looks at it. Where the domain is hosted here, it says what of the rest can be copied there. */
+export const compare = Effect.fn("Delegations.compare")(function* (subject: Subject, nameservers: Delegation) {
+  return yield* compareWith(subject, nameservers, yield* Effect.option(zoneAt(subject, nameservers, "look")));
+});
+
+/** Copies what is missing to where a domain is hosted here, so that it is there before the domain is. */
+const copyMissing = Effect.fnUntraced(function* (subject: Subject, nameservers: Delegation) {
+  const zone = yield* zoneAt(subject, nameservers, "change");
+  if (Predicate.isNull(zone)) return;
+  const lines = yield* compareWith(subject, nameservers, Option.some(zone));
+  const missing = Array.flatMap(lines, ({ canBeCopied, record }) => (canBeCopied === true ? [record] : []));
+  if (Array.isReadonlyArrayEmpty(missing)) return;
+  yield* zone.add(missing);
+  const domain = yield* domainAt(subject);
+  yield* operation(
+    withAccount(subject.customerId)(
+      auditAccount({ _tag: "RecordsCopied", ...Domains.reference(domain), added: missing }),
+    ),
+  );
+});
+
+/** Leads a domain to other name servers, and copies there before what they lack, if somebody wants that. */
+export const lead = Effect.fn("Delegations.lead")(function* (
+  subject: Subject,
+  { copiesMissing, nameservers }: DelegationInput,
+) {
+  if (copiesMissing && nameservers !== null) yield* copyMissing(subject, nameservers);
+  yield* Management.setNameservers(subject, nameservers);
 });
 
 /** The records of a domain as a zone file. */

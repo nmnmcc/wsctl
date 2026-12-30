@@ -475,6 +475,8 @@ export const Activity = Schema.TaggedUnion({
   DomainActed: { ...Domain, action: DomainAction },
   /** The records tell what a domain had before, so that it can be had again. */
   ZoneChanged: { ...Domain, ...ZoneChange.fields },
+  /** Records were copied to where it is hosted here, before it was led there. */
+  RecordsCopied: { ...Domain, added: ZoneChange.fields.added },
   /** Its transfer can begin, or begin again after it came to nothing. */
   TransferPrepared: Domain,
   DomainEntered: Domain,

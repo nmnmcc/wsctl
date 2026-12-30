@@ -532,6 +532,10 @@ export const activity: Messages["activity"] = (format, inWords) => ({
       changed: `DNS-Einträge der Domain ${format.host(domain)} geändert: ${what}`,
     }[way];
   },
+  RecordsCopied: ({ added, domain }) => {
+    const what = listed(format, outlineOf({ added, removed: [] }).named);
+    return `DNS-Einträge der Domain ${format.host(domain)} zu ihrem Webhosting kopiert: ${what}`;
+  },
   AutoRenewChanged: ({ domain, on }) =>
     `Automatische Verlängerung der Domain ${format.host(domain)} ${on ? "eingeschaltet" : "ausgeschaltet"}`,
   DomainExtraOrdered: ({ domain, extra }) =>

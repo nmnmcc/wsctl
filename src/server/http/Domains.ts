@@ -5,7 +5,7 @@ import { type CustomerSession, mayAccess, personIn } from "#domain/Access";
 import type { DomainAction } from "#domain/Activity";
 import { CurrentCustomer, CurrentStaff } from "#domain/api/Access";
 import { Api } from "#domain/api/Api";
-import { type Delegation, needOfDomainAction } from "#domain/Domains";
+import { type Delegation, type DelegationInput, needOfDomainAction } from "#domain/Domains";
 import type { Refused } from "#domain/Errors";
 import type { DomainId } from "#domain/Ids";
 import type { OwnDomainView } from "#domain/OwnDomains";
@@ -68,8 +68,8 @@ const atRegistrar = <E2, R2>(
     said(Effect.flatMap(subjectOf(id), run));
   return {
     information: ({ params: { id } }: Asked) => at(id, Registration.information),
-    setNameservers: ({ params: { id }, payload }: Told<{ readonly nameservers: Delegation | null }>) =>
-      at(id, (subject) => Management.setNameservers(subject, payload.nameservers)),
+    setNameservers: ({ params: { id }, payload }: Told<DelegationInput>) =>
+      at(id, (subject) => Delegations.lead(subject, payload)),
     setLock: ({ params: { id }, payload }: Told<{ readonly isLocked: boolean }>) =>
       at(id, (subject) => Management.setLock(subject, payload.isLocked)),
     showAuthCode: ({ params: { id } }: Asked) => Effect.map(at(id, Management.authCode), (code) => ({ code })),

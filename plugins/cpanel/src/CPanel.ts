@@ -25,6 +25,8 @@ import {
 } from "effect";
 import { HttpClientRequest, type UrlParams } from "effect/http";
 
+import { zoneOf } from "./Zone.ts";
+
 const Whole = Setting.Number.check(Schema.isBetween({ minimum: 1, maximum: 1_000_000_000 }));
 
 /**
@@ -459,7 +461,7 @@ const connect = (http: Http.Http["Service"], server: Panel.Reached) => {
     username: string,
     name: string,
     parameters: Readonly<Record<string, string | number | undefined>>,
-    module: "DiskUsage" | "Email" | "Mime" | "Mysql" | "ResourceUsage" = "Email",
+    module: "DiskUsage" | "DNS" | "Email" | "Mime" | "Mysql" | "ResourceUsage" = "Email",
   ) {
     const answer = yield* run("uapi_cpanel", {
       "cpanel.user": username,
@@ -775,6 +777,7 @@ export const cpanel = Panel.make({
               }),
             ),
         },
+        zone: zoneOf((username, name, parameters) => change(username, name, parameters, "DNS")),
         redirects: {
           all: ({ domain, username }) =>
             change(username, "list_redirects", {}, "Mime").pipe(

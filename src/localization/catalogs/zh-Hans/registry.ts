@@ -110,6 +110,8 @@ export const registry: RegistryWords = {
     missing: "缺失",
     silent: "无响应",
     result: "结果",
+    copyMissing: "复制缺少的记录",
+    copyCount: (count) => `复制缺少的 ${count.text} 条记录`,
   },
   ownServers: {
     missing: "不生效：域名使用其他域名服务器",

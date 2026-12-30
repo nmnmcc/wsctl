@@ -119,6 +119,10 @@ export const registry = {
     missing: "Missing",
     silent: "No response",
     result: "Result",
+    /** Where the domain is hosted here. How many that are is not known if its server did not answer. */
+    copyMissing: "Copy missing records",
+    copyCount: (count: Count): string =>
+      plural(count, { one: `Copy ${count.text} missing record`, other: `Copy ${count.text} missing records` }),
   },
   ownServers: {
     missing: "No effect: the domain uses other name servers",

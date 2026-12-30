@@ -16,6 +16,7 @@ import { HttpClientRequest } from "effect/http";
 
 import { mailOf } from "./Mail.ts";
 import { redirectsOf } from "./Redirects.ts";
+import { zoneOf } from "./Zone.ts";
 
 const Settings = Schema.Struct({ plan: Setting.Line });
 
@@ -250,6 +251,7 @@ export const virtualmin = Panel.make({
       return {
         mail: mailOf({ listed, run }, existing),
         redirects: redirectsOf({ listed, run }, existing),
+        zone: zoneOf({ run }, existing),
         create: Effect.fn("Virtualmin.create")(function* (account) {
           const domain = yield* domainOf(account);
           const { owner, username } = account;

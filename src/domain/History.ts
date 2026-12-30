@@ -92,6 +92,7 @@ export const needsOfHistory = {
 
   DomainActed: "domains",
   ZoneChanged: "domains",
+  RecordsCopied: "domains",
   AutoRenewChanged: "domains",
   DomainExtraOrdered: "domains",
   DomainExtraEnded: "domains",

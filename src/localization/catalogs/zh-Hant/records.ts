@@ -461,6 +461,10 @@ export const activity: Messages["activity"] = (format, inWords) => ({
       changed: `變更網域 ${format.host(domain)} 的 DNS 紀錄：${what}`,
     }[way];
   },
+  RecordsCopied: ({ added, domain }) => {
+    const what = listed(format, outlineOf({ added, removed: [] }).named);
+    return `將網域 ${format.host(domain)} 的 DNS 紀錄複製到虛擬主機：${what}`;
+  },
   AutoRenewChanged: ({ domain, on }) => `${on ? "開啟" : "關閉"}網域 ${format.host(domain)} 的自動續費`,
   DomainExtraOrdered: ({ domain, extra }) => `為網域 ${format.host(domain)} 訂購「${vocabulary.domainExtra[extra]}」`,
   DomainExtraEnded: ({ domain, endsOn, extra }) =>

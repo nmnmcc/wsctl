@@ -110,6 +110,8 @@ export const registry: RegistryWords = {
     missing: "なし",
     silent: "応答なし",
     result: "結果",
+    copyMissing: "不足しているレコードをコピー",
+    copyCount: (count) => `不足しているレコード ${count.text} 件をコピー`,
   },
   ownServers: {
     missing: "無効：ドメインは別のネームサーバーを使用しています",

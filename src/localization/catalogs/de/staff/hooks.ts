@@ -218,6 +218,7 @@ export const hooks: StaffTexts["hooks"] = {
     ChangeWithdrawn: "Tarifwechsel zurückgenommen",
     DomainActed: "Domain beim Registrar geändert",
     ZoneChanged: "DNS-Einträge einer Domain geändert",
+    RecordsCopied: "DNS-Einträge einer Domain zu ihrem Webhosting kopiert",
     DomainEdited: "Domain vom Team bearbeitet",
     TransferPrepared: "Transfercode einer Domain eingetragen",
     DomainEntered: "Domain von Hand eingetragen",

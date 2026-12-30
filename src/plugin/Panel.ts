@@ -42,6 +42,8 @@ export {
   Unmatched,
 } from "#domain/SiteMail";
 export { SiteRedirect } from "#domain/SiteRedirects";
+export { flagOf, ZoneRecord } from "#domain/Zone";
+export { textParts } from "#domain/ZoneFile";
 export type {
   Account,
   Created,
@@ -59,6 +61,7 @@ export type {
   PanelDriver,
   PanelMail,
   PanelRedirects,
+  PanelZone,
   PanelRelocation,
   PanelRestoring,
   AccountKey,

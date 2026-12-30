@@ -34,6 +34,18 @@ import { type ContactPermission, DomainExtra, DomainKind, DomainStatus, ExtraSta
 export const Delegation = Nameservers.check(Schema.isMinLength(2));
 export type Delegation = typeof Delegation.Type;
 
+/** Where a domain is led from now on. */
+export const DelegationInput = Schema.Struct({
+  /** Nothing stands for the name servers of the registrar. */
+  nameservers: Schema.NullOr(Delegation),
+  /**
+   * Whether records that they do not answer yet are copied there first. This works where the domain is hosted here, with
+   * the name servers of that. If one of them cannot be copied, the domain stays where it is.
+   */
+  copiesMissing: Schema.Boolean,
+});
+export type DelegationInput = typeof DelegationInput.Type;
+
 /** What can be done with many domains at once, at each as if it were alone. */
 export const TogetherAction = DomainAction.pick(["nameservers", "lock", "unlock", "contacts"]);
 export type TogetherAction = typeof TogetherAction.Type;

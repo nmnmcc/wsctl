@@ -8,6 +8,7 @@ import { Array, Effect, Layer, Predicate, Record, Redacted, String } from "effec
 
 import { ServiceId } from "#domain/Ids";
 import { Email, HostName } from "#domain/Text";
+import { Ipv4, Ipv6, shortly, ZoneRecord } from "#domain/Zone";
 import type { Account, Mailed, Panel, Server } from "#server/modules/Panel";
 
 import type { PanelKind } from "./Kinds.ts";
@@ -122,3 +123,38 @@ export const addressUnproven = {
  */
 export const givePassword = (panel: Panel, given: Account) =>
   Effect.flatMap(Effect.orDie(Effect.fromNullishOr(panel.setPassword)), (give) => give(given));
+
+const ttl = 3600;
+const { A, AAAA, CAA, CNAME, MX, NS, Redirect, SRV, TXT } = ZoneRecord.cases;
+
+/**
+ * A record of each kind that name servers answer with, a text that has quotes,
+ * and an address to which only a registrar leads on.
+ *
+ * @since 0.1.0
+ */
+export const records: ReadonlyArray<ZoneRecord> = [
+  A.make({ host: "@", ttl, address: Ipv4.make("192.0.2.20") }),
+  AAAA.make({ host: "www", ttl, address: Ipv6.make("2001:db8::20") }),
+  CNAME.make({ host: "shop", ttl, target: HostName.make("pages.example.net") }),
+  MX.make({ host: "@", ttl, priority: 20, target: HostName.make("mail.example.org") }),
+  TXT.make({ host: "@", ttl, text: "v=spf1 include:example.org ~all" }),
+  TXT.make({ host: "motto", ttl, text: 'We call it "home"' }),
+  SRV.make({ host: "_sip._tcp", ttl, priority: 10, weight: 5, port: 5060, target: HostName.make("sip.example.org") }),
+  CAA.make({ host: "@", ttl, rule: "issue", value: "ca.example.org", isCritical: false }),
+  NS.make({ host: "lab", ttl, target: HostName.make("ns1.example.org") }),
+  Redirect.make({ host: "old", ttl, url: new URL("https://example.org/"), isPermanent: true }),
+];
+
+/**
+ * Puts those of `records` that a panel takes beside the domain of an account,
+ * and tells which it takes.
+ *
+ * @since 0.1.0
+ */
+export const addRecords = Effect.fnUntraced(function* (panel: Panel, held: Mailed) {
+  const zone = yield* Effect.orDie(Effect.fromNullishOr(panel.zone));
+  const taken = Array.filter(records, zone.takes);
+  yield* zone.add(held, taken);
+  return Array.map(taken, shortly);
+});
