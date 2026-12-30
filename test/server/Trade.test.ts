@@ -187,7 +187,7 @@ layer(services, { buildPerTest: true })("The trade over HTTP", (test) => {
         "/servers",
         `/servers/${server.id}`,
         "/gateways",
-        "/registrars",
+        "/connection-offers?kind=registrar",
         "/currencies",
         "/tax-rules",
       ];
