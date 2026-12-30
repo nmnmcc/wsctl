@@ -184,6 +184,8 @@ export const CustomerRoute = Route.union({
   Whois: Route.make("/domain-search/:name", { params: { name: HostName } }),
   /** The link of an affiliate, which leads on to a page of the store with all that its address chooses, or to the first. */
   Referral: Route.make("/a/:code", { params: { code: Line }, search: { to: text } }),
+  /** A link that counts who follows it, and leads on to any page. */
+  TrackingLink: Route.make("/l/:slug", { params: { slug: Slug } }),
   Checkout: Route.make("/checkout", {
     search: {
       ...linked,
@@ -477,6 +479,7 @@ const open: ReadonlyArray<Name> = [
   // Whoever has no account renews domains there.
   "Domains",
   "Referral",
+  "TrackingLink",
   "Checkout",
   "Withdrawals",
   "SignIn",

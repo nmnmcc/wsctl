@@ -88,6 +88,7 @@ export const frame: StaffTexts["frame"] = {
     pictures: "画像なし",
     priceChanges: "料金の変更なし",
     promotions: "プロモーションなし",
+    trackingLinks: "計測リンクなし",
     replies: "定型文なし",
     rules: "ルールなし",
     texts: "文言なし",

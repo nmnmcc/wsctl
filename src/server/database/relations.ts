@@ -518,6 +518,7 @@ export const relations = defineRelations(schema, (r) => ({
     customer: r.one.customers({ from: r.orders.customerId, to: r.customers.id, optional: false }),
     invoice: r.one.invoices({ from: r.orders.invoiceId, to: r.invoices.id }),
     promotion: r.one.promotions({ from: r.orders.promotionId, to: r.promotions.id }),
+    trackingLink: r.one.trackingLinks({ from: r.orders.trackingLinkId, to: r.trackingLinks.id }),
     label: r.one.orderLabels({ from: r.orders.labelId, to: r.orderLabels.id }),
     /** Who placed it is one of these two. */
     admin: r.one.admins({ from: r.orders.adminId, to: r.admins.id }),

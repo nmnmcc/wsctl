@@ -30,7 +30,7 @@ import { type DomainExtra, DomainKind } from "#domain/Vocabulary";
 import { priceWithTerm } from "#localization/Priced";
 
 import { Agreement } from "../../Agreement.ts";
-import { Basket, type Contents, empty } from "../../Basket.ts";
+import { Basket, broughtBy, type Contents, empty } from "../../Basket.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { ListPayMethods, usableIn } from "../billing/Way.ts";
@@ -236,7 +236,7 @@ export const LeadOrder = Html.component({
                 ids,
                 cart,
                 total: quote.total,
-                referrer: basket.contents.referral?.code ?? null,
+                ...broughtBy(basket.contents),
                 ways: paidBy,
                 isBasket: false,
                 autoRenew,

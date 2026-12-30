@@ -26,6 +26,7 @@ import {
   ServiceId,
   TicketId,
   HeldId,
+  TrackingLinkId,
 } from "./Ids.ts";
 import { Language } from "./Language.ts";
 import { GatewayName, PanelName, RegistrarName, Secret } from "./Modules.ts";
@@ -43,7 +44,7 @@ import { some } from "./Several.ts";
 import { SiteLead } from "./SiteLeads.ts";
 import { DomainState } from "./Store.ts";
 import { TicketName } from "./Support.ts";
-import { CountryCode, Email, HostName, Line, Notes, OptionalCode, OptionalLine } from "./Text.ts";
+import { CountryCode, Email, HostName, Line, Notes, OptionalCode, OptionalLine, Slug } from "./Text.ts";
 import { TranslatedLine } from "./Translated.ts";
 import {
   DomainKind,
@@ -70,6 +71,8 @@ export const Placement = Schema.Struct({
   purchaseOrder: Schema.optionalKey(OptionalCode),
   /** The code of the affiliate who brought the customer. */
   referrer: Schema.NullOr(Line),
+  /** What the address of the link ends with that the customer has followed last, if it is one that counts orders. */
+  link: Schema.optionalKey(Slug),
   /** What the customer was told that it costs. Nothing is ordered if that is not true any more. */
   total: Schema.optionalKey(Amount),
   /**
@@ -89,7 +92,7 @@ export type Placement = typeof Placement.Type;
  * day of the quote.
  */
 export const OrderToQuote = Schema.Struct({
-  ...Struct.pick(Placement.fields, ["notes", "referrer", "registrant", "total"]),
+  ...Struct.pick(Placement.fields, ["link", "notes", "referrer", "registrant", "total"]),
   cart: Schema.Struct(Struct.pick(Cart.fields, ["domains", "products", "promotion"])).check(...isOrderable),
   /** Who gets the quote in a mail. Without anybody it is the owner of the account. */
   recipient: Schema.NullOr(Email),
@@ -543,6 +546,8 @@ export const StaffOrderView = Schema.Struct({
   language: Language,
   /** The customer who brought it as an affiliate. */
   affiliate: Schema.NullOr(CustomerName),
+  /** The link that counts it. */
+  trackingLink: Schema.NullOr(Schema.Struct({ id: TrackingLinkId, name: Schema.String })),
   /** The address from which the customer placed it. Nothing, if staff did. */
   ip: Schema.NullOr(Schema.String),
   checks: OrderChecks,
@@ -629,6 +634,8 @@ export const OrderCountsFilter = Schema.Struct({
   ticketId: Schema.optionalKey(TicketId),
   /** Only those that used this promotion. */
   promotionId: Schema.optionalKey(PromotionId),
+  /** Only those that count for this link. */
+  trackingLinkId: Schema.optionalKey(TrackingLinkId),
   payment: Schema.optionalKey(orAllBut(PaymentState)),
   /** Only what customers have placed from there. */
   network: Schema.optionalKey(Network),

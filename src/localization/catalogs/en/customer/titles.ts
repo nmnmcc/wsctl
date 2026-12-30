@@ -7,6 +7,7 @@ export const titles = {
   DomainSearch: "Find a domain",
   Whois: "WHOIS",
   Referral: "Invitation",
+  TrackingLink: "Link",
   Checkout: "Checkout",
   SignIn: "Sign in",
   Register: "Create account",

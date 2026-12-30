@@ -295,6 +295,12 @@ export const pages = {
   EditPromotion: Component.lazy("EditPromotion", () =>
     import("./pages/catalog/EditPromotion.ts").then((file) => file.EditPromotion),
   ),
+  TrackingLinks: Component.lazy("TrackingLinks", () =>
+    import("./pages/catalog/TrackingLinks.ts").then((file) => file.TrackingLinks),
+  ),
+  TrackingLink: Component.lazy("TrackingLink", () =>
+    import("./pages/catalog/TrackingLink.ts").then((file) => file.TrackingLink),
+  ),
   Extensions: Component.lazy("Extensions", () =>
     import("./pages/catalog/Extensions.ts").then((file) => file.Extensions),
   ),
@@ -568,6 +574,8 @@ export const show = <M>(h: Html.H<M>, words: Wording, at: StaffRoute) => {
     NewPromotion: (route) => pages.NewPromotion(h, of(route)),
     Promotion: (route) => pages.Promotion(h, of(route)),
     EditPromotion: (route) => pages.EditPromotion(h, of(route)),
+    TrackingLinks: (route) => pages.TrackingLinks(h, of(route)),
+    TrackingLink: (route) => pages.TrackingLink(h, of(route)),
     Extensions: (route) => pages.Extensions(h, of(route)),
     ExtensionCosts: (route) => pages.ExtensionCosts(h, of(route)),
     ExtensionPrices: (route) => pages.ExtensionPrices(h, of(route)),

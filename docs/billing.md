@@ -282,8 +282,8 @@ What an order says before you decide:
 
 The number of the order leads to its own page. There a line of time says when the order was placed, paid and accepted, how it
 stands today, and when something in it is next to be paid for. **Source** says who placed it, from where, with which promotion,
-and who gets a commission for it. The menu at the IP address leads to all orders from there and blocks it, which needs the
-permission to change settings. In IPv6 that is the network of one customer. **Activity log** has what was done with the order,
+after which [tracking link](#tracking-links), and who gets a commission for it. The menu at the IP address leads to all orders
+from there and blocks it, which needs the permission to change settings. In IPv6 that is the network of one customer. **Activity log** has what was done with the order,
 with its payments and with what could not be set up.
 
 Once the order is accepted, **Items** says of each thing how it stands, on which server or with which registrar it is, and what
@@ -2724,6 +2724,30 @@ promotion begins with the same terms and needs another code.
 
 **End** stops a code at once, and **Resume** lets it go on. What was ordered with it is renewed as was agreed. Only a
 promotion that nobody has used can be deleted.
+
+## Tracking links
+
+**Products → Tracking links** tells you what a flyer, an advertisement or a newsletter has brought. **New tracking link** makes a
+link of its own for each of them:
+
+- **Address** is what the link ends with. `spring` gives `https://my.example.com/l/spring`, which is short enough to print.
+- **Leads to** is the page that opens: the path of any page of the store, also with [everything
+  chosen](customizing.md#links-into-the-store), or the address of a page anywhere else, such as your own website.
+- A **Promotion** puts its code into the cart of whoever follows the link, as long as the code can be used.
+- **Days in which orders count** says for how long what somebody orders is counted for the link that they have followed.
+
+The page of a link shows the visitors of each day, how many of them have put something into their cart, and their orders: how
+many, how many of them are paid, what was ordered, and what that costs. As with promotions, amounts are in the default currency
+and without the taxes that are added to prices, and only staff who may see reports see them. An order has the link under
+**Source**, and the list of orders can show those of one link.
+
+If somebody follows several such links, the last one counts. It stands beside the link of an
+[affiliate](#affiliates), so an order can count for both. For a link of your own and an affiliate at once, have it lead to the link
+of the affiliate, such as `/a/lena`.
+
+wsctl counts each visitor once a day, and does not keep who it was. Only the browser of the visitor remembers the link, until it
+does not count any more. Programs that only fetch the page, such as search engines, are not counted. If the address of a link changes, the old one leads
+to the store and counts nothing. A link that is deleted takes its figures with it, and the orders stay.
 
 ## Who pays
 

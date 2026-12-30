@@ -497,7 +497,8 @@ twice. **Duplicate** starts a new draft with the same conditions and text, so a 
 
 What the campaign has brought about stands there too. Whoever answers the mail writes to a department, and the ticket that
 comes of it stands beside their name, for staff who may see it. If the mail was one with news, those are counted who have ended the
-news within 14 days. wsctl does not find out who has opened a mail or followed a link in it.
+news within 14 days. wsctl does not find out who has opened a mail or followed a link in it. How many have followed one, and what
+they ordered, tells a [tracking link](billing.md#tracking-links) in the text.
 
 If the campaign is about a [promotion](billing.md#promotions), choose it under **Promotion**. Its page then says how many of the
 recipients have ordered with that code since their mail went out, and what was paid for that, and names the order of each. Orders

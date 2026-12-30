@@ -75,6 +75,9 @@ layer(services, {
       const { code } = yield* affiliateOf(browser, url);
       const page = yield* opened(yield* visitor(browser, { baseURL: url, locale: "en-GB" }));
       const problems = listenTo(page);
+      // They have a flyer as well.
+      yield* asked(() => page.goto(at("/l/fair")));
+      yield* asked(() => page.waitForURL("**/domain-search"));
       yield* asked(() => page.goto(at(`/a/${code}`)));
       yield* asked(() => page.waitForURL("**/store"));
       yield* fillCart(page);
@@ -117,6 +120,13 @@ layer(services, {
       yield* asked(() => receipt.locator("button[type=submit]").click());
       // The log of the invoice names it as well, a moment sooner or later.
       yield* asked(() => desk.getByText("BACS 1", { exact: true }).waitFor());
+      yield* asked(() => desk.goto(at("/admin/tracking-links")));
+      yield* asked(() => desk.getByRole("link", { name: "Flyer at the trade fair" }).click());
+      yield* asked(() => desk.getByRole("link", { name: "Sam Reed" }).waitFor());
+      for (const figure of ["Visitors", "Carts started", "Orders", "Paid orders"]) {
+        const shown = desk.locator("main .figures > *", { hasText: new RegExp(`^${figure}`, "u") });
+        assert.match(yield* asked(() => shown.first().innerText()), /\b1$/u);
+      }
 
       yield* asked(() => page.reload());
       yield* asked(() => page.getByRole("link", { name: "Receipt" }).waitFor());
