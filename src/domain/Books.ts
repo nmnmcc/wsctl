@@ -6,6 +6,7 @@ import { CalendarDate, Month, monthOf, Year } from "./CalendarDate.ts";
 import { BookedId, BooksHandoverId, CustomerId } from "./Ids.ts";
 import { Related } from "./Matter.ts";
 import { Money } from "./Money.ts";
+import { inParts } from "./Page.ts";
 import { Rate } from "./Rate.ts";
 import { AccountNumber } from "./Settings.ts";
 import { Span, SpanFilter } from "./Spans.ts";
@@ -187,6 +188,6 @@ export type BooksTrial = typeof BooksTrial.Type;
 export const BooksEntryFilter = Schema.Struct({
   /** Only those that were not handed over yet. */
   only: Schema.optionalKey(Schema.Literal("open")),
-  before: Schema.optionalKey(BookedId),
+  ...inParts(BookedId),
 });
 export type BooksEntryFilter = typeof BooksEntryFilter.Type;

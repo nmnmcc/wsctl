@@ -5,6 +5,7 @@ import { Year } from "./CalendarDate.ts";
 import { EmailLogId } from "./Ids.ts";
 import { Language } from "./Language.ts";
 import { OwnMatter } from "./OwnMatter.ts";
+import { inParts } from "./Page.ts";
 import { Email, OptionalLine } from "./Text.ts";
 import { OwnMailKind } from "./Vocabulary.ts";
 
@@ -29,7 +30,7 @@ export const MailFilter = Schema.Struct({
   kind: Schema.optionalKey(OwnMailKind),
   year: Schema.optionalKey(Year),
   recipient: Schema.optionalKey(Email),
-  before: Schema.optionalKey(EmailLogId),
+  ...inParts(EmailLogId),
 });
 export type MailFilter = typeof MailFilter.Type;
 

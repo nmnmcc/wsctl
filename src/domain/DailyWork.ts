@@ -3,7 +3,7 @@ import { Array, Schema } from "effect";
 
 import { CalendarDate } from "./CalendarDate.ts";
 import { DailyEntryId, DailyRunId, DomainId } from "./Ids.ts";
-import { Page } from "./Page.ts";
+import { inParts, Page } from "./Page.ts";
 import { CustomerName, InvoiceName, OrderName, ServiceName } from "./Reference.ts";
 import { HostName } from "./Text.ts";
 import { Trouble } from "./Trouble.ts";
@@ -238,13 +238,13 @@ export const DailyForecast = Schema.Struct({ due: Schema.Array(DailyDue) });
 /** When the daily work has ended the last time, and whether it should have ended again since. */
 export const DailyState = Schema.Struct({ endedAt: Schema.NullOr(Schema.DateTimeUtc), isLate: Schema.Boolean });
 
-export const DailyFilter = Schema.Struct({ before: Schema.optionalKey(DailyRunId) });
+export const DailyFilter = Schema.Struct(inParts(DailyRunId));
 export type DailyFilter = typeof DailyFilter.Type;
 
 export const DailyEntryFilter = Schema.Struct({
   task: Schema.optionalKey(DailyTask),
   /** Without this, what was done is listed too. */
   only: Schema.optionalKey(Schema.Literal("failed")),
-  before: Schema.optionalKey(DailyEntryId),
+  ...inParts(DailyEntryId),
 });
 export type DailyEntryFilter = typeof DailyEntryFilter.Type;

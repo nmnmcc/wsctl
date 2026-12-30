@@ -77,7 +77,7 @@ export const Mailings = Html.component({
       const { campaigns: own, setup, titles } = texts;
       const { format } = words;
       const { before, saving, view, ...sought } = h.props.route.search;
-      const none = { entries: [], isLast: true } as const;
+      const none = { entries: [], next: null } as const;
       const ofView = (value: MailingView | undefined, label: string) => ({
         label,
         href: StaffRoute.Mailings.href({ search: value === undefined ? sought : { ...sought, view: value } }),

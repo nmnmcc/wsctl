@@ -21,7 +21,7 @@ import {
   type NetworkIssueInput,
   phaseOf,
 } from "#domain/NetworkIssues";
-import { pageOf, size } from "#domain/Page";
+import { type InParts, oneMore, pageOf, size } from "#domain/Page";
 import { grants } from "#domain/Permission";
 import type { Translated } from "#domain/Translated";
 import { type IssueStatus, LiveServiceStatus } from "#domain/Vocabulary";
@@ -283,13 +283,16 @@ export const issueRecords = Effect.fn("Network.issueRecords")(function* ({ befor
   const { now } = yield* Office;
   const meant = yield* isMeant(filter);
   const found = yield* read.query.networkIssues.findMany({
-    limit: size + 1,
+    limit: oneMore(filter),
     where: { AND: [from(before), { RAW: (issue) => given(meant(issue)) }] },
     extras: { stage: (issue) => stageOf(issue, now), mailed: (issue) => reachOf(issue.id) },
     with: { server: { columns: { name: true } } },
     orderBy: latestFirst,
   });
-  return pageOf(Array.map(found, ({ server, ...issue }) => ({ ...issue, server: server?.name ?? null })));
+  return pageOf(
+    Array.map(found, ({ server, ...issue }) => ({ ...issue, server: server?.name ?? null })),
+    filter,
+  );
 });
 
 const noIssues: IssueCounts = { current: 0, planned: 0, over: 0, draft: 0 };
@@ -532,22 +535,22 @@ export const openIssues = Effect.fn("Network.openIssues")(function* (reader: Rea
   return yield* open(reader);
 });
 
-/** How many of the issues that are over stand on a page. */
-const pastShown = 10;
-
 /** What is over, for those who may know it. What began last comes first. */
-export const pastIssues = Effect.fn("Network.pastIssues")(function* (reader: Reader, before?: NetworkIssueId) {
+export const pastIssues = Effect.fn("Network.pastIssues")(function* (
+  reader: Reader,
+  { before, limit }: InParts<NetworkIssueId> = {},
+) {
   yield* admit(reader);
   const { read } = yield* Database;
   const { now } = yield* Office;
   const found = yield* read.query.networkIssues.findMany({
-    limit: pastShown + 1,
+    limit: oneMore({ limit }),
     where: { ...from(before), OR: [{ status: "resolved" }, { status: "scheduled", endsAt: { lte: now } }] },
     orderBy: latestFirst,
     with: withServer,
   });
-  const { entries, isLast } = pageOf(found, pastShown);
-  return { isLast, entries: Array.getSomes(Array.map(entries, yield* viewing(reader))) };
+  const { entries, next } = pageOf(found, { limit });
+  return { entries: Array.getSomes(Array.map(entries, yield* viewing(reader))), next };
 });
 
 /** What is wrong with the servers of the services of the account, or will be. */

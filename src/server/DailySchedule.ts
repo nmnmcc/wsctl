@@ -21,7 +21,7 @@ import { Refused } from "#domain/Errors";
 import { CustomerId, DomainId, InvoiceId, OrderId, ServiceId } from "#domain/Ids";
 import { Language } from "#domain/Language";
 import type { Related } from "#domain/Matter";
-import { pageOf, size } from "#domain/Page";
+import { oneMore, pageOf } from "#domain/Page";
 import type { Permission } from "#domain/Permission";
 import { chargeDays, noticeDays, reachedBy } from "#domain/Pursuit";
 
@@ -235,6 +235,7 @@ export const list = Effect.fn("DailySchedule.list")(function* ({
   before,
   days,
   groupId,
+  limit,
   search = "",
   task,
 }: ScheduleFilter) {
@@ -267,8 +268,13 @@ export const list = Effect.fn("DailySchedule.list")(function* ({
   const all = Array.sort(wanted, inTurn);
   // What was the last one before may have been done or put off since.
   const last = before === undefined ? Option.none() : Array.findFirstIndex(all, ({ id }) => id === before);
-  const { entries, isLast } = pageOf(
-    pipe(all, Array.drop(Option.match(last, { onNone: () => 0, onSome: (index) => index + 1 })), Array.take(size + 1)),
+  const { entries, next } = pageOf(
+    pipe(
+      all,
+      Array.drop(Option.match(last, { onNone: () => 0, onSome: (index) => index + 1 })),
+      Array.take(oneMore({ limit })),
+    ),
+    { limit },
   );
   return {
     entries: yield* Effect.forEach(
@@ -281,7 +287,7 @@ export const list = Effect.fn("DailySchedule.list")(function* ({
         return { id, task: of, day, at, subject: named, ...money } satisfies ScheduleEntry;
       }),
     ),
-    isLast,
+    next,
   };
 });
 

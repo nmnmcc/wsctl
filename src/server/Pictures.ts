@@ -4,7 +4,7 @@ import { Array, Effect, Option, Stream, Struct } from "effect";
 
 import { Refused } from "#domain/Errors";
 import type { PictureId } from "#domain/Ids";
-import { size } from "#domain/Page";
+import { oneMore } from "#domain/Page";
 import {
   type PictureFigures,
   type PictureFilter,
@@ -105,7 +105,7 @@ export const list = Effect.fn("Pictures.list")(function* (filter: PictureFilter)
       ),
     )
     .orderBy(...order.orderBy)
-    .limit(size + 1);
+    .limit(oneMore(filter));
   const { entries, next } = order.partOf(found);
   const usesOf = yield* PictureUses.usesOf(Array.map(entries, Struct.get("id")));
   return { entries: Array.map(entries, (entry): PictureView => ({ ...entry, uses: usesOf(entry.id) })), next };

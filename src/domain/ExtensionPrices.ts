@@ -8,6 +8,7 @@ import { Kind, PriceRule, PriceSteps, Yearly } from "./Costs.ts";
 import { ExtensionEdit, ExtensionView, SomeExtensions } from "./Extensions.ts";
 import { CostChangeId } from "./Ids.ts";
 import { RegistrarName } from "./Modules.ts";
+import { inParts } from "./Page.ts";
 import { Contained } from "./Tax.ts";
 import { CurrencyCode, Extension, OptionalLine } from "./Text.ts";
 
@@ -146,7 +147,7 @@ export const CostChangeFilter = Schema.Struct({
   /** The first and the last day on which it was read. */
   from: Schema.optionalKey(CalendarDate),
   until: Schema.optionalKey(CalendarDate),
-  before: Schema.optionalKey(CostChangeId),
+  ...inParts(CostChangeId),
 });
 export type CostChangeFilter = typeof CostChangeFilter.Type;
 

@@ -19,7 +19,7 @@ import type {
 } from "#domain/Debits";
 import type { DisputeCause } from "#domain/Disputes";
 import type { DebitFileId, DebitId } from "#domain/Ids";
-import { pageOf, size } from "#domain/Page";
+import { oneMore, pageOf } from "#domain/Page";
 import type { FailureCause } from "#domain/Payments";
 
 import { actingAdmin } from "./Actor.ts";
@@ -67,15 +67,15 @@ const entryOf = ({
 });
 
 /** The files, the latest first. */
-export const files = Effect.fn("DebitFiles.files")(function* ({ before }: DebitFileFilter) {
+export const files = Effect.fn("DebitFiles.files")(function* (asking: DebitFileFilter) {
   const { read } = yield* Database;
   const found = yield* read.query.debitFiles.findMany({
     ...readsFile,
-    where: { id: after(before) },
+    where: { id: after(asking.before) },
     orderBy: { id: "desc" },
-    limit: size + 1,
+    limit: oneMore(asking),
   });
-  return pageOf(Array.map(found, entryOf));
+  return pageOf(Array.map(found, entryOf), asking);
 });
 
 export const view = Effect.fn("DebitFiles.view")(function* (id: DebitFileId) {
@@ -84,7 +84,8 @@ export const view = Effect.fn("DebitFiles.view")(function* (id: DebitFileId) {
 });
 
 /** Debits, the latest first. */
-export const list = Effect.fn("DebitFiles.list")(function* ({ before, file: fileId, state }: DebitFilter) {
+export const list = Effect.fn("DebitFiles.list")(function* (asking: DebitFilter) {
+  const { before, file: fileId, state } = asking;
   const { read } = yield* Database;
   const found = yield* read.query.debits.findMany({
     where: {
@@ -98,7 +99,7 @@ export const list = Effect.fn("DebitFiles.list")(function* ({ before, file: file
       file: { columns: { id: true, name: true } },
     },
     orderBy: { id: "desc" },
-    limit: size + 1,
+    limit: oneMore(asking),
   });
   const invoices = yield* Payables.namesOf(Array.map(found, Struct.get("payableId")));
   return pageOf(
@@ -113,6 +114,7 @@ export const list = Effect.fn("DebitFiles.list")(function* ({ before, file: file
       mandate: mandate?.reference ?? "",
       file,
     })),
+    asking,
   );
 });
 

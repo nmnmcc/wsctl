@@ -6,6 +6,7 @@ import { AdminId, CampaignId, CustomerId, PromotionId } from "./Ids.ts";
 import { Language } from "./Language.ts";
 import { MailingKind, Sender, Substitute, TranslatedDraft } from "./Message.ts";
 import { Money } from "./Money.ts";
+import { inParts } from "./Page.ts";
 import { PromotionCode } from "./Promotions.ts";
 import { Email, Line } from "./Text.ts";
 import { Halt } from "./Trouble.ts";
@@ -127,7 +128,7 @@ export type MailingsFilter = typeof MailingsFilter.Type;
 
 export const CampaignFilter = Schema.Struct({
   ...MailingFilter.fields,
-  before: Schema.optionalKey(CampaignId),
+  ...inParts(CampaignId),
   stage: Schema.optionalKey(CampaignStage),
 });
 export type CampaignFilter = typeof CampaignFilter.Type;
@@ -218,7 +219,7 @@ export type ReaderKind = typeof ReaderKind.Type;
 
 export const ReaderFilter = Schema.Struct({
   kind: ReaderKind,
-  before: Schema.optionalKey(CustomerId),
+  ...inParts(CustomerId),
   /** Part of a name or of an address. */
   search: Schema.optionalKey(Schema.String),
 });

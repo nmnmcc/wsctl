@@ -1696,6 +1696,12 @@ a > :has(> .breaking) {
   min-inline-size: 0;
   max-inline-size: 100%;
   overflow-wrap: break-word;
+
+  /* Beside it words can be of a smaller type than the line is high, and it stands on their line with its first one. */
+  @supports (baseline-source: first) {
+    vertical-align: baseline;
+    baseline-source: first;
+  }
 }
 .cut {
   display: block;
@@ -2929,6 +2935,7 @@ summary {
 .copyable {
   & .breaking {
     display: inline;
+    vertical-align: baseline;
   }
   /* The last word has room behind it for the button, so that this one never stands in a line of its own. */
   & > :first-child:not(button) {

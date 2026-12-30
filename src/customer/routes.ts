@@ -40,6 +40,7 @@ import {
   StockWaitId,
   TicketFeeId,
   TransactionId,
+  HeldId,
 } from "#domain/Ids";
 import { OwnInvoiceFilter } from "#domain/Invoices";
 import { MailFilter } from "#domain/Mail";
@@ -330,7 +331,7 @@ export const CustomerRoute = Route.union({
   }),
   /** All that is paid for again and again. The form is open for those that the address names. */
   Renewals: Route.make("/renewals", {
-    search: { renew: Schema.optionalKey(Schema.Array(Schema.Union([ServiceId, DomainId]))) },
+    search: { renew: Schema.optionalKey(Schema.Array(HeldId)) },
   }),
   Domains: Route.make("/domains", {
     search: {
@@ -523,7 +524,7 @@ export const pageAt = (address: string, place: URL): Option.Option<CustomerRoute
 const hasKey = (route: CustomerRoute): boolean => route._tag === "Ticket" && route.search.key !== undefined;
 
 /** The page to which another one leads on, such as the sign-in. */
-const nextOf = ({ search }: CustomerRoute): Option.Option<CustomerRoute> =>
+export const nextOf = ({ search }: CustomerRoute): Option.Option<CustomerRoute> =>
   "next" in search && search.next !== undefined ? pageAt(search.next, new URL("https://here.invalid")) : Option.none();
 
 /**

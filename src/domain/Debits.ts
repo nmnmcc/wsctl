@@ -14,6 +14,7 @@ import { memberStates } from "./EuropeanUnion.ts";
 import { DebitFileId, DebitId } from "./Ids.ts";
 import { GatewayName } from "./Modules.ts";
 import { Money } from "./Money.ts";
+import { inParts } from "./Page.ts";
 import { Party } from "./Party.ts";
 import { expects, fitting } from "./Problem.ts";
 import { CustomerName, InvoiceName } from "./Reference.ts";
@@ -168,7 +169,7 @@ export const DebitFilter = Schema.Struct({
   state: Schema.optionalKey(DebitState),
   /** Only those in this file for the bank. */
   file: Schema.optionalKey(DebitFileId),
-  before: Schema.optionalKey(DebitId),
+  ...inParts(DebitId),
 });
 export type DebitFilter = typeof DebitFilter.Type;
 
@@ -189,7 +190,7 @@ export const DebitFileEntry = Schema.Struct({
 });
 export type DebitFileEntry = typeof DebitFileEntry.Type;
 
-export const DebitFileFilter = Schema.Struct({ before: Schema.optionalKey(DebitFileId) });
+export const DebitFileFilter = Schema.Struct(inParts(DebitFileId));
 export type DebitFileFilter = typeof DebitFileFilter.Type;
 
 /** What waits for a file, in each way to pay. */

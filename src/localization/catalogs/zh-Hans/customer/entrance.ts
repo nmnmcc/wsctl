@@ -23,6 +23,7 @@ export const entrance: CustomerTexts["entrance"] = {
   },
   /** Above the sign-in, for whoever was signed in until now. */
   over: "会话已过期，或已在其他设备上结束，或因验证邮箱而结束",
+  onward: (name: string, host: string) => `登录后前往 ${name}（${host}）`,
   verify: {
     confirm: "验证",
     done: "邮箱已验证",

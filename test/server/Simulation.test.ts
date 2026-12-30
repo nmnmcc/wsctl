@@ -13,8 +13,8 @@ import * as World from "../support/world.ts";
 
 const draft = (rules: Parameters<typeof Settings.draft>[0]) => operation(Settings.draft(rules));
 
-const moved = Effect.map(inquiry(Simulation.movedSuspensions({})), ({ entries, isLast }) => {
-  assert.isTrue(isLast);
+const moved = Effect.map(inquiry(Simulation.movedSuspensions({})), ({ entries, next }) => {
+  assert.isNull(next);
   return Array.map(entries, ({ customer, drafted, now }) => [customer.name, now, drafted]);
 });
 

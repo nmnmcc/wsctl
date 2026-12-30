@@ -26,7 +26,7 @@ import { type ExtensionStarts, overYears, type WantedExtensions } from "#domain/
 import type { RegistrarName } from "#domain/Modules";
 import { convert } from "#domain/Money";
 import { type OwnAmount, worth } from "#domain/OwnAmount";
-import { pageOf, size } from "#domain/Page";
+import { oneMore, pageOf } from "#domain/Page";
 import type { Cell } from "#domain/Reports";
 import { companyCountry } from "#domain/Settings";
 import type { CurrencyCode, Extension } from "#domain/Text";
@@ -409,7 +409,7 @@ export const changes = Effect.fn("ExtensionPrices.changes")(function* (filter: C
       ),
     )
     .orderBy(desc(costChanges.id))
-    .limit(size + 1);
+    .limit(oneMore(filter));
   const sold = yield* soldAmong(Array.dedupe(Array.map(found, Struct.get("tld"))));
   const context = { own: all.own, to: all.own, contained: all.contained };
   return pageOf(
@@ -434,6 +434,7 @@ export const changes = Effect.fn("ExtensionPrices.changes")(function* (filter: C
         domains: domainsWith(tld),
       };
     }),
+    filter,
   );
 });
 

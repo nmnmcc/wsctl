@@ -11,6 +11,7 @@ import { Cycle } from "./Cycle.ts";
 import { AdminId, CustomerId, ProductId, QuoteFileId, QuoteId, QuoteMessageId, ServiceId } from "./Ids.ts";
 import { Language } from "./Language.ts";
 import { Currency, Money } from "./Money.ts";
+import { inParts } from "./Page.ts";
 import { Party } from "./Party.ts";
 import * as Rate from "./Rate.ts";
 import { CustomerName, InvoiceMention, OrderName, ServiceName } from "./Reference.ts";
@@ -388,7 +389,7 @@ export type StaffQuoteView = typeof StaffQuoteView.Type;
 const filter = {
   /** Part of a number or a subject. */
   search: Schema.optionalKey(OptionalLine),
-  before: Schema.optionalKey(QuoteId),
+  ...inParts(QuoteId),
 };
 
 /** What became of a quote for its customer, for whom one that waits for an answer is another one after its last day. */
@@ -428,10 +429,10 @@ export const StaffQuoteFilter = Schema.Struct({
 export type StaffQuoteFilter = typeof StaffQuoteFilter.Type;
 
 /** Which quotes a file has: all that match. */
-export const QuoteSelection = Schema.Struct(Struct.omit(StaffQuoteFilter.fields, ["before"]));
+export const QuoteSelection = Schema.Struct(Struct.omit(StaffQuoteFilter.fields, ["before", "limit"]));
 export type QuoteSelection = typeof QuoteSelection.Type;
 
-export const QuoteCountsFilter = Schema.Struct(Struct.omit(StaffQuoteFilter.fields, ["before", "stage"]));
+export const QuoteCountsFilter = Schema.Struct(Struct.omit(StaffQuoteFilter.fields, ["before", "limit", "stage"]));
 export type QuoteCountsFilter = typeof QuoteCountsFilter.Type;
 
 /** How many quotes match in each part of the list, whichever of them is shown. */

@@ -14,6 +14,7 @@ import {
   ListedName,
   StaffDomainEntry,
   StaffDomainFilter,
+  DomainsWanted,
   StaffDomainView,
   TransferStop,
   WorkDone,
@@ -48,7 +49,7 @@ export class StaffDomainsApi extends HttpApiGroup.make("staffDomains")
   .add(
     /** The domains, the newest first unless another order is asked for. */
     HttpApiEndpoint.get("list", "/domains", {
-      query: StaffDomainFilter,
+      query: DomainsWanted,
       success: DomainSequence.Part(StaffDomainEntry),
       error,
     }),

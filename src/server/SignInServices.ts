@@ -5,7 +5,7 @@ import { Array, Effect, Result, Struct } from "effect";
 import type { Realm } from "#domain/Access";
 import type { ProviderColleague, ProviderEnding, ProviderPeopleFilter, ProviderPerson } from "#domain/Identities";
 import type { IdentityProviderId } from "#domain/Ids";
-import { pageOf, size } from "#domain/Page";
+import { oneMore, pageOf } from "#domain/Page";
 
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
@@ -106,7 +106,7 @@ export const colleagues = Effect.fn("SignInServices.colleagues")(function* (id: 
 /** The people who have connected an account at a service, the newest first. */
 export const people = Effect.fn("SignInServices.people")(function* (
   id: IdentityProviderId,
-  { before, only }: ProviderPeopleFilter,
+  { before, limit, only }: ProviderPeopleFilter,
 ) {
   const { read } = yield* Database;
   yield* asked(read.query.identityProviders.findFirst({ where: { id, realm: "customer" }, columns: { id: true } }));
@@ -131,7 +131,7 @@ export const people = Effect.fn("SignInServices.people")(function* (
       ),
     )
     .orderBy(desc(users.id))
-    .limit(size + 1);
+    .limit(oneMore({ limit }));
   return pageOf(
     Array.map(found, ({ mail: hasCodes, passkey, password, service, ...person }): ProviderPerson => {
       const others = othersOf({ passkey, password, service });
@@ -139,6 +139,7 @@ export const people = Effect.fn("SignInServices.people")(function* (
       const hasMails = hasCodes || Array.isReadonlyArrayEmpty(others);
       return { ...person, others: hasMails ? [...others, "mail"] : others };
     }),
+    { limit },
   );
 });
 

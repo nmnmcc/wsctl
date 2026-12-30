@@ -3,7 +3,7 @@ import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
 
 import { Forbidden, Refused, TooMany } from "../Errors.ts";
 import { Entries, EntriesResult, Hiding, UnenteredView } from "../Unentered.ts";
-import { AreaOfStaff, NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
+import { AreaOfStaff, Momentary, NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
 
 const error = [Refused, TooMany, Forbidden];
 
@@ -13,10 +13,9 @@ export class UnenteredApi extends HttpApiGroup.make("unentered")
      * Asks every server and every registrar that can tell what it has, which can take a while. One that does not answer is
      * named with the reason, and the others are told all the same.
      */
-    HttpApiEndpoint.get("find", "/unentered", { success: UnenteredView, error }).annotate(
-      NeedsOfStaff,
-      "services.change",
-    ),
+    HttpApiEndpoint.get("find", "/unentered", { success: UnenteredView, error })
+      .annotate(NeedsOfStaff, "services.change")
+      .annotate(Momentary, true),
     /**
      * Enters what belongs to customers, so that it is billed from its day on. Nothing is set up, registered or invoiced
      * by it. Each is entered on its own: what cannot be is told with the reason, and the others are entered.

@@ -41,14 +41,37 @@ interface Seen {
 
 const Witness = Context.Reference<Seen | null>("wsctl/server/database/Changes/Witness", { defaultValue: () => null });
 
-/** Says that the answer that is being made depends on more than the database, or does more than to answer. */
-export const beyond: Effect.Effect<void> = Effect.map(Witness, (seen) => {
+/** Where it is said that something else than the database was asked, if anybody wants to know. */
+const Abroad = Context.Reference<MutableRef.MutableRef<boolean> | null>("wsctl/server/database/Changes/Abroad", {
+  defaultValue: () => null,
+});
+
+/** Has nobody keep the answer that is being made. */
+const unkept: Effect.Effect<void> = Effect.map(Witness, (seen) => {
   if (seen !== null) spoil(seen);
 });
 
+/** Says that the answer that is being made depends on more than the database, or does more than to answer. */
+export const beyond: Effect.Effect<void> = Effect.andThen(
+  unkept,
+  Effect.map(Abroad, (isAbroad) => {
+    if (isAbroad !== null) MutableRef.set(isAbroad, true);
+  }),
+);
+
+/** Makes an answer, and says whether it came from the database alone. */
+export const alone = <A, E, R>(answer: Effect.Effect<A, E, R>) =>
+  Effect.suspend(() => {
+    const isAbroad = MutableRef.make(false);
+    return Effect.map(
+      Effect.provideService(answer, Abroad, isAbroad),
+      (made) => [made, !MutableRef.get(isAbroad)] as const,
+    );
+  });
+
 /** Runs what sees something else than others do, as whoever changes the database sees their changes before anyone else. */
 export const apart = <A, E, R>(effect: Effect.Effect<A, E, R>): Effect.Effect<A, E, R> =>
-  Effect.andThen(beyond, Effect.provideService(effect, Witness, null));
+  Effect.andThen(unkept, Effect.provideService(effect, Witness, null));
 
 const note = (seen: Seen["relations"], relations: ReadonlyArray<string>) => {
   Array.forEach(relations, (name) => MutableHashSet.add(seen, name));

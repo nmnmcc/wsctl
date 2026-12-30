@@ -23,7 +23,7 @@ import { OwnErrand, OwnErrands } from "../Errands.ts";
 import { NotFound, Refused, TooMany } from "../Errors.ts";
 import { HistoryEntry, HistoryOfOwn, MemberDeed, MemberDeeds } from "../History.ts";
 import { HoldingsRefusals } from "../Holdings.ts";
-import { ContactId, DataRequestId } from "../Ids.ts";
+import { ContactId, DataRequestId, HeldId } from "../Ids.ts";
 import { NewsInput } from "../News.ts";
 import {
   AutomaticRenewals,
@@ -32,7 +32,7 @@ import {
   OwnProductSelection,
   OwnProductSummary,
 } from "../OwnProducts.ts";
-import { Page } from "../Page.ts";
+import { Page, partOf } from "../Page.ts";
 import { Outlook, OutlookFilter } from "../Renewals.ts";
 import { Residence, TaxComparison } from "../Residence.ts";
 import {
@@ -59,7 +59,7 @@ export class AccountApi extends HttpApiGroup.make("account")
      */
     HttpApiEndpoint.get("products", "/account/products", {
       query: OwnProductFilter,
-      success: Page(OwnProduct),
+      success: partOf(OwnProduct, HeldId),
       error,
     })
       .annotate(WithinWebsite, "itself")

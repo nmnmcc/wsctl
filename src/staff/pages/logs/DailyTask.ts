@@ -111,7 +111,7 @@ export const DailyTask = Html.component({
             {
               title: texts.titles.Automation,
               more:
-                !schedule.isLast &&
+                schedule.next !== null &&
                 isScheduled(task) &&
                 h.a.attr("href", StaffRoute.Automation.href({ search: { task } })).children(texts.logs.toList),
             },

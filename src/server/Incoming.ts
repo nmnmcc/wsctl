@@ -27,7 +27,7 @@ import {
 import type { Findings, IncomingEntry, Stranger } from "#domain/Incoming";
 import type { TimelineFilter } from "#domain/Logs";
 import type { LogFilter, RecordId } from "#domain/Matter";
-import { pageOf, size } from "#domain/Page";
+import { type InParts, oneMore, pageOf } from "#domain/Page";
 import {
   filteredDays,
   type FilteredMail,
@@ -188,7 +188,7 @@ export const unread = ["ignored", "refused"] as const satisfies ReadonlyArray<Ma
 
 /** The mails that came in, the latest first. */
 export const list = Effect.fn("Incoming.list")(function* (
-  filter: LogFilter & Pick<TimelineFilter, "before" | "mailAccountId" | "only">,
+  filter: LogFilter & Pick<TimelineFilter, "before" | "limit" | "mailAccountId" | "only">,
 ) {
   const { read } = yield* Database;
   const { before, mailAccountId, only } = filter;
@@ -218,9 +218,9 @@ export const list = Effect.fn("Incoming.list")(function* (
     columns: entry,
     with: ofTicket,
     orderBy: { id: "desc" },
-    limit: size + 1,
+    limit: oneMore(filter),
   });
-  return pageOf(Array.map(found, entryOf));
+  return pageOf(Array.map(found, entryOf), filter);
 });
 
 /** The accounts in which an address stands: that of the account, of its owner or of a contact. */
@@ -380,7 +380,7 @@ const accountsAmong = Effect.fnUntraced(function* (addresses: ReadonlyArray<Emai
 });
 
 /** The mails that filters have kept out, the latest first. */
-export const filtered = Effect.fn("Incoming.filtered")(function* (before?: IncomingMailId) {
+export const filtered = Effect.fn("Incoming.filtered")(function* ({ before, limit }: InParts<IncomingMailId> = {}) {
   const { read } = yield* Database;
   const isTheirs = yield* Sight.ofArrivals;
   const page = pageOf(
@@ -388,8 +388,9 @@ export const filtered = Effect.fn("Incoming.filtered")(function* (before?: Incom
       columns: { id: true, subject: true, sender: true, filter: true, createdAt: true },
       where: { id: after(before), reason: "filtered", RAW: (kept) => given(isTheirs(kept)) },
       orderBy: { id: "desc" },
-      limit: size + 1,
+      limit: oneMore({ limit }),
     }),
+    { limit },
   );
   const accounts = yield* accountsAmong(Array.flatMap(page.entries, ({ sender }) => (sender === null ? [] : [sender])));
   return {

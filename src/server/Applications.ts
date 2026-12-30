@@ -25,6 +25,7 @@ import {
   type SignInEnd,
   SignInFailure,
   type SignInsThere,
+  type SignInAsked,
   type SignOutAsked,
 } from "#domain/Applications";
 import * as CalendarDate from "#domain/CalendarDate";
@@ -422,33 +423,43 @@ export const authorize = Effect.fn("Applications.authorize")(function* (
 
   const { redirect_uri: returnAddress } = asking;
   /** What went wrong is told in the words of the standard, and more of it in English to whoever writes the program. */
-  const back = (error: string, error_description: string | null = null) =>
+  const back = (error: string, error_description: string) =>
     Effect.map(
       backTo(returnAddress, { error, error_description, state: asking.state ?? null }),
       (url): Authorization => ({ _tag: "Back", url }),
     );
-  const wrong = (error: string, why: string | null = null) =>
-    Effect.andThen(ended(application.id, "request"), back(error, why));
+  const wrong = (error: string, why: string) => Effect.andThen(ended(application.id, "request"), back(error, why));
   const scopes = Array.filter(Scope.literals, (scope) => Array.contains(wordsOf(asking.scope), scope));
   const prompts = wordsOf(asking.prompt);
   const isSilent = Array.contains(prompts, "none");
   const challenge = asking.code_challenge ?? null;
-  if (asking.request !== undefined) return yield* wrong("request_not_supported");
-  if (asking.request_uri !== undefined) return yield* wrong("request_uri_not_supported");
-  if (asking.response_type !== "code") return yield* wrong("unsupported_response_type");
+  if (asking.request !== undefined) {
+    return yield* wrong("request_not_supported", "Send each parameter on its own, not in request.");
+  }
+  if (asking.request_uri !== undefined) {
+    return yield* wrong("request_uri_not_supported", "Send each parameter on its own, not behind request_uri.");
+  }
+  if (asking.response_type !== "code") {
+    return yield* wrong("unsupported_response_type", "response_type has to be code.");
+  }
   if (!Array.contains(scopes, "openid")) return yield* wrong("invalid_scope", "The scope openid is missing.");
   if (!application.keepsSecret && challenge === null) {
     return yield* wrong("invalid_request", "An application without a secret has to send a code_challenge with S256.");
   }
-  const isWellFormed =
-    (challenge === null
+  const isChallenge =
+    challenge === null
       ? asking.code_challenge_method === undefined
-      : asking.code_challenge_method === "S256" && isProofLike(challenge)) &&
-    (!isSilent || prompts.length === 1) &&
-    (asking.max_age === undefined || /^\d{1,9}$/.test(asking.max_age)) &&
-    isShort(asking.state) &&
-    isShort(asking.nonce);
-  if (!isWellFormed) return yield* wrong("invalid_request");
+      : asking.code_challenge_method === "S256" && isProofLike(challenge);
+  if (!isChallenge) {
+    return yield* wrong("invalid_request", "code_challenge has to be a SHA-256 in base64url, with the method S256.");
+  }
+  if (isSilent && prompts.length > 1) return yield* wrong("invalid_request", "prompt has none and something else.");
+  if (asking.max_age !== undefined && !/^\d{1,9}$/.test(asking.max_age)) {
+    return yield* wrong("invalid_request", "max_age has to be a number of seconds.");
+  }
+  if (!isShort(asking.state) || !isShort(asking.nonce)) {
+    return yield* wrong("invalid_request", "state and nonce may have 1000 characters each.");
+  }
 
   const now = yield* DateTime.now;
   const oldest =
@@ -466,12 +477,16 @@ export const authorize = Effect.fn("Applications.authorize")(function* (
   };
   // Who still has to set up a second step does that first, on the way.
   if (person === null || person.needsSecondStep || !isShownFor(pending, shownAt)) {
-    return isSilent ? yield* back("login_required") : yield* seal(pending);
+    return isSilent
+      ? yield* back("login_required", "Nobody is signed in here as this asks for.")
+      : yield* seal(pending);
   }
   if (yield* isAllowed(pending, person.id)) {
     return { _tag: "Back", url: yield* operation(grant(pending, person.id, shownAt)) } satisfies Authorization;
   }
-  return isSilent ? yield* back("consent_required") : yield* seal(pending);
+  return isSilent
+    ? yield* back("consent_required", "Whoever is signed in has not allowed this yet.")
+    : yield* seal(pending);
 });
 
 /** What a browser has brought back, if wsctl sealed it for that and it is not over. */
@@ -530,6 +545,12 @@ const claimsOf = Effect.fnUntraced(function* (
   } satisfies Claims;
 });
 
+/** Which program asks somebody to sign in, who may still be a stranger. */
+export const arrival = Effect.fn("Applications.arrival")(function* (request: string) {
+  const { application } = yield* opened(request);
+  return { name: application.name, address: new URL(application.address) } satisfies SignInAsked;
+});
+
 /** What someone is asked, whether they have allowed it already, and whether they have to sign in again for it. */
 export const question = Effect.fn("Applications.question")(function* (
   request: string,
@@ -582,7 +603,10 @@ export const allow = Effect.fn("Applications.allow")(function* (
 export const deny = Effect.fn("Applications.deny")(function* (request: string) {
   const { applicationId, returnAddress, state } = (yield* opened(request)).pending;
   yield* ended(applicationId, "denied");
-  return { url: (yield* backTo(returnAddress, { error: "access_denied", state })).href };
+  return {
+    url: (yield* backTo(returnAddress, { error: "access_denied", error_description: "They do not want it.", state }))
+      .href,
+  };
 });
 
 // What a program asks for afterwards.
@@ -597,13 +621,23 @@ const IdToken = Schema.Struct({
   nonce: Schema.optionalKey(Schema.String),
 });
 
-/** What the standard says to a program that asked wrongly. */
-export type TokenError =
-  | "invalid_request"
-  | "invalid_client"
-  | "invalid_grant"
-  | "invalid_scope"
-  | "unsupported_grant_type";
+/**
+ * What a program is told that asked wrongly: the word of the standard, and what is wrong in English for whoever writes it, in
+ * the characters that the standard allows. It tells nothing that would help somebody with a code that is not theirs, as a code
+ * is worth nothing any more once it was shown with something wrong.
+ */
+export interface Wrong {
+  readonly error:
+    | "invalid_request"
+    | "invalid_client"
+    | "invalid_grant"
+    | "invalid_scope"
+    | "invalid_token"
+    | "unsupported_grant_type";
+  readonly error_description: string;
+}
+
+const wrongly = (error: Wrong["error"], error_description: string): Wrong => ({ error, error_description });
 
 export const TokenAnswer = Schema.Struct({
   access_token: Schema.String,
@@ -669,9 +703,15 @@ const sentBy = Effect.fnUntraced(function* (
 ) {
   const form = Option.getOrUndefined(Schema.decodeOption(Sent)(fields));
   const credentials = form === undefined ? undefined : credentialsOf(form, authorization);
-  if (form === undefined || credentials === undefined) return Result.fail<TokenError>("invalid_request");
+  if (form === undefined || credentials === undefined) {
+    const how =
+      "client_id and client_secret belong in the form or, as Basic, in the header Authorization, not in both.";
+    return Result.fail(wrongly("invalid_request", how));
+  }
   const client = yield* clientOf(credentials);
-  return client === undefined ? Result.fail<TokenError>("invalid_client") : Result.succeed({ ...client, form });
+  return client === undefined
+    ? Result.fail(wrongly("invalid_client", "There is no such client_id, or client_secret is none of its secrets."))
+    : Result.succeed({ ...client, form });
 });
 
 /** Whether what the program shows now belongs to what it showed when it asked for the code. */
@@ -749,24 +789,29 @@ const issue = Effect.fnUntraced(function* (application: Application, signIn: Sig
 });
 
 /** Why a program gets nothing: what it is told, and what is counted, unless it is nobody's mistake. */
-const refused = (end: SignInFailure | null, error: TokenError = "invalid_grant") => Result.fail({ end, error });
+const refused = (end: SignInFailure | null, why: string, error: Wrong["error"] = "invalid_grant") =>
+  Result.fail({ end, wrong: wrongly(error, why) });
 
 /** Changes a code for tokens. */
 const redeem = Effect.fnUntraced(function* (application: Application, form: Sent, code: string) {
   const digest = yield* Tokens.digestOf(Redacted.make(code));
   const signIn = yield* holdSignIn(application, eq(authorizations.code, digest));
-  if (signIn === undefined) return refused("code");
+  if (signIn === undefined) return refused("code", "There is no such code, or it has ended.");
   const { challenge, expiresAt, nonce, redeemedAt, returnAddress } = signIn;
-  const isGood =
-    redeemedAt === null &&
-    DateTime.isGreaterThan(expiresAt, yield* DateTime.now) &&
-    returnAddress === form.redirect_uri &&
-    (application.keepsSecret || challenge !== null) &&
-    (yield* isProven(challenge, form.code_verifier));
-  if (isGood) return Result.succeed(yield* issue(application, signIn, nonce));
+  const why =
+    redeemedAt !== null
+      ? "The code was used before. All that came of it has ended."
+      : DateTime.isLessThanOrEqualTo(expiresAt, yield* DateTime.now)
+        ? `The code is over. It works for ${Duration.toMinutes(lifeOfCode)} minutes.`
+        : returnAddress !== form.redirect_uri
+          ? "redirect_uri is not the one with which the code was asked for."
+          : (application.keepsSecret || challenge !== null) && (yield* isProven(challenge, form.code_verifier))
+            ? null
+            : "code_verifier does not belong to the code_challenge with which the code was asked for.";
+  if (why === null) return Result.succeed(yield* issue(application, signIn, nonce));
   // Nobody gets anything with it any more, and whoever has got something with it loses that.
   yield* drop(signIn);
-  return refused(redeemedAt === null ? "code" : "again");
+  return refused(redeemedAt === null ? "code" : "again", why);
 });
 
 /** Gives a program new tokens for what is good once. */
@@ -774,26 +819,29 @@ const renew = Effect.fnUntraced(function* (application: Application, form: Sent,
   const shown = Option.getOrUndefined(renewalOf(token));
   const signIn = shown === undefined ? undefined : yield* holdSignIn(application, eq(authorizations.id, shown.id));
   // It was withdrawn, or is over. That is nobody's mistake.
-  if (shown === undefined || signIn === undefined || signIn.renewal === null) return refused(null);
-  if (DateTime.isLessThanOrEqualTo(signIn.expiresAt, yield* DateTime.now)) return refused(null);
+  const gone = "There is no such refresh_token, or it has ended. They have to sign in again.";
+  if (shown === undefined || signIn === undefined || signIn.renewal === null) return refused(null, gone);
+  if (DateTime.isLessThanOrEqualTo(signIn.expiresAt, yield* DateTime.now)) return refused(null, gone);
   if (!isSame(yield* Tokens.digestOf(shown.secret), signIn.renewal)) {
     // The program has a newer one, or whoever has that is not the program.
     yield* drop(signIn);
-    return refused("again");
+    return refused("again", "This refresh_token was used before. All that came of the sign-in has ended.");
   }
   const { settings } = yield* Office;
   const login = yield* Logins.byPerson({ _tag: "User", id: signIn.userId });
   // Whoever has to set up a second step by now does that first, as for signing in.
-  if (settings.customerSecondStep && !Logins.isTwoStep(login)) return refused(null);
+  if (settings.customerSecondStep && !Logins.isTwoStep(login)) {
+    return refused(null, "They have to sign in again, and set up a second step for it.");
+  }
   // It may ask for less, but gets all the same what they have allowed. More needs their word.
   const isWithin = Array.every(wordsOf(form.scope), (scope) => Array.some(signIn.scopes, (one) => one === scope));
-  if (!isWithin) return refused(null, "invalid_scope");
+  if (!isWithin) return refused(null, "scope has more than they have allowed.", "invalid_scope");
   return Result.succeed(yield* issue(application, signIn, null));
 });
 
 /**
- * Gives a program tokens for a code, or for what it renews them with. Whether it got that wrong, or it was used or is over,
- * is not told apart. What is shown a second time ends all that the program has from that sign-in, as somebody else has it.
+ * Gives a program tokens for a code, or for what it renews them with. What is shown a second time ends all that the program
+ * has from that sign-in, as somebody else has it.
  */
 export const exchange = Effect.fn("Applications.exchange")(function* (
   fields: Readonly<Record<string, string>>,
@@ -804,7 +852,10 @@ export const exchange = Effect.fn("Applications.exchange")(function* (
   const { application, form, secretId } = sent.success;
   const { code, grant_type, refresh_token } = form;
   const isRenewal = grant_type === "refresh_token";
-  if (!isRenewal && grant_type !== "authorization_code") return Result.fail<TokenError>("unsupported_grant_type");
+  if (!isRenewal && grant_type !== "authorization_code") {
+    const why = "grant_type has to be authorization_code or refresh_token.";
+    return Result.fail(wrongly(grant_type === undefined ? "invalid_request" : "unsupported_grant_type", why));
+  }
   const attempt = isRenewal
     ? refresh_token === undefined
       ? undefined
@@ -812,13 +863,17 @@ export const exchange = Effect.fn("Applications.exchange")(function* (
     : code === undefined || form.redirect_uri === undefined
       ? undefined
       : redeem(application, form, code);
-  if (attempt === undefined) return Result.fail<TokenError>("invalid_request");
+  if (attempt === undefined) {
+    return Result.fail(
+      wrongly("invalid_request", isRenewal ? "refresh_token is missing." : "code or redirect_uri is missing."),
+    );
+  }
   const noted = secretId === null ? Effect.void : Secrets.used(secretId);
   const outcome = yield* operation(Effect.andThen(noted, attempt));
   // To renew something is no sign-in.
   const end = Result.isFailure(outcome) ? outcome.failure.end : isRenewal ? null : "done";
   if (end !== null) yield* ended(application.id, end);
-  return Result.mapError(outcome, ({ error }) => error);
+  return Result.mapError(outcome, ({ wrong }) => wrong);
 });
 
 /**
@@ -833,7 +888,7 @@ export const revoke = Effect.fn("Applications.revoke")(function* (
   if (Result.isFailure(sent)) return Result.fail(sent.failure);
   const { application, form, secretId } = sent.success;
   const { token } = form;
-  if (token === undefined) return Result.fail<TokenError>("invalid_request");
+  if (token === undefined) return Result.fail(wrongly("invalid_request", "token is missing."));
   yield* operation(
     Effect.gen(function* () {
       const writer = yield* Writer;

@@ -3,23 +3,28 @@ import { DateTime } from "effect";
 
 import { Activity } from "#domain/Activity";
 import { CalendarDate } from "#domain/CalendarDate";
+import { hearing } from "#domain/Hearing";
 import { ServiceId, TicketId, TodoId } from "#domain/Ids";
 import type { Language } from "#domain/Language";
 import { LoggedValue } from "#domain/Logged";
+import { ModuleName } from "#domain/Modules";
 import { HostName } from "#domain/Text";
 import { activityText } from "#localization/ActivityText";
 import { catalogs } from "#localization/Catalogs";
+import type { Naming } from "#localization/Cells";
 import * as Words from "#localization/Words";
 
 /** What a reader of a language is told of it. The operator speaks English. */
-const toldIn = (language: Language, activity: Activity) => {
+const toldIn = (language: Language, activity: Activity, modules: Naming["modules"] = {}) => {
   const { find, format, messages, translate } = Words.make(
     { language, region: null, timeZone: null },
     { language: "en", timeZone: DateTime.zoneMakeOffset(0) },
     catalogs[language],
   );
-  return activityText({ find, format, messages, naming: { modules: {}, translate } }, activity);
+  return activityText({ find, format, messages, naming: { modules, translate } }, activity);
 };
+
+const crm = { crm: { kind: "connector", label: { en: "CRM", ja: "顧客管理" } } } as const;
 
 const { Day, Language: Spoken, Name, Priority, TicketStatus } = LoggedValue.cases;
 
@@ -56,6 +61,18 @@ describe("An entry of the log about a change", () => {
     // Nobody has written it in French, so it is said as the operator says it.
     assert.include(toldIn("fr", ticket), "Technical help");
     assert.include(toldIn("fr", ticket), catalogs.fr.vocabulary.ticketStatus.open);
+  });
+
+  it("names whoever could not be told of an event as staff know them", () => {
+    const subject = hearing(ModuleName.make("crm"), "InvoicePaid");
+    const retried = Activity.make({ _tag: "JobRetried", task: "hear", subject, matter: null });
+    assert.include(toldIn("en", retried, crm), "(CRM)");
+    assert.include(toldIn("ja", retried, crm), "顧客管理");
+    // It may be gone since.
+    assert.include(toldIn("en", retried), "(crm)");
+    // What another job is about can have such a name as well.
+    const charged = Activity.make({ _tag: "JobRetried", task: "charge", subject, matter: null });
+    assert.include(toldIn("en", charged, crm), "crm InvoicePaid");
   });
 
   it("names what wsctl left to the staff as its reader does", () => {

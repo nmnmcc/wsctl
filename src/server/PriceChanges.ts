@@ -30,7 +30,7 @@ import * as Cycle from "#domain/Cycle";
 import { agree, type Agreed } from "#domain/Discount";
 import type { CustomerId, DomainId, MailId, PriceChangeId, ProductId, ServiceId } from "#domain/Ids";
 import type { Currency, Quoted } from "#domain/Money";
-import { pageOf, size } from "#domain/Page";
+import { type InParts, oneMore, pageOf } from "#domain/Page";
 import {
   changed,
   earliestOf,
@@ -927,14 +927,12 @@ const entriesOf = Effect.fnUntraced(function* (rows: ReadonlyArray<Row>) {
 /** The changes, the newest first. */
 export const list = Effect.fn("PriceChanges.list")(function* ({
   before,
+  limit,
   state: wanted,
-}: {
-  readonly before?: PriceChangeId;
-  readonly state?: PriceChangeState;
-}) {
+}: InParts<PriceChangeId> & { readonly state?: PriceChangeState }) {
   const { read } = yield* Database;
   const state = yield* stateOf;
-  const { entries, isLast } = pageOf(
+  const { entries, next } = pageOf(
     yield* read
       .select({ ...Struct.pick(priceChanges, ["id", "change", "day", "monthly"]), state })
       .from(priceChanges)
@@ -945,9 +943,10 @@ export const list = Effect.fn("PriceChanges.list")(function* ({
         ),
       )
       .orderBy(desc(priceChanges.id))
-      .limit(size + 1),
+      .limit(oneMore({ limit })),
+    { limit },
   );
-  return { entries: yield* entriesOf(entries), isLast };
+  return { entries: yield* entriesOf(entries), next };
 });
 
 const none: PriceChangeCounts = { planned: 0, running: 0, done: 0, withdrawn: 0 };
@@ -1024,7 +1023,7 @@ export const view = Effect.fn("PriceChanges.view")(function* (id: PriceChangeId)
 /** The services and domains of a change, those that get their new price first before the others. */
 export const entries = Effect.fn("PriceChanges.entries")(function* (
   changeId: PriceChangeId,
-  { before, mail: wanted, state }: RepricedFilter,
+  { before, limit, mail: wanted, state }: RepricedFilter,
 ) {
   const { read } = yield* Database;
   const change = yield* asked(
@@ -1036,7 +1035,7 @@ export const entries = Effect.fn("PriceChanges.entries")(function* (
       .select({ one: sql`1` })
       .from(priceNotices)
       .where(and(eq(priceNotices.changeId, changeId), eq(priceNotices.customerId, customerId), eq(outcome, wanted)));
-  const { entries: found, isLast } = pageOf(
+  const { entries: found, next } = pageOf(
     yield* read.query.repricedItems.findMany({
       where: {
         changeId,
@@ -1046,8 +1045,9 @@ export const entries = Effect.fn("PriceChanges.entries")(function* (
       },
       with: named,
       orderBy: { id: "desc" },
-      limit: size + 1,
+      limit: oneMore({ limit }),
     }),
+    { limit },
   );
   const mails = yield* read
     .select({ customerId: priceNotices.customerId, mailId: priceNotices.mailId, state: outcome })
@@ -1071,7 +1071,7 @@ export const entries = Effect.fn("PriceChanges.entries")(function* (
       },
     );
   return {
-    isLast,
+    next,
     entries: Array.flatMap(found, (item) =>
       Array.map(itemFrom(item), (own): RepricedEntry => ({
         ...own,

@@ -28,7 +28,7 @@ import {
 } from "../Ids.ts";
 import { Stranger, TicketFromMail } from "../Incoming.ts";
 import { IssueAsAnswer, ToldIssue } from "../IssueRecords.ts";
-import { Page } from "../Page.ts";
+import { inParts, Page } from "../Page.ts";
 import { ShownPassword } from "../Password.ts";
 import { Facts } from "../Placeholders.ts";
 import { Redaction } from "../Redaction.ts";
@@ -614,7 +614,7 @@ export class DeskApi extends HttpApiGroup.make("desk")
     }).annotate(NeedsOfStaff, "support.change"),
     /** The mails that filters have kept out, the latest first. */
     HttpApiEndpoint.get("filteredMails", "/filtered-mails", {
-      query: { before: Schema.optionalKey(IncomingMailId) },
+      query: inParts(IncomingMailId),
       success: Page(FilteredMail),
       error,
     }),

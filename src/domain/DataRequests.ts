@@ -6,6 +6,7 @@ import { Array, Schema, Struct } from "effect";
 
 import * as CalendarDate from "./CalendarDate.ts";
 import { CustomerId, DataRequestId } from "./Ids.ts";
+import { inParts } from "./Page.ts";
 import { fitting } from "./Problem.ts";
 import { CustomerName } from "./Reference.ts";
 import { Body, Notes } from "./Text.ts";
@@ -142,7 +143,7 @@ export const DataRequestFilter = Schema.Struct({
   state: Schema.optionalKey(Schema.Literals(["open", "over"])),
   kind: Schema.optionalKey(DataRequestKind),
   customerId: Schema.optionalKey(CustomerId),
-  before: Schema.optionalKey(DataRequestId),
+  ...inParts(DataRequestId),
 });
 export type DataRequestFilter = typeof DataRequestFilter.Type;
 

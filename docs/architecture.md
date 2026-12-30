@@ -88,6 +88,9 @@ methods refer to those. So no record that wsctl still has to act upon can name a
 a driver by itself either: a plugin [cannot go](plugins.md#on-off-and-gone) before somebody has decided what becomes of all that
 names one. What is history, such as a payment or a call, keeps the name alone.
 
+No record names a connector, a service for emails or a plugin that listens. They stand in one more table, so that it is noticed as well
+when one is gone that was on.
+
 ## Rules in the database
 
 The migration named `ledger` in `drizzle` has what must hold whatever the code above does: entries of money are never

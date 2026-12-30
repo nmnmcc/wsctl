@@ -8,6 +8,7 @@ import { Array, DateTime, Effect, Option, Schema, String, Struct } from "effect"
 import { SqlClient } from "effect/sql";
 
 import { NotFound } from "#domain/Errors";
+import { deeds } from "#domain/Hearing";
 import { ModuleName } from "#domain/Modules";
 import { type PluginsView, Remains, schemaOf } from "#domain/Plugins";
 
@@ -18,7 +19,6 @@ import * as tables from "./database/schema/index.ts";
 import * as Modules from "./Modules.ts";
 import { audit, inquiry, Office, operation } from "./Operation.ts";
 import { newerOf, PluginReleases } from "./PluginReleases.ts";
-import { deeds } from "./plugins/Listening.ts";
 import { BroughtReports, Listeners, Plugins } from "./plugins/Loader.ts";
 import { Registry } from "./plugins/Registry.ts";
 import { recordOf, recordsSchema } from "./plugins/Tables.ts";

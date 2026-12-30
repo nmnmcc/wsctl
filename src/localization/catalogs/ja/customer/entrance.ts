@@ -23,6 +23,7 @@ export const entrance: CustomerTexts["entrance"] = {
   },
   /** Above the sign-in, for whoever was signed in until now. */
   over: "セッションの有効期限が切れたか、別の端末での操作またはメールアドレスの確認により終了しました",
+  onward: (name: string, host: string) => `ログイン後、${name}（${host}）に進みます`,
   verify: {
     confirm: "確認",
     done: "メールアドレスを確認しました",

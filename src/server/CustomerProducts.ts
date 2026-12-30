@@ -89,13 +89,13 @@ const told = Effect.fnUntraced(function* (part: ReadonlyArray<Held.Held>) {
 /** The products that match: what goes on before what has ended, and the newest first. */
 export const list = Effect.fn("CustomerProducts.list")(function* (
   customerId: CustomerId,
-  { before, part, search, ...selection }: CustomerProductFilter,
+  { part, search, ...filter }: CustomerProductFilter,
 ) {
   yield* payerOf(customerId);
   const isIn = ({ isOver }: Held.Held) => part === undefined || isOver === (part === "ended");
-  const found = Array.filter(yield* all(customerId, search), (held) => isIn(held) && isMeant(selection)(held));
-  const { entries, isLast } = Held.partAfter(found, before);
-  return { entries: yield* told(entries), isLast };
+  const found = Array.filter(yield* all(customerId, search), (held) => isIn(held) && isMeant(filter)(held));
+  const { entries, next } = Held.partAfter(found, filter);
+  return { entries: yield* told(entries), next };
 });
 
 /** What a customer pays for all that goes on, how many products match, and what the list can be narrowed down to. */

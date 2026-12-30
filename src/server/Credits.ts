@@ -21,7 +21,7 @@ import {
 } from "#domain/Credit";
 import type { CustomerId } from "#domain/Ids";
 import { convert } from "#domain/Money";
-import { pageOf, size } from "#domain/Page";
+import { oneMore, pageOf } from "#domain/Page";
 
 import * as Consequences from "./Consequences.ts";
 import * as Currencies from "./Currencies.ts";
@@ -65,14 +65,14 @@ const ofEntry = {
 } as const;
 
 /** How the credit of the account has changed, the latest first, and who has changed it. */
-export const changesOf = Effect.fn("Credits.changesOf")(function* ({ before }: CreditFilter) {
+export const changesOf = Effect.fn("Credits.changesOf")(function* ({ before, limit }: CreditFilter) {
   const { read } = yield* Database;
   const { customer } = yield* Account;
   const found = yield* read.query.creditEntries.findMany({
     ...ofEntry,
     where: { customerId: customer.id, id: after(before) },
     orderBy: { id: "desc" },
-    limit: size + 1,
+    limit: oneMore({ limit }),
   });
   return pageOf(
     yield* Effect.forEach(found, ({ admin, amount, ...entry }) =>
@@ -82,6 +82,7 @@ export const changesOf = Effect.fn("Credits.changesOf")(function* ({ before }: C
         admin: admin?.name ?? null,
       })),
     ),
+    { limit },
   );
 });
 
@@ -90,6 +91,7 @@ export const changes = Effect.fn("Credits.changes")(function* ({
   before,
   currency,
   kind,
+  limit,
   search = "",
 }: CreditMoveFilter) {
   const { read } = yield* Database;
@@ -110,7 +112,7 @@ export const changes = Effect.fn("Credits.changes")(function* ({
     },
     with: { ...ofEntry.with, customer: ofCustomer, invoice: { columns: { id: true }, with: ofPayment } },
     orderBy: { id: "desc" },
-    limit: size + 1,
+    limit: oneMore({ limit }),
   });
   return pageOf(
     Array.map(found, ({ admin, amount, customer: { money, ...customer }, invoice, ...entry }): CreditMove => ({
@@ -120,6 +122,7 @@ export const changes = Effect.fn("Credits.changes")(function* ({
       admin: admin?.name ?? null,
       paidBy: entry.reason._tag === "FundsAdded" ? (invoice?.allocations[0]?.transaction ?? null) : null,
     })),
+    { limit },
   );
 });
 
@@ -203,7 +206,7 @@ export const list = Effect.fn("Credits.list")(function* (filter: CreditHoldingFi
     .innerJoinLateral(change, sql`true`)
     .where(and(order.where, meant))
     .orderBy(...order.orderBy)
-    .limit(size + 1);
+    .limit(oneMore(filter));
   const sums = yield* read
     .select({ amount: sql`sum(${customers.credit})`.mapWith(customers.credit), currency: money })
     .from(customers)
