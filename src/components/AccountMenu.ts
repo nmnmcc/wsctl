@@ -94,15 +94,14 @@ export const AccountMenu = Html.component({
         props: { id, label: common.accountOf(account === undefined ? name : `${name} · ${account}`) },
         onEmit: { Opened: () => Message.Opened() },
         slots: {
-          button: h.span
-            .class("account")
-            .children(
-              picture === undefined ? Icon(h, "customer") : h.img.attrs({ src: picture, alt: "" }),
-              h.span
-                .class("account-name")
-                .children(name, account !== undefined && h.span.class("menu-about").children(account)),
-              Icon(h, "down"),
-            ),
+          button: h.span.class("account").children(
+            picture === undefined ? Icon(h, "customer") : h.img.attrs({ src: picture, alt: "" }),
+            h.span
+              .class("account-name")
+              // The space keeps the two apart for whoever hears them.
+              .children(name, " ", account !== undefined && h.span.class("menu-about").children(account)),
+            Icon(h, "down"),
+          ),
           entries: [
             said !== undefined &&
               h.div.class("account-who").children(h.strong(name), h.span.class("menu-about").children(said)),

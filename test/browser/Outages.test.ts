@@ -146,15 +146,14 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("An outage"
       const front = page.locator("dialog[open]");
       yield* asked(() => page.setViewportSize(wide));
 
-      // Everybody sees how each server is, and which services are on it.
+      // Its customer sees how the server is, and which services are on it.
       const context = yield* visitor(yield* browsers, { baseURL: url, locale: "en" });
       yield* signInTo(context, url, "customer", lena);
       const customer = yield* opened(context);
       yield* asked(() => customer.goto(at("/status"), { waitUntil: "networkidle" }));
-      const servers = customer.locator("section", { has: customer.getByRole("heading", { name: "Servers" }) }).last();
-      yield* asked(() => servers.getByRole("row", { name: /^Tokyo 1 Outage/u }).waitFor());
-      yield* asked(() => servers.getByRole("row", { name: /^Osaka 1 No outages/u }).waitFor());
-      yield* asked(() => servers.getByRole("columnheader", { name: "Services", exact: true }).waitFor());
+      const servers = customer.locator("section", { has: customer.getByRole("heading", { name: "Server" }) }).last();
+      yield* asked(() => servers.getByRole("row", { name: /^Tokyo 1 Störung/u }).waitFor());
+      yield* asked(() => servers.getByRole("columnheader", { name: "Dienste", exact: true }).waitFor());
 
       yield* asked(() => page.goto(at(`/admin/network-issues/${id}`), { waitUntil: "networkidle" }));
       yield* asked(() => main.locator(".head .menu > button").click());

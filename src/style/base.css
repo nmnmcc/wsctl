@@ -229,6 +229,10 @@ code,
 pre {
   font: 400 var(--size-14) var(--mono);
 }
+/* It stands in a line of the text around it, and an address within it at the top of that line. */
+code {
+  line-height: inherit;
+}
 pre {
   margin: 0;
   overflow-wrap: anywhere;

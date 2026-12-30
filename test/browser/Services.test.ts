@@ -315,10 +315,10 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("Customers"
           .or(ways.getByRole("link", { name: "Cancel" }))
           .click(),
       );
-      yield* asked(() => main.getByText("Change from Starter to Business").waitFor());
+      // Lena's invoices are written in German, whatever language she reads the page in.
+      yield* asked(() => main.getByText(/^Wechsel von Starter zu Business/u).waitFor());
       yield* looksRight;
       yield* follow(page, "Calculation");
-      // Lena's invoices are written in German, whatever language she reads the page in.
       yield* asked(() => main.getByRole("row", { name: /^Starter, ungenutzte Tage/u }).waitFor());
       yield* looksRight;
 
@@ -432,8 +432,14 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("Customers"
       yield* follow(page, "schmidt-und-toechter.org");
       yield* follow(page, "DNS records");
       const main = page.locator("main");
-      yield* asked(() => main.getByText("Unknown", { exact: true }).first().waitFor());
+      yield* asked(() => main.getByText("ns1.example.net, ns2.example.net").waitFor());
       assert.strictEqual(yield* asked(() => main.locator("form:visible").count()), 0);
+      yield* follow(page, "Change: Name servers");
+      yield* asked(() => main.locator("label", { hasText: "Other" }).click());
+      yield* asked(() => main.locator("[name='nameservers.0']").fill("ns1.dns.example"));
+      yield* asked(() => main.locator("[name='nameservers.1']").fill("ns2.dns.example"));
+      yield* press(page, "Save");
+      yield* asked(() => main.getByText("ns1.dns.example, ns2.dns.example").waitFor());
       yield* follow(page, "Change: Name servers");
       yield* asked(() => main.locator("label", { hasText: "Aoi Hosting" }).click());
       yield* press(page, "Save");

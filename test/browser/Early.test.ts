@@ -346,7 +346,8 @@ layer(Layer.provide(Installation.layer, Digest.layerWebCrypto), {
       const { page, release } = yield* openingIn(context, `${path}/account`);
       yield* fill(page, { phone: "030 901820" });
       yield* asked(() => page.locator(`a[href="${path}/invoices"]`).filter({ visible: true }).first().click());
-      yield* asked(() => page.getByText(notice).waitFor());
+      // She reads German.
+      yield* asked(() => page.getByText("Seite lädt, Aktion vorgemerkt").waitFor());
       release();
       yield* asked(() => page.getByRole("dialog").or(page.getByRole("alertdialog")).waitFor());
       assert.deepStrictEqual(yield* holds(page, ["phone"]), ["030 901820"]);
