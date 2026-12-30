@@ -281,8 +281,8 @@ const EntryTable = <M>(
     Option.getOrNull(Option.map(cellOf(row), draw));
   const box = h.div.class("cell-field");
   /** What stands in a field is what is entered, whether staff have written it or not. */
-  const usualFor = (row: Row, { value }: Form.Cell<Draft, Whole>) => ({
-    key: keyOfRow(row),
+  const usualFor = (row: Row, { value }: Form.Cell<Draft, Whole>, field: "nextDue" | "price") => ({
+    key: `${keyOfRow(row)} ${field}`,
     props: { question: questionOf(Predicate.isNumber(row) ? null : row, value) },
   });
   /** What is not billed again has neither a day nor a price for that. */
@@ -335,7 +335,7 @@ const EntryTable = <M>(
             const { path, set, value } = Form.at(cell, "nextDue");
             return box.children(
               Usual(h, {
-                ...usualFor(row, cell),
+                ...usualFor(row, cell, "nextDue"),
                 view: ({ usual }) =>
                   fields.day({ path, value: value ?? usual?.nextDue ?? "", set }, { label: sales.nextDue }),
               }),
@@ -349,7 +349,7 @@ const EntryTable = <M>(
             const { path, set, value } = Form.at(cell, "price");
             return box.children(
               Usual(h, {
-                ...usualFor(row, cell),
+                ...usualFor(row, cell, "price"),
                 view: ({ usual }) =>
                   ChosenCustomer(h, {
                     props: { chosen: cell.value.customerId },
