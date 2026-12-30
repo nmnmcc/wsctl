@@ -294,12 +294,9 @@ export type Words = typeof Words.Type;
 export const Means = Schema.Literals(["transfer", "online", "card", "debit"]);
 export type Means = typeof Means.Type;
 
-/** What a plugin brings. */
-export const ModuleKind = Schema.Literals([
-  "gateway",
+/** The kinds of whose modules nobody has to know more than what they are called. */
+export const PlainKind = Schema.Literals([
   "authority",
-  "panel",
-  "registrar",
   "accessPoint",
   "rateSource",
   "relay",
@@ -307,39 +304,21 @@ export const ModuleKind = Schema.Literals([
   "bookkeeper",
   "connector",
 ]);
-export type ModuleKind = typeof ModuleKind.Type;
+export type PlainKind = typeof PlainKind.Type;
 
-/** The kinds at which the operator has an account, whose settings are kept. A panel has servers instead. */
-export const AccountKind = ModuleKind.pick([
-  "gateway",
-  "authority",
-  "registrar",
-  "accessPoint",
-  "rateSource",
-  "relay",
-  "assessor",
-  "bookkeeper",
-  "connector",
-]);
+/** The kinds at which the operator has an account, whose settings are kept. */
+export const AccountKind = Schema.Literals(["gateway", "registrar", ...PlainKind.literals]);
 export type AccountKind = typeof AccountKind.Type;
+
+/** What a plugin brings. The operator has no account at a panel, but servers. */
+export const ModuleKind = Schema.Literals([...AccountKind.literals, "panel"]);
+export type ModuleKind = typeof ModuleKind.Type;
 
 /** A module of a plugin as pages name it: what it is, and what it is called in every language. */
 export const Named = Schema.Union([
   Schema.Struct({ kind: Schema.Literal("gateway"), label: Words, means: Means }),
   Schema.Struct({ kind: Schema.Literal("registrar"), label: Words, abilities: Schema.Array(Ability) }),
-  Schema.Struct({
-    kind: ModuleKind.pick([
-      "authority",
-      "panel",
-      "accessPoint",
-      "rateSource",
-      "relay",
-      "assessor",
-      "bookkeeper",
-      "connector",
-    ]),
-    label: Words,
-  }),
+  Schema.Struct({ kind: Schema.Literals([...PlainKind.literals, "panel"]), label: Words }),
 ]);
 export type Named = typeof Named.Type;
 
@@ -392,6 +371,10 @@ export const ModuleView = Schema.Struct({
   secrets: Schema.Array(Schema.String),
 });
 export type ModuleView = typeof ModuleView.Type;
+
+/** Something at which the operator can have an account, with the settings of the one that there may be. */
+export const AccountOffer = Schema.Struct({ ...ModuleView.fields, kind: AccountKind });
+export type AccountOffer = typeof AccountOffer.Type;
 
 /** What a provider sends notifications about, which the operator switches on there, and above which setting that is said. */
 export const Told = Schema.Struct({ events: Schema.Array(Schema.String), before: Schema.String });

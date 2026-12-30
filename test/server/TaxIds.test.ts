@@ -41,7 +41,7 @@ const shop = Effect.gen(function* () {
   yield* World.setRules({ companyAddress: addressIn("DE"), companyTaxId: "DE 111 111 111", taxes: true });
   yield* World.addTax("DE", 19_000, vat);
   yield* World.addTax("AT", 20_000, vat);
-  yield* Modules.saveAuthority({ name: "vies", enabled: true, settings: {} });
+  yield* Modules.save("authority", { name: "vies", enabled: true, settings: {} });
 });
 
 const knows = (...numbers: ReadonlyArray<string>) =>
@@ -236,7 +236,7 @@ layer(World.layer, { buildPerTest: true })("The number of a company in another c
       assert.deepStrictEqual(yield* World.waiting, []);
       assert.deepStrictEqual(yield* Effect.forEach(ids, stateOf), [null, null]);
 
-      yield* Modules.saveAuthority({ name: "vies", enabled: true, settings: {} });
+      yield* Modules.save("authority", { name: "vies", enabled: true, settings: {} });
       yield* Ref.set(trouble, new ModuleError({ reason: "Refused", detail: "Go away." }));
       const job = { _tag: "TaxIds", authority: "vies" } as const;
       yield* World.handle(job, 1);
@@ -277,7 +277,7 @@ layer(World.layer, { buildPerTest: true })("The number of a company in another c
         address: null,
       });
       assert.isNull(yield* TaxIds.find("12/345/67890"));
-      yield* Modules.saveAuthority({ name: "vies", enabled: false, settings: {} });
+      yield* Modules.save("authority", { name: "vies", enabled: false, settings: {} });
       assert.isNull(yield* TaxIds.find("ATU12345678"));
     }),
   );
@@ -406,7 +406,7 @@ layer(World.layer, { buildPerTest: true })("An invoice with taxes, written while
       yield* World.addTax("AT", 20_000, vat);
       const early = yield* company("ATU12345678");
       yield* billed(early);
-      yield* Modules.saveAuthority({ name: "vies", enabled: true, settings: {} });
+      yield* Modules.save("authority", { name: "vies", enabled: true, settings: {} });
       const unknown = yield* company("ATU12345679");
       yield* billed(unknown);
       yield* World.work;

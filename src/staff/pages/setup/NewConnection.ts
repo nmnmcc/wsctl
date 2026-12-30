@@ -14,25 +14,14 @@ import { Words } from "#components/Words";
 import { ConnectionKind, type ConnectionView, kindOfModule } from "#domain/Connections";
 import type { Channel } from "#domain/Hooks";
 import { MailServiceName } from "#domain/MailAccounts";
-import type { AccountKind, Field, ModuleView } from "#domain/Modules";
+import { type AccountKind, type AccountOffer, type Field, PlainKind } from "#domain/Modules";
 import { ProviderKind } from "#domain/Vocabulary";
 
 import { modulePlace } from "../../Links.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { serviceLabel } from "./MailAccountForm.ts";
-import {
-  ListAccessPoints,
-  ListAssessors,
-  ListAuthorities,
-  ListBookkeepers,
-  ListConnections,
-  ListConnectors,
-  ListGateways,
-  ListRateSources,
-  ListRegistrars,
-  ListRelays,
-} from "./Parts.ts";
+import { ListConnections, ListOffers } from "./Parts.ts";
 
 /** Something that can be connected. */
 interface Offer {
@@ -59,15 +48,7 @@ export const NewConnection = Html.component({
   reads: { words: Words, texts: Texts },
   queries: {
     connections: { query: ListConnections, args: () => ({}) },
-    gateway: { query: ListGateways, args: () => ({}) },
-    registrar: { query: ListRegistrars, args: () => ({}) },
-    accessPoint: { query: ListAccessPoints, args: () => ({}) },
-    bookkeeper: { query: ListBookkeepers, args: () => ({}) },
-    authority: { query: ListAuthorities, args: () => ({}) },
-    rateSource: { query: ListRateSources, args: () => ({}) },
-    relay: { query: ListRelays, args: () => ({}) },
-    assessor: { query: ListAssessors, args: () => ({}) },
-    connector: { query: ListConnectors, args: () => ({}) },
+    offered: { query: ListOffers, args: () => ({ query: {} }) },
   },
 })
   .make({
@@ -78,32 +59,25 @@ export const NewConnection = Html.component({
       const { connections: own, hooks, setup, titles } = texts;
       const { format, messages, translate } = words;
       const { find, kind } = h.props.route.search;
-      const {
-        accessPoint,
-        assessor,
-        authority,
-        bookkeeper,
-        connections: all,
-        connector,
-        gateway,
-        rateSource,
-        registrar,
-        relay,
-      } = h.queries;
-
-      const modules = (of: AccountKind, views: ReadonlyArray<ModuleView>): ReadonlyArray<Offer> =>
-        Array.map(views, ({ fields, label, name, settings }) => ({
-          kind: kindOfModule(of),
-          name: translate(label),
-          needed: Array.map(Array.filter(fields, isLookedUp), (field) => translate(field.label)),
-          existing: settings === null ? 0 : 1,
-          href: modulePlace[of](name).href,
-        }));
+      const { connections: all, offered } = h.queries;
 
       const offers = (
-        views: Readonly<Record<AccountKind, ReadonlyArray<ModuleView>>>,
+        accounts: ReadonlyArray<AccountOffer>,
         connections: ReadonlyArray<ConnectionView>,
       ): ReadonlyArray<Offer> => {
+        const modules = (...kinds: ReadonlyArray<AccountKind>): ReadonlyArray<Offer> =>
+          Array.flatMap(kinds, (of) =>
+            Array.map(
+              Array.filter(accounts, ({ kind: one }) => one === of),
+              ({ fields, label, name, settings }) => ({
+                kind: kindOfModule(of),
+                name: translate(label),
+                needed: Array.map(Array.filter(fields, isLookedUp), (field) => translate(field.label)),
+                existing: settings === null ? 0 : 1,
+                href: modulePlace[of](name).href,
+              }),
+            ),
+          );
         const countOf = (isOne: (what: ConnectionView["what"]) => boolean) =>
           Array.countBy(connections, ({ what }) => isOne(what));
         const hook = (channels: ReadonlyArray<Channel>, needed: ReadonlyArray<string>): Offer => ({
@@ -114,8 +88,7 @@ export const NewConnection = Html.component({
           href: StaffRoute.NewHook.href(),
         });
         return [
-          ...modules("gateway", views.gateway),
-          ...modules("registrar", views.registrar),
+          ...modules("gateway", "registrar"),
           {
             kind: "mail",
             name: format.list(Array.map(MailServiceName.literals, (name) => serviceLabel(texts, name))),
@@ -123,7 +96,7 @@ export const NewConnection = Html.component({
             existing: countOf(({ _tag }) => _tag === "Mail"),
             href: StaffRoute.NewMailAccount.href(),
           },
-          ...modules("relay", views.relay),
+          ...modules("relay"),
           hook(["Program"], [own.address]),
           hook(chats, [own.address]),
           hook(["Telegram"], [hooks.token, hooks.chat]),
@@ -142,12 +115,7 @@ export const NewConnection = Html.component({
             existing: countOf(({ _tag }) => _tag === "Application"),
             href: StaffRoute.NewApplication.href(),
           },
-          ...modules("accessPoint", views.accessPoint),
-          ...modules("bookkeeper", views.bookkeeper),
-          ...modules("authority", views.authority),
-          ...modules("rateSource", views.rateSource),
-          ...modules("assessor", views.assessor),
-          ...modules("connector", views.connector),
+          ...modules(...Array.filter(PlainKind.literals, (of) => of !== "relay")),
         ];
       };
 
@@ -168,63 +136,32 @@ export const NewConnection = Html.component({
                   options: Array.map(ConnectionKind.literals, (value) => ({ value, label: own.kinds[value] })),
                 }),
               ),
-              Loaded(
-                h,
-                words,
-                AsyncResult.all({
-                  connections: all,
-                  gateway,
-                  registrar,
-                  accessPoint,
-                  bookkeeper,
-                  authority,
-                  rateSource,
-                  relay,
-                  assessor,
-                  connector,
-                }),
-                ({ connections, ...views }) => {
-                  const shown = Array.filter(
-                    offers(views, connections),
-                    (offer) => (kind === undefined || offer.kind === kind) && isFound(offer.name),
-                  );
-                  return Table(h, words, {
-                    rows: shown,
-                    key: ({ kind: of, name }) => `${of}:${name}`,
-                    empty: { add: null },
-                    columns: [
-                      { name: setup.name, cell: ({ name }) => h.span.class("words").children(name) },
-                      { name: own.type, isShort: true, cell: ({ kind: of }) => own.kinds[of] },
-                      { name: own.required, room: 18, cell: ({ needed }) => format.list(needed) || "–" },
-                      { name: own.existing, isNumber: true, cell: ({ existing }) => format.number(existing) },
-                      {
-                        name: null,
-                        isShort: true,
-                        cell: ({ href, name }) =>
-                          h.a
-                            .attrs({ href, "aria-label": words.messages.common.about(own.add, name) })
-                            .children(own.add),
-                      },
-                    ],
-                  });
-                },
-              ),
+              Loaded(h, words, AsyncResult.all({ connections: all, offered }), ({ connections, offered: found }) => {
+                const shown = Array.filter(
+                  offers(found, connections),
+                  (offer) => (kind === undefined || offer.kind === kind) && isFound(offer.name),
+                );
+                return Table(h, words, {
+                  rows: shown,
+                  key: ({ kind: of, name }) => `${of}:${name}`,
+                  empty: { add: null },
+                  columns: [
+                    { name: setup.name, cell: ({ name }) => h.span.class("words").children(name) },
+                    { name: own.type, isShort: true, cell: ({ kind: of }) => own.kinds[of] },
+                    { name: own.required, room: 18, cell: ({ needed }) => format.list(needed) || "–" },
+                    { name: own.existing, isNumber: true, cell: ({ existing }) => format.number(existing) },
+                    {
+                      name: null,
+                      isShort: true,
+                      cell: ({ href, name }) =>
+                        h.a.attrs({ href, "aria-label": words.messages.common.about(own.add, name) }).children(own.add),
+                    },
+                  ],
+                });
+              }),
             ),
           ),
       });
     },
   })
-  .pipe(
-    Component.provide([
-      ListConnections.layer,
-      ListGateways.layer,
-      ListRegistrars.layer,
-      ListAccessPoints.layer,
-      ListBookkeepers.layer,
-      ListAuthorities.layer,
-      ListRateSources.layer,
-      ListRelays.layer,
-      ListAssessors.layer,
-      ListConnectors.layer,
-    ]),
-  );
+  .pipe(Component.provide([ListConnections.layer, ListOffers.layer]));

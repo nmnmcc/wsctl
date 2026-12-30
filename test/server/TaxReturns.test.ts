@@ -214,7 +214,7 @@ layer(World.layer, { buildPerTest: true })("Tax returns", (test) => {
   test.effect("tell apart who owes the tax themselves", () =>
     Effect.gen(function* () {
       yield* taxed;
-      yield* Modules.saveAuthority({ name: "vies", enabled: true, settings: {} });
+      yield* Modules.save("authority", { name: "vies", enabled: true, settings: {} });
       yield* World.Outside.use(({ taxIds }) => Ref.set(taxIds, HashSet.make("ATU12345678")));
       yield* operation(TaxReturns.add(returnOf({ name: "Reversed", scope: { _tag: "ReverseCharge" } })));
       yield* operation(TaxReturns.add(returnOf({ name: "Taxed", scope: { _tag: "Outside", countries: [] } })));

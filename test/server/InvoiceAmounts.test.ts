@@ -121,7 +121,7 @@ layer(World.layer, { buildPerTest: true })("An invoice without taxes because of 
           source: { _tag: "Fixed", rate: Rate.Rate.make(20_000) },
         }),
       );
-      yield* Modules.saveAuthority({ name: "vies", enabled: true, settings: {} });
+      yield* Modules.save("authority", { name: "vies", enabled: true, settings: {} });
       yield* World.Outside.use(({ taxIds }) => Ref.set(taxIds, HashSet.make("ATU12345678")));
       const { id } = yield* World.addCustomer("Ada", { address: addressIn("AT") });
       const plan = yield* World.addProduct({ prices: { monthly: 1000 } });

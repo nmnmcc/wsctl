@@ -21,7 +21,7 @@ import { NotFound, Refused } from "../Errors.ts";
 import { BlockId, MailAccountId, ServerId, TaxRuleId, TrustedNetworkId } from "../Ids.ts";
 import { MailAccountEdit, MailAccountInput, MailAccountView, MailKeeper, MailSending } from "../MailAccounts.ts";
 import { MailDomain, MailHeaders, MailTrialInput } from "../MailDomains.ts";
-import { GatewayAccounts, GatewayName, GatewayView, ModuleView, PanelView, ModuleName } from "../Modules.ts";
+import { GatewayAccounts, GatewayName, GatewayView, PanelView, ModuleName } from "../Modules.ts";
 import { Network } from "../Network.ts";
 import { Optional as NumberingOptional, SeriesInput, SeriesView } from "../Numbering.ts";
 import { OutgoingRequests } from "../Outgoing.ts";
@@ -425,24 +425,6 @@ export class SetupApi extends HttpApiGroup.make("setup")
      * the accounts of its services.
      */
     HttpApiEndpoint.get("panels", "/panels", { success: Schema.Array(PanelView), error }),
-    /** The registrars, and which of them are set up. */
-    HttpApiEndpoint.get("registrars", "/registrars", { success: Schema.Array(ModuleView), error }),
-
-    /** The tax authorities that check tax numbers, and which of them are set up. */
-    HttpApiEndpoint.get("authorities", "/tax-authorities", { success: Schema.Array(ModuleView), error }),
-    /** The access points through which invoices are sent as data, and which of them are set up. */
-    HttpApiEndpoint.get("accessPoints", "/access-points", { success: Schema.Array(ModuleView), error }),
-    /** The sources of exchange rates besides the European Central Bank, and which of them are set up. */
-    HttpApiEndpoint.get("rateSources", "/rate-sources", { success: Schema.Array(ModuleView), error }),
-    /** The services that deliver emails in place of a mail server, and which of them are set up. */
-    HttpApiEndpoint.get("relays", "/mail-relays", { success: Schema.Array(ModuleView), error }),
-    /** The services that say how likely an order is a fraud, and which of them are set up. */
-    HttpApiEndpoint.get("assessors", "/assessors", { success: Schema.Array(ModuleView), error }),
-    /** The programs for accounting that get invoices and notes, and which of them are set up. */
-    HttpApiEndpoint.get("bookkeepers", "/bookkeepers", { success: Schema.Array(ModuleView), error }),
-    /** The systems of your own that plugins tell of what happens, and which of them are set up. */
-    HttpApiEndpoint.get("connectors", "/connectors", { success: Schema.Array(ModuleView), error }),
-
     /** The default one comes first. Everyone on the staff writes amounts in them. */
     HttpApiEndpoint.get("currencies", "/currencies", { success: Schema.Array(CurrencyView), error }).annotate(
       NeedsOfStaff,

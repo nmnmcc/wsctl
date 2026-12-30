@@ -52,7 +52,7 @@ const isMailDone = Effect.map(inquiry(Health.firstSteps), ({ steps }) =>
 
 /** Has a service of a plugin deliver the mails, or not any more. */
 const relay = (enabled: boolean) =>
-  Modules.saveRelay({
+  Modules.save("relay", {
     name: "postmark",
     enabled,
     settings: { from: "letters@example.com", token: Redacted.make("a1b2"), stream: "", bulkStream: "" },

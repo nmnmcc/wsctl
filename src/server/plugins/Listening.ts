@@ -31,7 +31,7 @@ const saidOf = (cause: Cause.Cause<unknown>): string => {
 
 /** What listens there, if it is on. */
 const listenerOf = Effect.fnUntraced(function* ({ as, name }: Who) {
-  if (as === "connector") return yield* Modules.connector(name);
+  if (as === "connector") return yield* Modules.ifInUse("connector", name);
   const listener = (yield* Listeners).get(name);
   return listener !== undefined && (yield* Modules.isOn(name)) ? Option.some(listener) : Option.none();
 });

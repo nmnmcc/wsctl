@@ -1178,8 +1178,9 @@ const resting = part({
 
 /** Numbers that were confirmed long ago, or that nobody could say anything about yet, by who is asked about them. */
 const openTaxIds = Effect.gen(function* () {
-  const all = yield* Effect.forEach(yield* Effect.filter(yield* Modules.authorityNames, Modules.isAsked), (authority) =>
-    Effect.map(TaxIds.waiting(authority), (owners) => ({ authority, owners })),
+  const all = yield* Effect.forEach(
+    yield* Effect.filter(yield* Modules.authorityNames, (name) => Modules.isInUse("authority", name)),
+    (authority) => Effect.map(TaxIds.waiting(authority), (owners) => ({ authority, owners })),
   );
   return Array.filter(all, ({ owners }) => Array.isReadonlyArrayNonEmpty(owners));
 });

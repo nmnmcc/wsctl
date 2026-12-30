@@ -13,7 +13,7 @@ import { SqlClient, type SqlError, Statement } from "effect/sql";
 import { ModuleKind, ModuleName } from "#domain/Modules";
 import { OpenDomainStatus } from "#domain/Vocabulary";
 
-import { type Candidate, type Checked, fitting, loadable } from "./Loader.ts";
+import { called, type Candidate, type Checked, fitting, loadable } from "./Loader.ts";
 
 /** The kinds of drivers that records refer to, with their tables. All else is in `brought_parts`. */
 const tables = {
@@ -28,21 +28,6 @@ const isReferred = Schema.is(Referred);
 /** A driver, or a plugin that listens for what happens by itself. */
 const Kind = Schema.Literals([...ModuleKind.literals, "plugin"]);
 type Kind = typeof Kind.Type;
-
-/** What each kind is called where an operator reads of it. */
-const called = {
-  panel: "panel",
-  registrar: "registrar",
-  gateway: "payment provider",
-  accessPoint: "access point",
-  authority: "tax authority",
-  rateSource: "source of exchange rates",
-  relay: "delivery service",
-  assessor: "service that looks for fraud",
-  bookkeeper: "program for accounting",
-  connector: "connector",
-  plugin: "plugin",
-} satisfies Record<Kind, string>;
 
 const Part = Schema.Struct({ kind: Kind, name: ModuleName, plugin: ModuleName });
 type Part = typeof Part.Type;
@@ -210,7 +195,7 @@ const linesOn = <P extends Part, E, R>(
         Array.filter(each, ({ all }) => Array.isReadonlyArrayNonEmpty(all)),
         ({ all, part: { kind, name, plugin } }) => ({
           name,
-          line: `  the ${called[kind]} ${kind === "plugin" ? name : `${name} of ${plugin}`} (${Array.join(all, ", ")})`,
+          line: `  the ${kind === "plugin" ? `plugin ${name}` : `${called[kind]} ${name} of ${plugin}`} (${Array.join(all, ", ")})`,
         }),
       ),
   );

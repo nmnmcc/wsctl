@@ -215,7 +215,7 @@ const cartOf = (answers: Readonly<Record<string, Redacted.Redacted>>) => ({
 });
 
 const useRegistrar = Effect.gen(function* () {
-  yield* Modules.saveRegistrar({ name: "acme-names", enabled: true, settings: { apiKey: Redacted.make("key") } });
+  yield* Modules.save("registrar", { name: "acme-names", enabled: true, settings: { apiKey: Redacted.make("key") } });
   yield* operation(World.addExtension(".coop", { registrar: "acme-names" }));
 });
 
@@ -348,7 +348,7 @@ layer(installed, { buildPerTest: true })("The database", (test) => {
           ]),
         ),
       );
-      yield* Modules.saveRegistrar({ name: "acme-names", enabled: false, settings: {} });
+      yield* Modules.save("registrar", { name: "acme-names", enabled: false, settings: {} });
       assert.include(yield* without(), "the registrar acme-names of acme (domains that it has or had: 1)");
       World.isWith(yield* World.domainNow(domain.id), { registrar: "acme-names", status: "transferred_away" });
       assert.strictEqual(yield* without("acme-names"), "");
@@ -451,7 +451,7 @@ layer(World.layer.pipe(Layer.provide(Layer.succeed(World.Others, [club]))), { bu
         assert.deepStrictEqual(yield* progress, { pending: [], gone: [] });
         // Once it is back, it asks nobody before staff have it switched on again.
         const connector = Effect.map(
-          inquiry(Modules.connectorList),
+          inquiry(Modules.list("connector")),
           Array.findFirst(({ name }) => name === "club-points"),
         );
         World.isWith(Option.getOrUndefined(yield* connector), { enabled: false });

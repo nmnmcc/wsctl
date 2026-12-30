@@ -13,6 +13,7 @@ import { explained } from "./Elsewhere.ts";
 export const ConnectionsLive = HttpApiBuilder.group(Api, "connections", (handlers) =>
   handlers.handleAll({
     list: () => inquiry(Connections.list),
+    offers: ({ query: { kind } }) => inquiry(Modules.offers(kind)),
     account: ({ params }) => inquiry(Connections.account(params.kind, params.name)),
     saveAccount: ({ params: { kind, name }, payload }) =>
       Effect.andThen(permitted(needOfAccount(kind)), explained(Connections.save(kind, { name, ...payload }))),
