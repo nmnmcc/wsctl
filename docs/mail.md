@@ -799,8 +799,9 @@ sender is probably forged.
 
 ### Unwanted mail
 
-**Settings → Email filters** has filters: the address of a sender, everyone at `@example.com`, the beginning of a
-subject, such as the mark of a spam filter, or words in the subject or the text. A mail that matches one is ignored, and
+**Settings → Email filters** has filters. Each looks at the **Sender**, the **Subject** or the **Text** of a mail: whether
+the sender is an address or its domain is one such as `example.com`, whether a subject begins with the mark of a spam
+filter, or whether words are in it. A mail that matches one is ignored, and
 stands in the log with the filter that applied. **Block** beside a mail that waits in a ticket adds a filter for an address. Capital and
 small letters are the same to a filter, and the answers of your staff to mails of wsctl are always taken. Filters are
 for mails only: whoever is blocked can still use the pages.

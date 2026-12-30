@@ -46,6 +46,7 @@ import { Failure, isDenial } from "./Failure.ts";
 import { GoingOn, goneTo } from "./GoingOn.ts";
 import { isTaking } from "./Insertion.ts";
 import { Page } from "./Page.ts";
+import { Picked } from "./Picked.ts";
 import { pursued, Purpose } from "./Purpose.ts";
 import { Rights } from "./Rights.ts";
 import { SentByKey } from "./SentByKey.ts";
@@ -886,6 +887,10 @@ const build = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R, RO>
          * not read as a value is forgotten.
          */
         changes: p.part("button", (b, next: Whole) => b.attr("type", "button").on("click", change(next, {}))),
+        /** A text of which somebody picks a part by mouse. */
+        picks: p.part("textarea", (b, next: (picked: string) => Whole) =>
+          b.onMount(Picked().pipe(Mount.map((picked) => change(next(picked), {})))),
+        ),
         /** A text that a key completes with what is offered below it. */
         completes: p.part("textarea", (b, next: Whole) =>
           b.on("keydown", (event) => (isTaking(event) ? change(next, {}) : undefined), { preventDefault: true }),

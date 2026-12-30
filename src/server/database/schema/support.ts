@@ -832,6 +832,8 @@ export const replyTimes = snakeCase.table(
   {
     /** There is only one. */
     id: boolean().primaryKey().default(true),
+    /** On whose clocks the hours are, unless they are those of the company. */
+    timeZone: text(),
     week: json(WorkWeek).notNull(),
     restDays: json(RestDays).notNull(),
     targets: json(ReplyTargets).notNull(),

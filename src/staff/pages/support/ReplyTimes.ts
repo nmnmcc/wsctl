@@ -9,6 +9,7 @@ import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
+import { ZoneField } from "#components/Profile";
 import { Part } from "#components/Record";
 import { Table } from "#components/Table";
 import { Unfold } from "#components/Unfold";
@@ -26,6 +27,7 @@ import {
 } from "#domain/ReplyTimes";
 import type { ColleagueView } from "#domain/Support";
 import { daysOfWeek, lengthOf, RestDay, RestDays, Shift, someSunday } from "#domain/WorkTime";
+import { timeZone as zoneName } from "#localization/Names";
 
 import { commands } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
@@ -190,7 +192,7 @@ export const ReplyTimes = Html.component({
         );
       };
 
-      const weekOf = (fields: Fields.Fields<never, Values>, { timeZone }: ReplyTimesView) => {
+      const weekOf = (fields: Fields.Fields<never, Values>) => {
         const week = fields.cell("week");
         const start = Option.getOrElse(
           Array.findFirst(Struct.keys(week.value), (day) => Predicate.isNotNull(week.value[day])),
@@ -203,6 +205,10 @@ export const ReplyTimes = Html.component({
         return fields.group(
           "week",
           { label: own.hours },
+          ZoneField(h, words, fields, fields.cell("timeZone"), {
+            label: own.zone,
+            none: own.companyZone(zoneName(format, visit.site.timeZone, words.openedAt)),
+          }),
           h.ul.class("week").children(
             ...Array.map(Array.rotate(days, -visit.reading.firstWeekday), ({ label, name }) => {
               const cell = Form.at(week, name);
@@ -227,12 +233,6 @@ export const ReplyTimes = Html.component({
                 );
             }),
           ),
-          h.p
-            .class("field-hint")
-            .children(
-              `${own.zone} `,
-              h.a.attr("href", StaffRoute.Settings.href({ params: { section: "company" } })).children(timeZone),
-            ),
         );
       };
 
@@ -402,7 +402,7 @@ export const ReplyTimes = Html.component({
                       h.div
                         .class("parts")
                         .children(
-                          weekOf(fields, times),
+                          weekOf(fields),
                           restDaysOf(form, fields),
                           remindersOf(form, fields, colleagues),
                           fields.group(

@@ -175,6 +175,7 @@ layer(Post.layer, { buildPerTest: true })("Automation", (test) => {
       const { id: ticket } = yield* open(id, desk);
       yield* operation(
         ReplyTimes.save({
+          timeZone: null,
           week: { ...always, monday: null },
           restDays: [],
           targets: noTargets,

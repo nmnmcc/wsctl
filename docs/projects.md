@@ -70,7 +70,8 @@ Until you say otherwise, that is every day.
 **Save tasks as list**, in the menu of a project, makes a list of its tasks, and **Add tasks from list** adds those of one
 to a project that is there already, counted from today, or from its start if that lies ahead.
 
-Under **Settings → Task lists** you write such lists yourself. Besides its tasks a list says:
+Under **Settings → Task lists** you write such lists yourself. The grip before each task moves it to another place, by
+mouse, by finger or with the arrow keys. Besides its tasks a list says:
 
 - **Billing**: how the projects are billed that begin with it. The fixed price is that of the linked product, if that
   costs something once. Without one you write a price into each project. All of it can be changed in the project.

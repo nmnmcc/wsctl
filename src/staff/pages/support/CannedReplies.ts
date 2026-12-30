@@ -24,6 +24,7 @@ import { CannedReplyId, TicketId } from "#domain/Ids";
 import { endonyms, Language } from "#domain/Language";
 import { type Facts as Known, partsOf } from "#domain/Placeholders";
 import { CannedFile, CannedReplyEdit, CannedReplyInput, type CannedReplyView, usesDays } from "#domain/Support";
+import { Line } from "#domain/Text";
 import { find as findText } from "#domain/Translated";
 
 import { commands, queries } from "../../Client.ts";
@@ -70,6 +71,8 @@ class GetFacts extends UiHttpApi.QueryService<GetFacts>()("staff/GetFacts", {
 
 const Written = Schema.Struct({
   ...CannedReplyInput.fields,
+  /** A category that there is not yet. */
+  newCategory: Schema.NullOr(Line),
   /** Those that it has already. */
   files: Schema.Array(CannedFile),
   enclosures: Enclosures,
@@ -77,22 +80,30 @@ const Written = Schema.Struct({
 const AddForm = Form.make("AddForm", {
   input: Written,
   command: AddCannedReply,
-  args: ({ category, enclosures, message, name }) => ({
-    input: { category, message, name },
+  args: ({ category, enclosures, message, name, newCategory }) => ({
+    input: { category: newCategory ?? category, message, name },
     added: enclosures.files,
   }),
 });
 const EditForm = Form.about("EditForm", CannedReplyId, {
   input: Written,
   command: EditCannedReply,
-  args: ({ enclosures, files, ...input }, id) => ({
+  args: ({ category, enclosures, files, newCategory, ...input }, id) => ({
     params: { id },
-    input: { ...input, files: Array.map(files, Struct.get("id")) },
+    input: { ...input, category: newCategory ?? category, files: Array.map(files, Struct.get("id")) },
     added: enclosures.files,
   }),
-  forget: (values) => ({ ...values, enclosures: { ...values.enclosures, files: [] } }),
+  forget: ({ category, enclosures, newCategory, ...values }) => ({
+    ...values,
+    category: newCategory ?? category,
+    newCategory: null,
+    enclosures: { ...enclosures, files: [] },
+  }),
 });
 const filled = Form.filled(CannedReplyInput);
+
+/** What stands for one that there is not yet. No category has a line break in it. */
+const another = "\n";
 
 const RemoveButton = Action.make("RemoveButton", CannedReplyId, {
   command: RemoveCannedReply,
@@ -156,6 +167,15 @@ export const CannedReplies = Html.component({
       const { category, edit, language = house, order, search, ticket, written } = asked;
       const at = (next: typeof asked) =>
         StaffRoute.CannedReplies.href({ search: { ...Struct.omit(asked, ["edit", "language"]), ...next } });
+      const categories = Array.map(
+        pipe(
+          Option.getOrElse(AsyncResult.value(h.queries.replies), Array.empty),
+          Array.map(Struct.get("category")),
+          Array.filter(String.isNonEmpty),
+          Array.dedupe,
+        ),
+        (value) => ({ value, label: value }),
+      );
       const placeholders = Option.getOrElse(AsyncResult.value(h.queries.placeholders), Array.empty);
       const tickets = Option.match(AsyncResult.value(h.queries.tickets), {
         onNone: () => [],
@@ -169,13 +189,33 @@ export const CannedReplies = Html.component({
       ) => {
         const fields = Fields.of(h, words, form);
         const message = fields.cell("message");
+        const whole = form.whole.value;
+        const { newCategory } = whole;
         return h.div.class("stack").children(
-          h.div
-            .class("columns columns-s")
-            .children(
-              fields.text(fields.cell("name"), { label: own.name }),
-              fields.text(fields.cell("category"), { label: own.category }),
+          h.div.class("columns columns-s").children(
+            fields.text(fields.cell("name"), { label: own.name }),
+            h.div.class("stack").children(
+              fields.optionalSelect(
+                {
+                  path: "category",
+                  value: newCategory !== null ? another : whole.category === "" ? null : whole.category,
+                  set: (chosen) =>
+                    chosen === another
+                      ? { ...whole, newCategory: "" }
+                      : { ...whole, category: chosen ?? "", newCategory: null },
+                },
+                {
+                  label: own.category,
+                  options: [...categories, { value: another, label: texts.content.categories.add }],
+                },
+              ),
+              newCategory !== null &&
+                fields.text(
+                  { ...fields.cell("newCategory"), value: newCategory },
+                  { label: texts.content.categories.add },
+                ),
             ),
+          ),
           TextTabs(
             h,
             words,
@@ -225,7 +265,7 @@ export const CannedReplies = Html.component({
         const { changed, id, name, rewrites, uses } = reply;
         return EditForm(h, {
           key: id,
-          props: { subject: id, initial: { ...filled(reply), files: reply.files, enclosures } },
+          props: { subject: id, initial: { ...filled(reply), newCategory: null, files: reply.files, enclosures } },
           view: (form) => {
             const fields = Fields.of(h, words, form);
             return fields.sections(
@@ -284,7 +324,14 @@ export const CannedReplies = Html.component({
                     AddForm(h, {
                       props: {
                         subject: null,
-                        initial: { category: category ?? "", name: "", message: {}, files: [], enclosures },
+                        initial: {
+                          category: category ?? "",
+                          newCategory: null,
+                          name: "",
+                          message: {},
+                          files: [],
+                          enclosures,
+                        },
                       },
                       onEmit: { Sent: ({ result }) => Message.Added({ id: result }) },
                       view: (form) => {
@@ -299,9 +346,6 @@ export const CannedReplies = Html.component({
               },
             }),
             Loaded(h, words, h.queries.replies, (replies) => {
-              const categories = Array.dedupe(
-                Array.filter(Array.map(replies, Struct.get("category")), String.isNonEmpty),
-              );
               const fits = has(search ?? "");
               const shown = pipe(
                 replies,
@@ -333,7 +377,7 @@ export const CannedReplies = Html.component({
                     label: own.category,
                     name: "category",
                     value: category,
-                    options: Array.map(categories, (value) => ({ value, label: value })),
+                    options: categories,
                   }),
                   FilterChoice({
                     label: common.language,

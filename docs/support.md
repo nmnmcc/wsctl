@@ -174,7 +174,7 @@ The arrow keys go through the list, and Enter puts what you see where the cursor
 The page **Canned replies** has them beside the one that is open, those first that are used most. The number is in how many
 messages of the last 30 days each was put. Below its text, which has a tab for each language, a **Preview** shows how it reads in
 a ticket that you choose, while you write. **Changed before sending** says how often somebody had to change the text in an answer:
-if that is often, change it here. **Add files** gives it files that go along with the text, up to 10. Whoever has got one in an
+if that is often, change it here. Its category is one of those that there are, or a **New category**. **Add files** gives it files that go along with the text, up to 10. Whoever has got one in an
 answer keeps it when you take it out here.
 
 A placeholder, such as `{{name}}` or `{{ticket}}`, becomes the name of the requester, the number of the ticket and the like.
@@ -378,7 +378,7 @@ where the other files of wsctl lie, and can have [a bucket of their own](operati
   address that wsctl does not know. Whoever had the ticket before has no access to it any more. What they wrote stays, and has
   their address on it instead of their name.
 - **Words can be blacked out**, for example a password that somebody has written. **Black out words** is in the menu at each
-  message, and in the one of the ticket, which begins with the last message of whoever asked. Select them in the text of the message, and add the selection. They vanish wherever they stand in
+  message, and in the one of the ticket, which begins with the last message of whoever asked. Select them in the text of the message: with a mouse they are black at once, and otherwise with **Add selection**. They vanish wherever they stand in
   the ticket: in its subject and its messages, in the log of the mails that went out with them, and in the mails that came in, which quote
   what was written before. Before you do it you see in how many messages and mails that is. It cannot be undone. The log
   says who did it and when, but not what the words were. Customers see a black bar in their place, and that the message was
@@ -428,8 +428,8 @@ Under **Settings → Reply times** you say within which time your staff answer:
   that. Type `4` for four hours or `0:30` for half of one: only working hours count. What a department leaves blank is as it is for
   all, which stands there in grey. Without a time, no answer is due. Beside each stands how many answers were due in the last 30
   days, and how many of them came in time.
-- **Working hours** are those in which somebody is there on each day of the week. They are on the clocks of your time zone, also when
-  these are changed for summer. Until you say something else, somebody is always there.
+- **Working hours** are those in which somebody is there on each day of the week. They are on the clocks of your company, also when
+  these are changed for summer, or in another **Time zone** if your support works elsewhere. Until you say something else, somebody is always there.
 - On **rest days** nobody is there, or only for some hours. Each has a name.
 - **Reminders** say how long before or after an answer is due somebody gets a mail about it. That is whoever takes care of
   the ticket, or the whole department if nobody does; always the whole department; or one person, such as whoever leads the team.

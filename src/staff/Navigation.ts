@@ -174,7 +174,6 @@ const setup: ReadonlyArray<SetupGroup> = [
       rules("withdrawal", "undo"),
       rules("domains", "domain"),
       rules("automation", "schedule"),
-      place("TaskLists", StaffRoute.TaskLists, "check"),
     ],
   },
   {
@@ -195,6 +194,7 @@ const setup: ReadonlyArray<SetupGroup> = [
       place("ReplyTimes", StaffRoute.ReplyTimes, "schedule"),
       place("Statuses", StaffRoute.Statuses, "flag"),
       place("TicketRules", StaffRoute.TicketRules, "play"),
+      place("TaskLists", StaffRoute.TaskLists, "check"),
       rules("mails", "send"),
       place("MailDomains", StaffRoute.MailDomains, "domain"),
       place("MailTemplates", StaffRoute.MailTemplates, "mail"),

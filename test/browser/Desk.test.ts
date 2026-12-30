@@ -552,6 +552,14 @@ layer(services, {
       yield* asked(() => main.locator("input[type=file]").setInputFiles(file));
       yield* asked(() => main.getByRole("button", { name: "Save", exact: true }).click());
       yield* asked(() => page.locator(".toasts").getByText("Saved").first().waitFor());
+      // It can go into a category that there is not yet, which is one like the others from then on.
+      const category = main.getByRole("combobox", { name: "Category" }).last();
+      yield* asked(() => category.selectOption({ label: "New category" }));
+      yield* asked(() => main.getByRole("textbox", { name: "New category" }).fill("Moving house"));
+      yield* asked(() => main.getByRole("button", { name: "Save", exact: true }).click());
+      yield* asked(() =>
+        category.locator("option:checked", { hasText: "Moving house" }).waitFor({ state: "attached" }),
+      );
       yield* looks(page, problems);
       yield* asked(() => page.goto(at(`/admin/tickets/${other.id}`), { waitUntil: "networkidle" }));
       const write = page.getByRole("region", { name: "Write" });
@@ -649,6 +657,18 @@ layer(services, {
       yield* asked(() => titles.last().fill("Switch the domain"));
       yield* asked(() => days.last().fill("2"));
       yield* asked(() => holders.last().selectOption({ label: "Ada" }));
+      const inOrder = Effect.forEach([0, 1], (row) => asked(() => titles.nth(row).inputValue()));
+      // A task goes with everything that is said of it to another place, and back.
+      const grip = about.getByRole("button", { name: "Move Switch the domain" });
+      yield* asked(() => grip.press("Enter"));
+      yield* asked(() => grip.press("ArrowUp"));
+      yield* asked(() => grip.press("Enter"));
+      assert.deepStrictEqual(yield* inOrder, ["Switch the domain", "Copy the files"]);
+      assert.strictEqual(yield* asked(() => days.first().inputValue()), "2");
+      yield* asked(() => grip.press("Enter"));
+      yield* asked(() => grip.press("ArrowDown"));
+      yield* asked(() => grip.press("Enter"));
+      assert.deepStrictEqual(yield* inOrder, ["Copy the files", "Switch the domain"]);
       assert.deepStrictEqual(yield* obstacles(page), []);
       yield* asked(() => page.setViewportSize(narrow));
       assert.deepStrictEqual(yield* cutOff(page), []);
@@ -1029,15 +1049,28 @@ layer(services, {
       const problems = listenTo(page);
       yield* asked(() => page.goto(at("/admin/mail-filters?edit=new"), { waitUntil: "networkidle" }));
       const front = page.getByRole("dialog");
-      const address = front.getByRole("textbox", { name: "Address" });
-      yield* asked(() => address.fill("@example.com"));
+      const value = front.getByRole("textbox", { name: "Value" });
+      const choose = (name: string, label: string) =>
+        asked(() => front.getByRole("combobox", { name }).selectOption({ label }));
+      yield* choose("Operator", "domain is");
+      yield* asked(() => value.fill("example.com"));
       yield* asked(() => front.getByRole("rowheader", { name: "Moving my site" }).waitFor());
       assert.deepStrictEqual(yield* obstacles(page), []);
-      yield* asked(() => address.fill("@casino.example"));
+      // A subject has no domain, so it is compared in another way.
+      yield* choose("Field", "Subject");
+      assert.strictEqual(
+        yield* asked(() => front.getByRole("combobox", { name: "Operator" }).locator("option:checked").textContent()),
+        "contains",
+      );
+      yield* asked(() => value.fill("MOVING"));
+      yield* asked(() => front.getByRole("rowheader", { name: "Moving my site" }).waitFor());
+      yield* choose("Field", "Sender");
+      yield* choose("Operator", "domain is");
+      yield* asked(() => value.fill("casino.example"));
       yield* asked(() => front.getByText("No matches").waitFor());
       yield* asked(() => front.getByRole("button", { name: "Save" }).click());
       yield* asked(() => front.waitFor({ state: "detached" }));
-      const added = page.getByRole("row").filter({ hasText: "@casino.example" });
+      const added = page.getByRole("row").filter({ hasText: "casino.example" });
       yield* asked(() => added.getByText("Except customers and contacts").waitFor());
       assert.deepStrictEqual([...problems, ...(yield* obstacles(page))], []);
     }).pipe(Effect.scoped),
@@ -1475,6 +1508,11 @@ layer(services, {
         );
       });
       const take = front.getByRole("button", { name: "Add selection" });
+      // What a mouse selects is blacked out at once, and everything else once somebody says so.
+      yield* asked(() => text.dblclick({ position: { x: 20, y: 18 } }));
+      yield* asked(() => front.getByRole("button", { name: "Black out 1 place" }).waitFor());
+      assert.isTrue(String.startsWith(`${block} password is sesame`)(yield* asked(() => text.inputValue())));
+      yield* asked(() => front.getByRole("button", { name: "Remove part 1" }).click());
       yield* select("sesame");
       yield* asked(() => take.click());
       yield* select("4711");

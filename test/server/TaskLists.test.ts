@@ -79,6 +79,7 @@ layer(World.layer, { buildPerTest: true })("Task lists", (test) => {
       // The day of the order is a Wednesday, and nobody works at weekends.
       yield* operation(
         ReplyTimes.save({
+          timeZone: null,
           week: { ...always, saturday: null, sunday: null },
           restDays: [],
           targets: noTargets,

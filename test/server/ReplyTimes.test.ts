@@ -1,12 +1,13 @@
 /** Until when tickets are to be answered, and who hears of it. */
 import { assert, layer } from "@effect/vitest";
-import { Array, DateTime, Duration, Effect, Predicate, Struct } from "effect";
+import { Array, DateTime, Duration, Effect, Predicate, Record, Struct } from "effect";
 import { TestClock } from "effect/testing";
 
 import { CalendarDate } from "#domain/CalendarDate";
 import { ClockTime } from "#domain/ClockTime";
 import type { AdminId, TicketId } from "#domain/Ids";
 import { noTargets, type ReplyTimesInput } from "#domain/ReplyTimes";
+import { ZoneName } from "#domain/Text";
 import type { TicketStatusId } from "#domain/TicketStatus";
 import { always } from "#domain/WorkTime";
 import * as Automation from "#server/Automation";
@@ -20,6 +21,7 @@ import * as Desk from "../support/desk.ts";
 import * as World from "../support/world.ts";
 
 const unsaid: ReplyTimesInput = {
+  timeZone: null,
   week: always,
   restDays: [],
   targets: noTargets,
@@ -70,6 +72,22 @@ layer(World.layer, { buildPerTest: true })("An answer", (test) => {
       // Each answer after the first one has a time of its own.
       yield* Desk.reply(customerId, number);
       assert.strictEqual(yield* dueFor(ada, id), "2025-01-15T15:01:00.000Z");
+    }),
+  );
+
+  test.effect("is due on the clocks of the support, if they are not those of the company", () =>
+    Effect.gen(function* () {
+      const { ada, customerId, departmentId } = yield* desk;
+      const shift = { from: ClockTime.make("09:00"), until: ClockTime.make("17:00") };
+      const week = Record.map(always, () => shift);
+      const dueAt = Effect.fnUntraced(function* (values: Partial<ReplyTimesInput>) {
+        yield* say({ week, targets, ...values });
+        return yield* dueFor(ada, (yield* Desk.open(customerId, departmentId)).id);
+      });
+      // It is noon in London, and seven in New York.
+      assert.strictEqual(yield* dueAt({}), "2025-01-15T16:00:00.000Z");
+      assert.strictEqual(yield* dueAt({ timeZone: ZoneName.make("America/New_York") }), "2025-01-15T18:00:00.000Z");
+      assert.strictEqual((yield* seen).timeZone, "America/New_York");
     }),
   );
 

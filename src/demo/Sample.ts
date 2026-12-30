@@ -1817,6 +1817,7 @@ const publications = Effect.fn("Sample.publications")(function* (baseUrl: string
   const today = yield* Company.today;
   yield* desk.setReplyTimes({
     payload: yield* given(ReplyTimesInput, {
+      timeZone: null,
       week: {
         monday: workday,
         tuesday: workday,
@@ -1966,7 +1967,12 @@ const publications = Effect.fn("Sample.publications")(function* (baseUrl: string
     { discard: true },
   );
   yield* desk.addMailFilter({
-    payload: yield* given(MailFilterInput, { kind: "subject_start", value: "[SPAM]", sparesCustomers: true }),
+    payload: yield* given(MailFilterInput, {
+      field: "subject",
+      operator: "begins",
+      value: "[SPAM]",
+      sparesCustomers: true,
+    }),
   });
   yield* desk.addCannedReply({
     payload: {
