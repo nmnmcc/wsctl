@@ -452,6 +452,7 @@ export const customers = {
     download: "Download (PDF)",
     send: "Send by email",
     sent: "Sent",
+    open: "Send statement",
   },
   data: {
     about: "Without passwords, secrets and files of tickets",
