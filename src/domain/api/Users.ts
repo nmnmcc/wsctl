@@ -37,11 +37,12 @@ import {
   Confirmed,
   NeedsOfCustomer,
   NeedsOfStaff,
+  OnWebsites,
   StaffAccess,
   StaffIdentity,
+  TakesAway,
   UserAccess,
   VisitorAccess,
-  TakesAway,
 } from "./Access.ts";
 import { signInEndpoints } from "./SignIn.ts";
 
@@ -74,7 +75,7 @@ export class SelfApi extends HttpApiGroup.make("self")
     /** Keeps the second step, which staff were asked to take away. */
     HttpApiEndpoint.delete("keepSecondStep", "/sign-in/second-step/removal", { error }),
     /** Who somebody is that is signed in, whatever accounts they get into. */
-    HttpApiEndpoint.get("get", "/self", { success: UserProfile, error }),
+    HttpApiEndpoint.get("get", "/self", { success: UserProfile, error }).annotate(OnWebsites, true),
     /** Changes who somebody is and how they read. */
     HttpApiEndpoint.put("edit", "/self", { payload: UserProfile, error }),
     /**
@@ -97,14 +98,17 @@ export class SelfApi extends HttpApiGroup.make("self")
     HttpApiEndpoint.delete("remove", "/self", { error }).middleware(Confirmed),
 
     /** The accounts that somebody gets into, as their owner or as a member, with what waits in each of them. */
-    HttpApiEndpoint.get("accounts", "/accounts", { success: Schema.Array(OwnMembership), error }),
+    HttpApiEndpoint.get("accounts", "/accounts", { success: Schema.Array(OwnMembership), error }).annotate(
+      OnWebsites,
+      true,
+    ),
     /** Opens another account, whose owner is whoever asks, and goes on in it. */
     HttpApiEndpoint.post("openAccount", "/accounts", { payload: AccountOpening, success: CustomerId, error: limited }),
     /**
      * Goes on in that account. The session stays in those that were chosen before: a call says with the header
      * `wsctl-account` which of them it is about, and is about the one that was chosen last if it does not.
      */
-    HttpApiEndpoint.post("choose", "/accounts/:id/choice", { params: account, error }),
+    HttpApiEndpoint.post("choose", "/accounts/:id/choice", { params: account, error }).annotate(OnWebsites, true),
     /** What becomes of the mails of an account when whoever asks leaves it. Nobody can leave their own. */
     HttpApiEndpoint.get("leaving", "/accounts/:id/membership", { params: account, success: Leaving, error }),
     /** Gets out of an account in which somebody is a member. */

@@ -19,7 +19,7 @@ import { Words } from "#components/Words";
 import { SessionId, UserId } from "#domain/Ids";
 import type { SessionView, SignInEvent } from "#domain/Sessions";
 import { UserEdit, type UserView } from "#domain/Users";
-import { Place, placeName, placeText } from "#entrance/Security";
+import { DeviceAt, Place, placeName, placeText } from "#entrance/Security";
 
 import { commands, queries } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
@@ -201,12 +201,12 @@ export const User = Html.component({
             columns: [
               {
                 name: security.devices.device,
-                cell: ({ country, device, ip, seenAt }) =>
+                cell: (session) =>
                   h.div(
-                    messages.device(device),
+                    DeviceAt(h, words, session),
                     h.div
                       .class("small faint")
-                      .children(`${placeText(words, { country, ip })} · ${format.instant(seenAt)}`),
+                      .children(`${placeText(words, session)} · ${format.instant(session.seenAt)}`),
                   ),
               },
               {

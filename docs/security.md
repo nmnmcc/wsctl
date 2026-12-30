@@ -484,6 +484,9 @@ shows can be read until then, so lock your screen when you leave.
 The browser keeps a random token in a cookie that scripts cannot read and that is only sent over HTTPS. The database has only
 a digest of it. Whoever changes their password is signed out everywhere else.
 
+On a website of yours that [sells](own-store.md), its pages keep the token themselves, as browsers keep no cookie there. It is good on
+that website alone and for nothing but ordering and paying, and the list of sessions names the website.
+
 After a laptop is stolen, nobody has to wait for that. The [API](api.md) lists everywhere that somebody is signed in, with the
 browser, the system, the IP address, when it began and when it was last used, and ends one of them or all others:
 
@@ -1093,7 +1096,8 @@ Pages are plain HTML from wsctl itself. The content security policy forbids scri
 from anywhere else, except from hCaptcha or Turnstile if you [chose one](#people-and-programs). No page can be shown
 within another one. What people write is always text and never becomes markup.
 
-A request that changes something has to come from a page of wsctl itself, and is refused otherwise. Programs use
+A request that changes something has to come from a page of wsctl itself, or from a website that you [let
+sell](own-store.md#let-your-website-sell) if it is one of the few that a store needs, and is refused otherwise. Programs use
 [keys](api.md), which browsers do not send by themselves.
 
 ## What the database refuses

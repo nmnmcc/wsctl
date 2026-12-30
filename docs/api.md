@@ -609,6 +609,9 @@ calls for staff do much of that with the key alone.
 The session ends once the minutes are over, and when the key does. It works only in the networks of the key, and only as long
 as the key may act as a customer. The log names the administrator whose key it was.
 
+A website of yours can do without a program: its pages sign customers in themselves, and order and pay for them. The guide about [a
+store of your own](own-store.md) says how, and has one to copy.
+
 ## Lead someone in from a portal
 
 If people sign in at a portal of yours already, it can bring them to a page of wsctl without a second password. Switch

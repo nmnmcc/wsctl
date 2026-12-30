@@ -18,6 +18,7 @@ import {
 import { proofHeader } from "#domain/Captcha";
 import type { ApiKeyId } from "#domain/Ids";
 
+import { AtWebsite } from "../AtWebsite.ts";
 import * as Blocks from "../Blocks.ts";
 import { Changes, type Evidence, longest } from "../database/Changes.ts";
 import type { Database } from "../database/Database.ts";
@@ -101,7 +102,14 @@ export const layer = HttpRouter.middleware(
         // Keys of the API may be tied to networks, and staff may be. Others are answered the same wherever they are.
         const place = headers["authorization"] === undefined ? `${isStaffPlace}` : ip;
         const key = Array.join(
-          [url, place, (yield* Named) ?? "", `${yield* Chosen}`, ...Array.map(deciding, (name) => headers[name] ?? "")],
+          [
+            url,
+            place,
+            (yield* AtWebsite) ?? "",
+            (yield* Named) ?? "",
+            `${yield* Chosen}`,
+            ...Array.map(deciding, (name) => headers[name] ?? ""),
+          ],
           "\n",
         );
 

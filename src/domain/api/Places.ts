@@ -3,10 +3,13 @@ import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
 
 import { Place, PlaceList } from "../Places.ts";
 import { CountryCode } from "../Text.ts";
+import { OnWebsites } from "./Access.ts";
 
-export class PlacesApi extends HttpApiGroup.make("places").add(
-  /** The countries, by their codes, and the time zones that can be chosen. */
-  HttpApiEndpoint.get("list", "/places", { success: PlaceList }),
-  /** How an address is written in a country, and which areas it has. */
-  HttpApiEndpoint.get("get", "/places/:country", { params: { country: CountryCode }, success: Place }),
-) {}
+export class PlacesApi extends HttpApiGroup.make("places")
+  .add(
+    /** The countries, by their codes, and the time zones that can be chosen. */
+    HttpApiEndpoint.get("list", "/places", { success: PlaceList }),
+    /** How an address is written in a country, and which areas it has. */
+    HttpApiEndpoint.get("get", "/places/:country", { params: { country: CountryCode }, success: Place }),
+  )
+  .annotate(OnWebsites, true) {}

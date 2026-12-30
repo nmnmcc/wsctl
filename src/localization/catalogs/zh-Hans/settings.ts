@@ -68,7 +68,7 @@ export const settings: Messages["settings"] = {
     statisticsAsks: { label: "先征得访客同意" },
     statisticsOrders: { label: "发送已付款的订单", help: "订单编号、金额和产品，不含姓名" },
     ownScripts: { label: "第三方脚本" },
-    websites: { label: "自有网站", help: "每行一个，例如 https://example.com" },
+    websites: { label: "自有网站" },
     documentPaper: { label: "纸张" },
     documentLogoWidth: { label: "徽标宽度", help: "10–120 mm" },
     documentHeader: { label: "页首文字" },

@@ -4,12 +4,15 @@ import { HttpApiBuilder } from "effect/http-api";
 import { mayAccess } from "#domain/Access";
 import { CurrentVisitor } from "#domain/api/Access";
 import { Api } from "#domain/api/Api";
+import { StoreRules } from "#domain/Site";
 import type { ListLook } from "#domain/Store";
 
 import { directions } from "../Directions.ts";
-import { inquiry } from "../Operation.ts";
+import { inquiry, Office } from "../Operation.ts";
+import * as SiteClosings from "../SiteClosings.ts";
 import * as StockWaits from "../StockWaits.ts";
 import * as Store from "../Store.ts";
+import { namedForCustomers, siteView } from "../Surroundings.ts";
 import * as TaxIds from "../TaxIds.ts";
 import * as WithdrawalRights from "../WithdrawalRights.ts";
 
@@ -22,6 +25,14 @@ const visitorWith = (look: ListLook) =>
 
 export const StoreLive = HttpApiBuilder.group(Api, "store", (handlers) =>
   handlers.handleAll({
+    rules: () =>
+      inquiry(
+        Effect.gen(function* () {
+          const { settings } = yield* Office;
+          const site = yield* siteView(settings, yield* namedForCustomers, yield* SiteClosings.standing);
+          return Struct.pick(site, Struct.keys(StoreRules.fields));
+        }),
+      ),
     front: ({ query }) => Effect.flatMap(visitorWith(query), (visitor) => inquiry(Store.front(visitor))),
     section: ({ params, query }) =>
       Effect.flatMap(visitorWith(query), (visitor) => inquiry(Store.section(params.slug, visitor))),

@@ -17,7 +17,7 @@ import { PayoutRequestId } from "../Ids.ts";
 import { Page } from "../Page.ts";
 import { PayoutWish } from "../Payouts.ts";
 import { Line } from "../Text.ts";
-import { AreaOfCustomer, Confirmed, CustomerAccess, NeedsOfCustomer, VisitorAccess } from "./Access.ts";
+import { AreaOfCustomer, Confirmed, CustomerAccess, NeedsOfCustomer, OnWebsites, VisitorAccess } from "./Access.ts";
 
 const error = [Refused, NotFound];
 
@@ -78,4 +78,5 @@ export class AffiliateLinksApi extends HttpApiGroup.make("affiliateLinks")
     /** Notes that somebody has followed the link of an affiliate. */
     HttpApiEndpoint.post("visit", "/affiliate-links/:code/visits", { params: { code: Line }, error }),
   )
+  .annotate(OnWebsites, true)
   .middleware(VisitorAccess) {}

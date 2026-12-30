@@ -14,7 +14,7 @@ import {
   TrackingLinkUse,
   TrackingLinkView,
 } from "../TrackingLinks.ts";
-import { AreaOfStaff, NeedsOfStaff, StaffAccess, StaffIdentity, VisitorAccess } from "./Access.ts";
+import { AreaOfStaff, NeedsOfStaff, OnWebsites, StaffAccess, StaffIdentity, VisitorAccess } from "./Access.ts";
 
 const error = [Refused, NotFound];
 const params = { id: TrackingLinkId };
@@ -71,4 +71,5 @@ export class TrackingLinksApi extends HttpApiGroup.make("trackingLinks")
     /** Notes that somebody who has followed a link puts something into the cart. */
     HttpApiEndpoint.post("begin", "/tracking-links/:slug/carts", { params: { slug: Slug }, error }),
   )
+  .annotate(OnWebsites, true)
   .middleware(VisitorAccess) {}

@@ -68,7 +68,7 @@ export const settings: Messages["settings"] = {
     statisticsAsks: { label: "先に訪問者の同意を得る" },
     statisticsOrders: { label: "支払い済みの注文を送信", help: "番号・金額・商品（氏名なし）" },
     ownScripts: { label: "外部サービスのスクリプト" },
-    websites: { label: "自社のウェブサイト", help: "1 行に 1 件（例：https://example.com）" },
+    websites: { label: "自社のウェブサイト" },
     documentPaper: { label: "用紙" },
     documentLogoWidth: { label: "ロゴの幅", help: "10–120 mm" },
     documentHeader: { label: "上部のテキスト" },

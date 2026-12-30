@@ -60,11 +60,12 @@ import {
   OwnCharge,
   OwnChargeFilter,
   OwnCharging,
+  ReturnPage,
 } from "../Payments.ts";
 import { PayoutWish } from "../Payouts.ts";
 import { MadeTicket } from "../Support.ts";
 import { Email } from "../Text.ts";
-import { AreaOfCustomer, Confirmed, CustomerAccess, NeedsOfCustomer } from "./Access.ts";
+import { AreaOfCustomer, Confirmed, CustomerAccess, NeedsOfCustomer, OnWebsites } from "./Access.ts";
 import { UploadLimit, withFiles } from "./Files.ts";
 
 const error = [Refused, NotFound];
@@ -98,7 +99,10 @@ export class BillingApi extends HttpApiGroup.make("billing")
     /** What is to be paid, with what is charged by itself and when, and what is suspended if nobody pays. */
     HttpApiEndpoint.get("owed", "/owed-invoices", { success: Owed, error }),
     /** An invoice with its lines, its payments, the ways to pay it, and what comes next if nobody does. */
-    HttpApiEndpoint.get("invoice", "/invoices/:id", { params: invoice, success: OwnInvoiceView, error }),
+    HttpApiEndpoint.get("invoice", "/invoices/:id", { params: invoice, success: OwnInvoiceView, error }).annotate(
+      OnWebsites,
+      true,
+    ),
     /**
      * How the amounts of an invoice come about, as a file for a spreadsheet: a row for each line, or for each part of a
      * cycle that adds up to it.
@@ -170,16 +174,23 @@ export class BillingApi extends HttpApiGroup.make("billing")
         keeps: Schema.optionalKey(Schema.Boolean),
         /** Whether what they pay with stands in the `fields` of the way already, which finish the payment that this begins. */
         inFields: Schema.optionalKey(Schema.Boolean),
+        /**
+         * The page of the own website from which this is asked, if whoever pays is to come back there and not to wsctl. It
+         * learns in `payment` that the payment has `failed`, or is still `pending`, and nothing if it went through.
+         */
+        returnTo: Schema.optionalKey(ReturnPage),
       }),
       success: Checkout,
       error: limited,
-    }).annotate(NeedsOfCustomer, "billing"),
+    })
+      .annotate(OnWebsites, true)
+      .annotate(NeedsOfCustomer, "billing"),
     /** Where the customer sends the money who pays by transfer, how much, and what to write on it. */
     HttpApiEndpoint.get("transfer", "/payables/:id/transfers/:gateway", {
       params: transfer,
       success: BankTransfer,
       error,
-    }),
+    }).annotate(OnWebsites, true),
     /**
      * Announces that the money is on its way. For some days the invoices are left alone, and nobody can pay them another
      * time. The operator sets how many days, and they are given once for each invoice.
@@ -187,7 +198,9 @@ export class BillingApi extends HttpApiGroup.make("billing")
     HttpApiEndpoint.post("announceTransfer", "/payables/:id/transfers/:gateway", {
       params: transfer,
       error: limited,
-    }).annotate(NeedsOfCustomer, "billing"),
+    })
+      .annotate(OnWebsites, true)
+      .annotate(NeedsOfCustomer, "billing"),
     /**
      * Moves the next automatic charge of an invoice to another day. `movable` of the invoice has the days that there are
      * to choose from. The first of them is the one on which it would be by itself.
@@ -228,7 +241,9 @@ export class BillingApi extends HttpApiGroup.make("billing")
     HttpApiEndpoint.delete("withdrawTransfer", "/payables/:id/transfers/:gateway", {
       params: transfer,
       error: limited,
-    }).annotate(NeedsOfCustomer, "billing"),
+    })
+      .annotate(OnWebsites, true)
+      .annotate(NeedsOfCustomer, "billing"),
     /**
      * Whether what the customer pays by scanning a code is paid. A page asks it again and again while it shows the
      * code, and wsctl asks the payment provider now and then.
@@ -237,7 +252,7 @@ export class BillingApi extends HttpApiGroup.make("billing")
       params: { ...payable, gateway: GatewayName },
       success: Schema.Struct({ isPaid: Schema.Boolean }),
       error,
-    }),
+    }).annotate(OnWebsites, true),
     /**
      * Pays with a kept payment method. The answer says whether the payment is booked already. If not, the payment
      * provider tells later.
@@ -247,13 +262,17 @@ export class BillingApi extends HttpApiGroup.make("billing")
       payload: Schema.Struct({ payMethodId: PayMethodId, credit, receiptTo }),
       success: Outcome,
       error: limited,
-    }).annotate(NeedsOfCustomer, "billing"),
+    })
+      .annotate(OnWebsites, true)
+      .annotate(NeedsOfCustomer, "billing"),
     /** Pays with the credit of the account, as far as it goes. */
     HttpApiEndpoint.post("payFromCredit", "/payables/:id/credit", {
       params: payable,
       payload: Schema.Struct({ receiptTo }),
       error,
-    }).annotate(NeedsOfCustomer, "billing"),
+    })
+      .annotate(OnWebsites, true)
+      .annotate(NeedsOfCustomer, "billing"),
     /** Each change of the credit of the account, the latest first, with the credit that there was after it. */
     HttpApiEndpoint.get("credit", "/credit", { query: OwnCreditFilter, success: Page(OwnCreditEntry), error }),
     /** The credit of the account now, what this year has brought, and how much can be bought in which ways. */

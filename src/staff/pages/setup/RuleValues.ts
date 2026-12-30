@@ -376,7 +376,7 @@ const tellingIn = (words: Wording, texts: StaffTexts, { currencies, departments 
     statisticsAsks: onOff,
     statisticsOrders: onOff,
     ownScripts: each(({ isOn, name }) => (isOn ? name : `${name} · ${texts.connections.states.off}`)),
-    websites: each(({ href }) => href),
+    websites: each(({ sells, url }) => (sells ? `${url.href} · ${texts.setup.website.sells}` : url.href)),
 
     deleteActivitiesAfter: days,
     deleteMailsAfter: days,

@@ -122,6 +122,13 @@ export const placeText = ({ format }: Wording, { country, ip }: Whereabouts): st
 export const Place = <M>(h: Html.H<M>, { format }: Wording, { country, ip }: Whereabouts) =>
   h.div(h.code(ip), country !== null && h.div.class("small faint").children(format.country(country)));
 
+/** With what somebody is signed in, and on which own website of the operator, if it was not on the pages of wsctl. */
+export const DeviceAt = <M>(
+  h: Html.H<M>,
+  { messages }: Wording,
+  { device, origin }: Pick<SessionView, "device" | "origin">,
+) => h.div(messages.device(device), origin !== null && h.div.class("small faint").children(new URL(origin).host));
+
 /** The last times that somebody signed in or tried to. */
 export const SignInLog = <M>(h: Html.H<M>, words: Wording, events: ReadonlyArray<SignInEvent>) => {
   const { format, messages } = words;
@@ -380,7 +387,7 @@ export const make = <Forget, Disable, Remove, End, EndOthers, Choose, Connect, D
           empty: { add: null },
           key: ({ id }) => id,
           columns: [
-            { name: devices.device, cell: ({ device }) => messages.device(device) },
+            { name: devices.device, cell: (session) => DeviceAt(h, words, session) },
             { name: devices.network, cell: (session) => Place(h, words, session) },
             { name: devices.since, cell: ({ createdAt }) => Day(h, words, words.format.dayOf(createdAt)) },
             {

@@ -243,6 +243,9 @@ period, unless `data-wsctl-cycle` names another, such as `annually`. The block o
 description as well, with `data-wsctl-name` or `data-wsctl-description` in place of `data-wsctl-price`. The form and the
 links are plain HTML and need no script.
 
+If customers are to order and pay on your website as well, tick that beside its address, and write [a store of your
+own](own-store.md).
+
 ## Links into the store
 
 A link on your website, in a mail or in an advertisement can lead to a product with everything chosen. Open the product in

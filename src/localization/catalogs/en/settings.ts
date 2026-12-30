@@ -68,7 +68,7 @@ export const settings: Messages["settings"] = {
     statisticsAsks: { label: "Ask visitors first" },
     statisticsOrders: { label: "Report paid orders", help: "Number, amount and products, without a name" },
     ownScripts: { label: "Third-party scripts" },
-    websites: { label: "Company websites", help: "One per line, such as https://example.com" },
+    websites: { label: "Company websites" },
     documentPaper: { label: "Paper" },
     documentLogoWidth: { label: "Width of the logo", help: "10–120 mm" },
     documentHeader: { label: "Header text" },

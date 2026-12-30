@@ -134,6 +134,28 @@ export const SiteView = Schema.Struct({
 });
 export type SiteView = typeof SiteView.Type;
 
+/** What a store has to know of the operator that is not on the pages of wsctl: what is on offer, and what an account takes. */
+export const StoreRules = Schema.Struct(
+  Struct.pick(SiteView.fields, [
+    "affiliates",
+    "chargesTaxes",
+    "companyName",
+    "consent",
+    "currencies",
+    "domains",
+    "language",
+    "languages",
+    "pages",
+    "registration",
+    "requiredFields",
+    "signUpFields",
+    "url",
+    "verifyEmail",
+    "withdrawals",
+  ]),
+);
+export type StoreRules = typeof StoreRules.Type;
+
 /** The whole address of something that the installation has at a path, wherever the installation itself is. */
 /** The whole address of a page that the operator leads to, which can be one here. */
 export const pageAt = (site: Pick<SiteView, "url">, address: string): string =>

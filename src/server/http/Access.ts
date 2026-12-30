@@ -20,6 +20,7 @@ import {
   HumanCheck,
   needOfCustomer,
   needOfStaff,
+  OnWebsites,
   ProvenHuman,
   SameOrigin,
   SessionToken,
@@ -40,6 +41,7 @@ import { grants, type Need, onlyLooks } from "#domain/Permission";
 import type { Person } from "#domain/Person";
 
 import { inPerson } from "../Actor.ts";
+import { AtWebsite } from "../AtWebsite.ts";
 import * as Captcha from "../Captcha.ts";
 import { beyond } from "../database/Changes.ts";
 import { Database } from "../database/Database.ts";
@@ -356,10 +358,12 @@ const sameOrigin = Layer.effect(
   Effect.map(
     Site,
     ({ url }) =>
-      (httpEffect) =>
+      (httpEffect, called) =>
         Effect.gen(function* () {
           const request = yield* HttpServerRequest.HttpServerRequest;
-          return isOwn(request, url.origin) ? yield* httpEffect : yield* new Forbidden({ why: "other_site" });
+          const isWelcome =
+            (yield* AtWebsite) === null ? isOwn(request, url.origin) : Context.get(annotationsOf(called), OnWebsites);
+          return isWelcome ? yield* httpEffect : yield* new Forbidden({ why: "other_site" });
         }),
   ),
 );

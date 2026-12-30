@@ -993,6 +993,8 @@ export const sessions = snakeCase.table(
     confirmedAt: instant(),
     /** Whether they have shown nothing but a link, so that they are in one account and nobody in person. */
     isByLink: boolean().notNull().default(false),
+    /** The website of the operator that it was begun on, if it was. It is good there and nowhere else. */
+    origin: text(),
     expiresAt: instant().notNull(),
   },
   (t) => [
@@ -1001,6 +1003,8 @@ export const sessions = snakeCase.table(
     index().on(t.adminId),
     index().on(t.userId),
     index().on(t.customerId),
+    // Staff sign in here alone.
+    check("sessions_origin", sql`${t.origin} is null or ${t.adminId} is null`),
     check("sessions_look_of_staff", sql`${t.looksAsId} is null or ${t.adminId} is not null`),
     check("sessions_subject", sql`num_nonnulls(${t.adminId}, ${t.userId}) = 1`),
     // Staff are in an account on an errand only, which they began where they are signed in, or a program did.
@@ -1091,12 +1095,15 @@ export const signIns = snakeCase.table(
     codeDigest: bytes(),
     triesLeft: integer(),
     sentAt: instant(),
+    /** The website of the operator that it was begun on, if it was. It is finished there and nowhere else. */
+    origin: text(),
     expiresAt: instant().notNull(),
   },
   (t) => [
     index().on(t.expiresAt),
     index().on(t.adminId),
     index().on(t.userId),
+    check("sign_ins_origin", sql`${t.origin} is null or ${t.adminId} is null`),
     check(
       "sign_ins_stage",
       sql`case ${t.stage}::text

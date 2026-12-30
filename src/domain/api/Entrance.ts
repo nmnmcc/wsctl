@@ -31,7 +31,7 @@ import { FirstOrder, Placed } from "../Orders.ts";
 import { PasskeyOffer, PasskeyProof, PasskeyRequest } from "../Passkeys.ts";
 import { RecoveryCodes } from "../Password.ts";
 import { EntryLinkEnd } from "../Users.ts";
-import { HumanCheck, ProvenHuman, VisitorAccess, WhileLooking } from "./Access.ts";
+import { HumanCheck, OnWebsites, ProvenHuman, VisitorAccess, WhileLooking } from "./Access.ts";
 
 const error = [Refused, NotFound];
 const limited = [...error, TooMany];
@@ -46,6 +46,7 @@ export class EntranceApi extends HttpApiGroup.make("entrance")
      * The answer does not tell whether.
      */
     HttpApiEndpoint.post("requestAccountCode", "/registration/code", { payload: AccountRequest, error: limited })
+      .annotate(OnWebsites, true)
       .middleware(HumanCheck)
       .annotate(ProvenHuman, ["registration"]),
     /** Answers with what a browser needs to have a device make the passkey with which somebody new signs in. */
@@ -58,12 +59,13 @@ export class EntranceApi extends HttpApiGroup.make("entrance")
       payload: Registration,
       success: RecoveryCodes,
       error: limited,
-    }),
+    }).annotate(OnWebsites, true),
     /**
      * Places the first order of somebody new, makes the account for it and signs them in. There is neither if anything is
      * refused.
      */
     HttpApiEndpoint.post("order", "/registration/order", { payload: FirstOrder, success: Placed, error: limited })
+      .annotate(OnWebsites, true)
       .middleware(HumanCheck)
       .annotate(ProvenHuman, ["registration", "checkout"]),
     /**
@@ -79,9 +81,12 @@ export class EntranceApi extends HttpApiGroup.make("entrance")
       .middleware(HumanCheck)
       .annotate(ProvenHuman, ["signIn"]),
     /** How far the browser has come that calls, for a page that was loaded again. */
-    HttpApiEndpoint.get("begun", "/sessions/:realm/begun", { params, success: BegunSignIn, error }),
+    HttpApiEndpoint.get("begun", "/sessions/:realm/begun", { params, success: BegunSignIn, error }).annotate(
+      OnWebsites,
+      true,
+    ),
     /** Ends what the browser has begun, so that somebody can begin with another address. */
-    HttpApiEndpoint.delete("forget", "/sessions/:realm/begun", { params, error }),
+    HttpApiEndpoint.delete("forget", "/sessions/:realm/begun", { params, error }).annotate(OnWebsites, true),
     /**
      * Sends a code of six digits to an address, if somebody signs in with it. The answer does not tell whether. The code
      * is good for ten minutes, for five tries, and only for the browser that has asked for it.
@@ -91,6 +96,7 @@ export class EntranceApi extends HttpApiGroup.make("entrance")
       payload: CodeRequest,
       error: limited,
     })
+      .annotate(OnWebsites, true)
       .middleware(HumanCheck)
       .annotate(ProvenHuman, ["signIn"]),
     /** Goes on with the code from the mail. */
@@ -99,13 +105,13 @@ export class EntranceApi extends HttpApiGroup.make("entrance")
       payload: CodeEntry,
       success: SignInAnswer,
       error: limited,
-    }),
+    }).annotate(OnWebsites, true),
     /** Signs in with the second step, after the first one has asked for it. */
     HttpApiEndpoint.post("showSecondStep", "/sessions/:realm/second-step", {
       params,
       payload: SecondStep,
       error: limited,
-    }),
+    }).annotate(OnWebsites, true),
     /** Answers with what a browser needs to ask for a passkey as the second step. */
     HttpApiEndpoint.post("requestSecondPasskey", "/sessions/:realm/second-step/request", {
       params,
@@ -148,7 +154,7 @@ export class EntranceApi extends HttpApiGroup.make("entrance")
       error: [...limited, Unauthorized],
     }),
     /** Ends the session. */
-    HttpApiEndpoint.delete("signOut", "/sessions/:realm", { params, error }),
+    HttpApiEndpoint.delete("signOut", "/sessions/:realm", { params, error }).annotate(OnWebsites, true),
     /**
      * Sends an administrator a link to choose a new password, if there is one with that address. The answer does not tell
      * whether. Customers get a code.
