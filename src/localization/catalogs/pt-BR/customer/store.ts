@@ -249,7 +249,7 @@ export const store: CustomerTexts["store"] = {
         other: `Carrinho, ${n.text} itens`,
       }),
     empty: "Carrinho vazio",
-    toStore: "Loja",
+    toStore: "Ir para a loja",
     inside: "No carrinho",
     added: "Adicionado ao carrinho",
     remove: (name: string) => `Remover ${name}`,

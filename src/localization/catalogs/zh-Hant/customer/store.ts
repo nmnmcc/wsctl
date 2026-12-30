@@ -217,7 +217,7 @@ export const store: CustomerTexts["store"] = {
     title: "購物車",
     holding: (n: Count): string => `購物車，${n.text} 件`,
     empty: "購物車是空的",
-    toStore: "商店",
+    toStore: "前往商店",
     inside: "已在購物車中",
     added: "已加入購物車",
     remove: (name: string) => `移除 ${name}`,

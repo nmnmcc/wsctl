@@ -219,7 +219,7 @@ export const billing = {
     search: "Number or subject",
     ask: "Request a quote",
     askAgain: "Request again",
-    asked: "Reply pending",
+    asked: (company: string) => `Waiting for ${company}`,
     sentOn: "Sent",
     version: "Version",
     about: "Description",

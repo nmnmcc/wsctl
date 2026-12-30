@@ -204,7 +204,7 @@ export const billing: CustomerTexts["billing"] = {
     search: "編號或主旨",
     ask: "申請報價",
     askAgain: "重新申請",
-    asked: "等待回覆",
+    asked: (company) => `等待 ${company} 回覆`,
     sentOn: "寄送",
     version: "版本",
     about: "說明",

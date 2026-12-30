@@ -238,7 +238,10 @@ export const Quote = Html.component({
                   ),
                   Part(
                     h,
-                    { title: own.messages, more: quote.isAsked && Status(h, "info", own.asked) },
+                    {
+                      title: own.messages,
+                      more: quote.isAsked && Status(h, "info", own.asked(visit.site.companyName)),
+                    },
                     Array.isReadonlyArrayNonEmpty(quote.messages) &&
                       QuoteMessages(h, words, quote.messages, {
                         href: (fileId) => addressIn(visit.site, addresses.quotes.download({ params: { id, fileId } })),

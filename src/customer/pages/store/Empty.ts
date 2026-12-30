@@ -6,7 +6,10 @@ import { LinkButton } from "#components/Button";
 import { CustomerRoute } from "../../routes.ts";
 import type { StoreTexts } from "./Shelf.ts";
 
-export const Empty = <M>(h: Html.H<M>, { cart: own, order }: StoreTexts) =>
+export const Empty = <M>(h: Html.H<M>, { cart: own }: StoreTexts) =>
   h.section
     .class("stack")
-    .children(h.h2(own.empty), h.div(LinkButton(h, { label: order, look: "main", href: CustomerRoute.Store.href() })));
+    .children(
+      h.h2(own.empty),
+      h.div(LinkButton(h, { label: own.toStore, look: "main", href: CustomerRoute.Store.href() })),
+    );

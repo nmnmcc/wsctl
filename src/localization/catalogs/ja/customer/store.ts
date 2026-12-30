@@ -217,7 +217,7 @@ export const store: CustomerTexts["store"] = {
     title: "カート",
     holding: (n: Count): string => `カート、${n.text} 点`,
     empty: "カートは空です",
-    toStore: "ストア",
+    toStore: "ストアへ",
     inside: "カートに入っています",
     added: "カートに追加しました",
     remove: (name: string) => `${name} を外す`,

@@ -461,7 +461,7 @@ export const vocabulary: Messages["vocabulary"] = {
     failed: "Échoué",
   },
   closers: { requester: "Demandeur et équipe", staff: "Équipe seulement" },
-  ticketTurn: { yours: "Réponse reçue", open: "Réponse à venir", closed: "Fermée" },
+  ticketTurn: { yours: "Réponse reçue", open: "En attente de l’assistance", closed: "Fermée" },
   rating: { 1: "Très mauvaise", 2: "Mauvaise", 3: "Moyenne", 4: "Bonne", 5: "Très bonne" },
   serviceField: {
     product: "Produit",

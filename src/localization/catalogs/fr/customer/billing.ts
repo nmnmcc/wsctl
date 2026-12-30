@@ -207,7 +207,7 @@ export const billing: CustomerTexts["billing"] = {
     search: "Numéro ou objet",
     ask: "Demander un devis",
     askAgain: "Demander à nouveau",
-    asked: "Réponse en attente",
+    asked: (company) => `En attente de ${company}`,
     sentOn: "Envoyé",
     version: "Version",
     about: "Description",

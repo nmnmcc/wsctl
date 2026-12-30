@@ -749,7 +749,7 @@ layer(services, {
       yield* Effect.forEach([at("/news#cart"), at("/checkout")], (address) =>
         Effect.gen(function* () {
           yield* asked(() => page.goto(address));
-          yield* asked(() => page.getByRole("link", { name: "Order", exact: true }).click());
+          yield* asked(() => page.getByRole("link", { name: "Go to the store", exact: true }).click());
           yield* asked(() => page.waitForURL(`**${at("/store")}`));
         }),
       );

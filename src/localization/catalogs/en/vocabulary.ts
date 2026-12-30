@@ -456,7 +456,7 @@ export const vocabulary: Messages["vocabulary"] = {
     failed: "Failed",
   },
   closers: { requester: "Requester and staff", staff: "Staff only" },
-  ticketTurn: { yours: "Answered", open: "Reply pending", closed: "Closed" },
+  ticketTurn: { yours: "Answered", open: "Waiting for support", closed: "Closed" },
   rating: { 1: "Very poor", 2: "Poor", 3: "Fair", 4: "Good", 5: "Very good" },
   serviceField: {
     product: "Product",

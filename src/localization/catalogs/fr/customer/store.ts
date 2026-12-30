@@ -250,7 +250,7 @@ export const store: CustomerTexts["store"] = {
         other: `Panier, ${n.text} articles`,
       }),
     empty: "Panier vide",
-    toStore: "Boutique",
+    toStore: "Voir la boutique",
     inside: "Dans le panier",
     added: "Ajouté au panier",
     remove: (name: string) => `Retirer ${name}`,

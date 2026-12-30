@@ -245,7 +245,7 @@ export const store = {
     title: "Cart",
     holding: (n: Count): string => plural(n, { one: `Cart, ${n.text} item`, other: `Cart, ${n.text} items` }),
     empty: "Cart empty",
-    toStore: "Store",
+    toStore: "Go to the store",
     inside: "In the cart",
     added: "Added to the cart",
     remove: (name: string) => `Remove ${name}`,

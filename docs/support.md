@@ -111,8 +111,8 @@ answer comes, if [customers see that](#when-an-answer-is-due). Visitors are not 
 priority **Medium** until your staff change it. They say in which language they want to be answered, and **Ticket without an
 account** has the link to a ticket sent again that they have lost.
 
-Whatever your [statuses](#statuses) are called, a ticket is one of three things to whoever asked: **Answered**, **Answer
-pending** or **Closed**. In their list, the tickets that were answered come first. Customers can look at those of each
+Whatever your [statuses](#statuses) are called, a ticket is one of three things to whoever asked: **Answered**, **Waiting for
+support** or **Closed**. In their list, the tickets that were answered come first. Customers can look at those of each
 kind, of a department, about a service or of a year, and search for a number or for words from the subjects and the messages. What
 only staff see is not searched, such as notes and [mails from others](#mails-from-others).
 

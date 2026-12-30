@@ -204,7 +204,7 @@ export const billing: CustomerTexts["billing"] = {
     search: "番号または件名",
     ask: "見積もりを依頼",
     askAgain: "再依頼",
-    asked: "回答待ち",
+    asked: (company) => `${company} の回答待ち`,
     sentOn: "送付日",
     version: "版",
     about: "説明",
