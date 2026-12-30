@@ -28,7 +28,6 @@ import {
 
 import { HandAction, type ServiceAction } from "#domain/Activity";
 import { NotFound } from "#domain/Errors";
-import { waitsUntil } from "#domain/Hold";
 import type { CustomerId, InvoiceId, ServerId, ServiceId } from "#domain/Ids";
 import type { ConsoleAccess, ReverseName } from "#domain/Machines";
 import type { MachineAction, PanelName, Shortcut } from "#domain/Modules";
@@ -688,8 +687,8 @@ export const createdByHand = Effect.fn("Provisioning.createdByHand")(
 
 /**
  * Whether the customer was billed for something that the service has, has not
- * paid, and is not to be spared. Of its time that is what has begun. Who has
- * begun to pay is not late, nor is who was given time until a day.
+ * paid, and is not to be spared. Of its time that is what has begun. What is
+ * on an invoice that is on hold does not count, for whatever reason that is.
  */
 const isOwedFor = Effect.fnUntraced(function* (service: Services.Service) {
   const { today } = yield* Office;
@@ -700,7 +699,7 @@ const isOwedFor = Effect.fnUntraced(function* (service: Services.Service) {
   return Array.some(yield* Services.unpaidLines(id), (line) => {
     const since = Services.lateSince(service, line);
     const hasBegun = Predicate.isNull(line.periodStart) || line.periodStart < today;
-    return Predicate.isNotNull(since) && since < today && hasBegun && Predicate.isNull(waitsUntil(line.hold));
+    return Predicate.isNotNull(since) && since < today && hasBegun && Predicate.isNull(line.hold);
   });
 });
 

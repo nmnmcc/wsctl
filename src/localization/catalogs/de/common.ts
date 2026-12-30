@@ -77,6 +77,7 @@ const shape: Readonly<Record<Shape, string>> = {
   six_weeks: "Höchstens sechs Wochen",
   rising_steps: "Erste Stufe ab 0, jede weitere über der vorigen",
   slug: "Buchstaben und Ziffern, dazwischen Bindestriche",
+  some_amount: "Kein Betrag eingegeben",
   some_action: "Keine Aktion gewählt",
   some_language: "Text in mindestens einer Sprache erforderlich",
   some_product: "Weder Produkt noch Zusatzleistung gewählt",

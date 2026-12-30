@@ -6,7 +6,6 @@ import { Html } from "effect/ui/html";
 import { Filter, FilterText } from "#components/Filter";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
-import { Pager } from "#components/Pager";
 import { Day } from "#components/Show";
 import { Table } from "#components/Table";
 import { Views } from "#components/Views";
@@ -15,6 +14,7 @@ import { holderOf, isEnough, mostOfKind } from "#domain/Search";
 
 import { queries } from "../../Client.ts";
 import { amountOf, HitBadge, kindNames, nounOfHit, shown } from "../../Hits.ts";
+import { countOf, Pager } from "../../Pager.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 
@@ -63,22 +63,23 @@ export const Search = Html.component({
               ? null
               : !isEnough(q)
                 ? h.p(own.tooShort)
-                : Loaded(h, words, h.queries.found, ({ counts, entries, next }) =>
-                    h.div.class("stack").children(
-                      Views(h, texts.overview.queue.kind, [
-                        {
-                          label: words.messages.common.all,
-                          count: counted(Number.sumAll(Array.map(counts, Struct.get("count")))),
-                          isCurrent: kind === undefined,
-                          href: at({}),
-                        },
-                        ...Array.map(counts, ({ count, kind: each }) => ({
-                          label: plurals[each],
-                          count: counted(count),
-                          isCurrent: each === kind,
-                          href: at({ kind: each }),
-                        })),
-                      ]),
+                : Loaded(h, words, h.queries.found, ({ counts, entries, next }) => {
+                    const kinds = [
+                      {
+                        label: words.messages.common.all,
+                        count: counted(Number.sumAll(Array.map(counts, Struct.get("count")))),
+                        isCurrent: kind === undefined,
+                        href: at({}),
+                      },
+                      ...Array.map(counts, ({ count, kind: each }) => ({
+                        label: plurals[each],
+                        count: counted(count),
+                        isCurrent: each === kind,
+                        href: at({ kind: each }),
+                      })),
+                    ];
+                    return h.div.class("stack").children(
+                      Views(h, texts.overview.queue.kind, kinds),
                       Table(h, words, {
                         rows: entries,
                         key: ({ hit }) => `${show(hit).href} ${show(hit).name}`,
@@ -105,11 +106,15 @@ export const Search = Html.component({
                           },
                         ],
                       }),
-                      Pager(h, before, { entries, next }, (more) =>
-                        at({ ...(kind === undefined ? {} : { kind }), ...more }),
+                      Pager(
+                        h,
+                        before,
+                        { entries, next },
+                        (more) => at({ ...(kind === undefined ? {} : { kind }), ...more }),
+                        { all: countOf(kinds) },
                       ),
-                    ),
-                  ),
+                    );
+                  }),
           ),
       });
     },

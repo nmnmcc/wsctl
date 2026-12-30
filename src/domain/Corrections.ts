@@ -16,7 +16,7 @@ import { expects } from "./Problem.ts";
 import { Rate } from "./Rate.ts";
 import { CustomerName, InvoiceName } from "./Reference.ts";
 import * as Tax from "./Tax.ts";
-import { CurrencyCode, Line, OptionalLine } from "./Text.ts";
+import { CurrencyCode, Description, Line, OptionalLine } from "./Text.ts";
 import { CorrectionKind } from "./Vocabulary.ts";
 
 /** A credit note or debit note, with an amount in the currency of its invoice. The amounts of both are positive. */
@@ -244,20 +244,15 @@ export type CreditNoteInput = typeof CreditNoteInput.Type;
 
 /** What staff add to an invoice. */
 export const DebitNoteInput = Schema.Struct({
-  lines: Schema.Array(Schema.Struct({ description: Line, amount: Amount.Positive, taxable: Schema.Boolean })).check(
-    Schema.isMinLength(1),
-    Schema.isMaxLength(200),
-  ),
+  lines: Schema.Array(
+    Schema.Struct({ description: Description, amount: Amount.Positive, taxable: Schema.Boolean }),
+  ).check(Schema.isMinLength(1), Schema.isMaxLength(200)),
   reason: Line,
   /** The day until which the customer has time to pay what is open then. */
   due: CalendarDate,
   notify: Schema.Boolean,
 });
 export type DebitNoteInput = typeof DebitNoteInput.Type;
-
-/** A credit note or debit note that staff write. */
-export const CorrectionInput = Schema.TaggedUnion({ Credit: CreditNoteInput.fields, Debit: DebitNoteInput.fields });
-export type CorrectionInput = typeof CorrectionInput.Type;
 
 type Kept = Tax.Totals & { readonly kind: CorrectionKind };
 

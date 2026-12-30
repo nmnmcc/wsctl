@@ -9,7 +9,6 @@ import { List } from "#components/List";
 import { Loaded } from "#components/Loaded";
 import { Opening } from "#components/Opening";
 import { Page } from "#components/Page";
-import { Pager } from "#components/Pager";
 import { currencies } from "#components/Profile";
 import { Head, Part } from "#components/Record";
 import { Several } from "#components/Several";
@@ -25,6 +24,7 @@ import { addresses, queries } from "../../Client.ts";
 import { changerOf } from "../../Crediting.ts";
 import { ForWhom } from "../../ForWhom.ts";
 import { CustomerLink } from "../../Links.ts";
+import { Pager } from "../../Pager.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
@@ -204,8 +204,12 @@ export const Credits = Html.component({
                     ],
                   }),
                 ),
-                Pager(h, search.before, { entries, next }, (more) =>
-                  StaffRoute.Credits.href({ search: { ...Struct.omit(search, ["before"]), ...more } }),
+                Pager(
+                  h,
+                  search.before,
+                  { entries, next },
+                  (more) => StaffRoute.Credits.href({ search: { ...Struct.omit(search, ["before"]), ...more } }),
+                  { about: titles.Credits },
                 ),
               );
             }),
@@ -245,7 +249,7 @@ export const Credits = Html.component({
                           ...(before === undefined ? {} : { changesBefore: before }),
                         },
                       }),
-                    { name: "changes" },
+                    { about: own.moves },
                   ),
                 ),
               ),

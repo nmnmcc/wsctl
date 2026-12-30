@@ -546,6 +546,7 @@ layer(World.layer, { buildPerTest: true })("A commission", (test) => {
       yield* operation(
         Billing.withOwnerOf(invoice.id)(
           Rewriting.replace(invoice.id, {
+            notify: true,
             due: World.begin,
             lines: Array.map(items, ({ description, id, taxable }) => ({
               id,

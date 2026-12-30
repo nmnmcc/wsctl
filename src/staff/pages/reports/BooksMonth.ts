@@ -9,7 +9,6 @@ import { LinkButton } from "#components/Button";
 import { Loaded } from "#components/Loaded";
 import * as More from "#components/More";
 import { Opening } from "#components/Opening";
-import { Pager } from "#components/Pager";
 import { Figures, Part } from "#components/Record";
 import { Day, Empty, Notice } from "#components/Show";
 import { Rows, Table } from "#components/Table";
@@ -24,6 +23,7 @@ import { spanOfMonth } from "#domain/Spans";
 
 import { addresses, commands, queries } from "../../Client.ts";
 import { pageOf } from "../../Links.ts";
+import { Pager } from "../../Pager.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";

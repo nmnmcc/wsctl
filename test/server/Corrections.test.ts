@@ -82,7 +82,7 @@ const debit = (id: InvoiceId, amount: number, due = "2025-02-01", notify = false
   );
 
 const cancel = (id: InvoiceId, reason = "") =>
-  operation(Billing.withOwnerOf(id)(Billing.cancel(id, { time: null, reason })));
+  operation(Billing.withOwnerOf(id)(Billing.cancel(id, { time: null, reason, notify: true })));
 
 /** The kinds, numbers, reasons and totals of what corrects an invoice. */
 const notesOf = (id: InvoiceId) =>
@@ -670,15 +670,15 @@ layer(World.layer, { buildPerTest: true })("A correction that is not issued yet"
           time: null,
           notify: false,
         });
-      const { consequences, note } = yield* creditOf(400);
+      const { consequences, invoice: reduced, note } = yield* creditOf(400);
       assert.deepStrictEqual(note.amount, World.dollars(-480));
       assert.deepStrictEqual(
         Array.map(note.taxes, ({ now, was }) => [was, now]),
         [[300, 220]],
       );
-      const [settled] = consequences;
-      assert(settled?._tag === "Settled");
-      assert.deepStrictEqual([settled.from, settled.to], [World.dollars(1800), World.dollars(1320)]);
+      World.isWith(reduced, { status: "unpaid", balance: World.dollars(1320) });
+      // What becomes of the invoice is on it.
+      assert.deepStrictEqual(consequences, []);
       assert.deepStrictEqual(yield* view(id), before);
 
       // The rules are asked as well, before anybody presses the button.
@@ -692,7 +692,7 @@ layer(World.layer, { buildPerTest: true })("A correction that is not issued yet"
         notify: false,
       });
       assert.deepStrictEqual(added.note.amount, World.dollars(120));
-      World.isWith(yield* known(Effect.succeed(added.consequences[0])), { _tag: "Settled", to: World.dollars(1920) });
+      World.isWith(added.invoice, { balance: World.dollars(1920) });
 
       yield* World.pay(yield* World.invoiceNow(id), "paid");
       const paid = yield* creditOf(400);

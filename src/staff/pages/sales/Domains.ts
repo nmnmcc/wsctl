@@ -11,7 +11,6 @@ import { List } from "#components/List";
 import { Loaded } from "#components/Loaded";
 import { Opening } from "#components/Opening";
 import { Page } from "#components/Page";
-import { Pager } from "#components/Pager";
 import { Head } from "#components/Record";
 import { Several } from "#components/Several";
 import { Day, Status } from "#components/Show";
@@ -25,6 +24,7 @@ import { moduleName } from "#localization/Cells";
 import { addresses, commands, queries } from "../../Client.ts";
 import { ForWhom } from "../../ForWhom.ts";
 import { CustomerLink } from "../../Links.ts";
+import { countOf, Pager } from "../../Pager.ts";
 import { StaffRoute } from "../../routes.ts";
 import { SavedViews } from "../../SavedViews.ts";
 import { Selection } from "../../Selection.ts";
@@ -151,6 +151,20 @@ export const Domains = Html.component({
         ];
       };
 
+      const tabs = stateViews(words, {
+        names: {
+          active: states.active,
+          expiring: states.expiring,
+          late: states.late,
+          differing: states.differing,
+          elsewhere: states.elsewhere,
+        },
+        counts: Option.getOrElse(counts, () => ({})),
+        all: Option.getOrUndefined(Option.map(counts, Struct.get("all"))),
+        now: filter.status,
+        href: (status) => StaffRoute.Domains.href({ search: { ...kept, ...(status && { status }) } }),
+      });
+
       return Page(h, {
         props: { title: titles.Domains },
         view: (page) =>
@@ -188,19 +202,7 @@ export const Domains = Html.component({
             SavedViews(h, {
               props: {
                 label: sales.state,
-                tabs: stateViews(words, {
-                  names: {
-                    active: states.active,
-                    expiring: states.expiring,
-                    late: states.late,
-                    differing: states.differing,
-                    elsewhere: states.elsewhere,
-                  },
-                  counts: Option.getOrElse(counts, () => ({})),
-                  all: Option.getOrUndefined(Option.map(counts, Struct.get("all"))),
-                  now: filter.status,
-                  href: (status) => StaffRoute.Domains.href({ search: { ...kept, ...(status && { status }) } }),
-                }),
+                tabs,
                 list: "Domains",
                 asked: { _tag: "Domains", filter: Struct.omit(filter, ["before"]) },
                 parts,
@@ -307,8 +309,12 @@ export const Domains = Html.component({
                     ],
                   }),
                 ),
-                Pager(h, filter.before, { entries, next }, (more) =>
-                  StaffRoute.Domains.href({ search: { ...Struct.omit(filter, ["before"]), ...more } }),
+                Pager(
+                  h,
+                  filter.before,
+                  { entries, next },
+                  (more) => StaffRoute.Domains.href({ search: { ...Struct.omit(filter, ["before"]), ...more } }),
+                  { all: countOf(tabs) },
                 ),
               ),
             ),

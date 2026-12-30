@@ -403,6 +403,7 @@ const parts: Readonly<Record<WordedName, ReadonlyArray<Part>>> = {
   InvoiceReminder: [rows("balance", "dueOn", maybe("chargeOn"), maybe("payMethod")), transfer, link],
   InvoiceOverdue: [rows("balance", "dueOn", maybe("holdings"), maybe("suspendOn")), transfer, link],
   SuspensionMoved: [rows("balance", "dueOn", maybe("holdings"), maybe("formerDay"), "suspendOn"), transfer, link],
+  InvoiceHeld: [rows("balance", "dueOn", maybe("awaitedUntil"), maybe("holdings"), maybe("suspendOn")), transfer, link],
   InvoicePaid: [cost, rows("paidOn", maybe("payMethod")), link],
   PaymentPending: [rows("invoice", "balance", "awaitedUntil"), link],
   PaymentFailed: [

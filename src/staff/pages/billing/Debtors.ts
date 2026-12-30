@@ -5,7 +5,6 @@ import { Html } from "effect/ui/html";
 
 import { List } from "#components/List";
 import { Loaded } from "#components/Loaded";
-import { Pager } from "#components/Pager";
 import { Several } from "#components/Several";
 import { Day, Status } from "#components/Show";
 import { InvoiceBadge } from "#components/Status";
@@ -17,6 +16,7 @@ import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 import { contentsText } from "#localization/Contents";
 
 import { queries } from "../../Client.ts";
+import { Pager } from "../../Pager.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { unmatchedOf, wayText } from "./InvoiceState.ts";

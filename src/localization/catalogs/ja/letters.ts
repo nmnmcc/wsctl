@@ -52,6 +52,7 @@ export const letters: LetterWords = {
     InvoiceReminder: "お支払い期限の確認：請求書 {{invoice}}、{{balance}}、期限 {{dueOn}}",
     InvoiceOverdue: "請求書 {{invoice}}、{{balance}}、期限を {{daysLate}} 超過",
     SuspensionMoved: "請求書 {{invoice}}、停止予定日の変更：{{suspendOn}}",
+    InvoiceHeld: "請求書 {{invoice}}、{{event}}",
     InvoicePaid: "請求書 {{invoice}}、{{total}}、入金済み",
     PaymentPending: "{{invoice}}、{{balance}}、お支払い処理中",
     PaymentFailed: "{{invoice}}、{{balance}}、決済失敗",

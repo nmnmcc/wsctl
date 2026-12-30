@@ -790,6 +790,11 @@ fieldset > nav.segments {
   background: var(--key);
   overflow: clip;
 
+  /* The ways of doing what the whole form is about. */
+  .form-beside:has(> .sheet-side) fieldset > & {
+    inline-size: 100%;
+  }
+
   /* If they need several lines, they fill each of them. */
   & > * {
     position: relative;
@@ -1183,6 +1188,19 @@ dialog::backdrop {
     }
     .menu-head {
       display: none;
+    }
+    .menu-body:has(.menu-wide) {
+      max-inline-size: min(40rem, 100vi - 2rem);
+    }
+    .menu-wide {
+      columns: 2 15rem;
+      column-gap: 0;
+      column-rule: 1px solid var(--line);
+
+      & > .menu-part {
+        break-inside: avoid;
+        border-block-start: 0;
+      }
     }
   }
 }

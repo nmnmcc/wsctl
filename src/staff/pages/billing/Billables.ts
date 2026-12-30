@@ -10,7 +10,6 @@ import { List } from "#components/List";
 import { Loaded } from "#components/Loaded";
 import { Opening } from "#components/Opening";
 import { Page } from "#components/Page";
-import { Pager } from "#components/Pager";
 import { currencies } from "#components/Profile";
 import { Head } from "#components/Record";
 import { Several } from "#components/Several";
@@ -20,6 +19,7 @@ import { type BillableEntry, BillableOrder, type BillableShelf } from "#domain/B
 
 import { addresses, queries } from "../../Client.ts";
 import { ForWhom } from "../../ForWhom.ts";
+import { countOf, Pager } from "../../Pager.ts";
 import { StaffRoute } from "../../routes.ts";
 import { SavedViews } from "../../SavedViews.ts";
 import { Selection } from "../../Selection.ts";
@@ -243,8 +243,12 @@ export const Billables = Html.component({
                     ],
                   }),
                 ),
-                Pager(h, before, { entries, next }, (more) =>
-                  StaffRoute.Billables.href({ search: { ...addressed, ...more } }),
+                Pager(
+                  h,
+                  before,
+                  { entries, next },
+                  (more) => StaffRoute.Billables.href({ search: { ...addressed, ...more } }),
+                  { all: countOf(tabs) },
                 ),
               ),
             ),

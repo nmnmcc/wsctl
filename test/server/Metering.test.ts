@@ -387,7 +387,7 @@ layer(World.layer, { buildPerTest: true })("What is paid for by how much of it i
       yield* World.liveThrough("2025-04-01");
       const cancel = (time: "rebilled" | "waived") =>
         Effect.flatMap(usageInvoice(machine.customerId), ({ id }) =>
-          operation(Billing.withOwnerOf(id)(Billing.cancel(id, { time, reason: "" }))),
+          operation(Billing.withOwnerOf(id)(Billing.cancel(id, { time, reason: "", notify: true }))),
         );
       yield* cancel("rebilled");
       assert.isEmpty(yield* billed(machine.customerId));

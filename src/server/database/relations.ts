@@ -343,6 +343,11 @@ export const relations = defineRelations(schema, (r) => ({
       from: r.invoices.id.through(r.objections.invoiceId),
       to: r.tickets.id.through(r.objections.ticketId),
     }),
+    /** Where staff have agreed that it is left alone. */
+    agreedIn: r.one.tickets({
+      from: r.invoices.id.through(r.heldTickets.invoiceId),
+      to: r.tickets.id.through(r.heldTickets.ticketId),
+    }),
     /** Those that staff have opened or filed for it. */
     tickets: r.many.tickets({ from: r.invoices.id, to: r.tickets.invoiceId }),
   },
@@ -709,6 +714,11 @@ export const relations = defineRelations(schema, (r) => ({
     objected: r.many.invoices({
       from: r.tickets.id.through(r.objections.ticketId),
       to: r.invoices.id.through(r.objections.invoiceId),
+    }),
+    /** Those that staff have left alone because of it. */
+    held: r.many.invoices({
+      from: r.tickets.id.through(r.heldTickets.ticketId),
+      to: r.invoices.id.through(r.heldTickets.invoiceId),
     }),
     assignee: r.one.admins({ from: r.tickets.assigneeId, to: r.admins.id }),
     opinion: r.one.ticketOpinions({ from: r.tickets.id, to: r.ticketOpinions.ticketId }),

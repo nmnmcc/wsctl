@@ -1,6 +1,6 @@
 /** Invoices, payments and credit as customers and staff see them, and what staff do with them by hand. */
 import { eq } from "drizzle-orm";
-import { Array, Effect, Option, Order, pipe, Predicate, Struct } from "effect";
+import { Array, Effect, Option, Order, pipe, Predicate, Record, Struct } from "effect";
 
 import * as Amount from "#domain/Amount";
 import { type CreditNoteInput, type DebitNoteInput, restOf, type TimeLeft } from "#domain/Corrections";
@@ -75,6 +75,22 @@ export const withOwnerOf =
 export const onEach = <A, E, R>(ids: ReadonlyArray<InvoiceId>, does: (id: InvoiceId) => Effect.Effect<A, E, R>) =>
   Several.each(ids, (id) => operation(withOwnerOf(id)(does(id))));
 
+/** Whose invoices some are, with those of each. */
+export const ownersOf = Effect.fn("Billing.ownersOf")(function* (ids: ReadonlyArray<InvoiceId>) {
+  const { read } = yield* Database;
+  const found = yield* read.query.invoices
+    .findMany({
+      where: { id: { in: [...ids] } },
+      columns: { id: true, customerId: true },
+      orderBy: { dueOn: "asc", id: "asc" },
+    })
+    .pipe(Effect.orDie);
+  return Array.map(Record.toEntries(Array.groupBy(found, ({ customerId }) => customerId)), ([id, invoices]) => ({
+    id,
+    invoices: Array.map(invoices, Struct.get("id")),
+  }));
+});
+
 /** What the customer is asked for, which is nothing once an invoice is settled. */
 export const balanceOf = (invoice: Pick<Ledger.Invoice, "credit" | "paid" | "payable" | "status">): Amount.Amount =>
   invoice.status === "unpaid" ? Ledger.balanceOf(invoice) : Amount.zero;
@@ -141,6 +157,7 @@ const find = Effect.fnUntraced(function* (id: InvoiceId, customerId?: CustomerId
         replaces: { ...ofInvoice, orderBy: { id: "asc" } },
         objection: ofTicket,
         tickets: { ...ofTicket, orderBy: { id: "desc" }, limit: 5 },
+        agreedIn: ofTicket,
         items: { orderBy: { id: "asc" } },
         corrections: { orderBy: { id: "asc" } },
         allocations: {
@@ -357,7 +374,7 @@ export const staffView = Effect.fn("Billing.staffView")(function* (id: InvoiceId
       isPending: Array.some(waiting, ({ id: each }) => each === order.id),
     })),
     tickets: Array.dedupeWith(
-      [...Array.fromNullishOr(invoice.objection), ...invoice.tickets],
+      [...Array.fromNullishOr(invoice.objection), ...Array.fromNullishOr(invoice.agreedIn), ...invoice.tickets],
       (one, other) => one.id === other.id,
     ),
     lines: Array.zipWith(invoice.items, told, (item, { period, quantity, unitPrice, what }) => ({
@@ -469,13 +486,13 @@ const decided = (lines: ReadonlyArray<Invoices.Item>, fate: "waived" | "withdraw
 /** Withdraws an invoice that is not paid. */
 export const cancel = Effect.fn("Billing.cancel")(function* (
   id: InvoiceId,
-  { reason, time }: Pick<Withdrawal, "reason"> & { readonly time: TimeLeft },
+  { notify, reason, time }: Pick<Withdrawal, "notify" | "reason"> & { readonly time: TimeLeft },
 ) {
   const invoice = yield* Ledger.invoiceOf(id);
   const { messages } = yield* accountWording;
   const lines = Corrections.billedOf(invoice);
   const fate = yield* fateOf(lines, time);
-  yield* Invoices.withdraw(invoice, fate, reason === "" ? messages.invoice.withdrawn : reason);
+  yield* Invoices.withdraw(invoice, fate, reason === "" ? messages.invoice.withdrawn : reason, notify);
   yield* decided(lines, fate);
 });
 

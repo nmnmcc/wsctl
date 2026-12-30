@@ -186,6 +186,7 @@ layer(World.layer, { buildPerTest: true })("An add-on", (test) => {
           writer.update(tables.services).set({ overdueExempt: true }).where(eq(tables.services.id, service.id)),
         ),
       );
+      yield* World.liveThrough("2025-02-15");
       yield* World.liveThrough("2025-02-20");
       assert.deepStrictEqual(yield* statusesOf([service.id, first.id]), ["active", "suspended"]);
       const [owed] = yield* World.unpaid(id);
@@ -202,6 +203,7 @@ layer(World.layer, { buildPerTest: true })("An add-on", (test) => {
         Array.filter(({ productId }) => productId === license),
       )[0];
       assert(second !== undefined);
+      yield* World.liveThrough("2025-03-15");
       yield* World.liveThrough("2025-03-20");
       World.isWith(yield* World.serviceNow(service.id), { status: "suspended", suspension: { _tag: "Overdue" } });
       const [debt] = yield* World.unpaid(id);

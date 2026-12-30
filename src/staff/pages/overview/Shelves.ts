@@ -6,6 +6,7 @@ import { Html } from "effect/ui/html";
 
 import { FilterChoice, Part } from "#components/Filter";
 import { Words } from "#components/Words";
+import type { ViewConditions } from "#domain/SavedViews";
 import type { QueueKind } from "#domain/Vocabulary";
 import { ListedKind } from "#domain/Workbench";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
@@ -84,6 +85,12 @@ const rare: ReadonlyArray<QueueKind> = [
   "Failure",
 ];
 
+/** What the queue is asked, whatever stands in front of it. */
+export const listedIn = ({ search }: Extract<StaffRoute, { readonly _tag: "Queue" }>): ViewConditions => ({
+  _tag: "Queue",
+  filter: askedOf(Struct.omit(search, ["before", "form", "open", "saving"])),
+});
+
 export const Shelves = Html.component({
   name: "Shelves",
   props: Schema.Struct({
@@ -145,10 +152,7 @@ export const Shelves = Html.component({
           label: texts.titles.Queue,
           tabs,
           list: "Queue",
-          asked:
-            route._tag === "Queue"
-              ? { _tag: "Queue", filter: askedOf(Struct.omit(route.search, ["before", "form", "open", "saving"])) }
-              : null,
+          asked: route._tag === "Queue" ? listedIn(route) : null,
           parts,
           saving: route._tag === "Queue" ? route.search.saving : undefined,
         },

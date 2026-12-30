@@ -33,7 +33,7 @@ class ListViews extends UiHttpApi.QueryService<ListViews>()("staff/ListViews", {
   group,
   endpoint: "views",
 }) {}
-class CountMatches extends UiHttpApi.QueryService<CountMatches>()("staff/CountMatches", {
+export class CountMatches extends UiHttpApi.QueryService<CountMatches>()("staff/CountMatches", {
   ...queries,
   group,
   endpoint: "matches",
@@ -73,7 +73,7 @@ const isAsked = Schema.is(Schema.toEncoded(ViewConditions));
 const decode = Schema.decodeOption(ViewConditions);
 
 /** How many there are, as far as they are counted. */
-const countText = ({ format }: Wording, { search }: StaffTexts, count: number) =>
+export const countText = ({ format }: Wording, { search }: StaffTexts, count: number) =>
   count > mostInView ? search.atLeast(format.number(mostInView)) : format.number(count);
 
 /** Something that a list can be asked: its name in the address, and what can be said of it. */

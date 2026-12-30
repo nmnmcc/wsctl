@@ -2,7 +2,6 @@
 import { Schema } from "effect";
 
 import { CalendarDate } from "./CalendarDate.ts";
-import { OwnCorrectionView } from "./Corrections.ts";
 import { Money } from "./Money.ts";
 import { CustomerName, InvoiceName, OrderName, ServiceName } from "./Reference.ts";
 import { Email } from "./Text.ts";
@@ -47,6 +46,8 @@ export const Consequence = Schema.TaggedUnion({
   Customer: { name: Schema.String, email: Email },
   /** A service is billed from a day on, first with so much. */
   Renewal: { service: ServiceName, day: CalendarDate, of: Money },
+  /** The next day on which customers are reminded of an invoice, or charged for it. Without a day neither happens. */
+  Pursuit: { from: Schema.NullOr(CalendarDate) },
   /** A service is suspended on another day than before if nobody pays. Without a day it goes on. */
   Suspension: { service: ServiceName, from: Schema.NullOr(CalendarDate), to: Schema.NullOr(CalendarDate) },
 });
@@ -54,7 +55,3 @@ export type Consequence = typeof Consequence.Type;
 
 export const Consequences = Schema.Array(Consequence);
 export type Consequences = typeof Consequences.Type;
-
-/** A credit note or debit note as it would be issued now, and what comes of it. */
-export const CorrectionPreview = Schema.Struct({ note: OwnCorrectionView, consequences: Consequences });
-export type CorrectionPreview = typeof CorrectionPreview.Type;

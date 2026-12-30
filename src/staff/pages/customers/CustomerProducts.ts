@@ -7,7 +7,6 @@ import { Html } from "effect/ui/html";
 import { Filter, FilterChoice, FilterText } from "#components/Filter";
 import { List } from "#components/List";
 import { Loaded } from "#components/Loaded";
-import { Pager } from "#components/Pager";
 import { Part, PartLink } from "#components/Record";
 import { Several } from "#components/Several";
 import { Day, Breaking } from "#components/Show";
@@ -21,6 +20,7 @@ import { counted } from "#localization/Counted";
 
 import { queries } from "../../Client.ts";
 import { serviceTitle } from "../../Links.ts";
+import { countOf, Pager } from "../../Pager.ts";
 import { StaffRoute } from "../../routes.ts";
 import { SetupBadge, stateViews } from "../../States.ts";
 import { Texts } from "../../Texts.ts";
@@ -163,19 +163,17 @@ export const CustomerProducts = Html.component({
         ),
       );
 
+      const tabs = stateViews(words, {
+        names: own.parts,
+        counts: Option.getOrElse(Option.map(summary, Struct.get("counts")), () => ({})),
+        all: Option.getOrUndefined(Option.map(summary, ({ counts }) => counts.all)),
+        now: filter.part,
+        href: (part) => at({ ...Struct.omit(filter, ["before", "part"]), ...(part && { part }) }),
+      });
+
       return CustomerPage(h, h.reads, h.queries.customer, "CustomerProducts", () =>
         h.div.class("stack").children(
-          Views(
-            h,
-            sales.state,
-            stateViews(words, {
-              names: own.parts,
-              counts: Option.getOrElse(Option.map(summary, Struct.get("counts")), () => ({})),
-              all: Option.getOrUndefined(Option.map(summary, ({ counts }) => counts.all)),
-              now: filter.part,
-              href: (part) => at({ ...Struct.omit(filter, ["before", "part"]), ...(part && { part }) }),
-            }),
-          ),
+          Views(h, sales.state, tabs),
           Loaded(h, words, h.queries.summary, ({ cycles, registrars, servers }) =>
             Filter(
               h,
@@ -300,7 +298,9 @@ export const CustomerProducts = Html.component({
                   ],
                 }),
               ),
-              Pager(h, filter.before, products, (more) => at({ ...Struct.omit(filter, ["before"]), ...more })),
+              Pager(h, filter.before, products, (more) => at({ ...Struct.omit(filter, ["before"]), ...more }), {
+                all: countOf(tabs),
+              }),
             ),
           ),
           h.div.class("parts").children(billables, sum),

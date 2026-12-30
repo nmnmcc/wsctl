@@ -13,7 +13,6 @@ import * as Form from "#components/Form";
 import { Close, Front } from "#components/Front";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
-import { Pager } from "#components/Pager";
 import { Beside, Figures, Head, Part } from "#components/Record";
 import { Day, type Mood, Moment, Status, Recent } from "#components/Show";
 import { Table } from "#components/Table";
@@ -33,6 +32,7 @@ import {
 import { addressIn } from "#domain/Site";
 
 import { addresses, commands, queries } from "../../Client.ts";
+import { Pager } from "../../Pager.ts";
 import { StaffRoute } from "../../routes.ts";
 import { blankServer, SftpInputs } from "../../SftpInputs.ts";
 import { Texts } from "../../Texts.ts";

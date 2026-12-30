@@ -1805,7 +1805,8 @@ layer(services, {
       yield* asked(() => state.getByText("Payment promised", { exact: true }).waitFor({ state: "detached" }));
 
       // Its own page has the same for one alone.
-      yield* asked(() => page.locator("main .head").getByRole("link", { name: "Send reminder" }).click());
+      yield* asked(() => page.locator("main .head").getByRole("button", { name: "More" }).click());
+      yield* asked(() => entryIn(page, "Send reminder").click());
       yield* asked(() => effects.first().getByText("Emails").waitFor());
       yield* asked(() => inFront.getByRole("button", { name: "Send 1 email" }).click());
       yield* asked(() => inFront.waitFor({ state: "detached" }));
@@ -1904,7 +1905,7 @@ layer(services, {
       yield* asked(() => page.keyboard.press("x"));
       yield* asked(() => bar.getByRole("button", { name: "More" }).focus());
       yield* asked(() => page.keyboard.press("Enter"));
-      yield* asked(() => entryIn(page, "Extend due date").focus());
+      yield* asked(() => entryIn(page, "Put on hold").focus());
       yield* asked(() => page.keyboard.press("Enter"));
       yield* asked(() => inFront.locator("input:focus").waitFor());
       yield* asked(() => page.keyboard.press("Enter"));
@@ -1931,12 +1932,12 @@ layer(services, {
       assert.isBelow(owed.y - title.y, 400);
       assert.isBelow(owed.y, first.y);
       // A line of the invoice may be long, and is told whole wherever it is corrected.
-      yield* asked(() => page.locator("main .head").getByRole("button", { name: "More" }).click());
-      yield* asked(() => entryIn(page, "Issue credit note").click());
-      const taken = page.getByRole("group", { name: "Lines" });
-      // Of several lines, none is ticked at first.
-      yield* asked(() => taken.getByRole("checkbox").first().check());
-      yield* asked(() => page.locator("main form").getByRole("textbox", { name: "Amount" }).first().waitFor());
+      yield* asked(() => page.locator("main .head").getByRole("link", { name: "Correct" }).click());
+      const taken = page.getByRole("group", { name: "Lines" }).getByRole("textbox").first();
+      yield* asked(() => taken.fill(""));
+      yield* asked(() => taken.pressSequentially("1.5"));
+      assert.strictEqual(yield* asked(() => taken.inputValue()), "1.5");
+      yield* asked(() => page.locator(".paper").getByText("Credit note").waitFor());
       assert.deepStrictEqual(yield* cutOff(page), []);
       yield* asked(() => page.locator("main form").getByRole("link", { name: "Cancel" }).click());
       assert.isAtMost(yield* asked(() => page.locator("main .head :is(a.button, button):visible").count()), 5);
@@ -2195,16 +2196,17 @@ layer(services, {
       const address = page.url();
 
       // Nobody wants it after all, so that it goes with its invoice.
-      const inFront = page.locator("dialog[open]");
+      const correcting = page.locator("main form");
       yield* asked(() => page.locator("main").getByRole("link", { name: /^INV-/u }).first().click());
-      yield* asked(() => page.locator("main .head").getByRole("button", { name: "More" }).click());
-      yield* asked(() => entryIn(page, "Cancel invoice").click());
-      assert.isTrue(yield* asked(() => inFront.getByRole("radio", { name: "Cancel order" }).isChecked()));
-      yield* asked(() => inFront.getByRole("listitem").filter({ hasText: title }).getByText("Cancelled").waitFor());
+      yield* asked(() => page.locator("main .head").getByRole("link", { name: "Correct" }).click());
+      yield* asked(() => correcting.getByRole("radio", { name: "Cancel", exact: true }).check());
+      yield* asked(() => page.waitForURL(/form=cancel/u));
+      assert.isTrue(yield* asked(() => correcting.getByRole("radio", { name: "Cancel order" }).isChecked()));
+      yield* asked(() => correcting.getByRole("listitem").filter({ hasText: title }).getByText("Cancelled").waitFor());
       yield* looks(page, []);
       yield* asked(() => page.setViewportSize(wide));
-      yield* asked(() => inFront.getByRole("button", { name: "Cancel invoice" }).click());
-      yield* asked(() => inFront.waitFor({ state: "detached" }));
+      yield* asked(() => correcting.getByRole("button", { name: /^Issue CN-/u }).click());
+      yield* asked(() => page.waitForURL((where) => !where.searchParams.has("form")));
       yield* asked(() => page.goto(address, { waitUntil: "networkidle" }));
       yield* asked(() => page.locator("main .head .status").getByText("Cancelled", { exact: true }).waitFor());
       assert.deepStrictEqual(problems, []);

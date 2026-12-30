@@ -52,6 +52,7 @@ export const letters: LetterWords = {
     InvoiceReminder: "提醒：帳單 {{invoice}}，{{balance}}，{{dueOn}} 到期",
     InvoiceOverdue: "帳單 {{invoice}}，{{balance}}，已逾期 {{daysLate}}",
     SuspensionMoved: "帳單 {{invoice}}，暫停日期改為 {{suspendOn}}",
+    InvoiceHeld: "帳單 {{invoice}}，{{event}}",
     InvoicePaid: "帳單 {{invoice}}，{{total}}，已付款",
     PaymentPending: "{{invoice}}，{{balance}}，付款處理中",
     PaymentFailed: "{{invoice}}，{{balance}}，扣款失敗",

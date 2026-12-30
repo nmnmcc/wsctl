@@ -6,7 +6,6 @@ import { Html } from "effect/ui/html";
 import { LinkButton } from "#components/Button";
 import * as Fields from "#components/Fields";
 import { Loaded } from "#components/Loaded";
-import { Pager } from "#components/Pager";
 import { Recent, Said } from "#components/Show";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
@@ -17,6 +16,7 @@ import { relatedIn } from "#domain/Matter";
 
 import { GetHistory } from "../../History.ts";
 import { pageOf } from "../../Links.ts";
+import { Pager } from "../../Pager.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";

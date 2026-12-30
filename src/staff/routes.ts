@@ -213,6 +213,10 @@ export type PlannedBefore = typeof PlannedBefore.Type;
 export const CampaignForm = Schema.Literals(["readers", "send", "resume"]);
 export type CampaignForm = typeof CampaignForm.Type;
 
+/** The ways to correct an invoice that was issued. */
+export const CorrectionKind = Schema.Literals(["credit", "debit", "replace", "cancel"]);
+export type CorrectionKind = typeof CorrectionKind.Type;
+
 /** The forms that can be in front of an order. */
 export const OrderForm = Schema.Literals(["accept", "refuse", "withdrawal", "label", "affiliate"]);
 export type OrderForm = typeof OrderForm.Type;
@@ -545,7 +549,7 @@ export const StaffRoute = Route.union({
       /** Those that are overdue stand below their customers. */
       group: Schema.optionalKey(Schema.Literal("customer")),
       /** The form about those that are chosen, which is open in front of the list. */
-      form: Schema.optionalKey(Schema.Literals(["remind", "defer", "await", "assign", "cancel"])),
+      form: Schema.optionalKey(Schema.Literals(["remind", "hold", "assign", "cancel"])),
       saving,
     },
   }),
@@ -581,20 +585,7 @@ export const StaffRoute = Route.union({
     params: { id: InvoiceId },
     search: {
       form: Schema.optionalKey(
-        Schema.Literals([
-          "edit",
-          "collect",
-          "payment",
-          "cancel",
-          "defer",
-          "way",
-          "await",
-          "remind",
-          "credit",
-          "debit",
-          "replace",
-          "split",
-        ]),
+        Schema.Literals(["edit", "collect", "payment", "hold", "way", "remind", ...CorrectionKind.literals, "split"]),
       ),
       /** The payment that is paid back. */
       refund: Schema.optionalKey(TransactionId),
