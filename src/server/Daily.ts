@@ -55,6 +55,7 @@ import type { ScheduledTask } from "#domain/DailySchedule";
 import { type DailyOrder, type DailyTask, inOrder, isLimited } from "#domain/DailyWork";
 import { waitsUntil } from "#domain/Hold";
 import type { DailyRunId } from "#domain/Ids";
+import { keptDays } from "#domain/OwnCart";
 import { size } from "#domain/Page";
 import type { Month } from "#domain/Payments";
 import { chargeDays, noticeDays, reachedBy } from "#domain/Pursuit";
@@ -1323,7 +1324,7 @@ const deleted = Effect.fnUntraced(function* (table: PgTable, condition: SQL) {
 const outdated = Effect.gen(function* () {
   const { read } = yield* Database;
   const { now, today } = yield* Office;
-  const { accessTokens, assignments, authorizations, blocks, changes, tickets } = tables;
+  const { accessTokens, assignments, authorizations, blocks, carts, changes, tickets } = tables;
   const {
     digestEntries,
     domainFindings: findings,
@@ -1407,6 +1408,7 @@ const outdated = Effect.gen(function* () {
     [missedSearches, lte(missedSearches.day, CalendarDate.addDays(today, -Content.missedFor))],
     // What nobody has gone on with for so long nobody will send.
     [ticketDrafts, lt(ticketDrafts.changedAt, ago(90))],
+    [carts, lt(carts.changedAt, ago(keptDays))],
     [findings, sql`${findings.isTaken} and ${lt(findings.foundAt, old)}`],
   ];
   return { missed: yield* Retention.outdated, unmissed };

@@ -43,6 +43,7 @@ import type {
   AwaitedForwardId,
   BillableId,
   CancelRequestId,
+  CartId,
   CommissionId,
   ContactId,
   ContractRefundId,
@@ -92,6 +93,7 @@ import type { ExpiryMessage } from "#domain/Message";
 import { Statement, Tariff, UsageLimit, type Warning } from "#domain/Metering";
 import { GatewayName, type ModuleName, type RegistrarName } from "#domain/Modules";
 import { OrderedAs } from "#domain/Orders";
+import { OwnCart } from "#domain/OwnCart";
 import type { PanelPage } from "#domain/PanelLinks";
 import { Party } from "#domain/Party";
 import { PaymentStarter } from "#domain/Payments";
@@ -1218,6 +1220,27 @@ export const stockWaits = snakeCase.table(
     check("stock_waits_email_lower", sql`${t.email} = lower(${t.email})`),
     check("stock_waits_quantity", sql`${t.quantity} >= 1`),
   ],
+);
+
+/** What a person who is signed in has in the cart. They have one, whichever of their accounts it is for in the end. */
+export const carts = snakeCase.table(
+  "carts",
+  {
+    id: id<CartId>(),
+    userId: uuid()
+      .$type<UserId>()
+      .notNull()
+      .unique()
+      .references(() => users.id, { onDelete: "cascade" }),
+    /** The account in which they have changed it last. */
+    customerId: uuid()
+      .$type<CustomerId>()
+      .notNull()
+      .references(() => customers.id, { onDelete: "cascade" }),
+    contents: json(OwnCart).notNull(),
+    changedAt: instant().notNull(),
+  },
+  (t) => [index().on(t.customerId), index().on(t.changedAt)],
 );
 
 /** Names that somebody else has, and that customers want once they are free. One that is not sold any more is forgotten. */

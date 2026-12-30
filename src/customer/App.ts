@@ -30,7 +30,7 @@ import { Undo } from "#components/Undo";
 import * as Unsent from "#components/Unsent";
 import { Views } from "#components/Views";
 import { catalog, Words } from "#components/Words";
-import { actorIn } from "#domain/Access";
+import { actorIn, mayAccess } from "#domain/Access";
 import type { FramePart } from "#domain/Front";
 import { CustomerVisit, Mode } from "#domain/Site";
 import type { Found } from "#domain/Translated";
@@ -473,7 +473,14 @@ export const App = Component.provide(Frame, [
   { provider: Visit, props: ({ visit }) => visit },
   Rights,
   Around,
-  { provider: Basket.Basket, props: ({ basket }) => (basket === undefined ? {} : { pictured: basket }) },
+  {
+    provider: Basket.Basket,
+    props: ({ basket, visit: { session } }) => ({
+      isOwned:
+        session !== null && mayAccess(session, "self") && mayAccess(session, "orders") && mayAccess(session, "whole"),
+      ...(basket === undefined ? {} : { pictured: basket }),
+    }),
+  },
   Basket.layer,
   {
     provider: Unsent.Unsent,

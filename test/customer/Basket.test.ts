@@ -1,11 +1,14 @@
-import { assert, layer } from "@effect/vitest";
-import { Array, DateTime, Effect, Layer, Redacted, Struct } from "effect";
+import { assert, describe, it, layer } from "@effect/vitest";
+import { Array, DateTime, Effect, Layer, Redacted, Ref, Schema, Struct } from "effect";
+import { HttpClient, HttpClientRequest, HttpClientResponse } from "effect/http";
 import { KeyValueStore } from "effect/persistence";
 import { TestClock } from "effect/testing";
 
-import { Change, type Contents, empty, Keep, type NewItem } from "#customer/Basket";
+import { Agree, Change, type Contents, empty, Keep } from "#customer/Basket";
+import { clients } from "#customer/Client";
 import type { CartDomain, KeptDomain } from "#domain/Cart";
 import { ProductId } from "#domain/Ids";
+import { type NewItem, nothing, OwnCart } from "#domain/OwnCart";
 import { PromotionCode } from "#domain/Promotions";
 import { HostName, Line, Slug } from "#domain/Text";
 
@@ -35,7 +38,7 @@ const plan: NewItem = {
     addons: [],
   },
   shelf: { group: Slug.make("hosting"), product: Slug.make("starter") },
-  name: { text: "Starter", language: "en" },
+  name: { text: Line.make("Starter"), language: "en" },
 };
 
 const domain = (name: string, years = 1): KeptDomain => ({
@@ -51,7 +54,7 @@ const domain = (name: string, years = 1): KeptDomain => ({
 const both = Change.cases.Added.make({ items: [plan], domains: [domain("ada.com")] });
 
 /** Does it with what the browser keeps, and says what is in the basket then. */
-const keep = (change: Change | null, known = empty) => Keep.make({ change, known }).effect;
+const keep = (change: Change | null, known = empty, isOwned = false) => Keep.make({ change, known, isOwned }).effect;
 
 /** What there is of products, whatever the basket calls each. */
 const productsIn = ({ items }: Contents): ReadonlyArray<NewItem> => Array.map(items, Struct.omit(["id"]));
@@ -131,7 +134,7 @@ layer(Keep.layer.pipe(Layer.provideMerge(KeyValueStore.layerMemory)), { buildPer
           "referral": { "code": "ada" }
         }`,
       );
-      assert.deepStrictEqual(yield* keep(null), { ...empty, items: [{ id: "one", ...plan }] });
+      assert.deepStrictEqual(yield* keep(null), { ...empty, items: [{ id: "one", ...plan }], isUntold: true });
       yield* storage.set("wsctl-cart", "nothing that anyone can read");
       assert.deepStrictEqual(yield* keep(null), empty);
     }),
@@ -172,6 +175,118 @@ layer(Keep.layer.pipe(Layer.provide(refusing)))("A browser that keeps nothing", 
       const filled = yield* keep(both);
       assert.deepStrictEqual(productsIn(filled), [plan]);
       assert.deepStrictEqual(yield* keep(null, filled), filled);
+    }),
+  );
+});
+
+const json = Schema.toCodecJson(OwnCart);
+
+/** An account that keeps a cart, as one browser after another sees it. */
+const account = Effect.gen(function* () {
+  const cart = yield* Ref.make(nothing);
+  const isAway = yield* Ref.make(false);
+  const server = HttpClient.make((request) =>
+    Effect.gen(function* () {
+      if (yield* Ref.get(isAway)) return new Response(null, { status: 503 });
+      if (request.method === "GET") return Response.json(yield* Schema.encodeEffect(json)(yield* Ref.get(cart)));
+      const body = request.body._tag === "Uint8Array" ? new TextDecoder().decode(request.body.body) : "";
+      yield* Ref.set(cart, yield* Schema.decodeEffect(Schema.fromJsonString(json))(body));
+      return new Response(null, { status: 204 });
+    }).pipe(
+      Effect.orDie,
+      Effect.map((response) => HttpClientResponse.fromWeb(request, response)),
+    ),
+  ).pipe(HttpClient.mapRequest(HttpClientRequest.prependUrl("https://billing.example")));
+  const browser = Effect.map(
+    Layer.build(
+      Layer.merge(Keep.layer, Agree.layer).pipe(
+        Layer.provide(clients),
+        Layer.provide(Layer.succeed(HttpClient.HttpClient, server)),
+        Layer.provide(Layer.fresh(KeyValueStore.layerMemory)),
+      ),
+    ),
+    (services) => ({
+      /** What somebody does who is not signed in. */
+      visit: (change: Change | null) => Effect.provideContext(keep(change), services),
+      /** The same once they are, and what is in the basket after the account was asked. */
+      own: (change: Change | null) =>
+        keep(change, empty, true).pipe(
+          Effect.flatMap((known) => Agree.make({ known }).effect),
+          Effect.provideContext(services),
+        ),
+    }),
+  );
+  return { browser, cart, isAway };
+});
+
+describe("The basket of somebody with an account", () => {
+  it.effect("is the same on every device", () =>
+    Effect.gen(function* () {
+      const { browser, cart } = yield* account;
+      const [laptop, phone] = yield* Effect.all([browser, browser]);
+      const moved: KeptDomain = { ...domain("ada.org"), kind: "transfer", authCode: Line.make("secret") };
+      const filled = yield* laptop.own(Change.cases.Added.make({ items: [plan], domains: [moved] }));
+      assert.isFalse(filled.isUntold);
+      // What lets a domain go stays where it was typed.
+      const [told] = (yield* Ref.get(cart)).domains;
+      assert(told !== undefined);
+      assert.notProperty(told, "authCode");
+      const seen = yield* phone.own(null);
+      assert.deepStrictEqual(productsIn(seen), [plan]);
+      assert.deepStrictEqual(seen.domains, [{ ...moved, authCode: null }]);
+
+      yield* phone.own(Change.cases.Added.make({ items: [], domains: [domain("ada.com")] }));
+      assert.deepStrictEqual((yield* laptop.own(null)).domains, [moved, domain("ada.com")]);
+      // What was ordered on the phone is not offered on the laptop once more.
+      yield* Ref.set(cart, nothing);
+      yield* phone.own(Change.cases.Ordered.make({}));
+      assert.deepStrictEqual(yield* laptop.own(null), empty);
+    }),
+  );
+
+  it.effect("does not come back once it was ordered, however late the account learns of what was in it", () =>
+    Effect.gen(function* () {
+      const { browser, cart, isAway } = yield* account;
+      const laptop = yield* browser;
+      yield* Ref.set(isAway, true);
+      const filled = yield* laptop.own(both);
+      yield* Ref.set(isAway, false);
+      yield* Ref.set(cart, { ...nothing, items: filled.items });
+      assert.deepStrictEqual(yield* laptop.own(Change.cases.Ordered.make({})), empty);
+      assert.deepStrictEqual(yield* Ref.get(cart), nothing);
+    }),
+  );
+
+  it.effect("is what they have filled before they sign in, or else what the account has", () =>
+    Effect.gen(function* () {
+      const { browser, cart } = yield* account;
+      const [laptop, phone, other] = yield* Effect.all([browser, browser, browser]);
+      yield* laptop.own(Change.cases.Added.make({ items: [], domains: [domain("ada.com")] }));
+
+      // Whoever puts something in and takes it out again has not emptied what they did not see.
+      yield* phone.visit(Change.cases.Added.make({ items: [], domains: [domain("bob.com")] }));
+      yield* phone.visit(Change.cases.DomainRemoved.make({ name: HostName.make("bob.com") }));
+      assert.deepStrictEqual((yield* phone.own(null)).domains, [domain("ada.com")]);
+
+      yield* other.visit(both);
+      assert.deepStrictEqual(productsIn(yield* other.own(null)), [plan]);
+      assert.lengthOf((yield* Ref.get(cart)).items, 1);
+      yield* other.own(Change.cases.DomainRemoved.make({ name: HostName.make("ada.com") }));
+      assert.deepStrictEqual((yield* laptop.own(null)).domains, []);
+    }),
+  );
+
+  it.effect("is not lost while the account cannot be reached", () =>
+    Effect.gen(function* () {
+      const { browser, cart, isAway } = yield* account;
+      const laptop = yield* browser;
+      yield* laptop.own(both);
+      yield* Ref.set(isAway, true);
+      const more = yield* laptop.own(Change.cases.Added.make({ items: [], domains: [domain("bob.com")] }));
+      assert.deepStrictEqual(more.domains, [domain("ada.com"), domain("bob.com")]);
+      yield* Ref.set(isAway, false);
+      assert.lengthOf((yield* laptop.own(null)).domains, 2);
+      assert.lengthOf((yield* Ref.get(cart)).domains, 2);
     }),
   );
 });

@@ -23,6 +23,7 @@ import {
   RenewalOrder,
 } from "../Orders.ts";
 import { PaidOrder } from "../Others.ts";
+import { OwnCart } from "../OwnCart.ts";
 import { Page } from "../Page.ts";
 import { Awaited, OwnWait } from "../StockWaits.ts";
 import {
@@ -61,6 +62,20 @@ export class OrdersApi extends HttpApiGroup.make("orders")
       NeedsOfCustomer,
       "orders",
     ),
+    /**
+     * What the person who is signed in has in the cart. It is the same on all devices and in all their accounts, and is
+     * forgotten 90 days after its last change.
+     */
+    HttpApiEndpoint.get("cart", "/cart", { success: OwnCart, error })
+      .middleware(CustomerInPerson)
+      .annotate(NeedsOfCustomer, "orders"),
+    /**
+     * Keeps this as what the person who is signed in has in the cart, instead of what was in it. An order takes what is
+     * ordered out of it by itself.
+     */
+    HttpApiEndpoint.put("keepCart", "/cart", { payload: OwnCart, error })
+      .middleware(CustomerInPerson)
+      .annotate(NeedsOfCustomer, "orders"),
     /** What the account waits for of a product that is sold out, or what is kept for it. `null` if it does not wait. */
     HttpApiEndpoint.get("stockWait", "/stock-waits/:id", {
       params: product,

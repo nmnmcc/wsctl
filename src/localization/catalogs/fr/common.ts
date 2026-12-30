@@ -44,6 +44,7 @@ const shape: Readonly<Record<Shape, string>> = {
   file_extension: "Format : .pdf",
   file_size: "Fichier trop volumineux",
   file_type: "Type de fichier non accepté",
+  needs_consent: "Seulement une nouvelle ou une offre, car un e-mail sur un panier demande un consentement",
   idn_language: "Langue uniquement pour les nouveaux noms avec d’autres lettres que a à z",
   host: "Format : example.com",
   host_below: "Seulement des noms sous le domaine, ni @ ni *",

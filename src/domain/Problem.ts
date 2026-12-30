@@ -39,6 +39,7 @@ const shapes = {
   host: "a name such as example.com",
   host_below: "a name below the domain, neither @ nor *",
   iban: "an IBAN with the right check digits",
+  needs_consent: "news or an offer, which only those get who want it",
   idn_language: "a language only for a new name in other letters than a to z",
   host_key: "a fingerprint such as SHA256: followed by 43 characters of Base64",
   certificate_authority: "an authority for certificates such as letsencrypt.org, or ; for none",

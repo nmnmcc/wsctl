@@ -42,6 +42,7 @@ const shape: Readonly<Record<Shape, string>> = {
   file_extension: "格式：.pdf",
   file_size: "文件过大",
   file_type: "不接受该文件类型",
+  needs_consent: "关于购物车的邮件需要收件人同意，因此只能是新闻或优惠",
   idn_language: "仅含 a 至 z 以外字符的新域名需要语言",
   host: "格式：example.com",
   host_below: "只能是域名之下的名称，不能是 @ 或 *",

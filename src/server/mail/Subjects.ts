@@ -19,6 +19,7 @@ import { daysOf } from "#domain/Extensions";
 import type {
   ActivityId,
   CancelRequestId,
+  CartId,
   ContractWithdrawalId,
   CorrectionId,
   CustomerId,
@@ -74,6 +75,7 @@ import {
   type ReplyAuthor,
   RunningServiceStatus,
   ServiceStatus,
+  SoldProductStatus,
 } from "#domain/Vocabulary";
 import { activityText } from "#localization/ActivityText";
 import { permissionsIn } from "#localization/Allowed";
@@ -2899,6 +2901,34 @@ const aboutProject = Effect.fnUntraced(function* (id: ProjectId) {
   };
 });
 
+/** What somebody has left in their cart, as far as it is still sold. */
+const aboutCart = Effect.fnUntraced(function* (id: CartId) {
+  const { read } = yield* Database;
+  const { contents } = yield* asked(read.query.carts.findFirst({ where: { id } }));
+  const products = yield* read.query.products.findMany({
+    columns: { id: true, name: true },
+    where: {
+      id: { in: Array.map(contents.items, ({ product }) => product.productId) },
+      status: { in: [...SoldProductStatus.literals] },
+    },
+  });
+  if (Array.isReadonlyArrayEmpty(products) && Array.isReadonlyArrayEmpty(contents.domains))
+    return yield* new NotFound();
+  const { href: link } = yield* Site.ownCartPage;
+  return {
+    facts: (wording: Wording) => ({
+      holdings: listed(
+        [
+          ...Array.map(products, ({ name }) => wording.translate(name)),
+          ...Array.map(contents.domains, ({ name }) => wording.format.host(name)),
+        ],
+        wording.format.list,
+      ),
+      link,
+    }),
+  };
+});
+
 /** What staff write about. They can write of what is over as well, but not of an invoice that nobody has got yet. */
 const aboutMatter = {
   Customer: ({ id }) => aboutCustomer(id),
@@ -2913,6 +2943,7 @@ const aboutMatter = {
     };
   }),
   Project: ({ id }) => aboutProject(id),
+  Cart: ({ id }) => aboutCart(id),
 } satisfies { readonly [Name in Matter["_tag"]]: (matter: Extract<Matter, { readonly _tag: Name }>) => Uses<Name> };
 
 /** What staff have written. Who sends it and what goes along is in the template with which they began. */

@@ -2015,6 +2015,25 @@ const mailings = Effect.fn("Sample.mailings")(function* ({ staff }: Browser, sta
       kind: "offer",
     }),
   });
+  yield* staff.followUps.add({
+    payload: yield* given(FollowUpInput, {
+      name: "Still in the cart",
+      sender: usualSender,
+      enabled: true,
+      conditions: { moment: { _tag: "CartLeft", days: 3 }, customers: anyCustomer },
+      draft: {
+        en: {
+          subject: "Still interested?",
+          body: "{{greeting}}\n\nThis is still in your cart: {{holdings}}. If something is unclear, answer this email.\n\n{{link}}\n\n{{signature}}",
+        },
+        de: {
+          subject: "Noch interessiert?",
+          body: "{{greeting}}\n\nDas liegt noch in Ihrem Warenkorb: {{holdings}}. Wenn etwas unklar ist, antworten Sie einfach auf diese E-Mail.\n\n{{link}}\n\n{{signature}}",
+        },
+      },
+      kind: "offer",
+    }),
+  });
   yield* staff.campaigns.add({
     payload: yield* given(CampaignInput, {
       name: "New data centre",

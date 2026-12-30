@@ -189,7 +189,10 @@ layer(services, {
       yield* asked(() => page.goto(at("/store")));
       yield* fillCart(page);
       yield* checkOut(page);
-      const kept = asked(() => page.evaluate(() => localStorage.getItem("wsctl-cart")));
+      // Besides what is in it, the browser keeps whether the account knows that.
+      const kept = asked(() => page.evaluate(() => localStorage.getItem("wsctl-cart") ?? "")).pipe(
+        Effect.map(String.replace(/"isUntold":(?:true|false)/u, "")),
+      );
       const cart = yield* kept;
       // Nobody else is asked to pay for somebody whom nobody knows.
       assert.strictEqual(yield* asked(() => page.locator("main a[href*='form=handOn']").count()), 0);
@@ -665,6 +668,51 @@ layer(services, {
       yield* asked(() => page.locator("main").getByText("schmidt-und-toechter.org").first().waitFor());
       yield* asked(() => page.locator("main").getByText("Not applied yet").waitFor());
       assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("keep the cart of somebody for each of their devices, and lead there from a mail", () =>
+    Effect.gen(function* () {
+      const { url } = yield* Installation;
+      const browser = yield* browsers;
+      const home = yield* visitor(browser, { baseURL: url, locale: "en" });
+      yield* signIn(home, url, "customer", lena);
+      // What she has left there before is no part of this.
+      const headers = { "sec-fetch-site": "same-origin" };
+      yield* asked(() =>
+        home.request.put(`${url}/api/cart`, { headers, data: { items: [], domains: [], promotion: null } }),
+      );
+      const laptop = yield* opened(home);
+      yield* asked(() => laptop.goto(at("/store")));
+      const told = laptop.waitForResponse(
+        (answer) => String.endsWith("/api/cart")(answer.url()) && answer.request().method() === "PUT",
+      );
+      yield* fillCart(laptop);
+      yield* asked(() => told);
+
+      const phone = yield* opened(yield* visitor(browser, { baseURL: url, locale: "en", viewport: narrow }));
+      const problems = listenTo(phone);
+      yield* asked(() => phone.goto(at("/checkout?own=yes")));
+      yield* asked(() => phone.waitForURL("**/login?**"));
+      yield* asked(() => phone.locator("main [name=email]").fill(lena));
+      yield* asked(() => phone.locator("main [name=password]").fill(password));
+      yield* asked(() => phone.locator("main form button[type=submit]").first().click());
+      yield* asked(() => phone.waitForURL(`**${at("/checkout?own=yes")}`));
+      const plan = phone.locator("main").getByText("flow.example").first();
+      yield* asked(() => plan.waitFor());
+      yield* looks(phone, problems);
+
+      // What is taken out on one of them is gone from the other as soon as somebody comes back to it.
+      yield* asked(() =>
+        phone
+          .locator("main .order-sum, main")
+          .getByRole("button", { name: /Starter.*entfernen/u })
+          .first()
+          .click(),
+      );
+      yield* asked(() => phone.getByRole("link", { name: "Bestellen", exact: true }).waitFor());
+      yield* asked(() => laptop.evaluate(() => window.dispatchEvent(new Event("focus"))));
+      yield* asked(() => laptop.getByRole("dialog").getByText("Warenkorb leer").waitFor());
     }).pipe(Effect.scoped),
   );
 

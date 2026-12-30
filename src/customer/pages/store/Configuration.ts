@@ -5,13 +5,13 @@ import { choicesOf, Settings } from "#components/Choices";
 import { type KeptCart, KeptDomain, CartProduct, languageFor, Quantity } from "#domain/Cart";
 import { Cycle } from "#domain/Cycle";
 import { ProductId, StockWaitId } from "#domain/Ids";
+import { NewItem } from "#domain/OwnCart";
 import { expects } from "#domain/Problem";
 import { SshKey } from "#domain/SshKey";
 import { type KeptStock, mostAwaited } from "#domain/StockWaits";
 import { DomainSource, Look, type StoreProduct } from "#domain/Store";
 import { HostName } from "#domain/Text";
 
-import { NewItem } from "../../Basket.ts";
 import type { Wanted } from "./Trial.ts";
 
 const { authCode, extras, language, name, years } = KeptDomain.fields;

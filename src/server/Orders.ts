@@ -71,6 +71,7 @@ import { Actor, byStaff } from "./Actor.ts";
 import * as Affiliates from "./Affiliates.ts";
 import { changeFrom, ofChange } from "./AwaitedChanges.ts";
 import * as Blocks from "./Blocks.ts";
+import * as Carts from "./Carts.ts";
 import * as Corrections from "./Corrections.ts";
 import { isVerified } from "./Credentials.ts";
 import * as CustomFields from "./CustomFields.ts";
@@ -553,6 +554,7 @@ export const place = Effect.fn("Orders.place")(function* (placement: Placement) 
       announce: settings.mailFirstInvoice,
     },
   });
+  yield* Carts.takeOut(cart);
   if (payer !== undefined && invoice.status === "unpaid") {
     yield* PaymentLinks.share({ ...payer, invoices: [invoice.id] });
   }

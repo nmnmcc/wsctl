@@ -41,6 +41,7 @@ export const mail: Messages["mail"] = {
     see_credit: "残高を表示",
     see_notes: "メモを表示",
     see_order: "注文を開く",
+    see_cart: "カートを開く",
     see_payment: "支払いを開く",
     see_pay_methods: "お支払い方法を表示",
     see_project: "プロジェクトを表示",

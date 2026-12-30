@@ -166,6 +166,8 @@ export const CustomerRoute = Route.union({
       domain: Schema.optionalKey(HostName),
       /** Whoever comes back from another service makes their account with it. */
       with: Schema.optionalKey(Schema.Literal("elsewhere")),
+      /** Whoever comes to the cart that is kept with them has to be signed in. */
+      own: Schema.optionalKey(Schema.Literal("yes")),
     },
   }),
 
@@ -480,7 +482,8 @@ const open: ReadonlyArray<Name> = [
   "NotFound",
 ];
 /** Whether a page is there for visitors. */
-export const isOpen = ({ _tag }: CustomerRoute): boolean => Array.contains(open, _tag);
+export const isOpen = (route: CustomerRoute): boolean =>
+  Array.contains(open, route._tag) && !(route._tag === "Checkout" && route.search.own !== undefined);
 
 /** The page for customers that has an address, if it is one of the installation at a place. */
 export const pageAt = (address: string, place: URL): Option.Option<CustomerRoute> => {
