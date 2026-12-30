@@ -187,7 +187,10 @@ layer(World.layer, { buildPerTest: true })("An extra of a domain", (test) => {
         }),
       );
       assert.deepStrictEqual(yield* held(domain), ["idProtection active", "forwards active until 2026-01-15"]);
-      yield* World.onAccount(domain.customerId, Billing.cancel(renewal.id, { time: "rebilled", reason: "" }));
+      yield* World.onAccount(
+        domain.customerId,
+        Billing.cancel(renewal.id, { time: "rebilled", reason: "", notify: true }),
+      );
       assert.deepStrictEqual(yield* held(domain), ["idProtection active", "forwards active until 2026-01-15"]);
       yield* World.liveThrough("2026-01-03");
       assert.deepStrictEqual(yield* owed(domain), ["domain_renew 1200", "domain_extra 365"]);

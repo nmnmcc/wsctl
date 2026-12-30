@@ -66,6 +66,8 @@ export const Parts = Html.component({
     ...Shown.fields,
     /** How many entries the whole list has, as it is written, where that is known. */
     all: Schema.NullOr(Schema.String),
+    /** What the list is called, where the page has another one. */
+    about: Schema.NullOr(Schema.String),
   }),
   model: Schema.Struct({
     passed: Schema.Array(Passed),
@@ -95,10 +97,13 @@ export const Parts = Html.component({
   },
   view: (h, { isWhole, passed }) => {
     const { format, messages } = h.reads.words;
-    const { pages: own } = messages.common;
-    const { all, count, first, here, name, next } = h.props;
-    const turn = (label: string, icon: IconName, href: string | null) =>
-      href === null ? IconButton(h, { label, icon, isOff: true }) : LinkIconButton(h, { label, icon, href });
+    const { about: ofList, pages: own } = messages.common;
+    const { about, all, count, first, here, name, next } = h.props;
+    const called = (what: string) => (about === null ? what : ofList(what, about));
+    const turn = (what: string, icon: IconName, href: string | null) => {
+      const label = called(what);
+      return href === null ? IconButton(h, { label, icon, isOff: true }) : LinkIconButton(h, { label, icon, href });
+    };
     const before = Array.last(passed);
     const from = Number.sumAll(Array.map(passed, (part) => part.count)) + 1;
     const until = from + count - 1;
@@ -107,7 +112,7 @@ export const Parts = Html.component({
     const range = format.numbers(from, until);
     return h.nav
       .class("pager")
-      .attr("aria-label", own.label)
+      .attr("aria-label", called(own.label))
       .children(
         isWhole &&
           count > 0 &&
@@ -152,12 +157,14 @@ export const Pager = <M, Place>(
   found: Found<NoInfer<Place>>,
   href: (more: { readonly before?: Place }) => string,
   {
-    name = "list",
+    about,
   }: {
-    /** What tells it from the pager of another list on the page. */
-    readonly name?: string;
+    /** What the list is called, where the page has another one. */
+    readonly about?: string;
   } = {},
 ) => {
   const shown = shownOf(current, found, href);
-  return isPart(shown) ? Parts(h, { key: `pager ${name}`, props: { ...shown, all: null } }) : null;
+  return isPart(shown)
+    ? Parts(h, { key: `pager ${about ?? ""}`, props: { ...shown, all: null, about: about ?? null } })
+    : null;
 };

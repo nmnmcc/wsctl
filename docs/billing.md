@@ -1882,18 +1882,21 @@ and asks the provider for the refund. If the provider rejects it, the credit is 
 [job](operating.md#work-in-the-background) that failed says why. What came by a transfer does not go back like this: for that there is the
 [payout to a bank account](#payouts-to-a-bank-account).
 
-All of this is in the menu on the page of the invoice, under **Correct**.
+All of this is on one page, which **Correct** on the page of the invoice opens: **Reduce** issues a credit note over the
+amounts that you write beside its lines, **Charge more** a debit note, **Replace** another invoice, and **Cancel** a credit
+note over all of it.
 
-**Cancel invoice**, and a credit note over lines for a service or a domain, ask what becomes of the time that the lines
-were for: **Invoice again**, because otherwise nobody would ever pay for it, or **Free of charge**. If an order still
+To cancel, and to take back lines for a service or a domain, you choose what becomes of the time that the lines were for: **Invoice again**, because otherwise nobody would ever pay for it, or **Free of charge**. If an order still
 waits for the invoice that you cancel, **Cancel order** is chosen at first: what was never set up goes with the invoice, and
 what runs already is invoiced again. That needs the right to change orders. What was paid towards a cancelled invoice
 becomes credit. Before you press the button, the form says what comes of it.
 
-If more than a line is wrong, such as the address or the tax, **Replace with corrected invoice** does it in one step.
-You change what has to be different, and wsctl issues a new invoice with the next number and the address and the taxes
-of today, takes the old one back with a credit note, and pays the new one with what was paid for the old one. Services,
-orders and quotes belong to the new one from then on.
+If more than a line is wrong, such as the address or the tax, **Replace** does it in one step. The form begins with the
+details of the customer as they are now, and says below each what the old invoice had instead. You change what has to be
+different, and wsctl issues a new invoice with the next number and the taxes for that address, takes the old one back with
+a credit note, and pays the new one with what was paid for the old one. Services, orders and quotes belong to the new one from
+then on. Other details than those of the customer are on this invoice alone, so change the account as well if they are to stay.
+A tax ID that was not confirmed for the customer takes no taxes off.
 
 Only the day until which an invoice can be paid is yours to change without a document: **Put on hold** with **Later due
 date** sets a later one. The invoice keeps the day that it says, and reminders, late fees and suspension go by the later one.
@@ -1921,7 +1924,7 @@ Without the setting, customers write a ticket as about anything else.
 
 - **Duplicate** writes a draft with the same lines. It sells nothing twice: a line for a service is only a text and an amount
   there.
-- **Split** moves chosen lines of a draft to a draft of their own.
+- **Split** moves chosen lines of a draft to a draft of their own, with its own due date, and shows what both come to.
 - **Delete draft** takes a draft away as if it had never been written. It needs the permission to **Delete** in billing.
   Only a draft can be deleted: an invoice that was issued is cancelled or taken back with a credit note, and a payment
   is [taken out of the books](#refunds).

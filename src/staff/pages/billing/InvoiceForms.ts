@@ -23,6 +23,8 @@ import { ListProductOffers } from "../../ProductField.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
+import { CancelFields, timeAtFirst } from "./CancelFields.ts";
+import { CancelInvoice } from "./CancelInvoice.ts";
 import { CollectForm } from "./CollectForm.ts";
 import { HoldingForm } from "./Holding.ts";
 import { InvoiceFields } from "./InvoiceFields.ts";
@@ -30,7 +32,7 @@ import { CancelEffects, PaymentEffects, readPayment } from "./MoneyEffects.ts";
 import { MoneyFields, recording, usualWay } from "./MoneyFields.ts";
 import { RefundForm } from "./RefundForm.ts";
 import { Reminders } from "./Reminders.ts";
-import { TimeField, timeOptions } from "./TimeField.ts";
+import { SplitForm } from "./SplitForm.ts";
 
 class EditInvoice extends UiHttpApi.CommandService<EditInvoice>()("staff/EditInvoice", {
   ...commands,
@@ -41,11 +43,6 @@ class AddPayment extends UiHttpApi.CommandService<AddPayment>()("staff/AddPaymen
   ...commands,
   group: "staffBilling",
   endpoint: "addPayment",
-}) {}
-export class CancelInvoice extends UiHttpApi.CommandService<CancelInvoice>()("staff/CancelInvoice", {
-  ...commands,
-  group: "staffBilling",
-  endpoint: "cancelInvoice",
 }) {}
 class ChooseWay extends UiHttpApi.CommandService<ChooseWay>()("staff/ChooseWay", {
   ...commands,
@@ -74,7 +71,13 @@ const WayForm = Form.about("WayForm", InvoiceId, {
   args: (payload, id) => ({ params: { id }, payload }),
 });
 
-const Ended = { Finished: {}, Collected: { collected: Collected }, Refunded: { outcome: RefundOutcome } };
+const Ended = {
+  Finished: {},
+  /** Another invoice was made of this one. */
+  Written: { id: InvoiceId },
+  Collected: { collected: Collected },
+  Refunded: { outcome: RefundOutcome },
+};
 const Message = UiSchema.TaggedEnum({
   ...Ended,
   /** Something that is also done to several invoices at once was done to this one, unless it was refused. */
@@ -93,6 +96,7 @@ export const InvoiceForms = Html.component({
         collect: { ways: WaysToPay },
         payment: {},
         cancel: {},
+        split: {},
         hold: {},
         way: {},
         remind: {},
@@ -109,6 +113,7 @@ export const InvoiceForms = Html.component({
     init: () => null,
     update: {
       Finished: ($) => $.emit(Events.Finished()),
+      Written: ($, { id }) => $.emit(Events.Written({ id })),
       Collected: ($, { collected }) => $.emit(Events.Collected({ collected })),
       Refunded: ($, { outcome }) => $.emit(Events.Refunded({ outcome })),
       // It may have been paid while the form was open.
@@ -120,9 +125,9 @@ export const InvoiceForms = Html.component({
     },
     view: (h) => {
       const { texts, visit, words } = h.reads;
-      const { format, messages, today } = words;
+      const { messages, today } = words;
       const { common } = messages;
-      const { billing, sales } = texts;
+      const { billing } = texts;
       const { invoice: own, refunding } = billing;
       const { invoice, open } = h.props;
       const { id } = invoice;
@@ -130,10 +135,6 @@ export const InvoiceForms = Html.component({
       const back = StaffRoute.Invoice.href({ params: { id } });
       const onEmit = { Sent: () => Message.Finished() };
       const coversTime = Array.some(invoice.lines, (line) => line.coversTime && line.standing === "billed");
-      const usualTime = coversTime ? "rebilled" : null;
-      // Whoever may not cancel orders is not asked about them.
-      const pending = visit.may("orders.change") ? Array.filter(invoice.orders, ({ isPending }) => isPending) : [];
-      const waiting = Array.isReadonlyArrayNonEmpty(pending) ? pending : null;
 
       const editing = () =>
         EditForm(h, {
@@ -237,33 +238,18 @@ export const InvoiceForms = Html.component({
             ),
         });
 
+      /** Of a draft or a proforma, which is in no books and needs no credit note. */
       const cancelling = () =>
         CancelForm(h, {
-          props: { subject: id, initial: { time: waiting !== null ? "dropped" : usualTime, reason: "" } },
+          props: { subject: id, initial: { time: timeAtFirst({ invoice, visit }), reason: "", notify: false } },
           onEmit,
           view: (form) => {
             const fields = Fields.of(h, words, form);
-            const { time } = form.whole.value;
             return fields.form(
               h.p(own.cancelConsequence),
-              // A draft or proforma needs no credit note.
-              invoice.status === "unpaid" &&
-                !invoice.isProforma &&
-                fields.text(fields.cell("reason"), { label: own.cancelReason }),
-              waiting !== null
-                ? fields.radios(
-                    { ...fields.cell("time"), value: time ?? "rebilled" },
-                    {
-                      label: format.list(Array.map(waiting, ({ number }) => sales.order.title(number))),
-                      options: [
-                        { value: "dropped", label: sales.order.cancel },
-                        ...(coversTime ? timeOptions(texts) : [{ value: "rebilled" as const, label: own.keepOrder }]),
-                      ],
-                    },
-                  )
-                : coversTime && TimeField(fields, texts, fields.cell("time")),
-              CancelEffects(h, { props: { id, time } }),
-              fields.finish(own.cancel, back),
+              CancelFields(h.reads, fields, fields.cell("time"), { invoice, visit }),
+              CancelEffects(h, { props: { id, time: form.whole.value.time } }),
+              fields.finish(own.cancel, back, "bad"),
             );
           },
         });
@@ -325,6 +311,14 @@ export const InvoiceForms = Html.component({
               collect: ({ ways }) => [billing.collecting.title, collecting(ways)] as const,
               payment: () => [own.enter, paying()] as const,
               cancel: () => [own.cancel, cancelling()] as const,
+              split: () =>
+                [
+                  own.split,
+                  SplitForm(h, {
+                    props: { invoice, back },
+                    onEmit: { Sent: ({ id: made }) => Message.Written({ id: made }) },
+                  }),
+                ] as const,
               hold: () => [billing.holding.title, holding()] as const,
               way: () => [common.payMethods.chooseWay, choosing()] as const,
               remind: () => [billing.reminder.title, reminding()] as const,

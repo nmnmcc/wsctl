@@ -212,7 +212,7 @@ export const InvoicesActions = Html.component({
           }),
         cancel: () =>
           CancelForm(h, {
-            props: { subject, initial: { time: "rebilled", reason: "" }, success: null },
+            props: { subject, initial: { time: "rebilled", reason: "", notify: true }, success: null },
             onEmit,
             view: (within) => {
               const fields = Fields.of(h, words, within);
@@ -220,7 +220,8 @@ export const InvoicesActions = Html.component({
                 h.p(own.cancelConsequence),
                 fields.text(fields.cell("reason"), { label: own.cancelReason }),
                 TimeField(fields, texts, fields.cell("time")),
-                fields.finish(many.cancel, back),
+                fields.checkbox(fields.cell("notify"), { label: texts.billing.holding.notify }),
+                fields.finish(many.cancel, back, "bad"),
               );
             },
           }),

@@ -1,5 +1,5 @@
 /** The fields of an invoice, whether it is new or changes. */
-import { Array } from "effect";
+import { Array, String } from "effect";
 import type { Html } from "effect/ui/html";
 
 import * as Fields from "#components/Fields";
@@ -34,6 +34,14 @@ export interface WrittenLine {
 /** A line as it is before anything is written. Whether it is taxed at first is for the operator to say. */
 export const blankLine = (taxable: boolean): WrittenLine => ({ description: "", amount: noNumber, taxable });
 
+const isWritten = ({ amount, description }: WrittenLine) => description !== "" || !Number.isNaN(amount);
+
+/** What of a form is there already, while somebody has only just added a line. */
+export const withWritten = <A extends { readonly lines: ReadonlyArray<WrittenLine> }>(whole: A) => ({
+  ...whole,
+  lines: Array.filter<A["lines"][number]>(whole.lines, isWritten),
+});
+
 /** The lines of an invoice or of what is added to one, with what they come to. */
 export const LineFields = <M, Whole extends object>(
   h: Html.H<M>,
@@ -57,28 +65,25 @@ export const LineFields = <M, Whole extends object>(
   const { messages } = words;
   const own = texts.billing.lines;
   const fields = Fields.of(h, words, form);
-  return h.div.class("stack").children(
+  return h.div.class("stack line-room").children(
     fields.entries(lines, {
       label: own.title,
       add: own.add,
       blank: blankLine(visit.taxWrittenLines),
       hint,
       entry: (line) =>
-        h.div
-          .class("stack")
-          .children(
-            fields.text(Form.at(line, "description"), { label: messages.document.description }),
-            fields.amount(Form.at(line, "amount"), currency, { label: messages.document.amount }),
-            fields.checkbox(Form.at(line, "taxable"), { label: own.taxable }),
-          ),
+        h.div.class("line-fields").children(
+          fields.area(Form.at(line, "description"), {
+            label: messages.document.description,
+            rows: Array.length(String.split(line.value.description, "\n")),
+          }),
+          fields.amount(Form.at(line, "amount"), currency, { label: messages.document.amount }),
+          fields.checkbox(Form.at(line, "taxable"), { label: own.taxable }),
+        ),
     }),
     ProductField(h, { texts, words }, form, currency, ({ name, price, taxable }) => {
       const line = { description: Translated.resolve(name, [language]), amount: price, taxable };
-      const written = Array.filter(
-        lines.value,
-        ({ amount, description }) => description !== "" || !Number.isNaN(amount),
-      );
-      return lines.set([...written, line]);
+      return lines.set([...Array.filter(lines.value, isWritten), line]);
     }),
     payer !== null &&
       LinesTotal(h, { props: { currency, input: summable({ _tag: "Customer", id: payer }, lines.value) } }),

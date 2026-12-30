@@ -57,7 +57,7 @@ const remove = (id: OrderId) => on(id, Withdrawals.remove(id));
 const accept = (id: OrderId, choices?: Choices) => on(id, Acceptance.accept(id, choices));
 
 const cancel = (id: InvoiceId, time: Withdrawal["time"]) =>
-  operation(Billing.withOwnerOf(id)(Withdrawals.cancelInvoice(id, { time, reason: "" })));
+  operation(Billing.withOwnerOf(id)(Withdrawals.cancelInvoice(id, { time, reason: "", notify: true })));
 
 const orderNow = (id: OrderId) => inquiry(Orders.staffView(id));
 
@@ -113,7 +113,7 @@ layer(World.layer, { buildPerTest: true })("An unpaid invoice that staff cancel"
       const [pending] = (yield* inquiry(Billing.staffView(invoice.id))).orders;
       assert.deepStrictEqual(pending, { id: order.id, number: order.number, isPending: true });
 
-      const foreseen = yield* Withdrawals.foreseeCancelling(invoice.id, { time: "dropped", reason: "" });
+      const foreseen = yield* Withdrawals.foreseeCancelling(invoice.id, { time: "dropped", reason: "", notify: true });
       World.isWith(foreseen[0], { _tag: "Order", order: { id: order.id, number: order.number } });
       World.isWith(foreseen[1], { _tag: "Relief", isWhole: true });
       World.isWith(yield* orderNow(order.id), { status: "pending" });
@@ -133,7 +133,7 @@ layer(World.layer, { buildPerTest: true })("An unpaid invoice that staff cancel"
       const { id } = yield* World.addCustomer();
       const plan = yield* World.addProduct({ prices: { monthly: 1000 } });
       const { invoice, order } = yield* World.order(id, { products: [World.cartProduct(plan)] });
-      const foreseen = yield* Withdrawals.foreseeCancelling(invoice.id, { time: "rebilled", reason: "" });
+      const foreseen = yield* Withdrawals.foreseeCancelling(invoice.id, { time: "rebilled", reason: "", notify: true });
       assert.isFalse(Array.some(foreseen, Consequence.guards.Order));
       yield* cancel(invoice.id, "rebilled");
       World.isWith(yield* orderNow(order.id), { status: "pending" });

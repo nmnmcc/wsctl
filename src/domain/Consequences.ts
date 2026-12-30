@@ -2,7 +2,6 @@
 import { Schema } from "effect";
 
 import { CalendarDate } from "./CalendarDate.ts";
-import { OwnCorrectionView } from "./Corrections.ts";
 import { Money } from "./Money.ts";
 import { CustomerName, InvoiceName, OrderName, ServiceName } from "./Reference.ts";
 import { Email } from "./Text.ts";
@@ -56,7 +55,3 @@ export type Consequence = typeof Consequence.Type;
 
 export const Consequences = Schema.Array(Consequence);
 export type Consequences = typeof Consequences.Type;
-
-/** A credit note or debit note as it would be issued now, and what comes of it. */
-export const CorrectionPreview = Schema.Struct({ note: OwnCorrectionView, consequences: Consequences });
-export type CorrectionPreview = typeof CorrectionPreview.Type;

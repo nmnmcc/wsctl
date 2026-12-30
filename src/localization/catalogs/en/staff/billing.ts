@@ -109,18 +109,23 @@ export const billing = {
     copy: "Duplicate",
     remove: "Delete draft",
     removeConsequence: "Cannot be undone",
-    replace: "Replace with corrected invoice",
-    replaceHint: "A credit note cancels this invoice; payments move to the new one; both are emailed",
     split: "Split",
-    splitHint: "The selected lines move to a new draft",
+    splitting: { kept: "This draft", made: "New draft", due: "New draft due" },
     merge: "Merge with others",
     gather: "One payment with others",
     groups: { correct: "Correct", collect: "Collect", combine: "Combine and split" },
   },
   corrections: {
+    title: (number: string) => `Correct invoice ${number}`,
+    kind: "Type",
+    kinds: { credit: "Reduce", debit: "Charge more", replace: "Replace", cancel: "Cancel" },
+    /** What is issued, such as a credit note with the number that it gets. */
+    issue: (number: string) => `Issue ${number}`,
+    /** What the invoice said that is replaced. */
+    before: (value: string) => `Was ${value}`,
+    moved: "Payments moved over",
     search: "Number, customer or reason",
     credit: "Issue credit note",
-    creditHint: "What was paid becomes credit",
     debit: "Issue debit note",
     reason: "Reason",
     /** What a debit note does to the invoice that it adds to. */

@@ -15,7 +15,6 @@ import { Syntax } from "#domain/Electronic";
 import { isRemindable, waitsUntil } from "#domain/Hold";
 import { CustomerId, InvoiceId } from "#domain/Ids";
 import { StaffInvoiceView } from "#domain/Invoices";
-import { isLate } from "#domain/Reference";
 import { addressIn } from "#domain/Site";
 
 import { addresses, commands } from "../../Client.ts";
@@ -86,7 +85,6 @@ export const InvoiceActions = Html.component({
   props: Schema.Struct(
     Struct.pick(StaffInvoiceView.fields, [
       "customer",
-      "dueOn",
       "einvoice",
       "hold",
       "id",
@@ -106,10 +104,10 @@ export const InvoiceActions = Html.component({
     update: ($) => $.model,
     view: (h) => {
       const { texts, visit, words } = h.reads;
-      const { messages, today } = words;
+      const { messages } = words;
       const { common } = messages;
-      const { collecting, corrections, holding, invoice: own, pdf, reminder } = texts.billing;
-      const { customer, dueOn, einvoice, hold, id, isProforma, lines, status, ways } = h.props;
+      const { collecting, holding, invoice: own, pdf, reminder } = texts.billing;
+      const { customer, einvoice, hold, id, isProforma, lines, status, ways } = h.props;
       const { combine, correct, collect } = own.groups;
       const params = { id };
       const isDraft = status === "draft";
@@ -133,6 +131,7 @@ export const InvoiceActions = Html.component({
         success: own.resent,
       };
       const editing = opening("edit", common.edit, "edit", correct);
+      const correcting = opening("credit", correct, "edit", correct);
       const putting = opening("hold", holding.title, "schedule", collect);
       const releasing: More.Entry = {
         name: "release",
@@ -140,7 +139,6 @@ export const InvoiceActions = Html.component({
         icon: "undo",
         group: collect,
       };
-      const isOverdue = isLate({ dueOn, status }, today);
       const reminding = isUnpaid && isRemindable(hold?._tag) && opening("remind", reminder.title, "mail", collect);
       const recording = opening("payment", own.enter, "payment", collect);
       const copying: More.Entry = { name: "copy", label: own.copy, icon: "copy", group: combine };
@@ -148,23 +146,15 @@ export const InvoiceActions = Html.component({
       /** What its state asks for first. */
       const first = (): ReadonlyArray<More.Entry | false> => {
         if (isDraft) return [editing, file];
-        if (status === "paid") return [resending, file];
+        if (status === "paid") return [correcting, file];
         if (!isUnpaid) return [file, copying];
-        return [
-          ways !== null && recording,
-          hold !== null && releasing,
-          isOverdue ? reminding : resending,
-          hold === null && isOverdue ? putting : file,
-        ];
+        return [ways !== null && recording, hold !== null && releasing, isFinal ? correcting : editing, file];
       };
       const changes: ReadonlyArray<More.Entry | false> = [
         isDraft && { name: "issueQuietly", label: own.issueQuietly, icon: "mail" },
         (isUnpaid || status === "paid") && resending,
         (isDraft || (isUnpaid && isProforma)) && editing,
-        isFinal && opening("credit", corrections.credit, "minus", correct),
-        isFinal && opening("debit", corrections.debit, "add", correct),
-        isFinal && hold === null && opening("replace", own.replace, "switch", correct),
-        (isDraft || isUnpaid) && { ...opening("cancel", own.cancel, "close", correct), isBad: true },
+        (isDraft || isUnpaid) && !isFinal && { ...opening("cancel", own.cancel, "close", correct), isBad: true },
         isDraft && {
           name: "remove",
           label: own.remove,
@@ -232,7 +222,7 @@ export const InvoiceActions = Html.component({
         .children(
           isDraft && IssueButton(h, { props: { subject: id, label: own.issue, look: "main" } }),
           isUnpaid && mayChange && Opening(h, { props: { label: paying.label, look: "main", href: paying.href } }),
-          Deeds(h, { props: { subject: { id, customerId: customer.id }, entries: Array.dedupe(all), shown: 2 } }),
+          Deeds(h, { props: { subject: { id, customerId: customer.id }, entries: Array.dedupe(all), shown: 3 } }),
         );
     },
   })

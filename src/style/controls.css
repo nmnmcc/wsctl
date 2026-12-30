@@ -786,6 +786,11 @@ fieldset > nav.segments {
   background: var(--key);
   overflow: clip;
 
+  /* The ways of doing what the whole form is about. */
+  .form-beside:has(> .sheet-side) fieldset > & {
+    inline-size: 100%;
+  }
+
   /* If they need several lines, they fill each of them. */
   & > * {
     position: relative;

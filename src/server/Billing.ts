@@ -486,13 +486,13 @@ const decided = (lines: ReadonlyArray<Invoices.Item>, fate: "waived" | "withdraw
 /** Withdraws an invoice that is not paid. */
 export const cancel = Effect.fn("Billing.cancel")(function* (
   id: InvoiceId,
-  { reason, time }: Pick<Withdrawal, "reason"> & { readonly time: TimeLeft },
+  { notify, reason, time }: Pick<Withdrawal, "notify" | "reason"> & { readonly time: TimeLeft },
 ) {
   const invoice = yield* Ledger.invoiceOf(id);
   const { messages } = yield* accountWording;
   const lines = Corrections.billedOf(invoice);
   const fate = yield* fateOf(lines, time);
-  yield* Invoices.withdraw(invoice, fate, reason === "" ? messages.invoice.withdrawn : reason);
+  yield* Invoices.withdraw(invoice, fate, reason === "" ? messages.invoice.withdrawn : reason, notify);
   yield* decided(lines, fate);
 });
 

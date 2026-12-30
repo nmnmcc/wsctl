@@ -88,6 +88,9 @@ export const Notes = Schema.String.check(wellFormed, Schema.isMaxLength(100_000)
 /** Text of several lines that is not empty. */
 export const Body = Notes.check(Schema.isPattern(/\S/, expects("some_text")));
 
+/** What a line of an invoice is for. The options of a service stand below its name, each in a line of its own. */
+export const Description = Body.check(Schema.isMaxLength(5000));
+
 /** Some words exactly as they stand in one line of a text. */
 export const Excerpt = Schema.String.check(
   wellFormed,

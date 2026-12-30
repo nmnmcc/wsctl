@@ -1,6 +1,7 @@
 /** Invoices as customers and staff see them, and as staff write them. */
 import { Schema, Struct } from "effect";
 
+import { Buyer } from "./Accounts.ts";
 import { Amount } from "./Amount.ts";
 import { CalendarDate, Year } from "./CalendarDate.ts";
 import { CorrectionView } from "./Corrections.ts";
@@ -35,7 +36,7 @@ import { CustomerName, InvoiceName, OrderName } from "./Reference.ts";
 import { Renewing } from "./Renewals.ts";
 import { TicketNumber } from "./Support.ts";
 import { Charged, Shares } from "./Tax.ts";
-import { CurrencyCode, HostName, Line, Notes, OptionalLine } from "./Text.ts";
+import { CurrencyCode, Description, HostName, Notes, OptionalLine } from "./Text.ts";
 import { InvoiceItemKind, InvoiceStatus, Standing } from "./Vocabulary.ts";
 import { WhoseWork } from "./WhoseWork.ts";
 
@@ -445,7 +446,7 @@ export const InvoiceSums = Schema.Struct({
 });
 export type InvoiceSums = typeof InvoiceSums.Type;
 
-const WrittenLine = Schema.Struct({ description: Line, amount: Amount, taxable: Schema.Boolean });
+const WrittenLine = Schema.Struct({ description: Description, amount: Amount, taxable: Schema.Boolean });
 
 const linesOf = <S extends Schema.Constraint>(line: S) =>
   Schema.Array(line).check(Schema.isMinLength(1), Schema.isMaxLength(200));
@@ -473,8 +474,15 @@ export type InvoiceEdit = typeof InvoiceEdit.Type;
 /** An invoice as it should have been, and why it was not. */
 export const InvoiceReplacement = Schema.Struct({
   ...InvoiceEdit.fields,
+  /**
+   * Whom the new one names, and whose taxes it has. The account of the customer stays as it is. Without it, that is whoever
+   * pays for the account now.
+   */
+  buyer: Schema.optionalKey(Buyer),
   /** Is printed on the credit note that takes the old one back. */
   reason: OptionalLine,
+  /** Whether the customer gets both documents by mail. */
+  notify: Schema.Boolean,
 });
 export type InvoiceReplacement = typeof InvoiceReplacement.Type;
 
@@ -495,9 +503,10 @@ export const Owed = Schema.Struct({
 });
 export type Owed = typeof Owed.Type;
 
-/** The lines of a draft that move to another one. */
+/** The lines of a draft that move to another one, and the day until which that one is to be paid. */
 export const InvoiceSplit = Schema.Struct({
   lines: Schema.Array(InvoiceItemId).check(Schema.isMinLength(1), Schema.isUnique()),
+  due: CalendarDate,
 });
 export type InvoiceSplit = typeof InvoiceSplit.Type;
 
@@ -510,6 +519,8 @@ export const Withdrawal = Schema.Struct({
   time: Schema.NullOr(Schema.Literals(["waived", "rebilled", "dropped"])),
   /** Is printed on the credit note. Without one, the note says only that the invoice is cancelled. */
   reason: OptionalLine,
+  /** Whether the customer gets the credit note by mail. There is none for a draft or a proforma. */
+  notify: Schema.Boolean,
 });
 export type Withdrawal = typeof Withdrawal.Type;
 

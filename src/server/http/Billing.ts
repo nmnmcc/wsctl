@@ -236,7 +236,11 @@ export const StaffBillingLive = HttpApiBuilder.group(Api, "staffBilling", (handl
       operation(Billing.withOwnerOf(params.id)(Billing.credit(params.id, payload))),
     addDebitNote: ({ params, payload }) => operation(Billing.withOwnerOf(params.id)(Billing.debit(params.id, payload))),
     sumLines: ({ payload }) => inquiry(Billing.sumLines(payload)),
-    previewCorrection: ({ params, payload }) => CorrectionPreviews.of(params.id, payload),
+    previewCorrection: ({ params, payload }) =>
+      Effect.andThen(
+        payload._tag === "Cancel" ? mayCancel(payload) : Effect.void,
+        CorrectionPreviews.of(params.id, payload),
+      ),
     corrections: ({ query }) => inquiry(CorrectionList.list(query)),
     correctionSummary: ({ query }) => inquiry(CorrectionList.summary(query)),
     correctionFile: ({ query }) =>

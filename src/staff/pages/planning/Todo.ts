@@ -186,8 +186,13 @@ export const Todo = Html.component({
                 what: activityText(words, activity),
               })),
             ),
-            Pager(h, search.log, found, (more) =>
-              StaffRoute.Todo.href({ params, search: more.before === undefined ? {} : { log: more.before } }),
+            Pager(
+              h,
+              search.log,
+              found,
+              (more) => StaffRoute.Todo.href({ params, search: more.before === undefined ? {} : { log: more.before } }),
+              // The list of all of them can stand beside it.
+              { about: texts.logs.views.Activity },
             ),
           ),
         ),

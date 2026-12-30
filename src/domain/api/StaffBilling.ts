@@ -18,9 +18,9 @@ import {
   ProductOfferFilter,
 } from "../Billables.ts";
 import { Collected, Collection } from "../Collecting.ts";
-import { Consequences, CorrectionPreview } from "../Consequences.ts";
+import { Consequences } from "../Consequences.ts";
+import { Correcting, CorrectingPreview } from "../Correcting.ts";
 import {
-  CorrectionInput,
   CorrectionSummary,
   CorrectionSummaryFilter,
   CreditNoteInput,
@@ -351,9 +351,9 @@ export class StaffBillingApi extends HttpApiGroup.make("staffBilling")
     /** Shows either as it would be, with its taxes, and says what comes of it. It changes nothing. */
     HttpApiEndpoint.post("previewCorrection", "/invoices/:id/corrections/preview", {
       params: invoice,
-      payload: CorrectionInput,
-      success: CorrectionPreview,
-      error,
+      payload: Correcting,
+      success: CorrectingPreview,
+      error: [...error, Forbidden],
     }).annotate(NeedsOfStaff, "billing.change"),
     /** The credit notes and debit notes, the newest first. */
     HttpApiEndpoint.get("corrections", "/corrections", {
