@@ -69,7 +69,9 @@ const takeFirstSteps = Effect.fnUntraced(function* (page: Page, mailPort: number
   const opening = main.getByRole("button", { name: "Open the store" });
   yield* asked(() => opening.waitFor());
   assert.isTrue(yield* asked(() => opening.isDisabled()));
-  yield* press("link", "Company");
+  const steps = main.getByRole("table");
+  yield* asked(() => steps.getByRole("link", { name: "Company", exact: true }).click());
+  yield* Ref.update(pressed, Number.increment);
   yield* comes("Company");
   yield* fill("companyEmail", "office@example.com");
   yield* press("button", "Save");

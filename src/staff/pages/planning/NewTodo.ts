@@ -34,12 +34,13 @@ const isRelated = Schema.is(Related);
 /** The same list with nothing in front of it, or with this form. */
 const listWith = (route: typeof Listing.Type, form: { readonly edit?: "new" }) => {
   const others = Struct.keys(ofNewTodo);
+  // A form that keeps the list as a view was in front of it as well.
   if (route._tag === "Queue") {
-    return StaffRoute.Queue.href({ search: { ...Struct.omit(route.search, others), ...form } });
+    return StaffRoute.Queue.href({ search: { ...Struct.omit(route.search, [...others, "saving"]), ...form } });
   }
   return route._tag === "Done"
     ? StaffRoute.Done.href({ search: { ...Struct.omit(route.search, others), ...form } })
-    : StaffRoute.Todos.href({ search: { ...Struct.omit(route.search, others), ...form } });
+    : StaffRoute.Todos.href({ search: { ...Struct.omit(route.search, [...others, "saving"]), ...form } });
 };
 
 /** What opens the form. */

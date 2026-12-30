@@ -18,17 +18,13 @@ import * as Entrance from "#entrance/Security";
 import { make as makeSheets } from "#entrance/Sheets";
 
 import { commands, StaffClient, queries } from "../../Client.ts";
+import { GetSignIn } from "../../OwnSignIn.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 
 const group = "staffSignIn";
 
-export class GetSignIn extends UiHttpApi.QueryService<GetSignIn>()("staff/GetSignIn", {
-  ...queries,
-  group,
-  endpoint: "signIn",
-}) {}
 class ListOwnSessions extends UiHttpApi.QueryService<ListOwnSessions>()("staff/ListOwnSessions", {
   ...queries,
   group,
