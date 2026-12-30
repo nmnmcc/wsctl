@@ -16,7 +16,7 @@ import { purchasesName } from "#localization/Purchases";
 import { queries } from "../../Client.ts";
 import { CustomerRoute } from "../../routes.ts";
 import { Charged } from "./Charged.ts";
-import { payLink } from "./PayLink.ts";
+import { waysToPay } from "./PayLink.ts";
 
 export class GetOwed extends UiHttpApi.QueryService<GetOwed>()("customer/GetOwed", {
   ...queries,
@@ -33,7 +33,7 @@ export const nextOf = (
   invoice: OwnInvoiceEntry,
 ): { readonly label: string; readonly href: string } | null => {
   const { awaited, hold, id } = invoice;
-  if (isPayable(invoice)) return { label: invoices.pay, href: payLink(id) };
+  if (isPayable(invoice)) return { label: invoices.pay, href: waysToPay(id) };
   return hold === "Transfer" && awaited !== null && awaited.gateway !== null
     ? {
         label: own.transfer.details,

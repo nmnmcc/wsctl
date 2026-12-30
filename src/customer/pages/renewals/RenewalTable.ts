@@ -3,6 +3,7 @@ import { Array, Option } from "effect";
 import type { Html } from "effect/ui/html";
 
 import { Day, type Nothing } from "#components/Show";
+import { InvoiceBadge } from "#components/Status";
 import { Table } from "#components/Table";
 import type { Wording } from "#components/Words";
 import { type CustomerSession, mayAccess } from "#domain/Access";
@@ -41,11 +42,16 @@ export const RenewalTable = <M>(
   const paying = ({ invoice, isAhead, what }: OutlookEntry) => {
     const link = (label: string, href: string) =>
       h.a.attrs({ href, "aria-label": messages.common.about(label, nameOf(words, what)) }).children(label);
-    return invoice !== null
-      ? mayAccess(session, "billing") && link(texts.billing.invoices.pay, payLink(invoice.id))
-      : isAhead &&
-          mayAccess(session, "orders") &&
-          link(texts.products.renew, CustomerRoute.Renewals.href({ search: { renew: [what.id] } }));
+    if (invoice === null) {
+      return (
+        isAhead &&
+        mayAccess(session, "orders") &&
+        link(texts.products.renew, CustomerRoute.Renewals.href({ search: { renew: [what.id] } }))
+      );
+    }
+    const href = payLink(invoice);
+    if (href === null) return InvoiceBadge(h, words, invoice);
+    return mayAccess(session, "billing") && link(texts.billing.invoices.pay, href);
   };
 
   return Table(h, words, {

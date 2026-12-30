@@ -262,6 +262,7 @@ export const Plan = Html.component({
       const { parts, plan: own } = texts.services;
       const { service } = h.props;
       const { addons, awaitedChange, cycle, id, outlook, owed, parentId, productId, quantity } = service;
+      const payable = owed === null ? null : payLink(owed);
       const rights = rightsOf(visit, service);
       const usable = usableIn(h.queries.methods);
       const money = (offer: PlanOffer) => texts.store.price[offer.cycle](format.money(offer.recurring));
@@ -432,12 +433,13 @@ export const Plan = Html.component({
                 },
               ),
             owed !== null &&
+              payable !== null &&
               AsyncResult.isFailure(h.queries.plans) &&
               rights.may("billing") &&
               h.div.children(
                 LinkButton(h, {
                   label: texts.billing.invoice.payAmount(format.money(owed.balance)),
-                  href: payLink(owed.id),
+                  href: payable,
                   look: "main",
                 }),
               ),

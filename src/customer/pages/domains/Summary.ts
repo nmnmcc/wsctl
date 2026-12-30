@@ -87,14 +87,16 @@ export const Summary = Html.component({
       /** Until when it is registered. Nobody here knows that of one that has gone elsewhere. */
       const lastDay = status === "transferred_away" ? null : expiresOn;
       const invoice = outlook?.invoice ?? null;
+      const payable = invoice === null ? null : payLink(invoice);
       /** What people come to the page for as it stands now. */
       const first =
         outlook === null || !may("orders")
           ? null
           : invoice !== null
-            ? LinkButton(h, {
+            ? payable !== null &&
+              LinkButton(h, {
                 label: texts.billing.invoice.payAmount(format.money(outlook.price)),
-                href: payLink(invoice.id),
+                href: payable,
                 look: "main",
               })
             : outlook.isAhead &&

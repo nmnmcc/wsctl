@@ -23,7 +23,7 @@ import { moduleName, ownWayName } from "#localization/Cells";
 import { commands } from "../../Client.ts";
 import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
-import { payLink } from "./PayLink.ts";
+import { waysToPay } from "./PayLink.ts";
 import {
   AnnounceTransfer,
   GetTransfer,
@@ -77,7 +77,7 @@ export const TransferDetails = Html.component({
         const alone = Array.findFirst(invoices, (invoice) => invoice.id === id);
         return Option.match(alone, {
           onNone: () => CustomerRoute.JointPayment.href({ params: { id: JointPaymentId.make(id) } }),
-          onSome: (invoice) => payLink(invoice.id),
+          onSome: (invoice) => waysToPay(invoice.id),
         });
       };
       const Announcing = () => {

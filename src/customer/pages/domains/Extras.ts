@@ -9,7 +9,6 @@ import { Part } from "#components/Record";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import type { CalendarDate } from "#domain/CalendarDate";
-import { isPaying } from "#domain/Hold";
 import { DomainId, InvoiceId } from "#domain/Ids";
 import type { Money } from "#domain/Money";
 import { OwnDomainView } from "#domain/OwnDomains";
@@ -47,7 +46,7 @@ interface Extra {
   /** What it costs until the domain is renewed. */
   readonly due: Money | null;
   /** The invoice after whose payment it begins, unless that is on its way. */
-  readonly payable: InvoiceId | null;
+  readonly payable: string | null;
 }
 
 export const Extras = Html.component({
@@ -91,7 +90,7 @@ export const Extras = Html.component({
             Array.findFirst(domain.owedExtras, (owed) => owed.extra === extra),
             {
               onNone: () => ({ due: null, payable: null }),
-              onSome: ({ invoice, price }) => ({ due: price, payable: isPaying(invoice.hold) ? null : invoice.id }),
+              onSome: ({ invoice, price }) => ({ due: price, payable: payLink(invoice) }),
             },
           ),
         })),
@@ -126,7 +125,7 @@ export const Extras = Html.component({
                   ? h.strong(
                       h.a
                         .attrs({
-                          href: payLink(payable),
+                          href: payable,
                           "aria-label": words.messages.common.about(
                             texts.billing.invoices.pay,
                             vocabulary.domainExtra[extra],

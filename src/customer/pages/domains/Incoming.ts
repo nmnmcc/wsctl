@@ -61,6 +61,7 @@ export const Incoming = Html.component({
       const { can, may } = rights;
       const order = Option.getOrNull(AsyncResult.value(h.queries.order));
       const invoice = order?.invoice ?? null;
+      const payable = invoice === null ? null : payLink(invoice);
       const host = format.host(name);
       const dayOf = (day: CalendarDate | null) => (day === null ? null : Day(h, words, day));
       const edit = (what: string, href: string) =>
@@ -78,10 +79,11 @@ export const Incoming = Html.component({
               state: isUnpaid ? InvoiceBadge(h, words, invoice) : OwnDomainBadge(h, words, domain),
               actions: [
                 isUnpaid &&
+                  payable !== null &&
                   may("billing") &&
                   LinkButton(h, {
                     label: texts.billing.invoice.pay,
-                    href: payLink(invoice.id),
+                    href: payable,
                     look: "main",
                   }),
                 may("support") &&

@@ -11,7 +11,6 @@ import { Figures, Head, Part } from "#components/Record";
 import { Day } from "#components/Show";
 import { InvoiceBadge, OwnServiceBadge } from "#components/Status";
 import { Words } from "#components/Words";
-import { isPaying } from "#domain/Hold";
 import { OwnServiceView } from "#domain/Services";
 import { moduleName } from "#localization/Cells";
 
@@ -83,6 +82,7 @@ export const Setup = Html.component({
       const title = titleOf(words, service);
 
       const invoice = order?.invoice ?? null;
+      const payable = owed === null ? null : payLink(owed);
       return Page(h, {
         props: { title, isPrivate: true },
         view: (page) =>
@@ -95,11 +95,11 @@ export const Setup = Html.component({
                   : OwnServiceBadge(h, words, service),
               actions: [
                 owed !== null &&
-                  !isPaying(owed.hold) &&
+                  payable !== null &&
                   may("billing") &&
                   LinkButton(h, {
                     label: texts.billing.invoice.payAmount(format.money(owed.balance)),
-                    href: payLink(owed.id),
+                    href: payable,
                     look: "main",
                   }),
                 may("support") &&

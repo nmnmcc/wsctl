@@ -16,7 +16,6 @@ import { LeadingBadge, OwnServiceBadge } from "#components/Status";
 import { type Event, Timeline } from "#components/Timeline";
 import { Words } from "#components/Words";
 import type { CalendarDate } from "#domain/CalendarDate";
-import { isPaying } from "#domain/Hold";
 import { isUseful } from "#domain/Machines";
 import { OwnServiceView } from "#domain/Services";
 import { Suspension } from "#domain/Suspension";
@@ -141,7 +140,7 @@ export const Summary = Html.component({
         later === null
           ? null
           : format.list(Array.map(later.prices, ({ cycle, price }) => texts.store.price[cycle](format.money(price))));
-      const isPayable = owed !== null && !isPaying(owed.hold);
+      const payable = owed === null ? null : payLink(owed);
 
       const state = isEnding
         ? Status(h, "warn", lastDay === null ? own.endsNow : texts.home.endsOn(format.day(lastDay)))
@@ -155,10 +154,10 @@ export const Summary = Html.component({
 
       /** What people come to the page for as it stands now. */
       const first =
-        status === "suspended" && suspension?._tag === "Overdue" && isPayable
+        status === "suspended" && suspension?._tag === "Overdue" && owed !== null && payable !== null
           ? LinkButton(h, {
               label: texts.billing.invoice.payAmount(format.money(owed.balance)),
-              href: payLink(owed.id),
+              href: payable,
               look: "main",
             })
           : isEnding && lastDay !== null && rights.keeps
