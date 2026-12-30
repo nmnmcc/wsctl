@@ -80,6 +80,7 @@ import { permissionsIn } from "#localization/Allowed";
 import { cellText, differencesOf, moduleName, paidWith, paymentName } from "#localization/Cells";
 import { counted, named as namedFor } from "#localization/Counted";
 import { disputeReason } from "#localization/Disputed";
+import { usedText } from "#localization/Measures";
 import { purchaseName } from "#localization/Purchases";
 import { haltText, troubleText } from "#localization/Refusals";
 import { describing, labelOf } from "#localization/Reports";
@@ -1864,8 +1865,8 @@ const abouts = {
         ...factsOf(wording),
         metric: wording.messages.vocabulary.metric[meter.metric],
         share: wording.format.rate(Rate.Rate.make((percent * Rate.whole) / 100)),
-        used: wording.format.quantity(statement.used ?? Quantity.make(0)),
-        included: wording.format.quantity(statement.included),
+        used: usedText(wording, meter.metric, statement.used ?? Quantity.make(0)),
+        included: usedText(wording, meter.metric, statement.included),
       }),
     };
   }),

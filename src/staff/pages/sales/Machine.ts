@@ -141,7 +141,10 @@ export const Machine = Html.component({
               [own.processors, machine === null || machine.cores === null ? null : format.number(machine.cores)],
               [own.memory, machine === null ? null : share(machine.memoryMegabytes, machine.memoryLimit)],
               [own.disk, machine === null ? null : share(machine.diskMegabytes, machine.diskLimit)],
-              [sales.service.traffic, usage === null ? null : share(usage.trafficMegabytes, usage.trafficLimit)],
+              [
+                messages.vocabulary.metric.traffic,
+                usage?.traffic === undefined ? null : share(usage.traffic.used, usage.traffic.limit),
+              ],
             ]),
           ),
       );

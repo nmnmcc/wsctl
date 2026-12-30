@@ -641,10 +641,7 @@ const machines = (outside: Outer): Panel.PanelDriver => ({
       // An address in the network of the operator, which is nothing for customers.
       create: (account) => Effect.map(create(account), (created) => ({ ...created, ip: "10.0.0.5" })),
       usage: telling<Usage>(outside, ({ usage }) => usage, {
-        diskMegabytes: 1536.4,
-        diskLimit: 20_480,
-        trafficMegabytes: null,
-        trafficLimit: null,
+        disk: { used: 1536.4, limit: 20_480 },
       }),
       machine: (account) =>
         Effect.andThen(
@@ -2000,15 +1997,12 @@ export const runningMachine = machineAt(container, "pve.example.net");
 export const meteredMachine = (usage: UsagePrices) => machineAt(container, "pve.example.net", usage);
 
 /** Has the panel of a service say what it uses, or why it does not. */
-export const tellUse = Effect.fn("World.tellUse")(function* (id: ServiceId, usage: Partial<Usage> | ModuleError) {
+export const tellUse = Effect.fn("World.tellUse")(function* (id: ServiceId, usage: Usage | ModuleError) {
   const { accounts } = yield* Outside;
   const { username } = yield* serviceNow(id);
-  const told = Schema.is(ModuleError)(usage)
-    ? usage
-    : { diskMegabytes: null, diskLimit: null, trafficMegabytes: null, trafficLimit: null, ...usage };
   yield* Ref.update(
     accounts,
-    HashMap.modify(username, (account) => ({ ...account, usage: told })),
+    HashMap.modify(username, (account) => ({ ...account, usage })),
   );
 });
 

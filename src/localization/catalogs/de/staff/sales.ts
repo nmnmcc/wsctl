@@ -423,11 +423,8 @@ export const sales: StaffTexts["sales"] = {
     terminateConsequence: "Alle Dateien, Datenbanken und Postfächer werden gelöscht; nicht rückgängig zu machen",
     terminateManyConsequence:
       "Alle Dateien, Datenbanken und Postfächer werden gelöscht, außer von Konten, die ein anderer Dienst nutzt; nicht rückgängig zu machen",
-    disk: "Speicherplatz",
-    traffic: "Datenverkehr in diesem Monat",
     ofLimit: (used: string, limit: string) => `${used} von ${limit}`,
-    mostDisk: "Höchster Speicher in 30 Tagen",
-    mostTraffic: "Höchster Datenverkehr in 30 Tagen",
+    mostOf: (what) => `${what}, höchster Wert in 30 Tagen`,
     unlimited: (used: string) => `${used}, unbegrenzt`,
     metering: {
       read: "Panel jetzt abfragen",

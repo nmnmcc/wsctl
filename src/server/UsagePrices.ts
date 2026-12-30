@@ -4,7 +4,7 @@ import { Array, Effect, Option, pipe, Predicate, Record, Struct } from "effect";
 
 import * as Amount from "#domain/Amount";
 import type { ProductId } from "#domain/Ids";
-import { type Tariff, tariffFor, UnitPrice, type UsageOffer, type UsagePrices } from "#domain/Metering";
+import { measures, type Tariff, tariffFor, UnitPrice, type UsageOffer, type UsagePrices } from "#domain/Metering";
 import { convert } from "#domain/Money";
 import type { CurrencyCode } from "#domain/Text";
 
@@ -40,7 +40,7 @@ const stepsOf = ({ prices }: Terms) =>
     })),
   );
 
-const free: UsagePrices = { disk: null, traffic: null };
+const free: UsagePrices = Record.map(measures, () => null);
 
 /** What a product costs by use, as staff have set it. */
 export const view = Effect.fn("UsagePrices.view")(function* (id: ProductId) {

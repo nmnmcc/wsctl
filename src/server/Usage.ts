@@ -5,16 +5,17 @@
  */
 import { and, asc, between, countDistinct, eq, exists, gte, inArray, isNull, lt, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
-import { Array, Cause, DateTime, Effect, Number, Option, Predicate, Record, Ref, Result, Struct } from "effect";
+import { Array, Cause, DateTime, Effect, Number, Predicate, Record, Ref, Result, Struct } from "effect";
 
 import type { CustomerSession } from "#domain/Access";
 import * as CalendarDate from "#domain/CalendarDate";
 import type { Refused } from "#domain/Errors";
 import type { ServerId, ServiceId } from "#domain/Ids";
+import { measures } from "#domain/Metering";
 import type { Cell } from "#domain/Reports";
-import type { UsageDay, UsageHistory, UsageMonth } from "#domain/Services";
+import type { Reading, Usage, UsageDay, UsageHistory, UsageMonth } from "#domain/Services";
 import type { Span } from "#domain/Spans";
-import { LiveServiceStatus, type Metric, RunningServiceStatus } from "#domain/Vocabulary";
+import { LiveServiceStatus, Metric, RunningServiceStatus } from "#domain/Vocabulary";
 
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
@@ -26,6 +27,17 @@ import * as Provisioning from "./Provisioning.ts";
 import * as Services from "./Services.ts";
 import { troubleOf } from "./Trouble.ts";
 
+type Kept = typeof tables.usageDays.$inferSelect;
+
+/** What a panel told, of what goes through what its counter showed. */
+const usageIn = (told: ReadonlyArray<Pick<Kept, "amount" | "counter" | "metric" | "quota">>): Usage => {
+  const nothing: Usage = {};
+  return Array.reduce(told, nothing, (usage, { amount, counter, metric, quota }) => ({
+    ...usage,
+    [metric]: { used: counter ?? amount, limit: quota },
+  }));
+};
+
 /** The days of a span on which a service was asked, the earliest first. */
 export const during = Effect.fn("Usage.during")(function* (serviceId: ServiceId, { from, until }: Span) {
   const { read } = yield* Database;
@@ -35,18 +47,10 @@ export const during = Effect.fn("Usage.during")(function* (serviceId: ServiceId,
     .from(usageDays)
     .where(and(eq(usageDays.serviceId, serviceId), between(usageDays.day, from, until)))
     .orderBy(asc(usageDays.day));
-  const days = Array.dedupe(Array.map(rows, ({ day }) => day));
-  return Array.map(days, (day): UsageDay => {
-    const of = (metric: Metric) => Array.findFirst(rows, (row) => row.day === day && row.metric === metric);
-    const [disk, traffic] = [Option.getOrUndefined(of("disk")), Option.getOrUndefined(of("traffic"))];
-    return {
-      day,
-      diskMegabytes: disk?.amount ?? null,
-      diskLimit: disk?.quota ?? null,
-      trafficMegabytes: traffic?.counter ?? null,
-      trafficLimit: traffic?.quota ?? null,
-    };
-  });
+  return Array.map(Record.values(Array.groupBy(rows, ({ day }) => day)), (told): UsageDay => ({
+    day: told[0].day,
+    ...usageIn(told),
+  }));
 });
 
 /** What a service used on each of the last 30 days on which its panel was asked. */
@@ -59,6 +63,17 @@ export const lately = Effect.fn("Usage.lately")(function* (serviceId: ServiceId)
 /** The first day of the eleventh month before this one. */
 const yearAgo = Effect.map(Office, ({ today }) => CalendarDate.addMonths(today, -11, 1));
 
+/** What some days come to: all that went through, and what was there at last. */
+const inMonth = (days: ReadonlyArray<Pick<Kept, "amount" | "metric">>): UsageMonth["used"] =>
+  Record.map(measures, ({ comesTo }, metric) => {
+    const amounts = Array.flatMap(days, (day) => (day.metric === metric ? [day.amount] : []));
+    return Array.isReadonlyArrayNonEmpty(amounts)
+      ? comesTo === "sum"
+        ? Number.sumAll(amounts)
+        : Array.lastNonEmpty(amounts)
+      : null;
+  });
+
 /** What a service of the account uses, and has used in the last twelve months. */
 export const history = Effect.fn("Usage.history")(function* (serviceId: ServiceId) {
   const { read } = yield* Database;
@@ -67,48 +82,32 @@ export const history = Effect.fn("Usage.history")(function* (serviceId: ServiceI
     where: { serviceId, day: { gte: yield* yearAgo } },
     orderBy: { day: "asc" },
   });
-  type Day = (typeof days)[number];
-  const of = (metric: Metric, all: ReadonlyArray<Day>) => Array.filter(all, (day) => day.metric === metric);
-  const [disk, traffic] = [Array.last(of("disk", days)), Array.last(of("traffic", days))];
-  const readAt = Array.map(Array.getSomes([disk, traffic]), Struct.get("readAt"));
+  const newest = Array.getSomes(
+    Array.map(Metric.literals, (metric) => Array.findLast(days, (day) => day.metric === metric)),
+  );
   return {
-    last: Array.isReadonlyArrayNonEmpty(readAt)
-      ? {
-          readAt: Array.max(readAt, DateTime.Order),
-          diskMegabytes: Option.getOrNull(Option.map(disk, Struct.get("amount"))),
-          diskLimit: Option.getOrNull(Option.map(disk, Struct.get("quota"))),
-          trafficMegabytes: Option.getOrNull(Option.map(traffic, Struct.get("counter"))),
-          trafficLimit: Option.getOrNull(Option.map(traffic, Struct.get("quota"))),
-        }
+    last: Array.isReadonlyArrayNonEmpty(newest)
+      ? { readAt: Array.max(Array.map(newest, Struct.get("readAt")), DateTime.Order), ...usageIn(newest) }
       : null,
     months: Array.map(
       Record.values(Array.groupBy(days, ({ day }) => CalendarDate.startOfMonth(day))),
-      (month): UsageMonth => {
-        const through = of("traffic", month);
-        return {
-          from: month[0].day,
-          diskMegabytes: Option.getOrNull(Option.map(Array.last(of("disk", month)), Struct.get("amount"))),
-          trafficMegabytes: Array.isReadonlyArrayEmpty(through)
-            ? null
-            : Number.sumAll(Array.map(through, Struct.get("amount"))),
-        };
-      },
+      (month): UsageMonth => ({ from: month[0].day, used: inMonth(month) }),
     ),
   } satisfies UsageHistory;
 });
 
-const megabytes = (value: number | null): Cell => (value === null ? { _tag: "Nothing" } : { _tag: "Count", value });
+const told = (reading: Reading | undefined): Cell =>
+  reading === undefined ? { _tag: "Nothing" } : { _tag: "Count", value: reading.used };
 
 /** The same day by day, as a file for a spreadsheet. */
 export const file = Effect.fn("Usage.file")(function* (session: CustomerSession, serviceId: ServiceId) {
   const { today } = yield* Office;
   yield* Services.serviceOf(serviceId);
   const days = yield* during(serviceId, { from: yield* yearAgo, until: today });
-  return yield* OwnFiles.table(session, "usage", ["day", "disk", "traffic"], () =>
-    Array.map(days, ({ day, diskMegabytes, trafficMegabytes }) => ({
+  return yield* OwnFiles.table(session, "usage", ["day", ...Metric.literals], () =>
+    Array.map(days, ({ day, ...usage }) => ({
       day: { _tag: "Day", value: day },
-      disk: megabytes(diskMegabytes),
-      traffic: megabytes(trafficMegabytes),
+      ...Record.map(measures, (_, metric) => told(usage[metric])),
     })),
   );
 });

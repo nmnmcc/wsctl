@@ -462,10 +462,7 @@ layer(database())("A machine of Hetzner Cloud", (it) => {
       const { assertHeard, hypervisor } = yield* converse([reading(), reading(machine({ isCounted: false }))]);
       const usage = hypervisor.usage ?? (() => Effect.die("Hetzner tells what is used."));
       assert.deepStrictEqual(yield* usage(account), {
-        diskMegabytes: null,
-        diskLimit: null,
-        trafficMegabytes: 1536,
-        trafficLimit: null,
+        traffic: { used: 1536, limit: null },
       });
       assert.deepStrictEqual(yield* failureOf(usage(account)), {
         reason: "Unreachable",

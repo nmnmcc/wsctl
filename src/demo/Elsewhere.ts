@@ -214,10 +214,10 @@ const panel = Effect.map(
       usage: ({ username }) =>
         Effect.succeed({
           // It differs between accounts, and stays the same for each.
-          diskMegabytes: 400 + (Math.abs(Hash.string(username)) % 4000),
-          diskLimit: 10_240,
-          trafficMegabytes: null,
-          trafficLimit: null,
+          disk: { used: 400 + (Math.abs(Hash.string(username)) % 4000), limit: 10_240 },
+          websites: { used: 1, limit: 5 },
+          mailboxes: { used: Math.abs(Hash.string(username)) % 9, limit: 25 },
+          databases: { used: Math.abs(Hash.string(username)) % 3, limit: 10 },
         }),
       login: ({ username }) => Effect.succeed(new URL(addressIn({ url: url.href }, path.panel(username)))),
     });

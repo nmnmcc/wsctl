@@ -420,11 +420,8 @@ export const sales: StaffTexts["sales"] = {
     terminateConsequence: "ファイル・データベース・メールボックスをすべて削除し、元に戻せません",
     terminateManyConsequence:
       "ファイル・データベース・メールボックスをすべて削除（別のサービスが使用中のアカウントを除く）、元に戻せません",
-    disk: "ディスク使用量",
-    traffic: "今月の転送量",
     ofLimit: (used: string, limit: string) => `${used}／${limit}`,
-    mostDisk: "過去 30 日間の最大ストレージ",
-    mostTraffic: "過去 30 日間の最大転送量",
+    mostOf: (what) => `${what}（過去 30 日間の最大）`,
     unlimited: (used: string) => `${used}（上限なし）`,
     metering: {
       read: "パネルに今すぐ問い合わせる",

@@ -3,9 +3,9 @@ import { and, eq, inArray, notInArray } from "drizzle-orm";
 import { Array, Effect, Predicate, Record, Struct } from "effect";
 
 import type { ProductGroupId } from "#domain/Ids";
-import type { Measure } from "#domain/Packages";
 import type { ProductGroupInput, ProductGroupView, TraitInput } from "#domain/ProductGroups";
 import { resolve } from "#domain/Translated";
+import type { Metric } from "#domain/Vocabulary";
 
 import { freeSlug, logged } from "./Catalog.ts";
 import { Database, Writer } from "./database/Database.ts";
@@ -100,7 +100,7 @@ export const add = Effect.fn("ProductGroups.add")(function* (input: ProductGroup
 /** Adds a group of which there is nothing to say yet but its name, and what the packages of its products hold. */
 export const addNamed = Effect.fn("ProductGroups.addNamed")(function* (
   name: ProductGroupInput["name"],
-  { hidden = false, measures = [] }: { readonly hidden?: boolean; readonly measures?: ReadonlyArray<Measure> } = {},
+  { hidden = false, measures = [] }: { readonly hidden?: boolean; readonly measures?: ReadonlyArray<Metric> } = {},
 ) {
   const { settings } = yield* Office;
   return yield* add({

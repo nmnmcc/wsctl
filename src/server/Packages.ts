@@ -3,7 +3,8 @@ import { Array, Effect, Option, Struct } from "effect";
 
 import type { ServerId } from "#domain/Ids";
 import { type PanelName, planNamed } from "#domain/Modules";
-import { Measure, type PackageChoice, type PackageImport, type Packages, type PackageView } from "#domain/Packages";
+import type { PackageChoice, PackageImport, Packages, PackageView } from "#domain/Packages";
+import { Metric } from "#domain/Vocabulary";
 
 import { Database } from "./database/Database.ts";
 import { refuse } from "./Ledger.ts";
@@ -107,7 +108,7 @@ export const take = Effect.fn("Packages.take")(function* (id: ServerId, { curren
       const own = yield* asked(read.query.currencies.findFirst({ where: { code: currency } }));
       const groupId = yield* Products.shelfOf(
         place,
-        Array.filter(Measure.literals, (measure) => Array.some(there, ({ limits }) => limits[measure] !== undefined)),
+        Array.filter(Metric.literals, (measure) => Array.some(there, ({ limits }) => limits[measure] !== undefined)),
       );
       return yield* Effect.forEach(packages, (one) =>
         Effect.gen(function* () {

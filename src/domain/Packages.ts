@@ -1,5 +1,5 @@
 /** The packages that an operator has set up at a panel, and the products that they become. */
-import { Array, Schema, SchemaIssue, Struct } from "effect";
+import { Array, Schema, SchemaIssue } from "effect";
 
 import { Price } from "./Amount.ts";
 import { ServerId } from "./Ids.ts";
@@ -9,6 +9,7 @@ import { Shelf } from "./Products.ts";
 import { ProductName } from "./Reference.ts";
 import { ServerTrouble } from "./Servers.ts";
 import { CurrencyCode, HostName, Line } from "./Text.ts";
+import type { Metric } from "./Vocabulary.ts";
 
 /** Null is as much as one wants. */
 const Most = Schema.optional(Schema.NullOr(Schema.Int.check(Schema.isGreaterThanOrEqualTo(0))));
@@ -23,7 +24,7 @@ export const PackageLimits = Schema.Struct({
   websites: Most,
   mailboxes: Most,
   databases: Most,
-});
+} satisfies Record<Metric, typeof Most>);
 export type PackageLimits = typeof PackageLimits.Type;
 
 /** Nothing is known of one limit, and null is none. */
@@ -47,10 +48,6 @@ export const leastOf = ([first, ...others]: Array.NonEmptyReadonlyArray<PackageL
     mailboxes: smaller(one.mailboxes, other.mailboxes),
     databases: smaller(one.databases, other.databases),
   }));
-
-/** One of these limits. The products of a section can be compared by it. */
-export const Measure = Schema.Literals(Struct.keys(PackageLimits.fields));
-export type Measure = typeof Measure.Type;
 
 /** A package as its panel has it. */
 export const PanelPackage = Schema.Struct({ name: Schema.NonEmptyString, limits: PackageLimits });

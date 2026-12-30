@@ -9,11 +9,12 @@ import { Loaded } from "#components/Loaded";
 import { Table } from "#components/Table";
 import { Words, type Wording } from "#components/Words";
 import { ProductId } from "#domain/Ids";
-import { Quantity, Scheme, UsagePrices } from "#domain/Metering";
+import { measures, Quantity, Scheme, UsagePrices } from "#domain/Metering";
 import type { Currency } from "#domain/Money";
 import { noNumber } from "#domain/Problem";
 import { Metric } from "#domain/Vocabulary";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
+import { usedText } from "#localization/Measures";
 
 import { commands, queries } from "../../Client.ts";
 import { Texts } from "../../Texts.ts";
@@ -67,7 +68,10 @@ const UsageInputs = <M>(
   const { metering, vocabulary } = words.messages;
   const [standard, ...others] = currencies;
 
-  const steps = (usage: Form.Cell<Usage, Values>) => {
+  const steps = (metric: Metric, usage: Form.Cell<Usage, Values>) => {
+    const { isSize } = measures[metric];
+    const perUnit = isSize ? own.usage.perGigabyte : own.usage.perUnit;
+    const unit = isSize ? own.usage.gigabytes : undefined;
     const { path, set, value } = Form.at(usage, "steps");
     const list: Form.Cell<ReadonlyArray<Step>, Values> = {
       path,
@@ -86,31 +90,29 @@ const UsageInputs = <M>(
             name: own.usage.from,
             cell: ({ index, step }) =>
               index === 0
-                ? words.format.quantity(Quantity.make(0))
+                ? usedText(words, metric, Quantity.make(0))
                 : h.div
                     .class("cell-field")
-                    .children(
-                      fields.quantity(Form.at(step, "from"), { label: own.usage.from, unit: own.usage.gigabytes }),
-                    ),
+                    .children(fields.quantity(Form.at(step, "from"), { label: own.usage.from, unit })),
           },
           {
-            name: own.usage.perUnit(standard.code),
+            name: perUnit(standard.code),
             cell: ({ step }) => {
               const { path: at, set: change, value: price } = priceIn(step, standard);
               return h.div.class("cell-field").children(
                 fields.unitPrice({ path: at, value: price ?? noNumber, set: change }, standard, {
-                  label: own.usage.perUnit(standard.code),
+                  label: perUnit(standard.code),
                   unit: standard.code,
                 }),
               );
             },
           },
           ...Array.map(others, (currency) => ({
-            name: own.usage.perUnit(currency.code),
+            name: perUnit(currency.code),
             cell: ({ step }: (typeof rows)[number]) =>
               h.div.class("cell-field").children(
                 fields.optionalUnitPrice(priceIn(step, currency), currency, {
-                  label: own.usage.perUnit(currency.code),
+                  label: perUnit(currency.code),
                   unit: currency.code,
                   none: own.usage.byRate,
                 }),
@@ -151,14 +153,14 @@ const UsageInputs = <M>(
                 h.div.class("columns").children(
                   fields.quantity(Form.at(usage, "included"), {
                     label: metering.includedMonthly,
-                    unit: own.usage.gigabytes,
+                    unit: measures[metric].isSize ? own.usage.gigabytes : undefined,
                   }),
                   fields.select(Form.at(usage, "scheme"), {
                     label: own.usage.scheme,
                     options: Array.map(Scheme.literals, (value) => ({ value, label: metering.schemes[value] })),
                   }),
                 ),
-                steps(usage),
+                steps(metric, usage),
               ),
           ),
         ),

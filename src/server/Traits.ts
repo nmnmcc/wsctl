@@ -2,8 +2,8 @@
 import { Array, DateTime, Effect, Option, Predicate, Record, Struct } from "effect";
 
 import type { ProductGroupId, ProductId } from "#domain/Ids";
-import type { Measure } from "#domain/Packages";
 import type { MaybeLine } from "#domain/Translated";
+import type { Metric } from "#domain/Vocabulary";
 import { catalogs, inEachLanguage } from "#localization/Catalogs";
 import * as Format from "#localization/Format";
 import { limitText } from "#localization/Measures";
@@ -14,7 +14,7 @@ import * as PanelPackages from "./PanelPackages.ts";
 type Amount = typeof MaybeLine.Type;
 
 /** How much a package holds. What it holds nothing of, a product has not. */
-const amountOf = (measure: Measure, most: number | null | undefined): Option.Option<Amount> =>
+const amountOf = (measure: Metric, most: number | null | undefined): Option.Option<Amount> =>
   most === undefined || most === 0
     ? Option.none()
     : Option.some(

@@ -6,7 +6,6 @@ export const metering: MeteringWords = {
   used: "使用量",
   included: "無料分",
   includedMonthly: "月間の無料分",
-  perUnit: "1 GB あたりの価格",
   beyond: (price: string, quantity: string) => `${quantity} 超：${price}`,
   cost: "費用",
   untilNow: "今月（現時点）",

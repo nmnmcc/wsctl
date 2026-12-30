@@ -114,21 +114,23 @@ them badly. A suspension that staff give no reason for says that it is a decisio
 
 Each panel sets up, suspends, reactivates and deletes accounts, changes their plan and their password. Beyond that:
 
-| Panel         | Usual port | Signs in with                  | Shows what is used | Signs the customer in | Limits from options          | Start, shut down, restart, reinstall | Lists its accounts |
-| ------------- | ---------- | ------------------------------ | ------------------ | --------------------- | ---------------------------- | ------------------------------------ | ------------------ |
-| cPanel & WHM  | 2087       | user and API token             | disk               | yes                   | 11                           | no                                   | yes                |
-| DirectAdmin   | 2222       | user and login key or password | disk and traffic   | no                    | 20                           | no                                   | yes                |
-| Enhance       | 443        | organisation and access token  | no                 | yes                   | no                           | no                                   | yes                |
-| HestiaCP      | 8083       | access key and secret key      | disk and traffic   | no                    | no                           | no                                   | yes                |
-| InterWorx     | 2443       | email and password, or a key   | disk and traffic   | no                    | 14                           | no                                   | yes                |
-| Plesk         | 8443       | user and password, or a key    | no                 | no                    | add-on plans                 | no                                   | yes                |
-| Virtualmin    | 10000      | master administrator, password | disk and traffic   | yes                   | 7                            | no                                   | yes                |
-| Proxmox VE    | 8006       | API token                      | disk of containers | no                    | cores, memory, disk          | yes                                  | no                 |
-| Virtualizor   | 4085       | API key and API password       | disk and traffic   | no                    | cores, memory, disk, traffic | yes                                  | no                 |
-| SolusVM 1     | 5656       | API ID and API key             | no                 | no                    | plan                         | yes                                  | no                 |
-| SolusVM 2     | 443        | API token                      | disk and traffic   | no                    | plan                         | yes                                  | no                 |
-| Hetzner Cloud | 443        | API token                      | traffic            | no                    | server type                  | yes                                  | no                 |
-| Pterodactyl   | 443        | API key                        | disk               | no                    | all of its settings          | yes                                  | no                 |
+| Panel         | Usual port | Signs in with                  | Shows what is used      | Signs the customer in | Limits from options          | Start, shut down, restart, reinstall | Lists its accounts |
+| ------------- | ---------- | ------------------------------ | ----------------------- | --------------------- | ---------------------------- | ------------------------------------ | ------------------ |
+| cPanel & WHM  | 2087       | user and API token             | everything              | yes                   | 11                           | no                                   | yes                |
+| DirectAdmin   | 2222       | user and login key or password | everything              | no                    | 20                           | no                                   | yes                |
+| Enhance       | 443        | organisation and access token  | everything              | yes                   | no                           | no                                   | yes                |
+| HestiaCP      | 8083       | access key and secret key      | everything              | no                    | no                           | no                                   | yes                |
+| InterWorx     | 2443       | email and password, or a key   | disk and traffic        | no                    | 14                           | no                                   | yes                |
+| Plesk         | 8443       | user and password, or a key    | everything but websites | no                    | add-on plans                 | no                                   | yes                |
+| Virtualmin    | 10000      | master administrator, password | disk and traffic        | yes                   | 7                            | no                                   | yes                |
+| Proxmox VE    | 8006       | API token                      | disk of containers      | no                    | cores, memory, disk          | yes                                  | no                 |
+| Virtualizor   | 4085       | API key and API password       | disk and traffic        | no                    | cores, memory, disk, traffic | yes                                  | no                 |
+| SolusVM 1     | 5656       | API ID and API key             | no                      | no                    | plan                         | yes                                  | no                 |
+| SolusVM 2     | 443        | API token                      | disk and traffic        | no                    | plan                         | yes                                  | no                 |
+| Hetzner Cloud | 443        | API token                      | traffic                 | no                    | server type                  | yes                                  | no                 |
+| Pterodactyl   | 443        | API key                        | disk                    | no                    | all of its settings          | yes                                  | no                 |
+
+What can be shown is disk space, traffic, websites, mailboxes and databases.
 
 cPanel & WHM, DirectAdmin, InterWorx, Plesk and Virtualmin need a domain, except for a reseller at Plesk. Proxmox VE
 changes cores and memory, and a larger disk for containers, and the password of virtual machines only if they have
@@ -600,7 +602,7 @@ variables stay those that the server was made with.
 ### What services use
 
 Once a day, wsctl asks each server what its running services use, and keeps the answer of each day. The page of a
-service shows staff what it uses now and the most of the last 30 days, and its customer each of the last twelve months. The
+service shows staff what it uses now and the most disk space and traffic of the last 30 days, and its customer each of the last twelve months. The
 report **Highest usage** in **Reports** has every service that
 answered in the last week, those nearest to their limits first. Without **Check servers every minute** in
 **Settings → Automation**, only what follows is asked for.
@@ -611,15 +613,21 @@ times is in the hour before midnight, as most panels begin to count traffic anew
 - **Traffic** is what a counter shows. What it shows more than the last time was used in between. If it shows less, it has
   begun anew, and all that it shows is new. What went through between the last answer and that moment cannot be known, and
   is not billed. What a counter shows the first time is not billed either, unless wsctl has just made the account.
-- **Disk space** is that of the last answer of each day.
+- **Disk space, websites, mailboxes and databases** are those of the last answer of each day.
 - A server that does not answer is asked again as [any other work](operating.md#work-in-the-background) is, and then with the
-  next turn. No traffic is lost by that, as its counter goes on, and a day without an answer does not count for the average of
-  the disk space. An account that its panel does not tell of does not stop the others.
+  next turn. No traffic is lost by that, as its counter goes on, and a day without an answer does not count for the
+  averages. An account that its panel does not tell of does not stop the others.
 - If two days pass in which nobody has told what a service uses that is paid for by its use, **Operations → Status → Health** says so.
   Until an answer comes, there is nothing to invoice.
 
-What a panel tells is in the table above. Hetzner counts traffic by its own billing period, and a new one is noticed as any counter that begins anew. For what
-no panel tells, a program of yours can report what it has measured, with `PUT` to `/api/staff/services/{id}/readings`. It is
+What a panel tells is in the table above, with this beside it:
+
+- **cPanel & WHM** tells the disk space alone if its version or the package does not let the account see its other statistics.
+- **Plesk** counts the traffic by itself, usually once a day, so what went through on the last day of a month can be on the
+  invoice of the next one. It does not say how many websites a subscription has.
+- **Hetzner Cloud** counts traffic by its own billing period, and a new one is noticed as any counter that begins anew.
+
+For what no panel tells, a program of yours can report what it has measured, with `PUT` to `/api/staff/services/{id}/readings`. It is
 kept in the same way, so report what a counter shows, and not what came since the last time.
 
 ### What a machine does

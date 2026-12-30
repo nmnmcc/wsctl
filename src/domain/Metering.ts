@@ -20,7 +20,10 @@ import { InvoiceMention } from "./Reference.ts";
 import { CurrencyCode } from "./Text.ts";
 import { Metric } from "./Vocabulary.ts";
 
-/** How much of something was used, in thousandths of its unit, which is a gigabyte (2^30 bytes): 1500 is 1.5 GB. */
+/**
+ * How much of something was used, in thousandths of its unit. That is a gigabyte (2^30 bytes) of disk space and of
+ * traffic, and one of anything else: 1500 is 1.5 GB, or one and a half mailboxes on the average of the days.
+ */
 export const Quantity = Schema.Int.check(Schema.isGreaterThanOrEqualTo(0)).pipe(Schema.brand("Quantity"));
 export type Quantity = typeof Quantity.Type;
 
@@ -43,21 +46,24 @@ interface Measure {
    * for as long as it was there. What goes through is all of it.
    */
   readonly comesTo: "average" | "sum";
-  /** How much of what panels tell is a unit. They tell megabytes. */
-  readonly unit: number;
+  /** Whether its unit is a gigabyte, of which panels tell megabytes. Everything else is counted one by one. */
+  readonly isSize: boolean;
 }
 
 export const measures: Readonly<Record<Metric, Measure>> = {
-  disk: { comesTo: "average", unit: 1024 },
-  traffic: { comesTo: "sum", unit: 1024 },
+  disk: { comesTo: "average", isSize: true },
+  traffic: { comesTo: "sum", isSize: true },
+  websites: { comesTo: "average", isSize: false },
+  mailboxes: { comesTo: "average", isSize: false },
+  databases: { comesTo: "average", isSize: false },
 };
 
 /** What `count` readings that add up to `total` come to. Nothing if there is none. */
 export const quantityOf = (metric: Metric, total: number, count: number): Quantity | null => {
-  const { comesTo, unit } = measures[metric];
+  const { comesTo, isSize } = measures[metric];
   if (count === 0) return null;
   const parts = comesTo === "average" ? count : 1;
-  return Quantity.make(Amount.quotient(BigInt(total) * BigInt(thousandths), BigInt(unit) * BigInt(parts)));
+  return Quantity.make(Amount.quotient(BigInt(total) * BigInt(thousandths), BigInt((isSize ? 1024 : 1) * parts)));
 };
 
 /**

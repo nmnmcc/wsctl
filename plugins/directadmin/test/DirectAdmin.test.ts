@@ -382,12 +382,14 @@ layer(database())("DirectAdmin", (it) => {
         ]);
         return answer;
       });
-      const limits = "bandwidth=unlimited&quota=2048&package=basic";
-      assert.deepStrictEqual(yield* usage("bandwidth=1234.56&quota=99.4&domainptr=0", limits), {
-        diskMegabytes: 99,
-        diskLimit: 2048,
-        trafficMegabytes: 1235,
-        trafficLimit: null,
+      const limits = "bandwidth=unlimited&quota=2048&package=basic&vdomains=5&nemails=unlimited&mysql=3";
+      const used = "bandwidth=1234.56&quota=99.4&domainptr=0&vdomains=2&nemails=7&mysql=1";
+      assert.deepStrictEqual(yield* usage(used, limits), {
+        disk: { used: 99, limit: 2048 },
+        traffic: { used: 1235, limit: null },
+        websites: { used: 2, limit: 5 },
+        mailboxes: { used: 7, limit: null },
+        databases: { used: 1, limit: 3 },
       });
       assert.strictEqual((yield* failureOf(usage("bandwidth=1&quota=lots", limits))).reason, "Unreachable");
       assert.strictEqual((yield* failureOf(usage("bandwidth=1&quota=", limits))).reason, "Unreachable");
@@ -577,13 +579,13 @@ layer(database())("A reseller at DirectAdmin", (it) => {
             '"allocation":0,"limit":10737418240,"unlimited":false,"usage":1572864000',
           ),
         }),
-        { diskMegabytes: 0, diskLimit: null, trafficMegabytes: 1500, trafficLimit: 10240 },
+        { disk: { used: 0, limit: null }, traffic: { used: 1500, limit: 10240 } },
       );
       assert.deepStrictEqual(
         yield* usage({
           body: usageOf('"allocation":0,"limit":-1,"usage":5242880', '"allocation":0,"limit":1048576,"usage":0'),
         }),
-        { diskMegabytes: 5, diskLimit: null, trafficMegabytes: 0, trafficLimit: 1 },
+        { disk: { used: 5, limit: null }, traffic: { used: 0, limit: 1 } },
       );
       assert.deepStrictEqual(yield* failureOf(usage({ status: 404, body: '{"type":"NOT_FOUND"}' })), {
         reason: "Refused",

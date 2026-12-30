@@ -311,10 +311,8 @@ layer(database())("A machine of SolusVM 2", (it) => {
       const { assertHeard, hypervisor } = yield* converse([reading(), reading(machine({ isMeasured: false }))]);
       const usage = hypervisor.usage ?? (() => Effect.die("SolusVM tells what is used."));
       assert.deepStrictEqual(yield* usage(account), {
-        diskMegabytes: 3072,
-        diskLimit: 20_480,
-        trafficMegabytes: 1536,
-        trafficLimit: null,
+        disk: { used: 3072, limit: 20_480 },
+        traffic: { used: 1536, limit: null },
       });
       assert.deepStrictEqual(yield* failureOf(usage(account)), {
         reason: "Unreachable",

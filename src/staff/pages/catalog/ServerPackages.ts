@@ -9,7 +9,8 @@ import { Facts, Status } from "#components/Show";
 import { Table } from "#components/Table";
 import type { Wording } from "#components/Words";
 import { PanelName, type PanelView } from "#domain/Modules";
-import { leastOf, Measure, type PackageServer } from "#domain/Packages";
+import { leastOf, type PackageServer } from "#domain/Packages";
+import { Metric } from "#domain/Vocabulary";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 import { limitText } from "#localization/Measures";
 
@@ -118,7 +119,7 @@ export const Placement = <M>(
         : h.p.children(Status(h, "bad", own.nowhere));
     }
     const limits = leastOf(found);
-    const known = Array.filter(Measure.literals, (measure) => limits[measure] !== undefined);
+    const known = Array.filter(Metric.literals, (measure) => limits[measure] !== undefined);
     return known.length === 0
       ? h.p.class("faint").children(own.silent)
       : Facts(

@@ -274,6 +274,7 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("Customers"
       yield* press(page, "Refresh");
       yield* asked(() => page.getByText("Usage updated", { exact: true }).waitFor());
       yield* asked(() => main.getByRole("row", { name: /^Disk space/u }).waitFor());
+      yield* asked(() => main.getByRole("listitem").filter({ hasText: "Databases" }).getByText("Limit 5").waitFor());
       // It lies over the end of a short page for a moment.
       yield* asked(() => page.locator(".toasts .toast").first().waitFor({ state: "detached" }));
       yield* looksRight;

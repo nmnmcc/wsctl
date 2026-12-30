@@ -413,10 +413,8 @@ layer(database())("Virtualmin", (it) => {
           return yield* panel.usage?.(account) ?? Effect.die("There is no usage.");
         });
       assert.deepStrictEqual(yield* usage({}), {
-        diskMegabytes: 120,
-        diskLimit: 1024,
-        trafficMegabytes: 348,
-        trafficLimit: 10240,
+        disk: { used: 120, limit: 1024 },
+        traffic: { used: 348, limit: 10240 },
       });
       assert.deepStrictEqual(
         yield* usage({
@@ -424,7 +422,7 @@ layer(database())("Virtualmin", (it) => {
           "Bandwidth byte limit": "Unlimited",
           "Bandwidth byte usage": null,
         }),
-        { diskMegabytes: 120, diskLimit: null, trafficMegabytes: null, trafficLimit: null },
+        { disk: { used: 120, limit: null } },
       );
       const { panel } = yield* open({
         "list-domains": listing(shown("example.com", { "Server block quota": null, "Server byte quota used": null })),

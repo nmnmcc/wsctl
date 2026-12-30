@@ -245,8 +245,8 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The produc
       yield* asked(() => page.getByLabel("Traffic", { exact: true }).check());
       yield* fill(page, "traffic.included", "1000");
       yield* fill(page, "traffic.steps.0.prices.EUR", "0.05");
-      // The other measure has steps of its own.
-      yield* asked(() => page.getByRole("button", { name: "Add step", exact: true }).last().click());
+      // Disk space and mailboxes have steps of their own, before and after it.
+      yield* asked(() => page.getByRole("button", { name: "Add step", exact: true }).nth(1).click());
       yield* fill(page, "traffic.steps.1.from", "500");
       yield* fill(page, "traffic.steps.1.prices.EUR", "0.0325");
       const usage = page.locator("form").filter({ hasText: "Billing by usage" });
@@ -266,8 +266,10 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The produc
       yield* seen(page, "Suspension at €20.00");
       yield* follow(page, "Enter a reading");
       yield* asked(() => page.getByRole("dialog").getByLabel("Disk space").fill("20480"));
+      yield* asked(() => page.getByRole("dialog").getByLabel("Mailboxes").fill("30"));
       yield* press(page, "Save");
       yield* asked(() => part.getByRole("cell", { name: "20 GB", exact: true }).waitFor());
+      yield* asked(() => part.getByRole("cell", { name: "30", exact: true }).waitFor());
       assert.deepStrictEqual(problems, []);
     }).pipe(Effect.scoped),
   );

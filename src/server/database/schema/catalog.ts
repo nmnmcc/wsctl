@@ -47,7 +47,7 @@ import type {
 } from "#domain/Ids";
 import type { Quantity, Scheme, UnitPrice } from "#domain/Metering";
 import type { ModuleName, PanelName, RegistrarName } from "#domain/Modules";
-import { type Measure, PackageLimits } from "#domain/Packages";
+import { PackageLimits } from "#domain/Packages";
 import type { PaidCycle } from "#domain/Prices";
 import { Feature, type ProductPart } from "#domain/Products";
 import { DomainsInPromotion, type PromotionCode, type PromotionRefusal } from "#domain/Promotions";
@@ -408,7 +408,7 @@ export const traits = snakeCase.table(
     /** The usual one is not written down. */
     name: json(MaybeLine).notNull(),
     /** The limit of its package that says how much a product has of it. */
-    measure: text().$type<Measure>(),
+    measure: text().$type<Metric>(),
     position: integer().notNull(),
   },
   (t) => [

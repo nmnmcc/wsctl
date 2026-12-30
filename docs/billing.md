@@ -487,7 +487,7 @@ suspension and the renewal.
 
 - **Contents** has the service, its options and its add-ons, with what they cost in each period and the taxes in that.
 - **Account** has the server, the package, the username and the password, [where the domain leads](integrations.md#where-domains-lead),
-  and how much disk space and traffic is used of what is included.
+  and how much of the disk space, the traffic, the websites, the mailboxes and the databases is used.
 - **Unpaid invoices** is there while something is late. It has all overdue invoices of the customer, as a payment is
   often for more than one of them. **Overdue** beside it says [what comes of that](#suspension-and-deletion) for this service.
 - **Related** leads to its order, its domain, its tickets, and all invoices that it is on.
@@ -2176,12 +2176,12 @@ gone.
 ## Paying by use
 
 A product can also cost something for how much of its server a service uses. That comes on top of the price of the product,
-which can be 0. Two things are measured, in gigabytes of 1024 megabytes:
+which can be 0. Disk space and traffic are measured in gigabytes of 1024 megabytes, and the others counted one by one:
 
-| What           | What a month comes to                                      | What it costs                                                                                            |
-| -------------- | ---------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| **Disk space** | the average of all days for which the panel gave an answer | the price is for a whole month. A service that has run on 10 of 31 days pays 10/31 of it                 |
-| **Traffic**    | all that went through                                      | each gigabyte costs the same whenever it went through. The first month includes as much as any other one |
+| What                                                          | What a month comes to                                      | What it costs                                                                                            |
+| ------------------------------------------------------------- | ---------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| **Disk space**, **Websites**, **Mailboxes** and **Databases** | the average of all days for which the panel gave an answer | the price is for a whole month. A service that has run on 10 of 31 days pays 10/31 of it                 |
+| **Traffic**                                                   | all that went through                                      | each gigabyte costs the same whenever it went through. The first month includes as much as any other one |
 
 You set the prices under **Prices** of the product, in **Billing by usage**. This makes a terabyte of traffic a part of the
 product, and has each gigabyte beyond it cost 0.05 €, or 0.03 € beyond five terabytes:
@@ -2189,6 +2189,9 @@ product, and has each gigabyte beyond it cost 0.05 €, or 0.03 € beyond five 
 1. Tick **Traffic**, and enter 1000 in **Included per month**.
 2. Enter 0.05 as the price above 0.
 3. With **Add step**, have 0.03 hold above 5000.
+
+Mailboxes work alike: with 10 in **Included per month** and 0.50 as the price above 0, each one from the eleventh on costs
+0.50 € in a month, and half of that if it was there on half of its days.
 
 A program does the same [through the API](api.md):
 
@@ -2202,12 +2205,15 @@ curl --request PUT "$WSCTL/api/staff/products/$PRODUCT/usage-prices" --header "A
       { "from": 0, "prices": { "EUR": 50000 } },
       { "from": 5000000, "prices": { "EUR": 30000 } }
     ]
-  }
+  },
+  "websites": null,
+  "mailboxes": null,
+  "databases": null
 }'
 ```
 
-- In the API, **quantities** are in thousandths of a gigabyte, and **prices** in ten-thousandths of the smallest unit of the
-  currency. A gigabyte can cost a part of a cent.
+- In the API, **quantities** are in thousandths of a gigabyte or of a mailbox, and **prices** in ten-thousandths of the
+  smallest unit of the currency. A gigabyte can cost a part of a cent.
 - A **step** begins beyond its number of all that is used in the month, with what is included. With **Each step at its own
   price** (`graduated`), the units of each step cost what that step says. With **Everything at the price of the step
   reached** (`reached`), all of them cost what the last step says that was reached.
@@ -2226,7 +2232,7 @@ Traffic: Web hosting – example.com (1–31 Mar 2026)
 ```
 
 - Each step is rounded to the smallest unit of the currency, and the rounded amounts are added up.
-- The discount of a [customer group](#customer-groups) is in the price of a gigabyte already. [Promotions](#promotions) and
+- The discount of a [customer group](#customer-groups) is in the prices already. [Promotions](#promotions) and
   commissions of affiliates are for what the product costs, not for its use.
 - What came to nothing is not on the invoice. An invoice for use alone is due after 14 days, and one that is not paid
   [suspends](#suspension-and-deletion) the service from its due day on.
@@ -2247,8 +2253,8 @@ Traffic: Web hosting – example.com (1–31 Mar 2026)
 months came to, each with its invoice.
 
 - **Read from the panel now** does what the daily work does every four hours.
-- **Enter a reading** is for what a panel does not tell. Of disk space it is what is there now, and of traffic what a counter
-  shows: the first number says only where it begins, and each later one what went through since then.
+- **Enter a reading** is for what a panel does not tell. Of traffic it is what a counter shows: the first number says only
+  where it begins, and each later one what went through since then. Of everything else it is what is there now.
 - If the panel gives no answer, the page says since when, and why.
 
 **Customers see the same** under **Usage** of the service, and what this month costs until now on its first page.

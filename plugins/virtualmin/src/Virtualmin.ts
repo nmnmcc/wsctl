@@ -303,10 +303,13 @@ export const virtualmin = Panel.make({
           const traffic = numberIn(valueOf(values, "bandwidth_byte_usage"));
           const trafficLimit = numberIn(valueOf(values, "bandwidth_byte_limit"));
           return {
-            diskMegabytes: megabytesOf(used),
-            diskLimit: quotaOf(valueOf(values, "server_block_quota")),
-            trafficMegabytes: traffic === null ? null : megabytesOf(traffic),
-            trafficLimit: trafficLimit === null ? null : megabytesOf(trafficLimit),
+            disk: { used: megabytesOf(used), limit: quotaOf(valueOf(values, "server_block_quota")) },
+            ...(traffic !== null && {
+              traffic: {
+                used: megabytesOf(traffic),
+                limit: trafficLimit === null ? null : megabytesOf(trafficLimit),
+              },
+            }),
           };
         }),
         space: Effect.fn("Virtualmin.space")(function* (account) {

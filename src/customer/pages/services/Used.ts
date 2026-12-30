@@ -4,9 +4,12 @@ import type { Html } from "effect/ui/html";
 
 import { Meter } from "#components/Control";
 import type { Wording } from "#components/Words";
+import { measures } from "#domain/Metering";
 import type { Usage } from "#domain/Services";
 import type { Mailbox } from "#domain/SiteMail";
+import { Metric } from "#domain/Vocabulary";
 import type { CustomerTexts } from "#localization/catalogs/en/customer/index";
+import { toldText } from "#localization/Measures";
 
 /** What is used up is red from here on. */
 export const nearlyAll = 0.9;
@@ -34,20 +37,27 @@ export const usedTogether = (mailboxes: ReadonlyArray<Pick<Mailbox, "usedMegabyt
     ),
   );
 
-/** Each of both that is known, with a bar where there is a limit. */
+/** Each thing of which its panel tells, with a bar where there is a limit. */
 export const Meters = <M>(h: Html.H<M>, words: Wording, texts: CustomerTexts, usage: Usage) => {
   const { usage: own } = texts.services;
-  const { diskLimit, diskMegabytes, trafficLimit, trafficMegabytes } = usage;
-  const meter = (label: string, value: number | null, most: number | null) =>
-    value !== null &&
-    Meter(h, {
-      label,
-      end: usedOf(words, texts, value, most),
-      value,
-      most,
-      isBad: most !== null && value >= most * nearlyAll,
-    });
-  return h.div
-    .class("stack")
-    .children(meter(own.space, diskMegabytes, diskLimit), meter(own.traffic, trafficMegabytes, trafficLimit));
+  return h.div.class("stack").children(
+    ...Array.flatMap(Metric.literals, (metric) => {
+      const reading = usage[metric];
+      if (reading === undefined) return [];
+      const { limit, used } = reading;
+      const told = toldText(words, metric, used);
+      return [
+        h.div.key(metric).children(
+          Meter(h, {
+            label: words.messages.vocabulary.metric[metric],
+            end: limit === null ? told : own.of(told, toldText(words, metric, limit)),
+            value: used,
+            most: limit,
+            // Who has all the websites or mailboxes that they may have lacks nothing.
+            isBad: measures[metric].isSize && limit !== null && used >= limit * nearlyAll,
+          }),
+        ),
+      ];
+    }),
+  );
 };

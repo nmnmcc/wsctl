@@ -166,7 +166,7 @@ const checked = Effect.fnUntraced(function* (from: Place, to: Place) {
       ? null
       : yield* from.panel.usage(from.account).pipe(
           from.keeping("usage"),
-          Effect.map(({ diskMegabytes }) => diskMegabytes),
+          Effect.map(({ disk }) => disk?.used ?? null),
         );
   const checks = yield* to.relocation.arrival(to.account, used).pipe(to.keeping("arrival"));
   const isTaken = yield* inquiry(isHeld(to.serverId, to.account.username));

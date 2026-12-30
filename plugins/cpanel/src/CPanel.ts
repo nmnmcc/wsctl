@@ -8,6 +8,8 @@ import {
   Array,
   DateTime,
   Effect,
+  Function,
+  Number,
   Option,
   pipe,
   Predicate,
@@ -303,6 +305,13 @@ const Folders = telling(
 );
 const Databases = telling(Schema.Array(Schema.Struct({ database: Schema.String, disk_usage: Count })));
 
+/** What an account uses of each thing that its package can limit. Extensions of cPanel add things that count otherwise. */
+const Resources = telling(
+  Schema.Array(Schema.Struct({ id: Schema.String, usage: Schema.Unknown, maximum: Schema.Unknown })),
+);
+const countIn = Schema.decodeUnknownOption(Count);
+const mostIn = Schema.decodeUnknownOption(Schema.NullOr(Count));
+
 /** An account that goes back to a day. What a script on the server has brought back names neither. */
 const Waiting = Schema.Struct({ user: Schema.optional(Schema.String), restore_point: Schema.optional(Schema.String) });
 const isTask =
@@ -445,7 +454,7 @@ const connect = (http: Http.Http["Service"], server: Panel.Reached) => {
     username: string,
     name: string,
     parameters: Readonly<Record<string, string | number | undefined>>,
-    module: "DiskUsage" | "Email" | "Mime" | "Mysql" = "Email",
+    module: "DiskUsage" | "Email" | "Mime" | "Mysql" | "ResourceUsage" = "Email",
   ) {
     const answer = yield* run("uapi_cpanel", {
       "cpanel.user": username,
@@ -456,6 +465,20 @@ const connect = (http: Http.Http["Service"], server: Panel.Reached) => {
     const { uapi } = (yield* Http.json(Uapi)(answer)).data;
     return uapi.status === 1 ? answer : yield* Failure.refused(Array.join(uapi.errors ?? [], " "));
   });
+
+  /** What cPanel tells of an account, if it does. Older versions do not know everything, and a package can lack any feature. */
+  const toldBy = <S extends Schema.Constraint>(
+    username: string,
+    name: string,
+    module: "DiskUsage" | "Mysql" | "ResourceUsage",
+    schema: S,
+    values: Readonly<Record<string, string>> = {},
+  ) =>
+    change(username, name, values, module).pipe(
+      Effect.flatMap(Http.json(schema)),
+      Effect.asSome,
+      Effect.catchIf(Failure.isRefusal, () => Effect.succeedNone),
+    );
 
   /** An account as WHM knows it, if it does. */
   const find = (username: string) =>
@@ -493,7 +516,7 @@ const connect = (http: Http.Http["Service"], server: Panel.Reached) => {
       Array.some([...data.active, ...data.pending], isTask(username, day)),
     );
 
-  return { run, ask, change, earlier, find, isWaiting, limit };
+  return { run, ask, change, earlier, find, isWaiting, limit, toldBy };
 };
 
 export const cpanel = Panel.make({
@@ -573,7 +596,7 @@ export const cpanel = Panel.make({
         }),
       ),
     open: (server, settings) => {
-      const { ask, change, earlier, find, isWaiting, limit, run } = connect(http, server);
+      const { ask, change, earlier, find, isWaiting, limit, run, toldBy } = connect(http, server);
       /** The account of a service at this server. One of the same name with another domain is somebody else's. */
       const own = ({ domain, username }: Panel.Held) =>
         Effect.map(
@@ -787,34 +810,40 @@ export const cpanel = Panel.make({
             Effect.asVoid(change(username, "delete_redirect", { domain, src: path }, "Mime")),
         },
         usage: ({ username }) =>
-          Effect.map(ask("accountsummary", { user: username }, Summary), ({ data }) => {
-            const [{ disklimit, diskused }] = data.acct;
-            return {
-              diskMegabytes: diskused,
-              diskLimit: disklimit === "unlimited" ? null : disklimit,
-              trafficMegabytes: null,
-              trafficLimit: null,
-            };
-          }),
-        // Older versions of cPanel do not know the first two, and every feature can be off in a package.
-        space: ({ username }) => {
-          const told = <S extends Schema.Constraint>(
-            name: string,
-            module: "DiskUsage" | "Mysql",
-            schema: S,
-            values = {},
-          ) =>
-            change(username, name, values, module).pipe(
-              Effect.flatMap(Http.json(schema)),
-              Effect.asSome,
-              Effect.catchIf(Failure.isRefusal, () => Effect.succeedNone),
-            );
-          return Effect.map(
+          Effect.map(
+            Effect.all([
+              ask("accountsummary", { user: username }, Summary),
+              toldBy(username, "get_usages", "ResourceUsage", Resources),
+            ]),
+            ([{ data }, resources]) => {
+              const [{ disklimit, diskused }] = data.acct;
+              const readingOf = (id: string, inUnits: (count: number) => number = Function.identity) =>
+                pipe(
+                  Option.flatMap(resources, (found) => Array.findFirst(found.data.uapi.data, (one) => one.id === id)),
+                  Option.flatMap(({ maximum, usage }) => Option.all({ used: countIn(usage), limit: mostIn(maximum) })),
+                  Option.map(({ limit: most, used }) => ({
+                    used: inUnits(used),
+                    limit: most === null ? null : inUnits(most),
+                  })),
+                  Option.getOrUndefined,
+                );
+              return {
+                disk: { used: diskused, limit: disklimit === "unlimited" ? null : disklimit },
+                traffic: readingOf("bandwidth", (bytes) => Math.round(bytes / 2 ** 20)),
+                // The first one is the domain of the account.
+                websites: readingOf("addon_domains", Number.increment),
+                mailboxes: readingOf("email_accounts"),
+                databases: readingOf("mysql_databases"),
+              };
+            },
+          ),
+        space: ({ username }) =>
+          Effect.map(
             Effect.all(
               [
-                told("fetchdiskusagewithextras", "DiskUsage", Extras),
-                told("fetchdiskusage", "DiskUsage", Folders, { path: "public_html" }),
-                told("list_databases", "Mysql", Databases),
+                toldBy(username, "fetchdiskusagewithextras", "DiskUsage", Extras),
+                toldBy(username, "fetchdiskusage", "DiskUsage", Folders, { path: "public_html" }),
+                toldBy(username, "list_databases", "Mysql", Databases),
               ],
               { concurrency: "unbounded" },
             ),
@@ -846,8 +875,7 @@ export const cpanel = Panel.make({
                 ),
               };
             },
-          );
-        },
+          ),
         // Only the server makes them, on the days that the operator has set up in WHM.
         backups: {
           all: ({ username }) =>

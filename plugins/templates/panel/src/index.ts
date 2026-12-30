@@ -100,10 +100,7 @@ export const panel = Panel.make({
           Effect.map(
             ask(HttpClientRequest.get(`${base}/v1/accounts/${account.username}`)),
             ({ diskMegabytes, usedMegabytes }) => ({
-              diskMegabytes: usedMegabytes,
-              diskLimit: diskMegabytes,
-              trafficMegabytes: null,
-              trafficLimit: null,
+              disk: { used: usedMegabytes, limit: diskMegabytes },
             }),
           ),
       };

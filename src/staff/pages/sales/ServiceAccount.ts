@@ -2,7 +2,7 @@
  * The account of a service at its server: how one gets in, where its domain leads, and how much of its space and traffic
  * is used. The panel tells the latter, which may take a while or fail.
  */
-import { Array, Option, Order, pipe, Predicate, Schema } from "effect";
+import { Array, Option, Order, pipe, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
@@ -15,7 +15,10 @@ import * as Revealed from "#components/Revealed";
 import { Facts } from "#components/Show";
 import { Words } from "#components/Words";
 import { ServiceId } from "#domain/Ids";
-import { PanelAbilities, StaffServiceView } from "#domain/Services";
+import { measures } from "#domain/Metering";
+import { PanelAbilities, type Reading, StaffServiceView } from "#domain/Services";
+import { Metric } from "#domain/Vocabulary";
+import { toldText } from "#localization/Measures";
 
 import { commands, queries } from "../../Client.ts";
 import { ServerLink } from "../../Links.ts";
@@ -81,7 +84,6 @@ export const ServiceAccount = Html.component({
     update: ($) => $.model,
     view: (h) => {
       const { texts, visit, words } = h.reads;
-      const { format } = words;
       const { catalog, sales, titles } = texts;
       const own = sales.service;
       const { abilities, service } = h.props;
@@ -96,21 +98,27 @@ export const ServiceAccount = Html.component({
         panel !== null && visit.may("services.commands") && Array.contains(service.actions, "change");
       if (isEmpty && !isApplicable && !abilities.usage) return h.span.attr("hidden", "");
 
-      const size = (megabytes: number) => format.fileSize(megabytes * 2 ** 20);
-      const meter = (label: string, value: number | null, most: number | null) =>
-        value !== null &&
-        Meter(h, {
-          label,
-          end: most === null ? own.unlimited(size(value)) : own.ofLimit(size(value), size(most)),
-          value,
-          most,
-          isBad: most !== null && value >= most * nearlyAll,
-        });
+      const { metric: names } = words.messages.vocabulary;
+      const meter = (metric: Metric, { limit, used }: Reading) => {
+        const told = toldText(words, metric, used);
+        return h.div.key(metric).children(
+          Meter(h, {
+            label: names[metric],
+            end: limit === null ? own.unlimited(told) : own.ofLimit(told, toldText(words, metric, limit)),
+            value: used,
+            most: limit,
+            isBad: measures[metric].isSize && limit !== null && used >= limit * nearlyAll,
+          }),
+        );
+      };
       const days = Option.getOrElse(AsyncResult.value(h.queries.days), () => []);
-      const most = (sizes: ReadonlyArray<number | null>) =>
+      const most = (metric: Metric) =>
         pipe(
-          Array.filter(sizes, Predicate.isNotNull),
-          Array.match({ onEmpty: () => null, onNonEmpty: (all) => size(Array.max(all, Order.Number)) }),
+          Array.flatMap(days, ({ [metric]: told }) => (told === undefined ? [] : [told.used])),
+          Array.match({
+            onEmpty: () => null,
+            onNonEmpty: (all) => toldText(words, metric, Array.max(all, Order.Number)),
+          }),
         );
 
       return Part(
@@ -140,19 +148,23 @@ export const ServiceAccount = Html.component({
         ),
         abilities.usage &&
           !isMachine &&
-          Loaded(h, words, h.queries.usage, ({ diskLimit, diskMegabytes, trafficLimit, trafficMegabytes }) =>
-            h.div
-              .class("columns")
-              .children(meter(own.disk, diskMegabytes, diskLimit), meter(own.traffic, trafficMegabytes, trafficLimit)),
+          Loaded(h, words, h.queries.usage, (usage) =>
+            h.div.class("columns").children(
+              ...Array.flatMap(Metric.literals, (metric) => {
+                const reading = usage[metric];
+                return reading === undefined ? [] : [meter(metric, reading)];
+              }),
+            ),
           ),
         // What was kept day by day is known even while the panel does not answer.
         Array.isReadonlyArrayNonEmpty(days) &&
-          h.div
-            .class("columns")
-            .children(
-              Facts(h, [[own.mostDisk, most(Array.map(days, ({ diskMegabytes }) => diskMegabytes))]]),
-              Facts(h, [[own.mostTraffic, most(Array.map(days, ({ trafficMegabytes }) => trafficMegabytes))]]),
+          Facts(
+            h,
+            Array.map(
+              Array.filter(Metric.literals, (metric) => measures[metric].isSize),
+              (metric) => [own.mostOf(names[metric]), most(metric)],
             ),
+          ),
         panel === null && h.p.class("faint").children(own.noPanel),
       );
     },

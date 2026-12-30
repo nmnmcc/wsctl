@@ -414,11 +414,8 @@ export const sales: StaffTexts["sales"] = {
     terminateQuestion: (name: string) => `删除 ${name}`,
     terminateConsequence: "删除所有文件、数据库和邮箱；无法撤销",
     terminateManyConsequence: "删除所有文件、数据库和邮箱，另一项服务仍在使用的账户除外；无法撤销",
-    disk: "存储空间",
-    traffic: "本月流量",
     ofLimit: (used: string, limit: string) => `${used}，共 ${limit}`,
-    mostDisk: "30 天内最大存储",
-    mostTraffic: "30 天内最大流量",
+    mostOf: (what) => `${what}（30 天内最高）`,
     unlimited: (used: string) => `${used}（不限量）`,
     metering: {
       read: "立即查询面板",

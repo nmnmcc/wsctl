@@ -51,7 +51,7 @@ layer(World.layer, { buildPerTest: true })("What a service uses", (test) => {
       yield* Usage.readServer(yield* Effect.fromNullishOr(serverId));
       const days = yield* inquiry(Usage.during(subject.id, { from: first, until: first }));
       assert.deepStrictEqual(
-        Array.map(days, ({ diskMegabytes }) => diskMegabytes),
+        Array.map(days, ({ disk }) => disk?.used),
         [1536],
       );
       assert.deepStrictEqual(yield* looks, []);
@@ -63,29 +63,17 @@ layer(World.layer, { buildPerTest: true })("What a service uses", (test) => {
   test.effect("is kept day by day, the latest answer of a day counting", () =>
     Effect.gen(function* () {
       const { customerId, id } = yield* World.runningMachine;
-      const tell = (day: string, usage: Partial<UseOfServer>) =>
-        Effect.andThen(
-          World.setDay(day),
-          World.onAccount(
-            customerId,
-            Metering.record(id, {
-              diskMegabytes: null,
-              diskLimit: null,
-              trafficMegabytes: null,
-              trafficLimit: null,
-              ...usage,
-            }),
-          ),
-        );
-      yield* tell("2025-03-01", { diskMegabytes: 400.4, diskLimit: 1000, trafficLimit: 5000 });
-      yield* tell("2025-03-02", { diskMegabytes: 300, diskLimit: 1000, trafficMegabytes: 50, trafficLimit: 5000 });
-      yield* tell("2025-03-02", { diskMegabytes: 200, diskLimit: 2000, trafficMegabytes: 60 });
-      // A panel may tell the traffic alone.
-      yield* tell("2025-03-03", { trafficMegabytes: 70 });
+      const tell = (day: string, usage: UseOfServer) =>
+        Effect.andThen(World.setDay(day), World.onAccount(customerId, Metering.record(id, usage)));
+      yield* tell("2025-03-01", { disk: { used: 400.4, limit: 1000 } });
+      yield* tell("2025-03-02", { disk: { used: 300, limit: 1000 }, traffic: { used: 50, limit: 5000 } });
+      yield* tell("2025-03-02", { disk: { used: 200, limit: 2000 }, traffic: { used: 60, limit: null } });
+      // A panel may tell some things and not others.
+      yield* tell("2025-03-03", { traffic: { used: 70, limit: null }, mailboxes: { used: 3, limit: 10 } });
       assert.deepStrictEqual(yield* Usage.during(id, { from: first, until: third }), [
-        { day: first, diskMegabytes: 400, diskLimit: 1000, trafficMegabytes: null, trafficLimit: null },
-        { day: second, diskMegabytes: 200, diskLimit: 2000, trafficMegabytes: 60, trafficLimit: null },
-        { day: third, diskMegabytes: null, diskLimit: null, trafficMegabytes: 70, trafficLimit: null },
+        { day: first, disk: { used: 400, limit: 1000 } },
+        { day: second, disk: { used: 200, limit: 2000 }, traffic: { used: 60, limit: null } },
+        { day: third, traffic: { used: 70, limit: null }, mailboxes: { used: 3, limit: 10 } },
       ]);
     }),
   );
@@ -93,41 +81,45 @@ layer(World.layer, { buildPerTest: true })("What a service uses", (test) => {
   test.effect("is told to its customer by month, and day by day in a file", () =>
     Effect.gen(function* () {
       const { customerId, id } = yield* World.runningMachine;
-      const tell = (day: string, diskMegabytes: number, trafficMegabytes: number | null) =>
+      const tell = (day: string, disk: number, traffic: number | null, databases: number) =>
         Effect.andThen(
           World.setDay(day),
           World.onAccount(
             customerId,
-            Metering.record(id, { diskMegabytes, diskLimit: 1000, trafficMegabytes, trafficLimit: 5000 }),
+            Metering.record(id, {
+              disk: { used: disk, limit: 1000 },
+              ...(traffic !== null && { traffic: { used: traffic, limit: 5000 } }),
+              databases: { used: databases, limit: null },
+            }),
           ),
         );
       const own = ofAccount(customerId);
       assert.deepStrictEqual(yield* inquiry(own(Usage.history(id))), { last: null, months: [] });
       // What the counter says the first time went through before anybody counted.
-      yield* tell("2025-02-27", 100, 10);
-      yield* tell("2025-02-28", 200, 30);
+      yield* tell("2025-02-27", 100, 10, 1);
+      yield* tell("2025-02-28", 200, 30, 2);
       // The panel counts anew in each month, and does not always tell the traffic.
-      yield* tell("2025-03-01", 300, 5);
-      yield* tell("2025-03-02", 400, null);
+      yield* tell("2025-03-01", 300, 5, 2);
+      yield* tell("2025-03-02", 400, null, 0);
       const { last, months } = yield* inquiry(own(Usage.history(id)));
       World.isWith(last ?? undefined, {
-        diskMegabytes: 400,
-        diskLimit: 1000,
-        trafficMegabytes: 5,
-        trafficLimit: 5000,
+        disk: { used: 400, limit: 1000 },
+        traffic: { used: 5, limit: 5000 },
+        databases: { used: 0, limit: null },
       });
+      const untold = { websites: null, mailboxes: null };
       assert.deepStrictEqual(months, [
-        { from: CalendarDate.make("2025-02-27"), diskMegabytes: 200, trafficMegabytes: 20 },
-        { from: first, diskMegabytes: 400, trafficMegabytes: 5 },
+        { from: CalendarDate.make("2025-02-27"), used: { disk: 200, traffic: 20, ...untold, databases: 2 } },
+        { from: first, used: { disk: 400, traffic: 5, ...untold, databases: 0 } },
       ]);
 
       const file = yield* inquiry(own(Usage.file(World.contactOf(customerId, ["services"]), id)));
       const text = yield* Stream.mkString(Stream.decodeText(file.content));
       assert.deepStrictEqual(Array.drop(String.split(String.trim(text), "\r\n"), 1), [
-        "2025-02-27,100,10",
-        "2025-02-28,200,30",
-        "2025-03-01,300,5",
-        "2025-03-02,400,",
+        "2025-02-27,100,10,,,1",
+        "2025-02-28,200,30,,,2",
+        "2025-03-01,300,5,,,2",
+        "2025-03-02,400,,,,0",
       ]);
       const { id: other } = yield* World.addCustomer("Mallory");
       World.isWith(yield* Effect.flip(inquiry(ofAccount(other)(Usage.history(id)))), { _tag: "NotFound" });
@@ -147,7 +139,7 @@ layer(World.layer, { buildPerTest: true })("What a service uses", (test) => {
         const today = CalendarDate.make("2025-03-03");
         const days = yield* Usage.during(id, { from: today, until: today });
         assert.deepStrictEqual(
-          Array.map(days, ({ diskMegabytes }) => diskMegabytes),
+          Array.map(days, ({ disk }) => disk?.used),
           [1536],
         );
       }),
@@ -165,8 +157,8 @@ layer(World.layer, { buildPerTest: true })("What a service uses", (test) => {
       const today = CalendarDate.make("2025-03-03");
       const days = yield* Usage.during(id, { from: today, until: today });
       assert.deepStrictEqual(
-        Array.map(days, ({ diskMegabytes, diskLimit }) => [diskMegabytes, diskLimit]),
-        [[1536, 20_480]],
+        Array.map(days, ({ disk }) => disk),
+        [{ used: 1536, limit: 20_480 }],
       );
       const { rows } = yield* inquiry(Reports.view("usage", {}));
       assert.deepStrictEqual(

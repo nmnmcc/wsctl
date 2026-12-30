@@ -448,11 +448,8 @@ export const sales: StaffTexts["sales"] = {
     terminateConsequence: "Exclui todos os arquivos, bancos de dados e caixas de e-mail; não pode ser desfeito",
     terminateManyConsequence:
       "Exclui todos os arquivos, bancos de dados e caixas de e-mail, exceto de contas que outro serviço usa; não pode ser desfeito",
-    disk: "Armazenamento",
-    traffic: "Tráfego neste mês",
     ofLimit: (used: string, limit: string) => `${used} de ${limit}`,
-    mostDisk: "Maior armazenamento em 30 dias",
-    mostTraffic: "Maior tráfego em 30 dias",
+    mostOf: (what) => `${what}, máximo em 30 dias`,
     unlimited: (used: string) => `${used}, sem limite`,
     metering: {
       read: "Consultar o painel agora",

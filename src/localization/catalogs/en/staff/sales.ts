@@ -438,11 +438,8 @@ export const sales = {
     /** The same for several at once. */
     terminateManyConsequence:
       "Deletes all files, databases and mailboxes, except those of accounts that another service uses; cannot be undone",
-    disk: "Storage",
-    traffic: "Traffic this month",
     ofLimit: (used: string, limit: string) => `${used} of ${limit}`,
-    mostDisk: "Most storage in 30 days",
-    mostTraffic: "Most traffic in 30 days",
+    mostOf: (what: string) => `${what}, most in 30 days`,
     unlimited: (used: string) => `${used}, no limit`,
     metering: {
       read: "Read from the panel now",

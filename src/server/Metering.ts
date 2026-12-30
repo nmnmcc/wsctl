@@ -47,8 +47,9 @@ import {
   warningFor,
 } from "#domain/Metering";
 import type { Usage } from "#domain/Services";
-import { isLiveService, LiveServiceStatus, type Metric } from "#domain/Vocabulary";
+import { isLiveService, LiveServiceStatus, Metric } from "#domain/Vocabulary";
 import { during, named } from "#localization/Counted";
+import { usedText } from "#localization/Measures";
 
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
@@ -322,17 +323,21 @@ interface Reading {
   readonly quota: number | null;
 }
 
-const megabytes = (size: number): number => Math.max(0, Math.round(size));
+const whole = (told: number): number => Math.max(0, Math.round(told));
 
-const reading = (metric: Metric, told: number | null, quota: number | null): ReadonlyArray<Reading> =>
-  Predicate.isNull(told)
-    ? []
-    : [{ metric, told: megabytes(told), quota: Predicate.isNull(quota) ? null : megabytes(quota) }];
-
-const readingsIn = ({ diskLimit, diskMegabytes, trafficLimit, trafficMegabytes }: Usage): ReadonlyArray<Reading> => [
-  ...reading("disk", diskMegabytes, diskLimit),
-  ...reading("traffic", trafficMegabytes, trafficLimit),
-];
+const readingsIn = (usage: Usage): ReadonlyArray<Reading> =>
+  Array.flatMap(Metric.literals, (metric) => {
+    const reading = usage[metric];
+    return reading === undefined
+      ? []
+      : [
+          {
+            metric,
+            told: whole(reading.used),
+            quota: Predicate.isNull(reading.limit) ? null : whole(reading.limit),
+          },
+        ];
+  });
 
 /**
  * What went through since a counter was asked last. One that stands lower than
@@ -561,12 +566,12 @@ export const dueToday = Effect.gen(function* () {
           [
             during(wording, messages.invoice.usage(messages.vocabulary.metric[metric], what), period),
             messages.invoice.used[comesTo](
-              format.quantity(used ?? Quantity.make(0)),
-              included === 0 ? null : format.quantity(included),
+              usedText(wording, metric, used ?? Quantity.make(0)),
+              included === 0 ? null : usedText(wording, metric, included),
             ),
             ...Array.map(charges, (charge) =>
               messages.invoice.charged(
-                format.quantity(charge.quantity),
+                usedText(wording, metric, charge.quantity),
                 format.unitPrice(charge.price, currency),
                 comesTo === "average" && part.days < part.of
                   ? `${format.number(part.days)}/${format.number(part.of)}`

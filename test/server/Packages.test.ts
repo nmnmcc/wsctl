@@ -3,8 +3,9 @@ import { Array, Effect, HashMap, Record, Ref, Schema, Struct } from "effect";
 
 import { Price } from "#domain/Amount";
 import type { ProductId } from "#domain/Ids";
-import { Measure, type PackageChoice, PackageServer } from "#domain/Packages";
+import { type PackageChoice, PackageServer } from "#domain/Packages";
 import { CurrencyCode, Slug } from "#domain/Text";
+import { Metric } from "#domain/Vocabulary";
 import * as Comparison from "#server/Comparison";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
@@ -132,7 +133,7 @@ layer(World.layer)("Packages", (it) => {
         (product) => product.id,
       );
       assert(first !== undefined && second !== undefined);
-      assert.deepStrictEqual(Array.map(traits, Struct.get("measure")), [...Measure.literals]);
+      assert.deepStrictEqual(Array.map(traits, Struct.get("measure")), [...Metric.literals]);
       assert.deepStrictEqual(
         Array.map(traits, ({ name }) => name),
         Array.map(traits, () => ({})),

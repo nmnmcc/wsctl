@@ -358,14 +358,28 @@ layer(database())("HestiaCP", (it) => {
     Effect.gen(function* () {
       const { panel } = yield* open({
         "v-list-user": users(
-          userIn("joshop", { U_DISK: "120", DISK_QUOTA: "unlimited", U_BANDWIDTH: "348", BANDWIDTH: "10240" }),
+          userIn("joshop", {
+            U_DISK: "120",
+            DISK_QUOTA: "unlimited",
+            U_BANDWIDTH: "348",
+            BANDWIDTH: "10240",
+            U_WEB_DOMAINS: "2",
+            WEB_DOMAINS: "5",
+            U_MAIL_ACCOUNTS: "7",
+            MAIL_DOMAINS: "5",
+            MAIL_ACCOUNTS: "20",
+            U_DATABASES: "1",
+            DATABASES: "unlimited",
+          }),
         ),
       });
       assert.deepStrictEqual(yield* panel.usage?.(account) ?? Effect.die("There is no usage."), {
-        diskMegabytes: 120,
-        diskLimit: null,
-        trafficMegabytes: 348,
-        trafficLimit: 10240,
+        disk: { used: 120, limit: null },
+        traffic: { used: 348, limit: 10_240 },
+        websites: { used: 2, limit: 5 },
+        // Each of five domains can have 20.
+        mailboxes: { used: 7, limit: 100 },
+        databases: { used: 1, limit: null },
       });
 
       const garbled = yield* open({ "v-list-user": exit(0, '{ "joshop": { "NAME": "Jo "Shop"" } }') });

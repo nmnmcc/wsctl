@@ -1,8 +1,9 @@
 import { assert, describe, it } from "@effect/vitest";
-import { Array, Effect, Number, Schema } from "effect";
+import { Array, Effect, Number, Record, Schema } from "effect";
 
 import { CalendarDate } from "#domain/CalendarDate";
 import {
+  measures,
   partOf,
   Quantity,
   quantityOf,
@@ -38,7 +39,7 @@ const charges = (...of: Parameters<typeof state>) =>
 
 /** Prices by use whose steps begin at these quantities. */
 const from = (...starts: ReadonlyArray<number>) => ({
-  disk: null,
+  ...Record.map(measures, () => null),
   traffic: {
     included: 0,
     scheme: "graduated",
@@ -47,11 +48,12 @@ const from = (...starts: ReadonlyArray<number>) => ({
 });
 
 describe("What is used", () => {
-  it("is counted in thousandths of a gigabyte: all that went through, or the average of what was there", () => {
+  it("is counted in thousandths of a gigabyte or of one: all that went through, or the average of what was there", () => {
     assert.strictEqual(quantityOf("traffic", 1536, 3), 1500);
     assert.strictEqual(quantityOf("disk", 1536, 3), 500);
     assert.isNull(quantityOf("disk", 0, 0));
     assert.strictEqual(quantityOf("traffic", 1, 1), 1);
+    assert.strictEqual(quantityOf("mailboxes", 25, 2), 12_500);
   });
 
   it("costs nothing up to what is included, and then what the step costs that it is in", () => {

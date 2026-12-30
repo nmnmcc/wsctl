@@ -159,16 +159,8 @@ layer(World.layer, { buildPerTest: true })("The services that a customer has", (
       const service = yield* World.running(id, yield* World.addProduct({ prices: { monthly: 1000 } }));
       World.isWith(yield* only(id), { space: null, certificate: null });
 
-      const tell = (diskMegabytes: number) =>
-        World.onAccount(
-          id,
-          Services.reportUsage(service.id, {
-            diskMegabytes,
-            diskLimit: 1000,
-            trafficMegabytes: null,
-            trafficLimit: null,
-          }),
-        );
+      const tell = (used: number) =>
+        World.onAccount(id, Services.reportUsage(service.id, { disk: { used, limit: 1000 } }));
       yield* tell(300);
       yield* World.setDay("2025-01-16");
       yield* tell(400);
