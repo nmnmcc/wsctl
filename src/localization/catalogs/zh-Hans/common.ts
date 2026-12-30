@@ -23,7 +23,7 @@ const shape: Readonly<Record<Shape, string>> = {
   country: "未选择国家或地区",
   currency: "三个字母，如 EUR、JPY",
   data_parts: "不在可选部分之内",
-  date: "需要填写日期",
+  date: "格式：2026-12-31",
   email: "不是电子电子邮箱",
   end_after_start: "结束早于开始",
   once_at_a_server: "仅适用于选定服务器且不重复的日程",

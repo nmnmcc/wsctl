@@ -949,6 +949,55 @@ layer(world, { buildPerTest: true })("An import", (it) => {
     }),
   );
 
+  it.effect("reads the days of a database that writes a time behind each, and zeros where there is none", () =>
+    Effect.gen(function* () {
+      yield* setUp;
+      const never = "0000-00-00 00:00:00";
+      const paid = {
+        ...issued("1", { paidOn: "2024-05-06 09:12:00" }),
+        issuedOn: "2024-05-01 00:00:00",
+        dueOn: "0000-00-00",
+      };
+      const report = yield* run({
+        customers: [{ ...customer, credit: "0" }],
+        invoices: [paid, { ...issued("2", { status: "unpaid", paidOn: never }), issuedOn: "2024-06-01 00:00:00" }],
+        lines: [
+          { invoice: "1", description: "Hosting", amount: "10.00" },
+          { invoice: "2", description: "Hosting", amount: "10.00" },
+        ],
+        payments: [{ id: "1", customer: "7", invoice: "1", paidOn: "2024-05-06 09:12:00", amount: "10.00" }],
+      });
+      assert.deepEqual(problems(report), []);
+      const { read } = yield* Database;
+      const found = yield* read.query.invoices.findMany({
+        columns: { number: true, status: true, issuedOn: true, paidOn: true },
+        orderBy: { issuedOn: "asc" },
+      });
+      assert.deepEqual(found, [
+        {
+          number: "N-1",
+          status: "paid",
+          issuedOn: CalendarDate.make("2024-05-01"),
+          paidOn: CalendarDate.make("2024-05-06"),
+        },
+        { number: "N-2", status: "unpaid", issuedOn: CalendarDate.make("2024-06-01"), paidOn: null },
+      ]);
+      const missing = yield* run(
+        {
+          customers: [{ ...named("9", "Ada"), registeredOn: never }],
+          services: [{ id: "1", customer: "9", name: "X", status: "active", cycle: "monthly", registeredOn: never }],
+        },
+        trial,
+      );
+      assert.deepEqual(
+        Array.flatMap(missing.entries, ({ problems: all }) =>
+          Array.map(all, ({ column, fault }) => ({ column, fault })),
+        ),
+        [{ column: "registeredOn", fault: { _tag: "Field", problem: { _tag: "Missing" }, value: never } }],
+      );
+    }),
+  );
+
   it.effect("names only registrars and payment providers that the database knows", () =>
     Effect.gen(function* () {
       yield* setUp;

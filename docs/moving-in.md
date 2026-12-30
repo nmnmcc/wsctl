@@ -50,7 +50,7 @@ its **Contents**. If there is a [plan](#the-plan), add it with them. Then say ho
 
 - **Source** is a name for the other system. Keep it when you import again.
 - **Dates**, **Amounts** and **Time zone** are how the files write days and numbers, and where the clock was that their times are
-  of.
+  of. A day can have a time behind it, as databases write it, and zeros such as `0000-00-00` are no day.
 
 **Try** does all of the work and takes it back. Below it stands what would come: how many records of each kind are new, unchanged,
 changed in the source, or rejected, then what is wrong with its file, line and column, what is worth knowing, and the sums of both
@@ -211,6 +211,8 @@ says it, and the page reads that as well:
 - `source` is a name for the other system. Its IDs are only told apart within one source, so keep the name when you
   import again. Nothing else has to be there.
 - `days` is `ymd`, `dmy` or `mdy`, for days such as 31.12.2026 or 12/31/2026. A day that begins with its year is always understood.
+  With a time behind it, such as `2026-12-31 23:30:00`, it is the day that it was then in `timeZone`. Zeros such as `0000-00-00`
+  count as empty.
 - `decimal` is the decimal sign, `.` or `,`.
 - `timeZone` is that of the times. Without it, it is that of the company.
 - `columns` says what a column is called in your file, if not as here. Several that make one stand in a list, and get a space

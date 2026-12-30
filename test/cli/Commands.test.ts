@@ -438,7 +438,7 @@ layer(settled, { timeout: "2 minutes" })("The program", (it) => {
       );
       const { out: advised } = yield* run(["import", "try", awry], env);
       for (const line of [
-        "✗ customers.csv:2 registeredOn: “31.12.2019”: Date required (and 2 more lines)",
+        "✗ customers.csv:2 registeredOn: “31.12.2019”: Format: 2026-12-31 (and 2 more lines)",
         "✗ customers.csv:3 status: “Gone”: Not possible here (and 1 more line)",
         "✗ customers.csv:4 credit: “3,50”: Number such as 1,234.5",
         'Days are read as 2026-12-31. import.json can say otherwise: "days": "ymd" for 2026-12-31, "dmy" for 31.12.2026, "mdy" for 12/31/2026.',

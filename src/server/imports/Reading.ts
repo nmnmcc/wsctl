@@ -24,6 +24,7 @@ import {
   columnsFor,
   columnsOf,
   ImportFile,
+  isEmpty,
   type ImportFault,
   type ImportPlan,
   type ImportProblem,
@@ -279,7 +280,7 @@ export const read = Effect.fn("Reading.read")(function* (files: Files, plan: Imp
     const decode = Schema.decodeUnknownResult(schema, { errors: "all" });
     const lacking = Array.isReadonlyArrayEmpty(sheet.columns) ? [] : Array.difference(neededIn(file), sheet.columns);
     const rows = Array.map(sheet.lines, ({ cells, line }): Row<File> => {
-      const meant = Record.filter(Record.map(cells, meaningOf), String.isNonEmpty);
+      const meant = Record.filter(Record.map(cells, meaningOf), Predicate.not(isEmpty));
       return {
         line,
         cells,
