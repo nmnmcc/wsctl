@@ -8,9 +8,11 @@ import { Array, DateTime, Effect, Match, Option, pipe, Predicate, Struct } from 
 import * as Amount from "#domain/Amount";
 import * as CalendarDate from "#domain/CalendarDate";
 import {
+  beginningOf,
   type ContractPart,
   type ContractPartKind,
   type ContractPartStanding,
+  givenTime,
   isCharged,
   isOver,
   type MadeWithdrawal,
@@ -73,7 +75,7 @@ import { aboutDomain, aboutNamed } from "./Purchases.ts";
 import * as Renewals from "./Renewals.ts";
 import * as Services from "./Services.ts";
 import * as Upgrades from "./Upgrades.ts";
-import { acceptedOn } from "./WithdrawalRights.ts";
+import { acceptedOn, unreservedIn } from "./WithdrawalRights.ts";
 import * as Withdrawals from "./Withdrawals.ts";
 
 const { contractRefunds, contractWithdrawals, domainExtras, invoiceItems, invoices, orders } = tables;
@@ -145,14 +147,12 @@ const taking =
     return { item, isPaid, amount: isPaid || item.kind === "usage" ? returnedOf(line, use) : line.amount };
   };
 
-/** The time that a service was paid for with its order, which is a later one than its invoice says if the order has waited. */
+/** The time that a service was paid for on a line. */
 const givenTo =
-  ({ registeredOn }: Services.Service, { waited }: WithdrawalRight) =>
+  ({ registeredOn }: Services.Service, right: WithdrawalRight) =>
   (item: Invoices.Item) => {
     const period = periodOf(item);
-    return period === null || period.start > registeredOn
-      ? period
-      : { start: CalendarDate.addDays(period.start, waited), end: CalendarDate.addDays(period.end, waited) };
+    return period === null ? null : givenTime(registeredOn, right)(period);
   };
 
 /** Whether nobody can withdraw any more from what was carried out in full. The customer has to have asked for it to begin. */
@@ -347,6 +347,7 @@ const contractOf = Effect.fnUntraced(function* (id: OrderId, day: CalendarDate.C
     order,
     right,
     until: untilOf(right, begunOn),
+    beginsOn: beginningOf(right, begunOn),
     isOver: isGone || isOver(right, begunOn, theirs),
     parts: isGone ? Array.map(parts, (part): Part => ({ ...part, standing: "ended" })) : parts,
   };
@@ -700,7 +701,7 @@ export const note = Effect.fn("ContractWithdrawals.note")(function* (id: OrderId
   return yield* entered(yield* settle(contract, statement));
 });
 
-const openContract = ({ order, parts, right, until }: Contract): ReadonlyArray<OpenContract> => {
+const openContract = ({ beginsOn, order, parts, right, until }: Contract): ReadonlyArray<OpenContract> => {
   const open = Array.filter(parts, isOpen);
   return Array.isReadonlyArrayEmpty(open)
     ? []
@@ -710,6 +711,8 @@ const openContract = ({ order, parts, right, until }: Contract): ReadonlyArray<O
           placedOn: order.placedOn,
           until,
           begins: right.begins,
+          beginsOn,
+          unreserved: right.begins === "later" ? unreservedIn(order.domains) : [],
           parts: Array.map(open, Struct.pick(["id", "kind", "what"])),
         },
       ];

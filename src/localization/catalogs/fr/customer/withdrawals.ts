@@ -20,9 +20,13 @@ export const withdrawals: CustomerTexts["withdrawals"] = {
   received: "Rétractation reçue",
   instructions: "Informations sur la rétractation",
   waiting: "Commence après le délai de rétractation",
+  starts: (day) => `Commence le ${day}`,
   beginNow: "Commencer maintenant",
   begun: "Début demandé",
-  otherwise: "Sinon, la commande commence après le délai de rétractation",
+  otherwise: (day, unreserved) =>
+    unreserved === null
+      ? `Sinon, la commande commence au plus tôt le ${day}`
+      : `Sinon, la commande commence au plus tôt le ${day}. Ni enregistré ni réservé d’ici là : ${unreserved}`,
   must: "Nécessaire pour cette commande",
   order: (order) => `Commande ${order}`,
   exempt: (names) => `Aucun droit de rétractation : ${names}`,

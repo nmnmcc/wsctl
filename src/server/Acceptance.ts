@@ -3,7 +3,7 @@ import { eq } from "drizzle-orm";
 import { Array, Effect, Option, Predicate, Struct } from "effect";
 
 import * as CalendarDate from "#domain/CalendarDate";
-import type { WithdrawalRight } from "#domain/ContractWithdrawals";
+import { beginningOf, type WithdrawalRight } from "#domain/ContractWithdrawals";
 import type { OrderId } from "#domain/Ids";
 import type { Acceptance, Awaited } from "#domain/Orders";
 import { isOpenService, type Setup } from "#domain/Vocabulary";
@@ -70,14 +70,43 @@ const setUp = Effect.fnUntraced(function* (order: Found, domains: Acceptance["do
   });
 });
 
+/** What of an order has not begun, by which it can still wait. */
+interface Waiting extends Pick<Found, "id" | "withdrawal"> {
+  readonly services: ReadonlyArray<Pick<Found["services"][number], "id">>;
+  readonly domains: ReadonlyArray<Pick<Found["domains"][number], "id">>;
+}
+
+/** Notes how an order begins and for how long it waits for that, and moves the time of what has not begun by as much. */
+export const wait = Effect.fn("Acceptance.wait")(function* (
+  { domains, id, services, withdrawal }: Waiting,
+  right: WithdrawalRight,
+) {
+  const writer = yield* Writer;
+  yield* writer.update(tables.orders).set({ withdrawal: right }).where(eq(tables.orders.id, id));
+  const days = right.waited - (withdrawal?.waited ?? 0);
+  if (days === 0) return;
+  yield* Effect.forEach(services, (service) => Services.delay(service.id, days), { discard: true });
+  yield* Effect.forEach(domains, (domain) => Domains.delay(domain.id, days), { discard: true });
+});
+
+const waitingIn = (order: Found): Waiting => ({
+  ...Struct.pick(order, ["id", "withdrawal"]),
+  services: Array.filter(order.services, ({ status }) => status === "pending"),
+  domains: Array.filter(order.domains, ({ status }) => status === "pending"),
+});
+
 const activate = Effect.fnUntraced(function* (order: Found, domains: Acceptance["domains"] = []) {
   const writer = yield* Writer;
-  const { now: acceptedAt } = yield* Office;
+  const { now: acceptedAt, settings } = yield* Office;
   yield* writer
     .update(tables.orders)
     .set({ status: "active", acceptedAt, labelId: null })
     .where(eq(tables.orders.id, order.id));
-  if (!(yield* WithdrawalRights.isHeld(order.id))) yield* setUp(order, domains);
+  const { withdrawal: right } = order;
+  const begunOn = right === null ? null : beginningOf(right, WithdrawalRights.acceptedOn(acceptedAt, settings));
+  yield* right === null || begunOn === null
+    ? setUp(order, domains)
+    : wait(waitingIn(order), { ...right, waited: CalendarDate.daysUntil(order.placedOn, begunOn) });
   yield* auditAccount({ _tag: "OrderAccepted", ...reference(order) });
   yield* Effect.forEach(
     Array.filter(order.services, ({ status }) => isOpenService(status)),
@@ -104,21 +133,14 @@ export const acceptOwn = Effect.fn("Acceptance.acceptOwn")(function* (id: OrderI
 
 /** Notes how an order begins that waited until now, and has it set up as far as it was accepted. */
 const release = Effect.fnUntraced(function* (order: Found, right: WithdrawalRight, begins: WithdrawalRight["begins"]) {
-  const writer = yield* Writer;
   const { today } = yield* Office;
   const isAccepted = order.status === "active";
-  const waited = isAccepted ? CalendarDate.daysUntil(order.placedOn, today) : 0;
-  yield* writer
-    .update(tables.orders)
-    .set({ withdrawal: { ...right, begins, waited } })
-    .where(eq(tables.orders.id, order.id));
-  if (!isAccepted) return;
-  yield* Effect.forEach(
-    Array.filter(order.services, ({ status }) => status === "pending"),
-    ({ id }) => Services.beginLate(id),
-    { discard: true },
-  );
-  yield* setUp(order);
+  yield* wait(waitingIn(order), {
+    ...right,
+    begins,
+    waited: isAccepted ? CalendarDate.daysUntil(order.placedOn, today) : 0,
+  });
+  if (isAccepted) yield* setUp(order);
 });
 
 /** Has an order set up of which nothing began before its customer could not withdraw any more. */

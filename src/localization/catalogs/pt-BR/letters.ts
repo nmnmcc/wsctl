@@ -206,6 +206,7 @@ export const letters: LetterWords = {
     awaitedUntil: "Esperado até",
     balance: "Valor a pagar",
     begin: "Início",
+    beginsOn: "Começa em",
     changedBy: "Alteração",
     chargeOn: "Cobrança automática em",
     chargedOn: "Cobrança automática em",

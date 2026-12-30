@@ -20,9 +20,13 @@ export const withdrawals: CustomerTexts["withdrawals"] = {
   received: "Desistência recebida",
   instructions: "Instruções de desistência",
   waiting: "Começa após o prazo de arrependimento",
+  starts: (day) => `Começa em ${day}`,
   beginNow: "Começar agora",
   begun: "Início solicitado",
-  otherwise: "Caso contrário, o pedido começa após o prazo de arrependimento",
+  otherwise: (day, unreserved) =>
+    unreserved === null
+      ? `Caso contrário, o pedido começa em ${day} ou depois`
+      : `Caso contrário, o pedido começa em ${day} ou depois. Sem registro nem reserva até lá: ${unreserved}`,
   must: "Necessário para este pedido",
   order: (order) => `Pedido ${order}`,
   exempt: (names) => `Sem direito de arrependimento: ${names}`,

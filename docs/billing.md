@@ -2444,6 +2444,10 @@ The confirmation of the order has the instructions and what they have ticked, so
 accepts a [quote for an order or a change](#a-quote-for-a-change-of-a-service) is asked there. For an order that costs nothing now and
 later, nobody has to be asked.
 
+Once the order is accepted, the pages of the customer say **Waiting until** with that day wherever they show the order, a service or a
+domain of it, and the mail about the payment has the day too. A new domain is neither registered nor reserved before then,
+which they read beside the box and until the order starts.
+
 What waits gets the time that it was paid for from the day on which it starts. An order that [staff place](#orders-that-staff-place)
 does not wait. With **Immediate start requested** you say that they have asked you for it. Without that, all of the money goes back
 if they withdraw. The same question is in the form with which staff [accept a quote](#quotes) for a customer, if the quote orders something or

@@ -1,4 +1,7 @@
+import { pluralOf } from "../../../Plural.ts";
 import type { CustomerTexts } from "../../en/customer/index.ts";
+
+const plural = pluralOf("de");
 
 export const orders: CustomerTexts["orders"] = {
   order: "Nummer",
@@ -18,6 +21,11 @@ export const orders: CustomerTexts["orders"] = {
   empty: "Keine Bestellungen",
   title: (number: string) => `Bestellung ${number}`,
   onceArrived: "Einrichtung nach Zahlungseingang",
+  onceWaited: (days) =>
+    plural(days, {
+      one: `Einrichtung, sobald seit dem Zahlungseingang ${days.text} Tag vergangen ist`,
+      other: `Einrichtung, sobald seit dem Zahlungseingang ${days.text} Tage vergangen sind`,
+    }),
   setup: "Einrichtung",
   review: "Prüfung",
   checking: "Ausstehend",

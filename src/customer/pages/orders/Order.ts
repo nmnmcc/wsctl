@@ -173,7 +173,12 @@ export const Order = Html.component({
         /** What there is to know before anything is done. */
         const notice = () => {
           if (hold === "Transfer" || (isPayable && !hasFailed)) {
-            const onceIn = transfer === null ? own.onceArrived : own.afterTransfer(format.money(transfer.amount));
+            const onceIn =
+              order.waitsFor !== null
+                ? own.onceWaited(format.count(order.waitsFor))
+                : transfer === null
+                  ? own.onceArrived
+                  : own.afterTransfer(format.money(transfer.amount));
             return Notice(
               h,
               "info",

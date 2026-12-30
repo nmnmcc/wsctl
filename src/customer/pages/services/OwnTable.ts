@@ -3,7 +3,7 @@ import { Array } from "effect";
 import type { Html } from "effect/ui/html";
 
 import { Breaking, Day, type Nothing } from "#components/Show";
-import { CertificateBadge, ServiceBadge } from "#components/Status";
+import { CertificateBadge, OwnServiceBadge } from "#components/Status";
 import { Table } from "#components/Table";
 import type { Wording } from "#components/Words";
 import { mayAccess } from "#domain/Access";
@@ -73,7 +73,7 @@ export const OwnTable = <M>(
           );
         },
       },
-      { name: services.list.status, cell: ({ status }) => ServiceBadge(h, words, status) },
+      { name: services.list.status, cell: (entry) => OwnServiceBadge(h, words, entry) },
       {
         name: priceName(texts, visit),
         cell: (entry) => Prices(h, words, texts, entry),

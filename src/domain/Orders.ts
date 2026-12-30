@@ -28,6 +28,7 @@ import { AwaitedRetry, FailureEntry } from "./Logs.ts";
 import { GatewayName, PanelName, RegistrarName, Secret } from "./Modules.ts";
 import { Money } from "./Money.ts";
 import { Network } from "./Network.ts";
+import { OrderCourse } from "./OrderCourse.ts";
 import { ordering } from "./Page.ts";
 import { LinkDays, LinkNote, OtherPayer } from "./PaymentLinks.ts";
 import { PaidBy } from "./Payments.ts";
@@ -46,7 +47,6 @@ import {
   DomainStatus,
   type InvoiceStatus,
   OrderStatus,
-  OwnOrderStatus,
   RefusalReason,
   ServiceStatus,
   Withdrawable,
@@ -263,9 +263,7 @@ const contained = {
 export const OrderEntry = Schema.Struct({
   ...order,
   invoice: Schema.NullOr(InvoiceMention),
-  status: OwnOrderStatus,
-  /** Whether it was accepted, but something in it is still to be set up or registered. */
-  isUnderWay: Schema.Boolean,
+  ...OrderCourse.fields,
   ...contained,
 });
 export type OrderEntry = typeof OrderEntry.Type;
@@ -359,9 +357,12 @@ const ChangedService = Schema.Struct({
 export const OrderView = Schema.Struct({
   ...order,
   invoice: Schema.NullOr(InvoiceMention),
-  status: OwnOrderStatus,
-  /** Whether it was accepted, but something in it is still to be set up or registered. */
-  isUnderWay: Schema.Boolean,
+  ...OrderCourse.fields,
+  /**
+   * For how many days after its acceptance nothing of it begins, as its customer can withdraw for so long and has not asked
+   * for it to begin earlier. Nothing if it does not wait for that, or not any more.
+   */
+  waitsFor: Schema.NullOr(Schema.Int),
   placedAt: Schema.DateTimeUtc,
   /** Nobody, if whoever it was is not known any more. */
   placedBy: Schema.NullOr(Doer),
@@ -487,6 +488,8 @@ export const StaffOrderView = Schema.Struct({
   ...Struct.omit(OrderView.fields, [
     "isCancellable",
     "isUnderWay",
+    "waitsUntil",
+    "waitsFor",
     "givenUpOn",
     "next",
     "status",

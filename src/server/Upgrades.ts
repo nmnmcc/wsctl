@@ -290,13 +290,13 @@ export const noticeOf = Effect.fn("Upgrades.noticeOf")(function* ({
 }: Pick<Priced, "due"> & { readonly product: Pick<Priced["product"], "name" | "withdrawable"> }) {
   if (asked <= 0) return null;
   const { customer } = yield* Account;
-  const { settings } = yield* Office;
+  const { settings, today } = yield* Office;
   const { translate } = yield* accountWording;
   const isExempt = product.withdrawable === "never";
   return WithdrawalRights.noticeOf(
     WithdrawalRights.ruleOf(settings, customer),
     { canWait: false, isExempt, isFree: false },
-    isExempt ? [translate(product.name)] : [],
+    { domains: [], exempt: isExempt ? [translate(product.name)] : [], today },
   );
 });
 

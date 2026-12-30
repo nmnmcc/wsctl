@@ -5,6 +5,7 @@ import { DomainAction } from "./Activity.ts";
 import { Price } from "./Amount.ts";
 import { addDays, addYears, CalendarDate, isBefore } from "./CalendarDate.ts";
 import { Nameservers, Years } from "./Cart.ts";
+import { waitsUntil } from "./ContractWithdrawals.ts";
 import { Agreed } from "./Discount.ts";
 import { Reason } from "./Errors.ts";
 import { LateStage } from "./Extensions.ts";
@@ -283,6 +284,7 @@ export const DomainEntry = Schema.Struct({
   id: DomainId,
   name: HostName,
   status: DomainStatus,
+  waitsUntil,
   expiresOn: Schema.NullOr(CalendarDate),
   /** The first day that is not paid for. */
   nextDue: CalendarDate,

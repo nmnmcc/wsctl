@@ -22,6 +22,7 @@ const others = {
   answeredBy: "dueOn",
   atMost: "total",
   begin: "at",
+  beginsOn: "startsOn",
   chargedNow: "invoice",
   changedBy: "amount",
   chargedOn: "day",
@@ -387,7 +388,7 @@ const parts: Readonly<Record<WordedName, ReadonlyArray<Part>>> = {
   OrderConfirmation: [
     say("order_received"),
     cost,
-    rows(maybe("balance"), maybe("dueOn")),
+    rows(maybe("balance"), maybe("dueOn"), maybe("beginsOn")),
     transfer,
     event,
     link,
@@ -403,7 +404,7 @@ const parts: Readonly<Record<WordedName, ReadonlyArray<Part>>> = {
   InvoiceReminder: [rows("balance", "dueOn", maybe("chargeOn"), maybe("payMethod")), transfer, link],
   InvoiceOverdue: [rows("balance", "dueOn", maybe("holdings"), maybe("suspendOn")), transfer, link],
   SuspensionMoved: [rows("balance", "dueOn", maybe("holdings"), maybe("formerDay"), "suspendOn"), transfer, link],
-  InvoicePaid: [cost, rows("paidOn", maybe("payMethod")), link],
+  InvoicePaid: [cost, rows("paidOn", maybe("payMethod"), maybe("beginsOn")), link],
   PaymentPending: [rows("invoice", "balance", "awaitedUntil"), link],
   PaymentFailed: [
     rows(

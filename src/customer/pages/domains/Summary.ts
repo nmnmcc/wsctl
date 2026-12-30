@@ -11,7 +11,7 @@ import { Lines } from "#components/Lines";
 import { Page } from "#components/Page";
 import { Figures, Head, Part } from "#components/Record";
 import { Day, Facts, Status } from "#components/Show";
-import { DomainBadge, InvoiceBadge } from "#components/Status";
+import { InvoiceBadge, OwnDomainBadge } from "#components/Status";
 import { type Event, Timeline } from "#components/Timeline";
 import { Words } from "#components/Words";
 import { addYears, type CalendarDate, daysUntil } from "#domain/CalendarDate";
@@ -82,7 +82,7 @@ export const Summary = Html.component({
       const expired = phase === null || expiresOn === null ? null : expiresOn;
       const badge =
         expired === null
-          ? DomainBadge(h, words, status)
+          ? OwnDomainBadge(h, words, domain)
           : Status(h, "bad", own.expiredFor(format.count(daysUntil(expired, today))));
 
       /** Until when it is registered. Nobody here knows that of one that has gone elsewhere. */

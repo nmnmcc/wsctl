@@ -18,6 +18,7 @@ export const orders: CustomerTexts["orders"] = {
   empty: "沒有訂單",
   title: (number: string) => `訂單 ${number}`,
   onceArrived: "入帳後開通",
+  onceWaited: (days) => `入帳滿 ${days.text} 天後開通`,
   setup: "開通",
   review: "審核",
   checking: "等待審核",

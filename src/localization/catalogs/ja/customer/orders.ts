@@ -18,6 +18,7 @@ export const orders: CustomerTexts["orders"] = {
   empty: "ご注文はありません",
   title: (number: string) => `ご注文 ${number}`,
   onceArrived: "入金を確認してからの設定",
+  onceWaited: (days) => `入金確認から ${days.text} 日が過ぎた後に設定`,
   setup: "設定",
   review: "確認",
   checking: "確認待ち",

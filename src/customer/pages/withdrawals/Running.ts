@@ -16,6 +16,7 @@ import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { listing, ListWithdrawals } from "./Queries.ts";
+import { Unreserved } from "./Told.ts";
 
 class BeginNow extends UiHttpApi.CommandService<BeginNow>()("customer/BeginNow", {
   ...commands,
@@ -49,7 +50,7 @@ export const Running = Html.component({
       );
       return Option.match(found, {
         onNone: () => h.div.attr("hidden", ""),
-        onSome: ({ begins, order: { id }, until }) => {
+        onSome: ({ begins, beginsOn, order: { id }, unreserved, until }) => {
           const isWaiting = begins === "later";
           return Notice(
             h,
@@ -58,8 +59,9 @@ export const Running = Html.component({
               h.p(
                 h.strong(own.right),
                 until !== null && ` · ${own.until} ${format.day(until)}`,
-                isWaiting && ` · ${own.waiting}`,
+                isWaiting && ` · ${beginsOn === null ? own.waiting : own.starts(format.day(beginsOn))}`,
               ),
+              isWaiting && Unreserved(h, h.reads.words, unreserved),
               session !== null &&
                 mayAccess(session, "orders") &&
                 h.div.class("row").children(

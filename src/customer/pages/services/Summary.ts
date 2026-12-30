@@ -12,7 +12,7 @@ import { limitIn } from "#components/Metering";
 import { Page } from "#components/Page";
 import { Figures, Head, Part } from "#components/Record";
 import { Day, Facts, Moment, Status } from "#components/Show";
-import { LeadingBadge, ServiceBadge } from "#components/Status";
+import { LeadingBadge, OwnServiceBadge } from "#components/Status";
 import { type Event, Timeline } from "#components/Timeline";
 import { Words } from "#components/Words";
 import type { CalendarDate } from "#domain/CalendarDate";
@@ -150,7 +150,7 @@ export const Summary = Html.component({
             ? Status(h, "quiet", messages.machine.off)
             : ownEnd !== null && status === "active"
               ? Status(h, "warn", texts.home.endsOn(format.day(ownEnd)))
-              : ServiceBadge(h, words, status);
+              : OwnServiceBadge(h, words, service);
 
       /** What people come to the page for as it stands now. */
       const first =

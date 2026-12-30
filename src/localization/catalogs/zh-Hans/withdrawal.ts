@@ -29,6 +29,7 @@ export const withdrawal: Messages["document"]["withdrawal"] = {
     "我要求在撤回期结束前开始提供服务。如果我撤回合同，我将为截至当时已提供的部分付款。我知悉，合同全部履行完毕后，我将失去撤回权。",
   confirmed: (request) => `您在下单时声明：“${request}”`,
   waits: "由于您未要求提前开始，服务将在撤回期结束后开始提供。您可以在订单页面要求立即开始。",
+  unreserved: (names) => `在此之前不会注册或保留：${names}`,
   subject: "撤回内容",
   refund: "退款",
   provider: "退回原付款方式",

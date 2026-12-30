@@ -3,6 +3,7 @@ import { Array, DateTime, Effect, Predicate, Record, String, Struct } from "effe
 
 import * as CalendarDate from "#domain/CalendarDate";
 import {
+  beginningOf,
   type CartWithdrawal,
   isCharged,
   isOver,
@@ -15,12 +16,13 @@ import type { OrderId } from "#domain/Ids";
 import { Language } from "#domain/Language";
 import * as Markdown from "#domain/Markdown";
 import { companyCountry, type Settings } from "#domain/Settings";
-import type { CountryCode } from "#domain/Text";
+import type { CountryCode, HostName } from "#domain/Text";
 import type { Found, Translated } from "#domain/Translated";
-import type { Withdrawable } from "#domain/Vocabulary";
+import type { DomainStatus, ServiceStatus, Withdrawable } from "#domain/Vocabulary";
 
 import { Actor, asCustomer } from "./Actor.ts";
 import { Database } from "./database/Database.ts";
+import type * as tables from "./database/schema/index.ts";
 import { refuse } from "./Ledger.ts";
 import { Account, known, Office } from "./Operation.ts";
 import * as OrderReview from "./OrderReview.ts";
@@ -66,13 +68,37 @@ export const exemptIn = <Product extends { readonly withdrawable: Withdrawable }
   };
 };
 
+type Named = Pick<typeof tables.domains.$inferSelect, "kind" | "name">;
+
+/** Of some domains those that somebody else can take as long as nobody registers them here. */
+export const unreservedIn = (domains: ReadonlyArray<Named>): ReadonlyArray<HostName> =>
+  Array.flatMap(domains, ({ kind, name }) => (kind === "register" ? [name] : []));
+
 /** What somebody who can withdraw is told of a cart before they order it. */
 export const noticeOf = (
   rule: WithdrawalRule | null,
   { canWait, isExempt, isFree }: Required<Pick<Wanted, "canWait" | "isExempt" | "isFree">>,
-  exempt: ReadonlyArray<string>,
-): CartWithdrawal | null =>
-  rule === null ? null : { days: rule.days, begins: isFree || isExempt ? "free" : canWait ? "choice" : "must", exempt };
+  {
+    domains,
+    exempt,
+    today,
+  }: Pick<CartWithdrawal, "exempt"> & {
+    readonly domains: ReadonlyArray<Named>;
+    readonly today: CalendarDate.CalendarDate;
+  },
+): CartWithdrawal | null => {
+  if (rule === null) return null;
+  const { days } = rule;
+  const begins = isFree || isExempt ? "free" : canWait ? "choice" : "must";
+  const isAsked = begins === "choice";
+  return {
+    days,
+    begins,
+    beginsOn: isAsked ? beginningOf({ begins: "later", days }, today) : null,
+    unreserved: isAsked ? unreservedIn(domains) : [],
+    exempt,
+  };
+};
 
 /** What the customer is granted with an order. Only they can ask for a beginning, or have it wait. */
 export const grant = Effect.fn("WithdrawalRights.grant")(function* ({
@@ -100,6 +126,23 @@ export const grant = Effect.fn("WithdrawalRights.grant")(function* ({
 export const acceptedOn = (acceptedAt: DateTime.Utc | null, { timeZone }: Pick<Settings, "timeZone">) =>
   acceptedAt === null ? null : CalendarDate.ofInstant(DateTime.setZone(acceptedAt, timeZone));
 
+/** What tells of an order whether something in it waits. */
+export const ofWait = { columns: { acceptedAt: true, status: true, withdrawal: true } } as const;
+
+type Waiting = Pick<typeof tables.orders.$inferSelect, keyof typeof ofWait.columns>;
+
+/**
+ * The day on which something that was ordered begins, if it waits for nothing else than that its customer cannot withdraw
+ * from it any more.
+ */
+export const waitsUntil = (
+  { order, status }: { readonly status: DomainStatus | ServiceStatus; readonly order: Waiting | null },
+  settings: Settings,
+) =>
+  status !== "pending" || order?.status !== "active" || order.withdrawal === null
+    ? null
+    : beginningOf(order.withdrawal, acceptedOn(order.acceptedAt, settings));
+
 /** Whether nothing of an order begins yet, as its customer has not asked for that and can still withdraw. */
 export const isHeld = Effect.fn("WithdrawalRights.isHeld")(function* (orderId: OrderId | null) {
   if (Predicate.isNull(orderId)) return false;
@@ -109,6 +152,14 @@ export const isHeld = Effect.fn("WithdrawalRights.isHeld")(function* (orderId: O
     read.query.orders.findFirst({ where: { id: orderId }, columns: { acceptedAt: true, withdrawal: true } }),
   );
   return withdrawal?.begins === "later" && !isOver(withdrawal, acceptedOn(acceptedAt, settings), today);
+});
+
+/** For how many days something that was ordered waits for that, as far as that is known. */
+export const waitedOf = Effect.fn("WithdrawalRights.waitedOf")(function* (orderId: OrderId | null) {
+  if (Predicate.isNull(orderId)) return 0;
+  const { read } = yield* Database;
+  const order = yield* known(read.query.orders.findFirst({ where: { id: orderId }, columns: { withdrawal: true } }));
+  return order.withdrawal?.waited ?? 0;
 });
 
 /** Whether something that its customer could withdraw from costs them nothing, as they had not asked for it to begin. */
@@ -176,16 +227,24 @@ export const terms = Effect.fn("WithdrawalRights.terms")(function* (language: La
 export const confirmation = Effect.fn("WithdrawalRights.confirmation")(function* (
   customer: Buyer,
   { begins, days }: WithdrawalRight,
+  domains: ReadonlyArray<Named>,
 ) {
   const { settings } = yield* Office;
   const page = yield* withdrawalPage;
   const text = ruleOf(settings, customer)?.text ?? {};
+  const names = unreservedIn(domains);
   const said = (language: Language): string => {
     const wording = wordingIn(language, settings);
+    const { format } = wording;
     const { withdrawal } = wording.messages.document;
     const asked = {
       asked: [withdrawal.confirmed(withdrawal.request)],
-      later: [withdrawal.waits],
+      later: [
+        withdrawal.waits,
+        ...(Array.isReadonlyArrayEmpty(names)
+          ? []
+          : [withdrawal.unreserved(format.list(Array.map(names, format.host)))]),
+      ],
       waited: [],
       unasked: [],
     }[begins];

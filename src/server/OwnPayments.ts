@@ -1,49 +1,70 @@
 /** Money that a customer paid or got back, with all that its page tells them of it. */
-import { Array, Effect, HashMap, Option, Order, pipe, Predicate, Record, Struct } from "effect";
+import { Array, Effect, HashMap, Option, Order, pipe, Record, Struct } from "effect";
 
 import type { CustomerSession } from "#domain/Access";
 import * as Amount from "#domain/Amount";
+import { givenTime } from "#domain/ContractWithdrawals";
+import type { Period } from "#domain/Cycle";
 import type { TransactionId } from "#domain/Ids";
 import type { OwnPaymentView, PaidFor } from "#domain/OwnPayments";
 import { kindOf } from "#domain/Payments";
 import { keyOf } from "#domain/Purchases";
 
 import { Database } from "./database/Database.ts";
+import type * as tables from "./database/schema/index.ts";
 import { movementFrom } from "./Ledger.ts";
-import { Account, accountMoney, asked } from "./Operation.ts";
+import { Account, accountMoney, asked, Office } from "./Operation.ts";
 import * as Outlook from "./Outlook.ts";
 import { ofPurchase, purchaseOf, purchasesIn } from "./Purchases.ts";
 import { ofInvoice } from "./Reference.ts";
+import * as WithdrawalRights from "./WithdrawalRights.ts";
 
 /** The lines of an invoice with what each was for, and until when. */
-const ofLines = { ...ofPurchase, columns: { ...ofPurchase.columns, periodEnd: true } } as const;
+const ofLines = { ...ofPurchase, columns: { ...ofPurchase.columns, periodEnd: true, periodStart: true } } as const;
 
-type Line = Parameters<ReturnType<typeof purchaseOf>>[0] & { readonly periodEnd: PaidFor["until"] };
+type Line = Parameters<ReturnType<typeof purchaseOf>>[0] &
+  Pick<typeof tables.invoiceItems.$inferSelect, "periodEnd" | "periodStart">;
 
-type State = readonly [id: string, state: PaidFor["state"]];
+/** How something stands that was paid for, and the time that a period on an invoice has given it. */
+interface Standing {
+  readonly state: PaidFor["state"];
+  readonly given: (period: Period) => Period;
+}
 
-/** How the services and domains of the account stand that some lines are about, by their IDs. */
+/** The services and domains of the account that some lines are about, by their IDs. */
 const statesOf = Effect.fnUntraced(function* (whats: ReadonlyArray<PaidFor["what"]>) {
   const { read } = yield* Database;
   const { customer } = yield* Account;
-  const columns = { id: true, status: true } as const;
+  const { settings } = yield* Office;
+  const ofState = {
+    columns: { id: true, registeredOn: true, status: true },
+    with: { order: WithdrawalRights.ofWait },
+  } as const;
   const services = yield* read.query.services.findMany({
-    columns,
+    ...ofState,
     where: {
       customerId: customer.id,
       id: { in: Array.flatMap(whats, (what) => (what._tag === "Service" ? [what.id] : [])) },
     },
   });
   const domains = yield* read.query.domains.findMany({
-    columns,
+    ...ofState,
     where: {
       customerId: customer.id,
       id: { in: Array.flatMap(whats, (what) => (what._tag === "Domain" ? [what.id] : [])) },
     },
   });
-  return HashMap.fromIterable([
-    ...Array.map(services, ({ id, status }): State => [id, { _tag: "Service", status }]),
-    ...Array.map(domains, ({ id, status }): State => [id, { _tag: "Domain", status }]),
+  const given = ({ order, registeredOn }: Pick<(typeof services)[number], "order" | "registeredOn">) =>
+    givenTime(registeredOn, order?.withdrawal ?? null);
+  return HashMap.fromIterable<string, Standing>([
+    ...Array.map(services, (one) => {
+      const waitsUntil = WithdrawalRights.waitsUntil(one, settings);
+      return [one.id, { state: { _tag: "Service", status: one.status, waitsUntil }, given: given(one) }] as const;
+    }),
+    ...Array.map(domains, (one) => {
+      const waitsUntil = WithdrawalRights.waitsUntil(one, settings);
+      return [one.id, { state: { _tag: "Domain", status: one.status, waitsUntil }, given: given(one) }] as const;
+    }),
   ]);
 });
 
@@ -51,20 +72,23 @@ const statesOf = Effect.fnUntraced(function* (whats: ReadonlyArray<PaidFor["what
 const paidFor = Effect.fnUntraced(function* (session: CustomerSession, lines: ReadonlyArray<Line>) {
   const { customer } = yield* Account;
   const { entries } = yield* Outlook.view(session, {});
-  const all = Array.map(lines, ({ periodEnd, ...line }) => ({ what: purchaseOf(customer.id)(line), until: periodEnd }));
+  const all = Array.map(lines, ({ periodEnd: end, periodStart: start, ...line }) => ({
+    what: purchaseOf(customer.id)(line),
+    period: start === null || end === null ? null : { start, end },
+  }));
   const states = yield* statesOf(Array.map(all, Struct.get("what")));
   return pipe(
     Record.toEntries(Array.groupBy(all, ({ what }) => keyOf(what))),
     Array.flatMap(([id, same]): ReadonlyArray<PaidFor> => {
-      const state = Option.getOrUndefined(HashMap.get(states, id));
-      const until = Array.filter(Array.map(same, Struct.get("until")), Predicate.isNotNull);
+      const standing = Option.getOrUndefined(HashMap.get(states, id));
       const next = Array.findFirst(entries, ({ what }) => what.id === id);
       // What was no service and no domain is over once it is done.
-      if (state === undefined) return [];
+      if (standing === undefined) return [];
+      const until = Array.flatMap(same, ({ period }) => (period === null ? [] : [standing.given(period).end]));
       return [
         {
           what: same[0].what,
-          state,
+          state: standing.state,
           until: Array.isReadonlyArrayNonEmpty(until) ? Array.max(until, Order.String) : null,
           next: Option.getOrNull(Option.map(next, Struct.pick(["day", "price"]))),
         },

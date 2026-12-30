@@ -159,6 +159,8 @@ export const common = {
   moreEffects: (count: string) => `${count} more`,
   /** What was to be paid some days ago. */
   late: (days: Count): string => plural(days, { one: `${days.text} day overdue`, other: `${days.text} days overdue` }),
+  /** A day on which something begins that waits for nothing else. */
+  waitsUntil: (day: string): string => `Waiting until ${day}`,
   /** What is done, or what something is, before the name of what it is about. It is heard where the name is not seen beside it. */
   about: (what: string, name: string) => `${what}: ${name}`,
   /** Beside a list, before the name of what is open now. It is only heard. */

@@ -38,6 +38,7 @@ export const withdrawal: Messages["document"]["withdrawal"] = {
   confirmed: (request) => `Vous avez déclaré avec cette commande : « ${request} »`,
   waits:
     "L’exécution commence après le délai de rétractation, car vous n’avez pas demandé un début plus tôt. Vous pouvez le demander sur la page de la commande.",
+  unreserved: (names) => `Ni enregistré ni réservé d’ici là : ${names}`,
   subject: "Rétractation de",
   refund: "Remboursement",
   provider: "Sur le moyen de paiement d’origine",

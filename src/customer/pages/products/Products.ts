@@ -13,7 +13,7 @@ import { Pager } from "#components/Pager";
 import { Head } from "#components/Record";
 import { Several } from "#components/Several";
 import { Day, Empty } from "#components/Show";
-import { DomainBadge, ServiceBadge } from "#components/Status";
+import { OwnDomainBadge, OwnServiceBadge } from "#components/Status";
 import { Views } from "#components/Views";
 import { Words } from "#components/Words";
 import { mayAccess } from "#domain/Access";
@@ -216,8 +216,8 @@ export const Products = Html.component({
                             name: texts.services.list.status,
                             cell: (within, product) =>
                               product._tag === "Domain"
-                                ? DomainBadge(within, words, product.status)
-                                : ServiceBadge(within, words, product.status),
+                                ? OwnDomainBadge(within, words, product)
+                                : OwnServiceBadge(within, words, product),
                           },
                           {
                             name: priceName(texts, visit),

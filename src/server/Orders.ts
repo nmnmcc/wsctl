@@ -19,13 +19,14 @@ import type { CustomerSession } from "#domain/Access";
 import * as Amount from "#domain/Amount";
 import * as CalendarDate from "#domain/CalendarDate";
 import type { CartDomain, CartProduct } from "#domain/Cart";
-import { isOver, untilOf } from "#domain/ContractWithdrawals";
+import { givenTime, isOver, untilOf } from "#domain/ContractWithdrawals";
 import { after as daysAfter, isRecurring } from "#domain/Cycle";
 import * as Discount from "#domain/Discount";
 import { Refused } from "#domain/Errors";
 import type { Hold } from "#domain/Hold";
 import { type CustomerId, DomainId, type OrderId, type RenewalForOtherId, ServiceId, type UserId } from "#domain/Ids";
 import type { GatewayName } from "#domain/Modules";
+import type { OrderCourse } from "#domain/OrderCourse";
 import {
   type Attribution,
   type Awaited,
@@ -773,19 +774,27 @@ export const contentsIn = (ids: ReadonlyArray<OrderId>) =>
 /** The statuses of a domain that is still to come. */
 const coming = ["pending", ...ComingDomainStatus.literals] as const;
 
-/** Whether something in an order that was accepted is still to come. */
-const isUnderWay = ({
-  domains,
-  services,
-  status,
-}: {
-  readonly status: OrderStatus;
-  readonly services: ReadonlyArray<{ readonly status: ServiceStatus }>;
-  readonly domains: ReadonlyArray<{ readonly status: DomainStatus }>;
-}): boolean =>
-  status === "active" &&
-  (Array.some(services, isPending) ||
-    Array.some(domains, (domain) => Array.contains<DomainStatus>(coming, domain.status)));
+/** How an order stands for whoever placed it, and the day on which it begins if it waits for one. */
+export const courseOf = (
+  {
+    domains,
+    services,
+    ...order
+  }: Pick<typeof tables.orders.$inferSelect, keyof typeof WithdrawalRights.ofWait.columns> & {
+    readonly services: ReadonlyArray<{ readonly status: ServiceStatus }>;
+    readonly domains: ReadonlyArray<{ readonly status: DomainStatus }>;
+  },
+  settings: Settings,
+): OrderCourse => {
+  const isWaiting = Array.some([...services, ...domains], isPending);
+  return {
+    status: toldStatus(order),
+    isUnderWay:
+      order.status === "active" &&
+      (isWaiting || Array.some(domains, (domain) => Array.contains<DomainStatus>(coming, domain.status))),
+    waitsUntil: isWaiting ? WithdrawalRights.waitsUntil({ status: "pending", order }, settings) : null,
+  };
+};
 
 /** The same for whoever looks for orders: what still waits for something, what was done, and what came to nothing. */
 const isInPart = ({ id, status }: Pick<typeof tables.orders, "id" | "status">, part: OrderPart) => {
@@ -807,6 +816,7 @@ const select = Effect.fnUntraced(function* (
 ) {
   const { read } = yield* Database;
   const { currency, customer } = yield* Account;
+  const { settings } = yield* Office;
   const isNamed = { RAW: ({ name }: typeof tables.products) => given(matching(search, inAnyLanguage(name))) };
   /** Whether something was called so when it was ordered. */
   const isCalled = (ordered: SQLWrapper) => given(matching(search, inAnyLanguage(sql`${ordered} -> 'product'`)));
@@ -834,16 +844,15 @@ const select = Effect.fnUntraced(function* (
         about === undefined ? undefined : [{ OR: having({ id: ServiceId.make(about) }, { id: DomainId.make(about) }) }],
       ),
     },
-    columns: { id: true, number: true, status: true, total: true, placedOn: true },
+    columns: { id: true, number: true, total: true, placedOn: true, ...WithdrawalRights.ofWait.columns },
     with: ofContents,
     orderBy: { id: "desc" },
     ...(limit === undefined ? {} : { limit }),
   });
   const money = Struct.pick(currency, ["code", "decimals"]);
   return Array.map(found, ({ domains, invoice, services, total: amount, upgrade, ...order }): OrderEntry => ({
-    ...order,
-    status: toldStatus(order),
-    isUnderWay: isUnderWay({ status: order.status, services, domains }),
+    ...Struct.pick(order, ["id", "number", "placedOn"]),
+    ...courseOf({ ...order, services, domains }, settings),
     invoice: invoice === null ? null : invoiceMention(invoiceName(invoice)),
     total: { amount, currency: money },
     ...contentsOf(customer.id, { domains, invoice, services, upgrade }),
@@ -1104,7 +1113,7 @@ export const isUntouched = ({
 
 /** An order with what came of it, and what its invoice says of each thing in it. */
 const told = (order: Details) => {
-  const { customer, domains, id, invoice, notes, number, placedOn, services, total, upgrade } = order;
+  const { customer, domains, id, invoice, notes, number, placedOn, services, total, upgrade, withdrawal } = order;
   const items = invoice?.items ?? [];
   const billOf = bills(order);
   const isOwn = isOf(customer.id);
@@ -1112,6 +1121,21 @@ const told = (order: Details) => {
     ...one,
     billed: billOf(one.id),
   });
+  // What waits has its time from the day on which it begins, which nobody knows before the order is accepted.
+  const isUnsettled = withdrawal?.begins === "later" && order.acceptedAt === null;
+  /** What is new with the order, with the time that it really gets for what its invoice asks. */
+  const begun = <A extends { readonly id: DomainId | ServiceId }>(one: A) => {
+    const bill = billOf(one.id);
+    return {
+      ...one,
+      billed:
+        bill === null || bill.period === null
+          ? bill
+          : isUnsettled
+            ? { ...bill, period: null }
+            : { ...bill, period: givenTime(placedOn, withdrawal)(bill.period) },
+    };
+  };
   return {
     id,
     number,
@@ -1141,14 +1165,14 @@ const told = (order: Details) => {
         : Result.succeed(billed({ ...nameOf(service, about), period: { start, end } })),
     ),
     services: Array.map(services, (service) =>
-      billed({
+      begun({
         ...nameOf(service, service.ordered),
         ...Struct.pick(service, ["parentId", "status"]),
         ...Struct.pick(service.ordered, ["quantity", "cycle"]),
       }),
     ),
     domains: Array.map(domains, (domain) =>
-      billed({
+      begun({
         ...Struct.pick(domain, ["id", "name", "kind", "status"]),
         years: domain.orderedYears,
         lacksCode: Domains.lacksCode(domain),
@@ -1222,11 +1246,12 @@ export const view = Effect.fn("Orders.view")(function* (id: OrderId) {
   const order = yield* details(id, customer.id);
   const { admin, createdAt, invoice, promotion, user } = order;
   const isCancellable = isUntouched(order);
+  const course = courseOf(order, settings);
   return {
     ...told(order),
     invoice: invoice === null ? null : invoiceMention(invoiceName(invoice)),
-    status: toldStatus(order),
-    isUnderWay: isUnderWay(order),
+    ...course,
+    waitsFor: order.withdrawal?.begins === "later" && course.status !== "cancelled" ? order.withdrawal.days : null,
     placedAt: createdAt,
     placedBy:
       admin === null && user === null ? null : { kind: user === null ? "admin" : "customer", name: user?.name ?? null },

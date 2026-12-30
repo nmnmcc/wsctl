@@ -156,6 +156,7 @@ export const common: Common = {
       many: `En retard de ${days.text} jours`,
       other: `En retard de ${days.text} jours`,
     }),
+  waitsUntil: (day) => `En attente jusqu’au ${day}`,
   about: (what, name) => `${what} : ${name}`,
   opened: "À l’écran",
   places: {

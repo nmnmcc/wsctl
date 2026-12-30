@@ -353,6 +353,8 @@ export interface DocumentWords {
     readonly confirmed: (request: string) => string;
     /** For whoever has not ticked it. */
     readonly waits: string;
+    /** Behind that, with the names of the new domains that somebody else can still take. */
+    readonly unreserved: (names: string) => string;
     /** From what they withdraw, and what goes back. */
     readonly subject: string;
     readonly refund: string;

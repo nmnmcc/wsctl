@@ -111,6 +111,7 @@ import * as Logs from "../Logs.ts";
 import * as Metering from "../Metering.ts";
 import * as Modules from "../Modules.ts";
 import { asked, Office, ofAccount } from "../Operation.ts";
+import * as Orders from "../Orders.ts";
 import * as OwnAffiliate from "../OwnAffiliate.ts";
 import * as OwnInvoices from "../OwnInvoices.ts";
 import * as OwnNameservers from "../OwnNameservers.ts";
@@ -540,7 +541,7 @@ const findOrder = Effect.fnUntraced(function* (id: OrderId) {
       with: {
         invoice: { with: { items } },
         services: { columns: { setup: true, status: true }, with: { product: { columns: { setup: true } } } },
-        domains: { columns: { status: true } },
+        domains: { columns: { kind: true, name: true, status: true } },
         ...withMoney,
       },
     }),
@@ -567,14 +568,24 @@ const findOrder = Effect.fnUntraced(function* (id: OrderId) {
     ...(Predicate.isNull(invoice) ? { items: "", lines: [] } : costOfInvoice(invoice, customer.money, wording)),
     total: wording.format.money(money(order.total, customer.money)),
   });
-  // Something is registered or set up only once it is paid.
+  const { settings } = yield* Office;
+  const { waitsUntil: startsOn } = Orders.courseOf(order, settings);
+  // Something is registered or set up only once it is paid, and then not before nobody can withdraw from it any more.
   const isAwaited =
-    Array.some(order.domains, ({ status }) => status === "pending") ||
-    Array.some(
-      order.services,
-      ({ product, setup, status }) => status === "pending" && (setup ?? product?.setup) === "payment",
-    );
-  return { customer, invoice, isAwaited, right: order.withdrawal, factsOf, thingsOf };
+    order.withdrawal?.begins !== "later" &&
+    (Array.some(order.domains, ({ status }) => status === "pending") ||
+      Array.some(
+        order.services,
+        ({ product, setup, status }) => status === "pending" && (setup ?? product?.setup) === "payment",
+      ));
+  return {
+    ...Struct.pick(order, ["customer", "domains", "invoice"]),
+    isAwaited,
+    right: order.withdrawal,
+    startsOn,
+    factsOf,
+    thingsOf,
+  };
 });
 
 /** A withdrawal from a contract: what was said and when, and what goes back by which day. */
@@ -1439,10 +1450,11 @@ const abouts = {
     return { facts: ({ format }) => ({ file: title, dueOn: signBy === null ? "" : format.day(signBy), link }) };
   }),
   OrderConfirmation: Effect.fnUntraced(function* ({ orderId }) {
-    const { customer, factsOf, invoice, isAwaited, right } = yield* findOrder(orderId);
+    const { customer, domains, factsOf, invoice, isAwaited, right, startsOn } = yield* findOrder(orderId);
     const { settings } = yield* Office;
     const { href: link } = yield* Site.orderPage(orderId);
-    const withdrawal = right === null ? {} : yield* drawnIn(yield* WithdrawalRights.confirmation(customer, right));
+    const withdrawal =
+      right === null ? {} : yield* drawnIn(yield* WithdrawalRights.confirmation(customer, right, domains));
     const unpaid = invoice?.status === "unpaid" ? invoice : null;
     const transfer = unpaid === null ? null : yield* transferOf(unpaid.id, customer.id);
     return {
@@ -1452,6 +1464,7 @@ const abouts = {
         balance: unpaid === null ? "" : wording.format.money(money(balanceOf(unpaid), customer.money)),
         dueOn: unpaid === null ? "" : wording.format.day(unpaid.dueOn),
         event: unpaid !== null && isAwaited ? wording.messages.mail.onceArrived : "",
+        startsOn: startsOn === null ? "" : wording.format.day(startsOn),
         link,
         withdrawal: wording.find(withdrawal)?.text ?? "",
       }),
@@ -1516,7 +1529,21 @@ const abouts = {
   InvoicePaid: Effect.fnUntraced(function* (message) {
     const { facts, invoice } = yield* aboutInvoice("paid")(message);
     const payment = yield* paymentOf(invoice);
-    return { facts: (wording) => ({ ...facts(wording), ...payment(wording) }) };
+    const { read } = yield* Database;
+    const { settings } = yield* Office;
+    const order = yield* read.query.orders.findFirst({
+      where: { invoiceId: invoice.id },
+      columns: WithdrawalRights.ofWait.columns,
+      with: { services: { columns: { status: true } }, domains: { columns: { status: true } } },
+    });
+    const startsOn = order === undefined ? null : Orders.courseOf(order, settings).waitsUntil;
+    return {
+      facts: (wording) => ({
+        ...facts(wording),
+        ...payment(wording),
+        startsOn: startsOn === null ? "" : wording.format.day(startsOn),
+      }),
+    };
   }),
   PaymentPending: Effect.fnUntraced(function* (message) {
     const { facts, invoices } = yield* aboutPayable(message);

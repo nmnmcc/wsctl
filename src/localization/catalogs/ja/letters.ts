@@ -207,6 +207,7 @@ export const letters: LetterWords = {
     awaitedUntil: "入金予定日",
     balance: "お支払い残額",
     begin: "開始",
+    beginsOn: "開始予定日",
     changedBy: "変更額",
     chargeOn: "自動決済日",
     chargedOn: "自動決済日",

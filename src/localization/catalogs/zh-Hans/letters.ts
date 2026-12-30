@@ -206,6 +206,7 @@ export const letters: LetterWords = {
     awaitedUntil: "预计到账期限",
     balance: "待付金额",
     begin: "开始",
+    beginsOn: "开始于",
     changedBy: "变动",
     chargeOn: "自动扣款日期",
     chargedOn: "自动扣款日期",

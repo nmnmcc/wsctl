@@ -9,7 +9,7 @@ import { SettingLines } from "#components/Lines";
 import { Page } from "#components/Page";
 import { Figures, Head, Part } from "#components/Record";
 import { Day, Moment } from "#components/Show";
-import { DomainBadge, InvoiceBadge } from "#components/Status";
+import { InvoiceBadge, OwnDomainBadge } from "#components/Status";
 import { Timeline } from "#components/Timeline";
 import { Words } from "#components/Words";
 import type { CalendarDate } from "#domain/CalendarDate";
@@ -25,6 +25,7 @@ import { CancelButton, GetOrder } from "../orders/GetOrder.ts";
 import { Progress, stageOf } from "../orders/Progress.ts";
 import { priceName } from "../products/Cells.ts";
 import { RenewalSwitch } from "../renewals/AutoRenewal.ts";
+import { Running } from "../withdrawals/Running.ts";
 import { hrefOf } from "./Address.ts";
 import { LockSwitch } from "./Deeds.ts";
 import { partsOf, rightsOf } from "./Rights.ts";
@@ -74,7 +75,7 @@ export const Incoming = Html.component({
           h.article.class("stack stack-l").children(
             Head(h, {
               title: page.title(h.h1),
-              state: isUnpaid ? InvoiceBadge(h, words, invoice) : DomainBadge(h, words, status),
+              state: isUnpaid ? InvoiceBadge(h, words, invoice) : OwnDomainBadge(h, words, domain),
               actions: [
                 isUnpaid &&
                   may("billing") &&
@@ -128,12 +129,14 @@ export const Incoming = Html.component({
               isAsked(domain.transfer) &&
               may("domains.change") &&
               TransferCode(h, words, texts, { id, isUrgent: !isUnpaid, transfer: domain.transfer }),
+            Running(h, { props: { about: id } }),
             underWay === null
               ? Progress(h, words, texts, {
                   order,
                   operator: visit.site.companyName,
                   last: messages.vocabulary.domainKind[kind],
                   what: own.task[kind](host),
+                  waitsUntil: domain.waitsUntil,
                   missing: domain.transfer?.lacksCode === true ? texts.store.domain.authCode : null,
                 })
               : Timeline(

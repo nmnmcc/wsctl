@@ -285,6 +285,7 @@ const ofMessages = {
     "dueOn",
     "transfer",
     "event",
+    "startsOn",
     "link",
     "withdrawal",
   ],
@@ -294,7 +295,7 @@ const ofMessages = {
   InvoiceReminder: ["invoice", "balance", "dueOn", "chargeOn", "payMethod", "transfer", "link"],
   InvoiceOverdue: ["invoice", "balance", "dueOn", "daysLate", "notice", "holdings", "suspendOn", "transfer", "link"],
   SuspensionMoved: ["invoice", "balance", "dueOn", "holdings", "day", "suspendOn", "transfer", "link"],
-  InvoicePaid: ["invoice", "items", "lines", "total", "paidOn", "payMethod", "link"],
+  InvoicePaid: ["invoice", "items", "lines", "total", "paidOn", "payMethod", "startsOn", "link"],
   PaymentPending: ["invoice", "balance", "awaitedUntil", "link"],
   PaymentFailed: [
     "invoice",

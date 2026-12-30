@@ -149,6 +149,7 @@ export const common: Common = {
   effects: "影響",
   moreEffects: (count) => `還有 ${count} 項`,
   late: (days: Count): string => `逾期 ${days.text} 天`,
+  waitsUntil: (day) => `等待至 ${day}`,
   about: (what, name) => `${what}：${name}`,
   opened: "已開啟",
   places: {

@@ -152,6 +152,7 @@ export const common: Common = {
   moreEffects: (count) => `${count} weitere`,
   late: (days: Count): string =>
     plural(days, { one: `${days.text} Tag überfällig`, other: `${days.text} Tage überfällig` }),
+  waitsUntil: (day) => `Wartet bis ${day}`,
   about: (what, name) => `${what}: ${name}`,
   opened: "Geöffnet",
   places: {

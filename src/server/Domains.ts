@@ -293,12 +293,29 @@ export const beginPaid = Effect.fn("Domains.beginPaid")(function* (id: DomainId)
   }
 });
 
+/** Whether nobody has paid yet for the first years of a domain, which its invoice counts from the day of the order. */
+const isUnpaidYet = ({ nextDue, registeredOn }: Pick<Domain, "nextDue" | "registeredOn">): boolean =>
+  nextDue === registeredOn;
+
+/**
+ * Has the years of a domain begin so many days later, or earlier again, as its order waits. As long as nobody has paid for
+ * them, the day up to which it is paid for stays what its invoice begins with.
+ */
+export const delay = Effect.fn("Domains.delay")(function* (id: DomainId, days: number) {
+  const domain = yield* domainFrom(id);
+  yield* update(id, {
+    nextInvoice: CalendarDate.addDays(domain.nextInvoice, days),
+    ...(isUnpaidYet(domain) ? {} : { nextDue: CalendarDate.addDays(domain.nextDue, days) }),
+  });
+});
+
 /** Gives a domain the time that is paid for, and has its registrar do the same. */
 export const paid = Effect.fn("Domains.paid")(function* (id: DomainId) {
   const { read } = yield* Database;
   const domain = yield* domainFrom(id);
   const lines = yield* read.query.invoiceItems.findMany({ where: { domainId: id, ...Invoices.settled } });
-  const days = Invoices.advance(domain, lines);
+  const waited = isUnpaidYet(domain) ? yield* WithdrawalRights.waitedOf(domain.orderId) : 0;
+  const days = Invoices.advanceLate(domain, lines, waited);
   yield* update(id, days);
   yield* beginPaid(id);
   if (awaitsRenewal({ ...domain, ...days })) yield* registrar(id, "renew");
@@ -530,7 +547,7 @@ const select = Effect.fnUntraced(function* ({ before, customerId, endsBefore, id
       registrar: true,
       gateway: true,
     },
-    with: { customer: ofPayer },
+    with: { customer: ofPayer, order: WithdrawalRights.ofWait },
     orderBy: { id: "desc" },
     limit: size + 1,
   });
@@ -547,9 +564,10 @@ const entriesOf = Effect.fnUntraced(function* (
   allowed: ReadonlyArray<DomainAction>,
   reader: "customer" | "staff",
 ) {
+  const { settings } = yield* Office;
   const taxation = yield* Taxes.now;
   const what = yield* taxed;
-  return yield* Effect.forEach(found, ({ recurringAmount, customer: payer, kind, ...domain }) =>
+  return yield* Effect.forEach(found, ({ recurringAmount, customer: payer, kind, order, ...domain }) =>
     Effect.map(offeredAt(domain.registrar), (isOffered): StaffDomainEntry => {
       const { customer, due, whole } = payerFrom(payer, taxation);
       const recurring = (reader === "customer" ? whole : due)(recurringAmount, what);
@@ -557,7 +575,8 @@ const entriesOf = Effect.fnUntraced(function* (
         TogetherAction.literals,
         (action) => Array.contains(allowed, action) && isOffered(action) && isInState(action, { ...domain, kind }),
       );
-      return { ...domain, recurring, customer, together };
+      const waitsUntil = WithdrawalRights.waitsUntil({ ...domain, order }, settings);
+      return { ...domain, waitsUntil, recurring, customer, together };
     }),
   );
 });
@@ -600,7 +619,7 @@ const details = Effect.fnUntraced(function* (
         ...withExtras,
         ...withPlanned,
         customer: ofPayer,
-        order: ofOrder,
+        order: { columns: { ...ofOrder.columns, ...WithdrawalRights.ofWait.columns } },
         notices: {
           columns: { domainId: false, mailId: false },
           with: {
@@ -615,6 +634,7 @@ const details = Effect.fnUntraced(function* (
   // Customers read what they pay in the end, and staff what was agreed.
   const due = customerId === undefined ? agreedNow : whole;
   const what = yield* taxed;
+  const { settings } = yield* Office;
   const isOffered = yield* offeredAt(domain.registrar);
   const own: DomainView = {
     ...Struct.pick(domain, [
@@ -626,11 +646,12 @@ const details = Effect.fnUntraced(function* (
       "autoRenew",
       "years",
       "kind",
-      "order",
       "registeredOn",
       "registrant",
       "priceGuaranteedUntil",
     ]),
+    order: domain.order === null ? null : Struct.pick(domain.order, ["id", "number"]),
+    waitsUntil: WithdrawalRights.waitsUntil(domain, settings),
     nameservers: (isExpected(domain) ? domain.arrival.nameservers : null) ?? domain.nameservers,
     hostNameservers: yield* OwnNameservers.ofDomain({ ...domain, customerId: customer.id }),
     registryFields: filledWith(yield* RegistryFields.askedAt(domain), domain.registryValues),

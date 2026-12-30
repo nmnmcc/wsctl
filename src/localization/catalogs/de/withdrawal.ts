@@ -35,6 +35,7 @@ export const withdrawal: Messages["document"]["withdrawal"] = {
   confirmed: (request) => `Mit dieser Bestellung haben Sie erklärt: „${request}“`,
   waits:
     "Die Leistung beginnt nach Ablauf der Widerrufsfrist, da Sie keinen früheren Beginn verlangt haben. Verlangen können Sie ihn auf der Seite der Bestellung.",
+  unreserved: (names) => `Bis dahin weder registriert noch reserviert: ${names}`,
   subject: "Widerruf von",
   refund: "Erstattung",
   provider: "Auf das ursprüngliche Zahlungsmittel",
