@@ -64,6 +64,15 @@ export const logs: StaffTexts["logs"] = {
   mails: {
     withheld: "当时已关闭发送；之后不会补发",
     to: "收件人",
+    language: "语言",
+    template: "模板",
+    content: "内容",
+    files: "附件",
+    about: "相关",
+    course: "记录",
+    written: "已撰写",
+    through: (account: string) => `经由 ${account}`,
+    download: "下载",
     states: {
       sent: "已发送",
       returned: "已退回",

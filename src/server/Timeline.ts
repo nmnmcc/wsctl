@@ -163,19 +163,38 @@ export const of = Effect.fn("Timeline.of")(function* (
 export const counts = Effect.fn("Timeline.counts")(function* (id: CustomerId) {
   const { read } = yield* Database;
   const { permissions } = yield* self;
-  const { activities, customerFiles, customerNotes, emailLogs } = tables;
+  const { activities, customerFiles, customerNotes, emailLogs, failures } = tables;
   yield* asked(read.query.customers.findFirst({ where: { id }, columns: { id: true } }));
   const told = grants(permissions, "logs") ? undefined : yield* Sight.ofDeeds;
   const isTheirs = yield* Sight.ofMails;
   const isMeant = yield* Logs.inLog({ about: id });
   const inPart = (part: HistoryPart) =>
     sql`count(*) filter (where ${Logs.isAmong(doingsOf(part))(activities.activity)})`.mapWith(Number);
-  const [done] = yield* read
-    .select({ tickets: inPart("tickets"), billing: inPart("billing"), access: inPart("access") })
+  // Whoever does not read the logs has only what was done. Work that still waits for somebody stands there as itself.
+  const isOpen = told === undefined ? yield* Failures.isMeant({ about: id }) : () => sql`false`;
+  const waiting = read
+    .select({ id: sql`${failures.id}::text` })
+    .from(failures)
+    .where(isOpen(failures));
+  const isSaid = sql`${activities.activity} ->> '_tag' = 'JobFailed' and ${activities.activity} ->> 'failureId' in (${waiting})`;
+  const [found] = yield* read
+    .select({
+      done: sql`count(*) filter (where not (${isSaid}))`.mapWith(Number),
+      tickets: inPart("tickets"),
+      billing: inPart("billing"),
+      access: inPart("access"),
+    })
     .from(activities)
     .where(and(isMeant(activities, sql`''`), told?.(activities.activity)));
+  const { done, ...parts } = found ?? { done: 0, tickets: 0, billing: 0, access: 0 };
+  const others =
+    told === undefined
+      ? (yield* read.$count(emailLogs, and(isMeant(emailLogs, sql`''`), isTheirs(emailLogs)))) +
+        (yield* read.$count(failures, isOpen(failures)))
+      : 0;
   return {
-    ...(done ?? { tickets: 0, billing: 0, access: 0 }),
+    all: done + others,
+    ...parts,
     mails: yield* read.$count(emailLogs, and(eq(emailLogs.customerId, id), isTheirs(emailLogs))),
     notes: yield* read.$count(customerNotes, eq(customerNotes.customerId, id)),
     files: yield* read.$count(customerFiles, eq(customerFiles.customerId, id)),

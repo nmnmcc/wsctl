@@ -410,8 +410,9 @@ export const seenOf = (kind: HitKind) => {
 
 /** Shows some records of a kind by their IDs, as far as the one who asks may see them. */
 export const shown = Effect.fn("Search.shown")(function* (kind: HitKind, ids: Ids) {
+  if (Array.isReadonlyArrayEmpty(ids)) return HashMap.empty<string, Hit>();
   const { permissions } = yield* self;
-  if (Array.isReadonlyArrayEmpty(ids) || !grants(permissions, needsOfHit[kind])) return HashMap.empty<string, Hit>();
+  if (!grants(permissions, needsOfHit[kind])) return HashMap.empty<string, Hit>();
   const { read } = yield* Database;
   const { load, table } = places[kind];
   const isSeen = yield* seenOf(kind);

@@ -1238,7 +1238,7 @@ export const setup: StaffTexts["setup"] = {
     previewWaits: "Kein Betreff oder Text",
     previewHint: "Beispieldaten",
     previewWith: "Vorschau mit",
-    looks: { html: "HTML", text: "Nur Text", inbox: "Posteingang" },
+    looks: { html: "HTML", text: "Nur Text", source: "Quelltext", inbox: "Posteingang" },
     test: "Test-E-Mail senden",
     tested: "Test-E-Mail gesendet",
     reset: "Standardtext wiederherstellen",

@@ -5,8 +5,8 @@ import type { Html } from "effect/ui/html";
 import type { IconName } from "#components/Icon";
 import { CustomerBadge, DisputeBadge, DomainBadge, InvoiceBadge, ProjectBadge, TicketBadge } from "#components/Status";
 import type { Wording } from "#components/Words";
-import { codeOf } from "#domain/Logs";
 import { Related } from "#domain/Matter";
+import { codeOf } from "#domain/Mistakes";
 import { Hit, type HitKind, holderOf } from "#domain/Search";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 

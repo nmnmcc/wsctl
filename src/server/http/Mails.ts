@@ -20,6 +20,7 @@ import * as Templates from "../Templates.ts";
 import { permitted } from "./Access.ts";
 import { changeOwn, readOwn } from "./Account.ts";
 import { forReader } from "./Content.ts";
+import { send as sendFile } from "./Documents.ts";
 import { explained } from "./Elsewhere.ts";
 import { keeping } from "./Files.ts";
 
@@ -77,6 +78,8 @@ export const MailLogLive = HttpApiBuilder.group(Api, "mailLog", (handlers) =>
   handlers.handleAll({
     ofCustomer: ({ params, query }) => inquiry(Mails.log(query, params.customerId)),
     getOfCustomer: ({ params }) => inquiry(Mails.mail(params.id, params.customerId)),
+    file: ({ params }) => Effect.flatMap(inquiry(Mails.file(params.id)), sendFile),
+    fileOf: ({ params }) => Effect.flatMap(inquiry(Mails.fileIn(params.id, params.name)), sendFile),
   }),
 );
 

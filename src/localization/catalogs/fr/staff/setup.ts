@@ -1320,7 +1320,7 @@ export const setup: StaffTexts["setup"] = {
     previewWaits: "Objet ou texte manquant",
     previewHint: "Données d’exemple",
     previewWith: "Aperçu avec",
-    looks: { html: "HTML", text: "Texte brut", inbox: "Boîte de réception" },
+    looks: { html: "HTML", text: "Texte brut", source: "Source", inbox: "Boîte de réception" },
     test: "Envoyer un e-mail de test",
     tested: "E-mail de test envoyé",
     reset: "Rétablir le texte par défaut",

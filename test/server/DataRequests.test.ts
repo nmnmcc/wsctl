@@ -30,6 +30,7 @@ import * as Withdrawals from "#server/Withdrawals";
 import * as Workbench from "#server/Workbench";
 
 import * as Desk from "../support/desk.ts";
+import * as Post from "../support/mail.ts";
 import { blank } from "../support/projects.ts";
 import * as World from "../support/world.ts";
 
@@ -418,12 +419,16 @@ layer(World.layer, { buildPerTest: true })("A customer who wants to be erased", 
       // Staff are told by mail what was asked. Such a mail names the request, and not whose it is.
       const told = { mailId: MailId.make(access), names: [access], subject: "Ada Lovelace asks for information" };
       const mail = { ...told, isOwn: false, message: "StaffDataRequest" as const, kind: "staff" as const };
-      const sent = { ...mail, recipient: Email.make("grace@example.com"), language: "en" as const };
+      const sent = {
+        ...mail,
+        ...Post.kept(Email.make("grace@example.com"), "Who gets my address?"),
+        language: "en" as const,
+      };
       const adminId = yield* Desk.addAdmin("Grace");
       yield* operation(
         Effect.gen(function* () {
           const writer = yield* Writer;
-          yield* writer.insert(tables.emailLogs).values({ ...sent, body: "Who gets my address?" });
+          yield* writer.insert(tables.emailLogs).values(sent);
           yield* writer.insert(tables.digestEntries).values({ ...told, adminId, createdAt: yield* DateTime.now });
         }),
       );

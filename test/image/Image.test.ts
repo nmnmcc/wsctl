@@ -170,7 +170,8 @@ const tried = Effect.fnUntraced(function* (image: string) {
     ),
   );
   assert.deepStrictEqual([(yield* setUp).status, (yield* setUp).status], [200, 409]);
-  assert.strictEqual(yield* page(url), 200);
+  // Staff can come in. Customers see that the store is closed, until staff open it.
+  assert.deepStrictEqual([yield* page(`${url}/admin/sign-in`), yield* page(url)], [200, 503]);
 
   const { checks } = yield* Effect.flatMap(compose("exec", "wsctl", "wsctl", "doctor", "--json"), ({ out }) =>
     examined(out),

@@ -19,24 +19,19 @@ import { Words } from "#components/Words";
 import { FileInput } from "#domain/CustomerFiles";
 import { CustomerFileId, CustomerId } from "#domain/Ids";
 import type { ServiceEntry } from "#domain/Services";
-import { addressIn } from "#domain/Site";
 import { FileStanding } from "#domain/Vocabulary";
 
-import { addresses, commands, queries } from "../../Client.ts";
+import { commands } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { ServicesOf } from "../support/ServicesOf.ts";
+import { FileName } from "./FileName.ts";
 import { CustomerPage, GetCustomer } from "./Frame.ts";
-import { ListCustomerServices } from "./Records.ts";
+import { ListCustomerFiles, ListCustomerServices } from "./Records.ts";
 
 const pack = packing(FileInput);
 
-class ListFiles extends UiHttpApi.QueryService<ListFiles>()("staff/ListAccountFiles", {
-  ...queries,
-  group: "customerFiles",
-  endpoint: "list",
-}) {}
 class AddFile extends UiHttpApi.CommandService<AddFile>()("staff/AddAccountFile", {
   ...commands,
   group: "customerFiles",
@@ -86,7 +81,7 @@ export const CustomerFiles = Html.component({
   reads: { words: Words, texts: Texts, visit: Visit },
   queries: {
     customer: { query: GetCustomer, args: ({ props }) => ({ params: props.route.params }) },
-    files: { query: ListFiles, args: ({ props }) => ({ params: props.route.params }) },
+    files: { query: ListCustomerFiles, args: ({ props }) => ({ params: props.route.params }) },
   },
 })
   .make({
@@ -187,22 +182,7 @@ export const CustomerFiles = Html.component({
               columns: [
                 {
                   name: own.title,
-                  cell: ({ id, name, scan, size, title }) =>
-                    h.div(
-                      scan._tag === "Passed"
-                        ? h.a
-                            .attrs({
-                              href: addressIn(
-                                visit.site,
-                                addresses.customerFiles.download({ params: { id: customer.id, fileId: id } }),
-                              ),
-                              rel: "external",
-                              download: "",
-                            })
-                            .children(title)
-                        : h.span(title),
-                      h.div.class("faint small").children(`${name} · ${words.format.fileSize(size)}`),
-                    ),
+                  cell: (file) => FileName(h, words, visit.site, customer.id, file),
                 },
                 {
                   name: common.project.service,
@@ -254,7 +234,7 @@ export const CustomerFiles = Html.component({
     Component.provide([
       GetCustomer.layer,
       ListCustomerServices.layer,
-      ListFiles.layer,
+      ListCustomerFiles.layer,
       AddFile.layer,
       EditFile.layer,
       RemoveFile.layer,

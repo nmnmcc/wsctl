@@ -1,11 +1,12 @@
 /** The mails that went out, as lists and one by one. The pages of a customer show theirs in the same way. */
+import { String } from "effect";
 import type { Html } from "effect/ui/html";
 
 import { LinkButton } from "#components/Button";
 import type { IconName } from "#components/Icon";
-import { BareNotice, Facts, Moment, type Mood, Status } from "#components/Show";
+import { BareNotice, type Mood, Status } from "#components/Show";
 import type { Wording } from "#components/Words";
-import { type MailState, mailStateOf, type StaffMailEntry, type StaffMailView } from "#domain/Mail";
+import { type MailState, mailStateOf, type StaffMailEntry, type StaffMailView } from "#domain/MailLog";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
 import { StaffRoute } from "../../routes.ts";
@@ -81,16 +82,9 @@ export const MailTrouble = <M>(h: Html.H<M>, { texts }: Reads, mail: StaffMailVi
 export const MailText = <M>(h: Html.H<M>, { body, language }: Pick<StaffMailView, "body" | "language">) =>
   h.div.class("card written").attr("lang", language).children(body);
 
-/** A mail, below its subject. */
-export const MailContent = <M>(h: Html.H<M>, reads: Reads, mail: StaffMailView) => {
-  const { texts, words } = reads;
-  return h.div.class("stack").children(
-    Facts(h, [
-      [texts.logs.mails.to, mail.recipient],
-      [texts.logs.when, Moment(h, words, mail.createdAt)],
-      [texts.logs.calls.result, MailBadge(h, texts, mail)],
-    ]),
-    MailTrouble(h, reads, mail),
-    MailText(h, mail),
-  );
-};
+/** A mail without its style sheet, which no page lets in. It only says what is different at night. */
+const byDay = String.replace(/<style>.*?<\/style>/s, "");
+
+/** A mail as programs show it that know HTML. Nothing in it can do anything, or ask for anything. */
+export const MailHtml = <M>(h: Html.H<M>, title: string, html: string) =>
+  h.iframe.class("mail-sample").attrs({ srcdoc: byDay(html), sandbox: "", title });

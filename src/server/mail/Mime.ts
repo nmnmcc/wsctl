@@ -1,5 +1,5 @@
 /** A letter as mail servers and mail programs read it, and in the parts for which other services ask. */
-import { Array, Effect, Option, String, Struct } from "effect";
+import { Array, DateTime, Effect, Option, Predicate, Record, String, Struct } from "effect";
 import MailComposer from "nodemailer/lib/mail-composer";
 
 import type { Email } from "#domain/Text";
@@ -12,7 +12,7 @@ import type { Letter } from "./Mailer.ts";
  * The names by which programs know a letter, and those to which it belongs. It answers the first of these, unless that is
  * its own name, which a letter has there so that it is found by it.
  */
-const namesIn = (from: Email, { id, references }: Letter) => {
+const namesIn = (from: string, { id, references }: Letter) => {
   const domain = String.replace(/^.*@/, "")(from);
   const nameOf = (one: string) => `<${one}@${domain}>`;
   return {
@@ -34,13 +34,13 @@ const headersOf = ({ language, unsubscribe }: Letter): Readonly<Record<string, s
   }),
 });
 
-const senderOf = (from: Email, letter: Letter) => ({
+const senderOf = <From extends string>(from: From, letter: Letter) => ({
   name: letter.from.name,
   address: letter.from.address ?? from,
 });
 
 /** What the library that writes letters down wants to be told. Without an address of its own it comes from `from`. */
-export const mailOf = (from: Email, letter: Letter) => {
+export const mailOf = <From extends string>(from: From, letter: Letter) => {
   const { answered, own, thread } = namesIn(from, letter);
   return {
     messageId: own,
@@ -72,15 +72,51 @@ const alone = (letter: Letter): Letter => ({
   copies: [],
 });
 
-/** All of a letter that names nobody but its reader. */
-export const written = (from: Email, letter: Letter) =>
+const writtenDown = (mail: ConstructorParameters<typeof MailComposer>[0]) =>
   Effect.tryPromise({
-    try: () =>
-      new MailComposer({ ...mailOf(from, alone(letter)), disableFileAccess: true, disableUrlAccess: true })
-        .compile()
-        .build(),
+    try: () => new MailComposer({ ...mail, disableFileAccess: true, disableUrlAccess: true }).compile().build(),
     catch: () => new ModuleError({ reason: "Refused", detail: "The letter cannot be written down." }),
   });
+
+/** All of a letter that names nobody but its reader. */
+export const written = (from: Email, letter: Letter) => writtenDown(mailOf(from, alone(letter)));
+
+/** A letter of which the log says from where and when it went. */
+export interface Past {
+  readonly letter: Letter;
+  readonly at: DateTime.Utc;
+}
+
+const pastOf = ({ at, letter }: Past) => ({
+  ...mailOf(letter.from.address ?? "", letter),
+  date: DateTime.toDateUtc(at),
+});
+
+/** The same as a file that mail programs open. */
+export const fileOf = (past: Past) => Effect.orDie(writtenDown(pastOf(past)));
+
+const boxOf = ({ address, name }: { readonly name: string; readonly address: string }) =>
+  name === "" ? address : address === "" ? name : `${name} <${address}>`;
+
+/** The lines above it, as people read them. */
+export const linesOf = (past: Past): ReadonlyArray<string> => {
+  const { cc, date, from, headers, inReplyTo, messageId, references = [], replyTo, subject, to } = pastOf(past);
+  const lines = {
+    From: boxOf(from),
+    To: boxOf(to),
+    Cc: Array.join(cc, ", "),
+    "Reply-To": replyTo,
+    Subject: subject,
+    Date: date.toUTCString(),
+    "Message-ID": messageId,
+    "In-Reply-To": inReplyTo,
+    References: Array.join(references, " "),
+    ...headers,
+  };
+  return Array.flatMap(Record.toEntries(lines), ([name, value]) =>
+    Predicate.isString(value) && value !== "" ? [`${name}: ${value}`] : [],
+  );
+};
 
 /** The same in its parts. */
 export const handedOver = (from: Email, letter: Letter): Relay.Letter => {

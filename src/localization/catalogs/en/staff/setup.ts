@@ -1296,7 +1296,7 @@ export const setup = {
     previewWaits: "No subject or text",
     previewHint: "Sample data",
     previewWith: "Preview with",
-    looks: { html: "HTML", text: "Plain text", inbox: "Inbox" },
+    looks: { html: "HTML", text: "Plain text", source: "Source", inbox: "Inbox" },
     test: "Send test email",
     tested: "Test email sent",
     reset: "Restore default text",

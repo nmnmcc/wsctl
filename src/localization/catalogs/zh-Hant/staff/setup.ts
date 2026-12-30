@@ -1213,7 +1213,7 @@ export const setup: StaffTexts["setup"] = {
     previewWaits: "沒有主旨或內文",
     previewHint: "範例資料",
     previewWith: "預覽對象",
-    looks: { html: "HTML", text: "純文字", inbox: "收件匣" },
+    looks: { html: "HTML", text: "純文字", source: "原始碼", inbox: "收件匣" },
     test: "寄送測試郵件",
     tested: "測試郵件已寄送",
     reset: "恢復預設文字",

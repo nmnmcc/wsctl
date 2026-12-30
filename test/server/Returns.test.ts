@@ -5,7 +5,7 @@ import { TestClock } from "effect/testing";
 
 import { anyCustomer } from "#domain/Conditions";
 import { MailId } from "#domain/Ids";
-import { type MailState, mailStateOf } from "#domain/Mail";
+import { type MailState, mailStateOf } from "#domain/MailLog";
 import { usualSender } from "#domain/Message";
 import { Email } from "#domain/Text";
 import * as Campaigns from "#server/Campaigns";
@@ -102,6 +102,8 @@ layer(Post.layer, { buildPerTest: true })("Mails that come back", (test) => {
       const [mail] = yield* log("returned");
       World.isWith(mail ?? {}, { recipient: email, returned: why, error: null });
       assert.strictEqual(mail?.customer?.id, id);
+      const { returnedAt } = mail === undefined ? { returnedAt: null } : yield* inquiry(Mails.mail(mail.id));
+      assert.isNotNull(returnedAt);
       assert.deepStrictEqual(yield* log("sent"), []);
       assert.strictEqual(yield* reason, "returned");
       const news = { _tag: "MailReturned", recipient: email, reason: why } as const;

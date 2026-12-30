@@ -1213,7 +1213,7 @@ export const setup: StaffTexts["setup"] = {
     previewWaits: "件名または本文なし",
     previewHint: "サンプルデータ",
     previewWith: "プレビューの対象",
-    looks: { html: "HTML", text: "テキスト", inbox: "受信トレイ" },
+    looks: { html: "HTML", text: "テキスト", source: "ソース", inbox: "受信トレイ" },
     test: "テストメールを送信",
     tested: "テストメールを送信しました",
     reset: "標準の文面に戻す",

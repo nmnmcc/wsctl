@@ -17,8 +17,8 @@ import {
   TicketId,
   TransactionId,
 } from "./Ids.ts";
-import { MistakeEntry } from "./Logs.ts";
 import { RecordId } from "./Matter.ts";
+import { MistakeEntry } from "./Mistakes.ts";
 import { Money } from "./Money.ts";
 import { OrderState } from "./Orders.ts";
 import type { Permission } from "./Permission.ts";

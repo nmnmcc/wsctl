@@ -18,10 +18,10 @@ import {
   DailyTaskHistory,
 } from "../DailyWork.ts";
 import { NotFound, Refused } from "../Errors.ts";
+import { FailureEntry } from "../Failures.ts";
 import { FirstSteps, Health } from "../Health.ts";
 import { DailyRunId, FailureId } from "../Ids.ts";
 import {
-  FailureEntry,
   FailureFilter,
   FailureView,
   HistoryFilter,

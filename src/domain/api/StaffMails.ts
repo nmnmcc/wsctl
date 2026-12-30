@@ -1,13 +1,13 @@
 /** The templates of the mails, what staff write to customers, and the log of everything that was sent. */
 import { Schema } from "effect";
-import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
+import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema } from "effect/http-api";
 
 import { Forbidden, NotFound, Refused } from "../Errors.ts";
 import { CustomerId, EmailLogId, TemplateId } from "../Ids.ts";
 import { Language } from "../Language.ts";
-import { StaffMailEntry, StaffMailView } from "../Mail.ts";
 import { SenderRecord } from "../MailAccounts.ts";
 import { Belongings, MailAgain, Mailed, Mailing, MailPreview, Meant, Reach } from "../Mailings.ts";
+import { StaffMailEntry, StaffMailView } from "../MailLog.ts";
 import { About, Draft, Purpose, Topic } from "../Message.ts";
 import { Page } from "../Page.ts";
 import {
@@ -204,7 +204,7 @@ export class MailingsApi extends HttpApiGroup.make("mailings")
 
 const customer = { customerId: CustomerId };
 
-/** The mails about a customer. Those of everybody are in the timeline. */
+/** The mails about a customer, and what of any mail can be kept as a file. Those of everybody are in the timeline. */
 export class MailLogApi extends HttpApiGroup.make("mailLog")
   .add(
     /** The mails about a customer, the newest first, also those that could not be sent. */
@@ -220,6 +220,18 @@ export class MailLogApi extends HttpApiGroup.make("mailLog")
       success: StaffMailView,
       error,
     }),
+    /** A mail of the log with its files, as mail programs open it (EML). It lacks what was for its reader alone. */
+    HttpApiEndpoint.get("file", "/mails/:id/file", {
+      params: { id: EmailLogId },
+      success: HttpApiSchema.StreamUint8Array({ contentType: "message/rfc822" }),
+      error,
+    }).annotate(NeedsOfStaff, "any"),
+    /** A file that went with a mail, unless it is gone since. */
+    HttpApiEndpoint.get("fileOf", "/mails/:id/files/:name", {
+      params: { id: EmailLogId, name: Schema.String },
+      success: HttpApiSchema.StreamUint8Array(),
+      error,
+    }).annotate(NeedsOfStaff, "any"),
   )
   .annotate(AreaOfStaff, "customers")
   .middleware(StaffAccess)

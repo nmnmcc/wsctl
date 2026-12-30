@@ -52,7 +52,11 @@ export const relations = defineRelations(schema, (r) => ({
   },
   imports: { admin: r.one.admins({ from: r.imports.adminId, to: r.admins.id }) },
   moduleLogs: { customer: r.one.customers({ from: r.moduleLogs.customerId, to: r.customers.id }) },
-  emailLogs: { customer: r.one.customers({ from: r.emailLogs.customerId, to: r.customers.id }) },
+  emailLogs: {
+    customer: r.one.customers({ from: r.emailLogs.customerId, to: r.customers.id }),
+    template: r.one.mailTemplates({ from: r.emailLogs.templateId, to: r.mailTemplates.id }),
+    account: r.one.mailAccounts({ from: r.emailLogs.accountId, to: r.mailAccounts.id }),
+  },
   mistakes: { customer: r.one.customers({ from: r.mistakes.customerId, to: r.customers.id }) },
   dailyRuns: { admin: r.one.admins({ from: r.dailyRuns.adminId, to: r.admins.id }) },
   settingDrafts: {

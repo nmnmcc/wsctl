@@ -571,7 +571,7 @@ there only for whoever may read that mail.
 **What happened with a customer** is on their page under **Records**: what was done, which mails went out and which work
 has failed, the latest first, each with the way to what it is about. **Tickets**, **Billing** and **Sign-ins and changes**
 show one part of it, and **Emails**, **Notes** and **Files** are beside them. Each says how much there is, of what you may
-see. A note is written above the list, for instance while a customer is on the phone. What only moves a ticket along, such
+see. The newest files stand beside the list. A note is written above the list, for instance while a customer is on the phone. What only moves a ticket along, such
 as another status, is in the history of that ticket and not here. In the API the parts are
 `GET /api/staff/history/Customer/<ID>?part=billing`, with `tickets` and `access` as the others.
 

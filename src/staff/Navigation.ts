@@ -702,6 +702,17 @@ export const hereIn = (sections: ReadonlyArray<Section>, route: StaffRoute): Her
 const isListed = ({ page: one }: Here, path: string) =>
   Array.some([one, ...one.beside, ...one.views], ({ href }) => href() === path);
 
+/** The page of a customer above one that does not lead to the others itself. */
+const ofCustomer = ({ titles }: StaffTexts, route: StaffRoute): ReadonlyArray<Step> => {
+  if (route._tag === "CustomerMail") {
+    const { id } = route.params;
+    return [{ label: titles.CustomerMails, href: StaffRoute.CustomerMails.href({ params: { id } }) }];
+  }
+  return route._tag === "EndCustomer" || route._tag === "MergeCustomers"
+    ? [{ label: titles.Customer, href: StaffRoute.Customer.href({ params: { id: route.params.id } }) }]
+    : [];
+};
+
 /** The way through the menu to a page, with the entry of the page itself if it is asked for. */
 const wayTo = (
   texts: StaffTexts,
@@ -730,6 +741,7 @@ const wayTo = (
       { label: texts.setup.hub.groups[name], href: `${StaffRoute.Setup.href()}#${name}` },
       ...(at.tag === route._tag && !hasItself ? [] : [{ label: placeName(texts, at), href: at.href() }]),
     ]),
+    ...ofCustomer(texts, route),
   ];
   // An area is often called like its first page.
   return Array.dedupeWith(steps, (first, second) => first.label === second.label);

@@ -242,7 +242,12 @@ layer(World.layer, { buildPerTest: true })("What happened", (test) => {
       assert.notInclude(all.access, "NoteAdded");
       const whole = yield* history("Customer", id, { only: "deeds" }).pipe(Desk.asAdmin(grete));
       assert.includeMembers(whole, [...all.tickets, ...all.billing, ...all.access]);
-      World.isWith(yield* counts(grete), { ...Record.map(all, Array.length), notes: 1, files: 0 });
+      World.isWith(yield* counts(grete), {
+        ...Record.map(all, Array.length),
+        notes: 1,
+        files: 0,
+        all: whole.length,
+      });
 
       // Neither the tickets of other departments nor what is paid is theirs to know.
       const some = yield* parts(clara);
@@ -251,7 +256,13 @@ layer(World.layer, { buildPerTest: true })("What happened", (test) => {
         1,
       );
       assert.deepStrictEqual(some.billing, []);
-      World.isWith(yield* counts(clara), { ...Record.map(some, Array.length), notes: 1, files: 0 });
+      const seen = yield* history("Customer", id, { only: "deeds" }).pipe(Desk.asAdmin(clara));
+      World.isWith(yield* counts(clara), {
+        ...Record.map(some, Array.length),
+        notes: 1,
+        files: 0,
+        all: seen.length,
+      });
       World.isWith(
         yield* Effect.flip(
           inquiry(Timeline.counts(CustomerId.make("0194a5b0-0000-7000-8000-000000000001"))).pipe(Desk.asAdmin(grete)),

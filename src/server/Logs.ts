@@ -16,9 +16,10 @@ import { Array, DateTime, Effect, Struct } from "effect";
 
 import { type Doings, doingsIn } from "#domain/Hooks";
 import { ActivityId, type CustomerId, MistakeId, ModuleLogId, type OccasionId } from "#domain/Ids";
-import type { ActivityEntry, CallAttempt, MistakeEntry, ModuleLogEntry, TimelineFilter } from "#domain/Logs";
+import type { ActivityEntry, CallAttempt, ModuleLogEntry, TimelineFilter } from "#domain/Logs";
 import { lineOf } from "#domain/Markdown";
 import type { LogFilter, RecordId } from "#domain/Matter";
+import type { MistakeEntry } from "#domain/Mistakes";
 import { pageOf, size } from "#domain/Page";
 
 import { Database } from "./database/Database.ts";

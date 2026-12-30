@@ -144,7 +144,59 @@ layer(Post.layer, { buildPerTest: true })("Postman", (test) => {
       const entries = yield* Database.use(({ read }) => read.query.emailLogs.findMany());
       const own = Array.filter(entries, Struct.get("isOwn"));
       assert.deepStrictEqual(Array.map(own, Struct.get("recipient")), [address]);
-      for (const { body } of entries) assert.include(body, "••••••••");
+      for (const { body, html } of entries) {
+        assert.include(body, "••••••••");
+        assert.include(html, "••••••••");
+        assert.notInclude(html, password.exec(original.text)?.[1] ?? "");
+      }
+    }),
+  );
+
+  test.effect("lets staff see a mail as its reader has it, with its files, and keep it as a file", () =>
+    Effect.gen(function* () {
+      const { id, email: address } = yield* World.addCustomer("Ada", { marketing: "all" });
+      yield* World.setRules({ copyOfAll: "all@example.org" });
+      const templateId = yield* addTemplate("Customer", "Terms", "{{greeting}}");
+      yield* deliver(templateId, { senderAddress: email("news@example.org") }, [upload("terms.pdf", "%PDF")]);
+      yield* operation(
+        Mails.send({
+          audience: { _tag: "Customer", id },
+          draft: { en: { subject: "News of June", body: "Everything is faster now." } },
+          templateId,
+          kind: "news",
+        }),
+      );
+      yield* Post.send;
+      const { html, unsubscribe } = yield* Post.letterTo(address);
+      const token = String.replace(/^.*\//, "")(unsubscribe?.pathname ?? "");
+      assert.include(html, token);
+
+      const { entries } = yield* inquiry(Mails.log({}, id));
+      const entry = yield* Effect.fromOption(Array.findFirst(entries, ({ recipient }) => recipient === address));
+      const mail = yield* inquiry(Mails.mail(entry.id, id));
+      assert.include(mail.html, "Everything is faster now.");
+      assert.notInclude(mail.html, token, "whoever has this link chooses for the reader");
+      World.isWith(mail, { files: [{ name: "terms.pdf", size: 4 }], template: { id: templateId, name: "Terms" } });
+      assert.includeMembers(
+        [...mail.headers],
+        ["From: wsctl <news@example.org>", `To: Ada <${address}>`, "Subject: News of June"],
+      );
+      assert.notInclude(Array.join(mail.headers, "\n"), "List-Unsubscribe");
+
+      const file = yield* inquiry(Mails.file(entry.id));
+      const whole = new TextDecoder().decode(file.content);
+      assert.strictEqual(file.name, "News of June.eml");
+      assert.include(whole, "Subject: News of June");
+      assert.include(whole, "filename=terms.pdf");
+      assert.notInclude(whole, token);
+      const { content } = yield* inquiry(Mails.fileIn(entry.id, "terms.pdf"));
+      assert.strictEqual(new TextDecoder().decode(content), "%PDF");
+      World.isWith(yield* Effect.flip(inquiry(Mails.fileIn(entry.id, "other.pdf"))), { _tag: "NotFound" });
+
+      // What has been taken away since cannot be loaded, and the log still says that it went out.
+      yield* deliver(templateId, {});
+      World.isWith(yield* Effect.flip(inquiry(Mails.fileIn(entry.id, "terms.pdf"))), { _tag: "NotFound" });
+      assert.lengthOf((yield* inquiry(Mails.mail(entry.id, id))).files, 1);
     }),
   );
 

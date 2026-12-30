@@ -169,6 +169,12 @@ the other one has made of it since.
 Mails about signing in are there too, for the person who got them and for nobody else, and cannot be sent again. What was
 secret in a mail is not kept.
 
+**Staff** open a mail from the records of its customer or from the log of all of them. They see it as its reader has it, as
+plain text and as its source, with the files that went with it, what it is about and what became of it: when it was written
+and sent, through which account, and whether a mail server gave it back. That somebody has read it is not known, because
+wsctl does not watch readers. **Download** saves it as an EML file, which every mail program opens. What was secret in it is
+not there. The files are made anew from what they are about, so one that was deleted since is not there either.
+
 With **Let customers choose their emails** in the settings, the owner of an account can take a tick from its address too, as soon
 as somebody else gets that kind. If nobody else gets it any more, it goes to the address of the account again, so that no mail
 is lost. What staff write to somebody by hand goes there in any case. Without the setting the address gets everything.

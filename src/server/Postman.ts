@@ -12,6 +12,7 @@ import type { CustomerId } from "#domain/Ids";
 import type { Job } from "#domain/Job";
 import type { Language } from "#domain/Language";
 import type { MailPreview } from "#domain/Mailings";
+import type { MailHead } from "#domain/MailLog";
 import type { AccountMatter } from "#domain/Matter";
 import {
   canWait,
@@ -40,7 +41,7 @@ import { type Enclosure, Enclosures } from "./mail/Enclosures.ts";
 import { concealed, type Facts, isAddress } from "./mail/Facts.ts";
 import { usualPages } from "./mail/Foot.ts";
 import { compose } from "./mail/Letter.ts";
-import { Mailer } from "./mail/Mailer.ts";
+import { type Letter, Mailer } from "./mail/Mailer.ts";
 import { matterOf } from "./mail/Matters.ts";
 import * as Notices from "./mail/Notices.ts";
 import { readByPeople, type Reader, readersOf } from "./mail/Readers.ts";
@@ -146,9 +147,20 @@ const way = Effect.gen(function* () {
       NotFound: () => closed("The mail account has been removed."),
     }),
   );
-  return { accountId: sending._tag === "Account" ? sending.account.id : null, route };
+  return { accountId: sending._tag === "Account" ? sending.account.id : null, route, from: yield* MailSending.sender };
 });
 type Way = Effect.Success<typeof way>;
+
+/** What the log keeps of what stands above a letter, and of its files. What is for its reader alone is not among it. */
+const headOf = ({ copies, enclosures, from, id, references, replyTo, to }: Letter, usual: Email | null): MailHead => ({
+  from: { name: from.name, address: from.address ?? usual },
+  to: Struct.pick(to, ["name", "address"]),
+  copies,
+  replyTo,
+  id,
+  references,
+  files: Array.map(enclosures, ({ content, name }) => ({ name, size: content.byteLength })),
+});
 
 /** From what the mails about one message are written. */
 interface Written {
@@ -297,7 +309,7 @@ const sendTo = Effect.fn("Postman.sendTo")(function* (work: Work, reader: Reader
     );
     return Result.void;
   }
-  const letter = {
+  const letter: Letter = {
     ...rendition,
     ...(yield* namesOf(work, address, isCopy)),
     from: senderOf(work, settings, messages),
@@ -318,8 +330,16 @@ const sendTo = Effect.fn("Postman.sendTo")(function* (work: Work, reader: Reader
     error: Result.isFailure(result) ? result.failure.detail : null,
   };
   const customerId = "customerId" in recipient ? recipient.customerId : reader.customerId;
-  const { accountId } = taken;
-  const entry = { accountId, language, subject: record.subject, body: record.text, ...outcome };
+  const { accountId, from } = taken;
+  const entry = {
+    accountId,
+    language,
+    subject: record.subject,
+    body: record.text,
+    html: record.html,
+    head: headOf(letter, from),
+    ...outcome,
+  };
   const names = yield* JobStore.namesOf({ _tag: "Mail", id, recipient, message });
   const occasion = yield* Occasion;
   yield* transaction(
@@ -407,7 +427,7 @@ const enclosuresOf = Effect.fnUntraced(function* (
   return { ...all, invoice, payers };
 });
 
-/** Makes the files from what was read, for each who reads the message. */
+/** Makes the files from what was read: those for everybody, and those for whoever may have the invoice as well. */
 const madeFrom = Effect.fnUntraced(function* ({
   enclosures,
   files,
@@ -416,9 +436,12 @@ const madeFrom = Effect.fnUntraced(function* ({
   payers,
 }: Effect.Success<ReturnType<typeof enclosuresOf>>) {
   const all = [...enclosures, ...(yield* own), ...Array.getSomes(yield* Effect.forEach(files, enclosed))];
-  const withInvoice = [...(yield* invoice), ...all];
-  return ({ address }: Reader) => (Array.contains(payers, address) ? withInvoice : all);
+  return { all, withInvoice: [...(yield* invoice), ...all], payers };
 });
+const filesFor =
+  ({ all, payers, withInvoice }: Effect.Success<ReturnType<typeof madeFrom>>) =>
+  ({ address }: Reader) =>
+    Array.contains(payers, address) ? withInvoice : all;
 
 /**
  * All that the mails about a message say, and their files with them, as it is at one moment: no mail says half of what
@@ -443,14 +466,20 @@ export const preview = Effect.fn("Postman.preview")(function* (mail: Draft) {
   const [reader] = readers;
   if (reader === undefined) return Option.none();
   const { language, record } = yield* written(work, reader, "reader");
-  const filesFor = yield* madeFrom(files);
+  const made = yield* madeFrom(files);
   return Option.some<MailPreview>({
     recipient: reader.address,
     language,
     subject: record.subject,
     body: record.text,
-    files: Array.map(filesFor(reader), ({ name }) => name),
+    files: Array.map(filesFor(made)(reader), ({ name }) => name),
   });
+});
+
+/** All files that go with a message, made of what they are made of now. */
+export const filesOf = Effect.fn("Postman.filesOf")(function* (mail: Draft) {
+  const found = yield* gathered(mail);
+  return Option.isNone(found) ? [] : (yield* madeFrom(found.value.files)).withInvoice;
 });
 
 /** What the first who gets a message would read if it was said in other words, without what is secret in it. */
@@ -483,7 +512,7 @@ const deliver = Effect.fn("Postman.deliver")(function* (mail: Mail) {
     ...common,
     copies,
     matter: yield* matterOf(message),
-    enclosuresFor: yield* madeFrom(files),
+    enclosuresFor: filesFor(yield* madeFrom(files)),
     way: yield* way,
   };
   const all = [

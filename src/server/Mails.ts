@@ -1,6 +1,6 @@
 /** What staff write to customers, and the log of everything that was sent. */
 import { and, eq, inArray } from "drizzle-orm";
-import { Array, Effect, HashSet, Option, Schema, Struct } from "effect";
+import { Array, Effect, HashMap, HashSet, Option, Schema, Struct } from "effect";
 
 import { NotFound } from "#domain/Errors";
 import { type CustomerFileId, type CustomerId, EmailLogId } from "#domain/Ids";
@@ -8,7 +8,6 @@ import { IssuedStatus } from "#domain/Invoices";
 import type { Addressee } from "#domain/Job";
 import { Language } from "#domain/Language";
 import type { TimelineFilter } from "#domain/Logs";
-import type { StaffMailEntry } from "#domain/Mail";
 import {
   type Addressed,
   Audience,
@@ -18,6 +17,7 @@ import {
   type Meant,
   topicOf,
 } from "#domain/Mailings";
+import type { StaffMailEntry } from "#domain/MailLog";
 import type { LogFilter } from "#domain/Matter";
 import { About, isOpen, kinds, type OpenMessage, purposeOf } from "#domain/Message";
 import type { Subscription } from "#domain/News";
@@ -36,7 +36,9 @@ import * as Following from "./Following.ts";
 import * as Jobs from "./Jobs.ts";
 import { refuse } from "./Ledger.ts";
 import { inLog } from "./Logs.ts";
+import type { Enclosure } from "./mail/Enclosures.ts";
 import { matterOf } from "./mail/Matters.ts";
+import { fileOf, linesOf, type Past } from "./mail/Mime.ts";
 import { mayKnow } from "./mail/Readers.ts";
 import { subscriberOf } from "./mail/Subscribers.ts";
 import { checkAll } from "./mail/Template.ts";
@@ -46,6 +48,7 @@ import { following } from "./Occasion.ts";
 import { Account, asked, audit, Office, operation, present, withAccount } from "./Operation.ts";
 import * as Postman from "./Postman.ts";
 import { ofName } from "./Reference.ts";
+import * as Search from "./Search.ts";
 import * as Senders from "./Senders.ts";
 import * as Sight from "./Sight.ts";
 import { ownTemplate } from "./Templates.ts";
@@ -155,18 +158,47 @@ export const send = Effect.fn("Mails.send")(function* (mailing: Mailing, added: 
   return { customers: readers.length };
 });
 
-const words = { language: true, body: true, content: true } as const;
+const words = {
+  language: true,
+  body: true,
+  html: true,
+  content: true,
+  head: true,
+  matter: true,
+  returnedAt: true,
+} as const;
 
-/** The same for staff, who may send it once more. */
-const viewOf = <Found extends Pick<typeof emailLogs.$inferSelect, "content">>({ content, ...found }: Found) => ({
-  ...found,
-  languages:
-    content === null
-      ? []
-      : content._tag === "Custom"
-        ? Array.filter(Language.literals, (each) => content.draft[each] !== undefined)
-        : Language.literals,
+type Kept = Pick<
+  typeof emailLogs.$inferSelect,
+  "body" | "createdAt" | "head" | "html" | "language" | "recipient" | "sentAt" | "subject"
+>;
+
+/** A mail of the log as the letter that it was, with those of its files that are there. */
+const pastOf = (
+  { body, createdAt, head, html, language, recipient, sentAt, subject }: Kept,
+  enclosures: ReadonlyArray<Enclosure>,
+): Past => ({
+  at: sentAt ?? createdAt,
+  letter: {
+    ...Struct.omit(head, ["files"]),
+    recipient,
+    subject,
+    text: body,
+    html,
+    preview: "",
+    language,
+    unsubscribe: null,
+    enclosures,
+  },
 });
+
+/** The languages in which staff may send it once more. */
+const languagesOf = ({ content }: Pick<typeof emailLogs.$inferSelect, "content">) =>
+  content === null
+    ? []
+    : content._tag === "Custom"
+      ? Array.filter(Language.literals, (each) => content.draft[each] !== undefined)
+      : Language.literals;
 const staffEntry = {
   returned: true,
   id: true,
@@ -212,7 +244,11 @@ const entryOf = Effect.fnUntraced(function* (id: EmailLogId, customerId?: Custom
   return yield* asked(
     read.query.emailLogs.findFirst({
       columns: { ...staffEntry, ...words, occasion: true },
-      with: ofCustomer,
+      with: {
+        ...ofCustomer,
+        template: { columns: { id: true, name: true } },
+        account: { columns: { id: true, address: true } },
+      },
       where: { id, customerId: given(customerId), RAW: (kept) => given(isTheirs(kept)) },
     }),
   );
@@ -220,14 +256,53 @@ const entryOf = Effect.fnUntraced(function* (id: EmailLogId, customerId?: Custom
 
 /** What staff read of a mail, and what led to it. */
 export const logged = Effect.fn("Mails.logged")(function* (id: EmailLogId, customerId?: CustomerId) {
-  const { occasion, ...found } = yield* entryOf(id, customerId);
-  return { occasion, entry: viewOf(found) };
+  const { content, head, matter, occasion, template, ...found } = yield* entryOf(id, customerId);
+  const hits = yield* Search.shownAll(Array.fromNullishOr(matter));
+  return {
+    occasion,
+    entry: {
+      ...found,
+      languages: languagesOf({ content }),
+      headers: linesOf(pastOf({ ...found, head }, [])),
+      files: head.files,
+      template: template === null || template.name === null ? null : { id: template.id, name: template.name },
+      about: matter === null ? null : Option.getOrNull(HashMap.get(hits, matter.id)),
+    },
+  };
 });
 
 /** The same without what led to it. */
 export const mail = Effect.fn("Mails.mail")((id: EmailLogId, customerId?: CustomerId) =>
   Effect.map(logged(id, customerId), ({ entry }) => entry),
 );
+
+/** The files that went with a mail of the log, as far as they are there yet. */
+const enclosedIn = ({ content, customer, head, language }: Effect.Success<ReturnType<typeof entryOf>>) =>
+  content === null || customer === null || Array.isReadonlyArrayEmpty(head.files)
+    ? Effect.succeed([])
+    : Effect.map(
+        Postman.filesOf({
+          recipient: { _tag: "Again", customerId: customer.id, to: { _tag: "Owner" }, language },
+          message: content,
+        }),
+        Array.filter(({ name }) => Array.some(head.files, (file) => file.name === name)),
+      );
+
+/** A mail of the log with its files, as mail programs open it. */
+export const file = Effect.fn("Mails.file")(function* (id: EmailLogId) {
+  const found = yield* entryOf(id);
+  return {
+    name: `${found.subject}.eml`,
+    type: "message/rfc822",
+    content: yield* fileOf(pastOf(found, yield* enclosedIn(found))),
+  } satisfies Enclosure;
+});
+
+/** One of these files. */
+export const fileIn = Effect.fn("Mails.fileIn")(function* (id: EmailLogId, name: string) {
+  const files = yield* enclosedIn(yield* entryOf(id));
+  return yield* asked(Effect.succeed(Option.getOrUndefined(Array.findFirst(files, (one) => one.name === name))));
+});
 
 /** Whom of an account a mail about something can go to, and what of it can go along. */
 export const belongings = Effect.fn("Mails.belongings")(function* (about: About) {

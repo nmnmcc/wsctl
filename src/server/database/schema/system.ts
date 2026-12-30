@@ -25,6 +25,7 @@ import { BlockedArea, type Defence } from "#domain/Blocks";
 import type { CaptchaPlace } from "#domain/Captcha";
 import { type Period, Rhythm } from "#domain/Dispatches";
 import { ExportColumn, type ExportKind, Filter } from "#domain/Exports";
+import { JobAttempt } from "#domain/Failures";
 import { Attempt, DeliveryStatus, Event, EventName, HookConditions } from "#domain/Hooks";
 import {
   AdminId,
@@ -51,7 +52,6 @@ import {
 } from "#domain/Ids";
 import { Names, Task } from "#domain/Job";
 import type { Language } from "#domain/Language";
-import { JobAttempt } from "#domain/Logs";
 import type { LookFileKind, LookFileType } from "#domain/Look";
 import { Examination } from "#domain/MailDomains";
 import { Matter } from "#domain/Matter";
