@@ -445,6 +445,7 @@ const promotions = [
     appliesto: "D.co.uk",
   }),
   promotion("STILL", { id: 3, type: "Free Setup", value: "0.00", newsignups: 1 }),
+  promotion("RIDDLE", { id: 8, appliesto: "Dcom", cycles: "1Years" }),
   promotion("OVER", { id: 4, expirationdate: "2020-05-31" }),
   promotion("ALLUSED", { id: 5, maxuses: 3, uses: 3 }),
   promotion("GONE", { id: 6, appliesto: "99" }),
@@ -678,6 +679,7 @@ layer(World.layer, { buildPerTest: true })("The reader of WHMCS", (it) => {
         "",
         'requires=2 applyonce=1"',
         "STILL,setup,,,,,,,,,,yes,",
+        "RIDDLE,percent,10,,,,,,,,,,appliesto=Dcom cycles=1Years",
       ]);
       assert.deepEqual(linesOf(files["replies"]), [
         "name,category,message",
@@ -723,7 +725,7 @@ layer(World.layer, { buildPerTest: true })("The reader of WHMCS", (it) => {
         unpriced: 1,
         people: 1,
         lapsed: 4,
-        conditional: 1,
+        conditional: 2,
         reduced: 2,
         translations: 1,
         passwords: 0,

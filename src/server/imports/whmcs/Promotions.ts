@@ -43,8 +43,13 @@ const promotionOf = (promotion: Entry, { extensions, products }: Sold) => {
     return isCycle(cycle) ? Result.succeed(cycle) : Result.fail(word);
   });
   const isForBoth = Array.isReadonlyArrayNonEmpty(goods) && Array.isReadonlyArrayNonEmpty(names);
+  const isUnclear = !Array.every(wanted, (word) => /^(?:A?\d+|D?\.\S+)$/.test(word));
   const beyond = Array.filter(
-    [...further, ...(isForBoth ? ["appliesto"] : []), ...(Array.isReadonlyArrayNonEmpty(strange) ? ["cycles"] : [])],
+    [
+      ...further,
+      ...(isForBoth || isUnclear ? ["appliesto"] : []),
+      ...(Array.isReadonlyArrayNonEmpty(strange) ? ["cycles"] : []),
+    ],
     (name) => !Array.contains(["", "0"], text(promotion, name)),
   );
   const kind = kinds[text(promotion, "type")] ?? text(promotion, "type");
@@ -83,7 +88,7 @@ const promotionOf = (promotion: Entry, { extensions, products }: Sold) => {
     },
     isUsedUp: most > 0 && left <= 0,
     isForNothing:
-      (Array.isReadonlyArrayNonEmpty(wanted) && goods.length + names.length === 0) ||
+      (!isUnclear && Array.isReadonlyArrayNonEmpty(wanted) && goods.length + names.length === 0) ||
       (Array.contains(["percent", "amount"], kind) && isNothing(text(promotion, "value"))),
     isBeyond: Array.isReadonlyArrayNonEmpty(beyond),
   };

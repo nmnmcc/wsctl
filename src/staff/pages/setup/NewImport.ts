@@ -11,7 +11,7 @@ import { ToastProvider } from "effect/ui/kit";
 import * as Action from "#components/Action";
 import { OptionalCountryField } from "#components/Address";
 import { IconButton, LinkButton } from "#components/Button";
-import { BareSelect } from "#components/Control";
+import { BareSelect, SelectField } from "#components/Control";
 import * as Fields from "#components/Fields";
 import { Files } from "#components/Files";
 import * as Form from "#components/Form";
@@ -25,7 +25,6 @@ import { Head } from "#components/Record";
 import { Status } from "#components/Show";
 import { Table } from "#components/Table";
 import { told } from "#components/Toasts";
-import { Choices } from "#components/Views";
 import { type Wording, Words } from "#components/Words";
 import { importMegabytes, ImportOrder } from "#domain/api/Imports";
 import { besideFiles } from "#domain/Files";
@@ -112,6 +111,8 @@ const Message = UiSchema.TaggedEnum({
   Removed: { index: Schema.Int },
   /** Somebody says which records a file has. */
   Named: { index: Schema.Int, kind: ImportFile },
+  /** Somebody wants to know what a file can have. */
+  Described: { file: ImportFile },
   PlanRead: { name: Schema.String, plan: Schema.Option(ImportPlan) },
   Tried: { values: Schema.toEncoded(PlanInput), report: ImportReport },
   Run: { report: ImportReport },
@@ -135,7 +136,7 @@ const isPlan = ({ name }: File): boolean => pipe(name, String.toLowerCase, Strin
 
 const dropping: Html.DropTargetOptions = { accepts: ["Files"], dropEffect: "copy", preventDefault: "always" };
 
-const { Imports: address } = Router.navigable(StaffRoute);
+const { Imports: address, NewImport: self } = Router.navigable(StaffRoute);
 
 /** What a value of the files means here: one of what its column can have, or whatever somebody writes. */
 const Meaning = <M>(
@@ -162,19 +163,25 @@ const Meaning = <M>(
 };
 
 /** What each file can have, and a file to go on from. */
-const Columns = <M>(h: Html.H<M>, words: Wording, texts: StaffTexts, site: SiteView, shown: ImportFile) => {
+const Columns = (
+  h: Html.H<typeof Message.Type>,
+  words: Wording,
+  texts: StaffTexts,
+  site: SiteView,
+  shown: ImportFile,
+) => {
   const own = texts.imports;
   const needed = neededIn(shown);
   return h.div.class("stack").children(
-    Choices(
-      h,
-      own.contents,
-      Array.map(ImportFile.literals, (file) => ({
-        label: own.file[file],
-        isCurrent: file === shown,
-        href: StaffRoute.NewImport.href({ search: { columns: file } }),
-      })),
-    ),
+    SelectField(h, words, {
+      id: h.id("columns-of"),
+      name: "columns-of",
+      label: own.contents,
+      isRequired: true,
+      value: shown,
+      options: Array.map(ImportFile.literals, (value) => ({ value, label: own.file[value] })),
+      onPick: (file) => Message.Described({ file }),
+    }),
     h.div.class("row").children(
       LinkButton(h, {
         label: own.sample,
@@ -235,6 +242,7 @@ export const NewImport = Html.component({
         kinds: Array.map(model.kinds, (other, position) => (position === index ? kind : other)),
         tried: null,
       }),
+      Described: ($, { file }) => $.run(self.replace({ search: { columns: file } }).pipe(Command.asNoop)),
       PlanRead: ({ model }, { name, plan }) => ({
         ...model,
         plan: { name, isWrong: Option.isNone(plan) },
@@ -312,7 +320,7 @@ export const NewImport = Html.component({
                       {
                         name: own.contents,
                         cell: ({ file, index, kind }) =>
-                          h.div.class("cell-field").children(
+                          h.div.class("cell-field named-contents").children(
                             BareSelect(h, {
                               id: `import-kind-${index}`,
                               label: words.messages.common.about(own.contents, file.name),
