@@ -144,7 +144,7 @@ export const Note = Html.component({
       const at = (next: typeof search) => StaffRoute.Note.href({ params, search: next });
 
       const figures = (
-        { about, author, changedAt, reader, readersChange }: StaffNoteView,
+        { about, author, changedAt, days, reader, readersChange }: StaffNoteView,
         all: ReadonlyArray<RoleName>,
       ) => {
         const readers = readersText(h.reads, all, reader);
@@ -154,6 +154,14 @@ export const Note = Html.component({
           [own.readers, readers],
           [own.editors, readersChange ? readers : author.name],
           [own.about, about === null ? null : HitLink(h, words, about)],
+          [
+            texts.titles.Calendar,
+            days === null
+              ? null
+              : h.a
+                  .attr("href", StaffRoute.Calendar.href({ search: { day: days.startsOn } }))
+                  .children(format.span({ from: days.startsOn, until: days.endsOn })),
+          ],
         ]);
       };
 

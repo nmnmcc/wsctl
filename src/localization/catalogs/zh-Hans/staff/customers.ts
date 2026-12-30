@@ -407,6 +407,8 @@ export const customers: StaffTexts["customers"] = {
     registered: "登记信息",
     reference: "查询编号",
     checkedAt: "查询时间",
+    taxes: "税费",
+    next: "下次核对",
   },
   payMethods: {
     empty: "没有付款方式",

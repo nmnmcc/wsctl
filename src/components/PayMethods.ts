@@ -2,7 +2,7 @@
  * The payment methods that providers keep for a customer, as the customer
  * and the staff see them: what each is, and the form in which it is changed.
  */
-import { Array, Order, String } from "effect";
+import { Array, Option, Order, pipe, String } from "effect";
 import type { View } from "effect/ui";
 import type { Html } from "effect/ui/html";
 
@@ -14,7 +14,7 @@ import { gatewayChoices, moduleName } from "#localization/Cells";
 
 import { AddressFields, blankAddress } from "./Address.ts";
 import type { Fields } from "./Fields.ts";
-import type * as Form from "./Form.ts";
+import * as Form from "./Form.ts";
 import { Day, Status } from "./Show.ts";
 import { Table } from "./Table.ts";
 import type { Wording } from "./Words.ts";
@@ -140,3 +140,40 @@ export const WayField = <M, Whole extends object>(
     none: words.messages.common.payMethods.anyWay,
     options: gatewayChoices(words.naming),
   });
+
+/** The same with what is kept of the customer, one of which can go before all others. */
+export const MethodField = <M, Whole extends object>(
+  fields: Fields<M, Whole>,
+  words: Wording,
+  cell: Form.Cell<{ readonly gateway: string | null; readonly payMethodId: string | null }, Whole>,
+  kept: ReadonlyArray<Pick<PayMethodView, "gateway" | "id" | "label" | "name">>,
+) => {
+  const own = words.messages.common.payMethods;
+  return fields.optionalSelect(
+    {
+      ...Form.at(cell, "gateway"),
+      value: cell.value.payMethodId ?? cell.value.gateway,
+      set: (chosen) =>
+        cell.set(
+          pipe(
+            Array.findFirst(kept, ({ id }) => id === chosen),
+            Option.match({
+              onNone: () => ({ gateway: chosen, payMethodId: null }),
+              onSome: ({ gateway, id }) => ({ gateway, payMethodId: id }),
+            }),
+          ),
+        ),
+    },
+    {
+      label: own.method,
+      none: own.anyWay,
+      options: [
+        ...Array.map(kept, ({ id, label, name }) => ({
+          value: id,
+          label: name === "" ? label : words.messages.common.about(name, label),
+        })),
+        ...gatewayChoices(words.naming),
+      ],
+    },
+  );
+};

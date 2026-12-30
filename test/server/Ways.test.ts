@@ -59,7 +59,7 @@ const offeredFor = (customerId: CustomerId, id: InvoiceId) =>
 const chargedBy = Effect.fnUntraced(function* (customerId: CustomerId, amount: number) {
   const charged = yield* inquiry(ofAccount(customerId)(Payments.charged));
   const kept = yield* inquiry(ofAccount(customerId)(Payments.methods));
-  const ids = Array.map(charged(null, Amount.Amount.make(amount), null), Struct.get("id"));
+  const ids = Array.map(charged(Payments.anyWay, Amount.Amount.make(amount), null), Struct.get("id"));
   return Array.map(
     Array.filter(kept, ({ id }) => Array.contains(ids, id)),
     Struct.get("gateway"),

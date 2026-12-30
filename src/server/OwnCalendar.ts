@@ -93,7 +93,7 @@ const reach = { back: 31, ahead: 366 };
 /** So much that is due on a day is named. */
 const most = 50;
 
-type Occurrence = Extract<CalendarEntry, { readonly _tag: "Event" | "Work" }>;
+type Occurrence = Extract<CalendarEntry, { readonly _tag: "Event" | "Note" | "Work" }>;
 
 /** When something takes place, by the clocks of the operator, on whole days or from one moment to another. */
 const timeOf = ({ endsAt, endsOn, startsAt, startsOn }: Occurrence, zone: DateTime.TimeZone): ICalendar.Event["time"] =>
@@ -108,7 +108,7 @@ const timeOf = ({ endsAt, endsOn, startsAt, startsOn }: Occurrence, zone: DateTi
 const timeOfDue = (due: Due | null, day: CalendarDate.CalendarDate): ICalendar.Event["time"] =>
   due?._tag === "Moment" ? { _tag: "Moments", from: due.at, until: null } : { _tag: "Days", from: day, to: day };
 
-/** What the calendar has for an address: events, planned work, and what waits for whoever made it. */
+/** What the calendar has for an address: events, notes, planned work, and what waits for whoever made it. */
 export const written = Effect.fn("OwnCalendar.written")(function* (token: Redacted.Redacted, ip: string) {
   const { read } = yield* Database;
   const calendarId = yield* asked(Effect.map(idIn(token), Option.getOrUndefined));
@@ -133,7 +133,7 @@ const entries = Effect.fnUntraced(function* (reader: Pick<typeof admins.$inferSe
       return {
         // One that comes again is a new one each time.
         id: `${entry.id}-${entry.startsOn}`,
-        title: isEvent ? entry.title : translate(entry.title),
+        title: entry._tag === "Work" ? translate(entry.title) : entry.title,
         description: isEvent ? entry.text : "",
         location: null,
         page: yield* staffCalendarPage({ day: entry.startsOn, ...(isEvent ? { edit: entry.id } : {}) }),

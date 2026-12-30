@@ -408,6 +408,8 @@ export const customers: StaffTexts["customers"] = {
     registered: "Eingetragen auf",
     reference: "Aktenzeichen",
     checkedAt: "Gefragt am",
+    taxes: "Steuern",
+    next: "Nächste Prüfung",
   },
   payMethods: {
     empty: "Keine Zahlungsmittel",

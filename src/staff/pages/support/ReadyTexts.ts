@@ -17,7 +17,7 @@ import { Caret, Changed } from "#components/Writing";
 import { CannedReplyId, TicketId } from "#domain/Ids";
 import type { Language } from "#domain/Language";
 import type { FilledPart } from "#domain/Placeholders";
-import type { ReadyTexts as Found } from "#domain/Support";
+import { CannedFile, type ReadyTexts as Found } from "#domain/Support";
 
 import { queries } from "../../Client.ts";
 
@@ -40,6 +40,7 @@ interface Offer {
   /** What stands in the message once it is chosen. */
   readonly addition: string;
   readonly cannedId: CannedReplyId | null;
+  readonly files: ReadonlyArray<CannedFile>;
 }
 
 /** A text as it reads in a ticket. What was put in for the placeholders stands out, also where there is nothing. */
@@ -51,8 +52,12 @@ export const FilledText = <M>(h: Html.H<M>, parts: ReadonlyArray<FilledPart>, la
       ...Array.map(parts, ({ isFact, text }, index) => (isFact ? h.mark.key(`${index}`).children(text) : text)),
     );
 
-/** The text with what was chosen in it, and the canned reply that it was. */
-export const chosen = { text: Schema.String, cannedId: Schema.NullOr(CannedReplyId) };
+/** The text with what was chosen in it, and the canned reply that it was, with its files. */
+export const chosen = {
+  text: Schema.String,
+  cannedId: Schema.NullOr(CannedReplyId),
+  files: Schema.Array(CannedFile),
+};
 
 const Message = UiSchema.TaggedEnum({
   Opened: {},
@@ -109,8 +114,10 @@ export const ReadyTexts = Html.component({
         $.set({ ...$.model, shown: id }).run(
           HtmlCommand.scrollIntoView(Entry.at(id), () => Message.Held(), { block: "nearest" }),
         ),
-      Inserted: ($, { cannedId, end, text }) =>
-        $.set({ ...$.model, isOpen: false, end }).emit(Events.Inserted({ text, cannedId })),
+      Inserted: ($, { end, ...choice }) =>
+        $.set({ ...$.model, isOpen: false, end }).emit(
+          Events.Inserted(Struct.pick(choice, ["cannedId", "files", "text"])),
+        ),
       Rewritten: ($) => {
         const { end } = $.model;
         return end === null
@@ -129,7 +136,7 @@ export const ReadyTexts = Html.component({
         articles: [],
       }));
       const groups = {
-        replies: Array.map(replies, ({ category, id, language, name, parts }): Offer => ({
+        replies: Array.map(replies, ({ category, files, id, language, name, parts }): Offer => ({
           id,
           name,
           category,
@@ -138,6 +145,7 @@ export const ReadyTexts = Html.component({
           parts,
           addition: Array.join(Array.map(parts, Struct.get("text")), ""),
           cannedId: id,
+          files,
         })),
         articles: Array.map(articles, ({ beginning, category, id, link, title }): Offer => ({
           id,
@@ -148,12 +156,13 @@ export const ReadyTexts = Html.component({
           parts: [{ text: beginning, isFact: false }],
           addition: link,
           cannedId: null,
+          files: [],
         })),
       };
       const kinds = ["replies", "articles"] as const;
-      const put = ({ addition, cannedId }: Offer) => {
+      const put = ({ addition, cannedId, files }: Offer) => {
         const next = inserted(text, addition, caret?.selection ?? null);
-        return Message.Inserted({ text: next.text, end: next.end, cannedId });
+        return Message.Inserted({ text: next.text, end: next.end, cannedId, files });
       };
       const entries = Array.flatMap(kinds, (kind) => groups[kind]);
       const at = Option.getOrElse(
@@ -264,6 +273,21 @@ export const ReadyTexts = Html.component({
                         : common.notFound
                       : h.h2.attr("lang", current.nameIn).children(current.name),
                     current !== undefined && FilledText(h, current.parts, current.textIn),
+                    current !== undefined &&
+                      Array.isReadonlyArrayNonEmpty(current.files) &&
+                      h.ul
+                        .class("files")
+                        .children(
+                          ...Array.map(current.files, ({ id, name, size }) =>
+                            h.li
+                              .key(id)
+                              .children(
+                                Icon(h, "clip"),
+                                h.span.class("files-name").children(name),
+                                h.span.class("faint").children(words.format.fileSize(size)),
+                              ),
+                          ),
+                        ),
                     current !== undefined &&
                       h.div
                         .class("row")

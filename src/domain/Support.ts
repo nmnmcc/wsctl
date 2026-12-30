@@ -25,6 +25,7 @@ import {
   AdminId,
   ArticleId,
   AttachmentId,
+  CannedFileId,
   CannedReplyId,
   ContactId,
   CustomerId,
@@ -280,6 +281,10 @@ export const StaffReplyInput = Schema.Struct({
   assigneeId: Schema.optionalKey(Schema.NullOr(AdminId)),
   note,
   canned,
+  /** Files of canned replies that go along, by the IDs that these have there. */
+  cannedFiles: Schema.optionalKey(
+    Schema.Array(CannedFileId).check(Schema.isMaxLength(maxAttachments), Schema.isUnique()),
+  ),
   /** The drafts of whoever writes it that it consists of. Nothing is left in them then, unless they were changed since. */
   takesIn: Schema.optionalKey(DraftSave.fields.takesIn),
 });
@@ -1003,12 +1008,25 @@ export const CannedReplyInput = Schema.Struct({
 });
 export type CannedReplyInput = typeof CannedReplyInput.Type;
 
+/** A file that goes along with every answer into which a canned reply is put. */
+export const CannedFile = Schema.Struct({ id: CannedFileId, name: Schema.String, size: Schema.Int });
+export type CannedFile = typeof CannedFile.Type;
+
+/** A canned reply as it is from now on. Files that are to go along besides come with it. */
+export const CannedReplyEdit = Schema.Struct({
+  ...CannedReplyInput.fields,
+  /** Those of its files that stay. */
+  files: Schema.Array(CannedFileId).check(Schema.isMaxLength(maxAttachments)),
+});
+export type CannedReplyEdit = typeof CannedReplyEdit.Type;
+
 /** Over how many days the uses of a canned reply are counted. */
 export const usesDays = 30;
 
 export const CannedReplyView = Schema.Struct({
   ...CannedReplyInput.fields,
   id: CannedReplyId,
+  files: Schema.Array(CannedFile),
   /** In how many messages of the last 30 days it was put. */
   uses: Schema.Int,
   /** In how many of them its text was changed before they were sent. */
@@ -1034,6 +1052,8 @@ export const ReadyTexts = Schema.Struct({
       language: Language,
       /** Its text, with what the placeholders stand for in this ticket. Together the parts are what to send. */
       parts: Schema.Array(FilledPart),
+      /** What goes along with it. An answer names them in `cannedFiles`. */
+      files: Schema.Array(CannedFile),
     }),
   ),
   /** Articles of the help that whoever asked can open. */

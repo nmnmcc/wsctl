@@ -15,12 +15,12 @@ import { Amount } from "#domain/Amount";
 import { ProductId } from "#domain/Ids";
 import { Currency } from "#domain/Money";
 import { PaidCycle } from "#domain/Prices";
-import { charges, isFree } from "#domain/Tax";
 import { taxation, TaxRuleView } from "#domain/TaxRules";
 import { buyers, paid } from "#domain/TaxTrial";
 import { CountryCode } from "#domain/Text";
 import { countries } from "#localization/Names";
 
+import { taxesText } from "../../Taxes.ts";
 import { Texts } from "../../Texts.ts";
 import { ListProducts } from "../catalog/Parts.ts";
 
@@ -142,17 +142,7 @@ export const TaxTrial = Html.component({
                 { name: titles.Customer, cell: (row) => own.buyers[row.kind](format.country(row.country)) },
                 {
                   name: own.rule,
-                  cell: ({ policy, totals }) =>
-                    policy.reverseCharge
-                      ? messages.document.reverseCharge
-                      : isFree(policy)
-                        ? "–"
-                        : format.list(
-                            Array.map(
-                              charges(policy, [{ amount: price, taxable: true }], translate, totals),
-                              ({ name, rate }) => `${name} ${format.rate(rate)}`,
-                            ),
-                          ),
+                  cell: ({ policy }) => taxesText(words, policy),
                 },
                 { name: own.net, isNumber: true, cell: ({ totals }) => money(totals.subtotal) },
                 {

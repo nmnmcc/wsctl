@@ -377,28 +377,44 @@ export const of = <M, Whole extends object>(
       : all;
   };
 
+  /** A file that goes along, with a button that takes it out. */
+  const fileLine = <Each extends { readonly name: string; readonly size: number }>(
+    files: Form.Cell<ReadonlyArray<Each>, Whole>,
+    { name, size }: Each,
+    index: number,
+    problem?: string,
+  ) =>
+    h.li
+      .key(`${index}`)
+      .attr("data-wrong", problem === undefined ? undefined : "")
+      .children(
+        Icon(h, "clip"),
+        h.span.class("files-name").children(name),
+        h.span.class("faint").children(problem ?? format.fileSize(size)),
+        changesBeside("close", common.files.remove(name), null, Form.removed(files, index)),
+      );
+
+  /** Files that go along without anybody sending them again, as the server has them already. */
+  const keptFiles = <Each extends { readonly name: string; readonly size: number }>(
+    files: Form.Cell<ReadonlyArray<Each>, Whole>,
+  ) =>
+    Array.isReadonlyArrayNonEmpty(files.value) &&
+    h.ul.class("files").children(...Array.map(files.value, (file, index) => fileLine(files, file, index)));
+
   /** The files that were chosen, with what is wrong with them. */
   const chosenIn = (enclosures: Form.Cell<Enclosures, Whole>) => {
     const { files: added, limits } = enclosures.value;
     const chosen = Form.at(enclosures, "files");
     const problem = saidBy(chosen.path) ?? said(problemOfAll(added, limits) ?? form.ownProblem(chosen.path));
     const problems = Array.map(added, (file) => said(problemOf(file, limits)));
-    return h.div.class("stack").children(
-      h.ul.class("files").children(
-        ...Array.map(added, (file, index) =>
-          h.li
-            .key(`${index}`)
-            .attr("data-wrong", problems[index] === undefined ? undefined : "")
-            .children(
-              Icon(h, "clip"),
-              h.span.class("files-name").children(file.name),
-              h.span.class("faint").children(problems[index] ?? format.fileSize(file.size)),
-              changesBeside("close", common.files.remove(file.name), null, Form.removed(chosen, index)),
-            ),
-        ),
-      ),
-      problem !== undefined && h.p.class("field-problem").attr("role", "alert").children(problem),
-    );
+    return h.div
+      .class("stack")
+      .children(
+        h.ul
+          .class("files")
+          .children(...Array.map(added, (file, index) => fileLine(chosen, file, index, problems[index]))),
+        problem !== undefined && h.p.class("field-problem").attr("role", "alert").children(problem),
+      );
   };
 
   /** The button for more files. What says how many there can be, and of which kind, is beside it. */
@@ -1295,6 +1311,7 @@ export const of = <M, Whole extends object>(
     optionalText,
     area,
     files,
+    keptFiles,
     writing,
     lines,
     translated,

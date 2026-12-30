@@ -70,6 +70,7 @@ import type {
   PayableId,
   PayoutId,
   PayoutRequestId,
+  PayMethodId,
   ProductId,
   PromotionId,
   QuoteFileId,
@@ -139,7 +140,7 @@ import type { Placed, PlacedRegistrant } from "../../Places.ts";
 import { bytes, day, id, instant, json, ownAmount, sealed } from "../columns.ts";
 import { searchable } from "../Search.ts";
 import { currencies, customerGroups, cycle, metric, products, promotions, servers, setup, tlds } from "./catalog.ts";
-import { actorKind, contacts, customers, users } from "./customers.ts";
+import { actorKind, contacts, customers, users, payMethods } from "./customers.ts";
 import { gateways, registrars } from "./drivers.ts";
 import { admins, documentKind, isClosed, storeOf } from "./system.ts";
 
@@ -432,6 +433,10 @@ export const invoices = snakeCase.table(
     gateway: text()
       .$type<GatewayName>()
       .references(() => gateways.name),
+    /** The kept payment method that is charged for it before any other, if it is there and can be. */
+    payMethodId: uuid()
+      .$type<PayMethodId>()
+      .references(() => payMethods.id, { onDelete: "set null" }),
     notes: text().notNull().default(""),
     /** The number of the customer's own order, which the invoice names. */
     purchaseOrder: text().notNull().default(""),
@@ -461,6 +466,7 @@ export const invoices = snakeCase.table(
     unique().on(t.proforma),
     index().on(t.customerId, t.id),
     index().on(t.replacedById),
+    index().on(t.payMethodId),
     index("invoices_due")
       .on(t.dueOn)
       .where(sql`${t.status} = 'unpaid'`),
@@ -590,6 +596,10 @@ export const services = snakeCase.table(
     gateway: text()
       .$type<GatewayName>()
       .references(() => gateways.name),
+    /** The kept payment method that is charged for them before any other, if it is there and can be. */
+    payMethodId: uuid()
+      .$type<PayMethodId>()
+      .references(() => payMethods.id, { onDelete: "set null" }),
     /** What was chosen for the options of the product. A trigger keeps the values it names from being deleted. */
     choices: json(Choices).notNull(),
     /** When it is set up, if staff have decided that with its order. Otherwise its product says so. */
@@ -623,6 +633,7 @@ export const services = snakeCase.table(
     index().on(t.customerId),
     index().on(t.orderId),
     index().on(t.productId),
+    index().on(t.payMethodId),
     index().on(t.serverId),
     index("services_choices").using("gin", t.choices.op("jsonb_path_ops")),
     index("services_next_invoice")

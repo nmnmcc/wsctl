@@ -16,6 +16,7 @@ import type {
   InvoiceItemId,
   MeterId,
   OrderId,
+  PayMethodId,
   RenewalForOtherId,
   ServiceId,
   UpgradeId,
@@ -82,6 +83,8 @@ export interface Bill {
   readonly orderId?: OrderId | undefined;
   /** How the customer wants to pay. */
   readonly gateway?: GatewayName | undefined;
+  /** The kept payment method that is charged for it before any other. */
+  readonly payMethodId?: PayMethodId | undefined;
   readonly notes?: string | undefined;
   /** The number of the customer's own order. */
   readonly purchaseOrder?: string | undefined;
@@ -213,6 +216,7 @@ export const raise = Effect.fn("Invoices.raise")(function* (bill: Bill) {
           reverseCharge: policy.reverseCharge,
           awaitsTaxId: (yield* TaxIdStates.ofPayer)?.state === "awaited",
           gateway: bill.gateway ?? null,
+          payMethodId: bill.payMethodId ?? null,
           language: customer.language,
           ...(yield* Issuing.parties),
           notes: bill.notes ?? "",
@@ -346,7 +350,7 @@ export const chooseWay = Effect.fn("Invoices.chooseWay")(function* (id: InvoiceI
   const writer = yield* Writer;
   const invoice = yield* Ledger.invoiceOf(id);
   if (invoice.status !== "unpaid" && invoice.status !== "draft") return yield* Ledger.refuse("invoice_not_unpaid");
-  yield* writer.update(tables.invoices).set({ gateway }).where(eq(tables.invoices.id, id));
+  yield* writer.update(tables.invoices).set({ gateway, payMethodId: null }).where(eq(tables.invoices.id, id));
   return yield* auditAccount({ _tag: "InvoiceWayChosen", ...Ledger.reference(invoice), gateway: gateway ?? "" });
 });
 

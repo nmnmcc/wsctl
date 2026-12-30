@@ -172,8 +172,16 @@ export const staffNotes = snakeCase.table(
     readersChange: boolean().notNull(),
     pinned: boolean().notNull(),
     about: json(Related),
+    /** The first and the last day on which the calendar has it, if it does. */
+    startsOn: day(),
+    endsOn: day(),
   },
   (t) => [
+    check(
+      "staff_notes_days",
+      sql`(${t.startsOn} is null) = (${t.endsOn} is null) and (${t.endsOn} is null or ${t.endsOn} >= ${t.startsOn})`,
+    ),
+    index().on(t.startsOn),
     check("staff_notes_reader", sql`(${t.reader} = 'Role') = (${t.roleId} is not null)`),
     index().on(t.authorId),
     index("staff_notes_about").on(sql`(${t.about} ->> 'id')`),

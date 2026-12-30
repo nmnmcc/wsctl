@@ -35,8 +35,16 @@ layer(services, {
       assert.strictEqual(yield* asked(() => form.getByLabel("Role", { exact: true }).count()), 0);
       yield* asked(() => form.getByLabel("Readable by").selectOption({ label: "All staff" }));
       yield* asked(() => form.getByLabel("Editable by its readers").check());
+      yield* asked(() => form.getByLabel("Show in the calendar").check());
+      yield* asked(() => form.getByLabel("Start date").fill("2099-12-24"));
+      assert.strictEqual(yield* asked(() => form.getByLabel("End date").inputValue()), "2099-12-24");
+      yield* asked(() => form.getByLabel("End date").fill("2099-12-26"));
       yield* asked(() => form.getByRole("button", { name: "Save" }).click());
       yield* asked(() => page.getByRole("link", { name: "Closing days" }).click());
+      yield* asked(() => heading("Closing days").waitFor());
+      yield* asked(() => page.getByRole("link", { name: /^24.+26 Dec 2099$/u }).click());
+      yield* asked(() => page.waitForURL("**/admin/calendar?day=2099-12-24"));
+      yield* asked(() => page.locator(".agenda").getByRole("link", { name: "Closing days" }).click());
       yield* asked(() => heading("Closing days").waitFor());
       yield* asked(() => page.getByRole("cell", { name: "mornings" }).waitFor());
 

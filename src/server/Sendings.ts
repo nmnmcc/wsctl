@@ -18,7 +18,7 @@ import * as Drafts from "./Drafts.ts";
 import { mailAdmin } from "./Jobs.ts";
 import { refuse } from "./Ledger.ts";
 import { first, inquiry, Office, onItsOwn, operation } from "./Operation.ts";
-import { answerAsOrdered, asStaff, requireTaker } from "./Support.ts";
+import { answerAsOrdered, asStaff, requireTaker, withCannedFiles } from "./Support.ts";
 
 const { sendingFiles, ticketSendings } = tables;
 
@@ -45,10 +45,14 @@ const putBack = (
 /** Takes an answer from those that wait, with its files. There is none if it was sent or taken back in the meantime. */
 const take = Effect.fnUntraced(function* (which: Pick<Row, "adminId" | "ticketId">) {
   const writer = yield* Writer;
-  const files = yield* writer
-    .select(Struct.pick(sendingFiles, ["name", "scan", "size", "storedAs", "storeId"]))
-    .from(sendingFiles)
-    .where(and(eq(sendingFiles.ticketId, which.ticketId), eq(sendingFiles.adminId, which.adminId)));
+  const files = yield* (
+    writer
+      .select(Struct.pick(sendingFiles, ["name", "scan", "size", "storedAs", "storeId"]))
+      .from(sendingFiles)
+      .where(and(eq(sendingFiles.ticketId, which.ticketId), eq(sendingFiles.adminId, which.adminId)))
+      // Nobody moves them to another store while they become those of the message.
+      .for("update")
+  );
   const row = yield* first(writer.delete(ticketSendings).where(isOf(which)).returning());
   return row === undefined ? undefined : { ...row, files };
 });
@@ -59,8 +63,8 @@ const send = ({ actor, answer, files, orderedAt, ticketId }: Row & { readonly fi
 /** Orders an answer. One of the same person that still waits in the ticket goes out at once. */
 export const add = Effect.fn("Sendings.add")(function* (
   id: TicketId,
-  { seen, takesIn = [], ...answer }: StaffReplyInput,
-  files: ReadonlyArray<StoredFile>,
+  { cannedFiles = [], seen, takesIn = [], ...answer }: StaffReplyInput,
+  added: ReadonlyArray<StoredFile>,
 ) {
   const writer = yield* Writer;
   const { now } = yield* Office;
@@ -75,6 +79,7 @@ export const add = Effect.fn("Sendings.add")(function* (
       if (former !== undefined) yield* send(former);
       const row = { ...which, actor, answer, orderedAt: now, sendsAt };
       yield* writer.insert(ticketSendings).values(row);
+      const files = yield* withCannedFiles(cannedFiles, added);
       if (Array.isReadonlyArrayNonEmpty(files)) {
         yield* writer.insert(sendingFiles).values(Array.map(files, (file) => ({ ...file, ...which })));
       }

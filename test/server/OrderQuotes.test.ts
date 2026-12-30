@@ -4,7 +4,7 @@ import { Array, Effect, Layer, Redacted, Schema, Struct } from "effect";
 
 import * as Amount from "#domain/Amount";
 import { addDays, CalendarDate } from "#domain/CalendarDate";
-import type { CustomerId, QuoteId } from "#domain/Ids";
+import type { AdminId, CustomerId, QuoteId } from "#domain/Ids";
 import type { OrderToQuote } from "#domain/Orders";
 import type { PromotionInput } from "#domain/Promotions";
 import { PromotionCode } from "#domain/Promotions";
@@ -15,13 +15,15 @@ import { Actor, type ActorKind } from "#server/Actor";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import { enclosures } from "#server/documents/Documents";
-import { inquiry, ofAccount, operation } from "#server/Operation";
+import { inquiry, known, ofAccount, operation } from "#server/Operation";
+import * as Orders from "#server/Orders";
 import * as Promotions from "#server/Promotions";
 import * as QuoteMessages from "#server/QuoteMessages";
 import * as Quotes from "#server/Quotes";
+import * as Staff from "#server/Staff";
 import * as Store from "#server/Store";
 
-import { answerOf } from "../support/desk.ts";
+import { addAdmin, answerOf, asAdmin } from "../support/desk.ts";
 import * as Post from "../support/mail.ts";
 import * as World from "../support/world.ts";
 
@@ -129,6 +131,16 @@ layer(Layer.provideMerge(Post.layer, Layer.provide(enclosures, World.layer)), { 
         const [order, ...others] = yield* ordered;
         World.isWith(order, { customerId, invoiceId, total: 1600 });
         assert.strictEqual(others.length, 0);
+        // Whoever may see quotes gets from the order to the one that it came of.
+        const quoteFor = (admin: AdminId) =>
+          known(Effect.succeed(order)).pipe(
+            Effect.flatMap((found) => inquiry(Orders.staffView(found.id))),
+            asAdmin(admin),
+            Effect.map((found) => found.quote?.id ?? null),
+          );
+        const roleId = yield* operation(Staff.addRole({ name: "Clerks", permissions: ["orders"], leavesOut: [] }));
+        assert.strictEqual(yield* quoteFor(yield* addAdmin("Grace")), id);
+        assert.isNull(yield* quoteFor(yield* addAdmin("Kim", [], { roleId })));
         const service = yield* Database.use(({ read }) => read.query.services.findFirst());
         World.isWith(service, { orderId: order?.id, status: "pending", recurringAmount: 1000, firstAmount: 400 });
         World.isWith(yield* World.onlyDomain, { name: "example.com", recurringAmount: 1200, firstAmount: 960 });

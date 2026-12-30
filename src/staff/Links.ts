@@ -8,7 +8,15 @@ import type { ConnectionKind } from "#domain/Connections";
 import type { DomainId } from "#domain/Ids";
 import { Matter } from "#domain/Matter";
 import type { AccountKind, ModuleKind } from "#domain/Modules";
-import type { CustomerName, GroupName, InvoiceName, OrderName, ServiceName, UserName } from "#domain/Reference";
+import type {
+  CustomerName,
+  GroupName,
+  InvoiceName,
+  OrderName,
+  QuoteName,
+  ServiceName,
+  UserName,
+} from "#domain/Reference";
 import type { StaffServiceView } from "#domain/Services";
 import type { TicketName } from "#domain/Support";
 import type { HostName } from "#domain/Text";
@@ -71,6 +79,9 @@ export const ServerLink = <M>(
 
 export const OrderLink = <M>(h: Html.H<M>, { sees }: Reader, { id, number }: typeof OrderName.Type) =>
   link(h, sees("Order"), StaffRoute.Order.href({ params: { id } }), number);
+
+export const QuoteLink = <M>(h: Html.H<M>, { sees }: Reader, { id, number }: typeof QuoteName.Type) =>
+  link(h, sees("Quote"), StaffRoute.Quote.href({ params: { id } }), number);
 
 /** A ticket by its subject. */
 export const TicketLink = <M>(h: Html.H<M>, { sees }: Reader, { id, subject }: typeof TicketName.Type) =>

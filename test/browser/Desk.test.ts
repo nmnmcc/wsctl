@@ -520,7 +520,32 @@ layer(services, {
       assert.strictEqual(yield* asked(() => text.inputValue()), "Bonjour {{name}}, votre demande {{ticket}}");
       yield* asked(() => main.getByRole("button", { name: "Save", exact: true }).click());
       yield* asked(() => list.getByText("4 languages").waitFor());
+
+      // A file goes along with it from then on, until somebody takes it out of an answer.
+      const file = { name: "how-to.txt", mimeType: "text/plain", buffer: Buffer.from("Look at the bar") };
+      yield* asked(() => main.locator("input[type=file]").setInputFiles(file));
+      yield* asked(() => main.getByRole("button", { name: "Save", exact: true }).click());
+      yield* asked(() => page.locator(".toasts").getByText("Saved").first().waitFor());
       yield* looks(page, problems);
+      yield* asked(() => page.goto(at(`/admin/tickets/${other.id}`), { waitUntil: "networkidle" }));
+      const write = page.getByRole("region", { name: "Write" });
+      yield* asked(() => write.getByRole("button", { name: "Replies and articles", exact: true }).click());
+      yield* asked(() => page.keyboard.type("ask for the address"));
+      yield* asked(() => page.getByRole("dialog").getByText(file.name).waitFor());
+      yield* asked(() => page.keyboard.press("Enter"));
+      const remove = write.getByRole("button", { name: `Remove ${file.name}` });
+      yield* asked(() => remove.waitFor());
+      yield* looks(page, problems);
+      const sent = yield* asked(() => {
+        const request = page.waitForRequest((each) => String.endsWith(`/tickets/${other.id}/sending`)(each.url()));
+        return write
+          .getByRole("button", { name: "Send", exact: true })
+          .click()
+          .then(() => request);
+      });
+      assert.match(sent.postData() ?? "", /"cannedFiles":\["[\da-f-]+"\]/);
+      yield* asked(() => page.locator(".toasts").getByRole("button", { name: "Undo" }).click());
+      yield* asked(() => write.getByRole("textbox").first().waitFor());
     }).pipe(Effect.scoped),
   );
 
@@ -2918,9 +2943,14 @@ layer(services, {
       yield* asked(() => line("Domain").getByText("Same", { exact: true }).waitFor());
       yield* asked(() => page.getByRole("button", { name: "Read again" }).click());
       yield* asked(() => page.locator("main form [name=notes]").fill("Asked for a quiet server"));
+      const method = page.getByLabel("Payment method", { exact: true });
+      yield* asked(() => method.selectOption({ label: "Visa •••• 4242" }));
+      const chosen = yield* asked(() => method.inputValue());
       yield* asked(() => page.getByRole("button", { name: "Save", exact: true }).click());
       yield* asked(() => page.waitForURL(/\/admin\/services\/[\da-f-]{36}$/u));
       yield* asked(() => page.getByText("Asked for a quiet server").waitFor());
+      yield* asked(() => page.goto(`${page.url()}/edit`, { waitUntil: "networkidle" }));
+      assert.strictEqual(yield* asked(() => method.inputValue()), chosen);
       assert.deepStrictEqual(problems, []);
     }).pipe(Effect.scoped),
   );

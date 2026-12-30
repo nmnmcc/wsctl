@@ -9,6 +9,7 @@ import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Loaded, LoadedPage } from "#components/Loaded";
 import { Page } from "#components/Page";
+import { WayField } from "#components/PayMethods";
 import { Facts } from "#components/Show";
 import { Words } from "#components/Words";
 import { CustomerId, ServiceId } from "#domain/Ids";
@@ -165,7 +166,7 @@ export const NewService = Html.component({
                   shared.price,
                   shared.guaranteedUntil,
                   shared.first,
-                  shared.way,
+                  WayField(fields, words, fields.cell("gateway")),
                   shared.subscription,
                   fields.checkbox(fields.cell("isInvoiced"), { label: own.isInvoiced, hint: own.isInvoicedHint }),
                 ],

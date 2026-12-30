@@ -4,8 +4,10 @@
  */
 import { Schema, Struct } from "effect";
 
+import { CalendarDate, isBefore } from "./CalendarDate.ts";
 import { AdminId, StaffNoteId, StaffNoteVersionId } from "./Ids.ts";
 import { RecordId, Related, RelatedKind } from "./Matter.ts";
+import { fitting } from "./Problem.ts";
 import { Reader } from "./Reader.ts";
 import { Hit } from "./Search.ts";
 import { Colleague } from "./Support.ts";
@@ -22,6 +24,12 @@ export const StaffNoteText = Schema.Struct({
 });
 export type StaffNoteText = typeof StaffNoteText.Type;
 
+/** The first and the last day on which a note stands in the calendar. */
+export const NoteDays = Schema.Struct({ startsOn: CalendarDate, endsOn: CalendarDate }).check(
+  fitting("endsOn", "end_after_start", ({ endsOn, startsOn }) => !isBefore(endsOn, startsOn)),
+);
+export type NoteDays = typeof NoteDays.Type;
+
 /** A note with everything that its author decides. */
 export const StaffNoteInput = Schema.Struct({
   ...StaffNoteText.fields,
@@ -33,6 +41,8 @@ export const StaffNoteInput = Schema.Struct({
   pinned: Schema.Boolean,
   /** The record that it is about, on whose page it stands as well. */
   about: Schema.NullOr(Related),
+  /** The days on which the calendar has it, for all who read it. */
+  days: Schema.NullOr(NoteDays),
 });
 export type StaffNoteInput = typeof StaffNoteInput.Type;
 

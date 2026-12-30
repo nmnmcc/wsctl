@@ -164,6 +164,10 @@ layer(World.layer, { buildPerTest: true })("What waits for the staff", (test) =>
       ];
       const [, ...theirs] = yield* fileFor(ada, { groupId: vips, kind: "Order" }, "de");
       assert.deepStrictEqual(Array.map(theirs, told), [inGerman, inGerman]);
+      // Or only what they have ticked.
+      const [first] = yield* listFor(ada, { kind: "Order" });
+      const [, ...ticked] = yield* fileFor(ada, { entries: Array.map(Array.fromNullishOr(first), Struct.get("id")) });
+      assert.deepStrictEqual(Array.map(ticked, told), [ordered]);
       const [, ...ofClerk] = yield* fileFor(yield* addClerk("Clerk", ["support"], ["Todo"]));
       assert.deepStrictEqual(Array.map(ofClerk, told), [["Ticket", "No mail", "Zenobia Quill", "", "", "", ""]]);
     }),

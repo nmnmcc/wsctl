@@ -32,10 +32,7 @@ import * as Upgrades from "./Upgrades.ts";
 /** What waits for its payment for something that is renewed. */
 interface Owed {
   readonly amount: Amount.Amount;
-  readonly invoice: Parameters<typeof invoiceName>[0] &
-    Parameters<typeof Invoices.nextCharge>[0] & {
-      readonly gateway: Parameters<Effect.Success<typeof Payments.charged>>[0];
-    };
+  readonly invoice: Parameters<typeof invoiceName>[0] & Parameters<typeof Invoices.nextCharge>[0] & Payments.Wish;
 }
 
 /** What is due for the services and domains of the account with its taxes, as far as it is invoiced already. */
@@ -85,7 +82,7 @@ interface Known {
   readonly isAutomatic: boolean;
   readonly isChangeable: boolean;
   readonly isAhead: boolean;
-  readonly gateway: Owed["invoice"]["gateway"];
+  readonly wish: Payments.Wish;
   readonly owed: ReadonlyArray<Owed>;
   /** What will be invoiced for it, when that happens, and when it is due. */
   readonly coming: ReadonlyArray<{
@@ -142,12 +139,12 @@ const billingFor = Effect.fnUntraced(function* (session: CustomerSession) {
   const nextCharge = yield* chargeOf;
   return (known: Known, amount: Amount.Amount): Billing => {
     const {
-      gateway,
       isAutomatic,
       owed: [waiting],
       what,
+      wish,
     } = known;
-    const [method = null] = isAutomatic ? chargedFor(waiting?.invoice.gateway ?? gateway, amount, what.id) : [];
+    const [method = null] = isAutomatic ? chargedFor(waiting?.invoice ?? wish, amount, what.id) : [];
     return {
       method,
       charge: method === null ? null : nextCharge(known),
@@ -287,7 +284,7 @@ const services = Effect.fnUntraced(function* (lines: ReadonlyArray<Line>, buyer:
   return yield* Effect.forEach(
     mains,
     Effect.fnUntraced(function* (service) {
-      const { cycle, gateway, nextDue, parent, quantity } = service;
+      const { cycle, nextDue, parent, quantity } = service;
       const together = [service, ...Array.filter(addons, (addon) => isWith(addon, service))];
       const isAutomatic = !isEnding(service);
       const parts = Array.getSomes(yield* Effect.forEach(together, (each) => priced(each, buyer, isAutomatic)));
@@ -318,7 +315,7 @@ const services = Effect.fnUntraced(function* (lines: ReadonlyArray<Line>, buyer:
             (parent === null || !endsItself({ ...parent, nextDue })) &&
             Array.every(service.cancelRequests, ({ cause }) => cause === "wish"),
           isAhead,
-          gateway,
+          wish: service,
           owed: byInvoice(Array.filter(lines, ({ about }) => Array.some(together, ({ id }) => id === about))),
           coming: taxed(buyer, Array.flatMap(parts, Struct.get("coming"))),
           next: Tax.compute(buyer.taxes, Array.map(parts, Struct.get("next"))),
@@ -371,7 +368,7 @@ const domains = Effect.fnUntraced(function* (lines: ReadonlyArray<Line>, buyer: 
         isAutomatic,
         isChangeable,
         isAhead: Array.isReadonlyArrayNonEmpty(offers),
-        gateway,
+        wish: { gateway, payMethodId: null },
         owed: byInvoice(Array.filter(lines, ({ about }) => about === id)),
         coming: taxed(
           buyer,
@@ -457,12 +454,12 @@ export const view = Effect.fn("Outlook.view")(function* (session: CustomerSessio
 /** The next invoice that will be issued by itself for each of them, and by what it can be charged, one after the other. */
 export const invoiced = Effect.fn("Outlook.invoiced")(function* (session: CustomerSession) {
   const chargedFor = yield* Payments.chargedFor(session);
-  return Array.flatMap(yield* seenBy(session), ({ coming, gateway, isAutomatic, what }) =>
+  return Array.flatMap(yield* seenBy(session), ({ coming, isAutomatic, what, wish }) =>
     isAutomatic
       ? Array.map(Array.take(coming, 1), (each) => ({
           ...each,
           what,
-          methods: chargedFor(gateway, each.amount, what.id),
+          methods: chargedFor(wish, each.amount, what.id),
         }))
       : [],
   );

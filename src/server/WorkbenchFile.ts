@@ -5,7 +5,7 @@ import type { Money } from "#domain/Money";
 import { Cell } from "#domain/Reports";
 import { customerOf } from "#domain/Search";
 import { companyCountry } from "#domain/Settings";
-import { type Due, type QueueEntry, type QueueSelection, Waiting } from "#domain/Workbench";
+import { type Due, type QueueEntry, type QueueInFile, Waiting } from "#domain/Workbench";
 import { disputeReason } from "#localization/Disputed";
 import { purchasesName } from "#localization/Purchases";
 import { troubleText } from "#localization/Refusals";
@@ -112,7 +112,7 @@ const rowOf =
 
 /** All that waits for whoever asks and matches, each invoice by itself, in the order of the list. */
 export const of = Effect.fn("WorkbenchFile.of")(function* (
-  selection: QueueSelection,
+  selection: QueueInFile,
   { language, timeZone }: Omit<Reads, "region">,
 ) {
   const { settings, today } = yield* Office;

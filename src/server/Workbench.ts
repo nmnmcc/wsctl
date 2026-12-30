@@ -4,7 +4,20 @@
  * to look at. What waits is read from the records themselves, so nothing has
  * to be put into the list or taken from it.
  */
-import { and, eq, isNotNull, isNull, lt, not, notInArray, or, type SQL, sql, type SQLWrapper } from "drizzle-orm";
+import {
+  and,
+  eq,
+  inArray,
+  isNotNull,
+  isNull,
+  lt,
+  not,
+  notInArray,
+  or,
+  type SQL,
+  sql,
+  type SQLWrapper,
+} from "drizzle-orm";
 import { Array, DateTime, Effect, HashMap, Option, Predicate, Schema, Stream, Struct } from "effect";
 
 import { addDays, CalendarDate } from "#domain/CalendarDate";
@@ -29,6 +42,7 @@ import {
   type QueueEntry,
   type QueueFilter,
   QueueOrder,
+  type QueueInFile,
   type QueueSelection,
   Waiting,
 } from "#domain/Workbench";
@@ -326,12 +340,12 @@ const kindsFor = (who: Self, only?: QueueKind) =>
 
 interface Wanted extends QueueCountsFilter {
   readonly kinds: ReadonlyArray<QueueKind>;
-  /** Only what has this ID. */
-  readonly id?: string;
+  /** Only what has one of these IDs. */
+  readonly ids?: ReadonlyArray<string>;
 }
 
 /** All that waits of some kinds, as a table with the name `waiting`. */
-const waiting = Effect.fnUntraced(function* ({ assignee, due, groupId, id: only, kinds, search }: Wanted) {
+const waiting = Effect.fnUntraced(function* ({ assignee, due, groupId, ids, kinds, search }: Wanted) {
   const { now, settings, today } = yield* Office;
   const { id: me } = yield* self;
   const all: Readonly<Record<QueueKind, Source>> = yield* sources({
@@ -358,7 +372,7 @@ const waiting = Effect.fnUntraced(function* ({ assignee, due, groupId, id: only,
         left join ${customers} on ${customers.id} = ${source.customerId}
       where ${and(
         source.where ?? sql`true`,
-        only === undefined ? undefined : sql`${id} = ${only}`,
+        ids === undefined ? undefined : inArray(id, ids),
         groupId === undefined ? undefined : eq(customers.groupId, groupId),
         assignee === undefined
           ? undefined
@@ -486,12 +500,12 @@ export const list = Effect.fn("Workbench.list")(function* ({ before, kind, order
 });
 
 /** Everything that waits for the one who asks and matches, each invoice by itself, in the order of the list. */
-export const everything = Effect.fn("Workbench.everything")(function* ({ kind, ...filter }: QueueSelection) {
+export const everything = Effect.fn("Workbench.everything")(function* ({ entries, kind, ...filter }: QueueInFile) {
   const { stream } = yield* Database;
   const kinds = kindsFor(yield* self, kind);
   if (Array.isReadonlyArrayEmpty(kinds)) return Stream.empty;
   const context = yield* Effect.context<Effect.Services<ReturnType<typeof withRecords>>>();
-  return stream(sql`with ${yield* waiting({ ...filter, kinds })}
+  return stream(sql`with ${yield* waiting({ ...filter, kinds, ...(entries === undefined ? {} : { ids: entries }) })}
     select ${entryOf()} from waiting order by ${place}, id`).pipe(
     Stream.mapEffect((row) => Effect.map(Effect.orDie(decodeWaits(row)), Struct.get("entry"))),
     Stream.grouped(100),
@@ -615,7 +629,7 @@ type Entry = Assigning["entries"][number];
 const standing = Effect.fnUntraced(function* ({ id, kind }: Entry) {
   // What a colleague leaves out may still be given to another by them.
   if (!maySee(yield* self, kind)) return yield* new NotFound();
-  const { entries } = yield* rowsOf({ kinds: [kind], id });
+  const { entries } = yield* rowsOf({ kinds: [kind], ids: [id] });
   const row = yield* asked(Effect.succeed(entries[0]));
   const { about, assignee, what } = row;
   const record = Array.head(Array.fromIterable(HashMap.values(yield* recordsOf([row]))));

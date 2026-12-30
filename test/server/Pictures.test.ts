@@ -169,6 +169,7 @@ layer(World.layer, { buildPerTest: true })("The pictures of the operator", (test
         readersChange: false,
         pinned: false,
         about: null,
+        days: null,
       } as const;
       const author = yield* addAdmin("Ada");
       const id = yield* operation(Notes.add(note)).pipe(asAdmin(author));

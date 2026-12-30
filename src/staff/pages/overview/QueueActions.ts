@@ -3,7 +3,7 @@ import { Array, Record, Schema, Struct } from "effect";
 import { Command, Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
-import { LinkButton } from "#components/Button";
+import { DownloadButton, LinkButton } from "#components/Button";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Close, Front } from "#components/Front";
@@ -12,9 +12,10 @@ import { Words } from "#components/Words";
 import { Refusals } from "#domain/Several";
 import { Assigning as Assignment, Planning, QueueEntry, Reference } from "#domain/Workbench";
 
-import { commands } from "../../Client.ts";
+import { addresses, commands } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
+import { Visit } from "../../Visit.ts";
 import { Assigning, inList } from "../planning/Assigning.ts";
 
 export class ScheduleWork extends UiHttpApi.CommandService<ScheduleWork>()("staff/ScheduleWork", {
@@ -66,7 +67,7 @@ export const QueueActions = Html.component({
   model: Schema.Null,
   message: Message,
   events: Events,
-  reads: { words: Words, texts: Texts },
+  reads: { words: Words, texts: Texts, visit: Visit },
 })
   .make({
     init: () => null,
@@ -83,7 +84,7 @@ export const QueueActions = Html.component({
       },
     },
     view: (h) => {
-      const { texts, words } = h.reads;
+      const { texts, visit, words } = h.reads;
       const { save } = words.messages.common;
       const { chosen, route } = h.props;
       const subject = Array.map(chosen, referenceOf);
@@ -120,6 +121,11 @@ export const QueueActions = Html.component({
       return h.div.class("as-is").children(
         opening("assign"),
         opening("plan"),
+        DownloadButton(h, visit.site, {
+          label: texts.reports.exports.export,
+          look: "text",
+          path: addresses.planning.queueFile({ query: { entries: Array.map(chosen, Struct.get("id")) } }),
+        }),
         Front(h, {
           props: { name: "form", title: open === undefined ? null : own[open] },
           slots: { form: open === undefined ? null : form[open]() },

@@ -53,7 +53,7 @@ const onService = (wanted: HoldingsWork) => (id: ServiceId) => {
     return yield* HoldingsWork.match(wanted, {
       ServiceStatus: ({ status }) => revise(() => Effect.succeed({ status })),
       DomainStatus: () => unfit,
-      Gateway: ({ gateway }) => revise(() => Effect.succeed({ gateway })),
+      Gateway: ({ gateway }) => revise(() => Effect.succeed({ gateway, payMethodId: null })),
       Price: ({ amount }) =>
         ofRecurring((service) =>
           Effect.as(sparing(service, service.nextInvoice, amount), { recurringAmount: agree(amount) }),

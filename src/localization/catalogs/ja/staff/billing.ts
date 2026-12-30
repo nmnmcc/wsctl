@@ -145,7 +145,7 @@ export const billing: StaffTexts["billing"] = {
   },
   ahead: {
     none: "前もって請求できるものなし",
-    owed: "未払いの請求書があるものを除く",
+    owed: "未払いの請求書に含まれるもの",
     submit: "今すぐ請求",
     due: "請求時期のものを請求",
     dueNotify: "請求書を顧客にメールで送る",

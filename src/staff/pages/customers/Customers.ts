@@ -13,7 +13,7 @@ import { Page } from "#components/Page";
 import { Pager } from "#components/Pager";
 import { Head } from "#components/Record";
 import { Several } from "#components/Several";
-import { Status, Day, Breaking } from "#components/Show";
+import { Breaking, Day, Recent, Status } from "#components/Show";
 import { CustomerBadge, lateText } from "#components/Status";
 import { Words } from "#components/Words";
 import {
@@ -383,7 +383,7 @@ export const Customers = Html.component({
                               name: fields.lastLogin,
                               by: "lastSignIn",
                               cell: (row, { lastLoginAt }) =>
-                                lastLoginAt === null ? fields.never : Day(row, words, words.format.dayOf(lastLoginAt)),
+                                lastLoginAt === null ? fields.never : Recent(row, words, lastLoginAt),
                             },
                             {
                               name: list.status,

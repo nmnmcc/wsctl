@@ -2,12 +2,13 @@
 import { Array, Option, Order, pipe, Predicate, Schema, String } from "effect";
 
 import type { Address } from "./Address.ts";
+import { CalendarDate } from "./CalendarDate.ts";
 import { memberStates } from "./EuropeanUnion.ts";
 import { TaxRuleId } from "./Ids.ts";
 import { expects, fitting } from "./Problem.ts";
 import { Rate, zero } from "./Rate.ts";
 import type { Settings } from "./Settings.ts";
-import { isFree, type Level, type Policy } from "./Tax.ts";
+import { isFree, type Level, Policy } from "./Tax.ts";
 import { type Confirmable, confirmed, read } from "./TaxId.ts";
 import { CountryCode, Line } from "./Text.ts";
 import { type Translated, TranslatedLine } from "./Translated.ts";
@@ -179,3 +180,7 @@ export const taxation = (
   };
 };
 export type Taxation = ReturnType<typeof taxation>;
+
+/** Which taxes a customer pays now, and the day on which a tax authority is asked about their number again, if one is. */
+export const TaxStanding = Schema.Struct({ policy: Policy, nextOn: Schema.NullOr(CalendarDate) });
+export type TaxStanding = typeof TaxStanding.Type;

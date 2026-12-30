@@ -41,6 +41,7 @@ import {
   actionOf,
   amongWorkersAt,
   asStaff,
+  cannedFilesWhere,
   closesAt,
   fieldsChanged,
   handing,
@@ -62,20 +63,32 @@ import { ofOpenTickets } from "./TicketConditions.ts";
 import * as TicketFields from "./TicketFields.ts";
 import { troubleOf } from "./Trouble.ts";
 
-const { activities, departments, ticketPlans, ticketReplies, ticketRuleReaders, ticketRuleRuns, ticketRules, tickets } =
-  tables;
+const {
+  activities,
+  cannedFiles,
+  departments,
+  ticketPlans,
+  ticketReplies,
+  ticketRuleReaders,
+  ticketRuleRuns,
+  ticketRules,
+  tickets,
+} = tables;
 
-/** What the side that asked is told: a canned reply in their language, and what was written for them. */
+/** What the side that asked is told: a canned reply in their language with its files, and what was written for them. */
 const toldBy = Effect.fnUntraced(function* (
   { language }: Pick<Ticket, "language">,
   { answer, cannedId }: Pick<TicketAction, "answer" | "cannedId">,
 ) {
-  if (Predicate.isNull(cannedId)) return answer;
+  if (Predicate.isNull(cannedId)) return { message: answer, files: [] };
   const { read } = yield* Database;
   const { settings } = yield* Office;
   const { message } = yield* known(read.query.cannedReplies.findFirst({ where: { id: cannedId } }));
   const canned = findText(message, [language, settings.language])?.text ?? "";
-  return Array.join(Array.filter([canned, answer], String.isNonEmpty), "\n\n");
+  return {
+    message: Array.join(Array.filter([canned, answer], String.isNonEmpty), "\n\n"),
+    files: yield* cannedFilesWhere(eq(cannedFiles.cannedReplyId, cannedId)),
+  };
 });
 
 /**
@@ -107,10 +120,10 @@ const act = Effect.fnUntraced(function* (
   );
   if (Predicate.isNotNull(field)) yield* fieldsChanged(then, yield* TicketFields.set(then, field));
   yield* handing(ticket, adminId, takenBy(ticket, assigneeId, entry), note);
-  const message = yield* toldBy(ticket, { answer, cannedId });
+  const { files, message } = yield* toldBy(ticket, { answer, cannedId });
   if (message !== "") {
     const canned = Array.fromNullishOr(cannedId);
-    yield* say(ticket, adminId, { message, canned, ...(Predicate.isNull(status) ? {} : { status }) }, []);
+    yield* say(ticket, adminId, { message, canned, ...(Predicate.isNull(status) ? {} : { status }) }, files);
   }
 });
 

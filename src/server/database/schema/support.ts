@@ -34,6 +34,7 @@ import type {
   ArticleId,
   AttachmentId,
   BillableId,
+  CannedFileId,
   CannedReplyId,
   CategoryId,
   ContactId,
@@ -503,9 +504,9 @@ export const sendingFiles = snakeCase.table(
       foreignColumns: [ticketSendings.ticketId, ticketSendings.adminId],
     }).onDelete("cascade"),
     index().on(t.ticketId, t.adminId),
-    unique().on(t.storedAs),
+    index().on(t.storedAs),
     index().on(t.storeId),
-    index().on(t.storedAs).where(isClosed(t.scan)),
+    index("sending_files_closed").on(t.storedAs).where(isClosed(t.scan)),
   ],
 );
 
@@ -584,7 +585,7 @@ export const attachments = snakeCase.table(
     /** What the sender called it. */
     name: text().notNull(),
     size: bigint({ mode: "number" }).notNull(),
-    /** A random name, by which its store knows it. */
+    /** A random name, by which its store knows it. All answers with a file of a canned reply have the same one. */
     storedAs: text().notNull(),
     storeId: storeOf(),
     /** What the scanner says of it. */
@@ -595,9 +596,9 @@ export const attachments = snakeCase.table(
   },
   (t) => [
     index().on(t.replyId),
-    unique().on(t.storedAs),
+    index().on(t.storedAs),
     index().on(t.storeId),
-    index().on(t.storedAs).where(isClosed(t.scan)),
+    index("attachments_closed").on(t.storedAs).where(isClosed(t.scan)),
   ],
 );
 
@@ -879,6 +880,31 @@ export const cannedReplies = snakeCase.table("canned_replies", {
     .$type<AdminId>()
     .references(() => admins.id, { onDelete: "set null" }),
 });
+
+/** A file that goes along with every answer into which a canned reply is put. The answers refer to the same one in its store. */
+export const cannedFiles = snakeCase.table(
+  "canned_files",
+  {
+    id: id<CannedFileId>(),
+    cannedReplyId: uuid()
+      .$type<CannedReplyId>()
+      .notNull()
+      .references(() => cannedReplies.id, { onDelete: "cascade" }),
+    name: text().notNull(),
+    size: bigint({ mode: "number" }).notNull(),
+    /** A random name, by which its store knows it. */
+    storedAs: text().notNull(),
+    storeId: storeOf(),
+    /** What the scanner says of it. */
+    scan: json(Scan).notNull(),
+  },
+  (t) => [
+    index().on(t.cannedReplyId),
+    unique().on(t.storedAs),
+    index().on(t.storeId),
+    index().on(t.storedAs).where(isClosed(t.scan)),
+  ],
+);
 
 /** Into which messages a canned reply was put, by which staff see which ones are of use. */
 export const cannedReplyUses = snakeCase.table(
