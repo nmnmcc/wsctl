@@ -210,6 +210,7 @@ A test looks for them in the catalogs, so that one thing does not get two names.
 | `fr`               | onditions d’utilisation                                           | conditions générales                          |
 | `ja`               | 2段階                                                             | 2 段階認証                                    |
 | `pt-BR`            | (?<!de )\b[Ll]ogin\b(?!\.\| key)                                  | acesso, entrar                                |
+| `pt-BR`            | \ba a z\b                                                         | “a” a “z”                                     |
 | `de`               | /-in                                                              | /‑in, with a hyphen at which no line ends     |
 | `zh-Hant`          | 加值(?!稅)                                                        | 儲值                                          |
 | `zh-Hant`          | 控制台                                                            | 控制面板                                      |

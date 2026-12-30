@@ -10,7 +10,7 @@ const plural = pluralOf("pt-BR");
 
 const shape: Readonly<Record<Shape, string>> = {
   account_number: "4 a 8 dígitos",
-  affiliate_code: "3 a 20 caracteres: a a z, 0 a 9",
+  affiliate_code: "3 a 20 caracteres: “a” a “z”, 0 a 9",
   iban: "Dígitos verificadores do IBAN errados",
   sepa_iban: "Não é um IBAN de um país SEPA, ou os dígitos verificadores estão errados",
   bank_letters: "Letras latinas, gregas ou cirílicas obrigatórias",
@@ -49,7 +49,7 @@ const shape: Readonly<Record<Shape, string>> = {
   file_size: "Arquivo grande demais",
   file_type: "Tipo de arquivo não aceito",
   needs_consent: "Somente novidade ou oferta, pois um e-mail sobre um carrinho exige consentimento",
-  idn_language: "Idioma somente para nomes novos com letras além de a a z",
+  idn_language: "Idioma somente para nomes novos com letras além de “a” a “z”",
   host: "Formato: example.com",
   host_below: "Só nomes abaixo do domínio, não @ nem *",
   certificate_authority: "Formato: letsencrypt.org, ou ; para nenhuma",
