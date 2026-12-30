@@ -24,7 +24,15 @@ import { after as daysAfter, isRecurring } from "#domain/Cycle";
 import * as Discount from "#domain/Discount";
 import { Refused } from "#domain/Errors";
 import type { Hold } from "#domain/Hold";
-import { type CustomerId, DomainId, type OrderId, type RenewalForOtherId, ServiceId, type UserId } from "#domain/Ids";
+import {
+  type CustomerId,
+  DomainId,
+  type OrderId,
+  type RenewalForOtherId,
+  ServiceId,
+  type UpgradeId,
+  type UserId,
+} from "#domain/Ids";
 import type { GatewayName } from "#domain/Modules";
 import {
   type Attribution,
@@ -371,6 +379,8 @@ interface Booking
     Pick<Placement, "autoRenew" | "beginsAtOnce" | "gateway" | "leadsTo" | "notes" | "registrant">,
     Pick<Ordered, "asking"> {
   readonly isPaid: boolean;
+  /** The change of a service that is ordered with it, and whether nobody can withdraw from that. */
+  readonly change?: { readonly id: UpgradeId; readonly isExempt: boolean };
 }
 
 /** Every product in a cart, each with its add-ons. */
@@ -425,26 +435,30 @@ export const book = Effect.fn("Orders.book")(function* (
     renewedServices,
     totals,
   }: Omit<Renewals.PricedCart, "taxInclusive" | "taxes">,
-  { asking, beginsAtOnce, gateway, isPaid, notes, ...wishes }: Booking,
+  { asking, beginsAtOnce, change, gateway, isPaid, notes, ...wishes }: Booking,
 ) {
   const { customer } = yield* Account;
   const { settings } = yield* Office;
   if (customer.status === "closed") return yield* Ledger.refuse("account_closed");
   const waits = Array.flatMap(products, ({ waitId }) => Array.fromNullishOr(waitId));
   yield* Stock.takeKept(countedIn(products), waits);
+  const wanted = yield* wantedIn({
+    products,
+    domains,
+    renewed: renewals.length + renewalsForOthers.length + renewedServices.length,
+    total: totals.total,
+  });
   const order = yield* Ordering.enter({
     total: totals.total,
     promotionId: promotion?.id ?? null,
     notes,
     toTell: settings.statistics !== null,
+    ...(change === undefined ? {} : { upgradeId: change.id }),
     withdrawal: yield* WithdrawalRights.grant({
       beginsAtOnce,
-      ...(yield* wantedIn({
-        products,
-        domains,
-        renewed: renewals.length + renewalsForOthers.length + renewedServices.length,
-        total: totals.total,
-      })),
+      ...wanted,
+      // What runs already is changed as soon as that is paid.
+      ...(change === undefined ? {} : { canWait: false, isExempt: wanted.isExempt && change.isExempt }),
     }),
   });
   const ordered: Ordered = { record: { orderId: order.id, gateway }, isPaid, asking };

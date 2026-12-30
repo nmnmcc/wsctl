@@ -615,7 +615,7 @@ const reconsider = Effect.fnUntraced(function* ({ staff: { catalog, staffService
     const { id: productId } = yield* Effect.fromOption(Array.findFirst(products, (one) => one.place?.slug === slug));
     yield* staffServices.change({
       params: { id },
-      payload: { productId, cycle, quantity, choices: [], starts },
+      payload: { productId, cycle, quantity, choices: [], starts, addons: [] },
     });
   }, Effect.orDie);
   yield* change("sato-cafe.example", "business", "monthly", "now");

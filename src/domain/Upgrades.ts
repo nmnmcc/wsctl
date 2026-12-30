@@ -2,7 +2,7 @@
 import { Schema } from "effect";
 
 import { CalendarDate } from "./CalendarDate.ts";
-import { Quantity } from "./Cart.ts";
+import { CartAddon, extrasOf, Quantity } from "./Cart.ts";
 import { Choices } from "./Choice.ts";
 import { CartWithdrawal } from "./ContractWithdrawals.ts";
 import { Cycle, Period } from "./Cycle.ts";
@@ -14,6 +14,7 @@ import { Range } from "./Options.ts";
 import { InvoiceName, ProductName } from "./Reference.ts";
 import { Charged } from "./Tax.ts";
 import { MaybeLine, TranslatedLine, TranslatedNotes } from "./Translated.ts";
+import { usually } from "./Usual.ts";
 import { ChangeStart, OptionKind, Quantities } from "./Vocabulary.ts";
 
 /** Asks for another plan, another cycle, another quantity or other options. */
@@ -37,7 +38,15 @@ export const OwnServiceChange = Schema.Struct({
 export type OwnServiceChange = typeof OwnServiceChange.Type;
 
 /** The same by staff, who also decide when it is made. */
-export const StaffServiceChange = Schema.Struct({ ...ServiceChange.fields, starts: ChangeStart });
+export const StaffServiceChange = Schema.Struct({
+  ...ServiceChange.fields,
+  starts: ChangeStart,
+  /**
+   * Add-ons that the service gets together with that, at the prices of the catalogue. With them nothing else has to change,
+   * and it cannot wait for the renewal.
+   */
+  addons: extrasOf(CartAddon).pipe(usually([])),
+});
 export type StaffServiceChange = typeof StaffServiceChange.Type;
 
 /** The same as they order it. */
@@ -93,6 +102,17 @@ export const OwnPlans = Schema.Struct({
 });
 export type OwnPlans = typeof OwnPlans.Type;
 
+/** An add-on that can be ordered together with a change. */
+export const ChangeAddon = Schema.Struct({
+  id: ProductId,
+  name: TranslatedLine,
+  quantities: Quantities,
+  cycle: Cycle,
+  /** What one of it costs in each period, or once. */
+  price: Money,
+});
+export type ChangeAddon = typeof ChangeAddon.Type;
+
 /** What staff can have a service changed to, beside what it is now. */
 export const StaffPlans = Schema.Struct({
   /** The first day that is not billed yet, from which on a change holds that comes with the renewal. */
@@ -106,6 +126,8 @@ export const StaffPlans = Schema.Struct({
       ...ComparedPlan.fields,
       /** What is to be paid if it is changed as soon as that is paid. Nothing if it can only come with a renewal. */
       due: Schema.NullOr(Money),
+      /** What the service can get in addition, once it has this plan. */
+      addons: Schema.Array(ChangeAddon),
     }),
   ),
 });
@@ -122,6 +144,15 @@ export const CycleShare = Schema.Struct({
 });
 export type CycleShare = typeof CycleShare.Type;
 
+/** What an invoice comes to. */
+const Invoiced = {
+  due: Money,
+  /** The same less the taxes, if the prices contain them. */
+  subtotal: Money,
+  taxes: Schema.Array(Charged),
+  taxInclusive: Schema.Boolean,
+};
+
 /** What a change costs. */
 export const ChangeQuote = Schema.Struct({
   product: ProductName,
@@ -137,12 +168,9 @@ export const ChangeQuote = Schema.Struct({
   charge: Money,
   /** How both come about, cycle by cycle. What is paid once has no days. */
   shares: Schema.Struct({ credit: Schema.Array(CycleShare), charge: Schema.Array(CycleShare) }),
+  ...Invoiced,
   /** What is to be paid for the change, with the taxes on it. If it is negative, the customer gets it as credit. */
   due: Money,
-  /** The same less the taxes, if the prices contain them. */
-  subtotal: Money,
-  taxes: Schema.Array(Charged),
-  taxInclusive: Schema.Boolean,
   /** The time that is paid for. */
   period: Schema.NullOr(Period),
   /** What it costs from then on by how much of it is used, on top of the price. */
@@ -153,6 +181,34 @@ export const ChangeQuote = Schema.Struct({
   withdrawal: Schema.NullOr(CartWithdrawal),
 });
 export type ChangeQuote = typeof ChangeQuote.Type;
+
+/** What an add-on costs that a service gets together with a change. */
+export const AddedAddon = Schema.Struct({
+  product: ProductName,
+  quantity: Schema.Int,
+  cycle: Cycle,
+  /** What each period costs, or nothing if it is paid once. */
+  recurring: Money,
+  /** What it costs until the service is due. */
+  first: Money,
+  setup: Money,
+  /** How that comes about, cycle by cycle. What is paid once, or for a cycle of its own, has no days. */
+  shares: Schema.Array(CycleShare),
+});
+export type AddedAddon = typeof AddedAddon.Type;
+
+/** What a change that staff make costs, with the add-ons that are ordered with it. */
+export const StaffChangeQuote = Schema.Struct({
+  /** Nothing if the service gets add-ons and stays as it is otherwise. */
+  change: Schema.NullOr(ChangeQuote),
+  addons: Schema.Array(AddedAddon),
+  /**
+   * The invoice for all of it, if there is one. What a cheaper plan gives back is not in it, as that becomes credit whether
+   * the invoice is paid or not.
+   */
+  invoice: Schema.NullOr(Schema.Struct(Invoiced)),
+});
+export type StaffChangeQuote = typeof StaffChangeQuote.Type;
 
 /** An add-on that a running service can get. */
 export const AddonOffer = Schema.Struct({

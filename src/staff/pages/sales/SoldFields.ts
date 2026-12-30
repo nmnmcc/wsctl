@@ -19,7 +19,7 @@ import { noNumber } from "#domain/Problem";
 import { questionsWith } from "#domain/RegistryFields";
 import type { Assortment, Choosable, OwnDomainFees, OwnFees, Reduction, SellableProduct } from "#domain/Selling";
 import { extensionOf, HostName, isInternational } from "#domain/Text";
-import { DomainExtra } from "#domain/Vocabulary";
+import { DomainExtra, type Quantities } from "#domain/Vocabulary";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
 import { queries } from "../../Client.ts";
@@ -140,6 +140,19 @@ export const AddProduct = <M, Whole extends object>(
   });
 };
 
+/** How many of an add-on are wanted, which is one or none of most. */
+export const AddonField = <M, Whole extends object>(
+  fields: Fields.Fields<M, Whole>,
+  quantity: Form.Cell<number, Whole>,
+  { label, quantities }: { readonly label: string; readonly quantities: Quantities },
+) =>
+  quantities === "one"
+    ? fields.checkbox(
+        { path: quantity.path, value: quantity.value > 0, set: (isOn) => quantity.set(isOn ? 1 : 0) },
+        { label },
+      )
+    : fields.integer(quantity, { label });
+
 const isOffered = ({ offers }: SellableProduct, wanted: Cycle) => Array.some(offers, ({ cycle }) => cycle === wanted);
 
 export const ProductFields = <M, Whole extends object>(
@@ -178,12 +191,7 @@ export const ProductFields = <M, Whole extends object>(
           .key(addonId)
           .class("stack")
           .children(
-            quantities === "one"
-              ? fields.checkbox(
-                  { path: quantity.path, value: quantity.value > 0, set: (isOn) => quantity.set(isOn ? 1 : 0) },
-                  { label },
-                )
-              : fields.integer(quantity, { label }),
+            AddonField(fields, quantity, { label, quantities }),
             ...(quantity.value > 0 ? FeesFields(scene, fields, Form.at(extra, "fees")) : []),
           );
       }),

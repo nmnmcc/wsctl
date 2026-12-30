@@ -87,6 +87,7 @@ import * as QuotedProducts from "./QuotedProducts.ts";
 import { invoiceMention, invoiceName, ofCustomer, ofOrder, ofService, serviceName } from "./Reference.ts";
 import * as Tokens from "./security/Tokens.ts";
 import * as Selling from "./Selling.ts";
+import * as ServiceChanges from "./ServiceChanges.ts";
 import * as Services from "./Services.ts";
 import * as Taxes from "./Taxes.ts";
 import { ofTerms } from "./Terms.ts";
@@ -604,8 +605,13 @@ const fulfil = Effect.fnUntraced(function* (
     line: { description: counted(wording, description, quantity), amount: amountOf({ ...price, quantity }), taxable },
   }));
   // Once its invoice is paid, the service is changed.
-  const [change] = yield* Effect.forEach(Array.filter(contents, Struct.get("isChange")), ({ line }) =>
-    Effect.flatMap(known(changeOf(quote.id)), (offered) => Upgrades.accepted(offered, line, beginsAtOnce)),
+  const [change] = yield* Effect.forEach(
+    Array.filter(contents, Struct.get("isChange")),
+    Effect.fnUntraced(function* ({ line }) {
+      const offered = yield* known(changeOf(quote.id));
+      if (Predicate.isNotNull(offered.serviceId)) yield* ServiceChanges.withdrawWhole(offered.serviceId);
+      return yield* Upgrades.accepted(offered, line, beginsAtOnce);
+    }),
   );
   const { taxes } = yield* Taxes.ofAccount(customer);
   const totals = Tax.compute(taxes, Array.flatMap(items, QuotedProducts.billedAs));

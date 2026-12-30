@@ -48,7 +48,7 @@ import {
   TransitionOrder,
   TransitionView,
 } from "../Transitions.ts";
-import { ChangeQuote, DecidedChange, StaffPlans, StaffServiceChange } from "../Upgrades.ts";
+import { DecidedChange, StaffChangeQuote, StaffPlans, StaffServiceChange } from "../Upgrades.ts";
 import { AreaOfStaff, Confirmed, NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
 
 const error = [Refused, NotFound];
@@ -326,16 +326,17 @@ export class StaffServicesApi extends HttpApiGroup.make("staffServices")
 
     /** What the service can be changed to, with the options of each plan in each cycle, its own plan first. */
     HttpApiEndpoint.get("plans", "/services/:id/plans", { params, success: StaffPlans, error }),
-    /** Works out what a change of the service costs. Nothing is changed. */
+    /** Works out what a change of the service and the add-ons that come with it cost. Nothing is changed. */
     HttpApiEndpoint.post("quoteChange", "/services/:id/quotes", {
       params,
       payload: StaffServiceChange,
-      success: ChangeQuote,
+      success: StaffChangeQuote,
       error,
     }).annotate(NeedsOfStaff, "services.change"),
     /**
-     * Gives the service another plan, cycle, quantity or other options. Answers with the invoice after whose payment it is
-     * made, or with nothing if it is made already or comes with the renewal. It takes the place of one that waits.
+     * Gives the service another plan, cycle, quantity or other options, or add-ons. Answers with the invoice after whose
+     * payment it is made, or with nothing if it is made already or comes with the renewal. It takes the place of one that
+     * waits. A change that costs nothing is made at once, even if the add-ons are to be paid.
      */
     HttpApiEndpoint.post("change", "/services/:id/changes", {
       params,

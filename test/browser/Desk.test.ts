@@ -3043,7 +3043,17 @@ layer(services, {
       assert.deepStrictEqual(yield* obstacles(page), []);
       yield* asked(() => page.setViewportSize(wide));
 
-      yield* asked(() => page.locator("label.check", { hasText: "With the renewal" }).click());
+      // An add-on is billed together with the change, which then waits for no renewal.
+      const backups = page.getByLabel(/^Hourly backups/u);
+      const later = page.locator("label.check", { hasText: "With the renewal" });
+      yield* asked(() => backups.check());
+      yield* asked(() => page.getByRole("cell", { name: "Hourly backups" }).waitFor());
+      yield* asked(() => page.getByRole("button", { name: /^Issue invoice for /u }).waitFor());
+      yield* asked(() => later.waitFor({ state: "detached" }));
+      assert.strictEqual(yield* asked(() => page.getByRole("button", { name: "Save as quote" }).count()), 0);
+      yield* asked(() => backups.uncheck());
+
+      yield* asked(() => later.click());
       yield* asked(() => page.getByRole("button", { name: "Change with the renewal" }).click());
       yield* asked(() => page.waitForURL(/\/admin\/services\/[\da-f-]{36}$/u));
       const coming = page.getByRole("heading", { name: "Changes to Business" });

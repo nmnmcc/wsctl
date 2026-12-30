@@ -139,9 +139,9 @@ export const beginNow = Effect.fn("Acceptance.beginNow")(function* (id: OrderId)
   return yield* auditAccount({ _tag: "BeginningAsked", ...reference(order) });
 });
 
-/** An order that only renews what there is leaves nothing to look at. */
-const addsNothing = ({ domains, services }: Found): boolean =>
-  Array.isReadonlyArrayEmpty(services) && Array.isReadonlyArrayEmpty(domains);
+/** An order that only renews what there is leaves nothing to look at, and add-ons come with a change only if staff order both. */
+const addsNothing = ({ domains, services, upgrade }: Found): boolean =>
+  upgrade !== null || (Array.isReadonlyArrayEmpty(services) && Array.isReadonlyArrayEmpty(domains));
 
 /** Whether a domain of the order is with a registry that wants staff to look at each order first. */
 const waitsForStaff = ({ domains }: Found): boolean =>

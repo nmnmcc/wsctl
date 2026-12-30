@@ -2273,6 +2273,13 @@ now, less so many days of the price so far. **Takes effect** says when the servi
   the due date moves until then, the change moves with it.
 - **Immediately, without charge**: the service has it now, and the customer pays the new price from the next renewal on.
 
+Under **Options** the add-ons of the chosen plan stand too, each with its price. What you choose there comes with the change,
+in the same order and on the same invoice, or alone if you leave the rest as it is. Add-ons follow the term that the service
+gets, and cost their share of it until it is due. If the change itself costs nothing or gives something back, it is made at
+once, and only the add-ons wait for the invoice. With **Immediately, without charge** they cost nothing before the renewal
+either. They cannot come with the renewal, and no quote offers them together with a change. If the change is taken back or
+another one takes its place before it is paid, the add-ons go with it.
+
 A change that costs something once it is paid can also be offered first: **Save as quote** writes [a quote](#quotes) for it and
 opens that. See [what holds for it](#a-quote-for-a-change-of-a-service).
 
