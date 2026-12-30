@@ -1556,7 +1556,8 @@ that the money went back.
 Enter the account holder and the account number, which is an IBAN or whatever banks in your country ask for. The bank, the BIC
 and **Further instructions**, in every language that your customers read, are for whoever needs them. An IBAN with a mistake
 in it is not saved. The customer sees each of them with the amount and the number of the invoice as reference, and can copy each by
-itself. For an amount in euros to an IBAN there is a QR code as well, which banking apps in Europe read.
+itself. For an amount in euros to an IBAN there is a QR code as well, which banking apps in Europe read. A phone, which cannot
+scan its own screen, hands the code to the app as a picture.
 
 The same account is on the invoice and in each mail that asks for the money, with the reference and the further instructions, unless
 the customer has chosen another way to pay or is charged automatically. E-invoices name it, and commissions are paid from it, so you

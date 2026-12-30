@@ -90,6 +90,7 @@ export const billing: CustomerTexts["billing"] = {
     },
     transfer: {
       code: "銀行アプリ用の QR コード",
+      picture: "コードをアプリに送る",
       announce: "振込済み",
       onceAnnounced: (button: string): string => `「${button}」の後`,
       spared: "督促・自動決済・停止を行わない期限",

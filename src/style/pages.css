@@ -1049,12 +1049,22 @@ fieldset:has([value="sharp"]) > .radios {
     grid-template-columns: auto minmax(0, 1fr);
   }
 }
-/* What is written on a transfer: each part large, with the button that copies it at the end of its line. */
+/*
+ * What is written on a transfer: each part large, with the button that copies it at the end of its line. The code for the
+ * app of a bank is beside them, or below where there is no room.
+ */
 .payee {
-  display: grid;
-  gap: 1rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--gap-l);
+  align-items: start;
 
-  & > :not(:last-child) {
+  & > dl {
+    display: grid;
+    flex: 1 1 22rem;
+    gap: 1rem;
+  }
+  & > dl > :not(:last-child) {
     padding-block-end: 1rem;
     border-block-end: 1px solid var(--line);
   }
@@ -1067,7 +1077,7 @@ fieldset:has([value="sharp"]) > .radios {
     font: 700 var(--size-20) var(--face);
   }
   /* Without the reference nobody knows whose money it is. */
-  & > :first-child dd {
+  & > dl > :first-child dd {
     font: 700 var(--size-32) var(--face);
   }
   & .copyable {
@@ -1075,6 +1085,11 @@ fieldset:has([value="sharp"]) > .radios {
     flex-wrap: nowrap;
     justify-content: space-between;
   }
+}
+.payee-code {
+  display: grid;
+  gap: 0.5rem;
+  justify-items: start;
 }
 
 /* The parts of a page or a form side by side, such as what belongs to customers on their first page. */

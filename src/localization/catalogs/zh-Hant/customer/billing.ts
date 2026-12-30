@@ -90,6 +90,7 @@ export const billing: CustomerTexts["billing"] = {
     },
     transfer: {
       code: "供銀行應用程式掃描的 QR 碼",
+      picture: "將 QR 碼傳送到應用程式",
       announce: "已轉帳",
       onceAnnounced: (button: string): string => `按下「${button}」後`,
       spared: "此日期前不催款、不扣款、不暫停",

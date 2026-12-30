@@ -97,6 +97,8 @@ export const billing = {
     },
     transfer: {
       code: "QR code for banking apps",
+      /** What a telephone that cannot scan itself does with it. */
+      picture: "Send code to an app",
       announce: "Transfer made",
       /** What comes of pressing that button. */
       onceAnnounced: (button: string): string => `After “${button}”`,

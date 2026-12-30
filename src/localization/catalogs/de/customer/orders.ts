@@ -11,7 +11,6 @@ export const orders: CustomerTexts["orders"] = {
   search: "Nummer, Inhalt",
   contents: "Inhalt",
   product: "Produkt",
-  placed: "Bestellt",
   /** Said on the day of the order. */
   received: "Bestellung eingegangen",
   /** What the money of a transfer is waited for. */
@@ -35,7 +34,6 @@ export const orders: CustomerTexts["orders"] = {
   cancel: "Bestellung stornieren",
   withInvoice: "Die Rechnung wird ebenfalls storniert",
   cancelled: "Bestellung storniert",
-  givenUp: "Automatisch storniert",
   made: "Umgesetzt",
   unmade: "Noch nicht umgesetzt",
   otherWay: "Zahlungsmittel ändern",

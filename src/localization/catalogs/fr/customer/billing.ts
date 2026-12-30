@@ -93,6 +93,7 @@ export const billing: CustomerTexts["billing"] = {
     },
     transfer: {
       code: "Code QR pour applications bancaires",
+      picture: "Envoyer le code à une application",
       announce: "Virement effectué",
       onceAnnounced: (button: string): string => `Après « ${button} »`,
       spared: "Ni rappel, ni prélèvement, ni suspension jusqu’au",

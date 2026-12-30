@@ -29,7 +29,6 @@ import {
   GetTransfer,
   Payee,
   Remarks,
-  TransferCode,
   Transferred,
   Withdraw,
   WithdrawTransfer,
@@ -111,7 +110,6 @@ export const TransferDetails = Html.component({
               ],
               notices: [isSuspended && Notice(h, "warn", own.transfer.suspended)],
               aside: [
-                TransferCode(h, texts, transfer),
                 waitsUntil !== null &&
                   Part(
                     h,
@@ -124,7 +122,7 @@ export const TransferDetails = Html.component({
                   ),
               ],
             },
-            h.div.class("card").children(Payee(h, words, transfer)),
+            h.div.class("card").children(Payee(h, words, texts, transfer)),
             Remarks(h, words, transfer),
             Part(
               h,

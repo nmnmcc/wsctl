@@ -11,7 +11,6 @@ export const orders: CustomerTexts["orders"] = {
   search: "Numéro, contenu",
   contents: "Contenu",
   product: "Produit",
-  placed: "Commande",
   /** Said on the day of the order. */
   received: "Commande reçue",
   /** What the money of a transfer is waited for. */
@@ -36,7 +35,6 @@ export const orders: CustomerTexts["orders"] = {
   cancel: "Annuler la commande",
   withInvoice: "La facture est également annulée",
   cancelled: "Commande annulée",
-  givenUp: "Annulation automatique",
   made: "Effectué",
   unmade: "Pas encore effectué",
   otherWay: "Changer de moyen de paiement",

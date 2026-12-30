@@ -15,7 +15,6 @@ import { Detail, Figures, Part } from "#components/Record";
 import { Day, Moment, Notice, Status } from "#components/Show";
 import { Stages } from "#components/Stages";
 import { HoldBadge, InvoiceBadge } from "#components/Status";
-import { Timeline } from "#components/Timeline";
 import { Words } from "#components/Words";
 import { mayAccess } from "#domain/Access";
 import type { OwnInvoiceView } from "#domain/Invoices";
@@ -31,7 +30,7 @@ import { OutcomeNotice, outcomeOf } from "../billing/Outcome.ts";
 import { canBePaid } from "../billing/OwnInvoice.ts";
 import { Payment } from "../billing/Payment.ts";
 import { ShareForm } from "../billing/ShareForm.ts";
-import { GetTransfer, Payee, Remarks, TransferCode, Withdraw, WithdrawTransfer } from "../billing/Transferring.ts";
+import { GetTransfer, Payee, Remarks, Withdraw, WithdrawTransfer } from "../billing/Transferring.ts";
 import { Ask } from "../support/Ask.ts";
 import { Running } from "../withdrawals/Running.ts";
 import { FirstKeys, GetKeys, hasNoKey } from "./FirstKeys.ts";
@@ -148,7 +147,7 @@ export const Order = Html.component({
       const transfer = invoice?.hold === "Transfer" ? Option.getOrNull(AsyncResult.value(h.queries.transfer)) : null;
 
       return LoadedPage(h, words, h.queries.order, (order) => {
-        const { givenUpOn, isCancellable, next, notes, number, placedOn, status } = order;
+        const { givenUpOn, isCancellable, next, notes, number, status } = order;
         const isUnpaid = order.invoice?.status === "unpaid";
         const isPaid = order.invoice?.status === "paid";
         const hold = isUnpaid ? (invoice?.hold ?? null) : null;
@@ -330,23 +329,13 @@ export const Order = Html.component({
                   [own.review, status === "pending" && !isUnpaid ? own.checking : null],
                   [own.next, next === null ? null : own.nextPayment(format.day(next.on), format.money(next.total))],
                 ]),
-                timeline:
-                  isUnpaid &&
-                  Timeline(h, words, hold === null ? vocabulary.invoiceStatus.unpaid : vocabulary.hold[hold], [
-                    [own.placed, placedOn],
-                    // Money that is waited for may come later than it was due.
-                    [document.dueOn, awaited === null ? (invoice?.dueOn ?? null) : null, "all day"],
-                    [billing.invoice.transfer.until, awaited, "all day"],
-                    [own.givenUp, givenUpOn],
-                  ]),
                 aside: [
-                  transfer !== null && TransferCode(h, texts, transfer),
                   History(h, { props: { about: params.id } }),
                   Ask(h, { props: { about: { subject: own.title(number) } } }),
                 ],
               },
               transfer !== null &&
-                Part(h, { title: moduleName(transfer.way.gateway, naming) }, Payee(h, words, transfer)),
+                Part(h, { title: moduleName(transfer.way.gateway, naming) }, Payee(h, words, texts, transfer)),
               transfer !== null && Remarks(h, words, transfer),
               isUnpaid &&
                 invoice !== null &&

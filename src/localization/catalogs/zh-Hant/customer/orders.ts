@@ -8,7 +8,6 @@ export const orders: CustomerTexts["orders"] = {
   search: "編號、內容",
   contents: "內容",
   product: "產品",
-  placed: "訂購",
   /** Said on the day of the order. */
   received: "訂單已收到",
   /** What the money of a transfer is waited for. */
@@ -28,7 +27,6 @@ export const orders: CustomerTexts["orders"] = {
   cancel: "取消訂單",
   withInvoice: "帳單一併取消",
   cancelled: "訂單已取消",
-  givenUp: "自動取消",
   made: "已生效",
   unmade: "未生效",
   otherWay: "更換付款方式",

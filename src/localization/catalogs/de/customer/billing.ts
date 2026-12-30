@@ -90,6 +90,7 @@ export const billing: CustomerTexts["billing"] = {
     },
     transfer: {
       code: "QR-Code für Banking-Apps",
+      picture: "Code an eine App senden",
       announce: "Überweisung ausgeführt",
       onceAnnounced: (button: string): string => `Nach „${button}“`,
       spared: "Keine Mahnung, Abbuchung oder Sperrung bis",
