@@ -21,6 +21,7 @@ import { Phone, reachable } from "./Phone.ts";
 import { Share } from "./Rate.ts";
 import { CustomerName, GroupName, InvoiceName } from "./Reference.ts";
 import { some } from "./Several.ts";
+import { ofLate } from "./Since.ts";
 import { TaxIdState } from "./TaxId.ts";
 import { GroupTerm, GroupTerms, Term, Terms } from "./Terms.ts";
 import {
@@ -409,6 +410,10 @@ export const CustomerFilter = Schema.Struct({
   ...CustomerOrder.fields,
 });
 export type CustomerFilter = typeof CustomerFilter.Type;
+
+/** Which customers a program wants, that may know the others. */
+export const CustomersWanted = Schema.Struct({ ...CustomerFilter.fields, ...ofLate });
+export type CustomersWanted = typeof CustomersWanted.Type;
 
 /** Which customers a file is about: those whom staff have chosen, or all that match. */
 export const CustomersInFile = Schema.Struct({

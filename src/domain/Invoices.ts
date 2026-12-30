@@ -33,6 +33,7 @@ import { Purchase, Purchases } from "./Purchases.ts";
 import { Pursuit } from "./Pursuit.ts";
 import { CustomerName, InvoiceName, OrderName } from "./Reference.ts";
 import { Renewing } from "./Renewals.ts";
+import { ofLate } from "./Since.ts";
 import { TicketNumber } from "./Support.ts";
 import { Charged, Shares } from "./Tax.ts";
 import { CurrencyCode, HostName, Line, Notes, OptionalLine } from "./Text.ts";
@@ -423,6 +424,10 @@ export const StaffInvoiceFilter = Schema.Struct({
   ...InvoiceOrder.fields,
 });
 export type StaffInvoiceFilter = typeof StaffInvoiceFilter.Type;
+
+/** Which invoices a program wants, that may know the others. */
+export const InvoicesWanted = Schema.Struct({ ...StaffInvoiceFilter.fields, ...ofLate });
+export type InvoicesWanted = typeof InvoicesWanted.Type;
 
 /** Which invoices are added up. */
 export const InvoiceSumsFilter = Schema.Struct(narrowing);

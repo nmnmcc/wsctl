@@ -21,6 +21,7 @@ import { CustomerName, DomainName, OrderName, ServiceName } from "./Reference.ts
 import { ContactsInput, Registrant } from "./Registrant.ts";
 import { FilledRegistryField } from "./RegistryFields.ts";
 import { some } from "./Several.ts";
+import { ofLate } from "./Since.ts";
 import { CurrencyCode, Extension, HostName, Line, NameLanguage, Notes, OptionalLine } from "./Text.ts";
 import { type ContactPermission, DomainExtra, DomainKind, DomainStatus, ExtraStatus } from "./Vocabulary.ts";
 
@@ -509,6 +510,10 @@ export const StaffDomainFilter = Schema.Struct({
   ...DomainSequence.fields,
 });
 export type StaffDomainFilter = typeof StaffDomainFilter.Type;
+
+/** Which domains a program wants, that may know the others. */
+export const DomainsWanted = Schema.Struct({ ...StaffDomainFilter.fields, ...ofLate });
+export type DomainsWanted = typeof DomainsWanted.Type;
 
 /** How many names match in each part of the list, whichever of them is shown. */
 export const DomainCounts = Schema.Struct({

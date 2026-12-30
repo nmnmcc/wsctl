@@ -27,7 +27,7 @@ import {
   type InvoiceSums,
   type InvoiceSumsFilter,
   type StaffInvoiceEntry,
-  type StaffInvoiceFilter,
+  type InvoicesWanted,
 } from "#domain/Invoices";
 import { convert } from "#domain/Money";
 import { oneMore } from "#domain/Page";
@@ -44,6 +44,7 @@ import * as Invoices from "./Invoices.ts";
 import { Office } from "./Operation.ts";
 import { ofPurchase, purchasesBilled } from "./Purchases.ts";
 import { ofDispute } from "./Reference.ts";
+import { changedOf } from "./Since.ts";
 import { self } from "./Staff.ts";
 import { worth } from "./Worths.ts";
 
@@ -213,7 +214,7 @@ export const idsOf = Effect.fn("InvoiceList.idsOf")(function* (filter: InvoiceSu
 });
 
 /** The invoices that match, in the order that staff ask for. */
-export const list = Effect.fn("InvoiceList.list")(function* (filter: StaffInvoiceFilter) {
+export const list = Effect.fn("InvoiceList.list")(function* (filter: InvoicesWanted) {
   const { today } = yield* Office;
   const order = ordered(InvoiceOrder, filter, invoices.id, {
     number: null,
@@ -223,7 +224,7 @@ export const list = Effect.fn("InvoiceList.list")(function* (filter: StaffInvoic
     balance: worth(sql`case when ${invoices.status} = 'unpaid' then ${open} else 0 end`),
   });
   const found = yield* (yield* lines(order.place))
-    .where(and(order.where, yield* meant(filter), being(filter.status, today)))
+    .where(and(order.where, yield* meant(filter), being(filter.status, today), changedOf(invoices.id, filter)))
     .orderBy(...order.orderBy)
     .limit(oneMore(filter));
   const { entries, next } = order.partOf(found);

@@ -11,6 +11,7 @@ import type {
   ServiceState,
   StaffServiceEntry,
   StaffServiceFilter,
+  ServicesWanted,
 } from "#domain/Services";
 import { isLiveService, isRunningService, LiveServiceStatus } from "#domain/Vocabulary";
 
@@ -23,6 +24,7 @@ import { type ServiceCondition, suspendedAfter, unpaidFor } from "./LateServices
 import { Office } from "./Operation.ts";
 import { ofPayer, payerFrom } from "./Reference.ts";
 import * as Services from "./Services.ts";
+import { changedOf } from "./Since.ts";
 import * as Taxes from "./Taxes.ts";
 
 const { customers } = tables;
@@ -189,8 +191,9 @@ const entriesOf = Effect.fnUntraced(function* (entries: ReadonlyArray<Found>) {
 });
 
 /** The services that match, the newest first. */
-export const list = Effect.fn("ServiceList.list")(function* ({ before, ...filter }: StaffServiceFilter) {
-  const found = yield* select({ ...(yield* meant(filter)), id: after(before) }, oneMore(filter));
+export const list = Effect.fn("ServiceList.list")(function* ({ before, ...filter }: ServicesWanted) {
+  const isNews: ServiceCondition = { RAW: (service) => given(changedOf(service.id, filter)) };
+  const found = yield* select({ AND: [yield* meant(filter), isNews], id: after(before) }, oneMore(filter));
   const { entries, next } = pageOf(found, filter);
   return { entries: yield* entriesOf(entries), next };
 });

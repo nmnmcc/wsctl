@@ -68,7 +68,7 @@ import {
   InvoiceSums,
   InvoiceSumsFilter,
   StaffInvoiceEntry,
-  StaffInvoiceFilter,
+  InvoicesWanted,
   StaffInvoiceView,
   WayChoice,
   Withdrawal,
@@ -95,7 +95,7 @@ import {
   TransactionEntry,
   TransactionCounts,
   TransactionCountsFilter,
-  TransactionFilter,
+  TransactionsWanted,
   TransactionSums,
   TransactionSumsFilter,
   TransactionView,
@@ -128,7 +128,7 @@ export class StaffBillingApi extends HttpApiGroup.make("staffBilling")
   .add(
     /** The invoices, the newest first. Of those that are unpaid it says how they are to be paid and what comes next. */
     HttpApiEndpoint.get("invoices", "/invoices", {
-      query: StaffInvoiceFilter,
+      query: InvoicesWanted,
       success: InvoiceOrder.Part(StaffInvoiceEntry),
       error,
     }),
@@ -491,7 +491,7 @@ export class StaffBillingApi extends HttpApiGroup.make("staffBilling")
     }).annotate(NeedsOfStaff, "billing.change"),
     /** The payments and refunds, the newest first. */
     HttpApiEndpoint.get("transactions", "/transactions", {
-      query: TransactionFilter,
+      query: TransactionsWanted,
       success: Page(TransactionEntry),
       error,
     }),

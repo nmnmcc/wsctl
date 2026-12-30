@@ -23,6 +23,7 @@ import { inParts } from "./Page.ts";
 import { expects, fitting } from "./Problem.ts";
 import { CustomerName, InvoiceName } from "./Reference.ts";
 import { SettlementOfPayment } from "./Settlements.ts";
+import { ofLate } from "./Since.ts";
 import { CurrencyCode, Email, Line, OptionalLine } from "./Text.ts";
 import { TranslatedNotes } from "./Translated.ts";
 import { TransactionKind } from "./Vocabulary.ts";
@@ -542,6 +543,10 @@ export const TransactionFilter = Schema.Struct({
   ...inParts(TransactionId),
 });
 export type TransactionFilter = typeof TransactionFilter.Type;
+
+/** Which payments and refunds a program wants, that may know the others. */
+export const TransactionsWanted = Schema.Struct({ ...TransactionFilter.fields, ...ofLate });
+export type TransactionsWanted = typeof TransactionsWanted.Type;
 
 export const TransactionCountsFilter = Schema.Struct(
   Struct.pick(TransactionSumsFilter.fields, ["customerId", "invoiceId"]),

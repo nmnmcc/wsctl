@@ -21,7 +21,7 @@ import {
   type TransactionCountsFilter,
   type TransactionEdit,
   type TransactionEntry,
-  type TransactionFilter,
+  type TransactionsWanted,
   type TransactionSums,
   type TransactionSumsFilter,
   type TransactionView,
@@ -39,6 +39,7 @@ import * as Ledger from "./Ledger.ts";
 import { Account, asked, auditAccount, inquiry, operation, withAccount } from "./Operation.ts";
 import { requireProvider } from "./plugins/Registry.ts";
 import { bankAccountOf, disputeAmong, invoiceName, ofCustomer, ofDispute, ofInvoice } from "./Reference.ts";
+import { changedOf } from "./Since.ts";
 
 const isNew = <A>(made: Option.Option<A>) =>
   Option.match(made, {
@@ -448,11 +449,14 @@ export const sums = Effect.fn("Transactions.sums")(function* (filter: Transactio
 });
 
 /** The money that moved, the latest first. */
-export const list = Effect.fn("Transactions.list")(function* ({ before, ...filter }: TransactionFilter) {
+export const list = Effect.fn("Transactions.list")(function* ({ before, ...filter }: TransactionsWanted) {
   const { read } = yield* Database;
   const where = yield* meant(filter);
   const found = yield* read.query.transactions.findMany({
-    where: { id: after(before), RAW: (transaction) => given(where(transaction)) },
+    where: {
+      id: after(before),
+      RAW: (transaction) => given(and(where(transaction), changedOf(transaction.id, filter))),
+    },
     with: {
       customer: ofCustomer,
       ...ofInvoices,

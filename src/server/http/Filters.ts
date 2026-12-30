@@ -15,6 +15,8 @@ const usual: Words = {
   assignee: "Whose work it is: `mine`, that of `nobody`, or that of the administrator with this ID.",
   before: "What `next` says in the part of the list before. Without it, the list begins at its first entry.",
   categoryId: "Only what is in this category.",
+  changedSince:
+    "Only what is new since this moment, or to which something has happened that the log tells of, such as a payment for an invoice. Of customers it is everything in their account.",
   country: "Only customers in this country, by its code in ISO 3166.",
   currency: "Only what is in this currency, by its code in ISO 4217.",
   customerId: "Only what this customer has.",

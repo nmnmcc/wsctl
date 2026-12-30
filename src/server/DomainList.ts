@@ -11,6 +11,7 @@ import {
   ListedName,
   soonDays,
   type StaffDomainFilter,
+  type DomainsWanted,
 } from "#domain/Domains";
 import { LateStage } from "#domain/Extensions";
 import type { DomainId, ServiceId } from "#domain/Ids";
@@ -24,6 +25,7 @@ import * as Domains from "./Domains.ts";
 import * as Hosted from "./Hosted.ts";
 import { dayNumber } from "./InvoiceList.ts";
 import { Office } from "./Operation.ts";
+import { changedOf } from "./Since.ts";
 
 const { customers, domainFindings, domains, services } = tables;
 
@@ -167,7 +169,7 @@ export const counts = Effect.fn("DomainList.counts")(function* (filter: DomainCo
 const lastWithout = (day: SQLWrapper) => sql`coalesce(${dayNumber(day)}, 1e6)`;
 
 /** The domains that match, in the order that staff ask for. */
-export const list = Effect.fn("DomainList.list")(function* (filter: StaffDomainFilter) {
+export const list = Effect.fn("DomainList.list")(function* (filter: DomainsWanted) {
   const { read } = yield* Database;
   const sequence = ordered(DomainSequence, filter, domains.id, {
     added: null,
@@ -179,7 +181,7 @@ export const list = Effect.fn("DomainList.list")(function* (filter: StaffDomainF
     .select({ id: domains.id, place: sequence.place })
     .from(domains)
     .innerJoin(customers, eq(customers.id, domains.customerId))
-    .where(and(sequence.where, yield* meant(filter)))
+    .where(and(sequence.where, yield* meant(filter), changedOf(domains.id, filter)))
     .orderBy(...sequence.orderBy)
     .limit(oneMore(filter));
   const { entries, next } = sequence.partOf(found);

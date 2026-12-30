@@ -26,6 +26,7 @@ import { PlanInOrder } from "./Purchases.ts";
 import { CustomerName, InvoiceName, OrderName, ProductName, ServiceName } from "./Reference.ts";
 import { OutlookEntry } from "./Renewals.ts";
 import { some } from "./Several.ts";
+import { ofLate } from "./Since.ts";
 import { NamedKey } from "./SshKey.ts";
 import { Suspension } from "./Suspension.ts";
 import { HostName, Line, Notes, OptionalLine } from "./Text.ts";
@@ -802,6 +803,10 @@ export const StaffServiceFilter = Schema.Struct({
   ...inParts(ServiceId),
 });
 export type StaffServiceFilter = typeof StaffServiceFilter.Type;
+
+/** Which services a program wants, that may know the others. */
+export const ServicesWanted = Schema.Struct({ ...StaffServiceFilter.fields, ...ofLate });
+export type ServicesWanted = typeof ServicesWanted.Type;
 
 /** How many services match in each part of the list, whichever of them is shown. */
 export const ServiceCounts = Schema.Struct({

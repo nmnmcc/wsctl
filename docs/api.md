@@ -255,6 +255,24 @@ names the order as well.
 Entries that are added meanwhile do not shift the pages. Most lists have filters, such as `?status=unpaid` for invoices and
 `?search=` for customers.
 
+### What has changed
+
+A program that keeps a copy, such as of the customers in a CRM or of the invoices in accounting, need not read everything again.
+The lists of customers, invoices, transactions, services and domains take `changedSince`, a moment in
+[ISO 8601](#values), and have only what is new since then or what the log says something of: an invoice that was paid, a service that was
+suspended. Of customers, everything in their account counts.
+
+```bash
+SINCE=$(date --utc --date "1 day ago" +%FT%TZ)
+
+curl --get "$WSCTL/api/staff/invoices" --header "Authorization: Bearer $KEY" \
+  --data changedSince=$SINCE --data limit=200
+```
+
+Keep the moment at which you begin to ask, and take it next time, less a few minutes: something that takes long counts from its
+beginning. So an entry may come twice, and none is left out. If **Settings → Data retention** has old entries of the log deleted, a moment
+before the first that is left gives you everything. What was deleted is in no list. Only a [webhook](notifications.md#webhooks) tells of that.
+
 `/api/staff/search?q=lovelace` looks in everything at once: customers, contacts, services, domains, invoices, orders, quotes,
 tickets, projects, servers, payments, disputes, cards and errors of wsctl. It answers with the best of each kind, and only with kinds that the key may see. Every word has
 to be in the record, capitals and accents do not matter, and one word must have at least three letters, or two in Chinese,
@@ -405,8 +423,7 @@ seconds, and there is another try in 87. Tries come back one by one, not all at 
 
 A body can have 2 MiB, apart from attachments and the files of [an import](moving-in.md#by-a-program).
 
-To learn of changes, let wsctl [tell your program](notifications.md#webhooks) of them. Asking from time to time
-works as well: an answer that has not changed costs wsctl very little.
+To learn of changes, let wsctl [tell your program](notifications.md#webhooks) of them, or [ask for them](#what-has-changed).
 
 ## TypeScript
 
