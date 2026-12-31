@@ -52,7 +52,7 @@ import {
   type Words,
 } from "#domain/Modules";
 import * as Problem from "#domain/Problem";
-import { HostName } from "#domain/Text";
+import { type CountryCode, HostName } from "#domain/Text";
 
 import * as ConnectionSecrets from "./ConnectionSecrets.ts";
 import * as ConnectionTests from "./ConnectionTests.ts";
@@ -330,6 +330,7 @@ const askings: { readonly [Kind in AccountKind]: Asking<ModuleOf[Kind]["nature"]
   bookkeeper: ownTrial,
   connector: ownTrial,
   decider: trialAlone(nobodySays),
+  taxService: ownTrial,
 };
 
 const { formerSettings } = tables;
@@ -960,6 +961,21 @@ export const rateSources = Effect.gen(function* () {
 export const firstInUse = Effect.fn("Modules.firstInUse")(function* (kind: AccountKind) {
   const modules: AccountModules = yield* Registry;
   return Array.head(yield* offeredOf(kind, modules[kind].values()));
+});
+
+/** The services for sales taxes that are in use, with the countries whose taxes each knows. */
+export const taxServices = Effect.gen(function* () {
+  const { taxService: modules } = yield* Registry;
+  const offered = yield* offeredOf("taxService", modules.values());
+  return Array.flatMap(offered, (name) =>
+    Array.map(Array.fromNullishOr(modules.get(name)), ({ nature }) => ({ name, countries: nature.countries })),
+  );
+}).pipe(Effect.withSpan("Modules.taxServices"));
+
+/** The one that is asked about addresses in a country and told of what is sold there: the first that knows its taxes. */
+export const taxServiceFor = Effect.fn("Modules.taxServiceFor")(function* (country: CountryCode) {
+  const found = Array.findFirst(yield* taxServices, ({ countries }) => Array.contains(countries, country));
+  return Option.map(found, Struct.get("name"));
 });
 
 /** Opens a module that somebody has chosen before. By now it may be gone, or not be set up any more. */

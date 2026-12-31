@@ -4,6 +4,7 @@
  */
 import { Array, Equal, Option, pipe, Predicate, Record, Schema, Struct } from "effect";
 
+import { Address } from "./Address.ts";
 import * as Amount from "./Amount.ts";
 import { TaxClassId } from "./Ids.ts";
 import { Language } from "./Language.ts";
@@ -24,10 +25,20 @@ export type Levels = typeof Levels.Type;
 /** That there is no tax. */
 export const none: Level = { name: {}, rate: Rate.zero };
 
+/** Where something is sold, as a service for sales taxes is told of it. */
+export const Place = Schema.Struct({
+  address: Address,
+  /** Whether nothing is charged there only because of who buys. */
+  isExempt: Schema.Boolean,
+});
+export type Place = typeof Place.Type;
+
 /** The taxes on everything, and on what is of a tax class that has others. */
 export const Rates = Schema.Struct({
   ...Levels.fields,
   classes: Schema.Array(Schema.Struct({ id: TaxClassId, ...Levels.fields })),
+  /** Is there if a service knows the rates of the address, which then is told of what was sold there. */
+  place: Schema.NullOr(Place),
 });
 export type Rates = typeof Rates.Type;
 
@@ -61,7 +72,7 @@ export const Taxable = Schema.Struct({
 export type Taxable = typeof Taxable.Type;
 
 /** The taxes on what is of a class. */
-export const levelsOf = (rates: Rates, taxClassId: string | null): Levels =>
+export const levelsOf = (rates: Pick<Rates, "classes" | keyof Levels>, taxClassId: string | null): Levels =>
   Option.getOrElse(
     Array.findFirst(rates.classes, ({ id }) => id === taxClassId),
     () => rates,
@@ -76,7 +87,8 @@ export const within = (contained: Contained, taxClassId: TaxClassId | null): Wit
 export const areFree = ({ tax1, tax2 }: Levels): boolean => tax1.rate === 0 && tax2.rate === 0;
 
 /** Whether nothing is charged, whatever it is. */
-export const isFree = (rates: Rates): boolean => areFree(rates) && Array.every(rates.classes, areFree);
+export const isFree = (rates: Pick<Rates, "classes" | keyof Levels>): boolean =>
+  areFree(rates) && Array.every(rates.classes, areFree);
 
 export interface Line extends Taxable {
   readonly amount: Amount.Amount;
@@ -240,6 +252,21 @@ export const byLine = (policy: Policy, lines: ReadonlyArray<Line>): ReadonlyArra
     }),
   );
   return Array.map(lines, (_, at) => shares.get(at) ?? Amount.zero);
+};
+
+/**
+ * What falls on each line of the taxes that a document charges, all of them together. A credit note for an amount has rounded
+ * them by itself.
+ */
+export const chargedByLine = (
+  policy: Policy,
+  lines: ReadonlyArray<Line>,
+  { charges }: Pick<Totals, "charges">,
+): ReadonlyArray<Amount.Amount> => {
+  const usual = byLine(policy, lines);
+  const isUsual = Amount.sumAll(usual) !== 0;
+  const parts = isUsual ? usual : Array.map(lines, ({ amount, taxable }) => (taxable ? amount : Amount.zero));
+  return Amount.shares(taxesOf({ charges }), parts, Amount.sumAll(parts));
 };
 
 /** What is to be paid for each line with its taxes, so that all of it is the total that `compute` says. */

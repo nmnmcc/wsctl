@@ -315,7 +315,8 @@ export const Connection = Html.component({
                     credentials(account, standing),
                     standing.funds !== null && FundsParts(h, words, texts, standing.funds, name),
                     standing.documents !== null && CarriedPart(h, words, texts, visit, standing.documents),
-                    standing.submitted !== null && SubmittedPart(h, words, texts, visit, standing.submitted, name),
+                    standing.submitted !== null &&
+                      SubmittedPart(h, words, texts, visit, standing.submitted, { kind, name }),
                     (!account.isMute || standing.trouble !== null) && visit.sees("Log") && calls(),
                     Front(h, {
                       props: { title: search.edit === undefined ? null : label, name: "edit" },

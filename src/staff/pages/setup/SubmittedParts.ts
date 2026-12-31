@@ -1,4 +1,4 @@
-/** What a program for accounting has got of the documents of customers. */
+/** What a program for accounting or a service for sales taxes has got of the documents of customers. */
 import type { Html } from "effect/ui/html";
 
 import { Opening } from "#components/Opening";
@@ -7,7 +7,7 @@ import { Recent } from "#components/Show";
 import { SubmissionBadge } from "#components/Status";
 import { Table } from "#components/Table";
 import type { Wording } from "#components/Words";
-import type { ModuleName } from "#domain/Modules";
+import type { AccountKind, ModuleName } from "#domain/Modules";
 import type { SubmittedDocuments } from "#domain/Submissions";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
@@ -42,25 +42,28 @@ export const SubmittedPart = <M>(
   { connections: { carried, submitted: own }, logs, titles }: StaffTexts,
   reader: Reader,
   { latest }: SubmittedDocuments,
-  name: ModuleName,
+  module: { readonly kind: AccountKind; readonly name: ModuleName },
 ) => {
   const { common, document, vocabulary } = words.messages;
   return Part(
     h,
     {
       title: carried.documents,
-      more: Opening(h, {
-        key: "earlier",
-        props: {
-          label: own.earlier,
-          href: StaffRoute.Connection.href({ params: { kind: "bookkeeper", name }, search: { earlier: "yes" } }),
-          needs: "billing.change",
-        },
-      }),
+      // A service for taxes is told of what was sold where it was asked before, and of nothing else.
+      more:
+        module.kind === "bookkeeper" &&
+        Opening(h, {
+          key: "earlier",
+          props: {
+            label: own.earlier,
+            href: StaffRoute.Connection.href({ params: module, search: { earlier: "yes" } }),
+            needs: "billing.change",
+          },
+        }),
     },
     Table(h, words, {
       rows: latest,
-      key: ({ id }) => id,
+      key: ({ kind, number }) => `${kind} ${number}`,
       empty: { add: null },
       columns: [
         {

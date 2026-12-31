@@ -68,7 +68,11 @@ const Message = UiSchema.TaggedEnum({ Saved: {} });
 
 export const TaxClasses = Html.component({
   name: "TaxClasses",
-  props: Schema.Struct({ edit: Schema.optionalKey(Schema.Union([Schema.Literal("new"), TaxClassId])) }),
+  props: Schema.Struct({
+    edit: Schema.optionalKey(Schema.Union([Schema.Literal("new"), TaxClassId])),
+    /** Whether a service is asked for the rates of what is of each class. */
+    isAsked: Schema.Boolean,
+  }),
   model: Schema.Null,
   message: Message,
   reads: { words: Words, texts: Texts },
@@ -89,6 +93,8 @@ export const TaxClasses = Html.component({
         return fields.form(
           fields.text(fields.cell("name"), { label: setup.name, hint: own.nameHint }),
           fields.text(fields.cell("code"), { label: own.code, hint: own.codeHint }),
+          (h.props.isAsked || form.whole.value.serviceCode !== "") &&
+            fields.text(fields.cell("serviceCode"), { label: own.serviceCode, hint: own.serviceCodeHint }),
           fields.finish(messages.common.save, StaffRoute.TaxRules.href()),
         );
       };
@@ -101,7 +107,7 @@ export const TaxClasses = Html.component({
               title: own.add,
               form: () =>
                 AddForm(h, {
-                  props: { subject: null, initial: { name: "", code: "" } },
+                  props: { subject: null, initial: { name: "", code: "", serviceCode: "" } },
                   onEmit: saved,
                   view: inputs,
                 }),

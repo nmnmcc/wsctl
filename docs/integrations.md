@@ -1,11 +1,11 @@
 ---
 title: Panels, registrars and payments
-description: What each panel, registrar, payment provider, tax authority and access point can do, what to set up on its side, and what happens when one does not answer.
+description: What each panel, registrar, payment provider, tax authority, tax service and access point can do, what to set up on its side, and what happens when one does not answer.
 order: 6
 ---
 
-wsctl speaks to thirteen panels, three registrars, one access point of Peppol, and the payment providers and tax
-authorities below, bank transfers among them. Each is a plugin that comes with wsctl, and [Writing a
+wsctl speaks to thirteen panels, three registrars, one access point of Peppol, and the payment providers, tax
+authorities and tax services below, bank transfers among them. Each is a plugin that comes with wsctl, and [Writing a
 plugin](plugins.md) says how another one is added.
 
 All of these connections are tested against simulated systems and not against live accounts so far. Try yours in its test
@@ -14,7 +14,7 @@ environment first, with each thing that you will need: set up, suspend, reactiva
 ## Whether a connection works
 
 **Settings → All connections** has everything outside that wsctl works with in one list: payment providers, registrars,
-mail accounts and services that deliver mails, notifications, services to sign in with, your own applications, access points, tax authorities, sources of exchange rates, and the other systems of
+mail accounts and services that deliver mails, notifications, services to sign in with, your own applications, access points, tax authorities, tax services, sources of exchange rates, and the other systems of
 yours that [a plugin](plugins.md#a-connector) tells of what happens. What does not work, or waits for
 somebody's consent, stands at the top, and the number in red beside **Connections** says how much of that there is. Each
 connection has
@@ -1653,6 +1653,34 @@ For HMRC, register at the [Developer Hub](https://developer.service.hmrc.gov.uk)
 subscribe it to the API **Check a UK VAT number**, version 2, and enter its **Client ID** and **Client secret**. HMRC looks at
 each application before it opens production to it. The **Test environment** only knows
 invented numbers.
+
+## Tax services
+
+They know the [sales tax of each address in the United States](billing.md#sales-tax-of-the-united-states), and are told what you
+have sold there. Set one up with **Settings → All connections → New connection**. If several are on, the first of the table is asked.
+
+|                   | Stripe Tax                                             | TaxJar                                       | Avalara AvaTax                                            |
+| ----------------- | ------------------------------------------------------ | -------------------------------------------- | --------------------------------------------------------- |
+| Needs             | an account at Stripe, also without payments through it | a plan with the API, Professional at present | an account for AvaTax, and the code of your company there |
+| Has a code for    | web hosting                                            | software as a service, not hosting           | web hosting, domain names and SSL certificates            |
+| Takes invoices in | every currency                                         | US dollars only                              | every currency                                            |
+| Writes down       | the tax that it calculates itself                      | the tax that you have charged                | the tax that you have charged, and beside it its own      |
+| Test environment  | a key for tests                                        | a sandbox with a key of its own              | a sandbox with an account of its own                      |
+
+At each of them, enter the states in which you have to charge the tax. In the others it says that the rate is zero. What it
+says of an address is one rate for each code, without the parts of which it consists. A fixed fee, such as the one of
+Colorado for each delivery, is not in it.
+
+wsctl calculates the tax from the rate, rounded as your [other taxes](billing.md#taxes) are. The figure of the service can
+therefore differ by a cent. Avalara wants of the programs that it certifies that they have each invoice calculated by it. wsctl is
+not certified.
+
+They get the address of whoever pays, what was sold by its code, the sums and the ID of the customer in wsctl. They get no
+name, no email address and no text of a line.
+
+> **None of them was ever asked for real.** They are written from the public references of
+> [Stripe](https://docs.stripe.com/api/tax/calculations), [TaxJar](https://developers.taxjar.com/api/reference/) and
+> [Avalara](https://developer.avalara.com/api-reference/avatax/rest/v2/).
 
 ## Peppol access points
 

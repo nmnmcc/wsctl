@@ -35,4 +35,5 @@ export * as Sameness from "./Sameness.ts";
 export * as SecondStep from "./SecondStep.ts";
 export * as Setting from "./Setting.ts";
 export * as Tables from "./Tables.ts";
+export * as TaxService from "./TaxService.ts";
 export * as Xml from "./Xml.ts";

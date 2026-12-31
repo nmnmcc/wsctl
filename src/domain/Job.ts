@@ -28,6 +28,7 @@ import {
   ServiceId,
   SettingsPlanId,
   SubmissionId,
+  TaxRecordId,
   TrialId,
   UserId,
 } from "./Ids.ts";
@@ -187,6 +188,8 @@ export const Job = Schema.TaggedUnion({
   TaxId: { customerId: CustomerId, number: Schema.String },
   /** Asks an authority about all numbers for which it has no answer, or an old one. */
   TaxIds: { authority: AuthorityName },
+  /** Asks a service for the rates of the address of a customer. */
+  LocalRates: { customerId: CustomerId },
   /** Asks for the published tax rates, and has the rules follow them. */
   TaxRates: {},
   /** Asks a registrar what extensions cost, and has the prices follow that are made by a rule of its own accord. */
@@ -243,6 +246,8 @@ export const Job = Schema.TaggedUnion({
   Earn: { invoiceId: InvoiceId, serviceId: ServiceId },
   /** Has a program for accounting get a document of an invoice. */
   Submit: { submissionId: SubmissionId, invoiceId: InvoiceId },
+  /** Tells a service for sales taxes of a document of an invoice. */
+  RecordTax: { taxRecordId: TaxRecordId, invoiceId: InvoiceId },
   /** Renews a domain for whoever has it, as somebody else has paid an invoice for that. */
   RenewForOther: { renewalId: RenewalForOtherId, invoiceId: InvoiceId },
   /** Has a browser show what is new about the network. */
@@ -273,6 +278,7 @@ export const Task = Schema.Literals([
   "hear",
   "taxId",
   "taxIds",
+  "localRates",
   "taxRates",
   "costs",
   "deliver",
@@ -292,6 +298,7 @@ export const Task = Schema.Literals([
   "assess",
   "earn",
   "submit",
+  "recordTax",
   "renewForOther",
   "push",
   "daily",
@@ -317,6 +324,7 @@ export const taskOf = Job.match({
   Hear: (): Task => "hear",
   TaxId: (): Task => "taxId",
   TaxIds: (): Task => "taxIds",
+  LocalRates: (): Task => "localRates",
   TaxRates: (): Task => "taxRates",
   Costs: (): Task => "costs",
   Deliver: (): Task => "deliver",
@@ -337,6 +345,7 @@ export const taskOf = Job.match({
   Assess: (): Task => "assess",
   Earn: (): Task => "earn",
   Submit: (): Task => "submit",
+  RecordTax: (): Task => "recordTax",
   RenewForOther: (): Task => "renewForOther",
   Push: (): Task => "push",
   Daily: (): Task => "daily",
@@ -363,6 +372,7 @@ export const matterOf = Job.match({
   Hear: ({ customerId: id }): Matter | null => (id === null ? null : { _tag: "Customer", id }),
   TaxId: ({ customerId: id }): Matter => ({ _tag: "Customer", id }),
   TaxIds: () => null,
+  LocalRates: ({ customerId: id }): Matter => ({ _tag: "Customer", id }),
   TaxRates: () => null,
   Costs: () => null,
   Look: () => null,
@@ -384,6 +394,7 @@ export const matterOf = Job.match({
   Assess: ({ orderId: id }): Matter => ({ _tag: "Order", id }),
   Earn: ({ invoiceId: id }): Matter => ({ _tag: "Invoice", id }),
   Submit: ({ invoiceId: id }): Matter => ({ _tag: "Invoice", id }),
+  RecordTax: ({ invoiceId: id }): Matter => ({ _tag: "Invoice", id }),
   // If it cannot be done, whoever has paid gets the money back.
   RenewForOther: ({ invoiceId: id }): Matter => ({ _tag: "Invoice", id }),
   Push: () => null,

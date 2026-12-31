@@ -147,6 +147,7 @@ export const records: Messages["records"] = {
   bookkeeper: "Buchhaltungsprogramm",
   connector: "Anbindung",
   decider: "Regelwerk",
+  taxService: "Steuerdienst",
   authority: "Steuerbehörde",
   staffNote: "Notiz",
   calendarEvent: "Termin",

@@ -21,6 +21,7 @@ export const connections: StaffTexts["connections"] = {
     secondStep: "Deuxièmes étapes",
     connector: "Autres systèmes",
     decider: "Règles",
+    taxService: "Calcul des taxes",
   },
   funds: {
     balance: "Solde",

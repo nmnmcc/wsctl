@@ -30,6 +30,7 @@ import type { Nature as PanelNature, PanelDriver } from "#server/modules/Panel";
 import type { Nature as RegistrarNature, Registrar } from "#server/modules/Registrar";
 import type { Relay } from "#server/modules/Relay";
 import type { Nature as SecondStepNature, SecondStepService } from "#server/modules/SecondStep";
+import type { Nature as TaxServiceNature, TaxService } from "#server/modules/TaxService";
 
 import type { Listens } from "./Activity.ts";
 
@@ -170,6 +171,13 @@ export interface ConnectorKind<S extends Settings = Settings> extends Kind<S, Co
 export interface DeciderKind<S extends Settings = Settings> extends Kind<S, Decider>, DeciderNature {}
 
 /**
+ * A service that knows the sales tax of each address.
+ *
+ * @since 0.1.0
+ */
+export interface TaxServiceKind<S extends Settings = Settings> extends Kind<S, TaxService>, TaxServiceNature {}
+
+/**
  * With what a panel lets wsctl in: the name and the secret of a user, or a key
  * that belongs to nobody.
  *
@@ -250,6 +258,7 @@ export interface Provides {
   readonly connectors?: Readonly<Record<string, ConnectorKind>>;
   readonly deciders?: Readonly<Record<string, DeciderKind>>;
   readonly importers?: Readonly<Record<string, ImporterKind>>;
+  readonly taxServices?: Readonly<Record<string, TaxServiceKind>>;
   readonly reports?: Readonly<Record<string, ReportKind>>;
 }
 

@@ -21,6 +21,7 @@ export const connections: StaffTexts["connections"] = {
     secondStep: "兩步驟驗證",
     connector: "其他系統",
     decider: "規則",
+    taxService: "稅額計算",
   },
   funds: {
     balance: "餘額",

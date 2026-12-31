@@ -106,6 +106,12 @@ export const billing: StaffTexts["billing"] = {
     gather: "他の請求書と一括で支払い",
     groups: { correct: "訂正", collect: "回収", combine: "統合と分割" },
   },
+  taxRecords: {
+    title: "税計算サービスへの報告",
+    countsOn: "計上日",
+    charged: "請求した税額",
+    told: "サービスによる税額",
+  },
   corrections: {
     title: (number: string) => `請求書 ${number} を訂正`,
     kind: "種類",

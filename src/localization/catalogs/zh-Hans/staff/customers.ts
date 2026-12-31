@@ -412,6 +412,8 @@ export const customers: StaffTexts["customers"] = {
     asked: "已查询",
     taxes: "税费",
     next: "下次核对",
+    told: "地址的税率",
+    toldBy: (service, day) => `${service}（${day}）`,
   },
   payMethods: {
     title: "付款方式",

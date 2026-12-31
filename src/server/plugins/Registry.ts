@@ -25,6 +25,7 @@ import type { PanelModule } from "../modules/Panel.ts";
 import type { RegistrarModule } from "../modules/Registrar.ts";
 import type { RelayModule } from "../modules/Relay.ts";
 import type { SecondStepModule } from "../modules/SecondStep.ts";
+import type { TaxServiceModule } from "../modules/TaxService.ts";
 import type { AccountModule } from "./Module.ts";
 
 /** What a module of each kind is. */
@@ -43,6 +44,7 @@ export interface ModuleOf {
   readonly bookkeeper: BookkeeperModule;
   readonly connector: ConnectorModule;
   readonly decider: DeciderModule;
+  readonly taxService: TaxServiceModule;
 }
 
 /** What the account of the operator at a module of a kind is once it is opened. */

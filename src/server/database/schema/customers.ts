@@ -63,6 +63,7 @@ import type {
 } from "#domain/Ids";
 import { Names } from "#domain/Job";
 import type { Language } from "#domain/Language";
+import { LocalRates } from "#domain/LocalRates";
 import { MailHead } from "#domain/MailLog";
 import { AccountMatter } from "#domain/Matter";
 import { Message, type MessageName } from "#domain/Message";
@@ -194,6 +195,8 @@ export const customers = snakeCase.table(
     taxId: text().notNull().default(""),
     /** The number that an authority has confirmed last, without spaces. It counts only as long as `taxId` is that number. */
     confirmedTaxId: text(),
+    /** What a service has told last of the sales tax at an address. It counts only as long as that is the address of whoever pays. */
+    localRates: json(LocalRates),
     language: text().$type<Language>().notNull(),
     /** Where the customer lives, if that is not where the operator does. */
     timeZone: text(),
@@ -275,7 +278,7 @@ export const customers = snakeCase.table(
       sql`(${t.status} = 'erased') = (${t.ownerId} is null) and (${t.status} = 'erased') = (${t.email} is null)
         and (${t.status} = 'erased') = (${t.name} = '')
         and (${t.status} <> 'erased' or ${t.company} = '' and ${t.address} is null and ${t.closing} is null
-          and ${t.phone} is null and ${t.taxId} = '' and ${t.confirmedTaxId} is null and ${t.timeZone} is null
+          and ${t.phone} is null and ${t.taxId} = '' and ${t.confirmedTaxId} is null and ${t.localRates} is null and ${t.timeZone} is null
           and ${t.payerId} is null and ${t.gateway} is null and ${t.marketing} = 'none' and ${t.newsOn} is null and ${t.lastLoginAt} is null
           and ${t.receiving} ->> 'leitwegId' is null and ${t.receiving} ->> 'reference' = ''
           and ${t.receiving} ->> 'peppolId' is null)`,

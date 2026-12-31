@@ -110,6 +110,7 @@ import { type Condition, isReached, quietUntil, serviceIn, suspendedAfter, unhel
 import * as Lease from "./Lease.ts";
 import * as Ledger from "./Ledger.ts";
 import * as Leniency from "./Leniency.ts";
+import * as LocalRates from "./LocalRates.ts";
 import * as MailDomains from "./MailDomains.ts";
 import * as Metering from "./Metering.ts";
 import * as Modules from "./Modules.ts";
@@ -363,115 +364,118 @@ const exchangeRates = atOnce({
   ),
 });
 
-const renewals = part({
-  find: Effect.gen(function* () {
-    const { read } = yield* Database;
-    const { billables, cancelRequests, customers, domains, invoiceItems, invoices, meters, services } = tables;
-    const { settings, today } = yield* Office;
-    const horizon = yield* Renewals.horizon;
-    /** How far invoices reach today depends on the day of the month on which a customer wants to be charged. */
-    const isInvoiced = (nextInvoice: SQLWrapper, kind: Renewed) => {
-      const last = (chargeDay: number | null) => sql`${horizon(kind, { chargeDay, chargeExempt: false })}::date`;
-      const chosen = Array.map(Array.range(1, 31), (day) => sql`when ${day}::int then ${last(day)}`);
-      return sql`${nextInvoice} <= case case when ${isAgreed("chargeExempt", customers)} then null else ${customers.chargeDay} end
+/** Who has something that is billed today by its time or its use. */
+const billedToday = Effect.gen(function* () {
+  const { read } = yield* Database;
+  const { billables, cancelRequests, customers, domains, invoiceItems, invoices, meters, services } = tables;
+  const { settings, today } = yield* Office;
+  const horizon = yield* Renewals.horizon;
+  /** How far invoices reach today depends on the day of the month on which a customer wants to be charged. */
+  const isInvoiced = (nextInvoice: SQLWrapper, kind: Renewed) => {
+    const last = (chargeDay: number | null) => sql`${horizon(kind, { chargeDay, chargeExempt: false })}::date`;
+    const chosen = Array.map(Array.range(1, 31), (day) => sql`when ${day}::int then ${last(day)}`);
+    return sql`${nextInvoice} <= case case when ${isAgreed("chargeExempt", customers)} then null else ${customers.chargeDay} end
         ${sql.join(chosen, sql` `)} else ${last(null)} end`;
-    };
-    const begins = ({ cycle, nextInvoice }: typeof services) =>
-      or(...Array.map(Recurring.literals, (each) => and(eq(cycle, each), isInvoiced(nextInvoice, renewedAs(each)))));
-    // Nothing is billed from the last day on: the agreed one or the one asked for, also of what an add-on is for.
-    const parents = aliasedTable(services, "parents");
-    const goesOn = and(
-      // What gets another plan or term is billed by the rules of that.
-      notExists(
-        read
-          .select({ one: sql`1` })
-          .from(tables.upgrades)
-          .where(plannedOn(services.id)),
-      ),
-      or(isNull(services.completesOn), lt(services.nextInvoice, services.completesOn)),
-      or(isNull(services.endsOn), lt(services.nextInvoice, services.endsOn)),
-      notExists(
-        read
-          .select({ one: sql`1` })
-          .from(parents)
-          .where(and(eq(parents.id, services.parentId), lte(parents.endsOn, services.nextInvoice))),
-      ),
-      notExists(
-        read
-          .select({ one: sql`1` })
-          .from(cancelRequests)
-          .where(
-            and(
-              eq(cancelRequests.done, false),
-              or(eq(cancelRequests.serviceId, services.id), eq(cancelRequests.serviceId, services.parentId)),
-              lte(cancelRequests.endsOn, services.nextInvoice),
-            ),
-          ),
-      ),
-    );
-    const isFree = (what: typeof invoiceItems.serviceId | typeof invoiceItems.domainId, id: SQLWrapper) =>
-      settings.onlyOneUnpaid
-        ? notExists(
-            read
-              .select({ one: sql`1` })
-              .from(invoiceItems)
-              .innerJoin(invoices, eq(invoices.id, invoiceItems.invoiceId))
-              .where(and(eq(what, id), eq(invoiceItems.standing, "billed"), eq(invoices.status, "unpaid"))),
-          )
-        : undefined;
-    const having = (query: Parameters<typeof exists>[0]) =>
-      read.select({ id: customers.id }).from(customers).where(exists(query));
-    const isRunning = sql`${services.status} in ('active', 'suspended')`;
-    const found = yield* having(
+  };
+  const begins = ({ cycle, nextInvoice }: typeof services) =>
+    or(...Array.map(Recurring.literals, (each) => and(eq(cycle, each), isInvoiced(nextInvoice, renewedAs(each)))));
+  // Nothing is billed from the last day on: the agreed one or the one asked for, also of what an add-on is for.
+  const parents = aliasedTable(services, "parents");
+  const goesOn = and(
+    // What gets another plan or term is billed by the rules of that.
+    notExists(
       read
         .select({ one: sql`1` })
-        .from(services)
+        .from(tables.upgrades)
+        .where(plannedOn(services.id)),
+    ),
+    or(isNull(services.completesOn), lt(services.nextInvoice, services.completesOn)),
+    or(isNull(services.endsOn), lt(services.nextInvoice, services.endsOn)),
+    notExists(
+      read
+        .select({ one: sql`1` })
+        .from(parents)
+        .where(and(eq(parents.id, services.parentId), lte(parents.endsOn, services.nextInvoice))),
+    ),
+    notExists(
+      read
+        .select({ one: sql`1` })
+        .from(cancelRequests)
         .where(
           and(
-            eq(services.customerId, customers.id),
-            isRunning,
-            begins(services),
-            goesOn,
-            isFree(invoiceItems.serviceId, services.id),
+            eq(cancelRequests.done, false),
+            or(eq(cancelRequests.serviceId, services.id), eq(cancelRequests.serviceId, services.parentId)),
+            lte(cancelRequests.endsOn, services.nextInvoice),
           ),
         ),
-    )
-      .union(
-        having(
+    ),
+  );
+  const isFree = (what: typeof invoiceItems.serviceId | typeof invoiceItems.domainId, id: SQLWrapper) =>
+    settings.onlyOneUnpaid
+      ? notExists(
           read
             .select({ one: sql`1` })
-            .from(domains)
-            .where(
-              and(
-                eq(domains.customerId, customers.id),
-                eq(domains.autoRenew, true),
-                sql`${domains.status} in ('active', 'grace')`,
-                isInvoiced(domains.nextInvoice, "domains"),
-                isFree(invoiceItems.domainId, domains.id),
-              ),
+            .from(invoiceItems)
+            .innerJoin(invoices, eq(invoices.id, invoiceItems.invoiceId))
+            .where(and(eq(what, id), eq(invoiceItems.standing, "billed"), eq(invoices.status, "unpaid"))),
+        )
+      : undefined;
+  const having = (query: Parameters<typeof exists>[0]) =>
+    read.select({ id: customers.id }).from(customers).where(exists(query));
+  const isRunning = sql`${services.status} in ('active', 'suspended')`;
+  const found = yield* having(
+    read
+      .select({ one: sql`1` })
+      .from(services)
+      .where(
+        and(
+          eq(services.customerId, customers.id),
+          isRunning,
+          begins(services),
+          goesOn,
+          isFree(invoiceItems.serviceId, services.id),
+        ),
+      ),
+  )
+    .union(
+      having(
+        read
+          .select({ one: sql`1` })
+          .from(domains)
+          .where(
+            and(
+              eq(domains.customerId, customers.id),
+              eq(domains.autoRenew, true),
+              sql`${domains.status} in ('active', 'grace')`,
+              isInvoiced(domains.nextInvoice, "domains"),
+              isFree(invoiceItems.domainId, domains.id),
             ),
-        ),
-      )
-      .union(
-        having(
-          read
-            .select({ one: sql`1` })
-            .from(billables)
-            .where(and(eq(billables.customerId, customers.id), Billables.isDue(billables, today))),
-        ),
-      )
-      .union(
-        having(
-          read
-            .select({ one: sql`1` })
-            .from(services)
-            .innerJoin(meters, eq(meters.serviceId, services.id))
-            .where(and(eq(services.customerId, customers.id), Metering.isUnbilled(meters, read))),
-        ),
-      );
-    const changing = Array.map(yield* Renewals.billedAnew, (id) => ({ id }));
-    return Array.dedupeWith([...found, ...changing], (one, other) => one.id === other.id);
-  }),
+          ),
+      ),
+    )
+    .union(
+      having(
+        read
+          .select({ one: sql`1` })
+          .from(billables)
+          .where(and(eq(billables.customerId, customers.id), Billables.isDue(billables, today))),
+      ),
+    )
+    .union(
+      having(
+        read
+          .select({ one: sql`1` })
+          .from(services)
+          .innerJoin(meters, eq(meters.serviceId, services.id))
+          .where(and(eq(services.customerId, customers.id), Metering.isUnbilled(meters, read))),
+      ),
+    );
+  const changing = Array.map(yield* Renewals.billedAnew, (id) => ({ id }));
+  return Array.dedupeWith([...found, ...changing], (one, other) => one.id === other.id);
+});
+
+const renewals = part({
+  find: billedToday,
   about: ({ id }) => ({ customerId: id }),
   act: ({ id }) => withAccount(id)(Renewals.invoice),
   made: Array.map(({ id }) => ({ invoiceId: id })),
@@ -928,25 +932,41 @@ const resumptions = part({
 });
 
 /** Plans and terms that services get with the renewal that begins today. Where the time stands still they come later. */
-const plannedChanges = part({
-  find: Effect.gen(function* () {
-    const { read } = yield* Database;
-    const { today } = yield* Office;
-    const isOver = { cancelRequests: { done: false, endsOn: { lte: today } } } as const;
-    const isPaused = { billingPausedOn: { isNotNull: true } } as const;
-    return yield* read.query.upgrades.findMany({
-      columns: { id: true, serviceId: true },
-      where: {
-        ...isPlanned,
-        startsOn: { lte: today },
-        service: {
-          status: { in: [...LiveServiceStatus.literals] },
-          NOT: { OR: [isOver, isPaused, { parent: { OR: [isOver, isPaused] } }] },
-        },
+/** The plans and terms that begin today. */
+const beginningToday = Effect.gen(function* () {
+  const { read } = yield* Database;
+  const { today } = yield* Office;
+  const isOver = { cancelRequests: { done: false, endsOn: { lte: today } } } as const;
+  const isPaused = { billingPausedOn: { isNotNull: true } } as const;
+  return yield* read.query.upgrades.findMany({
+    columns: { id: true, serviceId: true },
+    where: {
+      ...isPlanned,
+      startsOn: { lte: today },
+      service: {
+        status: { in: [...LiveServiceStatus.literals] },
+        NOT: { OR: [isOver, isPaused, { parent: { OR: [isOver, isPaused] } }] },
       },
-      with: { service: { columns: { customerId: true } } },
-    });
-  }),
+    },
+    with: { service: { columns: { customerId: true } } },
+  });
+});
+
+/** Whoever is billed something today pays the taxes of their exact address, about which a service is asked before. */
+const localRatesDue = Effect.gen(function* () {
+  const beginning = Array.map(yield* beginningToday, ({ service }) => service.customerId);
+  const billed = Array.map(yield* billedToday, Struct.get("id"));
+  return yield* LocalRates.open(Array.dedupe([...beginning, ...billed]));
+});
+
+/** If the service does not answer, what it has said last counts, and before that the rate of the tax rule. */
+const localRates = atOnce({
+  due: Effect.map(localRatesDue, (ids) => allOf(Array.map(ids, (customerId) => ({ customerId })))),
+  act: Effect.flatMap(inquiry(localRatesDue), LocalRates.checkAll),
+});
+
+const plannedChanges = part({
+  find: beginningToday,
   about: ({ serviceId }) => ({ serviceId }),
   act: ({ id, service }) => withAccount(service.customerId)(Upgrades.begin(id)),
 });
@@ -1488,6 +1508,7 @@ const parts = {
   settlements: sentToBank,
   reprice: premiumPrices,
   price_change: priceChanges,
+  local_rates: localRates,
   change_plan: plannedChanges,
   merge: mergers,
   meter: meterTurns,

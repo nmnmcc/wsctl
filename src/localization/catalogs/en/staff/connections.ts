@@ -21,6 +21,7 @@ export const connections = {
     secondStep: "Second steps",
     connector: "Other systems",
     decider: "Rules",
+    taxService: "Tax services",
   },
   /** What is left at a registrar, and what is to be paid from it soon. */
   funds: {

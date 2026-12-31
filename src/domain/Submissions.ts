@@ -4,8 +4,10 @@
  */
 import { Schema } from "effect";
 
+import { Amount } from "./Amount.ts";
 import { CalendarDate } from "./CalendarDate.ts";
-import { InvoiceId, SubmissionId } from "./Ids.ts";
+import { InvoiceId, TaxRecordId } from "./Ids.ts";
+import { ModuleName } from "./Modules.ts";
 import { CustomerName } from "./Reference.ts";
 import { WebAddress } from "./Text.ts";
 import { BillKind } from "./Vocabulary.ts";
@@ -17,7 +19,7 @@ export type SubmissionState = typeof SubmissionState.Type;
 /** So many documents are named at a program, the latest first. */
 export const mostSubmitted = 10;
 
-/** What a program has got, for those who may see invoices. */
+/** What a program for accounting or a service for sales taxes has got, for those who may see invoices. */
 export const SubmittedDocuments = Schema.Struct({
   /** How many documents wait for their turn. */
   waiting: Schema.Int,
@@ -28,7 +30,6 @@ export const SubmittedDocuments = Schema.Struct({
   /** The documents that it got or did not take. */
   latest: Schema.Array(
     Schema.Struct({
-      id: SubmissionId,
       invoiceId: InvoiceId,
       kind: BillKind,
       number: Schema.String,
@@ -46,3 +47,20 @@ export type SubmittedDocuments = typeof SubmittedDocuments.Type;
 /** From which day on a program is to get the documents that it lacks. */
 export const EarlierDocuments = Schema.Struct({ since: CalendarDate });
 export type EarlierDocuments = typeof EarlierDocuments.Type;
+
+/** What a service for sales taxes is told of a document, or of the part of a credit note that is about one other document. */
+export const TaxRecordView = Schema.Struct({
+  id: TaxRecordId,
+  service: ModuleName,
+  kind: BillKind,
+  /** By what the service knows it. */
+  number: Schema.String,
+  state: SubmissionState,
+  /** The day to whose tax return it belongs. */
+  countsOn: CalendarDate,
+  /** The tax that is on the document. */
+  charged: Amount,
+  /** The tax by the account of the service, once it knows of the document. It can differ by a rounding. */
+  tax: Schema.NullOr(Amount),
+});
+export type TaxRecordView = typeof TaxRecordView.Type;

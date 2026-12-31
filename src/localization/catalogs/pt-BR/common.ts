@@ -18,6 +18,7 @@ const shape: Readonly<Record<Shape, string>> = {
   area_with_country: "Estado ou província sem país",
   whole_account: "Tudo, pois algumas permissões valem para a conta inteira",
   whole_india: "O imposto da Índia é uma única regra, para o primeiro imposto do país inteiro",
+  asked_in_country: "Alíquotas pelo endereço exato valem para o primeiro imposto de um país ou estado",
   whole_member_state: "Alíquotas publicadas somente para Estados-membros inteiros da União Europeia",
   cart_filled: "Nada a pedir",
   erased_after: "Antes do encerramento da conta",

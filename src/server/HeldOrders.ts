@@ -176,11 +176,13 @@ const writing = ({ currency }: Account["Service"], buyer: Pricing.Buyer) => {
   const ofShares = (shares: ReadonlyArray<Pricing.Share>) =>
     pipe(
       shares,
-      Array.groupBy(({ amount, description, taxable }) => `${amount} ${taxable} ${description}`),
+      Array.groupBy(
+        ({ amount, description, taxable, taxClassId }) => `${amount} ${taxable} ${taxClassId ?? ""} ${description}`,
+      ),
       Record.values,
       Array.flatMap((alike) => {
-        const [{ amount: unitPrice, description, taxable }] = alike;
-        return times(alike.length, { description, details: [], unitPrice, taxable });
+        const [{ amount: unitPrice, description, taxable, taxClassId }] = alike;
+        return times(alike.length, { description, details: [], unitPrice, taxable, taxClassId });
       }),
     );
 
