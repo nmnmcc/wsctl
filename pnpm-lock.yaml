@@ -401,6 +401,9 @@ importers:
       '@nmnmcc/wsctl-enhance':
         specifier: workspace:*
         version: link:plugins/enhance
+      '@nmnmcc/wsctl-facture':
+        specifier: workspace:*
+        version: link:plugins/facture
       '@nmnmcc/wsctl-gocardless':
         specifier: workspace:*
         version: link:plugins/gocardless
@@ -788,6 +791,18 @@ importers:
         version: 4.2.2(patch_hash=b473098e0cb7cbc9a7ad546875647cb278d7ff7a72c7091c4cef38387dcac093)
 
   plugins/enhance:
+    devDependencies:
+      '@effect/vitest':
+        specifier: 'catalog:'
+        version: 4.2.2(effect@4.2.2(patch_hash=b473098e0cb7cbc9a7ad546875647cb278d7ff7a72c7091c4cef38387dcac093))(vitest@5.1.2(@types/node@26.6.12)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)))
+      '@nmnmcc/wsctl':
+        specifier: workspace:^
+        version: link:../..
+      effect:
+        specifier: 'catalog:'
+        version: 4.2.2(patch_hash=b473098e0cb7cbc9a7ad546875647cb278d7ff7a72c7091c4cef38387dcac093)
+
+  plugins/facture:
     devDependencies:
       '@effect/vitest':
         specifier: 'catalog:'

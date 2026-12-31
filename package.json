@@ -59,6 +59,7 @@
     "@nmnmcc/wsctl-directadmin": "workspace:*",
     "@nmnmcc/wsctl-einvoicebe": "workspace:*",
     "@nmnmcc/wsctl-enhance": "workspace:*",
+    "@nmnmcc/wsctl-facture": "workspace:*",
     "@nmnmcc/wsctl-gocardless": "workspace:*",
     "@nmnmcc/wsctl-hcaptcha": "workspace:*",
     "@nmnmcc/wsctl-hestiacp": "workspace:*",

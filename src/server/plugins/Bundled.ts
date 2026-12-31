@@ -13,6 +13,7 @@ import cpanelPlugin from "@nmnmcc/wsctl-cpanel";
 import directadminPlugin from "@nmnmcc/wsctl-directadmin";
 import einvoicebePlugin from "@nmnmcc/wsctl-einvoicebe";
 import enhancePlugin from "@nmnmcc/wsctl-enhance";
+import facturePlugin from "@nmnmcc/wsctl-facture";
 import gocardlessPlugin from "@nmnmcc/wsctl-gocardless";
 import hcaptchaPlugin from "@nmnmcc/wsctl-hcaptcha";
 import hestiacpPlugin from "@nmnmcc/wsctl-hestiacp";
@@ -67,6 +68,7 @@ const plugins = [
   ["@nmnmcc/wsctl-hmrc", hmrcPlugin],
   ["@nmnmcc/wsctl-taxjar", taxjarPlugin],
   ["@nmnmcc/wsctl-avalara", avalaraPlugin],
+  ["@nmnmcc/wsctl-facture", facturePlugin],
   ["@nmnmcc/wsctl-open-exchange-rates", openExchangeRatesPlugin],
   ["@nmnmcc/wsctl-postmark", postmarkPlugin],
   ["@nmnmcc/wsctl-lexware", lexwarePlugin],
