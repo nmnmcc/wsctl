@@ -1,8 +1,21 @@
 /** What of the books was handed to an accountant or to their program, and what was filed with tax authorities. */
 import { sql } from "drizzle-orm";
-import { check, index, integer, pgEnum, primaryKey, snakeCase, text, unique, uuid } from "drizzle-orm/pg-core";
+import {
+  type AnyPgColumn,
+  bigint,
+  check,
+  index,
+  integer,
+  pgEnum,
+  primaryKey,
+  snakeCase,
+  text,
+  unique,
+  uuid,
+} from "drizzle-orm/pg-core";
 import { Schema } from "effect";
 
+import type { Amount } from "#domain/Amount";
 import type { Month } from "#domain/CalendarDate";
 import type {
   AdminId,
@@ -11,9 +24,10 @@ import type {
   CorrectionId,
   InvoiceId,
   SubmissionId,
+  TaxRecordId,
   TaxReturnId,
 } from "#domain/Ids";
-import type { BookkeeperName } from "#domain/Modules";
+import type { BookkeeperName, ModuleName } from "#domain/Modules";
 import { BookAccounts } from "#domain/Settings";
 import { SubmissionState } from "#domain/Submissions";
 import { type ReturnPeriod, TaxFigure, TaxScope } from "#domain/TaxReturns";
@@ -87,6 +101,47 @@ export const submissions = snakeCase.table(
     check("submissions_settled", sql`(${t.state} = 'waiting') = (${t.settledAt} is null)`),
     check("submissions_customer", sql`${t.state} <> 'entered' or ${t.customer} is not null`),
     check("submissions_address", sql`${t.address} is null or ${t.state} = 'entered'`),
+  ],
+);
+
+/** A document of which a service for sales taxes is told, for the returns that are filed from there. */
+export const taxRecords = snakeCase.table(
+  "tax_records",
+  {
+    /** In the order in which they were noted: an invoice before its corrections. */
+    id: id<TaxRecordId>(),
+    service: text().$type<ModuleName>().notNull(),
+    invoiceId: uuid()
+      .$type<InvoiceId>()
+      .notNull()
+      .references(() => invoices.id),
+    /** A credit or debit note of the invoice, or nothing for the invoice itself. */
+    correctionId: uuid()
+      .$type<CorrectionId>()
+      .references(() => corrections.id),
+    /** Of which document a credit note gives something back. It has a record for each, as the service knows them apart. */
+    ofId: uuid()
+      .$type<TaxRecordId>()
+      .references((): AnyPgColumn => taxRecords.id),
+    /** The day to whose return it belongs. */
+    countsOn: day().notNull(),
+    state: submissionState().notNull().default("waiting"),
+    /** By what the service knows the document. */
+    reference: text(),
+    /** What the tax is by the account of the service, which can differ by a rounding from what was charged. */
+    tax: bigint({ mode: "number" }).$type<Amount>(),
+    /** When the service was told, or that was given up. */
+    settledAt: instant(),
+  },
+  (t) => [
+    unique("tax_records_once").on(t.invoiceId, t.correctionId, t.ofId).nullsNotDistinct(),
+    index().on(t.correctionId),
+    index().on(t.ofId),
+    check("tax_records_settled", sql`(${t.state} = 'waiting') = (${t.settledAt} is null)`),
+    check(
+      "tax_records_entered",
+      sql`(${t.state} = 'entered') = (${t.reference} is not null) and (${t.reference} is null) = (${t.tax} is null)`,
+    ),
   ],
 );
 

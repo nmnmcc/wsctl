@@ -42,6 +42,8 @@ export interface Viewer extends Pricing.Buyer {
   readonly prices: ListLook["prices"];
   /** Where a visitor is taken to be for the taxes. */
   readonly taxedIn: CountryCode | null;
+  /** Whether the rates there differ by the exact address, which is not known yet. */
+  readonly followsAddress: boolean;
 }
 
 export interface Shopper {
@@ -50,7 +52,7 @@ export interface Shopper {
 }
 
 /** As long as somebody has not said where they are, they pay what people in the country of the operator do. */
-export const unknown: Taxed = { address: null, taxId: "", confirmedTaxId: null, taxExempt: false };
+export const unknown: Taxed = { address: null, taxId: "", confirmedTaxId: null, localRates: null, taxExempt: false };
 
 /** A visitor pays in the currency that they have chosen, or in that of the place, and a customer in that of the account. */
 export const shopperOf = Effect.fn("Shoppers.shopperOf")(function* ({
@@ -69,13 +71,13 @@ export const shopperOf = Effect.fn("Shoppers.shopperOf")(function* ({
       read.query.customers.findFirst({ where: { id: customerId }, with: { money: true } }),
     );
     return {
-      buyer: { ...(yield* Pricing.buyerOf({ ...customer, language })), prices, taxedIn: null },
+      buyer: { ...(yield* Pricing.buyerOf({ ...customer, language })), prices, taxedIn: null, followsAddress: false },
       currency: Struct.pick(money, ["code", "decimals"]),
     } satisfies Shopper;
   }
   const place = stranger.address?.country ?? companyCountry(settings);
   const currency = Struct.pick(yield* Currencies.chosen(wanted, place), ["code", "decimals"]);
-  const { isServed, relief, taxes } = yield* Taxes.of(stranger);
+  const { followsAddress, isServed, relief, taxes } = yield* Taxes.of(stranger);
   return {
     buyer: {
       id: null,
@@ -92,6 +94,7 @@ export const shopperOf = Effect.fn("Shoppers.shopperOf")(function* ({
       prices,
       country: place,
       taxedIn: place,
+      followsAddress,
     },
     currency,
   } satisfies Shopper;
@@ -128,10 +131,11 @@ export const listed = (
 
 /** What the reader is told of the taxes on what is listed. */
 export const taxesFor = (
-  { prices, taxedIn, taxes, wording }: Viewer,
+  { followsAddress, prices, taxedIn, taxes, wording }: Viewer,
   what: ReadonlyArray<Tax.Taxable>,
 ): ListedTaxes => ({
   country: taxedIn,
+  followAddress: followsAddress,
   areIncluded: prices === undefined ? taxes.inclusive : prices === "with_taxes",
   kinds: pipe(
     Array.filter(what, Struct.get("taxable")),

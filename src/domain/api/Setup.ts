@@ -61,7 +61,7 @@ import { Refusals, some } from "../Several.ts";
 import { SiteClosingInput, SiteClosings } from "../SiteClosings.ts";
 import { ServerState } from "../Systems.ts";
 import { TaxClassInput, TaxClassView } from "../TaxClasses.ts";
-import { TaxRuleInput, TaxRuleView, UnionProposal, UnionRules } from "../TaxRules.ts";
+import { TaxRuleInput, TaxRuleView, TaxServiceView, UnionProposal, UnionRules } from "../TaxRules.ts";
 import { CurrencyCode, Email } from "../Text.ts";
 import { DocumentKind } from "../Vocabulary.ts";
 import { WebsiteView } from "../Websites.ts";
@@ -495,6 +495,8 @@ export class SetupApi extends HttpApiGroup.make("setup")
       "settings.delete",
     ),
 
+    /** The services for sales taxes that are in use. A tax in one of their countries can follow the exact address. */
+    HttpApiEndpoint.get("taxServices", "/tax-services", { success: Schema.Array(TaxServiceView), error }),
     /** The tax classes: what is taxed alike and reported alike, each with its code. */
     HttpApiEndpoint.get("taxClasses", "/tax-classes", { success: Schema.Array(TaxClassView), error }),
     /** Adds a tax class. It has the taxes of everything else until there is a tax for it. */

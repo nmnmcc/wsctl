@@ -79,6 +79,8 @@ export const ListedTaxes = Schema.Struct({
   kinds: Schema.Array(Schema.Array(Schema.Struct({ name: Schema.String, rate: Rate }))),
   /** Where a visitor is taken to be for that. Nothing for customers, whose account says it. */
   country: Schema.NullOr(CountryCode),
+  /** Whether the rates there differ by the exact address, which nobody knows yet. */
+  followAddress: Schema.Boolean,
 });
 export type ListedTaxes = typeof ListedTaxes.Type;
 
@@ -562,6 +564,8 @@ export const CartQuote = Schema.Struct({
   taxInclusive: Schema.Boolean,
   /** Where a visitor is taken to be for that. Nothing for customers, whose account says it. */
   taxedIn: Schema.NullOr(CountryCode),
+  /** Whether the rates there differ by the exact address, which nobody knows yet. */
+  taxesFollowAddress: Schema.Boolean,
   /** The tax number of the buyer. Nothing if it changes nothing about the taxes. */
   taxId: Schema.NullOr(FoundTaxId),
   total: Amount,

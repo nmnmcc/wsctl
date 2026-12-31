@@ -1,0 +1,21 @@
+# @nmnmcc/wsctl-taxjar
+
+Knows the sales tax of each address in the United States, by what is sold, and is told of every sale for the returns.
+
+## Settings
+
+- **API token**: from <https://app.taxjar.com> under Account > TaxJar API. Of the plans of TaxJar, Professional is the
+  first with an API.
+- **Usual tax code**: the code of TaxJar for what has no tax class in wsctl, such as `30070` for software as a service.
+  TaxJar has no code for web hosting or domain names. Without a code it takes everything for goods, which every state
+  with a sales tax taxes in full.
+- **Test environment**: `api.sandbox.taxjar.com`, which has a token of its own.
+
+At TaxJar, enter the states in which you have to collect sales tax. In the others the rate is zero. What it charges on
+is written down with the rates of wsctl, also where that is a cent more or less than by its own account.
+
+## What it is told
+
+Every invoice once it is paid, as an order, and every credit note for it, as a refund. A sign in the number of a document
+that TaxJar does not take is spelt: `INV/7` becomes `INV_2f7`. The names of customers are not sent, only the address that
+decides the tax. Documents in another currency than the US dollar are not taken. They are among the failed jobs.

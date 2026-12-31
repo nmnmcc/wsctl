@@ -42,6 +42,11 @@ export class ListTaxRules extends UiHttpApi.QueryService<ListTaxRules>()("staff/
   group: "setup",
   endpoint: "taxRules",
 }) {}
+export class ListTaxServices extends UiHttpApi.QueryService<ListTaxServices>()("staff/ListTaxServices", {
+  ...queries,
+  group: "setup",
+  endpoint: "taxServices",
+}) {}
 /** The rules that the European Union asks for and that are not there yet. */
 export class GetUnionRules extends UiHttpApi.QueryService<GetUnionRules>()("staff/GetUnionTaxRules", {
   ...queries,

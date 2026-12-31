@@ -20,6 +20,7 @@ const shape: Readonly<Record<Shape, string>> = {
   area_with_country: "State or province without its country",
   whole_account: "All required, as some permissions apply to the whole account",
   whole_india: "The tax of India is one rule for the first tax of the whole country",
+  asked_in_country: "Rates by exact address are for the first tax of a country or state",
   whole_member_state: "Rates published only for whole member states of the European Union",
   cart_filled: "Nothing to order",
   erased_after: "Before the account closes",

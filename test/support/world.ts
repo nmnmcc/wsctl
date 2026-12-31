@@ -122,6 +122,7 @@ import * as Installations from "#server/Installations";
 import { Jobs, make as makeJobs } from "#server/Jobs";
 import * as JobStore from "#server/JobStore";
 import * as Ledger from "#server/Ledger";
+import * as LocalRates from "#server/LocalRates";
 import * as Machines from "#server/Machines";
 import { Mailboxes } from "#server/mail/Mailboxes";
 import { type Letter, Mailer, type Route } from "#server/mail/Mailer";
@@ -142,6 +143,7 @@ import type { ExtensionCosts } from "#server/modules/Registrar";
 import { Registries } from "#server/modules/Registries";
 import { Scanner } from "#server/modules/Scanner";
 import { StandardRates } from "#server/modules/StandardRates";
+import type { Sale, TaxService } from "#server/modules/TaxService";
 import { Occasion } from "#server/Occasion";
 import { customerOf, known, first, inquiry, operation, withAccount } from "#server/Operation";
 import * as Orders from "#server/Orders";
@@ -297,6 +299,10 @@ export class Outside extends Context.Service<
     /** The buyers whom the program for accounting knows, by the IDs that it gives them, and what it has in its books. */
     readonly buyers: Ref.Ref<HashMap.HashMap<string, Buyer>>;
     readonly bills: Ref.Ref<ReadonlyArray<{ readonly bill: Bill; readonly buyer: string }>>;
+    /** The sales tax of an address, by its postcode and the code of what is sold, or by the postcode alone. */
+    readonly salesTaxes: Ref.Ref<Readonly<Record<string, number>>>;
+    /** What the service for sales taxes was told, with the reference of what a credit note gives something back of. */
+    readonly sales: Ref.Ref<ReadonlyArray<{ readonly sale: Sale; readonly of: string | null }>>;
     /** The tax numbers that the authority knows. */
     readonly taxIds: Ref.Ref<HashSet.HashSet<string>>;
     /** The tax rates that are published. */
@@ -369,6 +375,8 @@ export class Outside extends Context.Service<
       verdict: Ref.make<Assessor.Assessment>(harmless),
       buyers: Ref.make(HashMap.empty<string, Buyer>()),
       bills: Ref.make<ReadonlyArray<{ readonly bill: Bill; readonly buyer: string }>>([]),
+      salesTaxes: Ref.make<Readonly<Record<string, number>>>({}),
+      sales: Ref.make<ReadonlyArray<{ readonly sale: Sale; readonly of: string | null }>>([]),
       taxIds: Ref.make(HashSet.empty<string>()),
       rates: Ref.make(HashMap.empty<CountryCode, Rate.Rate>()),
       exchangeRates: Ref.make(HashMap.make([CurrencyCode.make("EUR"), 1])),
@@ -1096,6 +1104,27 @@ const enrolled = Layer.effectDiscard(
   }),
 );
 
+/** A service that has a rate for each postcode, and writes down everything as it is told. */
+const salesTax = (outside: Outer): TaxService => {
+  const write = Effect.fnUntraced(function* (sale: Sale, of: string | null) {
+    yield* called(outside, `${of === null ? "sold" : "returned"} ${sale.number}`);
+    yield* Ref.update(outside.sales, Array.append({ sale, of }));
+    return { reference: `tax-${sale.number}`, tax: Amount.sumAll(Array.map(sale.sold, ({ tax }) => tax)) };
+  });
+  return {
+    trial: asked(outside, "trial taxjar"),
+    rates: Effect.fnUntraced(function* ({ to }, codes) {
+      yield* called(outside, `sales tax ${to.postcode} ${Array.join(codes, ",")}`);
+      const rates = yield* Ref.get(outside.salesTaxes);
+      const usual = rates[to.postcode];
+      if (usual === undefined) return yield* refused(`Nobody knows ${to.postcode}.`);
+      return Array.map(codes, (code) => Rate.Rate.make(rates[`${to.postcode} ${code}`] ?? usual));
+    }),
+    sold: (sale) => write(sale, null),
+    returned: (note, { reference }) => write(note, reference),
+  };
+};
+
 /**
  * The plugins that come with wsctl, with Stripe, the VIES, the registrars, the
  * access point and three panels played. The bank transfer is the real one, as
@@ -1149,6 +1178,7 @@ const plugins = Loader.playing(
           }),
         },
       },
+      taxService: { taxjar: salesTax(outside) },
       assessor: {
         minfraud: {
           trial: asked(outside, "trial minfraud"),
@@ -1415,6 +1445,7 @@ export const layer = Layer.merge(Layer.effectDiscard(furnish), Machines.Known.la
       Herald.layer,
       Tallies.layer,
       TaxIds.Vouched.layer.pipe(Layer.provide(Vault.layer)),
+      LocalRates.Told.layer.pipe(Layer.provide(Vault.layer)),
       Vault.layer,
       passwords,
       leaks,

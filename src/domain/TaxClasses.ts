@@ -17,6 +17,11 @@ export const TaxClassInput = Schema.Struct({
   /** For staff alone. */
   name: Line,
   code: CommodityCode,
+  /**
+   * By what a service for sales taxes knows such things, such as `SW050300` for domain names at Avalara. If it is empty, the
+   * service takes them for what the operator usually sells.
+   */
+  serviceCode: OptionalCode.check(Schema.isMaxLength(40)),
 });
 export type TaxClassInput = typeof TaxClassInput.Type;
 

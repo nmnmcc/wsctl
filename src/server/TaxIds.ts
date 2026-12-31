@@ -4,10 +4,11 @@
  * as there is none, taxes are charged.
  */
 import { eq } from "drizzle-orm";
-import { Array, Cache, Context, DateTime, Duration, Effect, Exit, Layer, Option, Result } from "effect";
+import { Array, Cache, Context, DateTime, Duration, Effect, Exit, Layer, Option, Result, Struct } from "effect";
 
 import * as CalendarDate from "#domain/CalendarDate";
 import type { CustomerId } from "#domain/Ids";
+import { textOf } from "#domain/LocalRates";
 import type { AuthorityName } from "#domain/Modules";
 import { oneMore, pageOf } from "#domain/Page";
 import type { Settings } from "#domain/Settings";
@@ -19,6 +20,7 @@ import { beyond } from "./database/Changes.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { after } from "./database/Search.ts";
+import { inTime } from "./InTime.ts";
 import { askAuthority, mailCustomer } from "./Jobs.ts";
 import * as Ledger from "./Ledger.ts";
 import * as Limits from "./Limits.ts";
@@ -84,13 +86,16 @@ export const standing = Effect.gen(function* () {
   const { customer } = yield* Account;
   const { read } = yield* Database;
   const { taxes: policy } = yield* Taxes.ofAccount(customer);
+  const { localRates } = customer;
+  const isOfPlace = policy.place !== null && localRates?.place === textOf(policy.place.address);
+  const told = localRates !== null && isOfPlace ? Struct.pick(localRates, ["service", "askedOn"]) : null;
   const number = TaxId.read(customer.taxId);
-  if (Option.isNone(number)) return { policy, last: null, nextOn: null } satisfies TaxStanding;
+  if (Option.isNone(number)) return { policy, told, last: null, nextOn: null } satisfies TaxStanding;
   const { text } = number.value;
   const last = (yield* lastAnswer(customer.id, text)) ?? null;
   const latest =
     last ?? (yield* read.query.taxIdChecks.findFirst({ where: { customerId: customer.id, number: text } }));
-  return { policy, last, nextOn: latest === undefined ? null : yield* nextCheck(latest) } satisfies TaxStanding;
+  return { policy, told, last, nextOn: latest === undefined ? null : yield* nextCheck(latest) } satisfies TaxStanding;
 }).pipe(Effect.withSpan("TaxIds.standing"));
 
 /** The answers about the numbers that the account has had, the latest first. */
@@ -298,9 +303,6 @@ export class Vouched extends Context.Service<Vouched, Cache.Cache<string, Option
   );
 }
 
-/** For so long somebody waits to hear what their order costs. */
-const patience = Duration.seconds(8);
-
 /** Somebody who has no account yet, with what an authority has just said of their number. */
 export interface Vouch {
   readonly stranger: Taxed;
@@ -309,16 +311,8 @@ export interface Vouch {
 
 /** What an authority says of a number, if it does within the time that somebody waits for it. */
 const heard = Effect.fnUntraced(function* (taxId: string) {
-  const answer = yield* Cache.get(yield* Vouched, taxId).pipe(
-    Effect.timeout(patience),
-    // That it did not answer is in the log already.
-    Effect.orElseSucceed(() => Option.none<Answer>()),
-    // Nor is a mistake of its plugin a reason to sell nothing.
-    Effect.catchCause((cause) =>
-      Effect.as(Effect.logError("A tax authority could not be asked.", cause), Option.none<Answer>()),
-    ),
-  );
-  return Option.getOrNull(answer);
+  const answer = yield* inTime("A tax authority")(Cache.get(yield* Vouched, taxId));
+  return Option.getOrNull(Option.flatten(answer));
 });
 
 /** Asks at once about a number that staff write down for a new customer. Nothing if there is nobody to ask. */
@@ -334,7 +328,7 @@ export const find = Effect.fn("TaxIds.find")(function* (taxId: string) {
  * confirms it, they pay them.
  */
 export const vouch = Effect.fn("TaxIds.vouch")(function* ({ address, taxId }: Pick<Taxed, "address" | "taxId">) {
-  const stranger: Taxed = { address, taxId, confirmedTaxId: null, taxExempt: false };
+  const stranger: Taxed = { address, taxId, confirmedTaxId: null, localRates: null, taxExempt: false };
   const unanswered: Vouch = { stranger, finding: null };
   const number = yield* inquiry(missing(stranger));
   if (number === null) return unanswered;

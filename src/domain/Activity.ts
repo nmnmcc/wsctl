@@ -131,6 +131,7 @@ export const RecordKind = Schema.Literals([
   "bookkeeper",
   "connector",
   "decider",
+  "taxService",
   "admin",
   "affiliate",
   "announcement",

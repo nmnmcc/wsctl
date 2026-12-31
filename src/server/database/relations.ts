@@ -345,6 +345,7 @@ export const relations = defineRelations(schema, (r) => ({
       to: r.jointPayments.id.through(r.jointPaymentInvoices.jointPaymentId),
     }),
     corrections: r.many.corrections(),
+    taxRecords: r.many.taxRecords(),
     orders: r.many.orders(),
     replacedBy: r.one.invoices({ from: r.invoices.replacedById, to: r.invoices.id }),
     replaces: r.many.invoices({ from: r.invoices.id, to: r.invoices.replacedById }),
@@ -398,6 +399,9 @@ export const relations = defineRelations(schema, (r) => ({
   submissions: {
     invoice: r.one.invoices({ from: r.submissions.invoiceId, to: r.invoices.id, optional: false }),
     correction: r.one.corrections({ from: r.submissions.correctionId, to: r.corrections.id }),
+  },
+  taxRecords: {
+    invoice: r.one.invoices({ from: r.taxRecords.invoiceId, to: r.invoices.id, optional: false }),
   },
   deliverySteps: {
     delivery: r.one.deliveries({ from: r.deliverySteps.deliveryId, to: r.deliveries.id, optional: false }),

@@ -126,6 +126,12 @@ export const billing: StaffTexts["billing"] = {
     gather: "Un seul paiement avec d’autres factures",
     groups: { correct: "Corriger", collect: "Encaisser", combine: "Regrouper et diviser" },
   },
+  taxRecords: {
+    title: "Déclarations au service de calcul des taxes",
+    countsOn: "Déclaré au",
+    charged: "Taxe facturée",
+    told: "Taxe selon le service",
+  },
   corrections: {
     title: (number: string) => `Corriger la facture ${number}`,
     kind: "Type",

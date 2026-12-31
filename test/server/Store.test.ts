@@ -248,8 +248,14 @@ layer(World.layer, { buildPerTest: true })("The store", (test) => {
         areIncluded: false,
         kinds: [[{ name: "Small business, no VAT", rate: 0 }]],
         country: "FR",
+        followAddress: false,
       });
-      assert.deepStrictEqual<unknown>(yield* taxesIn("US"), { areIncluded: false, kinds: [[]], country: "US" });
+      assert.deepStrictEqual<unknown>(yield* taxesIn("US"), {
+        areIncluded: false,
+        kinds: [[]],
+        country: "US",
+        followAddress: false,
+      });
     }),
   );
 

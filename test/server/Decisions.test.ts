@@ -239,7 +239,9 @@ const setTax = Effect.fnUntraced(function* (rate: number) {
 const reduceTax = Effect.fnUntraced(function* (rate: number) {
   const { read } = yield* Database;
   const taxClassId = yield* operation(
-    Effect.flatMap(read.$count(tables.taxClasses), (count) => TaxClasses.add({ name: `Books ${count}`, code: "" })),
+    Effect.flatMap(read.$count(tables.taxClasses), (count) =>
+      TaxClasses.add({ name: `Books ${count}`, code: "", serviceCode: "" }),
+    ),
   );
   yield* TaxRules.add({
     level: 1,

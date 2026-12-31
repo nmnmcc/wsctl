@@ -150,6 +150,7 @@ export const records: Messages["records"] = {
   bookkeeper: "logiciel de comptabilité",
   connector: "connecteur",
   decider: "jeu de règles",
+  taxService: "service de calcul des taxes",
   authority: "administration fiscale",
   staffNote: "note",
   calendarEvent: "événement",

@@ -1,4 +1,7 @@
-/** What tax authorities have said about the number of a customer, as evidence, and the way to ask again. */
+/**
+ * Which taxes a customer pays and why: what tax authorities have said about their number, as evidence, with the way to ask
+ * again, and what a service has said of their address.
+ */
 import { Array, Option, Schema, Struct } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Component, UiHttpApi } from "effect/ui";
@@ -72,12 +75,13 @@ export const TaxIdRecord = Html.component({
       const { texts, visit, words } = h.reads;
       const { taxIds: own } = texts.customers;
       const { taxIds } = words.messages.document;
+      const { format } = words;
       const { before, customer } = h.props;
       const { id, taxIdState } = customer;
       const current = Option.getOrNull(Option.map(read(customer.taxId), ({ text }) => text));
       return h.div.class("stack-l stack").children(
         h.div.class("stack").children(
-          taxIdState === null && h.p(own.none),
+          taxIdState === null && customer.taxId !== "" && h.p(own.none),
           h.div.class("row").children(
             taxIdState !== null && TaxIdBadge(h, words, taxIdState),
             taxIdState !== null &&
@@ -91,7 +95,7 @@ export const TaxIdRecord = Html.component({
                 path: addresses.customers.taxIdEvidence({ params: { id } }),
               }),
           ),
-          Loaded(h, words, h.queries.standing, ({ last, nextOn, policy }) =>
+          Loaded(h, words, h.queries.standing, ({ last, nextOn, policy, told }) =>
             Facts(h, [
               [taxIds.authority, last === null ? null : moduleName(last.authority, words.naming)],
               [
@@ -101,6 +105,10 @@ export const TaxIdRecord = Html.component({
                   : h.div(h.div(last.name), h.div.class("faint small written").children(last.address)),
               ],
               [own.taxes, taxesText(words, policy)],
+              [
+                own.told,
+                told === null ? null : own.toldBy(moduleName(told.service, words.naming), format.day(told.askedOn)),
+              ],
               [own.next, nextOn === null ? null : Day(h, words, nextOn)],
             ]),
           ),

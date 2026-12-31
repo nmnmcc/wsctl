@@ -126,13 +126,12 @@ export const Details = Html.component({
                     h,
                     {
                       title: profile.billing,
-                      more:
-                        customer.taxId !== "" &&
-                        LinkButton(h, {
-                          label: words.messages.document.taxIds.title,
-                          look: "text",
-                          href: StaffRoute.CustomerProfile.href({ params, search: { form: "tax" } }),
-                        }),
+                      more: LinkButton(h, {
+                        label:
+                          customer.taxId === "" ? texts.customers.taxIds.taxes : words.messages.document.taxIds.title,
+                        look: "text",
+                        href: StaffRoute.CustomerProfile.href({ params, search: { form: "tax" } }),
+                      }),
                     },
                     Pairs(
                       h,

@@ -106,6 +106,12 @@ export const billing: StaffTexts["billing"] = {
     gather: "与其他账单一起付款",
     groups: { correct: "更正", collect: "收款", combine: "合并与拆分" },
   },
+  taxRecords: {
+    title: "向税额计算服务报送",
+    countsOn: "计入日期",
+    charged: "收取的税费",
+    told: "服务计算的税费",
+  },
   corrections: {
     title: (number: string) => `更正账单 ${number}`,
     kind: "类型",

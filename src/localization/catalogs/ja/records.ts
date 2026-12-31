@@ -142,6 +142,7 @@ export const records: Messages["records"] = {
   bookkeeper: "会計ソフト",
   connector: "外部連携",
   decider: "ルール",
+  taxService: "税計算サービス",
   authority: "税務当局",
   staffNote: "メモ",
   calendarEvent: "予定",

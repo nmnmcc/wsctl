@@ -181,6 +181,10 @@ export type DeliveryStepId = typeof DeliveryStepId.Type;
 export const SubmissionId = id().pipe(Schema.brand("SubmissionId"));
 export type SubmissionId = typeof SubmissionId.Type;
 
+/** What a service for sales taxes is told of a document. */
+export const TaxRecordId = id().pipe(Schema.brand("TaxRecordId"));
+export type TaxRecordId = typeof TaxRecordId.Type;
+
 export const InvoiceItemId = id().pipe(Schema.brand("InvoiceItemId"));
 export type InvoiceItemId = typeof InvoiceItemId.Type;
 

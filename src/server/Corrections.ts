@@ -24,6 +24,7 @@ import * as Numbers from "./Numbers.ts";
 import { Account, accountMoney, auditAccount, first, known, Office } from "./Operation.ts";
 import * as Submissions from "./Submissions.ts";
 import * as TaxClasses from "./TaxClasses.ts";
+import * as TaxRecords from "./TaxRecords.ts";
 
 type Item = Invoice["items"][number];
 
@@ -131,6 +132,7 @@ const takeBack = Effect.fnUntraced(function* (
       ),
     );
   yield* Submissions.order(invoice.id, id);
+  yield* TaxRecords.corrected(invoice.id);
   if (totals.total === invoice.payable) {
     yield* writer
       .update(invoices)

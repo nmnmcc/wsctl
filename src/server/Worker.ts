@@ -40,6 +40,7 @@ import * as Hosted from "./Hosted.ts";
 import * as Installations from "./Installations.ts";
 import { Jobs, type Lane, maxAttempts, type Turn, Unsettled } from "./Jobs.ts";
 import * as JobStore from "./JobStore.ts";
+import * as LocalRates from "./LocalRates.ts";
 import * as Logins from "./Logins.ts";
 import { view } from "./MailAccounts.ts";
 import { measured, tries } from "./Measures.ts";
@@ -70,6 +71,7 @@ import * as Scans from "./stores/Scans.ts";
 import * as Stores from "./stores/Stores.ts";
 import * as Support from "./Support.ts";
 import * as TaxIds from "./TaxIds.ts";
+import * as TaxReporting from "./TaxReporting.ts";
 import * as TaxRules from "./TaxRules.ts";
 import * as Trials from "./Trials.ts";
 import { troubleOf } from "./Trouble.ts";
@@ -135,6 +137,7 @@ const perform = Job.match({
   Tell: ({ deliveryId }) => Courier.deliver(deliveryId),
   Hear: ({ activityId, listener }) => Listening.hear(listener, activityId),
   TaxId: ({ customerId, number }) => TaxIds.check(customerId, number),
+  LocalRates: ({ customerId }) => LocalRates.check(customerId),
   TaxIds: ({ authority }) => TaxIds.checkAll(authority),
   TaxRates: () => TaxRules.follow,
   Costs: ({ registrar: name }) => ExtensionPrices.follow(name),
@@ -156,6 +159,7 @@ const perform = Job.match({
   Assess: ({ orderId }) => OrderAssessments.assess(orderId),
   Earn: Affiliates.earnNow,
   Submit: ({ submissionId }) => Bookkeeping.submit(submissionId),
+  RecordTax: ({ taxRecordId }) => TaxReporting.record(taxRecordId),
   RenewForOther: RenewalsForOthers.make,
   Push: Pushes.deliver,
   Daily: ({ runId }) =>
@@ -239,6 +243,7 @@ const subjectOf = Job.match({
   Hear: ({ event, listener }) => Effect.succeed(hearing(listener.name, event)),
   TaxId: ({ number }) => Effect.succeed(number),
   TaxIds: ({ authority }) => Modules.nameOf(authority),
+  LocalRates: ({ customerId }) => inquiry(LocalRates.placeOf(customerId)),
   TaxRates: () => Effect.succeed(EuropeanUnion.database),
   Costs: ({ registrar: name }) => Modules.nameOf(name),
   Deliver: ({ deliveryId }) => inquiry(Peppol.numberOf(deliveryId)),
@@ -259,6 +264,7 @@ const subjectOf = Job.match({
   Assess: ({ orderId }) => inquiry(OrderAssessments.numberOf(orderId)),
   Earn: ({ invoiceId }) => Effect.map(findInvoice(invoiceId), ({ number }) => number ?? invoiceId),
   Submit: ({ submissionId }) => inquiry(Bookkeeping.numberOf(submissionId)),
+  RecordTax: ({ taxRecordId }) => inquiry(TaxReporting.numberOf(taxRecordId)),
   RenewForOther: RenewalsForOthers.nameOf,
   Push: (job) => inquiry(Pushes.nameOf(job)),
   Daily: ({ runId }) => inquiry(DailyHistory.dayOf(runId)),
@@ -286,6 +292,7 @@ const giveUp = (job: Job, turn: Turn, { subject, took, trouble }: Lapse) =>
       if (job._tag === "Push") return null;
       const id = yield* Failures.record(job, subject, trouble, { took, earlier });
       if (job._tag === "Submit") yield* Bookkeeping.giveUp(job.submissionId);
+      if (job._tag === "RecordTax") yield* TaxReporting.giveUp(job.taxRecordId);
       if (job._tag === "Registrar" && isHandWork(job.work))
         yield* DomainWork.leave(yield* findDomain(job.domainId), job.work);
       return id;

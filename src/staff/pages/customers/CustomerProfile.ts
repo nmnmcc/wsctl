@@ -117,7 +117,7 @@ export const CustomerProfile = Html.component({
           }),
           Front(h, {
             key: "tax",
-            props: opened("tax", customer.taxId === "" ? fields.taxId : customer.taxId, true),
+            props: opened("tax", customer.taxId === "" ? texts.customers.taxIds.taxes : customer.taxId, true),
             slots: {
               form: TaxIdRecord(h, { props: { customer, ...(before === undefined ? {} : { before }) } }),
             },

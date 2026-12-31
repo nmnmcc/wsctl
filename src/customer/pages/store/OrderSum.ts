@@ -7,8 +7,7 @@ import { Button } from "#components/Button";
 import { Renewals } from "#components/Renewals";
 import type { Wording } from "#components/Words";
 import * as Amount from "#domain/Amount";
-import { type CartQuote, dueOf } from "#domain/Store";
-import type { CountryCode } from "#domain/Text";
+import { type CartQuote, dueOf, type ListedTaxes } from "#domain/Store";
 
 import { toCart } from "../../CartSheet.ts";
 import { type Line, LineEntry, type Removable } from "./Lines.ts";
@@ -16,24 +15,36 @@ import { Entry } from "./Quoted.ts";
 import type { StoreTexts } from "./Shelf.ts";
 
 /** The taxes of a visitor with the country in which they are taken to be. The account of a customer says where they are. */
-export const taxesIn = ({ format }: Wording, { taxIn }: StoreTexts, taxes: string, country: CountryCode | null) =>
-  country === null ? taxes : taxIn(taxes, format.country(country));
+export const taxesIn = (
+  { format }: Wording,
+  { byAddress, taxIn }: StoreTexts,
+  taxes: string,
+  { country, followAddress }: Pick<ListedTaxes, "country" | "followAddress">,
+) => {
+  const there = country === null ? taxes : taxIn(taxes, format.country(country));
+  return followAddress ? byAddress(there) : there;
+};
+
+const placeOf = ({ taxedIn, taxesFollowAddress }: Pick<CartQuote, "taxedIn" | "taxesFollowAddress">) => ({
+  country: taxedIn,
+  followAddress: taxesFollowAddress,
+});
 
 /** What the taxes of an order are called, whether they are in its prices or come on top. */
 export const taxName = (
   words: Wording,
   texts: StoreTexts,
-  { taxedIn, taxInclusive }: Pick<CartQuote, "taxedIn" | "taxInclusive">,
+  { taxInclusive, ...quote }: Pick<CartQuote, "taxedIn" | "taxesFollowAddress" | "taxInclusive">,
   { name, rate }: CartQuote["taxes"][number],
 ): string => {
   // The name of one that nobody pays says why.
   const tax = rate === 0 ? name : texts.tax(name, words.format.rate(rate));
-  return taxesIn(words, texts, taxInclusive ? texts.taxed(tax) : tax, taxedIn);
+  return taxesIn(words, texts, taxInclusive ? texts.taxed(tax) : tax, placeOf(quote));
 };
 
 /** What a promotion and bundles take off, if they count, what else changes the sum, what the taxes are, and what the credit of the account pays. */
 export const Changes = <M>(h: Html.H<M>, words: Wording, texts: StoreTexts, quote: CartQuote) => {
-  const { adjustments, bundles, credit, currency, promotion, taxedIn, taxes, total } = quote;
+  const { adjustments, bundles, credit, currency, promotion, taxes, total } = quote;
   const money = (amount: Amount.Amount) => words.format.money({ amount, currency });
   return [
     ...Array.flatMap(bundles, ({ bundleId, name, off, set }) =>
@@ -51,7 +62,7 @@ export const Changes = <M>(h: Html.H<M>, words: Wording, texts: StoreTexts, quot
     ),
     Array.isReadonlyArrayEmpty(taxes) &&
       total > 0 &&
-      Entry(h, "no taxes", taxesIn(words, texts, texts.noTaxes, taxedIn), money(Amount.zero)).class("faint"),
+      Entry(h, "no taxes", taxesIn(words, texts, texts.noTaxes, placeOf(quote)), money(Amount.zero)).class("faint"),
     credit > 0 && Entry(h, "credit", words.messages.document.fromCredit, money(Amount.negate(credit))),
   ] as const;
 };
