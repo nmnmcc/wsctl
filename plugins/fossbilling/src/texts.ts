@@ -28,7 +28,7 @@ export const texts = Plugin.texts({
   }),
   de: words({
     about:
-      "Kundenkonten mit allem, was dazugehört, über die API gelesen; jede Domain und jedes Ticket ist eine Anfrage, und meist sind 1.000 je Stunde erlaubt",
+      "Kundenkonten mit allem, was dazugehört, über die API gelesen, mit einem Aufruf je Domain und Anfrage; meist sind 1.000 Aufrufe je Stunde erlaubt",
     address: "Adresse",
     key: ["API-Schlüssel", "Der einer Person mit Administratorrechten"],
   }),
@@ -46,7 +46,7 @@ export const texts = Plugin.texts({
   }),
   ja: words({
     about:
-      "顧客とそのすべての情報を API で読み取り。ドメインとチケットごとに 1 回のリクエストで、通常は 1 時間に 1,000 回まで",
+      "顧客とそのすべての情報を API で読み取り。ドメインとお問い合わせごとに 1 回のリクエストで、通常は 1 時間に 1,000 回まで",
     address: "アドレス",
     key: ["API キー", "管理者のもの"],
   }),

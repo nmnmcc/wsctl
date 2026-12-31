@@ -37,7 +37,7 @@ export const texts = Plugin.texts({
   }),
   de: words({
     about:
-      "Kundenkonten mit allem, was dazugehört, über die API gelesen; jedes Konto, jede Rechnung und jedes Ticket ist eine Anfrage",
+      "Kundenkonten mit allem, was dazugehört, über die API gelesen, mit einem Aufruf je Konto, Rechnung und Anfrage",
     address: "Adresse",
     identifier: "API-Kennung",
     secret: "API-Geheimnis",
@@ -58,7 +58,7 @@ export const texts = Plugin.texts({
     accessKey: ["Chave de acesso da API", "Só se os endereços IP que podem usar a API forem limitados"],
   }),
   ja: words({
-    about: "顧客とそのすべての情報を API で読み取り。アカウント、請求書、チケットごとに 1 回のリクエスト",
+    about: "顧客とそのすべての情報を API で読み取り。アカウント、請求書、お問い合わせごとに 1 回のリクエスト",
     address: "アドレス",
     identifier: "API 識別子",
     secret: "API シークレット",
