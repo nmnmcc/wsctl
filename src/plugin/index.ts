@@ -22,6 +22,7 @@ export * as Http from "./Http.ts";
 export * as Ids from "#domain/Ids";
 export * as InvoiceSystem from "./InvoiceSystem.ts";
 export * as Kinds from "./Kinds.ts";
+export * as Mailbox from "./Mailbox.ts";
 export * as Money from "./Money.ts";
 export * as Panel from "./Panel.ts";
 export * as Plugin from "./Plugin.ts";

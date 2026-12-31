@@ -51,9 +51,9 @@ export const pass = Effect.fnUntraced(function* (from: Socket.Socket, to: Socket
 });
 
 /** Speaks TLS in front of a server on this machine that does not, as an operator has something do. Says at which port. */
-export const inFrontOf = Effect.fnUntraced(function* (port: number) {
+export const inFrontOf = Effect.fnUntraced(function* (port: number, certificate = selfSigned("localhost")) {
   const host = "127.0.0.1";
-  const server = yield* NodeSocketServer.makeTls({ ...selfSigned("localhost"), port: 0, host });
+  const server = yield* NodeSocketServer.makeTls({ ...certificate, port: 0, host });
   if (!("port" in server.address)) return yield* Effect.die("It listens on no port.");
   yield* Effect.forkScoped(
     server.run((outside) =>

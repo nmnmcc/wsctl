@@ -47,6 +47,7 @@ import * as Server from "#server/http/Server";
 import * as Identities from "#server/Identities";
 import * as Inbound from "#server/Inbound";
 import * as Installations from "#server/Installations";
+import * as Correspondence from "#server/mail/Correspondence";
 import * as Imap from "#server/mail/Imap";
 import * as Smtp from "#server/mail/Smtp";
 import * as Migrations from "#server/Migrations";
@@ -95,7 +96,7 @@ const core = Program.core.pipe(
       Tries.layer,
     ),
   ),
-  Layer.provideMerge(Undici.layer),
+  Layer.provideMerge(Layer.merge(Undici.layer, Layer.provide(Correspondence.layer, NodeDns.layer))),
   Layer.provideMerge(Layer.merge(Layer.provide(Reach.layer, NodeDns.layer), Postgres.layerClient)),
 );
 

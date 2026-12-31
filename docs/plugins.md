@@ -281,7 +281,7 @@ export const texts = Plugin.texts({
 ## Settings
 
 Settings are a struct of shapes from `Setting`, which the forms of **Settings** know how to show: `Line`,
-`OptionalLine`, `Text`, `Address`, `Secret`, `SecretText`, `Flag`, `Number`, `Choice` and `Translated`. A shape may be
+`OptionalLine`, `Text`, `Address`, `Host`, `Secret`, `SecretText`, `Flag`, `Number`, `Choice` and `Translated`. A shape may be
 narrowed with a check of its own, such as a pattern. When what staff entered does not fit, the settings are not saved,
 and wsctl names the settings that are wrong.
 
@@ -949,6 +949,11 @@ A module is given what its `open` asks for, and a plugin that hears of something
   [`WSCTL_REACHABLE_NETWORKS`](configuration.md#where-notifications-and-plugins-may-go). A panel is besides let go to the very server that
   staff have set up, wherever it is, during the calls about it. A plugin runs with the rights of wsctl, and what it may
   reach is for wsctl to decide.
+- `Mailbox`, for a system that is told of something by mail, and answers by mail. It sends a letter with one file through a
+  mailbox that the operator has at a mail server, and reads what has arrived there since a day, with the files of
+  each mail and the mails that lie in it as a whole. The servers speak TLS from the first byte, and wsctl goes only where it goes with
+  `Http`. The name of a server is a setting made with `Setting.Host`. Whoever knows the address of a mailbox can write to it, so find out who has sent a mail before you
+  believe it.
 - `Database`, with the [tables](#tables) of its plugin.
 - The services of `effect/crypto`: digests, MACs, ciphers, signatures and random numbers.
 
@@ -995,6 +1000,9 @@ layer(database(new URL("../drizzle", import.meta.url)))("Counter", (it) => {
 `Panels` and `Registrars` play those: each has a server with an account, or a domain with its owner, and `play`, which
 opens a driver whose system answers as the test says, and tells what it was asked. A test of a panel makes an account
 twice, as an answer can get lost, and one of a registrar orders and renews twice.
+
+`correspond` plays a mailbox: it keeps what the module sends, and has arrive there what the test says that each letter
+brings. `open` takes it as its last argument, and without one no mail server answers.
 
 `problemsOf` says what would keep the plugin from loading, as `wsctl plugins` does. `hear` tells a plugin of an activity as wsctl does,
 and `heard` makes the entry with which a connector is told. Both take the customer whom it concerns: a plugin that keeps a row for

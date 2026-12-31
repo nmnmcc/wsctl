@@ -27,6 +27,7 @@ const settings = Setting.Struct({
   bank: Setting.OptionalLine,
   certificate: Setting.Text,
   server: Setting.Address,
+  post: Setting.Host,
   token: Setting.Secret,
   key: Setting.SecretText,
   live: Setting.Flag,
@@ -111,7 +112,7 @@ layer(clients.pipe(Layer.provideMerge(TestHost.layer())), { buildPerTest: true }
         const others = Array.filterMap(fields, ({ name }) =>
           Array.contains([...optional, "burst", "mode", "tries"], name) ? Result.failVoid : Result.succeed(name),
         );
-        assert.lengthOf(others, 10);
+        assert.lengthOf(others, 11);
         yield* Effect.forEach(others, (name) => form.toHaveText(new RegExp(`${name}(?!\\(optional\\))`)));
       }),
     );

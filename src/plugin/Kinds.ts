@@ -25,6 +25,7 @@ import type { FileStore, Nature as FileStoreNature } from "#server/modules/FileS
 import type { Gateway, Nature as GatewayNature } from "#server/modules/Gateway";
 import type { Http } from "#server/modules/Http";
 import type { InvoiceSystem, Nature as InvoiceSystemNature } from "#server/modules/InvoiceSystem";
+import type { Mailbox } from "#server/modules/Mailbox";
 import type { ModuleError } from "#server/modules/ModuleError";
 import type { Nature as PanelNature, PanelDriver } from "#server/modules/Panel";
 import type { Nature as RegistrarNature, Registrar } from "#server/modules/Registrar";
@@ -34,13 +35,15 @@ import type { Nature as TaxServiceNature, TaxService } from "#server/modules/Tax
 import type { Listens } from "./Activity.ts";
 
 /**
- * What a module may use when it is opened: the clients of HTTP, the database
- * of wsctl with the tables of its plugin, and cryptography.
+ * What a module may use when it is opened: the clients of HTTP, mailboxes of
+ * the operator, the database of wsctl with the tables of its plugin, and
+ * cryptography.
  *
  * @since 0.1.0
  */
 export type Services =
   | Http
+  | Mailbox
   | Database
   | Digest.Digest
   | Mac.Mac

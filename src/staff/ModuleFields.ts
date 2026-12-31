@@ -86,6 +86,7 @@ export const ModuleFields = <M, Whole extends object, Before extends View.Childr
                 options: Array.map(choices, (value) => ({ value, label: named[value] ?? value })),
               }),
             Flag: () => fields.checkbox(at(setting === true), options),
+            Host: () => fields.text(at(Predicate.isString(setting) ? setting : ""), options),
             Number: () =>
               fields.optionalInteger(at<number | null>(Predicate.isNumber(setting) ? setting : null), options),
             Secret: ({ lines }) =>

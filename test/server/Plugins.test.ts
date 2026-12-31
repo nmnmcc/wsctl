@@ -3,7 +3,7 @@ import { assert, it, layer } from "@effect/vitest";
 import { Array, Cause, DateTime, Effect, Exit, Layer, Option, Redacted, Result, Schema, Struct } from "effect";
 import { SqlClient } from "effect/sql";
 
-import { ModuleName } from "#domain/Modules";
+import { ModuleName, type ModuleSettings } from "#domain/Modules";
 import * as Failure from "#plugin/Failure";
 import * as Gateway from "#plugin/Gateway";
 import * as Plugin from "#plugin/Plugin";
@@ -76,6 +76,12 @@ const ownBank = Plugin.make({
           pay: "Pay at our bank",
           settings: { address: { label: "Address" }, key: { label: "API key" } },
         },
+        "post-bank": {
+          label: "Our bank by mail",
+          about: "The same bank, which is written to.",
+          pay: "Pay at our bank",
+          settings: { server: { label: "Mail server" }, password: { label: "Password" } },
+        },
       },
     },
   },
@@ -88,6 +94,11 @@ const ownBank = Plugin.make({
           Redacted.value(key) === "expired-key"
             ? Failure.refused(`${address.host} knows no expired-key.`)
             : Effect.succeed({ checkout: () => Failure.unsupported("Nobody pays here.") }),
+      }),
+      "post-bank": Gateway.make({
+        settings: Schema.Struct({ server: Setting.Host, password: Setting.Secret }),
+        means: "online",
+        open: () => Effect.succeed({ checkout: () => Failure.unsupported("Nobody pays here.") }),
       }),
     },
   },
@@ -102,6 +113,9 @@ const saveBank = (address: string, key?: string) =>
     }),
   );
 
+const savePost = (settings: ModuleSettings) =>
+  operation(Payments.saveGateway({ name: "post-bank", enabled: true, settings }));
+
 /** Tests the settings without storing them. */
 const tryBank = (address: string, key?: string) =>
   Connections.attempt("gateway", ModuleName.make("own-bank"), {
@@ -112,6 +126,17 @@ const tryBank = (address: string, key?: string) =>
 layer(World.layer.pipe(Layer.provide(Layer.succeed(World.Others, [ownBank]))), { buildPerTest: true })(
   "The settings of a plugin",
   (test) => {
+    test.effect("keep the password of a mail server only for that one", () =>
+      Effect.gen(function* () {
+        yield* savePost({ server: "mail.example", password: Redacted.make("pass word") });
+        yield* savePost({ server: "mail.example" });
+        World.isWith(yield* Effect.flip(savePost({ server: "thief.example" })), {
+          rule: "module_settings_incomplete",
+          detail: "Password",
+        });
+      }),
+    );
+
     test.effect("keep a secret only for the place that it was entered for", () =>
       Effect.gen(function* () {
         yield* saveBank("https://bank.example/", "first-key");

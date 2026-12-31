@@ -161,6 +161,7 @@ export const Input = Schema.Union([
   Schema.TaggedStruct("Address", {}),
   Schema.TaggedStruct("Choice", { choices: Schema.Array(Schema.String) }),
   Schema.TaggedStruct("Flag", {}),
+  Schema.TaggedStruct("Host", {}),
   Schema.TaggedStruct("Number", {}),
   Schema.TaggedStruct("Translated", {}),
   Schema.TaggedStruct("Text", { lines: Schema.Boolean }),
@@ -174,10 +175,17 @@ export const severalLines = { "wsctl/lines": true } as const;
 /** Marks a setting that says where the module connects to, and so where its secrets go. */
 export const place = { "wsctl/place": true } as const;
 
+/** The same for one that is only the name of a server, as mail servers have it. */
+export const host = { "wsctl/host": true } as const;
+
+/** Whether the secrets of a module go to where a setting of this kind says. */
+export const isPlace = ({ _tag }: Input): boolean => _tag === "Address" || _tag === "Host";
+
 const linesOf = (ast: SchemaAST.AST): boolean => isMarked(ast, "wsctl/lines");
 
 const inputOf = (ast: SchemaAST.AST): Input => {
   if (isMarked(ast, "wsctl/place")) return { _tag: "Address" };
+  if (isMarked(ast, "wsctl/host")) return { _tag: "Host" };
   if (SchemaAST.isBoolean(ast)) return { _tag: "Flag" };
   if (SchemaAST.isNumber(ast)) return { _tag: "Number" };
   if (SchemaAST.isDeclaration(ast)) return { _tag: "Secret", lines: linesOf(ast) };
@@ -238,6 +246,7 @@ const blankOf = (input: Input): Option.Option<OpenSettings[string]> =>
     Address: () => Option.some(""),
     Choice: ({ choices }) => Array.head(choices),
     Flag: () => Option.some(false),
+    Host: () => Option.some(""),
     Number: () => Option.some(null),
     Secret: () => Option.none(),
     Text: () => Option.some(""),
