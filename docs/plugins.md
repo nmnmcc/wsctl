@@ -1,11 +1,11 @@
 ---
 title: Writing a plugin
-description: How a plugin brings a panel, a registrar, a payment provider, a tax authority, an access point, exchange rates, a way to send emails, a fraud check, a captcha, a second step of signing in, a place for files, a program for accounting, a report or rules for prices to wsctl, tells a CRM of what happens there or acts on it, with tables of its own, how it is installed, switched off and removed, and how it is written and tested.
+description: How a plugin brings a panel, a registrar, a payment provider, a tax authority, an access point, exchange rates, a way to send emails, a fraud check, a captcha, a second step of signing in, a place for files, a program for accounting, a reader of another billing system, a report or rules for prices to wsctl, tells a CRM of what happens there or acts on it, with tables of its own, how it is installed, switched off and removed, and how it is written and tested.
 order: 6.5
 ---
 
 A plugin is a package that brings [panels](#a-panel), [registrars](#a-registrar), [payment
-providers](#a-payment-provider), [tax authorities](#a-tax-authority), [access points](#an-access-point), [exchange rates](#a-source-of-exchange-rates), [ways to send emails](#a-service-that-delivers-emails), [fraud checks](#a-service-that-assesses-orders), [captchas](#a-service-that-tells-people-from-programs), [second steps of signing in](#a-service-for-the-second-step), [places for files](#a-service-that-keeps-files), [programs for accounting](#a-program-for-accounting), [reports](#a-report) and [rules for prices and exceptions](#a-decider) to wsctl, tells
+providers](#a-payment-provider), [tax authorities](#a-tax-authority), [access points](#an-access-point), [exchange rates](#a-source-of-exchange-rates), [ways to send emails](#a-service-that-delivers-emails), [fraud checks](#a-service-that-assesses-orders), [captchas](#a-service-that-tells-people-from-programs), [second steps of signing in](#a-service-for-the-second-step), [places for files](#a-service-that-keeps-files), [programs for accounting](#a-program-for-accounting), [readers of other billing systems](#a-reader-of-another-system), [reports](#a-report) and [rules for prices and exceptions](#a-decider) to wsctl, tells
 [another system](#a-connector) such as a CRM of what happens there, or [acts on it](#hearing-of-what-happens) by itself. Every one of them that wsctl has is a plugin, so that there is
 one way for all: those that come with wsctl are plugins of its source, and others are installed beside them by whoever
 runs the server. What one of them can do, all can. A plugin is a part of wsctl as much as they are: it keeps what it needs in tables of its own,
@@ -43,6 +43,9 @@ whatever it says it does. Install only plugins whose source you have read, or wh
 | `@nmnmcc/wsctl-s3`                  | Amazon S3 and compatible, which keep files    |
 | `@nmnmcc/wsctl-azure-blob`          | Azure Blob Storage, which does the same       |
 | `@nmnmcc/wsctl-lexware`             | Lexware Office, for accounting in Germany     |
+| `@nmnmcc/wsctl-whmcs`               | The records of a WHMCS, for an import         |
+| `@nmnmcc/wsctl-hostbill`            | The records of a HostBill, for an import      |
+| `@nmnmcc/wsctl-fossbilling`         | The records of a FOSSBilling, for an import   |
 | `@nmnmcc/wsctl-cpanel`              | cPanel & WHM                                  |
 | `@nmnmcc/wsctl-directadmin`         | DirectAdmin                                   |
 | `@nmnmcc/wsctl-enhance`             | Enhance                                       |
@@ -672,6 +675,25 @@ document: staff read it, and enter the document by hand. Never enter it in a way
 
 The amounts of a credit note have no sign, as on the document. `advance` is what becomes credit of the customer, which is no
 revenue yet. `where`, `email` and `phone` are `null` for a customer who was erased.
+
+## A reader of another system
+
+`Importer.make` brings a reader for whoever [moves to wsctl](moving-in.md) from another billing system. `wsctl import systems` names it, with what it asks for, and
+`wsctl import from` reads with it, on any machine and before wsctl is set up. So a reader gets no database, and nothing of its settings
+is stored.
+
+`read` gets the settings and answers with `lines`, `plan` and `told`:
+
+- **`lines`** are the [files of the import](moving-in.md#the-files), each with its lines by the names of its columns. Leave empty what the other system
+  does not say, and write the rest as it stands there. wsctl writes the files and says in the trial what is wrong with them, so there is
+  no need to check anything. Texts that were written as HTML, such as `R&amp;D`, become plain ones by themselves.
+- **`plan`** is the [plan of the import](moving-in.md#the-plan). Its `source` names the system, and must never change, as wsctl knows by it what has come before.
+  `values` says what the words of the other system mean here, where they are always the same.
+- **`told`** counts what does not come, or comes in another way, such as cards that are kept there. Whoever reads is told each of them.
+
+`Answers` has what most readers need for answers that promise little: `text`, `isYes`, `dayIn`, `idIn`, `sumOf` and others. If a list
+says how many there are, count what came, and fail with `Failure.unreachable` if something is missing: nobody would notice a customer who
+is not in the files. Ask with `Answers.politely`, as people work there meanwhile, and wait when the other system says that it was asked too often.
 
 ## A report
 

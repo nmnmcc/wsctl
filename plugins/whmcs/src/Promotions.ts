@@ -1,10 +1,10 @@
+import { Answers, Importer } from "@nmnmcc/wsctl/plugin";
 /** The promotions that can still be used, as the answers of a WHMCS tell of them. */
 import { Array, Result, Schema, String } from "effect";
 
-import { Cycle } from "#domain/Cycle";
-
-import { dayIn, type Entry, isNothing, isYes, text, yes } from "../Answers.ts";
 import { addonId, cycleNamed } from "./Catalogue.ts";
+
+const { dayIn, isNothing, isYes, text, yes } = Answers;
 
 const kinds: Readonly<Record<string, string>> = {
   Percentage: "percent",
@@ -16,7 +16,7 @@ const kinds: Readonly<Record<string, string>> = {
 /** What it asks for besides that wsctl has no rule for. */
 const further = ["requires", "requiresexisting", "applyonce", "upgrades", "lifetimepromo"];
 
-const isCycle = Schema.is(Cycle);
+const isCycle = Schema.is(Importer.Cycle);
 
 /** What there is to sell, by the names that the files have for it. */
 interface Sold {
@@ -24,10 +24,10 @@ interface Sold {
   readonly extensions: ReadonlySet<string>;
 }
 
-const wordsIn = (entry: Entry, name: string): ReadonlyArray<string> =>
+const wordsIn = (entry: Answers.Entry, name: string): ReadonlyArray<string> =>
   Array.filter(Array.map(String.split(text(entry, name), ","), String.trim), String.isNonEmpty);
 
-const promotionOf = (promotion: Entry, { extensions, products }: Sold) => {
+const promotionOf = (promotion: Answers.Entry, { extensions, products }: Sold) => {
   const wanted = wordsIn(promotion, "appliesto");
   // An add-on has an A before its ID, and an extension can have a D before its name.
   const goods = Array.filter(
@@ -95,7 +95,7 @@ const promotionOf = (promotion: Entry, { extensions, products }: Sold) => {
 };
 
 /** Those that can be used on a day or later, how many more there are, and how many ask for what wsctl cannot see to. */
-export const promotionsOf = (promotions: ReadonlyArray<Entry>, sold: Sold, today: string) => {
+export const promotionsOf = (promotions: ReadonlyArray<Answers.Entry>, sold: Sold, today: string) => {
   const usable = Array.filter(
     Array.map(promotions, (promotion) => promotionOf(promotion, sold)),
     ({ isForNothing, isUsedUp, row }) => !isUsedUp && !isForNothing && (row.endsOn === "" || row.endsOn >= today),

@@ -1,26 +1,25 @@
 /** The other system answers here as its public reference says. No real one was ever asked. */
 import { assert, layer } from "@effect/vitest";
 import { hashSync } from "bcryptjs";
-import { Array, Effect, Layer, Option, Record, Redacted, Schema, String } from "effect";
+import { Array, Effect, type Layer, Option, Record, Schema, String } from "effect";
 
 import { ImportPlan } from "#domain/Imports";
 import { Database } from "#server/database/Database";
 import * as Imports from "#server/Imports";
-import * as Whmcs from "#server/imports/Whmcs";
-import type { Access } from "#server/imports/whmcs/Asking";
 import type { Http } from "#server/modules/Http";
 
 import { addAdmin } from "../support/desk.ts";
 import { json, type Received, simulate } from "../support/http.ts";
+import { readFrom } from "../support/readers.ts";
 import * as World from "../support/world.ts";
 
 type Entry = Readonly<Record<string, Schema.Json>>;
 
-const access: Access = {
-  address: new URL("https://billing.example.com/panel"),
+const settings = {
+  address: "https://billing.example.com/panel",
   identifier: "identifier",
-  secret: Redacted.make("a secret"),
-  accessKey: Option.some(Redacted.make("a key")),
+  secret: "a secret",
+  accessKey: "a key",
 };
 
 const never = "0000-00-00 00:00:00";
@@ -588,8 +587,7 @@ const askedIn = ({ body }: Received) => new URLSearchParams(body);
 const honest = (received: Received) => json(answers(askedIn(received)));
 
 /** Reads all of it from a system that is played. */
-const readFrom = (http: Layer.Layer<Http>) =>
-  Effect.flatMap(Layer.build(http), (services) => Effect.provideContext(Whmcs.read(access), services));
+const readHere = (http: Layer.Layer<Http>) => readFrom("whmcs", settings, http);
 
 /** What a file has, line by line. */
 const linesOf = (file: Uint8Array | undefined) => String.split(String.trim(new TextDecoder().decode(file)), /\r?\n/);
@@ -598,7 +596,7 @@ layer(World.layer, { buildPerTest: true })("The reader of WHMCS", (it) => {
   it.effect("writes down what is sold, and what customers have that is not sold any more", () =>
     Effect.gen(function* () {
       const { http } = yield* simulate(honest);
-      const { files } = yield* readFrom(http);
+      const { files } = yield* readHere(http);
       assert.deepEqual(linesOf(files["products"]), [
         "id,productGroup,parents,name,description,kind,status,paid,panel,quantities,taxed",
         '1,Shared,,Plan 1,"For small sites:',
@@ -703,7 +701,7 @@ layer(World.layer, { buildPerTest: true })("The reader of WHMCS", (it) => {
     Effect.gen(function* () {
       yield* addAdmin("Alan");
       const { http, received } = yield* simulate(honest);
-      const { files, plan, told } = yield* readFrom(http);
+      const { files, plan, told } = yield* readHere(http);
 
       for (const request of yield* received) {
         assert.strictEqual(request.url.href, "https://billing.example.com/panel/includes/api.php");
@@ -790,7 +788,7 @@ layer(World.layer, { buildPerTest: true })("The reader of WHMCS", (it) => {
   it.effect("says that it was not let in, and never repeats the secret", () =>
     Effect.gen(function* () {
       const { http } = yield* simulate(() => json({ result: "error", message: "Authentication Failed" }, 403));
-      const error = yield* Effect.flip(readFrom(http));
+      const error = yield* Effect.flip(readHere(http));
       World.isWith(error, { reason: "Refused", detail: "GetClientGroups: Authentication Failed" });
     }),
   );
@@ -802,7 +800,7 @@ layer(World.layer, { buildPerTest: true })("The reader of WHMCS", (it) => {
           ? json({ result: "success", totalresults: 2, clients: { client: [client] } })
           : honest(request),
       );
-      const error = yield* Effect.flip(readFrom(http));
+      const error = yield* Effect.flip(readHere(http));
       World.isWith(error, { reason: "Unreachable" });
     }),
   );

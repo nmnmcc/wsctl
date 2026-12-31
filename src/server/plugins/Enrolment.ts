@@ -10,7 +10,7 @@
 import { Array, Data, Effect, Record, Schema, Struct } from "effect";
 import { SqlClient, type SqlError, Statement } from "effect/sql";
 
-import { ModuleKind, ModuleName } from "#domain/Modules";
+import { ModuleName, ServingKind } from "#domain/Modules";
 import { OpenDomainStatus } from "#domain/Vocabulary";
 
 import { called, type Candidate, type Checked, fitting, loadable } from "./Loader.ts";
@@ -23,12 +23,12 @@ const tables = {
   accessPoint: "access_points",
   fileStore: "file_services",
   secondStep: "step_services",
-} as const satisfies Partial<Record<ModuleKind, string>>;
-const Referred = ModuleKind.pick(["panel", "registrar", "gateway", "accessPoint", "fileStore", "secondStep"]);
+} as const satisfies Partial<Record<ServingKind, string>>;
+const Referred = ServingKind.pick(["panel", "registrar", "gateway", "accessPoint", "fileStore", "secondStep"]);
 const isReferred = Schema.is(Referred);
 
 /** A driver, or a plugin that listens for what happens by itself. */
-const Kind = Schema.Literals([...ModuleKind.literals, "plugin"]);
+const Kind = Schema.Literals([...ServingKind.literals, "plugin"]);
 type Kind = typeof Kind.Type;
 
 const Part = Schema.Struct({ kind: Kind, name: ModuleName, plugin: ModuleName });
@@ -42,7 +42,7 @@ const partsOf = ({ modules, plugin }: Checked): ReadonlyArray<Part> => {
   const name = ModuleName.make(plugin.name);
   return [
     ...(plugin.listens === undefined ? [] : [{ kind: "plugin" as const, name, plugin: name }]),
-    ...Array.flatMap(ModuleKind.literals, (kind) =>
+    ...Array.flatMap(ServingKind.literals, (kind) =>
       Array.map(modules[kind], (module): Part => ({ kind, name: module.name, plugin: name })),
     ),
   ];

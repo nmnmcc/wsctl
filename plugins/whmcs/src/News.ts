@@ -1,9 +1,10 @@
+import { Answers } from "@nmnmcc/wsctl/plugin";
 /** What the staff of a WHMCS have written for many to read. */
 import { Array, Effect, Record, Result, String } from "effect";
 
-import { idIn, isYes, text } from "../Answers.ts";
 import { type Ask, listed, listIn } from "./Asking.ts";
-import { plainly } from "./Catalogue.ts";
+
+const { idIn, isYes, plainly, text } = Answers;
 
 /** What stands there for what differs from ticket to ticket, and here. */
 const placeholders: Readonly<Record<string, string>> = { "[NAME]": "{{name}}" };

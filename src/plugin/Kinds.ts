@@ -24,6 +24,7 @@ import type { RateSource } from "#server/modules/ExchangeRates";
 import type { FileStore, Nature as FileStoreNature } from "#server/modules/FileStore";
 import type { Gateway, Nature as GatewayNature } from "#server/modules/Gateway";
 import type { Http } from "#server/modules/Http";
+import type { Taken } from "#server/modules/Importer";
 import type { ModuleError } from "#server/modules/ModuleError";
 import type { Nature as PanelNature, PanelDriver } from "#server/modules/Panel";
 import type { Nature as RegistrarNature, Registrar } from "#server/modules/Registrar";
@@ -46,6 +47,14 @@ export type Services =
   | Aead.Aead
   | Signature.Signature
   | SecureRandom.SecureRandom;
+
+/**
+ * What a reader of another system may use. The database is not among it, as
+ * people can read before wsctl is set up.
+ *
+ * @since 0.1.0
+ */
+export type ReaderServices = Exclude<Services, Database>;
 
 /**
  * The settings of a module: a struct of the shapes of `Setting`, which needs
@@ -181,6 +190,17 @@ export interface PanelKind<S extends Settings = Settings, Access extends Way = W
 }
 
 /**
+ * A reader of another billing system, for whoever moves to wsctl. Its settings
+ * are where that system is and who asks. Nothing of them is stored.
+ *
+ * @since 0.1.0
+ */
+export interface ImporterKind<S extends Settings = Settings> {
+  readonly settings: S;
+  readonly read: (settings: Schema.Json) => Effect.Effect<Taken, ModuleError, ReaderServices>;
+}
+
+/**
  * What a report is asked: the days that it is about, both included, and what
  * day it is where the operator is. A report about the present is asked for
  * days as well, which mean nothing to it.
@@ -229,6 +249,7 @@ export interface Provides {
   readonly bookkeepers?: Readonly<Record<string, BookkeeperKind>>;
   readonly connectors?: Readonly<Record<string, ConnectorKind>>;
   readonly deciders?: Readonly<Record<string, DeciderKind>>;
+  readonly importers?: Readonly<Record<string, ImporterKind>>;
   readonly reports?: Readonly<Record<string, ReportKind>>;
 }
 
@@ -239,9 +260,6 @@ export interface Provides {
  * @since 0.1.0
  */
 export const opening =
-  <S extends Settings, Opened>(
-    settings: S,
-    open: (settings: S["Type"]) => Effect.Effect<Opened, ModuleError, Services>,
-  ) =>
-  (stored: Schema.Json): Effect.Effect<Opened, ModuleError, Services> =>
+  <S extends Settings, Opened, R>(settings: S, open: (settings: S["Type"]) => Effect.Effect<Opened, ModuleError, R>) =>
+  (stored: Schema.Json): Effect.Effect<Opened, ModuleError, R> =>
     Effect.flatMap(settingsIn(settings, stored), open);

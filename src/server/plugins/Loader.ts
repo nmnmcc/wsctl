@@ -35,6 +35,7 @@ import {
   limits,
   ModuleKind,
   ModuleName,
+  type ServingKind,
   type PanelAccess,
   type SettingsSchema,
   type Words,
@@ -66,6 +67,7 @@ import { discreet, settingsIn } from "../modules/Discretion.ts";
 import type { RateSource } from "../modules/ExchangeRates.ts";
 import type { FileStoreModule } from "../modules/FileStore.ts";
 import type { GatewayModule } from "../modules/Gateway.ts";
+import type { ImporterModule } from "../modules/Importer.ts";
 import type { ModuleError } from "../modules/ModuleError.ts";
 import type { PanelDriver, PanelModule } from "../modules/Panel.ts";
 import type { RegistrarModule } from "../modules/Registrar.ts";
@@ -181,6 +183,7 @@ const Needed = Schema.Struct({
   bookkeepers: wordsOf(ModuleWords),
   connectors: wordsOf(ModuleWords),
   deciders: wordsOf(ModuleWords),
+  importers: wordsOf(ModuleWords),
   reports: wordsOf(ReportWords),
 });
 
@@ -206,7 +209,7 @@ type Say = (english: string, ...path: ReadonlyArray<string>) => Words;
 type Described = Omit<Module, "nature">;
 
 /** A kind of modules, and how one of it is loaded. */
-interface Family<Kind, Said, M> {
+interface Family<Kind, Said, M, Shared = Context.Context<Kinds.Services>> {
   /** Where its modules are among what a plugin provides, and among its words. */
   readonly shelf: Exclude<keyof Kinds.Provides, "reports">;
   /** What it is called in problems. */
@@ -223,15 +226,15 @@ interface Family<Kind, Said, M> {
     kind: Kind,
     module: Described,
     words: { readonly said: Said; readonly say: Say },
-    shared: Context.Context<Kinds.Services>,
+    shared: Shared,
   ) => Effect.Effect<M>;
 }
 
 /** A module that has been checked, and loads once there are services for it. */
-interface Loadable<M> {
+interface Loadable<M, Shared = Context.Context<Kinds.Services>> {
   readonly name: ModuleName;
   readonly label: Words;
-  readonly load: (shared: Context.Context<Kinds.Services>) => Effect.Effect<M>;
+  readonly load: (shared: Shared) => Effect.Effect<M>;
 }
 
 /** What makes a module at which the operator has an account out of its kind. */
@@ -477,6 +480,20 @@ const panels: Family<Kinds.PanelKind, typeof PanelWords.Type, PanelModule> = {
   },
 };
 
+/** They are loaded before anything is set up here, and get what they use from whoever reads. */
+const importers: Family<Kinds.ImporterKind, typeof ModuleWords.Type, ImporterModule<Kinds.ReaderServices>, unknown> = {
+  shelf: "importers",
+  called: "reader of another system",
+  wrong: () => [],
+  load: (kind, module) =>
+    Effect.succeed({
+      ...module,
+      nature: null,
+      read: (settings) =>
+        Effect.flatMap(settingsIn(kind.settings, settings), (own) => discreet({ all: kind.read(settings) }, own).all),
+    }),
+};
+
 const families = {
   gateway: gateways,
   registrar: registrars,
@@ -492,6 +509,7 @@ const families = {
   decider: deciders,
   panel: panels,
   fileStore: fileStores,
+  importer: importers,
 } satisfies Record<ModuleKind, unknown>;
 
 /** What a module of each kind is called where an operator reads of it. */
@@ -519,12 +537,17 @@ const wrongOccasion = (
 };
 
 /** Describes the modules of a kind with their words, or says what is wrong with them. */
-const describe = <Kind extends { readonly settings: SettingsSchema }, Said extends typeof ModuleWords.Type, M>(
-  { called: kind, load, ours = {}, shelf, wrong }: Family<Kind, Said, M>,
+const describe = <
+  Kind extends { readonly settings: SettingsSchema },
+  Said extends typeof ModuleWords.Type,
+  M,
+  Shared = Context.Context<Kinds.Services>,
+>(
+  { called: kind, load, ours = {}, shelf, wrong }: Family<Kind, Said, M, Shared>,
   { name: plugin, texts }: Plugin,
   modules: Readonly<Record<string, Kind>> = {},
   english: Readonly<Record<string, Said>> = {},
-): Result.Result<ReadonlyArray<Loadable<M>>, ReadonlyArray<string>> => {
+): Result.Result<ReadonlyArray<Loadable<M, Shared>>, ReadonlyArray<string>> => {
   const found = Array.map(Record.toEntries(modules), ([name, module]) => {
     const problems: Array<string> = [];
     const named = Schema.decodeOption(ModuleName)(name);
@@ -570,7 +593,7 @@ const describe = <Kind extends { readonly settings: SettingsSchema }, Said exten
     const label = say(own.label, "label");
     const about = say(own.about, "about");
     const base = { name: named.value, plugin, label, about, fields: described, settings: module.settings };
-    return Result.succeed<Loadable<M>>({
+    return Result.succeed<Loadable<M, Shared>>({
       name: named.value,
       label,
       load: (shared) => load(module, base, { said: own, say }, shared),
@@ -660,13 +683,16 @@ export interface Checked {
   /** Where it comes from. */
   readonly candidate: Omit<Candidate, "exported">;
   readonly about: Words;
-  readonly modules: { readonly [Kind in ModuleKind]: ReadonlyArray<Loadable<ModuleOf[Kind]>> };
+  readonly modules: { readonly [Kind in ServingKind]: ReadonlyArray<Loadable<ModuleOf[Kind]>> };
+  readonly importers: ReadonlyArray<Loadable<ImporterModule<Kinds.ReaderServices>, unknown>>;
   readonly reports: ReadonlyArray<BroughtReport>;
 }
 
 /** What a plugin brings, of every kind. */
-const broughtBy = ({ modules }: Pick<Checked, "modules">): ReadonlyArray<Brought> =>
-  Array.flatMap(ModuleKind.literals, (kind) => Array.map(modules[kind], ({ label, name }) => ({ kind, name, label })));
+const broughtBy = ({ importers: readers, modules }: Pick<Checked, "importers" | "modules">): ReadonlyArray<Brought> =>
+  Array.flatMap(ModuleKind.literals, (kind) =>
+    Array.map(kind === "importer" ? readers : modules[kind], ({ label, name }) => ({ kind, name, label })),
+  );
 
 /** Checks a plugin as a whole. Anything that it throws while it is read is a problem of its own. */
 const check = (
@@ -702,6 +728,7 @@ const check = (
       connector: describe(connectors, exported, provides.connectors, words.connectors),
       decider: describe(deciders, exported, provides.deciders, words.deciders),
     };
+    const readers = describe(importers, exported, provides.importers, words.importers);
     const reports = describeReports(exported, words.reports);
     const { holds } = exported;
     const holding =
@@ -724,14 +751,14 @@ const check = (
       ),
     ];
     const problems = [
-      ...Array.flatten(Array.getFailures([...Record.values(modules), reports])),
+      ...Array.flatten(Array.getFailures([...Record.values(modules), readers, reports])),
       ...wrongEars(exported.listens ?? {}),
       ...holding,
       ...clashes,
     ];
     return Array.isReadonlyArrayNonEmpty(problems)
       ? Result.fail(problems)
-      : Result.map(Result.all({ modules: Result.all(modules), reports }), (all) => ({
+      : Result.map(Result.all({ modules: Result.all(modules), importers: readers, reports }), (all) => ({
           plugin: exported,
           about: inEvery(exported.texts, words.about, ["about"]),
           ...all,
@@ -820,6 +847,15 @@ export const loadable = (candidates: ReadonlyArray<Candidate>) => {
       )
     : Effect.succeed(checked);
 };
+
+/** The readers of other systems that plugins bring. They need nothing of the installation. */
+export const readers = Effect.fnUntraced(function* (candidates: ReadonlyArray<Candidate>) {
+  const checked = yield* loadable(candidates);
+  return yield* Effect.forEach(
+    Array.flatMap(checked, (one) => one.importers),
+    ({ load }) => load(undefined),
+  );
+});
 
 /** What plugins bring, with the name of each in every language, such as for a page that names them. */
 export const brought = (candidates: ReadonlyArray<Candidate>): ReadonlyArray<Brought> =>
@@ -968,7 +1004,7 @@ export const layer = <E, R>(candidates: Effect.Effect<ReadonlyArray<Candidate>, 
         modules: broughtBy(one),
       }));
       const shared = yield* Effect.context<Kinds.Services>();
-      const loadedAs = <Kind extends ModuleKind>(kind: Kind) =>
+      const loadedAs = <Kind extends ServingKind>(kind: Kind) =>
         Effect.map(
           Effect.forEach(
             Array.flatMap(checked, ({ modules }) => modules[kind]),

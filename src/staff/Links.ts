@@ -132,7 +132,7 @@ export const DomainLink = <M>(
 
 /** A page on which wsctl learns how to reach another system. */
 export interface ModulePlace {
-  readonly tag: "Connection" | "Files" | "Servers" | "TaxRules";
+  readonly tag: "Connection" | "Files" | "Imports" | "Servers" | "TaxRules";
   readonly href: string;
 }
 
@@ -143,7 +143,7 @@ const accountPlace =
   (kind: AccountKind) =>
   (name: string): ModulePlace => ({ tag: "Connection", href: StaffRoute.Connection.href({ params: { kind, name } }) });
 
-/** Where a module of each kind is set up. A panel has servers, a service for files has stores, and neither has settings of its own. */
+/** Where a module of each kind is set up. A panel has servers, a service for files has stores, and a reader of another system is told where that is when it reads. */
 export const modulePlace: { readonly [Kind in ModuleKind]: (name: string) => ModulePlace } = {
   gateway: accountPlace("gateway"),
   authority: accountPlace("authority"),
@@ -159,4 +159,5 @@ export const modulePlace: { readonly [Kind in ModuleKind]: (name: string) => Mod
   decider: accountPlace("decider"),
   panel: () => ({ tag: "Servers", href: StaffRoute.Servers.href() }),
   fileStore: () => ({ tag: "Files", href: StaffRoute.Files.href() }),
+  importer: () => ({ tag: "Imports", href: StaffRoute.Imports.href() }),
 };

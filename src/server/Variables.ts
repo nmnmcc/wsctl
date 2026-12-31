@@ -229,21 +229,15 @@ export const all: ReadonlyArray<Variable<unknown>> = [
 ];
 
 /** Those that are for one command each, the one by which `compose.yaml` chooses the image, and the one of the tests. */
-export const others = [
-  "WSCTL_ADMIN_PASSWORD",
-  "WSCTL_IMPORT_ACCESS_KEY",
-  "WSCTL_IMPORT_IDENTIFIER",
-  "WSCTL_IMPORT_SECRET",
-  "WSCTL_TEST_DATABASE_URL",
-  "WSCTL_VERSION",
-];
+export const others = ["WSCTL_ADMIN_PASSWORD", "WSCTL_TEST_DATABASE_URL", "WSCTL_VERSION"];
 
 /** The names among some that look like one of wsctl and are none. Whoever has misspelt one waits for its effect in vain. */
 export const unknownAmong = (names: ReadonlyArray<string>): ReadonlyArray<string> =>
-  Array.difference(Array.filter(names, String.startsWith("WSCTL_")), [
-    ...Array.map(all, ({ name }) => name),
-    ...others,
-  ]);
+  Array.difference(
+    // What a reader of another system asks for is known only to its plugin, and to whoever reads with it.
+    Array.filter(names, (name) => String.startsWith("WSCTL_")(name) && !String.startsWith("WSCTL_IMPORT_")(name)),
+    [...Array.map(all, ({ name }) => name), ...others],
+  );
 
 /** What is there already is never repeated, as it may be a secret. */
 const problemWith = ({ config, isRequired, name, needs }: Variable<unknown>) =>

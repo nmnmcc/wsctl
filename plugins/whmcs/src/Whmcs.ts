@@ -1,3 +1,4 @@
+import { Answers, Failure, type Importer } from "@nmnmcc/wsctl/plugin";
 /**
  * Reads what a WHMCS knows through its API and writes it down as the files of an import, which can be read, corrected
  * and taken over like any others. Nothing is changed there.
@@ -7,40 +8,23 @@
  */
 import { Array, DateTime, Effect, Number, Option, Record, Result, String } from "effect";
 
-import type { ImportPlan } from "#domain/Imports";
+import { type Access, asking, listed, listIn } from "./Asking.ts";
+import { addonId, catalogueOf, cycleOf } from "./Catalogue.ts";
+import { announcementsOf, repliesOf } from "./News.ts";
+import { promotionsOf } from "./Promotions.ts";
 
-import { isRefusal } from "../modules/ModuleError.ts";
-import {
-  count,
-  dayIn,
-  type Entry,
-  idIn,
-  isEntry,
-  isNothing,
-  isYes,
-  languageNamed,
-  politely,
-  sumOf,
-  taken,
-  text,
-  worded,
-  yes,
-} from "./Answers.ts";
-import { type Access, asking, listed, listIn } from "./whmcs/Asking.ts";
-import { addonId, catalogueOf, cycleOf } from "./whmcs/Catalogue.ts";
-import { promotionsOf } from "./whmcs/Promotions.ts";
-import { announcementsOf, repliesOf } from "./whmcs/Texts.ts";
+const { count, dayIn, idIn, isEntry, isNothing, isYes, languageNamed, politely, sumOf, text, worded, yes } = Answers;
 
 /** A number with the code of its country has a full stop behind that code. */
-const phoneIn = (entry: Entry): string => {
+const phoneIn = (entry: Answers.Entry): string => {
   const whole = text(entry, "phonenumberformatted");
   return String.startsWith("+")(whole) ? String.replace(".", "")(whole) : text(entry, "phonenumber");
 };
 
-const personIn = (entry: Entry): string =>
+const personIn = (entry: Answers.Entry): string =>
   text(entry, "fullname") || String.trim(`${text(entry, "firstname")} ${text(entry, "lastname")}`);
 
-const addressIn = (entry: Entry) => ({
+const addressIn = (entry: Answers.Entry) => ({
   address1: text(entry, "address1"),
   address2: text(entry, "address2"),
   city: text(entry, "city"),
@@ -51,10 +35,15 @@ const addressIn = (entry: Entry) => ({
 });
 
 /** The one who signs in to an account. Before there were several, it was the account itself. */
-const ownerIn = (client: Entry) => Array.findFirst(listIn(client, "users"), (user) => isYes(user, "is_owner"));
+const ownerIn = (client: Answers.Entry) => Array.findFirst(listIn(client, "users"), (user) => isYes(user, "is_owner"));
 
-const customerOf = (listing: Entry, client: Entry, groups: ReadonlyMap<string, string>, passwordHash: string) => {
-  const owner = Option.getOrElse(ownerIn(client), (): Entry => ({}));
+const customerOf = (
+  listing: Answers.Entry,
+  client: Answers.Entry,
+  groups: ReadonlyMap<string, string>,
+  passwordHash: string,
+) => {
+  const owner = Option.getOrElse(ownerIn(client), (): Answers.Entry => ({}));
   return {
     id: text(listing, "id"),
     email: text(client, "email"),
@@ -92,7 +81,7 @@ const copied = {
   supportemails: "support",
 };
 
-const contactOf = (contact: Entry) => ({
+const contactOf = (contact: Answers.Entry) => ({
   id: text(contact, "id"),
   customer: text(contact, "userid"),
   email: text(contact, "email"),
@@ -109,7 +98,7 @@ const contactName = (customer: string, email: string): string => `${customer} ${
  * Those who sign in beside the owner of an account. They come as contacts, who can be invited, unless one with their
  * address is there anyway.
  */
-const peopleOf = (customer: string, client: Entry, contacts: ReadonlySet<string>) =>
+const peopleOf = (customer: string, client: Answers.Entry, contacts: ReadonlySet<string>) =>
   Array.flatMap(listIn(client, "users"), (user) => {
     const email = text(user, "email");
     return isYes(user, "is_owner") || contacts.has(contactName(customer, email))
@@ -118,12 +107,12 @@ const peopleOf = (customer: string, client: Entry, contacts: ReadonlySet<string>
   });
 
 /** The day from which on a service is not there any more, if its customer wants that: once what is paid is over. */
-const endOf = (service: Entry, request: Entry | undefined) =>
+const endOf = (service: Answers.Entry, request: Answers.Entry | undefined) =>
   request === undefined || !Array.contains(["Active", "Suspended"], text(service, "status"))
     ? {}
     : { endsOn: dayIn(service, "nextduedate") || dayIn(request, "date"), endsFor: text(request, "reason") };
 
-const serviceOf = (service: Entry) => ({
+const serviceOf = (service: Answers.Entry) => ({
   id: text(service, "id"),
   customer: text(service, "clientid"),
   product: idIn(service, "pid") || text(service, "name"),
@@ -146,7 +135,7 @@ const serviceOf = (service: Entry) => ({
   notes: text(service, "notes"),
 });
 
-const addonOf = (addon: Entry) => ({
+const addonOf = (addon: Answers.Entry) => ({
   id: addonId(text(addon, "id")),
   customer: text(addon, "userid"),
   parent: text(addon, "serviceid"),
@@ -168,13 +157,13 @@ const addonOf = (addon: Entry) => ({
 const extras = { idprotection: "idProtection", dnsmanagement: "records", emailforwarding: "forwards" };
 
 /** The words for all that an entry has of what it can have. */
-const having = (entry: Entry, words: Readonly<Record<string, string>>): string =>
+const having = (entry: Answers.Entry, words: Readonly<Record<string, string>>): string =>
   Array.join(
     Array.flatMap(Record.toEntries(words), ([flag, word]) => (isYes(entry, flag) ? [word] : [])),
     " ",
   );
 
-const domainOf = (domain: Entry) => ({
+const domainOf = (domain: Answers.Entry) => ({
   id: text(domain, "id"),
   customer: text(domain, "userid"),
   name: String.toLowerCase(text(domain, "domainname")),
@@ -192,7 +181,7 @@ const domainOf = (domain: Entry) => ({
   extras: having(domain, extras),
 });
 
-const invoiceOf = (invoice: Entry) => {
+const invoiceOf = (invoice: Answers.Entry) => {
   const id = text(invoice, "id");
   const status = worded(text(invoice, "status"));
   const isOpen = Array.contains(["unpaid", "collections", "payment_pending"], status);
@@ -221,7 +210,7 @@ interface Holding {
   readonly domains: ReadonlySet<string>;
 }
 
-const lineOf = (invoice: string, item: Entry, { domains, services }: Holding) => {
+const lineOf = (invoice: string, item: Answers.Entry, { domains, services }: Holding) => {
   const type = text(item, "type");
   const id = type === "Addon" ? addonId(text(item, "relid")) : text(item, "relid");
   return {
@@ -234,7 +223,7 @@ const lineOf = (invoice: string, item: Entry, { domains, services }: Holding) =>
   };
 };
 
-const paymentOf = (transaction: Entry) => {
+const paymentOf = (transaction: Answers.Entry) => {
   return {
     id: text(transaction, "id"),
     customer: text(transaction, "userid"),
@@ -250,7 +239,7 @@ const paymentOf = (transaction: Entry) => {
   };
 };
 
-const ticketOf = (ticket: Entry, services: ReadonlySet<string>) => {
+const ticketOf = (ticket: Answers.Entry, services: ReadonlySet<string>) => {
   const customer = idIn(ticket, "userid");
   const [, service = ""] = /^S(\d+)$/.exec(text(ticket, "service")) ?? [];
   return {
@@ -268,7 +257,7 @@ const ticketOf = (ticket: Entry, services: ReadonlySet<string>) => {
 };
 
 /** The first reply is the message with which the ticket was opened. Notes are only for the staff. */
-const messagesOf = (ticket: Entry) => {
+const messagesOf = (ticket: Answers.Entry) => {
   const id = text(ticket, "ticketid");
   return [
     ...Array.map(listIn(ticket, "replies"), (reply) => ({
@@ -292,10 +281,10 @@ const messagesOf = (ticket: Entry) => {
   ];
 };
 
-const attachedTo = (message: Entry): number =>
+const attachedTo = (message: Answers.Entry): number =>
   Array.filter(listIn(message, "attachments"), (file) => text(file, "filename") !== "").length;
 
-const groupOf = (group: Entry) => ({
+const groupOf = (group: Answers.Entry) => ({
   name: text(group, "groupname"),
   discount: text(group, "discountpercent"),
   overdueExempt: yes(isYes(group, "susptermexempt")),
@@ -307,7 +296,7 @@ const meanings: Readonly<Record<string, string>> = { Answered: "resting", "On Ho
 
 /** What stands there for a status that is called otherwise here. */
 const ownWords = { "Customer-Reply": "open" };
-const plan: typeof ImportPlan.Encoded = { source: "whmcs", values: { tickets: { status: ownWords } } };
+const plan: Importer.Plan = { source: "whmcs", values: { tickets: { status: ownWords } } };
 
 /** Reads everything. It takes as long as the other side needs for a question for each account, invoice and ticket. */
 export const read = Effect.fn("Whmcs.read")(function* (access: Access) {
@@ -335,7 +324,7 @@ export const read = Effect.fn("Whmcs.read")(function* (access: Access) {
       const passwordHash = yield* ask("GetClientPassword", { userid: clientid }).pipe(
         Effect.map((answer) => text(answer, "password")),
         // Without the password, its owner asks for a new one.
-        Effect.catchIf(isRefusal, () => Effect.succeed("")),
+        Effect.catchIf(Failure.isRefusal, () => Effect.succeed("")),
       );
       const transactions = listIn(yield* ask("GetTransactions", { clientid }), "transactions");
       // They are only counted: what a payment provider knows them by is of no use to anybody else.
@@ -404,9 +393,9 @@ export const read = Effect.fn("Whmcs.read")(function* (access: Access) {
     domains: new Set(Array.map(domains, (domain) => text(domain, "id"))),
   };
   const messages = Array.flatMap(tickets, (ticket) => [...listIn(ticket, "replies"), ...listIn(ticket, "notes")]);
-  return yield* taken(
+  return {
     plan,
-    {
+    lines: {
       ...catalogue.lines,
       currencies: Array.map(currencies, (currency) => ({ code: text(currency, "code"), rate: text(currency, "rate") })),
       groups: Array.map(groups, groupOf),
@@ -435,7 +424,7 @@ export const read = Effect.fn("Whmcs.read")(function* (access: Access) {
       tickets: Array.map(tickets, (ticket) => ticketOf(ticket, holding.services)),
       messages: Array.flatMap(tickets, messagesOf),
     },
-    {
+    told: {
       ...catalogue.told,
       drafts: drafts.length,
       attachments: count(messages, attachedTo),
@@ -447,5 +436,5 @@ export const read = Effect.fn("Whmcs.read")(function* (access: Access) {
       translations: announcements.translations,
       passwords: Array.filter(accounts, ({ row }) => row.passwordHash === "").length,
     },
-  );
+  };
 });

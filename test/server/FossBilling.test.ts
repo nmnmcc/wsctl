@@ -1,24 +1,24 @@
 /** The other system answers here as its public source does in version 0.8.9. No real one was ever asked. */
 import { assert, layer } from "@effect/vitest";
-import { Array, Effect, Fiber, Layer, Option, Record, Redacted, Ref, Schema, String, Struct } from "effect";
+import { Array, Effect, Fiber, type Layer, Option, Record, Ref, Schema, String, Struct } from "effect";
 import { Base64 } from "effect/encoding";
 import { TestClock } from "effect/testing";
 
 import { ImportPlan } from "#domain/Imports";
 import { Database } from "#server/database/Database";
 import * as Imports from "#server/Imports";
-import * as FossBilling from "#server/imports/FossBilling";
 import type { Http } from "#server/modules/Http";
 
 import { addAdmin, addDepartment } from "../support/desk.ts";
 import { json, type Received, simulate } from "../support/http.ts";
+import { readFrom } from "../support/readers.ts";
 import * as World from "../support/world.ts";
 
 type Entry = Readonly<Record<string, Schema.Json>>;
 
-const access: FossBilling.Access = {
-  address: new URL("https://billing.example.com/panel"),
-  key: Redacted.make("a key"),
+const settings = {
+  address: "https://billing.example.com/panel",
+  key: "a key",
 };
 
 const client = {
@@ -259,8 +259,7 @@ const honest = Effect.fnUntraced(function* (received: Received) {
   });
 });
 
-const readFrom = (http: Layer.Layer<Http>) =>
-  Effect.flatMap(Layer.build(http), (services) => Effect.provideContext(FossBilling.read(access), services));
+const readHere = (http: Layer.Layer<Http>) => readFrom("fossbilling", settings, http);
 
 layer(World.layer)("The reader of FOSSBilling", (it) => {
   it.effect("reads all of it into files that can be taken over as they are", () =>
@@ -269,7 +268,7 @@ layer(World.layer)("The reader of FOSSBilling", (it) => {
       yield* addDepartment("Support");
       yield* addAdmin("Ada");
       const { http, received } = yield* simulate(honest);
-      const { files, plan, told } = yield* readFrom(http);
+      const { files, plan, told } = yield* readHere(http);
 
       for (const request of yield* received) {
         assert.strictEqual(request.url.origin, "https://billing.example.com");
@@ -353,7 +352,7 @@ layer(World.layer)("The reader of FOSSBilling", (it) => {
             : yield* honest(request);
         }),
       );
-      const reading = yield* Effect.forkChild(readFrom(http));
+      const reading = yield* Effect.forkChild(readHere(http));
       yield* TestClock.adjust("29 minutes");
       assert.strictEqual((yield* received).length, 1);
       yield* TestClock.adjust("1 minute");
@@ -370,7 +369,7 @@ layer(World.layer)("The reader of FOSSBilling", (it) => {
       const { http } = yield* simulate(() =>
         json({ result: null, error: { message: "Authentication Failed", code: 205 } }, 401),
       );
-      const error = yield* Effect.flip(readFrom(http));
+      const error = yield* Effect.flip(readHere(http));
       World.isWith(error, { reason: "Refused", detail: "client/get_list: Authentication Failed" });
     }),
   );
@@ -382,7 +381,7 @@ layer(World.layer)("The reader of FOSSBilling", (it) => {
           ? Effect.succeed(json({ result: { pages: 1, total: 2, list: [client] }, error: null }))
           : honest(request),
       );
-      const error = yield* Effect.flip(readFrom(http));
+      const error = yield* Effect.flip(readHere(http));
       World.isWith(error, { reason: "Unreachable" });
     }),
   );

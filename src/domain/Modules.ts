@@ -313,8 +313,15 @@ export type PlainKind = typeof PlainKind.Type;
 export const AccountKind = Schema.Literals(["gateway", "registrar", ...PlainKind.literals]);
 export type AccountKind = typeof AccountKind.Type;
 
-/** What a plugin brings. The operator has no account at a panel, but servers, and as many stores at a service for files as they like. */
-export const ModuleKind = Schema.Literals([...AccountKind.literals, "panel", "fileStore"]);
+/**
+ * What serves while wsctl runs. The operator has no account at a panel, but servers, and as many stores at a service for
+ * files as they like.
+ */
+export const ServingKind = Schema.Literals([...AccountKind.literals, "panel", "fileStore"]);
+export type ServingKind = typeof ServingKind.Type;
+
+/** What a plugin brings. An importer reads another system once and for all, so nothing here ever needs it again. */
+export const ModuleKind = Schema.Literals([...ServingKind.literals, "importer"]);
 export type ModuleKind = typeof ModuleKind.Type;
 
 /** A module of a plugin as pages name it: what it is, and what it is called in every language. */

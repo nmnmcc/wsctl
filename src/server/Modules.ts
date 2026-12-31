@@ -40,7 +40,7 @@ import {
   Merchant,
   type ModuleInput,
   type ModuleName,
-  ModuleKind,
+  ServingKind,
   ModuleSettings,
   OpenSettings,
   type ModuleView,
@@ -1003,7 +1003,7 @@ export const nameOf = (module: string) =>
   inquiry(
     Effect.map(Effect.all([officeWording, Registry]), ([{ translate }, registry]) =>
       pipe(
-        Array.flatMap(ModuleKind.literals, (kind) => Array.fromIterable<Module>(registry[kind].values())),
+        Array.flatMap(ServingKind.literals, (kind) => Array.fromIterable<Module>(registry[kind].values())),
         Array.findFirst(({ name }) => name === module),
         Option.match({ onNone: () => module, onSome: ({ label }) => translate(label) }),
       ),

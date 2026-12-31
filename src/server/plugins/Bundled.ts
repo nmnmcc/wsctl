@@ -13,11 +13,13 @@ import directadminPlugin from "@nmnmcc/wsctl-directadmin";
 import duoPlugin from "@nmnmcc/wsctl-duo";
 import einvoicebePlugin from "@nmnmcc/wsctl-einvoicebe";
 import enhancePlugin from "@nmnmcc/wsctl-enhance";
+import fossbillingPlugin from "@nmnmcc/wsctl-fossbilling";
 import gocardlessPlugin from "@nmnmcc/wsctl-gocardless";
 import hcaptchaPlugin from "@nmnmcc/wsctl-hcaptcha";
 import hestiacpPlugin from "@nmnmcc/wsctl-hestiacp";
 import hetznerPlugin from "@nmnmcc/wsctl-hetzner";
 import hmrcPlugin from "@nmnmcc/wsctl-hmrc";
+import hostbillPlugin from "@nmnmcc/wsctl-hostbill";
 import interworxPlugin from "@nmnmcc/wsctl-interworx";
 import lexwarePlugin from "@nmnmcc/wsctl-lexware";
 import minfraudPlugin from "@nmnmcc/wsctl-minfraud";
@@ -45,6 +47,7 @@ import virtualizorPlugin from "@nmnmcc/wsctl-virtualizor";
 import virtualminPlugin from "@nmnmcc/wsctl-virtualmin";
 import volumeDiscountsPlugin from "@nmnmcc/wsctl-volume-discounts";
 import wechatPayPlugin from "@nmnmcc/wsctl-wechat-pay";
+import whmcsPlugin from "@nmnmcc/wsctl-whmcs";
 import yubikeyPlugin from "@nmnmcc/wsctl-yubikey";
 import { Array, Result } from "effect";
 
@@ -76,6 +79,9 @@ const plugins = [
   ["@nmnmcc/wsctl-duo", duoPlugin],
   ["@nmnmcc/wsctl-s3", s3Plugin],
   ["@nmnmcc/wsctl-azure-blob", azureBlobPlugin],
+  ["@nmnmcc/wsctl-whmcs", whmcsPlugin],
+  ["@nmnmcc/wsctl-hostbill", hostbillPlugin],
+  ["@nmnmcc/wsctl-fossbilling", fossbillingPlugin],
   ["@nmnmcc/wsctl-cpanel", cpanelPlugin],
   ["@nmnmcc/wsctl-plesk", pleskPlugin],
   ["@nmnmcc/wsctl-directadmin", directadminPlugin],
