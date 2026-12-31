@@ -8,7 +8,7 @@ export const campaigns: StaffTexts["campaigns"] = {
   add: "新建邮件活动",
   type: "类型",
   types: { campaign: "邮件活动", followUp: "跟进邮件" },
-  views: { all: "全部", ongoing: "进行中", followUps: "跟进邮件", draft: "草稿", over: "已发送" },
+  views: { all: "全部", ongoing: "进行中", followUps: "跟进邮件", draft: "草稿", over: "已发送", template: "模板" },
   by: "负责人",
   handled: "已处理",
   state: "状态",
@@ -97,6 +97,8 @@ export const campaigns: StaffTexts["campaigns"] = {
   error: "原因",
   mail: "邮件",
   copy: "创建副本",
+  keep: "另存为模板",
+  keptConsequence: "用它创建的邮件活动会保留",
   question: (name: string) => `删除“${name}”`,
   consequence: "同时删除收件人列表；已发送的邮件保留在日志中",
   followUps: {

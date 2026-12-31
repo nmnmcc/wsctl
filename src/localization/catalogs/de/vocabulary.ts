@@ -396,6 +396,7 @@ export const vocabulary: Messages["vocabulary"] = {
     transfer: "Transfer",
   },
   campaignStatus: {
+    template: "Vorlage",
     draft: "Entwurf",
     scheduled: "Geplant",
     sending: "Wird gesendet",

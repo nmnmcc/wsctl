@@ -276,7 +276,7 @@ layer(Post.layer, { buildPerTest: true })("Campaigns", (test) => {
       World.isWith(yield* Effect.flip(operation(Campaigns.edit(id, campaign()))), { rule: "campaign_not_in_state" });
       World.isWith(yield* Effect.flip(operation(Campaigns.step(id, "pause"))), { rule: "campaign_not_in_state" });
 
-      const again = yield* operation(Campaigns.copy(id));
+      const again = yield* operation(Campaigns.copy(id, { as: "draft" }));
       assert.deepStrictEqual(yield* progressOf(again), ["draft", { waiting: 0, sent: 0, failed: 0, skipped: 0 }]);
     }),
   );

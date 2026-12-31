@@ -106,6 +106,42 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("A campaign
     }).pipe(Effect.scoped),
   );
 
+  it.effect("begins as a template with its files, and is kept as one for others", () =>
+    Effect.gen(function* () {
+      const page = yield* opened(yield* Office);
+      const problems = listenTo(page);
+      const main = page.locator("main");
+      const file = (name: string) => main.getByRole("link", { name });
+      const inFront = page.locator("dialog[open]");
+      yield* asked(() => page.setViewportSize(wide));
+      yield* asked(() => page.goto(at("/admin/mailing/new"), { waitUntil: "networkidle" }));
+      yield* asked(() => main.getByRole("button", { name: /New data centre/u }).click());
+      yield* asked(() => main.getByText("Draft", { exact: true }).waitFor());
+      yield* asked(() => file("dates.txt").waitFor());
+
+      yield* asked(() => main.getByRole("link", { name: "Upload" }).click());
+      yield* asked(() =>
+        inFront
+          .locator("input[type=file]")
+          .setInputFiles({ name: "plan.txt", mimeType: "text/plain", buffer: Buffer.from("The plan") }),
+      );
+      yield* asked(() => inFront.getByRole("button", { name: "Upload" }).click());
+      yield* asked(() => file("plan.txt").waitFor());
+      yield* asked(() => page.getByLabel("Internal name").fill("Works in spring"));
+      yield* asked(() => page.getByRole("heading", { name: "Works in spring", level: 1 }).waitFor());
+      yield* asked(() => page.locator(".head").getByRole("button", { name: "More" }).click());
+      yield* asked(() => entryIn(page, "Save as template").click());
+      yield* asked(() => main.getByText("Template", { exact: true }).waitFor());
+      yield* asked(() => file("plan.txt").waitFor());
+      assert.deepStrictEqual(yield* obstacles(page), []);
+
+      yield* asked(() => page.setViewportSize(wide));
+      yield* asked(() => page.goto(at("/admin/mailing?view=template"), { waitUntil: "networkidle" }));
+      yield* asked(() => file("Works in spring").waitFor());
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
   it.effect("is found by its category, which says whether its readers have to agree", () =>
     Effect.gen(function* () {
       const page = yield* opened(yield* Office);

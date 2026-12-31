@@ -50,6 +50,7 @@ export interface Kept {
 
 const {
   attachments,
+  campaignFiles,
   cannedFiles,
   customerFiles,
   downloadVersions,
@@ -67,6 +68,7 @@ const {
 /** The tables whose rows are files of a kind. Projects and quotes keep theirs as the desk does. */
 type Table =
   | typeof attachments
+  | typeof campaignFiles
   | typeof cannedFiles
   | typeof projectFiles
   | typeof quoteFiles
@@ -78,10 +80,8 @@ type Table =
   | typeof customerFiles
   | typeof portraits;
 const records: { readonly [kind in FileKind]: ReadonlyArray<Table> } = {
-  // An answer holds the record of a canned reply whose file it takes along, so that one is asked for first: once it is
-  // free, the answer is there as well.
-  attachments: [cannedFiles, attachments, sendingFiles, projectFiles, quoteFiles],
-  mails: [templateFiles],
+  attachments: [attachments, cannedFiles, sendingFiles, projectFiles, quoteFiles],
+  mails: [templateFiles, campaignFiles],
   downloads: [downloadVersions],
   pictures: [pictures],
   accounts: [customerFiles],
@@ -463,6 +463,11 @@ const settle = (kind: FileKind, { storeId, storedAs }: Kept, home: StoreId | nul
   operation(
     Effect.gen(function* () {
       const writer = yield* Writer;
+      // Whoever has a file go along with something else holds the record that it is from. Once all of them are free, the
+      // new one is there as well.
+      yield* Effect.forEach(records[kind], (table: Table) =>
+        writer.select({ storedAs: table.storedAs }).from(table).where(eq(table.storedAs, storedAs)).for("update"),
+      );
       const rows = yield* Effect.forEach(records[kind], (table: Table) =>
         writer
           .update(table)

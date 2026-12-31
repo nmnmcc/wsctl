@@ -384,6 +384,7 @@ export const vocabulary: Messages["vocabulary"] = {
     transfer: "轉入",
   },
   campaignStatus: {
+    template: "範本",
     draft: "草稿",
     scheduled: "已排定",
     sending: "傳送中",

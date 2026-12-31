@@ -3170,9 +3170,10 @@ const aboutMatter = {
   Cart: ({ id }) => aboutCart(id),
 } satisfies { readonly [Name in Matter["_tag"]]: (matter: Extract<Matter, { readonly _tag: Name }>) => Uses<Name> };
 
-/** What staff have written. Who sends it and what goes along is in the template with which they began. */
+/** What staff have written. Who sends it and what goes along is in the template with which they began, or with the campaign. */
 const written = Effect.fnUntraced(function* ({
   about,
+  campaignId,
   draft,
   files = [],
   meant,
@@ -3189,6 +3190,10 @@ const written = Effect.fnUntraced(function* ({
   const along = Array.isReadonlyArrayEmpty(files)
     ? []
     : yield* read.query.customerFiles.findMany({ where: { id: { in: [...files] } }, orderBy: { id: "asc" } });
+  const ofCampaign =
+    campaignId === undefined
+      ? []
+      : yield* read.query.campaignFiles.findMany({ where: { campaignId }, orderBy: { id: "asc" } });
   const { facts } = yield* about._tag === "Customer"
     ? aboutCustomer(about.id, meant)
     : Matter.match(about, aboutMatter);
@@ -3200,7 +3205,7 @@ const written = Effect.fnUntraced(function* ({
         sender === undefined
           ? (begun?.delivery ?? usualDelivery)
           : { ...usualDelivery, senderName: sender.name, senderAddress: sender.address },
-      files: [...(begun?.files ?? []), ...along],
+      files: [...(begun?.files ?? []), ...along, ...ofCampaign],
       drafts: draft,
       ...(substitute === undefined ? {} : { substitute }),
     },

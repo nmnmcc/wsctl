@@ -19,6 +19,7 @@ import { answerText } from "#localization/Refusals";
 import { TroubleText } from "../logs/TroubleText.ts";
 
 const campaignMoods: Readonly<Record<CampaignStatus, Mood>> = {
+  template: "quiet",
   draft: "quiet",
   scheduled: "quiet",
   sending: "good",

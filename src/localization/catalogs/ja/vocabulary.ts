@@ -390,6 +390,7 @@ export const vocabulary: Messages["vocabulary"] = {
     transfer: "移管",
   },
   campaignStatus: {
+    template: "テンプレート",
     draft: "下書き",
     scheduled: "予約済み",
     sending: "送信中",

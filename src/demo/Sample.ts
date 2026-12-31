@@ -2118,7 +2118,7 @@ const mailings = Effect.fn("Sample.mailings")(function* ({ staff }: Browser, sta
       kind: "offer",
     }),
   });
-  yield* staff.campaigns.add({
+  const moving = yield* staff.campaigns.add({
     payload: yield* given(CampaignInput, {
       name: "New data centre",
       sender: usualSender,
@@ -2135,6 +2135,14 @@ const mailings = Effect.fn("Sample.mailings")(function* ({ staff }: Browser, sta
       failureLimit: 10,
     }),
   });
+  const files = new FormData();
+  files.append(
+    "files",
+    new File(["First Sunday of next month, 02:00 to 04:00\n"], "dates.txt", { type: "text/plain" }),
+  );
+  yield* staff.campaigns.addFiles({ params: { id: moving }, payload: files });
+  // The next time that servers move, it begins with the same.
+  yield* staff.campaigns.copy({ params: { id: moving }, payload: { as: "template" } });
 });
 
 /** The smallest plan becomes dearer in a few weeks, and who has it already is told today. */

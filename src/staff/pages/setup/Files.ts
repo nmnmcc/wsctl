@@ -218,6 +218,7 @@ const whereIs = FilePlace.match({
   CannedReply: ({ id }) => StaffRoute.CannedReplies.href({ search: { edit: id } }),
   Customer: ({ id }) => StaffRoute.CustomerFiles.href({ params: { id } }),
   Download: ({ id }) => StaffRoute.Download.href({ params: { id } }),
+  Campaign: ({ id }) => StaffRoute.Campaign.href({ params: { id } }),
   Template: ({ id, message }) =>
     message === null
       ? StaffRoute.OwnTemplate.href({ params: { id } })

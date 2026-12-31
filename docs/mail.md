@@ -494,7 +494,17 @@ the campaign shows a square for each customer and when each portion went out, ho
 failed and skipped, and for each customer the language, the portion, what became of the mail and why it failed. **Export** has the same of all of them in a CSV file. You can **Pause**, or
 **End early**, after which nobody else gets it. While it is paused, you can change the portions before you press **Resume**, and
 have the mails that failed sent once more. **Send failed emails again** does that also when a campaign is over. Nobody gets a mail
-twice. **Duplicate** starts a new draft with the same conditions and text, so a campaign can be sent again to whoever is meant then.
+twice. **Duplicate** starts a new draft with the same conditions, text and files, so a campaign can be sent again to whoever is meant
+then.
+
+**Attachments** go along with every mail: up to ten files, of the types and the size that you accept in
+tickets. You add and remove them as long as the campaign is a draft. A campaign does not begin while one of its files still
+waits for the [virus scanner](operating.md#a-virus-scanner) or is blocked by it.
+
+**Save as template** in the menu of any campaign keeps a copy of it for others, with its conditions, its text in every language, its
+sender, its portions and its files. Templates stand under **Templates** in **Customers → Mailings**, and nothing ever goes out from one.
+**New campaign** on the page of a template begins a draft with all that it has, and so does its name at the top of the page for a new
+campaign. What you change in a template afterwards does not change the campaigns that began with it.
 
 What the campaign has brought about stands there too. Whoever answers the mail writes to a department, and the ticket that
 comes of it stands beside their name, for staff who may see it. If the mail was one with news, those are counted who have ended the

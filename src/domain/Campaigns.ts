@@ -3,17 +3,27 @@ import { Duration, Effect, Schema } from "effect";
 
 import { orAllBut } from "./AllBut.ts";
 import { CustomerConditions } from "./Conditions.ts";
-import { AdminId, CampaignId, CustomerId, PromotionId } from "./Ids.ts";
+import { AdminId, CampaignFileId, CampaignId, CustomerId, PromotionId } from "./Ids.ts";
 import { Language } from "./Language.ts";
 import { MailingKind, Sender, Substitute, TranslatedDraft } from "./Message.ts";
 import { Money } from "./Money.ts";
 import { inParts } from "./Page.ts";
 import { PromotionCode } from "./Promotions.ts";
+import { Scan } from "./StoredFile.ts";
 import { Email, Line } from "./Text.ts";
 import { Halt } from "./Trouble.ts";
 
 /** Whom it is for is settled when it begins. Until then it can be changed. */
-export const CampaignStatus = Schema.Literals(["draft", "scheduled", "sending", "paused", "sent", "cancelled"]);
+export const CampaignStatus = Schema.Literals([
+  /** It never goes out itself. Others begin as a copy of it. */
+  "template",
+  "draft",
+  "scheduled",
+  "sending",
+  "paused",
+  "sent",
+  "cancelled",
+]);
 export type CampaignStatus = typeof CampaignStatus.Type;
 
 const pace = {
@@ -59,6 +69,10 @@ export const CampaignResumption = Schema.Struct({
 });
 export type CampaignResumption = typeof CampaignResumption.Type;
 
+/** What a copy of a campaign is: one to send, or a template for others. */
+export const CampaignCopy = Schema.Struct({ as: CampaignStatus.pick(["draft", "template"]) });
+export type CampaignCopy = typeof CampaignCopy.Type;
+
 /** What becomes of a campaign by hand, besides that it begins and goes on. */
 export const CampaignStep = Schema.Literals(["withdraw", "pause", "cancel", "retry"]);
 export type CampaignStep = typeof CampaignStep.Type;
@@ -72,7 +86,10 @@ export const stepsFrom: Readonly<Record<CampaignStep, ReadonlyArray<CampaignStat
 };
 
 /** Those of which nothing is on its way. */
-export const restingStatus = CampaignStatus.pick(["draft", "sent", "cancelled"]);
+export const restingStatus = CampaignStatus.pick(["template", "draft", "sent", "cancelled"]);
+
+/** Those of which everything can be changed. */
+export const openStatus = CampaignStatus.pick(["template", "draft"]);
 
 /** What became of the mail to a customer. */
 export const ReceiptState = Schema.Literals([
@@ -99,14 +116,18 @@ export type CampaignProgress = typeof CampaignProgress.Type;
 export const Reaction = Schema.Literals(["ordered", "answered", "ended"]);
 export type Reaction = typeof Reaction.Type;
 
-/** What somebody looks for in the list: those that are planned, on their way or resting, those not sent yet, or those that are over. */
-export const CampaignStage = Schema.Literals(["ongoing", "draft", "over"]);
+/**
+ * What somebody looks for in the list: those that are planned, on their way or resting, those not sent yet, those that are
+ * over, or the templates, which are only listed for whoever looks for them.
+ */
+export const CampaignStage = Schema.Literals(["ongoing", "draft", "over", "template"]);
 export type CampaignStage = typeof CampaignStage.Type;
 
 export const stageOf: Readonly<Record<CampaignStage, ReadonlyArray<CampaignStatus>>> = {
   ongoing: ["scheduled", "sending", "paused"],
   draft: ["draft"],
   over: ["sent", "cancelled"],
+  template: ["template"],
 };
 
 /** What somebody looks for among the mails to many, whether they go out once or by themselves. */
@@ -154,6 +175,15 @@ export const CampaignEntry = Schema.Struct({
 });
 export type CampaignEntry = typeof CampaignEntry.Type;
 
+/** A file that goes along with every mail of a campaign. */
+export const CampaignFile = Schema.Struct({
+  id: CampaignFileId,
+  name: Schema.String,
+  size: Schema.Int,
+  scan: Scan,
+});
+export type CampaignFile = typeof CampaignFile.Type;
+
 /** Mails that went out together. */
 export const Portion = Schema.Struct({
   /** Which one it was, counted from one. */
@@ -167,6 +197,7 @@ export type Portion = typeof Portion.Type;
 export const CampaignView = Schema.Struct({
   ...CampaignInput.fields,
   ...CampaignEntry.fields,
+  files: Schema.Array(CampaignFile),
   progress: CampaignProgress,
   /** How many have ordered with the code of its promotion, how many have answered, and how many want no more news since. */
   reactions: Schema.Record(Reaction, Schema.Int),

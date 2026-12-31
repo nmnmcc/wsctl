@@ -217,7 +217,7 @@ export const PlannedBefore = Schema.Struct({
 export type PlannedBefore = typeof PlannedBefore.Type;
 
 /** What can be in front of a campaign: whom it is for, what is asked before it is sent, and how it goes on after a pause. */
-export const CampaignForm = Schema.Literals(["readers", "send", "resume"]);
+export const CampaignForm = Schema.Literals(["readers", "send", "files", "resume"]);
 export type CampaignForm = typeof CampaignForm.Type;
 
 /** The ways to correct an invoice that was issued. */

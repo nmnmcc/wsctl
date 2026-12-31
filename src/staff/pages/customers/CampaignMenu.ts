@@ -15,7 +15,8 @@ import { Texts } from "../../Texts.ts";
 
 const group = "campaigns";
 
-class CopyCampaign extends UiHttpApi.CommandService<CopyCampaign>()("staff/CopyCampaign", {
+/** Begins another campaign like one, or keeps one as a template. */
+export class CopyCampaign extends UiHttpApi.CommandService<CopyCampaign>()("staff/CopyCampaign", {
   ...commands,
   group,
   endpoint: "copy",
@@ -34,11 +35,18 @@ export class TakeStep extends UiHttpApi.CommandService<TakeStep>()("staff/TakeSt
 
 export const Taken = Schema.Struct({ id: CampaignId, step: CampaignStep });
 
+const leadsTo = (id: CampaignId) => StaffRoute.Campaign.href({ params: { id } });
+
 const Menu = More.make("CampaignMenu", CampaignId, {
   copy: More.doing({
     command: CopyCampaign,
-    args: (id: CampaignId) => ({ params: { id } }),
-    leadsTo: (_, id) => StaffRoute.Campaign.href({ params: { id } }),
+    args: (id: CampaignId) => ({ params: { id }, payload: { as: "draft" } as const }),
+    leadsTo,
+  }),
+  keep: More.doing({
+    command: CopyCampaign,
+    args: (id: CampaignId) => ({ params: { id }, payload: { as: "template" } as const }),
+    leadsTo,
   }),
   cancel: More.doing({
     command: TakeStep,
@@ -66,11 +74,17 @@ export const CampaignMenu = Html.component({
       const { texts, words } = h.reads;
       const { campaigns: own } = texts;
       const { id, name, status } = h.props.campaign;
+      const isTemplate = status === "template";
       return Menu(h, {
         props: {
           subject: id,
+          // To begin a campaign is what a template is for.
+          shown: isTemplate ? 1 : 0,
           entries: More.possible([
-            { name: "copy", label: own.copy, icon: "copy" },
+            isTemplate
+              ? { name: "copy", label: own.add, icon: "add", isMain: true }
+              : { name: "copy", label: own.copy, icon: "copy" },
+            !isTemplate && { name: "keep", label: own.keep, icon: "star" },
             Array.contains(stepsFrom.cancel, status) && {
               name: "cancel",
               label: own.steps.cancel,
@@ -83,7 +97,7 @@ export const CampaignMenu = Html.component({
               label: words.messages.common.remove,
               icon: "delete",
               isBad: true,
-              doubt: { question: own.question(name), consequence: own.consequence },
+              doubt: { question: own.question(name), consequence: isTemplate ? own.keptConsequence : own.consequence },
             },
           ]),
         },

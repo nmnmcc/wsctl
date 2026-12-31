@@ -450,6 +450,8 @@ export const Message = Schema.TaggedUnion({
     kind: MailingKind,
     /** Files of the account that go along. */
     files: Schema.optionalKey(Schema.Array(CustomerFileId)),
+    /** The campaign that it belongs to, whose files go along. */
+    campaignId: Schema.optionalKey(CampaignId),
   },
   StaffNewOrder: { orderId: OrderId },
   StaffTicket: { replyId: TicketReplyId },

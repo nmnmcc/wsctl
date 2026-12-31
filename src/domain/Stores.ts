@@ -4,7 +4,17 @@
  */
 import { Schema } from "effect";
 
-import { CannedReplyId, CustomerId, DownloadId, ProjectId, QuoteId, StoreId, TemplateId, TicketId } from "./Ids.ts";
+import {
+  CampaignId,
+  CannedReplyId,
+  CustomerId,
+  DownloadId,
+  ProjectId,
+  QuoteId,
+  StoreId,
+  TemplateId,
+  TicketId,
+} from "./Ids.ts";
 import { RecordId } from "./Matter.ts";
 import { FileStoreView, ModuleName, ModuleSettings, OpenSettings } from "./Modules.ts";
 import { FileKind, Scan, StoredAs } from "./StoredFile.ts";
@@ -65,6 +75,7 @@ export const FilePlace = Schema.TaggedUnion({
   CannedReply: { id: CannedReplyId },
   Customer: { id: CustomerId },
   Download: { id: DownloadId },
+  Campaign: { id: CampaignId },
   Template: {
     id: TemplateId,
     /** The message of wsctl that it says, unless it is one of the operator's own. */

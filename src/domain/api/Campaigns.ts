@@ -3,6 +3,7 @@ import { Schema } from "effect";
 import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema } from "effect/http-api";
 
 import {
+  CampaignCopy,
   CampaignEntry,
   CampaignFilter,
   CampaignInput,
@@ -29,21 +30,23 @@ import {
   FollowUpView,
   Outlook,
 } from "../FollowUps.ts";
-import { CampaignId, ConditionSetId, CustomerId, FollowUpId, MailId } from "../Ids.ts";
+import { CampaignFileId, CampaignId, ConditionSetId, CustomerId, FollowUpId, MailId } from "../Ids.ts";
 import { Page } from "../Page.ts";
 import { Receipt, ReceiptFilter, ReceiptSelection } from "../Receipts.ts";
 import { Line } from "../Text.ts";
 import { AreaOfStaff, NeedsOfStaff, StaffAccess, StaffIdentity, TakesAway } from "./Access.ts";
+import { Download, OnlyFiles, UploadLimit } from "./Files.ts";
 
 const error = [Refused, NotFound];
 const campaign = { id: CampaignId };
+const campaignFile = { ...campaign, fileId: CampaignFileId };
 const csv = HttpApiSchema.StreamUint8Array({ contentType: "text/csv" });
 const followUp = { id: FollowUpId };
 
 /** Mails that go to many customers at once. */
 export class CampaignsApi extends HttpApiGroup.make("campaigns")
   .add(
-    /** The campaigns, the newest first. */
+    /** The campaigns, the newest first. Templates are only among them if they are asked for. */
     HttpApiEndpoint.get("list", "/campaigns", {
       query: CampaignFilter.fields,
       success: Page(CampaignEntry),
@@ -94,8 +97,24 @@ export class CampaignsApi extends HttpApiGroup.make("campaigns")
       NeedsOfStaff,
       "customers.change",
     ),
-    /** Writes another campaign like this one, which is a draft. */
-    HttpApiEndpoint.post("copy", "/campaigns/:id/copy", { params: campaign, success: CampaignId, error }).annotate(
+    /**
+     * Writes another campaign like this one, with its files: a draft, or a template that is kept for others. A template
+     * begins a campaign in the same way.
+     */
+    HttpApiEndpoint.post("copy", "/campaigns/:id/copy", {
+      params: campaign,
+      payload: CampaignCopy,
+      success: CampaignId,
+      error,
+    }).annotate(NeedsOfStaff, "customers.change"),
+    /** Adds files that go along with every mail of a draft or a template. */
+    HttpApiEndpoint.post("addFiles", "/campaigns/:id/files", { params: campaign, payload: OnlyFiles, error })
+      .annotate(NeedsOfStaff, "customers.change")
+      .middleware(UploadLimit),
+    /** A file that goes along with every mail of a campaign. */
+    HttpApiEndpoint.get("file", "/campaigns/:id/files/:fileId", { params: campaignFile, success: Download, error }),
+    /** Takes a file away from a draft or a template. */
+    HttpApiEndpoint.delete("removeFile", "/campaigns/:id/files/:fileId", { params: campaignFile, error }).annotate(
       NeedsOfStaff,
       "customers.change",
     ),
