@@ -3,11 +3,10 @@
  * that a program gets no more at once than it takes. First the program is told who pays, and then of the document. What it
  * refuses, or could not be told for hours, is given up, which tells the staff, who have it done again.
  */
-import { and, eq, sql } from "drizzle-orm";
-import { Array, DateTime, Effect, Function, Option, Result, Schema, Stream, Struct } from "effect";
+import { eq, sql } from "drizzle-orm";
+import { Array, Effect, Function, Option, Result, Schema, Stream, Struct } from "effect";
 
 import * as Amount from "#domain/Amount";
-import * as CalendarDate from "#domain/CalendarDate";
 import { Refused } from "#domain/Errors";
 import type { SubmissionId } from "#domain/Ids";
 import type { BookkeeperName } from "#domain/Modules";
@@ -15,7 +14,7 @@ import { grants } from "#domain/Permission";
 import { type EarlierDocuments, mostSubmitted, type SubmittedDocuments } from "#domain/Submissions";
 import { WebAddress } from "#domain/Text";
 
-import { Charging, dayIn, documents, salesOf } from "./Books.ts";
+import { Charging, documents, salesOf } from "./Books.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import * as Documents from "./documents/Documents.ts";
@@ -238,10 +237,6 @@ export const submittedTo = Effect.fn("Bookkeeping.submittedTo")(function* (bookk
   const { permissions } = yield* self;
   if (!grants(permissions, "billing")) return null;
   const { read } = yield* Database;
-  const { settings, today } = yield* Office;
-  const of = (state: SubmittedDocuments["latest"][number]["state"]) =>
-    and(eq(submissions.bookkeeper, bookkeeper), eq(submissions.state, state));
-  const settledOn = dayIn(submissions.settledAt, DateTime.zoneToString(settings.timeZone));
   const latest = yield* read.query.submissions.findMany({
     where: { bookkeeper, settledAt: { isNotNull: true } },
     with: { invoice: { columns: { number: true }, with: { customer: ofName } }, correction: true },
@@ -249,18 +244,13 @@ export const submittedTo = Effect.fn("Bookkeeping.submittedTo")(function* (bookk
     limit: mostSubmitted,
   });
   return {
-    waiting: yield* read.$count(submissions, of("waiting")),
-    failed: yield* read.$count(submissions, of("failed")),
-    entered: yield* read.$count(
-      submissions,
-      and(of("entered"), sql`${settledOn} >= ${CalendarDate.startOfMonth(today)}::date`),
-    ),
+    ...(yield* Submissions.countsOf(submissions, eq(submissions.bookkeeper, bookkeeper))),
     latest: Array.flatMap(latest, ({ correction, invoice, settledAt, ...one }) =>
       settledAt === null
         ? []
         : [
             {
-              ...Struct.pick(one, ["id", "invoiceId", "state", "address"]),
+              ...Struct.pick(one, ["invoiceId", "state", "address"]),
               ...documentOf({ correction, invoice }),
               customer: invoice.customer,
               settledAt,

@@ -55,6 +55,7 @@ import { asked, inquiry, Office, officeWording, operation } from "./Operation.ts
 import * as Payments from "./Payments.ts";
 import * as Peppol from "./Peppol.ts";
 import * as SignInServices from "./SignInServices.ts";
+import * as TaxReporting from "./TaxReporting.ts";
 
 const {
   applicationDays,
@@ -593,7 +594,12 @@ export const account = Effect.fn("Connections.account")(function* (kind: Account
       formerUntil: yield* Modules.formerUntil(kind, name),
       funds: kind === "registrar" ? yield* Funds.view(name) : null,
       documents: kind === "accessPoint" ? yield* Peppol.carriedBy(name) : null,
-      submitted: kind === "bookkeeper" ? yield* Bookkeeping.submittedTo(name) : null,
+      submitted:
+        kind === "bookkeeper"
+          ? yield* Bookkeeping.submittedTo(name)
+          : kind === "taxService"
+            ? yield* TaxReporting.submittedTo(name)
+            : null,
     },
   } satisfies AccountConnection;
 });

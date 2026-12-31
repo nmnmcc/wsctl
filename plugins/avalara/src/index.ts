@@ -1,0 +1,7 @@
+/** Avalara AvaTax, which knows the sales tax of each address in the United States. */
+import { Plugin } from "@nmnmcc/wsctl/plugin";
+
+import { avalara } from "./Avalara.ts";
+import { texts } from "./texts.ts";
+
+export default Plugin.make({ name: "avalara", texts, provides: { taxServices: { avalara } } });

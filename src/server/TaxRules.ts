@@ -36,11 +36,19 @@ import * as Settings from "./Settings.ts";
 type Kept = typeof taxRules.$inferSelect;
 
 /** Where a rule has its rate from. */
-const sourceOf = ({ divided, follows, rate }: Pick<Kept, "divided" | "follows" | "rate">): RateSource =>
-  follows === null ? { _tag: divided ? "Divided" : "Fixed", rate } : { _tag: "Published", country: follows };
+const sourceOf = ({
+  asked: isAsked,
+  divided,
+  follows,
+  rate,
+}: Pick<Kept, "asked" | "divided" | "follows" | "rate">): RateSource =>
+  follows === null
+    ? { _tag: divided ? "Divided" : isAsked ? "Asked" : "Fixed", rate }
+    : { _tag: "Published", country: follows };
 
 /** The same as it is kept, beside the rate. */
 const keptOf = (source: RateSource) => ({
+  asked: source._tag === "Asked",
   divided: source._tag === "Divided",
   follows: source._tag === "Published" ? source.country : null,
 });
@@ -61,9 +69,9 @@ export const list = Effect.gen(function* () {
     { concurrency: "unbounded" },
   );
   const home = settings.companyAddress ?? { country: null, area: "" };
-  return Array.map(rules, ({ divided, follows, ...rule }): TaxRuleView => ({
+  return Array.map(rules, ({ asked: isAsked, divided, follows, ...rule }): TaxRuleView => ({
     ...rule,
-    source: sourceOf({ divided, follows, rate: rule.rate }),
+    source: sourceOf({ asked: isAsked, divided, follows, rate: rule.rate }),
     customers: Number.sumAll(
       Array.map(regions, ({ area, count: accounts, country }) =>
         Option.exists(

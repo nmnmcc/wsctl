@@ -516,6 +516,7 @@ const areaOfRecord: Readonly<Record<RecordKind, EventArea>> = {
   bookkeeper: "settings",
   connector: "settings",
   decider: "settings",
+  taxService: "settings",
   admin: "admins",
   affiliate: "billing",
   announcement: "content",

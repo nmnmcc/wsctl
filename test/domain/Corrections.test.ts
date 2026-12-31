@@ -26,6 +26,7 @@ const policyOf = ({ compound, inclusive, tax1, tax2 }: typeof Policy.Type): Tax.
   tax1: { name: { en: "VAT" }, rate: tax1 },
   tax2: { name: { en: "City" }, rate: tax2 },
   classes: [],
+  place: null,
   compound,
   inclusive,
   perLine: false,

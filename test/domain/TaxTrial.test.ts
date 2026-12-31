@@ -12,6 +12,7 @@ const [germany, france, japan] = [CountryCode.make("DE"), CountryCode.make("FR")
 
 const rule = (country: CountryCode, rate: number): TaxRule => ({
   divided: false,
+  asked: false,
   taxClassId: null,
   level: 1,
   name: { en: "VAT" },

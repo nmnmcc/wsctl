@@ -123,6 +123,8 @@ interface Viewer extends Pricing.Buyer {
   readonly prices: ListLook["prices"];
   /** The country whose taxes a visitor sees. Those of a customer follow from the account. */
   readonly taxedIn: CountryCode | null;
+  /** Whether the rates there differ by the exact address, which is not known yet. */
+  readonly followsAddress: boolean;
 }
 
 interface Shopper {
@@ -131,7 +133,7 @@ interface Shopper {
 }
 
 /** As long as somebody has not said where they are, they pay what people in the country of the operator do. */
-export const unknown: Taxed = { address: null, taxId: "", confirmedTaxId: null, taxExempt: false };
+export const unknown: Taxed = { address: null, taxId: "", confirmedTaxId: null, localRates: null, taxExempt: false };
 
 /** A visitor pays in the currency that they have chosen, or in that of the place, and a customer in that of the account. */
 export const shopperOf = Effect.fn("Store.shopperOf")(function* ({
@@ -150,13 +152,13 @@ export const shopperOf = Effect.fn("Store.shopperOf")(function* ({
       read.query.customers.findFirst({ where: { id: customerId }, with: { money: true } }),
     );
     return {
-      buyer: { ...(yield* Pricing.buyerOf({ ...customer, language })), prices, taxedIn: null },
+      buyer: { ...(yield* Pricing.buyerOf({ ...customer, language })), prices, taxedIn: null, followsAddress: false },
       currency: Struct.pick(money, ["code", "decimals"]),
     } satisfies Shopper;
   }
   const place = stranger.address?.country ?? companyCountry(settings);
   const currency = Struct.pick(yield* Currencies.chosen(wanted, place), ["code", "decimals"]);
-  const { isServed, relief, taxes } = yield* Taxes.of(stranger);
+  const { followsAddress, isServed, relief, taxes } = yield* Taxes.of(stranger);
   return {
     buyer: {
       id: null,
@@ -173,6 +175,7 @@ export const shopperOf = Effect.fn("Store.shopperOf")(function* ({
       prices,
       country: place,
       taxedIn: place,
+      followsAddress,
     },
     currency,
   } satisfies Shopper;
@@ -208,8 +211,12 @@ const listed = (
 };
 
 /** What the reader is told of the taxes on what is listed. */
-const taxesFor = ({ prices, taxedIn, taxes, wording }: Viewer, what: ReadonlyArray<Tax.Taxable>): ListedTaxes => ({
+const taxesFor = (
+  { followsAddress, prices, taxedIn, taxes, wording }: Viewer,
+  what: ReadonlyArray<Tax.Taxable>,
+): ListedTaxes => ({
   country: taxedIn,
+  followAddress: followsAddress,
   areIncluded: prices === undefined ? taxes.inclusive : prices === "with_taxes",
   kinds: pipe(
     Array.filter(what, Struct.get("taxable")),
@@ -1093,5 +1100,5 @@ export const quote = Effect.fn("Store.quote")(function* (cart: Cart, visitor: Vi
   const rule = WithdrawalRights.ruleOf(settings, who);
   const quoted = yield* CartQuotes.quoteOf(cart, renewals, buyer, currency, taxId, seesCredit, rule);
   if (!isUndecided) yield* noteRefusal(quoted.promotion);
-  return { ...quoted, taxedIn: buyer.taxedIn } satisfies CartQuote;
+  return { ...quoted, taxedIn: buyer.taxedIn, taxesFollowAddress: buyer.followsAddress } satisfies CartQuote;
 });

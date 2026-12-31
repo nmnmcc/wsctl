@@ -58,6 +58,7 @@ const withPlain: Readonly<Record<WithPlain, PgTable>> = {
   quoteItems: tables.quoteItems,
   services: tables.services,
   settlements: tables.settlements,
+  taxRecords: tables.taxRecords,
   tldFees: tables.tldFees,
   tldPrices: tables.tldPrices,
   transactions: tables.transactions,

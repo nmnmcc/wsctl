@@ -20,6 +20,7 @@ export const connections: StaffTexts["connections"] = {
     captcha: "Captchas",
     connector: "Outros sistemas",
     decider: "Regras",
+    taxService: "Serviços de impostos",
   },
   funds: {
     balance: "Saldo",

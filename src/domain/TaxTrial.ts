@@ -39,7 +39,7 @@ export const paid = (
   const policy =
     kind === "checked"
       ? ofCompanyAbroad
-      : policyFor({ address: { area, country }, taxExempt: false, taxId: "", confirmedTaxId: null });
+      : policyFor({ address: { area, country }, taxExempt: false, taxId: "", confirmedTaxId: null, localRates: null });
   const what: Taxable = { taxable: true, taxClassId };
   const amount = charged(price, { discount: Rate.zero, relief: reliefFor(policy) }, what);
   return { policy, totals: compute(policy, [{ ...what, amount }]) };

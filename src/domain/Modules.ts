@@ -305,6 +305,7 @@ export type Means = typeof Means.Type;
 export const PlainKind = Schema.Literals([
   "authority",
   "accessPoint",
+  "taxService",
   "rateSource",
   "relay",
   "assessor",

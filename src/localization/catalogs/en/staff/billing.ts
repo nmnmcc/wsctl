@@ -133,6 +133,13 @@ export const billing = {
     gather: "One payment with other invoices",
     groups: { correct: "Correct", collect: "Collect", combine: "Combine and split" },
   },
+  /** What a service for sales taxes is told of an invoice and its corrections. */
+  taxRecords: {
+    title: "Reports to the tax service",
+    countsOn: "Reported for",
+    charged: "Tax charged",
+    told: "Tax per service",
+  },
   corrections: {
     title: (number: string) => `Correct invoice ${number}`,
     kind: "Type",

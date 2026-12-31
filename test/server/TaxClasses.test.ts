@@ -27,7 +27,7 @@ import * as Upgrades from "#server/Upgrades";
 import { addressIn, placed } from "../support/places.ts";
 import * as World from "../support/world.ts";
 
-const added = (name: string, code = "") => operation(TaxClasses.add({ name, code }));
+const added = (name: string, code = "") => operation(TaxClasses.add({ name, code, serviceCode: "" }));
 
 const rule = (rate: number, name: string, values: Partial<TaxRuleInput> = {}) =>
   TaxRules.add({
@@ -99,7 +99,7 @@ layer(World.layer, { buildPerTest: true })("Something of a tax class", (test) =>
       const { book, reduced } = yield* shop();
       const { id } = yield* World.addCustomer("Ada", { address: addressIn("DE") });
       const { invoice } = yield* World.order(id, { products: [World.cartProduct(book)] });
-      yield* operation(TaxClasses.edit(reduced, { name: "Books", code: "490110" }));
+      yield* operation(TaxClasses.edit(reduced, { name: "Books", code: "490110", serviceCode: "" }));
       const codes = Effect.map(inquiry(ofAccount(id)(Billing.view(invoice.id))), ({ lines }) =>
         Array.map(lines, Struct.get("code")),
       );

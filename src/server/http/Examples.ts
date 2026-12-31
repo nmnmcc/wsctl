@@ -86,6 +86,7 @@ const meant: Readonly<Record<string, ReadonlyArray<Json>>> = {
   clientId: ["4f1c8a52-0b6e-4d3a-9a77-1e2d3c4b5a69"],
   closedFor: [""],
   code: ["EUR", "407118"],
+  serviceCode: ["SW050400"],
   "colleague.name": ["Ada"],
   color: ["#0a6549"],
   column: ["customer"],

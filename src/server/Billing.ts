@@ -63,6 +63,7 @@ import { disputeAmong, ofCustomer, ofDispute, ofInvoice, ofOrder, ofTicket } fro
 import * as Services from "./Services.ts";
 import * as Several from "./Several.ts";
 import * as Taxes from "./Taxes.ts";
+import * as TaxReporting from "./TaxReporting.ts";
 import { type Wording, wordingFor } from "./Wording.ts";
 
 /** Runs an effect on the locked account of the customer whose invoice it is. */
@@ -391,6 +392,7 @@ export const staffView = Effect.fn("Billing.staffView")(function* (id: InvoiceId
     language: invoice.language,
     hold: invoice.hold,
     gateway: invoice.gateway,
+    taxRecords: yield* TaxReporting.recordsOf(id),
     draft: invoice.status === "draft" ? yield* ofAccount(invoice.customerId)(beforeIssue(invoice)) : null,
     orders: Array.map(invoice.orders, (order) => ({
       ...order,
@@ -572,7 +574,13 @@ export const sumLines = Effect.fn("Billing.sumLines")(function* ({ deposit, line
     Prospect: ({ address, language, taxId }) =>
       Effect.gen(function* () {
         const { settings } = yield* Office;
-        const { relief, taxes } = yield* Taxes.of({ address, taxId, confirmedTaxId: null, taxExempt: false });
+        const { relief, taxes } = yield* Taxes.of({
+          address,
+          taxId,
+          confirmedTaxId: null,
+          localRates: null,
+          taxExempt: false,
+        });
         const wording = wordingFor({ language, region: address?.country ?? null, timeZone: null }, settings);
         return summed(taxes, { discount: Rate.zero, relief }, wording);
       }),

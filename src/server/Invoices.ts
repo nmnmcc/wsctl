@@ -231,7 +231,7 @@ export const raise = Effect.fn("Invoices.raise")(function* (bill: Bill) {
           status: "draft",
           issuedOn: today,
           dueOn: CalendarDate.max(bill.due, today),
-          taxes: Struct.pick(policy, ["tax1", "tax2", "classes"]),
+          taxes: Struct.pick(policy, ["tax1", "tax2", "classes", "place"]),
           taxCompound: policy.compound,
           taxInclusive: policy.inclusive,
           groupsLines: settings.groupLines && !separateLines,

@@ -20,6 +20,7 @@ export const connections: StaffTexts["connections"] = {
     captcha: "人机验证",
     connector: "其他系统",
     decider: "规则",
+    taxService: "税额计算",
   },
   funds: {
     balance: "余额",

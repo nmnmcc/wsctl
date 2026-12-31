@@ -1,0 +1,582 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "e461436c-fba2-48b1-b0de-3a81afb1bc45",
+  "prevIds": [
+    "e1069d98-202f-457d-880c-aeda7de408ed",
+    "b2136416-2375-4f0d-9340-70f278e291ab"
+  ],
+  "footprints": [
+    {
+      "statementType": "alter_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "daily_task"
+      ],
+      "writes": [
+        "s|enum|public.daily_task"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "tax_records"
+      ],
+      "writes": [
+        "s|tbl|public.tax_records",
+        "n|tbl|public.tax_records",
+        "e|tbl|public.tax_records",
+        "n|rel|public.tax_records",
+        "n|type|public.tax_records",
+        "n|rel|public.tax_records_pkey",
+        "n|rel|public.tax_records_once"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|enum|public.submission_state"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "tax_classes",
+        "service_code"
+      ],
+      "writes": [
+        "s|col|public.tax_classes.service_code",
+        "n|col|public.tax_classes.service_code",
+        "e|col|public.tax_classes.service_code"
+      ],
+      "reads": [
+        "n|tbl|public.tax_classes",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "tax_records",
+        "tax_records_correction_id_index"
+      ],
+      "writes": [
+        "s|idx|public.tax_records_correction_id_index",
+        "n|idx|public.tax_records_correction_id_index",
+        "e|idx|public.tax_records_correction_id_index",
+        "n|rel|public.tax_records_correction_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.tax_records",
+        "n|sch|public",
+        "n|col|public.tax_records.correction_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "tax_records",
+        "tax_records_of_id_index"
+      ],
+      "writes": [
+        "s|idx|public.tax_records_of_id_index",
+        "n|idx|public.tax_records_of_id_index",
+        "e|idx|public.tax_records_of_id_index",
+        "n|rel|public.tax_records_of_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.tax_records",
+        "n|sch|public",
+        "n|col|public.tax_records.of_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "tax_records"
+      ],
+      "writes": [
+        "s|fk|public.tax_records.tax_records_invoice_id_invoices_id_fkey",
+        "n|fk|public.tax_records.tax_records_invoice_id_invoices_id_fkey",
+        "e|fk|public.tax_records.tax_records_invoice_id_invoices_id_fkey",
+        "n|con|public.tax_records.tax_records_invoice_id_invoices_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.tax_records",
+        "n|sch|public",
+        "n|tbl|public.invoices",
+        "n|sch|public",
+        "n|col|public.tax_records.invoice_id",
+        "n|col|public.invoices.id",
+        "e|uniqueness|public.invoices.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "tax_records"
+      ],
+      "writes": [
+        "s|fk|public.tax_records.tax_records_correction_id_corrections_id_fkey",
+        "n|fk|public.tax_records.tax_records_correction_id_corrections_id_fkey",
+        "e|fk|public.tax_records.tax_records_correction_id_corrections_id_fkey",
+        "n|con|public.tax_records.tax_records_correction_id_corrections_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.tax_records",
+        "n|sch|public",
+        "n|tbl|public.corrections",
+        "n|sch|public",
+        "n|col|public.tax_records.correction_id",
+        "n|col|public.corrections.id",
+        "e|uniqueness|public.corrections.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "tax_records"
+      ],
+      "writes": [
+        "s|fk|public.tax_records.tax_records_of_id_tax_records_id_fkey",
+        "n|fk|public.tax_records.tax_records_of_id_tax_records_id_fkey",
+        "e|fk|public.tax_records.tax_records_of_id_tax_records_id_fkey",
+        "n|con|public.tax_records.tax_records_of_id_tax_records_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.tax_records",
+        "n|sch|public",
+        "n|tbl|public.tax_records",
+        "n|sch|public",
+        "n|col|public.tax_records.of_id",
+        "n|col|public.tax_records.id",
+        "e|uniqueness|public.tax_records.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "tax_records",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tax_records",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "uuidv7()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tax_records",
+        "name": "service",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tax_records",
+        "name": "invoice_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tax_records",
+        "name": "correction_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tax_records",
+        "name": "of_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tax_records",
+        "name": "counts_on",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tax_records",
+        "name": "state",
+        "type": "submission_state",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'waiting'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tax_records",
+        "name": "reference",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tax_records",
+        "name": "tax",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tax_records",
+        "name": "settled_at",
+        "type": "timestamptz",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tax_classes",
+        "name": "service_code",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "''",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tax_records",
+        "name": "tax_records_correction_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "correction_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tax_records",
+        "name": "tax_records_of_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "of_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tax_records",
+        "name": "tax_records_invoice_id_invoices_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "invoice_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "invoices",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tax_records",
+        "name": "tax_records_correction_id_corrections_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "correction_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "corrections",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tax_records",
+        "name": "tax_records_of_id_tax_records_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "of_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "tax_records",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tax_records",
+        "name": "tax_records_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tax_records",
+        "name": "tax_records_once",
+        "nameExplicit": true,
+        "columns": [
+          "invoice_id",
+          "correction_id",
+          "of_id"
+        ],
+        "nullsNotDistinct": true,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tax_records",
+        "name": "tax_records_settled",
+        "value": "(\"state\" = 'waiting') = (\"settled_at\" is null)",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tax_records",
+        "name": "tax_records_entered",
+        "value": "(\"state\" = 'entered') = (\"reference\" is not null) and (\"reference\" is null) = (\"tax\" is null)",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"public\",\"daily_task\"]",
+      "set": {
+        "values": [
+          "tax_rates",
+          "exchange_rates",
+          "costs",
+          "debits",
+          "settlements",
+          "reprice",
+          "price_change",
+          "local_rates",
+          "change_plan",
+          "merge",
+          "meter",
+          "invoice",
+          "lapse",
+          "charge",
+          "tell_charge",
+          "warn_card",
+          "forget_card",
+          "remind",
+          "remind_quote",
+          "late_fee",
+          "give_up",
+          "remind_last_day",
+          "end",
+          "last_day",
+          "begin",
+          "remind_kept",
+          "delete_kept",
+          "resume",
+          "suspend",
+          "announce_deletion",
+          "terminate",
+          "withdraw",
+          "expire",
+          "extra_end",
+          "notice",
+          "renew",
+          "findings",
+          "look",
+          "free_names",
+          "rest",
+          "tax_ids",
+          "usage",
+          "compare",
+          "test",
+          "check_files",
+          "test_mails",
+          "place_networks",
+          "announce_work",
+          "follow_up",
+          "affiliate_month",
+          "statement",
+          "figures",
+          "delete",
+          "close",
+          "erase",
+          "sweep",
+          "move",
+          "backup"
+        ]
+      }
+    }
+  ]
+}

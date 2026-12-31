@@ -14,6 +14,7 @@ import { auditAccount } from "./Operation.ts";
 import * as ReceiptAddresses from "./ReceiptAddresses.ts";
 import * as RenewalsForOthers from "./RenewalsForOthers.ts";
 import * as Services from "./Services.ts";
+import * as TaxRecords from "./TaxRecords.ts";
 import * as Upgrades from "./Upgrades.ts";
 
 type Step<A extends ReadonlyArray<unknown>> = (
@@ -82,6 +83,8 @@ const consequences: ReadonlyArray<Consequence<[Ledger.Invoice]>> = [
     }),
     takeBack: stays,
   },
+  // What a service was told stays true until a credit note says otherwise, as the money is still owed.
+  { bring: ({ id }) => TaxRecords.paid(id), takeBack: stays },
   {
     bring: Effect.fnUntraced(function* (invoice) {
       yield* auditAccount({ _tag: "InvoicePaid", ...Ledger.reference(invoice) });

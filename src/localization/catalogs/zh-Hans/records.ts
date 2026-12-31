@@ -140,6 +140,7 @@ export const records: Messages["records"] = {
   bookkeeper: "会计软件",
   connector: "连接器",
   decider: "规则",
+  taxService: "税额计算服务",
   authority: "税务机关",
   staffNote: "便笺",
   calendarEvent: "日程",

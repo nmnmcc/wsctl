@@ -1,11 +1,11 @@
 ---
 title: Writing a plugin
-description: How a plugin brings a panel, a registrar, a payment provider, a tax authority, an access point, exchange rates, a way to send emails, a fraud check, a captcha, a place for files, a program for accounting, a report or rules for prices to wsctl, tells a CRM of what happens there or acts on it, with tables of its own, how it is installed, switched off and removed, and how it is written and tested.
+description: How a plugin brings a panel, a registrar, a payment provider, a tax authority, a tax service, an access point, exchange rates, a way to send emails, a fraud check, a captcha, a place for files, a program for accounting, a report or rules for prices to wsctl, tells a CRM of what happens there or acts on it, with tables of its own, how it is installed, switched off and removed, and how it is written and tested.
 order: 6.5
 ---
 
 A plugin is a package that brings [panels](#a-panel), [registrars](#a-registrar), [payment
-providers](#a-payment-provider), [tax authorities](#a-tax-authority), [access points](#an-access-point), [exchange rates](#a-source-of-exchange-rates), [ways to send emails](#a-service-that-delivers-emails), [fraud checks](#a-service-that-assesses-orders), [captchas](#a-service-that-tells-people-from-programs), [places for files](#a-service-that-keeps-files), [programs for accounting](#a-program-for-accounting), [reports](#a-report) and [rules for prices and exceptions](#a-decider) to wsctl, tells
+providers](#a-payment-provider), [tax authorities](#a-tax-authority), [tax services](#a-tax-service), [access points](#an-access-point), [exchange rates](#a-source-of-exchange-rates), [ways to send emails](#a-service-that-delivers-emails), [fraud checks](#a-service-that-assesses-orders), [captchas](#a-service-that-tells-people-from-programs), [places for files](#a-service-that-keeps-files), [programs for accounting](#a-program-for-accounting), [reports](#a-report) and [rules for prices and exceptions](#a-decider) to wsctl, tells
 [another system](#a-connector) such as a CRM of what happens there, or [acts on it](#hearing-of-what-happens) by itself. Every one of them that wsctl has is a plugin, so that there is
 one way for all: those that come with wsctl are plugins of its source, and others are installed beside them by whoever
 runs the server. What one of them can do, all can. A plugin is a part of wsctl as much as they are: it keeps what it needs in tables of its own,
@@ -21,7 +21,7 @@ whatever it says it does. Install only plugins whose source you have read, or wh
 | ----------------------------------- | --------------------------------------------- |
 | `@nmnmcc/wsctl-bank-transfer`       | Bank transfer                                 |
 | `@nmnmcc/wsctl-sepa-debit`          | SEPA direct debit through the own bank        |
-| `@nmnmcc/wsctl-stripe`              | Stripe                                        |
+| `@nmnmcc/wsctl-stripe`              | Stripe, and Stripe Tax for sales taxes        |
 | `@nmnmcc/wsctl-paypal`              | PayPal                                        |
 | `@nmnmcc/wsctl-gocardless`          | GoCardless                                    |
 | `@nmnmcc/wsctl-mollie`              | Mollie                                        |
@@ -32,6 +32,8 @@ whatever it says it does. Install only plugins whose source you have read, or wh
 | `@nmnmcc/wsctl-unionpay`            | UnionPay, for merchants in mainland China     |
 | `@nmnmcc/wsctl-vies`                | VIES, for VAT numbers of the European Union   |
 | `@nmnmcc/wsctl-hmrc`                | HMRC, for VAT numbers of the United Kingdom   |
+| `@nmnmcc/wsctl-taxjar`              | TaxJar, for sales taxes of the United States  |
+| `@nmnmcc/wsctl-avalara`             | Avalara AvaTax, for the same                  |
 | `@nmnmcc/wsctl-open-exchange-rates` | Open Exchange Rates, for about 170 currencies |
 | `@nmnmcc/wsctl-postmark`            | Postmark, which delivers emails               |
 | `@nmnmcc/wsctl-minfraud`            | MaxMind minFraud, which looks for fraud       |
@@ -569,6 +571,21 @@ without wsctl taking part, and only with a `payee` it speaks of a transfer.
 
 `Authority.make` takes the settings, the prefixes of the VAT numbers that it knows, such as `GB`, and `open`, which gives
 `check`: what the authority says of a number, and of the number of whoever asks, if it keeps a record of who asked.
+
+## A tax service
+
+`TaxService.make` takes the settings, the `countries` whose taxes it knows, and `open`, which gives three functions beside
+`trial`. `rates` says how much the tax on each kind of thing is [at an address](billing.md#sales-tax-of-the-united-states): wsctl
+gives the address of the operator and that of whoever pays, the day, and the codes that the operator has entered, and gets a rate for each code in the
+same order. An empty code is that of the usual product. Answer with zero where the operator does not have to charge the
+tax, and fail with `Failure.refused` if the service does not know the address, so that the rate of the tax rule counts.
+
+`sold` writes down a document that was paid, and `returned` a credit note, with what `sold` had answered for the document that it is for. Both get the
+sums by kind, with the tax that was charged, and the `countsOn` to whose return they belong. Their answer is the
+`reference` by which the service knows the document, and the tax by its own account. An answer can be lost on its way, and
+then the same number comes again, so it must not count twice.
+
+Of several that are on, the first one that knows the country is asked, in the order in which the plugins are loaded.
 
 ## A source of exchange rates
 

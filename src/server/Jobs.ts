@@ -40,6 +40,7 @@ import {
   type ServerId,
   type ServiceId,
   type SubmissionId,
+  type TaxRecordId,
   type SettingsPlanId,
   type UpgradeId,
   type TrialId,
@@ -71,6 +72,7 @@ const laneOf = Job.match({
   Hear: (): Lane => "plugins",
   TaxId: (): Lane => "work",
   TaxIds: (): Lane => "upkeep",
+  LocalRates: (): Lane => "work",
   TaxRates: (): Lane => "upkeep",
   Costs: (): Lane => "upkeep",
   Deliver: (): Lane => "work",
@@ -92,6 +94,7 @@ const laneOf = Job.match({
   Earn: (): Lane => "work",
   // Programs for accounting take few requests at once.
   Submit: (): Lane => "books",
+  RecordTax: (): Lane => "books",
   RenewForOther: (): Lane => "work",
   Push: (): Lane => "news",
   Daily: (): Lane => "upkeep",
@@ -453,9 +456,17 @@ export const forget = (method: {
     ),
   );
 
+/** Asks a service for the rates of the address that a customer has now. */
+export const askLocalRates = (customerId: CustomerId) =>
+  Jobs.use((jobs) => jobs.offer({ _tag: "LocalRates", customerId }, { id: `localRates:${customerId}` }));
+
 /** Asks an authority about the number of a customer. */
 export const askAuthority = (customerId: CustomerId, number: string) =>
   Jobs.use((jobs) => jobs.offer({ _tag: "TaxId", customerId, number }, { id: `taxId:${customerId}:${number}` }));
+
+/** Has a service for sales taxes told of a document that is noted for it. */
+export const recordTax = (taxRecordId: TaxRecordId, invoiceId: InvoiceId) =>
+  Jobs.use((jobs) => jobs.offer({ _tag: "RecordTax", taxRecordId, invoiceId }, { id: `recordTax:${taxRecordId}` }));
 
 /** Has a program for accounting get a document of an invoice. */
 export const submit = (submissionId: SubmissionId, invoiceId: InvoiceId) =>

@@ -88,13 +88,19 @@ export interface Around {
   readonly rules: ReadonlyArray<TaxRuleView>;
   readonly settings: SettingsForm;
   readonly taxClasses: ReadonlyArray<TaxClassName>;
+  /** The countries in which a service knows the rate of each address. */
+  readonly asked: ReadonlyArray<CountryCode>;
 }
 
 const isMemberState = Schema.is(MemberState);
 
-/** In place of the code of a country: a rate that somebody enters, and one that is divided between the union and the states. */
+/**
+ * In place of the code of a country: a rate that somebody enters, one that is divided between the union and the states, and
+ * one that a service tells for each address.
+ */
 const entered = "Fixed";
 const divided = "Divided";
+const told = "Asked";
 
 /** What the tax of India is called, whose parts have names of their own on invoices. */
 const indian = { en: "GST" };
@@ -104,7 +110,7 @@ export const ruleFields = <M>(
   words: Wording,
   { setup }: StaffTexts,
   form: Fields.Parts<Values>,
-  { currency, home, rules, settings, taxClasses }: Around,
+  { asked, currency, home, rules, settings, taxClasses }: Around,
 ) => {
   const own = setup.taxRules;
   const { format, language, translate } = words;
@@ -126,6 +132,9 @@ export const ruleFields = <M>(
   const offered = area === null ? Array.dedupe(Array.filter([country, home?.country, follows], isMemberState)) : [];
 
   const mayDivide = country === india && area === null && level === 1;
+  const isAskedIn = (one: string | null) => Array.some(asked, (each) => each === one);
+  // What a rule says already stays as it is while the service is off.
+  const mayAsk = level === 1 && (isAskedIn(country) || source._tag === told);
 
   /** What a person there would pay for something that costs a hundred, by the rule as it stands in the form. */
   const trial = () => {
@@ -182,7 +191,7 @@ export const ruleFields = <M>(
         ? next !== null && isMemberState(next)
           ? { _tag: "Published", country: next }
           : { _tag: "Fixed", rate: noNumber }
-        : source._tag === "Divided" && next !== india
+        : (source._tag === "Divided" && next !== india) || (source._tag === "Asked" && !isAskedIn(next))
           ? { _tag: "Fixed", rate: source.rate }
           : source,
   });
@@ -192,7 +201,7 @@ export const ruleFields = <M>(
       ? { ...form.whole.value, name: indian, source: { _tag: "Divided", rate } }
       : {
           ...form.whole.value,
-          source: next === entered ? { _tag: "Fixed", rate } : { _tag: "Published", country: next },
+          source: next === entered || next === told ? { _tag: next, rate } : { _tag: "Published", country: next },
         };
   };
 
@@ -232,7 +241,7 @@ export const ruleFields = <M>(
         ),
     }),
     h.div.class("columns").children(
-      (mayDivide || Array.isReadonlyArrayNonEmpty(offered)) &&
+      (mayDivide || mayAsk || Array.isReadonlyArrayNonEmpty(offered)) &&
         fields.select<string>(
           { path, value: follows ?? source._tag, set: sourced },
           {
@@ -241,6 +250,7 @@ export const ruleFields = <M>(
             options: [
               { value: entered, label: own.fixed },
               ...(mayDivide ? [{ value: divided, label: own.divided }] : []),
+              ...(mayAsk ? [{ value: told, label: own.byAddress }] : []),
               ...Array.map(offered, (code) => ({ value: code, label: own.publishedIn(format.country(code)) })),
             ],
           },
@@ -248,7 +258,7 @@ export const ruleFields = <M>(
       source._tag !== "Published" &&
         fields.rate(
           { path: `${path}.rate`, value: source.rate, set: (rate) => set({ ...source, rate }) },
-          { label: own.rate },
+          { label: own.rate, hint: source._tag === "Asked" ? own.byAddressHint : undefined },
         ),
     ),
     // Its parts have the names and the levels that the law gives them.
@@ -260,7 +270,15 @@ export const ruleFields = <M>(
             {
               path: "level",
               value: level === 1 ? "1" : "2",
-              set: (next) => ({ ...form.whole.value, level: next === "1" ? 1 : 2 }),
+              set: (next): Values =>
+                next === "1"
+                  ? { ...form.whole.value, level: 1 }
+                  : {
+                      ...form.whole.value,
+                      level: 2,
+                      // A service tells one rate for everything that is taxed at an address.
+                      source: source._tag === "Asked" ? { _tag: "Fixed", rate: source.rate } : source,
+                    },
             },
             {
               label: own.level,

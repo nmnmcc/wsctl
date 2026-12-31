@@ -885,6 +885,7 @@ export const records: Messages["records"] = {
   bookkeeper: "accounting program",
   connector: "connector",
   decider: "set of rules",
+  taxService: "tax service",
   authority: "tax authority",
   staffNote: "note",
   calendarEvent: "event",

@@ -862,6 +862,7 @@ const ofBuyer = {
     taxId: true,
     payerId: true,
     confirmedTaxId: true,
+    localRates: true,
     ...ofTerms,
   },
 } as const;
@@ -875,7 +876,7 @@ const totalOf = Effect.fnUntraced(function* ({
   const policy = Predicate.isNull(invoice)
     ? (yield* side._tag === "Customer"
         ? Taxes.ofAccount(side.customer)
-        : Taxes.of({ ...side.prospect, confirmedTaxId: null, taxExempt: false })).taxes
+        : Taxes.of({ ...side.prospect, confirmedTaxId: null, localRates: null, taxExempt: false })).taxes
     : Corrections.policyOf(invoice);
   return { amount: Tax.compute(policy, Array.flatMap(items, QuotedProducts.billedAs)).total, currency: side.currency };
 });
@@ -1143,6 +1144,7 @@ export const find = Effect.fn("Quotes.find")(function* (id: QuoteId, customerId?
             taxId: true,
             payerId: true,
             confirmedTaxId: true,
+            localRates: true,
             ...ofTerms,
             language: true,
             timeZone: true,
@@ -1173,7 +1175,7 @@ export const find = Effect.fn("Quotes.find")(function* (id: QuoteId, customerId?
   const buyer =
     side._tag === "Customer"
       ? side.customer
-      : { ...side.prospect, confirmedTaxId: null, taxExempt: false, timeZone: null };
+      : { ...side.prospect, confirmedTaxId: null, localRates: null, taxExempt: false, timeZone: null };
   const wording = wordingFor({ ...buyer, region: buyer.address?.country ?? null }, settings);
   const { relief, taxes } = yield* side._tag === "Customer" ? Taxes.ofAccount(side.customer) : Taxes.of(buyer);
   const policy = Predicate.isNull(invoice) ? taxes : Corrections.policyOf(invoice);

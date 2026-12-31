@@ -7,6 +7,7 @@ import { Api } from "#domain/api/Api";
 import type { ListLook } from "#domain/Store";
 
 import { directions } from "../Directions.ts";
+import * as LocalRates from "../LocalRates.ts";
 import { inquiry } from "../Operation.ts";
 import * as StockWaits from "../StockWaits.ts";
 import * as Store from "../Store.ts";
@@ -54,8 +55,9 @@ export const StoreLive = HttpApiBuilder.group(Api, "store", (handlers) =>
         const taxed =
           stranger === undefined || visitor.customerId !== null
             ? {}
-            : yield* TaxIds.vouch({ address: stranger, taxId: stranger.taxId });
+            : yield* Effect.flatMap(TaxIds.vouch({ address: stranger, taxId: stranger.taxId }), LocalRates.ofStranger);
         const { customer } = yield* CurrentVisitor;
+        if (visitor.customerId !== null) yield* LocalRates.ahead(visitor.customerId);
         const seesCredit = customer !== null && mayAccess(customer, "billing");
         return yield* inquiry(Store.quote(cart, { ...visitor, ...taxed, isUndecided, seesCredit }));
       }),
