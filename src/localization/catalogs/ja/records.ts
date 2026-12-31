@@ -477,6 +477,9 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   DomainsDiffer: ({ domains }) => `レジストラとの差異を検出：${format.number(domains)} 件のドメイン`,
   AffiliateJoined: () => "アフィリエイトプログラムに参加",
   AffiliateCodeChanged: ({ from, to }) => `アフィリエイトコードを ${from} から ${to} に変更`,
+  SelfBillingAgreed: ({ isTaxed, taxNumber }) =>
+    `仕入明細書の発行に同意（納税者番号 ${taxNumber}、${isTaxed ? "税あり" : "税なし"}）`,
+  SelfBillingEnded: () => "仕入明細書の発行を終了",
   AffiliateStopped: () => "アフィリエイトを停止",
   AffiliateResumed: () => "アフィリエイトを再開",
   PayoutRequested: ({ account, amount, kind }) =>

@@ -8,6 +8,8 @@ export const document: Messages["document"] = {
   invoices: () => "請求書",
   quote: "見積書",
   proforma: "仮請求書",
+  commission: "アフィリエイト報酬",
+  untaxedSupply: "この取引の提供者は税を請求していません",
   receipt: "領収書",
   billTo: "ご請求先",
   quoteFor: "お見積先",

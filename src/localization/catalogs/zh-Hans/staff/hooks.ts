@@ -155,6 +155,8 @@ export const hooks: StaffTexts["hooks"] = {
     CommissionPaid: "佣金已转为余额",
     CommissionSettled: "员工已支付佣金",
     AffiliateCodeChanged: "推广代码已更改",
+    SelfBillingAgreed: "已同意自开账单",
+    SelfBillingEnded: "自开账单已停止",
     AffiliateStopped: "推广伙伴已停用",
     AffiliateResumed: "推广伙伴已恢复",
     PayoutRequested: "已申请提取至银行账户",

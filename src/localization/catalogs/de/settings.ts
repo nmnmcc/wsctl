@@ -81,6 +81,7 @@ export const settings: Messages["settings"] = {
     proformaNumbers: { label: "Proformarechnungen" },
     creditNoteNumbers: { label: "Nummern der Rechnungskorrekturen" },
     debitNoteNumbers: { label: "Nummern der Nachbelastungen" },
+    selfBillingNumbers: { label: "Nummern der Gutschriften" },
     invoiceDaysBefore: { label: "Verlängerungen berechnen" },
     billOnRegistrationDay: {
       label: "Am Tag der Registrierung abrechnen",
@@ -263,6 +264,7 @@ export const settings: Messages["settings"] = {
     commissionMaturesAfter: { label: "Wartezeit" },
     minimumPayout: { label: "Mindestauszahlung" },
     affiliatesGift: { label: "Startguthaben" },
+    affiliatesBilled: { label: "Gutschriften für gewerbliche Partner" },
     commissionToBank: { label: "Auszahlung von Provisionen auf Bankkonten" },
     commissionRenews: { label: "Provision gilt für" },
     affiliatesRememberedFor: { label: "Zuordnungszeitraum" },

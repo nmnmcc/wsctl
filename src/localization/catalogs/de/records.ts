@@ -537,6 +537,9 @@ export const activity: Messages["activity"] = (format, inWords) => ({
     `Abweichungen bei Registraren gefunden: ${plural(format.count(domains), { one: `${format.number(domains)} Domain`, other: `${format.number(domains)} Domains` })}`,
   AffiliateJoined: () => "Am Partnerprogramm teilgenommen",
   AffiliateCodeChanged: ({ from, to }) => `Partnercode von ${from} in ${to} geändert`,
+  SelfBillingAgreed: ({ isTaxed, taxNumber }) =>
+    `Gutschriften vereinbart, Steuernummer ${taxNumber}, ${isTaxed ? "mit Umsatzsteuer" : "ohne Umsatzsteuer"}`,
+  SelfBillingEnded: () => "Abrechnung per Gutschrift beendet",
   AffiliateStopped: () => "Partnerkonto angehalten",
   AffiliateResumed: () => "Partnerkonto fortgesetzt",
   PayoutRequested: ({ account, amount, kind }) =>

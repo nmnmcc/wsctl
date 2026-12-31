@@ -257,6 +257,7 @@ export const vocabulary: Messages["vocabulary"] = {
     proforma: "Proformarechnung",
     credit_note: "Rechnungskorrektur",
     debit_note: "Nachbelastung",
+    self_billing: "Gutschrift",
   },
   transactionKind: {
     payment: "Zahlung",

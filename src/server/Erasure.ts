@@ -496,7 +496,7 @@ const trim = Effect.fnUntraced(function* (customerId: CustomerId) {
   );
   yield* writer
     .update(affiliates)
-    .set({ code: sql`${affiliates.id}::text` })
+    .set({ billing: null, code: sql`${affiliates.id}::text` })
     .where(eq(affiliates.customerId, customerId));
   yield* writer
     .update(bankEntries)

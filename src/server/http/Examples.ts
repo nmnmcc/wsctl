@@ -427,6 +427,7 @@ const meant: Readonly<Record<string, ReadonlyArray<Json>>> = {
   "tax1.name": ["VAT", { en: "VAT" }],
   "tax2.name": ["VAT", { en: "VAT" }],
   taxId: ["DE136695976", ""],
+  taxNumber: ["DE136695976"],
   text: ["It is faster now.", { en: "It is faster now." }],
   ticked: ["Send the texts"],
   ticket: ["GTXLKQ97"],

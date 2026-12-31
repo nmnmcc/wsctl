@@ -5,7 +5,8 @@
  * customers owe, and a credit note moves it back. Money moves from where it
  * arrives to the invoices that got it, to the credit of the customer, or to
  * what was only noted. Credit moves between what customers owe and what they
- * have paid in advance.
+ * have paid in advance. Commission is an expense on the day on which an
+ * affiliate gets it, be it as credit or as money.
  *
  * DATEV takes the format that it describes for a batch of postings
  * (Buchungsstapel). Its revenue accounts take the tax out by themselves, so
@@ -48,7 +49,7 @@ import * as Modules from "./Modules.ts";
 import { asked, Office } from "./Operation.ts";
 import { type Reads, wordingFor } from "./Wording.ts";
 
-const { booksHanded, creditEntries, currencies, customers, invoices } = tables;
+const { affiliates, booksHanded, creditEntries, currencies, customers, invoices, payouts, selfBillings } = tables;
 
 const Invoice = { invoiceId: InvoiceId, invoice: Schema.String };
 
@@ -89,6 +90,15 @@ const What = Schema.TaggedUnion({
   Granted: { reason: CreditReason, amount: Amount.Amount },
   /** Credit that went from the customer to an invoice, or back if the amount is positive. */
   Moved: { invoice: Schema.String, reason: CreditReason, amount: Amount.Amount },
+  /** What an affiliate got, with the tax in it. */
+  Commissioned: {
+    /** The number of the invoice about it, or what stands on the transfer if there is none. */
+    reference: Schema.String,
+    total: Amount.Amount,
+    tax: Amount.Amount,
+    reverseCharge: Schema.Boolean,
+    becameCredit: Schema.Boolean,
+  },
 });
 
 export const Booked = Schema.Struct({
@@ -148,9 +158,19 @@ export const bookings = Effect.fnUntraced(function* ({ from, part, until }: Aske
               'reason', ${creditEntries.reason}, 'amount', ${creditEntries.amount}) end
         from ${creditEntries}
         left join ${invoices} on ${invoices.id} = ${creditEntries.invoiceId}
-        -- What became credit of money is booked with the money.
+        -- What became credit of money is booked with the money, and what became credit of commission with that.
         where (${creditEntries.invoiceId} is not null or ${grants(null)})
-          and ${isOwnCredit}
+          and ${isOwnCredit} and ${creditEntries.reason} ->> '_tag' <> 'Commission'
+        union all
+        select ${payouts.paidOn}, ${payouts.id}, ${affiliates.customerId}, jsonb_build_object(
+          '_tag', 'Commissioned', 'reference', coalesce(${selfBillings.number}, ${payouts.reference}, ''),
+          'total', ${payouts.amount} + bill.tax, 'tax', bill.tax,
+          'reverseCharge', coalesce(${selfBillings.reverseCharge}, false), 'becameCredit', ${payouts.reference} is null
+        )
+        from ${payouts}
+        join ${affiliates} on ${affiliates.id} = ${payouts.affiliateId}
+        left join ${selfBillings} on ${selfBillings.payoutId} = ${payouts.id}
+        cross join lateral (select taxes_of(coalesce(${selfBillings.charges}, '[]')) as tax) as bill
       ) as booked
       join ${customers} on ${customers.id} = booked.customer_id
       join ${currencies} on ${currencies.code} = ${customers.currency}
@@ -344,6 +364,15 @@ export const postingsOf = (accounts: BookAccounts, isGross: boolean, { format, m
             amount,
           ),
         ]),
+      Commissioned: ({ becameCredit, reference, reverseCharge, tax, total }) => {
+        const to = becameCredit ? accounts.credit : accounts.elsewhere;
+        const expense = reverseCharge ? accounts.commissionAbroad : accounts.commission;
+        const text = about(reference, change.Granted({ _tag: "Granted", reason: { _tag: "Commission" } }));
+        return Effect.succeed([
+          posting(text, expense, to, Amount.subtract(total, tax)),
+          posting(text, accounts.inputTax, to, tax),
+        ]);
+      },
     });
     return Effect.map(
       all,

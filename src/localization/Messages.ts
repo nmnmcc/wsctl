@@ -220,6 +220,10 @@ export interface DocumentWords {
   readonly quote: string;
   /** What is an invoice once it is paid. */
   readonly proforma: string;
+  /** What affiliates supply, on the invoice that is written for them. */
+  readonly commission: string;
+  /** Stands on such an invoice of whoever charges no taxes. */
+  readonly untaxedSupply: string;
   /** What says that money has arrived. */
   readonly receipt: string;
   /** Stands above who gets it. */

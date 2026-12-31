@@ -307,5 +307,8 @@ export const billing: CustomerTexts["billing"] = {
     noPayouts: "出金はありません",
     asCredit: "残高への繰り入れ",
     asCreditOrToBank: "残高への繰り入れ、または銀行口座",
+    billedBy: (company) => `${company} による仕入明細書の発行`,
+    taxNumber: "納税者番号",
+    isTaxed: "報酬に税を上乗せ",
   },
 };

@@ -15,11 +15,12 @@ import { Day, Facts, Status } from "#components/Show";
 import { Table } from "#components/Table";
 import { Timeline } from "#components/Timeline";
 import { Words } from "#components/Words";
-import type { StaffAffiliateView } from "#domain/Affiliates";
+import { dueWith, type StaffAffiliateView } from "#domain/Affiliates";
 import { AffiliateId, CommissionId } from "#domain/Ids";
 import { Refusals } from "#domain/Several";
+import { addressIn } from "#domain/Site";
 
-import { commands, queries } from "../../Client.ts";
+import { addresses, commands, queries } from "../../Client.ts";
 import { CustomerLink, InvoiceNumber, ServiceLink, serviceTitle } from "../../Links.ts";
 import { Pager } from "../../Pager.ts";
 import { StaffRoute } from "../../routes.ts";
@@ -259,6 +260,17 @@ export const Affiliate = Html.component({
                 columns: [
                   { name: document.day, cell: ({ paidOn }) => Day(h, words, paidOn) },
                   { name: document.reference, cell: ({ reference }) => reference ?? own.asCredit },
+                  {
+                    name: vocabulary.documentKind.self_billing,
+                    cell: ({ bill, id }) =>
+                      bill &&
+                      h.a
+                        .attrs({
+                          href: addressIn(visit.site, addresses.staffDocuments.selfBilling({ params: { id } })),
+                          download: "",
+                        })
+                        .children(bill.number),
+                  },
                   { name: document.amount, isNumber: true, cell: ({ amount }) => format.money(amount) },
                 ],
               }),
@@ -310,6 +322,7 @@ export const Affiliate = Html.component({
       return LoadedPage(h, words, h.queries.affiliate, (affiliate) => {
         const {
           account,
+          billing: agreed,
           code,
           commission,
           createdAt,
@@ -321,7 +334,9 @@ export const Affiliate = Html.component({
           payable,
           recurring,
           stoppedOn,
+          taxes,
         } = affiliate;
+        const due = format.money({ ...payable, amount: dueWith(taxes, payable.amount) });
         const open = form === "pay" && payable.amount <= 0 ? undefined : form;
         return Page(h, {
           props: { title: customer.name },
@@ -341,7 +356,7 @@ export const Affiliate = Html.component({
                       Opening(h, {
                         key: "pay",
                         props: {
-                          label: labels.pay(format.money(payable)),
+                          label: labels.pay(due),
                           icon: "payment",
                           look: "main",
                           href: opening("pay"),
@@ -389,6 +404,8 @@ export const Affiliate = Html.component({
                         [own.since, Day(h, words, format.dayOf(createdAt))],
                         [own.gift, gift.amount > 0 && format.money(gift)],
                         [own.stopped, stoppedOn && Day(h, words, stoppedOn)],
+                        [vocabulary.documentKind.self_billing, agreed && agreed.taxNumber],
+                        [own.isTaxed, agreed && vocabulary.answer[agreed.isTaxed ? "yes" : "no"]],
                       ]),
                     ),
                     Part(

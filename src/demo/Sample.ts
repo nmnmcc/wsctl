@@ -7,6 +7,7 @@ import { Array, Cause, DateTime, Effect, Option, Record, Redacted, Schema, Struc
 import { SqlClient } from "effect/sql";
 
 import { ContactDetails, GroupInput, type Introduction, Invitation, Registration } from "#domain/Accounts";
+import { SelfBillingChoice } from "#domain/Affiliates";
 import * as Amount from "#domain/Amount";
 import { ApplicationInput } from "#domain/Applications";
 import { ArticleTextInput } from "#domain/ArticleTexts";
@@ -265,6 +266,7 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
       ],
       affiliates: true,
       affiliatesGift: 1000,
+      affiliatesBilled: true,
       commissionToBank: true,
       creditPaidOut: true,
       creditMinimum: 1000,
@@ -300,6 +302,9 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
         noted: "2190",
         fees: "6250",
         grants: "6290",
+        commission: "6270",
+        commissionAbroad: "6275",
+        inputTax: "1410",
       },
       datev: { consultant: 29_098, client: 55_003, yearBegins: 4 },
     }),
@@ -2458,6 +2463,9 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
     { discard: true },
   );
   yield* visitor.customer.affiliate.join({ payload: { code: "lena" } });
+  yield* visitor.customer.affiliate.bill({
+    payload: yield* given(SelfBillingChoice, { billing: { taxNumber: "DE136695976", isTaxed: true } }),
+  });
   // She wants to know more than the copy of her data tells, which she can load herself.
   yield* visitor.customer.ownData.ask({
     payload: { kind: "access", words: "Which other companies have received our address?" },

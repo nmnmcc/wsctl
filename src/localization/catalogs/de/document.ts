@@ -11,6 +11,8 @@ export const document: Messages["document"] = {
   invoices: (count) => plural(count, { one: "Rechnung", other: "Rechnungen" }),
   quote: "Angebot",
   proforma: "Proformarechnung",
+  commission: "Provision aus dem Partnerprogramm",
+  untaxedSupply: "Der Leistungserbringer weist keine Umsatzsteuer aus",
   receipt: "Zahlungsbestätigung",
   billTo: "Rechnungsempfänger",
   quoteFor: "Angebot für",

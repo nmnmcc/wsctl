@@ -69,6 +69,9 @@ If you come from another billing system, look here first.
   estimates.
 - **Its [bundles](billing.md#bundles) are for the store.** Customers order them there. Staff cannot put one into an order that they
   place for a customer, and send its link instead.
+- **Its [invoices for affiliates](billing.md#invoices-for-affiliates) are written once.** An affiliate cannot object to one on their page, and
+  staff cannot correct one. They do not go out through Peppol or as XRechnung, or into a program for accounting that
+  gets the other documents by itself.
 - **It is not released yet.** Until version 0.1.0 is out, you run it [from the source](installation.md#from-the-source).
 - **Its backups are no restore by button.** wsctl makes them every day and keeps them on a server, in a file store or in a directory, but
   [restoring one](operating.md#restore) is done by hand, and files that lie in file stores are not in them.

@@ -463,6 +463,9 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   DomainsDiffer: ({ domains }) => `发现与注册商的差异：${format.number(domains)} 个域名`,
   AffiliateJoined: () => "加入推广计划",
   AffiliateCodeChanged: ({ from, to }) => `将推广代码从 ${from} 改为 ${to}`,
+  SelfBillingAgreed: ({ isTaxed, taxNumber }) =>
+    `同意自开账单，税号 ${taxNumber}，${isTaxed ? "另加税款" : "不收税款"}`,
+  SelfBillingEnded: () => "停止自开账单",
   AffiliateStopped: () => "停用推广伙伴",
   AffiliateResumed: () => "恢复推广伙伴",
   PayoutRequested: ({ account, amount, kind }) =>

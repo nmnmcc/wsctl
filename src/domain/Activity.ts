@@ -498,6 +498,9 @@ export const Activity = Schema.TaggedUnion({
   /** Staff have paid it by themselves. */
   CommissionSettled: { amount: Money, reference: Text },
   AffiliateCodeChanged: { from: Text, to: Text },
+  /** An affiliate has agreed that you write the invoices about their commission, with the taxes that they charge. */
+  SelfBillingAgreed: { taxNumber: Text, isTaxed: Schema.Boolean },
+  SelfBillingEnded: {},
   /** Staff have stopped an affiliate, who earns nothing until they go on. */
   AffiliateStopped: {},
   AffiliateResumed: {},

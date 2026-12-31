@@ -84,6 +84,8 @@ export const PayoutRequestView = Schema.Struct({
   customer: CustomerName,
   source: PayoutSource,
   amount: Money,
+  /** What is to be sent while it waits: to the commission of some affiliates come the taxes that they charge. */
+  due: Money,
   account: PayoutAccount,
   /** Nothing while it waits. */
   closed: Schema.NullOr(

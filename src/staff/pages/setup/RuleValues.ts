@@ -125,6 +125,7 @@ const tellingIn = (words: Wording, texts: StaffTexts, { currencies, departments 
     proformaNumbers: series,
     creditNoteNumbers: series,
     debitNoteNumbers: series,
+    selfBillingNumbers: series,
     invoiceDaysBefore: (before) =>
       Array.map(Renewed.literals, (what) => ({
         about: what === "domains" ? titles.Domains : own.flow.renewed[what],
@@ -227,6 +228,7 @@ const tellingIn = (words: Wording, texts: StaffTexts, { currencies, departments 
     commissionMaturesAfter: days,
     minimumPayout: amount,
     affiliatesGift: amount,
+    affiliatesBilled: onOff,
     commissionToBank: onOff,
     commissionRenews: (isOn) => line(vocabulary.commissionFor[isOn ? "every" : "first"]),
     affiliatesRememberedFor: days,
@@ -333,6 +335,9 @@ const tellingIn = (words: Wording, texts: StaffTexts, { currencies, departments 
             })),
             { about: own.books.elsewhere, text: accounts.elsewhere },
             { about: own.books.noted, text: accounts.noted },
+            { about: own.books.commission, text: accounts.commission },
+            { about: own.books.commissionAbroad, text: accounts.commissionAbroad },
+            { about: own.books.inputTax, text: accounts.inputTax },
             { about: own.books.fees, text: accounts.fees },
             { about: own.books.grants, text: accounts.grants },
           ],

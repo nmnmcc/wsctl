@@ -84,6 +84,7 @@ export const settings: Messages["settings"] = {
     proformaNumbers: { label: "仮請求書" },
     creditNoteNumbers: { label: "返還請求書の番号" },
     debitNoteNumbers: { label: "追加請求書の番号" },
+    selfBillingNumbers: { label: "仕入明細書の番号" },
     invoiceDaysBefore: { label: "更新の請求書を発行する時期" },
     onlyOneUnpaid: {
       label: "未払いの請求書はサービスごとに 1 件",
@@ -257,6 +258,7 @@ export const settings: Messages["settings"] = {
     commissionMaturesAfter: { label: "確定までの期間" },
     minimumPayout: { label: "最低出金額" },
     affiliatesGift: { label: "入会特典" },
+    affiliatesBilled: { label: "事業者への仕入明細書の発行" },
     commissionToBank: { label: "報酬の銀行口座への出金" },
     commissionRenews: { label: "報酬の対象" },
     affiliatesRememberedFor: { label: "紹介の有効期間" },

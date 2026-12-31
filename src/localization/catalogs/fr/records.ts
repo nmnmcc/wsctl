@@ -552,6 +552,9 @@ export const activity: Messages["activity"] = (format, inWords) => ({
     `Écarts constatés avec les bureaux d’enregistrement : ${plural(format.count(domains), { one: `${format.number(domains)} domaine`, many: `${format.number(domains)} de domaines`, other: `${format.number(domains)} domaines` })}`,
   AffiliateJoined: () => "Adhésion au programme d’affiliation",
   AffiliateCodeChanged: ({ from, to }) => `Code d’affiliation modifié de ${from} en ${to}`,
+  SelfBillingAgreed: ({ isTaxed, taxNumber }) =>
+    `Autofacturation acceptée, n° fiscal ${taxNumber}, ${isTaxed ? "avec TVA" : "sans TVA"}`,
+  SelfBillingEnded: () => "Autofacturation arrêtée",
   AffiliateStopped: () => "Affilié suspendu",
   AffiliateResumed: () => "Affilié réactivé",
   PayoutRequested: ({ account, amount, kind }) =>

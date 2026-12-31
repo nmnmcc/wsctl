@@ -21,8 +21,10 @@ import {
   ownInvoiceXml,
   ownQuotePdf,
   ownReceiptPdf,
+  ownSelfBillingPdf,
   quotePdf,
   receiptPdf,
+  selfBillingPdf,
 } from "../documents/Documents.ts";
 import type { Enclosure } from "../mail/Enclosures.ts";
 import { inquiry } from "../Operation.ts";
@@ -54,6 +56,7 @@ export const DocumentsLive = HttpApiBuilder.group(Api, "documents", (handlers) =
     correctionXml: ({ params }) => Effect.flatMap(readOwn(ownCorrectionXml(params.id, params.syntax)), send),
     quote: ({ params }) => Effect.flatMap(readOwn(ownQuotePdf(params.id)), send),
     receipt: ({ params, query }) => Effect.flatMap(readOwn(ownReceiptPdf(params.id, query.invoice)), send),
+    selfBilling: ({ params }) => Effect.flatMap(readOwn(ownSelfBillingPdf(params.id)), send),
   }),
 );
 
@@ -65,6 +68,7 @@ export const StaffDocumentsLive = HttpApiBuilder.group(Api, "staffDocuments", (h
     correctionXml: ({ params }) => Effect.flatMap(inquiry(correctionXml(params.id, params.syntax)), send),
     quote: ({ params }) => Effect.flatMap(inquiry(quotePdf(params.id)), send),
     receipt: ({ params }) => Effect.flatMap(inquiry(receiptPdf(params.id)), send),
+    selfBilling: ({ params }) => Effect.flatMap(inquiry(selfBillingPdf(params.id)), send),
     invoices: ({ query }) => Effect.flatMap(inquiry(invoicesPdf(query)), send),
     invoicesInFile: ({ query }) => inquiry(invoicesInFile(query)),
   }),

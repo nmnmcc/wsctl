@@ -308,5 +308,8 @@ export const billing: CustomerTexts["billing"] = {
     noPayouts: "Keine Auszahlungen",
     asCredit: "Als Guthaben",
     asCreditOrToBank: "Als Guthaben oder auf ein Bankkonto",
+    billedBy: (company) => `Gutschriften durch ${company}`,
+    taxNumber: "Steuernummer",
+    isTaxed: "Umsatzsteuer zusätzlich zur Provision",
   },
 };

@@ -252,7 +252,13 @@ export const vocabulary: Messages["vocabulary"] = {
     paidOut: "提取",
     adjusted: "调整",
   },
-  documentKind: { invoice: "账单", proforma: "形式账单", credit_note: "贷项通知单", debit_note: "借项通知单" },
+  documentKind: {
+    invoice: "账单",
+    proforma: "形式账单",
+    credit_note: "贷项通知单",
+    debit_note: "借项通知单",
+    self_billing: "自开账单",
+  },
   transactionKind: { payment: "收款", payout: "提取", refund: "退款", strike: "冲销", restore: "撤销冲销" },
   standing: { billed: "已计费", withdrawn: "已撤回", waived: "已免除" },
   hold: {

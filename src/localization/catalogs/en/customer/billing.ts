@@ -325,5 +325,8 @@ export const billing = {
     noPayouts: "No payouts",
     asCredit: "As credit",
     asCreditOrToBank: "As credit or to a bank account",
+    billedBy: (company: string) => `Self-billing invoices by ${company}`,
+    taxNumber: "Tax number",
+    isTaxed: "Tax on top of the commission",
   },
 };

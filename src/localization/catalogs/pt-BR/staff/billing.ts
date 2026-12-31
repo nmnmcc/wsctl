@@ -521,6 +521,7 @@ export const billing: StaffTexts["billing"] = {
     notify: "Avisar o afiliado por e-mail",
     startsOn: "Válido a partir de",
     wasPaid: (amount: string) => `${amount} pagos`,
+    isTaxed: "Imposto somado à comissão",
   },
   credits: {
     search: "Cliente ou motivo",

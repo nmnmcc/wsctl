@@ -11,6 +11,8 @@ export const document: Messages["document"] = {
   invoices: (count) => plural(count, { one: "Facture", many: "Factures", other: "Factures" }),
   quote: "Devis",
   proforma: "Facture pro forma",
+  commission: "Commission du programme d’affiliation",
+  untaxedSupply: "Le prestataire ne facture pas de TVA",
   receipt: "Reçu",
   billTo: "Facturé à",
   quoteFor: "Devis pour",

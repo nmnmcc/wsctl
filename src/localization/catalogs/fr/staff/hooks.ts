@@ -170,6 +170,8 @@ export const hooks: StaffTexts["hooks"] = {
     CommissionPaid: "Commission versée en crédit",
     CommissionSettled: "Commission versée par l’équipe",
     AffiliateCodeChanged: "Code d’affiliation modifié",
+    SelfBillingAgreed: "Autofacturation acceptée",
+    SelfBillingEnded: "Autofacturation arrêtée",
     AffiliateStopped: "Affilié suspendu",
     AffiliateResumed: "Affilié réactivé",
     PayoutRequested: "Retrait vers un compte bancaire demandé",

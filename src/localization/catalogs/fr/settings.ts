@@ -84,6 +84,7 @@ export const settings: Messages["settings"] = {
     proformaNumbers: { label: "Factures pro forma" },
     creditNoteNumbers: { label: "Numéros des avoirs" },
     debitNoteNumbers: { label: "Numéros des notes de débit" },
+    selfBillingNumbers: { label: "Numéros des autofacturations" },
     invoiceDaysBefore: { label: "Facturer les renouvellements" },
     onlyOneUnpaid: {
       label: "Une seule facture impayée par service",
@@ -263,6 +264,7 @@ export const settings: Messages["settings"] = {
     commissionMaturesAfter: { label: "Délai d’attente" },
     minimumPayout: { label: "Retrait minimal" },
     affiliatesGift: { label: "Prime d’adhésion" },
+    affiliatesBilled: { label: "Autofacturation des affiliés professionnels" },
     commissionToBank: { label: "Retrait des commissions vers un compte bancaire" },
     commissionRenews: { label: "Commission due pour" },
     affiliatesRememberedFor: { label: "Durée d’attribution" },

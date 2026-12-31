@@ -1,0 +1,407 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "6632c318-36f7-437e-9226-c3ff7f2e65d6",
+  "prevIds": [
+    "a681d271-cccb-4b20-8e70-e682d767ab56"
+  ],
+  "footprints": [
+    {
+      "statementType": "alter_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "document_kind"
+      ],
+      "writes": [
+        "s|enum|public.document_kind"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "alter_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "counter"
+      ],
+      "writes": [
+        "s|enum|public.counter"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "self_billings"
+      ],
+      "writes": [
+        "s|tbl|public.self_billings",
+        "n|tbl|public.self_billings",
+        "e|tbl|public.self_billings",
+        "n|rel|public.self_billings",
+        "n|type|public.self_billings",
+        "n|rel|public.self_billings_pkey",
+        "n|rel|public.self_billings_number_taken"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "affiliates",
+        "billing"
+      ],
+      "writes": [
+        "s|col|public.affiliates.billing",
+        "n|col|public.affiliates.billing",
+        "e|col|public.affiliates.billing"
+      ],
+      "reads": [
+        "n|tbl|public.affiliates",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "self_billings"
+      ],
+      "writes": [
+        "s|fk|public.self_billings.self_billings_payout_id_payouts_id_fkey",
+        "n|fk|public.self_billings.self_billings_payout_id_payouts_id_fkey",
+        "e|fk|public.self_billings.self_billings_payout_id_payouts_id_fkey",
+        "n|con|public.self_billings.self_billings_payout_id_payouts_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.self_billings",
+        "n|sch|public",
+        "n|tbl|public.payouts",
+        "n|sch|public",
+        "n|col|public.self_billings.payout_id",
+        "n|col|public.payouts.id",
+        "e|uniqueness|public.payouts.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "self_billings",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "affiliates",
+        "name": "billing",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "self_billings",
+        "name": "payout_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "self_billings",
+        "name": "number",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "self_billings",
+        "name": "issued_on",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "self_billings",
+        "name": "starts_on",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "self_billings",
+        "name": "ends_on",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "self_billings",
+        "name": "language",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "self_billings",
+        "name": "supplier",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "self_billings",
+        "name": "recipient",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "self_billings",
+        "name": "charges",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "self_billings",
+        "name": "reverse_charge",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "self_billings",
+        "name": "electronic",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "self_billings",
+        "name": "self_billings_payout_id_payouts_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "payout_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "payouts",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "self_billings",
+        "name": "self_billings_pkey",
+        "columns": [
+          "payout_id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "self_billings",
+        "name": "self_billings_number_taken",
+        "nameExplicit": true,
+        "columns": [
+          "number"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "self_billings",
+        "name": "self_billings_days",
+        "value": "\"starts_on\" <= \"ends_on\"",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "self_billings",
+        "name": "self_billings_charges",
+        "value": "taxes_of(\"charges\") >= 0",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "self_billings",
+        "name": "self_billings_reversed",
+        "value": "not \"reverse_charge\" or taxes_of(\"charges\") = 0",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"public\",\"document_kind\"]",
+      "set": {
+        "values": [
+          "invoice",
+          "proforma",
+          "credit_note",
+          "debit_note",
+          "self_billing"
+        ]
+      }
+    },
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"public\",\"counter\"]",
+      "set": {
+        "values": [
+          "invoice",
+          "proforma",
+          "credit_note",
+          "debit_note",
+          "self_billing",
+          "ticket"
+        ]
+      }
+    }
+  ]
+}

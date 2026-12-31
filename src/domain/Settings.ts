@@ -125,6 +125,12 @@ export const BookAccounts = Schema.Struct({
   fees: AccountNumber,
   /** Credit that is given away, and what is written off. */
   grants: AccountNumber,
+  /** What affiliates earn, without tax. */
+  commission: AccountNumber,
+  /** The same for affiliates in other countries, on whose commission the operator owes the tax. */
+  commissionAbroad: AccountNumber,
+  /** Tax that affiliates charge on it, and tax authorities pay back. */
+  inputTax: AccountNumber,
 }).check(
   fitting("receivable", "same_length", (accounts) =>
     Array.every(
@@ -164,6 +170,7 @@ export const usualSeries: Readonly<Record<DocumentKind, typeof Series.Encoded>> 
   proforma: { format: "PF-{NUMBER}", restarts: "never" },
   credit_note: { format: "CN-{NUMBER}", restarts: "never" },
   debit_note: { format: "DN-{NUMBER}", restarts: "never" },
+  self_billing: { format: "SB-{NUMBER}", restarts: "never" },
 };
 
 interface Exemption {
@@ -176,12 +183,21 @@ const explainsExemption = ({ untaxedCategory, untaxedReason }: Exemption): boole
   untaxedCategory !== "E" || Array.some(Record.values(untaxedReason), (reason) => reason !== "");
 
 type Numbering = Readonly<
-  Record<"creditNoteNumbers" | "debitNoteNumbers" | "proformaNumbers", Pick<Series, "format"> | null>
+  Record<
+    "creditNoteNumbers" | "debitNoteNumbers" | "proformaNumbers" | "selfBillingNumbers",
+    Pick<Series, "format"> | null
+  >
 > & {
   readonly invoiceNumbers: Pick<Series, "format">;
 };
 
-const numberings = ["invoiceNumbers", "proformaNumbers", "creditNoteNumbers", "debitNoteNumbers"] as const;
+const numberings = [
+  "invoiceNumbers",
+  "proformaNumbers",
+  "creditNoteNumbers",
+  "debitNoteNumbers",
+  "selfBillingNumbers",
+] as const;
 
 /** The kinds of documents whose numbers look alike, as two with the same number would be taken for one. */
 const numberedAlike = (rules: Numbering) =>
@@ -374,9 +390,10 @@ const usual = {
   invoiceNumbers: setting(Series, usualSeries.invoice),
   /** What is not paid is a proforma with such a number, and becomes an invoice with its payment. */
   proformaNumbers: setting(Schema.NullOr(Series), null),
-  /** Without numbers of their own, corrections count on with the invoices. */
+  /** Without numbers of their own, corrections and self-billed invoices count on with the invoices. */
   creditNoteNumbers: setting(Schema.NullOr(Series), usualSeries.credit_note),
   debitNoteNumbers: setting(Schema.NullOr(Series), usualSeries.debit_note),
+  selfBillingNumbers: setting(Schema.NullOr(Series), usualSeries.self_billing),
   /** Who pays for a year needs more time than who pays for a month. */
   invoiceDaysBefore: setting(Schema.Record(Renewed, Days), { months: 14, years: 14, domains: 14 }),
   /** Whether every customer pays for everything on the day of the month on which they have registered. */
@@ -516,6 +533,8 @@ const usual = {
   minimumPayout: setting(Money, OwnAmount.make(2500)),
   /** What whoever joins the affiliate programme gets for it. It can be paid out with the first commission. */
   affiliatesGift: setting(Money, OwnAmount.make(0)),
+  /** Whether affiliates who have a business can agree to get an invoice about each payout, which is written for them. */
+  affiliatesBilled: setting(Schema.Boolean, false),
   /** Whether affiliates can have their commission sent to a bank account, and not only have it as credit. */
   commissionToBank: setting(Schema.Boolean, false),
   /**
@@ -803,6 +822,7 @@ export const sectionOf: Readonly<
   proformaNumbers: "numbers",
   creditNoteNumbers: "numbers",
   debitNoteNumbers: "numbers",
+  selfBillingNumbers: "numbers",
   invoiceDaysBefore: "flow",
   billOnRegistrationDay: "invoices",
   renewAhead: "invoices",
@@ -895,6 +915,7 @@ export const sectionOf: Readonly<
   commissionMaturesAfter: "affiliates",
   minimumPayout: "affiliates",
   affiliatesGift: "affiliates",
+  affiliatesBilled: "affiliates",
   commissionToBank: "affiliates",
   affiliatesRememberedFor: "affiliates",
   affiliatesJoin: "affiliates",

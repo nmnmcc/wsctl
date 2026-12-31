@@ -67,7 +67,7 @@ export const view = Effect.gen(function* () {
   );
   const isTakenBack = or(eq(commissions.reversed, true), eq(commissions.amount, Amount.zero));
   return {
-    ...Struct.pick(affiliate, ["code", "payable", "maturing", "paidOut", "gift"]),
+    ...Struct.pick(affiliate, ["code", "payable", "maturing", "paidOut", "gift", "billing"]),
     link: yield* affiliateLink(affiliate.code),
     customers,
     lately: {
@@ -156,6 +156,7 @@ export const program = Effect.gen(function* () {
     minimum: yield* accountMoney(yield* Affiliates.minimumNow),
     gift: yield* accountMoney(yield* Currencies.local(settings.affiliatesGift, currency)),
     toBank,
+    isBilled: settings.affiliatesBilled,
     products: yield* promoted,
   } satisfies AffiliateProgram;
 }).pipe(Effect.withSpan("OwnAffiliate.program"));

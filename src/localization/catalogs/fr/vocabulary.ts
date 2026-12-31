@@ -262,6 +262,7 @@ export const vocabulary: Messages["vocabulary"] = {
     proforma: "Facture pro forma",
     credit_note: "Avoir",
     debit_note: "Note de débit",
+    self_billing: "Autofacturation",
   },
   transactionKind: {
     payment: "Paiement",

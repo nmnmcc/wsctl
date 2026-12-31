@@ -249,6 +249,12 @@ export const taxation = (
     contained,
     /** The taxes someone pays. */
     policyFor,
+    /**
+     * The taxes that come on top of what the operator buys, which are those of its own place. A company abroad charges
+     * none, and the operator owes them.
+     */
+    ofSupplier: ({ country, isTaxed }: { readonly country: CountryCode; readonly isTaxed: boolean }): Policy =>
+      !isTaxed ? exempt : !isAbroad(country) ? { ...at(home), inclusive: false } : taxes ? reversed : exempt,
     /** Whether the operator sells to someone. Who owes the tax themselves and who pays none can buy from everywhere. */
     isServed: (who: Taxed): boolean =>
       sellsInUnion ||

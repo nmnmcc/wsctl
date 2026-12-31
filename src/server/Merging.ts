@@ -641,9 +641,9 @@ const bringAffiliate = Effect.fnUntraced(function* (mergerId: MergerId, mergedId
     }),
     { discard: true },
   );
-  const gift = Amount.sum(into.gift, from.gift);
-  yield* noteChange(mergerId, affiliates.gift, sql`${gift}::bigint`, eq(affiliates.id, into.id));
-  yield* writer.update(affiliates).set({ gift }).where(eq(affiliates.id, into.id));
+  const one = eq(affiliates.id, into.id);
+  const both = { gift: Amount.sum(into.gift, from.gift), billing: into.billing ?? from.billing };
+  yield* noting(mergerId, affiliates, one, writer.update(affiliates).set(both).where(one));
   yield* putAside(mergerId, affiliateVisits, eq(affiliateVisits.affiliateId, from.id));
   yield* putAside(mergerId, affiliateTerms, eq(affiliateTerms.affiliateId, from.id));
   yield* putAside(mergerId, affiliates, eq(affiliates.id, from.id));

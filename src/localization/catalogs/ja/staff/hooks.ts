@@ -155,6 +155,8 @@ export const hooks: StaffTexts["hooks"] = {
     CommissionPaid: "報酬の残高への振替",
     CommissionSettled: "スタッフによる報酬の支払い",
     AffiliateCodeChanged: "アフィリエイトコードの変更",
+    SelfBillingAgreed: "仕入明細書の発行への同意",
+    SelfBillingEnded: "仕入明細書の発行の終了",
     AffiliateStopped: "アフィリエイトの停止",
     AffiliateResumed: "アフィリエイトの再開",
     PayoutRequested: "銀行口座への出金の申請",

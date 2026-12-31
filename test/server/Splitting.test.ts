@@ -20,6 +20,7 @@ import {
 } from "effect";
 import { SqlClient, type SqlError } from "effect/sql";
 
+import { SelfBilling } from "#domain/Affiliates";
 import * as Amount from "#domain/Amount";
 import { CalendarDate } from "#domain/CalendarDate";
 import { anyCustomer } from "#domain/Conditions";
@@ -29,7 +30,7 @@ import { type ContactId, type CustomerId, type InvoiceId, MailId, type ProductId
 import type { AccountMerger } from "#domain/Mergers";
 import { usualSender } from "#domain/Message";
 import * as Rate from "#domain/Rate";
-import { Email } from "#domain/Text";
+import { Email, Line } from "#domain/Text";
 import * as Affiliates from "#server/Affiliates";
 import * as Ahead from "#server/Ahead";
 import * as Billing from "#server/Billing";
@@ -143,6 +144,12 @@ layer(World.layer, { buildPerTest: true })("Two accounts that are split again", 
         }),
         { discard: true },
       );
+      const billing = SelfBilling.make({ taxNumber: Line.make("DE136695976"), isTaxed: true });
+      yield* operation(
+        Writer.use((writer) =>
+          writer.update(tables.affiliates).set({ billing }).where(eq(tables.affiliates.customerId, otherId)),
+        ),
+      );
       yield* World.addPayMethod(id, "card-of-zenobia");
       yield* World.addPayMethod(id, "another card");
       yield* World.onAccount(
@@ -214,8 +221,8 @@ layer(World.layer, { buildPerTest: true })("Two accounts that are split again", 
         answers: { [FieldKey.make("nickname")]: "other" },
       });
       assert.notDeepEqual(yield* everything, before);
-      // What each got for joining is there twice then.
-      World.isWith(yield* inquiry(ofAccount(id)(Affiliates.current)), { gift: World.dollars(1000) });
+      // What each got for joining is there twice then, and invoices go on under the number that one of them has.
+      World.isWith(yield* inquiry(ofAccount(id)(Affiliates.current)), { gift: World.dollars(1000), billing });
       assert.deepStrictEqual(yield* viewOf(id), {
         former: { name: "Zenobia Quill", email: Zenobia.email },
         until: CalendarDate.make("2025-01-22"),

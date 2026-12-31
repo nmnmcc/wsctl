@@ -81,6 +81,7 @@ export const settings: Messages["settings"] = {
     proformaNumbers: { label: "形式账单" },
     creditNoteNumbers: { label: "贷项通知单编号" },
     debitNoteNumbers: { label: "借项通知单编号" },
+    selfBillingNumbers: { label: "自开账单编号" },
     invoiceDaysBefore: { label: "为续费开具账单" },
     onlyOneUnpaid: {
       label: "每项服务仅一张未付账单",
@@ -251,6 +252,7 @@ export const settings: Messages["settings"] = {
     commissionMaturesAfter: { label: "等待期" },
     minimumPayout: { label: "最低提取金额" },
     affiliatesGift: { label: "加入奖励" },
+    affiliatesBilled: { label: "为企业推广伙伴自开账单" },
     commissionToBank: { label: "佣金可提取至银行账户" },
     commissionRenews: { label: "佣金适用于" },
     affiliatesRememberedFor: { label: "归属期" },

@@ -252,7 +252,13 @@ export const vocabulary: Messages["vocabulary"] = {
     paidOut: "出金",
     adjusted: "調整",
   },
-  documentKind: { invoice: "請求書", proforma: "仮請求書", credit_note: "返還請求書", debit_note: "追加請求書" },
+  documentKind: {
+    invoice: "請求書",
+    proforma: "仮請求書",
+    credit_note: "返還請求書",
+    debit_note: "追加請求書",
+    self_billing: "仕入明細書",
+  },
   transactionKind: { payment: "入金", payout: "出金", refund: "返金", strike: "取消", restore: "取消の解除" },
   standing: { billed: "請求中", withdrawn: "取下げ", waived: "無償" },
   hold: {

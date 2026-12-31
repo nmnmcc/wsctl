@@ -31,6 +31,7 @@ that introduces it says the whole name once, and everything else says `wsctl`.
 | pro forma invoice                    | Proformarechnung                        | facture pro forma              | fatura pro forma          | 仮請求書           | 形式账单    | 形式帳單      |
 | credit note                          | Rechnungskorrektur                      | avoir                          | nota de crédito           | 返還請求書         | 贷项通知单  | 貸項通知單    |
 | debit note                           | Nachbelastung                           | note de débit                  | nota de débito            | 追加請求書         | 借项通知单  | 借項通知單    |
+| self-billing invoice                 | Gutschrift                              | autofacturation                | autofatura                | 仕入明細書         | 自开账单    | 自開帳單      |
 | e-invoice                            | E-Rechnung                              | facture électronique           | fatura eletrônica         | 電子請求書         | 电子账单    | 電子帳單      |
 | Peppol ID                            | Peppol-ID                               | identifiant Peppol             | identificador Peppol      | Peppol ID          | Peppol 标识 | Peppol 識別碼 |
 | access point                         | Zugangspunkt                            | point d’accès                  | ponto de acesso           | アクセスポイント   | 接入点      | 存取點        |

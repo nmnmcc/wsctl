@@ -316,7 +316,7 @@ export const CustomerRoute = Route.union({
       /** The product to which the link leads that is given to others. */
       to: text,
       /** What stands in front of the page. */
-      form: Schema.optionalKey(Schema.Literals(["payout", "qr"])),
+      form: Schema.optionalKey(Schema.Literals(["payout", "qr", "billing"])),
     },
   }),
 

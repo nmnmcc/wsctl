@@ -81,6 +81,7 @@ export const settings: Messages["settings"] = {
     proformaNumbers: { label: "Faturas pro forma" },
     creditNoteNumbers: { label: "Números das notas de crédito" },
     debitNoteNumbers: { label: "Números das notas de débito" },
+    selfBillingNumbers: { label: "Números das autofaturas" },
     invoiceDaysBefore: { label: "Faturar renovações" },
     billOnRegistrationDay: {
       label: "Cobrar no dia do cadastro",
@@ -263,6 +264,7 @@ export const settings: Messages["settings"] = {
     commissionMaturesAfter: { label: "Prazo de espera" },
     minimumPayout: { label: "Saque mínimo" },
     affiliatesGift: { label: "Bônus de adesão" },
+    affiliatesBilled: { label: "Autofaturas para afiliados com empresa" },
     commissionToBank: { label: "Saque de comissões para contas bancárias" },
     commissionRenews: { label: "Comissão vale para" },
     affiliatesRememberedFor: { label: "Período de atribuição" },

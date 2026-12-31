@@ -76,6 +76,7 @@ export const AffiliateRules = Html.component({
             days("commissionMaturesAfter"),
             fields.amount(cell("minimumPayout"), currency, said("minimumPayout")),
             fields.checkbox(cell("commissionToBank"), said("commissionToBank")),
+            fields.checkbox(cell("affiliatesBilled"), said("affiliatesBilled")),
           ),
           fields.group(
             "joining",

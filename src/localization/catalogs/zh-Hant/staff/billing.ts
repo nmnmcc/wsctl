@@ -460,6 +460,7 @@ export const billing: StaffTexts["billing"] = {
     notify: "郵件通知推廣夥伴",
     startsOn: "生效日期",
     wasPaid: (amount: string) => `已支付 ${amount}`,
+    isTaxed: "佣金另加稅款",
   },
   credits: {
     search: "客戶或原因",

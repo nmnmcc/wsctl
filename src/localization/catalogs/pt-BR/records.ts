@@ -542,6 +542,9 @@ export const activity: Messages["activity"] = (format, inWords) => ({
     `Diferenças encontradas nos registradores: ${plural(format.count(domains), { one: `${format.number(domains)} domínio`, many: `${format.number(domains)} de domínios`, other: `${format.number(domains)} domínios` })}`,
   AffiliateJoined: () => "Entrada no programa de afiliados",
   AffiliateCodeChanged: ({ from, to }) => `Código de afiliado alterado de ${from} para ${to}`,
+  SelfBillingAgreed: ({ isTaxed, taxNumber }) =>
+    `Autofaturas aceitas, identificação fiscal ${taxNumber}, ${isTaxed ? "com imposto" : "sem imposto"}`,
+  SelfBillingEnded: () => "Autofaturas encerradas",
   AffiliateStopped: () => "Afiliado suspenso",
   AffiliateResumed: () => "Afiliado reativado",
   PayoutRequested: ({ account, amount, kind }) =>

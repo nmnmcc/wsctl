@@ -464,6 +464,9 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   DomainsDiffer: ({ domains }) => `發現與註冊商的差異：${format.number(domains)} 個網域`,
   AffiliateJoined: () => "加入推廣計畫",
   AffiliateCodeChanged: ({ from, to }) => `將推廣代碼從 ${from} 改為 ${to}`,
+  SelfBillingAgreed: ({ isTaxed, taxNumber }) =>
+    `同意自開帳單，稅號 ${taxNumber}，${isTaxed ? "另加稅款" : "不收稅款"}`,
+  SelfBillingEnded: () => "停止自開帳單",
   AffiliateStopped: () => "停用推廣夥伴",
   AffiliateResumed: () => "恢復推廣夥伴",
   PayoutRequested: ({ account, amount, kind }) =>

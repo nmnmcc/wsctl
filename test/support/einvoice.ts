@@ -185,7 +185,12 @@ export const reduced = TaxClassId.make("01942c3c-5a00-7000-8000-000000000007");
 export const sample = (format: Format, kind: Source["kind"]): Source => ({
   format,
   kind,
-  number: { invoice: "RE-2026-0001", credit_note: "GS-2026-0001", debit_note: "NB-2026-0001" }[kind],
+  number: {
+    invoice: "RE-2026-0001",
+    credit_note: "GS-2026-0001",
+    debit_note: "NB-2026-0001",
+    self_billing: "SB-2026-0001",
+  }[kind],
   issuedOn: on("2026-12-21"),
   dueOn: kind === "credit_note" ? null : on("2027-01-04"),
   currency: { code: CurrencyCode.make("EUR"), decimals: 2 },

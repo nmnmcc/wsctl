@@ -9,6 +9,8 @@ export const document: Messages["document"] = {
   invoices: () => "帳單",
   quote: "報價單",
   proforma: "形式帳單",
+  commission: "推廣計畫佣金",
+  untaxedSupply: "供應方不收取稅款",
   receipt: "收據",
   billTo: "付款方",
   quoteFor: "報價對象",

@@ -2412,7 +2412,9 @@ const abouts = {
   PayoutRequested: ({ account, amount }) =>
     Effect.succeed({ facts: ({ format }) => ({ amount: format.money(amount), ...account }) }),
   PayoutSent: ({ account, amount, reference }) =>
-    Effect.succeed({ facts: ({ format }) => ({ amount: format.money(amount), reference, ...account }) }),
+    Effect.succeed({
+      facts: ({ format }) => ({ holder: "", ending: "", ...account, amount: format.money(amount), reference }),
+    }),
   PayoutDeclined: ({ amount, reason }) =>
     Effect.succeed({ facts: ({ format }) => ({ amount: format.money(amount), reason }) }),
   AffiliateTerms: Effect.fnUntraced(function* ({ affiliateId, startsOn }) {

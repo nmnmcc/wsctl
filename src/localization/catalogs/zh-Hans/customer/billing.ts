@@ -307,5 +307,8 @@ export const billing: CustomerTexts["billing"] = {
     noPayouts: "没有提取记录",
     asCredit: "转为余额",
     asCreditOrToBank: "转为余额或转入银行账户",
+    billedBy: (company) => `由 ${company} 自开账单`,
+    taxNumber: "税号",
+    isTaxed: "佣金另加税款",
   },
 };

@@ -528,6 +528,7 @@ export const billing: StaffTexts["billing"] = {
     notify: "Informer l’affilié par e-mail",
     startsOn: "À partir du",
     wasPaid: (amount: string) => `${amount} versés`,
+    isTaxed: "TVA en sus de la commission",
   },
   credits: {
     search: "Client ou motif",

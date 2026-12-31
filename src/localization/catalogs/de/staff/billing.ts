@@ -487,6 +487,7 @@ export const billing: StaffTexts["billing"] = {
     notify: "Per E-Mail darüber informieren",
     startsOn: "Gültig ab",
     wasPaid: (amount: string) => `${amount} ausgezahlt`,
+    isTaxed: "Umsatzsteuer zusätzlich zur Provision",
   },
   credits: {
     search: "Kundenkonto oder Grund",

@@ -162,6 +162,8 @@ export const hooks = {
     CommissionPaid: "Commission paid out as credit",
     CommissionSettled: "Commission paid out by staff",
     AffiliateCodeChanged: "Affiliate code changed",
+    SelfBillingAgreed: "Self-billing invoices agreed",
+    SelfBillingEnded: "Self-billing invoices ended",
     AffiliateStopped: "Affiliate stopped",
     AffiliateResumed: "Affiliate resumed",
     PayoutRequested: "Payout to a bank account requested",

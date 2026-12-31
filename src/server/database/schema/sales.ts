@@ -21,6 +21,7 @@ import {
 import { Schema } from "effect";
 
 import type { Address } from "#domain/Address";
+import { SelfBilling } from "#domain/Affiliates";
 import * as Amount from "#domain/Amount";
 import { AssessmentState, Finding } from "#domain/Assessments";
 import { Holdings } from "#domain/Balances";
@@ -2418,6 +2419,8 @@ export const affiliates = snakeCase.table(
       .notNull()
       .references(() => customers.id, { onDelete: "cascade" }),
     code: text().notNull(),
+    /** What they have said to get invoices about their commission, or nothing if they get none. */
+    billing: json(SelfBilling),
     /** What they got for joining, in the currency of their account. */
     gift: bigint({ mode: "number" }).$type<Amount.Amount>().notNull().default(Amount.zero),
     /** Whether they can have it sent to a bank account, or nothing if that is as for all others. */
@@ -2602,7 +2605,7 @@ export const commissions = snakeCase.table(
   ],
 );
 
-/** Commission that the affiliate got. */
+/** Commission that the affiliate got. Nothing of it ever changes, as it is in the books. */
 export const payouts = snakeCase.table(
   "payouts",
   {
@@ -2620,6 +2623,41 @@ export const payouts = snakeCase.table(
       .default(sql`now()`),
   },
   (t) => [index().on(t.affiliateId), check("payouts_amount", sql`${t.amount} > 0`)],
+);
+
+/**
+ * The invoice about commission that the operator writes in the place of the affiliate who supplies it. The taxes on it
+ * come on top of what was paid out. Nothing on it ever changes.
+ */
+export const selfBillings = snakeCase.table(
+  "self_billings",
+  {
+    payoutId: uuid()
+      .$type<PayoutId>()
+      .primaryKey()
+      .references(() => payouts.id, { onDelete: "cascade" }),
+    number: text().notNull(),
+    issuedOn: day().notNull(),
+    /** The first and the last day on which the commission was earned that it is about. */
+    startsOn: day().notNull(),
+    endsOn: day().notNull(),
+    language: text().$type<Language>().notNull(),
+    /** The affiliate. */
+    supplier: json(Party).notNull(),
+    /** The operator. */
+    recipient: json(Party).notNull(),
+    charges: json(Schema.Array(Tax.Charge)).notNull(),
+    /** Whether the operator owes the tax, as the affiliate is a company in another country. */
+    reverseCharge: boolean().notNull(),
+    /** What it says as EN 16931 describes it, for an affiliate who receives e-invoices. */
+    electronic: json(Description),
+  },
+  (t) => [
+    unique("self_billings_number_taken").on(t.number),
+    check("self_billings_days", sql`${t.startsOn} <= ${t.endsOn}`),
+    check("self_billings_charges", sql`taxes_of(${t.charges}) >= 0`),
+    check("self_billings_reversed", sql`not ${t.reverseCharge} or taxes_of(${t.charges}) = 0`),
+  ],
 );
 
 /**

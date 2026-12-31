@@ -60,7 +60,7 @@ An invoice over nothing is paid as soon as it is issued. No invoice is due befor
 
 ### Numbers
 
-Invoices, credit notes, debit notes and pro forma invoices can each have numbers of their own, in **Settings → Document numbers**. What you save there holds at once, and the **Preview** shows how the numbers go on over the turn of the year:
+Invoices, credit notes, debit notes, pro forma invoices and [invoices for affiliates](#invoices-for-affiliates) can each have numbers of their own, in **Settings → Document numbers**. What you save there holds at once, and the **Preview** shows how the numbers go on over the turn of the year:
 
 | In the format              | Stands for                     |
 | -------------------------- | ------------------------------ |
@@ -71,7 +71,7 @@ Invoices, credit notes, debit notes and pro forma invoices can each have numbers
   documents are issued at the same time.
 - The numbering can be one that **Restarts every year** or **Restarts every month**. The format needs the year then, or the year and
   the month, as a number would be given twice otherwise.
-- Credit notes and debit notes without **Separate numbers** take the next invoice number. Without those of pro forma invoices, there
+- Credit notes, debit notes and invoices for affiliates without **Separate numbers** take the next invoice number. Without those of pro forma invoices, there
   are none.
 - To go on from a higher number, such as after another system, enter it as the **Next number**. Numbers never go down. The
   database refuses a number that was given before.
@@ -3276,14 +3276,41 @@ they have earned before stays theirs unless you reverse it, and you can still pa
 view **Minimum reached** has everyone who can be paid. **Pay out** there pays them all, and after you have chosen some of
 them it pays those. Each gets it in a way of their own:
 
-| Payment       | What happens                                                                                           |
-| ------------- | ------------------------------------------------------------------------------------------------------ |
-| Credit        | It becomes credit at once, and a mail says so                                                          |
-| Bank transfer | You send it to the account that the affiliate has named, and wsctl notes it and tells them             |
-| Already paid  | You have paid it in another way, such as at a payment provider. wsctl only notes it, and sends no mail |
+| Payment       | What happens                                                                                                                                                  |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Credit        | It becomes credit at once, and a mail says so                                                                                                                 |
+| Bank transfer | You send it to the account that the affiliate has named, and wsctl notes it and tells them                                                                    |
+| Already paid  | You have paid it in another way, such as at a payment provider. wsctl only notes it, and sends no mail unless there is [an invoice](#invoices-for-affiliates) |
 
 wsctl moves no money itself. For the transfers the form has a file with exactly the amounts that it shows, before you book
 them: a **SEPA file** (pain.001) for the online banking, if all of them are in euros and all accounts, [yours](integrations.md#bank-transfer)
 included, have an IBAN, and otherwise a **Table of transfers**. The reference and the day that you enter stand in the file,
 on the page of the affiliate, and in the mail. Whoever cannot be paid any more, such as because they have turned it into
 credit meanwhile, stays in the list with the reason, and the others are paid.
+
+### Invoices for affiliates
+
+An affiliate with a business supplies you with something, and you need an invoice for what you pay. With **Self-billing invoices
+for affiliates with a business** in the settings of the programme you write it yourself, in the name of the affiliate, as
+the law of many countries allows once both have agreed: in Germany as a _Gutschrift_, in France as an _autofacturation_.
+
+The affiliate agrees on the page **Affiliate program**, under **Self-billing invoice**, with the number under which tax authorities know
+the business, and says there whether it charges taxes. That is in the activity log, with the day and who it was. From then on every payout has an
+invoice, however it is paid. Whoever has not agreed, such as somebody without a business, gets their commission as before,
+and so does everybody while the setting is off.
+
+- It names the affiliate as the supplier with the address and the number of the account, and you as the recipient. Without an address there is no
+  payout.
+- A commission is without taxes, and they come on top. An affiliate in your country gets the taxes of your own [tax rules](#taxes) added, and
+  the payout is higher by that: the form, the files for the bank and the mail have the sum with them. Whoever charges none gets none, and the invoice says so.
+- An affiliate abroad is paid without taxes, as you owe them under reverse charge, which the invoice says.
+- It covers the time since the payout before, and has [a number of its own](#numbers).
+- It never changes. The affiliate gets it with the mail about the payout and finds it on the page **Affiliate program**, and you have it on the
+  page of the affiliate.
+- An account that [receives e-invoices](#e-invoices) gets it as a PDF with the data of Factur-X in it, if both of you have
+  what the standard asks for, such as a VAT number.
+
+wsctl takes the word of the affiliate for the number and the taxes. Look at both on their page before you pay, and ask your tax
+adviser whether this way holds in your country. If something on an invoice is wrong, correct it outside of wsctl.
+
+In [the books](operating.md#books-for-your-accountant) each payout is an expense, with or without an invoice.

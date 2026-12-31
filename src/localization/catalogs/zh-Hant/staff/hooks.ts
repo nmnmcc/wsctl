@@ -155,6 +155,8 @@ export const hooks: StaffTexts["hooks"] = {
     CommissionPaid: "佣金已轉為餘額",
     CommissionSettled: "員工已支付佣金",
     AffiliateCodeChanged: "推廣代碼已變更",
+    SelfBillingAgreed: "已同意自開帳單",
+    SelfBillingEnded: "自開帳單已停止",
     AffiliateStopped: "推廣夥伴已停用",
     AffiliateResumed: "推廣夥伴已恢復",
     PayoutRequested: "已申請提取至銀行帳戶",

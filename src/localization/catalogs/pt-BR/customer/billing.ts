@@ -311,5 +311,8 @@ export const billing: CustomerTexts["billing"] = {
     noPayouts: "Nenhum saque",
     asCredit: "Como crédito",
     asCreditOrToBank: "Como crédito ou em conta bancária",
+    billedBy: (company) => `Autofaturas emitidas por ${company}`,
+    taxNumber: "Identificação fiscal",
+    isTaxed: "Imposto somado à comissão",
   },
 };

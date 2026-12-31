@@ -2,19 +2,21 @@
  * The electronic invoices of the operator: the description of each document, made when it is issued from the rules of
  * the operator and from what the account receives, and the files that are written from it.
  */
-import { Array, Effect, Predicate, Result, String } from "effect";
+import { Array, Effect, Option, Predicate, Result, String } from "effect";
 
 import { accountName, type Buyer } from "#domain/Accounts";
 import type { Whereabouts } from "#domain/Address";
 import * as Amount from "#domain/Amount";
-import type { CalendarDate } from "#domain/CalendarDate";
+import { addDays, type CalendarDate } from "#domain/CalendarDate";
 import type { Printed } from "#domain/CustomFields";
 import {
   type BuyerSource,
   describe,
   type Description,
   type Format,
+  isReceived,
   postalOf,
+  receivesAsUsual,
   type Receiving,
   type SellerSource,
   type Source,
@@ -208,6 +210,77 @@ export const ofCorrection = Effect.fn("Electronic.ofCorrection")(function* (
     buyer: electronic.buyer,
     buyerReference: electronic.buyerReference,
   } satisfies Description;
+});
+
+/** What such an invoice says of the commission that it is about. */
+interface SelfBilled {
+  readonly number: string;
+  /** The affiliate, by the number under which tax authorities know them. */
+  readonly supplier: Buyer;
+  readonly taxes: Tax.Policy;
+  readonly totals: Tax.Totals;
+  /** The first and the last day on which it was earned. */
+  readonly days: { readonly start: CalendarDate; readonly end: CalendarDate };
+}
+
+/**
+ * The description of an invoice that the operator writes in the place of an affiliate, who gets it within the PDF if the
+ * account receives e-invoices in any way. Nothing is refused for it, as the document says everything without it too.
+ */
+export const ofSelfBilling = Effect.fn("Electronic.ofSelfBilling")(function* ({
+  days,
+  number,
+  supplier,
+  taxes: policy,
+  totals,
+}: SelfBilled) {
+  const { currency, customer } = yield* Account;
+  const { settings, today } = yield* Office;
+  if (!isReceived(formatOf(customer.receiving, settings))) return null;
+  const { messages, translate } = wordingFor(
+    { language: customer.language, region: supplier.address?.country ?? null, timeZone: null },
+    settings,
+  );
+  const { document } = messages;
+  const { contact, ...recipient } = sellerOf(settings);
+  const { email, name, ...own } = buyerOf(supplier, customer.email, receivesAsUsual);
+  const description = describe({
+    format: "facturx",
+    kind: "self_billing",
+    number,
+    issuedOn: today,
+    dueOn: null,
+    note: "",
+    preceding: null,
+    currency: { code: currency.code, decimals: currency.decimals },
+    purchaseOrder: "",
+    seller: { ...own, name, registration: "", contact: { name: supplier.name, phone: "", email } },
+    buyer: { ...recipient, email: contact.email, peppolId: null, leitwegId: null, reference: "" },
+    payment: { means: null, account: null },
+    policy,
+    taxName: translate(policy.tax1.name),
+    untaxed: { category: "E", reason: document.untaxedSupply },
+    lines: [
+      {
+        description: document.commission,
+        amount: totals.subtotal,
+        taxable: true,
+        taxClassId: null,
+        code: "",
+        attributes: [],
+        period: { start: days.start, end: addDays(days.end, 1) },
+      },
+    ],
+    totals,
+    paid: totals.total,
+  });
+  return Option.getOrNull(
+    Option.filter(
+      Result.getSuccess(description),
+      // BR-AE-02: whoever owes the tax of a supplier abroad is named by a number of their own.
+      ({ buyer }) => !policy.reverseCharge || buyer.vatId !== "",
+    ),
+  );
 });
 
 /** A description as a file of a syntax, and what it is called. */

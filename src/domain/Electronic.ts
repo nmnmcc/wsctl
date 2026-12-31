@@ -254,14 +254,15 @@ export const Subtotal = Schema.Struct({
 });
 export type Subtotal = typeof Subtotal.Type;
 
-/** BT-3, from UNCL 1001: a commercial invoice, a credit note or a debit note. */
-export const TypeCode = Schema.Literals(["380", "381", "383"]);
+/** BT-3, from UNCL 1001: a commercial invoice, a credit note, a debit note, or an invoice that the buyer writes. */
+export const TypeCode = Schema.Literals(["380", "381", "383", "389"]);
 export type TypeCode = typeof TypeCode.Type;
 
 const typeCodes: Readonly<Record<Exclude<DocumentKind, "proforma">, TypeCode>> = {
   invoice: "380",
   credit_note: "381",
   debit_note: "383",
+  self_billing: "389",
 };
 
 export const Description = Schema.Struct({

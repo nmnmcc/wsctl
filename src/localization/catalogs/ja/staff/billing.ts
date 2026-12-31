@@ -468,6 +468,7 @@ export const billing: StaffTexts["billing"] = {
     notify: "アフィリエイトにメールで知らせる",
     startsOn: "適用開始日",
     wasPaid: (amount: string) => `${amount} 支払い済み`,
+    isTaxed: "報酬に税を上乗せ",
   },
   credits: {
     search: "顧客または理由",

@@ -84,6 +84,7 @@ export const settings: Messages["settings"] = {
     proformaNumbers: { label: "Pro forma invoices" },
     creditNoteNumbers: { label: "Credit note numbers" },
     debitNoteNumbers: { label: "Debit note numbers" },
+    selfBillingNumbers: { label: "Self-billing invoice numbers" },
     invoiceDaysBefore: { label: "Invoice renewals" },
     billOnRegistrationDay: {
       label: "Bill on the day of registration",
@@ -239,6 +240,7 @@ export const settings: Messages["settings"] = {
     commissionMaturesAfter: { label: "Waiting period" },
     minimumPayout: { label: "Minimum payout" },
     affiliatesGift: { label: "Joining bonus" },
+    affiliatesBilled: { label: "Self-billing invoices for affiliates with a business" },
     commissionToBank: { label: "Payout of commission to bank accounts" },
     commissionRenews: { label: "Commission applies to" },
     affiliatesRememberedFor: { label: "Attribution period" },

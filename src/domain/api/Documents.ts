@@ -5,7 +5,7 @@ import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema } from "effect/http-api";
 import { InvoicesInFile, OwnInvoicesInFile } from "../Documents.ts";
 import { Syntax } from "../Electronic.ts";
 import { NotFound, Refused } from "../Errors.ts";
-import { CorrectionId, InvoiceId, QuoteId, TransactionId } from "../Ids.ts";
+import { CorrectionId, InvoiceId, PayoutId, QuoteId, TransactionId } from "../Ids.ts";
 import { AreaOfStaff, CustomerAccess, NeedsOfCustomer, StaffAccess, StaffIdentity, TakesAway } from "./Access.ts";
 
 const error = [Refused, NotFound];
@@ -25,6 +25,13 @@ const ofCorrection = HttpApiEndpoint.get("correction", "/corrections/:id/documen
 });
 /** The quote as PDF. */
 const ofQuote = HttpApiEndpoint.get("quote", "/quotes/:id/document", { params: { id: QuoteId }, success, error });
+
+/** The invoice about a payout of commission as PDF, which was written in the place of the affiliate. Only some get one. */
+const ofPayout = HttpApiEndpoint.get("selfBilling", "/commission-payouts/:id/document", {
+  params: { id: PayoutId },
+  success,
+  error,
+});
 
 /** The e-invoice of an invoice or of what corrects it, which those of accounts that receive e-invoices have. */
 const xml = HttpApiSchema.StreamUint8Array({ contentType: "application/xml" });
@@ -54,6 +61,7 @@ export class DocumentsApi extends HttpApiGroup.make("documents")
     electronicOfInvoice.annotate(NeedsOfCustomer, "billing"),
     electronicOfCorrection.annotate(NeedsOfCustomer, "billing"),
     ofQuote.annotate(NeedsOfCustomer, "quotes"),
+    ofPayout.annotate(NeedsOfCustomer, "affiliate"),
     /** The receipt for a payment of the account as PDF, or for the part that one invoice got of it. What was paid back has none. */
     HttpApiEndpoint.get("receipt", "/payments/:id/receipt", {
       params: { id: TransactionId },
@@ -72,6 +80,7 @@ export class StaffDocumentsApi extends HttpApiGroup.make("staffDocuments")
     electronicOfInvoice,
     electronicOfCorrection,
     ofQuote,
+    ofPayout,
     /** The receipt for a payment that has arrived, as PDF. What was paid to the customer, or taken out of the books, has none. */
     HttpApiEndpoint.get("receipt", "/transactions/:id/receipt", { params: { id: TransactionId }, success, error }),
     /** Many invoices in one file. */
