@@ -57,6 +57,7 @@ import { Postman } from "./Postman.ts";
 import * as Products from "./Products.ts";
 import * as Provisioning from "./Provisioning.ts";
 import * as Pushes from "./Pushes.ts";
+import * as Receiving from "./Receiving.ts";
 import * as Registration from "./Registration.ts";
 import * as Relocations from "./Relocations.ts";
 import * as RenewalsForOthers from "./RenewalsForOthers.ts";
@@ -162,6 +163,8 @@ const perform = Job.match({
   Submit: ({ submissionId }) => Bookkeeping.submit(submissionId),
   RecordTax: ({ taxRecordId }) => TaxReporting.record(taxRecordId),
   Clear: ({ system: name }) => Clearing.work(name),
+  LookIntoInbox: ({ source }) => Receiving.look(source),
+  TakeIn: ({ arrivalId }) => Receiving.takeIn(arrivalId),
   RenewForOther: RenewalsForOthers.make,
   Push: Pushes.deliver,
   Daily: ({ runId }) =>
@@ -268,6 +271,8 @@ const subjectOf = Job.match({
   Submit: ({ submissionId }) => inquiry(Bookkeeping.numberOf(submissionId)),
   RecordTax: ({ taxRecordId }) => inquiry(TaxReporting.numberOf(taxRecordId)),
   Clear: ({ system: name }) => Modules.nameOf(name),
+  LookIntoInbox: ({ source }) => Modules.nameOf(source),
+  TakeIn: ({ arrivalId }) => inquiry(Receiving.nameOf(arrivalId)),
   RenewForOther: RenewalsForOthers.nameOf,
   Push: (job) => inquiry(Pushes.nameOf(job)),
   Daily: ({ runId }) => inquiry(DailyHistory.dayOf(runId)),
@@ -297,6 +302,7 @@ const giveUp = (job: Job, turn: Turn, { subject, took, trouble }: Lapse) =>
       if (job._tag === "Submit") yield* Bookkeeping.giveUp(job.submissionId);
       if (job._tag === "RecordTax") yield* TaxReporting.giveUp(job.taxRecordId);
       if (job._tag === "Clear") yield* Clearing.giveUp(job.system);
+      if (job._tag === "LookIntoInbox") yield* Receiving.giveUp(job.source);
       if (job._tag === "Registrar" && isHandWork(job.work))
         yield* DomainWork.leave(yield* findDomain(job.domainId), job.work);
       return id;
@@ -419,6 +425,8 @@ export const layer = Layer.effectDiscard(
     yield* everyMinute(Campaigns.advance, "No campaign went on");
     yield* everyMinute(Peppol.orderLooks, "No access point was ordered to be asked about deliveries");
     yield* everyMinute(Clearing.orderDue, "No national system for invoices was ordered to be told of what waits");
+    yield* everyMinute(Receiving.orderDue, "Nobody was asked what suppliers have sent");
+    yield* everyMinute(Receiving.forwardDue, "No invoice of a supplier was sent on");
     yield* everyMinute(Bookkeeping.orderNext, "No document was ordered to go to a program for accounting");
     yield* everyMinute(Departures.leaveOnTime, "No colleague has left whose time has come");
     yield* everyMinute(Automation.run, "The planned work was not done");

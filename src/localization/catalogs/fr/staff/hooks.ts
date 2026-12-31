@@ -146,6 +146,8 @@ export const hooks: StaffTexts["hooks"] = {
     DeliveryChanged: "Acheminement d’une facture électronique par Peppol modifié",
     DocumentCleared: "Document accepté ou refusé par un système national de facturation",
     DocumentSubmitted: "Document enregistré dans un logiciel de comptabilité",
+    SupplierInvoiceReceived: "Facture d’un fournisseur reçue",
+    SupplierInvoiceForwarded: "Facture d’un fournisseur transférée",
     EarlierDocumentsSubmitted: "Documents antérieurs transmis à un logiciel de comptabilité",
     DisputeAnswered: "Preuves enregistrées pour un litige",
     DisputeAccepted: "Litige abandonné",

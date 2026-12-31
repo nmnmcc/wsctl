@@ -202,6 +202,7 @@ export const setup: StaffTexts["setup"] = {
       names: "出售的域名",
       receiving: "发给客户的单据",
       untaxed: "不征税的销售",
+      suppliers: "供应商发来的单据",
     },
     accountNames: { domain: "取自域名，并附加四个随机字符", random: "八个随机字符" },
     units: {
@@ -1276,6 +1277,8 @@ export const setup: StaffTexts["setup"] = {
       awaitedUntil: "等待到账截止日",
       collectOn: "扣款日期",
       creditorId: "债权人识别号",
+      document: "单据",
+      supplier: "供应商",
       mandate: "授权编号",
       at: "时间",
       balance: "待付金额",

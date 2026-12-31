@@ -38,6 +38,7 @@ import type {
   QuoteId,
   ServiceId,
   StockWaitId,
+  SupplierInvoiceId,
   TicketId,
   TodoId,
   TransactionId,
@@ -307,6 +308,8 @@ export const staffFailurePage = (id: FailureId) => link(() => StaffRoute.Failure
 export const staffDisputePage = (id: DisputeId) => link(() => StaffRoute.Dispute.href({ params: { id } }));
 export const staffTransactionPage = (id: TransactionId) => link(() => StaffRoute.Transaction.href({ params: { id } }));
 export const staffInvoicePage = (id: InvoiceId) => link(() => StaffRoute.Invoice.href({ params: { id } }));
+export const staffSupplierInvoicePage = (id: SupplierInvoiceId) =>
+  link(() => StaffRoute.SupplierInvoices.href({ search: { id } }));
 export const staffMailPage = (id: EmailLogId) => link(() => StaffRoute.LogEntry.href({ params: { id } }));
 export const staffCampaignPage = (id: CampaignId) => link(() => StaffRoute.Campaign.href({ params: { id } }));
 export const staffReportPage = (name: AnyReport, span: Span | null) =>

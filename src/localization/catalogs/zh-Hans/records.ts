@@ -317,6 +317,10 @@ export const activity: Messages["activity"] = (format, inWords) => ({
     correction === null
       ? `${system} 中的账单 ${number}：${vocabulary.clearanceState[state]}`
       : `${system} 中针对账单 ${number} 的${vocabulary.documentKind[correction.kind]} ${correction.number}：${vocabulary.clearanceState[state]}`,
+  SupplierInvoiceReceived: ({ kind, number, source, supplier, total }) =>
+    `通过 ${source} 收到 ${supplier} 的${vocabulary.documentKind[kind]} ${number}，${format.money(total)}`,
+  SupplierInvoiceForwarded: ({ kind, number, supplier, to }) =>
+    `向 ${to} 转发 ${supplier} 的${vocabulary.documentKind[kind]} ${number}`,
   EarlierDocumentsSubmitted: ({ count, program, since }) =>
     `向 ${program} 发送 ${format.day(since)} 以来的 ${format.number(count)} 份单据`,
   DisputeAnswered: ({ reference, isSubmitted }) =>

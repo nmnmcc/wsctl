@@ -196,6 +196,8 @@ interface About<Told extends Facts> {
   readonly invoiceId?: InvoiceId;
   /** Files that say what the mail says, and are made with it. */
   readonly enclosures?: ReadonlyArray<Enclosure>;
+  /** Files that were kept before, beside those of the template. */
+  readonly files?: ReadonlyArray<StoredFile>;
 }
 export type Subject = About<Facts>;
 
@@ -2594,6 +2596,24 @@ const abouts = {
         dueBy: until === null ? "" : wording.format.day(until),
         link,
       }),
+    };
+  }),
+  StaffSupplierInvoice: Effect.fnUntraced(function* ({ supplierInvoiceId: id }) {
+    const { read } = yield* Database;
+    const { dueOn, files, issuedOn, kind, number, supplier, total } = yield* asked(
+      read.query.supplierInvoices.findFirst({ where: { id }, with: { files: { orderBy: { id: "asc" } } } }),
+    );
+    const { href: link } = yield* Site.staffSupplierInvoicePage(id);
+    return {
+      facts: ({ format, messages: { document, vocabulary } }) => ({
+        document: document.numbered(vocabulary.documentKind[kind], number),
+        supplier,
+        total: format.money(total),
+        issuedOn: format.day(issuedOn),
+        dueOn: dueOn === null ? "" : format.day(dueOn),
+        link,
+      }),
+      files,
     };
   }),
   StaffDispute: Effect.fnUntraced(function* ({ disputeId }) {

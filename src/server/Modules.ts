@@ -1010,6 +1010,22 @@ export const chosen = Effect.fn("Modules.chosen")(
   (call, _, name) => naming(name)(call),
 );
 
+/** The modules in use through which invoices of suppliers can come. */
+export const receiving = Effect.gen(function* () {
+  const { accessPoint: points, invoiceSystem: systems } = yield* Registry;
+  return [
+    ...(yield* offeredOf("accessPoint", points.values())),
+    ...(yield* offeredOf("invoiceSystem", systems.values())),
+  ];
+}).pipe(Effect.withSpan("Modules.receiving"));
+
+/** What suppliers have sent through one of them, unless it does not hand that out. */
+export const inboxOf = Effect.fn("Modules.inboxOf")(function* (name: ModuleName) {
+  const { accessPoint: points } = yield* Registry;
+  const { inbox } = points.has(name) ? yield* chosen("accessPoint", name) : yield* chosen("invoiceSystem", name);
+  return inbox;
+});
+
 /** The programs for accounting that are in use, by their names, with the currencies that they take. */
 export const bookkeepersInUse = Effect.gen(function* () {
   const { bookkeeper: modules } = yield* Registry;

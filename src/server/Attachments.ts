@@ -61,9 +61,14 @@ const refusal = (name: string) => new Refused({ rule: "attachment_refused", deta
 
 /**
  * Whether pictures lose what tells where and with what they were taken. What staff put up for download, or keep with an
- * account, stays as it is to the last bit.
+ * account, stays as it is to the last bit, and so does what suppliers send.
  */
-const losesTraces: Readonly<Record<FilePurpose, boolean>> = { messages: true, pictures: true, downloads: false };
+const losesTraces: Readonly<Record<FilePurpose, boolean>> = {
+  messages: true,
+  pictures: true,
+  downloads: false,
+  suppliers: false,
+};
 
 /**
  * Puts files where their kind goes and records them in an operation. What they are for limits them, wherever they stay.

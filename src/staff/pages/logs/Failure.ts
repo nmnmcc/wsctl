@@ -119,6 +119,8 @@ const places: Readonly<Record<Task, Place | null>> = {
   submit: connected("bookkeeper"),
   recordTax: connected("taxService"),
   clear: connected("invoiceSystem"),
+  lookIntoInbox: connected("accessPoint"),
+  takeIn: connected("accessPoint"),
   mail: connected("mail"),
   tell: connected("hook"),
   taxId: connected("authority"),

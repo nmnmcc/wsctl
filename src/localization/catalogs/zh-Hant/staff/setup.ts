@@ -202,6 +202,7 @@ export const setup: StaffTexts["setup"] = {
       names: "出售的網域",
       receiving: "寄給客戶的單據",
       untaxed: "不課稅的銷售",
+      suppliers: "供應商寄來的單據",
     },
     accountNames: { domain: "取自網域，並附加四個隨機字元", random: "八個隨機字元" },
     units: {
@@ -1276,6 +1277,8 @@ export const setup: StaffTexts["setup"] = {
       awaitedUntil: "等待入帳截止日",
       collectOn: "扣款日期",
       creditorId: "債權人識別碼",
+      document: "單據",
+      supplier: "供應商",
       mandate: "授權編號",
       at: "時間",
       balance: "待付金額",

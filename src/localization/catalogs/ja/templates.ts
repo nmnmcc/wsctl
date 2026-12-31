@@ -174,6 +174,7 @@ export const templates: Pick<Messages["mail"], "title"> = {
     StaffDelivery: "スタッフ宛：電子請求書の配信結果",
     StaffClearance: "スタッフ宛：国の請求書システムによる書類の却下",
     StaffServer: "スタッフ宛：サーバーの応答停止と再開",
+    StaffSupplierInvoice: "スタッフ宛：仕入先からの請求書",
     StaffMailReturned: "スタッフ宛：メールの不達",
     StaffCampaignHalted: "スタッフ宛：キャンペーンの停止",
     StaffVisitorBlocked: "スタッフ宛：ログイン失敗の多発",

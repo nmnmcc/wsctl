@@ -219,6 +219,7 @@ export const setup = {
       names: "Names on sale",
       receiving: "Documents for customers",
       untaxed: "Untaxed sales",
+      suppliers: "Documents of suppliers",
     },
     accountNames: { domain: "From the domain, with four random characters", random: "Eight random characters" },
     units: {
@@ -1366,6 +1367,8 @@ export const setup = {
       awaitedUntil: "Expected by",
       collectOn: "Debited on",
       creditorId: "Creditor identifier",
+      document: "Document",
+      supplier: "Supplier",
       mandate: "Mandate reference",
       at: "Time",
       balance: "Balance due",

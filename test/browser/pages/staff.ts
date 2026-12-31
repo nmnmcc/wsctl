@@ -162,6 +162,7 @@ const own = [
   "Security",
   "Service",
   "Services",
+  "SupplierInvoices",
   "Tasks",
   "Tickets",
   "Todo",

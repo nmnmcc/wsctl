@@ -60,6 +60,7 @@ import {
   ServerId,
   ServiceId,
   StockWaitId,
+  SupplierInvoiceId,
   TaxIdCheckId,
   TemplateId,
   TicketFeeId,
@@ -508,6 +509,8 @@ export const Message = Schema.TaggedUnion({
   StaffDelivery: { deliveryId: DeliveryId, state: DeliveryState.pick(["delivered", "failed"]) },
   /** A national system for invoices has refused an invoice, or one of its credit and debit notes. */
   StaffClearance: { clearanceId: ClearanceId },
+  /** Sends on what a supplier has sent, with its files, to whoever keeps the books. */
+  StaffSupplierInvoice: { supplierInvoiceId: SupplierInvoiceId },
   /** A mail to somebody outside of the staff could not be delivered. */
   StaffMailReturned: { logId: EmailLogId },
   /** A campaign did not begin, or rests, although nobody has stopped it. */
@@ -785,6 +788,7 @@ const mails = {
   StaffRefundFailed: ["staff", "billing"],
   StaffDelivery: ["staff", "billing"],
   StaffClearance: ["staff", "billing"],
+  StaffSupplierInvoice: ["staff", "billing"],
   StaffMailReturned: ["staff", "logs"],
   StaffCampaignHalted: ["staff", "logs"],
   StaffServer: ["staff", "settings"],

@@ -10,6 +10,7 @@ export const FileKind = Schema.Literals([
   "look",
   "accounts",
   "portraits",
+  "suppliers",
 ]);
 export type FileKind = typeof FileKind.Type;
 

@@ -108,6 +108,7 @@ import {
   StaffNoteId,
   StaffNoteVersionId,
   StoreId,
+  SupplierInvoiceId,
   TaskListId,
   TaxReturnId,
   TaxClassId,
@@ -153,6 +154,7 @@ import { isGuarded, Renewed, RulesPage } from "#domain/Settings";
 import { VersionInAddress } from "#domain/SettingsVersions";
 import { SpanFilter } from "#domain/Spans";
 import { KeyFilter } from "#domain/Staff";
+import { SupplierInvoiceFilter } from "#domain/SupplierInvoices";
 import { TicketFilter } from "#domain/Support";
 import { TaxIdCheckFilter } from "#domain/TaxId";
 import { needOfTemplate, TemplateName } from "#domain/Templates";
@@ -609,6 +611,13 @@ export const StaffRoute = Route.union({
     },
   }),
   Corrections: Route.make("/admin/corrections", { search: { ...StaffCorrectionFilter.fields, saving } }),
+  SupplierInvoices: Route.make("/admin/supplier-invoices", {
+    search: {
+      ...Struct.omit(SupplierInvoiceFilter.fields, ["limit"]),
+      /** The one that is sent on. */
+      forward: Schema.optionalKey(SupplierInvoiceId),
+    },
+  }),
   Transactions: Route.make("/admin/transactions", { search: { ...TransactionFilter.fields, edit: asked, saving } }),
   BankEntries: Route.make("/admin/transactions/bank", {
     search: {
@@ -1403,6 +1412,7 @@ export const needs: Readonly<Record<Tag, Need | ReadonlyArray<Permission> | "any
   GatherInvoices: "billing.change",
   Invoice: "billing",
   Corrections: "billing",
+  SupplierInvoices: "billing",
   Transactions: "billing",
   BankEntries: "billing",
   Debits: "billing",

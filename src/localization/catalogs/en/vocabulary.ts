@@ -758,6 +758,8 @@ export const vocabulary: Messages["vocabulary"] = {
     submit: "Send a document to the accounting program",
     recordTax: "Report a document to the tax service",
     clear: "Tell a national invoice system about documents",
+    lookIntoInbox: "Look for invoices of suppliers",
+    takeIn: "Take in an invoice of a supplier",
     mail: "Send an email",
     mailbox: "Read a mailbox",
     file: "Process a received email",
@@ -791,6 +793,7 @@ export const vocabulary: Messages["vocabulary"] = {
     look: "Logos, icon and fonts",
     accounts: "Files of accounts",
     portraits: "Pictures of staff",
+    suppliers: "Invoices of suppliers",
   },
   leading: {
     here: "Points to its server",

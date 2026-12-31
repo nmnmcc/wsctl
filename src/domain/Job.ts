@@ -5,6 +5,7 @@ import { CalendarDate } from "./CalendarDate.ts";
 import {
   ActivityId,
   AdminId,
+  ArrivalId,
   ContactId,
   ContractRefundId,
   CreditEntryId,
@@ -250,6 +251,10 @@ export const Job = Schema.TaggedUnion({
   RecordTax: { taxRecordId: TaxRecordId, invoiceId: InvoiceId },
   /** Tells a national system for invoices of all documents that wait for it, and asks about those that it works on. */
   Clear: { system: ModuleName },
+  /** Asks an access point or a national system what suppliers have sent to the operator. */
+  LookIntoInbox: { source: ModuleName },
+  /** Takes in one document that a supplier has sent. */
+  TakeIn: { arrivalId: ArrivalId },
   /** Renews a domain for whoever has it, as somebody else has paid an invoice for that. */
   RenewForOther: { renewalId: RenewalForOtherId, invoiceId: InvoiceId },
   /** Has a browser show what is new about the network. */
@@ -302,6 +307,8 @@ export const Task = Schema.Literals([
   "submit",
   "recordTax",
   "clear",
+  "lookIntoInbox",
+  "takeIn",
   "renewForOther",
   "push",
   "daily",
@@ -350,6 +357,8 @@ export const taskOf = Job.match({
   Submit: (): Task => "submit",
   RecordTax: (): Task => "recordTax",
   Clear: (): Task => "clear",
+  LookIntoInbox: (): Task => "lookIntoInbox",
+  TakeIn: (): Task => "takeIn",
   RenewForOther: (): Task => "renewForOther",
   Push: (): Task => "push",
   Daily: (): Task => "daily",
@@ -400,6 +409,8 @@ export const matterOf = Job.match({
   Submit: ({ invoiceId: id }): Matter => ({ _tag: "Invoice", id }),
   RecordTax: ({ invoiceId: id }): Matter => ({ _tag: "Invoice", id }),
   Clear: () => null,
+  LookIntoInbox: () => null,
+  TakeIn: () => null,
   // If it cannot be done, whoever has paid gets the money back.
   RenewForOther: ({ invoiceId: id }): Matter => ({ _tag: "Invoice", id }),
   Push: () => null,

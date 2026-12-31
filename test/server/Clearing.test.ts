@@ -99,6 +99,7 @@ const systemOf = (nature: InvoiceSystem.Nature) =>
             MutableRef.update(looked, Array.appendAll(Array.map(records, Struct.get("reference"))));
             return Array.map(records, MutableRef.get(answer));
           }),
+        inbox: null,
       }),
   });
 

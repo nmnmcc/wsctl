@@ -75,6 +75,7 @@ const tellingIn = (words: Wording, texts: StaffTexts, { currencies, departments 
   return {
     companyName: text,
     companyEmail: text,
+    supplierInvoicesTo: text,
     companyAddress: (at) => (at === null ? [] : [{ address: at, names: [] }]),
     companyAddressAbroad: (at) => (at === null ? [] : [{ address: at, names: [] }]),
     companyPhone: perhaps(format.phone),

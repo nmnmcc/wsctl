@@ -18,6 +18,7 @@ export const topics: StaffTexts["topics"] = {
   Whois: "WHOIS, RDAP, 所有者",
   Changes: "升级, 降级, 退订",
   Invoices: "欠款, 逾期, 未付",
+  SupplierInvoices: "采购, 收到的电子账单, 应付",
   Transactions: "收款, 退款, 流水",
   BankEntries: "银行流水, 转账, CSV",
   Credits: "余额, 预付",

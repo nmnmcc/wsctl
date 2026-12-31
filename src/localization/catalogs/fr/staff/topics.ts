@@ -18,6 +18,7 @@ export const topics: StaffTexts["topics"] = {
   Whois: "WHOIS, RDAP, titulaire",
   Changes: "changements d’offre, résiliations",
   Invoices: "impayés, en retard",
+  SupplierInvoices: "achats, factures électroniques reçues",
   Transactions: "paiements, remboursements",
   BankEntries: "relevé bancaire, virements, CSV",
   Credits: "solde, prépaiement",

@@ -342,6 +342,7 @@ export const settings: Messages["settings"] = {
     bankAccountHolder: { label: "帳戶持有人", help: "留空則為公司名稱" },
     untaxedCategory: { label: "無稅明細的類別" },
     untaxedReason: { label: "不課稅的原因" },
+    supplierInvoicesTo: { label: "供應商帳單轉寄至" },
     peppolId: { label: "Peppol 識別碼" },
   },
   replyTimes: "回覆時限",

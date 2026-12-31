@@ -33,6 +33,7 @@ import {
   ServerId,
   ServiceId,
   StaffNoteVersionId,
+  SupplierInvoiceId,
   TicketId,
   TodoId,
   TodoStepId,
@@ -56,8 +57,9 @@ import { Span } from "./Spans.ts";
 import { StatementRhythm } from "./Statements.ts";
 import { FileKind, Held } from "./StoredFile.ts";
 import { Term } from "./Terms.ts";
-import { CountryCode, HostName } from "./Text.ts";
+import { CountryCode, Email, HostName } from "./Text.ts";
 import {
+  BillKind,
   CancelReason,
   ContactPermission,
   CorrectionKind,
@@ -200,6 +202,7 @@ export const RecordKind = Schema.Literals([
 export type RecordKind = typeof RecordKind.Type;
 
 const Text = Schema.String;
+const SupplierInvoice = { supplierInvoiceId: SupplierInvoiceId, supplier: Text, number: Text };
 const Invoice = { invoiceId: InvoiceId, invoice: Text };
 /** Some invoices at once, each of which has the entry in its history. */
 const Several = { matters: Schema.Array(Related), invoices: Schema.Array(Text) };
@@ -374,6 +377,9 @@ export const Activity = Schema.TaggedUnion({
     system: Text,
     state: ClearanceState.pick(["accepted", "refused"]),
   },
+  /** An invoice of a supplier, or a note that corrects one, was taken in from where e-invoices arrive. */
+  SupplierInvoiceReceived: { ...SupplierInvoice, kind: BillKind, total: Money, source: Text },
+  SupplierInvoiceForwarded: { ...SupplierInvoice, kind: BillKind, to: Email },
   /** A program for accounting is to get the documents that it lacks since a day. */
   EarlierDocumentsSubmitted: { program: Text, since: CalendarDate, count: Schema.Int },
   /** Evidence was written down. Until it is submitted, it can still change. */

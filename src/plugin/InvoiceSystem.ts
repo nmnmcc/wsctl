@@ -12,6 +12,7 @@ import type { ModuleError } from "#server/modules/ModuleError";
 import { type InvoiceSystemKind, opening, type Services, type Settings } from "./Kinds.ts";
 
 export type { Document, Mark } from "#domain/Clearances";
+export type { Inbox, Received } from "#server/modules/Inbox";
 export type {
   Before,
   InvoiceSystem,
@@ -74,7 +75,9 @@ export type {
  *             )
  *           ).pipe(Effect.map((outcomes) => ({ outcomes, rest: null }))),
  *         // It answers at once, so nothing is ever on its way.
- *         progress: () => Effect.succeed([])
+ *         progress: () => Effect.succeed([]),
+ *         // It keeps nothing of suppliers.
+ *         inbox: null
  *       }
  *     })
  * })

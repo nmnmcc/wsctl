@@ -325,6 +325,10 @@ export const activity: Messages["activity"] = (format, inWords) => ({
     correction === null
       ? `${system} での請求書 ${number}：${vocabulary.clearanceState[state]}`
       : `${system} での請求書 ${number} に対する${vocabulary.documentKind[correction.kind]} ${correction.number}：${vocabulary.clearanceState[state]}`,
+  SupplierInvoiceReceived: ({ kind, number, source, supplier, total }) =>
+    `${supplier} から ${source} 経由で受領：${vocabulary.documentKind[kind]} ${number}、${format.money(total)}`,
+  SupplierInvoiceForwarded: ({ kind, number, supplier, to }) =>
+    `${to} に転送：${supplier} の${vocabulary.documentKind[kind]} ${number}`,
   EarlierDocumentsSubmitted: ({ count, program, since }) =>
     `${format.day(since)} 以降の書類 ${format.number(count)} 件を ${program} に送信`,
   DisputeAnswered: ({ reference, isSubmitted }) =>

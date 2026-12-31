@@ -136,6 +136,8 @@ export const hooks: StaffTexts["hooks"] = {
     DeliveryChanged: "Zustellung einer E-Rechnung über Peppol geändert",
     DocumentCleared: "Dokument von einem nationalen Rechnungssystem angenommen oder abgelehnt",
     DocumentSubmitted: "Dokument in einem Buchhaltungsprogramm erfasst",
+    SupplierInvoiceReceived: "Rechnung eines Lieferanten erhalten",
+    SupplierInvoiceForwarded: "Rechnung eines Lieferanten weitergeleitet",
     EarlierDocumentsSubmitted: "Frühere Dokumente an ein Buchhaltungsprogramm übergeben",
     DisputeAnswered: "Nachweise zu einer Zahlungsanfechtung gespeichert",
     DisputeAccepted: "Zahlungsanfechtung anerkannt",

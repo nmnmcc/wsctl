@@ -61,6 +61,7 @@ const {
   quoteFiles,
   sendingFiles,
   stores,
+  supplierFiles,
   templateFiles,
 } = tables;
 
@@ -76,7 +77,8 @@ type Table =
   | typeof lookFiles
   | typeof pictures
   | typeof customerFiles
-  | typeof portraits;
+  | typeof portraits
+  | typeof supplierFiles;
 const records: { readonly [kind in FileKind]: ReadonlyArray<Table> } = {
   // An answer holds the record of a canned reply whose file it takes along, so that one is asked for first: once it is
   // free, the answer is there as well.
@@ -86,6 +88,7 @@ const records: { readonly [kind in FileKind]: ReadonlyArray<Table> } = {
   pictures: [pictures],
   accounts: [customerFiles],
   portraits: [portraits],
+  suppliers: [supplierFiles],
   look: [lookFiles],
 };
 

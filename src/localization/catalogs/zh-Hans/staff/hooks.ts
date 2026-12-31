@@ -131,6 +131,8 @@ export const hooks: StaffTexts["hooks"] = {
     DeliveryChanged: "通过 Peppol 发送的电子账单状态已更改",
     DocumentCleared: "国家账单系统接受或拒绝了单据",
     DocumentSubmitted: "单据已录入会计软件",
+    SupplierInvoiceReceived: "收到供应商账单",
+    SupplierInvoiceForwarded: "转发供应商账单",
     EarlierDocumentsSubmitted: "已向会计软件发送以前的单据",
     DisputeAnswered: "已为争议提交证据",
     DisputeAccepted: "已放弃争议",

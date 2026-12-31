@@ -24,6 +24,7 @@ import { SqlClient } from "effect/sql";
 import {
   type ActivityId,
   type AdminId,
+  type ArrivalId,
   type ContractRefundId,
   type CreditEntryId,
   type CustomerId,
@@ -96,6 +97,8 @@ const laneOf = Job.match({
   Submit: (): Lane => "books",
   RecordTax: (): Lane => "books",
   Clear: (): Lane => "books",
+  LookIntoInbox: (): Lane => "intake",
+  TakeIn: (): Lane => "intake",
   RenewForOther: (): Lane => "work",
   Push: (): Lane => "news",
   Daily: (): Lane => "upkeep",
@@ -472,6 +475,14 @@ export const recordTax = (taxRecordId: TaxRecordId, invoiceId: InvoiceId) =>
 /** Has a national system for invoices told of all that waits for it. */
 export const clear = (system: ModuleName) =>
   Jobs.use((jobs) => jobs.offer({ _tag: "Clear", system }, { id: `clear:${system}` }));
+
+/** Has an access point or a national system asked what suppliers have sent. */
+export const lookIntoInbox = (source: ModuleName) =>
+  Jobs.use((jobs) => jobs.offer({ _tag: "LookIntoInbox", source }, { id: `lookIntoInbox:${source}` }));
+
+/** Has a document of a supplier taken in. */
+export const takeIn = (arrivalId: ArrivalId) =>
+  Jobs.use((jobs) => jobs.offer({ _tag: "TakeIn", arrivalId }, { id: `takeIn:${arrivalId}` }));
 
 /** Has a program for accounting get a document of an invoice. */
 export const submit = (submissionId: SubmissionId, invoiceId: InvoiceId) =>

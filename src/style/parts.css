@@ -2859,6 +2859,11 @@ summary {
     padding-inline: 0.75rem;
     background: var(--next);
     overflow-wrap: anywhere;
+
+    /* A long name gives way to the size of the file. */
+    & > .small {
+      white-space: nowrap;
+    }
   }
   & > [data-wrong] {
     outline: 2px solid var(--bad);

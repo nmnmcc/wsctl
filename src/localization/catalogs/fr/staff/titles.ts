@@ -66,6 +66,7 @@ export const titles: StaffTexts["titles"] = {
   NewBillable: "Nouvel élément à facturer",
   Invoice: "Facture",
   Corrections: "Avoirs et notes de débit",
+  SupplierInvoices: "Factures des fournisseurs",
   Transactions: "Transactions",
   BankEntries: "Encaissements",
   Debits: "Prélèvements",

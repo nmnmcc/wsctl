@@ -645,6 +645,8 @@ const usual = {
   untaxedReason: setting(MaybeLine, {}),
   /** Where the company receives documents through Peppol, and sends them from. */
   peppolId: setting(Schema.NullOr(ParticipantId), null),
+  /** To whom the invoices of suppliers are sent on that come as e-invoices, such as whoever keeps the books. */
+  supplierInvoicesTo: setting(Schema.NullOr(Email), null),
   /** Without them there are no books to export. */
   bookAccounts: setting(Schema.NullOr(BookAccounts), null),
   datev: setting(Schema.NullOr(Datev), null),
@@ -960,6 +962,7 @@ export const sectionOf: Readonly<
   untaxedCategory: "einvoicing",
   untaxedReason: "einvoicing",
   peppolId: "einvoicing",
+  supplierInvoicesTo: "einvoicing",
 };
 
 /** The languages that customers can choose, in the order of all of them. */

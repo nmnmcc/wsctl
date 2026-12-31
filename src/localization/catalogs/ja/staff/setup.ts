@@ -202,6 +202,7 @@ export const setup: StaffTexts["setup"] = {
       names: "販売する名前",
       receiving: "顧客に送る書類",
       untaxed: "課税されない売上",
+      suppliers: "仕入先からの書類",
     },
     accountNames: { domain: "ドメインから作り、ランダムな 4 文字を付ける", random: "ランダムな 8 文字" },
     units: {
@@ -1276,6 +1277,8 @@ export const setup: StaffTexts["setup"] = {
       awaitedUntil: "入金を待つ期限",
       collectOn: "引き落とし日",
       creditorId: "債権者識別番号",
+      document: "書類",
+      supplier: "仕入先",
       mandate: "依頼書番号",
       at: "日時",
       balance: "お支払い残額",

@@ -66,6 +66,7 @@ export const titles: StaffTexts["titles"] = {
   NewBillable: "新增待計費項目",
   Invoice: "帳單",
   Corrections: "貸項與借項通知單",
+  SupplierInvoices: "供應商帳單",
   Transactions: "交易紀錄",
   BankEntries: "銀行入帳",
   Debits: "直接扣款",

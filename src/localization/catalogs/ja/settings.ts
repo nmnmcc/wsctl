@@ -354,6 +354,7 @@ export const settings: Messages["settings"] = {
     bankAccountHolder: { label: "口座名義", help: "空欄の場合は会社名" },
     untaxedCategory: { label: "税のない明細の区分" },
     untaxedReason: { label: "課税されない理由" },
+    supplierInvoicesTo: { label: "仕入先からの請求書の転送先" },
     peppolId: { label: "Peppol ID" },
   },
   replyTimes: "回答時間",

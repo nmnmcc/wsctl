@@ -360,6 +360,7 @@ export const settings: Messages["settings"] = {
     bankAccountHolder: { label: "Titulaire du compte", help: "Vide : nom de l’entreprise" },
     untaxedCategory: { label: "Catégorie des lignes sans taxe" },
     untaxedReason: { label: "Motif de l’absence de taxe" },
+    supplierInvoicesTo: { label: "Transférer les factures des fournisseurs à" },
     peppolId: { label: "Identifiant Peppol" },
   },
   replyTimes: "Délais de réponse",

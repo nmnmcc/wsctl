@@ -495,6 +495,10 @@ and `Registrar.isRenewed` whether it has its years.
 `trial` tries the settings, `upload` hands in a document, `send` has it sent from one participant to another, and
 `progress` tells later what became of it.
 
+`inbox` hands out what [suppliers have sent to the operator](billing.md#invoices-of-suppliers), or is `null` if there is no such thing. `arrived` names all documents that have come since a time, and
+`fetched` gives one of them by its name: who has sent it, its number, days and total, and its files as streams, the original first. wsctl knows which it has, asks for
+some days more than it would have to, and marks nothing as read. So answer the same each time, by names that never change. A file is taken as it is, so convert none.
+
 ## A payment provider
 
 `Gateway.make` takes the settings, how customers pay through it (`means`: `transfer`, `online`, `card` or `debit`,
@@ -609,6 +613,8 @@ whether the system has it already. `rest` is how long the system wants to be lef
 finds out whether the system lets wsctl in, and tells it of nothing.
 
 A file is a record of the books. Put no more about a person into it than the system asks for.
+
+If suppliers send their documents through the system as well, `inbox` hands them out, as [that of an access point](#an-access-point) does. Otherwise it is `null`.
 
 ## A source of exchange rates
 

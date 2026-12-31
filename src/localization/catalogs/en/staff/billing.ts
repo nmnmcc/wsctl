@@ -137,6 +137,17 @@ export const billing = {
     charged: "Tax charged",
     told: "Tax per service",
   },
+  suppliers: {
+    search: "Number, supplier or tax ID",
+    empty: "No supplier has sent an e-invoice yet",
+    looked: (name: string) => `${name} last checked`,
+    supplier: "Supplier",
+    source: "Received through",
+    forward: "Forward",
+    forwarded: "Forwarded",
+    waiting: "Forwarded once the files are checked",
+    to: "Email address",
+  },
   corrections: {
     title: (number: string) => `Correct invoice ${number}`,
     kind: "Type",

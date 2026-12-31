@@ -9,6 +9,7 @@ import type { Effect } from "effect";
 import type { Endpoint } from "#domain/Electronic";
 
 import type { AccountModule } from "../plugins/Module.ts";
+import type { Inbox } from "./Inbox.ts";
 import type { ModuleError } from "./ModuleError.ts";
 
 /** Who sends a document and who receives it, by their participant IDs. */
@@ -32,6 +33,8 @@ export interface AccessPoint {
   /** Sends a document that was handed over, unless it is on its way or has arrived already. */
   readonly send: (reference: string, route: Route) => Effect.Effect<void, ModuleError>;
   readonly progress: (reference: string) => Effect.Effect<Progress, ModuleError>;
+  /** What suppliers have sent to the operator through it, unless it does not hand that out. */
+  readonly inbox: Inbox | null;
 }
 
 /** An access point of a plugin, of which there is nothing to know before it is opened. */

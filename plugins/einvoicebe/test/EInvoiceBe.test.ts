@@ -1,6 +1,6 @@
 import { assert, layer } from "@effect/vitest";
 import { database, json, open as play, type Received, type Reply } from "@nmnmcc/wsctl/plugin/testing";
-import { Array, Effect, Option, Record, String } from "effect";
+import { Array, DateTime, Effect, Option, Record, type Schema, Stream, String } from "effect";
 
 import { einvoicebe } from "../src/EInvoiceBe.ts";
 
@@ -17,6 +17,9 @@ const route = {
   sender: { scheme: "0208", value: "1018265814" },
   receiver: { scheme: "0204", value: "04011000-1234512345-06" },
 };
+
+/** A document in the list of what has arrived. */
+const item = (id: string, day: string) => ({ id, created_at: `${day}T09:15:42.118000Z`, state: "RECEIVED" });
 
 layer(database())("e-invoice.be", (it) => {
   it.effect("hands a document over as a file, and sends it from and to the Peppol IDs given", () =>
@@ -105,6 +108,91 @@ layer(database())("e-invoice.be", (it) => {
       const error = yield* Effect.flip(accessPoint.upload("<Invoice/>"));
       assert.strictEqual(error.reason, "Unreachable");
       assert.deepStrictEqual(yield* calls, ["POST /api/documents/ubl"]);
+    }),
+  );
+
+  it.effect("names what has arrived since a day, however many pages that are, and each once", () =>
+    Effect.gen(function* () {
+      const pages = [
+        [item("doc-4", "2026-12-20"), item("doc-3", "2026-12-19")],
+        // Another one has arrived in between.
+        [item("doc-3", "2026-12-19"), item("doc-2", "2026-12-18"), item("doc-1", "2026-12-01")],
+        [item("doc-0", "2026-11-30")],
+      ];
+      const { accessPoint, calls } = yield* open(({ url }) => {
+        const page = Number(url.searchParams.get("page"));
+        return json({ items: pages[page - 1] ?? [], total: 6, page, has_next_page: page < 3 });
+      });
+      const since = DateTime.makeUnsafe("2026-12-18T00:00:00Z");
+      assert.deepStrictEqual(yield* accessPoint.inbox?.arrived(since) ?? Effect.succeed([]), [
+        "doc-4",
+        "doc-3",
+        "doc-2",
+      ]);
+      assert.lengthOf(yield* calls, 2);
+    }),
+  );
+
+  /** Reads one document, whose files lie on another server. */
+  const fetched = Effect.fnUntraced(function* (document: Schema.Json, attachments: Reply) {
+    const { accessPoint, received } = yield* open(({ url }) => {
+      if (url.origin !== "https://api.e-invoice.be") return { status: 200, body: `content of ${url.pathname}` };
+      if (String.endsWith("/ubl")(url.pathname))
+        return json({ id: "ubl-1", file_name: "invoice.xml", signed_url: "https://files.example/invoice?key=1" });
+      return String.endsWith("/attachments")(url.pathname) ? attachments : json(document);
+    });
+    const one = yield* accessPoint.inbox?.fetched("doc-1") ?? Effect.die("It has an inbox.");
+    const files = yield* Effect.forEach(one.files, ({ content, name }) =>
+      Effect.map(Stream.mkString(Stream.decodeText(content)), (text) => [name, text]),
+    );
+    return { one, files, received: yield* received };
+  });
+  const invoice = {
+    id: "doc-1",
+    created_at: "2026-10-01T09:15:42.118000Z",
+    document_type: "INVOICE",
+    state: "RECEIVED",
+    invoice_id: "INV-2026-001",
+    invoice_date: "2026-10-01",
+    due_date: "2026-10-31",
+    currency: "EUR",
+    vendor_name: "Rack BV",
+    vendor_tax_id: "BE1018265814",
+    customer_name: "Example BV",
+    customer_tax_id: "BE0123456749",
+    invoice_total: "1210.00",
+  };
+
+  it.effect("takes what a supplier has sent as it came, and gives its key to no other server", () =>
+    Effect.gen(function* () {
+      const { files, one, received } = yield* fetched(
+        invoice,
+        json([{ id: "doc-att-1", file_name: "terms.pdf", file_url: "https://files.example/terms?key=2" }]),
+      );
+      assert.deepStrictEqual(files, [
+        ["invoice.xml", "content of /invoice"],
+        ["terms.pdf", "content of /terms"],
+      ]);
+      assert.strictEqual(one.kind, "invoice");
+      assert.strictEqual(one.number, "INV-2026-001");
+      assert.deepStrictEqual(one.supplier, { name: "Rack BV", taxId: "BE1018265814" });
+      assert.deepStrictEqual([one.issuedOn, one.dueOn], ["2026-10-01", "2026-10-31"]);
+      assert.deepStrictEqual(one.total, { amount: 121_000, currency: { code: "EUR", decimals: 2 } });
+      const elsewhere = Array.filter(received, ({ url }) => url.origin !== "https://api.e-invoice.be");
+      assert.lengthOf(elsewhere, 2);
+      assert.isTrue(Array.every(elsewhere, ({ headers }) => headers["authorization"] === undefined));
+    }),
+  );
+
+  it.effect("names the buyer of what a buyer has written for the company, and needs no files beside it", () =>
+    Effect.gen(function* () {
+      const { files, one } = yield* fetched(
+        { ...invoice, document_type: "SELFBILLING_CREDIT_NOTE", due_date: null, customer_tax_id: null },
+        json({ detail: "Document attachments not found" }, 404),
+      );
+      assert.lengthOf(files, 1);
+      assert.strictEqual(one.kind, "credit_note");
+      assert.deepStrictEqual([one.supplier, one.dueOn], [{ name: "Example BV", taxId: null }, null]);
     }),
   );
 
