@@ -2,8 +2,16 @@ CREATE TYPE "domain_fact" AS ENUM('expiresOn', 'status', 'nameservers');--> stat
 CREATE TYPE "finding_side" AS ENUM('registrar', 'record');--> statement-breakpoint
 -- What differs is found again when the registrars are asked next.
 DELETE FROM "domain_findings";--> statement-breakpoint
-UPDATE "settings" SET "value" = '[]' WHERE "key" = 'followRegistrars' AND "value" = 'false';--> statement-breakpoint
-DELETE FROM "settings" WHERE "key" = 'followRegistrars' AND "value" = 'true';--> statement-breakpoint
+-- Records followed their registrar in everything or in nothing, also in the versions of the rules and in what waits.
+UPDATE "settings" SET "value" = jsonb_set("value", '{followRegistrars}', CASE "value" -> 'followRegistrars'
+  WHEN 'false' THEN '[]' ELSE '["expiresOn", "status", "nameservers"]' END::jsonb)
+WHERE "key" = 'settings' AND "value" ? 'followRegistrars';--> statement-breakpoint
+UPDATE "setting_versions" SET "value" = jsonb_set("value", '{followRegistrars}', CASE "value" -> 'followRegistrars'
+  WHEN 'false' THEN '[]' ELSE '["expiresOn", "status", "nameservers"]' END::jsonb)
+WHERE "value" ? 'followRegistrars';--> statement-breakpoint
+UPDATE "setting_drafts" SET "value" = CASE "value"
+  WHEN 'false' THEN '[]' ELSE '["expiresOn", "status", "nameservers"]' END::jsonb
+WHERE "rule" = 'followRegistrars';--> statement-breakpoint
 ALTER TABLE "domain_findings" ADD COLUMN "fact" "domain_fact" NOT NULL;--> statement-breakpoint
 ALTER TABLE "domain_findings" ADD COLUMN "difference" jsonb NOT NULL;--> statement-breakpoint
 ALTER TABLE "domain_findings" ADD COLUMN "side" "finding_side";--> statement-breakpoint
