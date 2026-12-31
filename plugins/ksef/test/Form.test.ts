@@ -8,6 +8,7 @@ import { database, failureOf, open } from "@nmnmcc/wsctl/plugin/testing";
 import { Array, Effect, Record, String } from "effect";
 
 import { ksef } from "../src/Ksef.ts";
+import { easterOf } from "../src/WorkingDays.ts";
 import {
   amount,
   creditNote,
@@ -271,6 +272,17 @@ layer(database())("The form of KSeF", (it) => {
         assert.include(words, part);
     }),
   );
+
+  it("knows the Easter of each year", () => {
+    assert.deepStrictEqual(Array.map([2000, 2025, 2026, 2027, 2038, 2049], easterOf), [
+      day("2000-04-23"),
+      day("2025-04-20"),
+      day("2026-04-05"),
+      day("2027-03-28"),
+      day("2038-04-25"),
+      day("2049-04-18"),
+    ]);
+  });
 
   it.effect("may be sent up to the next working day", () =>
     Effect.gen(function* () {

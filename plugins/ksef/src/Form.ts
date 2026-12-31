@@ -254,7 +254,7 @@ export const fill = Effect.fnUntraced(function* (
 
   if (isPlaced("exempt") && Array.isReadonlyArrayEmpty(exemption(reason)))
     return yield* Failure.refused(
-      "KSeF wants to know by which law something is exempt from the tax. Enter it as the reason in the settings of the taxes, take this invoice back with a credit note, and issue another one.",
+      "KSeF wants to know by which law something is exempt from the tax. Enter it as the reason for no tax in the settings of e-invoices, take this invoice back with a credit note, and issue another one.",
     );
   const isReversed = Array.some(lines, ({ category }) => category === "AE");
   const footer = [seller.registration, ...(kind === "invoice" ? [note] : [])];

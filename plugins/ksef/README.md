@@ -37,7 +37,7 @@ The test button signs in with the token and sends nothing.
   names its invoice with the number of KSeF, or as one from outside KSeF.
 - Sums are those of the document. For an invoice in another currency the tax also stands in zloty, converted with the rate
   that wsctl had on the day of issue. A note is converted with the rate of its invoice.
-- What is not taxed is written by what the settings of the taxes say of it: as exempt, which needs the law by which it is, as taxed
+- What is not taxed is written by what the settings of e-invoices say of it: as exempt, which needs the law by which it is, as taxed
   with 0 % in Poland, or as not taxed in Poland. If the buyer owes the tax, it is a service to a company in the Union, one
   outside of it, or one with the reverse charge in Poland.
 - A code of a line goes in as PKWiU if it looks like one, and else as the code of the seller.
