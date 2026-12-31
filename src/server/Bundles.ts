@@ -153,6 +153,12 @@ export const choosable = Effect.fn("Bundles.choosable")(function* (id: ProductId
   } satisfies BundleChoosable;
 });
 
+/** Refuses so many of something that they are several services, as what a bundle takes off is taken off one. */
+const oneThing = Effect.fnUntraced(function* (product: Pick<Pricing.Product, "quantities">, quantity: number) {
+  const { services } = yield* Pricing.split(product, quantity);
+  return services > 1 ? yield* refuse("quantity_not_offered") : undefined;
+});
+
 /** Refuses a part that nobody could order, whatever they choose of what it leaves open. */
 const expectSold = Effect.fnUntraced(function* (
   { addons, choices, cycle, productId, quantity }: typeof BundleContent.cases.Product.Type,
@@ -167,16 +173,21 @@ const expectSold = Effect.fnUntraced(function* (
   if (cycle !== null && (payType === "recurring" ? !Cycle.isRecurring(cycle) : cycle !== payType)) {
     return yield* refuse("cycle_not_offered");
   }
-  const { services } = yield* Pricing.split(product, quantity);
-  // Each part is one thing with a price. Whoever sells it twice adds it twice.
-  if (services > 1) return yield* refuse("quantity_not_offered");
+  yield* oneThing(product, quantity);
   yield* Pricing.chosenFor(
     product,
     { seesHidden: true, wording },
     { choices, cycle: cycle ?? (payType === "recurring" ? "monthly" : payType) },
   );
-  const isOffered = Array.every(addons, (addon) => Array.some(product.addons, ({ id }) => id === addon.productId));
-  return isOffered ? undefined : yield* refuse("addon_not_offered");
+  return yield* Effect.forEach(
+    addons,
+    Effect.fnUntraced(function* (chosen) {
+      const addon = Array.findFirst(product.addons, ({ id }) => id === chosen.productId);
+      if (Option.isNone(addon)) return yield* refuse("addon_not_offered");
+      return yield* oneThing(addon.value, chosen.quantity);
+    }),
+    { discard: true },
+  );
 });
 
 /** Refuses parts of which one could never be ordered. */

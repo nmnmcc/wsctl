@@ -301,6 +301,17 @@ const ofDomain = (
   }),
 ];
 
+/**
+ * Whether a product and each add-on that a part names is one service. What a bundle takes off something is taken off each
+ * service of it, and would be more than the operator has said if there were several.
+ */
+const isSingle = (
+  { addons: named }: Extract<BundleContent, { readonly _tag: "Product" }>,
+  { addons, services }: Pricing.PricedItem,
+): boolean =>
+  services === 1 &&
+  Array.every(named, ({ productId }) => Array.countBy(addons, ({ product }) => product.id === productId) === 1);
+
 /** A product of a cart as it was chosen, with what counts where nothing was. An add-on for a service that is there is no part of anything. */
 const productAt = (products: AtList["products"], index: number) =>
   Option.flatMap(Array.get(products, index), ([wanted, priced]) =>
@@ -326,7 +337,7 @@ const partsOf = Effect.fnUntraced(function* (
       const { index: at, kind } = place.value;
       if (content._tag === "Product" && kind === "products") {
         const item = productAt(products, at);
-        if (Option.isSome(item) && isProductOf(content, item.value.chosen)) {
+        if (Option.isSome(item) && isProductOf(content, item.value.chosen) && isSingle(content, item.value.item)) {
           return { discount, components: yield* ofProduct(content, item.value.item, at, buyer, circumstances) };
         }
       }
