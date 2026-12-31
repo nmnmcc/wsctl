@@ -463,6 +463,9 @@ importers:
       '@nmnmcc/wsctl-s3':
         specifier: workspace:*
         version: link:plugins/s3
+      '@nmnmcc/wsctl-sdi':
+        specifier: workspace:*
+        version: link:plugins/sdi
       '@nmnmcc/wsctl-sepa-debit':
         specifier: workspace:*
         version: link:plugins/sepa-debit
@@ -1042,6 +1045,18 @@ importers:
         version: 4.2.2(patch_hash=b473098e0cb7cbc9a7ad546875647cb278d7ff7a72c7091c4cef38387dcac093)
 
   plugins/s3:
+    devDependencies:
+      '@effect/vitest':
+        specifier: 'catalog:'
+        version: 4.2.2(effect@4.2.2(patch_hash=b473098e0cb7cbc9a7ad546875647cb278d7ff7a72c7091c4cef38387dcac093))(vitest@5.1.2(@types/node@26.6.12)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)))
+      '@nmnmcc/wsctl':
+        specifier: workspace:^
+        version: link:../..
+      effect:
+        specifier: 'catalog:'
+        version: 4.2.2(patch_hash=b473098e0cb7cbc9a7ad546875647cb278d7ff7a72c7091c4cef38387dcac093)
+
+  plugins/sdi:
     devDependencies:
       '@effect/vitest':
         specifier: 'catalog:'

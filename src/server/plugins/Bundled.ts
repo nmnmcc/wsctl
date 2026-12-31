@@ -34,6 +34,7 @@ import pterodactylPlugin from "@nmnmcc/wsctl-pterodactyl";
 import recaptchaPlugin from "@nmnmcc/wsctl-recaptcha";
 import resellerclubPlugin from "@nmnmcc/wsctl-resellerclub";
 import s3Plugin from "@nmnmcc/wsctl-s3";
+import sdiPlugin from "@nmnmcc/wsctl-sdi";
 import sepaDebitPlugin from "@nmnmcc/wsctl-sepa-debit";
 import solusvm1Plugin from "@nmnmcc/wsctl-solusvm1";
 import solusvm2Plugin from "@nmnmcc/wsctl-solusvm2";
@@ -67,6 +68,7 @@ const plugins = [
   ["@nmnmcc/wsctl-hmrc", hmrcPlugin],
   ["@nmnmcc/wsctl-taxjar", taxjarPlugin],
   ["@nmnmcc/wsctl-avalara", avalaraPlugin],
+  ["@nmnmcc/wsctl-sdi", sdiPlugin],
   ["@nmnmcc/wsctl-open-exchange-rates", openExchangeRatesPlugin],
   ["@nmnmcc/wsctl-postmark", postmarkPlugin],
   ["@nmnmcc/wsctl-lexware", lexwarePlugin],
