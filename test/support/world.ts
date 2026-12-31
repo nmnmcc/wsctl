@@ -2291,7 +2291,7 @@ export const entered = (realm: Realm, credentials: SignIn) =>
 export const knowing = ({ id }: Person) =>
   Effect.provideService(Arrival, {
     device: deviceOf(""),
-    before: [{ id, at: DateTime.makeUnsafe("9999-01-01T00:00:00Z") }],
+    before: [{ id, at: DateTime.makeUnsafe("9999-01-01T00:00:00Z"), origin: null }],
     timeZone: null,
     region: null,
     from: null,

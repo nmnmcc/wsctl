@@ -1,7 +1,7 @@
 /** The own websites of the operator, whose pages may ask the store, or sell by themselves. */
 import { Array, Schema } from "effect";
 
-import { fitting } from "./Problem.ts";
+import { expects, fitting } from "./Problem.ts";
 import { WebAddress } from "./Text.ts";
 
 /** Whether nobody between can read what is sent there. What stays on one computer meets nobody. */
@@ -14,6 +14,15 @@ export const OwnWebsite = Schema.Struct({
   sells: Schema.Boolean,
 }).check(fitting("url", "secure_address", ({ sells, url }) => !sells || isPrivate(url)));
 export type OwnWebsite = typeof OwnWebsite.Type;
+
+/** The own websites, each host once, so that nothing says two things of one. */
+export const OwnWebsites = Schema.Array(OwnWebsite).check(
+  Schema.isMaxLength(10),
+  Schema.makeFilter(
+    (websites) => new Set(Array.map(websites, ({ url }) => url.origin)).size === websites.length,
+    expects("unique"),
+  ),
+);
 
 /** Whether customers can sign in, order and pay on the pages of a host. */
 export const sellsAt = (websites: ReadonlyArray<OwnWebsite>, origin: string): boolean =>

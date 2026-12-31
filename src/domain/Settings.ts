@@ -48,7 +48,7 @@ import {
   RegistrationMode,
   Withdrawable,
 } from "./Vocabulary.ts";
-import { OwnWebsite } from "./Websites.ts";
+import { OwnWebsites } from "./Websites.ts";
 
 /** A rule with the value that it has until somebody chooses another. */
 export const setting = <S extends Schema.Constraint>(schema: S, value: S["Encoded"]) =>
@@ -275,7 +275,7 @@ const safeguards = {
   /** Scripts of other makers on the pages for customers, such as that of a chat. */
   ownScripts: setting(OwnScripts, []),
   /** The own websites of the operator, whose pages may ask the store for prices, or sell by themselves. */
-  websites: setting(Schema.Array(OwnWebsite).check(Schema.isMaxLength(10)), []),
+  websites: setting(OwnWebsites, []),
 
   /** How many days the calls to panels, registrars and gateways stay in their log. */
   keepModuleLogs: setting(Days, 90),

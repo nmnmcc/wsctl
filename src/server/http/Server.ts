@@ -26,7 +26,6 @@ import * as Contract from "./Contract.ts";
 import * as Keeping from "./Keeping.ts";
 import { nobody, policy } from "./Policy.ts";
 import { routing, traced } from "./Protocol.ts";
-import * as Websites from "./Websites.ts";
 
 /** What every page is made of. Without it there is not even one on which staff could sign in. */
 const foundation = inquiry(
@@ -118,7 +117,7 @@ const others = Layer.mergeAll(
 );
 
 const routes = Answers.below(Layer.merge(Answers.layer, others).pipe(Layer.provide(guarded))).pipe(
-  Layer.provide([compressed, Websites.shared]),
+  Layer.provide(compressed),
 );
 
 export const layer = Layer.unwrap(

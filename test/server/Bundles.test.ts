@@ -1,4 +1,5 @@
 import { assert, layer } from "@effect/vitest";
+import { eq } from "drizzle-orm";
 import { Array, Effect, Result, Schema, Struct } from "effect";
 
 import { Amount, sumAll, zero } from "#domain/Amount";
@@ -13,7 +14,8 @@ import { CartQuote, StoreBundle } from "#domain/Store";
 import { CurrencyCode, Extension, HostName, Slug } from "#domain/Text";
 import * as BundleOffers from "#server/BundleOffers";
 import * as Bundles from "#server/Bundles";
-import { Database } from "#server/database/Database";
+import { Database, Writer } from "#server/database/Database";
+import * as tables from "#server/database/schema/index";
 import * as HeldOrders from "#server/HeldOrders";
 import { inquiry, operation } from "#server/Operation";
 import * as OrderList from "#server/OrderList";
@@ -453,6 +455,29 @@ layer(World.layer, { buildPerTest: true })("Bundles", (test) => {
       assert.deepStrictEqual(Array.map(monthly.addons, Struct.get("id")), [backups]);
       // Whoever leaves the cycle open sees the prices of the shortest one.
       assert.deepStrictEqual(yield* inquiry(Bundles.choosable(product, undefined)), monthly);
+    }),
+  );
+
+  test.effect("take off once what they say, and never once for each service of a part", () =>
+    Effect.gen(function* () {
+      const product = yield* World.addProduct({ prices: { monthly: 1000 } });
+      const backups = yield* World.addAddon(product, 300, 0, "monthly", { quantities: "scaling" });
+      const three = [{ productId: backups, quantity: 3 }];
+      const amount: Discount = { _tag: "Fixed", amounts: { [World.usd]: Amount.make(500) } };
+      const parts = [part(hosting(product, { addons: three }), amount), part(domain())];
+      const id = yield* add(parts);
+      const cart = cartOf(id, product, { item: { addons: three } });
+      const usual = 1000 + 3 * 300 + 1200;
+      assert.strictEqual((yield* quote(cart)).total, usual - 500);
+      // From now on three of them are three services.
+      const { products } = tables;
+      yield* operation(
+        Writer.use((writer) => writer.update(products).set({ quantities: "several" }).where(eq(products.id, backups))),
+      );
+      const quoted = yield* quote(cart);
+      World.isWith(quoted, { total: usual });
+      assert.strictEqual(quoted.bundles[0]?.refusal?.rule, "bundle_incomplete");
+      assert.strictEqual(yield* refusal(add(parts, { slug: Slug.make("other") })), "quantity_not_offered");
     }),
   );
 

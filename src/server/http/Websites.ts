@@ -15,14 +15,13 @@ import { addressIn } from "#domain/Site";
 import { keptHeaders } from "#domain/Websites";
 
 import { AtWebsite } from "../AtWebsite.ts";
+import type { Database } from "../database/Database.ts";
 import { office } from "../Operation.ts";
 import { Site } from "../Site.ts";
 import { Tallies } from "../Tallies.ts";
 
 /** The answers of the store that are the same for everyone, and only read. */
-const isStore = (url: string): boolean => /\/api\/store(\/|\?|$)/.test(url) && !String.includes("/quotes")(url);
-
-const isApi = (url: string): boolean => /\/api\//.test(url);
+const isStore = (url: string): boolean => /^\/api\/store(\/|\?|$)/.test(url) && !String.includes("/quotes")(url);
 
 /** What such a page keeps in a header of its own, by the cookie in which the pages of wsctl have the same. */
 const kept = [
@@ -76,35 +75,42 @@ const readable = (response: HttpServerResponse.HttpServerResponse, origin: strin
 
 /**
  * Lets the browser give the answers of the store to a page of one of the websites, and to one of a website that sells also
- * those of the calls that it may make for whoever is there.
+ * those of the calls that it may make for whoever is there. It stands before the API alone.
  */
 export const shared = HttpRouter.middleware(
-  (httpEffect) =>
-    Effect.gen(function* () {
-      const request = yield* HttpServerRequest.HttpServerRequest;
-      const { headers, method, url } = request;
-      const origin = headers["origin"];
-      if (origin === undefined || !isApi(url)) return yield* httpEffect;
-      const { settings } = yield* office;
-      const found = Array.findFirst(settings.websites, (website) => website.url.origin === origin);
-      if (Option.isNone(found)) return yield* httpEffect;
-      const { sells } = found.value;
-      if (sells && method === "OPTIONS") {
-        return HttpServerResponse.empty({ status: 204, headers: { ...readBy(origin), ...allowed } });
-      }
-      if (!sells && (method !== "GET" || !isStore(url))) return yield* httpEffect;
-      yield* Tallies.use(({ ask }) => ask(origin));
-      if (!sells) return HttpServerResponse.setHeaders(yield* httpEffect, readBy(origin));
-      const response = yield* httpEffect.pipe(
-        Effect.provideService(HttpServerRequest.HttpServerRequest, asHere(request)),
-        Effect.provideService(AtWebsite, origin),
-      );
-      // The cookies are only there once everything else has had its say.
-      yield* HttpEffect.appendPreResponseHandler((_, answer) => Effect.succeed(readable(answer, origin)));
-      return response;
-    }),
-  { global: true },
-);
+  Effect.gen(function* () {
+    const { url: own } = yield* Site;
+    const services = yield* Effect.context<Database | Tallies>();
+    return (httpEffect) =>
+      Effect.gen(function* () {
+        const request = yield* HttpServerRequest.HttpServerRequest;
+        const { headers, method, url } = request;
+        const origin = headers["origin"];
+        // The pages here have cookies. If they were taken for another website, nobody could take that back.
+        if (origin === undefined || origin === own.origin) return yield* httpEffect;
+        const { settings } = yield* Effect.provideContext(office, services);
+        const found = Array.findFirst(settings.websites, (website) => website.url.origin === origin);
+        if (Option.isNone(found)) return yield* httpEffect;
+        const { sells } = found.value;
+        if (sells && method === "OPTIONS") {
+          return HttpServerResponse.empty({ status: 204, headers: { ...readBy(origin), ...allowed } });
+        }
+        if (!sells && (method !== "GET" || !isStore(url))) return yield* httpEffect;
+        yield* Effect.provideContext(
+          Tallies.use(({ ask }) => ask(origin)),
+          services,
+        );
+        if (!sells) return HttpServerResponse.setHeaders(yield* httpEffect, readBy(origin));
+        const response = yield* httpEffect.pipe(
+          Effect.provideService(HttpServerRequest.HttpServerRequest, asHere(request)),
+          Effect.provideService(AtWebsite, origin),
+        );
+        // The cookies are only there once everything else has had its say.
+        yield* HttpEffect.appendPreResponseHandler((_, answer) => Effect.succeed(readable(answer, origin)));
+        return response;
+      });
+  }),
+).layer;
 
 const Wanted = Schema.Struct({ store: Schema.String, languages: Schema.Array(Language), language: Language });
 const encode = Schema.encodeEffect(Schema.fromJsonString(Wanted));

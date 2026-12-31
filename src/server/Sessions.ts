@@ -622,7 +622,7 @@ const noteErrand = Effect.fnUntraced(function* (id: ErrandId, seenAt: DateTime.U
 /** Signs out, which ends an errand. */
 export const end = Effect.fn("Sessions.end")(function* (token: Redacted.Redacted) {
   const { now } = yield* Office;
-  const ended = yield* close(eq(sessions.digest, yield* Tokens.digestOf(token)));
+  const ended = yield* close(and(eq(sessions.digest, yield* Tokens.digestOf(token)), yield* isHere));
   if (ended !== undefined && ended.errandId !== null) yield* noteErrand(ended.errandId, now);
 });
 
