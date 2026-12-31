@@ -8,6 +8,9 @@
  *
  * Most changes are tasks that go on after Proxmox has answered. They are
  * waited for, as only their end tells whether something was done.
+ *
+ * What is stopped at a guest is stopped by the firewall of Proxmox, with rules
+ * of wsctl before all others. Such a rule has `wsctl` as its comment.
  */
 import { type Domain, Failure, Http, Panel, Setting } from "@nmnmcc/wsctl/plugin";
 import {
@@ -19,6 +22,7 @@ import {
   Predicate,
   Record,
   Redacted,
+  Result,
   Schedule,
   Schema,
   String,
@@ -54,8 +58,25 @@ const Settings = Setting.Struct({
 
 const Version = Schema.Struct({ version: Schema.NonEmptyString });
 
-/** The ID of a guest, which is a number or a text, depending on the version and the question. */
-const GuestId = Schema.Union([Schema.Int, Schema.FiniteFromString.check(Schema.isInt())]);
+/** A number, which is a text at times, depending on the version and the question. */
+const Told = Schema.Union([Schema.Int, Schema.FiniteFromString.check(Schema.isInt())]);
+const GuestId = Told;
+
+/** The rules of the firewall for a guest, of which the first one that fits counts. */
+const Rules = Schema.Array(
+  Schema.Struct({
+    pos: Told,
+    /** Whether it is for what comes in or for what goes out. */
+    type: Schema.String,
+    action: Schema.String,
+    dport: Schema.optionalKey(Schema.String),
+    enable: Schema.optionalKey(Told),
+    comment: Schema.optionalKey(Schema.String),
+  }),
+);
+
+/** Whether a firewall is on, be it that of the data center or that of a guest. */
+const Firewall = Schema.Struct({ enable: Schema.optionalKey(Told) });
 
 const GuestType = Schema.Literals(["lxc", "qemu"]);
 const Tags = Schema.optionalKey(Schema.String);
@@ -233,6 +254,45 @@ const cardsIn = (configured: typeof Configured.Type): ReadonlyArray<string> =>
       : [],
   );
 
+/** The comment of the rules of wsctl. */
+const mark = "wsctl";
+
+/** The rules that stop what is not to get through, in their order. */
+const rulesFor = ({ incoming, outgoing, ssh }: Panel.MachineConnections) => [
+  ...(ssh === incoming ? [] : [{ type: "in", action: ssh ? "ACCEPT" : "DROP", proto: "tcp", dport: "22" }]),
+  ...(incoming ? [] : [{ type: "in", action: "DROP" }]),
+  ...(outgoing ? [] : [{ type: "out", action: "DROP" }]),
+];
+
+const ofMark = (rules: typeof Rules.Type) => Array.filter(rules, ({ comment = "" }) => String.trim(comment) === mark);
+
+/** What the rules of wsctl let through. */
+const passesOf = (rules: typeof Rules.Type): Panel.MachineConnections => {
+  /** The first rule that fits counts. One without a port is for all of them. */
+  const isStopped = (type: string, port: string | null) =>
+    pipe(
+      ofMark(rules),
+      Array.findFirst(
+        (rule) => rule.enable === 1 && rule.type === type && (rule.dport === undefined || rule.dport === port),
+      ),
+      Option.exists(({ action }) => action === "DROP"),
+    );
+  return { outgoing: !isStopped("out", null), ssh: !isStopped("in", "22"), incoming: !isStopped("in", null) };
+};
+
+const isAll = (passes: Panel.MachineConnections): boolean =>
+  Array.every(Panel.MachineConnection.literals, (connection) => passes[connection]);
+
+const all: Panel.MachineConnections = { outgoing: true, ssh: true, incoming: true };
+
+/** The network cards that the firewall does not see, as they have to be so that it does. */
+const unseen = (configured: typeof Configured.Type) =>
+  Record.filterMap(configured, (value, name) =>
+    /^net\d+$/u.test(name) && Predicate.isString(value) && !/(?:^|,)firewall=1(?:,|$)/u.test(value)
+      ? Result.succeed(`${String.replace(/,firewall=\d/u, "")(value)},firewall=1`)
+      : Result.failVoid,
+  );
+
 /** The addresses that others can use, among those that the system of a guest has on some of its cards. */
 const addressesOn = (given: ReadonlyArray<string>, cards: ReadonlyArray<typeof Card.Type>) =>
   pipe(
@@ -345,10 +405,66 @@ const connect = (http: Http.Http["Service"], server: Panel.Reached) => {
           Effect.catchIf(Failure.isRefusal, () => Effect.succeed([])),
         );
 
-  /** The addresses of a guest that runs. */
-  const addressesOf = Effect.fn("Proxmox.addressesOf")(function* (guest: Guest) {
-    const given = cardsIn(yield* ask(get(pathTo(guest, "config")), Configured));
-    return addressesOn(given, yield* cardsOf(guest));
+  const configurationOf = (guest: Guest) => ask(get(pathTo(guest, "config")), Configured);
+
+  const rulesOf = (guest: Guest) => ask(get(pathTo(guest, "firewall", "rules")), Rules);
+
+  /** Whether the firewall of a guest is on. */
+  const isGuarded = (guest: Guest) =>
+    Effect.map(ask(get(pathTo(guest, "firewall", "options")), Firewall), ({ enable }) => enable === 1);
+
+  /** Whether the firewall of the data center is on. Without it, no rule for a guest counts. */
+  const isInForce = Effect.map(ask(get("/cluster/firewall/options"), Firewall), ({ enable }) => enable === 1);
+
+  /** Which connections of a guest get through. */
+  const connectionsOf = Effect.fn("Proxmox.connectionsOf")(function* (
+    guest: Guest,
+    configured: typeof Configured.Type,
+  ) {
+    const passes = passesOf(yield* rulesOf(guest));
+    if (isAll(passes)) return passes;
+    const counts = Record.isEmptyReadonlyRecord(unseen(configured)) && (yield* isGuarded(guest)) && (yield* isInForce);
+    return counts ? passes : all;
+  });
+
+  const letThrough = Effect.fn("Proxmox.letThrough")(function* (guest: Guest, passes: Panel.MachineConnections) {
+    if (!isAll(passes) && !(yield* isInForce)) {
+      return yield* Failure.refused(
+        "The firewall of the data center is off in Proxmox, so nothing would be stopped. Switch it on there first.",
+      );
+    }
+    const wanted = rulesFor(passes);
+    const former = ofMark(yield* rulesOf(guest));
+    const rules = pathTo(guest, "firewall", "rules");
+    // Proxmox puts a new rule before all others. So the last one comes first, and those of before count until then.
+    yield* Effect.forEach(
+      Array.reverse(wanted),
+      (rule) => ask(post(rules).pipe(bodyUrlParams({ ...rule, enable: 1, comment: mark })), Schema.Unknown),
+      { discard: true },
+    );
+    // Each that is deleted moves those behind it.
+    yield* Effect.forEach(
+      Array.reverse(former),
+      ({ pos }) => ask(del(`${rules}/${pos + wanted.length}`), Schema.Unknown),
+      { discard: true },
+    );
+    if (isAll(passes)) return undefined;
+    const isOn = yield* isGuarded(guest);
+    yield* ask(
+      put(pathTo(guest, "firewall", "options")).pipe(
+        bodyUrlParams({
+          enable: 1,
+          // A guest that gets its address from DHCP would lose it.
+          dhcp: 1,
+          // What was not stopped before is stopped only by the rules of wsctl.
+          ...(isOn ? {} : { policy_in: "ACCEPT", policy_out: "ACCEPT", macfilter: 0 }),
+        }),
+      ),
+      Schema.Unknown,
+    );
+    const cards = unseen(yield* configurationOf(guest));
+    if (!Record.isEmptyReadonlyRecord(cards)) yield* configure(guest, cards);
+    return undefined;
   });
 
   /** Whether an ID can be given to a guest. */
@@ -411,12 +527,15 @@ const connect = (http: Http.Http["Service"], server: Panel.Reached) => {
   });
 
   return {
-    addressesOf,
     ask,
+    cardsOf,
+    configurationOf,
     configure,
+    connectionsOf,
     existing,
     find,
     findMade,
+    letThrough,
     make,
     perform,
     reboot,
@@ -463,12 +582,15 @@ export const proxmox = Panel.make({
     test: (server) => Effect.asVoid(connect(http, server).ask(get("/version"), Version)),
     open: (server, settings) => {
       const {
-        addressesOf,
         ask,
+        cardsOf,
+        configurationOf,
         configure,
+        connectionsOf,
         existing,
         find,
         findMade,
+        letThrough,
         make,
         perform,
         reboot,
@@ -509,6 +631,7 @@ export const proxmox = Panel.make({
         const guest = yield* existing(account);
         const wanted = { ...(yield* settingsFor(account, settings)), guest: guest.type };
         const source = yield* sourceOf(wanted);
+        const passes = yield* connectionsOf(guest, yield* configurationOf(guest));
         yield* stop(guest);
         if (guest.type === "lxc") {
           yield* perform(guest.node, creation(account, { ...wanted, node: guest.node }, source, guest.vmid, true));
@@ -516,7 +639,10 @@ export const proxmox = Panel.make({
           yield* perform(guest.node, del(pathTo(guest), { urlParams: { purge: 1 } }));
           yield* perform(wanted.node, creation(account, wanted, source, guest.vmid));
         }
-        yield* finish(account, wanted, { ...guest, node: guest.type === "lxc" ? guest.node : wanted.node });
+        const anew = { ...guest, node: guest.type === "lxc" ? guest.node : wanted.node };
+        // The rules go with a virtual machine that is deleted, and nobody has said that they are not needed any more.
+        if (!isAll(passes)) yield* letThrough(anew, passes);
+        yield* finish(account, wanted, anew);
       });
 
       const usage = Effect.fn("Proxmox.usage")(function* (account: Panel.Held) {
@@ -571,6 +697,7 @@ export const proxmox = Panel.make({
           const guest = yield* existing(account);
           const doing = yield* ask(get(pathTo(guest, "status", "current")), Doing);
           const isRunning = doing.status !== "stopped";
+          const configured = yield* configurationOf(guest);
           return {
             isRunning,
             cores: doing.cpus ?? null,
@@ -579,9 +706,11 @@ export const proxmox = Panel.make({
             memoryLimit: megabytesIn(doing.maxmem),
             diskMegabytes: guest.type === "lxc" && isRunning ? megabytesIn(doing.disk) : null,
             diskLimit: megabytesIn(doing.maxdisk),
-            addresses: isRunning ? yield* addressesOf(guest) : [],
+            addresses: isRunning ? addressesOn(cardsIn(configured), yield* cardsOf(guest)) : [],
+            connections: yield* connectionsOf(guest, configured),
           };
         }),
+        letThrough: (account, passes) => Effect.flatMap(existing(account), (guest) => letThrough(guest, passes)),
         // Proxmox does not know how much of its disk a virtual machine uses.
         ...(settings.guest === "lxc" ? { usage } : {}),
         act: {

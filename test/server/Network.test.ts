@@ -651,10 +651,17 @@ layer(World.layer, { buildPerTest: true })("The state of the network", (test) =>
         Array.map(all, ({ asked, missed, state, what }) => [what._tag, state, asked, missed]),
       );
       assert.deepStrictEqual(yield* systems, [["Panel", "good", 1, 0]]);
+      /** Whether there was an outage, and whether it is over. */
+      const outage = Effect.map(inquiry(Systems.outageOf(id)), (last) => last && { isOver: last.until !== null });
+      assert.isNull(yield* outage);
       MutableHashMap.set(silent, 9999, true);
       yield* look;
       assert.deepStrictEqual(yield* answersOf(id), [["panel", false]]);
       assert.deepStrictEqual(yield* systems, [["Panel", "failing", 2, 1]]);
+      assert.deepStrictEqual(yield* outage, { isOver: false });
+      MutableHashMap.clear(silent);
+      yield* look;
+      assert.deepStrictEqual(yield* outage, { isOver: true });
       // Without a port of its own, it is where such a panel always is.
       yield* change(id, { port: null, secret });
       yield* look;

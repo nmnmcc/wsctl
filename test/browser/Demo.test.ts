@@ -450,6 +450,14 @@ layer(host, { timeout: "3 minutes", excludeTestServices: true })("The demo", (it
       yield* asked(() => button("Save").click());
       yield* asked(() => office.getByText("Saved", { exact: true }).waitFor());
       yield* fill(/^Refund terms/u, "Within 14 days, part 7 of the terms");
+
+      // What was typed stays while a file is added in front of it.
+      const front = office.locator("dialog[open]");
+      const receipt = { name: "receipt.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4 a receipt") };
+      yield* asked(() => main.getByRole("link", { name: "Add file" }).click());
+      yield* asked(() => front.locator("input[type=file]").setInputFiles(receipt));
+      yield* asked(() => front.getByRole("button", { name: "Add file" }).click());
+      yield* asked(() => main.getByText("receipt.pdf").waitFor());
       yield* asked(() => button("Send to the bank").click());
       yield* asked(() => main.getByText("Evidence sent").waitFor());
       yield* asked(() => main.getByText("Within 14 days, part 7 of the terms").waitFor());
@@ -491,7 +499,7 @@ layer(host, { timeout: "3 minutes", excludeTestServices: true })("The demo", (it
       assert.isFalse(yield* asked(() => provider("Another provider").isChecked()));
       yield* asked(() => main.locator("label", { hasText: "Aoi Hosting" }).click());
       yield* asked(() => main.getByText("Records at the registrar no longer used").waitFor());
-      yield* asked(() => main.getByRole("button", { name: "Check" }).click());
+      // Those of the hosting are asked at once.
       yield* asked(() => main.getByRole("row", { name: /^MX @/u }).getByText("Different").waitFor());
       yield* asked(() =>
         main
@@ -507,6 +515,31 @@ layer(host, { timeout: "3 minutes", excludeTestServices: true })("The demo", (it
       yield* asked(() => inFront.getByRole("button", { name: "Add 1 record" }).click());
       yield* asked(() => inFront.waitFor({ state: "detached" }));
       yield* asked(() => main.getByText("203.0.113.12").first().waitFor());
+      assert.deepStrictEqual([...problems, ...(yield* obstacles(page))], []);
+
+      // Once a website here has the domain, what its server lacks is copied there before the domain follows.
+      yield* asked(() => page.setViewportSize(wide));
+      yield* asked(() => link("Services").click());
+      const website = main.locator("tbody tr", { hasText: "Lena Schmidt" });
+      yield* asked(() => website.getByRole("link", { name: "Starter", exact: true }).click());
+      yield* asked(() => link("Edit: Billing").click());
+      yield* asked(() => main.getByRole("textbox", { name: "Domain" }).fill("toechter.de"));
+      yield* asked(() => main.getByRole("button", { name: "Save" }).click());
+      yield* asked(() => office.getByRole("heading", { level: 1, name: "Starter – toechter.de" }).waitFor());
+      yield* asked(() => link("Domains").click());
+      yield* asked(() => link("toechter.de").first().click());
+      yield* asked(() => link("Name servers").click());
+      yield* asked(() => main.locator("label", { hasText: "Aoi Hosting" }).click());
+      yield* asked(() => main.getByRole("checkbox", { name: "Copy 1 missing record", checked: true }).waitFor());
+      yield* asked(() => main.getByRole("button", { name: "Save" }).click());
+      yield* asked(() => office.getByText("Name servers saved").first().waitFor());
+      yield* asked(() => link("Overview").click());
+      yield* asked(() =>
+        main
+          .getByText(/^Copied DNS records of toechter.de to its hosting: TXT/u)
+          .first()
+          .waitFor(),
+      );
       assert.deepStrictEqual([...problems, ...(yield* obstacles(page))], []);
     }).pipe(Effect.scoped),
   );

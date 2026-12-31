@@ -418,7 +418,7 @@ export const targets = Effect.fn("BankEntries.targets")(function* ({ entryId, se
             : undefined,
         ),
     },
-    with: { customer: ofCustomer },
+    with: { customer: { ...ofCustomer, columns: { ...ofCustomer.columns, email: true } } },
     orderBy: (invoice, { asc, desc }) => [
       desc(inArray(invoice.id, named)),
       ...(payer === undefined ? [] : [desc(eq(invoice.customerId, payer))]),
@@ -441,7 +441,7 @@ export const targets = Effect.fn("BankEntries.targets")(function* ({ entryId, se
   const credits = isSought
     ? yield* read.query.customers.findMany({
         ...ofCustomer,
-        columns: { ...ofCustomer.columns, credit: true },
+        columns: { ...ofCustomer.columns, credit: true, email: true },
         where: {
           status: { in: ["active", "inactive"] },
           currency,
@@ -521,10 +521,12 @@ const remember = Effect.fnUntraced(function* (marks: ReadonlyArray<string>, isRe
     : writer.delete(bankPayers).where(and(inArray(bankPayers.party, known), eq(bankPayers.customerId, customer.id)));
 });
 
-/** Enters money into the books of a customer, and has it pay what it is for. What no invoice gets becomes credit. */
-export const match = Effect.fn("BankEntries.match")(function* (input: Omit<BankMatch, "customerId">) {
+/**
+ * Enters money into the books of a customer, and has it pay what it is for. What no invoice gets becomes credit. Answers
+ * the payments, and the invoices that were issued for them and are not paid.
+ */
+const book = Effect.fnUntraced(function* (input: Omit<BankMatch, "customerId" | "notify">) {
   const writer = yield* Writer;
-  const { customer } = yield* Account;
   const entries = yield* openFor(input.entries);
   const wanted = yield* Effect.forEach(input.invoices, issued);
   const amounts = yield* Effect.forEach(entries, ({ account, amount }) =>
@@ -536,29 +538,51 @@ export const match = Effect.fn("BankEntries.match")(function* (input: Omit<BankM
 
   // Each payment goes on where the one before it has ended.
   let left: ReadonlyArray<Required<Ledger.Share>> = Array.map(wanted, Struct.pick(["id", "amount"]));
-  for (const [{ account, bookedOn, id, reference }, amount] of Array.zip(entries, amounts)) {
-    const [, shares] = Array.mapAccum(left, amount, (rest, share) => {
-      const part = Amount.min(rest, share.amount);
-      return [Amount.subtract(rest, part), { ...share, amount: part }];
-    });
-    const { gateway } = account;
-    const name = yield* nameOf(gateway, reference);
-    const booked = yield* Ledger.distribute(shares, { gateway, reference: name, amount, paidOn: bookedOn }, true);
-    if (Option.isNone(booked)) return yield* Ledger.refuse("transactions_reference_taken");
-    yield* writer.update(bankEntries).set({ transactionId: booked.value }).where(eq(bankEntries.id, id));
-    left = Array.zipWith(left, shares, (share, { amount: part }) => ({
-      ...share,
-      amount: Amount.subtract(share.amount, part),
-    }));
-  }
+  const payments = yield* Effect.forEach(
+    Array.zip(entries, amounts),
+    Effect.fnUntraced(function* ([{ account, bookedOn, id, reference }, amount]) {
+      const [, shares] = Array.mapAccum(left, amount, (rest, share) => {
+        const part = Amount.min(rest, share.amount);
+        return [Amount.subtract(rest, part), { ...share, amount: part }];
+      });
+      const { gateway } = account;
+      const name = yield* nameOf(gateway, reference);
+      const booked = yield* Ledger.distribute(shares, { gateway, reference: name, amount, paidOn: bookedOn }, true);
+      if (Option.isNone(booked)) return yield* Ledger.refuse("transactions_reference_taken");
+      yield* writer.update(bankEntries).set({ transactionId: booked.value }).where(eq(bankEntries.id, id));
+      left = Array.zipWith(left, shares, (share, { amount: part }) => ({
+        ...share,
+        amount: Amount.subtract(share.amount, part),
+      }));
+      return booked.value;
+    }),
+  );
 
-  for (const { id, isFresh } of wanted) {
-    const invoice = yield* Ledger.invoiceOf(id);
-    if (invoice.status !== "unpaid") continue;
-    if (input.waives) yield* waive(invoice);
-    else if (isFresh) yield* mailCustomer(customer.id, { _tag: "InvoiceCreated", invoiceId: id });
-  }
-  return yield* remember(Array.map(entries, Recognising.markOf), input.remembers);
+  const unpaid = Array.filter(
+    yield* Effect.forEach(wanted, ({ id, isFresh }) =>
+      Effect.map(Ledger.invoiceOf(id), (invoice) => ({ invoice, isFresh })),
+    ),
+    ({ invoice }) => invoice.status === "unpaid",
+  );
+  if (input.waives) yield* Effect.forEach(unpaid, ({ invoice }) => waive(invoice), { discard: true });
+  yield* remember(Array.map(entries, Recognising.markOf), input.remembers);
+  const waiting = input.waives ? [] : Array.filter(unpaid, ({ isFresh }) => isFresh);
+  return { payments, issued: Array.map(waiting, ({ invoice }) => invoice.id) };
+});
+
+/** Matches money as staff have said. The customer hears of all that it was for in one mail for each payment, or of nothing. */
+export const match = Effect.fn("BankEntries.match")(function* ({ notify, ...input }: Omit<BankMatch, "customerId">) {
+  const { customer } = yield* Account;
+  const { issued: waiting, payments } = yield* Effect.provideService(book(input), Ledger.TellsOfPaid, false);
+  if (!notify) return;
+  yield* Effect.forEach(
+    payments,
+    (transactionId) => mailCustomer(customer.id, { _tag: "PaymentRecorded", transactionId }),
+    { discard: true },
+  );
+  yield* Effect.forEach(waiting, (invoiceId) => mailCustomer(customer.id, { _tag: "InvoiceCreated", invoiceId }), {
+    discard: true,
+  });
 });
 
 /** What money pays if nothing is left to decide: the numbers, whoever paid and the amount all say the same. */
@@ -587,7 +611,7 @@ const matchAlone = Effect.fn("BankEntries.matchAlone")(function* (id: BankEntryI
   const found = yield* inquiry(evident(id));
   if (Option.isNone(found)) return false;
   const { customerId, invoices, isRemembered } = found.value;
-  yield* operation(withAccount(customerId)(match({ entries: [id], invoices, waives: false, remembers: isRemembered })));
+  yield* operation(withAccount(customerId)(book({ entries: [id], invoices, waives: false, remembers: isRemembered })));
   return true;
 });
 

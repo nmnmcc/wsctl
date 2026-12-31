@@ -15,7 +15,7 @@ export interface Effect {
 }
 
 /** So many are read before a button is pressed. More of them are only counted, so the weightiest come first. */
-const most = 3;
+export const mostEffects = 3;
 
 export const Effects = <M>(
   h: Html.H<M>,
@@ -25,7 +25,7 @@ export const Effects = <M>(
   h.section.class("effects").children(
     h.h2(common.effects),
     h.ul.children(
-      ...Array.map(Array.take(effects, most), ({ before, end = "", icon, name }, index) =>
+      ...Array.map(Array.take(effects, mostEffects), ({ before, end = "", icon, name }, index) =>
         h.li
           // Two services can have the same name.
           .key(`${index}`)
@@ -36,5 +36,6 @@ export const Effects = <M>(
           ),
       ),
     ),
-    effects.length > most && h.p.class("faint").children(common.moreEffects(format.number(effects.length - most))),
+    effects.length > mostEffects &&
+      h.p.class("faint").children(common.moreEffects(format.number(effects.length - mostEffects))),
   );

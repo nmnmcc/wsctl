@@ -7,6 +7,7 @@ import type { SignUp } from "#domain/Sessions";
 import type { ContactPermission, ServerCheck, SignInNotice, SignInWay } from "#domain/Vocabulary";
 import { outlineOf } from "#domain/Zone";
 
+import { sidesOf } from "../../Cells.ts";
 import { firstWay } from "../../FirstWays.ts";
 import type { Format } from "../../Format.ts";
 import { listed } from "../../Listed.ts";
@@ -96,7 +97,6 @@ export const credit: Messages["credit"] = () => ({
   RefundTaken: ({ refund }) => `返金 ${refund} に伴う差引き`,
   PaymentStruck: ({ payment }) => `支払い ${payment} の記録取消`,
   WrittenOff: ({ refund }) => `償却：返金 ${refund} に使用済みの残高が含まれていたため`,
-  Downgraded: ({ service }) => `${service} の未使用期間分`,
   Commission: () => "アフィリエイト報酬",
   PayoutRequested: () => "銀行口座への出金予定",
   PayoutReturned: () => "出金の取りやめ",
@@ -227,6 +227,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   DraftCancelled: () => "請求書の下書きを取消",
   InvoiceCreated: ({ invoice: number, total }) => `請求書 ${number}（${format.money(total)}）を作成`,
   InvoiceIssued: ({ invoice: number }) => `請求書 ${number} を発行`,
+  InvoiceOpened: ({ invoice: number }) => `請求書 ${number} を閲覧`,
   InvoiceEdited: ({ invoice: number }) => `請求書 ${number} を編集`,
   InvoiceReduced: ({ invoice: number }) => `請求書 ${number} から明細を削除`,
   InvoiceCancelled: ({ invoice: number }) => `請求書 ${number} を取消`,
@@ -374,6 +375,8 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   FormerAccountDeleted: ({ server, service }) => `サービス ${service} の以前のアカウントを ${server} から削除`,
   UnmatchedMailChanged: ({ service }) => `サービス ${service} の未登録アドレス宛てメールの扱いを変更`,
   SiteRedirectsChanged: ({ service }) => `サービス ${service} のウェブ転送を変更`,
+  ConnectionsSwitched: ({ connection, isOpen, service }) =>
+    `サービス ${service} の${vocabulary.machineConnection[connection]}を${isOpen ? "許可" : "遮断"}`,
   AddressNamed: ({ address, name, service }) =>
     name === null
       ? `サービス ${service} の ${address} の逆引き DNS を既定に戻す`
@@ -433,6 +436,17 @@ export const activity: Messages["activity"] = (format, inWords) => ({
     `${to} にドメイン ${format.host(domain)} の譲渡を申し出（${format.day(until)} まで）`,
   DomainOfferWithdrawn: ({ domain, to }) => `${to} へのドメイン ${format.host(domain)} の譲渡の申し出を取り消し`,
   DomainOfferDeclined: ({ domain, to }) => `ドメイン ${format.host(domain)} の譲受を辞退：${to}`,
+  DomainDifferenceSettled: ({ difference, domain, side }) => {
+    const { found, recorded } = sidesOf(difference, { format, messages: { vocabulary } });
+    const named = vocabulary.domainFact[difference._tag];
+    return side === "registrar"
+      ? `ドメイン ${format.host(domain)} にレジストラの情報を反映：${named}、${recorded} → ${found}`
+      : `ドメイン ${format.host(domain)} の記録を維持：${named}、${recorded}（レジストラ側は ${found}）`;
+  },
+  CodeLinkSent: ({ domain, to, until }) =>
+    `ドメイン ${format.host(domain)} の認証コードへのリンクを ${to} に送信、${format.day(until)} まで有効`,
+  CodeLinkWithdrawn: ({ domain, to }) =>
+    `${to} に送ったドメイン ${format.host(domain)} の認証コードへのリンクを取り消し`,
   DomainActed: ({ domain, action }) =>
     ({
       register: `ドメイン ${format.host(domain)} を登録`,
@@ -463,6 +477,10 @@ export const activity: Messages["activity"] = (format, inWords) => ({
       removed: `ドメイン ${format.host(domain)} の DNS レコードを削除：${what}`,
       changed: `ドメイン ${format.host(domain)} の DNS レコードを変更：${what}`,
     }[way];
+  },
+  RecordsCopied: ({ added, domain }) => {
+    const what = listed(format, outlineOf({ added, removed: [] }).named);
+    return `ドメイン ${format.host(domain)} の DNS レコードをレンタルサーバーにコピー：${what}`;
   },
   AutoRenewChanged: ({ domain, on }) => `ドメイン ${format.host(domain)} の自動更新を${on ? "有効化" : "無効化"}`,
   DomainExtraOrdered: ({ domain, extra }) =>
@@ -561,6 +579,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
     ({
       done: `お問い合わせ ${ticket} に予定した操作を実行`,
       dropped: `お問い合わせ ${ticket} に予定した操作を取り消し`,
+      unmet: `お問い合わせ ${ticket} に予定した操作を見送り（条件不一致）`,
       failed: `お問い合わせ ${ticket} に予定した操作に失敗`,
     })[state],
   TicketJudged: ({ ticket }) => `お問い合わせ ${ticket} の対応を評価`,
@@ -795,6 +814,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
       : `日次処理の一部を完了（${format.number(failures)} 件失敗）：${dailyTasks(format, tasks)}`;
   },
   HostedLooksOrdered: ({ names }) => `${format.number(names)} 件のドメイン名を再確認`,
+  DomainSyncsOrdered: ({ domains }) => `${format.number(domains)} 件のドメインのレジストラとの同期を依頼`,
   FileHomeChanged: ({ fileKind, store }) =>
     `ファイルの保存先を変更：${vocabulary.fileKind[fileKind]} → ${store ?? "このサーバー"}`,
   FilesMoved: ({ fileKind, files }) => `${format.number(files)} 件のファイルを移動：${vocabulary.fileKind[fileKind]}`,

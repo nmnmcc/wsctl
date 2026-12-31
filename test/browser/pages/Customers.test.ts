@@ -67,6 +67,8 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The pages"
           shared,
           `${shared}/transfer/banktransfer`,
           at("/pay/token"),
+          at("/invoice-files/token"),
+          at("/transfer-code/token"),
           at("/payment-method/token"),
           at("/mandate/token"),
           at("/consent/stopped?why=address"),

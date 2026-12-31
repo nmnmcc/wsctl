@@ -14,6 +14,7 @@ import { HttpClientRequest } from "effect/http";
 
 import { mailOf } from "./Mail.ts";
 import { textsAt, within } from "./Reading.ts";
+import { zoneOf } from "./Zone.ts";
 
 /** A reseller is made without a website, so a product cannot say its address. */
 const unaddressedReseller = Schema.makeFilter(
@@ -316,7 +317,13 @@ const accountsOf = Effect.fn("Plesk.accounts")(function* (http: Http.Http["Servi
       all("customer", Elements.element("dataset", generally)),
       all(
         "webspace",
-        Elements.element("dataset", generally, Elements.element("hosting"), Elements.element("subscriptions")),
+        Elements.element(
+          "dataset",
+          generally,
+          Elements.element("hosting"),
+          Elements.element("disk_usage"),
+          Elements.element("subscriptions"),
+        ),
       ),
       all("service-plan", Elements.element("owner-all")),
       resellersOf(connection, server),
@@ -350,6 +357,7 @@ const accountsOf = Effect.fn("Plesk.accounts")(function* (http: Http.Http["Servi
       ip: info["dns_ip_address"] ?? "",
       suspended: !isOneOf(active, beingSaved)(info["status"] ?? active),
       since: Panel.dayIn(info["cr_date"] ?? ""),
+      usedMegabytes: Number.sumAll(Record.values(spaceIn(webspace))),
       reseller: isOurs(provider) ? null : provider,
       data: { webspaceId: id },
     };
@@ -663,6 +671,7 @@ export const plesk = Panel.make({
 
       return {
         mail: mailOf({ one, read }, siteOf),
+        zone: zoneOf({ one }, siteOf),
         space,
         usage,
         // The customer may be there without the subscription.

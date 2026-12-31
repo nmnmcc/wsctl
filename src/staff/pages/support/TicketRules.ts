@@ -24,8 +24,8 @@ import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { Doings } from "./Actions.ts";
-import { ConditionLines } from "./Conditions.ts";
-import { EditRule, offeredTo, offerings, offeringsLayer } from "./RuleForm.ts";
+import { ConditionLines, offeredTo, offerings, offeringsLayer, ofRules, rowOf } from "./Conditions.ts";
+import { EditRule } from "./RuleForm.ts";
 
 class ListRules extends UiHttpApi.QueryService<ListRules>()("staff/ListRules", {
   ...queries,
@@ -90,9 +90,8 @@ export const TicketRules = Html.component({
       const { common } = words.messages;
       const { format } = words;
       const { rules: own } = texts.support;
-      const { canned, colleagues, departments, groups, placeholders, products, rules: found, statuses } = h.queries;
       const add = { label: own.add, icon: "add" as const, href: StaffRoute.NewTicketRule.href() };
-      const offers = offeredTo(visit, { canned, colleagues, departments, groups, placeholders, products, statuses });
+      const all = { rules: h.queries.rules, offered: offeredTo(visit, h.queries) };
       const { ids } = Wish.shown<typeof Order.Type>({}, wish, going);
 
       return Page(h, {
@@ -100,7 +99,7 @@ export const TicketRules = Html.component({
         view: (page) =>
           h.section.class("stack stack-l").children(
             Head(h, { title: page.title(h.h1), actions: [Opening(h, { props: add })] }),
-            Loaded(h, words, AsyncResult.all({ rules: found, offered: offers }), ({ offered, rules }) =>
+            Loaded(h, words, AsyncResult.all(all), ({ offered, rules }) =>
               SortedTable(h, words, {
                 rows: rules,
                 order: ids,
@@ -117,7 +116,10 @@ export const TicketRules = Html.component({
                   },
                   {
                     name: own.when,
-                    cell: ({ conditions }) => ConditionLines(h, h.reads, conditions, offered),
+                    cell: ({ conditions: { needs, of } }) =>
+                      Array.isReadonlyArrayEmpty(of)
+                        ? own.everyOpen
+                        : ConditionLines(h, h.reads, { needs, of: Array.map(of, rowOf) }, ofRules, offered),
                   },
                   { name: own.does, cell: (rule) => Doings(h, h.reads, rule, offered) },
                   {

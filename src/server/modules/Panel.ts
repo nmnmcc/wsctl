@@ -9,7 +9,7 @@ import type { CalendarDate } from "#domain/CalendarDate";
 import type { PanelAccount } from "#domain/Comparison";
 import type { ServiceId } from "#domain/Ids";
 import type { Language } from "#domain/Language";
-import type { MachineState } from "#domain/Machines";
+import type { MachineConnections, MachineState } from "#domain/Machines";
 import type { MachineAction, PanelAccess, Shortcut } from "#domain/Modules";
 import type { PanelPackage } from "#domain/Packages";
 import type { ArrivalCheck } from "#domain/Relocations";
@@ -30,6 +30,7 @@ import type { SiteRedirect } from "#domain/SiteRedirects";
 import type { SpaceUse } from "#domain/Space";
 import type { SshKey } from "#domain/SshKey";
 import type { CountryCode, Email, HostName } from "#domain/Text";
+import type { ZoneRecord } from "#domain/Zone";
 
 import type { Module } from "../plugins/Module.ts";
 import type { ModuleError } from "./ModuleError.ts";
@@ -181,6 +182,14 @@ export interface PanelRedirects {
   readonly canBeAlone: boolean;
   readonly add: (account: Mailed, redirect: SiteRedirect) => Effect.Effect<void, ModuleError>;
   readonly remove: (account: Mailed, redirect: SiteRedirect) => Effect.Effect<void, ModuleError>;
+}
+
+/** What the name servers of a panel answer for the domain of an account, as far as records can be put beside it. */
+export interface PanelZone {
+  /** Whether the panel can keep a record just as it is, for as long as it says to be remembered or not. */
+  readonly takes: (record: ZoneRecord) => boolean;
+  /** Puts records there. The panel has none of the same name and kind yet, and leaves all others as they are. */
+  readonly add: (account: Mailed, records: ReadonlyArray<ZoneRecord>) => Effect.Effect<void, ModuleError>;
 }
 
 /** How a panel brings back what is in a backup. */
@@ -355,6 +364,8 @@ export interface Panel {
   readonly mail?: PanelMail;
   /** Where the addresses of the website of an account lead on to. */
   readonly redirects?: PanelRedirects;
+  /** The records of the domain of the account, if the panel answers for them. */
+  readonly zone?: PanelZone;
   /** The backups of the account, if it can go back to one here or get one. */
   readonly backups?: PanelBackups;
   /** The SSH keys of the account. */
@@ -373,6 +384,12 @@ export interface Panel {
   readonly machine?: (account: Held) => Effect.Effect<MachineState, ModuleError>;
   /** Has an address of a machine lead back to a name, or without one to that which it had at first. */
   readonly nameAddress?: (account: Held, address: string, name: HostName | null) => Effect.Effect<void, ModuleError>;
+  /**
+   * Lets the connections of a machine through that are to get through, and stops the others, outside of the machine, so
+   * that nobody on it can change that. What answers to a connection that was let through has to get through. It stays so
+   * until the next call, also while the machine is off or made anew. Then `machine` tells which get through.
+   */
+  readonly letThrough?: (account: Held, connections: MachineConnections) => Effect.Effect<void, ModuleError>;
   /**
    * Has the provider let somebody to the screen and the keyboard of a machine. Only for a provider that gives a way of its
    * own for once, as wsctl passes nothing on that comes through there. Without that, there is no console.

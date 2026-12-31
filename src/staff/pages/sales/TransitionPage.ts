@@ -26,6 +26,7 @@ import { DisputeMark } from "../billing/Disputed.ts";
 import { GetCustomer } from "../customers/Frame.ts";
 import { GetTotals } from "../customers/Totals.ts";
 import { optionTexts } from "./Differences.ts";
+import { dataIn } from "./EndingService.ts";
 import { Recurring } from "./Recurring.ts";
 import { KeepButton, KeepingService } from "./TakingBack.ts";
 import { TransitionBadge, transitionTitle } from "./Transitions.ts";
@@ -154,15 +155,15 @@ export const TransitionPage = Html.component({
 
       const endingRow = (ending: Ending) =>
         Ending.match(ending, {
-          Account: ({ diskMegabytes, domain, on }) => ({
-            key: "account",
-            what: domain === null ? titles.Service : format.host(domain),
-            contents:
-              diskMegabytes === null
-                ? ofService.ending.deletion
-                : ofService.ending.deletionOf(format.fileSize(diskMegabytes * 2 ** 20)),
-            on,
-          }),
+          Account: ({ domain, on, ...holds }) => {
+            const data = dataIn(words, texts, holds);
+            return {
+              key: "account",
+              what: domain === null ? titles.Service : format.host(domain),
+              contents: data === null ? ofService.ending.deletion : ofService.ending.deletionOf(data),
+              on,
+            };
+          },
           Addon: ({ cycle, on, recurring, service }) => ({
             key: service.id,
             what: ServiceLink(h, words, visit, { ...service, domain: null }),

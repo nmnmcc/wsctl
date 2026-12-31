@@ -35,6 +35,7 @@ export const mail: Messages["mail"] = {
     see_domain: "View domain",
     order_domain: "Register domain",
     see_offer: "View offer",
+    show_code: "Show transfer code",
     order_product: "Order now",
     see_failures: "View failed jobs",
     see_invoice: "View invoice",
@@ -97,6 +98,7 @@ export const mail: Messages["mail"] = {
   },
   reports: {
     entries: "Entries",
+    invoices: "Invoices",
     gone: "Not available, as its plugin is off or removed",
     faulty: "Not available, as its plugin has a fault; details in the server log",
     tooLarge: "File too large to send by email",

@@ -81,6 +81,7 @@ export const needsOfHistory = {
   UnmatchedMailChanged: "services",
   SiteRedirectsChanged: "services",
   AddressNamed: "services",
+  ConnectionsSwitched: "services",
   CancellationRequested: "services",
   CancellationDismissed: "services",
   UsageLimitSet: "services",
@@ -91,12 +92,15 @@ export const needsOfHistory = {
 
   DomainActed: "domains",
   ZoneChanged: "domains",
+  RecordsCopied: "domains",
   AutoRenewChanged: "domains",
   DomainExtraOrdered: "domains",
   DomainExtraEnded: "domains",
   DomainOffered: "domains",
   DomainOfferWithdrawn: "domains",
   DomainOfferDeclined: "domains",
+  CodeLinkSent: "domains",
+  CodeLinkWithdrawn: "domains",
 } as const satisfies Partial<Record<Activity["_tag"], ContactPermission>>;
 
 export const HistoryKind = Schema.Literals(Struct.keys(needsOfHistory));

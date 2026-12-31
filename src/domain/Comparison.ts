@@ -31,6 +31,8 @@ export const PanelAccount = Schema.Struct({
   suspended: Schema.Boolean,
   /** The day on which it was made. */
   since: Schema.NullOr(CalendarDate),
+  /** How much it keeps, where the panel tells that of all of them at once. */
+  usedMegabytes: Schema.optionalKey(Schema.Finite),
   /** The reseller whose account it is. The customers of a reseller are none of the operator's. */
   reseller: Schema.NullOr(Schema.String),
 });

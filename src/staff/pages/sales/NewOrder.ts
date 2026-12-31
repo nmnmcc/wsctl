@@ -1,38 +1,42 @@
 /** An order that staff place for a customer, such as on the phone, with what it comes to while they write it. */
-import { Array, Option, pipe, Schema } from "effect";
+import { Array, Option, pipe, Predicate, Schema, Struct } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 import { ToastProvider } from "effect/ui/kit";
 
+import { Button } from "#components/Button";
+import type { Failure } from "#components/Failure";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
-import { LoadedPage } from "#components/Loaded";
+import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { WayField } from "#components/PayMethods";
+import { type Content, Figures, Part } from "#components/Record";
 import { registrantOf } from "#components/Registrant";
 import { RegistrantFields } from "#components/Registrant";
-import { Facts } from "#components/Show";
-import type { Submission } from "#components/Submission";
 import { told } from "#components/Toasts";
 import { Words } from "#components/Words";
 import type { CustomerCard } from "#domain/Accounts";
-import { CustomerId, OrderId, TicketId } from "#domain/Ids";
+import { isOrderable } from "#domain/Cart";
+import { CustomerId, OrderId, QuoteId, TicketId } from "#domain/Ids";
 import { endonyms } from "#domain/Language";
-import { hasEnded } from "#domain/Payments";
-import { type Assortment, Sold } from "#domain/Selling";
+import { type Assortment, SaleToQuote, Sold } from "#domain/Selling";
+import type { TicketName } from "#domain/Support";
 import { refusalText } from "#localization/Refusals";
 
 import { commands } from "../../Client.ts";
-import { ChosenCustomer, customerQueries } from "../../CustomerField.ts";
-import { CustomerLink, TicketLink } from "../../Links.ts";
+import { ChosenCustomer, customerQueries, WhichCustomer } from "../../CustomerField.ts";
+import { TicketLink } from "../../Links.ts";
 import { StaffRoute } from "../../routes.ts";
+import { taxesText } from "../../Taxes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { GetTicket } from "../support/Ticket.ts";
 import { GetAssortment } from "./Assortment.ts";
+import { InvoicingField } from "./InvoicingField.ts";
 import { lacksDomain, OrderInput, saleOf, soFar, type Written } from "./OrderInput.ts";
-import { OrderSum, Quoted, QuoteOrder } from "./OrderSum.ts";
+import { OrderSum, Quoted, QuoteOrder, totalOf } from "./OrderSum.ts";
 import {
   AddProduct,
   blankDomain,
@@ -48,30 +52,47 @@ class Sell extends UiHttpApi.CommandService<Sell>()("staff/Sell", {
   group: "selling",
   endpoint: "placeOrder",
 }) {}
+class QuoteSale extends UiHttpApi.CommandService<QuoteSale>()("staff/QuoteSale", {
+  ...commands,
+  group: "selling",
+  endpoint: "quoteSale",
+}) {}
 
 const Subject = Schema.Struct({ customerId: CustomerId, ticketId: Schema.optionalKey(TicketId) });
 
 const OrderForm = Form.about("NewOrderForm", Subject, {
-  input: OrderInput,
-  command: Sell,
-  args: (input, { customerId, ...asked }) => ({
+  input: Schema.Struct({ ...OrderInput.fields, isQuote: Schema.Boolean }).check(...isOrderable),
+  command: {
+    success: Schema.toType(Schema.Union([Sold, QuoteId])),
+    make: ({
+      isQuote,
+      params,
+      payload,
+    }: { readonly isQuote: boolean } & Parameters<typeof Sell.make>[0]): Command.Unmatched<
+      Sold | QuoteId,
+      Failure,
+      QuoteSale | Sell,
+      "Effect"
+    > => (isQuote ? QuoteSale.make({ params, payload: Struct.pick(payload, quoted) }) : Sell.make({ params, payload })),
+  },
+  args: ({ isQuote, ...input }, { customerId, ...asked }) => ({
+    isQuote,
     params: { id: customerId },
     payload: { ...saleOf(input), ...asked },
   }),
 });
+/** What of an order a quote says as well. The rest is for whoever places it. */
+const quoted = Struct.keys(SaleToQuote.fields);
 
 const noTicket = AsyncResult.success(null);
 
-const Message = UiSchema.TaggedEnum({ Ordered: { id: OrderId, refusal: Sold.fields.refusal } });
+const Message = UiSchema.TaggedEnum({
+  Chosen: { id: CustomerId },
+  Ordered: { id: OrderId, refusal: Sold.fields.refusal },
+  Quoted: { id: QuoteId },
+});
 
-type Billed = Written["invoicing"];
-
-/** What is chosen, by one name for each. No payment method is called like the others. */
-const nameOf = (invoicing: Billed): string => (invoicing._tag === "Charged" ? invoicing.payMethodId : invoicing._tag);
-const namedBy = (name: string): Billed =>
-  name === "Sent" || name === "Silent" || name === "None" ? { _tag: name } : { _tag: "Charged", payMethodId: name };
-
-const { Order: address } = Router.navigable(StaffRoute);
+const { NewOrder: here, Order: address, Quote: quoteAddress } = Router.navigable(StaffRoute);
 
 export const NewOrder = Html.component({
   name: "NewOrder",
@@ -80,7 +101,16 @@ export const NewOrder = Html.component({
   message: Message,
   reads: { words: Words, texts: Texts, visit: Visit },
   queries: {
-    assortment: { query: GetAssortment, args: ({ props: { route } }) => ({ params: route.params }) },
+    assortment: {
+      query: GetAssortment,
+      args: ({
+        props: {
+          route: {
+            search: { customer },
+          },
+        },
+      }) => (customer === undefined ? undefined : { params: { id: customer } }),
+    },
     ticket: {
       query: GetTicket,
       args: ({ props: { route } }) =>
@@ -91,6 +121,14 @@ export const NewOrder = Html.component({
   .make({
     init: () => null,
     update: {
+      // What was asked for in a ticket is nothing for somebody else.
+      Chosen: ($, { id }) =>
+        $.run(
+          here
+            .replace({ search: { customer: id, ...Struct.pick($.props.route.search, ["domain"]) } })
+            .pipe(Command.asNoop),
+        ),
+      Quoted: ($, { id }) => $.run(quoteAddress.push({ params: { id } }).pipe(Command.asNoop)),
       Ordered: ($, { id, refusal }) => {
         const { texts, words } = $.reads;
         const next = $.run(address.push({ params: { id } }).pipe(Command.asNoop));
@@ -101,171 +139,223 @@ export const NewOrder = Html.component({
     },
     view: (h) => {
       const { texts, visit, words } = h.reads;
+      const { format, messages } = words;
       const { sales, titles } = texts;
       const own = sales.sell;
-      const { params, search } = h.props.route;
-      const { id } = params;
-      const { ticket: ticketId } = search;
+      const { customer: id, domain: wanted, ticket: ticketId } = h.props.route.search;
 
-      const ordering = (
-        { contact, currency, extensions, payMethods, products }: Assortment,
+      /** For whom it is, which decides about the currency, the prices and the taxes. */
+      const forWhom = (
+        known: { readonly assortment: Assortment; readonly ticket: typeof TicketName.Type | null } | null,
+      ) =>
+        Part(
+          h,
+          { title: titles.Customer },
+          WhichCustomer(h, {
+            props: id === undefined ? {} : { chosen: id },
+            onEmit: { Picked: (picked) => Message.Chosen({ id: picked.id }) },
+          }),
+          known !== null &&
+            Figures(h, [
+              [
+                messages.common.country,
+                known.assortment.contact.address === null
+                  ? null
+                  : format.country(known.assortment.contact.address.country),
+              ],
+              [texts.customers.fields.currency, known.assortment.currency.code],
+              [texts.customers.taxIds.taxes, taxesText(words, known.assortment.taxes) ?? messages.common.none],
+              [
+                texts.customers.fields.unpaid,
+                known.assortment.owed === undefined ? null : format.money(known.assortment.owed),
+              ],
+              [titles.Ticket, known.ticket === null ? null : TicketLink(h, visit, known.ticket)],
+            ]),
+        );
+
+      const ordering = <Title extends Content<typeof Message.Type>>(
         customer: CustomerCard,
+        assortment: Assortment,
+        ticket: typeof TicketName.Type | null,
+        title: Title,
       ) => {
-        const scene = { id, words, texts, currency, extensions };
+        const { contact, currency, extensions, payMethods, products } = assortment;
+        const scene = { id: customer.id, words, texts, currency, extensions };
+        /** Domains are registered for somebody, who is most likely the customer. */
+        const ownerOf = (known: typeof contact) => registrantOf(known, visit.site.companyCountry);
         const initial: Written = {
           products: [],
-          domains: [],
+          domains: wanted === undefined ? [] : [{ ...blankDomain, name: wanted }],
           reduction: null,
-          registrant: null,
+          registrant: wanted === undefined ? null : ownerOf(contact),
           gateway: null,
           notes: "",
+          remark: "",
           isAccepted: true,
           isConfirmed: true,
           beginsAtOnce: false,
           invoicing: { _tag: "Sent" },
         };
         const isUnnamed = lacksDomain(products);
+        const nameIn = (productId: string) =>
+          pipe(
+            Array.findFirst(products, ({ id: each }) => each === productId),
+            Option.match({ onNone: () => titles.Product, onSome: (product) => productName(words, texts, product) }),
+          );
         /** The names of what has no price yet, as it is not filled in. */
         const openIn = ({ isReductionOpen, openItems, openNames }: ReturnType<typeof soFar>) => [
-          ...Array.map(openItems, ({ productId }) =>
-            pipe(
-              Array.findFirst(products, ({ id: each }) => each === productId),
-              Option.match({ onNone: () => titles.Product, onSome: (product) => productName(words, texts, product) }),
-            ),
-          ),
+          ...Array.map(openItems, ({ productId }) => nameIn(productId)),
           ...Array.map(openNames, (name) => (name === "" ? titles.Domain : name)),
           ...(isReductionOpen ? [texts.catalog.promotions.discount] : []),
         ];
-
-        const summary = (written: Written, submission: Submission) => {
-          const read = soFar(written);
-          const { cart } = read;
-          return Quoted(h, {
-            props: { id, cart },
-            view: (quoted) =>
-              OrderSum(h, words, texts, {
-                isUnnamed: (place) => Option.exists(Array.get(cart?.products ?? [], place), isUnnamed),
-                note:
-                  written.invoicing._tag === "None" || customer.language === words.language
-                    ? null
-                    : own.written(endonyms[customer.language]),
-                open: openIn(read),
-                // What was filled in before has a price that nobody asks for any more.
-                quoted: cart === null ? null : quoted,
-                submission,
-              }),
-          });
-        };
         return OrderForm(h, {
-          props: { subject: { customerId: id, ...(ticketId === undefined ? {} : { ticketId }) }, initial },
-          onEmit: { Sent: ({ result: { id: made, refusal } }) => Message.Ordered({ id: made, refusal }) },
+          key: customer.id,
+          props: {
+            subject: { customerId: customer.id, ...(ticketId === undefined ? {} : { ticketId }) },
+            initial: { ...initial, isQuote: false },
+          },
+          onEmit: {
+            Sent: ({ result }) =>
+              Predicate.isString(result)
+                ? Message.Quoted({ id: result })
+                : Message.Ordered({ id: result.id, refusal: result.refusal }),
+          },
           view: (form) => {
             const fields = Fields.of(h, words, form);
             const { value: whole } = form.whole;
+            const read = soFar(whole);
+            const { cart } = read;
             const registrant = fields.cell("registrant");
-            const domains: Form.Cell<Written["domains"], Written> = {
+            const domains: Form.Cell<Written["domains"], typeof whole> = {
               ...fields.cell("domains"),
-              // Domains are registered for somebody, who is most likely the customer.
               set: (next) => ({
                 ...whole,
                 domains: next,
-                registrant: Array.isReadonlyArrayEmpty(next)
-                  ? null
-                  : (whole.registrant ?? registrantOf(contact, visit.site.companyCountry)),
+                registrant: Array.isReadonlyArrayEmpty(next) ? null : (whole.registrant ?? ownerOf(contact)),
               }),
             };
             const chosen = fields.cell("products");
-            const invoicing = fields.cell("invoicing");
             // An order has a product or a domain. As long as it has neither, both are asked for.
             const isEmpty = Array.isReadonlyArrayEmpty(whole.products) && Array.isReadonlyArrayEmpty(whole.domains);
-            const parts = [
-              Array.isReadonlyArrayNonEmpty(products) &&
-                fields.added(
-                  chosen,
-                  {
-                    label: titles.Products,
-                    isDemanded: isEmpty,
-                    entry: (item) => ProductFields(h, scene, fields, item, products),
-                  },
-                  AddProduct(scene, fields, chosen, products, isEmpty),
-                ),
-              fields.entries(domains, {
-                label: titles.Domains,
-                isDemanded: isEmpty,
-                add: own.addDomain,
-                blank: blankDomain,
-                entry: (domain) => SoldDomainFields(h, scene, fields, domain),
-              }),
-              registrant.value !== null &&
-                h.fieldset
-                  .class("stack")
-                  .children(
-                    h.legend(h.h2(sales.domain.registrant)),
-                    RegistrantFields(h, words, fields, { ...registrant, value: registrant.value }),
-                  ),
-              ...ReductionFields(scene, fields, fields.cell("reduction")),
-              WayField(fields, words, fields.cell("gateway")),
-              fields.area(fields.cell("notes"), { label: words.messages.document.ordered.notes }),
-              fields.checkbox(fields.cell("isAccepted"), { label: own.accepted }),
-              fields.checkbox(fields.cell("isConfirmed"), { label: own.confirmed }),
-              visit.site.withdrawals &&
-                fields.checkbox(fields.cell("beginsAtOnce"), {
-                  label: sales.order.withdrawal.asked,
-                  hint: sales.order.withdrawal.askedHint,
-                }),
-              fields.radios(
-                { path: "invoicing._tag", value: nameOf(invoicing.value), set: (name) => invoicing.set(namedBy(name)) },
-                {
-                  label: titles.Invoice,
-                  options: [
-                    // One that has expired is refused by most banks, but not by all.
-                    ...Array.map(payMethods, (method) => ({
-                      value: method.id,
-                      label: own.charging(
-                        hasEnded(method, words.today) ? texts.billing.invoices.ended(method.label) : method.label,
+            return Quoted(h, {
+              props: { id: customer.id, cart },
+              view: (priced) => {
+                // What was filled in before has a price that nobody asks for any more.
+                const quote = cart !== null && AsyncResult.isSuccess(priced) ? priced.value : null;
+                return fields.page(
+                  fields.head({
+                    title,
+                    label: quote === null ? own.submit : own.submitFor(totalOf(words, quote)),
+                    more:
+                      visit.may("billing.change") &&
+                      form.sends(
+                        Button(h, { label: own.asQuote, look: "side", isOff: form.submission._tag === "Pending" }),
+                        {
+                          ...whole,
+                          isQuote: true,
+                        },
                       ),
-                    })),
-                    { value: "Sent", label: own.invoicings.Sent },
-                    { value: "Silent", label: own.invoicings.Silent },
-                    { value: "None", label: own.invoicings.None, about: own.invoicingHint },
-                  ],
-                },
-              ),
-            ] as const;
-            return fields.beside(h.div.class("form").children(...parts), summary(whole, form.submission));
+                    back: StaffRoute.Orders.href(),
+                  }),
+                  h.div.class("form-beside").children(
+                    h.div.class("stack stack-l").children(
+                      forWhom({ assortment, ticket }),
+                      Array.isReadonlyArrayNonEmpty(products) &&
+                        fields.added(
+                          chosen,
+                          {
+                            label: titles.Products,
+                            isDemanded: isEmpty,
+                            entry: (item) => ProductFields(h, scene, fields, item, products),
+                          },
+                          AddProduct(scene, fields, chosen, products, isEmpty),
+                        ),
+                      fields.entries(domains, {
+                        label: titles.Domains,
+                        isDemanded: isEmpty,
+                        add: own.addDomain,
+                        blank: blankDomain,
+                        entry: (domain) => SoldDomainFields(h, scene, fields, domain),
+                      }),
+                      registrant.value !== null &&
+                        Part(
+                          h,
+                          { title: sales.domain.registrant },
+                          RegistrantFields(h, words, fields, { ...registrant, value: registrant.value }),
+                        ),
+                      Part(
+                        h,
+                        { title: texts.catalog.promotions.discount },
+                        ...ReductionFields(scene, fields, fields.cell("reduction"), {
+                          domains: whole.domains,
+                          products: pipe(
+                            Array.dedupeWith(whole.products, (one, other) => one.productId === other.productId),
+                            Array.map(({ productId }) => ({ productId, name: nameIn(productId) })),
+                          ),
+                        }),
+                      ),
+                    ),
+                    h.div.class("stack stack-l").children(
+                      OrderSum(h, words, texts, {
+                        isUnnamed: (place) => Option.exists(Array.get(cart?.products ?? [], place), isUnnamed),
+                        note:
+                          whole.invoicing._tag === "None" || customer.language === words.language
+                            ? null
+                            : own.written(endonyms[customer.language]),
+                        open: openIn(read),
+                        quoted: cart === null ? null : priced,
+                      }),
+                      h.section.class("stack").children(
+                        InvoicingField(fields, words, texts, fields.cell("invoicing"), {
+                          methods: payMethods,
+                          ways: ["Sent", "Silent", "None"],
+                        }),
+                        WayField(fields, words, fields.cell("gateway")),
+                      ),
+                      h.section
+                        .class("stack")
+                        .attr("aria-label", titles.Order)
+                        .children(
+                          fields.checkbox(fields.cell("isAccepted"), { label: own.accepted }),
+                          fields.checkbox(fields.cell("isConfirmed"), { label: own.confirmed }),
+                          visit.site.withdrawals &&
+                            fields.checkbox(fields.cell("beginsAtOnce"), {
+                              label: sales.order.withdrawal.asked,
+                              hint: sales.order.withdrawal.askedHint,
+                            }),
+                          fields.area(fields.cell("notes"), { label: messages.document.ordered.notes }),
+                          fields.text(fields.cell("remark"), { label: own.remark }),
+                        ),
+                    ),
+                  ),
+                );
+              },
+            });
           },
         });
       };
 
-      return ChosenCustomer(h, {
-        props: { chosen: id },
-        view: ({ card }) =>
-          LoadedPage(
-            h,
-            words,
-            AsyncResult.all({
-              customer: card,
-              assortment: h.queries.assortment,
-              ticket: ticketId === undefined ? noTicket : h.queries.ticket,
-            }),
-            ({ assortment, customer, ticket }) =>
-              Page(h, {
-                props: { title: titles.NewOrder },
-                view: (page) =>
-                  h.section.class("stack").children(
-                    page.title(h.h1),
-                    Facts(h, [
-                      [titles.Customer, CustomerLink(h, words, visit, customer)],
-                      [titles.Ticket, ticket === null ? null : TicketLink(h, visit, ticket)],
-                      [
-                        texts.customers.fields.unpaid,
-                        assortment.owed === undefined ? null : words.format.money(assortment.owed),
-                      ],
-                    ]),
-                    ordering(assortment, customer),
+      return Page(h, {
+        props: { title: titles.NewOrder },
+        view: (page) => {
+          const title = page.title(h.h1);
+          return id === undefined
+            ? h.section.class("stack stack-l").children(title, forWhom(null))
+            : ChosenCustomer(h, {
+                props: { chosen: id },
+                view: ({ card }) =>
+                  Loaded(
+                    h,
+                    words,
+                    AsyncResult.all({
+                      customer: card,
+                      assortment: h.queries.assortment,
+                      ticket: ticketId === undefined ? noTicket : h.queries.ticket,
+                    }),
+                    ({ assortment, customer, ticket }) => ordering(customer, assortment, ticket, title),
                   ),
-              }),
-          ),
+              });
+        },
       });
     },
   })
@@ -276,6 +366,7 @@ export const NewOrder = Html.component({
       GetTicket.layer,
       GetChoosable.layer,
       QuoteOrder.layer,
+      QuoteSale.layer,
       Sell.layer,
     ]),
   );

@@ -27,7 +27,7 @@ class GetStrangers extends UiHttpApi.QueryService<GetStrangers>()("staff/GetStra
 
 const BlockButton = Action.make("BlockButton", Email, {
   command: AddMailFilter,
-  args: (value) => ({ payload: { kind: "sender" as const, value, sparesCustomers: false } }),
+  args: (value) => ({ payload: { field: "sender" as const, operator: "is" as const, value, sparesCustomers: false } }),
 });
 
 export const Strangers = Html.component({

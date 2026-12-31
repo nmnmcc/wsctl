@@ -7,6 +7,7 @@ import type { SignUp } from "#domain/Sessions";
 import type { ContactPermission, ServerCheck, SignInNotice, SignInWay } from "#domain/Vocabulary";
 import { outlineOf } from "#domain/Zone";
 
+import { sidesOf } from "../../Cells.ts";
 import { firstWay } from "../../FirstWays.ts";
 import type { Format } from "../../Format.ts";
 import { listed } from "../../Listed.ts";
@@ -101,7 +102,6 @@ export const credit: Messages["credit"] = () => ({
   RefundTaken: ({ refund }) => `Paid out with refund ${refund}`,
   PaymentStruck: ({ payment }) => `Payment ${payment} reversed`,
   WrittenOff: ({ refund }) => `Written off: refund ${refund} included credit already spent`,
-  Downgraded: ({ service }) => `Unused time of ${service}`,
   Commission: () => "Affiliate commission",
   PayoutRequested: () => "To be paid out to a bank account",
   PayoutReturned: () => "Payout not made",
@@ -140,6 +140,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   DraftCancelled: () => "Cancelled an invoice draft",
   InvoiceCreated: ({ invoice: number, total }) => `Created invoice ${number} for ${format.money(total)}`,
   InvoiceIssued: ({ invoice: number }) => `Issued invoice ${number}`,
+  InvoiceOpened: ({ invoice: number }) => `Opened invoice ${number}`,
   InvoiceEdited: ({ invoice: number }) => `Edited invoice ${number}`,
   InvoiceReduced: ({ invoice: number }) => `Removed items from invoice ${number}`,
   InvoiceCancelled: ({ invoice: number }) => `Cancelled invoice ${number}`,
@@ -313,6 +314,8 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   FormerAccountDeleted: ({ server, service }) => `Deleted the previous account of service ${service} on ${server}`,
   UnmatchedMailChanged: ({ service }) => `Changed the handling of email to unknown addresses of service ${service}`,
   SiteRedirectsChanged: ({ service }) => `Changed the web forwards of service ${service}`,
+  ConnectionsSwitched: ({ connection, isOpen, service }) =>
+    `${isOpen ? "Allowed" : "Blocked"} for service ${service}: ${vocabulary.machineConnection[connection]}`,
   AddressNamed: ({ address, name, service }) =>
     name === null
       ? `Reset the reverse DNS of ${address} of service ${service}`
@@ -389,6 +392,17 @@ export const activity: Messages["activity"] = (format, inWords) => ({
     `Offered the domain ${format.host(domain)} to ${to}, until ${format.day(until)}`,
   DomainOfferWithdrawn: ({ domain, to }) => `Withdrew the offer of the domain ${format.host(domain)} to ${to}`,
   DomainOfferDeclined: ({ domain, to }) => `Offer of the domain ${format.host(domain)} declined: ${to}`,
+  DomainDifferenceSettled: ({ difference, domain, side }) => {
+    const { found, recorded } = sidesOf(difference, { format, messages: { vocabulary } });
+    const named = vocabulary.domainFact[difference._tag];
+    return side === "registrar"
+      ? `Applied the registrar’s data for the domain ${format.host(domain)}: ${named}, ${found} instead of ${recorded}`
+      : `Kept the recorded data of the domain ${format.host(domain)}: ${named}, ${recorded} instead of ${found}`;
+  },
+  CodeLinkSent: ({ domain, to, until }) =>
+    `Sent ${to} a link to the transfer code of ${format.host(domain)}, valid until ${format.day(until)}`,
+  CodeLinkWithdrawn: ({ domain, to }) =>
+    `Revoked the link sent to ${to} to the transfer code of ${format.host(domain)}`,
   DomainActed: ({ domain, action }) =>
     ({
       register: `Registered ${format.host(domain)}`,
@@ -419,6 +433,10 @@ export const activity: Messages["activity"] = (format, inWords) => ({
       removed: `Deleted DNS records of ${format.host(domain)}: ${what}`,
       changed: `Changed DNS records of ${format.host(domain)}: ${what}`,
     }[way];
+  },
+  RecordsCopied: ({ added, domain }) => {
+    const what = listed(format, outlineOf({ added, removed: [] }).named);
+    return `Copied DNS records of ${format.host(domain)} to its hosting: ${what}`;
   },
   AutoRenewChanged: ({ domain, on }) =>
     on ? `Turned on auto-renewal of ${format.host(domain)}` : `Turned off auto-renewal of ${format.host(domain)}`,
@@ -523,6 +541,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
     ({
       done: `Carried out the scheduled action for ticket ${ticket}`,
       dropped: `Cancelled the scheduled action for ticket ${ticket}`,
+      unmet: `Did not carry out the scheduled action for ticket ${ticket}: conditions not met`,
       failed: `Scheduled action for ticket ${ticket} failed`,
     })[state],
   TicketJudged: ({ ticket }) => `Rated the support in ticket ${ticket}`,
@@ -776,6 +795,8 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   },
   HostedLooksOrdered: ({ names }) =>
     `Requested a new check of ${plural(format.count(names), { one: `${format.number(names)} domain name`, other: `${format.number(names)} domain names` })}`,
+  DomainSyncsOrdered: ({ domains }) =>
+    `Requested a sync of ${plural(format.count(domains), { one: `${format.number(domains)} domain`, other: `${format.number(domains)} domains` })} with the registrars`,
   FileHomeChanged: ({ fileKind, store }) =>
     `Changed the file storage: ${vocabulary.fileKind[fileKind]} → ${store ?? "this server"}`,
   FilesMoved: ({ fileKind, files }) =>

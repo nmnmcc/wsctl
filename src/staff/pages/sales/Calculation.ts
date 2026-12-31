@@ -51,6 +51,7 @@ export const Calculation = <M>(
     kept === 0 ? listed : [...listed, { name: own.kept, formula: null, amount: kept }],
     (row, index) => ({ ...row, key: `${index}` }),
   );
+  const sums = sumsOf({ currency, subtotal: subtotal.amount, taxes, taxInclusive, total: due.amount }, words);
   return Table(h, words, {
     rows,
     key: ({ key }) => key,
@@ -62,7 +63,10 @@ export const Calculation = <M>(
     ],
     sums:
       due.amount < 0
-        ? [{ label: own.credit, value: money(Amount.negate(due.amount)), isTotal: true }]
-        : sumsOf({ currency, subtotal: subtotal.amount, taxes, taxInclusive, total: due.amount }, words),
+        ? [
+            ...Array.filter(sums, ({ isTotal }) => !isTotal),
+            { label: own.credit, value: money(Amount.negate(due.amount)), isTotal: true },
+          ]
+        : sums,
   });
 };

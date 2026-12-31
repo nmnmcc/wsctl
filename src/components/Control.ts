@@ -509,6 +509,32 @@ export const Radios = <M, A extends string>(
   );
 };
 
+/** One of those that are chosen from where each stands by itself, such as in a column of its own. What it is about is only heard. */
+export const Radio = <M>(
+  h: Html.H<M>,
+  { messages: { common } }: Texts,
+  {
+    about,
+    isChosen,
+    label,
+    name,
+    object,
+    onPick,
+  }: Pick<Line, "about" | "label"> & {
+    readonly name: string;
+    readonly object: string;
+    readonly isChosen: boolean;
+    readonly onPick: M;
+  },
+) =>
+  h.label.class("check").children(
+    h.input
+      .attrs({ type: "radio", name, "aria-label": common.about(label, object) })
+      .checked(isChosen)
+      .on("change", () => onPick),
+    ...LineText(h, { about, label }),
+  );
+
 /** One of two or three short names, side by side. */
 export const Segments = <M, A extends string>(
   h: Html.H<M>,

@@ -519,7 +519,7 @@ layer(database())("Notifications of Stripe", (it) => {
             status: '"requires_payment_method"',
             last_payment_error: '{"code":"account_closed","message":"The account is closed."}',
           },
-          { _tag: "Failed", ...payment, reason: "The account is closed.", cause: "closed" },
+          { _tag: "Failed", ...payment, reason: "account_closed: The account is closed.", cause: "closed" },
         ],
         [
           { status: '"canceled"', last_payment_error: "null" },
@@ -1393,6 +1393,12 @@ layer(database())("Keeping a payment method with Stripe", (it) => {
   );
 });
 
+/** What Stripe takes for a dispute, and what it gives back if that ends well. */
+const taken =
+  '{"id":"txn_2","amount":-12345,"fee":1500,"net":-13845,"currency":"usd","created":1760000000,"status":"available"}';
+const returned =
+  '{"id":"txn_3","amount":12345,"fee":-1500,"net":13845,"currency":"usd","created":1760000000,"status":"available"}';
+
 /** A dispute as Stripe describes it, with what is changed of it. */
 const dispute = (changes: Readonly<Record<string, string>> = {}): string =>
   pipe(
@@ -1406,8 +1412,7 @@ const dispute = (changes: Readonly<Record<string, string>> = {}): string =>
       reason: '"fraudulent"',
       status: '"needs_response"',
       evidence_details: `{"due_by":${now + 7 * 86_400},"has_evidence":false,"past_due":false,"submission_count":0}`,
-      balance_transactions:
-        '[{"id":"txn_2","amount":-12345,"fee":1500,"net":-13845,"currency":"usd","created":1760000000,"status":"available"}]',
+      balance_transactions: `[${taken}]`,
       is_charge_refundable: "false",
       livemode: "false",
       metadata: "{}",
@@ -1428,7 +1433,7 @@ const disputed: Gateway.Event = {
   cause: "unauthorized",
   state: "answer",
   dueBy: DateTime.makeUnsafe((now + 7 * 86_400) * 1000),
-  fee: null,
+  fee: money(15_00, "USD", 2),
   takesBack: true,
 };
 
@@ -1478,7 +1483,7 @@ layer(database())("Disputes at Stripe", (it) => {
     }),
   );
 
-  it.effect("are where Stripe says, and a lost one tells the fee", () =>
+  it.effect("are where Stripe says, and tell the fee that it keeps", () =>
     Effect.gen(function* () {
       const noAnswer = '{"due_by":0,"has_evidence":false,"past_due":false,"submission_count":0}';
       const states = yield* Effect.forEach(
@@ -1488,18 +1493,21 @@ layer(database())("Disputes at Stripe", (it) => {
           { status: '"needs_response"', evidence_details: noAnswer },
           { status: '"under_review"' },
           { status: '"won"' },
+          // With some, the fee comes back as well.
+          { status: '"won"', balance_transactions: `[${taken},${returned}]` },
           { status: '"warning_closed"' },
           { status: '"lost"' },
         ],
         stateAfter,
       );
       assert.deepStrictEqual(states, [
-        [["answer", null]],
-        [["waits", null]],
-        [["waits", null]],
+        [["answer", disputed.fee]],
+        [["waits", disputed.fee]],
+        [["waits", disputed.fee]],
+        [["won", disputed.fee]],
         [["won", null]],
-        [["won", null]],
-        [["lost", money(15_00, "USD", 2)]],
+        [["won", disputed.fee]],
+        [["lost", disputed.fee]],
       ]);
     }),
   );
@@ -1510,7 +1518,7 @@ layer(database())("Disputes at Stripe", (it) => {
         "POST /v1/disputes/du_1": ok(dispute({ status: '"under_review"' })),
         "GET /v1/payment_intents/pi_1": ok(intent()),
       });
-      const events = yield* gateway.answer("du_1", evidence, true);
+      const events = yield* gateway.answer("du_1", evidence, true, []);
       assert.deepStrictEqual(events, [{ ...disputed, state: "waits", dueBy: null }]);
       const sent = Array.findFirst(yield* calls, ([command]) => command === "POST /v1/disputes/du_1");
       assert.deepInclude(Option.getOrUndefined(sent)?.[1], {
@@ -1524,6 +1532,32 @@ layer(database())("Disputes at Stripe", (it) => {
     }),
   );
 
+  it.effect("take files with the evidence, each into the field for what it shows", () =>
+    Effect.gen(function* () {
+      const { calls, gateway } = yield* play(stripe, settings, {
+        "POST /v1/files": [ok('{"id":"file_1"}'), ok('{"id":"file_2"}')],
+        "POST /v1/disputes/du_1": ok(dispute({ status: '"under_review"' })),
+        "GET /v1/payment_intents/pi_1": ok(intent()),
+      });
+      const file = { name: "bill.pdf", type: "application/pdf", content: new Uint8Array([37, 80, 68, 70]) };
+      yield* gateway.answer("du_1", evidence, true, [
+        { ...file, kind: "receipt" },
+        { ...file, kind: "service", name: "log.pdf" },
+      ]);
+      const made = yield* calls;
+      assert.deepStrictEqual(
+        Array.map(Array.take(made, 3), ([command]) => command),
+        ["POST /v1/files", "POST /v1/files", "POST /v1/disputes/du_1"],
+      );
+      const sent = Array.findFirst(made, ([command]) => command === "POST /v1/disputes/du_1");
+      assert.deepInclude(Option.getOrUndefined(sent)?.[1], {
+        "evidence[receipt]": "file_1",
+        "evidence[service_documentation]": "file_2",
+        submit: "true",
+      });
+    }),
+  );
+
   it.effect("are given up by closing them", () =>
     Effect.gen(function* () {
       const { calls, gateway } = yield* play(stripe, settings, {
@@ -1531,7 +1565,7 @@ layer(database())("Disputes at Stripe", (it) => {
         "GET /v1/payment_intents/pi_1": ok(intent()),
       });
       const events = yield* gateway.accept("du_1");
-      assert.deepStrictEqual(events, [{ ...disputed, state: "lost", dueBy: null, fee: money(15_00, "USD", 2) }]);
+      assert.deepStrictEqual(events, [{ ...disputed, state: "lost", dueBy: null }]);
       assert.include(
         Array.map(yield* calls, ([command]) => command),
         "POST /v1/disputes/du_1/close",

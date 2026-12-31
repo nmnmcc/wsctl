@@ -219,7 +219,7 @@ const sources = Effect.fnUntraced(function* (seen: Sight) {
     Domain: {
       id: domainFindings.id,
       from: sql`${domainFindings} join ${domains} on ${domains.id} = ${domainFindings.domainId}`,
-      where: eq(domainFindings.isTaken, false),
+      where: isNull(domainFindings.side),
       about: related("Domain", domains.id),
       customerId: domains.customerId,
       text: searchable.domain(domains),

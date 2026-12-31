@@ -18,6 +18,8 @@ import * as Campaigns from "#server/Campaigns";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import * as Digests from "#server/Digests";
+import * as Documents from "#server/documents/Documents";
+import * as InvoiceFiles from "#server/documents/InvoiceFiles";
 import * as Erasure from "#server/Erasure";
 import * as Finality from "#server/Finality";
 import * as Holders from "#server/Holders";
@@ -181,6 +183,33 @@ layer(World.layer, { buildPerTest: true })("An account that is erased", (test) =
       assert.strictEqual(cancelled.status, "cancelled");
       assert.isNotNull(cancelled.number);
       assert.strictEqual(cancelled.buyer.name, "Zenobia Quill");
+    }),
+  );
+
+  test.effect("has every document of its books printed as before, alone and in one file", () =>
+    Effect.gen(function* () {
+      const { id, owed } = yield* lived;
+      yield* World.onAccount(id, Erasure.erase(false));
+      const { read } = yield* Database;
+      const where = { customerId: id } as const;
+      const invoices = yield* read.query.invoices.findMany({ columns: { id: true }, where });
+      const corrections = yield* read.query.corrections.findMany({ columns: { id: true }, where: { invoice: where } });
+      const payments = yield* read.query.transactions.findMany({
+        columns: { id: true },
+        where: { ...where, amount: { gt: Amount.zero } },
+      });
+      assert.include(Array.map(invoices, Struct.get("id")), owed.id);
+      assert.isNotEmpty(corrections);
+      assert.isNotEmpty(payments);
+      const said = yield* inquiry(
+        Effect.all([
+          Effect.forEach(invoices, (one) => Effect.map(Documents.invoiceSheet(one.id), Struct.get("sheet"))),
+          Effect.forEach(corrections, (one) => Effect.map(Documents.correctionSheet(one.id), Struct.get("sheet"))),
+        ]),
+      );
+      assert.isTrue(Array.every(Array.flatten(said), ({ number }) => number !== ""));
+      yield* inquiry(Effect.forEach(payments, (one) => Documents.receiptPdf(one.id)));
+      World.isWith(yield* inquiry(InvoiceFiles.figures({ customerId: id })), { documents: invoices.length });
     }),
   );
 

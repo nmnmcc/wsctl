@@ -77,6 +77,10 @@ const forget = (subject: Provisioning.Subject) =>
 export const act = (...asked: Parameters<typeof Provisioning.act>) =>
   Effect.ensuring(Provisioning.act(...asked), forget(asked[0]));
 
+/** Lets connections of a machine through, or stops them. */
+export const letThrough = (...asked: Parameters<typeof Provisioning.letThrough>) =>
+  Effect.ensuring(Provisioning.letThrough(...asked), forget(asked[0]));
+
 /** Has one of its addresses lead back to a name. */
 export const nameAddress = (subject: Provisioning.Subject, wanted: ReverseName) =>
   Effect.ensuring(Provisioning.nameAddress(subject, wanted), forget(subject));

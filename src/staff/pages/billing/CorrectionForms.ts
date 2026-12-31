@@ -2,7 +2,7 @@
  * The page on which staff correct an invoice that was issued: they take something of it back, add to it, have another one
  * take its place, or cancel it. Beside the form is the document that it would issue.
  */
-import { Array, Match, Option, pipe, Result, Schema, Struct } from "effect";
+import { Array, Match, Option, pipe, Schema, Struct } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Component, UiHttpApi, UiSchema, type View } from "effect/ui";
 import { Html } from "effect/ui/html";
@@ -14,8 +14,9 @@ import type { Failure } from "#components/Failure";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Loaded } from "#components/Loaded";
-import { Facts, Said } from "#components/Show";
+import { Said } from "#components/Show";
 import { Table } from "#components/Table";
+import { Reckoning } from "#components/Totals";
 import { Words } from "#components/Words";
 import type { Buyer } from "#domain/Accounts";
 import * as Amount from "#domain/Amount";
@@ -161,23 +162,15 @@ export const CorrectionForms = Html.component({
         Array.join([...address, ...(country === null ? [] : [format.country(country)])], ", ");
 
       /** What is left to pay of the invoice then. */
-      const settled = (after: StaffInvoiceView) => {
-        const [sums, totals] = Array.partition(
-          settlementOf({ ...after, currency, total: after.total.amount }, words),
-          (sum) => (sum.isTotal ? Result.succeed(sum) : Result.fail(sum)),
-        );
-        return h.section
+      const settled = (after: StaffInvoiceView) =>
+        h.section
           .class("card stack")
           .children(
-            Facts(h, [
-              [ofInvoice.title(after.number ?? ""), format.money(after.total)],
-              ...Array.map(sums, ({ label, value }) => [label, value] as const),
+            Reckoning(h, [
+              { label: ofInvoice.title(after.number ?? ""), value: format.money(after.total), isTotal: false },
+              ...settlementOf({ ...after, currency, total: after.total.amount }, words),
             ]),
-            ...Array.map(totals, ({ label, value }) =>
-              h.p.key(label).class("sum-total").children(h.span(label), h.strong.class("figure").children(value)),
-            ),
           );
-      };
 
       /**
        * The form, and beside it what it would issue. What cannot be taken back is said above the button, wherever that is.

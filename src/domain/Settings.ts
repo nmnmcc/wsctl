@@ -14,6 +14,7 @@ import { PremiumPricing } from "./Costs.ts";
 import { monthsOf, type Recurring } from "./Cycle.ts";
 import { LimitedTask } from "./DailyWork.ts";
 import { FileNamePattern, PaperChoice } from "./Documents.ts";
+import { DomainFact } from "./DomainFindings.ts";
 import { BankAccount, type BankDetails, Bic, Format, Untaxed } from "./Electronic.ts";
 import { FrameParts, Menu, OwnLink, SocialAccount, StartPanel, StartParts } from "./Front.ts";
 import { DepartmentId } from "./Ids.ts";
@@ -386,7 +387,7 @@ const usual = {
   /** A service has no second unpaid invoice. What was missed is invoiced later, one period a day. */
   onlyOneUnpaid: setting(Schema.Boolean, false),
   remindDaysBefore: setting(Schema.NullOr(Days), 7),
-  /** How many days before a quote ends its reader is reminded of it. */
+  /** How many days before a new quote ends its reader is reminded of it, unless the quote says something else. */
   remindQuotes: setting(Schema.NullOr(Days), 3),
   overdueNoticeDays: setting(Schema.Array(Days).check(Schema.isMaxLength(20)), [1, 3, 7]),
   applyCredit: setting(Schema.Boolean, true),
@@ -582,8 +583,8 @@ const usual = {
   /** After how many hours a registrar is asked about a domain again, and about one that has not come yet. */
   syncDomainsEvery: setting(Hours, 24),
   syncComingEvery: setting(Hours, 4),
-  /** Whether the record of a domain follows its registrar. Otherwise staff decide about each difference. */
-  followRegistrars: setting(Schema.Boolean, true),
+  /** In what the record of a domain follows its registrar by itself. About each other difference staff decide. */
+  followRegistrars: setting(Schema.UniqueArray(DomainFact), DomainFact.literals),
   /** Whether names in other letters than a to z are sold, where the registrar registers them. */
   internationalNames: setting(Schema.Boolean, true),
   /** How many days before its expiry the renewal of a domain is due. */

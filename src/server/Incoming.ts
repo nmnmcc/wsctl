@@ -37,7 +37,7 @@ import {
 } from "#domain/Support";
 import type { Email } from "#domain/Text";
 import { normalized } from "#domain/Unicode";
-import type { IgnoredMail, MailFilterKind, MailOutcome, RefusedMail } from "#domain/Vocabulary";
+import type { IgnoredMail, MailFilterField, MailFilterOperator, MailOutcome, RefusedMail } from "#domain/Vocabulary";
 
 import { actingAdmin } from "./Actor.ts";
 import { Database, Writer } from "./database/Database.ts";
@@ -144,21 +144,29 @@ const plain = (text: string): string => pipe(text, normalized("NFKC"), String.to
 
 type Examined = Pick<Arrival, "message" | "subject"> & { readonly sender: Email };
 
-const isMeant: Readonly<Record<MailFilterKind, (mail: Examined, value: string) => boolean>> = {
-  sender: ({ sender }, value) => (String.startsWith("@")(value) ? String.endsWith(value)(sender) : sender === value),
-  subject_start: ({ subject }, value) => String.startsWith(value)(plain(subject)),
-  subject: ({ subject }, value) => String.includes(value)(plain(subject)),
-  text: ({ message }, value) => String.includes(value)(plain(message)),
+const partOf: Readonly<Record<MailFilterField, (mail: Examined) => string>> = {
+  sender: Struct.get("sender"),
+  subject: Struct.get("subject"),
+  text: Struct.get("message"),
+};
+const compare: Readonly<Record<MailFilterOperator, (part: string, value: string) => boolean>> = {
+  is: (part, value) => part === value,
+  domain: (part, value) => String.endsWith(`@${value}`)(part),
+  contains: (part, value) => String.includes(value)(part),
+  begins: (part, value) => String.startsWith(value)(part),
+};
+
+/** Whether a filter does not want a mail, whoever has sent it. */
+const isMeant = ({ field, operator, value }: Pick<MailFilterInput, "field" | "operator" | "value">) => {
+  const wanted = plain(value);
+  return (mail: Examined) => compare[operator](plain(partOf[field](mail)), wanted);
 };
 
 /** The first filter that does not want a mail. Some let in what comes from a customer or a contact. */
 export const filterFor = Effect.fnUntraced(function* (mail: Examined, isFromCustomer: boolean) {
   const { read } = yield* Database;
   const found = yield* read.query.mailFilters.findMany({ orderBy: { id: "asc" } });
-  return Array.findFirst(
-    found,
-    ({ kind, sparesCustomers, value }) => !(sparesCustomers && isFromCustomer) && isMeant[kind](mail, plain(value)),
-  );
+  return Array.findFirst(found, (filter) => !(filter.sparesCustomers && isFromCustomer) && isMeant(filter)(mail));
 });
 
 const entry = {
@@ -341,7 +349,7 @@ export const filters = Effect.gen(function* () {
   const found = yield* read.query.mailFilters.findMany({
     columns: { adminId: false },
     with: { admin: { columns: { name: true } } },
-    orderBy: { kind: "asc", value: "asc", id: "asc" },
+    orderBy: { field: "asc", operator: "asc", value: "asc", id: "asc" },
   });
   return Array.map(found, ({ admin, ...filter }): MailFilterView => {
     const own = Array.findFirst(kept, (one) => one.filterId === filter.id);
@@ -410,17 +418,17 @@ const several = 500;
 const named = 5;
 
 /** What a filter would have kept out lately, by the same rule by which it keeps mails out. */
-export const matchesOf = Effect.fn("Incoming.matchesOf")(function* ({ kind, sparesCustomers, value }: MailFilterInput) {
+export const matchesOf = Effect.fn("Incoming.matchesOf")(function* ({ sparesCustomers, ...filter }: MailFilterInput) {
   const { read } = yield* Database;
   const isTheirs = yield* Sight.ofArrivals;
   const from = yield* sinceThen;
-  const wanted = plain(value);
+  const isKept = isMeant(filter);
   const pages = Stream.paginate(undefined, (last: IncomingMailId | undefined) =>
     Effect.map(
       read.query.incomingMails.findMany({
         columns: { id: true, subject: true, sender: true },
         // The text is long, and only a filter for words in it looks at it.
-        extras: { text: ({ message }) => (kind === "text" ? sql<string>`${message}` : sql<string>`''`) },
+        extras: { text: ({ message }) => (filter.field === "text" ? sql<string>`${message}` : sql<string>`''`) },
         where: {
           ...(last === undefined ? {} : { id: { gt: last } }),
           createdAt: { gt: from },
@@ -432,7 +440,7 @@ export const matchesOf = Effect.fn("Incoming.matchesOf")(function* ({ kind, spar
       }),
       (found) => [
         Array.flatMap(found, ({ sender, subject, text }) =>
-          sender !== null && isMeant[kind]({ message: text, sender, subject }, wanted) ? [{ sender, subject }] : [],
+          sender !== null && isKept({ message: text, sender, subject }) ? [{ sender, subject }] : [],
         ),
         found.length < several ? Option.none() : Option.map(Array.last(found), Struct.get("id")),
       ],
@@ -451,18 +459,14 @@ export const matchesOf = Effect.fn("Incoming.matchesOf")(function* ({ kind, spar
 });
 
 /** Keeps such mails out from now on. */
-export const addFilter = Effect.fn("Incoming.addFilter")(function* ({ kind, sparesCustomers, value }: MailFilterInput) {
+export const addFilter = Effect.fn("Incoming.addFilter")(function* (filter: MailFilterInput) {
   const writer = yield* Writer;
+  const value = filter.field === "sender" ? String.toLowerCase(filter.value) : filter.value;
   const { id } = yield* known(
     first(
       writer
         .insert(mailFilters)
-        .values({
-          kind,
-          value: kind === "sender" ? String.toLowerCase(value) : value,
-          sparesCustomers,
-          adminId: yield* actingAdmin,
-        })
+        .values({ ...filter, value, adminId: yield* actingAdmin })
         .returning({ id: mailFilters.id }),
     ),
   );
@@ -476,7 +480,8 @@ export const block = Effect.fn("Incoming.block")(function* (sender: Email) {
   const added = yield* writer
     .insert(mailFilters)
     .values({
-      kind: "sender",
+      field: "sender",
+      operator: "is",
       value: String.toLowerCase(sender),
       sparesCustomers: false,
       adminId: yield* actingAdmin,

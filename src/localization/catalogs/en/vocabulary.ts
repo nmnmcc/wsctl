@@ -15,8 +15,10 @@ export const vocabulary: Messages["vocabulary"] = {
     commissions: "Commissions of affiliates",
     services: "Services",
     transactions: "Payments and refunds",
+    disputes: "Disputes",
     transfers: "Transfers of commission",
     recipients: "Recipients of a campaign",
+    notices: "Expiry notices",
     queue: "To do",
     log: "Logs",
     books: "Books",
@@ -423,6 +425,11 @@ export const vocabulary: Messages["vocabulary"] = {
     first: "First term only",
     always: "Every term while the service runs",
   },
+  domainFact: {
+    expiresOn: "Expiry date",
+    status: "Status",
+    nameservers: "Name servers",
+  },
   domainExtra: {
     idProtection: "ID protection",
     records: "DNS records",
@@ -473,15 +480,11 @@ export const vocabulary: Messages["vocabulary"] = {
     next: "With the next invoice",
     held: "Not yet",
   },
-  planLimit: {
-    always: "Always",
-    until_reply: "Unless the customer replies first",
-    until_change: "Unless the ticket changes first",
-  },
   planState: {
     planned: "Scheduled",
     done: "Done",
     dropped: "Cancelled",
+    unmet: "Conditions not met",
     failed: "Failed",
   },
   closers: { requester: "Requester and staff", staff: "Staff only" },
@@ -839,6 +842,11 @@ export const vocabulary: Messages["vocabulary"] = {
     shutdown: "Machine shut down",
     reboot: "Machine restarted",
     reinstall: "Machine reinstalled",
+  },
+  machineConnection: {
+    outgoing: "Outgoing connections",
+    ssh: "Incoming connections, port 22",
+    incoming: "Incoming connections, other ports",
   },
   signInWay: {
     password: "Password",

@@ -877,6 +877,7 @@ layer(World.layer, { buildPerTest: true })("Projects", (test) => {
       const ada = yield* addMember("Ada");
       yield* operation(
         ReplyTimes.save({
+          timeZone: null,
           week: { ...always, saturday: null, sunday: null },
           restDays: [],
           targets: noTargets,

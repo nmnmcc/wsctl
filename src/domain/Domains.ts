@@ -1,17 +1,18 @@
 /** The domains of customers: what is asked of them, and how customers and staff see them. */
-import { Array, Equal, Order, Schema, Struct } from "effect";
+import { Array, Schema, Struct } from "effect";
 
 import { DomainAction } from "./Activity.ts";
 import { orAllBut } from "./AllBut.ts";
 import { Price } from "./Amount.ts";
 import { addDays, addYears, CalendarDate, isBefore } from "./CalendarDate.ts";
 import { Nameservers, Years } from "./Cart.ts";
+import { CodeLink } from "./CodeLinks.ts";
 import { waitsUntil } from "./ContractWithdrawals.ts";
 import { Agreed } from "./Discount.ts";
 import { Reason } from "./Errors.ts";
 import { LateStage } from "./Extensions.ts";
 import { DomainSight } from "./Hosted.ts";
-import { CustomerId, DomainFindingId, DomainId, DomainNoticeId, OrderId, ServiceId } from "./Ids.ts";
+import { CustomerId, DomainId, DomainNoticeId, OrderId, ServiceId } from "./Ids.ts";
 import { Inclusion } from "./IncludedDomains.ts";
 import { HandWork } from "./Job.ts";
 import { ExpiryMessage } from "./Message.ts";
@@ -20,17 +21,30 @@ import { Money } from "./Money.ts";
 import { inParts, ordering } from "./Page.ts";
 import { PlannedPrice } from "./Prices.ts";
 import { expects, fitting } from "./Problem.ts";
-import { CustomerName, DomainName, OrderName, ServiceName } from "./Reference.ts";
+import { CustomerName, OrderName, ServiceName } from "./Reference.ts";
 import { ContactsInput, Registrant } from "./Registrant.ts";
 import { FilledRegistryField } from "./RegistryFields.ts";
 import { some } from "./Several.ts";
 import { ofLate } from "./Since.ts";
+import { Invoiced } from "./Tax.ts";
 import { CurrencyCode, Extension, HostName, Line, NameLanguage, Notes, OptionalLine } from "./Text.ts";
 import { type ContactPermission, DomainExtra, DomainKind, DomainStatus, ExtraStatus } from "./Vocabulary.ts";
 
 /** The name servers that a domain is led to. Registries want at least two. */
 export const Delegation = Nameservers.check(Schema.isMinLength(2));
 export type Delegation = typeof Delegation.Type;
+
+/** Where a domain is led from now on. */
+export const DelegationInput = Schema.Struct({
+  /** Nothing stands for the name servers of the registrar. */
+  nameservers: Schema.NullOr(Delegation),
+  /**
+   * Whether records that they do not answer yet are copied there first. This works where the domain is hosted here, with
+   * the name servers of that. If one of them cannot be copied, the domain stays where it is.
+   */
+  copiesMissing: Schema.Boolean,
+});
+export type DelegationInput = typeof DelegationInput.Type;
 
 /** What can be done with many domains at once, at each as if it were alone. */
 export const TogetherAction = DomainAction.pick(["nameservers", "lock", "unlock", "contacts"]);
@@ -236,46 +250,6 @@ export const Information = Schema.Struct({
 });
 export type Information = typeof Information.Type;
 
-/** What both wsctl and the registrar have on record of a domain. */
-export const DomainFacts = Schema.Struct({
-  status: DomainStatus,
-  expiresOn: Schema.NullOr(CalendarDate),
-  nameservers: Schema.Array(HostName),
-});
-export type DomainFacts = typeof DomainFacts.Type;
-
-/** The order of name servers means nothing. */
-const comparable = ({ nameservers, ...facts }: DomainFacts) => ({
-  ...facts,
-  nameservers: Array.sort(nameservers, Order.String),
-});
-
-/** What is not the same in two records of a domain. */
-export const differing = (one: DomainFacts, other: DomainFacts): ReadonlyArray<keyof DomainFacts> => {
-  const [left, right] = [comparable(one), comparable(other)];
-  return Array.filter(Struct.keys(DomainFacts.fields), (fact) => !Equal.equals(left[fact], right[fact]));
-};
-
-/** Where a registrar knew something else of a domain than what was recorded here. */
-export const DomainFinding = Schema.Struct({
-  id: DomainFindingId,
-  domain: DomainName,
-  customer: CustomerName,
-  recorded: DomainFacts,
-  found: DomainFacts,
-  /** Whether the record says the same by now. Staff decide about all others. */
-  isTaken: Schema.Boolean,
-  foundAt: Schema.DateTimeUtc,
-});
-export type DomainFinding = typeof DomainFinding.Type;
-
-export const DomainFindingFilter = Schema.Struct({
-  /** Only those that staff have not decided about. */
-  only: Schema.optionalKey(Schema.Literal("open")),
-  ...inParts(DomainFindingId),
-});
-export type DomainFindingFilter = typeof DomainFindingFilter.Type;
-
 /** Whether the registrant has proven that they read their mail. */
 export const Verification = Schema.Struct({
   /** Nothing if the registry does not ask for it. */
@@ -448,14 +422,24 @@ export const StaffDomainView = Schema.Struct({
   notices: Schema.Array(DomainNotice),
   /** What wsctl left to the staff to do by hand, if they have not recorded it as done yet. */
   left: Schema.NullOr(HandWork),
+  /** The link with which somebody reads its transfer code, as long as it is good. */
+  codeLink: Schema.NullOr(CodeLink),
   /** What comes after the day on which it expires, the first before the others, unless it is renewed. */
   late: Schema.Array(LatePhase),
-  /** The day on which its customer is told next that it expires. */
-  noticeOn: Schema.NullOr(CalendarDate),
+  /** Whether it can be renewed today for longer than it is paid. */
+  isRenewable: Schema.Boolean,
+  /** What else can be had beside its name now, with what a year of each costs. */
+  extrasLeft: Schema.Array(Schema.Struct({ extra: DomainExtra, yearly: Money })),
+  /** What the invoice for its next renewal comes to, as far as that is known today. */
+  renewal: Invoiced,
+  /** What its customer is still told of its expiry unless it is renewed, the first before the others. */
+  noticesAhead: Schema.Array(Schema.Struct({ message: ExpiryMessage, on: CalendarDate })),
   /** The next invoice for it that comes by itself, with its taxes. */
   coming: Schema.NullOr(Schema.Struct({ on: CalendarDate, amount: Money })),
   /** The hosting service that its customer has for it. */
   website: Schema.NullOr(ServiceName),
+  /** The server on which that service is, whose mailboxes can take its mail: what staff call it, and its name on the internet. */
+  mailServer: Schema.NullOr(Schema.Struct({ name: Schema.String, hostname: HostName })),
 });
 export type StaffDomainView = typeof StaffDomainView.Type;
 
@@ -505,6 +489,8 @@ export const DomainCountsFilter = Schema.Struct({
   search: Schema.optionalKey(OptionalLine),
   registrar: Schema.optionalKey(orAllBut(RegistrarName)),
   extension: Schema.optionalKey(orAllBut(Extension)),
+  /** Those that use this name server, as far as it is recorded here. */
+  nameserver: Schema.optionalKey(HostName),
   /** Whether they are renewed by themselves. */
   renewal: Schema.optionalKey(orAllBut(Schema.Literals(["automatic", "manual"]))),
   /** Lost before this day unless someone does something: it has expired, or it is not renewed. */

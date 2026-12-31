@@ -99,10 +99,12 @@ export const sharedBy = Effect.fnUntraced(function* (customerId: CustomerId) {
   return (id: string) => sides !== undefined && !sides.own.has(id) && !sides.moved.has(id);
 });
 
-/** The credit that is there for an invoice by itself: that of the account, or of the part of it that the invoice belongs to. */
-export const creditBeside = Effect.fn("Mergers.creditBeside")(function* (invoice: Pick<Ledger.Invoice, "id">) {
+/** What of the credit of an account is there for an invoice: all of it, or that of the part that the invoice belongs to. */
+export const shareOf = Effect.fn("Mergers.shareOf")(function* (
+  credit: Amount.Amount,
+  invoice: Pick<Ledger.Invoice, "id">,
+) {
   const { customer } = yield* Account;
-  const credit = yield* Ledger.creditNow;
   const merger = yield* openOf(customer.id);
   if (merger === undefined) return credit;
   const { read } = yield* Database;
@@ -117,6 +119,10 @@ export const creditBeside = Effect.fn("Mergers.creditBeside")(function* (invoice
     .where(sql`${sides.isMoved} = (select is_moved from sides where id = ${invoice.id})`);
   return found === undefined ? credit : Amount.max(Amount.zero, Amount.min(credit, found.credit));
 });
+
+/** The credit that is there for an invoice now by itself. */
+export const creditBeside = (invoice: Pick<Ledger.Invoice, "id">) =>
+  Effect.flatMap(Ledger.creditNow, (credit) => shareOf(credit, invoice));
 
 /** Why two accounts cannot be split any more, if that is so, with the record that is in the way if it has a page. */
 export const hindranceOf = Effect.fnUntraced(function* (id: MergerId) {

@@ -39,6 +39,7 @@ export const payByBank = Effect.fn("bank.payByBank")(function* (
       invoices: [{ id, amount: Amount.Positive.make(payable) }],
       waives: false,
       remembers: true,
+      notify: true,
     }),
   );
 });

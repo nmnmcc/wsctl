@@ -149,7 +149,11 @@ export const contacts = Effect.fn("Management.contacts")(function* (subject: Sub
   const { contact, hasOthers } = yield* inquiry(operator);
   if (Predicate.isNull(registrar) || Domains.isExpected(domain)) {
     const recorded = yield* Effect.orDie(written(registrant));
-    return { contacts: { registrant: recorded, ...nobodyElse }, hasOthers: false } satisfies DomainContacts;
+    return {
+      contacts: { registrant: recorded, ...nobodyElse },
+      hasOthers: false,
+      usual: null,
+    } satisfies DomainContacts;
   }
   const recorded = yield* consult(subject, "get contacts", allow("contacts"), (opened, { name }) =>
     Effect.flatMap(offered(opened.contacts), ({ get }) => get(name)),
@@ -158,6 +162,7 @@ export const contacts = Effect.fn("Management.contacts")(function* (subject: Sub
   return {
     contacts: hasOthers ? apart(recorded, usual) : { registrant: recorded.registrant, ...nobodyElse },
     hasOthers,
+    usual: hasOthers ? usual : null,
   } satisfies DomainContacts;
 });
 

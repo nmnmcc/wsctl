@@ -7,6 +7,7 @@ import type { SignUp } from "#domain/Sessions";
 import type { ContactPermission, ServerCheck, SignInNotice, SignInWay } from "#domain/Vocabulary";
 import { outlineOf } from "#domain/Zone";
 
+import { sidesOf } from "../../Cells.ts";
 import { firstWay } from "../../FirstWays.ts";
 import type { Format } from "../../Format.ts";
 import { listed } from "../../Listed.ts";
@@ -104,7 +105,6 @@ export const credit: Messages["credit"] = () => ({
   RefundTaken: ({ refund }) => `Reversé avec le remboursement ${refund}`,
   PaymentStruck: ({ payment }) => `Paiement ${payment} retiré des comptes`,
   WrittenOff: ({ refund }) => `Passé en perte : le remboursement ${refund} comprenait un crédit déjà dépensé`,
-  Downgraded: ({ service }) => `Durée inutilisée de ${service}`,
   Commission: () => "Commission d’affiliation",
   PayoutRequested: () => "Retrait demandé vers un compte bancaire",
   PayoutReturned: () => "Retrait non effectué",
@@ -235,6 +235,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   DraftCancelled: () => "Annulation d’un brouillon de facture",
   InvoiceCreated: ({ invoice: number, total }) => `Création de la facture ${number} de ${format.money(total)}`,
   InvoiceIssued: ({ invoice: number }) => `Émission de la facture ${number}`,
+  InvoiceOpened: ({ invoice: number }) => `Ouverture de la facture ${number}`,
   InvoiceEdited: ({ invoice: number }) => `Modification de la facture ${number}`,
   InvoiceReduced: ({ invoice: number }) => `Retrait de lignes de la facture ${number}`,
   InvoiceCancelled: ({ invoice: number }) => `Annulation de la facture ${number}`,
@@ -420,6 +421,8 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   UnmatchedMailChanged: ({ service }) =>
     `Modification du traitement des e-mails pour des adresses inconnues du service ${service}`,
   SiteRedirectsChanged: ({ service }) => `Redirections web du service ${service} modifiées`,
+  ConnectionsSwitched: ({ connection, isOpen, service }) =>
+    `${isOpen ? "Autorisées" : "Bloquées"} pour le service ${service} : ${vocabulary.machineConnection[connection]}`,
   AddressNamed: ({ address, name, service }) =>
     name === null
       ? `Réinitialisation du DNS inverse de ${address} du service ${service}`
@@ -506,6 +509,17 @@ export const activity: Messages["activity"] = (format, inWords) => ({
     `Domaine ${format.host(domain)} proposé à ${to} jusqu’au ${format.day(until)}`,
   DomainOfferWithdrawn: ({ domain, to }) => `Retrait de la proposition du domaine ${format.host(domain)} à ${to}`,
   DomainOfferDeclined: ({ domain, to }) => `Reprise du domaine ${format.host(domain)} refusée : ${to}`,
+  DomainDifferenceSettled: ({ difference, domain, side }) => {
+    const { found, recorded } = sidesOf(difference, { format, messages: { vocabulary } });
+    const named = vocabulary.domainFact[difference._tag];
+    return side === "registrar"
+      ? `Données du bureau d’enregistrement reprises pour le domaine ${format.host(domain)} : ${named}, ${found} au lieu de ${recorded}`
+      : `Données enregistrées du domaine ${format.host(domain)} conservées : ${named}, ${recorded} au lieu de ${found}`;
+  },
+  CodeLinkSent: ({ domain, to, until }) =>
+    `Lien vers le code de transfert du domaine ${format.host(domain)} envoyé à ${to}, valable jusqu’au ${format.day(until)}`,
+  CodeLinkWithdrawn: ({ domain, to }) =>
+    `Lien vers le code de transfert du domaine ${format.host(domain)} envoyé à ${to} annulé`,
   DomainActed: ({ domain, action }) =>
     ({
       register: `Enregistrement du domaine ${format.host(domain)}`,
@@ -536,6 +550,10 @@ export const activity: Messages["activity"] = (format, inWords) => ({
       removed: `Suppression d’enregistrements DNS du domaine ${format.host(domain)} : ${what}`,
       changed: `Modification d’enregistrements DNS du domaine ${format.host(domain)} : ${what}`,
     }[way];
+  },
+  RecordsCopied: ({ added, domain }) => {
+    const what = listed(format, outlineOf({ added, removed: [] }).named);
+    return `Copie d’enregistrements DNS du domaine ${format.host(domain)} vers son hébergement : ${what}`;
   },
   AutoRenewChanged: ({ domain, on }) =>
     `${on ? "Activation" : "Désactivation"} du renouvellement automatique du domaine ${format.host(domain)}`,
@@ -647,6 +665,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
     ({
       done: `Exécution de l’action planifiée pour la demande ${ticket}`,
       dropped: `Annulation de l’action planifiée pour la demande ${ticket}`,
+      unmet: `Action planifiée non exécutée pour la demande ${ticket} : conditions non remplies`,
       failed: `Échec de l’action planifiée pour la demande ${ticket}`,
     })[state],
   TicketJudged: ({ ticket }) => `Évaluation de l’assistance dans la demande ${ticket}`,
@@ -922,6 +941,8 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   },
   HostedLooksOrdered: ({ names }) =>
     `Nouvel examen de ${plural(format.count(names), { one: `${format.number(names)} nom de domaine`, many: `${format.number(names)} de noms de domaine`, other: `${format.number(names)} noms de domaine` })} demandé`,
+  DomainSyncsOrdered: ({ domains }) =>
+    `Synchronisation de ${plural(format.count(domains), { one: `${format.number(domains)} domaine`, many: `${format.number(domains)} de domaines`, other: `${format.number(domains)} domaines` })} avec les bureaux d’enregistrement demandée`,
   FileHomeChanged: ({ fileKind, store }) =>
     `Emplacement des fichiers modifié : ${vocabulary.fileKind[fileKind]} → ${store ?? "ce serveur"}`,
   FilesMoved: ({ fileKind, files }) =>

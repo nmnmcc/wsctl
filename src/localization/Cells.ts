@@ -4,7 +4,7 @@ import { Array, Predicate, Record, Result, Schema } from "effect";
 import { addDays, CalendarDate } from "#domain/CalendarDate";
 import { Destination, type OwnCorrectionKind } from "#domain/Corrections";
 import { CreditReason, type OwnCreditEntry } from "#domain/Credit";
-import { differing, type DomainFacts, type DomainFinding } from "#domain/Domains";
+import { DomainDifference } from "#domain/DomainFindings";
 import type { OwnInvoiceEntry } from "#domain/Invoices";
 import { endonyms } from "#domain/Language";
 import type { ModuleKind, NamedModules } from "#domain/Modules";
@@ -50,20 +50,30 @@ export const moduleName = (name: string, { modules, translate }: Naming): string
 export const ownWayName = ({ name }: WayToPay, { language }: Pick<Words<unknown>, "language">): string | undefined =>
   name[language];
 
-/** What a registrar knows differently of a domain, before and after. */
-export const differencesOf = (
-  { found, recorded }: Pick<DomainFinding, "found" | "recorded">,
-  { format, messages }: Words<Pick<Messages, "vocabulary">>,
-) => {
-  const textOf = (facts: DomainFacts): Readonly<Record<keyof DomainFacts, string>> => ({
-    status: messages.vocabulary.domainStatus[facts.status],
-    expiresOn: facts.expiresOn === null ? "–" : format.day(facts.expiresOn),
-    nameservers: facts.nameservers.length === 0 ? "–" : format.list(facts.nameservers),
+const onBothSides = <A>(
+  { found, recorded }: Readonly<Record<"found" | "recorded", A>>,
+  text: (value: A) => string,
+) => ({ recorded: text(recorded), found: text(found) });
+
+/** What both sides say about a fact of a domain on which they differ. */
+export const sidesOf = (
+  difference: DomainDifference,
+  { format, messages }: Pick<Words<Pick<Messages, "vocabulary">>, "format" | "messages">,
+): Readonly<Record<"found" | "recorded", string>> => {
+  return DomainDifference.match(difference, {
+    expiresOn: (both) => onBothSides(both, (day) => (day === null ? "–" : format.day(day))),
+    status: (both) => onBothSides(both, (status) => messages.vocabulary.domainStatus[status]),
+    nameservers: (both) => onBothSides(both, (hosts) => (hosts.length === 0 ? "–" : format.list(hosts))),
   });
-  return Array.map(differing(recorded, found), (fact) => ({
-    fact,
-    change: `${textOf(recorded)[fact]} → ${textOf(found)[fact]}`,
-  }));
+};
+
+/** What a registrar knows differently of a domain, before and after. */
+export const changeOf = (
+  difference: DomainDifference,
+  words: Pick<Words<Pick<Messages, "vocabulary">>, "format" | "messages">,
+): string => {
+  const { found, recorded } = sidesOf(difference, words);
+  return `${recorded} → ${found}`;
 };
 
 /** How money moved, and what that was if it was no payment. */
@@ -167,6 +177,8 @@ export const cellText = (
     Document: ({ value }) => messages.vocabulary.documentKind[value],
     OrderStatus: ({ value }) => messages.vocabulary.orderStatus[value],
     QuoteStage: ({ value }) => messages.vocabulary.quoteStage[value],
+    DisputeState: ({ value }) => messages.vocabulary.disputeState[value],
+    DisputeCause: ({ value }) => messages.vocabulary.disputeCause[value],
     Cycle: ({ value }) => messages.vocabulary.cycle[value],
     Term: ({ value }) =>
       Predicate.isNumber(value) ? messages.report.everyYears(format.count(value)) : messages.vocabulary.cycle[value],

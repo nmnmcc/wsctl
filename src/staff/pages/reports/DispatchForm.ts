@@ -120,6 +120,8 @@ export const DispatchForm = Html.component({
         const { whole } = form;
         const { hour, period, rhythm } = whole.value;
         const chosen = fields.cell("reports");
+        const isAboutDays =
+          whole.value.invoices !== null || Array.some(chosen.value, (name) => described(name).span !== null);
         const next = Option.flatMap(
           Option.all([readTiming({ rhythm, hour }), Option.fromNullOr(clocksOf(visit.site.timeZone))]),
           ([timing, clocks]) => nextTime(timing, DateTime.setZone(words.openedAt, clocks)),
@@ -156,6 +158,17 @@ export const DispatchForm = Html.component({
               label: titles.Exports,
               options: Array.map(exports, ({ id, name }) => ({ value: id, label: name })),
             }),
+          // Which they are is said at the list of invoices. Here they can be taken out.
+          known !== null &&
+            known.invoices !== null &&
+            fields.checkbox(
+              {
+                path: "invoices",
+                value: whole.value.invoices !== null,
+                set: (goesOut) => ({ ...whole.value, invoices: goesOut ? known.invoices : null }),
+              },
+              { label: `${titles.Invoices} · ${messages.document.invoiceFiles[known.invoices.format]}` },
+            ),
           h.div.class("columns columns-s").children(
             fields.select(
               {
@@ -206,7 +219,7 @@ export const DispatchForm = Html.component({
               },
             ),
             // What is about the present is about no other days.
-            Array.some(chosen.value, (name) => described(name).span !== null) &&
+            isAboutDays &&
               fields.select(fields.cell("period"), {
                 label: common.spans.label,
                 options: Array.map(Period.literals, (value) => ({ value, label: periods[value] })),
@@ -256,6 +269,7 @@ export const DispatchForm = Html.component({
                 initial: {
                   reports: h.props.reports,
                   exports: h.props.exports,
+                  invoices: null,
                   rhythm: begun,
                   hour: 8,
                   period: periodOf(begun),

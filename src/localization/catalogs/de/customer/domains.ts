@@ -28,7 +28,6 @@ export const domains: CustomerTexts["domains"] = {
     order: "Bestellung",
     expiredFor: (n: Count) =>
       plural(n, { one: `Seit ${n.text} Tag abgelaufen`, other: `Seit ${n.text} Tagen abgelaufen` }),
-    renewFor: (amount) => `Für ${amount} verlängern`,
     onceRenewed: "Nach Verlängerung bis",
     renewal: (amount) => `Verlängerung für ${amount}`,
   },
@@ -198,6 +197,11 @@ export const domains: CustomerTexts["domains"] = {
       until: "Offen bis",
       withdraw: "Angebot zurücknehmen",
     },
+  },
+  codeLink: {
+    show: "Transfercode anzeigen",
+    provider: "Bisheriger Anbieter",
+    mailed: "Vom Registrar an die E-Mail-Adresse der Inhaberdaten gesendet",
   },
   offered: {
     title: "Angebotene Domains",

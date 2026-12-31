@@ -371,6 +371,8 @@ export const ProjectInput = Schema.Struct({
   costs: Schema.NullOr(ProjectCosts),
   /** The ticket that it comes from, whose customer it is for. */
   ticketId: Schema.NullOr(TicketId),
+  /** An invoice of its customer that it shows, such as the one that it is the work for. */
+  invoiceId: Schema.NullOr(InvoiceId),
   /** The list that it begins with. Its tasks are among those of the project as far as staff want them. */
   taskListId: Schema.NullOr(TaskListId),
   /** The tasks that it begins with, in the order in which they stand. */

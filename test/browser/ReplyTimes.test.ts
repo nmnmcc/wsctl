@@ -36,6 +36,7 @@ layer(services, {
       // What a department leaves open is as it is for all.
       assert.strictEqual(yield* asked(() => page.getByLabel(`${name}: High`).getAttribute("placeholder")), "4:00");
       yield* fill(`${name}: Medium`, "2");
+      yield* asked(() => page.getByLabel("Time zone").first().selectOption("America/New_York"));
       yield* asked(() => page.getByRole("switch", { name: "Sunday" }).check());
       yield* fill("Sunday, from", "10:00");
       yield* fill("Sunday, until", "12:30");
@@ -70,6 +71,7 @@ layer(services, {
         { minutes: 480, reader: { _tag: "Department" } },
       ]);
       assert.isTrue(said.showsTargets);
+      assert.strictEqual(said.timeZone, "America/New_York");
 
       // Once it is saved, each is one line that can be taken out.
       yield* asked(() => page.getByText("1 hour before the due time").waitFor());

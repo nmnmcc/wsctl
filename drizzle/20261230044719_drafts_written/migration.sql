@@ -1,0 +1,1 @@
+ALTER TABLE "invoices" ADD COLUMN "written_at" timestamptz DEFAULT now() NOT NULL;

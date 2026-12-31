@@ -14,7 +14,7 @@ import { Table } from "#components/Table";
 import { Course, type Step } from "#components/Timeline";
 import { Words } from "#components/Words";
 import type { CalendarDate } from "#domain/CalendarDate";
-import { BillableId, CustomerId } from "#domain/Ids";
+import { BillableId } from "#domain/Ids";
 import type { Money } from "#domain/Money";
 
 import { commands, queries } from "../../Client.ts";
@@ -35,7 +35,7 @@ class GetBillable extends UiHttpApi.QueryService<GetBillable>()("staff/GetBillab
 class InvoiceBillable extends UiHttpApi.CommandService<InvoiceBillable>()("staff/InvoiceBillable", {
   ...commands,
   group: "staffBilling",
-  endpoint: "invoiceAhead",
+  endpoint: "invoiceBillables",
 }) {}
 class StopBillable extends UiHttpApi.CommandService<StopBillable>()("staff/StopBillable", {
   ...commands,
@@ -48,12 +48,9 @@ class RemoveBillable extends UiHttpApi.CommandService<RemoveBillable>()("staff/R
   endpoint: "removeBillable",
 }) {}
 
-const InvoiceButton = Action.make("InvoiceBillableButton", Schema.Struct({ id: BillableId, customerId: CustomerId }), {
+const InvoiceButton = Action.make("InvoiceBillableButton", BillableId, {
   command: InvoiceBillable,
-  args: ({ customerId, id }) => ({
-    params: { id: customerId },
-    payload: { services: [], addons: [], domains: [], billables: [id] },
-  }),
+  args: (id) => ({ payload: { billables: [id] } }),
 });
 const StopButton = Action.make("StopBillableButton", BillableId, {
   command: StopBillable,
@@ -133,7 +130,7 @@ export const Billable = Html.component({
                     ? [
                         plan !== null &&
                           InvoiceButton(h, {
-                            props: { subject: { id, customerId: customer.id }, label: own.invoiceNow, look: "main" },
+                            props: { subject: id, label: own.invoiceNow, look: "main" },
                           }),
                         LinkButton(h, {
                           label: common.edit,

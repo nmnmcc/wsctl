@@ -131,7 +131,15 @@ export const Transaction = Html.component({
               ]),
           ...(fee.amount === 0
             ? []
-            : [{ name: billing.fee, on: paidOn, document: "", amount: money(Amount.negate(fee.amount)) }]),
+            : [
+                // Of what a fee is made up no provider tells. Its part of the payment says as much.
+                {
+                  name: billing.fee,
+                  on: paidOn,
+                  document: format.share(fee.amount, Math.abs(amount.amount)),
+                  amount: money(Amount.negate(fee.amount)),
+                },
+              ]),
           ...(settlement === null
             ? []
             : [

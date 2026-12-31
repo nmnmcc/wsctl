@@ -30,7 +30,7 @@ import { HandAction, type ServiceAction } from "#domain/Activity";
 import { NotFound } from "#domain/Errors";
 import type { CustomerId, InvoiceId, ServerId, ServiceId } from "#domain/Ids";
 import type { ConsoleAccess, ReverseName } from "#domain/Machines";
-import type { MachineAction, PanelName, Shortcut } from "#domain/Modules";
+import type { MachineAction, MachineConnection, PanelName, Shortcut } from "#domain/Modules";
 import type { Filling, ServerAccess, ServerConnection, ServerTrial, ServerTrouble } from "#domain/Servers";
 import {
   type ByHandInput,
@@ -1457,6 +1457,29 @@ export const nameAddress = Effect.fn("Provisioning.nameAddress")(function* (
     ),
   );
 });
+
+/** Lets the connections of one kind of a machine through, or stops them. The others stay as they are. */
+export const letThrough = Effect.fn("Provisioning.letThrough")(
+  function* (subject: Subject, connection: MachineConnection, isOpen: boolean) {
+    const { module, panel, serverId, service } = yield* live(subject, "change");
+    if (panel.letThrough === undefined || panel.machine === undefined) return yield* refuse("module_unavailable");
+    const held = heldOf(service);
+    const { connections } = yield* panel.machine(held);
+    if (connections === null) return yield* refuse("module_unavailable");
+    yield* panel
+      .letThrough(held, { ...connections, [connection]: isOpen })
+      .pipe(logged(module, "letThrough", service.username, about(subject.customerId, subject.id, serverId)));
+    return yield* operation(
+      withAccount(subject.customerId)(
+        Effect.flatMap(Services.reference(service), (reference) =>
+          auditAccount({ _tag: "ConnectionsSwitched", ...reference, connection, isOpen }),
+        ),
+      ),
+    );
+  },
+  // Two at once would each put back what the other one switched, and one while the machine is made anew would be lost.
+  (effect, { id }) => exclusively(`service:${id}`)(effect),
+);
 
 /** What a service uses at this moment, for somebody who looks at it. A suspended one takes up its space too. */
 export const usage = Effect.fn("Provisioning.usage")(function* (subject: Subject) {

@@ -646,6 +646,9 @@ layer(database())("A SiteWorx account", (it) => {
           { reseller_id: 1, email: "nodeworx_user@example.com", nickname: "Server Admin", status: "active" },
           { reseller_id: 2, email: "reseller@interworx.com", nickname: "Reseller Nickname", status: "active" },
         ]),
+        "/nodeworx/siteworx listBandwidthAndStorageInMB": done([
+          { domain: "example.com", bandwidth_used: "0", bandwidth: "10", storage_used: "6144.00", storage: "10240" },
+        ]),
       };
       const { driver } = yield* playing(answers);
       const all = yield* driver.accounts?.(server) ?? Effect.die("There is no list.");
@@ -664,7 +667,7 @@ layer(database())("A SiteWorx account", (it) => {
         data: {},
       };
       assert.deepStrictEqual(all, [
-        shop,
+        { ...shop, usedMegabytes: 6144 },
         {
           id: "2",
           username: "bo",
@@ -684,6 +687,7 @@ layer(database())("A SiteWorx account", (it) => {
       const alone = yield* playing({
         ...answers,
         "/nodeworx/reseller listResellers": failed(100, "Permission denied"),
+        "/nodeworx/siteworx listBandwidthAndStorageInMB": failed(100, "Permission denied"),
       });
       const seen = yield* alone.driver.accounts?.(server) ?? Effect.die("There is no list.");
       assert.deepStrictEqual(

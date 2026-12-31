@@ -4,8 +4,9 @@ import { Array, Effect, Redacted, Ref, Schema, Struct } from "effect";
 
 import { Amount, Positive } from "#domain/Amount";
 import { CalendarDate } from "#domain/CalendarDate";
+import type { Composition } from "#domain/Composing";
 import type { CustomerId, InvoiceId, PayMethodId } from "#domain/Ids";
-import { type InvoiceInput, InvoiceView, type StaffInvoiceFilter, StaffInvoiceView } from "#domain/Invoices";
+import { InvoiceView, type StaffInvoiceFilter, StaffInvoiceView } from "#domain/Invoices";
 import type { TransactionFilter, Way } from "#domain/Payments";
 import { Rate } from "#domain/Rate";
 import { CurrencyCode } from "#domain/Text";
@@ -31,14 +32,15 @@ import * as World from "../support/world.ts";
 
 const positive = (amount: number) => Positive.make(amount);
 
-const input = (amount: number, values: Partial<InvoiceInput> = {}): InvoiceInput => ({
+type Written = Pick<Composition, "due" | "lines" | "notes">;
+const input = (amount: number, values: Partial<Written> = {}): Written => ({
   due: CalendarDate.make("2025-02-01"),
   notes: "",
   lines: [{ description: "Work by hand", amount: Amount.make(amount), taxable: true, taxClassId: null }],
   ...values,
 });
 
-const draft = (customerId: CustomerId, amount: number) => World.onAccount(customerId, Billing.write(input(amount)));
+const draft = (customerId: CustomerId, amount: number) => World.onAccount(customerId, World.draft(input(amount)));
 
 /** An invoice that staff have written and sent. */
 const invoiceFor = Effect.fnUntraced(function* (customerId: CustomerId, amount: number) {
@@ -223,7 +225,7 @@ layer(World.layer, { buildPerTest: true })("Invoices", (test) => {
       const line = (yield* staffView(id)).lines[0];
       const otherLine = (yield* staffView(other)).lines[0];
       assert(line !== undefined && otherLine !== undefined);
-      const edit = (lines: ReadonlyArray<InvoiceInput["lines"][number] & { readonly id?: typeof line.id }>) =>
+      const edit = (lines: ReadonlyArray<Written["lines"][number] & { readonly id?: typeof line.id }>) =>
         operation(Billing.withOwnerOf(id)(Billing.edit(id, { ...input(0), notes: "Thank you", lines })));
       const fresh = { description: "Travel", amount: Amount.make(250), taxable: false, taxClassId: null };
 

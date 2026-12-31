@@ -1,0 +1,329 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "3d1c5107-2ae8-483d-b972-42540ba9f318",
+  "prevIds": [
+    "3a1d2766-db1e-4f3b-b2fc-cc9f01b04476"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "invoice_links"
+      ],
+      "writes": [
+        "s|tbl|public.invoice_links",
+        "n|tbl|public.invoice_links",
+        "e|tbl|public.invoice_links",
+        "n|rel|public.invoice_links",
+        "n|type|public.invoice_links",
+        "n|rel|public.invoice_links_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "dispatches",
+        "invoices"
+      ],
+      "writes": [
+        "s|col|public.dispatches.invoices",
+        "n|col|public.dispatches.invoices",
+        "e|col|public.dispatches.invoices"
+      ],
+      "reads": [
+        "n|tbl|public.dispatches",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "invoice_links",
+        "invoice_links_digest_index"
+      ],
+      "writes": [
+        "s|idx|public.invoice_links_digest_index",
+        "n|idx|public.invoice_links_digest_index",
+        "e|idx|public.invoice_links_digest_index",
+        "n|rel|public.invoice_links_digest_index"
+      ],
+      "reads": [
+        "n|tbl|public.invoice_links",
+        "n|sch|public",
+        "n|col|public.invoice_links.digest"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "invoice_links",
+        "invoice_links_dispatch_id_index"
+      ],
+      "writes": [
+        "s|idx|public.invoice_links_dispatch_id_index",
+        "n|idx|public.invoice_links_dispatch_id_index",
+        "e|idx|public.invoice_links_dispatch_id_index",
+        "n|rel|public.invoice_links_dispatch_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.invoice_links",
+        "n|sch|public",
+        "n|col|public.invoice_links.dispatch_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "invoice_links"
+      ],
+      "writes": [
+        "s|fk|public.invoice_links.invoice_links_dispatch_id_dispatches_id_fkey",
+        "n|fk|public.invoice_links.invoice_links_dispatch_id_dispatches_id_fkey",
+        "e|fk|public.invoice_links.invoice_links_dispatch_id_dispatches_id_fkey",
+        "n|con|public.invoice_links.invoice_links_dispatch_id_dispatches_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.invoice_links",
+        "n|sch|public",
+        "n|tbl|public.dispatches",
+        "n|sch|public",
+        "n|col|public.invoice_links.dispatch_id",
+        "n|col|public.dispatches.id",
+        "e|uniqueness|public.dispatches.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "invoice_links",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "dispatches",
+        "name": "invoices",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "invoice_links",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "uuidv7()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "invoice_links",
+        "name": "dispatch_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "invoice_links",
+        "name": "digest",
+        "type": "bytea",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "invoice_links",
+        "name": "invoices",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "invoice_links",
+        "name": "from",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "invoice_links",
+        "name": "until",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "invoice_links",
+        "name": "good_until",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "invoice_links",
+        "name": "invoice_links_digest_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "digest",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "invoice_links",
+        "name": "invoice_links_dispatch_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "dispatch_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "invoice_links",
+        "name": "invoice_links_dispatch_id_dispatches_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "dispatch_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "dispatches",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "invoice_links",
+        "name": "invoice_links_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    }
+  ]
+}

@@ -270,11 +270,16 @@ export const Compared = Schema.Struct({
   record: ZoneRecord,
   /** What they say of the same name and kind. Nothing if none of them answered. */
   found: Schema.NullOr(Schema.Array(ZoneRecord)),
+  /**
+   * Whether it is missing there and can be copied to where the domain is hosted here. Nothing if that is not known, as its
+   * server did not answer.
+   */
+  canBeCopied: Schema.NullOr(Schema.Boolean),
 });
 export type Compared = typeof Compared.Type;
 
 /** Whether they say what the record does, beside whatever else they say. For how long it is remembered does not matter. */
-export const isAnswered = ({ found, record }: Compared): boolean =>
+export const isAnswered = ({ found, record }: Pick<Compared, "found" | "record">): boolean =>
   found !== null && Array.some(found, (other) => Equal.equals({ ...other, ttl: record.ttl }, record));
 
 /** Sends the mail for an address of the domain to another. `*` stands for all that have no other target. */

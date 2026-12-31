@@ -6,6 +6,7 @@ import { CreditReason } from "./Credit.ts";
 import { Shown } from "./CustomFields.ts";
 import { Cycle } from "./Cycle.ts";
 import { DailyState } from "./DailyWork.ts";
+import { DisputeCause, DisputeState } from "./Disputes.ts";
 import { CertificateState, Leading } from "./Hosted.ts";
 import { Language } from "./Language.ts";
 import { Related } from "./Matter.ts";
@@ -102,6 +103,8 @@ export const Cell = Schema.TaggedUnion({
   Document: { value: DocumentKind },
   OrderStatus: { value: OrderStatus },
   QuoteStage: { value: QuoteStage },
+  DisputeState: { value: DisputeState },
+  DisputeCause: { value: DisputeCause },
   Cycle: { value: Cycle },
   Term: { value: Term },
   Origin: { value: Origin },

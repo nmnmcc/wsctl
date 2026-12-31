@@ -5,7 +5,7 @@ import { Array, DateTime, Effect, Option, Record, Redacted, Result, Schema, Stri
 
 import { cpanel } from "../src/CPanel.ts";
 
-const { account, givePassword, play, server } = Panels;
+const { account, addRecords, givePassword, play, server } = Panels;
 
 const accepted = (data = "{}"): Reply => ({
   body: `{"metadata":{"version":1,"result":1,"reason":"OK"},"data":${data}}`,
@@ -103,6 +103,10 @@ const saidOf = (language: Domain.Language) =>
 
 // oxlint-disable-next-line effecttsgo/schema-sync -- It is plain JSON that cannot fail.
 const json = Schema.encodeSync(Schema.fromJsonString(Schema.Unknown));
+
+/** A record as cPanel is told of it. */
+const added = (dname: string, record_type: string, ...data: ReadonlyArray<string>) =>
+  json({ dname, ttl: 3600, record_type, data });
 
 const session = "tokyo1copya20261227094121abcd";
 const inState = (state: string) => accepted(`{"state_name":"${state}"}`);
@@ -487,14 +491,14 @@ layer(database())("cPanel", (it) => {
         listaccts: accepted(
           '{"acct":[' +
             '{"user":"joshop","domain":"example.com","email":"jo@example.org","plan":"reseller_basic",' +
-            '"ip":"192.0.2.10","suspended":0,"unix_startdate":1700000000,"owner":"root"},' +
+            '"ip":"192.0.2.10","suspended":0,"unix_startdate":1700000000,"owner":"root","diskused":"6144M"},' +
             '{"user":"bo","domain":"bo.example","email":"*unknown*","plan":"agency_small",' +
-            '"ip":"192.0.2.11","suspended":1,"unix_startdate":1600000000,"owner":"agency"}]}',
+            '"ip":"192.0.2.11","suspended":1,"unix_startdate":1600000000,"owner":"agency","diskused":"unknown"}]}',
         ),
       });
       const all = yield* driver.accounts?.(server) ?? Effect.die("There is no list.");
       assert.deepStrictEqual(yield* calls, [
-        ["listaccts", { want: "user,domain,email,plan,ip,suspended,unix_startdate,owner" }],
+        ["listaccts", { want: "user,domain,email,plan,ip,suspended,unix_startdate,owner,diskused" }],
       ]);
       assert.deepStrictEqual(all, [
         {
@@ -508,6 +512,7 @@ layer(database())("cPanel", (it) => {
           ip: "192.0.2.10",
           suspended: false,
           since: Domain.CalendarDate.make("2023-11-14"),
+          usedMegabytes: 6144,
           reseller: null,
           data: {},
         },
@@ -733,6 +738,55 @@ layer(database())("cPanel", (it) => {
         ),
         asking("delete_redirect", asked, "Mime"),
       ]);
+    }),
+  );
+
+  it.effect("gets records beside its domain, each for the zone as the one before has left it", () =>
+    Effect.gen(function* () {
+      const zone = done(`[
+        {"line_index":0,"type":"control","text_b64":"JFRUTCAxNDQwMA=="},
+        {"line_index":1,"type":"record","record_type":"SOA","ttl":86400,"dname_b64":"ZXhhbXBsZS5jb20u",
+          "data_b64":["bnMxLmV4YW1wbGUubmV0Lg==","aG9zdG1hc3Rlci5leGFtcGxlLm5ldC4=","MjAyNjEyMzEwMA==","MzYwMA=="]}
+      ]`);
+      const { calls, panel } = yield* open({
+        uapi_cpanel: ({ body }) => {
+          const asked = new URLSearchParams(body);
+          return asked.get("cpanel.function") === "parse_zone"
+            ? zone
+            : done(`{"new_serial":${globalThis.Number(asked.get("serial")) + 1}}`);
+        },
+      });
+      assert.deepStrictEqual(yield* addRecords(panel, account), [
+        "A @",
+        "AAAA www",
+        "CNAME shop",
+        "MX @",
+        "TXT @",
+        "TXT motto",
+        "SRV _sip._tcp",
+        "CAA @",
+        "NS lab",
+      ]);
+      const [first, ...changes] = yield* calls;
+      assert.deepStrictEqual(first, asking("parse_zone", { zone: "example.com" }, "DNS"));
+      assert.deepStrictEqual(
+        changes,
+        Array.map(
+          [
+            added("example.com.", "A", "192.0.2.20"),
+            added("www", "AAAA", "2001:db8::20"),
+            added("shop", "CNAME", "pages.example.net."),
+            added("example.com.", "MX", "20", "mail.example.org."),
+            added("example.com.", "TXT", "v=spf1 include:example.org ~all"),
+            added("motto", "TXT", 'We call it "home"'),
+            added("_sip._tcp", "SRV", "10", "5", "5060", "sip.example.org."),
+            added("example.com.", "CAA", "0", "issue", "ca.example.org"),
+            added("lab", "NS", "ns1.example.org."),
+          ],
+          (add, index) =>
+            asking("mass_edit_zone", { zone: "example.com", serial: `${2_026_123_100 + index}`, add }, "DNS"),
+        ),
+      );
     }),
   );
 

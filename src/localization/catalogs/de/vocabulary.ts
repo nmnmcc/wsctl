@@ -15,8 +15,10 @@ export const vocabulary: Messages["vocabulary"] = {
     commissions: "Provisionen im Partnerprogramm",
     services: "Dienste",
     transactions: "Zahlungen und Erstattungen",
+    disputes: "Zahlungsanfechtungen",
     transfers: "Überweisungen von Provisionen",
     recipients: "Empfänger einer Kampagne",
+    notices: "Ablaufhinweise",
     queue: "Zu erledigen",
     log: "Protokolle",
     books: "Buchungen",
@@ -423,6 +425,11 @@ export const vocabulary: Messages["vocabulary"] = {
     first: "Nur die erste Laufzeit",
     always: "Jede Laufzeit, solange der Dienst besteht",
   },
+  domainFact: {
+    expiresOn: "Ablaufdatum",
+    status: "Status",
+    nameservers: "Nameserver",
+  },
   domainExtra: {
     idProtection: "Inhaberschutz",
     records: "DNS-Einträge",
@@ -478,15 +485,11 @@ export const vocabulary: Messages["vocabulary"] = {
     next: "Mit der nächsten Rechnung",
     held: "Noch nicht",
   },
-  planLimit: {
-    always: "Immer",
-    until_reply: "Außer bei vorheriger Antwort",
-    until_change: "Außer die Anfrage ändert sich vorher",
-  },
   planState: {
     planned: "Geplant",
     done: "Erledigt",
     dropped: "Abgebrochen",
+    unmet: "Bedingungen nicht erfüllt",
     failed: "Fehlgeschlagen",
   },
   closers: { requester: "Anfragende Person und Team", staff: "Nur das Team" },
@@ -843,6 +846,11 @@ export const vocabulary: Messages["vocabulary"] = {
     shutdown: "Maschine heruntergefahren",
     reboot: "Maschine neu gestartet",
     reinstall: "Maschine neu installiert",
+  },
+  machineConnection: {
+    outgoing: "Ausgehende Verbindungen",
+    ssh: "Eingehende Verbindungen, Port 22",
+    incoming: "Eingehende Verbindungen, andere Ports",
   },
   signInWay: {
     password: "Passwort",

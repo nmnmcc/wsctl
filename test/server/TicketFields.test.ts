@@ -1,8 +1,8 @@
 import { assert, layer } from "@effect/vitest";
-import { Array, Effect, Record, Redacted, Schema, Struct } from "effect";
+import { Array, DateTime, Effect, Record, Redacted, Schema, Struct } from "effect";
 import { TestClock } from "effect/testing";
 
-import { noAction } from "#domain/Automation";
+import { noAction, noTelling } from "#domain/Automation";
 import { type Answers, type FieldInput, type NewField, FieldKey, type FilledField } from "#domain/CustomFields";
 import { besideFiles } from "#domain/Files";
 import type { AdminId, CustomerId, DepartmentId, FieldId, TicketId } from "#domain/Ids";
@@ -116,7 +116,7 @@ layer(Post.layer, { buildPerTest: true })("Ticket fields", (test) => {
             enabled: true,
             conditions: { needs: "all", of: [{ _tag: "Department", isNot: false, departments: [desk] }] },
             does: { ...noAction, field: { fieldId, value } },
-            tells: { adminIds: [], department: false },
+            tells: noTelling,
           }),
         );
       yield* ruled(fieldIds.server, "web9");
@@ -448,6 +448,7 @@ layer(Post.layer, { buildPerTest: true })("Ticket fields", (test) => {
     Effect.gen(function* () {
       const { admin, define, desk, fieldIds, id } = yield* office;
       const opened = yield* ask(id, desk, { server_name: text("web1") });
+      const dueAt = DateTime.add(yield* DateTime.now, { hours: 1 });
       const plan = (
         fieldId: typeof fieldIds.server,
         value: string | boolean,
@@ -456,9 +457,10 @@ layer(Post.layer, { buildPerTest: true })("Ticket fields", (test) => {
         answerOf(
           operation(
             Automation.plan(opened.id, {
-              due: { _tag: "After", hours: 1 },
+              dueAt,
               skipsRestDays: false,
-              limit: "always",
+              conditions: { needs: "all", of: [] },
+              tells: noTelling,
               does: { ...noAction, departmentId, field: { fieldId, value } },
             }),
           ).pipe(asAdmin(admin)),
@@ -490,7 +492,7 @@ layer(Post.layer, { buildPerTest: true })("Ticket fields", (test) => {
               enabled: true,
               conditions: { needs: "all", of },
               does: { ...noAction, field: { fieldId, value: "unknown" } },
-              tells: { adminIds: [], department: false },
+              tells: noTelling,
             }),
           ),
         );

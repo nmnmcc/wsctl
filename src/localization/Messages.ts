@@ -20,6 +20,8 @@ import type { ScheduledTask } from "#domain/DailySchedule";
 import type { DailyTask } from "#domain/DailyWork";
 import type { DataRequestKind, DataRequestState, ErasureGround } from "#domain/DataRequests";
 import type { DisputeCause, DisputeOutcome, DisputeState } from "#domain/Disputes";
+import type { InvoiceFormat } from "#domain/Documents";
+import type { DomainFact } from "#domain/DomainFindings";
 import type { Ideas } from "#domain/DomainIdeas";
 import type { Format as EinvoiceFormat } from "#domain/Electronic";
 import type { Obstacle, Rule, Stranger } from "#domain/Errors";
@@ -33,7 +35,7 @@ import type { InclusionTerm } from "#domain/IncludedDomains";
 import type { LeftWork, Task } from "#domain/Job";
 import type { LoggedValue } from "#domain/Logged";
 import type { Draft, MessageName } from "#domain/Message";
-import type { Limit, MachineAction } from "#domain/Modules";
+import type { Limit, MachineAction, MachineConnection } from "#domain/Modules";
 import type { ObjectionKind } from "#domain/Objections";
 import type { OrderColumn } from "#domain/Orders";
 import type { Learnt } from "#domain/Others";
@@ -89,7 +91,6 @@ import type {
   PermissionArea,
   PermissionSet,
   PermissionTime,
-  PlanLimit,
   PlanState,
   PriceInvoicing,
   Priority,
@@ -215,6 +216,9 @@ export interface DocumentWords {
   readonly invoice: string;
   /** So many of them, in front of their numbers and as the name of their file. */
   readonly invoices: (count: Count) => string;
+  readonly fileFormat: string;
+  /** The forms in which many of them are one file. */
+  readonly invoiceFiles: Names<InvoiceFormat>;
   readonly quote: string;
   /** What is an invoice once it is paid. */
   readonly proforma: string;
@@ -511,6 +515,8 @@ export interface Vocabulary {
   readonly domainStatus: Names<DomainStatus>;
   readonly inclusionTerm: Names<InclusionTerm>;
   readonly domainExtra: Names<DomainExtra>;
+  /** What is known of a domain here and at its registrar. */
+  readonly domainFact: Names<DomainFact>;
   readonly extensionLabel: Names<ExtensionLabel>;
   readonly extraStatus: Names<ExtraStatus>;
   readonly ticketStatus: Names<UsualTicketStatus>;
@@ -526,7 +532,6 @@ export interface Vocabulary {
   readonly projectField: Names<ProjectField>;
   readonly projectTerms: Names<ProjectTerms["_tag"]>;
   readonly invoicing: Names<PriceInvoicing>;
-  readonly planLimit: Names<PlanLimit>;
   readonly planState: Names<PlanState>;
   /** Who may close a ticket. */
   readonly closers: Names<Closers>;
@@ -559,6 +564,7 @@ export interface Vocabulary {
   readonly machineAction: Names<MachineAction>;
   /** What is said when it has been done. */
   readonly machineActed: Names<MachineAction>;
+  readonly machineConnection: Names<MachineConnection>;
   readonly fileKind: Names<FileKind>;
   readonly leading: Names<Leading>;
   readonly certificateState: Names<CertificateState>;
@@ -622,7 +628,7 @@ export interface MailWords {
   /** The pages below a mail, by what is done there. */
   readonly foot: Names<FootPage>;
   /** What a mail with reports says of each: how many entries it has, and why its file is missing. */
-  readonly reports: Names<"entries" | "gone" | "faulty" | "tooLarge">;
+  readonly reports: Names<"entries" | "invoices" | "gone" | "faulty" | "tooLarge">;
   readonly signInChange: Names<SignInChange>;
   /** What comes next of an order that is not paid yet. */
   readonly onceArrived: string;
@@ -864,6 +870,10 @@ export interface SharedMessages extends Pick<
     readonly reinstallConsequence: string;
     /** The public key that gets into it. */
     readonly sshKey: string;
+    readonly network: string;
+    /** What is said of connections that get through, and of those that are stopped. */
+    readonly allowed: string;
+    readonly blocked: string;
   };
   readonly metering: MeteringWords;
   /** How the servers were in the last days. */

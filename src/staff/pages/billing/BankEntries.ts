@@ -1,5 +1,5 @@
 /** The money that came to the operator's own bank accounts, and beside it the invoices that it can be for. */
-import { Array, Number, Option, Record, Schema, Struct } from "effect";
+import { Array, Number, Option, Record, Schema, String, Struct } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
@@ -14,7 +14,7 @@ import { Empty, Status } from "#components/Show";
 import { Table } from "#components/Table";
 import { Views } from "#components/Views";
 import { Words } from "#components/Words";
-import { BankEntryState, type BankEntryView } from "#domain/BankEntries";
+import { type BankAccount, BankEntryState, type BankEntryView } from "#domain/BankEntries";
 import { BankEntryId } from "#domain/Ids";
 import { moduleName } from "#localization/Cells";
 
@@ -44,6 +44,10 @@ class CountEntries extends UiHttpApi.QueryService<CountEntries>()("staff/CountBa
   group,
   endpoint: "counts",
 }) {}
+
+/** An account by its name and its currency. Banks call several alike, so the end of its number tells them apart. */
+const accountText = ({ currency, name, number }: BankAccount): string =>
+  Array.join([name, currency, ...(name === number ? [] : [String.takeRight(4)(number)])], " · ");
 
 const Message = UiSchema.TaggedEnum({
   Chosen: { ids: Schema.Array(BankEntryId) },
@@ -134,7 +138,7 @@ export const BankEntries = Html.component({
               label: own.account,
               name: "accountId",
               value: filter.accountId,
-              options: Array.map(accounts, ({ id, name }) => ({ value: id, label: name })),
+              options: Array.map(accounts, (account) => ({ value: account.id, label: accountText(account) })),
             }),
         ),
         Selection(h, {

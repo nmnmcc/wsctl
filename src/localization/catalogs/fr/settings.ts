@@ -311,8 +311,8 @@ export const settings: Messages["settings"] = {
     syncDomainsEvery: { label: "Vérifier les domaines toutes les" },
     syncComingEvery: { label: "Vérifier les domaines en cours toutes les" },
     followRegistrars: {
-      label: "Reprendre les données des bureaux d’enregistrement",
-      help: "Sinon, les écarts attendent l’équipe dans Ventes → Domaines",
+      label: "Données reprises automatiquement des bureaux d’enregistrement",
+      help: "Les autres écarts attendent dans Ventes → Domaines → Écarts avec les bureaux d’enregistrement",
     },
     internationalNames: {
       label: "Vendre des noms dans d’autres écritures",

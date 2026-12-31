@@ -59,6 +59,7 @@ export const SplitForm = Html.component({
               LinesTotal(h, {
                 props: {
                   currency,
+                  part: "sum",
                   input: summable(
                     { _tag: "Customer", id: invoice.customer.id },
                     pipe(

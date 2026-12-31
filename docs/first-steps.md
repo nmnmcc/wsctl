@@ -245,10 +245,10 @@ says. From then on such a service is like any other: wsctl invoices it before it
 and delete its account.
 
 **Add services and domains** in **Sales → Services** has in one table what no record in wsctl knows: the accounts of every
-server that lists them, and the domains of every registrar. Tick what belongs to a customer, and choose for each whose it is,
-its product with the cycle, the next due date and the price. What you leave empty follows from what is known: without a day,
-an account is due on the day in its cycle on which it was made, and a domain when it expires; without a price, both cost what
-the price list says. For whom a domain is registered comes from the registrar, or else from the address of the customer.
+server that lists them, with the space that each uses where the panel says it, and the domains of every registrar. Tick what
+belongs to a customer, or all of it with **Select all**, and choose for each whose it is and its product with the cycle. The
+next due date and the price are filled in then and can be changed: an account is due on the day in its cycle on which it was
+made, a domain when it expires, and both cost what the price list says. For whom a domain is registered comes from the registrar, or else from the address of the customer.
 **Add row** has a service of which no server tells, with the domain that it is for, if there is one.
 
 Below the table you choose whether the panels set the packages of the products again, whether the customers get the mail with

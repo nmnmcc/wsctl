@@ -6,8 +6,18 @@ import { Amount, zero } from "#domain/Amount";
 import * as CalendarDate from "#domain/CalendarDate";
 import { agree } from "#domain/Discount";
 import type { PriceChangeId, ProductId, ServiceId } from "#domain/Ids";
-import { type PriceChange, PriceChangeOrder, PriceChangePreview, PriceChangeView } from "#domain/PriceChanges";
-import { HostName } from "#domain/Text";
+import {
+  type GuaranteedPriceFilter,
+  type PriceChange,
+  PriceChangeDraft,
+  PriceChangeOrder,
+  PriceChangePreview,
+  type PriceChangeSelection,
+  type PriceChangeShare,
+  PriceChangeView,
+} from "#domain/PriceChanges";
+import { ViewConditions } from "#domain/SavedViews";
+import { HostName, Line } from "#domain/Text";
 import { Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import * as Domains from "#server/Domains";
@@ -15,9 +25,12 @@ import * as Mails from "#server/Mails";
 import { inquiry, ofAccount, operation } from "#server/Operation";
 import * as OwnServices from "#server/OwnServices";
 import * as PriceChanges from "#server/PriceChanges";
+import * as PriceGuarantees from "#server/PriceGuarantees";
 import * as Products from "#server/Products";
 import * as Renewals from "#server/Renewals";
+import * as SavedViews from "#server/SavedViews";
 import * as Services from "#server/Services";
+import * as Templates from "#server/Templates";
 
 import * as Post from "../support/mail.ts";
 import * as World from "../support/world.ts";
@@ -28,7 +41,7 @@ const exact = { onExcessProperty: "error" } as const;
 const services = { _tag: "Services", products: [], cycles: [], statuses: [] } as const;
 const domains = { _tag: "Domains", extensions: [], years: [], statuses: [] } as const;
 const exactly = (amount: number) => ({ price: { _tag: "Exactly", amount } }) as const;
-const raised = (percent: number) => ({ _tag: "RaisedByShare", rate: percent * 1000 }) as const;
+const raised = (percent: number) => ({ _tag: "RaisedByShare", rate: percent * 1000, ending: null }) as const;
 
 type Held = typeof PriceChange.cases.Held.Encoded;
 type Written = typeof PriceChangeOrder.Encoded;
@@ -80,8 +93,22 @@ const told = (values?: Partial<Omit<Held, "_tag">>) =>
 const plan = (change: Written["change"], count: number, rest?: Rest) =>
   Effect.flatMap(orderOf(change, count, rest), (order) => operation(PriceChanges.plan(order)));
 
+const keep = (change: Written["change"], rest?: Rest) =>
+  Effect.flatMap(orderOf(change, 0, rest), (order) => operation(PriceChanges.addDraft(Struct.omit(order, ["count"]))));
+
 const edit = (id: PriceChangeId, change: Written["change"], count: number, rest?: Rest) =>
   Effect.flatMap(orderOf(change, count, rest), (order) => operation(PriceChanges.edit(id, order)));
+
+const found = (selection: PriceChangeSelection) =>
+  Effect.map(inquiry(PriceChanges.list(selection)), ({ entries }) => Array.map(entries, ({ id }) => id));
+
+const guaranteed = (filter: GuaranteedPriceFilter) =>
+  Effect.map(inquiry(PriceGuarantees.list(filter)), ({ entries, next }) => ({
+    entries: Array.map(entries, ({ id, now }): ReadonlyArray<number | string> => [id, now.amount]),
+    next,
+  }));
+
+const dayFrom = (text: string) => CalendarDate.CalendarDate.make(text);
 
 const viewed = (id: Parameters<typeof PriceChanges.view>[0]) => inquiry(PriceChanges.view(id));
 
@@ -158,7 +185,13 @@ layer(World.layer, { buildPerTest: true })("New prices", (test) => {
       assert.deepStrictEqual(yield* billed(ada.id), [1000, 1050]);
       assert.deepStrictEqual(yield* Effect.forEach(all, (one) => priceOf(one.id)), [1050, 10_000, 1050, 1103]);
       World.isWith(yield* viewed(id), { state: "done", states: { planned: 0, applied: 3, dropped: 0 } });
-      assert.deepStrictEqual(yield* inquiry(PriceChanges.counts), { planned: 0, running: 0, done: 1, withdrawn: 0 });
+      assert.deepStrictEqual(yield* inquiry(PriceChanges.counts({})), {
+        draft: 0,
+        planned: 0,
+        running: 0,
+        done: 1,
+        withdrawn: 0,
+      });
     }),
   );
 
@@ -193,7 +226,10 @@ layer(World.layer, { buildPerTest: true })("New prices", (test) => {
       yield* World.onAccount(id, Effect.flatMap(Services.serviceOf(ended.id), Services.ended));
       assert.deepStrictEqual(yield* told(exactly(1200)), ["1 of 1", "1000 > 1200 × 1"]);
       assert.deepStrictEqual(yield* told(exactly(1000)), ["0 of 0"]);
-      assert.deepStrictEqual(yield* told({ price: { _tag: "Lowered", amount: 1500 } }), ["1 of 1", "1000 > 0 × 1"]);
+      assert.deepStrictEqual(yield* told({ price: { _tag: "Lowered", amount: 1500, ending: null } }), [
+        "1 of 1",
+        "1000 > 0 × 1",
+      ]);
       yield* World.onAccount(id, Services.update(service.id, { completesOn: World.begin }));
       World.isWith(yield* previewOf(held(exactly(1200))), {
         count: 0,
@@ -220,7 +256,7 @@ layer(World.layer, { buildPerTest: true })("New prices", (test) => {
       yield* World.running(ada.id, product);
       yield* World.running(ada.id, product);
       yield* World.running(bob.id, product);
-      const notice = { on: "2025-01-20", reason: { en: "Electricity costs more." } };
+      const notice = { on: "2025-01-20", reason: { en: "Electricity costs more." }, templateId: null };
       World.isWith(yield* Effect.flip(plan(held(), 3, { notice, day: "2025-02-18" })), { rule: "price_notice_short" });
       const id = yield* plan(held(), 3, { notice, day: "2025-02-19" });
       World.isWith(yield* viewed(id), { state: "planned", noticedAt: null, notice });
@@ -253,7 +289,7 @@ layer(World.layer, { buildPerTest: true })("New prices", (test) => {
       const other = yield* World.running(bob.id, large);
       const reason = { en: "Electricity costs more." };
       const id = yield* plan(held(), 2, {
-        notice: { on: "2025-01-20", reason },
+        notice: { on: "2025-01-20", reason, templateId: null },
         day: "2025-02-19",
         sparesUnlisted: true,
       });
@@ -273,13 +309,13 @@ layer(World.layer, { buildPerTest: true })("New prices", (test) => {
       yield* World.liveThrough("2025-01-20");
       assert.strictEqual(yield* World.mailsOf("PricesChanged"), 0);
 
-      yield* edit(id, held(), 2, { notice: { on: "2025-01-20", reason }, day: "2025-02-19" });
+      yield* edit(id, held(), 2, { notice: { on: "2025-01-20", reason, templateId: null }, day: "2025-02-19" });
       yield* World.work;
       assert.strictEqual(yield* World.mailsOf("PricesChanged"), 2);
       yield* World.setDay("2025-01-25");
       const less = held({ of: { ...services, products: [small] }, price: raised(2) });
       World.isWith(yield* Effect.flip(edit(id, less, 1, { day: "2025-02-26" })), { rule: "price_notice_again" });
-      const notice = { on: "2025-01-25", reason };
+      const notice = { on: "2025-01-25", reason, templateId: null };
       World.isWith(yield* Effect.flip(edit(id, less, 1, { notice, day: "2025-02-19" })), {
         rule: "price_notice_short",
       });
@@ -462,7 +498,7 @@ layer(World.layer, { buildPerTest: true })("New prices", (test) => {
       const from = Effect.map(inquiry(Services.staffView(spared.id)), ({ planned }) => planned?.from);
       yield* guarantee("2025-03-15");
 
-      World.isWith(yield* previewOf(held({ price: { _tag: "Lowered", amount: 100 } })), {
+      World.isWith(yield* previewOf(held({ price: { _tag: "Lowered", amount: 100, ending: null } })), {
         guaranteed: 0,
         begins: { first: "2025-02-15", last: "2025-02-15" },
       });
@@ -492,6 +528,184 @@ layer(World.layer, { buildPerTest: true })("New prices", (test) => {
         [1000, 1000, 1050, 1050, 1050, 1050],
         "both were billed three times, one of them twice at the price that it had",
       );
+    }),
+  );
+
+  test.effect("can wait as a draft, which does nothing", () =>
+    Effect.gen(function* () {
+      const ada = yield* World.addCustomer("Ada");
+      const product = yield* World.addProduct({ prices: { monthly: 1000 } });
+      const service = yield* World.running(ada.id, product);
+      const id = yield* keep(held(), { day: "2025-02-15" });
+      World.isWith(yield* viewed(id), { state: "draft", count: 1, customers: 1, noticedAt: null });
+      World.isWith(yield* inquiry(PriceChanges.counts({})), { draft: 1, planned: 0 });
+      const { entries } = yield* inquiry(PriceChanges.list({ state: "draft" }));
+      assert.deepStrictEqual(Array.map(entries, Struct.pick(["count", "id", "unreached"])), [
+        { count: 1, id, unreached: 0 },
+      ]);
+      World.isWith(yield* inquiry(Services.staffView(service.id)), { planned: null });
+      yield* World.liveThrough("2025-02-15");
+      assert.strictEqual(yield* priceOf(service.id), 1000);
+      World.isWith(yield* viewed(id), { state: "draft" });
+      assert.strictEqual((yield* Effect.flip(operation(PriceChanges.withdraw(id))))._tag, "NotFound");
+
+      // Its day has gone by meanwhile, and it is planned for another one.
+      const draft = Schema.decodeEffect(PriceChangeDraft);
+      const terms = { sparesPromoted: false, sparesUnlisted: false, notice: null } as const;
+      const next = yield* draft({ ...terms, change: held(exactly(1200)), day: "2025-03-15" });
+      yield* operation(PriceChanges.editDraft(id, next));
+      yield* edit(id, held(exactly(1200)), 1, { day: "2025-03-15" });
+      World.isWith(yield* viewed(id), { state: "planned", count: 1 });
+      World.isWith(yield* inquiry(Services.staffView(service.id)), {
+        planned: { price: World.dollars(1200), from: "2025-03-15" },
+      });
+      const planned = [PriceChanges.editDraft(id, next), PriceChanges.removeDraft(id)];
+      for (const one of planned) assert.strictEqual((yield* Effect.flip(operation(one)))._tag, "NotFound");
+
+      const other = yield* keep(held());
+      yield* operation(PriceChanges.removeDraft(other));
+      assert.strictEqual((yield* Effect.flip(viewed(other)))._tag, "NotFound");
+    }),
+  );
+
+  test.effect("end as the operator likes, up where they rise and down where they fall", () =>
+    Effect.gen(function* () {
+      const { id } = yield* World.addCustomer();
+      for (const price of [1000, 60]) yield* World.running(id, yield* World.addProduct({ prices: { monthly: price } }));
+      assert.deepStrictEqual(yield* told({ price: { ...raised(5), ending: 90 } }), [
+        "2 of 1",
+        "1000 > 1090 × 1",
+        "60 > 90 × 1",
+      ]);
+      assert.deepStrictEqual(yield* told({ price: { ...raised(5), ending: 0 } }), [
+        "2 of 1",
+        "1000 > 1100 × 1",
+        "60 > 100 × 1",
+      ]);
+      // Nothing becomes free because no such price is below it.
+      assert.deepStrictEqual(yield* told({ price: { _tag: "Lowered", amount: 10, ending: 90 } }), [
+        "2 of 1",
+        "1000 > 990 × 1",
+        "60 > 50 × 1",
+      ]);
+    }),
+  );
+
+  test.effect("can be withdrawn until the day before the first invoice", () =>
+    Effect.gen(function* () {
+      yield* World.setRules(fiveDaysBefore);
+      const ada = yield* World.addCustomer("Ada");
+      const bob = yield* World.addCustomer("Bob");
+      const product = yield* World.addProduct({ prices: { monthly: 1000 } });
+      yield* World.running(ada.id, product);
+      yield* World.running(ada.id, product);
+      yield* World.running(bob.id, product);
+      const day = "2025-02-15";
+      const course = { invoicedOn: "2025-02-10", withdrawnUntil: "2025-02-09" };
+      World.isWith(yield* previewOf(held(), { day }), {
+        ...course,
+        languages: 1,
+        prices: [
+          {
+            months: 1,
+            now: World.dollars(1000),
+            next: World.dollars(1050),
+            count: 3,
+            customers: 2,
+            monthly: { now: World.dollars(3000), next: World.dollars(3150) },
+          },
+        ],
+      });
+      const id = yield* plan(held(), 3, { day });
+      World.isWith(yield* viewed(id), course);
+      yield* World.setDay("2025-02-10");
+      yield* World.onAccount(ada.id, Renewals.invoice);
+      World.isWith(yield* viewed(id), { state: "running" });
+      World.isWith(yield* previewOf(held(), { day: "2025-02-10" }), { invoicedOn: null, withdrawnUntil: null });
+    }),
+  );
+
+  test.effect("name whom each of their numbers stands for", () =>
+    Effect.gen(function* () {
+      const ada = yield* World.addCustomer("Ada");
+      const bob = yield* World.addCustomer("Bob");
+      const small = yield* World.addProduct({ prices: { monthly: 1000, annually: 10_000 } });
+      const own = yield* World.running(ada.id, small);
+      const yearly = yield* World.running(bob.id, small, {}, "annually");
+      const question = Struct.omit(yield* orderOf(held({ of: { ...services, cycles: ["monthly"] } }), 0), [
+        "count",
+        "notice",
+      ]);
+      const named = (of: PriceChangeShare["of"]) =>
+        Effect.map(
+          inquiry(PriceChanges.share({ question, of })),
+          Array.map(({ customer, months, now, what }) => [
+            customer.id,
+            what._tag === "Service" ? what.service.id : what.domain.id,
+            months,
+            now.amount,
+          ]),
+        );
+      const { prices } = yield* inquiry(PriceChanges.preview(question));
+      const [step] = prices;
+      if (step === undefined) return assert.fail("nothing would change");
+      assert.deepStrictEqual(yield* named({ _tag: "All" }), [[ada.id, own.id, 1, 1000]]);
+      assert.deepStrictEqual(yield* named({ _tag: "Moved", ...step }), [[ada.id, own.id, 1, 1000]]);
+      assert.deepStrictEqual(yield* named({ _tag: "Moved", ...step, next: step.now }), []);
+      assert.deepStrictEqual(yield* named({ _tag: "Unmoved", reason: "term" }), [[bob.id, yearly.id, 12, 10_000]]);
+      return assert.deepStrictEqual(yield* named({ _tag: "Unmoved", reason: "promoted" }), []);
+    }),
+  );
+
+  test.effect("are found by product and by their day", () =>
+    Effect.gen(function* () {
+      const { id: customerId } = yield* World.addCustomer();
+      const small = yield* World.addProduct({ prices: { monthly: 1000 } });
+      const big = yield* World.addProduct({ prices: { monthly: 2000 } });
+      for (const product of [small, big]) yield* World.running(customerId, product);
+      const ofBig = yield* plan(held({ of: { ...services, products: [big] } }), 1, { day: "2025-03-01" });
+      const ofSmall = yield* plan(forProduct(small, 1100, "orders"), 0, { day: "2025-02-01" });
+      assert.deepStrictEqual(yield* found({}), [ofSmall, ofBig]);
+      assert.deepStrictEqual(yield* found({ productId: big }), [ofBig]);
+      assert.deepStrictEqual(yield* found({ productId: small }), [ofSmall]);
+      assert.deepStrictEqual(yield* found({ from: dayFrom("2025-02-02") }), [ofBig]);
+      assert.deepStrictEqual(yield* found({ until: dayFrom("2025-02-01") }), [ofSmall]);
+      World.isWith(yield* inquiry(PriceChanges.counts({ productId: big })), { planned: 1 });
+      const filter = { productId: { allBut: small } };
+      assert.deepStrictEqual(yield* found(filter), [ofBig]);
+      const conditions = ViewConditions.cases.PriceChanges.make({ filter });
+      assert.strictEqual(yield* inquiry(SavedViews.count(conditions)), 1);
+    }),
+  );
+
+  test.effect("leave what is guaranteed in a list of its own, until its day", () =>
+    Effect.gen(function* () {
+      const { id: customerId } = yield* World.addCustomer();
+      const product = yield* World.addProduct({ prices: { monthly: 1000 } });
+      const { invoice } = yield* World.order(customerId, { domains: [World.cartDomain("one.com")] });
+      yield* World.pay(invoice, "1");
+      yield* World.work;
+      const domain = yield* World.onlyDomain;
+      const service = yield* World.running(customerId, product);
+      yield* World.running(customerId, product);
+      const until = CalendarDate.CalendarDate.make("2025-06-30");
+      yield* World.onAccount(
+        customerId,
+        Effect.flatMap(Services.serviceOf(service.id), (one) => Services.revise(one, { priceGuaranteedUntil: until })),
+      );
+      yield* World.onAccount(
+        customerId,
+        Effect.flatMap(Domains.domainOf(domain.id), (one) => Domains.revise(one, { priceGuaranteedUntil: until })),
+      );
+      const both: ReadonlyArray<ReadonlyArray<number | string>> = [
+        [service.id, 1000],
+        [domain.id, domain.recurringAmount],
+      ];
+      assert.deepStrictEqual(yield* guaranteed({}), { entries: [...both], next: null });
+      assert.deepStrictEqual(yield* guaranteed({ limit: 1 }), { entries: Array.take(both, 1), next: service.id });
+      assert.deepStrictEqual(yield* guaranteed({ before: service.id }), { entries: Array.drop(both, 1), next: null });
+      yield* World.setDay("2025-07-01");
+      assert.deepStrictEqual(yield* guaranteed({}), { entries: [], next: null });
     }),
   );
 
@@ -535,7 +749,10 @@ layer(World.layer, { buildPerTest: true })("New prices", (test) => {
       World.isWith(yield* previewOf(held({ of: domains })), { count: 2, customers: 1 });
       World.isWith(yield* previewOf(held({ of: { ...domains, extensions: [".net"] } })), { count: 0 });
       World.isWith(yield* previewOf(held({ of: { ...domains, extensions: [".com"], years: [2] } })), { count: 1 });
-      const single = { of: { ...domains, years: [domain.years] }, price: { _tag: "Raised", amount: 100 } } as const;
+      const single = {
+        of: { ...domains, years: [domain.years] },
+        price: { _tag: "Raised", amount: 100, ending: null },
+      } as const;
       yield* plan(held(single), 1);
       const { planned } = yield* inquiry(Domains.staffView(domain.id));
       assert.deepStrictEqual(planned, {
@@ -557,13 +774,42 @@ layer(Post.layer, { buildPerTest: true })("The mail about a new price", (test) =
       const product = yield* World.addProduct({ prices: { monthly: 1000 } });
       yield* World.running(customerId, product);
       yield* Post.clear;
-      const id = yield* plan(held(), 1, { notice: { on: World.begin, reason: {} }, day: "2025-04-01" });
+      const id = yield* plan(held(), 1, {
+        notice: { on: World.begin, reason: {}, templateId: null },
+        day: "2025-04-01",
+      });
       yield* World.work;
       assert.deepStrictEqual(yield* Post.addressesWritten, [email]);
       const { entries } = yield* inquiry(PriceChanges.entries(id, {}));
       const { entries: log } = yield* inquiry(Mails.log({}));
       assert.deepStrictEqual(Array.map(entries, Struct.get("mail")), ["sent"]);
       assert.deepStrictEqual(Array.map(entries, Struct.get("mailId")), Array.map(log, Struct.get("id")));
+    }),
+  );
+
+  test.effect("has the words of a template, if one is chosen", () =>
+    Effect.gen(function* () {
+      const { email, id: customerId } = yield* World.addCustomer("Ada");
+      yield* World.running(customerId, yield* World.addProduct({ prices: { monthly: 1000 } }));
+      const templateId = yield* operation(
+        Templates.add({
+          name: Line.make("Dearer"),
+          topic: "Customer",
+          drafts: { en: { subject: Line.make("Our power bill"), body: "Dear {{name}}, it grew." } },
+        }),
+      );
+      const { templates } = yield* inquiry(PriceChanges.choices);
+      assert.deepStrictEqual(templates, [{ id: templateId, name: "Dearer" }]);
+      yield* Post.clear;
+      const notice = { on: World.begin, reason: {}, templateId };
+      yield* plan(held(), 1, { notice, day: "2025-04-01" });
+      yield* World.work;
+      const { subject, text } = yield* Post.letterTo(email);
+      assert.strictEqual(subject, "Our power bill");
+      assert.include(text, "it grew");
+      const unknown = { ...notice, templateId: "01943f8e-0000-7000-8000-000000000000" };
+      const refused = yield* Effect.flip(plan(held(), 0, { notice: unknown, day: "2025-04-01" }));
+      assert.strictEqual(refused._tag, "NotFound");
     }),
   );
 });

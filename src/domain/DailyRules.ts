@@ -126,7 +126,8 @@ export const conditionOf: Readonly<Record<DailyTask, (rules: Settings) => TaskCo
   forget_card: ({ keepExpiredMethods }) => (keepExpiredMethods ? null : ownDay),
   remind: ({ overdueNoticeDays, remindDaysBefore }) =>
     around("due", [...(remindDaysBefore === null ? [] : [-remindDaysBefore]), ...overdueNoticeDays]),
-  remind_quote: ({ remindQuotes }) => before("end", remindQuotes),
+  // Each quote says itself when, as soon as it is written.
+  remind_quote: () => ownDay,
   late_fee: ({ lateFee }) => after("due", lateFee?.after ?? null),
   give_up: ({ cancelInvoicesAfter }) => after("due", cancelInvoicesAfter),
   remind_last_day: ({ remindLastDay }) => before("end", remindLastDay),
@@ -184,7 +185,6 @@ export const offOf = {
   warn_card: { endingNoticeDay: null },
   forget_card: { keepExpiredMethods: true },
   remind: { remindDaysBefore: null, overdueNoticeDays: [] },
-  remind_quote: { remindQuotes: null },
   late_fee: { lateFee: null },
   give_up: { cancelInvoicesAfter: null },
   remind_last_day: { remindLastDay: null },
@@ -230,7 +230,6 @@ export const SwitchableTask = DailyTask.pick([
   "warn_card",
   "forget_card",
   "remind",
-  "remind_quote",
   "late_fee",
   "give_up",
   "remind_last_day",

@@ -34,7 +34,6 @@ import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import * as Domains from "./Domains.ts";
 import * as Holds from "./Holds.ts";
-import { unpaid } from "./Invoices.ts";
 import * as Ledger from "./Ledger.ts";
 import * as Leniency from "./Leniency.ts";
 import * as Metering from "./Metering.ts";
@@ -48,7 +47,7 @@ import * as Several from "./Several.ts";
 import * as Ways from "./Ways.ts";
 
 const owed = {
-  where: unpaid,
+  where: { standing: "billed", invoice: { status: "unpaid" } },
   columns: { id: true },
   with: { invoice: { columns: { id: true, dueOn: true } } },
 } as const;

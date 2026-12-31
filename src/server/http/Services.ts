@@ -26,6 +26,7 @@ import { invoiceName, raisedName } from "../Reference.ts";
 import * as Reinstalling from "../Reinstalling.ts";
 import * as Relocations from "../Relocations.ts";
 import * as Renewals from "../Renewals.ts";
+import * as ServiceChanges from "../ServiceChanges.ts";
 import * as ServiceCourse from "../ServiceCourse.ts";
 import * as ServiceList from "../ServiceList.ts";
 import * as Services from "../Services.ts";
@@ -150,7 +151,7 @@ export const ServicesLive = HttpApiBuilder.group(Api, "services", (handlers) =>
     plans: ({ params }) => readOwn(Upgrades.plans(params.id)),
     quoteChange: ({ params, payload }) => Effect.andThen(askRates, readOwn(Upgrades.quote(params.id, payload))),
     change: ({ params, payload }) =>
-      Effect.map(Effect.andThen(askRates, changeOwn(Upgrades.order(params.id, payload))), (invoice) =>
+      Effect.map(Effect.andThen(askRates, changeOwn(ServiceChanges.order(params.id, payload))), (invoice) =>
         invoice === undefined ? null : { ...invoiceName(invoice), order: invoice.order },
       ),
     addons: ({ params }) => readOwn(Upgrades.addonOffers(params.id)),
@@ -230,9 +231,15 @@ export const StaffServicesLive = HttpApiBuilder.group(Api, "staffServices", (han
     machine: ({ params }) => Effect.flatMap(subjectOf(params.id), Machines.view),
     act: ({ params }) =>
       explained(Effect.flatMap(subjectOf(params.id), (subject) => Machines.act(subject, params.action))),
+    letThrough: ({ params, payload }) =>
+      explained(
+        Effect.flatMap(subjectOf(params.id), (subject) =>
+          Machines.letThrough(subject, params.connection, payload.isOpen),
+        ),
+      ),
     relocation: ({ params }) => Effect.flatMap(subjectOf(params.id), Relocations.view),
     arrival: ({ params, query }) =>
-      explained(Effect.flatMap(subjectOf(params.id), (subject) => Relocations.arrival(subject, query.serverId))),
+      explained(Effect.flatMap(subjectOf(params.id), (subject) => Relocations.arrivalAt(subject, query.serverId))),
     relocate: ({ params, payload }) =>
       explained(Effect.flatMap(subjectOf(params.id), (subject) => Relocations.order(subject, payload))),
     stay: ({ params }) => explained(Effect.flatMap(subjectOf(params.id), Relocations.cancel)),
@@ -279,10 +286,10 @@ export const StaffServicesLive = HttpApiBuilder.group(Api, "staffServices", (han
       operation(Services.withOwnerOf(id)(Endings.dismiss(id, payload.isMailed))),
 
     plans: ({ params: { id } }) => readOwner(id, Upgrades.staffPlans(id)),
-    quoteChange: ({ params: { id }, payload }) => readOwner(id, Upgrades.staffQuote(id, payload)),
+    quoteChange: ({ params: { id }, payload }) => readOwner(id, ServiceChanges.quote(id, payload)),
     change: ({ params: { id }, payload }) =>
-      Effect.map(operation(Services.withOwnerOf(id)(Upgrades.decide(id, payload))), raisedName),
-    foreseeChange: ({ params: { id }, payload }) => foreseenFor(id, Upgrades.decide(id, payload)),
-    withdrawChange: ({ params: { id } }) => operation(Services.withOwnerOf(id)(Upgrades.giveUp(id))),
+      Effect.map(operation(Services.withOwnerOf(id)(ServiceChanges.decide(id, payload))), raisedName),
+    foreseeChange: ({ params: { id }, payload }) => foreseenFor(id, ServiceChanges.decide(id, payload)),
+    withdrawChange: ({ params: { id } }) => operation(Services.withOwnerOf(id)(ServiceChanges.giveUp(id))),
   }),
 );

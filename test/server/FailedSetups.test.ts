@@ -19,6 +19,7 @@ import * as Provisioning from "#server/Provisioning";
 import * as Search from "#server/Search";
 import * as ServiceList from "#server/ServiceList";
 import * as Services from "#server/Services";
+import * as Systems from "#server/Systems";
 import * as Withdrawals from "#server/Withdrawals";
 import * as Workbench from "#server/Workbench";
 import * as Worker from "#server/Worker";
@@ -103,7 +104,12 @@ layer(World.layer, { buildPerTest: true })("A service that could not be set up",
       });
       const [attempt] = failedSetup?.latest ?? [];
       World.isWith(attempt, { detail: "The disk is full.", took: 0 });
-      assert.strictEqual(attempt?.server?.name, "One");
+      const { read } = yield* Database;
+      const { hostname, id: serverId } = yield* known(read.query.servers.findFirst());
+      // The one that has no port of its own answers where every such panel does.
+      assert.deepStrictEqual(attempt?.server, { id: serverId, name: "One", hostname, port: 2087 });
+      const isLettingIn = inquiry(Systems.isLettingIn(serverId));
+      assert.isFalse(yield* isLettingIn);
 
       // Whoever tries it by hand reads what the panel says now.
       yield* TestClock.adjust("1 hour");
@@ -114,6 +120,8 @@ layer(World.layer, { buildPerTest: true })("A service that could not be set up",
         attempts: 2,
         trouble: { _tag: "Elsewhere", detail: "There is no such package." },
       });
+      yield* again(one);
+      assert.isTrue(yield* isLettingIn);
     }),
   );
 

@@ -1,4 +1,4 @@
-/** What the conditions of hooks, rules and lists name, as a record that goes leaves another in its place. */
+/** What the conditions of hooks, rules, plans and lists name, as a record that goes leaves another in its place. */
 import { and, count, eq, or, type SQL, sql } from "drizzle-orm";
 import type { AnyPgColumn } from "drizzle-orm/pg-core";
 import { Array, Effect, Number } from "effect";
@@ -33,7 +33,10 @@ export const uses = Effect.fnUntraced(function* (
     tickets: found?.tickets ?? 0,
     open: found?.open ?? 0,
     rules: yield* read.$count(ticketRules, or(eq(ruled, id), isNamed(ticketRules.conditions, id))),
-    plans: yield* read.$count(ticketPlans, and(eq(planned, id), eq(ticketPlans.state, "planned"))),
+    plans: yield* read.$count(
+      ticketPlans,
+      and(or(eq(planned, id), isNamed(ticketPlans.conditions, id)), eq(ticketPlans.state, "planned")),
+    ),
     hooks: yield* read.$count(hooks, isNamed(hooks.conditions, id)),
     views: yield* read.$count(savedViews, isNamed(savedViews.conditions, id)),
   } satisfies Uses;
@@ -49,7 +52,7 @@ export const replace = Effect.fnUntraced(function* (id: string, successor: strin
       (text, [now, then]) => sql`replace(${text}, ${now}, ${then})`,
     )}::jsonb`;
   yield* Effect.forEach(
-    [hooks, savedViews, ticketRules],
+    [hooks, savedViews, ticketPlans, ticketRules],
     (table) =>
       writer
         .update(table)

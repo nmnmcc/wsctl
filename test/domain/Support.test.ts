@@ -2,7 +2,15 @@ import { assert, describe, it } from "@effect/vitest";
 import { Effect, Option, Schema } from "effect";
 
 import { mentionedIn } from "#domain/Mentions";
-import { GuestLinksInput, NumberPattern, TicketNumber, taggedNumber, ticketTag, withoutTags } from "#domain/Support";
+import {
+  GuestLinksInput,
+  MailFilterInput,
+  NumberPattern,
+  TicketNumber,
+  taggedNumber,
+  ticketTag,
+  withoutTags,
+} from "#domain/Support";
 
 describe("The numbers of tickets", () => {
   it("are different each time, and short enough for a subject", () => {
@@ -50,5 +58,23 @@ describe("A note", () => {
     assert.deepStrictEqual(mentionedIn("@Ann and @ann lee", people), [annLee, ann]);
     assert.deepStrictEqual(mentionedIn("確認お願いします。@青木 葵さん", people), [aoi]);
     assert.deepStrictEqual(mentionedIn("me@Ann.example, Ann", people), []);
+  });
+});
+
+describe("A filter of mails", () => {
+  it("compares each part of a mail only as it can be compared", () => {
+    const isFilter = Schema.is(MailFilterInput);
+    const is = (field: string, operator: string, value: string) =>
+      isFilter({ field, operator, value, sparesCustomers: true });
+    assert.isTrue(is("sender", "is", "spam@example.com"));
+    assert.isFalse(is("sender", "is", "example.com"));
+    assert.isTrue(is("sender", "domain", "example.com"));
+    for (const wrong of ["@example.com", "spam@example.com", "example", "example..com"]) {
+      assert.isFalse(is("sender", "domain", wrong), wrong);
+    }
+    assert.isTrue(is("sender", "begins", "noreply-"));
+    assert.isTrue(is("subject", "is", "Winner"));
+    assert.isFalse(is("subject", "domain", "example.com"));
+    assert.isFalse(is("text", "is", "Winner"));
   });
 });

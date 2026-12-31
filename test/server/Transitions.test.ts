@@ -1,11 +1,11 @@
 /** The changes and cancellations of services as staff look through them. */
 import { assert, layer } from "@effect/vitest";
-import { Array, Effect, Schema, Struct } from "effect";
+import { Array, DateTime, Effect, Schema, Struct } from "effect";
 
 import { CalendarDate } from "#domain/CalendarDate";
 import { TransitionId } from "#domain/Ids";
 import { size } from "#domain/Page";
-import { OptionalLine } from "#domain/Text";
+import { HostName, OptionalLine } from "#domain/Text";
 import { TransitionCounts, type TransitionEntry, type TransitionFilter, TransitionView } from "#domain/Transitions";
 import type { ServiceChange } from "#domain/Upgrades";
 import type { ChangeStart } from "#domain/Vocabulary";
@@ -195,6 +195,45 @@ layer(World.layer, { buildPerTest: true })("Changes and cancellations", (test) =
         "Ada Cancellation scheduled 2025-02-15",
         "Ada Cancellation withdrawn 2025-01-20",
       ]);
+    }),
+  );
+
+  test.effect("say how much is deleted with an account, as its panel told that last", () =>
+    Effect.gen(function* () {
+      const { ada, bob } = yield* three;
+      const told = (metric: "disk" | "mailboxes", amount: number, day: string) => ({
+        serviceId: ada.id,
+        metric,
+        day: CalendarDate.make(day),
+        amount,
+        quota: null,
+        readAt: DateTime.makeUnsafe("2025-01-14T12:00:00Z"),
+      });
+      yield* operation(
+        Writer.use((writer) =>
+          writer
+            .insert(tables.usageDays)
+            .values([
+              told("mailboxes", 7, "2025-01-12"),
+              told("mailboxes", 5, "2025-01-14"),
+              told("disk", 512, "2025-01-13"),
+            ]),
+        ),
+      );
+      const lost = Effect.fnUntraced(function* (service: Running) {
+        yield* cancel(service);
+        const { id } = yield* only({ serviceId: service.id });
+        const { endings } = yield* inquiry(Transitions.view(id));
+        return endings;
+      });
+      const account = {
+        _tag: "Account" as const,
+        domain: HostName.make("example.com"),
+        on: CalendarDate.make("2025-02-15"),
+      };
+      assert.deepStrictEqual(yield* lost(ada), [{ ...account, diskMegabytes: 512, mailboxes: 5 }]);
+      // Nobody has told anything of this one.
+      assert.deepStrictEqual(yield* lost(bob), [{ ...account, diskMegabytes: null, mailboxes: null }]);
     }),
   );
 

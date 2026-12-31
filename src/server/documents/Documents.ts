@@ -26,7 +26,7 @@ import * as CalendarDate from "#domain/CalendarDate";
 import type { DataPart } from "#domain/CustomerData";
 import type { Printed } from "#domain/CustomFields";
 import type { Period } from "#domain/Cycle";
-import { type InvoicesInFile, mostInFile, type OwnInvoicesInFile } from "#domain/Documents";
+import type { OwnInvoicesInFile } from "#domain/Documents";
 import type { BankDetails, Description, Syntax } from "#domain/Electronic";
 import { NotFound } from "#domain/Errors";
 import type { CorrectionId, CustomerId, InvoiceId, PayableId, QuoteId, TicketId, TransactionId } from "#domain/Ids";
@@ -57,7 +57,7 @@ import { atOnce, Database, type Failure } from "../database/Database.ts";
 import { given } from "../database/Search.ts";
 import * as Electronic from "../Electronic.ts";
 import * as Issuing from "../Issuing.ts";
-import { type Invoice, movementFrom, refuse } from "../Ledger.ts";
+import { type Invoice, movementFrom } from "../Ledger.ts";
 import * as Look from "../Look.ts";
 import { type Enclosure, Enclosures } from "../mail/Enclosures.ts";
 import { textOf } from "../mail/Facts.ts";
@@ -261,7 +261,7 @@ const stationery = Effect.gen(function* () {
 });
 
 /** A name as a file can have it. */
-const fileName = String.replace(/[^\p{L}\p{M}\p{N}._]+/gu, "-");
+export const fileName = String.replace(/[^\p{L}\p{M}\p{N}._]+/gu, "-");
 
 /** The name of a file of print. */
 export const printName = (name: string): string => `${fileName(name)}.pdf`;
@@ -292,7 +292,8 @@ const ready = Effect.fnUntraced(function* (
   return { name, printable: { stationery: yield* stationery, sheets, facturX } } satisfies Ready;
 });
 
-const printed = (...all: Parameters<typeof ready>) => Effect.flatMap(ready(...all), print);
+/** Prints sheets into one file. */
+export const printed = (...all: Parameters<typeof ready>) => Effect.flatMap(ready(...all), print);
 
 /** The name that the operator wants for the file of a document. */
 export const nameOf = (
@@ -301,7 +302,7 @@ export const nameOf = (
 ) => fill(documentFileName, { title, number: sorted, date: day, company: companyName });
 
 /** Prints a document alone, with its e-invoice if it has one. */
-const publish = Effect.fnUntraced(function* (electronic: Description | null, sheet: Sheet) {
+export const publish = Effect.fnUntraced(function* (electronic: Description | null, sheet: Sheet) {
   const { settings } = yield* Office;
   return yield* printed(nameOf(settings, sheet), [sheet], electronic);
 });
@@ -312,16 +313,25 @@ interface Issued {
   readonly electronic: Description | null;
 }
 
+/** The e-invoice of a document as its recipient gets it: a Factur-X is its file of print, and the others are XML. */
+export const electronicOf = Effect.fnUntraced(function* ({ electronic, sheet }: Issued) {
+  const { settings } = yield* Office;
+  if (electronic === null) return Option.none<Enclosure>();
+  return Option.some(
+    electronic.format === "facturx"
+      ? yield* publish(electronic, sheet)
+      : Electronic.fileOf(electronic, "ubl", fileName(nameOf(settings, sheet))),
+  );
+});
+
 /**
  * What goes with a mail about a document: its file of print, which is a Factur-X for those who receive that, and the
  * XRechnung beside it for those who receive that. Peppol delivers the e-invoice by itself.
  */
-const filesOf = Effect.fnUntraced(function* ({ electronic, sheet }: Issued) {
-  const { settings } = yield* Office;
+const filesOf = Effect.fnUntraced(function* (document: Issued) {
+  const { electronic, sheet } = document;
   const pdf = yield* publish(electronic, sheet);
-  return electronic?.format === "xrechnung"
-    ? [pdf, Electronic.fileOf(electronic, "ubl", fileName(nameOf(settings, sheet)))]
-    : [pdf];
+  return electronic?.format === "xrechnung" ? [pdf, ...Option.toArray(yield* electronicOf(document))] : [pdf];
 });
 
 /** The e-invoice of a document in a syntax, named as its file of print is. */
@@ -436,8 +446,10 @@ export const invoiceSheet = Effect.fn("Documents.invoiceSheet")(function* (id: I
     ),
   ];
   const left = Array.findLast(sums, ({ isTotal }) => isTotal);
-  const awaited = status === "unpaid" ? yield* awaitedFor(invoice, wording) : null;
-  const charge = yield* ofAccount(invoice.customerId)(Payments.chargeOf(invoice));
+  // Its account is asked only for what is still to come. Once nothing is, it may be erased.
+  const isAwaited = status === "unpaid";
+  const awaited = isAwaited ? yield* awaitedFor(invoice, wording) : null;
+  const charge = isAwaited ? yield* ofAccount(invoice.customerId)(Payments.chargeOf(invoice)) : null;
   const lines = itemized(
     invoice,
     Array.zipWith(items, Tax.ratesByLine(policy, items), (item, taxRate) => ({ ...item, taxRate })),
@@ -548,52 +560,6 @@ export const invoiceXml = Effect.fn("Documents.invoiceXml")(function* (
     }),
   );
   return yield* electronicFile(invoice.electronic, syntax, invoice, "invoice");
-});
-
-/** Those of the invoices that are wanted together, by their numbers. There is one more if there are too many. */
-const chosen = Effect.fnUntraced(function* (
-  { from, gateway, invoices, status, until }: InvoicesInFile,
-  customerId?: CustomerId,
-) {
-  const { read } = yield* Database;
-  return yield* read.query.invoices.findMany({
-    columns: { id: true },
-    where: {
-      id: given(invoices === undefined ? undefined : { in: [...invoices] }),
-      customerId: given(customerId),
-      number: { isNotNull: true },
-      issuedOn: { gte: given(from), lte: given(until) },
-      status: given(status),
-      ...(gateway === undefined ? {} : { OR: [{ gateway }, { allocations: { transaction: { gateway } } }] }),
-    },
-    orderBy: { issuedOn: "asc", id: "asc" },
-    limit: mostInFile + 1,
-  });
-});
-
-/** How many invoices a file would have, so that nobody waits for one that cannot be made. */
-export const invoicesInFile = Effect.fn("Documents.invoicesInFile")(function* (wanted: InvoicesInFile) {
-  return (yield* chosen(wanted)).length;
-});
-
-const together = Effect.fnUntraced(function* (
-  wanted: InvoicesInFile,
-  { format, messages }: Pick<Wording, "format" | "messages">,
-  customerId?: CustomerId,
-) {
-  const found = yield* chosen(wanted, customerId);
-  if (found.length > mostInFile) return yield* refuse("documents_too_many");
-  const sheets = yield* Effect.forEach(found, ({ id }) => Effect.map(invoiceSheet(id), Struct.get("sheet")));
-  if (!Array.isReadonlyArrayNonEmpty(sheets)) return yield* new NotFound();
-  const last = Array.lastNonEmpty(sheets);
-  // Factur-X is one invoice in one file.
-  const called = messages.document.invoices(format.count(sheets.length));
-  return yield* printed(`${called}-${sheets[0].number}-${last.number}`, sheets, null);
-});
-
-/** Invoices of many customers in one file, for whoever files or prints them all. */
-export const invoicesPdf = Effect.fn("Documents.invoicesPdf")(function* (wanted: InvoicesInFile) {
-  return yield* together(wanted, yield* officeWording);
 });
 
 /** A made-up document, on which staff see how theirs look before they have any. */
@@ -1267,9 +1233,20 @@ export const dataSheet = Effect.fn("Documents.dataSheet")(function* (parts: Read
 export const ownInvoicePdf = (id: InvoiceId) => Effect.flatMap(Account, ({ customer }) => invoicePdf(id, customer.id));
 
 /** Several invoices of the account in one file. */
-export const ownInvoicesPdf = Effect.fn("Documents.ownInvoicesPdf")(function* (wanted: OwnInvoicesInFile) {
+export const ownInvoicesPdf = Effect.fn("Documents.ownInvoicesPdf")(function* ({ invoices }: OwnInvoicesInFile) {
+  const { read } = yield* Database;
   const { customer } = yield* Account;
-  return yield* together(wanted, yield* accountWording, customer.id);
+  const { format, messages } = yield* accountWording;
+  const found = yield* read.query.invoices.findMany({
+    columns: { id: true },
+    where: { id: { in: [...invoices] }, customerId: customer.id, number: { isNotNull: true } },
+    orderBy: { issuedOn: "asc", id: "asc" },
+  });
+  const sheets = yield* Effect.forEach(found, ({ id }) => Effect.map(invoiceSheet(id), Struct.get("sheet")));
+  if (!Array.isReadonlyArrayNonEmpty(sheets)) return yield* new NotFound();
+  // Factur-X is one invoice in one file.
+  const called = messages.document.invoices(format.count(sheets.length));
+  return yield* printed(`${called}-${sheets[0].number}-${Array.lastNonEmpty(sheets).number}`, sheets, null);
 });
 
 /** All invoices of a link in one file. */

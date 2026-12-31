@@ -4,9 +4,9 @@ import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
 import { Cycle } from "../Cycle.ts";
 import { NewDomain } from "../Domains.ts";
 import { Forbidden, NotFound, Refused } from "../Errors.ts";
-import { CustomerId, DomainId, ProductId, ServiceId } from "../Ids.ts";
+import { CustomerId, DomainId, ProductId, QuoteId, ServiceId } from "../Ids.ts";
 import { Language } from "../Language.ts";
-import { Assortment, Choosable, Sale, Sold, SoldCart } from "../Selling.ts";
+import { Assortment, Choosable, Sale, SaleToQuote, Sold, SoldCart } from "../Selling.ts";
 import { NewService } from "../Services.ts";
 import { CartQuote } from "../Store.ts";
 import { NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
@@ -51,6 +51,17 @@ export class SellingApi extends HttpApiGroup.make("selling")
       success: Sold,
       error: [...error, Forbidden],
     }).annotate(NeedsOfStaff, "orders.change"),
+
+    /**
+     * Writes a quote of what would be ordered, at the prices that it has today. Only staff see it until it is sent. Once the
+     * customer accepts it, the order is placed as it was written.
+     */
+    HttpApiEndpoint.post("quoteSale", "/customers/:id/quoted-orders", {
+      params,
+      payload: SaleToQuote,
+      success: QuoteId,
+      error,
+    }).annotate(NeedsOfStaff, "billing.change"),
 
     /**
      * Enters a service that runs already. Nothing is done at its panel, and there is no order. With an account at a server

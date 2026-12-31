@@ -5,7 +5,7 @@ import { Array, DateTime, Effect, Option, Predicate, Record, Redacted, type Sche
 
 import { hestiacp } from "../src/HestiaCP.ts";
 
-const { account, givePassword, play, server } = Panels;
+const { account, addRecords, givePassword, play, server } = Panels;
 
 /** How a command ended, as the API tells it: in a header, with the status that follows from it. */
 const exit = (code: number, body = ""): Reply => ({
@@ -133,6 +133,10 @@ const key = (id: string | null, name: string, fingerprint: string) => ({
   addedAt: null,
   said: { type: null, fingerprint },
 });
+
+/** The command that adds a record. */
+const added = (host: string, kind: string, value: string, priority = "") =>
+  Array.make("v-add-dns-record", "joshop", "example.com", host, kind, value, priority, "", "", "3600");
 
 layer(database())("HestiaCP", (it) => {
   it.effect("runs commands with an access key", () =>
@@ -452,7 +456,7 @@ layer(database())("HestiaCP", (it) => {
       const { commands, driver } = yield* playing({
         "v-list-users": users(
           userIn("admin", { ROLE: "admin", CONTACT: "admin@example.net" }),
-          userIn("joshop", { PACKAGE: "gold" }),
+          userIn("joshop", { PACKAGE: "gold", U_DISK: "6144" }),
           userIn("bo", { NAME: "", CONTACT: "", SUSPENDED: "yes", DATE: "" }),
           userIn("dns", { ROLE: "dns-cluster" }),
         ),
@@ -466,8 +470,9 @@ layer(database())("HestiaCP", (it) => {
           plan: "gold",
           ip: "192.0.2.10",
           since: Domain.CalendarDate.make("2025-04-02"),
+          usedMegabytes: 6144,
         }),
-        listed("bo", { suspended: true }),
+        listed("bo", { suspended: true, usedMegabytes: 0 }),
       ]);
       assert.deepStrictEqual(Array.map(yield* commands, Array.take(2)), [
         ["v-list-users", "json"],
@@ -566,6 +571,32 @@ layer(database())("HestiaCP", (it) => {
       );
       const partly = `Restored backup with failed databases (Archive: ${archive}, DB: joshop_shop).`;
       assert.strictEqual(yield* outcome("13:04:00", "Error", partly), "failed");
+    }),
+  );
+
+  it.effect("puts records beside its domain, but no text with quotes, which it would lose", () =>
+    Effect.gen(function* () {
+      const { commands, panel } = yield* open({ "v-add-dns-record": done });
+      assert.deepStrictEqual(yield* addRecords(panel, account), [
+        "A @",
+        "AAAA www",
+        "CNAME shop",
+        "MX @",
+        "TXT @",
+        "SRV _sip._tcp",
+        "CAA @",
+        "NS lab",
+      ]);
+      assert.deepStrictEqual(yield* commands, [
+        added("@", "A", "192.0.2.20"),
+        added("www", "AAAA", "2001:db8::20"),
+        added("shop", "CNAME", "pages.example.net."),
+        added("@", "MX", "mail.example.org.", "20"),
+        added("@", "TXT", "v=spf1 include:example.org ~all"),
+        added("_sip._tcp", "SRV", "5 5060 sip.example.org.", "10"),
+        added("@", "CAA", '0 issue "ca.example.org"'),
+        added("lab", "NS", "ns1.example.org."),
+      ]);
     }),
   );
 });

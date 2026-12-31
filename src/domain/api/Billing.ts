@@ -64,7 +64,7 @@ import {
 import { PayoutWish } from "../Payouts.ts";
 import { MadeTicket } from "../Support.ts";
 import { Email } from "../Text.ts";
-import { AreaOfCustomer, Confirmed, CustomerAccess, NeedsOfCustomer } from "./Access.ts";
+import { AreaOfCustomer, Confirmed, CustomerAccess, NeedsOfCustomer, WhileLooking } from "./Access.ts";
 import { UploadLimit, withFiles } from "./Files.ts";
 
 const error = [Refused, NotFound];
@@ -99,6 +99,10 @@ export class BillingApi extends HttpApiGroup.make("billing")
     HttpApiEndpoint.get("owed", "/owed-invoices", { success: Owed, error }),
     /** An invoice with its lines, its payments, the ways to pay it, and what comes next if nobody does. */
     HttpApiEndpoint.get("invoice", "/invoices/:id", { params: invoice, success: OwnInvoiceView, error }),
+    /** Says that somebody has opened an invoice. Staff see when that was last, as long as it is not paid. */
+    HttpApiEndpoint.post("openInvoice", "/invoices/:id/openings", { params: invoice, error })
+      .annotate(NeedsOfCustomer, "billing")
+      .annotate(WhileLooking, true),
     /**
      * How the amounts of an invoice come about, as a file for a spreadsheet: a row for each line, or for each part of a
      * cycle that adds up to it.

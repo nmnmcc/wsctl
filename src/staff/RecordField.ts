@@ -78,8 +78,8 @@ const offersOf = ({ texts, words }: { readonly texts: StaffTexts; readonly words
 };
 
 interface Options extends Fields.Labelled {
-  /** The only kind of record that fits. */
-  readonly only?: Encoded["_tag"];
+  /** The only kinds of records that fit. */
+  readonly only?: ReadonlyArray<Encoded["_tag"]>;
 }
 
 /** The field for a part of a form that holds a record, or none. */
@@ -95,7 +95,7 @@ export const RecordField = <M, Whole extends object>(
   const fields = Fields.of(h, words, form);
   const cell = { path, value: value === null ? "" : keyOf(value), set: (key: string) => set(read(key)) };
   const search = String.trim(fields.looking(cell));
-  const isMeant = ({ _tag }: Hit) => only === undefined || _tag === only;
+  const isMeant = ({ _tag }: Hit) => only === undefined || Array.some(only, (kind) => kind === _tag);
   return Records(h, {
     props: { chosen: Option.getOrNull(decode(value)), search },
     view: ({ found, record }) =>

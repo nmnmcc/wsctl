@@ -10,6 +10,8 @@ import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import * as Endings from "#server/Endings";
 import { inquiry, known, ofAccount, operation } from "#server/Operation";
+import * as ProductGroups from "#server/ProductGroups";
+import * as Products from "#server/Products";
 import * as Provisioning from "#server/Provisioning";
 import * as ServiceCourse from "#server/ServiceCourse";
 import * as Services from "#server/Services";
@@ -132,6 +134,40 @@ layer(Post.layer, { buildPerTest: true })("The course of a service", (test) => {
         Array.map(charges, ({ amount, kind, on }) => `${kind} ${on} ${amount?.amount}`),
         ["charge 2025-02-15 1560"],
       );
+    }),
+  );
+
+  test.effect("says what its product and those of its add-ons have, as far as their section compares that", () =>
+    Effect.gen(function* () {
+      const { id: customerId } = yield* World.addCustomer();
+      const plan = yield* World.addProduct({ prices: { monthly: 1000 } });
+      const backups = yield* World.addAddon(plan, 300, 0);
+      const { id } = yield* World.running(customerId, plan, {
+        products: [{ ...World.cartProduct(plan), addons: [{ productId: backups, quantity: 1 }] }],
+      });
+      assert.deepStrictEqual(Array.map((yield* courseOf(id)).included, Struct.get("traits")), [[], []]);
+      const { place } = yield* inquiry(Products.view(plan));
+      assert.isNotNull(place);
+      const { packages: _packages, ...group } = yield* inquiry(ProductGroups.view(place.groupId));
+      yield* operation(
+        ProductGroups.edit(place.groupId, {
+          ...group,
+          traits: [
+            World.trait("Storage", { [plan]: { en: "50 GB" } }),
+            World.trait("TLS certificate", { [plan]: {} }),
+            World.trait("Phone support"),
+          ],
+        }),
+      );
+      const [itself, addon] = (yield* courseOf(id)).included;
+      assert.deepStrictEqual(itself, {
+        id,
+        traits: [
+          { name: { en: "Storage" }, value: { en: "50 GB" } },
+          { name: { en: "TLS certificate" }, value: {} },
+        ],
+      });
+      assert.deepStrictEqual(addon?.traits, []);
     }),
   );
 

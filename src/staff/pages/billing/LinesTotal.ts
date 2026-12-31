@@ -4,13 +4,14 @@ import { AsyncResult } from "effect/reactivity";
 import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
-import { Facts } from "#components/Show";
+import { Reckoning } from "#components/Totals";
 import { Words } from "#components/Words";
 import { Currency } from "#domain/Money";
 import { LinesInput } from "#domain/WrittenLines";
 import { depositOf, sumsOf } from "#localization/Sums";
 
 import { queries } from "../../Client.ts";
+import { Texts } from "../../Texts.ts";
 
 class SumLines extends UiHttpApi.QueryService<SumLines>()("staff/SumLines", {
   ...queries,
@@ -21,14 +22,21 @@ class SumLines extends UiHttpApi.QueryService<SumLines>()("staff/SumLines", {
 const isLine = Schema.is(LinesInput.fields.lines.value);
 type LinesWritten = (typeof LinesInput.Encoded)["lines"];
 
+type Summable = LinesWritten[number];
+
 /** Those lines of a form that have an amount already. */
 export const summable = (
   payer: LinesInput["payer"],
-  lines: LinesWritten,
+  lines: ReadonlyArray<Summable>,
   deposit: LinesInput["deposit"] = null,
 ): LinesInput | null => {
   const written = Array.filter(
-    Array.map(lines, ({ amount, taxable, taxClassId }) => ({ amount, taxable, taxClassId })),
+    Array.map(lines, ({ amount, renewal, taxable, taxClassId }) => ({
+      amount,
+      taxable,
+      taxClassId,
+      ...(renewal === undefined ? {} : { renewal }),
+    })),
     isLine,
   );
   return Array.isReadonlyArrayNonEmpty(written) ? { payer, deposit, lines: written } : null;
@@ -36,10 +44,15 @@ export const summable = (
 
 export const LinesTotal = Html.component({
   name: "LinesTotal",
-  props: Schema.Struct({ currency: Currency, input: Schema.NullOr(LinesInput) }),
+  props: Schema.Struct({
+    currency: Currency,
+    input: Schema.NullOr(LinesInput),
+    /** What of it is shown: the sum with its taxes, or how it is paid, now, later and for each further period. */
+    part: Schema.Literals(["sum", "payment"]),
+  }),
   model: Schema.Null,
   message: Schema.Never,
-  reads: { words: Words },
+  reads: { words: Words, texts: Texts },
   queries: {
     sum: {
       query: SumLines,
@@ -52,17 +65,24 @@ export const LinesTotal = Html.component({
     init: () => null,
     update: ($) => $.model,
     view: (h) => {
-      const { words } = h.reads;
-      const { currency } = h.props;
+      const { texts, words } = h.reads;
+      const { currency, part } = h.props;
+      const { vocabulary } = words.messages;
       return h.div.attrs({ "aria-live": "polite", "aria-atomic": "true" }).children(
         Option.getOrNull(
           Option.map(AsyncResult.value(h.queries.sum), (sum) =>
-            Facts(
+            Reckoning(
               h,
-              Array.map(
-                [...sumsOf({ ...sum, currency }, words), ...depositOf({ ...sum, currency }, words)],
-                ({ isTotal, label, value }) => [label, isTotal ? h.strong(value) : value],
-              ),
+              part === "sum"
+                ? sumsOf({ ...sum, currency }, words)
+                : [
+                    ...depositOf({ ...sum, currency }, words),
+                    ...Array.map(sum.renewals, ({ cycle, total: amount }) => ({
+                      label: texts.billing.quote.renewal(vocabulary.cycle[cycle]),
+                      value: words.format.money({ amount, currency }),
+                      isTotal: false,
+                    })),
+                  ],
             ),
           ),
         ),

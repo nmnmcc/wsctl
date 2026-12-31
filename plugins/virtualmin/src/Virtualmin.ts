@@ -16,6 +16,7 @@ import { HttpClientRequest } from "effect/http";
 
 import { mailOf } from "./Mail.ts";
 import { redirectsOf } from "./Redirects.ts";
+import { zoneOf } from "./Zone.ts";
 
 const Settings = Schema.Struct({ plan: Setting.Line });
 
@@ -158,6 +159,8 @@ const madeOn = (seconds: number) =>
 
 const listedOf = ({ name, values }: (typeof Listing.Type)["data"][number]): Panel.Listed => {
   const created = numberIn(valueOf(values, "created_unix_time"));
+  // It tells that only where it has quotas.
+  const used = numberIn(valueOf(values, "server_byte_quota_used"));
   return {
     id: valueOf(values, "id") ?? name,
     username: valueOf(values, "username") ?? "",
@@ -170,6 +173,7 @@ const listedOf = ({ name, values }: (typeof Listing.Type)["data"][number]): Pane
     ip: String.split(" ")(valueOf(values, "ip_address") ?? "")[0],
     suspended: Record.has(values, "disabled"),
     since: created === null ? null : madeOn(created),
+    ...(used === null ? {} : { usedMegabytes: megabytesOf(used) }),
     reseller: valueOf(values, "reseller") ?? null,
     data: {},
   };
@@ -247,6 +251,7 @@ export const virtualmin = Panel.make({
       return {
         mail: mailOf({ listed, run }, existing),
         redirects: redirectsOf({ listed, run }, existing),
+        zone: zoneOf({ run }, existing),
         create: Effect.fn("Virtualmin.create")(function* (account) {
           const domain = yield* domainOf(account);
           const { owner, username } = account;

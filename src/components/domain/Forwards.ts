@@ -34,7 +34,12 @@ const filled = Form.filled(ForwardsInput);
 
 export const Forwards = Html.component({
   name: "DomainForwards",
-  props: Schema.Struct({ id: DomainId, name: HostName }),
+  props: Schema.Struct({
+    id: DomainId,
+    name: HostName,
+    /** Whether they are what the page is there for, or stand below the records, where it is said already who answers. */
+    isMain: Schema.Boolean,
+  }),
   model: Schema.Null,
   message: Schema.Never,
   reads: { words: Words },
@@ -45,14 +50,14 @@ export const Forwards = Html.component({
     update: ($) => $.model,
     view: (h) => {
       const { words } = h.reads;
-      const { id, name } = h.props;
+      const { id, isMain, name } = h.props;
       const { registry } = words.messages;
       const own = registry.forwards;
 
       return h.div.class("stack stack-l").children(
         Loaded(h, words, h.queries.forwards, ({ awaited, forwards, isServed }) =>
           h.div.class("stack stack-l").children(
-            !isServed && OwnServers(h, { props: { id, name } }),
+            isMain && !isServed && OwnServers(h, { props: { id, name } }),
             // These come from the customer, and are not sent with the others.
             Array.isReadonlyArrayNonEmpty(awaited) &&
               h.ul.class("lines").children(
@@ -85,7 +90,7 @@ export const Forwards = Html.component({
                             fields.text(Form.at(line, "target"), { label: own.target, type: "email" }),
                           ),
                     }),
-                    fields.save(),
+                    fields.save(isMain ? "main" : "side"),
                   );
                 },
               }),

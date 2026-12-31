@@ -148,8 +148,14 @@ export const sharedReturnPage = (token: Redacted.Redacted, gateway: GatewayName)
 /** Where somebody leaves a payment method for a customer without signing in, and where they come back to. */
 export const methodLinkPage = (token: Redacted.Redacted) =>
   link(() => CustomerRoute.MethodLink.href({ params: { token: Redacted.value(token) } }));
+export const codeLinkPage = (token: Redacted.Redacted) =>
+  link(() => CustomerRoute.CodeLink.href({ params: { token: Redacted.value(token) } }));
 export const methodReturnPage = (token: Redacted.Redacted, gateway: GatewayName) =>
   call(`/api/method-links/${Redacted.value(token)}/return/${gateway}`);
+
+/** Where whoever does not work here gets the invoices of a month. */
+export const sharedInvoicesPage = (token: Redacted.Redacted) =>
+  link(() => CustomerRoute.SharedInvoices.href({ params: { token: Redacted.value(token) } }));
 
 /** Where a customer lets the operator take money from their bank account. */
 export const mandatePage = (token: string) => link(() => CustomerRoute.Mandate.href({ params: { token } }));
@@ -311,6 +317,9 @@ export const staffMailPage = (id: EmailLogId) => link(() => StaffRoute.LogEntry.
 export const staffCampaignPage = (id: CampaignId) => link(() => StaffRoute.Campaign.href({ params: { id } }));
 export const staffReportPage = (name: AnyReport, span: Span | null) =>
   link(() => StaffRoute.Report.href({ params: { name }, ...(span === null ? {} : { search: span }) }));
+/** The form for a file of invoices, as it is for those that went out. */
+export const staffInvoicesFilePage = (span: Span) =>
+  link(() => StaffRoute.Invoices.href({ search: { form: "export", issuedFrom: span.from, issuedUntil: span.until } }));
 export const staffExportPage = (id: ExportId) => link(() => StaffRoute.Export.href({ params: { id } }));
 export const staffServersPage = link(() => StaffRoute.Servers.href());
 export const staffStoresPage = link(() => StaffRoute.Files.href());

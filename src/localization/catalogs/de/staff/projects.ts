@@ -99,6 +99,8 @@ export const projects: StaffTexts["projects"] = {
     unbilled: "Nicht abgerechnet",
     free: "Kostenlos",
     removeQuestion: "Zeit löschen",
+    removeMany: (count) =>
+      plural(count, { one: `${count.text} Eintrag löschen`, other: `${count.text} Einträge löschen` }),
     removeConsequence: "Nicht rückgängig zu machen",
   },
   talk: {

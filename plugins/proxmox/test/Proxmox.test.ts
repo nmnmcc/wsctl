@@ -82,6 +82,14 @@ const listing = (guest: string) => turn("GET /cluster/resources", yes(`[${guest}
 const guestIn = (node: string, type: string, tags = tag) =>
   `{"id":"${type}/101","vmid":101,"node":"${node}","type":"${type}","status":"running","tags":"${tags}"}`;
 
+/** The rules of the firewall for a guest, the first that counts at first. */
+const rulesOf = (guest: string, ...rules: ReadonlyArray<string>) =>
+  turn(
+    `GET ${guest}/firewall/rules`,
+    yes(`[${Array.join(Array.map(rules, String.replace("{", '{"enable":1,')), ",")}]`),
+  );
+const open: Panel.MachineConnections = { outgoing: true, ssh: true, incoming: true };
+
 const stateOf = (guest: string, status: string) =>
   turn(`GET ${guest}/status/current`, yes(`{"status":"${status}","vmid":101}`));
 
@@ -526,8 +534,11 @@ layer(database())("A container", (it) => {
             ),
           ),
         ),
+        rulesOf(guest),
         listing(guestIn("pve1", "lxc")),
         turn(`GET ${guest}/status/current`, yes('{"status":"stopped","cpu":0,"cpus":2,"mem":0,"maxmem":2147483648}')),
+        turn(`GET ${guest}/config`, yes('{"cores":2}')),
+        rulesOf(guest),
       ]);
       const doing = hypervisor.machine ?? (() => Effect.die("Proxmox tells what a guest does."));
       assert.deepStrictEqual(yield* doing(account), {
@@ -542,6 +553,7 @@ layer(database())("A container", (it) => {
           { address: "203.0.113.24", reverse: null },
           { address: "2001:db8::24", reverse: null },
         ],
+        connections: open,
       });
       assert.deepStrictEqual(yield* doing(account), {
         isRunning: false,
@@ -552,6 +564,7 @@ layer(database())("A container", (it) => {
         diskMegabytes: null,
         diskLimit: null,
         addresses: [],
+        connections: open,
       });
       yield* assertHeard;
     }),
@@ -771,7 +784,14 @@ layer(database())("A virtual machine", (it) => {
       const told =
         '{"result":[{"name":"ens18","hardware-address":"bc:24:11:0a:0b:0c","ip-addresses":[{"ip-address":"198.51.100.7","ip-address-type":"ipv4","prefix":24},{"ip-address":"fe80::1","ip-address-type":"ipv6","prefix":64},{"ip-address":"$(reboot)"}]}]}';
       const { assertHeard, hypervisor } = yield* converse(
-        [...doing, turn(cards, yes(told)), ...doing, turn(cards, no("QEMU guest agent is not running"))],
+        [
+          ...doing,
+          turn(cards, yes(told)),
+          rulesOf(guest),
+          ...doing,
+          turn(cards, no("QEMU guest agent is not running")),
+          rulesOf(guest),
+        ],
         machine,
       );
       const asked = hypervisor.machine ?? (() => Effect.die("Proxmox tells what a guest does."));
@@ -784,6 +804,7 @@ layer(database())("A virtual machine", (it) => {
         diskMegabytes: null,
         diskLimit: 81_920,
         addresses: [{ address: "198.51.100.7", reverse: null }],
+        connections: open,
       };
       assert.deepStrictEqual(yield* asked(account), running);
       assert.deepStrictEqual(yield* asked(account), { ...running, addresses: [] });
@@ -853,6 +874,117 @@ layer(database())("A task of Proxmox", (it) => {
 });
 
 /** Does what the driver offers for guests, which it must offer. */
+const isOn = (guest: string, is: boolean) =>
+  turn(`GET ${guest}/firewall/options`, yes(is ? '{"enable":1,"policy_in":"DROP"}' : "{}"));
+const isInForce = (is: boolean) => turn("GET /cluster/firewall/options", yes(is ? '{"enable":"1"}' : "{}"));
+const rule = (guest: string, parameters: Turn["parameters"]) =>
+  turn(`POST ${guest}/firewall/rules`, yes(), { ...parameters, enable: "1", comment: "wsctl" });
+/** The firewall of a guest that had none, which stops nothing but what wsctl stops. */
+const switchedOn = (guest: string) =>
+  turn(`PUT ${guest}/firewall/options`, yes(), {
+    enable: "1",
+    dhcp: "1",
+    policy_in: "ACCEPT",
+    policy_out: "ACCEPT",
+    macfilter: "0",
+  });
+
+const letThrough = (hypervisor: Panel.Panel, passes: Partial<Panel.MachineConnections>) =>
+  (hypervisor.letThrough ?? (() => Effect.die("Proxmox has a firewall.")))(account, { ...open, ...passes });
+
+layer(database())("What a guest may connect to", (it) => {
+  const guest = "/nodes/pve1/lxc/101";
+  const cards = (isSeen: boolean) =>
+    turn(
+      `GET ${guest}/config`,
+      yes(`{"net0":"name=eth0,bridge=vmbr1,hwaddr=BC:24:11:0A:0B:0C,ip=dhcp${isSeen ? ",firewall=1" : ""}"}`),
+    );
+  const allowSsh = '{"pos":0,"type":"in","action":"ACCEPT","proto":"tcp","dport":"22","comment":"wsctl"}';
+  const dropAll = '{"pos":1,"type":"in","action":"DROP","comment":"wsctl\\n"}';
+  const own = '{"pos":2,"type":"in","action":"ACCEPT","proto":"tcp","dport":"443"}';
+
+  it.effect("is told by the rules of wsctl, if they count at all", () =>
+    Effect.gen(function* () {
+      const doing = [listing(guestIn("pve1", "lxc")), turn(`GET ${guest}/status/current`, yes('{"status":"stopped"}'))];
+      const { assertHeard, hypervisor } = yield* converse([
+        ...doing,
+        cards(true),
+        rulesOf(guest, allowSsh, dropAll, own),
+        isOn(guest, true),
+        isInForce(true),
+        ...doing,
+        cards(false),
+        rulesOf(guest, allowSsh, dropAll, own),
+        ...doing,
+        cards(true),
+        rulesOf(guest, allowSsh, dropAll, own),
+        isOn(guest, true),
+        isInForce(false),
+      ]);
+      const asked = Effect.map(
+        (hypervisor.machine ?? (() => Effect.die("Proxmox tells what a guest does.")))(account),
+        ({ connections }) => connections,
+      );
+      assert.deepStrictEqual(yield* asked, { ...open, incoming: false });
+      assert.deepStrictEqual(yield* asked, open);
+      assert.deepStrictEqual(yield* asked, open);
+      yield* assertHeard;
+    }),
+  );
+
+  it.effect("is stopped by rules before all others, for a guest that had no firewall", () =>
+    Effect.gen(function* () {
+      const { assertHeard, hypervisor } = yield* converse([
+        listing(guestIn("pve1", "lxc")),
+        isInForce(true),
+        rulesOf(guest),
+        rule(guest, { type: "out", action: "DROP" }),
+        rule(guest, { type: "in", action: "DROP" }),
+        rule(guest, { type: "in", action: "ACCEPT", proto: "tcp", dport: "22" }),
+        isOn(guest, false),
+        switchedOn(guest),
+        cards(false),
+        turn(`PUT ${guest}/config`, yes(), {
+          net0: "name=eth0,bridge=vmbr1,hwaddr=BC:24:11:0A:0B:0C,ip=dhcp,firewall=1",
+        }),
+      ]);
+      yield* letThrough(hypervisor, { outgoing: false, incoming: false });
+      yield* assertHeard;
+    }),
+  );
+
+  it.effect("loses the former rules of wsctl only after it has the new ones, and keeps those of others", () =>
+    Effect.gen(function* () {
+      const { assertHeard, hypervisor } = yield* converse([
+        listing(guestIn("pve1", "lxc")),
+        isInForce(true),
+        rulesOf(guest, allowSsh, dropAll, own),
+        rule(guest, { type: "in", action: "DROP" }),
+        turn(`DELETE ${guest}/firewall/rules/2`, yes()),
+        turn(`DELETE ${guest}/firewall/rules/1`, yes()),
+        isOn(guest, true),
+        turn(`PUT ${guest}/firewall/options`, yes(), { enable: "1", dhcp: "1" }),
+        cards(true),
+        listing(guestIn("pve1", "lxc")),
+        rulesOf(guest, allowSsh, dropAll, own),
+        turn(`DELETE ${guest}/firewall/rules/1`, yes()),
+        turn(`DELETE ${guest}/firewall/rules/0`, yes()),
+      ]);
+      yield* letThrough(hypervisor, { ssh: false, incoming: false });
+      yield* letThrough(hypervisor, {});
+      yield* assertHeard;
+    }),
+  );
+
+  it.effect("is not said to be stopped while the firewall of the data center is off", () =>
+    Effect.gen(function* () {
+      const { assertHeard, hypervisor } = yield* converse([listing(guestIn("pve1", "lxc")), isInForce(false)]);
+      assert.strictEqual((yield* failureOf(letThrough(hypervisor, { ssh: false }))).reason, "Refused");
+      yield* assertHeard;
+    }),
+  );
+});
+
 const acting = (hypervisor: Panel.Panel, action: Panel.MachineAction) =>
   Effect.flatMap(Effect.orDie(Effect.fromNullishOr(hypervisor.act?.[action])), (run) => run(account));
 
@@ -896,6 +1028,8 @@ layer(database())("What can be done to a guest", (it) => {
     Effect.gen(function* () {
       const { assertHeard, hypervisor } = yield* converse([
         listing(guestIn("pve1", "lxc")),
+        turn(`GET ${lxc}/config`, yes('{"cores":2}')),
+        rulesOf(lxc),
         stateOf(lxc, "running"),
         turn(`POST ${lxc}/status/stop`, yes(`"${task("vzstop")}"`)),
         ending("vzstop"),
@@ -914,6 +1048,10 @@ layer(database())("What can be done to a guest", (it) => {
       const { assertHeard, hypervisor } = yield* converse(
         [
           listing(guestIn("pve1", "qemu")),
+          turn(`GET ${guest}/config`, yes('{"net0":"virtio=BC:24:11:0A:0B:0C,bridge=vmbr1,firewall=1"}')),
+          rulesOf(guest, '{"pos":0,"type":"out","action":"DROP","comment":"wsctl"}'),
+          isOn(guest, true),
+          isInForce(true),
           stateOf(guest, "running"),
           turn(`POST ${guest}/status/stop`, yes(`"${task("qmstop")}"`)),
           ending("qmstop"),
@@ -921,6 +1059,14 @@ layer(database())("What can be done to a guest", (it) => {
           ending("qmdestroy"),
           clone(yes(`"${task("qmclone", 9000)}"`)),
           ending("qmclone", undefined, 9000),
+          // What was stopped before is stopped before it runs again.
+          isInForce(true),
+          rulesOf(guest),
+          rule(guest, { type: "out", action: "DROP" }),
+          isOn(guest, false),
+          switchedOn(guest),
+          turn(`GET ${guest}/config`, yes('{"net0":"virtio=BC:24:11:0D:0E:0F,bridge=vmbr1"}')),
+          turn(`PUT ${guest}/config`, yes(), { net0: "virtio=BC:24:11:0D:0E:0F,bridge=vmbr1,firewall=1" }),
           configureMachine(yes()),
           ...startOf(guest, "qmstart"),
         ],

@@ -1,20 +1,21 @@
 /**
  * What corrects an invoice before it is issued, also the credit notes for money that goes back: what would be on it, and
- * what would come of it.
+ * what would come of it. A dispute that is given up corrects it as well, without a document.
  */
-import { Array, Effect } from "effect";
+import { Array, Effect, Struct } from "effect";
 
 import * as Amount from "#domain/Amount";
 import { Consequence } from "#domain/Consequences";
 import { Correcting, type CorrectingPreview } from "#domain/Correcting";
 import type { OwnCorrectionView } from "#domain/Corrections";
-import type { InvoiceId, TransactionId } from "#domain/Ids";
+import type { DisputeId, InvoiceId, TransactionId } from "#domain/Ids";
 import type { Refund } from "#domain/Payments";
 
 import * as Billing from "./Billing.ts";
 import { Database } from "./database/Database.ts";
+import * as Disputes from "./Disputes.ts";
 import * as Ledger from "./Ledger.ts";
-import { accountMoney, known } from "./Operation.ts";
+import { accountMoney, inquiry, known } from "./Operation.ts";
 import * as OwnCorrections from "./OwnCorrections.ts";
 import * as Payables from "./Payables.ts";
 import * as Payments from "./Payments.ts";
@@ -93,4 +94,29 @@ export const ofRefund = Effect.fn("CorrectionPreviews.ofRefund")(function* (
     }),
   );
   return [...seen, ...consequences];
+});
+
+/** What it would bring with it to give a dispute up, as far as that is decided here. */
+export const ofAcceptance = Effect.fn("CorrectionPreviews.ofAcceptance")(function* (id: DisputeId) {
+  const dispute = yield* Disputes.answerable(id);
+  if (!dispute.takesBack) return [];
+  const paid = yield* inquiry(
+    Database.use(({ read }) =>
+      read.query.allocations.findMany({
+        where: { transactionId: dispute.transactionId },
+        columns: { invoiceId: true },
+      }),
+    ),
+  );
+  return yield* Transactions.foreseen(
+    dispute.customerId,
+    Array.map(paid, Struct.get("invoiceId")),
+    Disputes.takeBack(dispute),
+  ).pipe(
+    // The credit that came of the payment is spent, so that it stays in the books.
+    Effect.catchIf(
+      (error) => error._tag === "Refused" && error.rule === "customers_credit_covers",
+      () => Effect.succeed([]),
+    ),
+  );
 });

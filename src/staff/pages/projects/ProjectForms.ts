@@ -10,7 +10,6 @@ import { Loaded } from "#components/Loaded";
 import { Words } from "#components/Words";
 import { ProjectId } from "#domain/Ids";
 import type { Need } from "#domain/Permission";
-import { noNumber } from "#domain/Problem";
 import {
   InvoiceLink,
   ProjectCosts,
@@ -20,7 +19,6 @@ import {
   TaskListOfProject,
   TaskListView,
   TicketLink,
-  TimeBilling,
 } from "#domain/Projects";
 import { Colleague } from "#domain/Support";
 
@@ -31,15 +29,13 @@ import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { ListCustomerInvoices, ListCustomerServices, ListCustomerTickets } from "../customers/Records.ts";
 import { ServicesOf } from "../support/ServicesOf.ts";
-import { BillFields } from "./BillFields.ts";
+import { Billing } from "./Billing.ts";
 import { CostsFields, listed } from "./CostsFields.ts";
 import { customerOf, ProjectAbout, projectFields } from "./ProjectFields.ts";
 import { EditProject, SetCosts } from "./Queries.ts";
-import { billableIn } from "./Sums.ts";
 
 const of = { ...commands, group: "projects" } as const;
 
-class BillTime extends UiHttpApi.CommandService<BillTime>()("staff/BillTime", { ...of, endpoint: "bill" }) {}
 class KeepList extends UiHttpApi.CommandService<KeepList>()("staff/KeepList", { ...of, endpoint: "keepList" }) {}
 class TakeList extends UiHttpApi.CommandService<TakeList>()("staff/TakeList", { ...of, endpoint: "takeList" }) {}
 class LinkTicket extends UiHttpApi.CommandService<LinkTicket>()("staff/LinkTicket", {
@@ -74,7 +70,6 @@ const EditForm = about(
   "projects.edit",
 );
 const CostsForm = about("ProjectCostsForm", ProjectCosts, SetCosts, toProject, "projects.bill");
-const BillForm = about("BillTimeForm", TimeBilling, BillTime, toProject, "projects.bill");
 const KeepForm = about("KeepListForm", TaskListOfProject, KeepList, toProject, "projects.edit");
 const TakeForm = about("TakeListForm", TaskListChoice, TakeList, toProject);
 const TicketForm = about("LinkTicketForm", TicketLink, LinkTicket, toProject, "projects.edit");
@@ -192,23 +187,7 @@ export const ProjectForms = Html.component({
         });
 
       const billingForm = () =>
-        billing === null
-          ? h.div()
-          : BillForm(h, {
-              props: {
-                subject: id,
-                success: own.billed,
-                initial: {
-                  entries: Array.map(Array.flatten(billableIn(project)), (entry) => entry.id),
-                  rate: billing.rate ?? noNumber,
-                  taxable: true,
-                  taxClassId: null,
-                  invoicing: "next",
-                },
-              },
-              onEmit: finished,
-              view: (sent) => BillFields(h, h.reads, sent, project, billing),
-            });
+        Billing(h, { props: { project, only: [], back }, onEmit: { Finished: () => Message.Finished() } });
 
       const keeping = () =>
         KeepForm(h, {
@@ -318,7 +297,6 @@ export const ProjectForms = Html.component({
     Component.provide([
       EditProject.layer,
       SetCosts.layer,
-      BillTime.layer,
       KeepList.layer,
       TakeList.layer,
       LinkTicket.layer,

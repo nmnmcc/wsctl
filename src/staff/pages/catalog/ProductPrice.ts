@@ -1,9 +1,11 @@
 /** Another price for a product: what each cycle costs from a day on, for those who order it and for those who have it. */
-import { Array, Option, pipe, Schema, Struct } from "effect";
+import { Array, Option, Schema, Struct } from "effect";
 import { AsyncResult } from "effect/reactivity";
-import { Command, Component, Router, UiSchema } from "effect/ui";
+import { Command, Component, Router } from "effect/ui";
 import { Html } from "effect/ui/html";
+import { ToastProvider } from "effect/ui/kit";
 
+import { Button } from "#components/Button";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { LoadedPage } from "#components/Loaded";
@@ -11,9 +13,9 @@ import { Page } from "#components/Page";
 import { Head, Part } from "#components/Record";
 import { Empty } from "#components/Show";
 import { Table } from "#components/Table";
+import { told } from "#components/Toasts";
 import { Words } from "#components/Words";
-import { PriceChangeId } from "#domain/Ids";
-import { PriceChange, PriceChangePreview, PriceReach } from "#domain/PriceChanges";
+import { PriceChange, PriceChangeDraft, type PriceChangeShare, PriceReach } from "#domain/PriceChanges";
 import type { ProductView } from "#domain/Products";
 
 import { StaffRoute } from "../../routes.ts";
@@ -22,45 +24,43 @@ import { Visit } from "../../Visit.ts";
 import { GetProduct } from "./Parts.ts";
 import {
   Ahead,
+  answered,
+  Before,
   beginningOf,
   changeOf,
-  CheckChange,
+  draftOf,
+  Edited,
+  editedOf,
   EffectFigures,
   formerOf,
   GetPriceChange,
   GetPriceChangeChoices,
-  Intent,
+  InFront,
   IntentFields,
-  intentOf,
   ItemTable,
-  LastLook,
+  lookAt,
   paidFor,
+  planned,
+  planningHead,
   planningLayers,
+  PlanningMessage as Message,
   questionOf,
   Reckoned,
   ToldBefore,
   UnmovedTable,
 } from "./Repricing.ts";
 
-const Input = Schema.Struct({ ...Intent.fields, change: PriceChange.cases.Product });
+const Input = Schema.Struct({
+  ...PriceChangeDraft.fields,
+  change: PriceChange.cases.Product,
+  isDraft: Schema.Boolean,
+});
 const Values = Schema.toEncoded(Input);
 type Values = typeof Values.Type;
 
-const PriceForm = Form.about("ProductPriceForm", Schema.NullOr(PriceChangeId), {
-  input: Input,
-  command: CheckChange,
-  args: (intent, edited) => ({ payload: questionOf(intent, edited) }),
-});
+const PriceForm = Form.about("ProductPriceForm", Edited, { input: Input, ...planned });
 
-const Message = UiSchema.TaggedEnum({
-  Checked: { preview: PriceChangePreview, values: Values },
-  Closed: {},
-  Planned: { id: PriceChangeId },
-});
-
-const { PriceChange: address } = Router.navigable(StaffRoute);
-
-const read = Schema.decodeOption(Input);
+const { PriceChange: address, ProductPrice: here } = Router.navigable(StaffRoute);
 
 /** What a product costs in the store, cycle by cycle. */
 const listedOf = ({ payment }: ProductView) => (payment._tag === "Recurring" ? payment.prices : []);
@@ -68,8 +68,7 @@ const listedOf = ({ payment }: ProductView) => (payment._tag === "Recurring" ? p
 export const ProductPrice = Html.component({
   name: "ProductPrice",
   props: Schema.Struct({ route: StaffRoute.subset(["ProductPrice"]) }),
-  /** What the server said of what was sent, while somebody looks at it a last time. */
-  model: Schema.NullOr(Schema.Struct({ intent: Intent, preview: PriceChangePreview })),
+  model: InFront,
   message: Message,
   reads: { words: Words, texts: Texts, visit: Visit },
   queries: {
@@ -81,22 +80,22 @@ export const ProductPrice = Html.component({
   .make({
     init: () => null,
     update: {
-      Checked: (_, { preview, values }) =>
-        pipe(
-          read(values),
-          Option.map((intent) => ({ intent, preview })),
-          Option.getOrNull,
-        ),
+      Checked: (_, { preview, values }) => lookAt(values, preview),
+      Kept: ($, { id }) => {
+        const next = $.send(ToastProvider, told($.reads.words.messages.common.saved));
+        const { params } = $.props.route;
+        return id === null ? next : next.run(here.replace({ params, search: { edit: id } }).pipe(Command.asNoop));
+      },
+      Asked: (_, { share }) => ({ _tag: "Share", share }),
       Closed: () => null,
       Planned: ($, { id }) => $.set(null).run(address.push({ params: { id } }).pipe(Command.asNoop)),
     },
-    view: (h, asked) => {
+    view: (h, front) => {
       const { texts, visit, words } = h.reads;
       const { sales, titles } = texts;
       const { priceChange: own } = sales;
       const { format, messages, translate } = words;
       const { search } = h.props.route;
-      const edited = search.edit ?? null;
 
       return LoadedPage(
         h,
@@ -106,8 +105,11 @@ export const ProductPrice = Html.component({
           former: formerOf(search) === undefined ? AsyncResult.success(null) : h.queries.former,
           product: h.queries.product,
         }),
-        ({ choices: { currencies, noticeDays }, former, product }) => {
-          const planned = former?.change._tag === "Product" ? former.change : null;
+        ({ choices, former, product }) => {
+          const { currencies, noticeDays } = choices;
+          const edited = editedOf(search.edit, former);
+          const before = former?.change._tag === "Product" ? former.change : null;
+          const title = own.ofProduct(translate(product.name));
           const rows = Array.flatMap(listedOf(product), ({ currency: code, cycle, price: now }, index) =>
             Array.map(
               Array.filter(currencies, (one) => one.code === code),
@@ -119,18 +121,19 @@ export const ProductPrice = Html.component({
               props: {
                 subject: edited,
                 initial: {
-                  change: { _tag: "Product", productId: product.id, prices, reach: planned?.reach ?? "everybody" },
+                  change: { _tag: "Product", productId: product.id, prices, reach: before?.reach ?? "everybody" },
                   ...beginningOf(words, noticeDays, former, true),
                 },
                 success: null,
               },
-              onEmit: { Sent: ({ result, values }) => Message.Checked({ preview: result, values }) },
+              onEmit: { Sent: ({ result, values }) => answered(result, values) },
               view: (form) => {
                 const fields = Fields.of(h, words, form);
                 const { value: whole } = form.whole;
                 const change = fields.cell("change");
                 const list = Form.at(change, "prices");
-                const intent = intentOf(whole);
+                const draft = draftOf(whole);
+                const question = draft && questionOf(draft, edited);
                 const rest = IntentFields(
                   fields,
                   {
@@ -142,7 +145,7 @@ export const ProductPrice = Html.component({
                   h,
                   words,
                   texts,
-                  noticeDays,
+                  choices,
                 );
                 const wanted = (index: number) => list.value[index]?.price ?? 0;
                 const cellOf = (index: number, price: number) => ({
@@ -152,127 +155,144 @@ export const ProductPrice = Html.component({
                     list.set(Array.map(list.value, (one, place) => (place === index ? { ...one, price: next } : one))),
                 });
                 return Reckoned(h, {
-                  props: { question: intent && questionOf(intent, edited) },
+                  props: { question },
                   view: (preview) => {
                     const effect = Option.getOrNull(AsyncResult.value(preview));
                     const paid = (row: (typeof rows)[number]) =>
                       effect === null
                         ? null
                         : paidFor(effect.prices, { currency: row.currency.code, cycle: row.cycle });
-                    return h.div.class("stack stack-l").children(
-                      fields.sheet(
-                        Part(
-                          h,
-                          { title: texts.catalog.products.tabs.ProductPrices },
-                          Table(h, words, {
-                            rows,
-                            key: ({ index }) => `${index}`,
-                            empty: { add: null },
-                            sums:
-                              effect === null
-                                ? []
-                                : [
-                                    {
-                                      label: messages.document.total,
-                                      value: changeOf(words, effect.monthly),
-                                      isTotal: true,
-                                    },
-                                  ],
-                            columns: [
-                              {
-                                name: own.cycle,
-                                cell: ({ currency, cycle }) =>
-                                  own.paid(messages.vocabulary.cycle[cycle], currency.code),
+                    return fields.page(
+                      fields.head(planningHead(h, words, texts, form, h.h1(title), edited)),
+                      ToldBefore(h, words, texts, search.edit === undefined ? null : former),
+                      Part(
+                        h,
+                        { title: texts.catalog.products.tabs.ProductPrices },
+                        Table(h, words, {
+                          rows,
+                          key: ({ index }) => `${index}`,
+                          empty: { add: null },
+                          sums:
+                            effect === null
+                              ? []
+                              : [
+                                  {
+                                    label: messages.document.total,
+                                    value: changeOf(words, effect.monthly),
+                                    isTotal: true,
+                                  },
+                                ],
+                          columns: [
+                            {
+                              name: own.cycle,
+                              cell: ({ currency, cycle }) => own.paid(messages.vocabulary.cycle[cycle], currency.code),
+                            },
+                            { name: own.now, isNumber: true, cell: ({ now }) => format.money(now) },
+                            {
+                              name: own.next,
+                              cell: ({ currency, cycle, index }) =>
+                                h.div.class("cell-field").children(
+                                  fields.amount(cellOf(index, wanted(index)), currency, {
+                                    label: own.paid(messages.vocabulary.cycle[cycle], currency.code),
+                                  }),
+                                ),
+                            },
+                            {
+                              name: own.share,
+                              isNumber: true,
+                              cell: ({ index, now }) =>
+                                Number.isNaN(wanted(index)) ? null : format.shareChange(now.amount, wanted(index)),
+                            },
+                            {
+                              name: titles.Services,
+                              isNumber: true,
+                              cell: (row) => format.number(paid(row)?.count ?? 0),
+                            },
+                            {
+                              name: own.difference,
+                              isNumber: true,
+                              cell: (row) => {
+                                const sum = paid(row);
+                                return sum === null ? null : changeOf(words, sum.monthly);
                               },
-                              { name: own.now, isNumber: true, cell: ({ now }) => format.money(now) },
-                              {
-                                name: own.next,
-                                cell: ({ currency, cycle, index }) =>
-                                  h.div.class("cell-field").children(
-                                    fields.amount(cellOf(index, wanted(index)), currency, {
-                                      label: own.paid(messages.vocabulary.cycle[cycle], currency.code),
-                                    }),
-                                  ),
-                              },
-                              {
-                                name: own.share,
-                                isNumber: true,
-                                cell: ({ index, now }) =>
-                                  Number.isNaN(wanted(index)) ? null : format.shareChange(now.amount, wanted(index)),
-                              },
-                              {
-                                name: titles.Services,
-                                isNumber: true,
-                                cell: (row) => format.number(paid(row)?.count ?? 0),
-                              },
-                              {
-                                name: own.difference,
-                                isNumber: true,
-                                cell: (row) => {
-                                  const sum = paid(row);
-                                  return sum === null ? null : changeOf(words, sum.monthly);
-                                },
-                              },
-                            ],
-                          }),
-                        ),
-                        fields.group(
-                          "terms",
-                          { label: own.timing },
-                          h.div.class("columns").children(
-                            rest.day,
-                            fields.select(Form.at(change, "reach"), {
-                              label: own.of,
-                              options: Array.map(PriceReach.literals, (value) => ({ value, label: own.reach[value] })),
-                            }),
-                          ),
-                          rest.sparesUnlisted,
-                          rest.sparesPromoted,
-                          rest.notice,
-                        ),
-                        fields.submit(edited === null ? own.plan : messages.common.save),
+                            },
+                          ],
+                        }),
                       ),
-                      effect !== null &&
-                        intent !== null &&
-                        h.div
-                          .class("stack stack-l")
-                          .children(
-                            EffectFigures(h, words, texts, effect, false),
-                            Ahead(h, words, texts, effect, intent),
-                            Part(h, { title: titles.Services }, ItemTable(h, words, texts, visit, effect.items)),
-                            UnmovedTable(h, words, texts, effect, false),
+                      h.div.class("form-beside").children(
+                        h.div.class("stack stack-l").children(
+                          Part(
+                            h,
+                            { title: own.change },
+                            h.div.class("columns columns-s").children(
+                              rest.day,
+                              fields.select(Form.at(change, "reach"), {
+                                label: own.of,
+                                options: Array.map(PriceReach.literals, (value) => ({
+                                  value,
+                                  label: own.reach[value],
+                                })),
+                              }),
+                            ),
+                            rest.sparesUnlisted,
+                            rest.sparesPromoted,
                           ),
+                          Part(h, { title: own.notice }, rest.notice),
+                        ),
+                        effect === null || draft === null || question === null
+                          ? h.p.class("faint").children(sales.sell.incomplete)
+                          : h.div.class("stack stack-l").children(
+                              EffectFigures(h, words, texts, effect, false),
+                              Part(
+                                h,
+                                {
+                                  title: titles.Services,
+                                  more:
+                                    effect.count > effect.items.length &&
+                                    Button(h, {
+                                      label: messages.common.all,
+                                      look: "text",
+                                      onPress: Message.Asked({ share: { question, of: { _tag: "All" } } }),
+                                    }),
+                                },
+                                ItemTable(h, words, texts, visit, effect.items),
+                              ),
+                              UnmovedTable(h, words, texts, effect, false, (of: PriceChangeShare["of"]) =>
+                                Message.Asked({ share: { question, of } }),
+                              ),
+                              Ahead(h, words, texts, effect, draft),
+                            ),
+                      ),
                     );
                   },
                 });
               },
             });
 
-          const name = translate(product.name);
+          const listed = Array.map(rows, ({ currency, cycle, now }) => ({
+            currency: currency.code,
+            cycle,
+            // What a change leaves as it is does not stand in it.
+            price: Option.match(
+              Array.findFirst(
+                before === null ? [] : [...before.prices],
+                (one) => one.currency === currency.code && one.cycle === cycle,
+              ),
+              { onNone: () => now.amount, onSome: Struct.get("price") },
+            ),
+          }));
           return Page(h, {
-            props: { title: own.ofProduct(name) },
+            props: { title },
             view: () =>
-              h.section.class("stack stack-l").children(
-                Head(h, { title: h.h1(own.ofProduct(name)) }),
-                edited !== null && ToldBefore(h, words, texts, former),
-                pipe(
-                  Array.map(rows, ({ currency, cycle, now }) => ({
-                    currency: currency.code,
-                    cycle,
-                    // What a change leaves as it is does not stand in it.
-                    price: Option.match(
-                      Array.findFirst(
-                        planned === null ? [] : [...planned.prices],
-                        (one) => one.currency === currency.code && one.cycle === cycle,
-                      ),
-                      { onNone: () => now.amount, onSome: Struct.get("price") },
-                    ),
-                  })),
-                  Array.match({ onEmpty: () => Empty(h, { text: own.nothing }), onNonEmpty: filling }),
-                ),
-                LastLook(h, {
-                  props: { asked, edited },
-                  onEmit: { Closed: () => Message.Closed(), Planned: ({ id }) => Message.Planned({ id }) },
+              h.div.class("stack").children(
+                Array.isReadonlyArrayNonEmpty(listed)
+                  ? filling(listed)
+                  : h.section
+                      .class("stack stack-l")
+                      .children(Head(h, { title: h.h1(title) }), Empty(h, { text: own.nothing })),
+                ...Before(h, front, edited, {
+                  closed: Message.Closed(),
+                  planned: (id) => Message.Planned({ id }),
                 }),
               ),
           });

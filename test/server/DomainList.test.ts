@@ -173,6 +173,9 @@ layer(World.layer, { buildPerTest: true })("The list of domains", (test) => {
         "Domain zoo.com",
       ]);
       assert.deepStrictEqual(yield* all({ extension: Extension.make(".fr") }), ["External laurent.fr"]);
+      const [ns1, ns2] = [HostName.make("ns1.aoi.com"), HostName.make("ns2.aoi.com")];
+      yield* change(HostName.make("zoo.com"), { nameservers: [ns1, ns2] });
+      assert.deepStrictEqual(yield* all({ nameserver: ns2 }), ["Domain zoo.com"]);
       // Nobody knows here when it expires, or whether it is renewed.
       assert.deepStrictEqual(yield* all({ ...byName, renewal: "automatic" }), ["Domain aoi.com", "Domain zoo.com"]);
       assert.deepStrictEqual(yield* all({ order: { by: "expiresOn", isDescending: false } }), [
@@ -212,15 +215,17 @@ layer(World.layer, { buildPerTest: true })("The list of domains", (test) => {
   test.effect("marks what its registrar says something else of, until somebody has decided", () =>
     Effect.gen(function* () {
       const { domain } = yield* office;
-      const facts = { status: "active", expiresOn: CalendarDate.make("2025-06-01"), nameservers: [] } as const;
       yield* operation(
         Effect.gen(function* () {
           const writer = yield* Writer;
           yield* writer.insert(tables.domainFindings).values({
             domainId: domain.id,
-            recorded: facts,
-            found: { ...facts, expiresOn: CalendarDate.make("2026-06-01") },
-            isTaken: false,
+            fact: "expiresOn",
+            difference: {
+              _tag: "expiresOn",
+              recorded: CalendarDate.make("2025-06-01"),
+              found: CalendarDate.make("2026-06-01"),
+            },
             foundAt: yield* DateTime.now,
           });
         }),
@@ -230,7 +235,10 @@ layer(World.layer, { buildPerTest: true })("The list of domains", (test) => {
       );
       assert.deepStrictEqual(yield* differing, ["aoi.com"]);
       assert.deepStrictEqual(yield* names({ status: "differing" }), ["aoi.com"]);
-      yield* operation(Writer.use((writer) => writer.update(tables.domainFindings).set({ isTaken: true })));
+      const decidedAt = yield* DateTime.now;
+      yield* operation(
+        Writer.use((writer) => writer.update(tables.domainFindings).set({ side: "registrar", decidedAt })),
+      );
       assert.deepStrictEqual(yield* differing, []);
     }),
   );
