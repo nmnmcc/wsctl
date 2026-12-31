@@ -56,7 +56,7 @@ const errorOf = (response: Response) => Effect.map(bodyOf(ProtocolError)(respons
 /** The word of the standard, and what is said of it in the characters that the standard allows. */
 const said = (response: Response) =>
   Effect.map(bodyOf(ProtocolError)(response), ({ error, error_description }) => {
-    assert.match(error_description, /^[ !#-[\]-~]+$/);
+    assert.match(error_description, /^[\x20\x21\x23-\x5B\x5D-\x7E]+$/);
     return `${error}: ${error_description}`;
   });
 
