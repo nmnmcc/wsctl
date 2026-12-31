@@ -1,0 +1,93 @@
+{
+  "Version": "1.1",
+  "TranDtls": {
+    "TaxSch": "GST",
+    "SupTyp": "B2B",
+    "RegRev": "N"
+  },
+  "DocDtls": {
+    "Typ": "INV",
+    "No": "INV/2026/42",
+    "Dt": "04/03/2026"
+  },
+  "SellerDtls": {
+    "Gstin": "29AABCU9603R1ZJ",
+    "LglNm": "Udaharan Hosting Private Limited",
+    "Addr1": "5 M. G. Road",
+    "Addr2": "2nd floor",
+    "Loc": "Bengaluru",
+    "Pin": 560001,
+    "Stcd": "29"
+  },
+  "BuyerDtls": {
+    "Gstin": "29AAGCB7383J1Z4",
+    "LglNm": "Namuna Traders LLP",
+    "Pos": "29",
+    "Addr1": "12 Sayyaji Rao Road",
+    "Loc": "Mysuru",
+    "Pin": 570001,
+    "Stcd": "29"
+  },
+  "ItemList": [
+    {
+      "SlNo": "1",
+      "PrdDesc": "Web hosting",
+      "IsServc": "Y",
+      "HsnCd": "998315",
+      "Qty": 1,
+      "Unit": "OTH",
+      "UnitPrice": 1000,
+      "TotAmt": 1000,
+      "Discount": 100,
+      "AssAmt": 900,
+      "GstRt": 18,
+      "IgstAmt": 0,
+      "CgstAmt": 81,
+      "SgstAmt": 81,
+      "TotItemVal": 1062
+    },
+    {
+      "SlNo": "2",
+      "PrdDesc": "Printed manual",
+      "IsServc": "N",
+      "HsnCd": "49011020",
+      "Qty": 1,
+      "Unit": "OTH",
+      "UnitPrice": 200,
+      "TotAmt": 200,
+      "Discount": 0,
+      "AssAmt": 200,
+      "GstRt": 5,
+      "IgstAmt": 0,
+      "CgstAmt": 5,
+      "SgstAmt": 5,
+      "TotItemVal": 210
+    },
+    {
+      "SlNo": "3",
+      "PrdDesc": "Backup",
+      "IsServc": "Y",
+      "HsnCd": "998315",
+      "Qty": 1,
+      "Unit": "OTH",
+      "UnitPrice": 500,
+      "TotAmt": 500,
+      "Discount": 50,
+      "AssAmt": 450,
+      "GstRt": 18,
+      "IgstAmt": 0,
+      "CgstAmt": 40.5,
+      "SgstAmt": 40.5,
+      "TotItemVal": 531
+    }
+  ],
+  "ValDtls": {
+    "AssVal": 1550,
+    "CgstVal": 126.5,
+    "SgstVal": 126.5,
+    "IgstVal": 0,
+    "Discount": 0,
+    "RndOffAmt": 0,
+    "TotInvVal": 1803
+  }
+}

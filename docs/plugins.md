@@ -34,6 +34,7 @@ whatever it says it does. Install only plugins whose source you have read, or wh
 | `@nmnmcc/wsctl-hmrc`                | HMRC, for VAT numbers of the United Kingdom   |
 | `@nmnmcc/wsctl-taxjar`              | TaxJar, for sales taxes of the United States  |
 | `@nmnmcc/wsctl-avalara`             | Avalara AvaTax, for the same                  |
+| `@nmnmcc/wsctl-irp`                 | Registration portals, for invoices of India   |
 | `@nmnmcc/wsctl-open-exchange-rates` | Open Exchange Rates, for about 170 currencies |
 | `@nmnmcc/wsctl-postmark`            | Postmark, which delivers emails               |
 | `@nmnmcc/wsctl-minfraud`            | MaxMind minFraud, which looks for fraud       |
