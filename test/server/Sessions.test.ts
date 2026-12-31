@@ -45,7 +45,7 @@ const begin = (
     as({ _tag: "Guest", ip }),
     Effect.provideService(Arrivals.Arrival, {
       device: firefox,
-      before: Array.map(by, (id) => ({ id, at })),
+      before: Array.map(by, (id) => ({ id, at, origin: null })),
       timeZone,
       region: null,
       from: null,

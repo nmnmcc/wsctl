@@ -20,6 +20,7 @@ import {
 } from "#domain/SettingsVersions";
 
 import { actingAdmin, Actor, columns } from "./Actor.ts";
+import { leaveOthers } from "./AtWebsite.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { refuse } from "./Ledger.ts";
@@ -270,6 +271,7 @@ export const save = Effect.fn("Settings.save")(function* ({
   // What is now as it was to be does not wait any more.
   yield* drop(met(yield* waiting, after));
   if (Array.isReadonlyArrayNonEmpty(Array.intersection(changed, lifetimes))) yield* Sessions.shorten(next);
+  if (Array.contains(changed, "websites")) yield* leaveOthers(next.websites);
   if (Array.contains(changed, "panelLinks")) yield* PanelLinks.renewAll;
   yield* audit({ _tag: "RecordSaved", record: "settings", name: yield* namesOf(changed) });
   return number;

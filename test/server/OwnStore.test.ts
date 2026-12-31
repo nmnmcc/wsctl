@@ -22,9 +22,10 @@ import { FirstOrder, Placed } from "#domain/Orders";
 import { SessionView } from "#domain/Sessions";
 import { StoreRules } from "#domain/Site";
 import { Email } from "#domain/Text";
-import { keptHeaders, type OwnWebsite } from "#domain/Websites";
+import { keptHeaders, type OwnWebsite, OwnWebsites } from "#domain/Websites";
 import { computer } from "#plugin/Testing";
 import * as Applications from "#server/Applications";
+import * as Arrivals from "#server/Arrivals";
 import { AtWebsite } from "#server/AtWebsite";
 import * as Credentials from "#server/Credentials";
 import { Changes } from "#server/database/Changes";
@@ -384,6 +385,26 @@ layer(services, { buildPerTest: true })("A store of one's own", (test) => {
     }),
   );
 
+  test.effect("signs out for good when it sells no more, and nobody else", () =>
+    Effect.gen(function* () {
+      const wanted = [{ url: new URL(shop), sells: true }];
+      yield* operation(Settings.save({ websites: wanted }));
+      const { headers } = yield* signedInAt(shop);
+      const { token } = yield* signedInAt(null);
+      const cookie = `${customerCookie.key}=${Redacted.value(token)}`;
+      const elsewhere = [{ url: new URL(other), sells: true }];
+      for (const without of [[], elsewhere, [{ url: new URL(shop), sells: false }]]) {
+        const { headers: there } = yield* signedInAt(shop);
+        assert.strictEqual((yield* atShop("/api/account", { headers: there })).status, 200);
+        yield* operation(Settings.save({ websites: without }));
+        yield* operation(Settings.save({ websites: wanted }));
+        assert.strictEqual((yield* atShop("/api/account", { headers: there })).status, 401);
+        assert.strictEqual((yield* from(here)("/api/account", { headers: { cookie } })).status, 200);
+      }
+      assert.strictEqual((yield* atShop("/api/account", { headers })).status, 401);
+    }),
+  );
+
   test.effect("is never wsctl itself, whose pages have cookies", () =>
     Effect.gen(function* () {
       yield* World.setRules({ websites: [{ url: here, sells: true }] });
@@ -427,4 +448,36 @@ layer(services, { buildPerTest: true })("A store of one's own", (test) => {
       }
     }),
   );
+
+  test.effect("has sessions that nobody ends from another website", () =>
+    Effect.gen(function* () {
+      yield* World.setRules({ websites });
+      const { headers } = yield* signedInAt(shop);
+      assert.strictEqual((yield* from(other)("/api/sessions/customer", { method: "DELETE", headers })).status, 204);
+      assert.strictEqual((yield* atShop("/api/account", { headers })).status, 200);
+      assert.strictEqual((yield* atShop("/api/sessions/customer", { method: "DELETE", headers })).status, 204);
+      assert.strictEqual((yield* atShop("/api/account", { headers })).status, 401);
+    }),
+  );
+
+  test.effect("knows a browser there and nowhere else", () =>
+    Effect.gen(function* () {
+      const { id } = yield* World.addCustomer();
+      const person = yield* World.ownerOf(id);
+      const note = yield* Effect.provideService(Arrivals.noted({ before: [] }, person), AtWebsite, shop);
+      const seen = (origin: string | null) =>
+        Arrivals.read({ userAgent: "", clocks: "", note, from: "", region: null }).pipe(
+          Effect.provideService(AtWebsite, origin),
+          Effect.map((arriving) => Arrivals.hasSeen(arriving, { person, knownSince: null })),
+        );
+      assert.deepStrictEqual(yield* Effect.all([seen(shop), seen(other), seen(null)]), [true, false, false]);
+    }),
+  );
+
+  test("is in the list once, so that nothing says two things of it", () => {
+    const read = Schema.decodeOption(OwnWebsites);
+    const listed = (url: string) => ({ url, sells: url === shop });
+    assert.isTrue(Option.isSome(read(Array.map([shop, `${shop}:8443`, "https://www.shop.example"], listed))));
+    assert.isTrue(Option.isNone(read(Array.map([shop, `${shop}:443/start`], listed))));
+  });
 });
