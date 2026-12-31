@@ -129,6 +129,7 @@ export const Clearances = Html.component({
                       .children(own.file),
                   one.isUnsettled &&
                     AgainButton(h, {
+                      key: `again:${one.id}`,
                       props: {
                         subject: one.id,
                         label: own.again,
@@ -139,6 +140,7 @@ export const Clearances = Html.component({
                     }),
                   one.isUnsettled &&
                     Opening(h, {
+                      key: `elsewhere:${one.id}`,
                       props: {
                         label: own.elsewhere,
                         about: nameOf(one),
