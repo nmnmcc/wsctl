@@ -55,6 +55,7 @@ import { DomainSteps } from "./DomainSteps.ts";
 import { DomainTimeline } from "./DomainTimeline.ts";
 import { EinvoiceFormats, ListEinvoiceFormats } from "./EinvoiceFormats.ts";
 import { ListFields } from "./FieldForm.ts";
+import { LookAsFile } from "./LookAsFile.ts";
 import { chosenIn, lookFields } from "./LookFields.ts";
 import { LookFiles } from "./LookFiles.ts";
 import { MailSending } from "./MailSending.ts";
@@ -87,6 +88,12 @@ class GetListedPages extends UiHttpApi.QueryService<GetListedPages>()("staff/Get
   ...queries,
   group: "look",
   endpoint: "listedPages",
+}) {}
+
+class ListThemes extends UiHttpApi.QueryService<ListThemes>()("staff/ListThemes", {
+  ...queries,
+  group: "look",
+  endpoint: "themes",
 }) {}
 
 class GetOutgoing extends UiHttpApi.QueryService<GetOutgoing>()("staff/GetOutgoing", {
@@ -204,6 +211,7 @@ export const Settings = Html.component({
     formats: { query: ListEinvoiceFormats, args: ({ props }) => (props.section === "company" ? {} : undefined) },
     retention: { query: GetRetention, args: ({ props }) => (props.section === "retention" ? {} : undefined) },
     listed: { query: GetListedPages, args: ({ props }) => (props.section === "web" ? {} : undefined) },
+    themes: { query: ListThemes, args: ({ props }) => (props.section === "look" ? {} : undefined) },
     outgoing: { query: GetOutgoing, args: ({ props }) => (props.section === "automation" ? {} : undefined) },
     latest: {
       query: GetDailyLatest,
@@ -392,7 +400,17 @@ export const Settings = Html.component({
               ),
             ];
           },
-          look: () => lookFields(h, words, texts, fields, form, said, filled(published).brandColor),
+          look: () =>
+            lookFields(
+              h,
+              words,
+              texts,
+              fields,
+              form,
+              said,
+              filled(published),
+              AsyncResult.getOrElse(h.queries.themes, () => []),
+            ),
 
           web: () =>
             webFields(
@@ -1039,7 +1057,11 @@ export const Settings = Html.component({
                               section === "look"
                                 ? h.div
                                     .class("stack stack-l")
-                                    .children(sheet, LookFiles(h, { props: { published: settings, wanted: now } }))
+                                    .children(
+                                      sheet,
+                                      LookFiles(h, { props: { published: settings, wanted: now } }),
+                                      LookAsFile(h, {}),
+                                    )
                                 : sheet,
                               aside,
                             ),
@@ -1058,6 +1080,7 @@ export const Settings = Html.component({
       GetSettingsDraft.layer,
       GetRetention.layer,
       GetListedPages.layer,
+      ListThemes.layer,
       GetOutgoing.layer,
       GetDailyLatest.layer,
       GetSetupState.layer,

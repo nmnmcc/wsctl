@@ -1,11 +1,11 @@
 ---
 title: Writing a plugin
-description: How a plugin brings a panel, a registrar, a payment provider, a tax authority, a tax service, an access point, exchange rates, a way to send emails, a fraud check, a captcha, a second step of signing in, a place for files, a program for accounting, a reader of another billing system, a report or rules for prices to wsctl, tells a CRM of what happens there or acts on it, with tables of its own, how it is installed, switched off and removed, and how it is written and tested.
+description: How a plugin brings a panel, a registrar, a payment provider, a tax authority, a tax service, an access point, exchange rates, a way to send emails, a fraud check, a captcha, a second step of signing in, a place for files, a program for accounting, a theme, a reader of another billing system, a report or rules for prices to wsctl, tells a CRM of what happens there or acts on it, with tables of its own, how it is installed, switched off and removed, and how it is written and tested.
 order: 6.5
 ---
 
 A plugin is a package that brings [panels](#a-panel), [registrars](#a-registrar), [payment
-providers](#a-payment-provider), [tax authorities](#a-tax-authority), [tax services](#a-tax-service), [access points](#an-access-point), [exchange rates](#a-source-of-exchange-rates), [ways to send emails](#a-service-that-delivers-emails), [fraud checks](#a-service-that-assesses-orders), [captchas](#a-service-that-tells-people-from-programs), [second steps of signing in](#a-service-for-the-second-step), [places for files](#a-service-that-keeps-files), [programs for accounting](#a-program-for-accounting), [readers of other billing systems](#a-reader-of-another-system), [reports](#a-report) and [rules for prices and exceptions](#a-decider) to wsctl, tells
+providers](#a-payment-provider), [tax authorities](#a-tax-authority), [tax services](#a-tax-service), [access points](#an-access-point), [exchange rates](#a-source-of-exchange-rates), [ways to send emails](#a-service-that-delivers-emails), [fraud checks](#a-service-that-assesses-orders), [captchas](#a-service-that-tells-people-from-programs), [second steps of signing in](#a-service-for-the-second-step), [places for files](#a-service-that-keeps-files), [programs for accounting](#a-program-for-accounting), [themes](#a-theme), [readers of other billing systems](#a-reader-of-another-system), [reports](#a-report) and [rules for prices and exceptions](#a-decider) to wsctl, tells
 [another system](#a-connector) such as a CRM of what happens there, or [acts on it](#hearing-of-what-happens) by itself. Every one of them that wsctl has is a plugin, so that there is
 one way for all: those that come with wsctl are plugins of its source, and others are installed beside them by whoever
 runs the server. What one of them can do, all can. A plugin is a part of wsctl as much as they are: it keeps what it needs in tables of its own,
@@ -68,6 +68,7 @@ whatever it says it does. Install only plugins whose source you have read, or wh
 | `@nmnmcc/wsctl-volume-discounts`    | Discounts by number, and for large orders     |
 | `@nmnmcc/wsctl-patience`            | Late fees and suspensions that wait           |
 | `@nmnmcc/wsctl-affiliate-steps`     | Commissions that rise with what was brought   |
+| `@nmnmcc/wsctl-themes`              | Paper and Harbour, two looks for the pages    |
 
 They are in the folder `plugins` of the source, each with its tests, and they load before any other. What each needs on
 the other side is in [Panels, registrars and payments](integrations.md), and what the last three do in [Rules of your
@@ -692,6 +693,44 @@ document: staff read it, and enter the document by hand. Never enter it in a way
 
 The amounts of a credit note have no sign, as on the document. `advance` is what becomes credit of the customer, which is no
 revenue yet. `where`, `email` and `phone` are `null` for a customer who was erased.
+
+## A theme
+
+`Theme.make` brings a look for the pages for customers, which the [operator chooses](customizing.md#themes) under **Settings → Branding**. The emails
+follow it. The pages for staff always look like wsctl, and documents are black on white.
+
+```ts
+import { Theme } from "@nmnmcc/wsctl/plugin";
+
+export const paper = Theme.make({
+  color: "#7a3e1d",
+  corners: "soft",
+  grounds: {
+    light: { base: "#f3eee3", surface: "#fffdf8", ink: "#221d16" },
+    dark: { base: "#14110c", surface: "#211d17", ink: "#f5efe3" },
+  },
+  typeface: "fonts/paper.woff2",
+  styles: "h1 { font-weight: 600; }",
+});
+```
+
+- **`grounds`** are the ground of a page (`base`), what stands on it (`surface`), and the text (`ink`), for light pages and for dark ones.
+  wsctl makes every grey between them, and colours for whoever wants more contrast, so that every text can be read. For that the text needs a
+  contrast of at least 10 to 1 to both grounds. With less, the plugin does not load, and says which one it is.
+- **`color`**, **`palette`** and **`corners`** are what the form is filled in with when somebody chooses the theme. They belong to the company, so it
+  can change them, and a new version of the theme leaves them alone.
+- **`typeface`** is a file in the format WOFF2 of at most a megabyte in the package, best a variable one from regular to bold. A typeface that the operator has sent
+  comes before it, and letters that it lacks come from the system. Name the file in `files` of `package.json`, and put its licence beside it.
+- **`styles`** is a style sheet for the rest. It comes after everything of wsctl and before the [style sheet of the
+  operator](customizing.md#a-style-sheet-of-your-own), so neither needs `!important`. Take colours from the custom properties, such as `--main`,
+  `--surface` and `--edge`: then dark pages and those with more contrast need nothing more. Pictures and fonts from other addresses do not load.
+
+The names of the classes are no promise. A theme that uses them says in its `peerDependencies` for which versions of wsctl it was made, as in
+[the package](#the-package). `problemsOf` in a [test](#testing) says whether everything can be read, and a [preview](customizing.md#colour-shades-and-corners) shows
+the rest before anybody else sees it.
+
+A theme that is switched off with its plugin gives the pages the look of wsctl at once, and gets them back when it is switched on. As long as the
+settings or the draft name a theme, its plugin cannot be removed.
 
 ## A reader of another system
 

@@ -53,7 +53,7 @@ const asked = (preview: Partial<Preview> = {}) =>
 const draft = (id: AdminId, rules: Parameters<typeof Settings.draft>[0]) =>
   operation(Settings.draft(rules)).pipe(asAdmin(id));
 
-const colorsOf = (color: Color) => sheetOf({ color, palette: "close" });
+const colorsOf = (color: Color) => sheetOf({ color, palette: "close", grounds: null });
 
 layer(services, { buildPerTest: true })("A preview", (test) => {
   test.effect("shows the draft, of which visitors see nothing", () =>
@@ -128,7 +128,10 @@ layer(services, { buildPerTest: true })("A preview", (test) => {
       const open = yield* browser;
       const day = yield* open(asked({ page: "mail" }), root);
       assert.include(day.text, "Aoi Hosting");
-      assert.include(day.text, `background: ${schemeOf({ color: "#0d51d3", palette: "close" }, false).main}`);
+      assert.include(
+        day.text,
+        `background: ${schemeOf({ color: "#0d51d3", palette: "close", grounds: null }, false).main}`,
+      );
       assert.include(day.text, "@media not all");
       const night = yield* open(asked({ page: "mail", mode: "dark" }), root);
       assert.include(night.text, "@media all");

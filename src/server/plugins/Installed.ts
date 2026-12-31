@@ -6,11 +6,26 @@
 import { findPackageJSON, registerHooks } from "node:module";
 import { pathToFileURL } from "node:url";
 
-import { Array, Config, Data, Effect, FileSystem, Option, Path, Predicate, Result, Schema, String } from "effect";
+import {
+  Array,
+  Config,
+  Data,
+  Effect,
+  FileSystem,
+  Option,
+  Path,
+  Predicate,
+  Record,
+  Result,
+  Schema,
+  String,
+} from "effect";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
 
+import { largestLookFile } from "#domain/Look";
 import { isPlugin } from "#plugin/Plugin";
 
+import { isTypeface } from "../look/Picture.ts";
 import * as Variables from "../Variables.ts";
 import { bundled } from "./Bundled.ts";
 import { Peers, unfit } from "./Fit.ts";
@@ -79,18 +94,35 @@ const shared = Effect.sync(() =>
   }),
 );
 
-/** That the migrations are where a plugin says that they are, as npm packs only what its author names. */
-const migrated = Effect.fnUntraced(function* (root: string, plugin: unknown) {
-  if (!isPlugin(plugin) || plugin.migrations === undefined) return undefined;
+const missing = 'A package has only what "files" in its package.json names.';
+
+/** That the migrations and typefaces are where a plugin says that they are, as npm packs only what its author names. */
+export const complete = Effect.fnUntraced(function* (root: string, plugin: unknown) {
+  if (!isPlugin(plugin)) return undefined;
   const files = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
-  const folder = path.join(root, plugin.migrations);
-  const found = yield* Effect.orElseSucceed(files.readDirectory(folder), () => []);
-  return Array.isReadonlyArrayNonEmpty(found)
-    ? undefined
-    : yield* Effect.fail(
-        `There are no migrations in ${folder}, where it says that they are. A package has only what "files" in its package.json names.`,
-      );
+  if (plugin.migrations !== undefined) {
+    const folder = path.join(root, plugin.migrations);
+    const found = yield* Effect.orElseSucceed(files.readDirectory(folder), () => []);
+    if (Array.isReadonlyArrayEmpty(found)) {
+      return yield* Effect.fail(`There are no migrations in ${folder}, where it says that they are. ${missing}`);
+    }
+  }
+  const typefaces = Array.filterMap(Record.values(plugin.provides.themes ?? {}), ({ typeface }) =>
+    typeface === null ? Result.failVoid : Result.succeed(path.join(root, typeface)),
+  );
+  return yield* Effect.forEach(
+    typefaces,
+    (file) =>
+      files.readFile(file).pipe(
+        Effect.mapError(() => `There is no typeface at ${file}, where it says that it is. ${missing}`),
+        Effect.filterOrFail(
+          (bytes) => bytes.length <= largestLookFile && isTypeface(bytes),
+          () => `${file} is no typeface in the format WOFF2 of at most a megabyte.`,
+        ),
+      ),
+    { discard: true },
+  );
 });
 
 /** Reads a plugin from its directory, or says why it cannot be. */
@@ -115,7 +147,7 @@ const read = (origin: string, root: string, source: Loader.Candidate["source"]) 
           Effect.map((module: unknown): unknown =>
             Predicate.hasProperty(module, "default") ? module.default : module,
           ),
-          Effect.tap((plugin) => migrated(root, plugin)),
+          Effect.tap((plugin) => complete(root, plugin)),
           Effect.result,
         );
     return { source, origin, version: manifest.version, directory: root, exported } satisfies Loader.Candidate;

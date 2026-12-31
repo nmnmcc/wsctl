@@ -14,6 +14,7 @@ import {
   Function,
   Layer,
   MutableRef,
+  Number,
   Option,
   Predicate,
   Record,
@@ -27,6 +28,7 @@ import {
 import type { Refused } from "#domain/Errors";
 import { EventName } from "#domain/Hooks";
 import { Language } from "#domain/Language";
+import { Color, Corners, Palette } from "#domain/Look";
 import {
   type AccountKind,
   addonPrefix,
@@ -53,6 +55,8 @@ import type { Holds } from "#plugin/Customers";
 import type * as Kinds from "#plugin/Kinds";
 import { isPlugin, type Plugin } from "#plugin/Plugin";
 import { isDemanding, isSetting } from "#plugin/Setting";
+import { leastContrast } from "#style/Colors";
+import { contrastOf } from "#style/Shade";
 
 import { Database, type Failure, type Writer } from "../database/Database.ts";
 import { type Holder, Holders } from "../Holders.ts";
@@ -74,6 +78,7 @@ import type { RegistrarModule } from "../modules/Registrar.ts";
 import type { Relay } from "../modules/Relay.ts";
 import type { SecondStepModule } from "../modules/SecondStep.ts";
 import type { TaxServiceModule } from "../modules/TaxService.ts";
+import type { ThemeModule } from "../modules/Theme.ts";
 import type { AccountModule, Module } from "./Module.ts";
 import { type AccountModules, type ModuleOf, type Modules, type OpenedOf, Registry } from "./Registry.ts";
 
@@ -151,6 +156,9 @@ const ModuleWords = Schema.Struct({
   settings: Schema.Record(Schema.String, SettingWords),
 });
 
+/** There is nothing to set up. */
+const ThemeWords = Schema.Struct(Struct.omit(ModuleWords.fields, ["settings"]));
+
 const GatewayWords = Schema.Struct({ ...ModuleWords.fields, pay: Text });
 
 const EntryWords = Schema.Struct({ label: Text, hint: Schema.optionalKey(Text) });
@@ -186,6 +194,7 @@ const Needed = Schema.Struct({
   deciders: wordsOf(ModuleWords),
   importers: wordsOf(ModuleWords),
   taxServices: wordsOf(ModuleWords),
+  themes: wordsOf(ThemeWords),
   reports: wordsOf(ReportWords),
 });
 
@@ -499,6 +508,51 @@ const panels: Family<Kinds.PanelKind, typeof PanelWords.Type, PanelModule> = {
   },
 };
 
+/** What a theme has to be before any page is drawn with it. */
+const isColor = Schema.is(Color);
+const isPalette = Schema.is(Palette);
+const isCorners = Schema.is(Corners);
+
+/** Where the files of a plugin are, and of which version. */
+type Home = Pick<Candidate, "directory" | "version">;
+
+const themesAt = ({ directory, version }: Home): Family<Kinds.ThemeKind, typeof ThemeWords.Type, ThemeModule> => ({
+  shelf: "themes",
+  called: "theme",
+  wrong: ({ color, corners, grounds, palette, typeface }) => [
+    ...(isColor(color) ? [] : [`${globalThis.String(color)} is no colour such as #7a3e1d.`]),
+    ...(isPalette(palette) ? [] : [`${globalThis.String(palette)} is not how strong a colour can be drawn.`]),
+    ...(isCorners(corners) ? [] : [`${globalThis.String(corners)} is not how round corners can be.`]),
+    ...(typeface === null || /^[\w-]+(?:\/[\w-]+)*\.woff2$/u.test(typeface)
+      ? []
+      : [
+          `Its typeface is to be a file in the format WOFF2 in the folder of the plugin or below, and not "${typeface}".`,
+        ]),
+    ...Array.flatMap(["light", "dark"] as const, (mode) => {
+      const { base, ink, surface } = grounds[mode];
+      const strange = Array.filter([base, surface, ink], (one) => !isColor(one));
+      if (Array.isReadonlyArrayNonEmpty(strange)) {
+        return [`On ${mode} pages, ${Array.join(strange, " and ")} is no colour such as #7a3e1d.`];
+      }
+      return Array.filterMap([base, surface], (ground) => {
+        const contrast = contrastOf(ink, ground);
+        return contrast >= leastContrast
+          ? Result.failVoid
+          : Result.succeed(
+              `On ${mode} pages, the text ${ink} has a contrast of ${Number.round(contrast, 1)} to 1 to ${ground}. It needs ${leastContrast} to 1.`,
+            );
+      });
+    }),
+  ],
+  load: ({ color, corners, grounds, palette, styles, typeface }, module) =>
+    Effect.succeed({
+      ...module,
+      nature: { color, corners, grounds, palette, styles },
+      typeface: typeface === null || directory === null ? null : { path: `${directory}/${typeface}`, version },
+    }),
+});
+const themes = themesAt({ directory: null, version: "" });
+
 /** They are loaded before anything is set up here, and get what they use from whoever reads. */
 const importers: Family<Kinds.ImporterKind, typeof ModuleWords.Type, ImporterModule<Kinds.ReaderServices>, unknown> = {
   shelf: "importers",
@@ -529,6 +583,7 @@ const families = {
   taxService: taxServices,
   panel: panels,
   fileStore: fileStores,
+  theme: themes,
   importer: importers,
 } satisfies Record<ModuleKind, unknown>;
 
@@ -559,7 +614,7 @@ const wrongOccasion = (
 /** Describes the modules of a kind with their words, or says what is wrong with them. */
 const describe = <
   Kind extends { readonly settings: SettingsSchema },
-  Said extends typeof ModuleWords.Type,
+  Said extends typeof ThemeWords.Type & Partial<Pick<typeof ModuleWords.Type, "settings">>,
   M,
   Shared = Context.Context<Kinds.Services>,
 >(
@@ -592,7 +647,7 @@ const describe = <
     const described = Array.map(fields, ({ name: field, ...shape }): Field => {
       const words = ours[field];
       if (words !== undefined) return { name: field, ...shape, ...words };
-      const setting = Record.get(own.settings, field);
+      const setting = Record.get(own.settings ?? {}, field);
       if (Option.isNone(setting)) {
         problems.push(`The English words of the setting ${field} of ${name} are missing.`);
       }
@@ -717,6 +772,7 @@ const broughtBy = ({ importers: readers, modules }: Pick<Checked, "importers" | 
 /** Checks a plugin as a whole. Anything that it throws while it is read is a problem of its own. */
 const check = (
   exported: unknown,
+  home: Home,
   taken: ReadonlySet<string>,
 ): Result.Result<Omit<Checked, "candidate">, ReadonlyArray<string>> => {
   if (!isPlugin(exported)) return Result.fail(["Its default export is not made by Plugin.make."]);
@@ -737,6 +793,7 @@ const check = (
       authority: describe(authorities, exported, provides.authorities, words.authorities),
       panel: describe(panels, exported, provides.panels, words.panels),
       fileStore: describe(fileStores, exported, provides.fileStores, words.fileStores),
+      theme: describe(themesAt(home), exported, provides.themes, words.themes),
       registrar: describe(registrars, exported, provides.registrars, words.registrars),
       accessPoint: describe(accessPoints, exported, provides.accessPoints, words.accessPoints),
       rateSource: describe(rateSources, exported, provides.rateSources, words.rateSources),
@@ -806,7 +863,7 @@ const checkAll = (candidates: ReadonlyArray<Candidate>) =>
     (sum, { exported, ...candidate }) => {
       const result = Result.flatMap(Result.mapError(exported, Array.of), (value) =>
         Result.try({
-          try: () => check(value, sum.taken),
+          try: () => check(value, candidate, sum.taken),
           catch: (cause) => [`Reading it failed: ${told(cause)}`],
         }).pipe(Result.flatMap(Function.identity)),
       );
@@ -945,6 +1002,7 @@ export const playing = <E, R, E2, R2>(
           taxService: playedAs("taxService"),
           panel: over(modules.panel, (module) => ({ ...module, driver: panel(module) })),
           fileStore: modules.fileStore,
+          theme: modules.theme,
         }),
         Context.add(BroughtReports, yield* BroughtReports),
         Context.add(Listeners, yield* Listeners),
@@ -1039,6 +1097,7 @@ export const layer = <E, R>(candidates: Effect.Effect<ReadonlyArray<Candidate>, 
         authority: loadedAs("authority"),
         panel: loadedAs("panel"),
         fileStore: loadedAs("fileStore"),
+        theme: loadedAs("theme"),
         registrar: loadedAs("registrar"),
         accessPoint: loadedAs("accessPoint"),
         rateSource: loadedAs("rateSource"),

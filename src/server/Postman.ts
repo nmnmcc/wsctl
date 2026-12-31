@@ -61,6 +61,7 @@ import type { Registry } from "./plugins/Registry.ts";
 import type { Vault } from "./security/Vault.ts";
 import { followingPage, Site, unsubscribeCall, unsubscribePage, Within } from "./Site.ts";
 import type { Storage } from "./stores/Storage.ts";
+import * as Themes from "./Themes.ts";
 import { type Wording, wordingFor } from "./Wording.ts";
 
 /** A message and who is to get it. */
@@ -275,6 +276,7 @@ const written = Effect.fnUntraced(function* (work: Written, reader: Reader, whos
     wording,
     settings,
     url,
+    yield* Themes.groundsOf(settings),
   );
   return { ...composed, language, messages: wording.messages, unsubscribe };
 });

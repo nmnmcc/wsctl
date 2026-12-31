@@ -49,7 +49,7 @@ const composed = (purpose: Purpose, body: string, factsOf: (wording: Wording) =>
         foot: [],
       };
       const words = { purpose, draft: { subject: "News", body }, ...about };
-      return compose(words, wording, settings, new URL("https://my.example")).rendition;
+      return compose(words, wording, settings, new URL("https://my.example"), null).rendition;
     }),
   );
 

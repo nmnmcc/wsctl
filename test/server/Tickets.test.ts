@@ -105,6 +105,23 @@ layer(services, { buildPerTest: true })("Tickets over HTTP", (test) => {
     }),
   );
 
+  test.effect("take a file of JSON for a file, whatever the browser calls it", () =>
+    Effect.gen(function* () {
+      const desk = yield* addDepartment("Desk");
+      yield* World.setRules({ attachmentTypes: [".json"] });
+      const log = new File(["{}"], "log.json", { type: "application/json" });
+      const sent = yield* form(guest(desk), log);
+      const { key, number } = yield* Effect.flatMap(ask("/api/guest-tickets", sent), bodyOf(OpenedTicket));
+      const query = `?key=${Redacted.value(key ?? Redacted.make(""))}`;
+      const { replies } = yield* Effect.flatMap(ask(`/api/guest-tickets/${number}${query}`), bodyOf(TicketView));
+      const attached = Array.flatMap(replies, ({ attachments }) => attachments);
+      assert.deepStrictEqual(
+        Array.map(attached, ({ name }) => name),
+        ["log.json"],
+      );
+    }),
+  );
+
   test.effect("take a form without files from a customer", () =>
     Effect.gen(function* () {
       const desk = yield* addDepartment("Desk", { customersOnly: true });

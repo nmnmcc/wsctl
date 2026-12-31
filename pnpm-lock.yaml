@@ -487,6 +487,9 @@ importers:
       '@nmnmcc/wsctl-taxjar':
         specifier: workspace:*
         version: link:plugins/taxjar
+      '@nmnmcc/wsctl-themes':
+        specifier: workspace:*
+        version: link:plugins/themes
       '@nmnmcc/wsctl-turnstile':
         specifier: workspace:*
         version: link:plugins/turnstile
@@ -1298,6 +1301,21 @@ importers:
       vitest:
         specifier: 'catalog:'
         version: 5.1.2(@types/node@26.6.12)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16))
+
+  plugins/themes:
+    devDependencies:
+      '@effect/vitest':
+        specifier: 'catalog:'
+        version: 4.2.2(effect@4.2.2(patch_hash=b473098e0cb7cbc9a7ad546875647cb278d7ff7a72c7091c4cef38387dcac093))(vitest@5.1.2(@types/node@26.6.12)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)))
+      '@nmnmcc/wsctl':
+        specifier: workspace:^
+        version: link:../..
+      drizzle-orm:
+        specifier: 'catalog:'
+        version: 1.0.0-rc.6(@effect/sql-pg@4.2.2(effect@4.2.2(patch_hash=b473098e0cb7cbc9a7ad546875647cb278d7ff7a72c7091c4cef38387dcac093)))(@effect/sql-pglite@4.2.2(effect@4.2.2(patch_hash=b473098e0cb7cbc9a7ad546875647cb278d7ff7a72c7091c4cef38387dcac093)))(@electric-sql/pglite@0.5.17)(effect@4.2.2(patch_hash=b473098e0cb7cbc9a7ad546875647cb278d7ff7a72c7091c4cef38387dcac093))
+      effect:
+        specifier: 'catalog:'
+        version: 4.2.2(patch_hash=b473098e0cb7cbc9a7ad546875647cb278d7ff7a72c7091c4cef38387dcac093)
 
   plugins/turnstile:
     devDependencies:

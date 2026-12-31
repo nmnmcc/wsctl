@@ -31,6 +31,7 @@ import type { Nature as RegistrarNature, Registrar } from "#server/modules/Regis
 import type { Relay } from "#server/modules/Relay";
 import type { Nature as SecondStepNature, SecondStepService } from "#server/modules/SecondStep";
 import type { Nature as TaxServiceNature, TaxService } from "#server/modules/TaxService";
+import type { Nature as ThemeNature } from "#server/modules/Theme";
 
 import type { Listens } from "./Activity.ts";
 
@@ -209,6 +210,17 @@ export interface ImporterKind<S extends Settings = Settings> {
 }
 
 /**
+ * How the pages for customers look. There is nothing to set up.
+ *
+ * @since 0.1.0
+ */
+export interface ThemeKind extends ThemeNature {
+  readonly settings: Schema.Struct<{}>;
+  /** The file of its typeface below the folder of the plugin, if it has one. */
+  readonly typeface: string | null;
+}
+
+/**
  * What a report is asked: the days that it is about, both included, and what
  * day it is where the operator is. A report about the present is asked for
  * days as well, which mean nothing to it.
@@ -259,6 +271,7 @@ export interface Provides {
   readonly deciders?: Readonly<Record<string, DeciderKind>>;
   readonly importers?: Readonly<Record<string, ImporterKind>>;
   readonly taxServices?: Readonly<Record<string, TaxServiceKind>>;
+  readonly themes?: Readonly<Record<string, ThemeKind>>;
   readonly reports?: Readonly<Record<string, ReportKind>>;
 }
 

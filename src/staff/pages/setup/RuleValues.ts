@@ -86,6 +86,7 @@ const tellingIn = (words: Wording, texts: StaffTexts, { currencies, departments 
     termsPage: translated,
     privacyPage: translated,
 
+    theme: perhaps((name: string) => moduleName(name, naming)),
     brandColor: (color) => [{ text: color, color }],
     brandPalette: named(setup.look.palette),
     brandCorners: named(setup.look.corners),

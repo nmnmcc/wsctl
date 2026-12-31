@@ -316,9 +316,9 @@ export type AccountKind = typeof AccountKind.Type;
 
 /**
  * What serves while wsctl runs. The operator has no account at a panel, but servers, and as many stores at a service for
- * files as they like.
+ * files as they like. A theme is worn or not.
  */
-export const ServingKind = Schema.Literals([...AccountKind.literals, "panel", "fileStore"]);
+export const ServingKind = Schema.Literals([...AccountKind.literals, "panel", "fileStore", "theme"]);
 export type ServingKind = typeof ServingKind.Type;
 
 /** What a plugin brings. An importer reads another system once and for all, so nothing here ever needs it again. */
@@ -329,7 +329,7 @@ export type ModuleKind = typeof ModuleKind.Type;
 export const Named = Schema.Union([
   Schema.Struct({ kind: Schema.Literal("gateway"), label: Words, means: Means }),
   Schema.Struct({ kind: Schema.Literal("registrar"), label: Words, abilities: Schema.Array(Ability) }),
-  Schema.Struct({ kind: Schema.Literals([...PlainKind.literals, "panel", "fileStore"]), label: Words }),
+  Schema.Struct({ kind: Schema.Literals([...PlainKind.literals, "panel", "fileStore", "theme"]), label: Words }),
 ]);
 export type Named = typeof Named.Type;
 

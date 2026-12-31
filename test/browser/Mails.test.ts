@@ -59,7 +59,7 @@ layer(World.layer, { timeout: "3 minutes" })("Mails", (it) => {
   it.effect("leave room for the words of a line beside the largest sum", () =>
     Effect.gen(function* () {
       const look = yield* inquiry(
-        Effect.map(Office, ({ settings }) => lookOf(settings, new URL("https://my.example"))),
+        Effect.map(Office, ({ settings }) => lookOf(settings, new URL("https://my.example"), null)),
       );
       const value = "US$ 1.080.146,30";
       const total = { label: "Total", value, text: `Total: ${value}`, look: "total" } as const;

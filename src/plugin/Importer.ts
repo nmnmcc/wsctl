@@ -67,8 +67,10 @@ export type { Line, Lines, Plan, Taken, Told } from "#server/modules/Importer";
  * })
  *
  * const { taken } = await Effect.runPromise(
- *   reading(house, { address: "https://old.example.com/billing", key: "one" }, () =>
- *     json([{ id: 7, mail: "ada@example.com", name: "Ada Lovelace", state: "Frozen" }])
+ *   Effect.scoped(
+ *     reading(house, { address: "https://old.example.com/billing", key: "one" }, () =>
+ *       json([{ id: 7, mail: "ada@example.com", name: "Ada Lovelace", state: "Frozen" }])
+ *     )
  *   )
  * )
  *

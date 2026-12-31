@@ -47,7 +47,7 @@ If you come from another billing system, look here first.
 - **Plugins bring what wsctl speaks to and rules of your own, and no pages.** A panel, a registrar, a payment provider, a tax authority or an
   access point that is missing can be [added](plugins.md) without a change of wsctl. A plugin can decide what something costs or whether a suspension waits,
   act on what happens, or tell your CRM of it.
-  It cannot add a page, a command or a part of a page, and there are no templates. The [look, the words, the menu and the
+  A [theme](customizing.md#themes) changes how the pages for customers look. No plugin can add a page, a command or a part of a page, and there are no templates. The [look, the words, the menu and the
   start page](customizing.md) are set up on the pages. The order of what is on any other page cannot be changed.
 - **It reads mailboxes by IMAP, not by POP3**, and sends through SMTP, also at Google, Mailgun, SendGrid and SparkPost. Only at
   Microsoft 365 it sends through Microsoft Graph, and through Postmark or [another service](mail.md#without-a-mail-server) over

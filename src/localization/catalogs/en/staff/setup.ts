@@ -16,6 +16,7 @@ const ended: Record<Brought, string> = {
   authority: "No more checks of VAT numbers",
   panel: "No new servers for its panels; existing accounts continue",
   fileStore: "No new file stores at its services; existing ones stay",
+  theme: "Pages for customers have the look of wsctl again",
   importer: "Its system can still be read at the command line",
   registrar: "No new domains and no renewals through it",
   accessPoint: "No more delivery of e-invoices",
@@ -366,8 +367,15 @@ export const setup = {
     },
     /** The colour that the pages have at the moment, while another one is chosen. */
     published: (color: string): string => `Published: ${color}`,
-    onWhite: "Contrast on white",
-    onBlack: "Contrast on black",
+    onLight: "Contrast on light pages",
+    onDark: "Contrast on dark pages",
+    withoutTheme: "No theme",
+    /** What is said of the chosen theme while its plugin is off. */
+    themeOff: "Plugin turned off; the pages have the look of wsctl",
+    /** The look as a file, with which it moves to another installation. */
+    file: "As a file",
+    export: "Export",
+    import: "Import",
   },
   preview: {
     title: "Preview",
@@ -1091,6 +1099,7 @@ export const setup = {
       authority: "Tax authority",
       panel: "Panel",
       fileStore: "File storage service",
+      theme: "Theme",
       importer: "Import from another system",
       registrar: "Registrar",
       accessPoint: "Access point",

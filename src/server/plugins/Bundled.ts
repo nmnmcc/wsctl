@@ -42,6 +42,7 @@ import solusvm1Plugin from "@nmnmcc/wsctl-solusvm1";
 import solusvm2Plugin from "@nmnmcc/wsctl-solusvm2";
 import stripePlugin from "@nmnmcc/wsctl-stripe";
 import taxjarPlugin from "@nmnmcc/wsctl-taxjar";
+import themesPlugin from "@nmnmcc/wsctl-themes";
 import turnstilePlugin from "@nmnmcc/wsctl-turnstile";
 import unionpayPlugin from "@nmnmcc/wsctl-unionpay";
 import viesPlugin from "@nmnmcc/wsctl-vies";
@@ -106,6 +107,7 @@ const plugins = [
   ["@nmnmcc/wsctl-affiliate-steps", affiliateStepsPlugin],
   ["@nmnmcc/wsctl-patience", patiencePlugin],
   ["@nmnmcc/wsctl-volume-discounts", volumeDiscountsPlugin],
+  ["@nmnmcc/wsctl-themes", themesPlugin],
 ] as const;
 
 /** They have the version of wsctl, as they come with it. Where they lie is known where there are files. */

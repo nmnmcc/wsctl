@@ -70,7 +70,8 @@ layer(NodeServices.layer)("What wsctl needs", (it) => {
           Array.map(Array.fromIterable(String.matchAll(/WSCTL_[A-Z]+(?:_[A-Z]+)*/g)(text)), ([name]) => name),
         ),
       );
-      assert.sameMembers(Array.dedupe(Array.flatten(named)), [...known, ...Variables.others]);
+      const beginning = String.replace(/_$/u, "")(Variables.ofReaders);
+      assert.sameMembers(Array.dedupe(Array.flatten(named)), [...known, ...Variables.others, beginning]);
     }),
   );
 

@@ -908,7 +908,7 @@ const known = Effect.gen(function* () {
       ...Array.flatMap(Array.filter(PlainKind.literals, isOpen), called),
     ],
     closed: [
-      ...Array.flatMap(["panel", "fileStore"] as const, (kind) =>
+      ...Array.flatMap(["panel", "fileStore", "theme"] as const, (kind) =>
         Array.map([...registry[kind].values()], ({ label, name }): readonly [ModuleName, Named] => [
           name,
           { kind, label },
@@ -923,7 +923,7 @@ const known = Effect.gen(function* () {
   };
 });
 
-/** The names of the panels and of the services for files, and of the modules that were ever set up, as the staff read them. */
+/** The names of the panels, of the services for files and of the themes, and of the modules that were ever set up, as the staff read them. */
 export const named = Effect.map(known, ({ closed, open }) => Record.fromEntries([...open, ...closed])).pipe(
   Effect.withSpan("Modules.named"),
 );

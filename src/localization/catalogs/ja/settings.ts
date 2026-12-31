@@ -43,6 +43,7 @@ export const settings: Messages["settings"] = {
     timeZone: { label: "タイムゾーン" },
     termsPage: { label: "利用規約", help: "外部サイト、または /help/terms のようなこのサイトのページ" },
     privacyPage: { label: "プライバシーポリシー", help: "外部サイト、または /help/terms のようなこのサイトのページ" },
+    theme: { label: "テーマ", help: "色、色合い、角も設定されます" },
     brandColor: { label: "色" },
     brandPalette: { label: "色合い" },
     brandCorners: { label: "角" },

@@ -54,6 +54,7 @@ import { isRefusal } from "#server/modules/ModuleError";
 import * as Installed from "#server/plugins/Installed";
 import * as Loader from "#server/plugins/Loader";
 import { Reach } from "#server/security/Reach";
+import * as Variables from "#server/Variables";
 
 import { answer, format, json, table } from "./Answering.ts";
 import { codes, Ended } from "./Ending.ts";
@@ -367,8 +368,8 @@ export const sample = Command.make(
 const readers = Effect.flatMap(Installed.all, Loader.readers);
 type Reader = ImporterModule<ReaderServices>;
 
-/** The variable of the environment that has what a reader asks for, such as `WSCTL_IMPORT_ACCESS_KEY` for `accessKey`. */
-const variableOf = (name: string): string => `WSCTL_IMPORT_${String.toUpperCase(String.camelToSnake(name))}`;
+/** The variable of the environment that has what a reader asks for. That for `accessKey` ends with `ACCESS_KEY`. */
+const variableOf = (name: string): string => `${Variables.ofReaders}${String.toUpperCase(String.camelToSnake(name))}`;
 
 const isSecret = ({ input }: Field): boolean => input._tag === "Secret";
 

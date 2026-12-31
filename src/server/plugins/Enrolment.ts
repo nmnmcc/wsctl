@@ -105,6 +105,11 @@ const needsOf = Effect.fnUntraced(function* ({ kind, name }: Part) {
       SELECT 'documents on their way that need it' AS what, count(*)::int AS times FROM deliveries
       WHERE access_point = ${name} AND state = 'transit'`,
     fileStore: sql`SELECT 'stores for files that need it' AS what, count(*)::int AS times FROM stores WHERE service = ${name}`,
+    theme: sql`
+      SELECT 'rules that name it' AS what, count(*)::int AS times FROM settings
+      WHERE key = 'settings' AND value ->> 'theme' = ${name}
+      UNION ALL SELECT 'drafts of rules that name it', count(*)::int FROM setting_drafts
+      WHERE rule = 'theme' AND value #>> '{}' = ${name}`,
   };
   const found = yield* Effect.flatMap(records[kind] ?? Effect.succeed([]), Schema.decodeUnknownEffect(Counts));
   return counted(found);
@@ -139,11 +144,15 @@ const mentions: Partial<Record<Kind, ReadonlyArray<Mention>>> = {
 };
 const mentionsOf = ({ kind }: Part) => mentions[kind] ?? [];
 
-/** Something of which there can be something to forget. A panel and a service for files are either needed, or nothing is kept of them. */
+/** Of these, something is either needed, or nothing is kept of it. */
+const Needed = ServingKind.pick(["panel", "fileStore", "theme"]);
+const isNeeded = Schema.is(Needed);
+
+/** Something of which there can be something to forget. */
 interface Forgettable extends Part {
-  readonly kind: Exclude<Kind, "fileStore" | "panel">;
+  readonly kind: Exclude<Kind, typeof Needed.Type>;
 }
-const isForgettable = (part: Part): part is Forgettable => part.kind !== "panel" && part.kind !== "fileStore";
+const isForgettable = (part: Part): part is Forgettable => !isNeeded(part.kind);
 
 /** What of something would be lost with it, such as that it was on. */
 const keptOf = Effect.fnUntraced(function* (part: Forgettable) {
