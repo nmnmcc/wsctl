@@ -224,16 +224,14 @@ export const ProductPrice = Html.component({
                           Part(
                             h,
                             { title: own.change },
-                            h.div.class("columns columns-s").children(
-                              rest.day,
-                              fields.select(Form.at(change, "reach"), {
-                                label: own.of,
-                                options: Array.map(PriceReach.literals, (value) => ({
-                                  value,
-                                  label: own.reach[value],
-                                })),
-                              }),
-                            ),
+                            rest.day,
+                            fields.select(Form.at(change, "reach"), {
+                              label: own.of,
+                              options: Array.map(PriceReach.literals, (value) => ({
+                                value,
+                                label: own.reach[value],
+                              })),
+                            }),
                             rest.sparesUnlisted,
                             rest.sparesPromoted,
                           ),
