@@ -52,6 +52,7 @@ const {
   attachments,
   cannedFiles,
   customerFiles,
+  disputeFiles,
   downloadVersions,
   fileHomes,
   lookFiles,
@@ -76,6 +77,7 @@ type Table =
   | typeof lookFiles
   | typeof pictures
   | typeof customerFiles
+  | typeof disputeFiles
   | typeof portraits;
 const records: { readonly [kind in FileKind]: ReadonlyArray<Table> } = {
   // An answer holds the record of a canned reply whose file it takes along, so that one is asked for first: once it is
@@ -84,7 +86,7 @@ const records: { readonly [kind in FileKind]: ReadonlyArray<Table> } = {
   mails: [templateFiles],
   downloads: [downloadVersions],
   pictures: [pictures],
-  accounts: [customerFiles],
+  accounts: [customerFiles, disputeFiles],
   portraits: [portraits],
   look: [lookFiles],
 };

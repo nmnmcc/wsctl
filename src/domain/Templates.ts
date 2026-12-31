@@ -367,6 +367,7 @@ const ofMessages = {
   DomainFree: ["domain", "link"],
   DomainOffered: ["domain", "customer", "expiresOn", "until", "link"],
   DomainOfferDeclined: ["domain", "invited"],
+  TransferCodeSent: ["domain", "validUntil", "link"],
   DomainExpiring: ["domain", "expiresOn", "renewableUntil", "renewal", "invoice", "balance", "dueOn", "link"],
   DomainExpired: ["domain", "expiresOn", "renewableUntil", "renewal", "invoice", "balance", "link"],
   DomainEnded: ["domain", "expiresOn"],
@@ -415,6 +416,7 @@ const ofMessages = {
   StaffReplyDue: ["dueBy", "ticket", "customer", "subject", "message", "link"],
   StaffAnswerUnsent: ["reason", "ticket", "customer", "subject", "message", "link"],
   StaffTicketRule: ["rule", "ticket", "customer", "subject", "message", "link"],
+  StaffTicketPlan: ["ticket", "customer", "subject", "message", "link"],
   StaffTicketNews: ["actor", "event", "ticket", "subject", "message", "link"],
   StaffMention: ["actor", "ticket", "subject", "message", "link"],
   StaffProjectNews: ["actor", "event", "project", "link"],
@@ -579,6 +581,7 @@ const actions = {
   DomainRenewed: "see_domain",
   DomainFree: "order_domain",
   DomainOffered: "see_offer",
+  TransferCodeSent: "show_code",
   DomainExpiring: "see_domain",
   DomainExpired: "see_domain",
   TicketOpened: "see_ticket",
@@ -628,6 +631,7 @@ const actions = {
   StaffReplyDue: "see_ticket",
   StaffAnswerUnsent: "see_ticket",
   StaffTicketRule: "see_ticket",
+  StaffTicketPlan: "see_ticket",
   StaffTicketNews: "see_ticket",
   StaffMention: "see_ticket",
   StaffProjectNews: "see_project",
@@ -825,6 +829,10 @@ export const OwnTemplateView = Schema.Struct({
   ),
 });
 export type OwnTemplateView = typeof OwnTemplateView.Type;
+
+/** A template of the operator's own by its name. */
+export const OwnTemplateName = Schema.Struct({ id: TemplateId, name: OwnTemplateInput.fields.name });
+export type OwnTemplateName = typeof OwnTemplateName.Type;
 
 /** A mail as it arrives. The text and the HTML say the same. */
 export const Rendition = Schema.Struct({

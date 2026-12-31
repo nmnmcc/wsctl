@@ -4,11 +4,12 @@ import { Array, Effect, Option, Order, pipe, Predicate, Record, Struct } from "e
 
 import * as Amount from "#domain/Amount";
 import { type CreditNoteInput, type DebitNoteInput, restOf, type TimeLeft } from "#domain/Corrections";
+import { Recurring } from "#domain/Cycle";
+import * as Discount from "#domain/Discount";
 import { type Hold, isPaying } from "#domain/Hold";
 import type { ActivityId, CorrectionId, CustomerId, InvoiceId, PayableId } from "#domain/Ids";
 import type {
   InvoiceEdit,
-  InvoiceInput,
   InvoiceView,
   StaffInvoiceEntry,
   StaffInvoiceView,
@@ -20,6 +21,7 @@ import type { Money } from "#domain/Money";
 import { type InParts, oneMore, pageOf } from "#domain/Page";
 import { kindOf, type OfferedWay, type WaysToPay } from "#domain/Payments";
 import { divided } from "#domain/Quotes";
+import * as Rate from "#domain/Rate";
 import * as Tax from "#domain/Tax";
 import { resolve, type Translated } from "#domain/Translated";
 import { LinesInput, type LinesSum } from "#domain/WrittenLines";
@@ -41,6 +43,7 @@ import * as Issuing from "./Issuing.ts";
 import { mailCustomer } from "./Jobs.ts";
 import * as Ledger from "./Ledger.ts";
 import * as Logs from "./Logs.ts";
+import * as Mergers from "./Mergers.ts";
 import {
   Account,
   accountMoney,
@@ -55,6 +58,7 @@ import {
 } from "./Operation.ts";
 import * as Payables from "./Payables.ts";
 import * as Payments from "./Payments.ts";
+import * as Pricing from "./Pricing.ts";
 import * as ReceiptAddresses from "./ReceiptAddresses.ts";
 import { disputeAmong, ofCustomer, ofDispute, ofInvoice, ofOrder, ofTicket } from "./Reference.ts";
 import * as Services from "./Services.ts";
@@ -362,6 +366,21 @@ export const waitingOrders = Effect.fn("Billing.waitingOrders")(function* (invoi
 });
 
 /** An invoice as staff see it. */
+/** Whether nothing on an invoice belongs to its customer, such as a service or what was noted for them. */
+export const isForOthers = ({ items }: { readonly items: ReadonlyArray<Pick<Invoices.Item, "billableId" | "kind">> }) =>
+  Array.every(items, ({ billableId, kind }) => kind === "manual" && Predicate.isNull(billableId));
+
+/** What staff see of a draft beside what it says. */
+const beforeIssue = Effect.fnUntraced(function* (draft: Pick<Ledger.Invoice, "id" | "items" | "writtenAt">) {
+  const { customer } = yield* Account;
+  return {
+    writtenAt: draft.writtenAt,
+    credit: yield* accountMoney(yield* Mergers.shareOf(customer.credit, draft)),
+    usesCredit: yield* Invoices.appliesCredit,
+    isForOthers: isForOthers(draft),
+  };
+});
+
 export const staffView = Effect.fn("Billing.staffView")(function* (id: InvoiceId) {
   const invoice = yield* find(id);
   const waiting = yield* waitingOrders(id);
@@ -380,6 +399,7 @@ export const staffView = Effect.fn("Billing.staffView")(function* (id: InvoiceId
     gateway: invoice.gateway,
     taxRecords: yield* TaxReporting.recordsOf(id),
     clearances: yield* Clearing.viewOf(id),
+    draft: invoice.status === "draft" ? yield* ofAccount(invoice.customerId)(beforeIssue(invoice)) : null,
     orders: Array.map(invoice.orders, (order) => ({
       ...order,
       isPending: Array.some(waiting, ({ id: each }) => each === order.id),
@@ -418,18 +438,6 @@ export const staffView = Effect.fn("Billing.staffView")(function* (id: InvoiceId
       dispute: disputeAmong(allocation.transaction.disputes, invoice.customer.money),
     })),
   } satisfies StaffInvoiceView;
-});
-
-/** Writes the draft of an invoice for whatever staff want to be paid for. */
-export const write = Effect.fn("Billing.write")(function* ({ due, lines, notes }: InvoiceInput) {
-  const draft = yield* Invoices.raise({
-    due,
-    notes,
-    lines: Array.map(lines, (line) => ({ kind: "manual" as const, ...line })),
-    draft: true,
-    owed: true,
-  });
-  return draft.id;
 });
 
 /**
@@ -512,22 +520,41 @@ export const cancel = Effect.fn("Billing.cancel")(function* (
 
 /**
  * Deletes a draft as if it had never been written, as it was never in the
- * books. An invoice that was issued stays: it is cancelled, or taken back with
- * a credit note.
+ * books. What it billed is invoiced again later. An invoice that was issued
+ * stays: it is cancelled, or taken back with a credit note.
  */
 export const removeDraft = Effect.fn("Billing.removeDraft")(function* (id: InvoiceId) {
   const writer = yield* Writer;
   const invoice = yield* Ledger.invoiceOf(id);
   if (invoice.status !== "draft") return yield* Ledger.refuse("invoices_stay");
+  yield* rebillAll(invoice.items);
   yield* writer.delete(tables.invoices).where(eq(tables.invoices.id, id));
   return yield* auditAccount({ _tag: "DraftDeleted", total: yield* accountMoney(invoice.total) });
 });
 
-/** What lines come to with the taxes of whoever is to pay them. */
+/** What lines come to with the taxes of whoever is to pay them, and what of them is to be paid again. */
 export const sumLines = Effect.fn("Billing.sumLines")(function* ({ deposit, lines, payer }: LinesInput) {
-  const summed = (taxes: Tax.Policy, { translate }: Wording): LinesSum => {
+  const { read } = yield* Database;
+  const renewing = Array.flatMap(lines, ({ renewal }) => Array.fromNullishOr(renewal));
+  const products = yield* read.query.products.findMany({
+    where: { id: { in: Array.map(renewing, Struct.get("productId")) } },
+    columns: { id: true, taxable: true, taxClassId: true },
+  });
+  const summed = (taxes: Tax.Policy, terms: Discount.Terms, { translate }: Wording): LinesSum => {
     const totals = Tax.compute(taxes, lines);
     const parts = Predicate.isNull(deposit) ? null : divided(lines, deposit);
+    const renewed = Array.flatMap(renewing, ({ amount, cycle, productId }) =>
+      pipe(
+        Array.findFirst(products, ({ id }) => id === productId),
+        Option.map(({ taxable, taxClassId }) => ({
+          cycle,
+          taxable,
+          taxClassId,
+          amount: Discount.due(Discount.agree(amount), terms, { taxable, taxClassId }),
+        })),
+        Option.toArray,
+      ),
+    );
     return {
       ...Struct.pick(totals, ["subtotal", "total"]),
       taxes: Tax.charges(totals, translate),
@@ -536,21 +563,32 @@ export const sumLines = Effect.fn("Billing.sumLines")(function* ({ deposit, line
         Predicate.isNull(deposit) || Predicate.isNull(parts)
           ? null
           : { ...deposit, now: Tax.compute(taxes, parts.now).total, rest: Tax.compute(taxes, parts.rest).total },
+      renewals: Array.flatMap(Recurring.literals, (cycle) => {
+        const those = Array.filter(renewed, (line) => line.cycle === cycle);
+        return Array.isReadonlyArrayEmpty(those) ? [] : [{ cycle, total: Tax.compute(taxes, those).total }];
+      }),
     };
   };
   return yield* LinesInput.fields.payer.match(payer, {
     Customer: ({ id }) =>
       ofAccount(id)(
         Effect.gen(function* () {
-          const { customer } = yield* Account;
-          return summed((yield* Taxes.ofAccount(customer)).taxes, yield* accountWording);
+          const { taxes, terms, wording } = yield* Effect.flatMap(Account, ({ customer }) => Pricing.buyerOf(customer));
+          return summed(taxes, terms, wording);
         }),
       ),
     Prospect: ({ address, language, taxId }) =>
       Effect.gen(function* () {
         const { settings } = yield* Office;
-        const { taxes } = yield* Taxes.of({ address, taxId, confirmedTaxId: null, localRates: null, taxExempt: false });
-        return summed(taxes, wordingFor({ language, region: address?.country ?? null, timeZone: null }, settings));
+        const { relief, taxes } = yield* Taxes.of({
+          address,
+          taxId,
+          confirmedTaxId: null,
+          localRates: null,
+          taxExempt: false,
+        });
+        const wording = wordingFor({ language, region: address?.country ?? null, timeZone: null }, settings);
+        return summed(taxes, { discount: Rate.zero, relief }, wording);
       }),
   });
 });

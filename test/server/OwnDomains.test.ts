@@ -1,5 +1,5 @@
 import { assert, layer } from "@effect/vitest";
-import { Effect, Schema } from "effect";
+import { Array, Effect, Schema, Stream, String, Struct } from "effect";
 
 import { Amount } from "#domain/Amount";
 import { OwnDomainView } from "#domain/OwnDomains";
@@ -8,9 +8,11 @@ import type { ContactPermission } from "#domain/Vocabulary";
 import { Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import type { Domain } from "#server/Domains";
+import { noticesFile } from "#server/http/NoticesFile";
 import { inquiry, ofAccount, operation } from "#server/Operation";
 import * as OwnDomains from "#server/OwnDomains";
 
+import * as Post from "../support/mail.ts";
 import * as World from "../support/world.ts";
 
 const name = HostName.make("example.com");
@@ -71,12 +73,17 @@ layer(World.layer, { buildPerTest: true })("A domain on the pages of its custome
       const seen = inquiry(OwnDomains.staffView(domain.id));
       World.isWith(yield* seen, {
         expiresOn: "2026-01-15",
-        noticeOn: "2025-12-16",
+        noticesAhead: [
+          { message: "DomainExpiring", on: "2025-12-16" },
+          { message: "DomainExpiring", on: "2026-01-08" },
+          { message: "DomainExpired", on: "2026-01-18" },
+          { message: "DomainEnded", on: "2026-02-15" },
+        ],
         coming: { on: "2026-01-01", amount: World.dollars(1200) },
         website: null,
       });
       yield* World.liveThrough("2025-12-16");
-      World.isWith(yield* seen, { noticeOn: "2026-01-08" });
+      assert.strictEqual((yield* seen).noticesAhead[0]?.on, "2026-01-08");
 
       const product = yield* World.addProduct({ prices: { monthly: 1000 } });
       const { id } = yield* World.running(customer.id, product, {
@@ -89,7 +96,19 @@ layer(World.layer, { buildPerTest: true })("A domain on the pages of its custome
       yield* World.liveThrough("2026-01-02");
       assert.isNull((yield* seen).coming, "its invoice is there");
       yield* World.liveThrough("2026-01-15");
-      assert.isNull((yield* seen).noticeOn);
+      assert.strictEqual((yield* seen).noticesAhead[0]?.on, "2026-01-18");
+    }),
+  );
+
+  test.effect("tells staff what its renewal comes to with taxes, and which extras it could still have", () =>
+    Effect.gen(function* () {
+      yield* World.setRules({ taxes: true, taxDomains: true });
+      yield* World.addTax(null, 19_000);
+      yield* World.charge({ idProtection: Amount.make(200), forwards: Amount.make(100) });
+      const { domain } = yield* World.holding({ extras: ["idProtection"] });
+      const { extrasLeft, renewal } = yield* inquiry(OwnDomains.staffView(domain.id));
+      assert.deepStrictEqual(extrasLeft, [{ extra: "forwards", yearly: World.dollars(119) }]);
+      World.isWith(renewal, { subtotal: World.dollars(1400), due: World.dollars(1666), taxInclusive: false });
     }),
   );
 
@@ -134,6 +153,54 @@ layer(World.layer, { buildPerTest: true })("A domain on the pages of its custome
       const theirs = OwnDomains.named(World.contactOf(other.id, ["domains"]), name);
       World.isWith(yield* Effect.flip(inquiry(ofAccount(other.id)(theirs))), { _tag: "NotFound" });
       assert.notStrictEqual(customer.id, other.id);
+    }),
+  );
+});
+
+layer(Post.layer, { buildPerTest: true })("The notices about the expiry of a domain", (test) => {
+  test.effect("are proven by a file, and what staff have switched off is not to come", () =>
+    Effect.gen(function* () {
+      const { domain } = yield* World.holding();
+      const seen = inquiry(OwnDomains.staffView(domain.id));
+      yield* World.liveThrough("2025-12-16");
+      yield* World.liveThrough("2026-01-08");
+      yield* World.liveThrough("2026-01-19");
+      yield* World.work;
+      const { name: file, text } = yield* inquiry(
+        Effect.gen(function* () {
+          const { content, ...rest } = yield* noticesFile(yield* OwnDomains.staffView(domain.id), {
+            language: "en",
+            timeZone: "UTC",
+          });
+          return { ...rest, text: yield* content.pipe(Stream.decodeText, Stream.mkString) };
+        }),
+      );
+      assert.strictEqual(file, "notices example.com 2026-01-19.csv");
+      const [, ...told] = Array.filter(String.split(text, "\r\n"), String.isNonEmpty);
+      assert.deepStrictEqual(
+        Array.map(told, (line) => {
+          const [host, notice, expiry, days, reader, , result] = String.split(line, ",");
+          return [host, notice, expiry, days, reader, result];
+        }),
+        // The customer and the registrant are told, each with a mail of their own.
+        Array.flatMap(
+          [
+            ["Expired", "3"],
+            ["Expires soon", "-7"],
+            ["Expires soon", "-30"],
+          ],
+          ([notice, days]) => [
+            ["example.com", notice, "2026-01-15", days, "customer0@example.com", "Sent"],
+            ["example.com", notice, "2026-01-15", days, "ada@example.com", "Sent"],
+          ],
+        ),
+      );
+
+      assert.deepStrictEqual(Array.map((yield* seen).noticesAhead, Struct.get("message")), ["DomainEnded"]);
+      yield* operation(
+        Writer.use((writer) => writer.insert(tables.mailTemplates).values({ message: "DomainEnded", disabled: true })),
+      );
+      assert.deepStrictEqual((yield* seen).noticesAhead, []);
     }),
   );
 });

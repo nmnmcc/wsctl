@@ -1,5 +1,5 @@
 import { assert, layer } from "@effect/vitest";
-import { Array, Effect, String, Struct } from "effect";
+import { Array, Effect, Order, String, Struct } from "effect";
 
 import { Amount } from "#domain/Amount";
 import { CalendarDate } from "#domain/CalendarDate";
@@ -8,7 +8,7 @@ import type { HoldInput } from "#domain/Hold";
 import type { CustomerId, InvoiceId } from "#domain/Ids";
 import type { LastMail } from "#domain/Invoices";
 import type { Message } from "#domain/Message";
-import { Email } from "#domain/Text";
+import { Email, Line } from "#domain/Text";
 import { computer } from "#plugin/Testing";
 import * as Billing from "#server/Billing";
 import { Database } from "#server/database/Database";
@@ -21,6 +21,7 @@ import { inquiry, known, operation } from "#server/Operation";
 import * as Payables from "#server/Payables";
 import * as Payments from "#server/Payments";
 import * as Provisioning from "#server/Provisioning";
+import * as Templates from "#server/Templates";
 
 import { answerOf } from "../support/desk.ts";
 import * as Post from "../support/mail.ts";
@@ -39,8 +40,18 @@ const invoiceFor = (customerId: CustomerId, due: string, cents = 1000) =>
     ),
   );
 
-const usual: Reminder = { until: null, hasLink: true, isEnclosed: true };
+const usual: Reminder = { until: null, hasLink: true, isEnclosed: true, templateId: null };
 const until = (day: string): Reminder => ({ ...usual, until: CalendarDate.make(day) });
+
+/** Adds a template of the operator's own about invoices. */
+const write = (name: string, body: string) =>
+  operation(
+    Templates.add({
+      name: Line.make(name),
+      topic: "Invoice",
+      drafts: { en: { subject: Line.make("Have you forgotten us?"), body } },
+    }),
+  );
 
 const numberOf = (id: InvoiceId) => Effect.map(World.invoiceNow(id), Ledger.nameOf);
 
@@ -52,12 +63,12 @@ const listed = inquiry(Debtors.list({}));
 
 /** A service of a customer whose renewal is not paid, and is suspended on the 18th of February if that stays so. */
 const late = Effect.gen(function* () {
-  const { id: customerId } = yield* World.addCustomer();
+  const { email, id: customerId } = yield* World.addCustomer();
   const service = yield* World.running(customerId, yield* World.addProduct({ prices: { monthly: 1000 } }));
   yield* World.liveThrough("2025-02-01");
   yield* World.liveThrough("2025-02-16");
   const [invoice] = yield* World.unpaid(customerId);
-  return { customerId, service, id: (yield* known(Effect.succeed(invoice))).id };
+  return { customerId, email, service, id: (yield* known(Effect.succeed(invoice))).id };
 });
 
 /** How many mails of a kind the postman has written into the log. */
@@ -182,12 +193,37 @@ layer(Post.layer, { buildPerTest: true })("Customers who are late", (test) => {
     }),
   );
 
+  test.effect("get the words of a template of the operator's own that needs no more than a reminder tells", () =>
+    Effect.gen(function* () {
+      const { email, id } = yield* World.addCustomer();
+      const invoice = yield* invoiceFor(id, "2025-01-18");
+      yield* World.setDay("2025-01-22");
+      const friendly = yield* write("Friendly", "Please pay {{balance}} for {{invoice}}.\n\n{{link}}");
+      const detailed = yield* write("Detailed", "Issued on {{issuedOn}}");
+      const offered = yield* inquiry(Templates.wordingFor("Invoice", "PaymentReminder"));
+      assert.deepStrictEqual(
+        Array.map(offered, ({ name }) => name),
+        ["Friendly"],
+      );
+      const refused = yield* Effect.flip(Debtors.send([invoice], { ...usual, templateId: detailed }));
+      assert.strictEqual(refused._tag, "NotFound", "nobody believes that it was sent");
+
+      yield* Debtors.send([invoice], { ...usual, templateId: friendly });
+      yield* World.work;
+      const { subject, text } = yield* Post.letterTo(email);
+      assert.strictEqual(subject, "Have you forgotten us?");
+      assert.include(text, "Please pay");
+      assert.include(text, yield* numberOf(invoice));
+      assert.include(text, "10.00");
+    }),
+  );
+
   test.effect("get no link if staff say so", () =>
     Effect.gen(function* () {
       const { email, id } = yield* World.addCustomer();
       const invoice = yield* invoiceFor(id, "2025-01-18");
       yield* World.setDay("2025-01-22");
-      yield* Debtors.send([invoice], { until: null, hasLink: false, isEnclosed: false });
+      yield* Debtors.send([invoice], { ...usual, hasLink: false, isEnclosed: false });
       yield* World.work;
       const { text } = yield* Post.letterTo(email);
       assert.isFalse(String.includes(`/invoices/${invoice}`)(text));
@@ -327,12 +363,19 @@ layer(Post.layer, { buildPerTest: true })("Several late invoices", (test) => {
 layer(Post.layer, { buildPerTest: true })("What a reminder brings with it", (test) => {
   test.effect("is told before, and is what then happens", () =>
     Effect.gen(function* () {
-      const { id, service } = yield* late;
-      const { id: other } = yield* World.addCustomer("Charles Babbage");
+      const { email: first, id, service } = yield* late;
+      const { email, id: other } = yield* World.addCustomer("Charles Babbage");
       const theirs = yield* invoiceFor(other, "2025-02-16");
       const ids = [id, theirs];
       const before = yield* traces;
-      const found = yield* Debtors.foresee(ids, until("2025-02-20"));
+      const { consequences: found, readers } = yield* Debtors.foresee(ids, until("2025-02-20"));
+      assert.deepStrictEqual(
+        Array.sort(
+          Array.flatMap(readers, ({ addresses }) => addresses),
+          Order.String,
+        ),
+        Array.sort([first, email], Order.String),
+      );
       assert.deepStrictEqual(
         Array.map(found, (each) => (each._tag === "Suspension" ? { ...each, service: each.service.id } : each)),
         [
@@ -360,10 +403,9 @@ layer(Post.layer, { buildPerTest: true })("What a reminder brings with it", (tes
   test.effect("leaves out what stays as it is, and is refused where the reminder would be", () =>
     Effect.gen(function* () {
       const { customerId, id } = yield* late;
+      const { consequences } = yield* Debtors.foresee([id], usual);
       // One mail to one customer says where it goes.
-      assert.deepStrictEqual(yield* Debtors.foresee([id], usual), [
-        { _tag: "Mails", count: 1, to: [Email.make("customer0@example.com")] },
-      ]);
+      assert.deepStrictEqual(consequences, [{ _tag: "Mails", count: 1, to: [Email.make("customer0@example.com")] }]);
       yield* World.pay({ customerId, id }, "one");
       assert.strictEqual(yield* answerOf(Debtors.foresee([id], usual)), "invoice_not_unpaid");
     }),

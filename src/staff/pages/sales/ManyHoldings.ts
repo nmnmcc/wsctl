@@ -37,7 +37,7 @@ import { Visit } from "../../Visit.ts";
 import { ChangingCycles } from "./ChangingCycles.ts";
 import { SuspensionFields, usualTerms } from "./Suspending.ts";
 
-class WorkOnHoldings extends UiHttpApi.CommandService<WorkOnHoldings>()("staff/WorkOnHoldings", {
+export class WorkOnHoldings extends UiHttpApi.CommandService<WorkOnHoldings>()("staff/WorkOnHoldings", {
   ...commands,
   group: "holdings",
   endpoint: "work",

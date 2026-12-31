@@ -43,7 +43,7 @@ export const placeOf = (
         search: { status: "overdue", group: "customer", assignee: assignee?.id ?? "nobody" },
       }),
     }),
-    Domain: () => ({ name: found.name, href: StaffRoute.DomainFindings.href({ search: { only: "open" } }) }),
+    Domain: () => ({ name: found.name, href: StaffRoute.DomainFindings.href() }),
     Dispute: () => ({ name: found.name, href: StaffRoute.Dispute.href({ params: { id: DisputeId.make(id) } }) }),
     Payout: ({ amount }) => ({
       name: texts.billing.payouts.title(words.format.money(amount)),

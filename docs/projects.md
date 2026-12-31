@@ -23,7 +23,7 @@ their own. The mails about
 a project in **Operations → Logs** and at its customer are for the same people.
 
 **New project** asks for all of it at once: what it is, what it costs, and its tasks. One that comes from a ticket starts
-from **New project** under **Related** on the page of the ticket. It is linked to the ticket, and its customer and its
+from **New project** under **Related** on the page of the ticket, and one that comes from an invoice from the menu of the invoice. It is linked to the ticket, and its customer and its
 service are those of the ticket. The pages of a customer, of a ticket and of an
 invoice show their
 projects.
@@ -50,7 +50,8 @@ change under **Properties**, such as the status, who is responsible, the due day
 to until now. Above the tasks a line shows what was done last, what is due next, and when it is billed.
 
 **Time** lists all that was worked, with what it comes to, and adds up what you see. Narrow it down to a person, a task, or
-to what is not billed yet. **History** has every change, as the log does.
+to what is not billed yet. Tick some of it to bill or to delete it at once. What was billed has a lock, and cannot be
+ticked any more. **History** has every change, as the log does.
 
 ## Status and tasks
 
@@ -70,7 +71,8 @@ Until you say otherwise, that is every day.
 **Save tasks as list**, in the menu of a project, makes a list of its tasks, and **Add tasks from list** adds those of one
 to a project that is there already, counted from today, or from its start if that lies ahead.
 
-Under **Settings → Task lists** you write such lists yourself. Besides its tasks a list says:
+Under **Settings → Task lists** you write such lists yourself. The grip before each task moves it to another place, by
+mouse, by finger or with the arrow keys. Besides its tasks a list says:
 
 - **Billing**: how the projects are billed that begin with it. The fixed price is that of the linked product, if that
   costs something once. Without one you write a price into each project. All of it can be changed in the project.

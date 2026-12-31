@@ -30,7 +30,7 @@ export const ServiceContents = <M>(
   h: Html.H<M>,
   { texts, visit, words }: Reads,
   { addons, customer, cycle, failedSetup, id, options, parent, product, quantity, recurring, status }: StaffServiceView,
-  cost: ServiceCourse["cost"],
+  { cost, included }: Pick<ServiceCourse, "cost" | "included">,
 ) => {
   const { sales, titles } = texts;
   const own = sales.service;
@@ -41,7 +41,20 @@ export const ServiceContents = <M>(
     itself,
     ...Array.map(addons, (addon): Row => ({ ...addon, options: [] })),
   ];
-  const hasOptions = Array.isReadonlyArrayNonEmpty(options);
+  /** What was chosen for a part, and what its product has anyway, each with its name, as "yes" alone would say nothing. */
+  const contentsOf = (row: Row): string =>
+    format.list([
+      ...Array.flatMap(included, (each) =>
+        each.id === row.id
+          ? Array.map(each.traits, ({ name, value }) => {
+              const most = translate(value);
+              return most === "" ? translate(name) : messages.common.about(translate(name), most);
+            })
+          : [],
+      ),
+      ...(Array.isReadonlyArrayNonEmpty(row.options) ? [optionsText(words, row)] : []),
+    ]);
+  const hasContents = Array.some(rows, (row) => contentsOf(row) !== "");
   return Part(
     h,
     {
@@ -65,7 +78,7 @@ export const ServiceContents = <M>(
               ? counted(words, translate(row.product), row.quantity)
               : ServiceLink(h, words, visit, { ...row, domain: null }),
         },
-        ...(hasOptions ? [{ name: own.options, cell: (row: Row) => optionsText(words, row) }] : []),
+        ...(hasContents ? [{ name: own.specification, cell: contentsOf }] : []),
         {
           name: sales.state,
           isShort: true,

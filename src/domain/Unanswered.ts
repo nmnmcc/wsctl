@@ -2,7 +2,7 @@
  * What wsctl says by itself about another system that does not answer as it should. It is kept and logged as a sentence in
  * English, beside what other systems say in their own words, and whoever reads it has it in their language.
  */
-import { Array, Option, pipe, Record, String } from "effect";
+import { Array, Option, pipe, Record, RegExp, String } from "effect";
 
 /** The first one that fits is meant, so whichever says more stands before the others. */
 export const sentences = {
@@ -52,18 +52,16 @@ export const unanswered = <Name extends Unanswered>(
     : [values: Readonly<Record<PlacesIn<(typeof sentences)[Name]>, string>>]
 ): string => filled(sentences[name], values ?? {});
 
+/** Splitting at the places leaves words and their names in turn. Words are taken as they are. */
+const patternOf = (text: string): string =>
+  pipe(
+    String.split(text, place),
+    Array.map((part, index) => (index % 2 === 0 ? RegExp.escape(part) : `(?<${part}>(?:(?!: ).)+)`)),
+    Array.join(""),
+  );
+
 /** What stood before it says of what it is, such as the name of a package. No value has a colon with a space in it. */
-const patterns = Record.map(
-  sentences,
-  (text) =>
-    new RegExp(
-      `^(?<before>.+: )?${pipe(
-        String.replace(/[.()]/gu, "\\$&")(text),
-        String.replace(place, "(?<$1>(?:(?!: ).)+)"),
-      )}$`,
-      "u",
-    ),
-);
+const patterns = Record.map(sentences, (text) => new RegExp.RegExp(`^(?<before>.+: )?${patternOf(text)}$`, "u"));
 
 /** The same in the words of a language, if it was wsctl who said it. */
 export const inWords = (texts: Readonly<Record<Unanswered, string>>, detail: string): Option.Option<string> =>

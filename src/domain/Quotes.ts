@@ -2,8 +2,9 @@
 import { Array, Predicate, Schema, Struct } from "effect";
 
 import { Address } from "./Address.ts";
+import { orAllBut } from "./AllBut.ts";
 import * as Amount from "./Amount.ts";
-import { CalendarDate, Year } from "./CalendarDate.ts";
+import { addDays, CalendarDate, Year } from "./CalendarDate.ts";
 import { CartDomain, CartProduct, Nameservers } from "./Cart.ts";
 import { CartWithdrawal } from "./ContractWithdrawals.ts";
 import { Printed } from "./CustomFields.ts";
@@ -149,6 +150,19 @@ export const QuoteStep = Schema.Struct({
 });
 export type QuoteStep = typeof QuoteStep.Type;
 
+/** When whoever has got a quote is reminded that it ends, as long as they have not answered it. */
+export const QuoteReminder = Schema.Struct({
+  /** How many days before the last one they are reminded first. */
+  days: Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 3650 })),
+  /** How often, with as many days before each. */
+  times: Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 5 })),
+});
+export type QuoteReminder = typeof QuoteReminder.Type;
+
+/** The days on which they are reminded, the first one first. There are fewer if the days are not enough for all. */
+export const remindersOf = (validUntil: CalendarDate, { days, times }: QuoteReminder): ReadonlyArray<CalendarDate> =>
+  Array.dedupe(Array.makeBy(times, (index) => addDays(validUntil, Math.floor((index * days) / times) - days)));
+
 /** For how many days a quote is valid if nobody says otherwise. */
 export const usualDays = 30;
 
@@ -171,8 +185,17 @@ export const QuoteInput = Schema.Struct({
   notes: Notes,
   /** Are for nobody but the staff. */
   staffNotes: Notes,
+  /** When its reader is reminded of it, or `null` for never. Without this it is as the settings have it for new quotes. */
+  reminder: Schema.optionalKey(Schema.NullOr(QuoteReminder)),
 });
 export type QuoteInput = typeof QuoteInput.Type;
+
+/** What is done before a quote is sent. */
+export const QuoteDelivery = Schema.Struct({
+  /** What it says from now on, if it changes first. */
+  edit: Schema.optionalKey(QuoteInput),
+});
+export type QuoteDelivery = typeof QuoteDelivery.Type;
 
 /** Another plan, term or other options that a quote is to offer for a service. */
 export const QuotedChange = Schema.Struct({ serviceId: ServiceId, ...ServiceChange.fields });
@@ -221,7 +244,11 @@ export const QuoteAcceptance = Schema.Struct({
 export type QuoteAcceptance = typeof QuoteAcceptance.Type;
 
 /** What staff note about a quote that was sent and is not accepted. */
-export const QuoteSetback = Schema.Struct({ stage: QuoteStage.pick(["on_hold", "lost", "withdrawn"]) });
+export const QuoteSetback = Schema.Struct({
+  stage: QuoteStage.pick(["on_hold", "lost", "withdrawn"]),
+  /** Why it is so, for staff alone. */
+  reason: OptionalLine,
+});
 export type QuoteSetback = typeof QuoteSetback.Type;
 
 /** What a customer wants of a quote besides an answer. */
@@ -358,7 +385,10 @@ const reading = {
    */
   openings: Schema.Int,
   openedAt: Schema.NullOr(Schema.DateTimeUtc),
-  /** The day on which its reader is reminded that it ends. Nothing if they were already, or are not to be. */
+  /**
+   * The day on which its reader is reminded the next time that it ends, which for a draft is so once it is sent today.
+   * Nothing if they were already, or are not to be.
+   */
   remindOn: Schema.NullOr(CalendarDate),
 };
 
@@ -383,6 +413,11 @@ export const StaffQuoteView = Schema.Struct({
   dueOn: Schema.NullOr(CalendarDate),
   recipient: Recipient,
   staffNotes: Schema.String,
+  reminder: Schema.NullOr(QuoteReminder),
+  /** When staff have changed it for the last time. */
+  writtenAt: Schema.DateTimeUtc,
+  /** Why staff have closed it or put it on hold. Is empty if they have not said so, or if it is neither. */
+  closedFor: Schema.String,
   /** What staff wrote down when they accepted it for the customer. Nothing if the customer did so. */
   told: Schema.NullOr(ToldAcceptance),
   /** The service that it changes once it is accepted and paid. It has none if it changes none, or if that is gone. */
@@ -423,14 +458,20 @@ export type OwnQuoteSummary = typeof OwnQuoteSummary.Type;
 
 export const StaffQuoteFilter = Schema.Struct({
   ...filter,
-  stage: Schema.optionalKey(QuoteStage),
+  stage: Schema.optionalKey(orAllBut(QuoteStage)),
   customerId: Schema.optionalKey(CustomerId),
   /** The administrator who has sent it. */
-  senderId: Schema.optionalKey(AdminId),
+  senderId: Schema.optionalKey(orAllBut(AdminId)),
   /** The first day on which it may end. */
   endsFrom: Schema.optionalKey(CalendarDate),
   /** The last day on which it may end. */
   endsUntil: Schema.optionalKey(CalendarDate),
+  /** The least that it may come to with the taxes of today, in `currency`. */
+  totalFrom: Schema.optionalKey(Amount.Price),
+  /** The most that it may come to with the taxes of today, in `currency`. */
+  totalUntil: Schema.optionalKey(Amount.Price),
+  /** Without this, amounts are in the currency of the operator. */
+  currency: Schema.optionalKey(CurrencyCode),
 });
 export type StaffQuoteFilter = typeof StaffQuoteFilter.Type;
 

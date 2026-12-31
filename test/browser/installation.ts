@@ -41,8 +41,8 @@ import { Whm } from "../support/whm.ts";
 const disputed = Effect.gen(function* () {
   const sql = yield* SqlClient.SqlClient;
   yield* sql`
-    INSERT INTO disputes (customer_id, transaction_id, gateway, reference, amount, reason, cause, state, due_by)
-    SELECT customer_id, id, 'stripe', 'du_sample', amount, 'product_not_received', 'not_received', 'answer', now() + interval '7 days'
+    INSERT INTO disputes (customer_id, transaction_id, gateway, reference, amount, takes_back, reason, cause, state, due_by)
+    SELECT customer_id, id, 'stripe', 'du_sample', amount, true, 'product_not_received', 'not_received', 'answer', now() + interval '7 days'
     FROM transactions WHERE amount > 0 ORDER BY id LIMIT 1`;
 });
 

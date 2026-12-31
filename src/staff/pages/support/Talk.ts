@@ -21,7 +21,7 @@ import { Around } from "#components/Place";
 import { Prose, Unlinked } from "#components/Prose";
 import { Beside, Detail, Figures, Part, PartLink } from "#components/Record";
 import { Rights } from "#components/Rights";
-import { Breaking, Facts, Moment, Notice, Status, Tag } from "#components/Show";
+import { Breaking, Facts, Moment, Notice, spoken, Status, Tag } from "#components/Show";
 import { TicketBadge } from "#components/Status";
 import { told } from "#components/Toasts";
 import { undoable, undone } from "#components/Undo";
@@ -50,7 +50,7 @@ import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { Billing } from "./Billing.ts";
 import { ClosedCourse, ClosedFigures, closerOf } from "./Closed.ts";
-import { spoken, Writing } from "./Composer.ts";
+import { Writing } from "./Composer.ts";
 import { Describing } from "./Describing.ts";
 import { type Choices, choices, choicesLayer, DueBy, isSeenBy, latestOf } from "./Desk.ts";
 import { EditTicket, Filing, filingOf } from "./Filing.ts";
@@ -368,7 +368,7 @@ export const Talk = Html.component({
           return {
             title: plans.add,
             form: Planning(h, {
-              props: { ticketId: id, departmentId: ticket.departmentId, choices: offered },
+              props: { ticket },
               onEmit: { Planned: finished },
             }),
           };
@@ -446,9 +446,7 @@ export const Talk = Html.component({
           }),
       ] as const;
       const further = [
-        Loaded(h, words, offers, (offered) =>
-          Plans(h, { props: { ticketId: id, plans: ticket.plans, choices: offered } }),
-        ),
+        Plans(h, { props: { ticketId: id, plans: ticket.plans } }),
         Related(h, { props: { ticketId: id, customerId, ...Struct.pick(ticket, ["fees", "invoices"]) } }),
         NotesAbout(h, { props: { about: { _tag: "Ticket", id } } }),
         !isClosed && opinion,

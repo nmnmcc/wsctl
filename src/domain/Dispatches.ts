@@ -11,6 +11,7 @@ import {
   startOfQuarter,
   weekday,
 } from "./CalendarDate.ts";
+import { InvoiceSelection } from "./Documents.ts";
 import { ExportKind, needsOfExport } from "./Exports.ts";
 import { AdminId, DispatchId, ExportId } from "./Ids.ts";
 import type { Permission } from "./Permission.ts";
@@ -122,6 +123,8 @@ export const mostAddresses = 20;
 export const DispatchInput = Schema.Struct({
   reports: Schema.Array(AnyReport).check(Schema.isUnique()),
   exports: Schema.Array(ExportId).check(Schema.isUnique()),
+  /** Invoices as a file, if any go out with it. A mail leads to the file, as it can be large. */
+  invoices: Schema.NullOr(InvoiceSelection),
   ...Timing.fields,
   period: Period,
   /** Whether each report comes as a CSV file as well. An export always does, as it is nothing else. */
@@ -133,7 +136,11 @@ export const DispatchInput = Schema.Struct({
   /** Whether all of it goes to the server for reports as files. */
   toServer: Schema.Boolean,
 }).check(
-  fitting("reports", "some_report", ({ exports, reports }) => reports.length + exports.length > 0),
+  fitting(
+    "reports",
+    "some_report",
+    ({ exports, invoices, reports }) => invoices !== null || reports.length + exports.length > 0,
+  ),
   fitting(
     "addresses",
     "some_recipient",
@@ -146,6 +153,7 @@ export const DispatchView = Schema.Struct({
   id: DispatchId,
   reports: DispatchInput.fields.reports,
   exports: Schema.Array(Schema.Struct({ id: ExportId, name: Schema.String, kind: ExportKind })),
+  invoices: DispatchInput.fields.invoices,
   ...Timing.fields,
   period: Period,
   withFiles: Schema.Boolean,
@@ -179,11 +187,14 @@ export type DispatchRecipient = typeof DispatchRecipient.Type;
 /** What somebody must be allowed to see to have it, or to say who has it. */
 export const needsOf = ({
   exports,
+  invoices,
   reports,
 }: {
   readonly reports: ReadonlyArray<AnyReport>;
   readonly exports: ReadonlyArray<Parameters<typeof needsOfExport>[0]>;
+  readonly invoices: InvoiceSelection | null;
 }): ReadonlyArray<Permission> => [
+  ...(invoices === null ? [] : (["billing"] as const)),
   ...Array.map(reports, (name): Permission => `reports.${name}`),
   ...Array.flatMap(exports, needsOfExport),
 ];

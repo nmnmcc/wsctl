@@ -14,7 +14,7 @@ import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Head, Part } from "#components/Record";
 import { Words } from "#components/Words";
-import { ProjectId, TaskListId, TicketId } from "#domain/Ids";
+import { InvoiceId, ProjectId, TaskListId, TicketId } from "#domain/Ids";
 import { ProjectCosts, type TaskListView, type Workdays } from "#domain/Projects";
 import type { Colleague } from "#domain/Support";
 
@@ -23,7 +23,8 @@ import { customerQueries } from "../../CustomerField.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
-import { ListCustomerServices, ListCustomerTickets } from "../customers/Records.ts";
+import { ListCustomerInvoices, ListCustomerServices, ListCustomerTickets } from "../customers/Records.ts";
+import { GetInvoiceNamed, InvoicesOf } from "../support/InvoicesOf.ts";
 import { ServicesOf } from "../support/ServicesOf.ts";
 import { GetTicket } from "../support/Ticket.ts";
 import { CostsFields, listed } from "./CostsFields.ts";
@@ -48,6 +49,7 @@ const Beginning = Schema.Struct({
   /** Without them, it costs what its list says. */
   costs: Schema.NullOr(ProjectCosts),
   ticketId: Schema.NullOr(TicketId),
+  invoiceId: Schema.NullOr(InvoiceId),
   /** The list whose tasks stand among those of the project. */
   taskListId: Schema.NullOr(TaskListId),
   tasks: Schema.Array(PlannedTask),
@@ -57,12 +59,13 @@ type Beginning = typeof Beginning.Encoded;
 const BeginForm = Form.make("BeginForm", {
   input: Beginning,
   command: CreateProject,
-  args: ({ about, costs, taskListId, tasks, ticketId }) => ({
+  args: ({ about, costs, invoiceId, taskListId, tasks, ticketId }) => ({
     payload: {
       ...about,
       customerId: customerOf(about.customerId),
       costs,
       ticketId,
+      invoiceId,
       taskListId,
       // Whoever sees to the project does its tasks, until somebody else is given one.
       tasks: Array.map(tasks, ({ assigneeId, dueOn, title }) => ({
@@ -85,6 +88,8 @@ const from = (whole: Beginning, list: TaskListView | undefined, time: Workdays):
     costs: null,
   };
 };
+
+const named = Schema.decodeUnknownOption(InvoiceId);
 
 const nameOf = (workers: ReadonlyArray<Colleague>, id: string): string | null =>
   Option.getOrNull(
@@ -138,7 +143,7 @@ export const NewProject = Html.component({
       const { texts, visit, words } = h.reads;
       const { newProject: own, project: shown, tasks: texted } = texts.projects;
       const { common } = words.messages;
-      const { customer, ticket } = h.props.route.search;
+      const { customer, invoice, ticket } = h.props.route.search;
       const offers = AsyncResult.all({
         lists: h.queries.lists,
         statuses: h.queries.statuses,
@@ -172,6 +177,7 @@ export const NewProject = Html.component({
                     },
                     costs: null,
                     ticketId: source?.id ?? null,
+                    invoiceId: invoice ?? null,
                     taskListId: null,
                     tasks: [],
                   },
@@ -210,7 +216,7 @@ export const NewProject = Html.component({
                             form,
                             {
                               ...about,
-                              // Neither the tickets nor the currency of one customer are those of another.
+                              // Neither the tickets, the invoices nor the currency of one customer are those of another.
                               set: (next) =>
                                 next.customerId === chosen
                                   ? about.set(next)
@@ -218,6 +224,7 @@ export const NewProject = Html.component({
                                       ...whole,
                                       about: next,
                                       ticketId: null,
+                                      invoiceId: null,
                                       costs: costsOfNext(whole.costs),
                                     }),
                             },
@@ -260,6 +267,18 @@ export const NewProject = Html.component({
                                           { id: ticketId, label: own.ticket, isRequired: true },
                                           h.div.class("box").children(h.output.id(ticketId).children(source.number)),
                                         ),
+                                    InvoicesOf(h, {
+                                      props: { chosen, named: Option.getOrNull(named(whole.invoiceId)) },
+                                      view: ({ options }) =>
+                                        h.div.class("as-is").children(
+                                          Array.isReadonlyArrayNonEmpty(options) &&
+                                            fields.optionalSelect(fields.cell("invoiceId"), {
+                                              label: words.messages.document.invoice,
+                                              none: common.none,
+                                              options,
+                                            }),
+                                        ),
+                                    }),
                                     service,
                                     assignee,
                                     fields.day(
@@ -377,6 +396,8 @@ export const NewProject = Html.component({
       GetProjectPayer.layer,
       CreateProject.layer,
       customerQueries,
+      GetInvoiceNamed.layer,
+      ListCustomerInvoices.layer,
       ListCustomerServices.layer,
       ListCustomerTickets.layer,
     ]),

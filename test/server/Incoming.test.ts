@@ -5,9 +5,8 @@ import { Array, DateTime, Effect, Option, Record, Stream, String, Struct } from 
 
 import type { TimelineFilter } from "#domain/Logs";
 import { block as blackened } from "#domain/Redaction";
-import { ticketTag } from "#domain/Support";
+import { type MailFilterInput, ticketTag } from "#domain/Support";
 import { Email } from "#domain/Text";
-import type { MailFilterKind } from "#domain/Vocabulary";
 import { messages as en } from "#localization/catalogs/en/index";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
@@ -71,8 +70,12 @@ const asked = Effect.gen(function* () {
   return { ...ticket, key, Subject: `Re: ${ticketTag(ticket.number)} No mail` };
 });
 
-const block = (kind: MailFilterKind, value: string, sparesCustomers = false) =>
-  operation(Incoming.addFilter({ kind, value, sparesCustomers }));
+const block = (
+  field: MailFilterInput["field"],
+  operator: MailFilterInput["operator"],
+  value: string,
+  sparesCustomers = false,
+) => operation(Incoming.addFilter({ field, operator, value, sparesCustomers }));
 
 layer(World.layer, { buildPerTest: true })("Incoming mail", (test) => {
   test.effect("waits in the ticket if its sender has no part there, until staff let it in", () =>
@@ -217,14 +220,18 @@ layer(World.layer, { buildPerTest: true })("Incoming mail", (test) => {
   test.effect("is ignored if someone does not want it", () =>
     Effect.gen(function* () {
       yield* addDepartment("Desk", { email: desk });
-      yield* block("sender", "Spam@Example.org");
-      yield* block("sender", "@casino.example");
-      yield* block("subject_start", "[SPAM]");
-      yield* block("subject", "100 % free");
-      yield* block("text", "Ünwanted words");
+      yield* block("sender", "is", "Spam@Example.org");
+      yield* block("sender", "domain", "Casino.example");
+      yield* block("sender", "begins", "noreply-");
+      yield* block("subject", "begins", "[SPAM]");
+      yield* block("subject", "contains", "100 % free");
+      yield* block("subject", "is", "Winner");
+      yield* block("text", "contains", "Ünwanted words");
       const unwanted: ReadonlyArray<readonly [Readonly<Record<string, string>>, string?]> = [
         [{ From: "Friend <spam@example.org>" }],
         [{ From: "me@casino.example" }],
+        [{ From: "Noreply-17@example.net" }],
+        [{ Subject: "winner" }],
         [{ Subject: "[Spam] Re: Hello" }],
         [{ Subject: "Hosting is 100 % FREE today" }],
         [{ "Content-Type": "text/plain; charset=utf-8" }, "Some üNWANTED words here"],
@@ -233,18 +240,19 @@ layer(World.layer, { buildPerTest: true })("Incoming mail", (test) => {
         "done",
       ]);
       assert.lengthOf(yield* tickets, 0);
-      assert.lengthOf(yield* log({ only: "failed" }), 5);
+      assert.lengthOf(yield* log({ only: "failed" }), 7);
       const { id } = yield* lastEntry;
       World.isWith((yield* Incoming.view(id)).entry, { filter: "Ünwanted words", reason: "filtered" });
 
       yield* send({ From: "me@sub.casino.example", Subject: "Re: [SPAM] Hello" });
-      yield* send({ From: "notspam@example.org" });
+      yield* send({ From: "notspam@example.org", Subject: "The winner" });
       assert.lengthOf(yield* tickets, 2);
-      assert.strictEqual(yield* answerOf(block("sender", "SPAM@example.org")), "mail_filters_taken");
+      assert.strictEqual(yield* answerOf(block("sender", "is", "SPAM@example.org")), "mail_filters_taken");
+      yield* block("sender", "contains", "SPAM@example.org");
       const [filter] = yield* inquiry(Incoming.filters);
       assert.isDefined(filter);
       yield* operation(Incoming.removeFilter(filter.id));
-      assert.lengthOf(yield* inquiry(Incoming.filters), 4);
+      assert.lengthOf(yield* inquiry(Incoming.filters), 7);
     }),
   );
 
@@ -253,7 +261,7 @@ layer(World.layer, { buildPerTest: true })("Incoming mail", (test) => {
       yield* addDepartment("Desk", { email: desk });
       const ada = Email.make("ada@example.com");
       const { id: customerId } = yield* World.addCustomer("Ada", { email: ada });
-      const wanted = { kind: "subject", value: "OFFER", sparesCustomers: true } as const;
+      const wanted = { field: "subject", operator: "contains", value: "OFFER", sparesCustomers: true } as const;
       yield* send({ From: "me@casino.example", Subject: "An offer" });
       yield* send({ From: "me@casino.example", Subject: "An offer" });
       yield* send({ From: "you@casino.example", Subject: "Offers" });
@@ -271,8 +279,8 @@ layer(World.layer, { buildPerTest: true })("Incoming mail", (test) => {
       });
       assert.strictEqual((yield* inquiry(Incoming.matchesOf({ ...wanted, sparesCustomers: false }))).count, 4);
 
-      yield* block("subject", "offer", true);
-      yield* block("text", "casino");
+      yield* block("subject", "contains", "offer", true);
+      yield* block("text", "contains", "casino");
       yield* send({ From: "me@casino.example", Subject: "Offer!" });
       yield* send({ From: ada, Subject: "That offer" });
       yield* send({ From: ada, Subject: "A question" }, "What about your casino?");

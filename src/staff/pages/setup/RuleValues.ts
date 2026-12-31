@@ -262,7 +262,7 @@ const tellingIn = (words: Wording, texts: StaffTexts, { currencies, departments 
     domainsDueBefore: days,
     syncDomainsEvery: hours,
     syncComingEvery: hours,
-    followRegistrars: onOff,
+    followRegistrars: allNamed(vocabulary.domainFact),
     internationalNames: onOff,
     nameservers: all,
     domainContact: (contact) =>

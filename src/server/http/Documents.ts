@@ -4,16 +4,16 @@ import { Hex } from "effect/encoding";
 import { Etag, HttpServerRequest, HttpServerResponse } from "effect/http";
 import { HttpApiBuilder } from "effect/http-api";
 
+import { CurrentStaff } from "#domain/api/Access";
 import { Api } from "#domain/api/Api";
 
 import { dispositionOf } from "../Attachments.ts";
+import * as Dispatches from "../Dispatches.ts";
 import {
   clearanceFile,
   correctionPdf,
   correctionXml,
   invoicePdf,
-  invoicesInFile,
-  invoicesPdf,
   invoiceXml,
   ownCorrectionPdf,
   ownCorrectionXml,
@@ -25,9 +25,12 @@ import {
   quotePdf,
   receiptPdf,
 } from "../documents/Documents.ts";
+import * as InvoiceFiles from "../documents/InvoiceFiles.ts";
 import type { Enclosure } from "../mail/Enclosures.ts";
-import { inquiry } from "../Operation.ts";
+import { inquiry, operation } from "../Operation.ts";
+import * as SharedInvoices from "../SharedInvoices.ts";
 import { readOwn } from "./Account.ts";
+import * as Sheets from "./Sheets.ts";
 
 /**
  * Sends a document to be saved. The same document is always the same file, so
@@ -58,6 +61,13 @@ export const DocumentsLive = HttpApiBuilder.group(Api, "documents", (handlers) =
   }),
 );
 
+export const SharedInvoicesLive = HttpApiBuilder.group(Api, "sharedInvoices", (handlers) =>
+  handlers.handleAll({
+    view: ({ params }) => inquiry(SharedInvoices.look(params.token)),
+    file: ({ params }) => Effect.map(inquiry(SharedInvoices.file(params.token)), Sheets.send),
+  }),
+);
+
 export const StaffDocumentsLive = HttpApiBuilder.group(Api, "staffDocuments", (handlers) =>
   handlers.handleAll({
     invoice: ({ params }) => Effect.flatMap(inquiry(invoicePdf(params.id)), send),
@@ -67,7 +77,12 @@ export const StaffDocumentsLive = HttpApiBuilder.group(Api, "staffDocuments", (h
     quote: ({ params }) => Effect.flatMap(inquiry(quotePdf(params.id)), send),
     clearance: ({ params }) => Effect.flatMap(inquiry(clearanceFile(params.id)), send),
     receipt: ({ params }) => Effect.flatMap(inquiry(receiptPdf(params.id)), send),
-    invoices: ({ query }) => Effect.flatMap(inquiry(invoicesPdf(query)), send),
-    invoicesInFile: ({ query }) => inquiry(invoicesInFile(query)),
+    invoices: ({ query }) =>
+      Effect.flatMap(CurrentStaff, ({ session }) =>
+        Effect.map(inquiry(InvoiceFiles.file(query, "staff", session)), Sheets.send),
+      ),
+    invoicesInFile: ({ query }) => inquiry(InvoiceFiles.figures(query)),
+    monthlyInvoices: () => inquiry(Dispatches.monthly),
+    setMonthlyInvoices: ({ payload }) => operation(Dispatches.setMonthly(payload.monthly)),
   }),
 );

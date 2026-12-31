@@ -7,7 +7,7 @@ import type * as Fields from "#components/Fields";
 import type * as Form from "#components/Form";
 import type { Wording } from "#components/Words";
 import * as Amount from "#domain/Amount";
-import type { TransactionId } from "#domain/Ids";
+import type { CustomerId, TransactionId } from "#domain/Ids";
 import type { Currency } from "#domain/Money";
 import { type MoneyWay, nameOfWay } from "#domain/Payments";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
@@ -65,12 +65,14 @@ export const MoneyFields = <M, Whole extends object, C extends View.Children<M>[
   { amount, fee, gateway, note, paidOn, reference }: Cells<Whole>,
   {
     currency,
+    customerId,
     direction,
     hint,
     itself = null,
     purpose,
   }: {
     readonly currency: Currency;
+    readonly customerId: CustomerId;
     readonly direction: "in" | "out";
     /** What there is to know of the amount. */
     readonly hint?: string | undefined;
@@ -86,6 +88,7 @@ export const MoneyFields = <M, Whole extends object, C extends View.Children<M>[
   const choices = gatewayChoices(words.naming);
   const name = nameOfWay(gateway.value);
   const isOther = !Predicate.isString(gateway.value);
+  const named = isOther ? undefined : words.naming.modules[name];
   return h.div.class("stack").children(
     h.div.class("columns columns-s").children(
       amount !== undefined && fields.amount(amount, currency, { label: document.amount, hint }),
@@ -110,12 +113,21 @@ export const MoneyFields = <M, Whole extends object, C extends View.Children<M>[
       fields.amount(fee, currency, { label: billing.fee }),
     ),
     h.div.children(
-      // Cash and cheques have no number.
+      // A provider tells of its payments by itself, and they are known again by their number.
       fields.text(reference, {
         label: document.reference,
-        isDemanded: !isOther,
+        isDemanded: named?.kind === "gateway" && named.means !== "transfer",
       }),
-      KnownPayment(h, { props: { gateway: name, reference: reference.value, itself } }),
+      KnownPayment(h, {
+        props: {
+          customerId,
+          gateway: name,
+          reference: reference.value,
+          paidOn: paidOn.value,
+          amount: amount === undefined ? Amount.zero : read(amount.value),
+          itself,
+        },
+      }),
     ),
     fields.text(note, { label: billing.internalNote }),
   );

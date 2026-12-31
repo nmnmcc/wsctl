@@ -1,9 +1,9 @@
 /** Files that go along with every answer into which a canned reply is put. */
 import { assert, layer } from "@effect/vitest";
-import { Array, Effect, Option, Stream, Struct } from "effect";
+import { Array, DateTime, Effect, Option, Stream, Struct } from "effect";
 import { TestClock } from "effect/testing";
 
-import { noAction } from "#domain/Automation";
+import { noAction, noTelling } from "#domain/Automation";
 import { type AdminId, CannedFileId, type CannedReplyId, type TicketId } from "#domain/Ids";
 import { maxAttachments, type StaffReplyInput } from "#domain/Support";
 import { withFiles } from "#server/Attachments";
@@ -144,9 +144,10 @@ layer(World.layer, { buildPerTest: true })("A file of a canned reply", (test) =>
       const cannedId = yield* add(ada, ["form.pdf"]);
       yield* operation(
         Automation.plan(ticket.id, {
-          due: { _tag: "After", hours: 2 },
+          dueAt: DateTime.add(yield* DateTime.now, { hours: 2 }),
           skipsRestDays: false,
-          limit: "always",
+          conditions: { needs: "all", of: [] },
+          tells: noTelling,
           does: { ...noAction, cannedId },
         }),
       ).pipe(Desk.asAdmin(ada));

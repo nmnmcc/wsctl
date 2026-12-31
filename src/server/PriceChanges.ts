@@ -10,6 +10,7 @@ import {
   desc,
   eq,
   exists,
+  gte,
   inArray,
   isNotNull,
   isNull,
@@ -22,30 +23,53 @@ import {
   type SQLWrapper,
 } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
-import { Array, Effect, HashMap, Number, Option, Order, pipe, Predicate, Record, Result, Struct } from "effect";
+import {
+  Array,
+  Effect,
+  Equal,
+  HashMap,
+  Match,
+  Number,
+  Option,
+  Order,
+  pipe,
+  Predicate,
+  Record,
+  Result,
+  Struct,
+} from "effect";
 
 import { Amount } from "#domain/Amount";
-import type * as CalendarDate from "#domain/CalendarDate";
+import * as CalendarDate from "#domain/CalendarDate";
 import * as Cycle from "#domain/Cycle";
 import { agree, type Agreed } from "#domain/Discount";
+import { NotFound } from "#domain/Errors";
 import type { CustomerId, DomainId, MailId, PriceChangeId, ProductId, ServiceId } from "#domain/Ids";
+import type { Language } from "#domain/Language";
 import type { Currency, Quoted } from "#domain/Money";
-import { type InParts, oneMore, pageOf } from "#domain/Page";
+import { oneMore, pageOf } from "#domain/Page";
 import {
   changed,
   earliestOf,
+  mostNamed,
   NewPrice,
   PriceChange,
   type PriceChangeChoices,
   type PriceChangeCounts,
+  type PriceChangeDraft,
   type PriceChangeEntry,
+  type PriceChangeFilter,
   type PriceChangeOrder,
   type PriceChangePreview,
   type PriceChangeQuestion,
+  type PriceChangeSelection,
+  type PriceChangeShare,
   type PriceChangeState,
   type PriceChangeTerms,
   type PriceChangeView,
+  type PricedItem,
   PricedServiceStatus,
+  type PriceNotice,
   type PriceStep,
   Repriced,
   type RepricedEntry,
@@ -62,6 +86,7 @@ import { actingAdmin } from "./Actor.ts";
 import * as Announcements from "./Announcements.ts";
 import * as Currencies from "./Currencies.ts";
 import { Database, Writer } from "./database/Database.ts";
+import { narrowed } from "./database/Narrowed.ts";
 import * as tables from "./database/schema/index.ts";
 import { after, given } from "./database/Search.ts";
 import * as Domains from "./Domains.ts";
@@ -74,6 +99,8 @@ import * as Pricing from "./Pricing.ts";
 import * as Products from "./Products.ts";
 import * as Receipts from "./Receipts.ts";
 import { ofCustomer, ofPayer, ofProduct, ofService, serviceName } from "./Reference.ts";
+import * as Renewals from "./Renewals.ts";
+import * as Templates from "./Templates.ts";
 
 const { admins, currencies, customers, domains, priceChanges, priceNotices, repricedItems: items, services } = tables;
 
@@ -95,6 +122,7 @@ export const choices = Effect.gen(function* () {
       orderBy: { isDefault: "desc", code: "asc" },
     }),
     noticeDays: settings.priceNoticeDays,
+    templates: Array.map(yield* Templates.wordingFor("Customer", "PricesChanged"), Struct.pick(["id", "name"])),
   } satisfies PriceChangeChoices;
 }).pipe(Effect.withSpan("PriceChanges.choices"));
 
@@ -104,6 +132,8 @@ interface Held {
     | { readonly serviceId: ServiceId; readonly domainId: null }
     | { readonly serviceId: null; readonly domainId: DomainId };
   readonly customerId: CustomerId;
+  /** The language of its customer. */
+  readonly language: Language;
   /** The currency of its customer. */
   readonly money: Quoted;
   /** The cycle of a service or the years of a domain, for which it is paid at once. */
@@ -129,6 +159,11 @@ interface Moved extends Held {
   readonly firstOn: CalendarDate.CalendarDate;
   /** Whether that is later than for others, as the price of now is guaranteed. */
   readonly isLater: boolean;
+}
+
+/** The same if it keeps its price. */
+interface Left extends Held {
+  readonly reason: Unmoved;
 }
 
 const quoted = Struct.pick(currencies, ["code", "decimals", "rate"]);
@@ -223,6 +258,7 @@ const heldServices = Effect.fnUntraced(function* (
         "priceGuaranteedUntil",
       ]),
       now: services.recurringAmount,
+      language: customers.language,
       money: quoted,
       parentEndsOn: parents.endsOn,
       isPlanned: yield* hasPlanned(eq(items.serviceId, services.id), instead),
@@ -244,7 +280,7 @@ const heldServices = Effect.fnUntraced(function* (
     return [
       {
         what: { serviceId: service.id, domainId: null },
-        ...Struct.pick(service, ["customerId", "money", "quantity", "now", "isPlanned"]),
+        ...Struct.pick(service, ["customerId", "language", "money", "quantity", "now", "isPlanned"]),
         term: cycle,
         months: Cycle.monthsOf(cycle),
         listed: Option.getOrNull(price),
@@ -272,6 +308,7 @@ const heldDomains = Effect.fnUntraced(function* (
       id: domains.id,
       ...Struct.pick(domains, ["customerId", "extension", "years", "premium", "nextInvoice", "priceGuaranteedUntil"]),
       now: domains.recurringAmount,
+      language: customers.language,
       includedUntil: withIncluded.includedUntil(domains),
       money: quoted,
       groupId: customers.groupId,
@@ -340,7 +377,7 @@ const askedOfHeld =
     if (terms.length > 0 && !Array.contains(terms, held.term)) return "term";
     if (present === null ? held.now === 0 : held.now !== agree(present)) return "price";
     if (held.listed === null && NewPrice.guards.Listed(price)) return "unsold";
-    return changed(price, held.now, held.listed ?? undefined);
+    return changed(price, { now: held.now, listed: held.listed ?? held.now, decimals: held.money.decimals });
   };
 
 /** Changes a service by as much as its product: once for each that somebody has of it. */
@@ -385,29 +422,43 @@ const reckon = Effect.fnUntraced(function* (question: PriceChangeQuestion) {
       });
   const ask = change._tag === "Held" ? askedOfHeld(change) : askedOfProduct(change, yield* listedNow(change.productId));
   return Array.partition(
-    Array.flatMap(held, (one): ReadonlyArray<Moved | Unmoved> => {
+    Array.flatMap(held, (one): ReadonlyArray<Left | Moved> => {
+      const left = (reason: Unmoved): ReadonlyArray<Left> => [{ ...one, reason }];
       const next = ask(one);
-      if (Predicate.isString(next)) return [next];
+      if (Predicate.isString(next)) return left(next);
       if (next === one.now) return [];
-      if (one.isIncluded) return ["included"];
-      if (one.isPremium) return ["premium"];
-      if (one.isPlanned) return ["planned"];
+      if (one.isIncluded) return left("included");
+      if (one.isPremium) return left("premium");
+      if (one.isPlanned) return left("planned");
       if (one.isPromoted ? sparesPromoted : sparesOthers && one.listed !== one.now)
-        return [one.isPromoted ? "promoted" : "unlisted"];
+        return left(one.isPromoted ? "promoted" : "unlisted");
       const now = { recurringAmount: one.now, priceGuaranteedUntil: one.guaranteedUntil };
       const firstOn = firstStart(one.coming, isRepriced(now, { day, next }));
       const isLater = firstOn !== firstStart(one.coming, (start) => start >= day);
-      return firstOn === null ? ["ending"] : [{ ...one, next, firstOn, isLater }];
+      return firstOn === null ? left("ending") : [{ ...one, next, firstOn, isLater }];
     }),
-    (one) => (Predicate.isString(one) ? Result.fail(one) : Result.succeed(one)),
+    (one) => ("reason" in one ? Result.fail(one) : Result.succeed(one)),
   );
 });
 
-/** So many pay the same price for the same time. */
-interface Paid extends Pick<Held, "money" | "months" | "now"> {
-  readonly next: Agreed;
+/** How much of it costs the same for the same time, and how many customers pay that. */
+interface Paid extends Pick<Moved, "money" | "months" | "next" | "now"> {
   readonly count: number;
+  readonly customers: number;
 }
+
+const customersOf = (moved: ReadonlyArray<Pick<Held, "customerId">>) =>
+  new Set(Array.map(moved, Struct.get("customerId"))).size;
+
+const tally = (moved: ReadonlyArray<Moved>): ReadonlyArray<Paid> =>
+  Array.map(
+    Record.values(Array.groupBy(moved, ({ money, months, next, now }) => `${money.code} ${months} ${now} ${next}`)),
+    (alike) => ({
+      ...Struct.pick(alike[0], ["money", "months", "now", "next"]),
+      count: alike.length,
+      customers: customersOf(alike),
+    }),
+  );
 
 const asMoney = ({ code, decimals }: Currency, price: Agreed) => ({
   amount: Amount.make(price),
@@ -438,24 +489,14 @@ const monthlyIn =
 /** The prices of now with what they become, the most frequent first. */
 const stepsOf = Effect.map(Currencies.standard, (own) => (paid: ReadonlyArray<Paid>): ReadonlyArray<PriceStep> => {
   const monthly = monthlyIn(own);
-  return pipe(
-    Array.groupBy(paid, ({ money: { code }, months, next, now }) => `${code} ${months} ${now} ${next}`),
-    Record.values,
-    Array.map((alike) => ({
-      months: alike[0].months,
-      now: asMoney(alike[0].money, alike[0].now),
-      next: asMoney(alike[0].money, alike[0].next),
-      count: Number.sumAll(Array.map(alike, Struct.get("count"))),
-      monthly: monthly(alike),
-    })),
-    Array.sortWith((step) => -step.count, Order.Number),
-  );
+  const steps = Array.map(paid, (one) => ({
+    ...Struct.pick(one, ["months", "count", "customers"]),
+    now: asMoney(one.money, one.now),
+    next: asMoney(one.money, one.next),
+    monthly: monthly([one]),
+  }));
+  return Array.sortWith(steps, (step) => -step.count, Order.Number);
 });
-
-const once = Array.map((moved: Moved): Paid => ({
-  ...Struct.pick(moved, ["money", "months", "now", "next"]),
-  count: 1,
-}));
 
 const byFirst = Order.mapInput(Order.String, ({ firstOn }: Moved) => firstOn);
 
@@ -463,38 +504,103 @@ const byFirst = Order.mapInput(Order.String, ({ firstOn }: Moved) => firstOn);
 const beginsOf = (sorted: ReadonlyArray<{ readonly firstOn: CalendarDate.CalendarDate }>) =>
   Array.isReadonlyArrayNonEmpty(sorted) ? { first: sorted[0].firstOn, last: Array.lastNonEmpty(sorted).firstOn } : null;
 
+/** As what something is invoiced again. */
+const kindOf = ({ domainId, months }: { readonly domainId: DomainId | null; readonly months: number }) =>
+  domainId !== null ? "domains" : months < 12 ? "months" : "years";
+
+/** Something that costs a new price from a day on. */
+interface Begun extends Pick<Moved, "customerId" | "firstOn" | "months"> {
+  readonly domainId: DomainId | null;
+}
+
+/** So many are asked for, or written, at once. */
+const most = 1000;
+
+/** When the first invoice at a new price is issued, and until when a change of a day can be withdrawn. */
+const courseOf = Effect.fnUntraced(function* (day: CalendarDate.CalendarDate, begun: ReadonlyArray<Begun>) {
+  const { today } = yield* Office;
+  if (day <= today) return { invoicedOn: null, withdrawnUntil: null };
+  // Of all that a customer pays for in the same way, that which begins first is invoiced first.
+  const firsts = Array.map(
+    Record.values(Array.groupBy(begun, (one): string => `${one.customerId} ${kindOf(one)}`)),
+    (alike) =>
+      Array.min(
+        alike,
+        Order.mapInput(Order.String, ({ firstOn }: Begun) => firstOn),
+      ),
+  );
+  const days = yield* Effect.forEach(
+    Array.chunksOf(firsts, most),
+    Effect.fnUntraced(function* (some) {
+      const dayFor = yield* Renewals.invoiceDays(Array.dedupe(Array.map(some, Struct.get("customerId"))));
+      return Array.map(some, (one) => dayFor(one.customerId)(kindOf(one), one.firstOn));
+    }),
+  );
+  const invoicedOn = Array.match(Array.flatten(days), {
+    onEmpty: () => null,
+    onNonEmpty: (all) => Array.reduce(all, all[0], CalendarDate.min),
+  });
+  const begins = invoicedOn === null ? day : CalendarDate.min(day, invoicedOn);
+  return { invoicedOn, withdrawnUntil: CalendarDate.max(today, CalendarDate.addDays(begins, -1)) };
+});
+
+/** What becomes of the prices, however many there are. */
+const effectOf = Effect.fnUntraced(function* (day: CalendarDate.CalendarDate, moved: ReadonlyArray<Moved>) {
+  const paid = tally(moved);
+  return {
+    count: moved.length,
+    customers: customersOf(moved),
+    monthly: monthlyIn(yield* Currencies.standard)(paid),
+    begins: beginsOf(Array.sort(moved, byFirst)),
+    prices: (yield* stepsOf)(paid),
+    ...(yield* courseOf(
+      day,
+      Array.map(moved, ({ what: { domainId }, ...one }) => ({ ...one, domainId })),
+    )),
+  };
+});
+
 /** What a query of items asks for to name them. */
-const named = {
+export const named = {
   customer: ofCustomer,
   service: ofService,
   domain: { columns: { id: true, name: true } },
 } as const;
 
-/** Something that gets another price, by name. It is a service or a domain, as the database sees to it. */
-const itemFrom = ({
-  customer,
-  domain,
-  firstOn,
-  months,
-  next,
-  now,
-  service,
-}: Pick<Moved, "firstOn" | "months" | "next" | "now"> & {
+/** Whose it is and what it is called, which is a service or a domain, as the database sees to it. */
+interface Named {
   readonly customer: typeof CustomerName.Type & { readonly money: Currency };
   readonly service: Parameters<typeof serviceName>[0] | null;
   readonly domain: typeof DomainName.Type | null;
-}): ReadonlyArray<RepricedItem> => {
+}
+
+/** Something that has a price, by name. */
+export const pricedFrom = ({
+  customer,
+  domain,
+  months,
+  now,
+  service,
+}: Named & Pick<Held, "months" | "now">): ReadonlyArray<PricedItem> => {
   const { money: own, ...owner } = customer;
-  const price = { customer: owner, months, now: asMoney(own, now), next: asMoney(own, next), firstOn };
+  const price = { customer: owner, months, now: asMoney(own, now) };
   if (service !== null) return [{ ...price, what: { _tag: "Service", service: serviceName(service) } }];
   return domain === null ? [] : [{ ...price, what: { _tag: "Domain", domain } }];
 };
 
+/** Something that gets another price, by name. */
+const itemFrom = ({
+  firstOn,
+  next,
+  ...one
+}: Named & Pick<Moved, "firstOn" | "months" | "next" | "now">): ReadonlyArray<RepricedItem> =>
+  Array.map(pricedFrom(one), (item) => ({ ...item, next: asMoney(one.customer.money, next), firstOn }));
+
 /** So many are named before a change is planned. */
 const shown = 10;
 
-/** Names some of what gets another price. */
-const naming = Effect.fnUntraced(function* (some: ReadonlyArray<Moved>) {
+/** What some services and domains are called, and whose they are. */
+const namesOf = Effect.fnUntraced(function* (some: ReadonlyArray<Held>) {
   const { read } = yield* Database;
   const those = <Key extends "domainId" | "serviceId">(which: Key) =>
     Array.filter(
@@ -514,46 +620,56 @@ const naming = Effect.fnUntraced(function* (some: ReadonlyArray<Moved>) {
       with: { customer },
     }),
   };
-  return Array.flatMap(some, (moved) => {
-    const service = Option.getOrNull(Array.findFirst(found.services, ({ id }) => id === moved.what.serviceId));
-    const domain = Option.getOrNull(Array.findFirst(found.domains, ({ id }) => id === moved.what.domainId));
+  return ({ what }: Held): ReadonlyArray<Named> => {
+    const service = Option.getOrNull(Array.findFirst(found.services, ({ id }) => id === what.serviceId));
+    const domain = Option.getOrNull(Array.findFirst(found.domains, ({ id }) => id === what.domainId));
     const owner = (service ?? domain)?.customer;
-    if (owner === undefined) return [];
-    return itemFrom({
-      ...moved,
-      customer: owner,
-      service,
-      domain: domain === null ? null : Struct.pick(domain, ["id", "name"]),
-    });
-  });
+    return owner === undefined
+      ? []
+      : [{ customer: owner, service, domain: domain === null ? null : Struct.pick(domain, ["id", "name"]) }];
+  };
 });
 
 /** What a change would do. */
 export const preview = Effect.fn("PriceChanges.preview")(function* (terms: PriceChangeQuestion) {
-  const [moved, reasons] = yield* reckon(terms);
-  const paid = once(moved);
-  const sorted = Array.sort(moved, byFirst);
+  const [moved, left] = yield* reckon(terms);
+  const some = Array.take(Array.sort(moved, byFirst), shown);
+  const nameOf = yield* namesOf(some);
   return {
-    count: moved.length,
-    customers: new Set(Array.map(moved, Struct.get("customerId"))).size,
-    monthly: monthlyIn(yield* Currencies.standard)(paid),
-    begins: beginsOf(sorted),
-    prices: (yield* stepsOf)(paid),
+    ...(yield* effectOf(terms.day, moved)),
+    languages: new Set(Array.map(moved, Struct.get("language"))).size,
     guaranteed: Array.countBy(moved, Struct.get("isLater")),
     unmoved: Array.filterMap(Unmoved.literals, (reason) => {
-      const number = Array.filter(reasons, (one) => one === reason).length;
+      const number = Array.countBy(left, (one) => one.reason === reason);
       return number === 0 ? Result.failVoid : Result.succeed({ reason, count: number });
     }),
-    items: yield* naming(Array.take(sorted, shown)),
+    items: Array.flatMap(some, (one) => Array.flatMap(nameOf(one), (names) => itemFrom({ ...one, ...names }))),
   } satisfies PriceChangePreview;
+});
+
+/** Names those that a number in a preview stands for, or some of them if there are many. */
+export const share = Effect.fn("PriceChanges.share")(function* ({ of, question }: PriceChangeShare) {
+  const [moved, left] = yield* reckon(question);
+  const those = Match.valueTags(of, {
+    All: (): ReadonlyArray<Held> => moved,
+    Moved: (step) =>
+      Array.filter(moved, ({ money, months, next, now }) =>
+        Equal.equals(Struct.pick(step, ["months", "now", "next"]), {
+          months,
+          now: asMoney(money, now),
+          next: asMoney(money, next),
+        }),
+      ),
+    Unmoved: ({ reason: wanted }) => Array.filter(left, ({ reason }) => reason === wanted),
+  });
+  const some = Array.take(those, mostNamed);
+  const nameOf = yield* namesOf(some);
+  return Array.flatMap(some, (one) => Array.flatMap(nameOf(one), (names) => pricedFrom({ ...one, ...names })));
 });
 
 /** Whether the store gets new prices by a change, and not only what customers have. */
 const isForStore = (change: PriceChange): change is Extract<PriceChange, { _tag: "Product" }> =>
   change._tag === "Product" && change.reach !== "services";
-
-/** So many are asked for, or written, at once. */
-const most = 1000;
 
 /** Has nobody invoice some customers until the operation ends, in an order that is always the same, so that no two wait for each other. */
 const lock = Effect.fnUntraced(function* (ids: ReadonlyArray<CustomerId>) {
@@ -614,6 +730,7 @@ const tell = Effect.fnUntraced(function* (changeId: PriceChangeId) {
 const isDue = (today: CalendarDate.CalendarDate) =>
   and(
     isNull(priceChanges.withdrawnAt),
+    isNull(priceChanges.drafted),
     or(
       and(isNull(priceChanges.noticedAt), lte(priceChanges.noticeOn, today)),
       and(isNull(priceChanges.listedAt), isListing, lte(priceChanges.day, today)),
@@ -681,11 +798,16 @@ const ownersIn = Effect.fnUntraced(function* (change: PriceChange) {
   });
 });
 
+/** Makes sure that the words that are wanted for the mail are there and are fit for it. */
+const checkWording = (notice: PriceNotice | null) =>
+  Templates.checkWording(notice?.templateId ?? null, "Customer", "PricesChanged");
+
 /** The terms of an order. Whoever is told of them has the time to think about it that the operator wants to give. */
 const termsOf = Effect.fnUntraced(function* (order: PriceChangeOrder) {
   const { settings, today } = yield* Office;
   if (order.day < earliestOf({ today, days: settings.priceNoticeDays }, order.notice))
     return yield* refuse("price_notice_short");
+  yield* checkWording(order.notice);
   return { ...order, change: yield* essential(order.change) };
 });
 
@@ -698,12 +820,13 @@ const expected = Effect.fnUntraced(function* (question: PriceChangeQuestion, { c
 });
 
 /** What is kept of an order, and what it was reckoned to bring in. */
-const keptOf = Effect.fnUntraced(function* (order: PriceChangeOrder, moved: ReadonlyArray<Moved>) {
+const keptOf = Effect.fnUntraced(function* (order: PriceChangeDraft, moved: ReadonlyArray<Moved>) {
   return {
     ...Struct.pick(order, ["change", "day", "sparesPromoted", "sparesUnlisted"]),
-    monthly: monthlyIn(yield* Currencies.standard)(once(moved)),
+    monthly: monthlyIn(yield* Currencies.standard)(tally(moved)),
     noticeOn: order.notice?.on ?? null,
     reason: order.notice?.reason ?? {},
+    templateId: order.notice?.templateId ?? null,
     adminId: yield* actingAdmin,
   };
 });
@@ -750,6 +873,34 @@ export const plan = Effect.fn("PriceChanges.plan")(function* (wanted: PriceChang
   return id;
 });
 
+/** What is kept of a draft, with what it would do if it were planned now. */
+const draftOf = Effect.fnUntraced(function* (draft: PriceChangeDraft) {
+  yield* checkWording(draft.notice);
+  const [moved] = yield* reckon(draft);
+  return { ...(yield* keptOf(draft, moved)), drafted: moved.length };
+});
+
+export const addDraft = Effect.fn("PriceChanges.addDraft")(function* (draft: PriceChangeDraft) {
+  const writer = yield* Writer;
+  const { now: createdAt } = yield* Office;
+  const values = { ...(yield* draftOf(draft)), createdAt };
+  const { id } = yield* known(first(writer.insert(priceChanges).values(values).returning({ id: priceChanges.id })));
+  return id;
+});
+
+const isDraft = (id: PriceChangeId) => and(eq(priceChanges.id, id), isNotNull(priceChanges.drafted));
+
+export const editDraft = Effect.fn("PriceChanges.editDraft")(function* (id: PriceChangeId, draft: PriceChangeDraft) {
+  const writer = yield* Writer;
+  const values = yield* draftOf(draft);
+  yield* asked(first(writer.update(priceChanges).set(values).where(isDraft(id)).returning({ id: priceChanges.id })));
+});
+
+export const removeDraft = Effect.fn("PriceChanges.removeDraft")(function* (id: PriceChangeId) {
+  const writer = yield* Writer;
+  yield* asked(first(writer.delete(priceChanges).where(isDraft(id)).returning({ id: priceChanges.id })));
+});
+
 /** Whether there is something of a change in a state. */
 const hasItems = (read: Database["Service"]["read"], state: RepricedState) =>
   exists(
@@ -763,7 +914,8 @@ const hasItems = (read: Database["Service"]["read"], state: RepricedState) =>
 const stateOf = Effect.gen(function* () {
   const { read } = yield* Database;
   const { today } = yield* Office;
-  return sql<PriceChangeState>`case when ${priceChanges.withdrawnAt} is not null then 'withdrawn'
+  return sql<PriceChangeState>`case when ${priceChanges.drafted} is not null then 'draft'
+    when ${priceChanges.withdrawnAt} is not null then 'withdrawn'
     when ${priceChanges.day} > ${today} and not ${hasItems(read, "applied")} then 'planned'
     when ${hasItems(read, "planned")} or (${isListing} and ${priceChanges.listedAt} is null) then 'running'
     else 'done' end`;
@@ -780,11 +932,11 @@ const unbegun = Effect.fnUntraced(function* (id: PriceChangeId, others: Readonly
     .select({ state: yield* stateOf })
     .from(priceChanges)
     .where(eq(priceChanges.id, id));
-  return now?.state === "planned" ? change : yield* refuse("price_change_begun");
+  return now?.state === "planned" || now?.state === "draft" ? change : yield* refuse("price_change_begun");
 });
 
 /**
- * Plans a change that has not begun anew, as if it had never been planned. Whoever was told of it is told again, or they
+ * Plans a draft, or a change that has not begun anew, as if it had never been planned. Whoever was told of it is told again, or they
  * would go by a mail that is not true any more.
  */
 export const edit = Effect.fn("PriceChanges.edit")(function* (id: PriceChangeId, wanted: PriceChangeOrder) {
@@ -800,7 +952,7 @@ export const edit = Effect.fn("PriceChanges.edit")(function* (id: PriceChangeId,
   yield* writer.delete(priceNotices).where(eq(priceNotices.changeId, id));
   yield* writer
     .update(priceChanges)
-    .set({ ...(yield* keptOf(order, moved)), noticedAt: null })
+    .set({ ...(yield* keptOf(order, moved)), noticedAt: null, drafted: null })
     .where(eq(priceChanges.id, id));
   const spared = Array.filter(
     left,
@@ -815,6 +967,8 @@ export const withdraw = Effect.fn("PriceChanges.withdraw")(function* (id: PriceC
   const writer = yield* Writer;
   const { now: withdrawnAt } = yield* Office;
   const change = yield* unbegun(id, []);
+  // A draft was never planned, so there is nothing to withdraw.
+  yield* change.drafted === null ? Effect.void : Effect.fail(new NotFound());
   const dropped = yield* writer
     .update(items)
     .set({ state: "dropped" })
@@ -835,6 +989,7 @@ const paidIn = Effect.fnUntraced(function* (ids: ReadonlyArray<PriceChangeId>) {
       now: items.now,
       next: items.next,
       count: count(),
+      customers: countDistinct(items.customerId),
     })
     .from(items)
     .innerJoin(customers, eq(customers.id, items.customerId))
@@ -859,7 +1014,7 @@ const mailsOf = Effect.fnUntraced(function* (ids: ReadonlyArray<PriceChangeId>) 
     .groupBy(states.changeId, states.state);
 });
 
-type Row = Pick<typeof priceChanges.$inferSelect, "change" | "day" | "id" | "monthly"> & {
+type Row = Pick<typeof priceChanges.$inferSelect, "change" | "day" | "drafted" | "id" | "monthly"> & {
   readonly state: PriceChangeState;
 };
 
@@ -878,6 +1033,10 @@ const theOne = (change: PriceChange, steps: ReadonlyArray<PriceStep>): Option.Op
 /** The currency in which the prices of a change are told. */
 const currencyOf = PriceChange.match({ Held: ({ currency }) => currency, Product: ({ prices }) => prices[0].currency });
 
+/** The products that a change names. */
+const namedBy = (change: PriceChange) =>
+  Repriced.match(scopeOf(change), { Services: ({ products }) => products, Domains: () => [] });
+
 /** What the list says of some changes. */
 const entriesOf = Effect.fnUntraced(function* (rows: ReadonlyArray<Row>) {
   const { read } = yield* Database;
@@ -889,11 +1048,9 @@ const entriesOf = Effect.fnUntraced(function* (rows: ReadonlyArray<Row>) {
     .select(Struct.pick(currencies, ["code", "decimals"]))
     .from(currencies)
     .where(inArray(currencies.code, Array.dedupe(Array.map(rows, ({ change }) => currencyOf(change)))));
-  const namedBy = ({ change }: Row) =>
-    Repriced.match(scopeOf(change), { Services: ({ products }) => products, Domains: () => [] });
   const products = yield* read.query.products.findMany({
     ...ofProduct,
-    where: { id: { in: Array.dedupe(Array.flatMap(rows, namedBy)) } },
+    where: { id: { in: Array.dedupe(Array.flatMap(rows, ({ change }) => namedBy(change))) } },
     orderBy: { position: "asc", id: "asc" },
   });
   return yield* Effect.forEach(
@@ -906,8 +1063,8 @@ const entriesOf = Effect.fnUntraced(function* (rows: ReadonlyArray<Row>) {
       const own = Array.filter(paid, ({ changeId }) => changeId === row.id);
       return {
         ...Struct.pick(row, ["id", "change", "state", "day", "monthly"]),
-        products: Array.filter(products, ({ id }) => Array.contains(namedBy(row), id)),
-        count: Number.sumAll(Array.map(own, Struct.get("count"))),
+        products: Array.filter(products, ({ id }) => Array.contains(namedBy(change), id)),
+        count: row.drafted ?? Number.sumAll(Array.map(own, Struct.get("count"))),
         unreached: Number.sumAll(
           Array.map(
             Array.filter(
@@ -924,24 +1081,34 @@ const entriesOf = Effect.fnUntraced(function* (rows: ReadonlyArray<Row>) {
   );
 });
 
+/** Whether a change is among those that are wanted. */
+const meant = Effect.map(
+  stateOf,
+  (stands) =>
+    ({ from, productId, state, until }: PriceChangeSelection) =>
+      and(
+        narrowed(state, (one) => eq(stands, one)),
+        narrowed(
+          productId,
+          (one) => sql`(${priceChanges.change} ->> 'productId' = ${one}
+            or ${priceChanges.change} -> 'of' -> 'products' @> jsonb_build_array(${one}::text))`,
+        ),
+        from === undefined ? undefined : gte(priceChanges.day, from),
+        until === undefined ? undefined : lte(priceChanges.day, until),
+      ),
+);
+
 /** The changes, the newest first. */
-export const list = Effect.fn("PriceChanges.list")(function* ({
-  before,
-  limit,
-  state: wanted,
-}: InParts<PriceChangeId> & { readonly state?: PriceChangeState }) {
+export const list = Effect.fn("PriceChanges.list")(function* ({ before, limit, ...selection }: PriceChangeFilter) {
   const { read } = yield* Database;
-  const state = yield* stateOf;
   const { entries, next } = pageOf(
     yield* read
-      .select({ ...Struct.pick(priceChanges, ["id", "change", "day", "monthly"]), state })
+      .select({
+        ...Struct.pick(priceChanges, ["id", "change", "day", "drafted", "monthly"]),
+        state: yield* stateOf,
+      })
       .from(priceChanges)
-      .where(
-        and(
-          before === undefined ? undefined : lt(priceChanges.id, before),
-          wanted === undefined ? undefined : eq(state, wanted),
-        ),
-      )
+      .where(and(before === undefined ? undefined : lt(priceChanges.id, before), (yield* meant)(selection)))
       .orderBy(desc(priceChanges.id))
       .limit(oneMore({ limit })),
     { limit },
@@ -949,22 +1116,85 @@ export const list = Effect.fn("PriceChanges.list")(function* ({
   return { entries: yield* entriesOf(entries), next };
 });
 
-const none: PriceChangeCounts = { planned: 0, running: 0, done: 0, withdrawn: 0 };
-
-/** How many changes there are in each state. */
-export const counts = Effect.gen(function* () {
+/** So many of those that match at most, the newest first, with what each is for. */
+export const newest = Effect.fnUntraced(function* (selection: PriceChangeSelection, mostOfThem: number) {
   const { read } = yield* Database;
-  const states = read.$with("states").as(read.select({ state: (yield* stateOf).as("state") }).from(priceChanges));
+  const { format, messages, translate } = yield* officeWording;
+  const found = yield* read
+    .select(Struct.pick(priceChanges, ["id", "change"]))
+    .from(priceChanges)
+    .where((yield* meant)(selection))
+    .orderBy(desc(priceChanges.id))
+    .limit(mostOfThem);
+  const products = yield* read.query.products.findMany({
+    ...ofProduct,
+    where: { id: { in: Array.dedupe(Array.flatMap(found, ({ change }) => namedBy(change))) } },
+  });
+  return Array.map(found, ({ change, id }) => {
+    const names = Repriced.match(scopeOf(change), {
+      Services: (of) =>
+        Array.filterMap(products, (product) =>
+          Array.contains(of.products, product.id) ? Result.succeed(translate(product.name)) : Result.failVoid,
+        ),
+      Domains: ({ extensions }) => Array.map(extensions, format.host),
+    });
+    const all = messages.vocabulary.takenList[scopeOf(change)._tag === "Domains" ? "domains" : "services"];
+    return { id, title: Array.isReadonlyArrayEmpty(names) ? all : format.list(names) };
+  });
+});
+
+const none: PriceChangeCounts = { draft: 0, planned: 0, running: 0, done: 0, withdrawn: 0 };
+
+/** How many changes that match there are in each state. */
+export const counts = Effect.fn("PriceChanges.counts")(function* (selection: Omit<PriceChangeSelection, "state">) {
+  const { read } = yield* Database;
+  const states = read.$with("states").as(
+    read
+      .select({ state: (yield* stateOf).as("state") })
+      .from(priceChanges)
+      .where((yield* meant)(selection)),
+  );
   const found = yield* read
     .with(states)
     .select({ state: states.state, number: count() })
     .from(states)
     .groupBy(states.state);
   return Array.reduce(found, none, (all, { number, state }): PriceChangeCounts => ({ ...all, [state]: number }));
-}).pipe(Effect.withSpan("PriceChanges.counts"));
+});
 
 const unsettled: PriceChangeView["states"] = { planned: 0, applied: 0, dropped: 0 };
 const unsent: PriceChangeView["mails"] = { waiting: 0, ordered: 0, sent: 0, returned: 0, failed: 0 };
+
+/** What becomes of the prices by a change that was planned, as it is noted. */
+const plannedEffect = Effect.fnUntraced(function* (
+  { day, id, monthly }: Pick<Row, "day" | "id" | "monthly">,
+  isAhead: boolean,
+) {
+  const { read } = yield* Database;
+  const paid = yield* paidIn([id]);
+  const [of] = yield* read
+    .select({
+      customers: countDistinct(items.customerId),
+      first: sql<CalendarDate.CalendarDate | null>`min(${items.firstOn})`,
+      last: sql<CalendarDate.CalendarDate | null>`max(${items.firstOn})`,
+    })
+    .from(items)
+    .where(eq(items.changeId, id));
+  const begun = isAhead
+    ? yield* read
+        .select(Struct.pick(items, ["customerId", "domainId", "months", "firstOn"]))
+        .from(items)
+        .where(and(eq(items.changeId, id), eq(items.state, "planned")))
+    : [];
+  return {
+    count: Number.sumAll(Array.map(paid, Struct.get("count"))),
+    customers: of?.customers ?? 0,
+    monthly,
+    begins: of === undefined || of.first === null || of.last === null ? null : { first: of.first, last: of.last },
+    prices: (yield* stepsOf)(paid),
+    ...(isAhead ? yield* courseOf(day, begun) : { invoicedOn: null, withdrawnUntil: null }),
+  };
+});
 
 export const view = Effect.fn("PriceChanges.view")(function* (id: PriceChangeId) {
   const { read } = yield* Database;
@@ -983,15 +1213,14 @@ export const view = Effect.fn("PriceChanges.view")(function* (id: PriceChangeId)
   );
   const { admin, change, state } = row;
   const [entry] = yield* entriesOf([{ ...change, state }]);
-  const [of] = yield* read
-    .select({
-      customers: countDistinct(items.customerId),
-      first: sql<CalendarDate.CalendarDate | null>`min(${items.firstOn})`,
-      last: sql<CalendarDate.CalendarDate | null>`max(${items.firstOn})`,
-    })
-    .from(items)
-    .where(eq(items.changeId, id));
-  const owners = of?.customers ?? 0;
+  /** What it does with the prices, or what a draft would do if it were planned now. */
+  const effect =
+    change.drafted === null
+      ? yield* plannedEffect(change, state === "planned")
+      : yield* Effect.flatMap(
+          reckon(Struct.pick(change, ["change", "day", "sparesPromoted", "sparesUnlisted"])),
+          ([moved]) => effectOf(change.day, moved),
+        );
   const settled = yield* read
     .select({ state: items.state, number: count() })
     .from(items)
@@ -1003,10 +1232,8 @@ export const view = Effect.fn("PriceChanges.view")(function* (id: PriceChangeId)
   }));
   return {
     ...(yield* known(Effect.succeed(entry))),
-    customers: owners,
-    begins: of === undefined || of.first === null || of.last === null ? null : { first: of.first, last: of.last },
-    prices: (yield* stepsOf)(yield* paidIn([id])),
-    notice: change.noticeOn === null ? null : { on: change.noticeOn, reason: change.reason },
+    ...effect,
+    notice: change.noticeOn === null ? null : { on: change.noticeOn, ...Struct.pick(change, ["reason", "templateId"]) },
     states: Array.reduce(settled, unsettled, (all, { number, state: each }): PriceChangeView["states"] => ({
       ...all,
       [each]: number,
@@ -1014,7 +1241,7 @@ export const view = Effect.fn("PriceChanges.view")(function* (id: PriceChangeId)
     mails:
       change.noticeOn === null || change.noticedAt !== null || change.withdrawnAt !== null
         ? mails
-        : { ...mails, waiting: owners },
+        : { ...mails, waiting: effect.customers },
     admin,
     ...Struct.pick(change, ["sparesUnlisted", "sparesPromoted", "createdAt", "noticedAt", "listedAt", "withdrawnAt"]),
   } satisfies PriceChangeView;
@@ -1093,7 +1320,10 @@ const ofTold = {
 export const toldOf = Effect.fn("PriceChanges.toldOf")(function* (changeId: PriceChangeId, customerId: CustomerId) {
   const { read } = yield* Database;
   const change = yield* asked(
-    read.query.priceChanges.findFirst({ where: { id: changeId }, columns: { day: true, reason: true } }),
+    read.query.priceChanges.findFirst({
+      where: { id: changeId },
+      columns: { day: true, reason: true, templateId: true },
+    }),
   );
   const own = yield* read.query.repricedItems.findMany({
     where: { changeId, customerId, state: "planned" },

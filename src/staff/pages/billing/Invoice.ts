@@ -20,11 +20,11 @@ import { offering, told } from "#components/Toasts";
 import { undone } from "#components/Undo";
 import { Words } from "#components/Words";
 import { Collected } from "#domain/Collecting";
+import { isReceived } from "#domain/Electronic";
 import { Hold, isRemindable, waitsUntil } from "#domain/Hold";
 import { InvoiceId } from "#domain/Ids";
 import type { InvoiceCourse } from "#domain/InvoiceCourse";
 import type { StaffInvoiceView } from "#domain/Invoices";
-import type { Money } from "#domain/Money";
 import { PaymentLink } from "#domain/PaymentLinks";
 import { RefundOutcome } from "#domain/Payments";
 import { addressIn } from "#domain/Site";
@@ -34,7 +34,7 @@ import { settlementOf, sumsOf } from "#localization/Sums";
 import { addresses, queries } from "../../Client.ts";
 import { CustomerBeside, Sticking } from "../../CustomerBar.ts";
 import { History } from "../../History.ts";
-import { CustomerLink, InvoiceLink, OrderLink } from "../../Links.ts";
+import { CustomerLink, InvoiceLink, InvoiceNumber, OrderLink } from "../../Links.ts";
 import { NotesAbout } from "../../NotesAbout.ts";
 import { CorrectionKind, StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
@@ -45,6 +45,7 @@ import { Clearances } from "./Clearances.ts";
 import { CorrectionForms, correctionsOf } from "./CorrectionForms.ts";
 import { Deliveries } from "./Deliveries.ts";
 import { DisputeNotice } from "./Disputed.ts";
+import { Draft } from "./Draft.ts";
 import { InvoiceActions } from "./InvoiceActions.ts";
 import { InvoiceForms } from "./InvoiceForms.ts";
 import { InvoiceState, unmatchedOf, wayText } from "./InvoiceState.ts";
@@ -131,7 +132,7 @@ export const Invoice = Html.component({
     view: (h, { isWaiting, link }) => {
       const { texts, visit, words } = h.reads;
       const { format, messages, today } = words;
-      const { document, vocabulary } = messages;
+      const { common, document, vocabulary } = messages;
       const { billing, frame, titles } = texts;
       const own = billing.invoice;
       const { cleared, form, refund } = h.props.route.search;
@@ -153,7 +154,7 @@ export const Invoice = Html.component({
         if (form === "credit" || form === "debit" || form === "replace") return undefined;
         if (form === "collect") return ways === null ? undefined : { _tag: form, ways };
         const isPossible = {
-          edit: !isFinal && (status === "draft" || status === "unpaid"),
+          edit: !isFinal && status === "unpaid",
           cancel: !isFinal && (status === "draft" || status === "unpaid"),
           split: status === "draft",
           payment: status === "unpaid",
@@ -249,13 +250,15 @@ export const Invoice = Html.component({
             empty: { add: null },
             columns: [
               { name: texts.logs.when, cell: ({ at }) => Recent(h, words, at) },
-              {
-                name: document.method,
-                cell: ({ gateway, method }) => (method === "" ? moduleName(gateway, words.naming) : method),
-              },
+              { name: billing.balances.provider, cell: ({ gateway }) => moduleName(gateway, words.naming) },
+              { name: document.method, cell: ({ method }) => method },
               {
                 name: billing.corrections.reason,
-                cell: ({ cause }) => cause !== null && Status(h, "bad", vocabulary.failureCause[cause]),
+                cell: ({ cause, said }) =>
+                  h.div(
+                    cause !== null && Status(h, "bad", vocabulary.failureCause[cause]),
+                    h.div.class("faint small").children(said),
+                  ),
               },
               {
                 name: document.amount,
@@ -268,10 +271,12 @@ export const Invoice = Html.component({
 
       /** What else it belongs to. */
       const related = (
-        { customer, hold, orders, replacedBy, replaces, tickets }: StaffInvoiceView,
-        unmatched: Money | null,
+        { customer, einvoice, hold, orders, replacedBy, replaces, tickets }: StaffInvoiceView,
+        { others, unmatched }: Pick<InvoiceCourse, "others" | "unmatched">,
       ) =>
         (unmatched !== null ||
+          isReceived(einvoice) ||
+          Array.isReadonlyArrayNonEmpty(others) ||
           hold?._tag === "Payment" ||
           Array.isReadonlyArrayNonEmpty(tickets) ||
           replacedBy !== null ||
@@ -308,6 +313,26 @@ export const Invoice = Html.component({
             [
               billing.invoices.unmatched,
               unmatched === null ? null : h.a.attr("href", unmatchedOf(customer)).children(format.money(unmatched)),
+            ],
+            [
+              own.others,
+              Array.isReadonlyArrayEmpty(others)
+                ? null
+                : h.div.children(
+                    ...Array.map(others, (other) =>
+                      h.div
+                        .key(other.id)
+                        .class("row")
+                        .children(
+                          InvoiceNumber(h, words, visit, other),
+                          h.span.class(other.dueOn < today && "late").children(format.money(other.balance)),
+                        ),
+                    ),
+                  ),
+            ],
+            [
+              common.einvoice.file,
+              einvoice === null || !isReceived(einvoice) ? null : vocabulary.einvoiceFormat[einvoice],
             ],
             [own.awaitedReference, hold?._tag === "Payment" ? hold.reference : null],
             [document.replacedBy, replacedBy === null ? null : InvoiceLink(h, words, visit, replacedBy)],
@@ -493,8 +518,7 @@ export const Invoice = Html.component({
                 ],
                 figures: Figures(h, [
                   [titles.Customer, CustomerLink(h, words, visit, customer)],
-                  // A draft has the day on which it was written, and gets the one that counts when it is issued.
-                  [document.invoicedOn, status === "draft" ? null : Day(h, words, issuedOn)],
+                  [document.invoicedOn, Day(h, words, issuedOn)],
                   [document.dueOn, h.span.class(isLate && "late").children(Day(h, words, dueOn))],
                   [
                     document.method,
@@ -511,26 +535,21 @@ export const Invoice = Html.component({
                     status === "unpaid" ? h.span.class(isLate && "late").children(format.money(balance)) : null,
                   ],
                 ]),
-                timeline:
-                  status === "draft"
-                    ? null
-                    : Timeline(h, words, status === "unpaid" ? now : null, [
-                        [document.invoicedOn, issuedOn],
-                        [document.dueOn, dueOn],
-                        [texts.sales.service.steps.declined, declined === undefined ? null : format.dayOf(declined.at)],
-                        ...Array.map(
-                          course?.mails ?? [],
-                          ({ on, step }) => [vocabulary.pursuitStep[step], on] as const,
-                        ),
-                        [own.awaited, waitsUntil(hold)],
-                        [document.paidOn, invoice.paidOn],
-                        ...Array.map(course?.next ?? [], ({ on, step }) => [vocabulary.pursuitStep[step], on] as const),
-                      ]),
+                timeline: Timeline(h, words, status === "unpaid" ? now : null, [
+                  [document.invoicedOn, issuedOn],
+                  [own.opened, course?.openedOn ?? null],
+                  [document.dueOn, dueOn],
+                  [texts.sales.service.steps.declined, declined === undefined ? null : format.dayOf(declined.at)],
+                  ...Array.map(course?.mails ?? [], ({ on, step }) => [vocabulary.pursuitStep[step], on] as const),
+                  [own.awaited, waitsUntil(hold)],
+                  [document.paidOn, invoice.paidOn],
+                  ...Array.map(course?.next ?? [], ({ on, step }) => [vocabulary.pursuitStep[step], on] as const),
+                ]),
                 aside: [
                   Array.isReadonlyArrayNonEmpty(invoice.payments) && payments(invoice),
                   Array.isReadonlyArrayNonEmpty(invoice.corrections) && corrections(invoice),
                   Part(h, { title: document.billTo }, PartyLines(h, words, invoice.buyer, invoice.fields)),
-                  related(invoice, course?.unmatched ?? null),
+                  related(invoice, course ?? { others: [], unmatched: null }),
                   CustomerBeside(h, { props: { customer } }),
                   NotesAbout(h, { props: { about: { _tag: "Invoice", id: invoice.id } } }),
                 ],
@@ -551,9 +570,18 @@ export const Invoice = Html.component({
             const isWritten = open?._tag === "correction" || open?._tag === "edit";
             return h.div.class("as-is").children(
               // What needs the whole page has nothing to see beside it.
-              isWritten
-                ? h.article.class("stack stack-l").children(Head(h, { ...head, actions: [] }), ...disputed)
-                : whole,
+              status === "draft"
+                ? h.article
+                    .class("stack stack-l")
+                    .children(
+                      Draft(h, { key: invoice.id, props: { invoice }, slots: { title: page.title(h.h1) } }),
+                      NotesAbout(h, { props: { about: { _tag: "Invoice", id: invoice.id } } }),
+                      ProjectsOf(h, { props: { of: { _tag: "Invoice", invoiceId: invoice.id } } }),
+                      History(h, { props: { kind: "Invoice", id: invoice.id } }),
+                    )
+                : isWritten
+                  ? h.article.class("stack stack-l").children(Head(h, { ...head, actions: [] }), ...disputed)
+                  : whole,
               open?._tag === "correction"
                 ? CorrectionForms(h, {
                     key: open.kind,

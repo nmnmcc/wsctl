@@ -7,6 +7,7 @@ import type { SignUp } from "#domain/Sessions";
 import type { ContactPermission, ServerCheck, SignInNotice, SignInWay } from "#domain/Vocabulary";
 import { outlineOf } from "#domain/Zone";
 
+import { sidesOf } from "../../Cells.ts";
 import { firstWay } from "../../FirstWays.ts";
 import type { Format } from "../../Format.ts";
 import { listed } from "../../Listed.ts";
@@ -95,7 +96,6 @@ export const credit: Messages["credit"] = () => ({
   RefundTaken: ({ refund }) => `隨退款 ${refund} 扣回`,
   PaymentStruck: ({ payment }) => `付款 ${payment} 已從帳目中撤銷`,
   WrittenOff: ({ refund }) => `沖銷：退款 ${refund} 中含有已使用的餘額`,
-  Downgraded: ({ service }) => `${service} 未使用的時間`,
   Commission: () => "推廣佣金",
   PayoutRequested: () => "提取至銀行帳戶",
   PayoutReturned: () => "提取未完成",
@@ -227,6 +227,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   DraftCancelled: () => "取消帳單草稿",
   InvoiceCreated: ({ invoice: number, total }) => `建立帳單 ${number}，金額 ${format.money(total)}`,
   InvoiceIssued: ({ invoice: number }) => `開立帳單 ${number}`,
+  InvoiceOpened: ({ invoice: number }) => `開啟帳單 ${number}`,
   InvoiceEdited: ({ invoice: number }) => `修改帳單 ${number}`,
   InvoiceReduced: ({ invoice: number }) => `移除帳單 ${number} 中的部分項目`,
   InvoiceCancelled: ({ invoice: number }) => `取消帳單 ${number}`,
@@ -370,6 +371,8 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   FormerAccountDeleted: ({ server, service }) => `已刪除服務 ${service} 在 ${server} 上的舊帳戶`,
   UnmatchedMailChanged: ({ service }) => `變更服務 ${service} 未符合地址郵件的處理方式`,
   SiteRedirectsChanged: ({ service }) => `變更服務 ${service} 的網址轉址`,
+  ConnectionsSwitched: ({ connection, isOpen, service }) =>
+    `${isOpen ? "已允許" : "已封鎖"}服務 ${service} 的連線：${vocabulary.machineConnection[connection]}`,
   AddressNamed: ({ address, name, service }) =>
     name === null
       ? `恢復服務 ${service} 的 ${address} 的預設反向解析`
@@ -426,6 +429,16 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   DomainOffered: ({ domain, to, until }) => `向 ${to} 移交網域 ${format.host(domain)}，接受期限 ${format.day(until)}`,
   DomainOfferWithdrawn: ({ domain, to }) => `取消向 ${to} 移交網域 ${format.host(domain)}`,
   DomainOfferDeclined: ({ domain, to }) => `拒絕接受網域 ${format.host(domain)} 的移交：${to}`,
+  DomainDifferenceSettled: ({ difference, domain, side }) => {
+    const { found, recorded } = sidesOf(difference, { format, messages: { vocabulary } });
+    const named = vocabulary.domainFact[difference._tag];
+    return side === "registrar"
+      ? `網域 ${format.host(domain)} 採用註冊商的資料：${named}，${recorded} → ${found}`
+      : `網域 ${format.host(domain)} 保留本機紀錄：${named}，${recorded}（註冊商為 ${found}）`;
+  },
+  CodeLinkSent: ({ domain, to, until }) =>
+    `已將網域 ${format.host(domain)} 的轉移碼連結寄送至 ${to}，有效期限至 ${format.day(until)}`,
+  CodeLinkWithdrawn: ({ domain, to }) => `撤銷了寄送至 ${to} 的網域 ${format.host(domain)} 轉移碼連結`,
   DomainActed: ({ domain, action }) =>
     ({
       register: `註冊網域 ${format.host(domain)}`,
@@ -456,6 +469,10 @@ export const activity: Messages["activity"] = (format, inWords) => ({
       removed: `刪除網域 ${format.host(domain)} 的 DNS 紀錄：${what}`,
       changed: `變更網域 ${format.host(domain)} 的 DNS 紀錄：${what}`,
     }[way];
+  },
+  RecordsCopied: ({ added, domain }) => {
+    const what = listed(format, outlineOf({ added, removed: [] }).named);
+    return `將網域 ${format.host(domain)} 的 DNS 紀錄複製到虛擬主機：${what}`;
   },
   AutoRenewChanged: ({ domain, on }) => `${on ? "開啟" : "關閉"}網域 ${format.host(domain)} 的自動續費`,
   DomainExtraOrdered: ({ domain, extra }) => `為網域 ${format.host(domain)} 訂購「${vocabulary.domainExtra[extra]}」`,
@@ -552,6 +569,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
     ({
       done: `執行工單 ${ticket} 的預定操作`,
       dropped: `取消工單 ${ticket} 的預定操作`,
+      unmet: `未執行工單 ${ticket} 的預定操作：條件不成立`,
       failed: `工單 ${ticket} 的預定操作失敗`,
     })[state],
   TicketJudged: ({ ticket }) => `評價工單 ${ticket} 的支援`,
@@ -773,6 +791,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
       : `完成部分每日工作，其中 ${format.number(failures)} 項失敗：${dailyTasks(format, tasks)}`;
   },
   HostedLooksOrdered: ({ names }) => `重新檢查 ${format.number(names)} 個網域`,
+  DomainSyncsOrdered: ({ domains }) => `請求與註冊商同步 ${format.number(domains)} 個網域`,
   FileHomeChanged: ({ fileKind, store }) =>
     `變更檔案的存放位置：${vocabulary.fileKind[fileKind]} → ${store ?? "本伺服器"}`,
   FilesMoved: ({ fileKind, files }) => `移動 ${format.number(files)} 個檔案：${vocabulary.fileKind[fileKind]}`,

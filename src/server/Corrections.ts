@@ -92,8 +92,8 @@ const write = Effect.fnUntraced(function* (
         .returning({ id: tables.corrections.id }),
     ),
   );
-  yield* Electronic.orderDelivery(electronic, invoice.id, id);
-  yield* Clearances.order(invoice, policy, payer, document, id);
+  const isHeld = yield* Clearances.order(invoice, policy, payer, document, id);
+  yield* Electronic.orderDelivery(electronic, invoice.id, id, isHeld);
   yield* auditAccount({
     _tag: kind === "credit_note" ? "CreditNoteIssued" : "DebitNoteIssued",
     invoiceId: invoice.id,

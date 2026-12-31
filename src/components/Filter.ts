@@ -8,7 +8,9 @@ import { Command, Component, Subscription, UiSchema, type View } from "effect/ui
 import { Html } from "effect/ui/html";
 
 import { type AllBut, written } from "#domain/AllBut";
+import { Amount } from "#domain/Amount";
 import { CalendarDate } from "#domain/CalendarDate";
+import { Currency } from "#domain/Money";
 import { inAddress, type Sorting } from "#domain/Page";
 import { SpanName, usualSpans } from "#domain/Spans";
 
@@ -20,6 +22,7 @@ import { Words } from "./Words.ts";
 
 const about = { label: Schema.String, name: Schema.String, value: Schema.UndefinedOr(Schema.String) };
 const Day = Schema.Struct({ name: Schema.String, value: Schema.UndefinedOr(CalendarDate) });
+const Limit = Schema.Struct({ name: Schema.String, value: Schema.UndefinedOr(Amount) });
 
 /** A part of a filter. Its name is the one in the search of the route. */
 export const Part = Schema.TaggedUnion({
@@ -37,6 +40,14 @@ export const Part = Schema.TaggedUnion({
     until: Day,
     /** The usual span that is meant without a choice, if that is not every day. */
     none: Schema.UndefinedOr(SpanName),
+  },
+  /** What something comes to in one of the currencies, between two amounts or beyond one. */
+  Amount: {
+    ...about,
+    from: Limit,
+    until: Limit,
+    /** Those that there are, and first the one that is meant without a choice. */
+    currencies: Schema.Array(Currency),
   },
   Choice: {
     ...about,
@@ -64,9 +75,21 @@ export const Part = Schema.TaggedUnion({
 });
 export type Part = typeof Part.Type;
 
-/** What the address has of it that leaves something out of the list: one name, or two for the ends of a span. */
-const entriesOf = (part: Part): ReadonlyArray<{ readonly name: string; readonly value: string | undefined }> =>
-  part._tag === "Order" || part._tag === "Lasting" ? [] : part._tag === "Span" ? [part.from, part.until] : [part];
+interface Entry {
+  readonly name: string;
+  readonly value: string | number | undefined;
+}
+
+/** What the address has of it that leaves something out of the list: one name, or those for the ends of a span as well. */
+const entriesOf = Part.match({
+  Text: (part): ReadonlyArray<Entry> => [part],
+  Day: (part): ReadonlyArray<Entry> => [part],
+  Span: ({ from, until }): ReadonlyArray<Entry> => [from, until],
+  Amount: ({ from, until, ...currency }): ReadonlyArray<Entry> => [currency, from, until],
+  Choice: (part): ReadonlyArray<Entry> => [part],
+  Lasting: (): ReadonlyArray<Entry> => [],
+  Order: (): ReadonlyArray<Entry> => [],
+});
 
 /** What of it is cleared. */
 const clearedOf = (part: Part) => (part._tag === "Choice" && part.isOfView ? [] : entriesOf(part));
@@ -98,6 +121,24 @@ export const FilterSpan = ({
   none,
   ...span,
 });
+
+export const FilterAmount = (amount: Omit<Extract<Part, { readonly _tag: "Amount" }>, "_tag">): Part => ({
+  _tag: "Amount",
+  ...amount,
+});
+
+/** The currency in which its amounts are, as soon as somebody has chosen one or the address has an amount. */
+export const currencyOf = ({
+  currencies,
+  from,
+  until,
+  value,
+}: Pick<Extract<Part, { readonly _tag: "Amount" }>, "currencies" | "from" | "until" | "value">) =>
+  value === undefined && from.value === undefined && until.value === undefined
+    ? Option.none()
+    : value === undefined
+      ? Array.head(currencies)
+      : Array.findFirst(currencies, ({ code }) => code === value);
 
 export const FilterChoice = <A extends string>({
   none,
@@ -193,9 +234,29 @@ const Bar = Html.component({
         Typed: (typed) => $.evolve({ typed: () => typed }),
         Rested: () => {
           const { typed } = $.model;
-          return typed === null
-            ? $.model
-            : $.evolve({ typed: () => null }).run(narrow({ [typed.name]: given(typed.text) }));
+          if (typed === null) return $.model;
+          const { name, text } = typed;
+          const limited = Array.findFirst(
+            Array.filter($.props.parts, Part.guards.Amount),
+            ({ from, until }) => from.name === name || until.name === name,
+          );
+          const said = Option.match(limited, {
+            onNone: () => Option.some(given(text)),
+            // What is no amount stays in the field, and the list as it is.
+            onSome: (part) =>
+              text === anything
+                ? Option.some(undefined)
+                : Option.flatMap(currencyOf(part), ({ decimals }) =>
+                    $.reads.words.format.parseAmount(text, decimals).pipe(
+                      Option.filter((amount) => amount >= 0),
+                      Option.map(globalThis.String),
+                    ),
+                  ),
+          });
+          return Option.match(said, {
+            onNone: () => $.model,
+            onSome: (value) => $.evolve({ typed: () => null }).run(narrow({ [name]: value })),
+          });
         },
         Chosen: ({ byDays, patch }) => $.evolve({ byDays: () => byDays }).run(narrow(patch)),
         ChosenForAll: (chosen) => $.run(Choose.make(chosen).pipe(Command.asNoop)),
@@ -219,7 +280,8 @@ const Bar = Html.component({
     ],
     view: (h, { byDays, isUnfolded, typed }) => {
       const { isBrief, parts } = h.props;
-      const { messages, today } = h.reads.words;
+      const texts = Array.filter(parts, Part.guards.Text);
+      const { format, messages, today } = h.reads.words;
       const { common } = messages;
       const field = (name: string, label: string) => ({ id: h.id(name), name, label, isRequired: false });
       const named = <C extends View.Content<typeof Message.Type>>(name: string, label: string, control: C) =>
@@ -265,6 +327,25 @@ const Bar = Html.component({
           }),
         );
 
+      /** One end of what amounts lie between. */
+      const limit = (what: string, edge: typeof Limit.Type, currency: Currency) =>
+        named(
+          edge.name,
+          what,
+          Input(h, {
+            ...field(edge.name, what),
+            inputMode: "decimal",
+            unit: currency.code,
+            value:
+              typed?.name === edge.name
+                ? typed.text
+                : edge.value === undefined
+                  ? ""
+                  : format.amount({ amount: edge.value, currency }),
+            onUpdate: (text) => Message.Typed({ name: edge.name, text }),
+          }),
+        );
+
       /** Without a choice, the day stands there that counts then. */
       const day = (label: string, { name, value }: typeof Day.Type, usual?: CalendarDate) =>
         named(
@@ -284,7 +365,11 @@ const Bar = Html.component({
             .key(name)
             .class("field filter-text")
             .children(
-              h.span.class("field-label").attr("aria-hidden", "true").children(common.search),
+              // One field needs no other name than what it is for. Of several, each says what it looks for.
+              h.span
+                .class("field-label")
+                .attr("aria-hidden", "true")
+                .children(texts.length > 1 ? label : common.search),
               SearchInput(h, {
                 label,
                 name,
@@ -334,6 +419,29 @@ const Bar = Html.component({
             isByDays && day(common.spans.until, until),
           ];
         },
+        Amount: ({ currencies, from, label, name, until, value }) => {
+          const chosen = currencyOf({ currencies, from, until, value });
+          return [
+            choice(
+              name,
+              label,
+              {
+                value: Option.getOrUndefined(Option.map(chosen, ({ code }) => code)),
+                options: Array.map(currencies, ({ code }) => ({ value: code, label: code })),
+              },
+              // Amounts of one currency say nothing in another one.
+              (code) =>
+                Message.Chosen({ patch: { [name]: code, [from.name]: undefined, [until.name]: undefined }, byDays }),
+            ),
+            ...Option.match(chosen, {
+              onNone: () => [],
+              onSome: (currency) => [
+                limit(common.amounts.least, from, currency),
+                limit(common.amounts.most, until, currency),
+              ],
+            }),
+          ];
+        },
         Choice: ({ label, name, none, options, usual, value }) =>
           choice(name, label, { none, options, usual, value }, (picked) =>
             Message.Chosen({ patch: { [name]: picked }, byDays }),
@@ -364,7 +472,6 @@ const Bar = Html.component({
             }),
           ).class(hasHeads && "filter-order"),
       });
-      const texts = Array.filter(parts, Part.guards.Text);
       const others = Array.filter(parts, ({ _tag }) => _tag !== "Text");
       const isAlone = Array.isReadonlyArrayEmpty(texts) || Array.isReadonlyArrayEmpty(others);
       const isNarrowed = Array.some(Array.flatMap(parts, clearedOf), ({ value }) => value !== undefined);

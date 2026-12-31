@@ -8,7 +8,7 @@ import { Cycle } from "./Cycle.ts";
 import { Reason } from "./Errors.ts";
 import { CustomerId, ProductId, ServerId } from "./Ids.ts";
 import { PanelName, RegistrarName } from "./Modules.ts";
-import { Currency } from "./Money.ts";
+import { Currency, Money } from "./Money.ts";
 import { ProductName } from "./Reference.ts";
 import { ServerTrouble } from "./Servers.ts";
 import { few, some } from "./Several.ts";
@@ -70,6 +70,31 @@ const common = {
   /** What each period costs, before the discount of the customer's group. Without one it is as in the price list. */
   price: Schema.NullOr(Price),
 };
+
+/** Something that is about to be entered for a customer. */
+export const UsualQuestion = Schema.TaggedUnion({
+  Service: {
+    customerId: CustomerId,
+    productId: ProductId,
+    cycle: Cycle,
+    /** The day on which its account was made, if it has one that tells. */
+    since: Schema.NullOr(CalendarDate),
+  },
+  Domain: {
+    customerId: CustomerId,
+    name: HostName,
+    /** Nothing where its registrar does not say it. */
+    expiresOn: Schema.NullOr(CalendarDate),
+  },
+});
+export type UsualQuestion = typeof UsualQuestion.Type;
+
+/** What it is entered with, unless staff say something else. Nothing where that cannot be known, or if it is not billed again. */
+export const UsualTerms = Schema.Struct({
+  nextDue: Schema.NullOr(CalendarDate),
+  price: Schema.NullOr(Money),
+});
+export type UsualTerms = typeof UsualTerms.Type;
 
 export const Entry = Schema.TaggedUnion({
   Account: { ...Thing.cases.Account.fields, ...common, productId: ProductId, cycle: Cycle },

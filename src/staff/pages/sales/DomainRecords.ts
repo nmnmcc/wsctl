@@ -1,13 +1,14 @@
 /**
- * The records of a domain at its registrar. What staff change stays on the page until they publish all of it at once, and
- * each change says so and can be taken back.
+ * The records of a domain at its registrar, who takes its mail, and what is forwarded. What staff change of the records
+ * stays on the page until they publish all of it at once, and each change says so and can be taken back.
  */
-import { Array, Option, Schema } from "effect";
+import { Array, Option, Schema, Struct } from "effect";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import { Button, IconButton } from "#components/Button";
 import { Dialog } from "#components/Dialog";
+import { Forwards } from "#components/domain/Forwards";
 import { OwnServers } from "#components/domain/OwnServers";
 import { blank, recordFields, type Written } from "#components/domain/RecordFields";
 import { ZoneImport } from "#components/domain/ZoneImport";
@@ -20,9 +21,9 @@ import { asked, told } from "#components/RegistrarClient";
 import { Breaking, Status } from "#components/Show";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
+import { StaffDomainView } from "#domain/Domains";
 import { DomainId } from "#domain/Ids";
 import { addressIn } from "#domain/Site";
-import { HostName } from "#domain/Text";
 import {
   differenceOf,
   type RecordKind,
@@ -33,6 +34,7 @@ import {
   valueOf,
   ZoneRecord,
 } from "#domain/Zone";
+import { usualTtl } from "#domain/ZoneFile";
 
 import { addresses } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
@@ -79,18 +81,44 @@ const { DomainPart: address } = Router.navigable(StaffRoute);
 const sayingOf = (record: ZoneRecord): string =>
   "priority" in record ? `${record.priority} ${valueOf(record)}` : valueOf(record);
 
+/** Who takes the mail of a domain: the mailboxes on the server of its service, whoever it is forwarded to, or servers elsewhere. */
+type Receiver = "forwards" | "here" | "other";
+
+const takesMail = (record: Written): record is Extract<Written, { readonly _tag: "MX" }> =>
+  record._tag === "MX" && record.host === "@";
+
+/** The record that has a server take the mail of a domain. */
+const takingBy = (target: string): Written => ({ _tag: "MX", host: "@", ttl: usualTtl, target, priority: 10 });
+
+const DomainRecordsProps = Schema.Struct({
+  ...Struct.pick(StaffDomainView.fields, ["actions", "extras", "extrasLeft", "id", "mailServer", "name"]),
+  /** Whether a zone file is read in front of the page. */
+  isImporting: Schema.Boolean,
+});
+
+/** Who that is by these records. Without any, the registrar takes the mail to pass it on. */
+const receiverOf = (
+  records: ReadonlyArray<Written>,
+  { actions, mailServer, name }: typeof DomainRecordsProps.Type,
+): Receiver | null => {
+  const servers = Array.map(Array.filter(records, takesMail), Struct.get("target"));
+  if (Array.isReadonlyArrayEmpty(servers)) return Array.contains(actions, "forwards") ? "forwards" : null;
+  const own: ReadonlyArray<string> = mailServer === null ? [] : [mailServer.hostname, name, `mail.${name}`];
+  return Array.every(servers, (server) => Array.contains(own, server)) ? "here" : "other";
+};
+
 export const DomainRecords = Html.component({
   name: "StaffDomainRecords",
-  props: Schema.Struct({
-    id: DomainId,
-    name: HostName,
-    /** Whether a zone file is read in front of the page. */
-    isImporting: Schema.Boolean,
-  }),
+  props: DomainRecordsProps,
   model: Schema.Struct({ open: Schema.NullOr(Schema.Int) }),
   message: Message,
   reads: { words: Words, texts: Texts, visit: Visit },
-  queries: { records: { query: GetRecords, args: ({ props: { id } }) => ({ params: { id } }) } },
+  queries: {
+    records: {
+      query: GetRecords,
+      args: ({ props: { actions, id } }) => (Array.contains(actions, "records") ? { params: { id } } : undefined),
+    },
+  },
 })
   .make({
     init: () => ({ open: null }),
@@ -101,13 +129,21 @@ export const DomainRecords = Html.component({
     },
     view: (h, { open }) => {
       const { texts, visit, words } = h.reads;
-      const { id, isImporting, name } = h.props;
+      const { actions, extras, extrasLeft, id, isImporting, mailServer, name } = h.props;
       const params = { id, part: "records" } as const;
       const { format, messages } = words;
       const { common, registry } = messages;
       const { records: labels } = registry;
       const { domain: own } = texts.sales;
       const mayChange = visit.may("services.commands");
+      const forwarding = Array.findFirst([...extras, ...extrasLeft], ({ extra }) => extra === "forwards");
+      const Passing = () =>
+        Array.contains(actions, "forwards") &&
+        Part(
+          h,
+          { title: registry.part.forwards },
+          Forwards(h, { props: { id, name, isMain: !Array.contains(actions, "records") } }),
+        );
 
       const editing = (
         form: Fields.Parts<Draft>,
@@ -150,6 +186,53 @@ export const DomainRecords = Html.component({
         const labelOf = ({ now, was }: Row) =>
           Option.match(Option.fromNullishOr(now ?? was), { onNone: () => labels.add, onSome: shortly });
 
+        const receiver = receiverOf(cell.value, h.props);
+        const others = Array.filter(cell.value, (record) => !takesMail(record));
+        const [server, ...further] = Array.filter(Form.entriesOf(cell), ({ value }) => takesMail(value));
+        /** The records once somebody else takes the mail. Which servers elsewhere do is written into the first of theirs. */
+        const received = (by: Receiver): Draft =>
+          cell.set(
+            by === "forwards"
+              ? others
+              : [...others, takingBy(by === "here" && mailServer !== null ? mailServer.hostname : "")],
+          );
+        const receiving: ReadonlyArray<{ readonly value: Receiver; readonly label: string; readonly end?: string }> = [
+          ...(mailServer === null ? [] : [{ value: "here" as const, label: own.receiving.here(mailServer.name) }]),
+          ...(Array.contains(actions, "forwards") && Option.isSome(forwarding)
+            ? [
+                {
+                  value: "forwards" as const,
+                  label: messages.vocabulary.domainExtra.forwards,
+                  end: texts.sales.priceFor(format.money(forwarding.value.yearly), format.count(1)),
+                },
+              ]
+            : []),
+          { value: "other", label: own.receiving.other },
+        ];
+
+        const Receiving = () =>
+          mayChange &&
+          Array.contains(kinds, "MX") &&
+          h.div.class("card stack").children(
+            fields.radios<Receiver | null>(
+              {
+                path: "receiver",
+                value: receiver,
+                set: (by) => (by === null || by === receiver ? form.whole.value : received(by)),
+              },
+              { label: own.receiving.title, options: receiving },
+            ),
+            ...(receiver === "other" && server !== undefined && Array.isReadonlyArrayEmpty(further)
+              ? recordFields(words, fields, server).value()
+              : []),
+            // Whoever wants it has to add it to the domain first.
+            Array.some(extrasLeft, ({ extra }) => extra === "forwards") &&
+              visit.may("services.change") &&
+              h.a
+                .attr("href", StaffRoute.EditDomain.href({ params: { id } }))
+                .children(common.about(common.add, messages.vocabulary.domainExtra.forwards)),
+          );
+
         /** The record that is looked at. The one behind the last is there as soon as something is written of it. */
         const looked: Form.Cell<Written, Draft> | null =
           open === null
@@ -161,81 +244,106 @@ export const DomainRecords = Html.component({
               });
         const lookedFields = looked === null ? null : recordFields(words, fields, looked);
 
-        return h.div.class("stack").children(
+        return h.div.class("stack stack-l").children(
           fields.sections(
-            Table(h, words, {
-              rows: revisions,
-              key: ({ key }) => key,
-              empty: { add: null },
-              columns: [
-                {
-                  name: labels.kind,
-                  isShort: true,
-                  cell: ({ now, was }) =>
-                    h.code(Option.match(Option.fromNullishOr(now ?? was), { onNone: () => "–", onSome: typeOf })),
-                },
-                {
-                  name: labels.host,
-                  cell: ({ now, was }) => h.code(Breaking(h, now?.host ?? was?.host ?? "–")),
-                },
-                {
-                  name: own.records.value,
-                  cell: (row) => {
-                    const { now, was } = row;
-                    const isGone = was !== null && !isSame(row) && (now === null || sayingOf(was) !== sayingOf(now));
-                    return h.code(
-                      isGone && h.s(Breaking(h, sayingOf(was))),
-                      isGone && now !== null && " ",
-                      now !== null && Breaking(h, sayingOf(now)),
-                    );
+            Part(
+              h,
+              {
+                title: registry.part.records,
+                more: h.div.class("row").children(
+                  mayChange &&
+                    Button(h, {
+                      label: labels.add,
+                      look: "text",
+                      onPress: Message.Opened({ at: form.whole.value.records.length }),
+                    }),
+                  mayChange &&
+                    h.a
+                      .attr("href", StaffRoute.DomainPart.href({ params, search: { form: "import" } }))
+                      .children(registry.zone.import),
+                  h.a
+                    .attrs({
+                      href: addressIn(visit.site, addresses.staffDomains.zoneFile({ params: { id } })),
+                      rel: "external",
+                      download: "",
+                    })
+                    .children(registry.zone.export),
+                ),
+              },
+              Table(h, words, {
+                rows: revisions,
+                key: ({ key }) => key,
+                empty: { add: null },
+                columns: [
+                  {
+                    name: labels.kind,
+                    isShort: true,
+                    cell: ({ now, was }) =>
+                      h.code(Option.match(Option.fromNullishOr(now ?? was), { onNone: () => "–", onSome: typeOf })),
                   },
-                },
-                {
-                  name: labels.ttl,
-                  isNumber: true,
-                  cell: ({ now, was }) => {
-                    const ttl = now?.ttl ?? was?.ttl;
-                    return ttl === undefined ? null : format.decimal(ttl);
+                  {
+                    name: labels.host,
+                    cell: ({ now, was }) => h.code(Breaking(h, now?.host ?? was?.host ?? "–")),
                   },
-                },
-                { name: texts.sales.state, isShort: true, cell: stateOf },
-                ...(mayChange
-                  ? [
-                      {
-                        name: null,
-                        cell: (row: Row) => {
-                          const { at } = row;
-                          return h.div.class("actions").children(
-                            !isSame(row) &&
-                              form.changes(
-                                Button(h, { label: common.undo, look: "text" }).attr(
-                                  "aria-label",
-                                  common.about(common.undo, labelOf(row)),
+                  {
+                    name: own.records.value,
+                    cell: (row) => {
+                      const { now, was } = row;
+                      const isGone = was !== null && !isSame(row) && (now === null || sayingOf(was) !== sayingOf(now));
+                      return h.code(
+                        isGone && h.s(Breaking(h, sayingOf(was))),
+                        isGone && now !== null && " ",
+                        now !== null && Breaking(h, sayingOf(now)),
+                      );
+                    },
+                  },
+                  {
+                    name: labels.ttl,
+                    isNumber: true,
+                    cell: ({ now, was }) => {
+                      const ttl = now?.ttl ?? was?.ttl;
+                      return ttl === undefined ? null : format.decimal(ttl);
+                    },
+                  },
+                  { name: texts.sales.state, isShort: true, cell: stateOf },
+                  ...(mayChange
+                    ? [
+                        {
+                          name: null,
+                          cell: (row: Row) => {
+                            const { at } = row;
+                            return h.div.class("actions").children(
+                              !isSame(row) &&
+                                form.changes(
+                                  Button(h, { label: common.undo, look: "text" }).attr(
+                                    "aria-label",
+                                    common.about(common.undo, labelOf(row)),
+                                  ),
+                                  without(row),
                                 ),
-                                without(row),
-                              ),
-                            at !== null &&
-                              Button(h, { label: common.edit, look: "text", onPress: Message.Opened({ at }) }).attr(
-                                "aria-label",
-                                common.about(common.edit, labelOf(row)),
-                              ),
-                            at !== null &&
-                              row.was !== null &&
-                              form.changes(
-                                IconButton(h, {
-                                  icon: "delete",
-                                  label: common.about(common.remove, labelOf(row)),
-                                  isBare: true,
-                                }),
-                                Form.removed(cell, at),
-                              ),
-                          );
+                              at !== null &&
+                                Button(h, { label: common.edit, look: "text", onPress: Message.Opened({ at }) }).attr(
+                                  "aria-label",
+                                  common.about(common.edit, labelOf(row)),
+                                ),
+                              at !== null &&
+                                row.was !== null &&
+                                form.changes(
+                                  IconButton(h, {
+                                    icon: "delete",
+                                    label: common.about(common.remove, labelOf(row)),
+                                    isBare: true,
+                                  }),
+                                  Form.removed(cell, at),
+                                ),
+                            );
+                          },
                         },
-                      },
-                    ]
-                  : []),
-              ],
-            }),
+                      ]
+                    : []),
+                ],
+              }),
+            ),
             changes.length > 0 &&
               isWhole &&
               h.div
@@ -245,6 +353,7 @@ export const DomainRecords = Html.component({
                   form.changes(Button(h, { label: common.undo, look: "side" }), form.former),
                 ),
           ),
+          h.div.class("parts").children(Receiving(), Passing()),
           // It stands beside the form and not in it, as the key that sends a form would publish what is only half written.
           Dialog(
             h,
@@ -270,9 +379,12 @@ export const DomainRecords = Html.component({
         );
       };
 
+      if (!Array.contains(actions, "records")) return h.div.children(Passing());
       return Loaded(h, words, h.queries.records, ({ isServed, kinds, others, records }) =>
         h.div.class("stack stack-l").children(
           !isServed && OwnServers(h, { props: { id, name } }),
+          // The registrar keeps no records for a domain that is served elsewhere, but still knows what it would forward.
+          records === null && Passing(),
           records !== null &&
             ZoneForm(h, {
               props: {
@@ -280,33 +392,7 @@ export const DomainRecords = Html.component({
                 initial: filled({ records }),
                 success: labels.saved,
               },
-              view: (form) =>
-                Part(
-                  h,
-                  {
-                    title: registry.part.records,
-                    more: h.div.class("row").children(
-                      mayChange &&
-                        Button(h, {
-                          label: labels.add,
-                          look: "text",
-                          onPress: Message.Opened({ at: form.whole.value.records.length }),
-                        }),
-                      mayChange &&
-                        h.a
-                          .attr("href", StaffRoute.DomainPart.href({ params, search: { form: "import" } }))
-                          .children(registry.zone.import),
-                      h.a
-                        .attrs({
-                          href: addressIn(visit.site, addresses.staffDomains.zoneFile({ params: { id } })),
-                          rel: "external",
-                          download: "",
-                        })
-                        .children(registry.zone.export),
-                    ),
-                  },
-                  editing(form, records, kinds),
-                ),
+              view: (form) => editing(form, records, kinds),
             }),
           records !== null &&
             Front(h, {

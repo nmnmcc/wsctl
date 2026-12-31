@@ -1,0 +1,379 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "7279ca53-1fae-49dc-a705-5559876447fd",
+  "prevIds": [
+    "cd8f0675-f7d4-45b9-8fa5-d4c757692299"
+  ],
+  "footprints": [
+    {
+      "statementType": "alter_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "plan_state"
+      ],
+      "writes": [
+        "s|enum|public.plan_state"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "ticket_plan_readers"
+      ],
+      "writes": [
+        "s|tbl|public.ticket_plan_readers",
+        "n|tbl|public.ticket_plan_readers",
+        "e|tbl|public.ticket_plan_readers",
+        "n|rel|public.ticket_plan_readers",
+        "n|type|public.ticket_plan_readers",
+        "n|rel|public.ticket_plan_readers_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "ticket_plans",
+        "conditions"
+      ],
+      "writes": [
+        "s|col|public.ticket_plans.conditions",
+        "n|col|public.ticket_plans.conditions",
+        "e|col|public.ticket_plans.conditions"
+      ],
+      "reads": [
+        "n|tbl|public.ticket_plans",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "ticket_plans",
+        "tells_assignee"
+      ],
+      "writes": [
+        "s|col|public.ticket_plans.tells_assignee",
+        "n|col|public.ticket_plans.tells_assignee",
+        "e|col|public.ticket_plans.tells_assignee"
+      ],
+      "reads": [
+        "n|tbl|public.ticket_plans",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "ticket_plans",
+        "tells_department"
+      ],
+      "writes": [
+        "s|col|public.ticket_plans.tells_department",
+        "n|col|public.ticket_plans.tells_department",
+        "e|col|public.ticket_plans.tells_department"
+      ],
+      "reads": [
+        "n|tbl|public.ticket_plans",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "ticket_rules",
+        "tells_assignee"
+      ],
+      "writes": [
+        "s|col|public.ticket_rules.tells_assignee",
+        "n|col|public.ticket_rules.tells_assignee",
+        "e|col|public.ticket_rules.tells_assignee"
+      ],
+      "reads": [
+        "n|tbl|public.ticket_rules",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "ticket_plans",
+        "limit"
+      ],
+      "writes": [
+        "s|col|public.ticket_plans.limit",
+        "n|col|public.ticket_plans.limit",
+        "e|col|public.ticket_plans.limit"
+      ],
+      "reads": [
+        "n|tbl|public.ticket_plans",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "ticket_plan_readers"
+      ],
+      "writes": [
+        "s|fk|public.ticket_plan_readers.ticket_plan_readers_plan_id_ticket_plans_id_fkey",
+        "n|fk|public.ticket_plan_readers.ticket_plan_readers_plan_id_ticket_plans_id_fkey",
+        "e|fk|public.ticket_plan_readers.ticket_plan_readers_plan_id_ticket_plans_id_fkey",
+        "n|con|public.ticket_plan_readers.ticket_plan_readers_plan_id_ticket_plans_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.ticket_plan_readers",
+        "n|sch|public",
+        "n|tbl|public.ticket_plans",
+        "n|sch|public",
+        "n|col|public.ticket_plan_readers.plan_id",
+        "n|col|public.ticket_plans.id",
+        "e|uniqueness|public.ticket_plans.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "ticket_plan_readers"
+      ],
+      "writes": [
+        "s|fk|public.ticket_plan_readers.ticket_plan_readers_admin_id_admins_id_fkey",
+        "n|fk|public.ticket_plan_readers.ticket_plan_readers_admin_id_admins_id_fkey",
+        "e|fk|public.ticket_plan_readers.ticket_plan_readers_admin_id_admins_id_fkey",
+        "n|con|public.ticket_plan_readers.ticket_plan_readers_admin_id_admins_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.ticket_plan_readers",
+        "n|sch|public",
+        "n|tbl|public.admins",
+        "n|sch|public",
+        "n|col|public.ticket_plan_readers.admin_id",
+        "n|col|public.admins.id",
+        "e|uniqueness|public.admins.id"
+      ]
+    },
+    {
+      "statementType": "drop_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "plan_limit"
+      ],
+      "writes": [
+        "s|enum|public.plan_limit",
+        "n|enum|public.plan_limit",
+        "e|enum|public.plan_limit",
+        "n|type|public.plan_limit"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "ticket_plan_readers",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ticket_plan_readers",
+        "name": "plan_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ticket_plan_readers",
+        "name": "admin_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ticket_plans",
+        "name": "conditions",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ticket_plans",
+        "name": "tells_assignee",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ticket_plans",
+        "name": "tells_department",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ticket_rules",
+        "name": "tells_assignee",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ticket_plan_readers",
+        "name": "ticket_plan_readers_plan_id_ticket_plans_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "plan_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "ticket_plans",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ticket_plan_readers",
+        "name": "ticket_plan_readers_admin_id_admins_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "admin_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "admins",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ticket_plan_readers",
+        "name": "ticket_plan_readers_pkey",
+        "columns": [
+          "plan_id",
+          "admin_id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "drop",
+      "key": "enums\u0000[\"public\",\"plan_limit\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"ticket_plans\",\"limit\"]"
+    },
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"public\",\"plan_state\"]",
+      "set": {
+        "values": [
+          "planned",
+          "done",
+          "dropped",
+          "unmet",
+          "failed"
+        ]
+      }
+    }
+  ]
+}

@@ -1,13 +1,27 @@
 /** What national systems for invoices are told of, and what becomes of a document until they have taken it. */
 import { assert, layer } from "@effect/vitest";
-import { Array, Duration, Effect, Layer, MutableRef, Option, Schema, String, Struct } from "effect";
+import {
+  Array,
+  Duration,
+  Effect,
+  Layer,
+  MutableRef,
+  Option,
+  Redacted,
+  Ref,
+  Schema,
+  Stream,
+  String,
+  Struct,
+} from "effect";
 import { TestClock } from "effect/testing";
 
 import { Amount } from "#domain/Amount";
 import { CalendarDate } from "#domain/CalendarDate";
+import { InvoiceFormat, type InvoicesInFile } from "#domain/Documents";
 import type { CorrectionId, CustomerId, InvoiceId } from "#domain/Ids";
 import { ModuleName } from "#domain/Modules";
-import { CountryCode, CurrencyCode } from "#domain/Text";
+import { CountryCode, CurrencyCode, Email } from "#domain/Text";
 import * as Failure from "#plugin/Failure";
 import * as InvoiceSystem from "#plugin/InvoiceSystem";
 import * as Plugin from "#plugin/Plugin";
@@ -16,7 +30,9 @@ import * as Clearing from "#server/Clearing";
 import * as Connections from "#server/Connections";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
+import * as Dispatches from "#server/Dispatches";
 import * as Documents from "#server/documents/Documents";
+import * as InvoiceFiles from "#server/documents/InvoiceFiles";
 import * as InvoiceList from "#server/InvoiceList";
 import * as Invoices from "#server/Invoices";
 import * as Modules from "#server/Modules";
@@ -24,7 +40,10 @@ import type { ModuleError } from "#server/modules/ModuleError";
 import { inquiry, ofAccount, operation } from "#server/Operation";
 import * as OwnCorrections from "#server/OwnCorrections";
 import * as OwnCredit from "#server/OwnCredit";
+import * as PaymentLinks from "#server/PaymentLinks";
+import * as Peppol from "#server/Peppol";
 import { Postman } from "#server/Postman";
+import * as SharedInvoices from "#server/SharedInvoices";
 
 import { addAdmin, asAdmin } from "../support/desk.ts";
 import * as Post from "../support/mail.ts";
@@ -136,7 +155,7 @@ const state = Plugin.make({
 });
 
 /** A company in a country whose system is in use, and that has taxes. */
-const companyIn = Effect.fnUntraced(function* (country: string) {
+const companyIn = Effect.fnUntraced(function* (country: string, rules: Parameters<typeof World.setRules>[0] = {}) {
   MutableRef.set(told, []);
   MutableRef.set(looked, []);
   MutableRef.set(answer, taking);
@@ -145,7 +164,7 @@ const companyIn = Effect.fnUntraced(function* (country: string) {
   yield* operation(
     Writer.use((writer) => writer.insert(tables.currencies).values({ code: euro, decimals: 2, rate: 1 })),
   );
-  yield* World.setRules({ companyAddress: addressIn(country), companyTaxId: "DE123456789", taxes: true });
+  yield* World.setRules({ companyAddress: addressIn(country), companyTaxId: "DE123456789", taxes: true, ...rules });
   yield* World.addTax(null, 19_000);
   yield* Effect.forEach(["office", "chain"], (name) =>
     Modules.save("invoiceSystem", { name, enabled: true, settings: {} }),
@@ -203,6 +222,38 @@ const sheetOf = <E, R>(pdf: Effect.Effect<{ readonly content: Uint8Array }, E, R
       ({ sheets }) => sheets[0],
     ),
   );
+const numbersIn = <E, R>(file: Effect.Effect<Stream.Stream<Uint8Array>, E, R>) =>
+  Effect.flatMap(inquiry(file), (content) =>
+    Stream.mkUint8Array(content).pipe(
+      Effect.flatMap((bytes) => Schema.decodeEffect(World.Printed)(new TextDecoder().decode(bytes))),
+      Effect.orDie,
+      Effect.map(({ sheets }) => Array.map(sheets, Struct.get("number"))),
+    ),
+  );
+/** The end of a link in a text. */
+const tokenIn = (text: string, page: string) =>
+  Redacted.make(new RegExp(`/${page}/([^\\s"]+)`, "u").exec(text)?.[1] ?? "");
+
+/** What has to be known of whoever sells and whoever buys before an e-invoice goes through Peppol. */
+const sellsByPeppol = {
+  companyName: "Beispiel GmbH",
+  companyEmail: "rechnung@beispiel.example",
+  invoiceContact: "Buchhaltung",
+  companyPhone: "+49 30 1234567",
+  bankAccount: "DE02120300000000202051",
+  bankCode: "BYLADEM1001",
+  peppolId: { scheme: "9930", value: "DE123456789" },
+} as const;
+const buysByPeppol = {
+  receiving: {
+    format: "peppol",
+    leitwegId: null,
+    reference: "PO-2026-17",
+    peppolId: { scheme: "9914", value: "ATU12345678" },
+    systemAddress: "",
+  },
+} as const;
+
 const ownPdf = (customer: CustomerId, id: InvoiceId) => ofAccount(customer)(Documents.ownInvoicePdf(id));
 
 /** The mails go with the files that they have, as in the program. */
@@ -251,6 +302,121 @@ states("A system that gives numbers", (test) => {
       yield* later("1 day");
       assert.lengthOf(MutableRef.get(told), 1);
       assert.lengthOf(MutableRef.get(looked), 1);
+    }),
+  );
+
+  test.effect("keeps a document back on every way that leads out of here, until it has taken it", () =>
+    Effect.gen(function* () {
+      yield* companyIn("DE", sellsByPeppol);
+      const { id: customer } = yield* buyer(buysByPeppol);
+      const taken = yield* invoice(customer);
+      yield* minute;
+      const free = yield* numberNow(taken.id);
+      MutableRef.set(answer, working);
+      const { id } = yield* invoice(customer);
+      const number = yield* numberNow(id);
+      yield* minute;
+
+      const { url } = yield* World.onAccount(
+        customer,
+        PaymentLinks.share({
+          invoices: [taken.id, id],
+          recipient: null,
+          note: "",
+          days: 60,
+          language: "en",
+          isEnclosed: false,
+        }),
+      );
+      const payer = tokenIn(url, "pay");
+      const ofOwner = ofAccount(customer);
+      const inFile = (format: InvoiceFormat, wanted: InvoicesInFile = { invoices: [id] }) =>
+        InvoiceFiles.file({ ...wanted, format }, "others", { language: "en", timeZone: null });
+      const ways = [
+        Effect.asVoid(ownPdf(customer, id)),
+        Effect.asVoid(ofOwner(Documents.ownInvoiceXml(id, "ubl"))),
+        Effect.asVoid(ofOwner(Documents.ownInvoicesPdf({ invoices: [id] }))),
+        Effect.asVoid(Documents.sharedInvoicePdf(payer, id)),
+        Effect.asVoid(Documents.sharedInvoiceXml(payer, id, "ubl")),
+        ...Array.map(InvoiceFormat.literals, (format) => Effect.asVoid(inFile(format))),
+      ];
+      yield* Effect.forEach(ways, (way) =>
+        Effect.map(Effect.flip(inquiry(way)), (error) => World.isWith(error, { rule: "document_held" })),
+      );
+      const together = [
+        Effect.map(ofOwner(Documents.ownInvoicesPdf({ invoices: [taken.id, id] })), ({ content }) =>
+          Stream.succeed(content),
+        ),
+        Effect.map(Documents.sharedPdf(payer), ({ content }) => Stream.succeed(content)),
+        Effect.map(inFile("pdf", { customerId: customer }), Struct.get("content")),
+      ];
+      const inAll = Effect.forEach(together, numbersIn);
+      assert.deepStrictEqual(yield* inAll, [[free], [free], [free]]);
+      // Staff have it at once.
+      assert.strictEqual(yield* inquiry(InvoiceFiles.count({ customerId: customer }, "staff")), 2);
+
+      yield* operation(
+        Dispatches.setMonthly({
+          invoices: { customerId: null, gateway: null, status: null, corrections: false, format: "pdf" },
+          recipients: [Email.make("adviser@example.com")],
+        }),
+      ).pipe(asAdmin(yield* addAdmin("Grace")));
+      yield* World.setDay("2025-02-01");
+      yield* Post.clear;
+      yield* Dispatches.order;
+      yield* World.work;
+      const { text } = yield* Post.onlyLetter;
+      const adviser = tokenIn(text, "invoice-files");
+      const month = Effect.map(SharedInvoices.file(adviser), Struct.get("content"));
+      World.isWith(yield* inquiry(SharedInvoices.look(adviser)), { documents: 1, awaited: 1 });
+      assert.deepStrictEqual(yield* numbersIn(month), [free]);
+
+      MutableRef.set(answer, taking);
+      yield* later("1 day");
+      yield* Effect.forEach(ways, (way) => inquiry(way), { discard: true });
+      assert.deepStrictEqual(yield* inAll, Array.replicate([free, number], 3));
+      World.isWith(yield* inquiry(SharedInvoices.look(adviser)), { documents: 2, awaited: 0 });
+      assert.deepStrictEqual(yield* numbersIn(month), [free, number]);
+    }),
+  );
+
+  test.effect("has a document before it goes through Peppol", () =>
+    Effect.gen(function* () {
+      yield* companyIn("DE", sellsByPeppol);
+      yield* Modules.save("accessPoint", {
+        name: "einvoicebe",
+        enabled: true,
+        settings: { apiKey: Redacted.make("api-1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d") },
+      });
+      MutableRef.set(answer, working);
+      const { id: customer } = yield* buyer(buysByPeppol);
+      const { id } = yield* invoice(customer);
+      yield* minute;
+      yield* creditNote(id, 10_00);
+      yield* minute;
+      const handed = World.Outside.use(({ peppol }) => Effect.map(Ref.get(peppol), Array.length));
+      const progress = Effect.map(inquiry(Peppol.deliveriesOf(id)), Array.map(Struct.get("state")));
+      assert.deepStrictEqual(yield* progress, ["waiting", "waiting"]);
+      assert.strictEqual(yield* handed, 0);
+      // The files of the notes wait like their documents, also in what others get of a month.
+      const notes = yield* Database.use(({ read }) => read.query.corrections.findMany({ columns: { id: true } }));
+      const file = Effect.forEach(notes, (note) =>
+        inquiry(ofAccount(customer)(Documents.ownCorrectionXml(note.id, "ubl"))),
+      );
+      const all: InvoicesInFile = { customerId: customer, corrections: "yes" };
+      const forStaff = inquiry(InvoiceFiles.count(all, "staff"));
+      const forOthers = inquiry(InvoiceFiles.count(all, "others"));
+      World.isWith(yield* Effect.flip(file), { rule: "document_held" });
+      assert.deepStrictEqual([yield* forStaff, yield* forOthers], [2, 0]);
+
+      MutableRef.set(answer, taking);
+      yield* later("2 minutes");
+      yield* minute;
+      yield* minute;
+      assert.deepStrictEqual(yield* progress, ["transit", "transit"]);
+      assert.strictEqual(yield* handed, 2);
+      assert.lengthOf(yield* file, 1);
+      assert.strictEqual(yield* forOthers, 2);
     }),
   );
 

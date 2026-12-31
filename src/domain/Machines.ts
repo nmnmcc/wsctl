@@ -2,7 +2,7 @@
 import { Schema } from "effect";
 
 import { OptionValueId } from "./Ids.ts";
-import type { MachineAction } from "./Modules.ts";
+import { type MachineAction, MachineConnection } from "./Modules.ts";
 import { NamedKey, SshKey } from "./SshKey.ts";
 import { HostName } from "./Text.ts";
 import { TranslatedLine } from "./Translated.ts";
@@ -16,6 +16,13 @@ export const MachineAddress = Schema.Struct({
   reverse: Schema.NullOr(HostName),
 });
 export type MachineAddress = typeof MachineAddress.Type;
+
+/**
+ * Which connections of a machine get through. What answers to one that was let through gets through in any case, so
+ * somebody can work on a machine by SSH that connects to nobody.
+ */
+export const MachineConnections = Schema.Record(MachineConnection, Schema.Boolean);
+export type MachineConnections = typeof MachineConnections.Type;
 
 const Megabytes = Schema.Finite;
 
@@ -33,6 +40,8 @@ export const MachineState = Schema.Struct({
   diskLimit: Schema.NullOr(Megabytes),
   /** Those of IPv4 before the others. */
   addresses: Schema.Array(MachineAddress),
+  /** Which connections wsctl lets through. Nothing if it cannot stop any there. */
+  connections: Schema.NullOr(MachineConnections),
 });
 export type MachineState = typeof MachineState.Type;
 

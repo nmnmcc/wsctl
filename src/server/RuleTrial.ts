@@ -5,6 +5,7 @@
 import { and, desc, eq, gte, type SQL, sql } from "drizzle-orm";
 import { Array, DateTime, Duration, Effect, Number, Option, pipe, Predicate, Record, Schema, Struct } from "effect";
 
+import { toldOf } from "#domain/Automation";
 import type { DepartmentId, TicketId } from "#domain/Ids";
 import { passing, type TicketCondition, type TicketConditions } from "#domain/TicketConditions";
 import { type TicketRuleHits, type TicketRuleTrial, trialSize } from "#domain/TicketRules";
@@ -61,10 +62,11 @@ const mailsAbout = Effect.fnUntraced(function* (
     departmentId: does.departmentId ?? departmentId,
     assigneeId: does.assignment?._tag === "Person" ? does.assignment.adminId : assigneeId,
   };
-  const named = Array.isReadonlyArrayEmpty(tells.adminIds)
+  const { adminIds, department } = toldOf(tells, place.assigneeId);
+  const named = Array.isReadonlyArrayEmpty(adminIds)
     ? []
-    : Array.intersection(tells.adminIds, Array.map(yield* workersIn(place), Struct.get("id")));
-  const told = tells.department
+    : Array.intersection(adminIds, Array.map(yield* workersIn(place), Struct.get("id")));
+  const told = department
     ? yield* ofStaff(
         "tickets",
         { _tag: "StaffTicketRule", ticketId: id, rule: "" },

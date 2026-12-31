@@ -51,6 +51,9 @@ export const shared: SharedMessages = closely({
     reinstallQuestion: (name) => `${name} を再インストール`,
     reinstallConsequence: "ディスク上のデータはすべて削除されます。アドレスは変わりません",
     sshKey: "SSH 鍵",
+    network: "ネットワーク",
+    allowed: "許可",
+    blocked: "遮断",
   },
   metering,
   network: {

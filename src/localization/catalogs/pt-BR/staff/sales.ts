@@ -90,6 +90,11 @@ export const sales: StaffTexts["sales"] = {
     missing: { domain: "Falta o domínio", rest: "Incompleto" },
     written: (language: string) => `Idioma da fatura: ${language}`,
     submit: "Fazer pedido",
+    submitFor: (amount) => `Fazer pedido, ${amount}`,
+    asQuote: "Salvar como orçamento",
+    remark: "Nota interna",
+    range: "Aplica-se a",
+    wholeOrder: "Pedido inteiro",
   },
   enter: {
     groups: {
@@ -124,7 +129,6 @@ export const sales: StaffTexts["sales"] = {
       }),
     left: "Não inseridos",
     none: "Nada mais a inserir",
-    listed: "Conforme a tabela",
     aligns: "Reaplicar pacote",
     mails: "Avisar clientes por e-mail",
     hides: "Ocultar os demais",
@@ -309,6 +313,12 @@ export const sales: StaffTexts["sales"] = {
   service: {
     awaitsUser: "No painel, a conta ainda pertence ao usuário do cliente anterior",
     /** Its account goes to another server of its panel. */
+    mailboxes: (n) =>
+      plural(n, {
+        one: `${n.text} caixa de e-mail`,
+        many: `${n.text} caixas de e-mail`,
+        other: `${n.text} caixas de e-mail`,
+      }),
     relocation: {
       link: "Trocar de servidor",
       from: (server, hostname) => `Agora em ${server}, ${hostname}`,
@@ -322,6 +332,9 @@ export const sales: StaffTexts["sales"] = {
       value: "Valor",
       result: "Resultado",
       check: { Plan: "Pacote", Space: "Espaço em disco", Username: "Nome de usuário", Key: "Chave SSH" },
+      zone: "DNS",
+      byItself: "Automático",
+      byHand: "Manual",
       met: "Disponível",
       missing: "Ausente",
       unknown: "desconhecido",
@@ -367,6 +380,15 @@ export const sales: StaffTexts["sales"] = {
       nextTry: "Próxima tentativa",
       answer: "Resposta",
       took: "Duração",
+      number: "Nº",
+      outage: "Última queda",
+      awaySince: (moment: string) => `Desde ${moment}`,
+      answered: "Última resposta",
+      access: "Acesso",
+      isLettingIn: "Válido",
+      packageNamed: (name: string) => `Pacote ${name}`,
+      isThere: "No servidor",
+      isNotThere: "Não está no servidor",
       next: "Próximo servidor com vaga",
       usernameHint: "Em branco, um novo é escolhido",
       byHand: "Marcar como instalado",
@@ -378,6 +400,7 @@ export const sales: StaffTexts["sales"] = {
     account: "Conta",
     groups: { account: "Conta", terms: "Contrato", state: "Status" },
     contents: "Composição",
+    specification: "Especificações",
     totalWithTaxes: (taxes: string) => `Total, incluindo ${taxes} de impostos`,
     unpaid: "Faturas não pagas",
     suspendedOn: "Suspenso em",
@@ -414,7 +437,6 @@ export const sales: StaffTexts["sales"] = {
       renewal: "Renovação",
     },
     since: "Desde",
-    options: "Opções",
     noPanel: "Sem painel; só o status muda e o cliente recebe um e-mail",
     activate: "Ativar",
     endConsequence: "Sem mais cobrança; dados nos servidores permanecem; não pode ser desfeito",
@@ -589,6 +611,9 @@ export const sales: StaffTexts["sales"] = {
     },
     rate: "Porcentagem",
     amount: "Valor",
+    rounding: "Arredondamento",
+    /** A price that ends as all of them shall. */
+    like: (price: string) => `Como ${price}`,
     nothing: "Nenhum preço a alterar",
     now: "Preço atual",
     next: "Novo preço",
@@ -621,6 +646,17 @@ export const sales: StaffTexts["sales"] = {
     withdrawing: "Retirar a alteração de preço",
     again: "Programar novamente",
     kept: "Os preços ficam como estão; sem e-mail sobre isso",
+    /** What goes out on a day. */
+    mailed: (languages: Count, day: string) =>
+      plural(languages, {
+        one: `E-mails em ${languages.text} idioma, ${day}`,
+        many: `E-mails em ${languages.text} de idiomas, ${day}`,
+        other: `E-mails em ${languages.text} idiomas, ${day}`,
+      }),
+    /** What is shown of many. */
+    first: (count: string) => `Os primeiros ${count}`,
+    /** Prices that stay as they are until a day. */
+    guarantees: { title: "Preços fixos", add: "Adicionar preço fixo", until: "Até" },
     unreached: "Não alcançados",
     told: "E-mails",
     admin: "Equipe",
@@ -644,6 +680,7 @@ export const sales: StaffTexts["sales"] = {
       services: "Serviços existentes",
     },
     state: {
+      draft: "Rascunho",
       planned: "Programada",
       running: "Em andamento",
       done: "Concluída",
@@ -657,6 +694,8 @@ export const sales: StaffTexts["sales"] = {
     steps: {
       made: "Criação",
       told: "Clientes avisados",
+      withdrawable: "Último dia para retirar",
+      invoiced: "Primeira fatura",
       listed: "Novos pedidos",
       first: "Primeira renovação",
       last: "Última renovação",
@@ -682,16 +721,31 @@ export const sales: StaffTexts["sales"] = {
     registrar: "Registrador",
   },
   whois: {
-    name: "Nome de domínio",
+    names: "Domínios",
+    extensions: "Extensões",
+    cost: "Custo",
+    firstYear: "Primeiro ano",
+    register: "Registrar",
+    states: { available: "Disponível", premium: "Premium", taken: "Registrado", unknown: "Desconhecido" },
+    noNames: (what) => `Não é um nome de domínio: ${what}`,
     record: "Dados do registro (WHOIS)",
   },
   findings: {
     none: "Nenhuma diferença",
-    difference: "Diferença",
-    onlyOpen: "Sem decisão",
-    state: "Cadastro",
-    isTaken: "Adotada",
-    take: "Adotar",
+    open: "Em aberto",
+    settled: "Resolvidas",
+    found: "Encontrada",
+    decided: "Decidida",
+    toBill: "Próxima fatura",
+    apply: "Aplicar",
+    applyAll: (count) => `Aplicar (${count})`,
+    sync: "Sincronizar",
+    synced: "Sincronização iniciada",
+    lastSync: "Última sincronização",
+    domains: "Domínios",
+    differences: "Diferenças",
+    follows: "Adotar os dados do registrador automaticamente",
+    turned: { on: "Adotado automaticamente", off: "A equipe decide" },
   },
   domain: {
     look: {
@@ -699,6 +753,8 @@ export const sales: StaffTexts["sales"] = {
       mail: "E-mail",
       again: "Verificar de novo",
       checked: "Verificado",
+      stopped: "Fora do ar",
+      takenOver: "Substituídos após a expiração",
       answering: (count, all) =>
         plural(count, {
           one: `${count.text} de ${all} responde`,
@@ -711,6 +767,11 @@ export const sales: StaffTexts["sales"] = {
     tabs: { dns: "DNS e e-mail", leaving: "Transferência" },
     comparison: { field: "Campo", here: "No wsctl", same: "Igual" },
     costs: { title: "Custos", term: "Período" },
+    receiving: {
+      title: "Recebimento de e-mails",
+      here: (server) => `Caixas de e-mail em ${server}`,
+      other: "Outros servidores de e-mail",
+    },
     records: {
       value: "Valor",
       changed: "Alterado",
@@ -745,6 +806,7 @@ export const sales: StaffTexts["sales"] = {
       none: "Nenhum aviso",
       message: "Aviso",
       days: "Dias desde a expiração",
+      planned: "Programado",
       about: {
         DomainExpiring: "Prestes a expirar",
         DomainExpired: "Expirado",
@@ -769,6 +831,15 @@ export const sales: StaffTexts["sales"] = {
     unlockConsequence: "Quem tiver o código de transferência pode levar o domínio",
     authCode: "Código de transferência",
     showAuthCode: "Mostrar código de transferência",
+    leaving: {
+      title: "Transferência para outro provedor",
+      states: { idle: "Não iniciada", sent: "Código enviado", going: "Em andamento" },
+      restriction: "Restrição de 60 dias",
+      until: (day) => `Até ${day}`,
+      none: "Nenhuma",
+      last: "Última transferência",
+      send: "Enviar código de transferência",
+    },
     mailed: "Enviado ao titular por e-mail",
     editHint: "No registrador, só os adicionais mudam",
     byHand: "Nenhum, gestão manual",

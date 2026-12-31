@@ -6,6 +6,7 @@ import { DomainAction } from "#domain/Activity";
 import * as Amount from "#domain/Amount";
 import * as CalendarDate from "#domain/CalendarDate";
 import type { Agreed } from "#domain/Discount";
+import type { DomainFacts } from "#domain/DomainFindings";
 import {
   comesBy,
   expiresThen,
@@ -363,10 +364,10 @@ export const retract = Effect.fn("Domains.retract")(function* (id: DomainId, lin
 export const rebill = ({ id, nextInvoice }: Pick<Domain, "id" | "nextInvoice">, lines: ReadonlyArray<Invoices.Item>) =>
   update(id, { nextInvoice: Invoices.resumeAt(nextInvoice, lines) });
 
-/** The unpaid lines about a domain. */
-export const unpaidLines = Effect.fn("Domains.unpaidLines")(function* (id: DomainId) {
+/** The lines about a domain that are not paid yet, also on a draft. */
+export const openLines = Effect.fn("Domains.openLines")(function* (id: DomainId) {
   const { read } = yield* Database;
-  return yield* read.query.invoiceItems.findMany({ where: { domainId: id, invoice: { status: "unpaid" } } });
+  return yield* read.query.invoiceItems.findMany({ where: { domainId: id, ...Invoices.open } });
 });
 
 /** Whether a renewal was billed by itself, or ordered by the customer. */
@@ -377,9 +378,9 @@ export const unpaidRenewals = Effect.fnUntraced(function* ({ id }: Pick<Domain, 
   const { read } = yield* Database;
   return yield* read.query.invoiceItems.findMany({
     where: {
-      ...Invoices.unpaid,
+      ...Invoices.open,
       // A renewal that the customer ordered stays when the automatic one is switched off.
-      ...(origin === "automatic" ? { invoice: { ...Invoices.unpaid.invoice, orders: false } } : {}),
+      ...(origin === "automatic" ? { invoice: { ...Invoices.open.invoice, orders: false } } : {}),
       OR: [
         { domainId: id, kind: { in: ["domain_renew", "domain_late"] } },
         { domainExtra: { domainId: id, status: "active" } },
@@ -432,7 +433,7 @@ export const endExtras = Effect.fnUntraced(function* (id: DomainId) {
   const { read } = yield* Database;
   const { domainExtras } = tables;
   const lines = yield* read.query.invoiceItems.findMany({
-    where: { ...Invoices.unpaid, domainExtra: { domainId: id } },
+    where: { ...Invoices.open, domainExtra: { domainId: id } },
   });
   const { messages } = yield* accountWording;
   yield* Invoices.unbill(lines, messages.invoice.extraEnds);
@@ -458,6 +459,17 @@ export const notify = Effect.fn("Domains.notify")(function* (
   if (yield* read.query.mailTemplates.findFirst({ where: { message, disabled: true } })) return;
   const mailId = yield* mail({ _tag: "Registrant", customerId, domainId }, { _tag: message, domainId });
   yield* writer.insert(tables.domainNotices).values({ domainId, mailId, message, expiresOn, days });
+});
+
+/** Has the record of a domain that is here say what its registrar knows. */
+export const followRegistrar = Effect.fn("Domains.followRegistrar")(function* (
+  domain: Domain,
+  { expiresOn, nameservers, status }: DomainFacts,
+) {
+  yield* update(domain.id, { ...(Predicate.isNull(expiresOn) ? {} : expiring(domain, expiresOn)), nameservers });
+  if (status === domain.status) return;
+  if (status === "cancelled" || status === "transferred_away") yield* ended(domain, status);
+  else yield* update(domain.id, { status });
 });
 
 /** Records that a domain cannot be renewed here any more. Nothing more is billed for it. */
@@ -789,5 +801,16 @@ export const staffView = Effect.fn("Domains.staffView")(function* (id: DomainId)
           currency: domain.premium.renew.currency,
         },
     left: yield* DomainWork.leftOf(id),
-  } satisfies Omit<StaffDomainView, "coming" | "late" | "noticeOn" | "website">;
+  } satisfies Omit<
+    StaffDomainView,
+    | "codeLink"
+    | "coming"
+    | "extrasLeft"
+    | "isRenewable"
+    | "late"
+    | "mailServer"
+    | "noticesAhead"
+    | "renewal"
+    | "website"
+  >;
 });

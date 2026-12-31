@@ -14,7 +14,7 @@ import { few, Refusals } from "./Several.ts";
 import { TicketName } from "./Support.ts";
 import { DomainStatus, ServiceStatus } from "./Vocabulary.ts";
 
-const oneOfThem = Schema.makeFilter(
+export const oneOfThem = Schema.makeFilter(
   ({ domains, services }: { readonly domains: ReadonlyArray<unknown>; readonly services: ReadonlyArray<unknown> }) =>
     domains.length + services.length > 0 || { path: ["services"], issue: "a service or a domain" },
   { expected: "a service or a domain", problem: { _tag: "Missing" } },

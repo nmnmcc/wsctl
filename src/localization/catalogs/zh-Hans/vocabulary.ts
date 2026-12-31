@@ -15,8 +15,10 @@ export const vocabulary: Messages["vocabulary"] = {
     commissions: "推广佣金",
     services: "服务",
     transactions: "付款与退款",
+    disputes: "争议",
     transfers: "佣金转账",
     recipients: "邮件活动的收件人",
+    notices: "到期通知",
     queue: "待处理",
     log: "记录",
     books: "分录",
@@ -406,6 +408,11 @@ export const vocabulary: Messages["vocabulary"] = {
     first: "仅首个期限",
     always: "服务存续期间的每个期限",
   },
+  domainFact: {
+    expiresOn: "到期日",
+    status: "状态",
+    nameservers: "域名服务器",
+  },
   domainExtra: {
     idProtection: "注册信息保护",
     records: "DNS 记录",
@@ -456,15 +463,11 @@ export const vocabulary: Messages["vocabulary"] = {
     next: "随下一张账单",
     held: "暂不出账",
   },
-  planLimit: {
-    always: "始终执行",
-    until_reply: "客户在此之前未回复",
-    until_change: "工单在此之前无变动",
-  },
   planState: {
     planned: "已计划",
     done: "已执行",
     dropped: "已取消",
+    unmet: "条件不成立",
     failed: "失败",
   },
   closers: { requester: "提交人和员工", staff: "仅员工" },
@@ -828,6 +831,11 @@ export const vocabulary: Messages["vocabulary"] = {
     shutdown: "机器已关机",
     reboot: "机器已重启",
     reinstall: "机器已重装",
+  },
+  machineConnection: {
+    outgoing: "出站连接",
+    ssh: "入站连接，端口 22",
+    incoming: "入站连接，其他端口",
   },
   signInWay: {
     password: "密码",

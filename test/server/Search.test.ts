@@ -169,6 +169,7 @@ layer(World.layer, { buildPerTest: true })("The search", (test) => {
             amount: Amount.make(1000),
             reason: "",
             state: "answer",
+            takesBack: true,
           }),
         ),
       );

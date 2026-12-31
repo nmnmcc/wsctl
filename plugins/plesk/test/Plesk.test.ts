@@ -5,7 +5,7 @@ import { Array, Effect, Option, pipe, Redacted, Schema, String } from "effect";
 
 import { plesk } from "../src/Plesk.ts";
 
-const { account: shop, givePassword, play, server } = Panels;
+const { account: shop, addRecords, givePassword, play, server } = Panels;
 
 const account: Panel.Account = {
   ...shop,
@@ -107,16 +107,22 @@ const resellerSet = (filter: string, values: string) =>
   `<reseller><set><filter>${filter}</filter><values><gen-info>${values}</gen-info></values></set></reseller>`;
 
 /** What Plesk tells of a subscription. */
-const subscription = (id: string, info: string, ftpLogin: string, planGuid: string) =>
+const subscription = (id: string, info: string, ftpLogin: string, planGuid: string, used = "") =>
   done(
     `<id>${id}</id><data><gen_info>${info}</gen_info>` +
       `<hosting><vrt_hst><property><name>ftp_login</name><value>${ftpLogin}</value></property>` +
       "<property><name>php</name><value>true</value></property></vrt_hst></hosting>" +
+      `<disk_usage>${used}</disk_usage>` +
       `<subscriptions><subscription><locked>false</locked><plan><plan-guid>${planGuid}</plan-guid></plan>` +
       "</subscription></subscriptions></data>",
   );
 
 const limit = (name: string, value: string) => `<limit><name>${name}</name><value>${value}</value></limit>`;
+
+/** The request that adds a record to the website. */
+const recordAdded = (kind: string, host: string, value: string, rest = "") =>
+  `<dns><add_rec><site-id>31</site-id><type>${kind}</type><host>${host}</host><value>${value}</value>${rest}` +
+  "</add_rec></dns>";
 
 layer(database())("Plesk", (it) => {
   it.effect("lets wsctl in with a name and a password, at the usual port of a server with a valid certificate", () =>
@@ -425,6 +431,7 @@ layer(database())("An account of Plesk", (it) => {
               "<status>0</status><owner-id>7</owner-id><dns_ip_address>192.0.2.10</dns_ip_address>",
             "jo",
             "g1",
+            "<httpdocs>5368709120</httpdocs><mailboxes>1073741824</mailboxes>",
           ) +
           subscription(
             "13",
@@ -465,6 +472,7 @@ layer(database())("An account of Plesk", (it) => {
           ip: "192.0.2.10",
           suspended: false,
           since: Domain.CalendarDate.make("2023-10-12"),
+          usedMegabytes: 6144,
           reseller: null,
           data: { webspaceId: "12" },
         },
@@ -480,6 +488,7 @@ layer(database())("An account of Plesk", (it) => {
           ip: "192.0.2.11",
           suspended: true,
           since: Domain.CalendarDate.make("2024-02-29"),
+          usedMegabytes: 0,
           reseller: "agency",
           data: { webspaceId: "13" },
         },
@@ -491,6 +500,7 @@ layer(database())("An account of Plesk", (it) => {
           plan: "Agency",
           suspended: false,
           since: Domain.CalendarDate.make("2022-01-01"),
+          usedMegabytes: 0,
           data: { webspaceId: "14" },
         },
       ]);
@@ -538,6 +548,27 @@ layer(database())("An account of Plesk", (it) => {
       });
       assert.deepStrictEqual(yield* packets, [
         "<webspace><get><filter><id>12</id></filter><dataset><disk_usage></disk_usage></dataset></get></webspace>",
+      ]);
+    }),
+  );
+
+  it.effect("puts the records beside its domain that Plesk says how to add", () =>
+    Effect.gen(function* () {
+      const { packets, panel } = yield* open({
+        "webspace get": subscription("12", "<name>example.com</name>", "jo", "g1"),
+        "site get": done("<id>31</id><data><gen_info><webspace-id>12</webspace-id></gen_info></data>"),
+        "dns add_rec": done("<id>17</id>"),
+      });
+      const kept = yield* addRecords(panel, { ...account, domain: shop.domain });
+      assert.deepStrictEqual(kept, ["A @", "AAAA www", "CNAME shop", "MX @", "TXT @", "TXT motto", "NS lab"]);
+      assert.deepStrictEqual(Array.filter(yield* packets, String.startsWith("<dns>")), [
+        recordAdded("A", "", "192.0.2.20"),
+        recordAdded("AAAA", "www", "2001:db8::20"),
+        recordAdded("CNAME", "shop", "pages.example.net"),
+        recordAdded("MX", "", "mail.example.org", "<opt>20</opt>"),
+        recordAdded("TXT", "", "v=spf1 include:example.org ~all"),
+        recordAdded("TXT", "motto", 'We call it "home"'),
+        recordAdded("NS", "lab", "ns1.example.org"),
       ]);
     }),
   );

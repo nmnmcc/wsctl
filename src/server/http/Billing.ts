@@ -17,6 +17,7 @@ import * as Bookkeeping from "../Bookkeeping.ts";
 import * as Charging from "../Charging.ts";
 import * as Clearing from "../Clearing.ts";
 import * as Collections from "../Collections.ts";
+import * as Composing from "../Composing.ts";
 import * as CorrectionList from "../CorrectionList.ts";
 import * as CorrectionPreviews from "../CorrectionPreviews.ts";
 import * as CreditRefunds from "../CreditRefunds.ts";
@@ -48,6 +49,7 @@ import * as Renewals from "../Renewals.ts";
 import * as Rewriting from "../Rewriting.ts";
 import * as Several from "../Several.ts";
 import * as Simulation from "../Simulation.ts";
+import * as Templates from "../Templates.ts";
 import * as Transactions from "../Transactions.ts";
 import * as Ways from "../Ways.ts";
 import * as Withdrawals from "../Withdrawals.ts";
@@ -55,7 +57,7 @@ import { admitted, permitted } from "./Access.ts";
 import { changeOwn, readOwn, withOwn } from "./Account.ts";
 import { change, read } from "./Customers.ts";
 import { explained, summarized } from "./Elsewhere.ts";
-import { keeping } from "./Files.ts";
+import { download, keeping } from "./Files.ts";
 import { holdNote, visitor } from "./Gateways.ts";
 import { send } from "./Sheets.ts";
 
@@ -102,6 +104,7 @@ export const BillingLive = HttpApiBuilder.group(Api, "billing", (handlers) =>
     scheduled: () => Effect.flatMap(CurrentCustomer, ({ session }) => readOwn(OwnInvoices.scheduled(session))),
     owed: () => readOwn(OwnInvoices.owed),
     invoice: ({ params }) => readOwn(OwnInvoices.view(params.id)),
+    openInvoice: ({ params }) => changeOwn(OwnInvoices.opened(params.id)),
     calculationFile: ({ params }) =>
       Effect.flatMap(CurrentCustomer, ({ session }) =>
         Effect.map(readOwn(OwnInvoices.calculation(session, params.id)), send),
@@ -189,7 +192,8 @@ export const StaffBillingLive = HttpApiBuilder.group(Api, "staffBilling", (handl
     invoiceSums: ({ query }) => inquiry(InvoiceList.sums(query)),
     invoiceFile: ({ query }) =>
       Effect.flatMap(CurrentStaff, ({ session }) => Effect.map(inquiry(Exports.ofInvoices(query, session)), send)),
-    addInvoice: (request) => change(Billing.write(request.payload))(request),
+    addInvoice: (request) => change(Composing.compose(request.payload))(request),
+    previewInvoice: ({ params, payload }) => Composing.preview(params.id, payload),
     invoice: ({ params }) => inquiry(Billing.staffView(params.id)),
     simulateInvoice: ({ params }) => inquiry(Simulation.simulateInvoice(params.id)),
     movedSuspensions: ({ query }) => inquiry(Simulation.movedSuspensions(query)),
@@ -197,9 +201,8 @@ export const StaffBillingLive = HttpApiBuilder.group(Api, "staffBilling", (handl
     invoiceLog: ({ params, query }) => inquiry(Billing.log(params.id, query)),
     deliveries: ({ params }) => inquiry(Peppol.deliveriesOf(params.id)),
     submitEarlier: ({ params, payload }) => operation(Bookkeeping.submitEarlier(params.bookkeeper, payload)),
-    editInvoice: ({ params, payload }) => operation(Billing.withOwnerOf(params.id)(Billing.edit(params.id, payload))),
-    issueInvoice: ({ params, payload }) =>
-      operation(Billing.withOwnerOf(params.id)(Effect.asVoid(Invoices.publish(params.id, payload.announce)))),
+    editInvoice: ({ params, payload }) => operation(Composing.rewrite(params.id, payload)),
+    issueInvoice: ({ params, payload }) => operation(Composing.issue(params.id, payload)),
     copyInvoice: ({ params }) => operation(Billing.withOwnerOf(params.id)(Rewriting.copy(params.id))),
     replaceInvoice: ({ params, payload }) =>
       operation(Billing.withOwnerOf(params.id)(Rewriting.replace(params.id, payload))),
@@ -225,7 +228,6 @@ export const StaffBillingLive = HttpApiBuilder.group(Api, "staffBilling", (handl
       Several.each(billables, (id) => operation(Billables.withOwnerOf(id)(Billables.plan(id, plan)))),
     productOffers: ({ query }) => inquiry(Billables.offers(query.currency)),
     renewals: read(Renewals.upcoming),
-    invoiceAhead: (request) => change(Renewals.invoiceAhead(request.payload))(request),
     invoiceDue: (request) => change(Renewals.invoiceDue(request.payload))(request),
     removeDraft: ({ params }) => operation(Billing.withOwnerOf(params.id)(Billing.removeDraft(params.id))),
     cancelInvoice: ({ params, payload }) =>
@@ -256,6 +258,7 @@ export const StaffBillingLive = HttpApiBuilder.group(Api, "staffBilling", (handl
     resendInvoice: ({ params }) => operation(Billing.withOwnerOf(params.id)(Billing.resend(params.id))),
     debtors: ({ query }) => inquiry(Debtors.list(query)),
     remind: ({ payload: { invoices, ...reminder } }) => Debtors.send(invoices, reminder),
+    reminderTemplates: () => inquiry(Templates.wordingFor("Invoice", "PaymentReminder")),
     foreseeReminders: ({ payload: { invoices, ...reminder } }) => Debtors.foresee(invoices, reminder),
     resendSeveral: ({ payload }) => Billing.onEach(payload.invoices, Billing.resend),
     hold: ({ payload: { invoices, ...holding } }) => Holding.hold(invoices, holding),
@@ -289,7 +292,24 @@ export const StaffBillingLive = HttpApiBuilder.group(Api, "staffBilling", (handl
     strikePayment: ({ params }) => explained(Payments.strike(params.id)),
     disputes: ({ query }) => inquiry(Disputes.list(query)),
     disputeCounts: ({ query }) => inquiry(Disputes.counts(query)),
+    disputeFile: ({ query }) =>
+      Effect.flatMap(CurrentStaff, ({ session }) => Effect.map(inquiry(Exports.ofDisputes(query, session)), send)),
     dispute: ({ params }) => inquiry(Disputes.view(params.id)),
+    keepEvidenceFile: ({ params, payload }) =>
+      explained(
+        Disputes.alone(
+          keeping(
+            { input: null, ...payload },
+            (_, files) => Disputes.keepFile(params.id, params.kind, files),
+            "accounts",
+          ),
+          params.id,
+        ),
+      ),
+    evidenceFile: ({ params }) => Effect.map(inquiry(Disputes.file(params.id, params.kind)), download),
+    removeEvidenceFile: ({ params }) =>
+      explained(Disputes.alone(operation(Disputes.removeFile(params.id, params.kind)), params.id)),
+    foreseeAcceptance: ({ params }) => CorrectionPreviews.ofAcceptance(params.id),
     answerDispute: ({ params, payload }) => explained(Disputes.answer(params.id, payload.evidence, payload.submit)),
     acceptDispute: ({ params }) => explained(Disputes.accept(params.id)),
     payoutRequests: ({ query }) => inquiry(PayoutRequests.list(query)),

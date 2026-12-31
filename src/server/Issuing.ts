@@ -179,8 +179,8 @@ export const issue = Effect.fn("Issuing.issue")(function* (invoice: Invoice, pol
       past: null,
     })
     .where(eq(tables.invoices.id, invoice.id));
-  yield* Electronic.orderDelivery(electronic, invoice.id, null);
+  const isHeld = yield* Clearances.order(filled, policy, paying, document, null);
+  yield* Electronic.orderDelivery(electronic, invoice.id, null, isHeld);
   yield* Submissions.order(invoice.id, null);
-  yield* Clearances.order(filled, policy, paying, document, null);
   return number;
 });

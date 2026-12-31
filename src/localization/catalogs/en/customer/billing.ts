@@ -145,6 +145,7 @@ export const billing = {
     customer: "Customer",
     payee: "Payee",
     receiptTo: "Email address for the receipt",
+    awaited: "Not yet accepted by the tax authority",
     over: "Link no longer valid",
   },
   joint: {

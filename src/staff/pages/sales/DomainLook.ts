@@ -14,6 +14,7 @@ import { Rows } from "#components/Table";
 import { Words } from "#components/Words";
 import type { DomainLook as Seen } from "#domain/Hosted";
 import { DomainId } from "#domain/Ids";
+import { HostName } from "#domain/Text";
 
 import { commands, queries } from "../../Client.ts";
 import { Texts } from "../../Texts.ts";
@@ -44,9 +45,24 @@ const Answering = <M>(h: Html.H<M>, { nameservers, answering }: Seen) =>
     ),
   );
 
+/**
+ * Whether an expired domain has other name servers than its own now. Registrars put theirs in place of them, so that its
+ * website and its mail are gone.
+ */
+const isTakenOver = (own: ReadonlyArray<HostName> | null, { nameservers }: Seen) =>
+  own !== null &&
+  nameservers !== null &&
+  Array.isReadonlyArrayNonEmpty(own) &&
+  Array.isReadonlyArrayNonEmpty(nameservers) &&
+  Array.isReadonlyArrayEmpty(Array.intersection(own, nameservers));
+
 export const DomainLook = Html.component({
   name: "DomainLook",
-  props: Schema.Struct({ id: DomainId }),
+  props: Schema.Struct({
+    id: DomainId,
+    /** The name servers that it had when it expired, if it has. */
+    expired: Schema.NullOr(Schema.Array(HostName)),
+  }),
   model: Schema.Null,
   message: Schema.Never,
   reads: { words: Words, texts: Texts },
@@ -87,6 +103,7 @@ export const DomainLook = Html.component({
           } = seen;
           const shown = certificate._tag === "Shown" ? certificate : null;
           const missing = certificate._tag === "Missing" ? certificate : null;
+          const stopped = isTakenOver(h.props.expired, seen) ? Status(h, "bad", named.stopped) : null;
           return h.div.class("stack").children(
             Rows(h, words, {
               key: ({ name }) => name,
@@ -94,18 +111,19 @@ export const DomainLook = Html.component({
                 {
                   name: named.website,
                   value: h.div(...Array.map(addresses ?? [], (address) => h.div.key(address).children(address))),
-                  result: leading === null ? null : LeadingBadge(h, words, leading),
+                  result: stopped ?? (leading === null ? null : LeadingBadge(h, words, leading)),
                 },
                 {
                   name: named.mail,
                   value: h.div(...Array.map(mailServers ?? [], (server) => h.div.key(server).children(server))),
                   // Many have their mail elsewhere on purpose.
                   result:
-                    mailLeading === null
+                    stopped ??
+                    (mailLeading === null
                       ? null
                       : mailLeading === "elsewhere"
                         ? Status(h, "quiet", words.messages.vocabulary.leading[mailLeading])
-                        : LeadingBadge(h, words, mailLeading),
+                        : LeadingBadge(h, words, mailLeading)),
                 },
                 {
                   name: own.certificate,
@@ -129,14 +147,17 @@ export const DomainLook = Html.component({
                       {
                         name: domain.nameservers,
                         value: Answering(h, seen),
-                        result: Status(
-                          h,
-                          answering.length === nameservers.length ? "good" : "bad",
-                          named.answering(
-                            words.format.count(answering.length),
-                            words.format.number(nameservers.length),
-                          ),
-                        ),
+                        result:
+                          stopped === null
+                            ? Status(
+                                h,
+                                answering.length === nameservers.length ? "good" : "bad",
+                                named.answering(
+                                  words.format.count(answering.length),
+                                  words.format.number(nameservers.length),
+                                ),
+                              )
+                            : Status(h, "bad", named.takenOver),
                       },
                     ]),
               ),
@@ -146,7 +167,8 @@ export const DomainLook = Html.component({
                 { name: checks.result, cell: ({ result }) => result },
               ],
             }),
-            LookWarnings(h, words, seen),
+            // A renewal helps then, and nothing else.
+            stopped === null && LookWarnings(h, words, seen),
           );
         }),
       );

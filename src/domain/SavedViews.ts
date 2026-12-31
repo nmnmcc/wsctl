@@ -14,9 +14,11 @@ import { NetworkIssueFilter } from "./IssueRecords.ts";
 import { StaffOrderFilter } from "./Orders.ts";
 import { TransactionSumsFilter } from "./Payments.ts";
 import type { Permission } from "./Permission.ts";
+import { PriceChangeSelection } from "./PriceChanges.ts";
 import { ProductFilter } from "./Products.ts";
 import { ProjectFilter, ProjectTaskFilter } from "./Projects.ts";
 import { PromotionFilter } from "./Promotions.ts";
+import { StaffQuoteFilter } from "./Quotes.ts";
 import { Reader } from "./Reader.ts";
 import { StaffServiceFilter } from "./Services.ts";
 import { TicketFilter } from "./Support.ts";
@@ -48,6 +50,8 @@ export const ViewConditions = Schema.TaggedUnion({
   Services: { filter: Schema.Struct(asking(StaffServiceFilter.fields)) },
   Domains: { filter: Schema.Struct(asking(StaffDomainFilter.fields)) },
   Changes: { filter: Schema.Struct(asking(TransitionFilter.fields)) },
+  /** New prices for many services or domains at once. */
+  PriceChanges: { filter: PriceChangeSelection },
   Invoices: { filter: Schema.Struct(asking(StaffInvoiceFilter.fields)) },
   Billables: { filter: Schema.Struct(asking(BillableFilter.fields)) },
   Corrections: { filter: Schema.Struct(asking(StaffCorrectionFilter.fields)) },
@@ -55,6 +59,7 @@ export const ViewConditions = Schema.TaggedUnion({
   Transactions: { filter: Schema.Struct(asking(TransactionSumsFilter.fields)) },
   /** Payments that customers dispute at their bank. */
   Disputes: { filter: Schema.Struct(asking(DisputeSelection.fields)) },
+  Quotes: { filter: Schema.Struct(asking(StaffQuoteFilter.fields)) },
   Projects: { filter: Schema.Struct(asking(ProjectFilter.fields)) },
   /** The mails to many. */
   Mailings: { filter: Schema.Struct(asking(MailingsFilter.fields)) },
@@ -90,11 +95,13 @@ export const needsOfView: Readonly<Record<ViewedList, Permission | "any">> = {
   Services: "services",
   Domains: "services",
   Changes: "services",
+  PriceChanges: "services",
   Invoices: "billing",
   Billables: "billing",
   Corrections: "billing",
   Transactions: "billing",
   Disputes: "billing.disputes",
+  Quotes: "billing",
   Tickets: "support",
   Mailings: "customers",
   Products: "catalog",

@@ -3,12 +3,26 @@
  * being stopped: whatever goes on after a failure goes on after this as well.
  */
 import { assert, layer } from "@effect/vitest";
-import { Array, Effect, Exit, Fiber, Layer, Logger, Redacted, Ref, References, Schema, Stream, Struct } from "effect";
+import {
+  Array,
+  DateTime,
+  Effect,
+  Exit,
+  Fiber,
+  Layer,
+  Logger,
+  Redacted,
+  Ref,
+  References,
+  Schema,
+  Stream,
+  Struct,
+} from "effect";
 import { HttpServer } from "effect/http";
 import { TestClock } from "effect/testing";
 
 import * as Ending from "#cli/Ending";
-import { noAction } from "#domain/Automation";
+import { noAction, noTelling } from "#domain/Automation";
 import { Email, HostName } from "#domain/Text";
 import * as Automation from "#server/Automation";
 import * as Collecting from "#server/Collecting";
@@ -99,9 +113,10 @@ layer(World.layer, { buildPerTest: true })("What interrupts itself", (test) => {
       const { id } = yield* open(customer.id, yield* addDepartment("Desk"));
       yield* operation(
         Automation.plan(id, {
-          due: { _tag: "After", hours: 2 },
+          dueAt: DateTime.add(yield* DateTime.now, { hours: 2 }),
           skipsRestDays: false,
-          limit: "always",
+          conditions: { needs: "all", of: [] },
+          tells: noTelling,
           does: { ...noAction, answer: "Is it well?" },
         }),
       ).pipe(asAdmin(admin));

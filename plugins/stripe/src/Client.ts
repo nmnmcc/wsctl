@@ -1,9 +1,21 @@
 /** What the payments and the taxes at Stripe have in common: how it is asked, and how it writes things down. */
 import { Domain, Failure, Gateway, Http } from "@nmnmcc/wsctl/plugin";
-import { Array, Effect, Option, Predicate, Record, type Redacted, Schema, SchemaTransformation, String } from "effect";
+import {
+  Array,
+  Effect,
+  Option,
+  Predicate,
+  Record,
+  type Redacted,
+  Schema,
+  SchemaTransformation,
+  String,
+  Struct,
+} from "effect";
 import { type Headers, type HttpClient, HttpClientRequest, type UrlParams } from "effect/http";
 
 const base = "https://api.stripe.com/v1";
+const fileBase = "https://files.stripe.com/v1";
 export const version = "2026-12-16.endive";
 
 /** Stripe writes currencies in lower case. */
@@ -62,6 +74,13 @@ export const causeOf = ({ code, decline_code: declined }: typeof Trouble.Type) =
     () => (Predicate.isNullish(code) ? undefined : ("declined" as const)),
   );
 
+/** What Stripe said, with its code for it, by which staff find in its documentation what to do. */
+export const saidOf = ({ code, decline_code: declined, message }: typeof Trouble.Type, otherwise: string) => {
+  const named = declined ?? code ?? "";
+  const words = message ?? otherwise;
+  return named === "" ? words : `${named}: ${words}`;
+};
+
 /** An address as Stripe writes it, which has no place for a district or a sorting code. Parts that are empty are left out. */
 export const addressOf = ({
   area,
@@ -96,10 +115,9 @@ export const connect = (client: HttpClient.HttpClient, secretKey: Redacted.Redac
     // The words of Stripe would repeat a part of the key.
     if (answer.status === 401) return yield* Failure.refused("Stripe does not accept the secret key.");
     const { error } = yield* Http.json(Problem)(answer);
-    const detail = error.message ?? error.type;
     return yield* error.type === "card_error"
-      ? Failure.refused(detail, causeOf(error))
-      : Gateway.failure(answer.status, detail);
+      ? Failure.refused(saidOf(error, error.type), causeOf(error))
+      : Gateway.failure(answer.status, error.message ?? error.type);
   });
 
   const get = <S extends Schema.Constraint>(schema: S, path: string, parameters: UrlParams.Input = {}) =>
@@ -119,7 +137,19 @@ export const connect = (client: HttpClient.HttpClient, secretKey: Redacted.Redac
   const remove = (path: string) =>
     ask(Schema.Struct({ deleted: Schema.Boolean }), HttpClientRequest.delete(`${base}${path}`));
 
-  return { get, post, remove };
+  /** Brings a file to Stripe, and answers what it is called there. It can be used once. */
+  const upload = ({ content, name, type }: Pick<Gateway.EvidenceFile, "content" | "name" | "type">, purpose: string) =>
+    Effect.map(
+      ask(
+        Schema.Struct({ id: Schema.String }),
+        HttpClientRequest.post(`${fileBase}/files`).pipe(
+          HttpClientRequest.bodyFormDataRecord({ purpose, file: new File([content], name, { type }) }),
+        ),
+      ),
+      Struct.get("id"),
+    );
+
+  return { get, post, remove, upload };
 };
 
 /**

@@ -1043,7 +1043,10 @@ layer(services, {
   it.effect("tick at a line by hand what the operator has decided about taxes", () =>
     Effect.gen(function* () {
       const page = yield* opened(yield* Office);
-      const forProspect = asked(() => page.getByRole("combobox").first().selectOption({ label: "Without an account" }));
+      const forProspect = Effect.gen(function* () {
+        yield* asked(() => page.getByRole("combobox", { name: "Customer or email" }).fill("bo@example.com"));
+        yield* asked(() => page.getByRole("option", { name: "bo@example.com" }).click());
+      });
       const taxed = page.getByLabel("Taxable", { exact: true });
       yield* asked(() => page.goto(at("/admin/quotes/new")));
       yield* forProspect;

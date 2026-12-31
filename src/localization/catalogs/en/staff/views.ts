@@ -11,6 +11,7 @@ export const views = {
     is: { yes: "is", no: "is not" },
     holds: { yes: "contains", no: "does not contain" },
     days: { from: "not before", until: "not after" },
+    amounts: { from: "at least", until: "at most" },
   },
   value: "Value",
   more: "New condition",

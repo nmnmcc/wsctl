@@ -28,7 +28,7 @@ import type * as Tax from "#domain/Tax";
 import { printedText, shownText } from "#localization/Shown";
 import { shown } from "#localization/Sums";
 
-import { Writer } from "./database/Database.ts";
+import { Database, Writer } from "./database/Database.ts";
 import { deliveries, deliverySteps } from "./database/schema/index.ts";
 import { cii } from "./documents/Cii.ts";
 import { ubl } from "./documents/Ubl.ts";
@@ -216,11 +216,15 @@ export const fileOf = (description: Description, syntax: Syntax, name: string) =
   content: new TextEncoder().encode(syntax === "ubl" ? ubl(description) : cii(description)),
 });
 
-/** Has a document delivered through Peppol if it is described for that, in the transaction that issues it. */
+/**
+ * Has a document delivered through Peppol if it is described for that, in the transaction that issues it. One that its
+ * customer may not have yet waits for a national system, after which `startDelivery` sends it.
+ */
 export const orderDelivery = Effect.fn("Electronic.orderDelivery")(function* (
   description: Description | null,
   invoiceId: InvoiceId,
   correctionId: CorrectionId | null,
+  isHeld: boolean,
 ) {
   if (description?.format !== "peppol") return;
   const writer = yield* Writer;
@@ -231,5 +235,18 @@ export const orderDelivery = Effect.fn("Electronic.orderDelivery")(function* (
     ),
   );
   yield* writer.insert(deliverySteps).values({ deliveryId: id, state: "waiting", detail: null, at: now });
-  yield* deliver(id, invoiceId);
+  if (!isHeld) yield* deliver(id, invoiceId);
+});
+
+/** Sends a document through Peppol that has waited, if it is to go there. */
+export const startDelivery = Effect.fn("Electronic.startDelivery")(function* (
+  invoiceId: InvoiceId,
+  correctionId: CorrectionId | null,
+) {
+  const { read } = yield* Database;
+  const waiting = yield* read.query.deliveries.findMany({
+    where: { invoiceId, correctionId: correctionId ?? { isNull: true }, state: "waiting" },
+    columns: { id: true },
+  });
+  yield* Effect.forEach(waiting, ({ id }) => deliver(id, invoiceId), { discard: true });
 });

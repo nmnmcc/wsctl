@@ -35,6 +35,7 @@ export const mail: Messages["mail"] = {
     see_domain: "查看域名",
     order_domain: "注册域名",
     see_offer: "查看移交",
+    show_code: "显示转移码",
     order_product: "立即订购",
     see_failures: "查看失败的任务",
     see_invoice: "查看账单",
@@ -98,6 +99,7 @@ export const mail: Messages["mail"] = {
   },
   reports: {
     entries: "条数",
+    invoices: "账单",
     gone: "插件已停用或移除，此报表无法提供",
     faulty: "插件出错，此报表无法提供；详情见程序日志",
     tooLarge: "文件过大，无法随邮件发送",

@@ -170,7 +170,8 @@ const systemFor = Option.match({
 /**
  * Has the system told of a document that is issued now. What only sells credit is a payment in advance for whatever is
  * bought later, and no supply. A note names who sells and who buys as its invoice did. It waits as long as the system has
- * not settled what came before it, and is of no use to a system that has refused the invoice.
+ * not settled what came before it, and is of no use to a system that has refused the invoice. Answers whether the customer
+ * has to wait for the document.
  */
 export const order = Effect.fn("Clearances.order")(function* (
   invoice: Invoice,
@@ -179,12 +180,12 @@ export const order = Effect.fn("Clearances.order")(function* (
   document: Electronic.Document,
   correctionId: CorrectionId | null,
 ) {
-  if (Array.every(invoice.items, ({ kind }) => kind === "funds")) return;
+  if (Array.every(invoice.items, ({ kind }) => kind === "funds")) return false;
   const writer = yield* Writer;
   const earlier = yield* locked(invoice.id);
   const original = standingOf(earlier, null);
   const found = yield* systemFor(original);
-  if (Option.isNone(found)) return;
+  if (Option.isNone(found)) return false;
   const { name, nature } = found.value;
   const { now } = yield* Office;
   const written = yield* told(invoice, policy, payer, document, nature.currency);
@@ -206,9 +207,10 @@ export const order = Effect.fn("Clearances.order")(function* (
     isHeld: !isUseless,
   });
   if (!isUseless && !waits) yield* clear(name);
+  return !isUseless;
 });
 
-/** Lets the customer have a document, and the mails go that would have brought it. */
+/** Lets the customer have a document, which goes through Peppol then, and the mails go that would have brought it. */
 export const release = Effect.fn("Clearances.release")(function* ({ correctionId, invoiceId }: Clearance) {
   const writer = yield* Writer;
   const all = yield* ofInvoice(invoiceId);
@@ -226,6 +228,7 @@ export const release = Effect.fn("Clearances.release")(function* ({ correctionId
     ({ job }) => Effect.flatMap(JobStore.open(job), (mail) => Jobs.use((jobs) => jobs.offer(mail))),
     { discard: true },
   );
+  yield* Electronic.startDelivery(invoiceId, correctionId);
 });
 
 /** Keeps a mail until its documents may go. Answers whether it is kept, as they may go by now. */

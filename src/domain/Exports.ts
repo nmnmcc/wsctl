@@ -8,6 +8,7 @@ import { Array, Option, Predicate, Record, Schema, Struct } from "effect";
 
 import { CalendarDate } from "./CalendarDate.ts";
 import { Cycle } from "./Cycle.ts";
+import { DisputeCause, DisputeState } from "./Disputes.ts";
 import { ExportId } from "./Ids.ts";
 import { Language } from "./Language.ts";
 import { type ModuleKind, ModuleName, type NamedModules } from "./Modules.ts";
@@ -45,6 +46,8 @@ const asked = {
   Document: "choice",
   OrderStatus: "choice",
   QuoteStage: "choice",
+  DisputeState: "choice",
+  DisputeCause: "choice",
   Cycle: "choice",
   Gateway: "choice",
   Registrar: "choice",
@@ -65,6 +68,8 @@ const choices: Partial<Record<Filterable, ReadonlyArray<string>>> = {
   Document: CorrectionKind.literals,
   OrderStatus: OrderStatus.literals,
   QuoteStage: QuoteStage.literals,
+  DisputeState: DisputeState.literals,
+  DisputeCause: DisputeCause.literals,
   Cycle: Cycle.literals,
 };
 
@@ -275,6 +280,23 @@ export const kinds = {
     fee: "Money",
     past: "Answer",
   },
+  disputes: {
+    reference: "Text",
+    customer: "Text",
+    email: "Text",
+    invoice: "Text",
+    gateway: "Gateway",
+    disputeCause: "DisputeCause",
+    /** In the words of the provider. */
+    reported: "Text",
+    status: "DisputeState",
+    openedOn: "Day",
+    respondBy: "Day",
+    answeredOn: "Day",
+    currency: "Text",
+    amount: "Money",
+    fee: "Money",
+  },
 } as const satisfies Readonly<Record<string, Readonly<Record<string, Filterable>>>>;
 
 export const ExportKind = Schema.Literals(Struct.keys(kinds));
@@ -287,6 +309,8 @@ export const TakenList = Schema.Literals([
   "transfers",
   /** Whom a campaign is for, and what became of the mail to each. */
   "recipients",
+  /** Whom wsctl told of the expiry of a domain. */
+  "notices",
   /** What staff have to do. */
   "queue",
   "log",
@@ -294,12 +318,8 @@ export const TakenList = Schema.Literals([
 ]);
 export type TakenList = typeof TakenList.Type;
 
-/**
- * Whoever may see the records of a kind may download their exports, and nobody
- * else, as an export holds them all. Exports are kept for everyone, so that to
- * make, change or remove one is to change what belongs to that part.
- */
-export const neededFor: Readonly<Record<ExportKind, Permission>> = {
+/** The part of wsctl that the records of a kind belong to. */
+const parts = {
   customers: "customers",
   users: "customers.export",
   domains: "services",
@@ -312,7 +332,11 @@ export const neededFor: Readonly<Record<ExportKind, Permission>> = {
   commissions: "billing",
   services: "services",
   transactions: "billing",
-};
+  disputes: "billing",
+} as const satisfies Readonly<Record<ExportKind, Permission>>;
+
+/** Whoever may see the records of a kind may download their exports, and nobody else, as an export holds them all. */
+export const neededFor: Readonly<Record<ExportKind, Permission>> = { ...parts, disputes: "billing.disputes" };
 
 /** What somebody has to be allowed to see for what an export tells, also of those that it leaves out. */
 export const needsOfExport = ({
@@ -324,11 +348,13 @@ export const needsOfExport = ({
     ? [neededFor[kind], "billing"]
     : [neededFor[kind]];
 
-export const changingOf = (kind: ExportKind): Permission => neededTo(OwnPermission.literals, "POST", neededFor[kind]);
+/** Exports are kept for everyone, so that to make, change or remove one is to change what belongs to its part. */
+export const changingOf = (kind: ExportKind): Permission =>
+  neededTo<Permission>(OwnPermission.literals, "POST", parts[kind]);
 
 /** The kinds of which someone may make exports, by what they may do. */
 export const kindsFor = (may: (needed: Permission) => boolean): ReadonlyArray<ExportKind> =>
-  Array.filter(ExportKind.literals, (kind) => may(changingOf(kind)));
+  Array.filter(ExportKind.literals, (kind) => may(neededFor[kind]) && may(changingOf(kind)));
 
 /** The columns of a kind, and of all of them if none is named. */
 export type ExportColumn<Kind extends ExportKind = ExportKind> = {

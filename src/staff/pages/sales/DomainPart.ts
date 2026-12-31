@@ -1,46 +1,25 @@
 /** One part of what a registrar does for a domain, on a page of its own. */
-import { Array, Schema } from "effect";
-import { Component, UiHttpApi } from "effect/ui";
+import { Array, Schema, Struct } from "effect";
+import { Component } from "effect/ui";
 import { Html } from "effect/ui/html";
 
-import { LinkButton } from "#components/Button";
 import { Contacts } from "#components/domain/Contacts";
 import { Delegating } from "#components/domain/Delegating";
-import { Forwards } from "#components/domain/Forwards";
 import { Hosts } from "#components/domain/Hosts";
-import { Leaving } from "#components/domain/Leaving";
 import { LoadedPage } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Head, Part } from "#components/Record";
-import * as Revealed from "#components/Revealed";
-import { Facts } from "#components/Show";
 import { DomainBadge } from "#components/Status";
 import { Words } from "#components/Words";
 import type { StaffDomainView } from "#domain/Domains";
-import { DomainId } from "#domain/Ids";
 
-import { commands } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { headOf, HostLines } from "./DomainFrame.ts";
 import { DomainRecords } from "./DomainRecords.ts";
-import { DomainSettings } from "./DomainRegistry.ts";
 import { GetDomain } from "./GetDomain.ts";
-
-class ShowAuthCode extends UiHttpApi.CommandService<ShowAuthCode>()("staff/ShowAuthCode", {
-  ...commands,
-  group: "staffDomains",
-  endpoint: "showAuthCode",
-  invalidates: () => [],
-}) {}
-
-const TransferCode = Revealed.make("TransferCode", DomainId, {
-  command: ShowAuthCode,
-  needs: "services.passwords",
-  args: (id) => ({ params: { id } }),
-  secretOf: ({ code }) => code,
-});
+import { LeavingDomain } from "./LeavingDomain.ts";
 
 export const DomainPart = Html.component({
   name: "DomainPart",
@@ -55,7 +34,7 @@ export const DomainPart = Html.component({
     update: ($) => $.model,
     view: (h) => {
       const { texts, visit, words } = h.reads;
-      const { domain: own, handover } = texts.sales;
+      const { domain: own } = texts.sales;
       const { registry } = words.messages;
       const {
         params: { part },
@@ -63,7 +42,7 @@ export const DomainPart = Html.component({
       } = h.props.route;
 
       /** The name servers that the domain has, and those below its own name. */
-      const servers = ({ actions, hostNameservers, id, name, nameservers }: StaffDomainView) =>
+      const servers = ({ actions, customer, hostNameservers, id, name, nameservers }: StaffDomainView) =>
         h.div.class("stack stack-l").children(
           Array.contains(actions, "nameservers") && visit.may("services.commands")
             ? Delegating(h, {
@@ -83,43 +62,28 @@ export const DomainPart = Html.component({
                   ? HostLines(h, nameservers)
                   : h.p.class("faint").children(words.messages.common.nothing),
               ),
-          Array.contains(actions, "hosts") && Hosts(h, { props: { id, name, isMain: false } }),
+          Array.contains(actions, "hosts") &&
+            Hosts(h, {
+              props: {
+                id,
+                name,
+                isMain: false,
+                listAt: `${StaffRoute.Domains.href({ search: { customerId: customer.id } })}&nameserver=`,
+              },
+            }),
         );
-
-      const leaving = (domain: StaffDomainView) => {
-        const { actions, id, name } = domain;
-        return h.div.class("beside").children(
-          h.div.class("stack stack-l").children(
-            (Array.contains(actions, "authCode") || visit.may("services.passwords")) &&
-              Part(
-                h,
-                { title: own.tabs.leaving },
-                Array.contains(actions, "authCode") &&
-                  Facts(h, [
-                    [
-                      own.authCode,
-                      TransferCode(h, {
-                        props: { id, label: own.showAuthCode, object: own.authCode, nothing: own.mailed },
-                      }),
-                    ],
-                  ]),
-                visit.may("services.passwords") &&
-                  LinkButton(h, {
-                    label: handover.link,
-                    href: StaffRoute.Domain.href({ params: { id }, search: { form: "handover" } }),
-                  }),
-              ),
-            Leaving(h, { props: { id, name, actions } }),
-          ),
-          DomainSettings(h, { props: domain }),
-        );
-      };
 
       return LoadedPage(h, words, h.queries.domain, (domain) => {
         const { id, name, status } = domain;
         const host = words.format.host(name);
         const title =
-          part === "servers" ? own.nameservers : part === "leaving" ? own.tabs.leaving : registry.part[part];
+          part === "servers"
+            ? own.nameservers
+            : part === "leaving"
+              ? own.tabs.leaving
+              : part === "records"
+                ? own.tabs.dns
+                : registry.part[part];
         const { views, notices, ...head } = headOf(h, domain, part);
         return Page(h, {
           props: { title: `${title} · ${host}`, isPrivate: true },
@@ -131,14 +95,19 @@ export const DomainPart = Html.component({
               {
                 contacts: () => Contacts(h, { key: part, props: { id, beside: [] } }),
                 records: () =>
-                  DomainRecords(h, { key: part, props: { id, name, isImporting: search.form === "import" } }),
-                forwards: () => Forwards(h, { key: part, props: { id, name } }),
+                  DomainRecords(h, {
+                    key: part,
+                    props: {
+                      ...Struct.pick(domain, ["actions", "extras", "extrasLeft", "id", "mailServer", "name"]),
+                      isImporting: search.form === "import",
+                    },
+                  }),
                 servers: () => servers(domain),
-                leaving: () => leaving(domain),
+                leaving: () => LeavingDomain(h, { key: part, props: { domain } }),
               }[part](),
             ),
         });
       });
     },
   })
-  .pipe(Component.provide([GetDomain.layer, ShowAuthCode.layer]));
+  .pipe(Component.provide(GetDomain.layer));

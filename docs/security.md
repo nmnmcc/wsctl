@@ -1037,7 +1037,7 @@ not has failed, or has gone. From where they came is in the report about [who wa
 What wsctl has to read again, such as the token of a server, is [sealed with your key](configuration.md#the-secret-key).
 It is never shown again, not to staff either. There are two exceptions. Passwords of services and those that customers filled into
 [custom fields](fields.md#passwords) can be looked at by staff with the right permission, and that of a service by the customer whose
-it is too; the log keeps who did. The other is the transfer code of a domain. A new password that a
+it is too; the log keeps who did. The other is the transfer code of a domain, which staff can also [send as a link](integrations.md#leaving). A new password that a
 panel chooses itself is shown once to the customer who asked for it. wsctl sends the token of a server only to a server
 whose certificate is valid, or is the one that staff [trust](integrations.md#panels) for it.
 

@@ -15,14 +15,23 @@ import {
 } from "drizzle-orm/pg-core";
 
 import type { Agreed } from "#domain/Discount";
-import type { AdminId, CustomerId, DomainId, MailId, PriceChangeId, RepricedItemId, ServiceId } from "#domain/Ids";
+import type {
+  AdminId,
+  CustomerId,
+  DomainId,
+  MailId,
+  PriceChangeId,
+  RepricedItemId,
+  ServiceId,
+  TemplateId,
+} from "#domain/Ids";
 import { PriceChange, PriceChangeEntry, RepricedState } from "#domain/PriceChanges";
 import { TranslatedNotes } from "#domain/Translated";
 
 import { day, id, instant, json } from "../columns.ts";
 import { customers } from "./customers.ts";
 import { domains, services } from "./sales.ts";
-import { admins } from "./system.ts";
+import { admins, mailTemplates } from "./system.ts";
 
 export const repricedState = pgEnum("repriced_state", RepricedState.literals);
 
@@ -41,6 +50,12 @@ export const priceChanges = snakeCase.table(
     /** The day on which customers are told, if they are, and why it is so. */
     noticeOn: day(),
     reason: json(TranslatedNotes).notNull().default({}),
+    /** The template of the operator's own whose words that mail has. */
+    templateId: uuid()
+      .$type<TemplateId>()
+      .references(() => mailTemplates.id, { onDelete: "set null" }),
+    /** For how many services or domains it was reckoned when it was kept as a draft. Nothing once it is planned. */
+    drafted: integer(),
     adminId: uuid()
       .$type<AdminId>()
       .references(() => admins.id, { onDelete: "set null" }),
@@ -51,7 +66,15 @@ export const priceChanges = snakeCase.table(
     listedAt: instant(),
     withdrawnAt: instant(),
   },
-  (t) => [index().on(t.adminId), check("price_changes_told", sql`${t.noticedAt} is null or ${t.noticeOn} is not null`)],
+  (t) => [
+    index().on(t.adminId),
+    index().on(t.templateId),
+    check("price_changes_told", sql`${t.noticedAt} is null or ${t.noticeOn} is not null`),
+    check(
+      "price_changes_drafted",
+      sql`${t.drafted} is null or num_nonnulls(${t.noticedAt}, ${t.listedAt}, ${t.withdrawnAt}) = 0`,
+    ),
+  ],
 );
 
 /** A service or a domain whose price changes. A trigger settles what becomes of it when its price or its plan does. */

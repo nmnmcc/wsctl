@@ -120,7 +120,7 @@ export const Related = Html.component({
           visit.sees("NewOrder") && {
             icon: "cart" as const,
             label: titles.NewOrder,
-            href: StaffRoute.NewOrder.href({ params: { id: customerId }, search: { ticket: ticketId } }),
+            href: StaffRoute.NewOrder.href({ search: { customer: customerId, ticket: ticketId } }),
           },
         visit.sees("NewProject") && {
           icon: "board" as const,

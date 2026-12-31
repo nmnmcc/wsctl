@@ -5,10 +5,25 @@
  * so may not see all of it any more, for the address may be their own.
  */
 import { and, eq, lt } from "drizzle-orm";
-import { Array, ByteSize, Data, DateTime, Effect, Exit, Option, pipe, Ref, Stream, String, Struct } from "effect";
+import {
+  Array,
+  ByteSize,
+  Data,
+  DateTime,
+  Effect,
+  Exit,
+  Option,
+  pipe,
+  Redacted,
+  Ref,
+  Stream,
+  String,
+  Struct,
+} from "effect";
 
-import { type CalendarDate, ofInstant } from "#domain/CalendarDate";
+import { addDays, type CalendarDate, ofInstant } from "#domain/CalendarDate";
 import { type DispatchInput, type DispatchView, lastTime, needsOf, nextTime, spanFor } from "#domain/Dispatches";
+import { daysOfLink, type InvoiceFormat, issuedIn, type MonthlyInvoices } from "#domain/Documents";
 import type { DispatchId } from "#domain/Ids";
 import type { Job } from "#domain/Job";
 import { covers, grants } from "#domain/Permission";
@@ -20,17 +35,19 @@ import { beyond } from "./database/Changes.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import * as DeliveryServer from "./DeliveryServer.ts";
+import * as InvoiceFiles from "./documents/InvoiceFiles.ts";
 import * as Exports from "./Exports.ts";
 import { deliverReports, mail } from "./Jobs.ts";
 import { refuse } from "./Ledger.ts";
 import type { Enclosure } from "./mail/Enclosures.ts";
 import { asked, audit, first, inquiry, known, Office, office, operation, unlessItFails } from "./Operation.ts";
 import * as Reports from "./Reports.ts";
+import * as Tokens from "./security/Tokens.ts";
 import * as Site from "./Site.ts";
 import { requireOwn, self } from "./Staff.ts";
 import { type Reads, wordingFor } from "./Wording.ts";
 
-const { dispatchAdmins, dispatches, dispatchExports } = tables;
+const { dispatchAdmins, dispatches, dispatchExports, invoiceLinks } = tables;
 
 /** What goes out with each, those of the staff who are to get it, and whoever has said so. */
 const parts = {
@@ -69,10 +86,17 @@ export const outsidersOf = Effect.fn("Dispatches.outsidersOf")(function* (id: Di
   return addresses;
 });
 
+/** Whether invoices still go out with it to those who do not work here, who come back for them with a link. */
+export const isGoingOut = Effect.fn("Dispatches.isGoingOut")(function* (id: DispatchId) {
+  const dispatch = yield* one(id);
+  return dispatch.invoices !== null && Array.isReadonlyArrayNonEmpty(dispatch.addresses) && !isHeldBack(dispatch);
+});
+
 const viewOf = (dispatch: Stored, here: DateTime.Zoned): DispatchView => ({
   ...Struct.pick(dispatch, [
     "id",
     "reports",
+    "invoices",
     "rhythm",
     "hour",
     "period",
@@ -121,13 +145,18 @@ export const recipients = Effect.gen(function* () {
 }).pipe(Effect.withSpan("Dispatches.recipients"));
 
 /** What it is called in the log: what goes out, in the language of the operator. */
-const titleOf = Effect.fnUntraced(function* ({ exports, reports: names }: Pick<Stored, "exports" | "reports">) {
+const titleOf = Effect.fnUntraced(function* ({
+  exports,
+  invoices,
+  reports: names,
+}: Pick<Stored, "exports" | "invoices" | "reports">) {
   const { settings } = yield* Office;
   const wording = wordingFor(yield* readsOfOffice, settings);
   const described = yield* Reports.describedIn(wording);
   return wording.format.list([
     ...Array.map(names, (name) => described(name).title),
     ...Array.map(exports, ({ name }) => name),
+    ...(invoices === null ? [] : [wording.messages.mail.reports.invoices]),
   ]);
 });
 
@@ -170,11 +199,18 @@ const fill = Effect.fnUntraced(function* (id: DispatchId, input: DispatchInput) 
   return yield* audit({ _tag: "RecordSaved", record: "dispatch", name: yield* titleOf(dispatch) });
 });
 
+/** What somebody would say to have it as it is. */
+const inputOf = ({ admins, exports: others, ...dispatch }: Stored): DispatchInput => ({
+  ...Struct.pick(dispatch, ["reports", "invoices", "rhythm", "hour", "period", "withFiles", "addresses", "toServer"]),
+  exports: Array.map(others, Struct.get("id")),
+  colleagues: Array.map(admins, Struct.get("id")),
+});
+
 /** What of an input stands in a row of its own. Until now nobody wanted anything to go out. */
 const rowOf = Effect.fnUntraced(function* (input: DispatchInput) {
   const { now } = yield* Office;
   return {
-    ...Struct.pick(input, ["reports", "rhythm", "hour", "period", "withFiles", "addresses", "toServer"]),
+    ...Struct.pick(input, ["reports", "invoices", "rhythm", "hour", "period", "withFiles", "addresses", "toServer"]),
     settledAt: now,
   };
 });
@@ -204,12 +240,16 @@ const handled = Effect.fnUntraced(function* (id: DispatchId) {
 
 export const edit = Effect.fn("Dispatches.edit")(function* (id: DispatchId, input: DispatchInput) {
   const writer = yield* Writer;
-  yield* handled(id);
+  const { addresses } = yield* handled(id);
   yield* writer
     .update(dispatches)
     .set(yield* rowOf(input))
     .where(eq(dispatches.id, id));
   yield* fill(id, input);
+  // Who does not get it any more has a link to what they have got until now.
+  if (Array.isReadonlyArrayNonEmpty(Array.difference(addresses, input.addresses))) {
+    yield* writer.delete(invoiceLinks).where(eq(invoiceLinks.dispatchId, id));
+  }
 });
 
 /** Pauses it, or has it go on. What would have gone out meanwhile does not. */
@@ -228,12 +268,72 @@ export const remove = Effect.fn("Dispatches.remove")(function* (id: DispatchId) 
   yield* audit({ _tag: "RecordDeleted", record: "dispatch", name: yield* titleOf(dispatch) });
 });
 
+/** The invoices that go out by themselves, and to whom. Nobody has more than one such mail, unless they made it themselves. */
+const invoicing = Effect.gen(function* () {
+  const { read } = yield* Database;
+  return yield* read.query.dispatches.findFirst({
+    where: { invoices: { isNotNull: true } },
+    with: parts,
+    orderBy: { id: "asc" },
+  });
+});
+
+/** The invoices of each month that go out by themselves, if any do. */
+export const monthly = Effect.map(invoicing, (dispatch) =>
+  dispatch === undefined || dispatch.invoices === null
+    ? null
+    : {
+        invoices: dispatch.invoices,
+        recipients: [...dispatch.addresses, ...Array.map(dispatch.admins, Struct.get("email"))],
+      },
+).pipe(Effect.withSpan("Dispatches.monthly"));
+
+/** Has the invoices of the month before go out on the first day of each month, or none any more. */
+export const setMonthly = Effect.fn("Dispatches.setMonthly")(function* (wanted: MonthlyInvoices | null) {
+  const found = yield* invoicing;
+  if (wanted === null) {
+    if (found === undefined) return;
+    const { exports: others, reports } = found;
+    const isAlone = Array.isReadonlyArrayEmpty(others) && Array.isReadonlyArrayEmpty(reports);
+    yield* isAlone ? remove(found.id) : edit(found.id, { ...inputOf(found), invoices: null });
+    return;
+  }
+  const monthlyOnes = {
+    rhythm: { _tag: "Monthly", day: 1 },
+    period: "last_month",
+    invoices: wanted.invoices,
+    colleagues: [],
+    addresses: wanted.recipients,
+  } as const;
+  yield* found === undefined
+    ? add({ ...monthlyOnes, reports: [], exports: [], hour: 8, withFiles: false, toServer: false })
+    : edit(found.id, { ...inputOf(found), ...monthlyOnes });
+});
+
+/** The link to its invoices for those who do not work here. Those that are over make room. */
+const linkFor = Effect.fnUntraced(function* ({ id: dispatchId, invoices, period }: Stored, day: CalendarDate) {
+  if (invoices === null) return null;
+  const writer = yield* Writer;
+  const { today } = yield* Office;
+  const { digest, token } = yield* Tokens.make;
+  yield* writer
+    .delete(invoiceLinks)
+    .where(and(eq(invoiceLinks.dispatchId, dispatchId), lt(invoiceLinks.goodUntil, today)));
+  yield* writer
+    .insert(invoiceLinks)
+    .values({ dispatchId, digest, invoices, ...spanFor(period, day), goodUntil: addDays(today, daysOfLink) });
+  const { href } = yield* Site.sharedInvoicesPage(token);
+  return Redacted.make(href);
+});
+
 /** Has it go out with the time counted from a day: as a mail to those who read it, and as files to the server. */
 const sentOut = Effect.fnUntraced(function* (dispatch: Stored, day: CalendarDate) {
   const { addresses, admins, id: dispatchId, toServer } = dispatch;
-  const message = { _tag: "StaffReports", dispatchId, day } as const;
+  const message = { _tag: "StaffReports", dispatchId, day, invoices: null } as const;
   if (Array.isReadonlyArrayNonEmpty(admins)) yield* mail({ _tag: "Subscribers", dispatchId }, message);
-  if (Array.isReadonlyArrayNonEmpty(addresses)) yield* mail({ _tag: "Outsiders", dispatchId }, message);
+  if (Array.isReadonlyArrayNonEmpty(addresses)) {
+    yield* mail({ _tag: "Outsiders", dispatchId }, { ...message, invoices: yield* linkFor(dispatch, day) });
+  }
   if (toServer) yield* deliverReports({ dispatchId, day });
   yield* audit({ _tag: "ReportsSent", reports: yield* titleOf(dispatch) });
 });
@@ -288,6 +388,13 @@ const layoutIfThere = (name: AnyReport) =>
     Effect.catchTag("NotFound", () => Effect.succeedNone),
   );
 
+/** A file as a whole, as the server for reports gets it, for which the database does not wait. */
+const whole = <E, R, EC>(file: Effect.Effect<{ readonly content: Stream.Stream<Uint8Array, EC> }, E, R>) =>
+  Effect.exit(inquiry(Effect.flatMap(file, ({ content }) => Stream.mkUint8Array(content))));
+
+/** What the names of files end with. */
+const endings: Readonly<Record<InvoiceFormat, string>> = { pdf: "pdf", pdfs: "zip", electronic: "zip", csv: "csv" };
+
 /** What a file of an export is called on the server. Whatever is no letter and no number is a hyphen, so that no name leads elsewhere. */
 const plainly = (name: string): string =>
   pipe(name, String.replace(/[^\p{L}\p{M}\p{N}]+/gu, "-"), String.replace(/^-|-$/gu, ""));
@@ -314,6 +421,7 @@ export const deliver = Effect.fn("Dispatches.deliver")(function* ({
   const place = yield* DeliveryServer.place;
   const {
     exports: sent,
+    invoices,
     names,
     period,
   } = yield* inquiry(
@@ -324,28 +432,38 @@ export const deliver = Effect.fn("Dispatches.deliver")(function* ({
     }),
   );
   const span = spanFor(period, day);
+  const issued = invoices === null ? null : issuedIn(invoices, span);
+  // A month without invoices has no file of them.
+  const hasInvoices = issued !== null && (yield* inquiry(InvoiceFiles.count(issued, "staff"))) > 0;
   const files = [
     ...Array.map(names, (name) => ({
       name: Reports.fileNameOf(name),
-      made: Effect.flatMap(readsOfOffice, (reads) => Reports.file(name, span, reads)),
+      ending: "csv",
+      made: whole(Effect.flatMap(readsOfOffice, (reads) => Reports.file(name, span, reads))),
     })),
     ...Array.map(sent, ({ id, name }) => ({
       name: plainly(name),
-      made: Effect.flatMap(readsOfOffice, (reads) => Exports.file(id, reads)),
+      ending: "csv",
+      made: whole(Effect.flatMap(readsOfOffice, (reads) => Exports.file(id, reads))),
     })),
+    ...(hasInvoices
+      ? [
+          {
+            name: "invoices",
+            ending: endings[issued.format ?? "pdf"],
+            made: whole(Effect.flatMap(readsOfOffice, (reads) => InvoiceFiles.file(issued, "staff", reads))),
+          },
+        ]
+      : []),
   ];
   const tried = yield* Effect.forEach(
     Array.zip(files, numbered(Array.map(files, Struct.get("name")))),
-    ([{ made }, name]) =>
-      // The database does not wait for the server.
-      Effect.exit(inquiry(Effect.flatMap(made, ({ content }) => Stream.mkUint8Array(content)))).pipe(
-        Effect.tap(
-          Exit.match({
-            onFailure: () => Effect.void,
-            onSuccess: (content) => place.write(`${name}-${day}.csv`, Stream.succeed(content)),
-          }),
-        ),
-      ),
+    ([{ ending, made }, name]) =>
+      Effect.gen(function* () {
+        const file = yield* made;
+        if (Exit.isSuccess(file)) yield* place.write(`${name}-${day}.${ending}`, Stream.succeed(file.value));
+        return file;
+      }),
   );
   yield* Exit.asVoidAll(tried);
 });
@@ -432,10 +550,23 @@ export const contentOf = Effect.fn("Dispatches.contentOf")(function* (id: Dispat
       };
     }),
   );
+  const ofInvoices = yield* Effect.forEach(
+    dispatch.invoices === null ? [] : [dispatch.invoices],
+    Effect.fnUntraced(function* (selection) {
+      const documents = yield* InvoiceFiles.count(issuedIn(selection, span), "staff");
+      return {
+        name: { _tag: "Invoices" } as const,
+        sums: [Reports.sumIn(null, [{ _tag: "Count", value: documents }])],
+        file: null,
+        lack: null,
+        link: documents === 0 ? null : yield* Site.staffInvoicesFilePage(span),
+      };
+    }),
+  );
   return {
     /** None of what goes out is about some days if there are none. */
-    span: Array.some(ofReports, ({ isAboutDays }) => isAboutDays) ? span : null,
-    parts: [...ofReports, ...ofExports],
+    span: dispatch.invoices !== null || Array.some(ofReports, ({ isAboutDays }) => isAboutDays) ? span : null,
+    parts: [...ofReports, ...ofExports, ...ofInvoices],
     /** Whoever does not work here comes to no page of the staff. */
     comeIn: Array.map(colleaguesOf(dispatch), ({ email }) => email),
   };

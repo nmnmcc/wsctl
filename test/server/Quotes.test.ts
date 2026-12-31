@@ -1,5 +1,5 @@
 import { assert, layer } from "@effect/vitest";
-import { Array, Effect, Exit, Ref, Result, Struct } from "effect";
+import { Array, DateTime, Effect, Exit, Ref, Result, Struct } from "effect";
 import { TestClock } from "effect/testing";
 
 import * as Amount from "#domain/Amount";
@@ -311,13 +311,65 @@ layer(World.layer, { buildPerTest: true })("Quotes", (test) => {
       assert.deepStrictEqual(yield* found({ senderId: ada }), [early]);
 
       const reminders = Effect.map(inquiry(Quotes.staffList({})), ({ entries }) =>
-        Array.map(entries, Struct.get("remindOn")),
+        Array.map(entries, ({ remindOn }): string | null => remindOn),
       );
-      assert.deepStrictEqual(yield* reminders, [null, "2025-03-11", "2025-02-11"]);
+      // A draft says when that is so once it is sent today.
+      assert.deepStrictEqual(yield* reminders, ["2025-02-11", "2025-03-11", "2025-02-11"]);
       yield* World.liveThrough("2025-02-11");
       assert.deepStrictEqual(yield* reminders, [null, "2025-03-11", null]);
       yield* World.setRules({ remindQuotes: null });
-      assert.deepStrictEqual(yield* reminders, [null, null, null]);
+      yield* delivered(customerId, { validUntil: CalendarDate.make("2025-03-20") });
+      assert.deepStrictEqual(yield* reminders, [null, null, "2025-03-11", null]);
+    }),
+  );
+
+  test.effect("are found by what they come to with the taxes of their reader, in one currency", () =>
+    Effect.gen(function* () {
+      yield* taxed;
+      const { address, name } = prospect;
+      const { id: taxedId } = yield* World.addCustomer(name, { address });
+      const { id: other } = yield* World.addCustomer();
+      const lines = [line("Design", 1000)];
+      const dear = yield* operation(Quotes.create(input(toCustomer(taxedId), { lines })));
+      const cheap = yield* operation(Quotes.create(input(toCustomer(other), { lines })));
+      yield* operation(
+        Writer.use((writer) =>
+          writer.insert(tables.currencies).values({ code: CurrencyCode.make("EUR"), decimals: 2, rate: 1 }),
+        ),
+      );
+      const foreign = yield* operation(
+        Quotes.create(input({ _tag: "Prospect", prospect, currency: CurrencyCode.make("EUR") }, { lines })),
+      );
+      assert.deepStrictEqual(yield* found({ totalFrom: Amount.Amount.make(1100) }), [dear]);
+      assert.deepStrictEqual(yield* found({ totalUntil: Amount.Amount.make(1100) }), [cheap]);
+      assert.deepStrictEqual(
+        yield* found({ currency: CurrencyCode.make("EUR"), totalFrom: Amount.Amount.make(1190) }),
+        [foreign],
+      );
+      assert.deepStrictEqual(yield* found({ currency: CurrencyCode.make("USD") }), [cheap, dear]);
+      World.isWith(yield* inquiry(Quotes.counts({ totalFrom: Amount.Amount.make(1100) })), { all: 1, draft: 1 });
+    }),
+  );
+
+  test.effect("are saved while they are written without another version, and are sent as they were changed last", () =>
+    Effect.gen(function* () {
+      const { id: customerId } = yield* World.addCustomer();
+      const id = yield* operation(Quotes.create(input(toCustomer(customerId))));
+      const logged = Database.use(({ read }) => read.query.activities.findMany({ where: { customerId } })).pipe(
+        Effect.map(Array.filter(({ activity }) => activity._tag === "RecordSaved")),
+        Effect.map((entries) => entries.length),
+      );
+      const { writtenAt } = yield* staffView(id);
+      yield* operation(Quotes.edit(id, input(toCustomer(customerId), { subject: "Two shops" })));
+      const saved = yield* staffView(id);
+      World.isWith(saved, { subject: "Two shops", version: 1 });
+      assert.isTrue(DateTime.isGreaterThan(saved.writtenAt, writtenAt));
+      assert.strictEqual(yield* logged, 1, "it was written once");
+      yield* operation(Quotes.send(id, { edit: input(toCustomer(customerId), { subject: "Three shops" }) }));
+      World.isWith(yield* view(customerId, id), { stage: "delivered", subject: "Three shops", version: 1 });
+      yield* operation(Quotes.edit(id, input(toCustomer(customerId), { subject: "Four shops" })));
+      World.isWith(yield* view(customerId, id), { version: 2 });
+      assert.strictEqual(yield* logged, 2);
     }),
   );
 
@@ -333,7 +385,7 @@ layer(World.layer, { buildPerTest: true })("Quotes", (test) => {
       yield* accept(customerId, wanted);
       yield* World.onAccount(customerId, Quotes.decline(unwanted));
       yield* operation(Quotes.acceptFor(noted, { notify: true, version: 1, purchaseOrder: "", due: null, told }));
-      yield* operation(Quotes.setBack(gone, { stage: "lost" }));
+      yield* operation(Quotes.setBack(gone, { stage: "lost", reason: "" }));
       yield* World.work;
       const { mails } = yield* World.Outside;
       assert.deepStrictEqual(
@@ -372,6 +424,23 @@ layer(World.layer, { buildPerTest: true })("Quotes", (test) => {
       assert.strictEqual(yield* World.mailsOf("QuoteEnding"), 2);
       yield* World.liveThrough("2025-02-18");
       assert.strictEqual(yield* World.mailsOf("QuoteEnding"), 3);
+    }),
+  );
+
+  test.effect("remind of themselves as often as they say, or never, whatever is usual", () =>
+    Effect.gen(function* () {
+      const { id: customerId } = yield* World.addCustomer();
+      yield* delivered(customerId, { reminder: null });
+      const id = yield* delivered(customerId, { reminder: { days: 10, times: 2 } });
+      World.isWith(yield* staffView(id), { reminder: { days: 10, times: 2 }, remindOn: "2025-02-04" });
+      yield* World.liveThrough("2025-02-03");
+      assert.strictEqual(yield* World.mailsOf("QuoteEnding"), 0);
+      yield* World.liveThrough("2025-02-04");
+      assert.strictEqual(yield* World.mailsOf("QuoteEnding"), 1);
+      World.isWith(yield* staffView(id), { remindOn: "2025-02-09" });
+      yield* World.liveThrough("2025-02-13");
+      assert.strictEqual(yield* World.mailsOf("QuoteEnding"), 2);
+      World.isWith(yield* staffView(id), { remindOn: null });
     }),
   );
 
@@ -527,20 +596,23 @@ layer(World.layer, { buildPerTest: true })("Quotes", (test) => {
     Effect.gen(function* () {
       const { id: customerId } = yield* World.addCustomer();
       const id = yield* operation(Quotes.create(input(toCustomer(customerId))));
-      yield* refusal(operation(Quotes.setBack(id, { stage: "withdrawn" })), "quote_not_sent");
+      yield* refusal(operation(Quotes.setBack(id, { stage: "withdrawn", reason: "" })), "quote_not_sent");
       yield* operation(Quotes.send(id));
       yield* Effect.forEach(
         ["on_hold", "lost", "withdrawn"] as const,
         Effect.fnUntraced(function* (stage) {
-          yield* operation(Quotes.setBack(id, { stage }));
+          yield* operation(Quotes.setBack(id, { stage, reason: "Too dear" }));
           World.isWith(yield* view(customerId, id), { stage });
+          World.isWith(yield* staffView(id), { closedFor: "Too dear" });
+          assert.notProperty(yield* view(customerId, id), "closedFor");
           yield* refusal(accept(customerId, id), "quote_not_open");
           yield* refusal(World.onAccount(customerId, Quotes.decline(id)), "quote_not_open");
         }),
       );
       yield* operation(Quotes.send(id));
+      World.isWith(yield* staffView(id), { closedFor: "" });
       yield* accept(customerId, id);
-      yield* refusal(operation(Quotes.setBack(id, { stage: "lost" })), "quote_accepted");
+      yield* refusal(operation(Quotes.setBack(id, { stage: "lost", reason: "" })), "quote_accepted");
     }),
   );
 

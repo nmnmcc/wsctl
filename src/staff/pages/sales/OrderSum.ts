@@ -5,8 +5,9 @@ import { UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import { explain, type Failure } from "#components/Failure";
+import { Part } from "#components/Record";
 import { Renewals } from "#components/Renewals";
-import { Outcome, type Submission, Submit, Wrong } from "#components/Submission";
+import { Wrong } from "#components/Submission";
 import { type Wording, Words } from "#components/Words";
 import * as Amount from "#domain/Amount";
 import { CustomerId } from "#domain/Ids";
@@ -68,10 +69,11 @@ const linesOf = (
     })),
   );
 
-/**
- * What the order comes to as far as it is filled in, what is missing, and the button that places it. The sum and the
- * button stay in sight, beside the form or at the lower edge of a narrow screen.
- */
+/** What is to be paid of it, as a button says that. */
+export const totalOf = (words: Wording, quote: CartQuote): string =>
+  words.format.money({ amount: quote.total, currency: quote.currency });
+
+/** What the order comes to as far as it is filled in, and what is missing. */
 export const OrderSum = <M>(
   h: Html.H<M>,
   words: Wording,
@@ -81,7 +83,6 @@ export const OrderSum = <M>(
     note,
     open,
     quoted,
-    submission,
   }: {
     /** Whether the product at this place of the order still needs a domain. */
     readonly isUnnamed: (product: number) => boolean;
@@ -90,7 +91,6 @@ export const OrderSum = <M>(
     readonly open: ReadonlyArray<string>;
     /** Nothing as long as nothing is filled in. */
     readonly quoted: AsyncResult.AsyncResult<CartQuote, Failure> | null;
-    readonly submission: Submission;
   },
 ) => {
   const quote = quoted !== null && AsyncResult.isSuccess(quoted) ? quoted.value : null;
@@ -124,53 +124,40 @@ export const OrderSum = <M>(
     ...Array.map(parts, ({ label, value }) => ({ name: label, details: [], amount: value, lacks: null })),
   ];
   const failure = quoted === null ? Option.none() : AsyncResult.error(quoted);
-  return h.section
-    .class("card sum")
-    .attr("aria-label", sell.sum)
-    .children(
-      h.div
-        .class("stack sum-lines")
-        .children(
-          h.h2(sell.sum),
-          quoted === null && Array.isReadonlyArrayEmpty(open)
-            ? h.p.class("faint").children(sell.incomplete)
-            : h.ul
-                .class("brief")
-                .children(
-                  ...Array.map(lines, ({ amount, details, lacks, name }, index) =>
-                    h.li
-                      .key(`${index}`)
-                      .children(
-                        h.div.children(
-                          h.span.class("written").children(name),
-                          ...Array.map(details, (detail) => h.p.key(detail).class("faint small").children(detail)),
-                          lacks !== null && h.p.class("faint small").children(lacks),
-                        ),
-                        h.span.class("number").children(amount),
-                      ),
-                  ),
-                ),
-          note !== null && h.p.class("faint").children(note),
-        ),
-      h.div.class("sum-bar").children(
-        // What came of pressing the button says the same as the price, and more.
-        submission._tag === "Failed"
-          ? Outcome(h, words, submission)
-          : Option.getOrNull(Option.map(failure, (why) => Wrong(h, explain(why, words)))),
-        h.div
-          .attrs({
-            "aria-live": "polite",
-            "aria-atomic": "true",
-            "aria-busy": quoted?.waiting === true ? "true" : undefined,
-          })
+  return Part(
+    h,
+    { title: sell.sum },
+    quoted === null && Array.isReadonlyArrayEmpty(open)
+      ? h.p.class("faint").children(sell.incomplete)
+      : h.ul
+          .class("brief")
           .children(
-            ...Array.map(totals, ({ label, value }) =>
-              h.p.key(label).class("sum-total").children(h.span(label), h.strong.class("figure").children(value)),
+            ...Array.map(lines, ({ amount, details, lacks, name }, index) =>
+              h.li
+                .key(`${index}`)
+                .children(
+                  h.div.children(
+                    h.span.class("written").children(name),
+                    ...Array.map(details, (detail) => h.p.key(detail).class("faint small").children(detail)),
+                    lacks !== null && h.p.class("faint small").children(lacks),
+                  ),
+                  h.span.class("number").children(amount),
+                ),
             ),
           ),
-        Submit(h, sell.submit, submission),
+    Option.getOrNull(Option.map(failure, (why) => Wrong(h, explain(why, words)))),
+    h.div
+      .attrs({
+        "aria-live": "polite",
+        "aria-atomic": "true",
+        "aria-busy": quoted?.waiting === true ? "true" : undefined,
+      })
+      .children(
+        ...Array.map(totals, ({ label, value }) =>
+          h.p.key(label).class("sum-total").children(h.span(label), h.strong.class("figure").children(value)),
+        ),
       ),
-      // Not in the bar, which stays in sight on a narrow screen and has to leave room for the form.
-      quote !== null && Renewals(h, words, quote),
-    );
+    quote !== null && Renewals(h, words, quote),
+    note !== null && h.p.class("faint").children(note),
+  ).attr("aria-label", sell.sum);
 };

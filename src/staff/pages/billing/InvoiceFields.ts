@@ -60,7 +60,10 @@ export const LineFields = <M, Whole extends object>(
     hint,
     language,
     payer,
+    title = texts.billing.lines.title,
   }: {
+    /** What the lines are called where the invoice has others as well. */
+    readonly title?: string;
     readonly currency: Currency;
     /** The language in which the customer reads the lines. */
     readonly language: Language;
@@ -74,7 +77,7 @@ export const LineFields = <M, Whole extends object>(
   const fields = Fields.of(h, words, form);
   return h.div.class("stack line-room").children(
     fields.entries(lines, {
-      label: own.title,
+      label: title,
       add: own.add,
       blank: blankLine(visit.taxWrittenLines),
       hint,
@@ -98,7 +101,9 @@ export const LineFields = <M, Whole extends object>(
       return lines.set([...Array.filter(lines.value, isWritten), line]);
     }),
     payer !== null &&
-      LinesTotal(h, { props: { currency, input: summable({ _tag: "Customer", id: payer }, lines.value) } }),
+      LinesTotal(h, {
+        props: { currency, input: summable({ _tag: "Customer", id: payer }, lines.value), part: "sum" },
+      }),
   );
 };
 

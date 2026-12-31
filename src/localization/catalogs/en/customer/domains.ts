@@ -27,7 +27,6 @@ export const domains = {
     expires: "Registered until",
     order: "Order",
     expiredFor: (n: Count) => plural(n, { one: `Expired for ${n.text} day`, other: `Expired for ${n.text} days` }),
-    renewFor: (amount: string) => `Renew for ${amount}`,
     onceRenewed: "Once renewed until",
     renewal: (amount: string) => `Renewal for ${amount}`,
   },
@@ -195,6 +194,12 @@ export const domains = {
       until: "Open until",
       withdraw: "Withdraw offer",
     },
+  },
+  /** Where somebody reads the transfer code with a link, without signing in. */
+  codeLink: {
+    show: "Show transfer code",
+    provider: "Current provider",
+    mailed: "Sent by the registrar to the email address of the domain owner",
   },
   /** Domains of other customers that somebody can take over. */
   offered: {

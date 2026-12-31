@@ -1,21 +1,24 @@
 /** Payments that customers dispute, what staff answer, and what a lost dispute takes back. */
 import { assert, layer } from "@effect/vitest";
-import { Array, DateTime, Deferred, Effect, Fiber, Redacted, Ref, Schema, String, Struct } from "effect";
+import { Array, DateTime, Deferred, Effect, Fiber, Redacted, Ref, Schema, Stream, String, Struct } from "effect";
 
 import * as Amount from "#domain/Amount";
 import { CalendarDate } from "#domain/CalendarDate";
-import { Answer, type DisputeSelection, missingIn } from "#domain/Disputes";
+import { Answer, type DisputeSelection, type EvidenceKind, missingIn } from "#domain/Disputes";
 import { type CustomerId, InvoiceId, TransactionId } from "#domain/Ids";
 import { catalogs } from "#localization/Catalogs";
 import { disputeReason } from "#localization/Disputed";
 import * as Accounts from "#server/Accounts";
 import { asThemselves } from "#server/Actor";
+import * as Attachments from "#server/Attachments";
 import * as Billing from "#server/Billing";
+import * as CorrectionPreviews from "#server/CorrectionPreviews";
 import { Database } from "#server/database/Database";
 import * as Disputes from "#server/Disputes";
+import * as Exports from "#server/Exports";
 import * as Failures from "#server/Failures";
 import * as InvoiceList from "#server/InvoiceList";
-import type { Event } from "#server/modules/Gateway";
+import type { Event, Gateway } from "#server/modules/Gateway";
 import { inquiry, known, ofAccount, operation } from "#server/Operation";
 import * as Orders from "#server/Orders";
 import * as OwnCredit from "#server/OwnCredit";
@@ -23,7 +26,7 @@ import * as Sessions from "#server/Sessions";
 import * as Totals from "#server/Totals";
 import * as Transactions from "#server/Transactions";
 
-import { answerOf } from "../support/desk.ts";
+import { answerOf, upload } from "../support/desk.ts";
 import * as World from "../support/world.ts";
 
 /** What Stripe tells of $10 that were paid as `pi_1`. */
@@ -436,6 +439,110 @@ layer(World.layer, { buildPerTest: true })("Disputes", (test) => {
       const next = yield* inquiry(Disputes.view((yield* disputeOf(other)).id));
       assert.isTrue(next.isDraft);
       World.isWith(next.evidence, { ...rules, uncategorizedText: "" });
+    }),
+  );
+
+  test.effect("take a file for each thing that it shows, which go to the bank once and with the evidence", () =>
+    Effect.gen(function* () {
+      const { customerId } = yield* paid;
+      yield* World.tell(disputed());
+      const { id } = yield* disputeOf(customerId);
+      const { evidence } = yield* inquiry(Disputes.view(id));
+      const keep = (kind: EvidenceKind, ...uploads: ReadonlyArray<Attachments.Upload>) =>
+        Attachments.withFiles(
+          uploads,
+          (files) => operation(Disputes.keepFile(id, kind, files)),
+          "accounts",
+          "downloads",
+        );
+      assert.strictEqual(yield* answerOf(keep("receipt", upload("bill.pdf"))), "dispute_not_answerable");
+      const sent = yield* Ref.make<ReadonlyArray<ReadonlyArray<unknown>>>([]);
+      const answer: Gateway["answer"] = (_reference, _evidence, _submit, files) =>
+        Ref.update(
+          sent,
+          Array.append(Array.map(files, ({ content, kind, name }) => [kind, name, new TextDecoder().decode(content)])),
+        ).pipe(Effect.as([disputed({ state: "waits", dueBy: null })]));
+      const takes = { evidenceFiles: { types: [".pdf"], megabytes: 1 }, answer };
+      yield* Effect.gen(function* () {
+        yield* keep("receipt", upload("bill.pdf", "a bill"));
+        yield* keep("receipt", upload("invoice.pdf", "an invoice"));
+        yield* keep("other", upload("chat.pdf", "a talk"));
+        assert.strictEqual(yield* answerOf(keep("service", upload("log.csv"))), "attachment_refused");
+        assert.strictEqual(yield* answerOf(keep("service")), "file_missing");
+        // What the provider takes, it takes for all of them together.
+        const half = String.repeat(600_000)("x");
+        yield* keep("contract", upload("contract.pdf", half));
+        assert.strictEqual(yield* answerOf(keep("service", upload("log.pdf", half))), "attachment_refused");
+        yield* operation(Disputes.removeFile(id, "contract"));
+        assert.strictEqual(yield* answerOf(operation(Disputes.removeFile(id, "contract"))), "NotFound");
+        World.isWith(yield* inquiry(Disputes.view(id)), {
+          accepts: { types: [".pdf"], megabytes: 1, most: 1 },
+          files: [
+            { kind: "receipt", name: "invoice.pdf", size: 10 },
+            { kind: "other", name: "chat.pdf", size: 6 },
+          ],
+        });
+        // A draft leaves them here, as the provider takes each of them only once.
+        yield* Disputes.answer(id, evidence, false);
+        assert.deepStrictEqual(yield* Ref.get(sent), [[]]);
+        yield* World.tell(disputed());
+        yield* Disputes.answer(id, evidence, true);
+        assert.deepStrictEqual(yield* Ref.get(sent), [
+          [],
+          [
+            ["receipt", "invoice.pdf", "an invoice"],
+            ["other", "chat.pdf", "a talk"],
+          ],
+        ]);
+        const { content } = yield* inquiry(Disputes.file(id, "receipt"));
+        assert.strictEqual(yield* Stream.mkString(Stream.decodeText(content)), "an invoice");
+        assert.strictEqual(yield* answerOf(keep("receipt", upload("bill.pdf"))), "NotFound");
+        assert.strictEqual(yield* answerOf(operation(Disputes.removeFile(id, "receipt"))), "NotFound");
+      }).pipe(World.stripeWith(takes));
+    }),
+  );
+
+  test.effect("say what it brings with it to give one up, without doing it", () =>
+    Effect.gen(function* () {
+      const { customerId, invoiceId } = yield* paid;
+      const fee = World.dollars(1500);
+      yield* World.tell(disputed({ fee }));
+      const { id } = yield* disputeOf(customerId);
+      World.isWith(yield* inquiry(Disputes.view(id)), { fee: World.dollars(1500) });
+      const foreseen = yield* CorrectionPreviews.ofAcceptance(id);
+      assert.deepStrictEqual(Array.map(foreseen, Struct.get("_tag")), ["Owed", "Suspension"]);
+      World.isWith(foreseen[0], { of: World.dollars(1000) });
+      World.isWith(yield* disputeOf(customerId), { state: "answer" });
+      assert.deepStrictEqual(yield* invoiceState(invoiceId), { paid: 1000, status: "paid" });
+      // The bank lets the payment stay, so nothing leaves the books.
+      yield* World.tell(disputed({ fee, takesBack: false }));
+      assert.deepStrictEqual(yield* CorrectionPreviews.ofAcceptance(id), []);
+      yield* World.tell(disputed({ state: "lost", dueBy: null, fee }));
+      assert.strictEqual(yield* answerOf(CorrectionPreviews.ofAcceptance(id)), "dispute_not_answerable");
+    }),
+  );
+
+  test.effect("that match go into a file", () =>
+    Effect.gen(function* () {
+      yield* paid;
+      yield* World.tell(disputed({ cause: "duplicate", reason: "duplicate", fee: World.dollars(1500) }));
+      yield* World.tell(
+        disputed({ reference: "du_2", amount: World.dollars(100), takesBack: false, state: "won", dueBy: null }),
+      );
+      const linesOf = Effect.fnUntraced(function* (selection: DisputeSelection) {
+        const { content } = yield* inquiry(Exports.ofDisputes(selection, { language: "en", timeZone: null }));
+        return Array.dropRight(String.split(yield* Stream.mkString(Stream.decodeText(content)), "\r\n"), 1);
+      });
+      const [names, first] = yield* linesOf({ state: "answer" });
+      assert.strictEqual(
+        names,
+        "Reference,Customer,Email,Invoice,Payment method,Dispute reason,Reason as reported,Status,Opened on,Respond by,Evidence sent on,Currency,Amount,Fee",
+      );
+      assert.strictEqual(
+        String.replace(/,customer\d+@example\.com,(.*needed),\d{4}-\d\d-\d\d,/, ",$1,")(first ?? ""),
+        "du_1,Ada Lovelace,INV-1,Stripe,Charged twice,duplicate,Response needed,2025-01-22,,USD,10.00,15.00",
+      );
+      assert.lengthOf(yield* linesOf({}), 3);
     }),
   );
 

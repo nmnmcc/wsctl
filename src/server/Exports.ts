@@ -3,13 +3,14 @@
  * on the same expression that computes its column, so that what a filter
  * finds is what the column shows.
  */
-import { eq, inArray, isNotNull, type SQL, sql, type SQLWrapper, type Table } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, or, type SQL, sql, type SQLWrapper, type Table } from "drizzle-orm";
 import { Array, DateTime, Effect, Option, Record, Stream, Struct } from "effect";
 
 import type { CustomersInFile } from "#domain/Accounts";
 import type { BillableSumsFilter } from "#domain/Billables";
 import * as CalendarDate from "#domain/CalendarDate";
 import type { StaffCorrectionSelection } from "#domain/Corrections";
+import type { DisputeSelection } from "#domain/Disputes";
 import type { DomainsInFile } from "#domain/Domains";
 import {
   type ExportView,
@@ -25,7 +26,7 @@ import {
   needsOfExport,
   previewedRows,
 } from "#domain/Exports";
-import type { ExportId } from "#domain/Ids";
+import type { CorrectionId, ExportId, InvoiceId } from "#domain/Ids";
 import type { InvoiceSumsFilter } from "#domain/Invoices";
 import type { OrdersInFile } from "#domain/Orders";
 import type { TransactionSumsFilter } from "#domain/Payments";
@@ -46,6 +47,7 @@ import { encode } from "./Csv.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { containing } from "./database/Search.ts";
+import * as Disputes from "./Disputes.ts";
 import * as DomainList from "./DomainList.ts";
 import { priceOn } from "./IncludedDomains.ts";
 import * as InvoiceList from "./InvoiceList.ts";
@@ -71,6 +73,7 @@ const {
   currencies,
   customerGroups,
   customers,
+  disputes,
   domains,
   exports,
   identities,
@@ -115,6 +118,12 @@ const inside = (zone: string, today: CalendarDate.CalendarDate): { readonly [Kin
     sql`coalesce(${customers[what]}, ${quotes.prospect} ->> ${sql.raw(`'${what}'`)})`;
   const accounts = Sessions.namesOfPlaces(today);
   const full = sql`(${quoteItems.quantity}::numeric * ${quoteItems.unitPrice})`;
+  // Money may be for several invoices at once.
+  const paidBy = (transaction: SQLWrapper) => sql`(
+    select string_agg(${invoices.number}, ', ' order by ${invoices.number}) from ${allocations}
+    join ${invoices} on ${invoices.id} = ${allocations.invoiceId}
+    where ${allocations.transactionId} = ${transaction}
+  )`;
   return {
     customers: {
       columns: {
@@ -344,12 +353,7 @@ const inside = (zone: string, today: CalendarDate.CalendarDate): { readonly [Kin
       columns: {
         ...customer,
         day: transactions.paidOn,
-        // Money may be for several invoices at once.
-        invoice: sql`(
-          select string_agg(${invoices.number}, ', ' order by ${invoices.number}) from ${allocations}
-          join ${invoices} on ${invoices.id} = ${allocations.invoiceId}
-          where ${allocations.transactionId} = ${transactions.id}
-        )`,
+        invoice: paidBy(transactions.id),
         gateway: transactions.gateway,
         reference: transactions.reference,
         amount: money(sql`${transactions.amount}`),
@@ -359,6 +363,24 @@ const inside = (zone: string, today: CalendarDate.CalendarDate): { readonly [Kin
       from: owned(transactions, transactions.customerId),
       order: sql`${transactions.paidOn}, ${transactions.id}`,
       apart: { past: sql`${transactions.isPast}` },
+    },
+    disputes: {
+      columns: {
+        ...customer,
+        reference: disputes.reference,
+        invoice: paidBy(disputes.transactionId),
+        gateway: disputes.gateway,
+        disputeCause: disputes.cause,
+        reported: disputes.reason,
+        status: disputes.state,
+        openedOn: day(disputes.createdAt),
+        respondBy: day(disputes.dueBy),
+        answeredOn: day(disputes.submittedAt),
+        amount: money(sql`${disputes.amount}`),
+        fee: money(sql`${disputes.fee}`),
+      },
+      from: owned(disputes, disputes.customerId),
+      order: sql`${disputes.createdAt}, ${disputes.id}`,
     },
   };
 };
@@ -601,6 +623,73 @@ export const ofCorrections = Effect.fn("Exports.ofCorrections")(function* (
   );
 });
 
+/** What invoices and their corrections have in common, with the columns of both that tell them apart. */
+const ofBoth = [
+  "number",
+  "kind",
+  "invoice",
+  "customer",
+  "email",
+  "country",
+  "vatNumber",
+  "issuedOn",
+  "currency",
+  "subtotal",
+  "taxes",
+  "total",
+] as const;
+
+/**
+ * Some invoices and what corrects them in one table, in the order in which they were issued. The amounts of credit notes
+ * are negative, so that all of them add up.
+ */
+export const ofDocuments = Effect.fn("Exports.ofDocuments")(function* (
+  chosen: { readonly invoices: ReadonlyArray<InvoiceId>; readonly corrections: ReadonlyArray<CorrectionId> },
+  { language, timeZone }: Omit<Reads, "region">,
+) {
+  const { settings, today } = yield* Office;
+  const wording = wordingFor({ language, timeZone, region: companyCountry(settings) }, settings);
+  const queries = inside(DateTime.zoneToString(settings.timeZone), today);
+  const values = {
+    ...queries.corrections.columns,
+    number: sql`coalesce(${corrections.number}, ${invoices.number})`,
+    kind: sql`coalesce(${corrections.kind}, 'invoice')`,
+    invoice: sql`case when ${corrections.id} is not null then ${invoices.number} end`,
+    issuedOn: sql`coalesce(${corrections.issuedOn}, ${invoices.issuedOn})`,
+    ...Record.map(
+      {
+        subtotal: queries.invoices.columns.subtotal,
+        taxes: queries.invoices.columns.taxes,
+        total: queries.invoices.columns.total,
+      },
+      (ofInvoice, name) =>
+        sql`case when ${corrections.id} is null then ${ofInvoice} else ${queries.corrections.columns[name]} end`,
+    ),
+  };
+  // Each invoice stands there itself, and once more with each of its corrections.
+  const from = sql`from ${invoices}
+    join ${customers} on ${customers.id} = ${invoices.customerId}
+    join ${currencies} on ${currencies.code} = ${customers.currency}
+    join lateral (select null::uuid as chosen union all
+      select ${corrections.id} from ${corrections} where ${corrections.invoiceId} = ${invoices.id}) either on true
+    left join ${corrections} on ${corrections.id} = either.chosen
+    where ${or(
+      and(sql`either.chosen is null`, inArray(invoices.id, chosen.invoices)),
+      inArray(corrections.id, chosen.corrections),
+    )}
+    order by ${values.issuedOn}, ${corrections.id} is not null, coalesce(${corrections.id}, ${invoices.id})`;
+  return {
+    name: `invoices ${today}.csv`,
+    type: "text/csv; charset=utf-8",
+    content: encode(
+      Array.map(ofBoth, (column) => wording.messages.report.column[column]),
+      yield* tableOf(columnsOf("corrections", ofBoth), values, from),
+      wording,
+      yield* Modules.named,
+    ),
+  };
+});
+
 /** The same of the domains that staff have chosen, or of all that match. */
 export const ofDomains = Effect.fn("Exports.ofDomains")(function* (
   { domains: chosen, ...filter }: DomainsInFile,
@@ -648,6 +737,18 @@ export const ofTransactions = Effect.fn("Exports.ofTransactions")(function* (
     { name: "payments", kind: "transactions", columns: Struct.keys(kinds.transactions), filters: [] },
     reader,
     inArray(transactions.id, yield* Transactions.thoseThatMatch(filter)),
+  );
+});
+
+/** The same of the disputes that match. */
+export const ofDisputes = Effect.fn("Exports.ofDisputes")(function* (
+  filter: DisputeSelection,
+  reader: Omit<Reads, "region">,
+) {
+  return yield* written(
+    { name: "disputes", kind: "disputes", columns: Struct.keys(kinds.disputes), filters: [] },
+    reader,
+    inArray(disputes.id, yield* Disputes.thoseThatMatch(filter)),
   );
 });
 

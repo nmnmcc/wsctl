@@ -41,6 +41,8 @@ export const DomainContacts = Schema.Struct({
   contacts: Schema.toEncoded(ContactsInput),
   /** Whether the other roles can have contacts of their own. */
   hasOthers: Schema.Boolean,
+  /** Who has the other roles unless somebody else does. Nothing if that is the registrant. */
+  usual: Schema.NullOr(Schema.toEncoded(Registrant)),
 });
 export type DomainContacts = typeof DomainContacts.Type;
 

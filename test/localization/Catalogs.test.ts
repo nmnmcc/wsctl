@@ -9,6 +9,7 @@ import { CreditReason } from "#domain/Credit";
 import { PostponableTask } from "#domain/DailySchedule";
 import { DataRequestKind } from "#domain/DataRequests";
 import { DisputeState } from "#domain/Disputes";
+import { FindingSide } from "#domain/DomainFindings";
 import { Rule } from "#domain/Errors";
 import { TakenList } from "#domain/Exports";
 import { HoldKind } from "#domain/Hold";
@@ -54,6 +55,7 @@ const samples: Readonly<Record<string, ReadonlyArray<Schema.Json>>> = {
   address: ["info@example.org"],
   affiliate: ["Grace Hopper"],
   amount: [money],
+  connection: ["outgoing"],
   cause: CancelReason.literals,
   checks: [["web"], ["web", "mail"]],
   correction: [null, { kind: "credit_note", number: "CN-9" }],
@@ -94,6 +96,11 @@ const samples: Readonly<Record<string, ReadonlyArray<Schema.Json>>> = {
     { browser: null, system: null },
   ],
   document: DocumentKind.literals,
+  difference: [
+    { _tag: "expiresOn", recorded: "2026-03-01", found: "2027-03-01" },
+    { _tag: "status", recorded: "active", found: "transferred_away" },
+    { _tag: "nameservers", recorded: [], found: ["ns1.example.net", "ns2.example.net"] },
+  ],
   domain: ["xn--bcher-kva.example"],
   due: ["2026-03-01"],
   dueOn: ["2026-03-01", null],
@@ -194,6 +201,7 @@ const samples: Readonly<Record<string, ReadonlyArray<Schema.Json>>> = {
   server: ["One"],
   sessions: [1, 3],
   service: ["example.org"],
+  side: FindingSide.literals,
   signUp: [
     { way: { _tag: "Service", name: "Example ID" }, from: "example.org" },
     { way: { _tag: "Passkey" }, from: null },
@@ -230,6 +238,7 @@ const samples: Readonly<Record<string, ReadonlyArray<Schema.Json>>> = {
   title: ["Contract 2026"],
   score: [72],
   isHeld: [true, false],
+  isOpen: [true, false],
   todo: ["store.example"],
   left: [{ work: "renew", domain: "store.example" }],
   total: [money],
@@ -273,7 +282,9 @@ const inWords = HashSet.make(
   "cause",
   "checks",
   "isHeld",
+  "side",
   "choice",
+  "connection",
   "day",
   "document",
   "every",
@@ -479,11 +490,9 @@ describe("Catalogs", () => {
   it("put none there either in what the log and a statement tell", () => {
     const said = Array.flatMap(["ja", "zh-Hans", "zh-Hant"] as const, (language) => {
       const words = { ...wordsIn(language), naming: { modules: {}, translate: wordsIn(language).translate } };
-      const credit = catalogs[language].credit(words.format);
       return [
         activityText(words, { _tag: "PermissionsDeclined", name: "東京" }),
         activityText(words, { _tag: "UnenteredHidden", names: ["東京"] }),
-        CreditReason.match({ _tag: "Downgraded", service: "東京" }, credit),
       ];
     });
     for (const text of said) assert.notMatch(text, new RegExp(`${own} 東京|東京 ${own}`, "u"));

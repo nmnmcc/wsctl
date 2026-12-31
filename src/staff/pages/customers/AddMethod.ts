@@ -24,7 +24,7 @@ import { commands, queries } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { mailTo } from "../sales/EndingService.ts";
-import { GetBelongings, keyOf, peopleIn } from "./Belongings.ts";
+import { addresseeOf, GetBelongings, keyOf, peopleIn } from "./Belongings.ts";
 
 export class GetMethodLink extends UiHttpApi.QueryService<GetMethodLink>()("staff/GetMethodLink", {
   ...queries,
@@ -113,10 +113,7 @@ const AskByLink = Html.component({
                       value: keyOf(to),
                       set: (key) => ({
                         ...form.whole.value,
-                        to: Option.match(
-                          Array.findFirst(people, ({ addressee }) => keyOf(addressee) === key),
-                          { onNone: () => to, onSome: Struct.get("addressee") },
-                        ),
+                        to: Option.getOrElse(addresseeOf(people, key), () => to),
                       }),
                     },
                     { label: texts.logs.mails.to, options: peopleIn(texts, people) },

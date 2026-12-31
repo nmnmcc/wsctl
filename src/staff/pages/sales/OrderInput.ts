@@ -37,6 +37,7 @@ export const OrderInput = Schema.Struct({
   registrant: Sale.fields.registrant.to,
   gateway: Sale.fields.gateway.to,
   notes: Sale.fields.notes.to,
+  remark: Sale.fields.remark.to,
   beginsAtOnce: Schema.Boolean,
   products: Schema.Array(Item),
   domains: Schema.Array(Wanted),
@@ -60,13 +61,25 @@ export const usual = ({ id, offers, payType }: SellableProduct): WrittenItem => 
   extras: {},
 });
 
+/** What a discount of its own is for, as long as that is in the order. Otherwise it is for the whole order. */
+export const rangeOf = <Id extends string, Domains>(
+  {
+    domains,
+    products,
+  }: { readonly domains: ReadonlyArray<unknown>; readonly products: ReadonlyArray<{ readonly productId: string }> },
+  range: { readonly domains?: Domains; readonly products?: ReadonlyArray<Id> },
+) => ({
+  domains: Array.isReadonlyArrayEmpty(domains) ? null : (range.domains ?? null),
+  products: Array.filter(range.products ?? [], (id) => Array.some(products, ({ productId }) => productId === id)),
+});
+
 const cartOf = ({
   domains,
   products,
   reduction,
 }: Pick<OrderInput, "domains" | "products" | "reduction">): SoldCart => ({
   domains: Array.map(domains, withAnswers),
-  reduction,
+  reduction: reduction?._tag === "Own" ? { ...reduction, ...rangeOf({ domains, products }, reduction) } : reduction,
   products: Array.map(products, ({ extras, settings, ...product }) => ({
     ...product,
     parentId: null,

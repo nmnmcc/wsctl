@@ -13,7 +13,7 @@ import { addDays, CalendarDate } from "#domain/CalendarDate";
 import { Consequence } from "#domain/Consequences";
 import { ServiceId } from "#domain/Ids";
 import { ServiceCourse } from "#domain/ServiceCourse";
-import { type EndingQuotes, PanelAbilities, ServiceEnding, StaffServiceView } from "#domain/Services";
+import { type EndingQuotes, type HeldData, ServiceEnding, StaffServiceView } from "#domain/Services";
 import { ChosenEndCause, isLiveService } from "#domain/Vocabulary";
 
 import { commands, queries } from "../../Client.ts";
@@ -22,7 +22,6 @@ import { serviceTitle } from "../../Links.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
-import { GetUsageDays } from "./ServiceAccount.ts";
 
 class QuoteEnding extends UiHttpApi.QueryService<QuoteEnding>()("staff/QuoteEnding", {
   ...queries,
@@ -59,13 +58,25 @@ export const mailTo = (
   end: words.format.list(to),
 });
 
+/** What is lost with an account at a panel. Nothing if the panel has never told. */
+export const dataIn = (
+  { format }: Component.Shared.Value<typeof Words>,
+  { sales }: Component.Shared.Value<typeof Texts>,
+  { diskMegabytes, mailboxes }: HeldData,
+): string | null => {
+  const parts = [
+    ...(diskMegabytes === null ? [] : [format.fileSize(diskMegabytes * 2 ** 20)]),
+    ...(mailboxes === null || mailboxes === 0 ? [] : [sales.service.mailboxes(format.count(mailboxes))]),
+  ];
+  return Array.isReadonlyArrayEmpty(parts) ? null : format.list(parts);
+};
+
 /** What comes of the end on a day. As long as none is chosen, there is nothing to say. */
 const EndingEffects = Html.component({
   name: "EndingEffects",
   props: Schema.Struct({
     service: StaffServiceView,
     course: ServiceCourse,
-    abilities: PanelAbilities,
     ending: ServiceEnding,
   }),
   model: Schema.Null,
@@ -84,10 +95,6 @@ const EndingEffects = Html.component({
         payload: { ...ending, cause: "other" as const, reason: "", stopDomain: false, isMailed: false },
       }),
     },
-    days: {
-      query: GetUsageDays,
-      args: ({ props: { abilities, service } }) => (abilities.usage ? { params: { id: service.id } } : undefined),
-    },
   },
 })
   .make({
@@ -100,8 +107,7 @@ const EndingEffects = Html.component({
       const { course, ending, service } = h.props;
       const known = Option.getOrNull(AsyncResult.value(h.queries.quotes));
       const unused = known?.chosen?.credit ?? null;
-      const days = Option.getOrElse(AsyncResult.value(h.queries.days), () => []);
-      const used = Option.getOrNull(Array.last(days))?.disk?.used ?? null;
+      const data = dataIn(words, texts, course.holds);
       const found = Option.getOrElse(AsyncResult.value(h.queries.found), () => []);
       const isTold = ending.isMailed || Array.some(found, Consequence.guards.Mails);
       const more: ReadonlyArray<Effect | false> = [
@@ -111,7 +117,7 @@ const EndingEffects = Html.component({
             ? { icon: "server", name: own.stays, end: serviceTitle(words, texts, service.sharedWith) }
             : {
                 icon: "delete",
-                name: used === null ? own.deletion : own.deletionOf(format.fileSize(used * 2 ** 20)),
+                name: data === null ? own.deletion : own.deletionOf(data),
                 end: format.day(addDays(ending.endsOn, ending.keptFor ?? 0)),
               },
         // An add-on does not outlive its service.
@@ -143,7 +149,7 @@ const EndingEffects = Html.component({
       );
     },
   })
-  .pipe(Component.provide([QuoteEnding.layer, ForeseeEnding.layer, GetUsageDays.layer]));
+  .pipe(Component.provide([QuoteEnding.layer, ForeseeEnding.layer]));
 
 const Message = UiSchema.TaggedEnum({ Ended: {} });
 const Events = UiSchema.TaggedEnum({ Finished: {} });
@@ -153,7 +159,7 @@ const isDay = Schema.is(CalendarDate);
 
 export const EndingService = Html.component({
   name: "EndingService",
-  props: Schema.Struct({ service: StaffServiceView, course: ServiceCourse, abilities: PanelAbilities }),
+  props: Schema.Struct({ service: StaffServiceView, course: ServiceCourse }),
   model: Schema.Null,
   message: Message,
   events: Events,
@@ -172,7 +178,7 @@ export const EndingService = Html.component({
       const { sales } = texts;
       const own = sales.service;
       const next = own.ending;
-      const { abilities, course, service } = h.props;
+      const { course, service } = h.props;
       const { cancellation, domain, id, registration } = service;
       // One that has the account of another service leaves it to that, and what no panel has stays as it is.
       const keepsData = service.keptFor !== null && service.panel !== null && service.sharedWith === null;
@@ -245,7 +251,7 @@ export const EndingService = Html.component({
                 domain !== null &&
                 fields.checkbox(fields.cell("stopDomain"), { label: own.stopDomain(format.host(domain)) }),
               fields.checkbox(fields.cell("isMailed"), { label: texts.billing.refunding.notify }),
-              asked !== null && EndingEffects(h, { props: { service, course, abilities, ending: asked } }),
+              asked !== null && EndingEffects(h, { props: { service, course, ending: asked } }),
               fields.finish(own.end, StaffRoute.Service.href({ params: { id } }), "bad"),
             );
           },

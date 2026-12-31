@@ -16,12 +16,14 @@ import { PriceChangeId } from "#domain/Ids";
 
 import { commands, queries } from "../../Client.ts";
 import { Pager } from "../../Pager.ts";
-import { type PlannedBefore, StaffRoute } from "../../routes.ts";
+import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { ReceiptBadge } from "../customers/Progress.ts";
 import {
   changeOf,
+  courseOf,
+  formOf,
   GetPriceChange,
   ItemTable,
   PriceChangeBadge,
@@ -75,16 +77,13 @@ export const PriceChange = Html.component({
 
       return LoadedPage(h, words, h.queries.change, (change) => {
         const { begins, count, customers, id, mails, monthly, notice, state, states } = change;
-        /** The form on which such a change is planned. */
-        const formFor = (former: PlannedBefore) =>
-          change.change._tag === "Product"
-            ? StaffRoute.ProductPrice.href({ params: { id: change.change.productId }, search: former })
-            : StaffRoute.NewPriceChange.href({ search: former });
         const isOfDomains = change.change._tag === "Held" && change.change.of._tag === "Domains";
         const { next, now } = pricesOf(words, texts, change);
         /** Nothing comes any more of what was withdrawn. */
         const isOff = state === "withdrawn";
         const isAhead = state === "planned" || state === "running";
+        /** Nothing has happened with it that would be told of each service. */
+        const isDraft = state === "draft";
         const told = mails.sent + mails.returned + mails.failed;
         const dayOf = (moment: typeof change.withdrawnAt) => (moment === null ? null : format.dayOf(moment));
         const only = Struct.omit(search, ["before"]);
@@ -122,6 +121,7 @@ export const PriceChange = Html.component({
                 about: now === null ? next : `${now} → ${next}`,
                 actions: [
                   !isOff &&
+                    !isDraft &&
                     visit.sees("NewAnnouncement") &&
                     LinkButton(h, {
                       label: titles.NewAnnouncement,
@@ -130,10 +130,10 @@ export const PriceChange = Html.component({
                   // What it was for is planned anew with what was wrong in it put right.
                   isOff &&
                     visit.sees("NewPriceChange") &&
-                    LinkButton(h, { label: own.again, href: formFor({ like: id }) }),
-                  state === "planned" &&
+                    LinkButton(h, { label: own.again, href: formOf(change.change, { like: id }) }),
+                  (state === "planned" || isDraft) &&
                     visit.sees("NewPriceChange") &&
-                    LinkButton(h, { label: words.messages.common.edit, href: formFor({ edit: id }) }),
+                    LinkButton(h, { label: words.messages.common.edit, href: formOf(change.change, { edit: id }) }),
                   state === "planned" &&
                     WithdrawButton(h, {
                       props: {
@@ -155,11 +155,13 @@ export const PriceChange = Html.component({
               Timeline(h, words, isAhead ? own.state[state] : null, [
                 [own.steps.made, format.dayOf(change.createdAt)],
                 [own.steps.told, dayOf(change.noticedAt) ?? (isOff ? null : (notice?.on ?? null))],
+                ...courseOf(texts, change),
                 [own.steps.listed, dayOf(change.listedAt) ?? (isOff ? null : storeFrom(change))],
                 ...(isOff ? [] : renewalsOf(texts, begins)),
                 [own.steps.withdrawn, dayOf(change.withdrawnAt)],
               ]),
               count > 0 &&
+                !isDraft &&
                 h.section.class("stack").children(
                   Views(h, own.affected, views),
                   Loaded(h, words, h.queries.items, (items) =>

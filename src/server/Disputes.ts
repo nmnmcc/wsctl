@@ -7,7 +7,7 @@
  * after that, the payment is back.
  */
 import { and, count, desc, eq, inArray, or, sql } from "drizzle-orm";
-import { Array, DateTime, Effect, Option, Struct } from "effect";
+import { Array, ByteSize, DateTime, Effect, Number, Option, Stream, Struct } from "effect";
 
 import * as Amount from "#domain/Amount";
 import {
@@ -20,9 +20,12 @@ import {
   type DisputeSelection,
   type DisputeState,
   type Evidence,
+  type EvidenceKind,
   type OpenDispute,
 } from "#domain/Disputes";
 import type { DisputedMovement, DisputeView } from "#domain/DisputeView";
+import { Refused } from "#domain/Errors";
+import { isAcceptedType } from "#domain/Files";
 import type { CustomerId, DisputeId, InvoiceId, TransactionId } from "#domain/Ids";
 import type { GatewayName } from "#domain/Modules";
 import type { Money } from "#domain/Money";
@@ -30,6 +33,7 @@ import { oneMore } from "#domain/Page";
 import { type CustomerName, InvoiceName } from "#domain/Reference";
 import { activityText } from "#localization/ActivityText";
 
+import { sending, type StoredFile } from "./Attachments.ts";
 import { Database, Writer } from "./database/Database.ts";
 import { narrowed } from "./database/Narrowed.ts";
 import { ordered } from "./database/Ordered.ts";
@@ -55,6 +59,7 @@ import {
 } from "./Operation.ts";
 import { postalOf } from "./Places.ts";
 import { ofCustomer, ofDispute, ofInvoice } from "./Reference.ts";
+import * as Scans from "./stores/Scans.ts";
 
 type Disputed = Extract<Event, { readonly _tag: "Disputed" }>;
 type Dispute = typeof tables.disputes.$inferSelect;
@@ -64,15 +69,15 @@ type Dispute = typeof tables.disputes.$inferSelect;
  * already, or the payer took back only a part, staff decide what becomes of
  * the rest.
  */
-const takeBack = Effect.fnUntraced(function* (dispute: Dispute, fee: Amount.Amount | undefined) {
+export const takeBack = Effect.fnUntraced(function* (dispute: Dispute) {
   const writer = yield* Writer;
   const payment = yield* Ledger.movementOf(dispute.transactionId);
   if (Ledger.leftOf(payment).total !== dispute.amount) return;
-  const struck = yield* Ledger.strike(payment, fee);
+  const struck = yield* Ledger.strike(payment, dispute.fee ?? undefined);
   yield* writer.update(tables.disputes).set({ strikeId: struck.id }).where(eq(tables.disputes.id, dispute.id));
 });
 
-const withStrike = { strike: { columns: { fee: true, isStruck: true } } } as const;
+const withStrike = { strike: { columns: { isStruck: true } } } as const;
 
 /** What a dispute that is over means for its payment, which has nothing left once it is struck or paid back. */
 const outcomeOf = (state: DisputeState, payment: Parameters<typeof Ledger.leftOf>[0]): DisputeOutcome | null => {
@@ -106,7 +111,16 @@ const note = Effect.fnUntraced(function* (
   const wasTakenBack = before !== undefined && isTakenBack(before);
   const payment = yield* Ledger.movementOf(transactionId);
   const inBooks = (money: Money) => Ledger.inCurrencyOf(payment, money);
-  const state = { reason: event.reason, cause: event.cause ?? null, state: event.state, dueBy: event.dueBy, toldAt };
+  const { reference } = event;
+  const state = {
+    reason: event.reason,
+    cause: event.cause ?? null,
+    state: event.state,
+    dueBy: event.dueBy,
+    fee: (yield* Ledger.feeIn(event.fee, reference, inBooks)) ?? null,
+    takesBack: event.takesBack,
+    toldAt,
+  };
   const dispute = yield* known(
     first(
       before === undefined
@@ -117,14 +131,13 @@ const note = Effect.fnUntraced(function* (
               customerId: customer.id,
               transactionId,
               gateway,
-              reference: event.reference,
+              reference,
               amount: yield* inBooks(event.amount),
             })
             .returning()
         : writer.update(disputes).set(state).where(eq(disputes.id, before.id)).returning(),
     ),
   );
-  const { reference } = event;
   const named = { transactionId, reference };
   if (before === undefined) {
     yield* auditAccount({ _tag: "DisputeOpened", ...named, payment: event.payment, amount: event.amount });
@@ -132,7 +145,7 @@ const note = Effect.fnUntraced(function* (
     yield* auditAccount({ _tag: "DisputeChanged", ...named, state: event.state });
   }
   if (event.state === "lost" && event.takesBack && canTakeBack && !wasTakenBack) {
-    yield* takeBack(dispute, yield* Ledger.feeIn(event.fee, reference, inBooks));
+    yield* takeBack(dispute);
   }
   if (event.state === "won" && wasTakenBack) yield* Ledger.restore(payment);
 
@@ -180,14 +193,12 @@ export const record = Effect.fn("Disputes.record")(function* (
 interface Named extends Dispute {
   readonly customer: typeof CustomerName.Type & { readonly money: Money["currency"] };
   readonly payment: { readonly allocations: ReadonlyArray<{ readonly invoice: typeof InvoiceName.Type }> };
-  readonly strike: Pick<Ledger.Transaction, "fee" | "isStruck"> | null;
 }
 
-const entryOf = ({ customer: { money: currency, ...customer }, payment, strike, ...dispute }: Named): DisputeEntry => ({
+const entryOf = ({ customer: { money: currency, ...customer }, payment, ...dispute }: Named): DisputeEntry => ({
   ...Struct.pick(dispute, ["id", "gateway", "reference", "reason", "cause", "state", "dueBy", "createdAt"]),
   amount: { amount: dispute.amount, currency },
-  // What was put back into the books has its fee back too.
-  fee: strike === null || strike.isStruck ? null : { amount: strike.fee, currency },
+  fee: dispute.fee === null ? null : { amount: dispute.fee, currency },
   invoices: Array.map(payment.allocations, ({ invoice }) => Struct.pick(invoice, Struct.keys(InvoiceName.fields))),
   customer,
 });
@@ -245,6 +256,16 @@ const meant = Effect.fnUntraced(function* (selection: DisputeSelection) {
   );
 });
 
+/** Those that are meant, for a condition of whoever writes them down. */
+export const thoseThatMatch = Effect.fn("Disputes.thoseThatMatch")(function* (selection: DisputeSelection) {
+  const { read } = yield* Database;
+  const { disputes } = tables;
+  return read
+    .select({ id: disputes.id })
+    .from(disputes)
+    .where(yield* meant(selection));
+});
+
 /** The latest of them, as many as are wanted. */
 export const newest = Effect.fn("Disputes.newest")(function* (selection: DisputeSelection, most: number) {
   const { read } = yield* Database;
@@ -291,7 +312,6 @@ export const list = Effect.fn("Disputes.list")(function* (filter: DisputeFilter)
     with: {
       customer: ofCustomer,
       payment: { with: { allocations: { with: { invoice: ofInvoice }, orderBy: { invoiceId: "asc" } } } },
-      ...withStrike,
     },
   });
   return {
@@ -337,7 +357,7 @@ const find = (id: DisputeId) =>
         where: { id },
         with: {
           customer: { ...ofCustomer, columns: { ...ofCustomer.columns, email: true, address: true } },
-          ...withStrike,
+          files: { columns: { kind: true, name: true, size: true }, orderBy: { kind: "asc" } },
           payment: {
             with: {
               ...Ledger.withShares,
@@ -469,6 +489,13 @@ export const view = Effect.fn("Disputes.view")(function* (id: DisputeId) {
     evidence: found.evidence ?? draft,
     isDraft: found.evidence === null,
     submittedAt: found.submittedAt,
+    files: found.files,
+    accepts: Option.getOrNull(
+      Option.map(
+        Option.flatMapNullishOr(opened, ({ evidenceFiles }) => evidenceFiles),
+        (limits) => ({ ...limits, most: 1 }),
+      ),
+    ),
     isAnsweredHere: Option.exists(opened, (gateway) => gateway.answer !== undefined),
     link: Option.getOrNull(Option.flatMapNullishOr(opened, (gateway) => gateway.disputesPage?.href)),
     outcome: outcomeOf(found.state, payment),
@@ -477,7 +504,7 @@ export const view = Effect.fn("Disputes.view")(function* (id: DisputeId) {
 });
 
 /** A dispute about which staff can still do something at its provider. */
-const answerable = Effect.fnUntraced(function* (id: DisputeId) {
+export const answerable = Effect.fnUntraced(function* (id: DisputeId) {
   const { read } = yield* Database;
   const dispute = yield* inquiry(asked(read.query.disputes.findFirst({ where: { id } })));
   return dispute.state === "answer" ? dispute : yield* Ledger.refuse("dispute_not_answerable");
@@ -489,7 +516,7 @@ const about = ({ customerId, transactionId }: typeof tables.disputes.$inferSelec
 });
 
 /** Two of the staff do not tell the provider different things at the same time. */
-const alone = <A, E, R>(effect: Effect.Effect<A, E, R>, id: DisputeId) => exclusively(`dispute:${id}`)(effect);
+export const alone = <A, E, R>(effect: Effect.Effect<A, E, R>, id: DisputeId) => exclusively(`dispute:${id}`)(effect);
 
 /** Books what the provider answers about a dispute that staff acted on. */
 const books = Effect.fnUntraced(function* (gateway: GatewayName, events: ReadonlyArray<Event>) {
@@ -501,13 +528,96 @@ const books = Effect.fnUntraced(function* (gateway: GatewayName, events: Readonl
   );
 });
 
+/** The account of a dispute whose evidence can still change, and what its provider takes of files. */
+const inPreparation = Effect.fnUntraced(function* (id: DisputeId) {
+  const { read } = yield* Database;
+  const { customerId, gateway, reference, transactionId } = yield* asked(
+    read.query.disputes.findFirst({ where: { id, state: "answer", submittedAt: { isNull: true } } }),
+  );
+  const { evidenceFiles: accepted } = yield* Modules.formerGateway(gateway);
+  if (accepted === undefined) return yield* Ledger.refuse("dispute_not_answerable");
+  return {
+    customerId,
+    accepted,
+    about: { _tag: "DisputeAnswered", transactionId, reference, isSubmitted: false } as const,
+  };
+});
+
+/** Keeps a file with a dispute, in the place of one of the same kind. It goes to the bank together with the evidence. */
+export const keepFile = Effect.fn("Disputes.keepFile")(function* (
+  id: DisputeId,
+  kind: EvidenceKind,
+  files: ReadonlyArray<StoredFile>,
+) {
+  const writer = yield* Writer;
+  const { disputeFiles } = tables;
+  const { about: said, accepted, customerId } = yield* inPreparation(id);
+  const [sent] = files;
+  if (sent === undefined) return yield* Ledger.refuse("file_missing");
+  const kept = yield* Scans.passing(sent);
+  const others = yield* writer.query.disputeFiles.findMany({
+    where: { disputeId: id, kind: { ne: kind } },
+    columns: { size: true },
+  });
+  const together = Number.sumAll(Array.map([kept, ...others], Struct.get("size")));
+  if (
+    !isAcceptedType(kept.name, accepted.types) ||
+    ByteSize.isGreaterThan(ByteSize.bytes(together), ByteSize.mebibytes(accepted.megabytes))
+  ) {
+    return yield* new Refused({ rule: "attachment_refused", detail: kept.name });
+  }
+  yield* writer.delete(disputeFiles).where(and(eq(disputeFiles.disputeId, id), eq(disputeFiles.kind, kind)));
+  yield* writer.insert(disputeFiles).values({ ...kept, disputeId: id, kind });
+  return yield* withAccount(customerId)(auditAccount(said));
+});
+
+export const removeFile = Effect.fn("Disputes.removeFile")(function* (id: DisputeId, kind: EvidenceKind) {
+  const writer = yield* Writer;
+  const { disputeFiles } = tables;
+  const { about: said, customerId } = yield* inPreparation(id);
+  yield* asked(
+    first(
+      writer
+        .delete(disputeFiles)
+        .where(and(eq(disputeFiles.disputeId, id), eq(disputeFiles.kind, kind)))
+        .returning({ id: disputeFiles.id }),
+    ),
+  );
+  yield* withAccount(customerId)(auditAccount(said));
+});
+
+/** A file that is kept with a dispute. None is kept that the scanner has not let pass. */
+export const file = Effect.fn("Disputes.file")(function* (disputeId: DisputeId, kind: EvidenceKind) {
+  const { read } = yield* Database;
+  const found = yield* asked(read.query.disputeFiles.findFirst({ where: { disputeId, kind } }));
+  return yield* sending({ ...found, scan: { _tag: "Passed" } });
+});
+
+/** The files of a dispute as its provider gets them. */
+const filesFor = Effect.fnUntraced(function* (disputeId: DisputeId) {
+  const { read } = yield* Database;
+  const found = yield* read.query.disputeFiles.findMany({
+    where: { disputeId },
+    columns: { kind: true },
+    orderBy: { kind: "asc" },
+  });
+  return yield* Effect.forEach(
+    found,
+    Effect.fnUntraced(function* ({ kind }) {
+      const { content, mediaType: type, name } = yield* file(disputeId, kind);
+      return { kind, name, type, content: yield* Stream.mkUint8Array(content) };
+    }),
+  );
+});
+
 /** Gives the provider evidence for the bank, and sends it if `submit` is set. After that, it changes no more. */
 export const answer = Effect.fn("Disputes.answer")(function* (id: DisputeId, evidence: Evidence, submit: boolean) {
   const dispute = yield* answerable(id);
   const { customerId, gateway, reference, submittedAt, transactionId } = dispute;
   const { answer: answering } = yield* operation(Modules.formerGateway(gateway));
   if (answering === undefined || submittedAt !== null) return yield* Ledger.refuse("dispute_not_answerable");
-  const events = yield* answering(reference, evidence, submit).pipe(
+  const files = submit ? yield* inquiry(filesFor(id)) : [];
+  const events = yield* answering(reference, evidence, submit, files).pipe(
     Modules.logged(gateway, submit ? "submit evidence" : "save evidence", reference, about(dispute)),
   );
   yield* operation(

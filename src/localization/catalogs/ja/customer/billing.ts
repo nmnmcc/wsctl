@@ -133,6 +133,7 @@ export const billing: CustomerTexts["billing"] = {
     customer: "顧客",
     payee: "支払い先",
     receiptTo: "領収書の送信先",
+    awaited: "税務当局が未受理",
     over: "リンクは無効です",
   },
   joint: {

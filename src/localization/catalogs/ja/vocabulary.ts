@@ -15,8 +15,10 @@ export const vocabulary: Messages["vocabulary"] = {
     commissions: "アフィリエイトの報酬",
     services: "サービス",
     transactions: "お支払いと返金",
+    disputes: "異議申し立て",
     transfers: "アフィリエイト報酬の振込",
     recipients: "キャンペーンの送信先",
+    notices: "有効期限のお知らせ",
     queue: "対応待ち",
     log: "記録",
     books: "仕訳",
@@ -412,6 +414,11 @@ export const vocabulary: Messages["vocabulary"] = {
     first: "初回の期間のみ",
     always: "サービスの利用中はすべての期間",
   },
+  domainFact: {
+    expiresOn: "有効期限",
+    status: "状態",
+    nameservers: "ネームサーバー",
+  },
   domainExtra: {
     idProtection: "登録者情報の非公開",
     records: "DNS レコード",
@@ -462,15 +469,11 @@ export const vocabulary: Messages["vocabulary"] = {
     next: "次回の請求書と一緒に",
     held: "未定",
   },
-  planLimit: {
-    always: "常に実行",
-    until_reply: "それまでに顧客の返信がない場合",
-    until_change: "それまでにお問い合わせに動きがない場合",
-  },
   planState: {
     planned: "予定",
     done: "実行済み",
     dropped: "取り消し済み",
+    unmet: "条件不一致",
     failed: "失敗",
   },
   closers: { requester: "問い合わせ元とスタッフ", staff: "スタッフのみ" },
@@ -834,6 +837,11 @@ export const vocabulary: Messages["vocabulary"] = {
     shutdown: "マシンをシャットダウンしました",
     reboot: "マシンを再起動しました",
     reinstall: "マシンを再インストールしました",
+  },
+  machineConnection: {
+    outgoing: "外向きの接続",
+    ssh: "内向きの接続（ポート 22）",
+    incoming: "内向きの接続（その他のポート）",
   },
   signInWay: {
     password: "パスワード",

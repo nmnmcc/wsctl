@@ -380,7 +380,7 @@ export const Failure = Html.component({
               trouble._tag !== "Elsewhere" && Notice(h, "bad", TroubleText(h, { texts, words }, trouble, task)),
               Beside(h, [parametersOf(failure), answerOf(failure)], attemptsOf(failure)),
               // Whether it can work now, and what else was not done there.
-              server !== null && AtServer(h, { key: server.id, props: { id: server.id } }),
+              server !== null && AtServer(h, { key: server.id, props: { id: server.id, account: null } }),
               Front(h, {
                 props: {
                   name: "do",

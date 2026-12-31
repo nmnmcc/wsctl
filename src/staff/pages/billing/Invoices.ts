@@ -1,11 +1,11 @@
 /** The invoices of all customers, with what comes next for those that are unpaid. */
 import { Array, Option, Schema, Struct } from "effect";
 import { AsyncResult } from "effect/reactivity";
-import { Component, UiHttpApi } from "effect/ui";
+import { Command, Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
-import { DownloadButton, LinkButton } from "#components/Button";
 import { Filter, FilterChoice, FilterOrder, FilterSpan, FilterText } from "#components/Filter";
+import { Close, Front } from "#components/Front";
 import { List } from "#components/List";
 import { Loaded } from "#components/Loaded";
 import { Opening } from "#components/Opening";
@@ -14,15 +14,13 @@ import { Figures, Head } from "#components/Record";
 import { Several } from "#components/Several";
 import { Status, Day } from "#components/Show";
 import { Words } from "#components/Words";
-import { isAllBut } from "#domain/AllBut";
 import type { CustomerId } from "#domain/Ids";
 import { InvoiceOrder, type InvoiceShelf, type StaffInvoiceEntry } from "#domain/Invoices";
 import { InvoiceStatus } from "#domain/Vocabulary";
 import { gatewayChoices } from "#localization/Cells";
 import { purchasesName } from "#localization/Purchases";
 
-import { addresses, queries } from "../../Client.ts";
-import { ForWhom } from "../../ForWhom.ts";
+import { queries } from "../../Client.ts";
 import { countOf, Pager } from "../../Pager.ts";
 import { StaffRoute } from "../../routes.ts";
 import { SavedViews } from "../../SavedViews.ts";
@@ -33,6 +31,7 @@ import { Worth } from "../../Worth.ts";
 import { WhoseCondition } from "../overview/Narrowing.ts";
 import { ListAssignees } from "../planning/Assignees.ts";
 import { Debtors } from "./Debtors.ts";
+import { InvoiceExport } from "./InvoiceExport.ts";
 import { InvoiceState, LastMailText, wayText } from "./InvoiceState.ts";
 import { InvoicesActions } from "./ManyInvoices.ts";
 
@@ -57,11 +56,13 @@ const isGrouped = ({ group, status }: Pick<Search, "group" | "status">) => group
 /** From how many days on people ask what is late for long. */
 const long = [7, 14, 30, 60, 90];
 
+const Message = UiSchema.TaggedEnum({ Exported: {} });
+
 export const Invoices = Html.component({
   name: "Invoices",
   props: Schema.Struct({ route: Route }),
   model: Schema.Null,
-  message: Schema.Never,
+  message: Message,
   reads: { words: Words, texts: Texts, visit: Visit },
   queries: {
     colleagues: {
@@ -72,26 +73,26 @@ export const Invoices = Html.component({
     invoices: {
       query: ListInvoices,
       args: ({ props: { route } }) =>
-        isGrouped(route.search) ? undefined : { query: Struct.omit(route.search, ["edit", "form", "group", "saving"]) },
+        isGrouped(route.search) ? undefined : { query: Struct.omit(route.search, ["form", "group", "saving"]) },
     },
     sums: {
       query: SumInvoices,
       args: ({ props: { route } }) => ({
-        query: Struct.omit(route.search, ["before", "edit", "form", "group", "order", "saving"]),
+        query: Struct.omit(route.search, ["before", "form", "group", "order", "saving"]),
       }),
     },
   },
 })
   .make({
     init: () => null,
-    update: ($) => $.model,
+    update: { Exported: ($) => $.run(Close.make({ name: "form" }).pipe(Command.asNoop)) },
     view: (h) => {
       const { texts, visit, words } = h.reads;
       const { format, messages } = words;
       const { common, document, vocabulary } = messages;
       const { billing, sales, titles } = texts;
       const own = billing.invoices;
-      const { before, edit, form: _, saving, ...filter } = h.props.route.search;
+      const { before, form, saving, ...filter } = h.props.route.search;
       const mayChange = visit.may("billing.change");
       const sums = AsyncResult.value(h.queries.sums);
       /** Only what is unpaid has something ahead of it, and something to pay. */
@@ -188,34 +189,26 @@ export const Invoices = Html.component({
               title: page.title(h.h1),
               actions: [
                 Opening(h, {
+                  key: "new",
                   props: {
                     label: titles.NewInvoice,
                     look: "main",
                     needs: "billing.change",
-                    href:
-                      filter.customerId === undefined
-                        ? StaffRoute.Invoices.href({ search: { ...filter, edit: "new" } })
-                        : StaffRoute.NewInvoice.href({ params: { id: filter.customerId } }),
+                    href: StaffRoute.NewInvoice.href({
+                      search: filter.customerId === undefined ? {} : { customer: filter.customerId },
+                    }),
                   },
                 }),
-                DownloadButton(h, visit.site, {
-                  label: texts.reports.exports.export,
-                  path: addresses.staffBilling.invoiceFile({ query: Struct.omit(filter, ["group", "order"]) }),
-                }),
-                LinkButton(h, {
-                  label: billing.manyAsPdf,
-                  href: StaffRoute.InvoicesFile.href({
-                    search: {
-                      ...(filter.issuedFrom === undefined ? {} : { from: filter.issuedFrom }),
-                      ...(filter.issuedUntil === undefined ? {} : { until: filter.issuedUntil }),
-                      // The file has those of one gateway, or all.
-                      ...(filter.gateway === undefined || isAllBut(filter.gateway) ? {} : { gateway: filter.gateway }),
-                    },
-                  }),
+                Opening(h, {
+                  key: "export",
+                  props: {
+                    label: texts.reports.exports.export,
+                    icon: "download",
+                    href: StaffRoute.Invoices.href({ search: { ...filter, form: "export" } }),
+                  },
                 }),
               ],
             }),
-            ForWhom(h, { props: { of: "NewInvoice", isOpen: edit === "new" } }),
             filter.customerId !== undefined && mayChange && forCustomer(filter.customerId),
             // Whichever part is shown, the others say how many of what is looked for are in them.
             SavedViews(h, {
@@ -361,8 +354,17 @@ export const Invoices = Html.component({
                   ),
                 ),
               ),
+            Front(h, {
+              props: { title: form === "export" ? billing.exporting.title : null, name: "form" },
+              slots: {
+                form: InvoiceExport(h, {
+                  props: { route: h.props.route, back: StaffRoute.Invoices.href({ search: filter }) },
+                  onEmit: { Finished: () => Message.Exported() },
+                }),
+              },
+            }),
           ),
       });
     },
   })
-  .pipe(Component.provide([ListAssignees.layer, ListInvoices.layer, SumInvoices.layer]));
+  .pipe(Component.provide([ListAssignees.layer, ListInvoices.layer, SumInvoices.layer, Close.layer]));

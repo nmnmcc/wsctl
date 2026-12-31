@@ -12,6 +12,7 @@ export const views: StaffTexts["views"] = {
     is: { yes: "est", no: "n’est pas" },
     holds: { yes: "contient", no: "ne contient pas" },
     days: { from: "pas avant", until: "pas après" },
+    amounts: { from: "au moins", until: "au plus" },
   },
   value: "Valeur",
   more: "Nouvelle condition",

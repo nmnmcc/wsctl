@@ -22,6 +22,12 @@ export class GetServer extends UiHttpApi.QueryService<GetServer>()("staff/GetSer
   group: "setup",
   endpoint: "server",
 }) {}
+export class GetServerState extends UiHttpApi.QueryService<GetServerState>()("staff/GetServerState", {
+  ...queries,
+  group: "setup",
+  endpoint: "serverState",
+  refetchInterval: "1 minute",
+}) {}
 export class ListPanels extends UiHttpApi.QueryService<ListPanels>()("staff/ListPanels", {
   ...queries,
   group: "setup",

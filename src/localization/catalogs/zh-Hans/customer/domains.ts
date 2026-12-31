@@ -25,7 +25,6 @@ export const domains: CustomerTexts["domains"] = {
     expires: "注册至",
     order: "订单",
     expiredFor: (n: Count) => `已过期 ${n.text} 天`,
-    renewFor: (amount) => `续费 ${amount}`,
     onceRenewed: "续费后至",
     renewal: (amount) => `续费 ${amount}`,
   },
@@ -188,6 +187,11 @@ export const domains: CustomerTexts["domains"] = {
       until: "接受期限",
       withdraw: "取消移交",
     },
+  },
+  codeLink: {
+    show: "显示转移码",
+    provider: "当前服务商",
+    mailed: "已由注册商发送至域名所有者的邮箱",
   },
   offered: {
     title: "待接受的域名",

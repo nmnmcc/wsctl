@@ -2,7 +2,7 @@
  * The tickets that staff work on, those that are to be answered first at the top. They open beside the list, one after
  * the other, or stand in a table, where several are worked on at once.
  */
-import { Array, DateTime, Equal, Option, Schema, Struct } from "effect";
+import { Array, DateTime, Equal, Option, Record, Schema, Struct } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Command, Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html, HtmlSubscription } from "effect/ui/html";
@@ -26,9 +26,10 @@ import { undoable, undone } from "#components/Undo";
 import { Choices } from "#components/Views";
 import { Words } from "#components/Words";
 import { named } from "#domain/AllBut";
-import type { TicketId } from "#domain/Ids";
+import type { AdminId, TicketId } from "#domain/Ids";
 import type { ViewConditions } from "#domain/SavedViews";
-import { type Requester, StaffTicketEntry, type TicketFilter } from "#domain/Support";
+import { type Requester, StaffTicketEntry, type TicketCounts, type TicketFilter } from "#domain/Support";
+import type { TicketMeaning } from "#domain/Vocabulary";
 import { statusName } from "#localization/Statuses";
 
 import { Answering } from "../../Answering.ts";
@@ -93,6 +94,22 @@ const standing = (found: Parameters<typeof entriesOf>[0], open: string | undefin
 
 /** What of a ticket in the list can have changed by what somebody does to it beside the list. */
 const StandingFields = ["status", "assignee", "priority", "pinned", "dueAt", "lastReplyAt"] as const;
+
+/** In which of the numbers above the list a ticket is counted for somebody. */
+const countedIn = (
+  meaning: TicketMeaning,
+  assigneeId: AdminId | null,
+  me: AdminId | undefined,
+): Readonly<Record<keyof TicketCounts, boolean>> => {
+  const isPending = meaning !== "done";
+  return {
+    waiting: meaning === "waiting",
+    mine: isPending && assigneeId === me,
+    unassigned: isPending && assigneeId === null,
+    resting: meaning === "resting",
+    all: isPending,
+  };
+};
 
 /** What is told of several tickets, whichever they are. */
 const ofSeveral = "tickets";
@@ -177,12 +194,27 @@ export const Tickets = Html.component({
       const { assigneeId, before, conditions, customerId, departmentId, order, search, status, tag } = filter;
       const kept = Struct.omit(filter, ["before", ...kinds]);
       const isNarrowed = Array.isReadonlyArrayNonEmpty(Struct.keys(Struct.omit(kept, ["order"])));
-      const counts = Option.getOrNull(AsyncResult.value(h.queries.counts));
       const usualTags = Option.getOrElse(AsyncResult.value(h.queries.tags), Array.empty);
       const departments = Option.getOrElse(AsyncResult.value(h.queries.departments), () => []);
       const statuses = Option.getOrElse(AsyncResult.value(h.queries.statuses), Array.empty);
       const colleagues = Option.getOrElse(AsyncResult.value(h.queries.colleagues), Array.empty);
       const now = Struct.pick(filter, kinds);
+
+      const { sent } = answering;
+      const answered = Array.findFirst(entriesOf(h.queries.tickets), ({ id }) => id === sent?.ticketId);
+      const next = Array.findFirst(statuses, ({ id }) => id === sent?.sending.status);
+      /** An answer that goes out in a moment counts as given, in the numbers as in the list. */
+      const counts = Option.getOrNull(
+        Option.map(AsyncResult.value(h.queries.counts), (known): TicketCounts => {
+          if (sent === null || Option.isNone(answered)) return known;
+          const { assignee, status: state } = answered.value;
+          const { meaning } = Option.getOrElse(next, () => state);
+          const me = visit.session?.id;
+          const was = countedIn(state.meaning, assignee?.id ?? null, me);
+          const is = countedIn(meaning, sent.sending.assigneeId, me);
+          return Record.map(known, (count, name) => count - Number(was[name]) + Number(is[name]));
+        }),
+      );
 
       const view = (label: string, count: number | undefined, kind: Kind) => ({
         label,
@@ -339,8 +371,6 @@ export const Tickets = Html.component({
           opened,
           stood === null ? null : { ...stood, entry: { ...stood.entry, ...changed } },
         );
-        const { sent } = answering;
-        const next = Array.findFirst(statuses, ({ id }) => id === sent?.sending.status);
         return Array.map(all, (entry) =>
           entry.id === sent?.ticketId && Option.isSome(next)
             ? { ...entry, status: next.value, waitsSince: null, dueAt: null }

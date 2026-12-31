@@ -1,6 +1,7 @@
 /** What a customer keeps until somebody ends it, what is invoiced for it next, and what can be paid for before that. */
 import { Record, Schema } from "effect";
 
+import { PlanInput, Worth } from "./Billables.ts";
 import { CalendarDate } from "./CalendarDate.ts";
 import { Period, Recurring } from "./Cycle.ts";
 import { BillableId, DomainId, ServiceId } from "./Ids.ts";
@@ -16,7 +17,7 @@ const next = {
   /** The first day that was not invoiced yet. */
   begins: CalendarDate,
   price: Money,
-  /** The latest invoice for it that waits for its payment. What has one is not invoiced again before that. */
+  /** The latest invoice for it that waits for its payment, or its draft. What has one is not invoiced again before that. */
   unpaid: Schema.NullOr(InvoiceName),
 };
 
@@ -25,7 +26,9 @@ export const UpcomingRenewals = Schema.Struct({
   services: Schema.Array(Schema.Struct({ ...ServiceName.fields, cycle: Recurring, ...next })),
   domains: Schema.Array(Schema.Struct({ id: DomainId, name: HostName, years: Schema.Int, ...next })),
   /** What is invoiced for something else, whether that is planned or not. */
-  billables: Schema.Array(Schema.Struct({ id: BillableId, description: Schema.String, cost: Money })),
+  billables: Schema.Array(
+    Schema.Struct({ id: BillableId, description: Schema.String, worth: Worth, cost: Money, plan: PlanInput }),
+  ),
 });
 export type UpcomingRenewals = typeof UpcomingRenewals.Type;
 

@@ -87,4 +87,4 @@ export const Finish = <M, C extends View.Content<M, any> | null, More extends Vi
 ) =>
   h.div
     .class("finish")
-    .children(on, LinkButton(h, { label: on === null ? common.close : wayBack(common, says), href: back }), ...more);
+    .children(on, ...more, LinkButton(h, { label: on === null ? common.close : wayBack(common, says), href: back }));

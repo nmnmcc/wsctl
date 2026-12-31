@@ -4,7 +4,7 @@
  * credit.
  */
 import { and, eq, sql } from "drizzle-orm";
-import { Array, Effect, pipe, Predicate, Struct } from "effect";
+import { Array, Effect, Predicate } from "effect";
 
 import * as Amount from "#domain/Amount";
 import * as CalendarDate from "#domain/CalendarDate";
@@ -16,17 +16,16 @@ import type { Cancellation, EndingQuote, EndingQuotes, ServiceEnding } from "#do
 import { isLiveService } from "#domain/Vocabulary";
 
 import { Actor, asCustomer, columns } from "./Actor.ts";
-import * as Corrections from "./Corrections.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import * as Domains from "./Domains.ts";
-import * as Invoices from "./Invoices.ts";
 import { mailCustomer, mailStaff, provision } from "./Jobs.ts";
 import * as Ledger from "./Ledger.ts";
 import { Account, accountMoney, accountWording, asked, auditAccount, first, known, Office } from "./Operation.ts";
 import * as Pricing from "./Pricing.ts";
 import { itemTaxable } from "./Reference.ts";
 import * as Services from "./Services.ts";
+import * as UnusedTime from "./UnusedTime.ts";
 
 const { cancelRequests } = tables;
 
@@ -196,36 +195,15 @@ const unusedOf = Effect.fnUntraced(function* (service: Services.Service, day: Ca
   const product = (yield* Services.productOf(service)) ?? null;
   const price = due(recurringAmount, terms, itemTaxable({ custom, product }));
   const lines = yield* Services.unusedLines(service.id, day);
-  const paid = Amount.sumAll(Array.map(lines, Struct.get("amount")));
-  const worth = Amount.min(paid, Proration.remaining(price, cycle, nextDue, anchorDay, day));
-  if (worth <= 0) return [];
-  return pipe(
-    Array.map(lines, (line) => ({ ...line, amount: Amount.scale(line.amount, worth, paid) })),
-    Array.filter(({ amount }) => amount !== 0),
-  );
+  const worth = Amount.min(UnusedTime.sumOf(lines), Proration.remaining(price, cycle, nextDue, anchorDay, day));
+  return worth <= 0 ? [] : UnusedTime.lowered(lines, worth);
 });
 
-/** The same for a service with its add-ons, by the invoices with which it was paid. */
+/** The same for a service with its add-ons. */
 const unused = Effect.fnUntraced(function* (service: Services.Service, day: CalendarDate.CalendarDate) {
-  const { read } = yield* Database;
-  const parts = yield* Effect.forEach([service, ...(yield* Services.addonsOf(service.id))], (each) =>
-    unusedOf(each, day),
+  return Array.flatten(
+    yield* Effect.forEach([service, ...(yield* Services.addonsOf(service.id))], (each) => unusedOf(each, day)),
   );
-  const lines = Array.flatten(parts);
-  const invoices = yield* read.query.invoices.findMany({
-    where: { id: { in: Array.map(lines, Struct.get("invoiceId")) } },
-    with: Ledger.withLines,
-    orderBy: { id: "asc" },
-  });
-  return Array.map(invoices, (invoice) => ({
-    invoice,
-    taken: Array.flatMap(Corrections.billedOf(invoice), (item) =>
-      pipe(
-        Array.filter(lines, ({ id }) => id === item.id),
-        Array.map(({ amount }) => ({ item, amount })),
-      ),
-    ),
-  }));
 });
 
 /** What it would come to, with its taxes, if a service ended on some days: the last one paid for, today, or any other. */
@@ -233,13 +211,8 @@ export const quotes = Effect.fn("Endings.quotes")(function* (id: ServiceId, on: 
   const { today } = yield* Office;
   const service = yield* liveOf(id);
   const quote = Effect.fnUntraced(function* (endsOn: CalendarDate.CalendarDate) {
-    const credits = Array.map(yield* unused(service, endsOn), ({ invoice, taken }) =>
-      Corrections.worthOf(invoice, taken),
-    );
-    return {
-      endsOn,
-      credit: yield* accountMoney(Amount.sumAll(Array.map(credits, Struct.get("total")))),
-    } satisfies EndingQuote;
+    const { total } = yield* UnusedTime.worthOf(yield* unused(service, endsOn));
+    return { endsOn, credit: yield* accountMoney(total) } satisfies EndingQuote;
   });
   const { nextDue } = service;
   return {
@@ -256,13 +229,5 @@ export const refund = Effect.fn("Endings.refund")(function* (
 ) {
   const { today } = yield* Office;
   const { messages } = yield* accountWording;
-  yield* Effect.forEach(
-    yield* unused(service, today),
-    Effect.fnUntraced(function* ({ invoice, taken }) {
-      const correctionId = yield* Corrections.credit(invoice, taken, messages.invoice.serviceEnds, "withdrawn");
-      yield* Ledger.settle(yield* Ledger.again(invoice), "InvoiceReduced");
-      if (isMailed) yield* Invoices.announce("CreditNoteIssued", correctionId);
-    }),
-    { discard: true },
-  );
+  yield* UnusedTime.giveBack(yield* unused(service, today), { reason: messages.invoice.serviceEnds, isMailed });
 });

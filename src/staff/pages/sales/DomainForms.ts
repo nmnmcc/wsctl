@@ -18,6 +18,7 @@ import { commands } from "../../Client.ts";
 import { CustomerFront } from "../../CustomerBar.ts";
 import { Texts } from "../../Texts.ts";
 import { GivingHoldings } from "./GivingHoldings.ts";
+import { RenewingDomain } from "./RenewingDomain.ts";
 
 class AnswerRegistry extends UiHttpApi.CommandService<AnswerRegistry>()("staff/AnswerRegistry", {
   ...commands,
@@ -65,7 +66,7 @@ export const DomainForms = Html.component({
   name: "DomainForms",
   props: Schema.Struct({
     domain: StaffDomainView,
-    form: Schema.NullOr(Schema.Literals(["done", "handover", "recall", "registry"])),
+    form: Schema.NullOr(Schema.Literals(["done", "handover", "recall", "registry", "renew"])),
     /** The page without the form. */
     back: Schema.String,
   }),
@@ -150,6 +151,10 @@ export const DomainForms = Html.component({
             }),
         },
         registry: { title: own.registry.edit, form: () => answering() },
+        renew: {
+          title: own.renewal,
+          form: () => RenewingDomain(h, { props: { id, back }, onEmit: { Finished: onEmit.Sent } }),
+        },
       };
       return CustomerFront(h, domain.customer.id, {
         props: { name: "form", title: open === null ? null : forms[open].title },

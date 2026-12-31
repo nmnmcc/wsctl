@@ -35,6 +35,7 @@ import { Amount } from "#domain/Amount";
 import * as CalendarDate from "#domain/CalendarDate";
 import type { DisputeState } from "#domain/Disputes";
 import { PayableId } from "#domain/Ids";
+import { MachineConnections } from "#domain/Machines";
 import { notificationsPath } from "#domain/Modules";
 import { Money } from "#domain/Money";
 import * as Outgoing from "#domain/Outgoing";
@@ -70,6 +71,7 @@ const PanelAccount = Schema.Struct({
   isSuspended: Schema.Boolean,
   /** Machines can be off. */
   isOff: Schema.optionalKey(Schema.Boolean),
+  connections: Schema.optionalKey(MachineConnections),
   domain: Schema.NullOr(HostName),
   email: Schema.optionalKey(Email),
   since: Schema.optionalKey(CalendarDate.CalendarDate),
@@ -239,7 +241,9 @@ const panel = Effect.map(
     /** A machine does a little of everything, which differs between machines and changes with the hour. */
     const machine = ({ username }: Panel.Held) =>
       Effect.gen(function* () {
-        const { isOff = false } = yield* known(accounts.get(username));
+        const { connections = { outgoing: true, ssh: true, incoming: true }, isOff = false } = yield* known(
+          accounts.get(username),
+        );
         const { hour } = DateTime.toPartsUtc(yield* DateTime.now);
         const some = (most: number, what: string) => Math.abs(Hash.string(`${what} ${username}`)) % most;
         const last = 20 + some(200, "address");
@@ -255,12 +259,14 @@ const panel = Effect.map(
             { address: `203.0.113.${last}`, reverse: null },
             { address: `2001:db8::${last}`, reverse: null },
           ],
+          connections,
         };
       });
     const turnedOff =
       (isOff: boolean) =>
       ({ username }: Panel.Account) =>
         change(username, { isOff });
+    const letThrough = ({ username }: Panel.Held, connections: MachineConnections) => change(username, { connections });
     const acts = { start: turnedOff(false), shutdown: turnedOff(true), reboot: turnedOff(false), reinstall: exists };
     const lists = {
       accounts: () =>
@@ -278,6 +284,7 @@ const panel = Effect.map(
               ip: "",
               suspended: isSuspended,
               since: since ?? null,
+              usedMegabytes: 180 + 40 * String.length(username),
               reseller: null,
               data: {},
             })),
@@ -306,6 +313,10 @@ const panel = Effect.map(
         changeForwards: () => Effect.void,
         setUnmatched: () => Effect.void,
       },
+    };
+    // Neither are the records that it is given for a domain.
+    const naming: Pick<Panel.Panel, "zone"> = {
+      zone: { takes: ({ _tag }) => _tag !== "Redirect" && _tag !== "Frame", add: () => Effect.void },
     };
     // One is made each night, and thirty of them are kept. What is in them is nothing that a demo could hand out.
     const keeping: Pick<Panel.Panel, "backups"> = {
@@ -347,11 +358,12 @@ const panel = Effect.map(
           ...(Array.contains(choosing, name) ? newPasswords(played) : played),
           ...(name === "cpanel" && {
             ...mailing,
+            ...naming,
             ...keeping,
             space: (account: Panel.Held) => Effect.succeed(spaceIn(account)),
           }),
           ...(Array.isReadonlyArrayNonEmpty(nature.actions) && {
-            ...(Array.contains(watching, name) && { machine }),
+            ...(Array.contains(watching, name) && { letThrough, machine }),
             act: Struct.pick(acts, nature.actions),
           }),
         });
@@ -415,7 +427,7 @@ const processor = Effect.map(Effect.all([Elsewhere, Site]), ([{ bills, questione
         cause: "unrecognized",
         state,
         dueBy: state === "answer" ? dueBy : null,
-        fee: state === "lost" ? { ...amount, amount: Amount.make(1500) } : null,
+        fee: { ...amount, amount: Amount.make(1500) },
         takesBack: true,
       },
     ]);
@@ -479,6 +491,7 @@ const processor = Effect.map(Effect.all([Elsewhere, Site]), ([{ bills, questione
     notified: ({ body }) => told(body, "answer"),
     answer: (dispute, _, submit) => (submit ? told(dispute, "waits") : Effect.succeed([])),
     accept: (dispute) => told(dispute, "lost"),
+    evidenceFiles: { types: [".jpeg", ".jpg", ".pdf", ".png"], megabytes: 4 },
     disputesPage: new URL("https://dashboard.stripe.com/disputes"),
     balance: Effect.gen(function* () {
       const payout = { _tag: "On" as const, day: CalendarDate.addDays(yield* today, 2) };

@@ -486,6 +486,7 @@ export const relations = defineRelations(schema, (r) => ({
     customer: r.one.customers({ from: r.disputes.customerId, to: r.customers.id, optional: false }),
     payment: r.one.transactions({ from: r.disputes.transactionId, to: r.transactions.id, optional: false }),
     strike: r.one.transactions({ from: r.disputes.strikeId, to: r.transactions.id }),
+    files: r.many.disputeFiles({ from: r.disputes.id, to: r.disputeFiles.disputeId }),
   },
   allocations: {
     transaction: r.one.transactions({
@@ -647,6 +648,9 @@ export const relations = defineRelations(schema, (r) => ({
   },
   domainOffers: {
     domain: r.one.domains({ from: r.domainOffers.domainId, to: r.domains.id, optional: false }),
+  },
+  codeLinks: {
+    domain: r.one.domains({ from: r.codeLinks.domainId, to: r.domains.id, optional: false }),
   },
   domainFindings: {
     domain: r.one.domains({ from: r.domainFindings.domainId, to: r.domains.id, optional: false }),
@@ -811,6 +815,10 @@ export const relations = defineRelations(schema, (r) => ({
   ticketPlans: {
     ticket: r.one.tickets({ from: r.ticketPlans.ticketId, to: r.tickets.id, optional: false }),
     planner: r.one.admins({ from: r.ticketPlans.plannerId, to: r.admins.id }),
+    readers: r.many.ticketPlanReaders(),
+  },
+  ticketPlanReaders: {
+    plan: r.one.ticketPlans({ from: r.ticketPlanReaders.planId, to: r.ticketPlans.id, optional: false }),
   },
   ticketFees: {
     ticket: r.one.tickets({ from: r.ticketFees.ticketId, to: r.tickets.id, optional: false }),

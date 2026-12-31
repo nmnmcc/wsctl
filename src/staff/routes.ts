@@ -27,8 +27,8 @@ import { DataRequestFilter } from "#domain/DataRequests";
 import { DebitFilter } from "#domain/Debits";
 import { DecisionFilter } from "#domain/Decisions";
 import { DisputeFilter } from "#domain/Disputes";
-import { InvoicesInFile } from "#domain/Documents";
-import { DomainFindingFilter, StaffDomainFilter } from "#domain/Domains";
+import { DomainFindingFilter } from "#domain/DomainFindings";
+import { StaffDomainFilter } from "#domain/Domains";
 import { DownloadFilter } from "#domain/Downloads";
 import { DuplicateFilter } from "#domain/Duplicates";
 import { ExportKind } from "#domain/Exports";
@@ -138,7 +138,7 @@ import { TextArea, TextView } from "#domain/OwnWords";
 import { KeptOutcome, TransactionFilter } from "#domain/Payments";
 import { type Need, neededTo, OwnPermission, type Permission, PermissionArea } from "#domain/Permission";
 import { PictureFilter } from "#domain/Pictures";
-import { PriceChangeState, RepricedState } from "#domain/PriceChanges";
+import { GuaranteedPriceFilter, PriceChangeFilter, RepricedState } from "#domain/PriceChanges";
 import { ProductFilter } from "#domain/Products";
 import { ProjectFilter, ProjectStatusId, ProjectTaskFilter, TimeState } from "#domain/Projects";
 import { PromotionFilter } from "#domain/Promotions";
@@ -156,7 +156,7 @@ import { KeyFilter } from "#domain/Staff";
 import { TicketFilter } from "#domain/Support";
 import { TaxIdCheckFilter } from "#domain/TaxId";
 import { needOfTemplate, TemplateName } from "#domain/Templates";
-import { CountryCode, CurrencyCode, Extension, Line, OptionalLine, Slug } from "#domain/Text";
+import { CountryCode, CurrencyCode, Extension, HostName, Line, OptionalLine, Slug } from "#domain/Text";
 import { TicketStatusId } from "#domain/TicketStatus";
 import { TodoFilter } from "#domain/Todos";
 import { TrackingLinkFilter } from "#domain/TrackingLinks";
@@ -254,7 +254,7 @@ const ofTemplate = {
 };
 
 /** What a page of its own is about, of a domain at its registrar. */
-export const StaffDomainPart = Schema.Literals(["records", "forwards", "servers", "contacts", "leaving"]);
+export const StaffDomainPart = Schema.Literals(["records", "servers", "contacts", "leaving"]);
 export type StaffDomainPart = typeof StaffDomainPart.Type;
 
 export const StaffRoute = Route.union({
@@ -468,14 +468,17 @@ export const StaffRoute = Route.union({
       status: Schema.optionalKey(Schema.Union([Schema.Literal("any"), StaffOrderFilter.fields.status.schema])),
       open: Schema.optionalKey(OrderId),
       form: Schema.optionalKey(OrdersForm),
-      edit: asked,
       saving,
     },
   }),
   /** What a customer asked for in a ticket is ordered from there. */
-  NewOrder: Route.make("/admin/customers/:id/new-order", {
-    params: { id: CustomerId },
-    search: { ticket: Schema.optionalKey(TicketId) },
+  NewOrder: Route.make("/admin/orders/new", {
+    search: {
+      customer: Schema.optionalKey(CustomerId),
+      ticket: Schema.optionalKey(TicketId),
+      /** A name that was found to be free. */
+      domain: Schema.optionalKey(HostName),
+    },
   }),
   Order: Route.make("/admin/orders/:id", {
     params: { id: OrderId },
@@ -515,8 +518,14 @@ export const StaffRoute = Route.union({
     /** Its plan if nothing else is said. */
     search: { kind: Schema.optionalKey(Schema.Literals(["day"])) },
   }),
+  /** With the prices that are guaranteed below them, which have pages of their own, and the form that guarantees another one. */
   PriceChanges: Route.make("/admin/price-changes", {
-    search: { state: Schema.optionalKey(PriceChangeState), before: Schema.optionalKey(PriceChangeId) },
+    search: {
+      ...PriceChangeFilter.fields,
+      guaranteed: GuaranteedPriceFilter.fields.before,
+      form: Schema.optionalKey(Schema.Literal("guarantee")),
+      saving,
+    },
   }),
   /** With one that was withdrawn, as which the form begins, or with extensions whose domains are to cost what the store asks. */
   NewPriceChange: Route.make("/admin/price-changes/new", {
@@ -546,12 +555,20 @@ export const StaffRoute = Route.union({
   NewDomain: Route.make("/admin/customers/:id/new-domain", { params: { id: CustomerId } }),
   Domain: Route.make("/admin/domains/:id", {
     params: { id: DomainId },
-    search: { form: Schema.optionalKey(Schema.Literals(["done", "handover", "recall", "registry"])) },
+    search: { form: Schema.optionalKey(Schema.Literals(["done", "handover", "recall", "registry", "renew"])) },
   }),
   EditDomain: Route.make("/admin/domains/:id/edit", { params: { id: DomainId } }),
   DomainFindings: Route.make("/admin/domain-findings", { search: DomainFindingFilter.fields }),
   /** What the registry says of any name. */
-  Whois: Route.make("/admin/whois", { search: { name: Schema.optionalKey(Schema.String) } }),
+  Whois: Route.make("/admin/whois", {
+    search: {
+      /** One name or more, with commas between them. */
+      name: Schema.optionalKey(Schema.String),
+      extensions: Schema.optionalKey(Schema.String),
+      /** Of which of them it is said what its registry knows. */
+      record: Schema.optionalKey(HostName),
+    },
+  }),
   DomainPart: Route.make("/admin/domains/:id/:part", {
     params: { id: DomainId, part: StaffDomainPart },
     search: { form: Schema.optionalKey(Schema.Literal("import")) },
@@ -560,16 +577,14 @@ export const StaffRoute = Route.union({
   Invoices: Route.make("/admin/invoices", {
     search: {
       ...StaffInvoiceFilter.fields,
-      edit: asked,
       /** Those that are overdue stand below their customers. */
       group: Schema.optionalKey(Schema.Literal("customer")),
       /** The form about those that are chosen, which is open in front of the list. */
-      form: Schema.optionalKey(Schema.Literals(["remind", "hold", "assign", "cancel"])),
+      form: Schema.optionalKey(Schema.Literals(["export", "remind", "hold", "assign", "cancel"])),
       saving,
     },
   }),
-  InvoicesFile: Route.make("/admin/invoices/file", { search: InvoicesInFile.fields }),
-  NewInvoice: Route.make("/admin/customers/:id/new-invoice", { params: { id: CustomerId } }),
+  NewInvoice: Route.make("/admin/invoices/new", { search: { customer: Schema.optionalKey(CustomerId) } }),
   Billables: Route.make("/admin/billables", {
     search: {
       ...BillableFilter.fields,
@@ -586,7 +601,6 @@ export const StaffRoute = Route.union({
     params: { id: BillableId },
     search: { form: Schema.optionalKey(Schema.Literal("edit")) },
   }),
-  Renewals: Route.make("/admin/customers/:id/renewals", { params: { id: CustomerId } }),
   GatherInvoices: Route.make("/admin/customers/:id/joint-payments", {
     params: { id: CustomerId },
     search: {
@@ -650,16 +664,19 @@ export const StaffRoute = Route.union({
     search: { ...CreditHoldingFilter.fields, changesBefore: CreditMoveFilter.fields.before, edit: asked },
   }),
   Balances: Route.make("/admin/balances/providers"),
-  Dispute: Route.make("/admin/disputes/:id", { params: { id: DisputeId } }),
+  Dispute: Route.make("/admin/disputes/:id", {
+    params: { id: DisputeId },
+    search: { form: Schema.optionalKey(Schema.Literals(["file", "accept"])) },
+  }),
   PayoutRequest: Route.make("/admin/payout-requests/:id", {
     params: { id: PayoutRequestId },
     search: { form: Schema.optionalKey(Schema.Literals(["pay", "decline"])) },
   }),
-  Quotes: Route.make("/admin/quotes", { search: StaffQuoteFilter.fields }),
+  Quotes: Route.make("/admin/quotes", { search: { ...StaffQuoteFilter.fields, saving } }),
   NewQuote: Route.make("/admin/quotes/new", { search: { customer: Schema.optionalKey(CustomerId) } }),
   Quote: Route.make("/admin/quotes/:id", {
     params: { id: QuoteId },
-    search: { form: Schema.optionalKey(Schema.Literals(["accept", "edit", "note"])) },
+    search: { form: Schema.optionalKey(Schema.Literals(["accept", "close", "edit", "note"])) },
   }),
   Affiliates: Route.make("/admin/affiliates", {
     search: {
@@ -722,7 +739,12 @@ export const StaffRoute = Route.union({
   }),
   Tasks: Route.make("/admin/projects/tasks", { search: { ...ProjectTaskFilter.fields, saving } }),
   NewProject: Route.make("/admin/projects/new", {
-    search: { customer: Schema.optionalKey(CustomerId), ticket: Schema.optionalKey(TicketId) },
+    search: {
+      customer: Schema.optionalKey(CustomerId),
+      ticket: Schema.optionalKey(TicketId),
+      /** The invoice of the customer that it shows. */
+      invoice: Schema.optionalKey(InvoiceId),
+    },
   }),
   Project: Route.make("/admin/projects/:id", {
     params: { id: ProjectId },
@@ -742,6 +764,8 @@ export const StaffRoute = Route.union({
       state: Schema.optionalKey(TimeState),
       /** The time that is entered or changed. */
       edit: editing(TimeEntryId),
+      /** What is ticked is billed, or all that can be. */
+      form: Schema.optionalKey(Schema.Literal("bill")),
     },
   }),
   ProjectLog: Route.make("/admin/projects/:id/log", {
@@ -1394,12 +1418,10 @@ export const needs: Readonly<Record<Tag, Need | ReadonlyArray<Permission> | "any
   Whois: "services",
   DomainPart: "services",
   Invoices: "billing",
-  InvoicesFile: "billing",
   NewInvoice: "billing.change",
   Billables: "billing",
   NewBillable: "billing.change",
   Billable: "billing",
-  Renewals: "billing",
   GatherInvoices: "billing.change",
   Invoice: "billing",
   Corrections: "billing",
@@ -1593,7 +1615,6 @@ const isOfCustomer = Schema.is(
     "CustomerFiles",
     "CustomerMails",
     "CustomerMail",
-    "Renewals",
   ]),
 );
 export const customerOn = (route: StaffRoute): CustomerId | null => (isOfCustomer(route) ? route.params.id : null);

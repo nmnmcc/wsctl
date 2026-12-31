@@ -2,7 +2,7 @@
  * Lists of tasks that a project can begin with or take later, each task due some working days after it began. A list can
  * belong to a product, and then a project begins with it whenever that is ordered.
  */
-import { Array, Option, Schema, Struct } from "effect";
+import { Array, Number, Option, Schema, Struct } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
@@ -16,9 +16,10 @@ import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Panes } from "#components/Panes";
 import { Head, Part } from "#components/Record";
+import { Sorting } from "#components/Sorting";
 import { Words } from "#components/Words";
 import { TaskListId } from "#domain/Ids";
-import { ProjectWay, TaskListInput, type TaskListItem } from "#domain/Projects";
+import { ProjectWay, TaskListInput, TaskListItem } from "#domain/Projects";
 
 import { commands, queries } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
@@ -43,15 +44,28 @@ class RemoveList extends UiHttpApi.CommandService<RemoveList>()("staff/RemoveTas
   endpoint: "removeTaskList",
 }) {}
 
+const Written = Schema.Struct({
+  ...TaskListInput.fields,
+  /** Each task has a number that it keeps, wherever it goes. */
+  tasks: Schema.Array(Schema.Struct({ ...TaskListItem.fields, row: Schema.Int })).check(
+    Schema.isMinLength(1),
+    Schema.isMaxLength(100),
+  ),
+});
+const listOf = ({ tasks, ...list }: typeof Written.Type): TaskListInput => ({
+  ...list,
+  tasks: Array.map(tasks, Struct.omit(["row"])),
+});
+
 const AddForm = Form.make("AddTaskListForm", {
-  input: TaskListInput,
+  input: Written,
   command: AddList,
-  args: (payload) => ({ payload }),
+  args: (list) => ({ payload: listOf(list) }),
 });
 const EditForm = Form.about("EditTaskListForm", TaskListId, {
-  input: TaskListInput,
+  input: Written,
   command: EditList,
-  args: (payload, id) => ({ params: { id }, payload }),
+  args: (list, id) => ({ params: { id }, payload: listOf(list) }),
 });
 
 const all = StaffRoute.TaskLists.href();
@@ -62,15 +76,15 @@ const RemoveButton = Action.make("RemoveTaskListButton", TaskListId, {
   backTo: () => all,
 });
 
-const blankTask: typeof TaskListItem.Encoded = { title: "", days: null, assigneeId: null };
-const blank: typeof TaskListInput.Encoded = {
+const blankTask = (row: number) => ({ title: "", days: null, assigneeId: null, row });
+const blank: typeof Written.Encoded = {
   name: "",
   productId: null,
   way: "Hours",
   responsible: null,
-  tasks: [blankTask],
+  tasks: [blankTask(0)],
 };
-const filled = Form.filled(TaskListInput);
+const filled = Form.filled(Written);
 
 const Message = UiSchema.TaggedEnum({ Added: { id: TaskListId }, Saved: {} });
 
@@ -123,9 +137,10 @@ export const TaskLists = Html.component({
             Loaded(h, words, needed, ({ lists, products, workers }) => {
               const holders = workersIn(workers, visit.session);
 
-              const inputs = (form: Fields.Parts<typeof TaskListInput.Encoded>) => {
+              const inputs = (form: Fields.Parts<typeof Written.Encoded>) => {
                 const fields = Fields.of(h, words, form);
                 const tasks = fields.cell("tasks");
+                const last = Array.reduce(tasks.value, 0, (most, { row }) => Number.max(most, row));
                 return fields.sections(
                   h.div.class("columns columns-s").children(
                     fields.text(fields.cell("name"), { label: own.name }),
@@ -151,54 +166,46 @@ export const TaskLists = Html.component({
                   ),
                   Part(
                     h,
-                    { title: own.tasks, more: fields.changes(own.addTask, Form.added(tasks, blankTask)) },
+                    { title: own.tasks, more: fields.changes(own.addTask, Form.added(tasks, blankTask(last + 1))) },
                     h.div.class("task-rows unlabelled").children(
                       h.div
                         .class("task-row task-row-held task-heads")
                         .attr("aria-hidden", "true")
                         .children(h.span(common.project.task), h.span(own.days), h.span(own.holder)),
-                      ...Array.map(Form.entriesOf(tasks), (row, index) =>
-                        h.div
-                          .key(`${index}`)
-                          .class("task-row task-row-held")
-                          .children(
-                            fields.text(Form.at(row, "title"), { label: common.project.task }),
-                            fields.optionalInteger(Form.at(row, "days"), {
-                              label: own.days,
-                              unit: texts.setup.settings.units.days(format.count(row.value.days ?? 0)),
-                            }),
-                            fields.optionalSelect(Form.at(row, "assigneeId"), {
-                              label: own.holder,
-                              none: own.asProject,
-                              options: holders,
-                            }),
-                            h.div
-                              .class("entry-changes")
-                              .children(
-                                fields.changesBeside(
-                                  "up",
-                                  common.moveUp,
-                                  fields.numberOf(index),
-                                  Form.moved(tasks, index, -1),
-                                  index > 0,
-                                ),
-                                fields.changesBeside(
-                                  "down",
-                                  common.moveDown,
-                                  fields.numberOf(index),
-                                  Form.moved(tasks, index, 1),
-                                  index < tasks.value.length - 1,
-                                ),
-                                fields.changesBeside(
-                                  "delete",
-                                  common.takeOut,
-                                  fields.numberOf(index),
-                                  Form.removed(tasks, index),
-                                  tasks.value.length > 1,
-                                ),
+                      form.control(h, tasks.path, (within, tell) => {
+                        const inner = Fields.of(within, words, form);
+                        const rows = Form.entriesOf(tasks);
+                        return Sorting(within, words, {
+                          rows: Array.map(tasks.value, ({ row, title }, index) => ({
+                            id: `${row}`,
+                            name: title === "" ? fields.numberOf(index) : title,
+                          })),
+                          moved: (from, to) => tell(Form.arranged(tasks, from, to)),
+                          row: (index) => {
+                            const row = rows[index];
+                            if (row === undefined) return null;
+                            return within.div.class("task-row task-row-held").children(
+                              inner.text(Form.at(row, "title"), { label: common.project.task }),
+                              inner.optionalInteger(Form.at(row, "days"), {
+                                label: own.days,
+                                unit: texts.setup.settings.units.days(format.count(row.value.days ?? 0)),
+                              }),
+                              inner.optionalSelect(Form.at(row, "assigneeId"), {
+                                label: own.holder,
+                                none: own.asProject,
+                                options: holders,
+                              }),
+                              inner.changesBeside(
+                                "delete",
+                                common.takeOut,
+                                fields.numberOf(index),
+                                Form.removed(tasks, index),
+                                tasks.value.length > 1,
                               ),
-                          ),
-                      ),
+                            );
+                          },
+                        });
+                      }),
                     ),
                   ),
                   fields.finish(common.save, all),
@@ -216,7 +223,7 @@ export const TaskLists = Html.component({
                     view: inputs,
                   }),
                 );
-              const changing = ({ id, name, ...values }: (typeof lists)[number]) =>
+              const changing = ({ id, name, tasks, ...values }: (typeof lists)[number]) =>
                 h.section.class("stack stack-l").children(
                   h.div.class("row-apart").children(
                     h.h2(name),
@@ -233,7 +240,11 @@ export const TaskLists = Html.component({
                     key: id,
                     props: {
                       subject: id,
-                      initial: filled({ name, ...Struct.pick(values, ["productId", "responsible", "tasks", "way"]) }),
+                      initial: filled({
+                        name,
+                        ...Struct.pick(values, ["productId", "responsible", "way"]),
+                        tasks: Array.map(tasks, (task, row) => ({ ...task, row })),
+                      }),
                     },
                     onEmit: { Sent: () => Message.Saved() },
                     view: inputs,

@@ -7,7 +7,7 @@ import { Button } from "#components/Button";
 import { Lines } from "#components/Lines";
 import { Part } from "#components/Record";
 import { Rights } from "#components/Rights";
-import { Status } from "#components/Show";
+import { spoken, Status } from "#components/Show";
 import { Words } from "#components/Words";
 import { Drafts } from "#domain/Drafts";
 import { AdminId, TicketId } from "#domain/Ids";
@@ -16,7 +16,6 @@ import * as Answering from "../../Answering.ts";
 import { Sheets, writtenHere } from "../../Sheets.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
-import { spoken } from "./Composer.ts";
 
 const Message = UiSchema.TaggedEnum({ TookOver: { from: AdminId } });
 

@@ -11,7 +11,7 @@ import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Loaded } from "#components/Loaded";
 import { Figures, Part } from "#components/Record";
-import { Facts, Moment, Recent, Status } from "#components/Show";
+import { Breaking, Facts, Moment, Recent, Status } from "#components/Show";
 import { InvoiceBadge, OrderBadge } from "#components/Status";
 import { Table } from "#components/Table";
 import { type Wording, Words } from "#components/Words";
@@ -28,7 +28,7 @@ import { Visit } from "../../Visit.ts";
 import { RetrySomeButton } from "../logs/Retry.ts";
 import { workName } from "../logs/TroubleText.ts";
 import { ServerConnection } from "../setup/ServerConnection.ts";
-import { AnswerBadge, GetServer } from "../setup/ServerForm.ts";
+import { AnswerBadge, GetServer, GetServerState } from "../setup/ServerForm.ts";
 import { mailTo } from "./EndingService.ts";
 import { GetAccount, GetCourse } from "./GetService.ts";
 import { AccountPlaceFields, ListPlaces } from "./ServiceFields.ts";
@@ -351,11 +351,20 @@ export const Attempts = Html.component({
             {
               name: titles.Server,
               cell: ({ server }) =>
-                server === null
-                  ? null
-                  : visit.sees("Server")
-                    ? h.a.attr("href", StaffRoute.Server.href({ params: { id: server.id } })).children(server.name)
-                    : server.name,
+                server !== null &&
+                h.div.children(
+                  ServerLink(h, visit, { serverId: server.id, serverName: server.name }),
+                  h.div
+                    .class("faint small")
+                    .children(
+                      Breaking(
+                        h,
+                        server.port === null
+                          ? words.format.host(server.hostname)
+                          : `${words.format.host(server.hostname)}:${server.port}`,
+                      ),
+                    ),
+                ),
             },
             {
               name: own.failed.answer,
@@ -365,6 +374,18 @@ export const Attempts = Html.component({
               name: own.failed.took,
               isNumber: true,
               cell: ({ took }) => (took === null ? null : words.format.duration(Duration.millis(took))),
+            },
+            {
+              name: own.failed.number,
+              isNumber: true,
+              cell: ({ id: attempt }) =>
+                words.format.number(
+                  (failedSetup?.attempts ?? 0) -
+                    Option.getOrElse(
+                      Array.findFirstIndex(latest, (each) => each.id === attempt),
+                      () => 0,
+                    ),
+                ),
             },
           ],
         }),
@@ -390,7 +411,11 @@ const Message = UiSchema.TaggedEnum({ Tested: {}, Ticked: { id: FailureId, isCho
 /** How the server is that did not do it, and what else it has not done. */
 export const AtServer = Html.component({
   name: "FailedAtServer",
-  props: Schema.Struct({ id: ServerId }),
+  props: Schema.Struct({
+    id: ServerId,
+    /** What was chosen of the account of a service that was to be set up there. */
+    account: StaffServiceView.fields.account,
+  }),
   model: Schema.Struct({
     isTested: Schema.Boolean,
     /** What is not to be done again. All else is, as it was one server that was away. */
@@ -402,6 +427,14 @@ export const AtServer = Html.component({
     server: {
       query: GetServer,
       args: ({ props: { id }, reads: { visit } }) => (visit.sees("Server") ? { params: { id } } : undefined),
+    },
+    state: {
+      query: GetServerState,
+      args: ({ props: { id }, reads: { visit } }) => (visit.sees("Server") ? { params: { id } } : undefined),
+    },
+    places: {
+      query: ListPlaces,
+      args: ({ props: { account } }) => (account === null ? undefined : {}),
     },
     failures: {
       query: ListFailuresAt,
@@ -422,7 +455,20 @@ export const AtServer = Html.component({
       const { texts, visit, words } = h.reads;
       const { failed } = texts.sales.service;
       const { serverPart } = words.messages.vocabulary;
-      const { id } = h.props;
+      const { account, id } = h.props;
+      const { format } = words;
+      const packageName = account?.packageName ?? account?.usualPackage ?? "";
+      const packages = Option.match(AsyncResult.value(h.queries.places), {
+        onNone: () => [],
+        onSome: ({ servers }) => Array.flatMap(servers, (server) => (server.id === id ? server.packages : [])),
+      });
+      // What is known of its panel from before, so that nobody has to ask it.
+      const state = Option.getOrNull(AsyncResult.value(h.queries.state));
+      const outage = state?.outage ?? null;
+      const answered = Array.findFirst(state?.systems ?? [], ({ what }) => what._tag === "Panel").pipe(
+        Option.flatMapNullishOr((system) => system.answered),
+        Option.getOrNull,
+      );
       return h.div.class("stack stack-l").children(
         visit.sees("Server") &&
           Part(
@@ -442,6 +488,33 @@ export const AtServer = Html.component({
                       answers,
                       (answer) => [serverPart[answer.check], AnswerBadge(h, texts, answer)] as const,
                     ),
+                    [
+                      failed.outage,
+                      outage === null
+                        ? null
+                        : outage.until === null
+                          ? h.span.class("late").children(failed.awaySince(format.instant(outage.from)))
+                          : format.instants({ from: outage.from, until: outage.until }),
+                    ],
+                    [
+                      failed.answered,
+                      answered === null
+                        ? null
+                        : h.div.children(
+                            Moment(h, words, answered.at),
+                            answered.took !== null &&
+                              h.div.class("faint small").children(format.duration(Duration.millis(answered.took))),
+                          ),
+                    ],
+                    [failed.access, state?.isLettingIn === true ? Status(h, "good", failed.isLettingIn) : null],
+                    [
+                      failed.packageNamed(packageName),
+                      packageName === "" || Array.isReadonlyArrayEmpty(packages)
+                        ? null
+                        : Array.contains(packages, packageName)
+                          ? Status(h, "good", failed.isThere)
+                          : Status(h, "bad", failed.isNotThere),
+                    ],
                   ]),
                   isTested && ServerConnection(h, { props: { id, hostname, fingerprint } }),
                 ),
@@ -488,4 +561,4 @@ export const AtServer = Html.component({
       );
     },
   })
-  .pipe(Component.provide([GetServer.layer, ListFailuresAt.layer]));
+  .pipe(Component.provide([GetServer.layer, GetServerState.layer, ListPlaces.layer, ListFailuresAt.layer]));

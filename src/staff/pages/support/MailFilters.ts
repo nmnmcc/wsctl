@@ -15,8 +15,8 @@ import { Recent } from "#components/Show";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { MailFilterId } from "#domain/Ids";
-import { filteredDays, MailFilterInput } from "#domain/Support";
-import { MailFilterKind } from "#domain/Vocabulary";
+import { filteredDays, filterOperators, MailFilterInput } from "#domain/Support";
+import { MailFilterField } from "#domain/Vocabulary";
 
 import { commands, queries } from "../../Client.ts";
 import { CustomerLink } from "../../Links.ts";
@@ -76,8 +76,8 @@ const Matches = Html.component({
             key: ({ sender, subject }) => `${sender} ${subject}`,
             empty: { text: own.noMatches, add: null },
             columns: [
-              { name: own.kinds.subject, cell: ({ subject }) => subject },
-              { name: own.kinds.sender, cell: ({ sender }) => sender },
+              { name: own.fields.subject, cell: ({ subject }) => subject },
+              { name: own.fields.sender, cell: ({ sender }) => sender },
               { name: own.count, isNumber: true, cell: (mail) => format.number(mail.count) },
             ],
           }),
@@ -141,23 +141,52 @@ export const MailFilters = Html.component({
               props: { title: h.props.route.search.edit === "new" ? own.add : null, name: "edit" },
               slots: {
                 form: AddForm(h, {
-                  props: { subject: null, initial: { kind: "sender", value: "", sparesCustomers: true } },
+                  props: {
+                    subject: null,
+                    initial: { field: "sender", operator: "is", value: "", sparesCustomers: true },
+                  },
                   onEmit: { Sent: () => Message.Saved() },
                   view: (form) => {
                     const fields = Fields.of(h, words, form);
+                    const whole = form.whole.value;
+                    const { field, operator } = whole;
+                    const example = operator === "domain" ? own.domain : field === "sender" && own.address;
                     return fields.form(
-                      fields.radios(fields.cell("kind"), {
-                        label: own.kind,
-                        options: Array.map(MailFilterKind.literals, (value) => ({ value, label: own.kinds[value] })),
-                      }),
-                      fields.text(
-                        fields.cell("value"),
-                        form.whole.value.kind === "sender"
-                          ? { label: own.address, hint: own.addressHint }
-                          : { label: own.words },
+                      h.div.class("columns columns-s").children(
+                        fields.select(
+                          {
+                            ...fields.cell("field"),
+                            // Another part of a mail may be compared in other ways.
+                            set: (next) => ({
+                              ...whole,
+                              field: next,
+                              operator: Array.contains(filterOperators[next], operator)
+                                ? operator
+                                : filterOperators[next][0],
+                            }),
+                          },
+                          {
+                            label: own.field,
+                            options: Array.map(MailFilterField.literals, (value) => ({
+                              value,
+                              label: own.fields[value],
+                            })),
+                          },
+                        ),
+                        fields.select(fields.cell("operator"), {
+                          label: texts.views.operator,
+                          options: Array.map(filterOperators[field], (value) => ({
+                            value,
+                            label: own.operators[value],
+                          })),
+                        }),
                       ),
+                      fields.text(fields.cell("value"), {
+                        label: own.value,
+                        hint: example === false ? own.anyCase : example,
+                      }),
                       fields.checkbox(fields.cell("sparesCustomers"), { label: own.spares }),
-                      Option.match(asFilter(form.whole.value), {
+                      Option.match(asFilter(whole), {
                         onNone: () => null,
                         onSome: (filter) => Matches(h, { props: { filter } }),
                       }),
@@ -173,12 +202,14 @@ export const MailFilters = Html.component({
                 key: ({ id }) => id,
                 empty: { text: own.empty, add },
                 columns: [
+                  { name: own.field, cell: ({ field }) => own.fields[field] },
+                  { name: texts.views.operator, cell: ({ operator }) => own.operators[operator] },
                   {
                     name: own.value,
+                    isName: true,
                     cell: ({ sparesCustomers, value }) =>
                       h.div.children(value, sparesCustomers && h.div.class("faint small").children(own.spares)),
                   },
-                  { name: own.kind, cell: ({ kind }) => own.kinds[kind] },
                   { name: own.admin, cell: ({ admin }) => admin },
                   { name: own.latest, cell: ({ latestAt }) => latestAt !== null && Recent(h, words, latestAt) },
                   { name: own.kept(days), isNumber: true, cell: ({ kept }) => format.number(kept) },
@@ -216,7 +247,7 @@ export const MailFilters = Html.component({
                     empty: { text: own.noMails, add: null },
                     columns: [
                       {
-                        name: own.kinds.subject,
+                        name: own.fields.subject,
                         cell: (mail) =>
                           visit.sees("LogEntry")
                             ? h.a
@@ -224,7 +255,7 @@ export const MailFilters = Html.component({
                                 .children(subjectIn(texts, mail))
                             : subjectIn(texts, mail),
                       },
-                      { name: own.kinds.sender, cell: ({ sender }) => sender },
+                      { name: own.fields.sender, cell: ({ sender }) => sender },
                       {
                         name: texts.titles.Customer,
                         cell: ({ customer }) => customer !== null && CustomerLink(h, words, visit, customer),

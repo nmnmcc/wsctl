@@ -129,14 +129,24 @@ export const ServiceForms = Html.component({
           view: (form) => {
             const fields = Fields.of(h, words, form);
             const { isBilled, isMailed } = form.whole.value;
+            const { mailboxes } = course.holds;
             return fields.form(
               ...SuspensionFields(h, texts, fields, form.whole, service.nextDue !== null),
               Effects(h, words, [
                 { icon: "suspend", name: serviceTitle(words, texts, service), end: own.suspension.stops },
-                ...(isMailed ? [mailTo(words, frame.consequences.mails, course.readers?.all ?? [])] : []),
+                ...(mailboxes === null || mailboxes === 0
+                  ? []
+                  : [
+                      {
+                        icon: "mail",
+                        name: own.mailboxes(words.format.count(mailboxes)),
+                        end: own.suspension.stops,
+                      } as const,
+                    ]),
                 ...(isBilled
                   ? []
                   : [{ icon: "renew", name: titles.Invoices, end: own.suspension.noInvoices } as const]),
+                ...(isMailed ? [mailTo(words, frame.consequences.mails, course.readers?.all ?? [])] : []),
                 ...Array.map(addons, (addon) => ({
                   icon: "suspend" as const,
                   name: serviceTitle(words, texts, addon),
@@ -216,7 +226,7 @@ export const ServiceForms = Html.component({
         password: { title: own.password, form: () => choosingPassword() },
         end: {
           title: service.cancellation === null ? own.end : own.changeEnd,
-          form: () => EndingService(h, { props: { service, course, abilities }, onEmit: { Finished: onEmit.Sent } }),
+          form: () => EndingService(h, { props: { service, course }, onEmit: { Finished: onEmit.Sent } }),
         },
         keep: {
           title: own.dismiss,

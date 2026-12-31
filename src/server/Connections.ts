@@ -399,8 +399,12 @@ const oftenOf = (counts: AnyPgColumn, condition: SQL) =>
 /** A moment before some days up to today, wherever they begin. */
 const before = (days: number) => Effect.map(Office, ({ now }) => DateTime.subtract(now, { days: days + 1 }));
 
+/** Whether a call in the log got no answer. */
+export const gotNoAnswer = ({ failed, response }: Pick<typeof moduleLogs, "failed" | "response">) =>
+  sql`(${failed} and starts_with(${response}, 'Unreachable:'))`;
+
 /** A call that got no answer. */
-export const isUnanswered = sql`(${moduleLogs.failed} and starts_with(${moduleLogs.response}, 'Unreachable:'))`;
+export const isUnanswered = gotNoAnswer(moduleLogs);
 
 /** How the asking went in some stretch of time. */
 interface Stretch<When> {

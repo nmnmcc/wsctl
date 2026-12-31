@@ -19,6 +19,7 @@ import {
 } from "../Billables.ts";
 import { ClearedElsewhere } from "../Clearances.ts";
 import { Collected, Collection } from "../Collecting.ts";
+import { Composition } from "../Composing.ts";
 import { Consequences } from "../Consequences.ts";
 import { Correcting, CorrectingPreview } from "../Correcting.ts";
 import {
@@ -40,8 +41,17 @@ import {
   CreditSums,
   StaffCreditEntryView,
 } from "../Credit.ts";
-import { Debtor, DebtorFilter, DebtorOrder, Reminder } from "../Debtors.ts";
-import { Answer, DisputeCounts, DisputeCountsFilter, DisputeEntry, DisputeFilter, DisputeOrder } from "../Disputes.ts";
+import { Debtor, DebtorFilter, DebtorOrder, Reminder, ReminderPreview } from "../Debtors.ts";
+import {
+  Answer,
+  DisputeCounts,
+  DisputeCountsFilter,
+  DisputeEntry,
+  DisputeFilter,
+  DisputeOrder,
+  DisputeSelection,
+  EvidenceKind,
+} from "../Disputes.ts";
 import { DisputeView } from "../DisputeView.ts";
 import { Forbidden, NotFound, Refused, TooMany } from "../Errors.ts";
 import { Holding } from "../Hold.ts";
@@ -60,8 +70,8 @@ import {
 import { InvoiceCourse } from "../InvoiceCourse.ts";
 import {
   DueInvoicing,
-  InvoiceEdit,
-  InvoiceInput,
+  DraftEdit,
+  Issuance,
   InvoiceMerger,
   InvoiceOrder,
   InvoiceReplacement,
@@ -104,17 +114,21 @@ import {
 } from "../Payments.ts";
 import { PayoutPayment, PayoutRefusal, PayoutRequestFilter, PayoutRequestView } from "../Payouts.ts";
 import { DeliveryView } from "../Peppol.ts";
-import { RenewalChoice, UpcomingRenewals } from "../Renewals.ts";
+import { UpcomingRenewals } from "../Renewals.ts";
 import { Refusals, some } from "../Several.ts";
 import { InvoiceSimulation, MovedSuspension, MovedSuspensionFilter } from "../Simulation.ts";
 import { EarlierDocuments } from "../Submissions.ts";
+import { OwnTemplateName } from "../Templates.ts";
 import { LinesInput, LinesSum } from "../WrittenLines.ts";
 import { AreaOfStaff, NeedsOfStaff, StaffAccess, StaffIdentity, TakesAway } from "./Access.ts";
+import { Download, FilesFor, OnlyFiles, UploadLimit } from "./Files.ts";
 
 const error = [Refused, NotFound];
 const limited = [...error, TooMany];
 const invoice = { id: InvoiceId };
 const clearance = { id: ClearanceId };
+/** There is one file of each kind with a dispute. */
+const evidence = { id: DisputeId, kind: EvidenceKind };
 const invoices = some(InvoiceId);
 /** What is done to each of several invoices. Those that were refused are left as they were. */
 const several = { success: Refusals(InvoiceId), error };
@@ -146,11 +160,21 @@ export class StaffBillingApi extends HttpApiGroup.make("staffBilling")
       success: HttpApiSchema.StreamUint8Array({ contentType: "text/csv" }),
       error,
     }).annotate(TakesAway, "invoices"),
-    /** Writes a draft. */
+    /**
+     * Puts one invoice together from what waits to be invoiced, what is renewed before its time, and lines of its own, and
+     * issues it or keeps it as a draft.
+     */
     HttpApiEndpoint.post("addInvoice", "/customers/:id/invoices", {
       params: customer,
-      payload: InvoiceInput,
+      payload: Composition,
       success: InvoiceId,
+      error,
+    }).annotate(NeedsOfStaff, "billing.change"),
+    /** Shows such an invoice as it would be issued, with its taxes. It changes nothing. */
+    HttpApiEndpoint.post("previewInvoice", "/customers/:id/invoices/preview", {
+      params: customer,
+      payload: Composition,
+      success: StaffInvoiceView,
       error,
     }).annotate(NeedsOfStaff, "billing.change"),
     /** An invoice with its lines, its payments, and whether it is held. */
@@ -216,19 +240,24 @@ export class StaffBillingApi extends HttpApiGroup.make("staffBilling")
       success: Schema.Int,
       error,
     }).annotate(NeedsOfStaff, "billing.change"),
-    /** Changes a draft, or a proforma that is not paid. */
-    HttpApiEndpoint.put("editInvoice", "/invoices/:id", { params: invoice, payload: InvoiceEdit, error }).annotate(
-      NeedsOfStaff,
-      "billing.change",
-    ),
+    /**
+     * Changes a draft, or a proforma that is not paid. Answers its ID, which is a new one for a draft that another customer
+     * gets.
+     */
+    HttpApiEndpoint.put("editInvoice", "/invoices/:id", {
+      params: invoice,
+      payload: DraftEdit,
+      success: InvoiceId,
+      error,
+    }).annotate(NeedsOfStaff, "billing.change"),
     /**
      * Issues a draft, which gets its number. If the operator wants that, it is a proforma until it is paid, and can
-     * still change.
+     * still change. Answers its ID, as `editInvoice` does.
      */
     HttpApiEndpoint.post("issueInvoice", "/invoices/:id/issue", {
       params: invoice,
-      /** Whether the customer gets it by mail. */
-      payload: Schema.Struct({ announce: Schema.Boolean }),
+      payload: Issuance,
+      success: InvoiceId,
       error,
     }).annotate(NeedsOfStaff, "billing.change"),
     /** Writes a draft with the same lines. */
@@ -328,12 +357,6 @@ export class StaffBillingApi extends HttpApiGroup.make("staffBilling")
     }),
     /** What the customer keeps, and what will be invoiced for it next. */
     HttpApiEndpoint.get("renewals", "/customers/:id/renewals", { params: customer, success: UpcomingRenewals, error }),
-    /** Invoices the next period of what is chosen before its time, and other things once. */
-    HttpApiEndpoint.post("invoiceAhead", "/customers/:id/renewals", {
-      params: customer,
-      payload: RenewalChoice,
-      error,
-    }).annotate(NeedsOfStaff, "billing.change"),
     /** Invoices at once what the daily work would invoice today. */
     HttpApiEndpoint.post("invoiceDue", "/customers/:id/due-invoices", {
       params: customer,
@@ -380,7 +403,10 @@ export class StaffBillingApi extends HttpApiGroup.make("staffBilling")
       NeedsOfStaff,
       "billing",
     ),
-    /** Shows either as it would be, with its taxes, and says what comes of it. It changes nothing. */
+    /**
+     * Shows the note, and the new invoice if one takes the place of this one, as they would be issued, with their taxes, and
+     * says what comes of it. It changes nothing.
+     */
     HttpApiEndpoint.post("previewCorrection", "/invoices/:id/corrections/preview", {
       params: invoice,
       payload: Correcting,
@@ -427,10 +453,15 @@ export class StaffBillingApi extends HttpApiGroup.make("staffBilling")
       payload: Schema.Struct({ invoices, ...Reminder.fields }),
       ...several,
     }).annotate(NeedsOfStaff, "billing.change"),
-    /** Sends nothing. It says what such reminders would bring with them. */
+    /** The templates of the operator's own that a reminder can have: those about an invoice that need no more than one tells. */
+    HttpApiEndpoint.get("reminderTemplates", "/reminders/templates", {
+      success: Schema.Array(OwnTemplateName),
+      error,
+    }).annotate(NeedsOfStaff, "billing.change"),
+    /** Sends nothing. It says what such reminders would bring with them, and whom they would reach. */
     HttpApiEndpoint.post("foreseeReminders", "/reminders/consequences", {
       payload: Schema.Struct({ invoices, ...Reminder.fields }),
-      success: Consequences,
+      success: ReminderPreview,
       error,
     }).annotate(NeedsOfStaff, "billing.change"),
     /** Sends the mails of several invoices again, one mail for each. */
@@ -606,6 +637,14 @@ export class StaffBillingApi extends HttpApiGroup.make("staffBilling")
       success: DisputeCounts,
       error,
     }).annotate(NeedsOfStaff, "billing.disputes"),
+    /** All disputes that match, for a spreadsheet, in the language of whoever asks. */
+    HttpApiEndpoint.get("disputeFile", "/dispute-file", {
+      query: DisputeSelection,
+      success: HttpApiSchema.StreamUint8Array({ contentType: "text/csv" }),
+      error,
+    })
+      .annotate(NeedsOfStaff, "billing.disputes")
+      .annotate(TakesAway, "disputes"),
     /** A dispute, with a first draft of its evidence until staff write their own. */
     HttpApiEndpoint.get("dispute", "/disputes/:id", {
       params: { id: DisputeId },
@@ -618,6 +657,35 @@ export class StaffBillingApi extends HttpApiGroup.make("staffBilling")
       payload: Answer,
       error,
     }).annotate(NeedsOfStaff, "billing.disputes.answer"),
+    /**
+     * Keeps a file with a dispute, in the place of one that shows the same. It takes a form with the field `files` and one file
+     * in it. The file goes to the bank together with the evidence, once that is submitted.
+     */
+    HttpApiEndpoint.put("keepEvidenceFile", "/disputes/:id/files/:kind", {
+      params: evidence,
+      payload: OnlyFiles,
+      error,
+    })
+      .annotate(NeedsOfStaff, "billing.disputes.answer")
+      .annotate(FilesFor, "downloads")
+      .middleware(UploadLimit),
+    /** A file that is kept with a dispute. */
+    HttpApiEndpoint.get("evidenceFile", "/disputes/:id/files/:kind", {
+      params: evidence,
+      success: Download,
+      error,
+    }).annotate(NeedsOfStaff, "billing.disputes"),
+    /** Takes a file away that has not gone to the bank yet. */
+    HttpApiEndpoint.delete("removeEvidenceFile", "/disputes/:id/files/:kind", { params: evidence, error }).annotate(
+      NeedsOfStaff,
+      "billing.disputes.answer",
+    ),
+    /** What it would bring with it that a dispute is given up. It changes nothing. */
+    HttpApiEndpoint.post("foreseeAcceptance", "/disputes/:id/acceptance/consequences", {
+      params: { id: DisputeId },
+      success: Consequences,
+      error,
+    }).annotate(NeedsOfStaff, "billing.disputes.close"),
     /** Gives a dispute up: the payer keeps the money, and the payment leaves the books. */
     HttpApiEndpoint.post("acceptDispute", "/disputes/:id/acceptance", {
       params: { id: DisputeId },

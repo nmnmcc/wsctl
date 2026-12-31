@@ -17,6 +17,10 @@
  * Hetzner does not tell how full the memory and the disk are, and the traffic
  * that it includes is a matter between Hetzner and the operator, not a limit
  * of the service.
+ *
+ * What is stopped at a machine is stopped by firewalls of Hetzner, one for each
+ * mix of what gets through. Every machine for which that is so has the same one,
+ * so there are never more than seven.
  */
 import { type Domain, Failure, Http, Panel, Setting } from "@nmnmcc/wsctl/plugin";
 import {
@@ -27,6 +31,7 @@ import {
   Function,
   Number,
   Option,
+  Predicate,
   Record,
   Schedule,
   Schema,
@@ -43,6 +48,9 @@ const Settings = Schema.Struct({ serverType: Setting.Line, image: Setting.Line, 
 /** The label that has the ID of the service of a machine. */
 const mark = "wsctl-service";
 
+/** The label of the firewalls that wsctl makes. It says which connections one lets through. */
+const gate = "wsctl-lets-through";
+
 const Action = Schema.Struct({
   id: Schema.Int,
   status: Schema.Literals(["running", "success", "error"]),
@@ -51,6 +59,12 @@ const Action = Schema.Struct({
 type Action = typeof Action.Type;
 
 const Acted = Schema.Struct({ action: Action });
+const AllActed = Schema.Struct({ actions: Schema.Array(Action) });
+
+const Firewall = Schema.Struct({ id: Schema.Int, labels: Schema.Record(Schema.String, Schema.String) });
+type Firewall = typeof Firewall.Type;
+const Firewalls = Schema.Struct({ firewalls: Schema.Array(Firewall) });
+const NewFirewall = Schema.Struct({ firewall: Firewall });
 
 /** An address with the name to which it leads back. */
 const Pointer = Schema.Struct({ ip: Schema.String, dns_ptr: Schema.String });
@@ -71,6 +85,8 @@ const Machine = Schema.Struct({
     ipv4: Schema.NullOr(Pointer),
     /** A network of the machine, and the addresses in it that lead back to a name. */
     ipv6: Schema.NullOr(Schema.Struct({ ip: Schema.String, dns_ptr: Schema.NullOr(Schema.Array(Pointer)) })),
+    /** Those of the operator too. */
+    firewalls: Schema.optionalKey(Schema.Array(Schema.Struct({ id: Schema.Int }))),
   }),
   /** In bytes, in the current billing period. Nothing while Hetzner has not counted yet. */
   outgoing_traffic: Schema.NullOr(Schema.Finite),
@@ -176,6 +192,41 @@ const addressOf = ({ dns_ptr, ip }: typeof Pointer.Type): Panel.MachineAddress =
 const addressesOf = ({ public_net: { ipv4, ipv6 } }: Machine): ReadonlyArray<Panel.MachineAddress> => [
   ...(ipv4 === null ? [] : [addressOf(ipv4)]),
   ...(ipv6 === null ? [] : [{ address: ipv6.ip, reverse: null }, ...Array.map(ipv6.dns_ptr ?? [], addressOf)]),
+];
+
+const connections = Panel.MachineConnection.literals;
+
+/** What gets through, as the label of a firewall says it. */
+const saidOf = (passes: Panel.MachineConnections): string =>
+  Array.join(
+    Array.filter(connections, (connection) => passes[connection]),
+    ".",
+  ) || "nothing";
+
+/** Which connections of a machine get through. What one of several firewalls lets through gets through. */
+const passesOf = (firewalls: ReadonlyArray<Firewall>): Panel.MachineConnections => {
+  const passes = (connection: Panel.MachineConnection) =>
+    Array.isReadonlyArrayEmpty(firewalls) ||
+    Array.some(firewalls, ({ labels }) => Array.contains(String.split(labels[gate] ?? "", "."), connection));
+  return { outgoing: passes("outgoing"), ssh: passes("ssh"), incoming: passes("incoming") };
+};
+
+const everybody = ["0.0.0.0/0", "::/0"];
+const from = (protocol: string, port?: string) => ({
+  direction: "in",
+  protocol,
+  source_ips: everybody,
+  ...(port !== undefined && { port }),
+});
+
+/** A firewall has only rules that let something through. What comes in and fits none is stopped. */
+const rulesFor = ({ incoming, outgoing, ssh }: Panel.MachineConnections) => [
+  ...(ssh ? [from("tcp", "22")] : []),
+  ...(incoming
+    ? [from("tcp", "1-21"), from("tcp", "23-65535"), from("udp", "1-65535"), from("icmp"), from("esp"), from("gre")]
+    : []),
+  // What goes out is stopped only once a rule says what may. This address is for examples, and nobody has it.
+  ...(outgoing ? [] : [{ direction: "out", protocol: "tcp", port: "9", destination_ips: ["192.0.2.1/32"] }]),
 ];
 
 const { bodyJsonUnsafe, delete: del, get, post } = HttpClientRequest;
@@ -302,7 +353,77 @@ const connect = (http: Http.Http["Service"], server: Panel.Reached) => {
     );
   });
 
-  return { ask, existing, find, findMade, forget, loadOf, perform, settle, shutDown, snapshotsOf };
+  /** The firewalls of wsctl that a machine has. */
+  const firewallsOf = Effect.fn("Hetzner.firewallsOf")(function* ({ public_net: { firewalls = [] } }: Machine) {
+    if (Array.isReadonlyArrayEmpty(firewalls)) return [];
+    const known = yield* ask(get("/firewalls", { urlParams: { label_selector: gate } }), Firewalls);
+    return Array.filter(known.firewalls, ({ id }) => Array.some(firewalls, (one) => one.id === id));
+  });
+
+  /** The firewall that lets this through, which is made for the first machine that needs it. */
+  const firewallFor = Effect.fn("Hetzner.firewallFor")(function* (passes: Panel.MachineConnections) {
+    const said = saidOf(passes);
+    const known = Effect.map(
+      ask(get("/firewalls", { urlParams: { label_selector: `${gate}==${said}` } }), Firewalls),
+      ({ firewalls }) => Array.head(firewalls),
+    );
+    const found = yield* known;
+    if (Option.isSome(found)) return found.value;
+    const body = { name: `wsctl lets through ${said}`, labels: { [gate]: said }, rules: rulesFor(passes) };
+    return yield* ask(post("/firewalls").pipe(bodyJsonUnsafe(body)), NewFirewall).pipe(
+      Effect.map(Struct.get("firewall")),
+      // Somebody has made it for another machine meanwhile.
+      Effect.catchIf(Failure.isRefusal, (refusal) =>
+        Effect.flatMap(known, Option.match({ onNone: () => Effect.fail(refusal), onSome: Effect.succeed })),
+      ),
+    );
+  });
+
+  /** Puts machines behind a firewall, or takes them away from it. */
+  const change = (id: number, action: string, body: Schema.Json) =>
+    Effect.flatMap(
+      ask(post(`/firewalls/${id}/actions/${action}`).pipe(bodyJsonUnsafe(body)), AllActed),
+      ({ actions }) => Effect.forEach(actions, settle, { discard: true }),
+    );
+
+  const letThrough = Effect.fn("Hetzner.letThrough")(function* (machine: Machine, passes: Panel.MachineConnections) {
+    const said = saidOf(passes);
+    const isOpen = Array.every(connections, (connection) => passes[connection]);
+    const present = yield* firewallsOf(machine);
+    const isWanted = ({ labels }: Firewall) => !isOpen && labels[gate] === said;
+    if (!isOpen && (machine.public_net.firewalls ?? []).length > present.length) {
+      return yield* Failure.refused(
+        "The machine has another firewall at Hetzner, and what that lets through gets through. Take it off there first.",
+      );
+    }
+    const resource = { type: "server", server: { id: machine.id } };
+    if (!isOpen && !Array.some(present, isWanted)) {
+      const { id } = yield* firewallFor(passes);
+      yield* change(id, "apply_to_resources", { apply_to: [resource] });
+    }
+    // Without the former one for a moment, everything would get through.
+    yield* Effect.forEach(
+      Array.filter(present, Predicate.not(isWanted)),
+      ({ id }) => change(id, "remove_from_resources", { remove_from: [resource] }),
+      { discard: true },
+    );
+    return undefined;
+  });
+
+  return {
+    ask,
+    existing,
+    find,
+    findMade,
+    firewallsOf,
+    forget,
+    letThrough,
+    loadOf,
+    perform,
+    settle,
+    shutDown,
+    snapshotsOf,
+  };
 };
 
 type Services = Digest.Digest | Http.Http | SecureRandom.SecureRandom;
@@ -324,10 +445,20 @@ export const hetzner = Panel.make({
         connect(Context.get(services, Http.Http), server).ask(get("/servers", { urlParams: { per_page: 1 } }), Several),
       ),
     open: (server, settings) => {
-      const { ask, existing, find, findMade, forget, loadOf, perform, settle, shutDown, snapshotsOf } = connect(
-        Context.get(services, Http.Http),
-        server,
-      );
+      const {
+        ask,
+        existing,
+        find,
+        findMade,
+        firewallsOf,
+        forget,
+        letThrough,
+        loadOf,
+        perform,
+        settle,
+        shutDown,
+        snapshotsOf,
+      } = connect(Context.get(services, Http.Http), server);
 
       const earlier = ({ id }: Panel.Account) => Effect.map(findMade(id), Option.map(createdAs));
 
@@ -412,8 +543,10 @@ export const hetzner = Panel.make({
             diskMegabytes: null,
             diskLimit: disk * 1024,
             addresses: addressesOf(machine),
+            connections: passesOf(yield* firewallsOf(machine)),
           };
         }),
+        letThrough: (account, passes) => Effect.flatMap(existing(account), (machine) => letThrough(machine, passes)),
         newPassword: Effect.fn("Hetzner.newPassword")(function* (account) {
           const machine = yield* existing(account);
           if (machine.status !== "running")

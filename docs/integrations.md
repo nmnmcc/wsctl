@@ -257,6 +257,9 @@ missing or unknown, nothing begins:
 | **Username**   | No account has the username there, and no service in wsctl stands for one that is to have it |
 | **SSH key**    | The key `wsctl` is there. Whether the old server takes it shows only when the copy begins    |
 
+Below them stands who answers for the domain. If these are the name servers of the old server, its records follow by
+themselves; otherwise somebody has to change them where they are.
+
 A move begins at once or at the time under **Start**. Until then it can be cancelled without a trace. Once it has begun,
 **Cancel move** tells the new server to stop, and the service stays locked until that has ended. If the copy was finished
 before, the service has moved.
@@ -439,7 +442,8 @@ not be the user of wsctl.
 
 Make an API token, such as `root@pam!billing`, and enter this as its name. If the token has its own permissions, it needs
 those to make, change, start, stop and delete guests, on the storage as well. For [what a machine
-does](#what-a-machine-does) it needs `VM.Audit`, and for the addresses of virtual machines `VM.GuestAgent.Audit`.
+does](#what-a-machine-does) it needs `VM.Audit`, and for the addresses of virtual machines `VM.GuestAgent.Audit`. To
+[stop connections](#connections-of-a-machine) it needs `VM.Config.Network`, and `Sys.Audit` for the whole data center.
 
 - A **Container (LXC)** is made from a **Container template**, with an address from DHCP. Its user is `root`, who also gets
   the SSH key of the customer.
@@ -656,6 +660,30 @@ they can reinstall it, such as after a break-in, before they resume the service.
 - Hetzner gives each machine a network of IPv6. The page names it, such as `2001:db8::/64`, as the machine chooses its
   addresses in it.
 - The names to which the addresses lead back are those at Hetzner. Proxmox VE does not know them.
+
+### Connections of a machine
+
+A machine that somebody has broken into often attacks others. On the page of its service at Hetzner Cloud or Proxmox VE,
+staff have switches under **Network** that stop some of its connections outside of the machine, where nobody on it can
+change that:
+
+- **Outgoing connections** are those that the machine makes to others.
+- **Incoming connections, port 22** are those by SSH.
+- **Incoming connections, other ports** are all others, such as those to its websites.
+
+What answers to a connection that gets through gets through as well. So with only port 22 left, the customer can still
+repair the machine by SSH, while it attacks nobody and shows nobody its websites. The page of the customer says what is
+blocked. The switches stay as they are when the machine is restarted or reinstalled, and while the service is suspended.
+Each change is in the log.
+
+- At **Hetzner Cloud**, wsctl makes a firewall for each mix of what gets through, seven at most in a project, and gives it
+  to the machines that need it. Leave the label `wsctl-lets-through` on it. If a machine has a firewall of your own too,
+  wsctl does not stop anything, as what one of several firewalls lets through gets through. Hetzner does not end connections that
+  are open already, and its firewalls do not count within your private networks.
+- At **Proxmox VE**, the firewall of the data center has to be on. Look at its rules before you switch it on, so that you do not
+  lock yourself out. wsctl then switches the firewall of the guest on, with rules before all others that have `wsctl` as
+  their comment. Your own rules stay. If the guest had no firewall, everything else gets through as before.
+- The other panels do not say how to do this for one machine, so there are no switches.
 
 ### A machine made anew
 
@@ -1059,17 +1087,33 @@ once, and **Undo** in the message below takes them back. **DNS and email**, **Na
 pages of their own beside it, as far as the registrar can do that. **Costs** has what a renewal comes to with everything that the
 domain has besides its name.
 
+**DNS and email** has the records, who takes the mail of the domain, and what is forwarded. **Incoming email** changes the records for
+it: to the mailboxes on the server of its hosting service, to the registrar, which forwards the mail, or to other servers, which you
+name. Like every change of the records it waits on the page until you publish it.
+
+**Contacts** has a list of the roles that a registry knows, who has each, and where that comes from: the registrant has all of them,
+unless **Settings → Domains → Contact for all domains** names somebody. **Edit** enters another contact for one role, and
+**Remove** takes that back.
+
+**Name servers** has those below the name of the domain itself with their addresses, and how many domains of the customer use each. **Edit** gives one
+other addresses.
+
 The page of a domain says which name servers it has: those that the registrar tells, or else those that were entered in
 wsctl, or else those that [the daily look](#where-domains-lead) found. Whoever changes them, a customer or staff, chooses
 whose they are: yours, which are those that [a new domain would get](billing.md#name-servers); those of the registrar, if it keeps records for the domain; or those of another provider, which are
 entered. If the registrar answers for the domain now, the form says how many records have no effect after that, and **Check**
 [compares them](#dns-records-and-email-forwarding).
 
-If a registrar knows another expiry date, state or other name servers than wsctl, because somebody renewed the domain
-elsewhere or moved it away, the record follows, with **Apply changes found at registrars**. Without it the differences wait
-for staff in **Sales → Domains → Differences at registrars**, and **Apply** there brings the record in line. Either
-way the list keeps what was found, and staff who want **Differences at registrars** in their profile get a summary once
-a day. A year that was added elsewhere has not been paid for here: the domain is billed for it as usual.
+If a registrar knows another expiry date, status or other name servers than wsctl, because somebody renewed the domain
+elsewhere or moved it away, the record follows. **Data applied from registrars automatically** in the settings says for
+which of the three it does so. The others wait for staff in **Sales → Domains → Differences at registrars**. Choose in
+each line what is right, and then **Apply**: what the registrar says goes into the record, or the record stays. Name
+servers that stay are written to the registrar again. An expiry date or a status cannot be written there, so wsctl only
+keeps its record, and does not ask again about the same difference. What nobody has chosen stays open.
+
+The list keeps what was decided, and staff who want **Differences at registrars** in their profile get a summary once a
+day. A year that was added elsewhere has not been paid for here: the domain is billed for it as usual, and the line says
+how much its next invoice comes to. **Sync** asks the registrars about all domains at once, without waiting for the next time.
 
 If a registration or a transfer comes to nothing, **Operations → Status → Health** has an entry with the reason
 that the registrar gives, and the customer of a transfer gets a mail with it. Remove the cause, such as a lock at the
@@ -1125,6 +1169,15 @@ like your own fields](fields.md#what-registries-ask), as far as the registrar of
 
 ### Leaving
 
+**Transfer** on the page of a domain has all that lets it go. At the top it says how far a transfer to another provider is, as far as
+the registry tells: not started, code sent, or in progress. Below that are the lock, the code, the last transfer, and until when
+a domain with a generic extension stays where it is, which is for 60 days after its registration and after each transfer.
+
+**Send transfer code** mails somebody of the account a link that is good for as many days as you say, with which they see the
+code without signing in. The mail itself never has the code. The link shows it as often as it is asked for, up to 20 times a day,
+and the log says from which address. It ends with **Revoke link**, with the next link, and as soon as another customer has the
+domain. Sending it needs the permission **Passwords and transfer codes**.
+
 A domain of the United Kingdom goes to another provider without a transfer code: whoever has it hands it over to the tag of
 the new one. Customers can do that by themselves, unless you switch off **Transfer to another provider by customers**.
 
@@ -1132,7 +1185,7 @@ Any other domain goes with its transfer code, which customers read on its page *
 Where no registrar can tell the code, such as for a domain that you register by hand, the page has a button that asks for it
 in a ticket.
 
-Some registrars delete a domain before it expires. At first only staff can do that, as nobody gets it back for sure. **Deletion of
+Some registrars delete a domain before it expires. Its website and its mail stop at once, and nothing is refunded for it. At first only staff can do that, as nobody gets it back for sure. **Deletion of
 domains by customers** allows it to customers as well.
 
 ### Notices of expiry
@@ -1176,6 +1229,11 @@ Customers and staff can take the records elsewhere, or bring them from there:
   those that are there, and kinds that wsctl does not know. It deletes nothing.
 - Before a domain gets other name servers, **Check** asks these for each of its records and says which are missing there or
   different. Only name servers on the internet are asked, and up to 20 times an hour for one domain.
+- If the domain goes to your hosting, those are asked at once. Where its website has an account at cPanel & WHM, HestiaCP, Plesk or
+  Virtualmin, **Copy missing records** puts what is missing there before the domain follows, and the log names the records. If that
+  does not succeed, the domain stays where it is. What the hosting answers differently is left to it, and so is an alias (CNAME)
+  where it has an address, or the reverse. Texts with quotes cannot be copied to HestiaCP and Virtualmin, nor SRV and CAA records to
+  Plesk. cPanel lets an account do so only if its package has the features of the zone editor.
 
 For customers, the page of the records has more:
 

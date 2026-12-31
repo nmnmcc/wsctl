@@ -106,6 +106,7 @@ export const letters: LetterWords = {
     DomainFree: "{{domain}}, available",
     DomainOffered: "{{customer}} offers to hand over the domain {{domain}}",
     DomainOfferDeclined: "{{invited}} declined the domain {{domain}}",
+    TransferCodeSent: "Transfer code for {{domain}}",
     DomainExpiring: "{{domain}}, expires on {{expiresOn}}",
     DomainExpired: "{{domain}}, expired on {{expiresOn}}",
     DomainEnded: "{{domain}}, can no longer be renewed",
@@ -154,6 +155,7 @@ export const letters: LetterWords = {
     StaffReplyDue: "Reply due {{dueBy}}: {{subject}}",
     StaffAnswerUnsent: "Reply not sent: {{subject}}",
     StaffTicketRule: "Ticket left waiting: {{subject}} ({{rule}})",
+    StaffTicketPlan: "Scheduled action done: {{subject}}",
     StaffTicketNews: "Activity: {{subject}}",
     StaffMention: "{{actor}} mentioned you: {{subject}}",
     StaffProjectNews: "Activity: {{project}}",
@@ -194,6 +196,7 @@ export const letters: LetterWords = {
     StaffReplyDue: "Ticket {{ticket}}, reply due",
     StaffAnswerUnsent: "Ticket {{ticket}}, reply not sent",
     StaffTicketRule: "Ticket {{ticket}}, left waiting",
+    StaffTicketPlan: "Ticket {{ticket}}, scheduled action done",
     StaffTicketNews: "Ticket {{ticket}}, new activity",
     StaffMention: "Ticket {{ticket}}, {{actor}} mentioned you",
   },
@@ -409,6 +412,8 @@ export const letters: LetterWords = {
     transfer_stopped: "The domain stays at its current registrar. The transfer can be started again at any time.",
     transfer_code:
       "The code comes from the current registrar, where it may also be called auth code or EPP code. The domain must not be locked there.",
+    code_shown:
+      "The transfer code is on the page behind the link. You do not have to sign in. Anyone with the code can move the domain to another provider, so do not pass the link on.",
     transfer_consent: "The transfer can take several days. The current registrar may ask for your consent by email.",
     unknown: "If you do not recognise this, contact {{company}} immediately.",
     unread: "Nobody has read the message.",

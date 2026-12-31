@@ -1,11 +1,16 @@
-/** The payment that is in the books already under the number that somebody types, so that nobody notes it twice. */
+/**
+ * The payment that is in the books already under the number that somebody types, so that nobody notes it twice. As long
+ * as there is no number, it is one of the same customer, way, day and amount.
+ */
 import { Array, Option, Schema, String } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import { Words } from "#components/Words";
-import { TransactionId } from "#domain/Ids";
+import * as Amount from "#domain/Amount";
+import { CalendarDate } from "#domain/CalendarDate";
+import { CustomerId, TransactionId } from "#domain/Ids";
 
 import { queries } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
@@ -17,11 +22,18 @@ class FindPayments extends UiHttpApi.QueryService<FindPayments>()("staff/FindPay
   endpoint: "transactions",
 }) {}
 
+const isDay = Schema.is(CalendarDate);
+
 export const KnownPayment = Html.component({
   name: "KnownPayment",
   props: Schema.Struct({
+    customerId: CustomerId,
     gateway: Schema.String,
     reference: Schema.String,
+    /** The day as it stands in its field. */
+    paidOn: Schema.String,
+    /** Is zero as long as nobody has said it. */
+    amount: Amount.Amount,
     /** The one that is put right, which may keep its number. */
     itself: Schema.NullOr(TransactionId),
   }),
@@ -31,10 +43,14 @@ export const KnownPayment = Html.component({
   queries: {
     found: {
       query: FindPayments,
-      args: ({ props }) => {
+      args: ({ props: { amount, customerId, paidOn, ...props } }) => {
         const gateway = String.trim(props.gateway);
         const reference = String.trim(props.reference);
-        return gateway === "" || reference === "" ? undefined : { query: { gateway, reference } };
+        if (gateway === "") return undefined;
+        if (reference !== "") return { query: { gateway, reference } };
+        return amount > 0 && isDay(paidOn)
+          ? { query: { customerId, gateway, from: paidOn, until: paidOn } }
+          : undefined;
       },
       debounce: "250 millis",
     },
@@ -51,15 +67,24 @@ export const KnownPayment = Html.component({
         onNone: () => [],
         onSome: (page) => page.entries,
       });
+      const { amount, itself, reference } = h.props;
+      const isNamed = String.trim(reference) !== "";
       const known = Array.findFirst(
         entries,
         // What was taken out of the books can be noted again under its name.
-        ({ id, isStruck, kind }) => !isStruck && kind !== "strike" && id !== h.props.itself,
+        (entry) =>
+          !entry.isStruck &&
+          entry.kind !== "strike" &&
+          entry.id !== itself &&
+          (isNamed || Math.abs(entry.amount.amount) === amount),
       );
       return h.div
         .attr("role", "status")
         .children(
-          Option.isSome(known) && h.p.class("field-problem").children(texts.billing.money.known),
+          Option.isSome(known) &&
+            h.p
+              .class(isNamed ? "field-problem" : "field-hint")
+              .children(isNamed ? texts.billing.money.known : texts.billing.money.alike),
           Option.isSome(known) &&
             h.ul
               .class("brief")

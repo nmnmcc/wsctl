@@ -1,9 +1,8 @@
 /** The rules by which wsctl does something with tickets, and what they would have done. */
-import { Array, Schema } from "effect";
+import { Schema } from "effect";
 
-import { doesSomething, nothingDone, shape, TicketAction } from "./Automation.ts";
-import { AdminId, CustomerId, DepartmentId, TicketId, TicketRuleId } from "./Ids.ts";
-import { expects } from "./Problem.ts";
+import { effective, TicketAction, TicketTelling } from "./Automation.ts";
+import { CustomerId, DepartmentId, TicketId, TicketRuleId } from "./Ids.ts";
 import { TicketNumber } from "./Support.ts";
 import { Line } from "./Text.ts";
 import { passing, TicketConditions } from "./TicketConditions.ts";
@@ -12,12 +11,7 @@ import { passing, TicketConditions } from "./TicketConditions.ts";
 const matter = {
   conditions: TicketConditions,
   does: TicketAction,
-  /** Who gets a mail about it. */
-  tells: Schema.Struct({
-    adminIds: Schema.Array(AdminId).check(Schema.isUnique()),
-    /** All who work for the department that the ticket is in then. */
-    department: Schema.Boolean,
-  }),
+  tells: TicketTelling,
 } as const;
 
 /** What is done with every ticket that is as a rule says, once until somebody writes there again. */
@@ -26,13 +20,7 @@ export const TicketRuleInput = Schema.Struct({
   /** One that rests does nothing. When it is switched on again, it is about the tickets that are opened from then on. */
   enabled: Schema.Boolean,
   ...matter,
-}).check(
-  Schema.makeFilter(
-    ({ does, tells }) =>
-      doesSomething(does) || tells.department || Array.isReadonlyArrayNonEmpty(tells.adminIds) || nothingDone,
-    expects(shape),
-  ),
-);
+}).check(effective);
 export type TicketRuleInput = typeof TicketRuleInput.Type;
 
 /** Over how many days it is counted with how many tickets a rule has done something. */

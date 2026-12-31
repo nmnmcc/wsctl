@@ -136,6 +136,7 @@ export const billing: CustomerTexts["billing"] = {
     customer: "Client",
     payee: "Bénéficiaire",
     receiptTo: "Adresse e-mail pour le reçu",
+    awaited: "Pas encore acceptées par l’administration fiscale",
     over: "Ce lien n’est plus valable",
   },
   joint: {
