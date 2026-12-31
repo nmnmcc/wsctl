@@ -66,7 +66,7 @@ const accepted = Effect.fnUntraced(function* (customerId: CustomerId, deposit: Q
 });
 
 /** The database has a clock of its own, which knows nothing of the day of the test. */
-const datedNow = (table: typeof tables.commissions | typeof tables.payouts | typeof tables.referrals) =>
+const datedNow = (table: typeof tables.commissions | typeof tables.referrals) =>
   operation(
     Effect.gen(function* () {
       const writer = yield* Writer;
@@ -262,7 +262,6 @@ layer(Post.layer, { buildPerTest: true })("A customer gets a mail", (test) => {
       yield* World.setRules(program);
       yield* World.setDay("2025-02-20");
       yield* World.onAccount(seller, Affiliates.payOut());
-      yield* datedNow(tables.payouts);
       yield* World.liveThrough("2025-03-01");
       const { text } = yield* onlyAbout("Affiliate programme");
       assert.include(text, "Services ordered: 0\nCommission earned: US$0.00\nCommission paid out: US$1.00\n");

@@ -606,7 +606,7 @@ layer(World.layer, { buildPerTest: true })("The numbers of documents", (test) =>
       assert.strictEqual(yield* answerOf(advance(500)), "number_given");
       yield* advance(501);
       const numbers = yield* inquiry(Numbers.list());
-      assert.deepStrictEqual(Array.map(numbers, Struct.get("written")), ["INV-501", "CN-1", "DN-1"]);
+      assert.deepStrictEqual(Array.map(numbers, Struct.get("written")), ["INV-501", "CN-1", "DN-1", "SB-1"]);
     }),
   );
 
@@ -622,6 +622,7 @@ layer(World.layer, { buildPerTest: true })("The numbers of documents", (test) =>
         ["invoice", true, "INV-{NUMBER}", 2, 1],
         ["credit_note", true, "CN-{NUMBER}", 2, 1],
         ["debit_note", true, "DN-{NUMBER}", 1, 0],
+        ["self_billing", true, "SB-{NUMBER}", 1, 0],
         ["proforma", false, "PF-{NUMBER}", 1, 0],
       ]);
 
@@ -639,6 +640,7 @@ layer(World.layer, { buildPerTest: true })("The numbers of documents", (test) =>
         ["invoice", true, "{YEAR}-{NUMBER}", 40, 1],
         ["credit_note", false, "CN-{NUMBER}", 2, 1],
         ["debit_note", true, "DN-{NUMBER}", 1, 0],
+        ["self_billing", true, "SB-{NUMBER}", 1, 0],
         ["proforma", true, "P{NUMBER}", 5, 0],
       ]);
     }),

@@ -964,13 +964,14 @@ const book = Effect.fnUntraced(function* ({
   ...paid
 }: Pick<typeof tables.payouts.$inferInsert, "amount" | "paidOn" | "reference">) {
   const writer = yield* Writer;
+  const { now } = yield* Office;
   const { affiliate, payable } = yield* payableNow;
   if (amount > payable) return yield* Ledger.refuse("payout_exceeds_commission");
   const { id: payoutId } = yield* known(
     first(
       writer
         .insert(tables.payouts)
-        .values({ ...paid, affiliateId: affiliate.id, amount })
+        .values({ ...paid, affiliateId: affiliate.id, amount, createdAt: now })
         .returning({ id: tables.payouts.id }),
     ),
   );
