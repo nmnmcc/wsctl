@@ -1,6 +1,19 @@
 /** A store on a website of the operator, whose pages order for whoever is there through the API. */
 import { assert, layer } from "@effect/vitest";
-import { Array, Context, Effect, Layer, Option, Record, Redacted, Ref, Schema, type Scope, String } from "effect";
+import {
+  Array,
+  Context,
+  DateTime,
+  Effect,
+  Layer,
+  Option,
+  Record,
+  Redacted,
+  Ref,
+  Schema,
+  type Scope,
+  String,
+} from "effect";
 import { HttpEffect, HttpRouter, HttpServer, type HttpServerRequest } from "effect/http";
 
 import { customerCookie } from "#domain/api/Access";
@@ -11,16 +24,18 @@ import { StoreRules } from "#domain/Site";
 import { Email } from "#domain/Text";
 import { keptHeaders, type OwnWebsite } from "#domain/Websites";
 import { computer } from "#plugin/Testing";
+import * as Applications from "#server/Applications";
 import { AtWebsite } from "#server/AtWebsite";
+import * as Credentials from "#server/Credentials";
 import { Changes } from "#server/database/Changes";
 import * as Answers from "#server/http/Answers";
 import { Assets } from "#server/http/Assets";
 import { Backend } from "#server/http/Backend";
-import * as Websites from "#server/http/Websites";
 import * as Logins from "#server/Logins";
 import { inquiry, operation } from "#server/Operation";
 import * as Payments from "#server/Payments";
 import * as Sessions from "#server/Sessions";
+import * as Settings from "#server/Settings";
 
 import { jsonOf } from "../support/calls.ts";
 import { proven } from "../support/proof.ts";
@@ -56,7 +71,7 @@ const from =
   (origin: string) =>
   (path: string, { body, headers = {}, method = "GET" }: Sent = {}) =>
     Effect.gen(function* () {
-      const answer = yield* HttpRouter.toHttpEffect(Answers.layer.pipe(Layer.provide(Websites.shared)));
+      const answer = yield* HttpRouter.toHttpEffect(Answers.layer);
       const known = yield* Effect.context<Exclude<Effect.Services<typeof answer>, Requested>>();
       const handle = HttpEffect.toWebHandler(
         Effect.updateContext(answer, (request: Context.Context<Requested>) => Context.merge(known, request)),
@@ -310,6 +325,106 @@ layer(services, { buildPerTest: true })("A store of one's own", (test) => {
       yield* World.setRules({ websites: [{ url: shop, sells: false }] });
       assert.strictEqual((yield* atShop("/api/account", { headers })).status, 401);
       assert.isTrue(String.startsWith(own)(yield* come(`${url}&session=one`)));
+    }),
+  );
+
+  /** Somebody who has signed in on a page of the shop, with what that page has kept. */
+  const signedInAt = Effect.fnUntraced(function* (origin: string | null) {
+    const { id } = yield* World.addCustomer();
+    const person = yield* World.ownerOf(id);
+    const token = yield* operation(Sessions.begin(person, ["password"])).pipe(Effect.provideService(AtWebsite, origin));
+    return { person, token, headers: { [keptHeaders.session]: Redacted.value(token) } };
+  });
+
+  test.effect("gets nobody into another program, whatever the address says", () =>
+    Effect.gen(function* () {
+      yield* World.setRules({ websites });
+      const { headers, person } = yield* signedInAt(shop);
+      const back = "https://forum.example/back";
+      const { clientId } = yield* operation(
+        Applications.add({
+          name: "Forum",
+          address: new URL("https://forum.example"),
+          returnAddresses: [back],
+          signOutAddresses: [],
+          keepsSecret: true,
+          groups: [],
+        }),
+      );
+      const authorize = (more: string) =>
+        Effect.map(
+          atShop(
+            `/oauth/authorize?${new URLSearchParams({ client_id: clientId, redirect_uri: back, response_type: "code", scope: "openid" })}${more}`,
+            { headers },
+          ),
+          (answer) => ({ answer, to: new URL(answer.headers.get("location") ?? "") }),
+        );
+      const { to: question } = yield* authorize("");
+      const request = question.searchParams.get("request") ?? "";
+      yield* operation(Applications.allow(request, person.id, yield* DateTime.now));
+      for (const more of ["", "&x=/api/"]) {
+        const { answer, to } = yield* authorize(more);
+        assert.isNull(to.searchParams.get("code"), more);
+        assert.isNull(answer.headers.get("access-control-allow-origin"), more);
+      }
+    }),
+  );
+
+  test.effect("reads no page, whatever its address says", () =>
+    Effect.gen(function* () {
+      yield* World.setRules({ websites });
+      const { headers } = yield* signedInAt(shop);
+      for (const path of ["/", "/?x=/api/", "/account?x=/api/", "/invoices?x=/api/store/"]) {
+        for (const origin of [shop, prices]) {
+          const answer = yield* from(origin)(path, { headers });
+          assert.isNull(answer.headers.get("access-control-allow-origin"), `${origin} ${path}`);
+          assert.notInclude(yield* Effect.promise(() => answer.text()), "customer1@", path);
+        }
+      }
+    }),
+  );
+
+  test.effect("is never wsctl itself, whose pages have cookies", () =>
+    Effect.gen(function* () {
+      yield* World.setRules({ websites: [{ url: here, sells: true }] });
+      const { token } = yield* signedInAt(null);
+      const cookie = `${customerCookie.key}=${Redacted.value(token)}`;
+      assert.strictEqual((yield* from(here)("/api/account", { headers: { cookie } })).status, 200);
+    }),
+  );
+
+  test.effect("loses its sessions when the password changes", () =>
+    Effect.gen(function* () {
+      yield* World.setRules({ websites });
+      const { headers, person } = yield* signedInAt(shop);
+      const own = yield* operation(Sessions.begin(person, ["password"]));
+      assert.strictEqual((yield* atShop("/api/account", { headers })).status, 200);
+      yield* Credentials.changePassword(person, Redacted.make("a long and new password 42"), own);
+      assert.strictEqual((yield* atShop("/api/account", { headers })).status, 401);
+    }),
+  );
+
+  test.effect("is known by its exact origin", () =>
+    Effect.gen(function* () {
+      yield* World.setRules({ websites });
+      const { headers } = yield* signedInAt(shop);
+      for (const origin of [
+        "null",
+        "https://shop.example.",
+        "https://shop.example:8443",
+        "https://SHOP.example",
+        "http://shop.example",
+        "https://a.shop.example",
+        "https://shop.example.evil.example",
+        "https://shop.example/",
+        "https://shop.example, https://evil.example",
+        "",
+      ]) {
+        const answer = yield* from(origin)("/api/account", { headers });
+        assert.strictEqual(answer.status, 401, origin);
+        assert.isNull(answer.headers.get("access-control-allow-origin"), origin);
+        assert.isNull((yield* asks(origin)).headers.get("access-control-allow-origin"), origin);
+      }
     }),
   );
 });
