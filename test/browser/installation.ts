@@ -213,6 +213,16 @@ const declined = Effect.fnUntraced(function* (invoice: string) {
   yield* sql`UPDATE invoices SET last_failed = true WHERE id = ${invoice}`;
 });
 
+/** Has a link to the transfer code of a domain, as when staff have sent one. Only a registrar has a code, and none is here. */
+const coded = Effect.fnUntraced(function* (domain: string) {
+  const sql = yield* SqlClient.SqlClient;
+  const token = Base64Url.encode(domain);
+  yield* sql`
+    INSERT INTO code_links (domain_id, customer_id, digest, recipient, until)
+    SELECT id, customer_id, sha256(convert_to(${token}, 'UTF8')), 'it@example.net', '2099-01-07' FROM domains WHERE name = ${domain}`;
+  return `${path}/transfer-code/${token}`;
+});
+
 /** It is below a path of its host, so that whatever forgets about that is found. */
 export const path = "/billing";
 
@@ -236,6 +246,8 @@ export class Installation extends Context.Service<
     readonly forwardTo: (email: string) => Effect.Effect<string>;
     /** The address of the page on which somebody leaves a payment method, once a mail has asked them for one. */
     readonly methodLinkTo: (email: string) => Effect.Effect<string>;
+    /** The address of the page on which whoever has a link reads the transfer code of a domain. */
+    readonly codeLinkFor: (domain: string) => Effect.Effect<string>;
     /** The address of the page on which somebody confirms the address with which they have ordered. */
     readonly confirmationOf: (email: string) => Effect.Effect<string>;
     /** Offers a payment provider that is set up, without asking it. */
@@ -332,6 +344,7 @@ export class Installation extends Context.Service<
       const passOf = (email: string) => Effect.orDie(within(name, linkIn("passes", email)));
       const forwardTo = (email: string) => Effect.orDie(within(name, linkIn("forward_consents", email)));
       const methodLinkTo = (email: string) => Effect.orDie(within(name, linkIn("method_links", email)));
+      const codeLinkFor = (domain: string) => Effect.orDie(within(name, coded(domain)));
       const confirmationOf = (email: string) => Effect.orDie(within(name, confirming(email)));
       const offer = (gateway: string) => Effect.orDie(within(name, offered(gateway)));
       const decline = (invoice: string) => Effect.orDie(within(name, declined(invoice)));
@@ -345,6 +358,7 @@ export class Installation extends Context.Service<
         passOf,
         forwardTo,
         methodLinkTo,
+        codeLinkFor,
         confirmationOf,
         decline,
         demandService: Effect.orDie(within(name, demanded)),
