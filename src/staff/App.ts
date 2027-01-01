@@ -29,9 +29,9 @@ import { Sign } from "#components/Sign";
 import { SignOut } from "#components/SignOut";
 import { Undo } from "#components/Undo";
 import { catalog, Words } from "#components/Words";
-import { manualAddress } from "#domain/api/StaffSide";
 import type { SignInView } from "#domain/Credentials";
 import { endonyms, Language } from "#domain/Language";
+import { manualAddress } from "#domain/Manual";
 import { Mode, StaffVisit } from "#domain/Site";
 import { Confirm } from "#entrance/Confirm";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
@@ -248,6 +248,7 @@ const Frame = Html.component({
                 Message.ChoseLanguage({ language }),
               ),
               h.a.attr("href", site.sourceUrl).children(common.source),
+              h.span.children(common.noWarranty),
             ),
           ),
           session !== null && Confirm(h, { props: { realm: "staff" } }),
@@ -483,7 +484,13 @@ const Frame = Html.component({
                     onPress: Message.ToggledKeys({ isOpen: true }),
                   }),
                   MenuLink(h, { label: frame.manual, icon: "book", href: manualAddress, rel: "external" }),
-                  MenuLink(h, { label: common.source, icon: "external", href: site.sourceUrl, rel: "external" }),
+                  MenuLink(h, {
+                    label: common.source,
+                    icon: "external",
+                    href: site.sourceUrl,
+                    rel: "external",
+                    end: common.noWarranty,
+                  }),
                 ),
                 last:
                   Navigation.maySee(session, "Health") &&

@@ -103,7 +103,6 @@ const start = Effect.fn("Wsctl.start")(function* (cores) {
     wsctl([
       "install",
       `--company=${company}`,
-      "--country=DE",
       "--language=en",
       "--time-zone=UTC",
       "--currency=EUR",

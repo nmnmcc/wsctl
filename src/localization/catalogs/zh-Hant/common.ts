@@ -143,6 +143,7 @@ export const common: Common = {
   signOut: "登出",
   signOutThere: "登出",
   source: "原始碼 (AGPL)",
+  noWarranty: "不提供擔保",
   save: "儲存",
   saved: "已儲存",
   notSaved: "未儲存",
