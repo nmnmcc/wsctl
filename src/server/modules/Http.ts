@@ -30,9 +30,13 @@ import { Fingerprint } from "#domain/Servers";
 import type { HostName } from "#domain/Text";
 import { type Unanswered, unanswered } from "#domain/Unanswered";
 
+import packageJson from "../../../package.json" with { type: "json" };
 import { calls, measured } from "../Measures.ts";
 import * as Outages from "../Outages.ts";
 import { ModuleError, undocumented, unreachable } from "./ModuleError.ts";
+
+/** How wsctl names itself to a service that wants to know which program asks, with the address of its website. */
+export const agent = `wsctl/${packageJson.version} (${packageJson.homepage})`;
 
 /** By what a company proves who it is: a certificate and its private key, both in PEM. */
 export interface Identity {

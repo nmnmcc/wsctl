@@ -1514,7 +1514,7 @@ const furnish = Effect.gen(function* () {
     name: "stripe",
     enabled: true,
     settings: {
-      secretKey: Redacted.make("sk"),
+      restrictedKey: Redacted.make("rk_1"),
       webhookSecret: Redacted.make("whsec"),
       keepMethods: true,
       publishableKey: "",

@@ -9,10 +9,11 @@ through Stripe, and wsctl hears when one fails later. Disputes are answered or g
 
 - **Keep payment methods for renewals**: cards, SEPA and US bank accounts that customers pay with are kept at Stripe,
   and their renewals are then charged automatically.
-- **Publishable key**: beside the secret key in the Stripe Dashboard, beginning with `pk_`. With it, customers pay in
+- **Publishable key**: in the Stripe Dashboard under Developers > API keys, beginning with `pk_`. With it, customers pay in
   a form of Stripe on your pages, also right at the checkout; without it, on a page of Stripe.
-- **Secret key**: in the Stripe Dashboard under Developers > API keys, beginning with `sk_` or `rk_`. A restricted key
-  that can read the payment method configurations lets staff choose which kinds of payment method a customer may leave.
+- **Restricted key**: made in the same place with the permissions that [the guide](../../docs/integrations.md#permissions-at-stripe)
+  lists, beginning with `rk_`. A key that can do everything, which begins with `sk_`, is not taken, as Stripe does not
+  allow programs of others to ask for one.
 - **Webhook signing secret**: of the webhook endpoint below, beginning with `whsec_`.
 
 ## At Stripe
@@ -34,7 +35,7 @@ wsctl asks Stripe about everything that it is told of. Switch on in Stripe the w
 Computes the sales tax of each document for an address in the United States, whatever your customers pay through. It is a
 connection of its own among the services for sales taxes, with one setting:
 
-- **Secret key**: a restricted key is enough that can read the tax settings, and write tax calculations and transactions.
+- **Restricted key**: one that can read the tax settings, and write tax calculations and transactions.
 
 At Stripe, switch on Stripe Tax, enter the address of your company, the usual tax code (web hosting is `txcd_10701100`)
 and each state in which you have to collect sales tax. In the others the tax is zero.

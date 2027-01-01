@@ -1607,13 +1607,16 @@ the staff get a mail. What was booked for the refund stays, and staff settle it.
 
 ### Stripe
 
-1. Enter the **Secret key** of the test mode, which begins with `sk_` or `rk_`, and its **Publishable key**, which begins
-   with `pk_`.
-2. Leave the **Webhook signing secret** empty. When you save, wsctl creates a webhook endpoint in Stripe and keeps its secret.
+1. In the Stripe Dashboard under Developers › API keys, create a key with custom permissions, as [listed below](#permissions-at-stripe).
+   Stripe calls it a restricted key, or a secret key with permissions of its own. Enter it as **Restricted key**. It begins with
+   `rk_`, and one of the test mode with `rk_test_`. wsctl takes none that begins with `sk_`, which can do everything in your account.
+   Stripe does not allow programs such as wsctl to ask for one.
+2. Enter the **Publishable key** of the same mode, which begins with `pk_`.
+3. Leave the **Webhook signing secret** empty. When you save, wsctl creates a webhook endpoint in Stripe and keeps its secret.
    An endpoint that is there already for the same address is deleted, as Stripe tells its secret only once.
-3. Decide whether to **Keep payment methods for renewals**, and switch on **Offer to customers**.
+4. Decide whether to **Keep payment methods for renewals**, and switch on **Offer to customers**.
 
-Stripe only takes an address that it can reach from outside, and a restricted key has to be allowed to write webhook endpoints.
+Stripe only takes an address that it can reach from outside, and the key has to be allowed to write webhook endpoints.
 Otherwise create one there by hand, with the address `https://my.example.com/api/gateways/stripe/notifications` and your own
 `WSCTL_URL` in front, and enter its secret, which begins with `whsec_`. The form shows the address and these events:
 
@@ -1659,6 +1662,44 @@ At the checkout, Stripe can be told only for all ways to pay at once that they a
 save theirs there, the form therefore offers only what can be charged again.
 
 The clock of your server has to be right: a notification that is more than five minutes old is turned away.
+
+#### Permissions at Stripe
+
+No payment works without these:
+
+| Permission          | Access | What wsctl does with it                                                    |
+| ------------------- | ------ | -------------------------------------------------------------------------- |
+| Checkout Sessions   | Write  | Sends customers to the page of Stripe                                      |
+| Payment Intents     | Write  | Has customers pay in the form, charges what is kept, looks up each payment |
+| Charges and Refunds | Write  | Reads what a payment cost, and refunds it                                  |
+| Payment Methods     | Write  | Reads what was paid with, changes and removes what is kept                 |
+| Balance             | Read   | Reads the fee of each payment, and what Stripe holds                       |
+
+These are for what stands beside them, and only that is missing without them:
+
+| Permission                    | Access | What wsctl does with it                                                                                 |
+| ----------------------------- | ------ | ------------------------------------------------------------------------------------------------------- |
+| Customers                     | Write  | Keeps payment methods, each for its customer. No payment works without it while you keep them           |
+| Setup Intents                 | Write  | Keeps one without a payment                                                                             |
+| Mandates                      | Read   | Removes a bank account whose mandate has ended                                                          |
+| Payment Method Configurations | Read   | Lets staff choose [which kinds of payment method](billing.md#kept-payment-methods) a customer may leave |
+| Payment Disputes              | Write  | Shows disputes, answers them and gives them up. Also needed to look up a payment by its reference       |
+| Files                         | Write  | Sends files with an answer                                                                              |
+| Payouts                       | Read   | Knows [what Stripe sends to your bank](billing.md#transfers-that-your-bank-tells-of)                    |
+| Balance Transaction Sources   | Read   | Tells which payments are in a payout or [still on their way](#what-the-providers-hold)                  |
+| Balance Settings              | Read   | Tells the day of the next payout                                                                        |
+| Accounts                      | Read   | Tells whose account it is, so that nobody puts a key of another one in place of yours                   |
+| Webhook Endpoints             | Write  | Creates the webhook endpoint. Take it away afterwards if you like                                       |
+
+For [Stripe Tax](#tax-services), a key needs **Tax Settings, Registrations** to read, and **Tax Calculations, Transactions** to write. It
+can be the same key, or better one of its own.
+
+**Test** asks for what every payment needs and, if payment methods are kept, for customers and setup intents. It changes nothing, so it cannot
+know whether the key may write. What a key may not do is in **Operations → Logs → Module calls** with the name of the
+permission that is missing, as Stripe says it. You can change the permissions of a key at Stripe at any time.
+
+> **Nobody has tried this list with a real key.** It is made from Stripe's [list of what each permission
+> allows](https://docs.stripe.com/keys/permissions-reference). That does not say what the account itself is read with, which should be **Accounts**.
 
 #### Bank debits
 
@@ -2046,13 +2087,8 @@ A dash stands where the provider does not tell. Under **In transit and held** is
 out yet and each dispute that holds money, with the fee and a link to it in wsctl. Whoever may not see disputes sees
 of those only the reference.
 
-So that staff can choose [which kinds of payment method](billing.md#kept-payment-methods) a customer may leave, a restricted
-key has to be able to read the payment method configurations.
-
-A restricted key of Stripe has to be able to read the balance, its transactions, its settings and disputes. Without the
-first there is no balance at all, and without one of the others only what comes from it is missing. To know what Stripe
-[sends to your bank](billing.md#transfers-that-your-bank-tells-of), wsctl has to be able to read the payouts as well.
-PayPal says that a balance can take up to three hours to appear, and tells it only to an app that may use its Transaction
+The key of Stripe needs [some permissions](#permissions-at-stripe) for that. Without the one for the balance there is none at
+all, and without one of the others only what comes from it is missing. PayPal says that a balance can take up to three hours to appear, and tells it only to an app that may use its Transaction
 Search API.
 
 ### If notifications do not arrive
@@ -2117,13 +2153,13 @@ people alone. wsctl still checks [the form of these numbers](languages.md#names-
 They know the [sales tax of each address in the United States](billing.md#sales-tax-of-the-united-states), and are told what you
 have sold there. Set one up with **Settings → All connections → New connection**. If several are on, the first of the table is asked.
 
-|                   | Stripe Tax                                             | TaxJar                                       | Avalara AvaTax                                            |
-| ----------------- | ------------------------------------------------------ | -------------------------------------------- | --------------------------------------------------------- |
-| Needs             | an account at Stripe, also without payments through it | a plan with the API, Professional at present | an account for AvaTax, and the code of your company there |
-| Has a code for    | web hosting                                            | software as a service, not hosting           | web hosting, domain names and SSL certificates            |
-| Takes invoices in | every currency                                         | US dollars only                              | every currency                                            |
-| Writes down       | the tax that it has computed for the invoice           | the tax that you have charged                | the tax that you have charged, and beside it its own      |
-| Test environment  | a key for tests                                        | a sandbox with a key of its own              | a sandbox with an account of its own                      |
+|                   | Stripe Tax                                                                 | TaxJar                                       | Avalara AvaTax                                            |
+| ----------------- | -------------------------------------------------------------------------- | -------------------------------------------- | --------------------------------------------------------- |
+| Needs             | a restricted key of an account at Stripe, also without payments through it | a plan with the API, Professional at present | an account for AvaTax, and the code of your company there |
+| Has a code for    | web hosting                                                                | software as a service, not hosting           | web hosting, domain names and SSL certificates            |
+| Takes invoices in | every currency                                                             | US dollars only                              | every currency                                            |
+| Writes down       | the tax that it has computed for the invoice                               | the tax that you have charged                | the tax that you have charged, and beside it its own      |
+| Test environment  | a key for tests                                                            | a sandbox with a key of its own              | a sandbox with an account of its own                      |
 
 At each of them, enter the states in which you have to charge the tax. In the others it says that the tax is zero. What it says
 is one amount for each kind of thing in a document, without the parts of which it consists. A fixed fee, such as the one

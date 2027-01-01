@@ -410,7 +410,7 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The connec
       const save = (name: string) => asked(() => page.getByRole("button", { name, exact: true }).last().click());
       yield* asked(() => page.setViewportSize(wide));
       yield* go(page, "/admin/connections/gateway/stripe");
-      yield* asked(() => page.getByLabel("Secret key").fill("sk_test_1"));
+      yield* asked(() => page.getByLabel("Restricted key").fill("rk_test_1"));
       // Whoever enters no secret of the webhook has wsctl make one, unless the address is told by hand.
       yield* asked(() => page.getByText("Set up automatically at Stripe if the field below stays empty").waitFor());
       yield* asked(() => page.getByText("Set up manually", { exact: true }).click());

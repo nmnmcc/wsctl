@@ -1,12 +1,12 @@
 /** What the payments and the taxes at Stripe have in common: how it is asked, and how it writes things down. */
-import { Domain, Failure, Gateway, Http } from "@nmnmcc/wsctl/plugin";
+import { Domain, Failure, Gateway, Http, Setting } from "@nmnmcc/wsctl/plugin";
 import {
   Array,
   Effect,
   Option,
   Predicate,
   Record,
-  type Redacted,
+  Redacted,
   Schema,
   SchemaTransformation,
   String,
@@ -17,6 +17,16 @@ import { type Headers, type HttpClient, HttpClientRequest, type UrlParams } from
 const base = "https://api.stripe.com/v1";
 const fileBase = "https://files.stripe.com/v1";
 export const version = "2026-12-16.endive";
+
+/**
+ * A key that can do no more than its owner has chosen. Stripe lets no program of somebody else ask for one that can do
+ * everything, which begins with `sk_`.
+ */
+export const RestrictedKey = Setting.Secret.check(
+  Schema.makeFilter((key: Redacted.Redacted) => String.startsWith("rk_")(Redacted.value(key)), {
+    expected: "a restricted key, which begins with rk_",
+  }),
+);
 
 /** Stripe writes currencies in lower case. */
 export const Currency = Schema.String.pipe(
@@ -102,30 +112,70 @@ export const addressOf = ({
     String.isNonEmpty,
   );
 
-export const connect = (client: HttpClient.HttpClient, secretKey: Redacted.Redacted) => {
+/**
+ * What a key has to be allowed for each part of the API, as the Dashboard calls it. The guide lists the same. A movement of
+ * the balance is always asked for with what it came from.
+ *
+ * https://docs.stripe.com/keys/permissions-reference
+ */
+export const permissions = {
+  "/account": ["Accounts", "Read"],
+  "/balance": ["Balance", "Read"],
+  "/balance_settings": ["Balance Settings", "Read"],
+  "/balance_transactions": ["Balance Transaction Sources", "Read"],
+  "/charges": ["Charges and Refunds", "Write"],
+  "/checkout/sessions": ["Checkout Sessions", "Write"],
+  "/customers": ["Customers", "Write"],
+  "/disputes": ["Payment Disputes", "Write"],
+  "/files": ["Files", "Write"],
+  "/mandates": ["Mandates", "Read"],
+  "/payment_intents": ["Payment Intents", "Write"],
+  "/payment_method_configurations": ["Payment Method Configurations", "Read"],
+  "/payment_methods": ["Payment Methods", "Write"],
+  "/payouts": ["Payouts", "Read"],
+  "/refunds": ["Charges and Refunds", "Write"],
+  "/setup_intents": ["Setup Intents", "Write"],
+  "/tax/calculations": ["Tax Calculations, Transactions", "Write"],
+  "/tax/settings": ["Tax Settings, Registrations", "Read"],
+  "/tax/transactions": ["Tax Calculations, Transactions", "Write"],
+  "/webhook_endpoints": ["Webhook Endpoints", "Write"],
+} as const;
+type Part = keyof typeof permissions;
+type WritablePart = { [P in Part]: (typeof permissions)[P][1] extends "Write" ? P : never }[Part];
+type Within<P extends Part> = P | `${P}/${string}`;
+/** What can be asked for. A part of the API without its permission is not among it. */
+export type Path = Within<Part>;
+type WritablePath = Within<WritablePart>;
+
+/** Stripe repeats the beginning and the end of a key when it says what the key may not do. */
+const withoutKey = String.replace(/\b([rs]k)_[\w*]+/g, "$1_…");
+
+export const connect = (client: HttpClient.HttpClient, key: Redacted.Redacted) => {
   const ask = Effect.fn("Stripe.ask")(function* <S extends Schema.Constraint>(
     schema: S,
     request: HttpClientRequest.HttpClientRequest,
   ) {
     const answer = yield* Http.exchange(
       client,
-      request.pipe(HttpClientRequest.bearerToken(secretKey), HttpClientRequest.setHeader("Stripe-Version", version)),
+      request.pipe(
+        HttpClientRequest.bearerToken(key),
+        HttpClientRequest.setHeaders({ "Stripe-Version": version, "User-Agent": Http.agent }),
+      ),
     );
     if (Http.isSuccess(answer)) return yield* Http.json(schema)(answer);
-    // The words of Stripe would repeat a part of the key.
-    if (answer.status === 401) return yield* Failure.refused("Stripe does not accept the secret key.");
+    if (answer.status === 401) return yield* Failure.refused("Stripe does not accept the restricted key.");
     const { error } = yield* Http.json(Problem)(answer);
     return yield* error.type === "card_error"
       ? Failure.refused(saidOf(error, error.type), causeOf(error))
-      : Gateway.failure(answer.status, error.message ?? error.type);
+      : Gateway.failure(answer.status, withoutKey(error.message ?? error.type));
   });
 
-  const get = <S extends Schema.Constraint>(schema: S, path: string, parameters: UrlParams.Input = {}) =>
+  const get = <S extends Schema.Constraint>(schema: S, path: Path, parameters: UrlParams.Input = {}) =>
     ask(schema, HttpClientRequest.get(`${base}${path}`, { urlParams: parameters }));
 
   const post = <S extends Schema.Constraint>(
     schema: S,
-    path: string,
+    path: WritablePath,
     parameters: UrlParams.Input,
     headers: Headers.Input = {},
   ) =>
@@ -134,7 +184,7 @@ export const connect = (client: HttpClient.HttpClient, secretKey: Redacted.Redac
       HttpClientRequest.post(`${base}${path}`, { headers }).pipe(HttpClientRequest.bodyUrlParams(parameters)),
     );
 
-  const remove = (path: string) =>
+  const remove = (path: WritablePath) =>
     ask(Schema.Struct({ deleted: Schema.Boolean }), HttpClientRequest.delete(`${base}${path}`));
 
   /** Brings a file to Stripe, and answers what it is called there. It can be used once. */
@@ -142,7 +192,7 @@ export const connect = (client: HttpClient.HttpClient, secretKey: Redacted.Redac
     Effect.map(
       ask(
         Schema.Struct({ id: Schema.String }),
-        HttpClientRequest.post(`${fileBase}/files`).pipe(
+        HttpClientRequest.post(`${fileBase}${"/files" satisfies WritablePath}`).pipe(
           HttpClientRequest.bodyFormDataRecord({ purpose, file: new File([content], name, { type }) }),
         ),
       ),

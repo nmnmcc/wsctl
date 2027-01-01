@@ -40,7 +40,7 @@ import { fromStripe, stripe, toStripe } from "../src/Stripe.ts";
 const invoiceId = payable.payableId;
 const otherInvoiceId = Option.getOrThrow(Gateway.payableIn("019b3a5e-0000-7000-8000-00000000002b"));
 
-const settings = { secretKey: "sk_test_123", webhookSecret: "whsec_test", keepMethods: false, publishableKey: "" };
+const settings = { restrictedKey: "rk_test_123", webhookSecret: "whsec_test", keepMethods: false, publishableKey: "" };
 const savingCards = { ...settings, keepMethods: true };
 
 /** When the notifications of these tests arrive, in seconds. */
@@ -177,14 +177,14 @@ const refunding = (reply: Reply) =>
   Effect.flatMap(play(stripe, settings, answering(reply)), ({ gateway }) => gateway.refund("pi_1", amount, "key"));
 
 /** Whose account Stripe says a key opens, by the two names that it can have there. */
-const merchantOf = Effect.fnUntraced(function* (business: string, dashboard: string, secretKey: string) {
+const merchantOf = Effect.fnUntraced(function* (business: string, dashboard: string, restrictedKey: string) {
   const { open } = yield* play(stripe, settings, {
     "GET /v1/account": {
       status: 200,
       body: `{"id":"acct_1","business_profile":{"name":${business}},"settings":{"dashboard":{"display_name":${dashboard}}}}`,
     },
   });
-  return yield* (yield* open({ ...settings, secretKey })).merchant;
+  return yield* (yield* open({ ...settings, restrictedKey })).merchant;
 });
 
 layer(database())("Stripe", (it) => {
@@ -224,8 +224,9 @@ layer(database())("Stripe", (it) => {
       ]);
       const [request] = yield* received;
       assert.strictEqual(request?.url.host, "api.stripe.com");
-      assert.strictEqual(request?.headers["authorization"], "Bearer sk_test_123");
+      assert.strictEqual(request?.headers["authorization"], "Bearer rk_test_123");
       assert.strictEqual(request?.headers["stripe-version"], "2026-12-16.endive");
+      assert.match(request?.headers["user-agent"] ?? "", /^wsctl\/\d+\.\d+\.\d+ \(https:\/\/[^ )]+\)$/);
       assert.isTrue(request?.isVerified);
     }),
   );
@@ -341,18 +342,42 @@ layer(database())("Stripe", (it) => {
     }),
   );
 
-  it.effect("is tried without changing anything", () =>
+  it.effect("is tried without changing anything, and only with all that payments need", () =>
     Effect.gen(function* () {
-      const { calls, gateway } = yield* play(stripe, settings, { "GET /v1/checkout/sessions": listOf() });
+      const allowed = {
+        "GET /v1/checkout/sessions": listOf(),
+        "GET /v1/payment_intents": listOf(),
+        "GET /v1/refunds": listOf(),
+      };
+      const { calls, gateway } = yield* play(stripe, settings, allowed);
       yield* gateway.trial;
-      assert.deepStrictEqual(
+      assert.sameMembers(
         Array.map(yield* calls, ([command]) => command),
-        ["GET /v1/checkout/sessions"],
+        Struct.keys(allowed),
       );
-      const { gateway: strange } = yield* play(stripe, settings, {
-        "GET /v1/checkout/sessions": refusal(401, "Invalid API Key provided"),
+      const lacking = refusal(403, "Having the 'rak_charge_read' permission would allow this request to continue.");
+      const { gateway: limited } = yield* play(stripe, settings, { ...allowed, "GET /v1/refunds": lacking });
+      assert.deepInclude(yield* Effect.flip(limited.trial), {
+        reason: "Refused",
+        detail: "Having the 'rak_charge_read' permission would allow this request to continue.",
       });
-      assert.deepInclude(yield* Effect.flip(strange.trial), { reason: "Refused" });
+      const kept = { ...allowed, "GET /v1/customers": listOf(), "GET /v1/setup_intents": listOf() };
+      const saving = yield* play(stripe, savingCards, kept);
+      yield* saving.gateway.trial;
+      assert.sameMembers(
+        Array.map(yield* saving.calls, ([command]) => command),
+        Struct.keys(kept),
+      );
+    }),
+  );
+
+  it.effect("takes only a restricted key, as Stripe lets no program of somebody else ask for another", () =>
+    Effect.gen(function* () {
+      const other = failureOf(play(stripe, { ...settings, restrictedKey: "sk_test_123" }, {}));
+      const { detail, reason } = yield* other;
+      assert.strictEqual(reason, "Refused");
+      assert.include(detail, "rk_");
+      assert.notInclude(detail, "sk_test_123");
     }),
   );
 
@@ -382,18 +407,17 @@ layer(database())("Stripe", (it) => {
     Effect.gen(function* () {
       const { offered, open } = yield* play(stripe, settings, {});
       assert.isTrue(offered.isTest);
-      assert.isTrue((yield* open({ ...settings, secretKey: "rk_test_123" })).isTest);
-      assert.isFalse((yield* open({ ...settings, secretKey: "sk_live_123" })).isTest);
+      assert.isFalse((yield* open({ ...settings, restrictedKey: "rk_live_123" })).isTest);
     }),
   );
 
   it.effect("says whose account it is, and tells the test mode from the live one", () =>
     Effect.gen(function* () {
-      assert.deepStrictEqual(yield* merchantOf('"Aoi"', '"Aoi Hosting"', "sk_live_1"), {
+      assert.deepStrictEqual(yield* merchantOf('"Aoi"', '"Aoi Hosting"', "rk_live_1"), {
         id: "acct_1",
         name: "Aoi Hosting",
       });
-      assert.deepStrictEqual(yield* merchantOf("null", "null", "sk_test_1"), {
+      assert.deepStrictEqual(yield* merchantOf("null", "null", "rk_test_1"), {
         id: "acct_1 test",
         name: "acct_1 (test mode)",
       });
@@ -406,10 +430,22 @@ layer(database())("Stripe", (it) => {
         reason: "Refused",
         detail: "Invalid currency: xts",
       });
-      assert.deepStrictEqual(yield* checkoutInVain(refusal(401, "Invalid API Key provided: sk_test_***123")), {
+      assert.deepStrictEqual(yield* checkoutInVain(refusal(401, "Invalid API Key provided: rk_test_***123")), {
         reason: "Refused",
-        detail: "Stripe does not accept the secret key.",
+        detail: "Stripe does not accept the restricted key.",
       });
+      assert.deepStrictEqual(
+        yield* checkoutInVain(
+          refusal(
+            403,
+            "The provided key 'rk_test_*****123' lacks a permission. 'rak_checkout_session_write' would do.",
+          ),
+        ),
+        {
+          reason: "Refused",
+          detail: "The provided key 'rk_…' lacks a permission. 'rak_checkout_session_write' would do.",
+        },
+      );
       assert.deepStrictEqual(yield* checkoutInVain(refusal(429, "Too many requests")), {
         reason: "Unreachable",
         detail: "Too many requests",

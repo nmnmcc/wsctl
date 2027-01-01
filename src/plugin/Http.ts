@@ -7,6 +7,7 @@
  */
 export { Access, authorized } from "#server/modules/Access";
 export {
+  agent,
   type Answer,
   exchange,
   Http,
