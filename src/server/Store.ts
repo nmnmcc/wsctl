@@ -37,7 +37,6 @@ import { Refused } from "#domain/Errors";
 import { fits, takes, lengthOf } from "#domain/Extensions";
 import type { OptionValueId, ProductGroupId, ProductId } from "#domain/Ids";
 import type { IncludedDomain } from "#domain/IncludedDomains";
-import { PromotionRefusal } from "#domain/Promotions";
 import {
   type CartQuote,
   comparedBy,
@@ -84,6 +83,7 @@ import { asked, first, inquiry, known, ofAccount, Office } from "./Operation.ts"
 import * as PanelChoices from "./PanelChoices.ts";
 import * as Premiums from "./Premiums.ts";
 import * as Pricing from "./Pricing.ts";
+import * as Promotions from "./Promotions.ts";
 import * as Registration from "./Registration.ts";
 import * as Renewals from "./Renewals.ts";
 import { isWorkOfStaff } from "./Services.ts";
@@ -101,7 +101,6 @@ import {
   type Visitor,
 } from "./Shoppers.ts";
 import * as StockWaits from "./StockWaits.ts";
-import { Tallies } from "./Tallies.ts";
 import * as Taxes from "./Taxes.ts";
 import * as TaxIdStates from "./TaxIdStates.ts";
 import * as Traits from "./Traits.ts";
@@ -990,21 +989,6 @@ export const confirm = Effect.fn("Store.confirm")(function* ({
   );
 });
 
-const codes: Limits.Limit = { limit: 60, window: "1 minute" };
-
-/**
- * Nobody shall find the codes of promotions by trying. Whoever has one asks with it at each change of their order, and many
- * behind the same address may have it from the same mail, so only what is no code counts.
- */
-const limitCodes = Effect.fnUntraced(function* ({ promotion: code }: Cart) {
-  if (code === null) return;
-  const tries = ["promotion", Limits.visitorOf(columns(yield* Actor).ip)] as const;
-  yield* Limits.allow(tries, codes);
-  const { read } = yield* Database;
-  const found = yield* read.query.promotions.findFirst({ where: { code }, columns: { id: true } });
-  if (found !== undefined) yield* Limits.giveBack(tries, codes);
-});
-
 const renewedNames: Limits.Limit = { limit: 300, window: "1 hour" };
 
 /** Nobody shall go through all names to learn which are with this operator. */
@@ -1015,34 +999,14 @@ const limitNames = Effect.fnUntraced(function* ({ renewedNames: { length } }: Ca
 
 /** Refuses a cart that a visitor cannot order as it is. */
 export const expectOrderable = Effect.fn("Store.expectOrderable")(function* (cart: Cart, visitor: Visitor) {
-  yield* limitCodes(cart);
+  yield* Promotions.limitCodes(cart.promotion);
   const { buyer } = yield* shopperOf(visitor);
   yield* Renewals.cart(cart, buyer);
 });
 
-const isRefusal = Schema.is(PromotionRefusal);
-
-/**
- * Counts that a code did not count for what somebody wants, so that staff see what keeps people from using it. A cart has
- * its price anew with every change, so each visitor counts once in a day.
- */
-const noteRefusal = Effect.fnUntraced(function* (promotion: CartQuote["promotion"]) {
-  const actor = yield* Actor;
-  // Staff who try it out for a customer are none of them.
-  if (promotion === null || promotion.refusal === null || (actor._tag !== "Guest" && actor._tag !== "User")) return;
-  const { code, refusal } = promotion;
-  const { rule } = refusal;
-  if (!isRefusal(rule)) return;
-  const { read } = yield* Database;
-  const found = yield* read.query.promotions.findFirst({ where: { code }, columns: { id: true } });
-  if (found === undefined) return;
-  const isFirst = yield* Limits.isFirst(["refusal", found.id, rule, Limits.visitorOf(actor.ip)], "1 day");
-  if (isFirst) yield* Tallies.use(({ refuse }) => refuse(found.id, rule));
-});
-
 /** What a cart costs without ordering it, and what of it cannot be ordered. */
 export const quote = Effect.fn("Store.quote")(function* (cart: Cart, visitor: Visitor) {
-  yield* limitCodes(cart);
+  yield* Promotions.limitCodes(cart.promotion);
   yield* limitNames(cart);
   const { buyer, currency } = yield* shopperOf(visitor);
   const { customerId, finding = null, isUndecided = false, seesCredit = false, stranger = unknown } = visitor;
@@ -1063,6 +1027,6 @@ export const quote = Effect.fn("Store.quote")(function* (cart: Cart, visitor: Vi
         );
   const rule = WithdrawalRights.ruleOf(settings, who);
   const quoted = yield* CartQuotes.quoteOf(cart, renewals, buyer, currency, taxId, seesCredit, rule);
-  if (!isUndecided) yield* noteRefusal(quoted.promotion);
+  if (!isUndecided) yield* Promotions.noteRefusal(quoted.promotion);
   return { ...quoted, taxedIn: buyer.taxedIn, taxesFollowAddress: buyer.followsAddress } satisfies CartQuote;
 });

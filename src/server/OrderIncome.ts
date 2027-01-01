@@ -1,8 +1,9 @@
 /** What orders are worth: those that used a promotion, say, or that somebody placed after following a link. */
-import { and, count, countDistinct, desc, eq, inArray, isNull, or, type SQL, sql } from "drizzle-orm";
+import { and, count, countDistinct, desc, eq, gt, inArray, isNull, or, type SQL, sql } from "drizzle-orm";
 import { unionAll } from "drizzle-orm/pg-core";
 import { Array, Effect, Struct } from "effect";
 
+import * as Amount from "#domain/Amount";
 import * as CalendarDate from "#domain/CalendarDate";
 import type { Cycle } from "#domain/Cycle";
 import type { ProductId } from "#domain/Ids";
@@ -14,7 +15,7 @@ import * as tables from "./database/schema/index.ts";
 import { inOwn } from "./ProductSales.ts";
 import { worth } from "./Worths.ts";
 
-const { currencies, customers, domains, invoices, orders, products, services } = tables;
+const { currencies, customers, domains, invoices, orders, products, services, upgrades } = tables;
 
 /** The orders that stand: those that were not withdrawn. */
 export const standing = inArray(orders.status, OrderStatus.pick(["pending", "active"]).literals);
@@ -22,7 +23,7 @@ export const standing = inArray(orders.status, OrderStatus.pick(["pending", "act
 /** What of an order counts as income: what is paid, or never had to be. */
 const isPaid = or(isNull(orders.invoiceId), eq(invoices.status, "paid"));
 
-/** The services and the domains that were ordered, as one table. */
+/** The services and the domains that were ordered, and what was renewed or changed for less, as one table. */
 const sold = Effect.map(Database, ({ read }) =>
   unionAll(
     read
@@ -47,6 +48,19 @@ const sold = Effect.map(Database, ({ read }) =>
         off: domains.firstDiscount,
       })
       .from(domains),
+    read
+      .select({
+        orderId: orders.id,
+        productId: sql<ProductId | null>`${upgrades.productId}`.as("product_id"),
+        extension: sql<Extension | null>`null::text`.as("extension"),
+        cycle: sql<Cycle | null>`${upgrades.cycle}::text`.as("cycle"),
+        years: sql<number | null>`null::int`.as("years"),
+        amount: orders.loweredAmount,
+        off: orders.loweredBy,
+      })
+      .from(orders)
+      .leftJoin(upgrades, eq(upgrades.id, orders.upgradeId))
+      .where(gt(orders.loweredBy, Amount.zero)),
   ).as("sold"),
 );
 

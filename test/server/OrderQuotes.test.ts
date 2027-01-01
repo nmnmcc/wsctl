@@ -18,6 +18,7 @@ import * as tables from "#server/database/schema/index";
 import { enclosures } from "#server/documents/Documents";
 import { inquiry, known, ofAccount, operation } from "#server/Operation";
 import * as Orders from "#server/Orders";
+import * as Pricing from "#server/Pricing";
 import * as Promotions from "#server/Promotions";
 import * as QuoteMessages from "#server/QuoteMessages";
 import * as Quotes from "#server/Quotes";
@@ -65,7 +66,8 @@ const promotion: PromotionInput = {
   renewals: null,
   cycles: [],
   products: [],
-  domains: null,
+  ...Pricing.unconditional,
+  subject: { _tag: "Products" },
   startsOn: null,
   endsOn: null,
   maxUses: null,

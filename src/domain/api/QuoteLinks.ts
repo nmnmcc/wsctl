@@ -21,7 +21,7 @@ export class QuoteLinksApi extends HttpApiGroup.make("quoteLinks")
   .add(
     /** The quote of a link. One that is no longer good, or never was, is over. */
     HttpApiEndpoint.get("view", "/quote-links/:id/:token", { params, success: SharedQuote, error }),
-    /** The same quote with the taxes of somebody who is at another address, or has another tax number, than it says. */
+    /** Works out the quote of a link for somebody who is at another address, or has another tax number, than it says. */
     HttpApiEndpoint.post("price", "/quote-links/:id/:token/prices", {
       params,
       payload: Stranger,

@@ -225,6 +225,16 @@ const renewedEntry = ({
   returning: null,
 });
 
+/** A domain that is renewed, and what is paid together with it. A promotion is for the first of these. */
+const renewedEntries = ({
+  lines,
+  off,
+}: {
+  readonly lines: ReadonlyArray<Parameters<typeof renewedEntry>[0]>;
+  readonly off: Amount.Amount;
+}): ReadonlyArray<Entry> =>
+  Array.map(lines, (line, index) => (index === 0 ? { ...renewedEntry(line), off } : renewedEntry(line)));
+
 const linesOf = <L extends Line>(entries: ReadonlyArray<Entry<L>>): ReadonlyArray<L> =>
   Array.flatMap(entries, ({ lines }) => lines);
 
@@ -413,16 +423,13 @@ export const quoteOf = Effect.fn("CartQuotes.quoteOf")(function* (
       entries: domainEntries(domain, buyer),
     })),
   );
-  const renewedDomains = Array.map(renewals, ({ domain, lines }) => ({
-    domain,
-    entries: Array.map(lines, renewedEntry),
-  }));
+  const renewedDomains = Array.map(renewals, ({ domain, ...rest }) => ({ domain, entries: renewedEntries(rest) }));
   const goingOn = Array.map(renewedServices, ({ line, service }) => ({ service, entries: [renewedEntry(line)] }));
   const named = Array.map(renewedNames, ({ offered, renewal }) => ({
     offered,
     renewal: Result.mapBoth(renewal, {
       onFailure: reasonOf,
-      onSuccess: ({ lines, period }) => ({ entries: Array.map(lines, renewedEntry), period }),
+      onSuccess: ({ period, ...rest }) => ({ entries: renewedEntries(rest), period }),
     }),
   }));
   const entries = Array.flatMap(

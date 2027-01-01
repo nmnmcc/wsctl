@@ -24,6 +24,7 @@ import { inquiry, known, Office, operation } from "#server/Operation";
 import * as Options from "#server/Options";
 import * as OrderList from "#server/OrderList";
 import * as PanelPackages from "#server/PanelPackages";
+import * as Pricing from "#server/Pricing";
 import * as ProductGroups from "#server/ProductGroups";
 import * as Products from "#server/Products";
 import * as Promotions from "#server/Promotions";
@@ -168,7 +169,8 @@ const summer: PromotionInput = {
   renewals: null,
   cycles: [],
   products: [],
-  domains: null,
+  ...Pricing.unconditional,
+  subject: { _tag: "Products" },
   startsOn: null,
   endsOn: null,
   maxUses: null,

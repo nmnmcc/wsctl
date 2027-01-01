@@ -10,7 +10,7 @@ import { type BillableInput, costOf, type PlanInput } from "#domain/Billables";
 import * as CalendarDate from "#domain/CalendarDate";
 import type { Cart } from "#domain/Cart";
 import * as Cycle from "#domain/Cycle";
-import { agree, type Agreed, charged, due } from "#domain/Discount";
+import { agree, type Agreed, charged, due, offCharged } from "#domain/Discount";
 import type { LatePhase, Renewable, RenewableFilter } from "#domain/Domains";
 import { Refused } from "#domain/Errors";
 import { daysOf, type LateTerm, stageAfter, usualPeriods } from "#domain/Extensions";
@@ -643,7 +643,7 @@ const renewalOf = Effect.fnUntraced(function* (
   const offer = Array.findFirst(offers, (one) => one.years === years);
   if (Option.isNone(offer)) return yield* Ledger.refuse("domain_not_renewable");
   const term = termFrom(domain, offer.value);
-  return { domain, period: term.period, lines: yield* domainLines(domain, extension, buyer, term) };
+  return { domain, years, period: term.period, lines: yield* domainLines(domain, extension, buyer, term) };
 });
 type DomainRenewal = Effect.Success<ReturnType<typeof renewalOf>>;
 
@@ -675,7 +675,7 @@ export const priced = Effect.fn("Renewals.priced")(function* (renewals: Cart["re
 
 /** A renewal for whoever has a domain, whom the buyer does not know. */
 export interface RenewalForOther {
-  readonly domain: Pick<Domains.Domain, "id" | "name">;
+  readonly domain: Pick<Domains.Domain, "extension" | "id" | "name" | "premium">;
   readonly years: number;
   readonly period: Cycle.Period;
   readonly lines: ReadonlyArray<Invoices.Content>;
@@ -697,14 +697,14 @@ const forOther = Effect.fnUntraced(function* (
   const taxedAs = yield* Taxes.ofDomains;
   const { format, messages } = buyer.wording;
   const { lines } = yield* renewalOf(domain, extension, years, buyer);
-  const { expiresOn, id, name, nextDue } = domain;
+  const { expiresOn, name, nextDue } = domain;
   const start = Domains.awaitsRenewal(domain) ? nextDue : (expiresOn ?? nextDue);
   const period = { start, end: CalendarDate.addYears(start, years) };
   const [together, fees] = Array.partition(lines, (line) =>
     line.kind === "domain_late" ? Result.fail(line) : Result.succeed(line),
   );
   return {
-    domain: { id, name },
+    domain: Struct.pick(domain, ["extension", "id", "name", "premium"]),
     years,
     period,
     lines: [
@@ -899,6 +899,60 @@ export const offers = Effect.fn("Renewals.offers")(function* ({ services: ids }:
 
 type WantedCart = Pick<Cart, "renewals" | "renewedNames" | "renewedServices"> & CartPricing.WantedCart;
 
+/** What a promotion takes off something that is renewed, and how the invoice says so. */
+interface Lowered {
+  readonly off: Amount.Amount;
+  readonly described: string | null;
+}
+const notLowered: Lowered = { off: Amount.zero, described: null };
+
+/**
+ * Takes off the renewal of a domain what a promotion does, if it is for that. It comes off the years alone, which are the
+ * first line, and not off what is renewed or paid together with them.
+ */
+const lowering =
+  (promotion: Pricing.Promotion | undefined, { currency, terms, wording: { format, messages } }: Pricing.Buyer) =>
+  <A extends Pick<RenewalForOther, "domain" | "years"> & { readonly lines: ReadonlyArray<Invoices.Content> }>(
+    renewal: A,
+  ): A & Lowered => {
+    const { domain, lines, years } = renewal;
+    const [first] = lines;
+    if (
+      promotion === undefined ||
+      first === undefined ||
+      Predicate.isNotNull(domain.premium) ||
+      !Pricing.namesDomain(promotion, { kind: "renew", years }, domain.extension)
+    ) {
+      return { ...renewal, ...notLowered };
+    }
+    const off = offCharged(promotion.discount, first.amount, terms, first, currency);
+    return off === 0
+      ? { ...renewal, ...notLowered }
+      : { ...renewal, off, described: messages.invoice.promotion(promotion.code, format.host(domain.name)) };
+  };
+
+/** What is left to pay of what a promotion lowers, and what it takes off that. */
+const loweredIn = (renewals: ReadonlyArray<Lowered & { readonly lines: ReadonlyArray<Tax.Line> }>) => {
+  const all = Array.filter(renewals, ({ off }) => off > 0);
+  const off = Amount.sumAll(Array.map(all, Struct.get("off")));
+  const before = Amount.sumAll(
+    Array.flatMap(all, ({ lines }) => Array.map(Array.take(lines, 1), Struct.get("amount"))),
+  );
+  return { amount: Amount.subtract(before, off), off };
+};
+
+/** What is billed for a renewal, once what a promotion takes off it is taken off. */
+const billedFor = <L extends Invoices.Content>({
+  described,
+  lines,
+  off,
+}: Lowered & { readonly lines: ReadonlyArray<L> }): ReadonlyArray<L> =>
+  Array.map(lines, (line, index) =>
+    index === 0 && described !== null
+      ? { ...line, amount: Amount.subtract(line.amount, off), description: `${line.description}\n· ${described}` }
+      : line,
+  );
+
 /** Prices what a cart renews, whose lines are summed up with those of what is new. */
 const renewing = Effect.fnUntraced(function* (wanted: WantedCart, buyer: Pricing.Buyer) {
   const { id: customerId } = buyer;
@@ -913,33 +967,55 @@ const renewing = Effect.fnUntraced(function* (wanted: WantedCart, buyer: Pricing
     ),
   );
   const renewedServices = Array.flatten(services);
-  const renewals = yield* priced(wanted.renewals, buyer);
-  const renewedNames = yield* pricedNames(wanted, buyer);
-  const lines: ReadonlyArray<Invoices.Content> = [
-    ...Array.map(renewedServices, Struct.get("line")),
-    ...Array.flatMap(renewals, Struct.get("lines")),
-    ...Array.flatMap(Array.getSuccesses(Array.map(renewedNames, Struct.get("renewal"))), Struct.get("lines")),
-  ];
-  return { renewals, renewedServices, renewedNames, lines };
+  const ownDomains = yield* priced(wanted.renewals, buyer);
+  const names = yield* pricedNames(wanted, buyer);
+  return (promotion?: Pricing.Promotion) => {
+    const lowered = lowering(promotion, buyer);
+    const renewals = Array.map(ownDomains, lowered);
+    const renewedNames = Array.map(names, ({ offered, renewal }) => ({
+      offered,
+      renewal: Result.map(renewal, lowered),
+    }));
+    const domains = [...renewals, ...Array.getSuccesses(Array.map(renewedNames, Struct.get("renewal")))];
+    return {
+      renewals,
+      renewedServices,
+      renewedNames,
+      off: Amount.sumAll(Array.map(domains, Struct.get("off"))),
+      lines: [
+        ...Array.map(renewedServices, Struct.get("line")),
+        ...Array.flatMap(domains, ({ described, lines, off }) =>
+          billedFor<Invoices.Content>({ described, lines, off }),
+        ),
+      ],
+    };
+  };
 });
 
 /** Prices everything in a cart, what is new and what is renewed, as far as what is new can be ordered. */
 export const quoted = Effect.fn("Renewals.quoted")(function* (wanted: WantedCart, buyer: Pricing.Buyer) {
-  const { lines, ...renewed } = yield* renewing(wanted, buyer);
-  return { ...(yield* CartPricing.quoted(wanted, buyer, lines)), ...renewed };
+  const { renewed, ...cart } = yield* CartPricing.quoted(wanted, buyer, yield* renewing(wanted, buyer));
+  return { ...cart, ...Struct.pick(renewed, ["renewals", "renewedNames", "renewedServices"]) };
 });
 export type QuotedCart = Effect.Success<ReturnType<typeof quoted>>;
 
 /** The same for a cart that is ordered as a whole or not at all. */
 export const cart = Effect.fn("Renewals.cart")(function* (wanted: WantedCart, buyer: Pricing.Buyer) {
-  const { lines, renewals, renewedNames, renewedServices } = yield* renewing(wanted, buyer);
-  const byName = yield* Effect.forEach(renewedNames, ({ renewal }) => Effect.fromResult(renewal));
-  const [own, others] = Array.partition(byName, (one) => (one._tag === "Own" ? Result.succeed(one) : Result.fail(one)));
+  const found = yield* renewing(wanted, buyer);
+  // A name that cannot be renewed is told before anything else that is wrong.
+  yield* Effect.forEach(found().renewedNames, ({ renewal }) => Effect.fromResult(renewal), { discard: true });
+  const { renewed, ...rest } = yield* CartPricing.cart(wanted, buyer, found);
+  const { renewals, renewedNames, renewedServices } = renewed;
+  const [own, others] = Array.partition(Array.getSuccesses(Array.map(renewedNames, Struct.get("renewal"))), (one) =>
+    one._tag === "Own" ? Result.succeed(one) : Result.fail(one),
+  );
   return {
-    ...(yield* CartPricing.cart(wanted, buyer, lines)),
-    renewals: [...renewals, ...own],
-    renewalsForOthers: others,
+    ...rest,
+    renewals: Array.map([...renewals, ...own], (one) => ({ ...one, lines: billedFor(one) })),
+    renewalsForOthers: Array.map(others, (one) => ({ ...one, lines: billedFor(one) })),
     renewedServices,
+    /** What is paid for the renewals that the promotion lowers, and what it takes off them. */
+    lowered: loweredIn([...renewals, ...own, ...others]),
   };
 });
 export type PricedCart = Effect.Success<ReturnType<typeof cart>>;

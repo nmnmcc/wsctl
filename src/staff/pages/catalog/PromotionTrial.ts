@@ -100,12 +100,17 @@ const domainIn = (
   { isForDomains, terms }: Props,
   extensions: ReadonlyArray<ExtensionEntry>,
 ): PromotionTrial["domains"][number] | undefined => {
-  const named = terms?.domains ?? null;
+  const named = terms?.subject._tag === "Domains" ? terms.subject : null;
   const extension =
     picked.extension ?? (isForDomains ? (named?.extensions[0] ?? extensions[0]?.extension) : undefined) ?? none;
   return extension === none
     ? undefined
-    : { extension, kind: picked.kind ?? named?.kinds[0] ?? "register", years: named?.years[0] ?? 1 };
+    : {
+        extension,
+        kind:
+          picked.kind ?? oneOf(DomainKind.literals, (kind) => Array.contains(named?.kinds ?? [], kind)) ?? "register",
+        years: named?.years[0] ?? 1,
+      };
 };
 
 const read = Schema.decodeOption(CalendarDate);

@@ -54,6 +54,7 @@ import {
   productTraits,
   productTrials,
   productUpgrades,
+  promotionNeeds,
   promotionProducts,
   promotions,
   services,
@@ -625,11 +626,18 @@ export const outlook = Effect.fn("Products.outlook")(function* (id: ProductId) {
     .select({ id: promotionProducts.promotionId })
     .from(promotionProducts)
     .where(eq(promotionProducts.productId, id));
+  const needing = read
+    .select({ id: promotionNeeds.promotionId })
+    .from(promotionNeeds)
+    .where(eq(promotionNeeds.productId, id));
   return yield* Effect.all({
     pendingOrders: read.$count(orders, and(eq(orders.status, "pending"), inArray(orders.id, ofIt))),
     promotions: read.$count(
       promotions,
-      and(inArray(promotions.id, named), or(isNull(promotions.endsOn), gte(promotions.endsOn, today))),
+      and(
+        or(inArray(promotions.id, named), inArray(promotions.id, needing)),
+        or(isNull(promotions.endsOn), gte(promotions.endsOn, today)),
+      ),
     ),
     bundles: read.$count(
       bundles,

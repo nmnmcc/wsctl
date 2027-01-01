@@ -1,0 +1,365 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "26f1ab6a-8fd9-499d-be74-7a68a82860c0",
+  "prevIds": [
+    "b052a480-a9ad-4c5f-bd2c-37f9d39a9ad3"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "promotion_needs"
+      ],
+      "writes": [
+        "s|tbl|public.promotion_needs",
+        "n|tbl|public.promotion_needs",
+        "e|tbl|public.promotion_needs",
+        "n|rel|public.promotion_needs",
+        "n|type|public.promotion_needs",
+        "n|rel|public.promotion_needs_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "promotions",
+        "subject"
+      ],
+      "writes": [
+        "s|col|public.promotions.subject",
+        "n|col|public.promotions.subject",
+        "e|col|public.promotions.subject"
+      ],
+      "reads": [
+        "n|tbl|public.promotions",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "promotions",
+        "minimum"
+      ],
+      "writes": [
+        "s|col|public.promotions.minimum",
+        "n|col|public.promotions.minimum",
+        "e|col|public.promotions.minimum"
+      ],
+      "reads": [
+        "n|tbl|public.promotions",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "promotions",
+        "needs_present"
+      ],
+      "writes": [
+        "s|col|public.promotions.needs_present",
+        "n|col|public.promotions.needs_present",
+        "e|col|public.promotions.needs_present"
+      ],
+      "reads": [
+        "n|tbl|public.promotions",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "orders",
+        "lowered_amount"
+      ],
+      "writes": [
+        "s|col|public.orders.lowered_amount",
+        "n|col|public.orders.lowered_amount",
+        "e|col|public.orders.lowered_amount"
+      ],
+      "reads": [
+        "n|tbl|public.orders",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "orders",
+        "lowered_by"
+      ],
+      "writes": [
+        "s|col|public.orders.lowered_by",
+        "n|col|public.orders.lowered_by",
+        "e|col|public.orders.lowered_by"
+      ],
+      "reads": [
+        "n|tbl|public.orders",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "promotions",
+        "domains"
+      ],
+      "writes": [
+        "s|col|public.promotions.domains",
+        "n|col|public.promotions.domains",
+        "e|col|public.promotions.domains"
+      ],
+      "reads": [
+        "n|tbl|public.promotions",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "promotion_needs"
+      ],
+      "writes": [
+        "s|fk|public.promotion_needs.promotion_needs_promotion_id_promotions_id_fkey",
+        "n|fk|public.promotion_needs.promotion_needs_promotion_id_promotions_id_fkey",
+        "e|fk|public.promotion_needs.promotion_needs_promotion_id_promotions_id_fkey",
+        "n|con|public.promotion_needs.promotion_needs_promotion_id_promotions_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.promotion_needs",
+        "n|sch|public",
+        "n|tbl|public.promotions",
+        "n|sch|public",
+        "n|col|public.promotion_needs.promotion_id",
+        "n|col|public.promotions.id",
+        "e|uniqueness|public.promotions.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "promotion_needs"
+      ],
+      "writes": [
+        "s|fk|public.promotion_needs.promotion_needs_product_id_products_id_fkey",
+        "n|fk|public.promotion_needs.promotion_needs_product_id_products_id_fkey",
+        "e|fk|public.promotion_needs.promotion_needs_product_id_products_id_fkey",
+        "n|con|public.promotion_needs.promotion_needs_product_id_products_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.promotion_needs",
+        "n|sch|public",
+        "n|tbl|public.products",
+        "n|sch|public",
+        "n|col|public.promotion_needs.product_id",
+        "n|col|public.products.id",
+        "e|uniqueness|public.products.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "promotion_needs",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "promotion_needs",
+        "name": "promotion_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "promotion_needs",
+        "name": "product_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "promotions",
+        "name": "subject",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'{\"_tag\":\"Products\"}'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "promotions",
+        "name": "minimum",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "promotions",
+        "name": "needs_present",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "orders",
+        "name": "lowered_amount",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "orders",
+        "name": "lowered_by",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "promotion_needs",
+        "name": "promotion_needs_promotion_id_promotions_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "promotion_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "promotions",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "promotion_needs",
+        "name": "promotion_needs_product_id_products_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "product_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "products",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "promotion_needs",
+        "name": "promotion_needs_pkey",
+        "columns": [
+          "promotion_id",
+          "product_id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"promotions\",\"domains\"]"
+    }
+  ]
+}

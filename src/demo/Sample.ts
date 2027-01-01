@@ -1217,7 +1217,14 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
       ...promotion,
       code: "TRANSFER",
       discount: { _tag: "Percent", rate: 50_000 },
-      domains: { extensions: [], kinds: ["transfer"], years: [] },
+      subject: { _tag: "Domains", extensions: [], kinds: ["transfer"], years: [] },
+    },
+    {
+      ...promotion,
+      code: "GROW",
+      discount: { _tag: "Percent", rate: 25_000 },
+      subject: { _tag: "Changes" },
+      products: [business],
     },
     {
       ...promotion,

@@ -573,7 +573,7 @@ layer(World.layer, { buildPerTest: true })("What is on sale", (it) => {
       assert.deepEqual<unknown>(
         Array.map(
           all,
-          Struct.pick(["code", "discount", "isStopped", "recurring", "renewals", "cycles", "maxUses", "domains"]),
+          Struct.pick(["code", "discount", "isStopped", "recurring", "renewals", "cycles", "maxUses", "subject"]),
         ),
         [
           {
@@ -585,7 +585,7 @@ layer(World.layer, { buildPerTest: true })("What is on sale", (it) => {
             renewals: null,
             cycles: ["monthly", "annually"],
             maxUses: 40,
-            domains: null,
+            subject: { _tag: "Products" },
           },
           {
             code: "NAMES",
@@ -595,7 +595,7 @@ layer(World.layer, { buildPerTest: true })("What is on sale", (it) => {
             renewals: null,
             cycles: [],
             maxUses: null,
-            domains: { extensions: [".net"], kinds: [], years: [] },
+            subject: { _tag: "Domains", extensions: [".net"], kinds: ["register", "transfer"], years: [] },
           },
           {
             code: "SETUP",
@@ -605,7 +605,7 @@ layer(World.layer, { buildPerTest: true })("What is on sale", (it) => {
             renewals: null,
             cycles: [],
             maxUses: null,
-            domains: null,
+            subject: { _tag: "Products" },
           },
           {
             code: "SPRING",
@@ -615,7 +615,7 @@ layer(World.layer, { buildPerTest: true })("What is on sale", (it) => {
             renewals: 2,
             cycles: [],
             maxUses: null,
-            domains: null,
+            subject: { _tag: "Products" },
           },
         ],
       );

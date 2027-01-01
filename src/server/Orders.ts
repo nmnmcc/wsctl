@@ -455,6 +455,7 @@ export const book = Effect.fn("Orders.book")(function* (
     adjustments,
     domains,
     held,
+    lowered,
     products,
     promotion,
     renewals,
@@ -462,7 +463,7 @@ export const book = Effect.fn("Orders.book")(function* (
     renewedServices,
     shares,
     totals,
-  }: Omit<Renewals.PricedCart, "taxInclusive" | "taxes">,
+  }: Omit<Renewals.PricedCart, "lowered" | "taxInclusive" | "taxes"> & Partial<Pick<Renewals.PricedCart, "lowered">>,
   { asking, beginsAtOnce, change, gateway, isPaid, link, notes, ...wishes }: Booking,
 ) {
   const { customer } = yield* Account;
@@ -479,6 +480,7 @@ export const book = Effect.fn("Orders.book")(function* (
   const order = yield* Ordering.enter({
     total: totals.total,
     promotionId: promotion?.id ?? null,
+    ...(lowered === undefined ? {} : { lowered }),
     trackingLinkId: yield* TrackingLinks.idOf(link),
     notes,
     toTell: settings.statistics !== null,

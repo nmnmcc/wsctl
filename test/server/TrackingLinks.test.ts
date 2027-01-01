@@ -16,6 +16,7 @@ import * as HeldOrders from "#server/HeldOrders";
 import { inquiry, operation } from "#server/Operation";
 import * as OrderList from "#server/OrderList";
 import * as Orders from "#server/Orders";
+import * as Pricing from "#server/Pricing";
 import * as Promotions from "#server/Promotions";
 import * as TrackingLinks from "#server/TrackingLinks";
 import * as Withdrawals from "#server/Withdrawals";
@@ -55,7 +56,8 @@ const promotion = (code: string) =>
       renewals: null,
       cycles: [],
       products: [],
-      domains: null,
+      ...Pricing.unconditional,
+      subject: { _tag: "Products" },
       startsOn: null,
       endsOn: null,
       maxUses: null,

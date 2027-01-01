@@ -16,12 +16,13 @@ import * as CalendarDate from "#domain/CalendarDate";
 import type { Choices } from "#domain/Choice";
 import * as Cycle from "#domain/Cycle";
 import type { Decided } from "#domain/Decisions";
-import { agree, type Agreed, charged, due } from "#domain/Discount";
-import { isRefused, NotFound } from "#domain/Errors";
+import { agree, type Agreed, charged, due, offCharged } from "#domain/Discount";
+import { isRefused, NotFound, type Reason, reasonOf } from "#domain/Errors";
 import type { OptionValueId, OrderId, ProductId, ServiceId, UpgradeId } from "#domain/Ids";
 import { usualDays } from "#domain/Invoices";
 import type { Currency, Money } from "#domain/Money";
 import { rangeFrom } from "#domain/Options";
+import type { PromotionCode } from "#domain/Promotions";
 import * as Proration from "#domain/Proration";
 import type { PlanInOrder } from "#domain/Purchases";
 import type { Choosable } from "#domain/Selling";
@@ -39,6 +40,7 @@ import type {
   ChangeAddon,
   StaffPlans,
   StaffServiceChange,
+  WantedChange,
 } from "#domain/Upgrades";
 import { type ChangeStart, type ExchangeBy, isLiveService, isSold } from "#domain/Vocabulary";
 import { during, named } from "#localization/Counted";
@@ -54,12 +56,13 @@ import * as IncludedDomains from "./IncludedDomains.ts";
 import * as Invoices from "./Invoices.ts";
 import { alignPlan, changePlan, mailCustomer } from "./Jobs.ts";
 import * as Ledger from "./Ledger.ts";
-import { Account, accountMoney, accountWording, auditAccount, first, known, Office } from "./Operation.ts";
+import { Account, accountMoney, accountWording, auditAccount, first, inPart, known, Office } from "./Operation.ts";
 import * as Ordering from "./Ordering.ts";
 import * as PanelPackages from "./PanelPackages.ts";
 import * as PlannedChanges from "./PlannedChanges.ts";
 import { isBilled, isPlanned, plannedOn } from "./PlannedChanges.ts";
 import * as Pricing from "./Pricing.ts";
+import * as Promotions from "./Promotions.ts";
 import { namedNow } from "./Purchases.ts";
 import { ofProduct } from "./Reference.ts";
 import * as Services from "./Services.ts";
@@ -169,6 +172,31 @@ const moreOf = (
   to: { readonly productId: ProductId; readonly quantity: number },
 ) => Math.max(0, to.quantity - (to.productId === service.productId ? service.quantity : 0));
 
+const unlowered: { readonly promotion: Pricing.Promotion | null; readonly off: Amount.Amount } = {
+  promotion: null,
+  off: Amount.zero,
+};
+
+/** What is left to pay for a change with a promotion. Somebody who has a code for nothing is told so. */
+const lowered = Effect.fnUntraced(function* (
+  code: PromotionCode,
+  {
+    cycle,
+    owed,
+    product,
+  }: { readonly owed: Amount.Amount; readonly product: Pricing.Product; readonly cycle: Cycle.Cycle },
+  buyer: Pricing.Buyer,
+) {
+  const promotion = yield* Pricing.usablePromotion(code, buyer, (yield* Office).today);
+  if (promotion.subject._tag !== "Changes") return yield* Ledger.refuse("promotion_for_orders");
+  if (!Pricing.namesChange(promotion, product, cycle)) return yield* Ledger.refuse("promotion_other_change");
+  yield* Pricing.requireContents(promotion, buyer, { products: [product.id], sum: owed });
+  const off = offCharged(promotion.discount, owed, buyer.terms, product, buyer.currency);
+  return off === 0
+    ? yield* Ledger.refuse("promotion_nothing_due")
+    : { promotion, off, due: Amount.subtract(owed, off) };
+});
+
 /**
  * What a change costs now and from then on. A negative `due` is what goes back
  * of what was paid, which is a part of the lines in `back`. What comes with
@@ -177,7 +205,7 @@ const moreOf = (
 const price = Effect.fn("Upgrades.price")(function* (
   { service, product: old, parent, buyer, deciders, renewal }: Situation,
   product: Pricing.Product,
-  wanted: Pick<ServiceChange, "choices" | "cycle" | "quantity">,
+  { promotion: code, ...wanted }: Omit<WantedChange, "productId">,
   starts: ChangeStart,
 ) {
   const { settings, today } = yield* Office;
@@ -221,6 +249,7 @@ const price = Effect.fn("Upgrades.price")(function* (
     recurringAmount: agree(Cycle.isRecurring(cycle) ? full : Amount.zero),
     regularPrice: listed.decided === null ? null : regularIn(service, listed.each.price),
     back: keepsAll,
+    ...unlowered,
   };
   if (starts !== "paid") {
     if (starts === "renewal" && Predicate.isNull(service.nextInvoice))
@@ -289,6 +318,10 @@ const price = Effect.fn("Upgrades.price")(function* (
     charge,
   };
   const owed = Amount.subtract(charge, credit);
+  if (code !== undefined) {
+    const matter = { owed: Amount.max(Amount.zero, owed), product, cycle };
+    return { ...priced, ...(yield* lowered(code, matter, buyer).pipe(inPart("promotion"))) };
+  }
   if (owed >= 0) return { ...priced, due: owed };
   if (!settings.creditDowngrades) {
     return cycle === service.cycle ? { ...priced, due: Amount.zero } : yield* Ledger.refuse("upgrade_paid_ahead");
@@ -351,8 +384,14 @@ export const noticeOf = Effect.fn("Upgrades.noticeOf")(function* ({
   );
 });
 
+/** A code that does not count for a change, and why. */
+interface RefusedCode {
+  readonly code: PromotionCode;
+  readonly refusal: Reason;
+}
+
 /** What is told of a change before it is ordered. */
-export const shown = Effect.fnUntraced(function* (situation: Situation, priced: Priced) {
+export const shown = Effect.fnUntraced(function* (situation: Situation, priced: Priced, refused?: RefusedCode) {
   const { terms } = situation.buyer;
   const recurring = due(priced.recurringAmount, terms, priced.product);
   const { currency } = yield* Account;
@@ -365,6 +404,12 @@ export const shown = Effect.fnUntraced(function* (situation: Situation, priced: 
     recurring: costing(situation, yield* accountMoney(recurring), priced.product),
     credit: yield* accountMoney(priced.credit),
     charge: yield* accountMoney(priced.charge),
+    promotion:
+      refused === undefined
+        ? priced.promotion === null
+          ? null
+          : { code: priced.promotion.code, off: yield* accountMoney(priced.off), refusal: null }
+        : { ...refused, off: yield* accountMoney(Amount.zero) },
     shares: {
       credit: yield* Effect.forEach(priced.shares.credit, inMoney),
       charge: yield* Effect.forEach(priced.shares.charge, inMoney),
@@ -429,21 +474,36 @@ const wantedOf = Effect.fnUntraced(function* (situation: Situation, id: ProductI
 /** What staff change of a service itself. */
 type ChangeAlone = Omit<StaffServiceChange, "addons">;
 
-const quoted = Effect.fn("Upgrades.quote")(function* (
+/** Prices a change for its customer without making it. A code that does not count leaves the price as it is. */
+export const quote = Effect.fn("Upgrades.quote")(function* (
+  id: ServiceId,
+  { promotion: code, ...change }: WantedChange,
+) {
+  yield* Promotions.limitCodes(code ?? null);
+  const situation = yield* situationOf(yield* Services.serviceOf(id), "customer");
+  const target = yield* wantedOf(situation, change.productId);
+  const usual = yield* price(situation, target, change, "paid");
+  if (code === undefined) return yield* shown(situation, usual);
+  const promoted = yield* price(situation, target, { ...change, promotion: code }, "paid").pipe(
+    Pricing.judged("promotion"),
+  );
+  const answer = yield* Result.match(promoted, {
+    onSuccess: (priced) => shown(situation, priced),
+    onFailure: (refused) => shown(situation, usual, { code, refusal: reasonOf(refused) }),
+  });
+  yield* Promotions.noteRefusal(answer.promotion);
+  return answer;
+});
+
+/** The same for staff. */
+export const staffQuote = Effect.fn("Upgrades.staffQuote")(function* (
   id: ServiceId,
   { starts, ...change }: ChangeAlone,
-  by: ExchangeBy,
 ) {
-  const situation = yield* situationOf(yield* Services.serviceOf(id), by);
+  const situation = yield* situationOf(yield* Services.serviceOf(id), "staff");
   const target = yield* wantedOf(situation, change.productId);
   return yield* shown(situation, yield* price(situation, target, change, starts));
 });
-
-/** Prices a change without making it. */
-export const quote = (id: ServiceId, change: ServiceChange) => quoted(id, { ...change, starts: "paid" }, "customer");
-
-/** The same for staff. */
-export const staffQuote = (id: ServiceId, change: ChangeAlone) => quoted(id, change, "staff");
 
 /**
  * What staff want of a service together with add-ons: what the change costs, which is nothing if the service stays as it
@@ -1003,21 +1063,25 @@ interface ChangeLine extends Tax.Line {
 /** What an invoice says of a change. */
 const lineOf = Effect.fnUntraced(function* (
   { product: old }: Situation,
-  { due: asked, period, product, shares }: Priced,
+  { due: asked, off, period, product, promotion, shares }: Priced,
   upgradeId: UpgradeId,
   line: ChangeLine,
 ) {
   const wording = yield* accountWording;
   const { messages, translate } = wording;
+  const described = during(wording, line.description, period);
   return {
     ...line,
     kind: "upgrade",
     upgradeId,
-    description: during(wording, line.description, period),
+    description:
+      promotion === null
+        ? described
+        : `${described}\n· ${messages.invoice.promotion(promotion.code, translate(product.name))}`,
     period,
     // What was agreed otherwise does not come about by days.
     parts:
-      line.amount === asked
+      line.amount === asked && off === 0
         ? Proration.explained([
             ...Proration.named(translate(product.name), shares.charge),
             ...Array.map(Proration.named(messages.invoice.unused(translate(old.name)), shares.credit), (share) => ({
@@ -1027,6 +1091,12 @@ const lineOf = Effect.fnUntraced(function* (
           ])
         : [],
   } as const;
+});
+
+/** What an order says of the promotion that lowers what is paid for a change. */
+const promotedBy = ({ off, promotion }: Priced, amount: Amount.Amount) => ({
+  promotionId: promotion?.id ?? null,
+  lowered: { amount, off },
 });
 
 /** The order for a change that is to be paid, and what its invoice says of it. */
@@ -1044,7 +1114,12 @@ const billed = Effect.fnUntraced(function* (
     canWait: false,
     isExempt: priced.product.withdrawable === "never",
   });
-  const placed = yield* place(situation, priced, { upgradeId, total: total.amount, withdrawal });
+  const placed = yield* place(situation, priced, {
+    upgradeId,
+    total: total.amount,
+    withdrawal,
+    ...promotedBy(priced, line.amount),
+  });
   // Whoever can withdraw keeps with a mail what they were told of that.
   if (withdrawal !== null) {
     yield* mailCustomer(situation.service.customerId, { _tag: "OrderConfirmation", orderId: placed.id });
@@ -1097,11 +1172,18 @@ const ordered = Effect.fn("Upgrades.order")(function* (
 ) {
   const service = yield* Services.serviceOf(serviceId);
   yield* Blocks.admitOrder(service.customerId);
+  if (asked.promotion !== undefined) yield* Pricing.lockPromotion(asked.promotion);
   const situation = yield* situationOf(service, by);
   const wanted = yield* price(situation, yield* wantedOf(situation, asked.productId), asked, starts);
   const id = yield* enter(situation, wanted, starts);
   // Nothing is paid for what comes with a renewal, or costs less, so that there is nothing to withdraw from.
-  const free = { upgradeId: id, total: Amount.zero, isAccepted: true, withdrawal: null };
+  const free = {
+    upgradeId: id,
+    total: Amount.zero,
+    isAccepted: true,
+    withdrawal: null,
+    ...promotedBy(wanted, Amount.zero),
+  };
   if (starts === "renewal" && Predicate.isNotNull(service.nextInvoice)) {
     yield* place(situation, wanted, free);
     yield* auditAccount({

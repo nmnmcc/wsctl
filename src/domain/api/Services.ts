@@ -30,7 +30,7 @@ import { MailboxEdit, NewMailbox, OwnMailbox, SiteForwardsChange, SiteMailView, 
 import { SiteRedirectChange, SiteRedirects } from "../SiteRedirects.ts";
 import { SpaceRead } from "../Space.ts";
 import { HostName } from "../Text.ts";
-import { AddonOffer, ChangeInvoice, ChangeQuote, OwnPlans, OwnServiceChange, ServiceChange } from "../Upgrades.ts";
+import { AddonOffer, ChangeInvoice, ChangeQuote, OwnPlans, OwnServiceChange, WantedChange } from "../Upgrades.ts";
 import {
   AreaOfCustomer,
   Confirmed,
@@ -354,9 +354,9 @@ export class ServicesApi extends HttpApiGroup.make("services")
     /** Works out what a change of the service costs. Nothing is ordered. */
     HttpApiEndpoint.post("quoteChange", "/services/:id/quotes", {
       params,
-      payload: ServiceChange,
+      payload: WantedChange,
       success: ChangeQuote,
-      error,
+      error: limited,
     })
       .annotate(NeedsOfCustomer, "services.change")
       .annotate(WhileLooking, true),

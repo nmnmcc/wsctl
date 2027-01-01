@@ -2492,6 +2492,8 @@ and how much is used. Where an option adds space, nothing is compared. Staff can
   the difference now and the new price from the next renewal on.
 - **To another cycle**, a new period begins today. The customer pays for it, less what is left of the old one.
 
+With the code of a [promotion](#promotions) for changes of services, the customer pays less for the change itself.
+
 A change is an order, and stands among [the orders of the customer](#the-orders-of-a-customer) and those that staff see. It is
 made as soon as it is paid, or at once if nothing is due, and nobody has to accept it. Until then the service and its page
 **Plan** say that the change waits, with the ways to pay for it and to cancel it, and no other one can be ordered there. If a renewal is
@@ -2996,9 +2998,18 @@ often it was used already does not count.
   currency.
 - With **Also for renewals**, the lower price stays for as many renewals as you say, or for all. After that, the regular
   price of that day is agreed.
-- It applies to products or to domains. Among products, add-ons get cheaper only if they are named. For domains, it can
-  be limited to some extensions, to registrations or transfers, and to some numbers of years. It lowers what the order
-  costs. Renewals of domains cost what they always do, and so do names for which the registry asks more.
+- It applies to products, to changes of services or to domains. Among products, add-ons get cheaper only if they are named.
+- For **changes of services** it can be limited to what they change to. Customers enter the code where they
+  [change the plan](#changing-a-plan). It lowers what is due for the change now, and not what the service costs afterwards.
+  Where nothing is due, the code has no effect and says so.
+- For **domains** it can be limited to some extensions, to registrations, transfers or renewals, and to some numbers of
+  years. It lowers what the order costs. Later renewals cost what they always do, and so do names for which the registry
+  asks more. Renewals that wsctl bills by itself have no order, and so no code.
+- **Minimum order** is what the order has to cost before the promotion and without the taxes that are added to prices, renewals
+  included. It is written for each currency, and where there is none, the code is of no use. Whoever orders for less reads
+  how much is needed.
+- **Only with one of these products** asks for another product in the same order, such as a server for a cheaper backup. It can
+  be enough that the customer has an active service for one of them already.
 - It can be limited to some days, to a number of orders, to one for each customer, to first orders, to customers with an
   active service, and to groups of customers. All accounts that one person owns count as one customer.
 

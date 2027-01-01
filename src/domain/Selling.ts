@@ -12,7 +12,7 @@ import { PayMethodId, TicketId } from "./Ids.ts";
 import { GatewayName } from "./Modules.ts";
 import { Currency, Money } from "./Money.ts";
 import { KeptMethod } from "./Payments.ts";
-import { PromotionCode, PromotionInput } from "./Promotions.ts";
+import { DomainsInPromotion, PromotionCode, PromotionInput } from "./Promotions.ts";
 import { InvoiceName, OrderName, ProductName } from "./Reference.ts";
 import { Registrant } from "./Registrant.ts";
 import { RegistryField } from "./RegistryFields.ts";
@@ -58,7 +58,7 @@ export const SoldDomain = Schema.Struct({
 });
 export type SoldDomain = typeof SoldDomain.Type;
 
-const { discount, domains, products, recurring, renewals } = PromotionInput.fields;
+const { discount, products, recurring, renewals } = PromotionInput.fields;
 
 /** What is taken off an order: what a code says, or something that was agreed for this order alone. */
 export const Reduction = Schema.TaggedUnion({
@@ -69,7 +69,8 @@ export const Reduction = Schema.TaggedUnion({
     renewals,
     /** The products of the order that it is for; none means all. */
     products: products.pipe(usually([])),
-    domains,
+    /** With it, it is for domains and for no products. */
+    domains: Schema.NullOr(DomainsInPromotion).pipe(usually(null)),
   },
 });
 export type Reduction = typeof Reduction.Type;

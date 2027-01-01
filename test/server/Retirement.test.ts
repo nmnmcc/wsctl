@@ -8,6 +8,7 @@ import { PromotionCode, type PromotionInput } from "#domain/Promotions";
 import { Rate } from "#domain/Rate";
 import { Slug } from "#domain/Text";
 import { inquiry, operation } from "#server/Operation";
+import * as Pricing from "#server/Pricing";
 import * as Products from "#server/Products";
 import * as Promotions from "#server/Promotions";
 import * as Store from "#server/Store";
@@ -33,7 +34,8 @@ const promotion: Omit<PromotionInput, "code"> = {
   renewals: null,
   cycles: [],
   products: [],
-  domains: null,
+  ...Pricing.unconditional,
+  subject: { _tag: "Products" },
   startsOn: null,
   endsOn: null,
   maxUses: null,

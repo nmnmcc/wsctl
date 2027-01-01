@@ -1,5 +1,5 @@
 /** What a service can be changed to: another plan, another term, more of it or other options, and what the difference costs. */
-import { Array, Equal, Option, pipe, Record, Schema } from "effect";
+import { Array, Equal, Option, pipe, Record, Schema, Struct } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Command, Component, Router, UiHttpApi, UiSchema, type View } from "effect/ui";
 import { Html } from "effect/ui/html";
@@ -24,6 +24,7 @@ import { traitColumns } from "#components/Traits";
 import { type Wording, Words } from "#components/Words";
 import * as Amount from "#domain/Amount";
 import { PayMethodId, ServiceId } from "#domain/Ids";
+import { PromotionCode } from "#domain/Promotions";
 import { OwnServiceView } from "#domain/Services";
 import {
   ChangeInvoice,
@@ -31,8 +32,8 @@ import {
   type CycleShare,
   type OwnPlans,
   type PlanOffer,
-  ServiceChange,
   type ServiceOption,
+  WantedChange,
 } from "#domain/Upgrades";
 import type { CustomerTexts } from "#localization/catalogs/en/customer/index";
 import { priceWithTerm } from "#localization/Priced";
@@ -45,11 +46,13 @@ import { payLink } from "../billing/PayLink.ts";
 import { Payment } from "../billing/PayNow.ts";
 import { ListPayMethods, methodOf, otherWay, usableIn, WayField } from "../billing/Way.ts";
 import { priceName } from "../products/Cells.ts";
+import { TakenCode } from "../store/CodeParts.ts";
 import { Additions, Entry, Total } from "../store/Quoted.ts";
 import { WithdrawalPart } from "../withdrawals/Told.ts";
 import { Addons } from "./Addons.ts";
 import { visit as going } from "./Address.ts";
 import { AwaitedChange } from "./AwaitedChange.ts";
+import { ChangeCode } from "./ChangeCode.ts";
 import { ChangeNow } from "./ChangeNow.ts";
 import { Tabs, titleOf } from "./Frame.ts";
 import { rightsOf } from "./Rights.ts";
@@ -65,27 +68,33 @@ class QuoteChange extends UiHttpApi.QueryService<QuoteChange>()("customer/QuoteC
   endpoint: "quoteChange",
 }) {}
 
-const { choices: _, ...wanted } = ServiceChange.fields;
+const wanted = Struct.pick(WantedChange.fields, ["productId", "cycle", "quantity"]);
 const Input = Schema.Struct({
   ...wanted,
   /** Whether it is to be made before the time is over in which a private customer can withdraw. */
   beginsAtOnce: Schema.Boolean,
+  promotion: Schema.NullOr(PromotionCode),
   settings: Settings,
   /** Nothing if it is paid in another way. */
   method: Schema.NullOr(PayMethodId),
 });
 type Written = typeof Input.Encoded;
 
-/** What a change costs as they have read it, as soon as that is known. */
-const Read = Schema.Struct({ total: Schema.NullOr(Amount.Amount) });
+/** What a change costs as they have read it, as soon as that is known, and the code that counts for it. */
+const Read = Schema.Struct({ total: Schema.NullOr(Amount.Amount), counted: Schema.NullOr(PromotionCode) });
 const Reading = saying(Read);
 
 const PlanForm = Form.about("PlanForm", Schema.Struct({ id: ServiceId, ...Read.fields }), {
   input: Input,
   command: ChangeNow,
-  args: ({ method, settings, ...change }, { id, total }) => ({
+  args: ({ method, settings, ...change }, { counted, id, total }) => ({
     id,
-    change: { ...change, choices: choicesOf(settings), ...(total === null ? {} : { total }) },
+    change: {
+      ...Struct.omit(change, ["promotion"]),
+      choices: choicesOf(settings),
+      ...(counted === null ? {} : { promotion: counted }),
+      ...(total === null ? {} : { total }),
+    },
     method,
   }),
   isFleeting: true,
@@ -97,7 +106,7 @@ const Quoted = Html.component({
   props: Schema.Struct({
     id: ServiceId,
     /** Nothing as long as there is no change, or none that is possible. */
-    change: Schema.NullOr(ServiceChange),
+    change: Schema.NullOr(WantedChange),
   }),
   model: Schema.Null,
   message: Schema.Never,
@@ -132,12 +141,18 @@ const OptionFields = <M, Whole extends object>(
     : ChoiceField(words, fields, settings, choices, option);
 
 /** The money that a change moves, and what the service costs afterwards. */
-const Difference = <M, Way extends View.Children<M>[number], Asking extends View.Children<M>[number]>(
+const Difference = <
+  M,
+  Way extends View.Children<M>[number],
+  Code extends View.Children<M>[number],
+  Asking extends View.Children<M>[number],
+>(
   h: Html.H<M>,
   words: Wording,
   texts: CustomerTexts,
   {
     asking,
+    code,
     quoted,
     submission,
     way,
@@ -146,6 +161,8 @@ const Difference = <M, Way extends View.Children<M>[number], Asking extends View
     readonly submission: Submission;
     /** Where it is chosen by what it is paid. */
     readonly way: Way;
+    /** The code of a promotion, or where it is given. Nothing if there is nothing to take it off. */
+    readonly code: (quote: ChangeQuote) => Code;
     /** What a private customer is told and asked who can withdraw from it. */
     readonly asking: (told: ChangeQuote["withdrawal"]) => Asking;
   },
@@ -153,7 +170,7 @@ const Difference = <M, Way extends View.Children<M>[number], Asking extends View
   const { format, messages } = words;
   const { plan: own } = texts.services;
   return Offered(h, words, quoted, (quote) => {
-    const { charge, credit, cycle, due, period, recurring, shares } = quote;
+    const { charge, credit, cycle, due, period, promotion, recurring, shares } = quote;
     const { currency } = due;
     const taken = { ...due, amount: Amount.negate(due.amount) };
     const isPaid = due.amount > 0;
@@ -202,9 +219,18 @@ const Difference = <M, Way extends View.Children<M>[number], Asking extends View
                     format.money({ ...credit, amount: Amount.negate(credit.amount) }),
                     Array.flatMap(shares.credit, formula),
                   ),
+                promotion !== null &&
+                  promotion.refusal === null &&
+                  Entry(
+                    h,
+                    "promotion",
+                    promotion.code,
+                    format.money({ ...promotion.off, amount: Amount.negate(promotion.off.amount) }),
+                  ),
               ),
             Additions(h, words, { ...quote, subtotal: quote.subtotal.amount, total: due.amount, currency }),
             Total(h, words, { ...quote, subtotal: quote.subtotal.amount, total: due.amount, currency }, quoted),
+            code(quote),
             isPaid && way,
           ),
         Effects(h, words, effects),
@@ -241,7 +267,7 @@ export const Plan = Html.component({
   },
 })
   .make({
-    init: () => ({ total: null }),
+    init: () => ({ total: null, counted: null }),
     update: {
       Read: ($, { said }) => ({ ...$.model, ...said }),
       Changed: ($, { invoice, payment }) => {
@@ -266,7 +292,7 @@ export const Plan = Html.component({
         );
       },
     },
-    view: (h, { total }) => {
+    view: (h, read) => {
       const { texts, visit, words } = h.reads;
       const { format, messages } = words;
       const { change: common } = messages.common;
@@ -295,6 +321,7 @@ export const Plan = Html.component({
           quantity,
           settings: settingsOf(now.options, now.choices),
           method: methodOf(usable, null, outlook?.method?.id ?? null)?.id ?? null,
+          promotion: null,
           beginsAtOnce: false,
         };
         /** Another plan, with as much of what was chosen as it has too. */
@@ -306,7 +333,7 @@ export const Plan = Html.component({
         });
 
         return PlanForm(h, {
-          props: { success: null, subject: { id, total }, initial },
+          props: { success: null, subject: { id, ...read }, initial },
           onEmit: { Sent: ({ result }) => Message.Changed(result) },
           view: (form) => {
             const fields = Fields.of(h, words, form);
@@ -327,8 +354,9 @@ export const Plan = Html.component({
             );
             const settings = fields.cell("settings");
             const method = fields.cell("method");
+            const code = fields.cell("promotion");
             const isSame = Equal.equals(
-              { ...written, method: null, beginsAtOnce: false },
+              { ...written, method: null, promotion: null, beginsAtOnce: false },
               { ...initial, method: null },
             );
             const change = pipe(
@@ -339,6 +367,7 @@ export const Plan = Html.component({
                 cycle: wish.cycle,
                 quantity: wish.quantity,
                 choices: choicesOf(chosen),
+                ...(wish.promotion === null ? {} : { promotion: wish.promotion }),
               })),
               Option.getOrNull,
             );
@@ -391,9 +420,14 @@ export const Plan = Html.component({
                       h.div.attr("aria-live", "polite").children(
                         Reading(h, {
                           props: {
-                            said: {
-                              total: Option.getOrNull(Option.map(AsyncResult.value(quoted), ({ due }) => due.amount)),
-                            },
+                            said: pipe(
+                              AsyncResult.value(quoted),
+                              Option.map(({ due, promotion }) => ({
+                                total: due.amount,
+                                counted: promotion?.refusal === null ? promotion.code : null,
+                              })),
+                              Option.getOrElse(() => ({ total: null, counted: null })),
+                            ),
                           },
                           onEmit: { Said: Message.Read },
                           view: () =>
@@ -403,6 +437,20 @@ export const Plan = Html.component({
                               asking: (notice) =>
                                 WithdrawalPart(h, words, texts, notice, (box) =>
                                   fields.checkbox(fields.cell("beginsAtOnce"), box),
+                                ),
+                              code: ({ due, promotion }) =>
+                                (due.amount > 0 || code.value !== null) &&
+                                fields.drawn(code, (within, tell) =>
+                                  code.value === null
+                                    ? ChangeCode(within, {
+                                        props: Struct.pick(texts.store.cart, ["apply", "code"]),
+                                        onEmit: { Chosen: ({ code: chosen }) => tell(code.set(chosen)) },
+                                      })
+                                    : TakenCode(within, words, texts, {
+                                        code: code.value,
+                                        counts: promotion,
+                                        onRemove: tell(code.set(null)),
+                                      }),
                                 ),
                               way:
                                 Array.isReadonlyArrayNonEmpty(usable) &&

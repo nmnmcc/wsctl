@@ -5,7 +5,12 @@ import type { Html } from "effect/ui/html";
 
 import { type Mood, Status } from "#components/Show";
 import type { Wording } from "#components/Words";
-import type { PromotionEntry, PromotionInput, PromotionStanding } from "#domain/Promotions";
+import {
+  type DomainsInPromotion,
+  type PromotionEntry,
+  type PromotionStanding,
+  PromotionSubject,
+} from "#domain/Promotions";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
 import { queries } from "../../Client.ts";
@@ -36,9 +41,9 @@ export const periodOf = (
 export const lastingOf = (
   { format: { count } }: Wording,
   { promotions }: Catalog,
-  { discount, domains, recurring, renewals }: Pick<PromotionEntry, "discount" | "domains" | "recurring" | "renewals">,
+  { discount, recurring, renewals, subject }: Pick<PromotionEntry, "discount" | "recurring" | "renewals" | "subject">,
 ): string | null =>
-  domains !== null || discount._tag === "FreeSetup"
+  subject._tag !== "Products" || discount._tag === "FreeSetup"
     ? null
     : recurring && renewals === null
       ? promotions.everyPayment
@@ -48,7 +53,7 @@ export const lastingOf = (
 export const domainsOf = (
   { format }: Wording,
   { extensions: texts, promotions }: Catalog,
-  { extensions, kinds, years }: NonNullable<PromotionInput["domains"]>,
+  { extensions, kinds, years }: DomainsInPromotion,
 ): string =>
   Array.join(
     [
@@ -60,6 +65,22 @@ export const domainsOf = (
     ],
     " · ",
   );
+
+/** What it is for, whose products are named already. */
+export const subjectOf = (
+  words: Wording,
+  catalog: Catalog,
+  subject: PromotionEntry["subject"],
+  products: ReadonlyArray<string>,
+): string => {
+  const own = catalog.promotions;
+  const isForAll = Array.isReadonlyArrayEmpty(products);
+  return PromotionSubject.match(subject, {
+    Products: () => (isForAll ? own.allProducts : words.format.list(products)),
+    Changes: () => (isForAll ? own.allChanges : own.changesTo(words.format.list(products))),
+    Domains: (domains) => domainsOf(words, catalog, domains),
+  });
+};
 
 const moods = {
   running: "good",

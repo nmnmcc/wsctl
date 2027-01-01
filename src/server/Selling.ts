@@ -8,7 +8,7 @@ import { reasonOf } from "#domain/Errors";
 import type { CustomerId, DomainId, InvoiceId, OrderId, PayMethodId, ProductId, TicketId } from "#domain/Ids";
 import type { Language } from "#domain/Language";
 import { KeptMethod } from "#domain/Payments";
-import { PromotionCode } from "#domain/Promotions";
+import { PromotionCode, type PromotionSubject } from "#domain/Promotions";
 import type {
   Assortment,
   DomainRenewal,
@@ -154,13 +154,19 @@ export const choosable = Effect.fn("Selling.choosable")(function* (id: ProductId
   return Upgrades.choosableIn(yield* asked(Pricing.findProduct(id, currency.code)), cycle, buyer, currency);
 });
 
+/** What an own discount is for. */
+const subjectOf = ({ domains }: Extract<Reduction, { _tag: "Own" }>): PromotionSubject =>
+  Predicate.isNull(domains) ? { _tag: "Products" } : { _tag: "Domains", ...domains };
+
 /** What is taken off, as the one who wants it would enter it. */
 const reducing = Effect.fnUntraced(function* (reduction: Reduction | null, buyer: Pricing.Buyer) {
   if (Predicate.isNull(reduction)) return null;
   if (reduction._tag === "Code") return reduction.code;
   if (!isIn(reduction.discount, buyer.currency)) return yield* refuse("promotion_not_valid");
   return {
-    ...Struct.pick(reduction, ["discount", "domains", "recurring", "renewals"]),
+    ...Struct.pick(reduction, ["discount", "recurring", "renewals"]),
+    ...Pricing.unconditional,
+    subject: subjectOf(reduction),
     products: Array.map(reduction.products, (id) => ({ id })),
     id: null,
     code: PromotionCode.make("-"),
@@ -195,7 +201,9 @@ export const codeOf = Effect.fnUntraced(function* (reduction: Reduction | null) 
   const { today } = yield* Office;
   const code = yield* Promotions.secretCode;
   yield* Promotions.add({
-    ...Struct.pick(reduction, ["discount", "domains", "products", "recurring", "renewals"]),
+    ...Struct.pick(reduction, ["discount", "products", "recurring", "renewals"]),
+    ...Pricing.unconditional,
+    subject: subjectOf(reduction),
     code,
     cycles: [],
     startsOn: today,

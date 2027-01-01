@@ -27,14 +27,14 @@ import type { Choice, Choices } from "#domain/Choice";
 import * as Cycle from "#domain/Cycle";
 import type { Decided } from "#domain/Decisions";
 import * as Discount from "#domain/Discount";
-import type { Refused, Rule } from "#domain/Errors";
+import { Refused, type Rule } from "#domain/Errors";
 import { type DomainFees, type DomainPrices, fits, takes, type LateTerm, usualPeriods } from "#domain/Extensions";
 import type { CustomerGroupId, CustomerId, OptionValueId, ProductId, ServiceId } from "#domain/Ids";
 import { comesWith } from "#domain/IncludedDomains";
 import { canHave, type RegistrarName } from "#domain/Modules";
 import { perhaps } from "#domain/Money";
 import { isWithin, rangeFrom } from "#domain/Options";
-import type { PromotionCode } from "#domain/Promotions";
+import type { PromotedDomainKind, PromotionCode } from "#domain/Promotions";
 import * as Proration from "#domain/Proration";
 import type { OwnDomainFees } from "#domain/Selling";
 import type { Settings } from "#domain/Settings";
@@ -423,25 +423,33 @@ const findPromotion = Effect.fn("Pricing.findPromotion")(function* (
   const { read } = yield* Database;
   return yield* read.query.promotions.findFirst({
     where,
-    with: { groups: { columns: { id: true } }, products: { columns: { id: true } } },
+    with: {
+      groups: { columns: { id: true } },
+      needs: { columns: { id: true, name: true } },
+      products: { columns: { id: true } },
+    },
   });
 });
 
-/** What a promotion takes off, and from what. One that staff only think about has no record yet. */
+/** What a promotion takes off, from what, and what else it asks for. One that staff only think about has no record yet. */
 export interface Promotion extends Pick<
   typeof tables.promotions.$inferSelect,
-  "code" | "cycles" | "discount" | "domains" | "recurring" | "renewals"
+  "code" | "cycles" | "discount" | "minimum" | "needsPresent" | "recurring" | "renewals" | "subject"
 > {
   readonly id: typeof tables.promotions.$inferSelect.id | null;
   readonly products: ReadonlyArray<Pick<Product, "id">>;
+  readonly needs: ReadonlyArray<Pick<Product, "id" | "name">>;
 }
+
+/** What a promotion says that asks nothing of the order. */
+export const unconditional = { minimum: null, needs: [], needsPresent: false } as const;
 
 /** Whether a promotion is for a product. One for all products is for those in the store, not for add-ons. */
 export const names = (
-  { domains, products }: Pick<Promotion, "domains" | "products">,
+  { products, subject }: Pick<Promotion, "products" | "subject">,
   product: Pick<Product, "groupId" | "id">,
 ): boolean =>
-  domains === null &&
+  subject._tag === "Products" &&
   (products.length === 0 ? Predicate.isNotNull(product.groupId) : Array.some(products, ({ id }) => id === product.id));
 
 /** Whether something is one of those that are listed. None listed means all. */
@@ -449,18 +457,29 @@ const among = <A>(all: ReadonlyArray<A>, one: A): boolean => all.length === 0 ||
 
 /** Whether a promotion is for a domain as somebody wants to have it. */
 export const namesDomain = (
-  { domains }: Pick<Promotion, "domains">,
-  { kind, years }: Pick<CartDomain, "kind" | "years">,
+  { subject }: Pick<Promotion, "subject">,
+  { kind, years }: { readonly kind: typeof PromotedDomainKind.Type; readonly years: number },
   tld: Extension,
 ): boolean =>
-  domains !== null && among(domains.extensions, tld) && among(domains.kinds, kind) && among(domains.years, years);
+  subject._tag === "Domains" &&
+  among(subject.extensions, tld) &&
+  among(subject.kinds, kind) &&
+  among(subject.years, years);
+
+/** Whether a promotion is for a change of a service into a product in a cycle. */
+export const namesChange = (
+  { cycles, products, subject }: Pick<Promotion, "cycles" | "products" | "subject">,
+  product: Pick<Product, "id">,
+  cycle: Cycle.Cycle,
+): boolean =>
+  subject._tag === "Changes" && among(Array.map(products, Struct.get("id")), product.id) && among(cycles, cycle);
 
 /** Whether a promotion is for a product in a cycle. */
 export const covers = (
-  promotion: Pick<Promotion, "cycles" | "domains" | "products">,
+  promotion: Pick<Promotion, "cycles" | "products" | "subject">,
   product: Pick<Product, "groupId" | "id">,
   cycle: Cycle.Cycle,
-): boolean => names(promotion, product) && (promotion.cycles.length === 0 || Array.contains(promotion.cycles, cycle));
+): boolean => names(promotion, product) && among(promotion.cycles, cycle);
 
 /** What a discount takes off a quantity: off each the same. */
 export const offAll = (
@@ -486,6 +505,17 @@ interface Conditions
     > {
   readonly groups: ReadonlyArray<Pick<typeof tables.customerGroups.$inferSelect, "id">>;
 }
+
+/** The accounts of whoever has one of them. A person can open as many as they like, and remains one customer. */
+const accountsWith = Effect.fnUntraced(function* (id: CustomerId) {
+  const { read } = yield* Database;
+  const buying = alias(tables.customers, "buying");
+  return read
+    .select({ id: tables.customers.id })
+    .from(tables.customers)
+    .innerJoin(buying, eq(buying.ownerId, tables.customers.ownerId))
+    .where(eq(buying.id, id));
+});
 
 /**
  * A promotion, if the buyer can use it with what they want since a day. Whoever
@@ -525,13 +555,7 @@ export const expectUsable = Effect.fn("Pricing.expectUsable")(function* <Judged 
       );
       if (!Array.some(promotion.groups, ({ id }) => id === groupId)) return yield* refuse("promotion_other_customers");
     }
-    // A person can open as many accounts as they like, and remains one customer.
-    const buying = alias(tables.customers, "buying");
-    const accounts = read
-      .select({ id: tables.customers.id })
-      .from(tables.customers)
-      .innerJoin(buying, eq(buying.ownerId, tables.customers.ownerId))
-      .where(eq(buying.id, buyer.id));
+    const accounts = yield* accountsWith(buyer.id);
     const own = inArray(orders.customerId, accounts);
     if (promotion.newCustomersOnly && (yield* read.$count(orders, and(standing, own))) > 0) {
       return yield* refuse("promotion_new_customers");
@@ -544,6 +568,51 @@ export const expectUsable = Effect.fn("Pricing.expectUsable")(function* <Judged 
     if (promotion.oncePerCustomer && (yield* usesOf(own)) > 0) return yield* refuse("promotion_once");
   }
   return promotion;
+});
+
+/**
+ * Makes sure that an order has in it what a promotion asks for. It says the sum or the products that are missing, as
+ * whoever has the code can do something about that.
+ */
+export const requireContents = Effect.fn("Pricing.requireContents")(function* (
+  { minimum, needs, needsPresent }: Pick<Promotion, "minimum" | "needs" | "needsPresent">,
+  { currency, id: customerId, wording: { format, translate } }: Pick<Buyer, "currency" | "id" | "wording">,
+  {
+    products,
+    sum,
+  }: {
+    readonly products: ReadonlyArray<ProductId>;
+    /** What everything costs before the promotion. */
+    readonly sum: Amount.Amount;
+  },
+) {
+  const { read } = yield* Database;
+  const needed = Array.map(needs, Struct.get("id"));
+  if (Array.isReadonlyArrayNonEmpty(needed) && !Array.some(products, (one) => Array.contains(needed, one))) {
+    const { services } = tables;
+    const isPresent =
+      needsPresent &&
+      Predicate.isNotNull(customerId) &&
+      (yield* read.$count(
+        services,
+        and(
+          eq(services.status, "active"),
+          inArray(services.productId, needed),
+          inArray(services.customerId, yield* accountsWith(customerId)),
+        ),
+      )) > 0;
+    if (!isPresent) {
+      const detail = format.list(Array.map(needs, ({ name }) => translate(name)));
+      return yield* new Refused({ rule: "promotion_needs_product", detail });
+    }
+  }
+  if (Predicate.isNull(minimum)) return undefined;
+  const least = Record.get(minimum, currency);
+  if (Option.isNone(least)) return yield* refuse("promotion_not_valid");
+  if (sum >= least.value) return undefined;
+  const { decimals } = yield* known(read.query.currencies.findFirst({ where: { code: currency } }));
+  const detail = format.money({ amount: least.value, currency: { code: currency, decimals } });
+  return yield* new Refused({ rule: "promotion_minimum", detail });
 });
 
 /** The promotion with a code, if the buyer can use it. */
@@ -559,7 +628,7 @@ export const usablePromotion = Effect.fn("Pricing.usablePromotion")(function* (
 
 /** What a promotion takes off one renewal of a service. They are counted from 1. */
 export const offRenewal = (
-  promotion: Pick<Promotion, "cycles" | "discount" | "domains" | "products" | "recurring" | "renewals">,
+  promotion: Pick<Promotion, "cycles" | "discount" | "products" | "recurring" | "renewals" | "subject">,
   product: Product,
   listed: Pick<Listed, "cycle" | "each" | "quantity">,
   renewal: number,

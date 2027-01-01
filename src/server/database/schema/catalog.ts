@@ -54,7 +54,7 @@ import type { ModuleName, PanelName, RegistrarName } from "#domain/Modules";
 import { PackageLimits } from "#domain/Packages";
 import type { PaidCycle } from "#domain/Prices";
 import { Feature, type ProductPart } from "#domain/Products";
-import { DomainsInPromotion, type PromotionCode, type PromotionRefusal } from "#domain/Promotions";
+import { type PromotionCode, type PromotionRefusal, PromotionSubject } from "#domain/Promotions";
 import type { Rate } from "#domain/Rate";
 import { DaysAhead } from "#domain/Renewals";
 import { noSearchTexts, SearchTexts } from "#domain/SearchTexts";
@@ -966,10 +966,14 @@ export const promotions = snakeCase.table(
     /** Whether renewals are discounted too, and how many if not all of them. */
     recurring: boolean().notNull().default(false),
     renewals: integer(),
+    /** What it lowers the price of. */
+    subject: json(PromotionSubject).notNull().default({ _tag: "Products" }),
     /** The cycles it is for; none means all. */
     cycles: json(Schema.Array(Cycle)).notNull(),
-    /** The domains it is for, if it is for those and not for products. */
-    domains: json(DomainsInPromotion),
+    /** What the order has to cost at least. */
+    minimum: json(Amounts),
+    /** Whether it is enough to have one of those in `promotion_needs` already. */
+    needsPresent: boolean().notNull().default(false),
     startsOn: day(),
     endsOn: day(),
     maxUses: integer(),
@@ -1005,6 +1009,22 @@ export const promotionRefusals = snakeCase.table(
 /** The products a promotion is for; none means all. A product is not deleted as long as one is for it. */
 export const promotionProducts = snakeCase.table(
   "promotion_products",
+  {
+    promotionId: uuid()
+      .$type<PromotionId>()
+      .notNull()
+      .references(() => promotions.id, { onDelete: "cascade" }),
+    productId: uuid()
+      .$type<ProductId>()
+      .notNull()
+      .references(() => products.id),
+  },
+  (t) => [primaryKey({ columns: [t.promotionId, t.productId] })],
+);
+
+/** The products of which one has to be in the same order. None of them is deleted as long as a promotion asks for it. */
+export const promotionNeeds = snakeCase.table(
+  "promotion_needs",
   {
     promotionId: uuid()
       .$type<PromotionId>()

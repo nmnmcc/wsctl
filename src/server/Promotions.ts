@@ -1,7 +1,7 @@
 /** Discounts for a code: what staff see and change of them. `Pricing.ts` says when one can be used. */
-import { and, count, desc, eq, getColumns, inArray, isNull, lt, notExists, or, type SQL, sql } from "drizzle-orm";
+import { and, count, desc, eq, getColumns, inArray, lt, notExists, or, type SQL, sql } from "drizzle-orm";
 import type { AnyPgColumn } from "drizzle-orm/pg-core";
-import { Array, Effect, Struct } from "effect";
+import { Array, Effect, Schema, Struct } from "effect";
 
 import type { PromotionId } from "#domain/Ids";
 import { oneMore, pageOf } from "#domain/Page";
@@ -12,19 +12,31 @@ import {
   type PromotionCountsFilter,
   type PromotionFilter,
   type PromotionInput,
+  PromotionRefusal,
   PromotionStanding,
   type PromotionState,
   type PromotionStop,
   type PromotionView,
 } from "#domain/Promotions";
+import type { CartQuote } from "#domain/Store";
 
+import { Actor, columns } from "./Actor.ts";
 import { Database, Writer } from "./database/Database.ts";
 import { narrowed } from "./database/Narrowed.ts";
-import { orders, products, promotionGroups, promotionProducts, promotions } from "./database/schema/index.ts";
+import {
+  orders,
+  products,
+  promotionGroups,
+  promotionNeeds,
+  promotionProducts,
+  promotions,
+} from "./database/schema/index.ts";
 import { matching, searchable } from "./database/Search.ts";
+import * as Limits from "./Limits.ts";
 import { asked, audit, first, known, Office } from "./Operation.ts";
 import { standing } from "./OrderIncome.ts";
 import * as Tokens from "./security/Tokens.ts";
+import { Tallies } from "./Tallies.ts";
 
 /** How many orders have used a promotion. */
 const usesOf = Effect.map(Database, ({ read }) =>
@@ -86,7 +98,7 @@ const meant = Effect.fnUntraced(function* ({ kind, product, search }: PromotionC
     narrowed(kind, (one) => eq(sql`${promotions.discount} ->> '_tag'`, one)),
     narrowed(product, (one) =>
       and(
-        isNull(promotions.domains),
+        sql`${promotions.subject} ->> '_tag' <> 'Domains'`,
         or(
           notExists(named),
           inArray(
@@ -137,13 +149,13 @@ export const list = Effect.fn("Promotions.list")(function* (filter: PromotionFil
       ...Struct.pick(getColumns(promotions), [
         "code",
         "discount",
-        "domains",
         "endsOn",
         "id",
         "maxUses",
         "recurring",
         "renewals",
         "startsOn",
+        "subject",
       ]),
       uses: yield* usesOf,
       standing: yield* standingNow,
@@ -200,12 +212,13 @@ export const stop = Effect.fn("Promotions.stop")(function* (id: PromotionId, { i
   yield* audit({ _tag: "RecordSaved", record: "promotion", name: code, recordId: id });
 });
 
-type Restrictions = Pick<PromotionInput, "groups" | "products">;
+type Restrictions = Pick<PromotionInput, "groups" | "needs" | "products">;
 type Ids = Array.NonEmptyReadonlyArray<PromotionId>;
 
-/** Says for which products and groups of customers some promotions are. */
-const restrict = Effect.fnUntraced(function* (ids: Ids, { groups, products: named }: Restrictions) {
+/** Says for which products and groups of customers some promotions are, and which products they ask for. */
+const restrict = Effect.fnUntraced(function* (ids: Ids, { groups, needs, products: named }: Restrictions) {
   const writer = yield* Writer;
+  yield* writer.delete(promotionNeeds).where(inArray(promotionNeeds.promotionId, ids));
   yield* writer.delete(promotionProducts).where(inArray(promotionProducts.promotionId, ids));
   yield* writer.delete(promotionGroups).where(inArray(promotionGroups.promotionId, ids));
   // A statement takes only so many values.
@@ -214,8 +227,12 @@ const restrict = Effect.fnUntraced(function* (ids: Ids, { groups, products: name
       const ofProducts = Array.flatMap(some, (promotionId) =>
         Array.map(named, (productId) => ({ promotionId, productId })),
       );
+      const asking = Array.flatMap(some, (promotionId) =>
+        Array.map(needs, (productId) => ({ promotionId, productId })),
+      );
       const ofGroups = Array.flatMap(some, (promotionId) => Array.map(groups, (groupId) => ({ promotionId, groupId })));
       if (ofProducts.length > 0) yield* writer.insert(promotionProducts).values(ofProducts);
+      if (asking.length > 0) yield* writer.insert(promotionNeeds).values(asking);
       if (ofGroups.length > 0) yield* writer.insert(promotionGroups).values(ofGroups);
     }),
   );
@@ -224,7 +241,7 @@ const restrict = Effect.fnUntraced(function* (ids: Ids, { groups, products: name
 /** Keeps a promotion under each of some codes. */
 const insert = Effect.fnUntraced(function* (
   codes: Array.NonEmptyReadonlyArray<PromotionCode>,
-  { groups, products: named, ...input }: Omit<PromotionInput, "code">,
+  { groups, needs, products: named, ...input }: Omit<PromotionInput, "code">,
 ) {
   const writer = yield* Writer;
   const added = yield* writer
@@ -232,7 +249,7 @@ const insert = Effect.fnUntraced(function* (
     .values(Array.map(codes, (code) => ({ ...input, code })))
     .returning({ id: promotions.id });
   const ids = Array.map(added, Struct.get("id"));
-  if (Array.isReadonlyArrayNonEmpty(ids)) yield* restrict(ids, { groups, products: named });
+  if (Array.isReadonlyArrayNonEmpty(ids)) yield* restrict(ids, { groups, needs, products: named });
   return ids;
 });
 
@@ -264,7 +281,7 @@ export const edit = Effect.fn("Promotions.edit")(function* (id: PromotionId, inp
     first(
       writer
         .update(promotions)
-        .set(Struct.omit(input, ["groups", "products"]))
+        .set(Struct.omit(input, ["groups", "needs", "products"]))
         .where(eq(promotions.id, id))
         .returning({ id: promotions.id }),
     ),
@@ -279,12 +296,17 @@ export const view = Effect.fn("Promotions.view")(function* (id: PromotionId) {
   const {
     groups,
     isStopped: _,
+    needs,
     products: named,
     ...promotion
   } = yield* asked(
     read.query.promotions.findFirst({
       where: { id },
-      with: { groups: { columns: { id: true } }, products: { columns: { id: true } } },
+      with: {
+        groups: { columns: { id: true } },
+        needs: { columns: { id: true } },
+        products: { columns: { id: true } },
+      },
     }),
   );
   const now = yield* known(
@@ -299,6 +321,7 @@ export const view = Effect.fn("Promotions.view")(function* (id: PromotionId) {
     ...promotion,
     ...now,
     groups: Array.map(groups, Struct.get("id")),
+    needs: Array.map(needs, Struct.get("id")),
     products: Array.map(named, Struct.get("id")),
   } satisfies PromotionView;
 });
@@ -310,4 +333,41 @@ export const remove = Effect.fn("Promotions.remove")(function* (id: PromotionId)
     first(writer.delete(promotions).where(eq(promotions.id, id)).returning({ code: promotions.code })),
   );
   yield* audit({ _tag: "RecordDeleted", record: "promotion", name: code });
+});
+
+const codes: Limits.Limit = { limit: 60, window: "1 minute" };
+
+/**
+ * Nobody shall find the codes of promotions by trying. Whoever has one asks with it at each change of their order, and many
+ * behind the same address may have it from the same mail, so only what is no code counts.
+ */
+export const limitCodes = Effect.fn("Promotions.limitCodes")(function* (code: PromotionCode | null) {
+  if (code === null) return;
+  const tries = ["promotion", Limits.visitorOf(columns(yield* Actor).ip)] as const;
+  yield* Limits.allow(tries, codes);
+  const { read } = yield* Database;
+  const found = yield* read.query.promotions.findFirst({ where: { code }, columns: { id: true } });
+  if (found !== undefined) yield* Limits.giveBack(tries, codes);
+});
+
+const isRefusal = Schema.is(PromotionRefusal);
+
+/**
+ * Counts that a code did not count for what somebody wants, so that staff see what keeps people from using it. A cart has
+ * its price anew with every change, so each visitor counts once in a day.
+ */
+export const noteRefusal = Effect.fn("Promotions.noteRefusal")(function* (
+  promotion: Pick<NonNullable<CartQuote["promotion"]>, "code" | "refusal"> | null,
+) {
+  const actor = yield* Actor;
+  // Staff who try it out for a customer are none of them.
+  if (promotion === null || promotion.refusal === null || (actor._tag !== "Guest" && actor._tag !== "User")) return;
+  const { code, refusal } = promotion;
+  const { rule } = refusal;
+  if (!isRefusal(rule)) return;
+  const { read } = yield* Database;
+  const found = yield* read.query.promotions.findFirst({ where: { code }, columns: { id: true } });
+  if (found === undefined) return;
+  const isFirst = yield* Limits.isFirst(["refusal", found.id, rule, Limits.visitorOf(actor.ip)], "1 day");
+  if (isFirst) yield* Tallies.use(({ refuse }) => refuse(found.id, rule));
 });

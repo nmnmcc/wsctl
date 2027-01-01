@@ -34,6 +34,7 @@ import * as Ledger from "#server/Ledger";
 import { Registries } from "#server/modules/Registries";
 import { inquiry, operation } from "#server/Operation";
 import * as Options from "#server/Options";
+import * as Pricing from "#server/Pricing";
 import * as ProductGroups from "#server/ProductGroups";
 import * as Promotions from "#server/Promotions";
 import * as PromotionSales from "#server/PromotionSales";
@@ -88,7 +89,8 @@ const promotion: PromotionInput = {
   renewals: null,
   cycles: [],
   products: [],
-  domains: null,
+  ...Pricing.unconditional,
+  subject: { _tag: "Products" },
   startsOn: null,
   endsOn: null,
   maxUses: null,
@@ -747,7 +749,7 @@ layer(World.layer, { buildPerTest: true })("A quote for a cart", (test) => {
       yield* operation(World.addExtension(".net", { registrar: "namesilo" }));
       const { id } = yield* World.addCustomer();
       yield* addPromotion("NAMES", {
-        domains: { extensions: [Extension.make(".com")], kinds: ["register"], years: [1] },
+        subject: { _tag: "Domains", extensions: [Extension.make(".com")], kinds: ["register"], years: [1] },
       });
       const promoted = PromotionCode.make("NAMES");
       const domains = [World.cartDomain("one.com"), World.cartDomain("two.net")];

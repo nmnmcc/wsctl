@@ -231,6 +231,12 @@ export const orders = snakeCase.table(
     status: orderStatus().notNull().default("pending"),
     labelId: uuid().$type<OrderLabelId>(),
     total: bigint({ mode: "number" }).$type<Amount.Amount>().notNull(),
+    /**
+     * What is paid for the renewals and the change that the promotion lowers, and what it takes off them. What is new says
+     * that itself.
+     */
+    loweredAmount: bigint({ mode: "number" }).$type<Amount.Amount>().notNull().default(Amount.zero),
+    loweredBy: bigint({ mode: "number" }).$type<Amount.Amount>().notNull().default(Amount.zero),
     placedOn: day().notNull(),
     /** When it was accepted. One that is set back waits for that again. */
     acceptedAt: instant(),

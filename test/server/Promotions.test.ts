@@ -11,6 +11,7 @@ import * as Currencies from "#server/Currencies";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import { inquiry, known, operation } from "#server/Operation";
+import * as Pricing from "#server/Pricing";
 import * as Promotions from "#server/Promotions";
 import * as PromotionSales from "#server/PromotionSales";
 import * as PromotionTrials from "#server/PromotionTrials";
@@ -29,7 +30,8 @@ const promotion = (values: Partial<PromotionInput> = {}): PromotionInput => ({
   renewals: null,
   cycles: [],
   products: [],
-  domains: null,
+  ...Pricing.unconditional,
+  subject: { _tag: "Products" },
   startsOn: null,
   endsOn: null,
   maxUses: null,
@@ -371,11 +373,11 @@ layer(World.layer, { buildPerTest: true })("Promotions", (test) => {
   test.effect("are tried with domains", () =>
     Effect.gen(function* () {
       const com = Extension.make(".com");
-      const domains = { extensions: [], kinds: [], years: [] };
+      const subject = { _tag: "Domains", extensions: [], kinds: [], years: [] } as const;
       const item = { extension: com, kind: "register", years: 1 } as const;
       const product = yield* World.addProduct({ prices: { monthly: 1000 } });
       const both = { products: [{ productId: product, cycle: "monthly", addons: [] }], domains: [item] } as const;
-      const found = yield* trial({ domains }, both);
+      const found = yield* trial({ subject }, both);
       World.isWith(found, { rule: null });
       // It is for the domain only, whatever else is in the cart.
       const [service, domain] = found.items;
@@ -383,10 +385,10 @@ layer(World.layer, { buildPerTest: true })("Promotions", (test) => {
       assert.strictEqual(domain?.off, Math.round((domain?.listed ?? 0) / 10));
       assert.lengthOf(found.renewals, 1);
       World.isWith(yield* trial({}, { domains: [item] }), { rule: "promotion_other_products" });
-      World.isWith(yield* trial({ domains: { ...domains, kinds: ["transfer"] } }, { domains: [item] }), {
+      World.isWith(yield* trial({ subject: { ...subject, kinds: ["transfer"] } }, { domains: [item] }), {
         rule: "promotion_other_domains",
       });
-      World.isWith(yield* Effect.flip(trial({ domains }, { domains: [{ ...item, years: 9 }] })), {
+      World.isWith(yield* Effect.flip(trial({ subject }, { domains: [{ ...item, years: 9 }] })), {
         rule: "domain_not_offered",
       });
     }),

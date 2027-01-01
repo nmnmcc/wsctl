@@ -4,23 +4,19 @@ import { HttpApiClientError } from "effect/http-api";
 import { Command, Component, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
-import { Button } from "#components/Button";
-import { TextField } from "#components/Control";
-import { explain, Failure } from "#components/Failure";
-import { Settled } from "#components/Settled";
-import { failed, idle, pending, Submission, Wrong } from "#components/Submission";
+import { Failure } from "#components/Failure";
+import { failed, idle, pending, Submission } from "#components/Submission";
 import { Words } from "#components/Words";
-import * as Amount from "#domain/Amount";
 import { KeptCart } from "#domain/Cart";
 import { Refused } from "#domain/Errors";
 import { PromotionCode } from "#domain/Promotions";
 import { CartQuote, Look } from "#domain/Store";
-import { refusalText } from "#localization/Refusals";
 
 import { Basket, Change, changing } from "../../Basket.ts";
 import { CustomerClient } from "../../Client.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
+import { CodeField, TakenCode } from "./CodeParts.ts";
 import { lookOf } from "./Queries.ts";
 import { cartOf } from "./Quoted.ts";
 
@@ -91,47 +87,25 @@ export const Promotion = Html.component({
     },
     view: (h, { submission, typed }) => {
       const { basket, texts, words } = h.reads;
-      const { cart: own } = texts.store;
       const { quote } = h.props;
       const { promotion } = basket.contents;
-      if (promotion !== null) {
-        const priced = quote?.promotion?.code === promotion ? quote.promotion : null;
-        return h.div.class("stack stack-s").children(
-          h.div.class("row row-code").children(
-            Settled(h, words, {
-              name: "promotion",
-              label: own.code,
-              value: promotion,
-              unit:
-                quote === null || priced === null || priced.refusal !== null
-                  ? ""
-                  : words.format.money({ amount: Amount.negate(priced.off), currency: quote.currency }),
-            }),
-            Button(h, { label: words.messages.common.takeOut, onPress: Message.Removed() }).attr(
-              "aria-label",
-              own.remove(own.codeUsed(promotion)),
-            ),
-          ),
-          priced !== null && priced.refusal !== null && Wrong(h, refusalText(priced.refusal, words.messages)),
-        );
+      if (promotion === null) {
+        return CodeField(h, words, texts.store.cart, {
+          typed,
+          submission,
+          onType: (code) => Message.Typed({ code }),
+          onTry: Message.Tried(),
+        });
       }
-      return h.div
-        .class("row row-code")
-        .on("keydown", ({ composing, key }) => (key === "Enter" && !composing ? Message.Tried() : undefined), {
-          preventDefault: true,
-        })
-        .children(
-          TextField(h, words, {
-            id: h.id("code"),
-            name: "promotion",
-            label: own.code,
-            isRequired: false,
-            value: typed,
-            problem: submission._tag === "Failed" ? explain(submission.failure, words) : undefined,
-            onUpdate: (code) => Message.Typed({ code }),
-          }),
-          Button(h, { label: own.apply, isBusy: submission._tag === "Pending", onPress: Message.Tried() }),
-        );
+      const priced = quote?.promotion?.code === promotion ? quote.promotion : null;
+      return TakenCode(h, words, texts, {
+        code: promotion,
+        counts:
+          quote === null || priced === null
+            ? null
+            : { off: { amount: priced.off, currency: quote.currency }, refusal: priced.refusal },
+        onRemove: Message.Removed(),
+      });
     },
   })
   .pipe(Component.provide(TryCode.layer));
