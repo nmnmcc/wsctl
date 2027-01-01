@@ -12,14 +12,14 @@ import { putTogether } from "#domain/Dense";
 import type { Language } from "#domain/Language";
 import type { WordsInUse } from "#domain/OwnWords";
 
-import { categories, type Count } from "./Plural.ts";
+import { categoriesOf, type Count } from "./Plural.ts";
 
 const other = "other";
 
 const place = /\{\{(\d+)\}\}/g;
 
-/** A number of each form that a language can have. */
-const numbers = [1, 2, 1_000_000];
+/** Among them is a number of each form that any language has. */
+const numbers = [1, 2, 3, 5, 11, 20, 100, 1_000_000, 0, 1.5];
 
 /** Stands where a word or a number will be. */
 const stand = (index: number, value: number) => {
@@ -32,7 +32,7 @@ const formsOf = (language: Language, text: unknown): Readonly<Record<string, str
   if (Predicate.isString(text)) return { [other]: text };
   if (!Predicate.isFunction(text)) return {};
   const rules = new Intl.PluralRules(language);
-  const forms = Array.flatMap(categories[language], (form) => {
+  const forms = Array.flatMap(categoriesOf(language), (form) => {
     const value = Option.getOrElse(
       Array.findFirst(numbers, (number) => rules.select(number) === form),
       () => 0,

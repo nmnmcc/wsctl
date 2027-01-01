@@ -537,7 +537,7 @@ const written = Effect.fnUntraced(function* (
   ...only: ReadonlyArray<SQL>
 ) {
   const { settings, today } = yield* Office;
-  const wording = wordingFor({ language, timeZone, region: companyCountry(settings) }, settings);
+  const wording = yield* wordingFor({ language, timeZone, region: companyCountry(settings) }, settings);
   return {
     name: `${wanted.name} ${today}.csv`,
     type: "text/csv; charset=utf-8",
@@ -648,7 +648,7 @@ export const ofDocuments = Effect.fn("Exports.ofDocuments")(function* (
   { language, timeZone }: Omit<Reads, "region">,
 ) {
   const { settings, today } = yield* Office;
-  const wording = wordingFor({ language, timeZone, region: companyCountry(settings) }, settings);
+  const wording = yield* wordingFor({ language, timeZone, region: companyCountry(settings) }, settings);
   const queries = inside(DateTime.zoneToString(settings.timeZone), today);
   const values = {
     ...queries.corrections.columns,

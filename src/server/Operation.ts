@@ -473,11 +473,11 @@ export const auditAccount = (activity: Activity) =>
 export const accountWording = Effect.gen(function* () {
   const { customer } = yield* Account;
   const { settings } = yield* Office;
-  return wordingFor({ ...customer, region: customer.address?.country ?? null }, settings);
+  return yield* wordingFor({ ...customer, region: customer.address?.country ?? null }, settings);
 });
 
 /** The operator's own language, for names that the log keeps. */
-export const officeWording = Effect.map(Office, ({ settings }) =>
+export const officeWording = Effect.flatMap(Office, ({ settings }) =>
   wordingFor({ language: settings.language, region: companyCountry(settings), timeZone: null }, settings),
 );
 

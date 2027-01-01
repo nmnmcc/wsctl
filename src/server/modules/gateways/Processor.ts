@@ -2,7 +2,7 @@
 import { Array, Effect, Option, Schema } from "effect";
 
 import { PayableId } from "#domain/Ids";
-import type { Language } from "#domain/Language";
+import { isOwn, type OwnLanguage } from "#domain/Language";
 import { CountryCode } from "#domain/Text";
 
 import type { Event, Notification, Payable } from "../Gateway.ts";
@@ -60,6 +60,9 @@ export const failure = (status: number, detail: string): Effect.Effect<never, Mo
 
 /** The language of a page, out of those that a processor has. Traditional characters are written in two ways. */
 export const localeOf = <Locale extends string>(
-  locales: Readonly<Record<Language, Locale>>,
+  locales: Readonly<Record<OwnLanguage, Locale>>,
   { country, language }: Pick<Payable["payer"], "country" | "language">,
-): Locale | "zh-HK" => (language === "zh-Hant" && (country === "HK" || country === "MO") ? "zh-HK" : locales[language]);
+): Locale | "zh-HK" =>
+  language === "zh-Hant" && (country === "HK" || country === "MO")
+    ? "zh-HK"
+    : locales[isOwn(language) ? language : "en"];

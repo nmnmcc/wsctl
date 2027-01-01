@@ -6,6 +6,7 @@ import { DateTime, Predicate, Schema } from "effect";
 import { Component } from "effect/ui";
 
 import * as CalendarDate from "#domain/CalendarDate";
+import { type Language, writtenWith } from "#domain/Language";
 import { arePossibleAt } from "#domain/Passkeys";
 import type { PluginReport } from "#domain/PluginReports";
 import { Reading, SiteView } from "#domain/Site";
@@ -31,6 +32,8 @@ export interface Wording extends Reader.Words<SharedMessages> {
   readonly knowsPasskeys: boolean;
   /** What names the modules of plugins that payments and answers name. */
   readonly naming: Naming;
+  /** Those in which the company writes. */
+  readonly languages: ReadonlyArray<Language>;
   /** The reports that plugins bring. Staff read of them alone. */
   readonly reports: ReadonlyArray<PluginReport>;
 }
@@ -54,6 +57,7 @@ export const wordingOf = ({ messages, openedAt, reading, site }: Read): Wording 
     passwordLength: site.passwordLength,
     knowsPasskeys: arePossibleAt(site.url),
     naming: { modules: site.modules, translate: reader.translate },
+    languages: writtenWith(site.languages),
     reports: site.reports,
   };
 };

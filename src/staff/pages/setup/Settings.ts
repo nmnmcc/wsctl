@@ -11,7 +11,7 @@ import * as Form from "#components/Form";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { dialled } from "#components/Phone";
-import { languages, OwnZoneField } from "#components/Profile";
+import { languageOptions, OwnZoneField } from "#components/Profile";
 import { Figures } from "#components/Record";
 import { RegistrantFields } from "#components/Registrant";
 import { Words } from "#components/Words";
@@ -394,8 +394,14 @@ export const Settings = Html.component({
                 }),
                 fields.optionalText(cell("companyWebsite"), { ...said("companyWebsite"), type: "url" }),
                 OwnZoneField(h, words, fields, cell("timeZone"), said("timeZone")),
-                fields.select(cell("language"), { ...said("language"), options: languages }),
-                fields.checks(cell("offeredLanguages"), { ...said("offeredLanguages"), options: languages }),
+                fields.select(cell("language"), {
+                  ...said("language"),
+                  options: languageOptions(visit.site.allLanguages, [cell("language").value]),
+                }),
+                fields.checks(cell("offeredLanguages"), {
+                  ...said("offeredLanguages"),
+                  options: languageOptions(visit.site.allLanguages, cell("offeredLanguages").value),
+                }),
               ),
               group(
                 "registration",

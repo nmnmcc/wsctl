@@ -63,6 +63,7 @@ const shape: Readonly<Record<Shape, string>> = {
   mailbox_name: "Partie avant le @ : info",
   browser_key: "Clé d’un navigateur",
   site_path: "Chemin : /catalogue",
+  language: "Langue telle que en ou pt-BR",
   registry_tag: "Lettres, chiffres et tirets : EXAMPLE-TAG",
   mail_read: "Aucun serveur de réception",
   mail_sent: "Aucun serveur d’envoi",

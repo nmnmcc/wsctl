@@ -72,7 +72,7 @@ export const give = Effect.fn("Mandates.give")(function* (
   const place = isNeeded ? yield* verifyPlace(address) : null;
   const sealed = yield* Vault.use((vault) => vault.seal("payment", Redacted.make(number)));
   const { settings } = yield* office;
-  const { format, messages } = wordingFor({ language, region: null, timeZone: null }, settings);
+  const { format, messages } = yield* wordingFor({ language, region: null, timeZone: null }, settings);
   const { mandate: words } = messages.document;
   const { address: lines, country, name } = partyOf(creditor, settings, language);
   const { id } = yield* operation(

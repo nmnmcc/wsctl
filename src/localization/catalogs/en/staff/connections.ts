@@ -23,6 +23,7 @@ export const connections = {
     decider: "Rules",
     taxService: "Tax services",
     invoiceSystem: "National invoice systems",
+    mailingList: "Newsletters",
   },
   /** What is left at a registrar, and what is to be paid from it soon. */
   funds: {
@@ -56,6 +57,16 @@ export const connections = {
       plural(count, { one: `Sending ${count.text} document`, other: `Sending ${count.text} documents` }),
     nothing: "No documents missing",
     open: "Open in the program",
+  },
+  /** Whom a program for newsletters knows. */
+  subscribers: {
+    comparedAt: "Last compared",
+    subscribed: "Subscribed",
+    left: "Unsubscribed",
+    refused: "Rejected",
+    refusals: "Rejected addresses",
+    reason: "Reason",
+    compare: "Compare now",
   },
   states: {
     good: "Working",

@@ -110,7 +110,7 @@ export const bill = Effect.fn("TicketBills.bill")(function* (
       Effect.gen(function* () {
         const { customer } = yield* Account;
         const { settings } = yield* Office;
-        const wording = wordingFor({ ...customer, region: customer.address?.country ?? null }, settings);
+        const wording = yield* wordingFor({ ...customer, region: customer.address?.country ?? null }, settings);
         const terms: FeeTerms =
           input._tag === "Fixed" ? { _tag: "Fixed", amount: amountOf(input), invoicing: input.invoicing } : input;
         const work = {

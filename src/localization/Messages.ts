@@ -358,7 +358,7 @@ export interface DocumentWords {
     readonly creditorId: string;
     readonly reference: string;
   };
-  readonly page: (page: number, pages: number) => string;
+  readonly page: (page: string, pages: string) => string;
   /** A ticket on paper, and the moments at which it was opened and closed. */
   readonly ticket: string;
   readonly openedAt: string;

@@ -26,7 +26,7 @@ export const table = Effect.fn("OwnFiles.table")(function* <
   rowsIn: (wording: Wording) => ReadonlyArray<Readonly<Record<Column, Cell>>>,
 ) {
   const { settings, today } = yield* Office;
-  const wording = wordingFor(session, settings);
+  const wording = yield* wordingFor(session, settings);
   const { column: names } = wording.messages.report;
   const rows = rowsIn(wording);
   const isMarked = Array.some(rows, isEstimate);

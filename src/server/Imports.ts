@@ -37,6 +37,7 @@ import { type Judged, remember, write } from "./imports/Writing.ts";
 import { throughout } from "./Lease.ts";
 import * as Numbers from "./Numbers.ts";
 import { audit, Office, operation } from "./Operation.ts";
+import { languagesWritten } from "./Wording.ts";
 
 export { names } from "./imports/Ground.ts";
 export type { Files } from "./imports/Reading.ts";
@@ -99,7 +100,12 @@ const unassignedIn = (files: Tables, entries: ReadonlyArray<ImportEntry>): Impor
 const attempt = Effect.fnUntraced(function* (files: Files, plan: ImportPlan, mode: ImportMode) {
   const { settings } = yield* Office;
   const { source, timeZone = settings.timeZone } = plan;
-  const { faults, guessed, ignored, tables: rows } = yield* read(files, plan, timeZone);
+  const {
+    faults,
+    guessed,
+    ignored,
+    tables: rows,
+  } = yield* read(files, plan, timeZone, yield* languagesWritten(settings));
   const nothing: ImportReport = {
     source,
     ...mode,

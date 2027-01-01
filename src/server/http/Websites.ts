@@ -10,7 +10,6 @@ import { Cookies, Headers, HttpEffect, HttpRouter, HttpServerRequest, HttpServer
 import { accountHeader, customerCookie, fromHeader, knownCookie, signInCookie } from "#domain/api/Access";
 import { proofHeader } from "#domain/Captcha";
 import { Language } from "#domain/Language";
-import { languagesOffered } from "#domain/Settings";
 import { addressIn } from "#domain/Site";
 import { keptHeaders } from "#domain/Websites";
 
@@ -19,6 +18,7 @@ import type { Database } from "../database/Database.ts";
 import { office } from "../Operation.ts";
 import { Site } from "../Site.ts";
 import { Tallies } from "../Tallies.ts";
+import { readableByCustomers } from "../Wording.ts";
 
 /** The answers of the store that are the same for everyone, and only read. */
 const isStore = (url: string): boolean => /^\/api\/store(\/|\?|$)/.test(url) && !String.includes("/quotes")(url);
@@ -200,7 +200,7 @@ const script = Effect.gen(function* () {
   const wanted = yield* Effect.orDie(
     encode({
       store: addressIn({ url: url.href }, "/api/store/"),
-      languages: languagesOffered(settings),
+      languages: (yield* readableByCustomers(settings)).offered,
       language: settings.language,
     }),
   );

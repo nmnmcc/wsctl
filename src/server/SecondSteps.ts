@@ -366,7 +366,7 @@ export const keepFirstPasskey = Effect.fnUntraced(function* (person: Person, cre
   const { settings } = yield* Office;
   const { device } = yield* Arrival;
   const { language } = yield* Logins.byPerson(person);
-  const { messages } = wordingFor({ language, region: null, timeZone: null }, settings);
+  const { messages } = yield* wordingFor({ language, region: null, timeZone: null }, settings);
   return yield* keepPasskey(person, { name: messages.device(device), created }, "required");
 });
 

@@ -3,7 +3,7 @@ import { Array, Cause, Effect, Schema, type Scope, String } from "effect";
 import { Head, type View } from "effect/ui";
 import { Html, HtmlHead, HtmlServer } from "effect/ui/html";
 
-import { Language } from "#domain/Language";
+import { OwnLanguage } from "#domain/Language";
 import { escaped } from "#server/Markup";
 
 import { site } from "./Project.ts";
@@ -18,11 +18,11 @@ export type To = (path: string) => string;
 
 export interface Sheet {
   readonly path: string;
-  readonly language: Language;
+  readonly language: OwnLanguage;
   readonly title: string;
   readonly description: string;
   /** Where the same is in each language, if it is there. */
-  readonly translations?: Record<Language, string>;
+  readonly translations?: Record<OwnLanguage, string>;
   /** What stands for it where someone shares its address. */
   readonly picture?: string;
   readonly styles: ReadonlyArray<string>;
@@ -74,7 +74,7 @@ export const render = Effect.fn("Sheet.render")(function* (sheet: Sheet) {
       ...(path === missing ? [] : [HtmlHead.link({ rel: "canonical", href: new URL(path, site).href })]),
       ...(translations === undefined
         ? []
-        : Array.map(Language.literals, (other) =>
+        : Array.map(OwnLanguage.literals, (other) =>
             HtmlHead.link({ rel: "alternate", hreflang: other, href: new URL(translations[other], site).href }),
           )),
     ],

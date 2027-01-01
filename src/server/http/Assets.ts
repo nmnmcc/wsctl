@@ -49,16 +49,21 @@ const Chunk = Schema.Struct({
 export const Manifest = Schema.fromJsonString(Schema.Record(Schema.String, Chunk));
 type Manifest = typeof Manifest.Type;
 
+/** What the texts of the languages that plugins bring are made with. */
+const catalog = "src/plugin/Catalog.ts";
+
 /** What a page runs before it shows anything. */
 const early = "src/components/Early.ts";
 
 /** The letters that every page has, in each language. Those of others are in files of their own. */
 const letters = "/inter-latin-opsz-normal.woff2";
 
+/** Has a browser load a module that it is about to need. */
+export const preload = (url: string) => `<link rel="modulepreload" href="${escaped(url)}">`;
+
 const tag = {
   early: (url: string) => `<script src="${url}"></script>`,
   module: (url: string) => `<script type="module" src="${url}"></script>`,
-  preload: (url: string) => `<link rel="modulepreload" href="${url}">`,
   style: (url: string) => `<link rel="stylesheet" href="${url}">`,
   /** Without it, a browser asks for a typeface only once it has drawn the page in another one, and all lines move. */
   typeface: (url: string) => `<link rel="preload" as="font" type="font/woff2" href="${escaped(url)}" crossorigin>`,
@@ -72,6 +77,8 @@ interface Tags {
   readonly tags: (wanted: Wanted & { readonly typeface: string | null }) => string;
   /** Those that load the styles alone, for a page on which nothing runs. */
   readonly styles: (wanted: Wanted) => string;
+  /** Where a browser finds what the texts of a plugin import. */
+  readonly catalog: string | null;
 }
 
 const fromVite = (vite: URL): Tags => {
@@ -90,6 +97,7 @@ const fromVite = (vite: URL): Tags => {
         "",
       ),
     styles: () => style,
+    catalog: at(catalog),
   };
 };
 
@@ -150,12 +158,16 @@ export const fromBuild = (manifest: Manifest, { pathname }: URL): Tags => {
           ...Array.map(faces, tag.typeface),
           ...styles,
           ...Array.map(main, ({ file }) => tag.module(`${pathname}${file}`)),
-          ...Array.map(chunks, ({ file }) => tag.preload(`${pathname}${file}`)),
+          ...Array.map(chunks, ({ file }) => preload(`${pathname}${file}`)),
         ],
         "",
       );
     },
     styles: (wanted) => Array.join(partsOf(wanted).styles, ""),
+    catalog: Option.match(Record.get(manifest, catalog), {
+      onNone: () => null,
+      onSome: ({ file }) => `${pathname}${file}`,
+    }),
   };
 };
 
@@ -192,7 +204,13 @@ export class Assets extends Context.Service<
   }
 >()("wsctl/server/http/Assets") {
   /** For whoever only reads what a page says. */
-  static readonly none = Layer.succeed(this, { vite: null, build: null, tags: () => "", styles: () => "" });
+  static readonly none = Layer.succeed(this, {
+    vite: null,
+    build: null,
+    tags: () => "",
+    styles: () => "",
+    catalog: null,
+  });
   static readonly layer = Layer.effect(
     this,
     Effect.gen(function* () {
@@ -201,7 +219,7 @@ export class Assets extends Context.Service<
       const files = yield* FileSystem.FileSystem;
       const text = yield* files.readFileString(yield* manifestFile);
       const { url } = yield* Site;
-      const { styles, tags } = fromBuild(yield* Schema.decodeEffect(Manifest)(text), url);
+      const { catalog: helper, styles, tags } = fromBuild(yield* Schema.decodeEffect(Manifest)(text), url);
       // Every file has a name of its content, and the manifest has all of them.
       const digest = yield* Digest.Digest;
       const build = String.slice(0, 16)(yield* digest.digestHex(Digest.sha256, new TextEncoder().encode(text)));
@@ -209,6 +227,7 @@ export class Assets extends Context.Service<
         vite: null,
         build,
         styles,
+        catalog: helper,
         tags: (wanted) => `<meta name="${buildHeader}" content="${build}">${tags(wanted)}`,
       });
     }),

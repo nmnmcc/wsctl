@@ -2,7 +2,7 @@ import { Array } from "effect";
 
 import type { TicketChange } from "#domain/Activity";
 import type { DailyTask } from "#domain/DailyWork";
-import { endonyms } from "#domain/Language";
+import { endonymOf } from "#domain/Language";
 import type { SignUp } from "#domain/Sessions";
 import type { ContactPermission, ServerCheck, SignInNotice, SignInWay } from "#domain/Vocabulary";
 import { outlineOf } from "#domain/Zone";
@@ -144,6 +144,7 @@ export const records: Messages["records"] = {
   decider: "規則",
   taxService: "稅額計算服務",
   invoiceSystem: "國家帳單系統",
+  mailingList: "電子報服務",
   authority: "稅務機關",
   staffNote: "便箋",
   calendarEvent: "行程",
@@ -639,7 +640,9 @@ export const activity: Messages["activity"] = (format, inWords) => ({
     const said = choice === "all" ? "同意接收最新消息與優惠" : "同意每季接收一封最新消息與優惠";
     return words === null ? said : `${said}：「${words}」`;
   },
-  ConsentWithdrawn: () => "撤回接收最新消息與優惠的同意",
+  ConsentWithdrawn: ({ list }) =>
+    list === undefined ? "撤回接收最新消息與優惠的同意" : `在 ${list} 取消訂閱，撤回接收最新消息與優惠的同意`,
+  MailingListOrdered: ({ list }) => `開始比對客戶與 ${list}`,
   EmailChanged: ({ email }) => `將電子郵件地址改為 ${email}`,
   EmailChangeRequested: ({ email }) => `申請將電子郵件地址改為 ${email}`,
   EmailRestored: ({ email }) => `撤回變更，電子郵件地址恢復為 ${email}`,
@@ -756,12 +759,12 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   ServerEntered: ({ name }) => `登入伺服器 ${name} 的控制面板`,
   CertificateTrusted: ({ fingerprint, name }) => `信任伺服器 ${name} 的憑證 ${fingerprint}`,
   RecordDeleted: ({ record, name }) => `刪除${records[record]} ${name}`,
-  TextReworded: ({ language, text }) => `修改頁面文字（${endonyms[language]}）：${text}`,
+  TextReworded: ({ language, text }) => `修改頁面文字（${endonymOf(language)}）：${text}`,
   ArticleSaved: ({ name }) => `儲存說明文章「${name}」`,
-  ArticleWritten: ({ language, name }) => `撰寫說明文章「${name}」（${endonyms[language]}）`,
+  ArticleWritten: ({ language, name }) => `撰寫說明文章「${name}」（${endonymOf(language)}）`,
   ArticlePublished: ({ languages, name }) =>
-    `發布說明文章「${name}」（${format.list(Array.map(languages, (language) => endonyms[language]))}）`,
-  TranslationRemoved: ({ language, name }) => `刪除說明文章「${name}」的譯文（${endonyms[language]}）`,
+    `發布說明文章「${name}」（${format.list(Array.map(languages, (language) => endonymOf(language)))}）`,
+  TranslationRemoved: ({ language, name }) => `刪除說明文章「${name}」的譯文（${endonymOf(language)}）`,
   RecordsArranged: ({ record }) => `調整順序：${records[record]}`,
   PromotionCodesMade: ({ prefix, count }) => `批次建立了 ${format.number(count)} 個以 ${prefix} 開頭的優惠碼`,
   ProductTried: ({ name, server }) => `在 ${server} 上試開通 ${name}`,

@@ -5,7 +5,7 @@ import { Activity } from "#domain/Activity";
 import { CalendarDate } from "#domain/CalendarDate";
 import { hearing } from "#domain/Hearing";
 import { ServiceId, TicketId, TodoId } from "#domain/Ids";
-import type { Language } from "#domain/Language";
+import type { OwnLanguage } from "#domain/Language";
 import { LoggedValue } from "#domain/Logged";
 import { ModuleName } from "#domain/Modules";
 import { HostName } from "#domain/Text";
@@ -15,7 +15,7 @@ import type { Naming } from "#localization/Cells";
 import * as Words from "#localization/Words";
 
 /** What a reader of a language is told of it. The operator speaks English. */
-const toldIn = (language: Language, activity: Activity, modules: Naming["modules"] = {}) => {
+const toldIn = (language: OwnLanguage, activity: Activity, modules: Naming["modules"] = {}) => {
   const { find, format, messages, translate } = Words.make(
     { language, region: null, timeZone: null },
     { language: "en", timeZone: DateTime.zoneMakeOffset(0) },

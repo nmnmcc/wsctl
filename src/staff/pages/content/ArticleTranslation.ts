@@ -12,7 +12,7 @@ import type { Wording } from "#components/Words";
 import { type ArticleText, Counterpart, counterpartsOf, isOutdated, translationOf } from "#domain/ArticleTexts";
 import type { ArticleRecord, ArticleTranslation } from "#domain/Content";
 import { ArticleId } from "#domain/Ids";
-import { endonyms, Language } from "#domain/Language";
+import { endonymOf, Language } from "#domain/Language";
 import { Line } from "#domain/Text";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
@@ -110,7 +110,7 @@ export const TranslationFigures = <M>(
     [own.paragraphs, own.ofParagraphs(format.number(current), format.number(all))],
     [
       texts.settings.setting.outdatedArticles.label,
-      isBehind ? endonyms[whileOutdated === "translation" ? language : original] : null,
+      isBehind ? endonymOf(whileOutdated === "translation" ? language : original) : null,
     ],
   ]);
 };
@@ -205,7 +205,11 @@ export const TranslationText = <M>(
             h.div
               .class("counterpart counterpart-heads")
               .attr("aria-hidden", "true")
-              .children(h.span(), h.span(own.original(endonyms[original])), h.span(own.translated(endonyms[language]))),
+              .children(
+                h.span(),
+                h.span(own.original(endonymOf(original))),
+                h.span(own.translated(endonymOf(language))),
+              ),
             row(title, saved.title, "", announcements.title, (text, label) => fields.text(text, { label })),
             ...Array.map(Form.entriesOf(paragraphs), (cell, index) => {
               const number = words.format.number(index + 1);

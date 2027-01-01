@@ -42,7 +42,8 @@ export const PageTexts = Html.component({
   queries: {
     found: {
       query: FindText,
-      args: ({ props: { route } }) => (route.search.text === undefined ? undefined : askedFor(route.search.text)),
+      args: ({ props: { route }, reads: { words } }) =>
+        route.search.text === undefined ? undefined : askedFor(route.search.text, words),
     },
   },
 })

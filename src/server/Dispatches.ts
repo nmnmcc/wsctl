@@ -151,7 +151,7 @@ const titleOf = Effect.fnUntraced(function* ({
   reports: names,
 }: Pick<Stored, "exports" | "invoices" | "reports">) {
   const { settings } = yield* Office;
-  const wording = wordingFor(yield* readsOfOffice, settings);
+  const wording = yield* wordingFor(yield* readsOfOffice, settings);
   const described = yield* Reports.describedIn(wording);
   return wording.format.list([
     ...Array.map(names, (name) => described(name).title),

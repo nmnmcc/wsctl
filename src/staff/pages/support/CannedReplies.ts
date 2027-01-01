@@ -16,12 +16,13 @@ import { Loaded } from "#components/Loaded";
 import { Opening } from "#components/Opening";
 import { Page } from "#components/Page";
 import { Panes } from "#components/Panes";
+import { languageOptions } from "#components/Profile";
 import { Head, Part } from "#components/Record";
 import { PatchAddress } from "#components/Searching";
 import { Day, Empty, Facts } from "#components/Show";
 import { Words } from "#components/Words";
 import { CannedReplyId, TicketId } from "#domain/Ids";
-import { endonyms, Language } from "#domain/Language";
+import { Language } from "#domain/Language";
 import { type Facts as Known, partsOf } from "#domain/Placeholders";
 import { CannedFile, CannedReplyEdit, CannedReplyInput, type CannedReplyView, usesDays } from "#domain/Support";
 import { Line } from "#domain/Text";
@@ -383,7 +384,7 @@ export const CannedReplies = Html.component({
                     label: common.language,
                     name: "written",
                     value: written,
-                    options: Array.map(Language.literals, (value) => ({ value, label: endonyms[value] })),
+                    options: languageOptions(words.languages),
                   }),
                   FilterChoice({
                     label: common.order.label,

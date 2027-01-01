@@ -1,5 +1,5 @@
 /** What the first page says, in every language. The manual speaks English only. */
-import type { Language } from "#domain/Language";
+import type { OwnLanguage } from "#domain/Language";
 
 import { texts as de } from "./catalogs/de.ts";
 import { texts as en } from "./catalogs/en.ts";
@@ -79,4 +79,12 @@ export interface Texts {
   readonly missing: string;
 }
 
-export const texts: Record<Language, Texts> = { en, "zh-Hans": zhHans, "zh-Hant": zhHant, ja, de, fr, "pt-BR": ptBR };
+export const texts: Record<OwnLanguage, Texts> = {
+  en,
+  "zh-Hans": zhHans,
+  "zh-Hant": zhHant,
+  ja,
+  de,
+  fr,
+  "pt-BR": ptBR,
+};

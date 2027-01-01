@@ -3,7 +3,7 @@ import { Array } from "effect";
 import type { View } from "effect/ui";
 import type { Html } from "effect/ui/html";
 
-import { endonyms, Language } from "#domain/Language";
+import { endonymOf, inOrder, type Language } from "#domain/Language";
 
 import { choosing, staying } from "./Searching.ts";
 import type { Wording } from "./Words.ts";
@@ -20,15 +20,11 @@ export const InEachLanguage = <M, C extends View.Children<M>[number]>(
     .attr("aria-label", messages.common.language)
     .children(
       h.ul.children(
-        ...Array.map(
-          Array.filter(Language.literals, (one) => one === language || Array.contains(offered, one)),
-          (other) =>
-            h.li
-              .key(other)
-              .attr("lang", other)
-              .children(
-                other === language ? h.span.attr("aria-current", "true").children(endonyms[other]) : way(other),
-              ),
+        ...Array.map(inOrder([language, ...offered]), (other) =>
+          h.li
+            .key(other)
+            .attr("lang", other)
+            .children(other === language ? h.span.attr("aria-current", "true").children(endonymOf(other)) : way(other)),
         ),
       ),
     );
@@ -44,5 +40,5 @@ export const Languages = <M>(
     staying(h.a, () => chosen(other))
       // Before the scripts have started, the server makes the page in the other one.
       .attrs({ rel: "external", href: choosing(path, "language", other), hreflang: other })
-      .children(endonyms[other]),
+      .children(endonymOf(other)),
   );

@@ -15,7 +15,7 @@ import { Loaded } from "#components/Loaded";
 import { Menu as Links, MenuLink } from "#components/Menu";
 import * as More from "#components/More";
 import { Page } from "#components/Page";
-import { languagesFor } from "#components/Profile";
+import { languageOptions } from "#components/Profile";
 import { Part } from "#components/Record";
 import { Cut } from "#components/Show";
 import { Table } from "#components/Table";
@@ -171,7 +171,7 @@ export const Contacts = Html.component({
               fields.text(fields.cell("email"), { label: entrance.signIn.email, type: "email" }),
               fields.select(fields.cell("language"), {
                 label: profile.language,
-                options: languagesFor(visit.site, value.language),
+                options: languageOptions(visit.site.languages, [value.language]),
               }),
             ),
           ),

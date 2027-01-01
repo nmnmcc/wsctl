@@ -188,7 +188,7 @@ export const file = Effect.fn("Reports.file")(function* (
 ) {
   const { settings } = yield* Office;
   const { days, rows } = yield* opened(name, filter);
-  const wording = wordingFor({ language, timeZone, region: companyCountry(settings) }, settings);
+  const wording = yield* wordingFor({ language, timeZone, region: companyCountry(settings) }, settings);
   const { columns } = (yield* describedIn(wording))(name);
   return {
     name: `${fileNameOf(name)}-${days.until}.csv`,

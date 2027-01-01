@@ -28,7 +28,7 @@ import * as World from "../support/world.ts";
 const written = Effect.gen(function* () {
   const { settings } = yield* Office;
   const modules = yield* Modules.named;
-  const wording = wordingFor({ language: "en", timeZone: null, region: CountryCode.make("US") }, settings);
+  const wording = yield* wordingFor({ language: "en", timeZone: null, region: CountryCode.make("US") }, settings);
   return (cell: Cell) => cellText(cell, wording, modules);
 });
 

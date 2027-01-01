@@ -54,7 +54,7 @@ export const table = Effect.fn("Transfers.table")(function* (
   { language, timeZone }: Omit<Reads, "region">,
 ) {
   const { settings, today } = yield* Office;
-  const wording = wordingFor({ language, timeZone, region: companyCountry(settings) }, settings);
+  const wording = yield* wordingFor({ language, timeZone, region: companyCountry(settings) }, settings);
   const cellsOf = ({ account, amount }: Sepa.Transfer): Readonly<Record<TransferColumn, Cell>> => ({
     holder: { _tag: "Text", value: account.holder },
     bankAccount: { _tag: "Text", value: account.number },

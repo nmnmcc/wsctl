@@ -45,12 +45,12 @@ import { customerCookie, staffCookie } from "#domain/api/Access";
 import { ofInstant } from "#domain/CalendarDate";
 import { stepsLeft } from "#domain/Health";
 import { InvoiceId } from "#domain/Ids";
-import { Language } from "#domain/Language";
+import type { Language, OwnLanguage } from "#domain/Language";
 import { noTheme } from "#domain/Look";
 import { inUse } from "#domain/OwnWords";
 import { Preview, type PreviewPage, previewPath } from "#domain/Preview";
 import { letsIn, secretParam } from "#domain/SecretAddress";
-import { companyCountry, languagesOffered, type Settings } from "#domain/Settings";
+import { companyCountry, type Settings } from "#domain/Settings";
 import { addressIn, CustomerVisit, officeRules, type Reading, type SiteView, StaffVisit } from "#domain/Site";
 import { Email } from "#domain/Text";
 import { codeOf, scriptOf, WidgetPreview, widgetPreviewPath } from "#domain/Widgets";
@@ -77,6 +77,7 @@ import { escaped } from "../Markup.ts";
 import { inquiry, office, supposing } from "../Operation.ts";
 import { admittedBy } from "../Others.ts";
 import * as OwnWords from "../OwnWords.ts";
+import * as PageTexts from "../PageTexts.ts";
 import * as Payments from "../Payments.ts";
 import type { BroughtReports } from "../plugins/Loader.ts";
 import type { Registry } from "../plugins/Registry.ts";
@@ -89,9 +90,11 @@ import * as SiteClosings from "../SiteClosings.ts";
 import * as Store from "../Store.ts";
 import { type Named, namedForCustomers, namedForStaff, siteView } from "../Surroundings.ts";
 import * as TaxClasses from "../TaxClasses.ts";
-import { Assets, type Wanted } from "./Assets.ts";
+import { type Readable, readableByCustomers, readableByStaff } from "../Wording.ts";
+import { Assets, preload, type Wanted } from "./Assets.ts";
 import * as Backend from "./Backend.ts";
 import * as Blocking from "./Blocking.ts";
+import { Catalogs } from "./Catalogs.ts";
 import * as Exemplary from "./Exemplary.ts";
 import { answered } from "./Faults.ts";
 import * as Look from "./Look.ts";
@@ -156,7 +159,7 @@ interface Side<A extends Place, Viewer, Clients, R, Admitting> {
   /** Where they are sent from a page that turns out to need more than they are, if anywhere. */
   readonly unwelcome: (viewer: Viewer, here: string) => string | null;
   /** The languages that whoever has none yet can read the pages in. */
-  readonly languages: (settings: Settings) => ReadonlyArray<Language>;
+  readonly languages: (settings: Settings) => Effect.Effect<Readable>;
   /** What plugins bring that whoever looks may know. */
   readonly names: (viewer: Viewer) => Effect.Effect<Named, never, BroughtReports | Database | Registry>;
   /** Whether whoever asks finds the pages closed while they are. */
@@ -351,7 +354,8 @@ const answerOf = <A extends Place, Viewer, Clients, R, Admitting>(whole: Ready<A
     const { settings } = yield* office;
     const closed = side.isShutOut(viewer) ? standing.closed : null;
     if (closed !== null && closed.url !== null) return elsewhere(closed.url.href, 302);
-    const reading = readingOf(request, settings, side.preferences(viewer), parts, side.languages(settings));
+    const readable = yield* side.languages(settings);
+    const reading = readingOf(request, settings, readable, side.preferences(viewer), parts);
     const { made: shown, status } = yield* seenBy(whole, { here, reading, request, route, settings, standing, viewer });
     // Some of what strangers see is only for customers, which the page finds out when it asks for it.
     const unwelcome = status === 401 ? side.unwelcome(viewer, here) : null;
@@ -363,7 +367,8 @@ const answerOf = <A extends Place, Viewer, Clients, R, Admitting>(whole: Ready<A
     yield* Effect.forEach(failures, ({ cause, path }) => Effect.logError(`A part of a page failed: ${path}`, cause), {
       discard: true,
     });
-    const { tags, vite } = yield* Assets;
+    const { catalog: helper, tags, vite } = yield* Assets;
+    const brought = yield* (yield* Catalogs).placeOf(reading.language, side.folder);
     const captcha = yield* Captcha.admitted;
     const dress = yield* side.dress(url, settings);
     const head = [
@@ -374,7 +379,13 @@ const answerOf = <A extends Place, Viewer, Clients, R, Admitting>(whole: Ready<A
         language: reading.language,
         typeface: dress.typeface,
       }),
-      isOpen && isKnown ? addressesOf(new URL(here, url), side.languages(settings)) : "",
+      ...(brought === null || helper === null
+        ? []
+        : Array.map(
+            [helper, ...Array.map(brought.scripts, (script) => addressIn({ url: url.href }, script))],
+            preload,
+          )),
+      isOpen && isKnown ? addressesOf(new URL(here, url), readable.offered) : "",
       dress.head,
     ];
     const response = HttpServerResponse.text(documentOf(shown, Array.join(head, ""), lively(shown)), {
@@ -417,38 +428,27 @@ const { StaffRoute } = Staff;
  */
 const unhurried = { budget: Duration.infinity };
 
-/** The texts of a side in every language. Here they are all in memory. */
-const inMemory = <A>(load: Readonly<Record<Language, () => Promise<A>>>) =>
-  Effect.all(Record.map(load, (catalog) => Effect.promise(catalog)));
-
 const preloaded = (pages: Readonly<Record<string, { readonly preload: () => Promise<unknown> }>>) =>
   Effect.forEach(Record.values(pages), (page) => Effect.promise(() => page.preload()), { discard: true });
 
+/** The texts of a side in every language that comes with wsctl. */
+const inMemory = <A>(load: Readonly<Record<OwnLanguage, () => Promise<A>>>) =>
+  Effect.forEach(Record.values(load), (catalog) => Effect.promise(catalog), { discard: true });
+
 /**
- * The pages of both sides, and their texts. Loading them takes seconds in which nothing else is heard, so what answers
+ * Loads the pages of both sides, and their texts. That takes seconds in which nothing else is heard, so what answers
  * meanwhile seems to be silent. Whoever serves has them before anything connects to the database.
  */
-export class Loaded extends Context.Service<
-  Loaded,
-  {
-    readonly customers: Readonly<Record<Language, CustomerTexts.Catalog>>;
-    readonly staff: Readonly<Record<Language, StaffTexts.Catalog>>;
-  }
->()("wsctl/server/http/Pages/Loaded") {
-  static readonly layer = Layer.effect(
-    this,
-    Effect.gen(function* () {
-      // Some links are made while a page is loaded, and every link begins with the path of the installation.
-      yield* Site;
-      yield* preloaded(customerPages);
-      yield* preloaded(staffPages);
-      return Loaded.of({
-        customers: yield* inMemory(CustomerTexts.load),
-        staff: yield* inMemory(StaffTexts.load),
-      });
-    }),
-  );
-}
+export const loaded = Layer.effectDiscard(
+  Effect.gen(function* () {
+    // Some links are made while a page is loaded, and every link begins with the path of the installation.
+    yield* Site;
+    yield* preloaded(customerPages);
+    yield* preloaded(staffPages);
+    yield* inMemory(CustomerTexts.load);
+    yield* inMemory(StaffTexts.load);
+  }),
+);
 
 /** Whoever looks at the pages for customers. */
 interface CustomerViewer extends Pick<CustomerVisit, "closedIssues" | "person" | "session"> {
@@ -470,206 +470,212 @@ const isShared = ({ isStaff }: CustomerViewer, route: Customer.CustomerRoute) =>
 /** Nothing is asked for while the server makes a page, so nothing is finished here either. */
 const unattended = Unattended.layer(Effect.succeed(""));
 
-const customers = Effect.flatMap(Loaded, ({ customers: catalogs }) =>
-  ready({
-    look: sightOf(CustomerRoute, Customer.isOpen),
-    routes: CustomerRoute,
-    clients: Layer.mergeAll(
-      customerClients,
-      RegistrarClient.forCustomers,
-      SharedClient.layer,
-      Confirmer.layer,
-      SessionStanding.layer,
-      Rereading.layer,
-      unattended,
-    ),
-    viewer: Effect.gen(function* () {
-      const token = yield* HttpApiBuilder.securityDecode(customerCookie);
-      const ip = yield* address;
-      const session = Option.getOrNull(yield* Sessions.customerOf(token, ip));
-      if (session !== null) yield* Sessions.opened(token, session);
-      const person = Option.getOrNull(yield* Sessions.userOf(token));
-      return {
-        person,
-        session,
-        wasIn: person === null && session === null && Redacted.value(token) !== "",
-        isStaff: Option.isSome(yield* Sessions.staffIn(yield* HttpApiBuilder.securityDecode(staffCookie), ip)),
-        closedIssues: closedIssuesOf(yield* HttpServerRequest.HttpServerRequest),
-      };
-    }),
-    preferences: ({ person, session }) => session ?? person,
-    lead: () => Effect.succeed(null),
-    early: () => null,
-    languages: languagesOffered,
-    detour: ({ person, session, wasIn }, route: Customer.CustomerRoute, here) => {
-      const home = CustomerRoute.Home.href();
-      if (person === null && session === null) {
-        return Customer.isOpen(route)
-          ? null
-          : CustomerRoute.SignIn.href({ search: { next: here, ...(wasIn ? { over: "yes" } : {}) } });
-      }
-      // Whoever came in by a link shows who they are first, and so does whoever goes on to another program. Staff who act
-      // for a customer are not that person, and have nothing to do on the other pages.
-      if (person === null && Customer.isPersonal(route)) {
-        return session?.errand === null || route._tag === "Consent"
-          ? CustomerRoute.SignIn.href({ search: { next: here } })
-          : home;
-      }
-      if (Customer.isEntrance(route) && !(person === null && Customer.leadsToPersonal(route))) return home;
-      if (person?.needsSecondStep === true && route._tag !== "Security") {
-        return Customer.needsChoice(route) || Customer.isPersonal(route) ? CustomerRoute.Security.href() : null;
-      }
-      if (session !== null || !Customer.needsChoice(route)) return null;
-      return CustomerRoute.Accounts.href({ search: here === home ? {} : { next: here } });
-    },
-    unwelcome: ({ person, session }, here) =>
-      session !== null
-        ? null
-        : person === null
-          ? CustomerRoute.SignIn.href({ search: { next: here } })
-          : CustomerRoute.Accounts.href({ search: { next: here } }),
-    names: () => namedForCustomers,
-    isShutOut: ({ isStaff }) => !isStaff,
-    // The form of a payment provider may come on any page, as the pages change without loading anew, and so may the
-    // console of a machine for whoever is in an account.
-    admitted: (viewer, route, settings) =>
-      Effect.map(
-        Effect.all([Payments.formHosts, viewer.session === null ? Effect.succeed([]) : Provisioning.consoleHosts]),
-        ([hosts, sockets]) =>
-          alongside(isShared(viewer, route) ? admittedBy(settings) : nobody, { hosts, isStyled: false, sockets }),
-      ),
-    page: ({ session }, route) => (lacking(session, route) === null ? route._tag : "Denied"),
-    folder: "customer",
-    dress: (url, settings) =>
-      Effect.map(Look.dressed(settings), (dress) => ({
-        head: Look.tags(url, dress),
-        typeface: Look.typefaceAt(url, dress),
-      })),
-    render: ({ basket, ...seen }: CustomerViewer & Visit, settings, route, standing) =>
-      Effect.gen(function* () {
-        const { language } = seen.reading;
-        const visit: CustomerVisit = {
-          ...seen,
-          ...SiteClosings.noticesOf(seen.isStaff ? { ...standing, closed: null } : standing, settings, language),
-          frame: frameOf(
-            settings,
-            language,
-            ofInstant(DateTime.setZone(yield* DateTime.now, settings.timeZone)),
-            seen.site,
-          ),
-          others: isShared(seen, route) ? yield* othersOf(seen.site.url, settings) : { scripts: [] },
-          words: inUse(settings.ownWords[language]),
-        };
-        const catalog = CustomerTexts.reworded(visit, catalogs[language]);
-        return yield* Effect.all({
-          rendered: HtmlServer.renderToHtml(
-            App,
-            Effect.map(Router.props(CustomerRoute), (props) => ({
-              ...props,
-              visit,
-              ...(basket === undefined ? {} : { basket }),
-              ...catalog,
-            })),
-            unhurried,
-          ),
-          visit: Effect.orDie(encodeCustomerVisit(visit)),
-          common: Effect.succeed(catalog.shared.common),
-        });
-      }),
+const customers = ready({
+  look: sightOf(CustomerRoute, Customer.isOpen),
+  routes: CustomerRoute,
+  clients: Layer.mergeAll(
+    customerClients,
+    RegistrarClient.forCustomers,
+    SharedClient.layer,
+    Confirmer.layer,
+    SessionStanding.layer,
+    Rereading.layer,
+    unattended,
+  ),
+  viewer: Effect.gen(function* () {
+    const token = yield* HttpApiBuilder.securityDecode(customerCookie);
+    const ip = yield* address;
+    const session = Option.getOrNull(yield* Sessions.customerOf(token, ip));
+    if (session !== null) yield* Sessions.opened(token, session);
+    const person = Option.getOrNull(yield* Sessions.userOf(token));
+    return {
+      person,
+      session,
+      wasIn: person === null && session === null && Redacted.value(token) !== "",
+      isStaff: Option.isSome(yield* Sessions.staffIn(yield* HttpApiBuilder.securityDecode(staffCookie), ip)),
+      closedIssues: closedIssuesOf(yield* HttpServerRequest.HttpServerRequest),
+    };
   }),
-);
-
-const staff = Effect.flatMap(Loaded, ({ staff: catalogs }) =>
-  ready({
-    look: sightOf(StaffRoute, Staff.isOpen),
-    routes: StaffRoute,
-    clients: Layer.merge(Outbox.layer, Pad.layer).pipe(
-      Layer.provideMerge(
-        Layer.mergeAll(
-          staffClients,
-          RegistrarClient.forStaff,
-          SharedClient.layer,
-          Confirmer.layer,
-          SessionStanding.layer,
-          Rereading.layer,
-          Connection.layer,
-          unattended,
-        ),
-      ),
-      Layer.provide(untilItEnds),
+  preferences: ({ person, session }) => session ?? person,
+  lead: () => Effect.succeed(null),
+  early: () => null,
+  languages: readableByCustomers,
+  detour: ({ person, session, wasIn }, route: Customer.CustomerRoute, here) => {
+    const home = CustomerRoute.Home.href();
+    if (person === null && session === null) {
+      return Customer.isOpen(route)
+        ? null
+        : CustomerRoute.SignIn.href({ search: { next: here, ...(wasIn ? { over: "yes" } : {}) } });
+    }
+    // Whoever came in by a link shows who they are first, and so does whoever goes on to another program. Staff who act
+    // for a customer are not that person, and have nothing to do on the other pages.
+    if (person === null && Customer.isPersonal(route)) {
+      return session?.errand === null || route._tag === "Consent"
+        ? CustomerRoute.SignIn.href({ search: { next: here } })
+        : home;
+    }
+    if (Customer.isEntrance(route) && !(person === null && Customer.leadsToPersonal(route))) return home;
+    if (person?.needsSecondStep === true && route._tag !== "Security") {
+      return Customer.needsChoice(route) || Customer.isPersonal(route) ? CustomerRoute.Security.href() : null;
+    }
+    if (session !== null || !Customer.needsChoice(route)) return null;
+    return CustomerRoute.Accounts.href({ search: here === home ? {} : { next: here } });
+  },
+  unwelcome: ({ person, session }, here) =>
+    session !== null
+      ? null
+      : person === null
+        ? CustomerRoute.SignIn.href({ search: { next: here } })
+        : CustomerRoute.Accounts.href({ search: { next: here } }),
+  names: () => namedForCustomers,
+  isShutOut: ({ isStaff }) => !isStaff,
+  // The form of a payment provider may come on any page, as the pages change without loading anew, and so may the
+  // console of a machine for whoever is in an account.
+  admitted: (viewer, route, settings) =>
+    Effect.map(
+      Effect.all([Payments.formHosts, viewer.session === null ? Effect.succeed([]) : Provisioning.consoleHosts]),
+      ([hosts, sockets]) =>
+        alongside(isShared(viewer, route) ? admittedBy(settings) : nobody, { hosts, isStyled: false, sockets }),
     ),
-    viewer: Effect.gen(function* () {
-      const token = yield* HttpApiBuilder.securityDecode(staffCookie);
-      const session = Option.getOrNull(yield* Sessions.staffOf(token, yield* address));
-      return {
-        session,
-        taxClasses: session === null ? [] : yield* TaxClasses.names,
-        services: yield* Effect.orDie(Identities.offeredToStaff),
+  page: ({ session }, route) => (lacking(session, route) === null ? route._tag : "Denied"),
+  folder: "customer",
+  dress: (url, settings) =>
+    Effect.map(Look.dressed(settings), (dress) => ({
+      head: Look.tags(url, dress),
+      typeface: Look.typefaceAt(url, dress),
+    })),
+  render: ({ basket, ...seen }: CustomerViewer & Visit, settings, route, standing) =>
+    Effect.gen(function* () {
+      const { language } = seen.reading;
+      const said = yield* PageTexts.forCustomers(language, settings.language);
+      const { placeOf } = yield* Catalogs;
+      const visit: CustomerVisit = {
+        ...seen,
+        catalog: yield* placeOf(said.language, "customer"),
+        ...SiteClosings.noticesOf(seen.isStaff ? { ...standing, closed: null } : standing, settings, language),
+        frame: frameOf(
+          settings,
+          language,
+          ofInstant(DateTime.setZone(yield* DateTime.now, settings.timeZone)),
+          seen.site,
+        ),
+        others: isShared(seen, route) ? yield* othersOf(seen.site.url, settings) : { scripts: [] },
+        words: inUse(settings.ownWords[language]),
       };
+      const catalog = CustomerTexts.reworded(visit, said);
+      return yield* Effect.all({
+        rendered: HtmlServer.renderToHtml(
+          App,
+          Effect.map(Router.props(CustomerRoute), (props) => ({
+            ...props,
+            visit,
+            ...(basket === undefined ? {} : { basket }),
+            ...catalog,
+          })),
+          unhurried,
+        ),
+        visit: Effect.orDie(encodeCustomerVisit(visit)),
+        common: Effect.succeed(catalog.shared.common),
+      });
     }),
-    preferences: ({ session }) => session,
-    lead: ({ session }, route, standing) => {
-      if (session === null) return Effect.succeed(null);
-      // Nothing can wait for whoever has not opened yet, but what is still missing for that does.
-      const isBare = StaffRoute.print(route) === StaffRoute.Queue.href();
-      if (isBare && SiteClosings.stateOf(standing) === "unopened")
-        return StaffQuestions.use(({ overview }) => overview.firstSteps()).pipe(
-          Effect.map(({ steps }) =>
-            Array.isReadonlyArrayNonEmpty(stepsLeft(steps)) ? StaffRoute.FirstSteps.href() : null,
-          ),
-          // Not everybody may set up something.
+});
+
+const staff = ready({
+  look: sightOf(StaffRoute, Staff.isOpen),
+  routes: StaffRoute,
+  clients: Layer.merge(Outbox.layer, Pad.layer).pipe(
+    Layer.provideMerge(
+      Layer.mergeAll(
+        staffClients,
+        RegistrarClient.forStaff,
+        SharedClient.layer,
+        Confirmer.layer,
+        SessionStanding.layer,
+        Rereading.layer,
+        Connection.layer,
+        unattended,
+      ),
+    ),
+    Layer.provide(untilItEnds),
+  ),
+  viewer: Effect.gen(function* () {
+    const token = yield* HttpApiBuilder.securityDecode(staffCookie);
+    const session = Option.getOrNull(yield* Sessions.staffOf(token, yield* address));
+    return {
+      session,
+      taxClasses: session === null ? [] : yield* TaxClasses.names,
+      services: yield* Effect.orDie(Identities.offeredToStaff),
+    };
+  }),
+  preferences: ({ session }) => session,
+  lead: ({ session }, route, standing) => {
+    if (session === null) return Effect.succeed(null);
+    // Nothing can wait for whoever has not opened yet, but what is still missing for that does.
+    const isBare = StaffRoute.print(route) === StaffRoute.Queue.href();
+    if (isBare && SiteClosings.stateOf(standing) === "unopened")
+      return StaffQuestions.use(({ overview }) => overview.firstSteps()).pipe(
+        Effect.map(({ steps }) =>
+          Array.isReadonlyArrayNonEmpty(stepsLeft(steps)) ? StaffRoute.FirstSteps.href() : null,
+        ),
+        // Not everybody may set up something.
+        Effect.orElseSucceed(() => null),
+      );
+    const sought = numberedAt(route);
+    return sought === null
+      ? Effect.succeed(null)
+      : StaffQuestions.use(({ overview }) => overview.numbered({ params: sought })).pipe(
+          Effect.map(({ id }) => (id === null ? null : pageOf(sought.kind, id))),
+          // The page says then what is wrong.
           Effect.orElseSucceed(() => null),
         );
-      const sought = numberedAt(route);
-      return sought === null
-        ? Effect.succeed(null)
-        : StaffQuestions.use(({ overview }) => overview.numbered({ params: sought })).pipe(
-            Effect.map(({ id }) => (id === null ? null : pageOf(sought.kind, id))),
-            // The page says then what is wrong.
-            Effect.orElseSucceed(() => null),
-          );
-    },
-    languages: () => Language.literals,
-    // There is nobody yet who could sign in.
-    early: ({ _tag }: Staff.StaffRoute) => (_tag === "Installation" ? null : CustomerRoute.Home.href()),
-    detour: ({ session }, route: Staff.StaffRoute, here) =>
-      session === null
-        ? Staff.isOpen(route)
-          ? null
-          : StaffRoute.SignIn.href({ search: { next: here } })
-        : Staff.isReturn(route)
-          ? null
-          : session.needsService
-            ? route._tag === "SignIn"
-              ? null
-              : StaffRoute.SignIn.href({ search: Staff.isEntrance(route) ? {} : { next: here } })
-            : session.needsSecondStep && route._tag !== "Security"
-              ? StaffRoute.Security.href()
-              : Staff.isEntrance(route)
-                ? StaffRoute.Queue.href()
-                : null,
-    unwelcome: ({ session }, here) => (session === null ? StaffRoute.SignIn.href({ search: { next: here } }) : null),
-    names: ({ session }) => (session === null ? namedForCustomers : namedForStaff(session)),
-    isShutOut: () => false,
-    admitted: () => Effect.succeed(nobody),
-    page: (_, { _tag }) => _tag,
-    folder: "staff",
-    dress: (url) => Effect.succeed({ head: Look.staffTags(url), typeface: null }),
-    render: (seen: Pick<StaffVisit, "services" | "session" | "taxClasses"> & Visit, settings) => {
-      const visit: StaffVisit = { ...seen, ...Struct.pick(settings, officeRules) };
-      const catalog = catalogs[visit.reading.language];
-      return Effect.all({
+  },
+  languages: readableByStaff,
+  // There is nobody yet who could sign in.
+  early: ({ _tag }: Staff.StaffRoute) => (_tag === "Installation" ? null : CustomerRoute.Home.href()),
+  detour: ({ session }, route: Staff.StaffRoute, here) =>
+    session === null
+      ? Staff.isOpen(route)
+        ? null
+        : StaffRoute.SignIn.href({ search: { next: here } })
+      : Staff.isReturn(route)
+        ? null
+        : session.needsService
+          ? route._tag === "SignIn"
+            ? null
+            : StaffRoute.SignIn.href({ search: Staff.isEntrance(route) ? {} : { next: here } })
+          : session.needsSecondStep && route._tag !== "Security"
+            ? StaffRoute.Security.href()
+            : Staff.isEntrance(route)
+              ? StaffRoute.Queue.href()
+              : null,
+  unwelcome: ({ session }, here) => (session === null ? StaffRoute.SignIn.href({ search: { next: here } }) : null),
+  names: ({ session }) => (session === null ? namedForCustomers : namedForStaff(session)),
+  isShutOut: () => false,
+  admitted: () => Effect.succeed(nobody),
+  page: (_, { _tag }) => _tag,
+  folder: "staff",
+  dress: (url) => Effect.succeed({ head: Look.staffTags(url), typeface: null }),
+  render: (seen: Pick<StaffVisit, "services" | "session" | "taxClasses"> & Visit, settings) =>
+    Effect.gen(function* () {
+      const { language, shared, texts } = yield* PageTexts.forStaff(seen.reading.language, settings.language);
+      const { placeOf } = yield* Catalogs;
+      const visit: StaffVisit = {
+        ...seen,
+        ...Struct.pick(settings, officeRules),
+        catalog: yield* placeOf(language, "staff"),
+        pagesIn: (yield* readableByStaff(settings)).offered,
+      };
+      return yield* Effect.all({
         rendered: HtmlServer.renderToHtml(
           StaffApp,
-          Effect.map(Router.props(StaffRoute), ({ route }) => ({ route, visit, ...catalog })),
+          Effect.map(Router.props(StaffRoute), ({ route }) => ({ route, visit, shared, texts })),
           unhurried,
         ),
         visit: Effect.orDie(encodeStaffVisit(visit)),
-        common: Effect.succeed(catalog.shared.common),
+        common: Effect.succeed(shared.common),
       });
-    },
-  }),
-);
+    }),
+});
 
 /** Where on the site a page is that a preview shows. That for a new account is seen where it asks for the details. */
 const previewed: Readonly<Record<Exclude<PreviewPage, "mail">, Customer.CustomerRoute>> = {
@@ -724,7 +730,7 @@ const previewOf = (whole: Effect.Success<typeof customers>) =>
       const front = yield* inquiry(Store.front({ language, customerId: null }));
       const { made } = yield* seenBy(whole, {
         here: CustomerRoute.print(route),
-        reading: { ...readingOf(visitor, settings, { language }), mode },
+        reading: { ...readingOf(visitor, settings, yield* readableByCustomers(settings), { language }), mode },
         request: visitor,
         route,
         settings,
@@ -765,7 +771,8 @@ const widgetPreview = Effect.gen(function* () {
   if (!(yield* mayPreview) || Option.isNone(wanted)) return notFound;
   const { language, ...widget } = wanted.value;
   const { url } = yield* Site;
-  const { texts } = yield* Effect.promise(StaffTexts.load[language]);
+  const { settings } = yield* office;
+  const { texts } = yield* PageTexts.forStaff(language, settings.language);
   const at = (path: `/${string}`) => addressIn({ url: url.href }, path);
   const { DomainSearch, Register, SignIn } = CustomerRoute.routes;
   const places = {
@@ -824,4 +831,4 @@ export const layer = HttpRouter.use((router) =>
       router.add("POST", path, staying, discreet),
     );
   }),
-).pipe(Layer.provide(Loaded.layer));
+).pipe(Layer.provide(loaded));

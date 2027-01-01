@@ -306,7 +306,7 @@ export const list = Effect.fn("ExtensionPrices.list")(function* ({ currency, yea
 /** The same as a file for the spreadsheet of whoever asks. */
 export const file = Effect.fn("ExtensionPrices.file")(function* (look: ExtensionLook, reader: Omit<Reads, "region">) {
   const { settings, today } = yield* Office;
-  const wording = wordingFor({ ...reader, region: companyCountry(settings) }, settings);
+  const wording = yield* wordingFor({ ...reader, region: companyCountry(settings) }, settings);
   const { code, decimals } = yield* Currencies.chosen(look.currency);
   const money = (amount: Amount.Amount | null): Cell =>
     amount === null ? { _tag: "Nothing" } : { _tag: "Money", value: { amount, currency: { code, decimals } } };

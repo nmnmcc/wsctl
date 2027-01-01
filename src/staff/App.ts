@@ -30,7 +30,7 @@ import { SignOut } from "#components/SignOut";
 import { Undo } from "#components/Undo";
 import { catalog, Words } from "#components/Words";
 import type { SignInView } from "#domain/Credentials";
-import { endonyms, Language } from "#domain/Language";
+import { directionOf, endonymOf, Language } from "#domain/Language";
 import { manualAddress } from "#domain/Manual";
 import { Mode, StaffVisit } from "#domain/Site";
 import { Confirm } from "#entrance/Confirm";
@@ -219,6 +219,7 @@ const Frame = Html.component({
   head: ({ model: { mode }, props: { visit } }) => [
     titledBy(visit.site.companyName),
     HtmlHead.lang(visit.reading.language),
+    HtmlHead.htmlData("data-direction", directionOf(visit.reading.language)),
     HtmlHead.htmlData("data-mode", mode),
     HtmlHead.meta({ name: "robots", content: "noindex" }),
   ],
@@ -244,7 +245,7 @@ const Frame = Html.component({
           h.div.class("entrance-page").children(
             Ways(h, { props: waysOn, view: () => main.children(show(h, words, route)) }),
             h.footer.class("foot").children(
-              Languages(h, words, StaffRoute.print(route), Language.literals, (language) =>
+              Languages(h, words, StaffRoute.print(route), visit.pagesIn, (language) =>
                 Message.ChoseLanguage({ language }),
               ),
               h.a.attr("href", site.sourceUrl).children(common.source),
@@ -474,7 +475,7 @@ const Frame = Html.component({
                     label: texts.profile.own.language,
                     icon: "globe",
                     href: Navigation.ownPlace("language"),
-                    end: endonyms[session.language],
+                    end: endonymOf(session.language),
                   }),
                   MenuButton(h, {
                     menu: h.id("account"),

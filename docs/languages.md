@@ -5,7 +5,7 @@ order: 10
 ---
 
 Pages, mails and documents are in English, German, French, Brazilian Portuguese, Japanese, and Chinese in simplified and in
-traditional characters. All of them are complete. [Contributing](contributing.md#add-a-language) says how to add one.
+traditional characters. All of them are complete. [Plugins bring more](#more-languages): Spanish for customers comes with wsctl.
 
 ## Who gets which language
 
@@ -21,9 +21,10 @@ another language. A visitor gets the first of these that wsctl has:
 The page stays as it is when somebody chooses another language, currency or country on it. What they have configured or
 typed is still there.
 
-**Languages for customers** beside it says which of the seven they can choose. Take off those that nobody in your company reads:
+**Languages for customers** beside it says which of them they can choose. Take off those that nobody in your company reads:
 then your pages offer them no more, a visitor whose browser asks for one gets the default language, and no customer can choose it.
-Whoever has one in their account already keeps it until they choose another. Pages for staff can always be read in all of them.
+Whoever has one in their account already keeps it until they choose another. Pages for staff can be read in every language that has
+texts for them.
 
 A link can name a language: `https://my.example.com/store?language=de`. Use that on your website if it is in German. Search
 engines find each page by such addresses in all languages that you offer.
@@ -32,6 +33,19 @@ Every administrator has a language of their own, in their profile. Tickets and n
 wsctl translates nothing.
 
 An invoice keeps the language that it was written in, also if the customer chooses another one later.
+
+## More languages
+
+A [plugin](plugins.md#a-language) can bring a language that wsctl does not have. Spanish comes with wsctl in that way. Customers can choose it once you
+offer it: tick it under **Settings → Company details → Languages for customers**, or make it the **Default language**. From then on it is beside
+the others wherever you write your own texts, and in the preview of the products.
+
+What a language says to customers is the pages, the emails and the documents. Spanish has no texts for the pages for staff, so administrators cannot
+choose it for themselves. It is for customers in every country, but a company in Spain itself [cannot use
+wsctl](index.md#where-you-must-not-use-it-as-it-is). When you install wsctl at the command line, choose one of the seven and make the other one the default language
+afterwards.
+
+If you turn off the plugin, customers who have chosen the language read your default language until you turn it on again. Their choice and your texts stay.
 
 ## Formats, time zones and currencies
 
@@ -90,4 +104,5 @@ has it: Noto Sans, then Noto Sans CJK, then the others.
 
 ## Writing from right to left
 
-None of the languages is written from right to left so far. The pages are made so that one could be added.
+None of the languages that come with wsctl is written from right to left. The pages and the emails of one that a plugin brings run that way.
+Documents do not: their lines are set from left to right.

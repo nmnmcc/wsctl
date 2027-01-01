@@ -8,11 +8,11 @@ import { Filter, FilterChoice, FilterText } from "#components/Filter";
 import { Loaded } from "#components/Loaded";
 import { Opening } from "#components/Opening";
 import { Page } from "#components/Page";
+import { languageOptions } from "#components/Profile";
 import { Head } from "#components/Record";
 import { Recent } from "#components/Show";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
-import { endonyms, Language } from "#domain/Language";
 import type { ViewConditions } from "#domain/SavedViews";
 import { spanOfMonth } from "#domain/Spans";
 
@@ -70,7 +70,7 @@ export const Announcements = Html.component({
           label: common.language,
           name: "language",
           value: search.language,
-          options: Array.map(Language.literals, (value) => ({ value, label: endonyms[value] })),
+          options: languageOptions(words.languages),
         }),
         FilterChoice({
           label: own.month,

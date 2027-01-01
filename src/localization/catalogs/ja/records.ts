@@ -2,7 +2,7 @@ import { Array } from "effect";
 
 import type { TicketChange } from "#domain/Activity";
 import type { DailyTask } from "#domain/DailyWork";
-import { endonyms } from "#domain/Language";
+import { endonymOf } from "#domain/Language";
 import type { SignUp } from "#domain/Sessions";
 import type { ContactPermission, ServerCheck, SignInNotice, SignInWay } from "#domain/Vocabulary";
 import { outlineOf } from "#domain/Zone";
@@ -145,6 +145,7 @@ export const records: Messages["records"] = {
   decider: "ルール",
   taxService: "税計算サービス",
   invoiceSystem: "国の請求書システム",
+  mailingList: "ニュースレター配信サービス",
   authority: "税務当局",
   staffNote: "メモ",
   calendarEvent: "予定",
@@ -658,7 +659,11 @@ export const activity: Messages["activity"] = (format, inWords) => ({
     const said = choice === "all" ? "お知らせとご案内を希望" : "お知らせとご案内を四半期に 1 通希望";
     return words === null ? said : `${said}：「${words}」`;
   },
-  ConsentWithdrawn: () => "お知らせとご案内の受け取りを停止",
+  ConsentWithdrawn: ({ list }) =>
+    list === undefined
+      ? "お知らせとご案内の受け取りを停止"
+      : `${list} での配信停止により、お知らせとご案内の受け取りを停止`,
+  MailingListOrdered: ({ list }) => `顧客と ${list} の照合を開始`,
   EmailChanged: ({ email }) => `メールアドレスを ${email} に変更`,
   EmailChangeRequested: ({ email }) => `メールアドレスを ${email} に変更することを申請`,
   EmailRestored: ({ email }) => `メールアドレスを ${email} に戻す`,
@@ -779,12 +784,12 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   ServerEntered: ({ name }) => `サーバー「${name}」のコントロールパネルにログイン`,
   CertificateTrusted: ({ fingerprint, name }) => `サーバー「${name}」の証明書 ${fingerprint} を信頼済みに設定`,
   RecordDeleted: ({ record, name }) => `${records[record]}「${name}」を削除`,
-  TextReworded: ({ language, text }) => `ページの文言を変更（${endonyms[language]}）：${text}`,
+  TextReworded: ({ language, text }) => `ページの文言を変更（${endonymOf(language)}）：${text}`,
   ArticleSaved: ({ name }) => `ヘルプ記事「${name}」を保存`,
-  ArticleWritten: ({ language, name }) => `ヘルプ記事「${name}」を執筆（${endonyms[language]}）`,
+  ArticleWritten: ({ language, name }) => `ヘルプ記事「${name}」を執筆（${endonymOf(language)}）`,
   ArticlePublished: ({ languages, name }) =>
-    `ヘルプ記事「${name}」を公開（${format.list(Array.map(languages, (language) => endonyms[language]))}）`,
-  TranslationRemoved: ({ language, name }) => `ヘルプ記事「${name}」の翻訳を削除（${endonyms[language]}）`,
+    `ヘルプ記事「${name}」を公開（${format.list(Array.map(languages, (language) => endonymOf(language)))}）`,
+  TranslationRemoved: ({ language, name }) => `ヘルプ記事「${name}」の翻訳を削除（${endonymOf(language)}）`,
   RecordsArranged: ({ record }) => `並び順を変更：${records[record]}`,
   PromotionCodesMade: ({ prefix, count }) => `${prefix} で始まるプロモーションコードを ${format.number(count)} 件作成`,
   ProductTried: ({ name, server }) => `${server} で「${name}」の開設をテスト`,

@@ -2,12 +2,11 @@
 import { type AnyColumn, type SQL, sql } from "drizzle-orm";
 import { Array, Number, Option, Order, pipe, String } from "effect";
 
-import { Language } from "#domain/Language";
-import type { Translated } from "#domain/Translated";
+import { languagesOf, type Translated } from "#domain/Translated";
 import { folded } from "#domain/Unicode";
 
 const inEvery = (text: Translated) =>
-  Array.flatMap(Language.literals, (language) => Array.fromNullishOr(text[language]));
+  Array.flatMap(languagesOf(text), (language) => Array.fromNullishOr(text[language]));
 
 /** A title, tags and a text as a search compares them, in every language. What counts most when it is found comes first. */
 export const searchableOf = ({

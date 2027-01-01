@@ -43,6 +43,7 @@ import { Jobs, type Lane, maxAttempts, type Turn, Unsettled } from "./Jobs.ts";
 import * as JobStore from "./JobStore.ts";
 import * as Logins from "./Logins.ts";
 import { view } from "./MailAccounts.ts";
+import * as MailingLists from "./MailingLists.ts";
 import { measured, tries } from "./Measures.ts";
 import * as Modules from "./Modules.ts";
 import { ModuleError } from "./modules/ModuleError.ts";
@@ -425,6 +426,7 @@ export const layer = Layer.effectDiscard(
     yield* everyMinute(Receiving.orderDue, "Nobody was asked what suppliers have sent");
     yield* everyMinute(Receiving.forwardDue, "No invoice of a supplier was sent on");
     yield* everyMinute(Bookkeeping.orderNext, "No document was ordered to go to a program for accounting");
+    yield* everyMinute(MailingLists.run, "No mailing list was compared with the customers");
     yield* everyMinute(Departures.leaveOnTime, "No colleague has left whose time has come");
     yield* everyMinute(Automation.run, "The planned work was not done");
     yield* everyMoment(Sendings.run, "The answers that wait were not sent");

@@ -15,6 +15,7 @@ import { reader } from "../support/reader.ts";
 
 const visitFrom = (country: string | null): CustomerVisit => ({
   ...Struct.pick(reader, ["openedAt", "site"]),
+  catalog: null,
   reading: { ...reader.reading, country: country === null ? null : CountryCode.make(country) },
   frame: { menu: [], header: null, footer: null, links: [], accounts: [], termsUrl: null, privacyUrl: null },
   words: {},

@@ -18,7 +18,7 @@ import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Loaded } from "#components/Loaded";
 import * as More from "#components/More";
-import { languages } from "#components/Profile";
+import { languageOptions } from "#components/Profile";
 import { Part, PartLink } from "#components/Record";
 import { Cut, Recent, Status } from "#components/Show";
 import { ContactBadge } from "#components/Status";
@@ -176,12 +176,13 @@ export const People = Html.component({
           Unfold(
             h,
             own.more,
-            h.div
-              .class("stack")
-              .children(
-                fields.select(fields.cell("language"), { label: labels.language, options: languages }),
-                ...WhoFields(h, words, fields, who, { labels, payer: null, country: visit.site.companyCountry }),
-              ),
+            h.div.class("stack").children(
+              fields.select(fields.cell("language"), {
+                label: labels.language,
+                options: languageOptions(words.languages),
+              }),
+              ...WhoFields(h, words, fields, who, { labels, payer: null, country: visit.site.companyCountry }),
+            ),
           ).attrs(isDescribed(before) ? { open: "" } : {}),
           isInvited &&
             value.email !== "" &&

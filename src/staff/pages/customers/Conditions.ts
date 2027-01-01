@@ -9,6 +9,7 @@ import { TextField } from "#components/Control";
 import type * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import * as More from "#components/More";
+import { languageOptions } from "#components/Profile";
 import { Table } from "#components/Table";
 import { Unfold } from "#components/Unfold";
 import { Words, type Wording } from "#components/Words";
@@ -27,7 +28,6 @@ import {
 import { shownOf } from "#domain/CustomFields";
 import { Cycle } from "#domain/Cycle";
 import { ConditionSetId } from "#domain/Ids";
-import { endonyms, Language } from "#domain/Language";
 import { needsConsent } from "#domain/Message";
 import { CustomerStatus, DomainStatus, ServiceStatus } from "#domain/Vocabulary";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
@@ -99,7 +99,7 @@ const named = <A extends string>(records: ReadonlyArray<{ readonly id: A; readon
   Array.map(records, ({ id, name }) => ({ value: id, label: name }));
 
 /** What each list of conditions offers. */
-const offersOf = ({ format, messages, translate }: Wording, choices: Choices) => {
+const offersOf = ({ format, languages, messages, translate }: Wording, choices: Choices) => {
   const { vocabulary } = messages;
   const translated = <A extends string>(
     records: ReadonlyArray<{ readonly id: A; readonly name: Choices["products"][number]["name"] }>,
@@ -108,7 +108,7 @@ const offersOf = ({ format, messages, translate }: Wording, choices: Choices) =>
     statuses: literal(CustomerStatus.literals, vocabulary.customerStatus),
     groups: named(choices.groups),
     countries: Array.map(choices.countries, (value) => ({ value, label: format.country(value) })),
-    languages: literal(Language.literals, endonyms),
+    languages: languageOptions(languages),
     products: translated(choices.products),
     servers: named(choices.servers),
     addons: translated(choices.addons),

@@ -14,8 +14,7 @@ import {
   type ImportPlan,
   OriginKind,
 } from "#domain/Imports";
-import { Language } from "#domain/Language";
-import type { Translated } from "#domain/Translated";
+import { languagesOf, type Translated } from "#domain/Translated";
 import { OpenDomainStatus } from "#domain/Vocabulary";
 
 import { Database } from "../database/Database.ts";
@@ -34,7 +33,7 @@ const folded = (name: string): string => String.toLowerCase(String.trim(name));
 
 /** Whether something has a name in any language. */
 export const isCalled = (names: Translated, name: string): boolean =>
-  Array.some(Language.literals, (language) => folded(names[language] ?? "") === folded(name));
+  Array.some(languagesOf(names), (language) => folded(names[language] ?? "") === folded(name));
 
 /** Something with the names that it goes by. People know it by the first. */
 interface Named<A> {
@@ -135,7 +134,7 @@ const things = Effect.gen(function* () {
   /** The operator's own language comes first. */
   const translations = (name: Translated): ReadonlyArray<string> => [
     translate(name),
-    ...Array.filterMap(Language.literals, (language) => Result.fromNullishOr(name[language], Function.constVoid)),
+    ...Array.filterMap(languagesOf(name), (language) => Result.fromNullishOr(name[language], Function.constVoid)),
   ];
   const groups = yield* read
     .select({ id: tables.customerGroups.id, name: tables.customerGroups.name })

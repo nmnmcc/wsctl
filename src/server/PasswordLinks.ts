@@ -19,6 +19,7 @@ import { ofProduct, ofService, serviceName } from "./Reference.ts";
 import * as Tokens from "./security/Tokens.ts";
 import * as Services from "./Services.ts";
 import { servicePasswordPage } from "./Site.ts";
+import { catalogFor } from "./Wording.ts";
 
 const { passwordLinks, services } = tables;
 
@@ -60,8 +61,9 @@ const isUntold = Effect.fnUntraced(function* ({ customerId, productId }: Service
     columns: { disabled: true, drafts: true },
   });
   const own = translated(product?.welcome?.drafts ?? {}, [language, settings.language]);
+  const spoken = yield* catalogFor(language, settings.language);
   return (
-    usual?.disabled !== true && !says(own?.text ?? inUse("ServiceWelcome", usual?.drafts ?? {}, language), "password")
+    usual?.disabled !== true && !says(own?.text ?? inUse("ServiceWelcome", usual?.drafts ?? {}, spoken), "password")
   );
 });
 

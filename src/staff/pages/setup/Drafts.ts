@@ -13,10 +13,10 @@ import { Loaded } from "#components/Loaded";
 import { Notice } from "#components/Show";
 import { Views } from "#components/Views";
 import { type Wording, Words } from "#components/Words";
-import { endonyms, Language } from "#domain/Language";
+import { endonymOf, inOrder, Language } from "#domain/Language";
 import type { Draft } from "#domain/Message";
 import { Attempt, numbers, variableIn, variablesOf } from "#domain/Templates";
-import type { InEach } from "#domain/Translated";
+import { type InEach, languagesOf } from "#domain/Translated";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
 import { commands, queries } from "../../Client.ts";
@@ -204,25 +204,28 @@ export const LanguageTabs = <M, C extends View.Children<M>>(
     open,
     written,
     writtenLabel,
-    wrong = [],
+    isWrong = () => false,
     wrongLabel = "",
   }: {
     readonly language: Language;
     readonly written: ReadonlyArray<Language>;
     readonly writtenLabel: string;
-    readonly wrong?: ReadonlyArray<Language>;
+    /** What is wrong in a language that is not open would not be seen otherwise. */
+    readonly isWrong?: (language: Language) => boolean;
     readonly wrongLabel?: string;
     /** An address opens a language for those as well who may not change anything, as a button in their form does nothing. */
     readonly open: (language: Language) => { readonly href: string } | { readonly onPress: M };
   },
   ...panel: C
-) =>
-  h.div.class("stack").children(
+) => {
+  const languages = inOrder([...words.languages, ...written]);
+  const wrong = Array.filter(languages, (each) => each !== language && isWrong(each));
+  return h.div.class("stack").children(
     Views(
       h,
       words.messages.common.language,
-      Array.map(Language.literals, (value) => ({
-        label: endonyms[value],
+      Array.map(languages, (value) => ({
+        label: endonymOf(value),
         mark: Array.contains(wrong, value)
           ? { icon: "warning" as const, label: wrongLabel }
           : Array.isReadonlyArrayEmpty(wrong) && Array.contains(written, value)
@@ -234,9 +237,10 @@ export const LanguageTabs = <M, C extends View.Children<M>>(
     ),
     h.div
       .key(language)
-      .attrs({ role: "group", "aria-label": endonyms[language] })
+      .attrs({ role: "group", "aria-label": endonymOf(language) })
       .children(...panel),
   );
+};
 
 /** The same above a table that has a text in every language in each of some cells. */
 export const TextTabs = <M, Whole extends object, C extends View.Children<M>>(
@@ -259,14 +263,9 @@ export const TextTabs = <M, Whole extends object, C extends View.Children<M>>(
     words,
     {
       ...tabs,
-      written: Array.dedupe(Array.flatMap(cells, ({ value }) => Struct.keys(value))),
+      written: Array.flatMap(cells, ({ value }) => languagesOf(value)),
       writtenLabel: own.hasText,
-      // What is wrong would not be seen otherwise.
-      wrong: Array.filter(
-        Language.literals,
-        (each) =>
-          each !== tabs.language && Array.some(cells, ({ path }) => form.problem(`${path}.${each}`) !== undefined),
-      ),
+      isWrong: (each) => Array.some(cells, ({ path }) => form.problem(`${path}.${each}`) !== undefined),
       wrongLabel: own.incomplete,
     },
     ...panel,

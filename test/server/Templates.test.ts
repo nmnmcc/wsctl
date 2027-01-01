@@ -2,10 +2,10 @@ import { assert, layer } from "@effect/vitest";
 import { Array, Effect, Option, pipe, Struct } from "effect";
 import { TestClock } from "effect/testing";
 
-import { Language } from "#domain/Language";
+import { type Language, OwnLanguage } from "#domain/Language";
 import { given } from "#domain/MailText";
 import type { Draft } from "#domain/Message";
-import { TemplateName, type TemplatesChange } from "#domain/Templates";
+import { TemplateName, type TemplatesChange, textIn } from "#domain/Templates";
 import { Line } from "#domain/Text";
 import { Email } from "#domain/Text";
 import { catalogs } from "#localization/Catalogs";
@@ -64,10 +64,10 @@ layer(Post.layer, { buildPerTest: true })("Templates", (test) => {
       assert.strictEqual(replaced.subject, "Moin Ada");
       assert.include(replaced.text, `Los geht’s: https://my.example/login ${email}`);
 
-      const { drafts, replaced: languages } = yield* view("Welcome");
-      assert.deepStrictEqual([...languages], ["ja", "de"]);
-      assert.deepStrictEqual(drafts.de, own);
-      assert.deepStrictEqual(drafts.fr, catalogs.fr.mail.draft.Welcome);
+      const template = yield* view("Welcome");
+      assert.deepStrictEqual([...template.replaced], ["ja", "de"]);
+      assert.deepStrictEqual(textIn(template, "de").draft, own);
+      assert.deepStrictEqual(textIn(template, "fr").draft, catalogs.fr.mail.draft.Welcome);
 
       yield* operation(Templates.reset("Welcome", "de"));
       assert.strictEqual((yield* send).subject, "Konto angelegt: customer0@example.com");
@@ -178,10 +178,10 @@ layer(Post.layer, { buildPerTest: true })("Templates", (test) => {
       ]);
 
       yield* save(first);
-      const entry = Effect.map(view("Welcome"), Struct.pick(["behind", "originals"]));
+      const entry = Effect.map(view("Welcome"), Struct.pick(["behind", "texts"]));
       const fresh = yield* entry;
       assert.isEmpty(fresh.behind);
-      assert.deepStrictEqual(fresh.originals.en, catalogs.en.mail.draft.Welcome);
+      assert.deepStrictEqual(textIn(fresh, "en").original, catalogs.en.mail.draft.Welcome);
       // An older wsctl had other words when somebody last looked at them.
       const { templateVersions } = tables;
       yield* operation(Writer.use((writer) => writer.update(templateVersions).set({ original: second })));
@@ -234,7 +234,7 @@ layer(Post.layer, { buildPerTest: true })("Templates", (test) => {
       yield* change("off");
       const changed: ReadonlyArray<Language> = ["en", "de"];
       assert.sameDeepMembers(yield* states, [
-        { disabled: true, replaced: Array.intersection(Language.literals, changed), sent: 1 },
+        { disabled: true, replaced: Array.intersection(OwnLanguage.literals, changed), sent: 1 },
         { disabled: true, replaced: [], sent: 0 },
       ]);
       yield* change("on");
@@ -264,16 +264,16 @@ layer(Post.layer, { buildPerTest: true })("Templates", (test) => {
       });
       yield* Effect.forEach(TemplateName.literals, (name) =>
         Effect.gen(function* () {
-          const { drafts } = yield* view(name);
-          yield* Effect.forEach(Language.literals, (language) =>
+          const template = yield* view(name);
+          yield* Effect.forEach(OwnLanguage.literals, (language) =>
             Effect.gen(function* () {
               const seen = yield* inquiry(
-                Previews.preview({ purpose: name, language, specimen: null, draft: drafts[language] }),
+                Previews.preview({ purpose: name, language, specimen: null, draft: textIn(template, language).draft }),
               );
               const at = `${language} ${name}`;
               assert.notMatch(seen.subject + seen.text, /\{\{|\}\}|undefined|\[object/, at);
               assert.notMatch(seen.subject, /\n|^\s|\s$/, at);
-              assert.include(seen.html, `<html lang="${language}">`, at);
+              assert.include(seen.html, `<html lang="${language}" dir="ltr">`, at);
               assert.notInclude(seen.html, "<One>", at);
             }),
           );

@@ -4,7 +4,7 @@ import { Array, DateTime, Effect, Option, Struct } from "effect";
 import type { StaffSession } from "#domain/Access";
 import { offeredFormats } from "#domain/Electronic";
 import { limitsOf } from "#domain/Files";
-import { companyCountry, languagesOffered, type Settings } from "#domain/Settings";
+import { companyCountry, type Settings } from "#domain/Settings";
 import { officeRules, type SiteView, type Surroundings } from "#domain/Site";
 
 import * as Clearances from "./Clearances.ts";
@@ -20,6 +20,7 @@ import * as PluginReports from "./PluginReports.ts";
 import { Site } from "./Site.ts";
 import * as SiteClosings from "./SiteClosings.ts";
 import * as TaxClasses from "./TaxClasses.ts";
+import { readableByCustomers, readableByStaff } from "./Wording.ts";
 
 const logoOf = ({ darkLogo, logo }: Settings, url: URL): SiteView["logo"] =>
   logo === null
@@ -47,8 +48,18 @@ export const siteView = (settings: Settings, named: Named, standing: SiteClosing
       Payments.keepers,
       Extensions.areSold,
       Clearances.nationalOf(settings),
+      readableByCustomers(settings),
     ]),
-    ([currencies, { source, url: address }, signInWith, signUpFields, keepers, domains, national]): SiteView => ({
+    ([
+      currencies,
+      { source, url: address },
+      signInWith,
+      signUpFields,
+      keepers,
+      domains,
+      national,
+      readable,
+    ]): SiteView => ({
       url: address.href,
       companyName: settings.companyName,
       companyCountry: companyCountry(settings),
@@ -60,7 +71,8 @@ export const siteView = (settings: Settings, named: Named, standing: SiteClosing
       currencies: Array.map(currencies, ({ code, decimals }) => ({ code, decimals })),
       domains,
       pages: SiteClosings.stateOf(standing),
-      languages: languagesOffered(settings),
+      languages: readable.offered,
+      allLanguages: readable.here,
       files: limitsOf(settings),
       networkReaders: settings.networkReaders,
       shareOn: settings.shareOn,
@@ -100,6 +112,7 @@ export const forStaff = (session: StaffSession) =>
     return {
       ...Struct.pick(settings, officeRules),
       taxClasses: yield* TaxClasses.names,
+      pagesIn: (yield* readableByStaff(settings)).offered,
       session,
       site: yield* siteView(settings, yield* namedForStaff(session), yield* SiteClosings.standing),
     } satisfies typeof Surroundings.Type;

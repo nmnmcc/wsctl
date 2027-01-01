@@ -8,11 +8,12 @@ import { Filter, FilterChoice, FilterText } from "#components/Filter";
 import { Front } from "#components/Front";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
+import { languageOptions } from "#components/Profile";
 import { Head } from "#components/Record";
 import { Table } from "#components/Table";
 import { Views } from "#components/Views";
 import { Words } from "#components/Words";
-import { endonyms, Language } from "#domain/Language";
+import { endonymOf, type Language } from "#domain/Language";
 import { TextArea, TextView, type UsualText } from "#domain/OwnWords";
 
 import { queries } from "../../Client.ts";
@@ -50,7 +51,8 @@ export const OwnWords = Html.component({
     },
     open: {
       query: FindText,
-      args: ({ props: { route } }) => (route.search.edit === undefined ? undefined : askedFor(route.search.edit)),
+      args: ({ props: { route }, reads: { words } }) =>
+        route.search.edit === undefined ? undefined : askedFor(route.search.edit, words),
     },
   },
 })
@@ -128,10 +130,9 @@ export const OwnWords = Html.component({
                     label: common.language,
                     name: "language",
                     value: narrowed.language,
-                    none: endonyms[other],
-                    options: Array.map(
-                      Array.filter(Language.literals, (value) => value !== words.house && value !== other),
-                      (value) => ({ value, label: endonyms[value] }),
+                    none: endonymOf(other),
+                    options: languageOptions(
+                      Array.filter(words.languages, (value) => value !== words.house && value !== other),
                     ),
                   }),
                 ),
@@ -144,13 +145,13 @@ export const OwnWords = Html.component({
                   },
                   columns: [
                     {
-                      name: endonyms[words.house],
+                      name: endonymOf(words.house),
                       cell: (text) =>
                         h.a
                           .attr("href", here({ search: { ...narrowed, edit: text.id } }))
                           .children(said(text, words.house)),
                     },
-                    { name: endonyms[language], cell: (text) => said(text, language) },
+                    { name: endonymOf(language), cell: (text) => said(text, language) },
                     { name: own.area, isShort: true, cell: ({ area: of }) => own.areas[of] },
                   ],
                 }),

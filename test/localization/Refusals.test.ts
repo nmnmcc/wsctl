@@ -4,25 +4,24 @@ import { assert, layer } from "@effect/vitest";
 import { Array, Effect, FileSystem, pipe, String } from "effect";
 
 import { Refused } from "#domain/Errors";
-import { Language } from "#domain/Language";
 import { unusableAddress } from "#domain/Manual";
 import { CountryCode } from "#domain/Text";
-import { catalogs } from "#localization/Catalogs";
 import * as Format from "#localization/Format";
 import { denialText } from "#localization/Refusals";
 
+import { messagesIn } from "../support/languages.ts";
 import { closedCountries } from "../support/places.ts";
 
 layer(NodeServices.layer)("A company where wsctl must not be used", (it) => {
   it.effect("reads which country that is, and where the manual says why", () =>
     Effect.gen(function* () {
-      for (const language of Language.literals) {
+      for (const [language, messages] of messagesIn) {
         const format = Format.make({ language, region: null, timeZone: null });
         for (const code of closedCountries) {
           const country = CountryCode.make(code);
           const text = denialText(new Refused({ rule: "company_country_refused", country }), {
             format,
-            messages: catalogs[language],
+            messages,
           });
           assert.include(text, format.country(country));
           assert.include(text, unusableAddress);

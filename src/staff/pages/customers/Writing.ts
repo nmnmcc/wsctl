@@ -7,10 +7,12 @@ import type { Html } from "effect/ui/html";
 
 import type * as Fields from "#components/Fields";
 import type * as Form from "#components/Form";
+import { languageOptions } from "#components/Profile";
 import type { Wording } from "#components/Words";
-import { endonyms, Language } from "#domain/Language";
+import { endonymOf, Language } from "#domain/Language";
 import type { TranslatedDraft } from "#domain/Message";
 import type { Attempt } from "#domain/Templates";
+import { languagesOf } from "#domain/Translated";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
 import { blankDraft, DraftFields, LanguageTabs } from "../setup/Drafts.ts";
@@ -46,12 +48,9 @@ export const Writing = <M, Whole extends object>(
     words,
     {
       language,
-      written: Struct.keys(draft.value),
+      written: languagesOf(draft.value),
       writtenLabel: texts.setup.ownTemplates.hasText,
-      wrong: Array.filter(
-        Language.literals,
-        (each) => each !== language && form.problem(`${draft.path}.${each}`) !== undefined,
-      ),
+      isWrong: (each) => form.problem(`${draft.path}.${each}`) !== undefined,
       wrongLabel: texts.setup.ownTemplates.incomplete,
       open: (chosen) => ({ onPress: onSelect(chosen) }),
     },
@@ -85,7 +84,7 @@ export const SubstituteInput = <M, Whole extends object>(
   { value = null, ...substitute }: SubstituteCell<Whole>,
   draft: Form.Cell<Typed, Whole>,
 ) => {
-  const written = Array.filter(Language.literals, (language) => draft.value[language] !== undefined);
+  const written = languagesOf(draft.value);
   return (
     written.length > 1 &&
     fields.optionalSelect(
@@ -93,7 +92,7 @@ export const SubstituteInput = <M, Whole extends object>(
       {
         label: own.substitute,
         hint: own.substituteHint,
-        options: Array.map(written, (language) => ({ value: language, label: endonyms[language] })),
+        options: languageOptions(written),
       },
     )
   );
@@ -101,7 +100,7 @@ export const SubstituteInput = <M, Whole extends object>(
 
 /** The text in each language that it has, to be read. */
 export const Written = <M>(h: Html.H<M>, draft: typeof TranslatedDraft.Type) =>
-  Array.flatMap(Language.literals, (language) => {
+  Array.flatMap(languagesOf(draft), (language) => {
     const text = draft[language];
     return text === undefined
       ? []
@@ -111,7 +110,7 @@ export const Written = <M>(h: Html.H<M>, draft: typeof TranslatedDraft.Type) =>
             .class("card stack")
             .attr("lang", language)
             .children(
-              h.p.class("faint small").children(endonyms[language]),
+              h.p.class("faint small").children(endonymOf(language)),
               h.strong(text.subject),
               h.div.class("written").children(text.body),
             ),

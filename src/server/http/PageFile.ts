@@ -4,11 +4,11 @@ import { Array, DateTime, Effect, Option, pipe, Predicate, Stream, String } from
 import type { StaffSession } from "#domain/Access";
 import type { Cell } from "#domain/Reports";
 import { companyCountry } from "#domain/Settings";
-import * as StaffTexts from "#staff/Texts";
 
 import { encode } from "../Csv.ts";
 import * as Modules from "../Modules.ts";
 import { Office } from "../Operation.ts";
+import * as PageTexts from "../PageTexts.ts";
 import { wordingFor } from "../Wording.ts";
 
 export type FileReader = Pick<StaffSession, "language" | "timeZone">;
@@ -19,8 +19,8 @@ const cellOf = (value: number | string | null): Cell =>
 /** How whoever asks reads: their language, the names of things, and the time where they are. */
 const readsOf = Effect.fnUntraced(function* ({ language, timeZone }: FileReader) {
   const { settings } = yield* Office;
-  const wording = wordingFor({ language, timeZone, region: companyCountry(settings) }, settings);
-  const { texts } = yield* Effect.promise(StaffTexts.load[language]);
+  const wording = yield* wordingFor({ language, timeZone, region: companyCountry(settings) }, settings);
+  const { texts } = yield* PageTexts.forStaff(language, settings.language);
   const zone = pipe(
     Option.fromNullOr(timeZone),
     Option.flatMap(DateTime.zoneFromString),

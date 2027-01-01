@@ -100,7 +100,7 @@ and one that wsctl does not know is not read, and the report says so.
 
 Capitals, spaces and hyphens in the names of columns, in statuses and in cycles do not matter, and wsctl knows some other words
 that can mean one thing only: “VAT number” is `taxId`, “Next due date” is `paidUntil`, “Semi-Annually” is `semiannually`, and a country or
-a language can stand there by its name, such as “Germany” or “German”. Many exports call the customer “Client ID”, a product
+a language can stand there by its name, such as “Germany” or “German”. Of the [languages of plugins](languages.md#more-languages) those are known that you offer. Many exports call the customer “Client ID”, a product
 “Package”, and what a payment provider calls a payment “Transaction ID”, and “Date” is the day of an invoice, a payment or a
 message. “First name” and “Last name” together are the `name`, if no column has all of it. The report says for what each such
 column was taken, and the [plan](#the-plan) can say otherwise.

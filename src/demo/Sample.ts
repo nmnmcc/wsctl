@@ -133,7 +133,7 @@ const letter = (from: string, subject: string, text: string): string =>
       `From: ${from}`,
       `To: ${helpAddress}`,
       `Subject: ${subject}`,
-      "Content-Language: en",
+      "Content-OwnLanguage: en",
       "",
       text,
     ],

@@ -11,8 +11,9 @@ import { Beside, Figures, Part } from "#components/Record";
 import { Empty, Facts, Notice } from "#components/Show";
 import { type Event, Timeline } from "#components/Timeline";
 import { Words } from "#components/Words";
-import { endonyms, Language } from "#domain/Language";
+import { endonymOf } from "#domain/Language";
 import { type ProductVersion, pricesOf } from "#domain/Products";
+import { languagesOf } from "#domain/Translated";
 import { moduleName } from "#localization/Cells";
 
 import { queries } from "../../Client.ts";
@@ -259,15 +260,7 @@ export const Product = Html.component({
                           .children(words.translate(one.name)),
                     }),
                   ],
-                  [
-                    own.languages,
-                    format.list(
-                      Array.map(
-                        Array.filter(Language.literals, (language) => (product.name[language] ?? "") !== ""),
-                        (language) => endonyms[language],
-                      ),
-                    ),
-                  ],
+                  [own.languages, format.list(Array.map(languagesOf(product.name), endonymOf))],
                   [
                     common.address,
                     Option.match(inStore(known), { onNone: () => null, onSome: (path) => h.code(path) }),

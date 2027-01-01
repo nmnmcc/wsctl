@@ -22,6 +22,7 @@ import * as PromotionSales from "../PromotionSales.ts";
 import * as PromotionTrials from "../PromotionTrials.ts";
 import * as UsagePrices from "../UsagePrices.ts";
 import { permitted } from "./Access.ts";
+import { Catalogs } from "./Catalogs.ts";
 import { explained } from "./Elsewhere.ts";
 import { send } from "./Sheets.ts";
 
@@ -47,7 +48,12 @@ export const CatalogLive = HttpApiBuilder.group(Api, "catalog", (handlers) =>
     retireProduct: ({ params, payload }) => operation(Products.retire(params.id, payload)),
     keepProduct: ({ params }) => operation(Products.keep(params.id)),
     setProductStock: ({ params, payload }) => operation(Products.setStock(params.id, payload)),
-    productPreview: ({ params, query }) => inquiry(ProductPreview.view(params.id, query)),
+    productPreview: ({ params, query }) =>
+      Effect.gen(function* () {
+        const { placeOf } = yield* Catalogs;
+        const preview = yield* inquiry(ProductPreview.view(params.id, query));
+        return { ...preview, catalog: yield* placeOf(query.language, "customer") };
+      }),
     productCharges: ({ params, query }) => inquiry(ProductCharges.view(params.id, query.currency)),
     productTranslations: ({ params }) => inquiry(ProductTranslations.list(params.id)),
     productDraft: ({ params }) => inquiry(ProductDrafts.view(params.id)),

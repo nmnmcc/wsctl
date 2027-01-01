@@ -32,7 +32,7 @@ import {
   without,
 } from "#domain/Drafts";
 import { ActivityId, AdminId, CannedReplyId, DepartmentId, TicketId } from "#domain/Ids";
-import { endonyms } from "#domain/Language";
+import { endonymOf } from "#domain/Language";
 import { CannedFile, StaffReplyInput, StaffTicketView } from "#domain/Support";
 import { TicketStatusId } from "#domain/TicketStatus";
 import { statusName } from "#localization/Statuses";
@@ -622,7 +622,7 @@ const Composer = Html.component({
                           : [
                               h.span.class("faint small").children(Breaking(h, about.recipient)),
                               h.span(words.format.list(Array.dedupe([email, ...copies]))),
-                              language !== words.language && h.span.class("faint small").children(endonyms[language]),
+                              language !== words.language && h.span.class("faint small").children(endonymOf(language)),
                               h.a
                                 .class("faint small")
                                 .attr("href", StaffRoute.Ticket.href({ params: { id }, search: { form: "people" } }))

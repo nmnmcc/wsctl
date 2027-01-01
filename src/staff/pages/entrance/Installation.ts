@@ -16,7 +16,7 @@ import * as Form from "#components/Form";
 import { Leave } from "#components/Leave";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
-import { currencies, languages, OwnZoneField } from "#components/Profile";
+import { currencies, languageOptions, OwnZoneField } from "#components/Profile";
 import { shared, SharedClient } from "#components/SharedClient";
 import { Facts, Status } from "#components/Show";
 import { Stages } from "#components/Stages";
@@ -188,7 +188,10 @@ export const Installation = Html.component({
                 autocomplete: "username",
               }),
               ...KeyFields(words, fields, password),
-              fields.select(Form.at(whole, "language"), { label: own.pagesIn, options: languages }),
+              fields.select(Form.at(whole, "language"), {
+                label: own.pagesIn,
+                options: languageOptions(visit.pagesIn),
+              }),
               fields.submit(code.goOn),
             ),
           );
@@ -263,7 +266,10 @@ export const Installation = Html.component({
                       },
                     ),
                   OwnZoneField(h, words, fields, fields.cell("timeZone"), { label: setting.timeZone.label }),
-                  fields.select(fields.cell("language"), { label: setting.language.label, options: languages }),
+                  fields.select(fields.cell("language"), {
+                    label: setting.language.label,
+                    options: languageOptions(visit.site.allLanguages),
+                  }),
                   fields.end(own.setUp, Button(h, { label: messages.common.back, onPress: Message.WentBack() })),
                 ),
               );

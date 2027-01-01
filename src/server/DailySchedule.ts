@@ -19,11 +19,11 @@ import {
 import { DailySubject, DailyTask } from "#domain/DailyWork";
 import { Refused } from "#domain/Errors";
 import { CustomerId, DomainId, InvoiceId, OrderId, ServiceId } from "#domain/Ids";
-import { Language } from "#domain/Language";
 import type { Related } from "#domain/Matter";
 import { oneMore, pageOf } from "#domain/Page";
 import type { Permission } from "#domain/Permission";
 import { chargeDays, noticeDays, reachedBy } from "#domain/Pursuit";
+import { languagesOf } from "#domain/Translated";
 
 import * as Ahead from "./Ahead.ts";
 import * as Billables from "./Billables.ts";
@@ -148,7 +148,10 @@ const nameOf = (subject: DailySubject): string =>
     Invoice: ({ invoice }) => invoice.number ?? "",
     Order: ({ order }) => order.number,
     Service: ({ service }) =>
-      Array.join([...Array.map(Language.literals, (one) => service.product[one] ?? ""), service.domain ?? ""], " "),
+      Array.join(
+        [...Array.map(languagesOf(service.product), (one) => service.product[one] ?? ""), service.domain ?? ""],
+        " ",
+      ),
     Domain: Struct.get("name"),
   });
 

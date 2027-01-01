@@ -14,7 +14,7 @@ import { SignOut } from "#components/SignOut";
 import { failed, Outcome, pending, Submission } from "#components/Submission";
 import { Words } from "#components/Words";
 import { Onward } from "#domain/Applications";
-import { endonyms } from "#domain/Language";
+import { endonymOf } from "#domain/Language";
 
 import { commands, queries } from "../../Client.ts";
 import { CustomerRoute } from "../../routes.ts";
@@ -138,7 +138,7 @@ export const Consent = Html.component({
                       { title: own.sent },
                       Facts(h, [
                         [profile.name, claims.name ?? null],
-                        [words.messages.common.language, claims.locale === undefined ? null : endonyms[claims.locale]],
+                        [words.messages.common.language, claims.locale === undefined ? null : endonymOf(claims.locale)],
                         [messages.entrance.signIn.email, claims.email ?? null],
                         [
                           messages.vocabulary.scope.groups,

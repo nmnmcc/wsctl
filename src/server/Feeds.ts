@@ -7,7 +7,6 @@ import type { DownloadId, NetworkIssueId } from "#domain/Ids";
 import type { Language } from "#domain/Language";
 import { beginningOf } from "#domain/Markdown";
 import type { Found } from "#domain/Translated";
-import { catalogs } from "#localization/Catalogs";
 
 import * as Announcements from "./Announcements.ts";
 import * as Downloads from "./Downloads.ts";
@@ -26,6 +25,7 @@ import {
   newsFeed,
   newsPage,
 } from "./Site.ts";
+import { catalogFor } from "./Wording.ts";
 
 interface Entry {
   readonly id: string;
@@ -115,9 +115,10 @@ const write = ({
 /** The latest news in a language, or in another one where there is none in it. */
 export const news = Effect.fn("Feeds.news")(function* (language: Language) {
   const { settings } = yield* Office;
+  const { messages } = yield* catalogFor(language, settings.language);
   const { entries } = yield* Announcements.shown({ language, customer: null }, { place: "feed" });
   return yield* write({
-    title: catalogs[language].feed.news(settings.companyName),
+    title: messages.feed.news(settings.companyName),
     language,
     page: yield* newsPage,
     self: yield* newsFeed(language),
@@ -144,7 +145,7 @@ const beginning = ClockTime.make("00:00");
 export const versions = Effect.fn("Feeds.versions")(function* (id: DownloadId, language: Language) {
   const reader = { language, customer: null };
   const { settings } = yield* Office;
-  const { feed } = catalogs[language];
+  const { feed } = (yield* catalogFor(language, settings.language)).messages;
   const { title } = yield* Downloads.view(id, reader);
   const { entries } = yield* Downloads.versionsFor(id, reader);
   const page = yield* downloadPage(id);
@@ -173,7 +174,7 @@ export const versions = Effect.fn("Feeds.versions")(function* (id: DownloadId, l
 export const network = Effect.fn("Feeds.network")(function* (reader: Reader) {
   const { language } = reader;
   const { settings } = yield* Office;
-  const { feed, vocabulary } = catalogs[language];
+  const { feed, vocabulary } = (yield* catalogFor(language, settings.language)).messages;
   return yield* write({
     title: feed.network(settings.companyName),
     language,
@@ -200,9 +201,10 @@ const longest = 500;
 /** The planned work for calendar programs, all of it or only one. */
 export const maintenance = Effect.fn("Feeds.maintenance")(function* (reader: Reader, only?: NetworkIssueId) {
   const { settings } = yield* Office;
+  const { messages } = yield* catalogFor(reader.language, settings.language);
   const found = yield* Network.maintenance(reader, only);
   return yield* ICalendar.write(
-    catalogs[reader.language].feed.maintenance(settings.companyName),
+    messages.feed.maintenance(settings.companyName),
     yield* Effect.forEach(found, ({ body, endsAt, server, startsAt, title, ...event }) =>
       Effect.map(issuePage(event.id), (page) => ({
         ...event,

@@ -1,9 +1,8 @@
 /** The texts of wsctl that customers read, and what the operator says in their place. */
 import { Array, Effect, HashMap, Option, pipe, Record, String, Struct } from "effect";
 
-import { load } from "#customer/Texts";
 import { NotFound, Refused } from "#domain/Errors";
-import { Language } from "#domain/Language";
+import { inOrder, type Language } from "#domain/Language";
 import {
   fits,
   marked,
@@ -18,12 +17,14 @@ import {
   type UsualText,
   type Word,
 } from "#domain/OwnWords";
-import { catalogs } from "#localization/Catalogs";
+import { languagesOf } from "#domain/Translated";
 import type { CustomerTexts } from "#localization/catalogs/en/customer/index";
 import { textsIn } from "#localization/OwnWords";
 
 import { audit, type KeptSettings } from "./Operation.ts";
+import * as PageTexts from "./PageTexts.ts";
 import * as Settings from "./Settings.ts";
+import { catalogFor } from "./Wording.ts";
 
 /** Where the texts of each part of the catalogs are read. */
 const areaOf: Readonly<Record<keyof CustomerTexts, TextArea>> = {
@@ -61,9 +62,9 @@ const areaIn = (id: string): TextArea =>
 
 /** What is on the pages for customers, and on invoices. The texts of mails have pages of their own. */
 const usualTexts = Effect.fnUntraced(function* (language: Language) {
-  const { shared, texts } = yield* Effect.promise(load[language]);
+  const { shared, texts } = yield* PageTexts.forCustomers(language, language);
   const { common, document, entrance, rule, vocabulary } = shared;
-  const { invoice } = catalogs[language];
+  const { invoice } = (yield* catalogFor(language, language)).messages;
   return textsIn(language, {
     pages: texts,
     common,
@@ -107,7 +108,8 @@ export const list = Effect.fn("OwnWords.list")(function* ({
     })),
   );
   /** Whether the operator says something there in any language, also in one that is not asked for. */
-  const isSaid = (id: string) => Array.some(Language.literals, (language) => ownWords[language]?.[id] !== undefined);
+  const isSaid = (id: string) =>
+    Array.some(languagesOf(ownWords), (language) => ownWords[language]?.[id] !== undefined);
   const wanted = String.toLowerCase(String.trim(search));
   const texts = pipe(
     // Some languages have more forms for numbers than the first one.
@@ -146,7 +148,7 @@ export const list = Effect.fn("OwnWords.list")(function* ({
 
 /** Has a text wait in the draft in the words of the operator, in some languages at once. */
 export const save = Effect.fn("OwnWords.save")(function* ({ id, words }: OwnTextInput) {
-  const written = Array.flatMap(Language.literals, (language) => {
+  const written = Array.flatMap(languagesOf(words), (language) => {
     const { [language]: text } = words;
     return text === undefined ? [] : [{ language, own: String.trim(text) }];
   });
@@ -178,7 +180,7 @@ type Words = KeptSettings["ownWords"];
 
 /** Writes into the log which texts say something else than before. */
 export const note = Effect.fn("OwnWords.note")(function* (before: Words, after: Words) {
-  const reworded = Array.flatMap(Language.literals, (language) => {
+  const reworded = Array.flatMap(inOrder([...languagesOf(before), ...languagesOf(after)]), (language) => {
     const [former, now] = [before[language] ?? {}, after[language] ?? {}];
     return pipe(
       Array.dedupe([...Record.keys(former), ...Record.keys(now)]),

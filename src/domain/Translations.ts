@@ -32,10 +32,11 @@ const timeOf = ({ changedAt }: Pick<Edition, "changedAt">) =>
   changedAt === null ? -Infinity : DateTime.toEpochMillis(changedAt);
 const byTime = Order.mapInput(Order.Number, timeOf);
 
-/** The state of every language, from all that the texts have been, the oldest first. */
+/** The state of each of some languages, from all that the texts have been, the oldest first. */
 export const translationsOf = (
   editions: Array.NonEmptyReadonlyArray<Edition>,
   original: Language,
+  languages: ReadonlyArray<Language>,
 ): ReadonlyArray<TranslationView> => {
   const names = Struct.keys(Array.lastNonEmpty(editions).texts);
   const textIn = (edition: Edition | undefined, name: string, language: Language) => edition?.texts[name]?.[language];
@@ -60,7 +61,7 @@ export const translationsOf = (
     );
   const wanted = written(original);
 
-  return Array.map(Language.literals, (language): TranslationView => {
+  return Array.map(languages, (language): TranslationView => {
     const own = Record.fromIterableWith(written(language), ({ edition, name }) => [name, edition]);
     const has = Array.filter(wanted, ({ name }) => Record.has(own, name));
     const isLate = Array.some(has, ({ edition, name }) =>

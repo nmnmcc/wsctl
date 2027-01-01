@@ -13,8 +13,9 @@ import type { Extension } from "#domain/Text";
 import type { InEach } from "#domain/Translated";
 
 import { answering } from "./CustomFields.ts";
+import { saidIn } from "./modules/registrars/Fields.ts";
 import { registrarOf } from "./plugins/Registry.ts";
-import type { Wording } from "./Wording.ts";
+import { BroughtCatalogs, type Wording } from "./Wording.ts";
 
 /** Where something is asked: a domain, or an extension of which one is ordered. */
 interface Place {
@@ -26,7 +27,10 @@ interface Place {
 export const askedAt = Effect.fn("RegistryFields.askedAt")(function* ({ extension, registrar }: Place) {
   if (Predicate.isNull(registrar)) return [];
   const { nature } = yield* registrarOf(registrar);
-  return Option.getOrElse(Record.get(nature.fields, extension), (): ReadonlyArray<RegistryField> => []);
+  const asked = Option.getOrElse(Record.get(nature.fields, extension), (): ReadonlyArray<RegistryField> => []);
+  return Array.reduce([...(yield* Effect.flatten(BroughtCatalogs))], asked, (fields, [language, { registryFields }]) =>
+    Array.map(fields, saidIn(language, registryFields)),
+  );
 });
 
 const only = <A>({ find }: Pick<Wording, "find">, text: InEach<A>): InEach<A> => {

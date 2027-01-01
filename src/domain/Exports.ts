@@ -58,7 +58,6 @@ export type Filterable = keyof typeof asked;
 
 /** The values among which a filter chooses. A country is any of them. */
 const choices: Partial<Record<Filterable, ReadonlyArray<string>>> = {
-  Language: Language.literals,
   Answer: ["true", "false"],
   NewsChoice: NewsChoice.literals,
   CustomerStatus: CustomerStatus.literals,
@@ -414,15 +413,18 @@ export const Filter = Schema.Union([
 export type Filter = typeof Filter.Type;
 
 const isCountry = Schema.is(CountryCode);
+const isLanguage = Schema.is(Language);
 const isName = Schema.is(ModuleName);
 
-/** Whether a filter may choose a value. Payment providers and registrars come and go with plugins, so any name may be one. */
+/** Whether a filter may choose a value. Languages, payment providers and registrars come and go with plugins, so any name may be one. */
 const isChoice = (filterable: Filterable, value: string) =>
   filterable === "Country"
     ? isCountry(value)
-    : filterable === "Gateway" || filterable === "Registrar"
-      ? isName(value)
-      : Array.contains(choices[filterable] ?? [], value);
+    : filterable === "Language"
+      ? isLanguage(value)
+      : filterable === "Gateway" || filterable === "Registrar"
+        ? isName(value)
+        : Array.contains(choices[filterable] ?? [], value);
 
 /** Whether a filter asks what the column can answer. */
 const fits = (kind: ExportKind, { column, test, value }: Filter): boolean =>

@@ -3,10 +3,10 @@
  * spaces or hyphens, a few words that say the same, and countries and languages by their names. Nothing else is guessed.
  * The plan of an import has the first say, and says the rest.
  */
-import { Array, Match, Option, pipe, Record, Result, Schema, String } from "effect";
+import { Array, Match, Option, pipe, Record, Result, String } from "effect";
 
 import { choiceIn, columnsOf, type ImportColumn, type ImportFile } from "#domain/Imports";
-import { endonyms, Language } from "#domain/Language";
+import { endonymOf, type Language, OwnLanguage } from "#domain/Language";
 
 import { countries } from "../Places.ts";
 
@@ -133,7 +133,6 @@ const byName = <Meant extends string>(
     ),
   );
 
-const isLanguage = Schema.is(Language);
 const inEnglish = Array.map(
   ["dialect", "standard"] as const,
   (languageDisplay) => new Intl.DisplayNames("en", { type: "language", languageDisplay }),
@@ -142,16 +141,23 @@ const inEnglish = Array.map(
 const namesOf = (word: string): ReadonlyArray<string> => [
   word,
   ...Option.getOrElse(Record.get(alsoWords, word), () => []),
-  ...(isLanguage(word)
-    ? [endonyms[word], ...Array.flatMap(inEnglish, (names) => Array.fromNullishOr(names.of(word)))]
-    : []),
 ];
 
-/** Countries by their codes, and by their names in every language that wsctl speaks. */
+const languageNames = (language: Language): ReadonlyArray<string> => [
+  ...namesOf(language),
+  endonymOf(language),
+  ...Array.flatMap(inEnglish, (names) => Array.fromNullishOr(names.of(language))),
+];
+
+/** What each of some words means, which goes by several names. */
+const meant = <Word extends string>(words: ReadonlyArray<Word>, named: (word: Word) => ReadonlyArray<string>) =>
+  byName(Array.flatMap(words, (word) => Array.map(named(word), (name) => [name, word] as const)));
+
+/** Countries by their codes, and by their names in every language that comes with wsctl. */
 const countryNames = (): ReadonlyMap<string, string> =>
   byName([
     ...Array.map(countries, (code) => [code, code] as const),
-    ...Array.flatMap(Language.literals, (language) => {
+    ...Array.flatMap(OwnLanguage.literals, (language) => {
       const names = new Intl.DisplayNames(language, { type: "region" });
       return Array.map(countries, (code) => [names.of(code) ?? code, code] as const);
     }),
@@ -159,18 +165,16 @@ const countryNames = (): ReadonlyMap<string, string> =>
 
 type Meaning = (text: string) => Option.Option<string>;
 
-/** What a text means in the columns of a file that have one of a few words or a country. */
-export const meaningsIn = (file: ImportFile): Readonly<Record<string, Meaning>> =>
+/** What a text means in the columns of a file that have one of a few words, a country, or one of some languages. */
+export const meaningsIn = (file: ImportFile, languages: ReadonlyArray<Language>): Readonly<Record<string, Meaning>> =>
   Record.fromEntries(
     Array.flatMap(columnsOf(file), (column) => {
       const known = Option.flatMap(
         choiceIn(file, column),
         Match.valueTags({
-          Words: ({ words }) =>
-            Option.some(
-              byName(Array.flatMap(words, (word) => Array.map(namesOf(word), (name) => [name, word] as const))),
-            ),
+          Words: ({ words }) => Option.some(meant(words, namesOf)),
           Country: () => Option.some(countryNames()),
+          Language: () => Option.some(meant(languages, languageNames)),
           // What is here by a name of its own is only looked for by that.
           Named: () => Option.none(),
         }),
@@ -196,13 +200,13 @@ export const columnsBehind = <A extends Headed>(
   headed: ReadonlyArray<A>,
   missing: ReadonlyArray<ImportColumn>,
 ): ReadonlyArray<A & { readonly column: ImportColumn }> => {
-  const meant = byName(
+  const behind = byName(
     Array.flatMap(missing, (column) =>
       Array.map([...(alsoColumns[column] ?? []), ...(alsoIn[file]?.[column] ?? [])], (name) => [name, column] as const),
     ),
   );
   const found = Array.flatMap(headed, (one) =>
-    Array.map(Array.fromNullishOr(meant.get(bare(one.heading))), (column) => ({ ...one, column })),
+    Array.map(Array.fromNullishOr(behind.get(bare(one.heading))), (column) => ({ ...one, column })),
   );
   const single = Array.filter(found, ({ column }) => Array.countBy(found, (other) => other.column === column) === 1);
   if (!Array.contains(missing, "name") || Array.some(single, ({ column }) => column === "name")) return single;

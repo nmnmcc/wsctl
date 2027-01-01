@@ -8,11 +8,12 @@ import Mustache from "mustache";
 
 import { filledIn, settled } from "#domain/Dense";
 import { Refused } from "#domain/Errors";
-import { Language } from "#domain/Language";
 import type { Draft, Drafts } from "#domain/Message";
 import { isKnown, lists, type TemplateName, type Variable } from "#domain/Templates";
 import { unfolded } from "#domain/Text";
-import { catalogs } from "#localization/Catalogs";
+import { languagesOf } from "#domain/Translated";
+
+import type { Spoken } from "../Wording.ts";
 
 /** What is said for each variable. For a list, that is what each of its entries says, and for fields what each says. */
 export type Texts = Readonly<
@@ -98,7 +99,7 @@ export const check = Effect.fn("Template.check")(function* (
 /** Refuses drafts if one of them cannot be used. */
 export const checkAll = (drafts: Drafts, variables: ReadonlyArray<Variable>) =>
   Effect.forEach(
-    Language.literals,
+    languagesOf(drafts),
     (language) => {
       const draft = drafts[language];
       return draft === undefined ? Effect.void : check(draft, variables);
@@ -107,5 +108,5 @@ export const checkAll = (drafts: Drafts, variables: ReadonlyArray<Variable>) =>
   );
 
 /** The template of a message: the operator's own, or else the one that wsctl has in every language. */
-export const inUse = (name: TemplateName, own: Drafts, language: Language): Draft =>
-  own[language] ?? catalogs[language].mail.draft[name];
+export const inUse = (name: TemplateName, own: Drafts, { language, messages }: Spoken): Draft =>
+  own[language] ?? messages.mail.draft[name];

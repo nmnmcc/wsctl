@@ -11,7 +11,7 @@ import * as Form from "#components/Form";
 import { Front } from "#components/Front";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
-import { languages } from "#components/Profile";
+import { languageOptions } from "#components/Profile";
 import { Part } from "#components/Record";
 import { PatchAddress } from "#components/Searching";
 import { Breaking, Recent, Stated } from "#components/Show";
@@ -95,7 +95,10 @@ export const Admins = Html.component({
               hint: own.departmentsHint,
               options: Array.map(departments, ({ id, name }) => ({ value: id, label: words.translate(name) })),
             }),
-          fields.select(fields.cell("language"), { label: profile.own.language, options: languages }),
+          fields.select(fields.cell("language"), {
+            label: profile.own.language,
+            options: languageOptions(visit.pagesIn),
+          }),
           fields.integer(fields.cell("days"), {
             label: own.validFor,
             unit: setup.settings.units.days(words.format.count(form.whole.value.days)),

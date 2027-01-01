@@ -23,6 +23,7 @@ export const connections: StaffTexts["connections"] = {
     decider: "規則",
     taxService: "稅額計算",
     invoiceSystem: "國家帳單系統",
+    mailingList: "電子報",
   },
   funds: {
     balance: "餘額",
@@ -52,6 +53,15 @@ export const connections: StaffTexts["connections"] = {
     ordered: (count) => plural(count, { other: `正在傳送 ${count.text} 份單據` }),
     nothing: "沒有缺少的單據",
     open: "在會計軟體中開啟",
+  },
+  subscribers: {
+    comparedAt: "上次比對",
+    subscribed: "已訂閱",
+    left: "已取消訂閱",
+    refused: "遭拒絕",
+    refusals: "遭拒絕的地址",
+    reason: "原因",
+    compare: "立即比對",
   },
   states: {
     good: "正常",

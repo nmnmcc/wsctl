@@ -22,6 +22,7 @@ import * as Answers from "./Answers.ts";
 import * as Assets from "./Assets.ts";
 import { Backend } from "./Backend.ts";
 import * as Blocking from "./Blocking.ts";
+import * as Catalogs from "./Catalogs.ts";
 import * as Contract from "./Contract.ts";
 import * as Keeping from "./Keeping.ts";
 import { nobody, policy } from "./Policy.ts";
@@ -113,6 +114,7 @@ const inSilence = HttpRouter.middleware((httpEffect) =>
 const others = Layer.mergeAll(
   health,
   Assets.files.pipe(Layer.provide(inSilence)),
+  Catalogs.files.pipe(Layer.provide(inSilence)),
   Contract.layer.pipe(Layer.provide(Blocking.layer)),
 );
 
@@ -129,6 +131,7 @@ export const layer = Layer.unwrap(
   ),
 ).pipe(
   Layer.provide([Keeping.platform, largestBody]),
-  Layer.provide([here, Assets.Assets.layer, Backend.layer, Changes.layer]),
+  Layer.provide(Layer.provideMerge(Catalogs.layer, Assets.Assets.layer)),
+  Layer.provide([here, Backend.layer, Changes.layer]),
   Layer.provide(NodeHttpServer.layerHttpServices),
 );

@@ -9,11 +9,12 @@ import { HttpApiError } from "effect/http-api";
 import { HtmlServer } from "effect/ui/html";
 
 import { Away } from "#components/Away";
-import * as CustomerTexts from "#customer/Texts";
+import { isOwn } from "#domain/Language";
 import { languagesOffered } from "#domain/Settings";
 
 import { type Database, silenceIn } from "../database/Database.ts";
 import { lastRules } from "../Operation.ts";
+import * as PageTexts from "../PageTexts.ts";
 import { Site } from "../Site.ts";
 import { Assets } from "./Assets.ts";
 import * as Look from "./Look.ts";
@@ -27,6 +28,7 @@ const isOfStaff = (url: string) => /^\/(?:api\/staff|admin)(?:[/?]|$)/u.test(url
 /**
  * The page of a moment in which there is no other. It knows the company by the rules that were read last. What they do not
  * say, such as where the logo is, is as far away as all else, and before anybody has read any there is only the address.
+ * So is whether the plugin of a language is on, and it speaks those of wsctl alone.
  */
 const awayPage = Effect.gen(function* () {
   const request = yield* HttpServerRequest.HttpServerRequest;
@@ -38,8 +40,13 @@ const awayPage = Effect.gen(function* () {
   const language =
     isStaff || settings === null
       ? languageOf(request, "en")
-      : languageOf(request, settings.language, [], languagesOffered(settings));
-  const { shared } = yield* Effect.promise(CustomerTexts.load[language]);
+      : languageOf(
+          request,
+          isOwn(settings.language) ? settings.language : "en",
+          [],
+          Array.filter(languagesOffered(settings), isOwn),
+        );
+  const { shared } = yield* PageTexts.forCustomers(language, "en");
   const { common, denial } = shared;
   const { head, html, htmlAttributes } = yield* HtmlServer.renderToHtml(
     Away,

@@ -11,7 +11,7 @@ import { Views } from "#components/Views";
 import { Words } from "#components/Words";
 import { ReaderFilter, Readership } from "#domain/Campaigns";
 import { CampaignId, CustomerId } from "#domain/Ids";
-import { endonyms } from "#domain/Language";
+import { endonymOf } from "#domain/Language";
 
 import { commands, queries } from "../../Client.ts";
 import { Pager } from "../../Pager.ts";
@@ -99,7 +99,7 @@ export const CampaignReaders = Html.component({
                 { name: own.address, cell: ({ email }) => email },
                 kind === "skipped"
                   ? { name: own.error, cell: ({ skipped }) => (skipped === null ? null : own.skips[skipped]) }
-                  : { name: own.language, cell: ({ language }) => endonyms[language] },
+                  : { name: own.language, cell: ({ language }) => endonymOf(language) },
                 {
                   name: null,
                   cell: ({ id: customer }) =>

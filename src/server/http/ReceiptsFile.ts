@@ -1,6 +1,6 @@
 /** Whom a campaign is for and what became of the mail to each as a file, in the words of its page. */
 import type { CampaignId } from "#domain/Ids";
-import { endonyms } from "#domain/Language";
+import { endonymOf } from "#domain/Language";
 import type { ReceiptSelection } from "#domain/Receipts";
 
 import * as Campaigns from "../Campaigns.ts";
@@ -14,7 +14,7 @@ export const receiptsFile = (id: CampaignId, filter: ReceiptSelection, reader: F
     [own.reactions.ordered, ({ order }) => order?.number ?? null],
     [own.answer, ({ answer }) => answer?.number ?? null],
     [own.reactions.ended, ({ endedNewsAt }) => (endedNewsAt === null ? null : timeOf(endedNewsAt))],
-    [own.language, ({ language }) => endonyms[language]],
+    [own.language, ({ language }) => endonymOf(language)],
     [own.inPortion, ({ portion }) => (portion === null ? null : `${portion}`)],
     [own.followUps.moment, ({ at }) => (at === null ? null : timeOf(at))],
   ]);

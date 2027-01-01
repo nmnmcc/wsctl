@@ -1,16 +1,16 @@
 /** In which languages something is written, as a small box for each of them. */
-import { Array, Option, pipe } from "effect";
+import { Array, Option, pipe, Struct } from "effect";
 import type { Html } from "effect/ui/html";
 
 import type { Wording } from "#components/Words";
-import { endonyms, Language, monograms } from "#domain/Language";
+import { endonymOf, inOrder, type Language, monogramOf } from "#domain/Language";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
 type Standing = "has" | "outdated" | "missing";
 
 /** A language as a small box, which looks as its text stands. */
 const LanguageBox = <M>(h: Html.H<M>, language: Language, standing: Standing) =>
-  h.span.class("language-box", `language-box-${standing}`).children(monograms[language]);
+  h.span.class("language-box", `language-box-${standing}`).children(monogramOf(language));
 
 interface Reads {
   readonly texts: StaffTexts;
@@ -31,7 +31,7 @@ export const LanguageBoxes = <M>(
 ) => {
   const names = standingNames(texts);
   return h.ul.class("language-boxes").children(
-    ...Array.map(Language.literals, (language) => {
+    ...Array.map(inOrder([...words.languages, ...Array.map(languages, Struct.get("language"))]), (language) => {
       const standing = pipe(
         Array.findFirst(languages, (one) => one.language === language),
         Option.match({
@@ -39,7 +39,7 @@ export const LanguageBoxes = <M>(
           onSome: ({ isOutdated }) => (isOutdated ? "outdated" : "has"),
         }),
       );
-      const said = words.messages.common.about(endonyms[language], names[standing]);
+      const said = words.messages.common.about(endonymOf(language), names[standing]);
       return h.li
         .key(language)
         .attr("title", said)

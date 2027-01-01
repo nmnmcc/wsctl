@@ -832,6 +832,7 @@ const columns: Table["columns"] = [
 
 const sample: Sheet = {
   language: "en",
+  pages: "Page {page} of {pages}",
   paper: "A4",
   header: "",
   day: CalendarDate.make("2025-01-15"),

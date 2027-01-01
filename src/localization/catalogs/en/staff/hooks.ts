@@ -452,6 +452,7 @@ export const hooks = {
     ReceivingChosen: "Invoice format of an account changed",
     ConsentGiven: "Consent to news and offers given",
     ConsentWithdrawn: "Consent to news and offers withdrawn",
+    MailingListOrdered: "Comparison with a newsletter program started",
     CustomerDataExported: "Data of a customer exported",
     CustomerDataSent: "Copy of the data released to a customer",
     NoteAdded: "Note about a customer added",

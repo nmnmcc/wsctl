@@ -2,7 +2,7 @@ import { Array } from "effect";
 
 import type { TicketChange } from "#domain/Activity";
 import type { DailyTask } from "#domain/DailyWork";
-import { endonyms } from "#domain/Language";
+import { endonymOf } from "#domain/Language";
 import type { SignUp } from "#domain/Sessions";
 import type { ContactPermission, ServerCheck, SignInNotice, SignInWay } from "#domain/Vocabulary";
 import { outlineOf } from "#domain/Zone";
@@ -150,6 +150,7 @@ export const records: Messages["records"] = {
   decider: "Regelwerk",
   taxService: "Steuerdienst",
   invoiceSystem: "nationales Rechnungssystem",
+  mailingList: "Newsletter-Programm",
   authority: "Steuerbehörde",
   staffNote: "Notiz",
   calendarEvent: "Termin",
@@ -737,7 +738,11 @@ export const activity: Messages["activity"] = (format, inWords) => ({
         : "Neuigkeiten und Angeboten einmal pro Quartal zugestimmt";
     return words === null ? said : `${said}: „${words}“`;
   },
-  ConsentWithdrawn: () => "Zustimmung zu Neuigkeiten und Angeboten widerrufen",
+  ConsentWithdrawn: ({ list }) =>
+    list === undefined
+      ? "Zustimmung zu Neuigkeiten und Angeboten widerrufen"
+      : `Zustimmung zu Neuigkeiten und Angeboten durch Abmeldung bei ${list} widerrufen`,
+  MailingListOrdered: ({ list }) => `Abgleich der Kundschaft mit ${list} gestartet`,
   EmailChanged: ({ email }) => `E-Mail-Adresse in ${email} geändert`,
   EmailChangeRequested: ({ email }) => `Änderung der E-Mail-Adresse in ${email} beantragt`,
   EmailRestored: ({ email }) => `E-Mail-Adresse ${email} zurückgeholt`,
@@ -866,13 +871,13 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   CertificateTrusted: ({ fingerprint, name }) =>
     `Zertifikat ${fingerprint} des Servers „${name}“ als vertrauenswürdig bestätigt`,
   RecordDeleted: ({ record, name }) => `${records[record]} „${name}“ gelöscht`,
-  TextReworded: ({ language, text }) => `Seitentext geändert (${endonyms[language]}): ${text}`,
+  TextReworded: ({ language, text }) => `Seitentext geändert (${endonymOf(language)}): ${text}`,
   ArticleSaved: ({ name }) => `Hilfeartikel „${name}“ gespeichert`,
-  ArticleWritten: ({ language, name }) => `Hilfeartikel „${name}“ geschrieben (${endonyms[language]})`,
+  ArticleWritten: ({ language, name }) => `Hilfeartikel „${name}“ geschrieben (${endonymOf(language)})`,
   ArticlePublished: ({ languages, name }) =>
-    `Hilfeartikel „${name}“ veröffentlicht (${format.list(Array.map(languages, (language) => endonyms[language]))})`,
+    `Hilfeartikel „${name}“ veröffentlicht (${format.list(Array.map(languages, (language) => endonymOf(language)))})`,
   TranslationRemoved: ({ language, name }) =>
-    `Übersetzung des Hilfeartikels „${name}“ gelöscht (${endonyms[language]})`,
+    `Übersetzung des Hilfeartikels „${name}“ gelöscht (${endonymOf(language)})`,
   RecordsArranged: ({ record }) => `Reihenfolge geändert: ${records[record]}`,
   PromotionCodesMade: ({ prefix, count }) =>
     `${plural(format.count(count), { one: `${format.number(count)} Aktionscode`, other: `${format.number(count)} Aktionscodes` })} mit dem Anfang ${prefix} angelegt`,

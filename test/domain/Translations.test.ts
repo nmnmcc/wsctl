@@ -1,6 +1,7 @@
 import { assert, describe, it } from "@effect/vitest";
 import { Array, DateTime, Record, Struct } from "effect";
 
+import { OwnLanguage } from "#domain/Language";
 import type { Translated } from "#domain/Translated";
 import { type Edition, translationsOf } from "#domain/Translations";
 
@@ -10,7 +11,7 @@ const at = (day: number, name: Translated, description: Translated = {}): Editio
   texts: { name, description },
 });
 const viewsOf = (...editions: Array.NonEmptyReadonlyArray<Edition>) =>
-  Record.fromEntries(Array.map(translationsOf(editions, "en"), (view) => [view.language, view]));
+  Record.fromEntries(Array.map(translationsOf(editions, "en", OwnLanguage.literals), (view) => [view.language, view]));
 const statesOf = (...editions: Array.NonEmptyReadonlyArray<Edition>) =>
   Record.map(viewsOf(...editions), Struct.get("state"));
 

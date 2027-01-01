@@ -3,7 +3,7 @@ import { Array, DateTime, Duration, Effect, Option, Schema, String } from "effec
 
 import * as Amount from "#domain/Amount";
 import { CalendarDate } from "#domain/CalendarDate";
-import { Language } from "#domain/Language";
+import { type Language, OwnLanguage } from "#domain/Language";
 import { Quantity } from "#domain/Metering";
 import * as Rate from "#domain/Rate";
 import { CountryCode, CurrencyCode, HostName } from "#domain/Text";
@@ -37,7 +37,7 @@ describe("Format", () => {
   });
 
   it("keeps a number in one line with its unit", () => {
-    for (const language of Language.literals) {
+    for (const language of OwnLanguage.literals) {
       const { fileSize, quantity } = formatFor(language);
       assert.notInclude(fileSize(8 * 1024 ** 2), " ");
       assert.notInclude(quantity(Quantity.make(10_000)), " ");
@@ -63,7 +63,7 @@ describe("Format", () => {
 
   it("calls every place as an address there does", () => {
     const called = (code: string) =>
-      Array.map(Language.literals, (language) => formatFor(language).country(CountryCode.make(code)));
+      Array.map(OwnLanguage.literals, (language) => formatFor(language).country(CountryCode.make(code)));
     assert.deepStrictEqual(called("HK"), ["Hong Kong", "香港", "香港", "香港", "Hongkong", "Hong Kong", "Hong Kong"]);
     assert.deepStrictEqual(called("MO"), ["Macao", "澳门", "澳門", "マカオ", "Macau", "Macao", "Macau"]);
     assert.strictEqual(formatFor("en").country(CountryCode.make("GB")), "United Kingdom");
@@ -177,7 +177,7 @@ describe("Format", () => {
 
   it("writes periods with their last day", () => {
     const period = { start: CalendarDate.make("2027-01-01"), end: CalendarDate.make("2028-01-01") };
-    const told = Array.map(Language.literals, (language) => plain(formatFor(language).period(period)));
+    const told = Array.map(OwnLanguage.literals, (language) => plain(formatFor(language).period(period)));
     for (const text of told) {
       assert.include(text, "2027");
       assert.notInclude(text, "2028");
@@ -264,7 +264,7 @@ describe("Format", () => {
       const { instant, recent, time } = formatFor(language, region);
       return { time: time(night), moments: [instant(night), recent(night, night)] };
     };
-    for (const language of Language.literals) {
+    for (const language of OwnLanguage.literals) {
       for (const region of [null, "US", "CA", "GB", "CH", "TW"]) {
         const { moments, time } = written(language, region);
         assert.notMatch(time, / /u);
@@ -329,7 +329,7 @@ describe("Format", () => {
     [Schema.Int.check(Schema.isBetween({ minimum: -1e12, maximum: 1e12 })), Schema.Literals([0, 2, 3])],
     ([amount, decimals]) =>
       Effect.sync(() => {
-        for (const language of Language.literals) {
+        for (const language of OwnLanguage.literals) {
           for (const region of regions) {
             const format = formatFor(language, region);
             const written = format.amount(money(amount, "XTS", decimals));
@@ -359,7 +359,7 @@ describe("Negotiation", () => {
         "*",
         "",
       ],
-      (header) => languageFor(accepted(header), "en"),
+      (header) => languageFor(accepted(header), "en", OwnLanguage.literals),
     );
     assert.deepStrictEqual(served, ["zh-Hant", "zh-Hant", "zh-Hans", "zh-Hans", "pt-BR", "de", "fr", "ja", "en", "en"]);
   });

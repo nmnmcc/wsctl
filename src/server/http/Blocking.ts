@@ -9,7 +9,7 @@ import { Changes } from "../database/Changes.ts";
 import type { Database } from "../database/Database.ts";
 import { office } from "../Operation.ts";
 import type { Tallies } from "../Tallies.ts";
-import { wordingFor } from "../Wording.ts";
+import { readableByCustomers, wordingFor } from "../Wording.ts";
 import { readingOf } from "./Reader.ts";
 
 const forPrograms = HttpServerResponse.schemaJson(Forbidden);
@@ -17,8 +17,9 @@ const forPrograms = HttpServerResponse.schemaJson(Forbidden);
 /** What somebody gets who may not be here from where they are. */
 export const refusal = Effect.fnUntraced(function* (request: HttpServerRequest.HttpServerRequest) {
   const { settings } = yield* office;
-  const reading = readingOf(request, settings, null);
-  const message = wordingFor(reading, settings).messages.denial.forbidden.blocked;
+  const reading = readingOf(request, settings, yield* readableByCustomers(settings), null);
+  const { messages } = yield* wordingFor(reading, settings);
+  const message = messages.denial.forbidden.blocked;
   const options = { status: 403, headers: { "content-language": reading.language, "cache-control": "no-store" } };
   // People get a page in plain text, as everything else that a page needs is kept from them as well.
   return String.startsWith("/api/")(request.url)

@@ -14,7 +14,7 @@ environment first, with each thing that you will need: set up, suspend, reactiva
 ## Whether a connection works
 
 **Settings → All connections** has everything outside that wsctl works with in one list: payment providers, registrars,
-mail accounts and services that deliver mails, notifications, services to sign in with, your own applications, access points, tax authorities, tax services, sources of exchange rates, and the other systems of
+mail accounts and services that deliver mails, notifications, services to sign in with, your own applications, access points, tax authorities, tax services, sources of exchange rates, programs for newsletters, and the other systems of
 yours that [a plugin](plugins.md#a-connector) tells of what happens. What does not work, or waits for
 somebody's consent, stands at the top, and the number in red beside **Connections** says how much of that there is. Each
 connection has
@@ -2163,3 +2163,39 @@ know. They are among the
 
 > **This was never tried with a real Lexware Office.** It is written from the [public reference of its
 > API](https://developers.lexware.io/docs/).
+
+## Programs for newsletters
+
+They get a list of whoever wants your news, and wsctl learns from them who has unsubscribed. [Newsletters from another
+program](mail.md#newsletters-from-another-program) says who is on the list, what the program knows of them, and when wsctl tells it.
+
+Connect one with **Settings → All connections → New connection**. You can use several at the same time. Each keeps one list. What wsctl writes
+there has names of its own, so that your own fields, attributes and tags stay as they are. wsctl makes the fields that are missing.
+
+|                                  | Mailchimp                                   | Brevo                                       | listmonk                                    | Mautic                                                                   |
+| -------------------------------- | ------------------------------------------- | ------------------------------------------- | ------------------------------------------- | ------------------------------------------------------------------------ |
+| The list                         | An audience                                 | A list                                      | A list                                      | A segment                                                                |
+| What is known of somebody        | Fields such as `WS_GROUP`, and the language | Attributes such as `WS_GROUP`               | The attribute `wsctl`, and the name         | Fields such as `wsctl_group`                                             |
+| Their products                   | Tags                                        | The attribute `WS_PRODUCTS`                 | In the attribute `wsctl`                    | Tags                                                                     |
+| Who counts as unsubscribed there | Whoever is unsubscribed                     | Whoever is blocklisted or has left the list | Whoever has left the list or is blocklisted | Whoever is not to be contacted by email, or was taken out of the segment |
+| Who agrees here again            | Confirms it in an email from Mailchimp      | Is on the list at once                      | Is on the list, unless they are blocklisted | Is in the segment at once                                                |
+
+**Mailchimp** needs an API key, from "Profile", "Extras" and "API keys", and the audience ID, under "Audience", "Settings" and "Audience name and
+defaults". Whoever is no customer any more is deleted for good there. Mailchimp takes such an address again only through one of its own forms,
+so a former customer who comes back with the same address is among the rejected ones.
+
+**Brevo** needs an API key, from "Settings" and "SMTP & API", and the number of the list, which stands after `#` beside its name. Whoever
+unsubscribes from one email of Brevo gets no more campaigns of any list.
+
+**listmonk** needs its address, and a user of the type "API" with its token, whose role has `lists:get_all`, `lists:manage_all`,
+`subscribers:get_all` and `subscribers:manage`. The list ID is the number at the end of the address when you open the list. It has to be
+version 4 or later.
+
+**Mautic** needs its address, and a user with a password whose role may use the API, has everything for contacts and custom fields, and may
+view the segments of others. Switch on the API and its basic authentication under "Configuration" and "API Settings". Take a segment without
+filters.
+
+If listmonk or Mautic runs in your own network, name that in [`WSCTL_REACHABLE_NETWORKS`](configuration.md).
+
+> **None of the four was ever tried for real.** They are written from the public references of their APIs, and from the source code of
+> listmonk and Mautic.

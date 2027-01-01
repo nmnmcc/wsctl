@@ -8,7 +8,7 @@ import { Recurring } from "#domain/Cycle";
 import { LimitedTask } from "#domain/DailyWork";
 import { FramePart } from "#domain/Front";
 import type { DepartmentId } from "#domain/Ids";
-import { endonyms, Language } from "#domain/Language";
+import { endonymOf } from "#domain/Language";
 import type { LookFile } from "#domain/Look";
 import type { Currency } from "#domain/Money";
 import { nameOfNetwork } from "#domain/Networks";
@@ -17,6 +17,7 @@ import { inDefault, type OwnAmount } from "#domain/OwnAmount";
 import { Renewed, type SettingsForm } from "#domain/Settings";
 import type { RuleName } from "#domain/SettingsVersions";
 import type { DepartmentView } from "#domain/Support";
+import { languagesOf } from "#domain/Translated";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 import { moduleName } from "#localization/Cells";
 
@@ -81,9 +82,9 @@ const tellingIn = (words: Wording, texts: StaffTexts, { currencies, departments 
     companyPhone: perhaps(format.phone),
     companyWebsite: perhaps(({ href }: URL) => href),
     companyTaxId: text,
-    language: named(endonyms),
+    language: (one) => line(endonymOf(one)),
     timeZone: (zone) => line(zone.id),
-    offeredLanguages: Array.map((language) => ({ text: endonyms[language] })),
+    offeredLanguages: Array.map((language) => ({ text: endonymOf(language) })),
     termsPage: translated,
     privacyPage: translated,
 
@@ -111,8 +112,8 @@ const tellingIn = (words: Wording, texts: StaffTexts, { currencies, departments 
     pageHeaderUntil: perhaps(format.day),
     pageFooter: translated,
     ownWords: (said) =>
-      Array.flatMap(Language.literals, (language) =>
-        Array.map(Record.values(said[language] ?? {}), (word) => ({ about: endonyms[language], text: word.text })),
+      Array.flatMap(languagesOf(said), (language) =>
+        Array.map(Record.values(said[language] ?? {}), (word) => ({ about: endonymOf(language), text: word.text })),
       ),
 
     documentPaper: named(setup.documents.paper),

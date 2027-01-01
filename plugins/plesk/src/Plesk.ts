@@ -27,7 +27,7 @@ const Settings = Schema.Struct({ plan: Setting.Line, ip: Setting.OptionalLine, r
   unaddressedReseller,
 );
 
-const locales: Readonly<Record<Domain.Language, string>> = {
+const locales: Readonly<Partial<Record<Domain.Language, string>>> = {
   en: "en-US",
   "zh-Hans": "zh-CN",
   "zh-Hant": "zh-TW",
@@ -211,12 +211,13 @@ const connect = (http: Http.Http["Service"], server: Panel.Reached) => {
     );
 
   /** The name of a language, or nothing if the administrator of Plesk does not offer it. */
-  const localeOf = (language: Domain.Language) =>
-    Effect.map(run("locale", Elements.element("get", having("id", locales[language]))), (outcomes) =>
-      Array.some(outcomes, (outcome) => outcome.status === "ok" && outcome.info?.enabled === "true")
-        ? locales[language]
-        : "",
+  const localeOf = (language: Domain.Language) => {
+    const locale = locales[language];
+    if (locale === undefined) return Effect.succeed("");
+    return Effect.map(run("locale", Elements.element("get", having("id", locale))), (outcomes) =>
+      Array.some(outcomes, (outcome) => outcome.status === "ok" && outcome.info?.enabled === "true") ? locale : "",
     );
+  };
 
   /** What Plesk answers about one thing, if it did what it was asked. */
   const read = Effect.fn("Plesk.read")(function* (operator: string, operation: Xml.Element) {

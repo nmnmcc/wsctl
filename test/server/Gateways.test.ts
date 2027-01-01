@@ -467,7 +467,7 @@ layer(services, { buildPerTest: true })("The way to a processor that wants a for
       const answer = yield* ask(url.href);
       const html = yield* Effect.promise(() => answer.text());
       assert.strictEqual(answer.status, 200);
-      assert.include(html, '<html lang="de">');
+      assert.include(html, '<html lang="de" dir="ltr">');
       assert.include(
         html,
         '<form method="post" action="https://accept.authorize.net/payment/payment">' +

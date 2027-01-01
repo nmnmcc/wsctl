@@ -9,6 +9,7 @@ import authorizeNetPlugin from "@nmnmcc/wsctl-authorize-net";
 import avalaraPlugin from "@nmnmcc/wsctl-avalara";
 import azureBlobPlugin from "@nmnmcc/wsctl-azure-blob";
 import bankTransferPlugin from "@nmnmcc/wsctl-bank-transfer";
+import brevoPlugin from "@nmnmcc/wsctl-brevo";
 import cpanelPlugin from "@nmnmcc/wsctl-cpanel";
 import directadminPlugin from "@nmnmcc/wsctl-directadmin";
 import duoPlugin from "@nmnmcc/wsctl-duo";
@@ -27,6 +28,9 @@ import interworxPlugin from "@nmnmcc/wsctl-interworx";
 import irpPlugin from "@nmnmcc/wsctl-irp";
 import ksefPlugin from "@nmnmcc/wsctl-ksef";
 import lexwarePlugin from "@nmnmcc/wsctl-lexware";
+import listmonkPlugin from "@nmnmcc/wsctl-listmonk";
+import mailchimpPlugin from "@nmnmcc/wsctl-mailchimp";
+import mauticPlugin from "@nmnmcc/wsctl-mautic";
 import minfraudPlugin from "@nmnmcc/wsctl-minfraud";
 import molliePlugin from "@nmnmcc/wsctl-mollie";
 import namecheapPlugin from "@nmnmcc/wsctl-namecheap";
@@ -45,6 +49,7 @@ import sdiPlugin from "@nmnmcc/wsctl-sdi";
 import sepaDebitPlugin from "@nmnmcc/wsctl-sepa-debit";
 import solusvm1Plugin from "@nmnmcc/wsctl-solusvm1";
 import solusvm2Plugin from "@nmnmcc/wsctl-solusvm2";
+import spanishPlugin from "@nmnmcc/wsctl-spanish";
 import stripePlugin from "@nmnmcc/wsctl-stripe";
 import taxjarPlugin from "@nmnmcc/wsctl-taxjar";
 import themesPlugin from "@nmnmcc/wsctl-themes";
@@ -86,6 +91,10 @@ const plugins = [
   ["@nmnmcc/wsctl-open-exchange-rates", openExchangeRatesPlugin],
   ["@nmnmcc/wsctl-postmark", postmarkPlugin],
   ["@nmnmcc/wsctl-lexware", lexwarePlugin],
+  ["@nmnmcc/wsctl-mailchimp", mailchimpPlugin],
+  ["@nmnmcc/wsctl-brevo", brevoPlugin],
+  ["@nmnmcc/wsctl-listmonk", listmonkPlugin],
+  ["@nmnmcc/wsctl-mautic", mauticPlugin],
   ["@nmnmcc/wsctl-minfraud", minfraudPlugin],
   ["@nmnmcc/wsctl-hcaptcha", hcaptchaPlugin],
   ["@nmnmcc/wsctl-turnstile", turnstilePlugin],
@@ -117,6 +126,7 @@ const plugins = [
   ["@nmnmcc/wsctl-affiliate-steps", affiliateStepsPlugin],
   ["@nmnmcc/wsctl-patience", patiencePlugin],
   ["@nmnmcc/wsctl-volume-discounts", volumeDiscountsPlugin],
+  ["@nmnmcc/wsctl-spanish", spanishPlugin],
   ["@nmnmcc/wsctl-themes", themesPlugin],
 ] as const;
 

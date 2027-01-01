@@ -1,7 +1,7 @@
 /** What the demo says, apart from what wsctl says in it. */
 import { Array } from "effect";
 
-import type { Language } from "#domain/Language";
+import { OwnLanguage } from "#domain/Language";
 import { languageFor } from "#localization/Negotiation";
 
 import type { Channel, Step } from "./Stage.ts";
@@ -59,9 +59,9 @@ export interface Texts {
 }
 
 /** Where the website has its first page in a language, seen from its root. The demo is in a directory of it. */
-export const homeIn = (language: Language): string => (language === "en" ? "" : `${language}/`);
+export const homeIn = (language: OwnLanguage): string => (language === "en" ? "" : `${language}/`);
 
-export const texts: Record<Language, Texts> = {
+export const texts: Record<OwnLanguage, Texts> = {
   en: {
     title: "wsctl demo",
     shop: "Customer",
@@ -475,5 +475,9 @@ export const texts: Record<Language, Texts> = {
 };
 
 /** The language for whoever looks: the one that a link asks for, or else the best of those that the browser names. */
-export const languageOf = (search: string, preferred: ReadonlyArray<string>): Language =>
-  languageFor([...Array.fromNullishOr(new URLSearchParams(search).get("language")), ...preferred], "en");
+export const languageOf = (search: string, preferred: ReadonlyArray<string>): OwnLanguage =>
+  languageFor(
+    [...Array.fromNullishOr(new URLSearchParams(search).get("language")), ...preferred],
+    "en",
+    OwnLanguage.literals,
+  );

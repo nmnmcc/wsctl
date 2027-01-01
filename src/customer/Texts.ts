@@ -3,7 +3,7 @@ import { Schema } from "effect";
 import { Component } from "effect/ui";
 
 import { catalog } from "#components/Words";
-import type { Language } from "#domain/Language";
+import type { OwnLanguage } from "#domain/Language";
 import type { CustomerVisit } from "#domain/Site";
 import type { CustomerTexts } from "#localization/catalogs/en/customer/index";
 import type { SharedMessages } from "#localization/Messages";
@@ -23,7 +23,7 @@ export interface Catalog {
 }
 
 /** A browser loads only the catalog of the language it shows. */
-export const load: Readonly<Record<Language, () => Promise<Catalog>>> = {
+export const load: Readonly<Record<OwnLanguage, () => Promise<Catalog>>> = {
   en: () => import("#localization/catalogs/en/customer/index"),
   "zh-Hans": () => import("#localization/catalogs/zh-Hans/customer/index"),
   "zh-Hant": () => import("#localization/catalogs/zh-Hant/customer/index"),

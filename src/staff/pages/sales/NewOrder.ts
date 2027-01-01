@@ -20,7 +20,7 @@ import { Words } from "#components/Words";
 import type { CustomerCard } from "#domain/Accounts";
 import { isOrderable } from "#domain/Cart";
 import { CustomerId, OrderId, QuoteId, TicketId } from "#domain/Ids";
-import { endonyms } from "#domain/Language";
+import { endonymOf } from "#domain/Language";
 import { type Assortment, SaleToQuote, Sold } from "#domain/Selling";
 import type { TicketName } from "#domain/Support";
 import { refusalText } from "#localization/Refusals";
@@ -301,7 +301,7 @@ export const NewOrder = Html.component({
                         note:
                           whole.invoicing._tag === "None" || customer.language === words.language
                             ? null
-                            : own.written(endonyms[customer.language]),
+                            : own.written(endonymOf(customer.language)),
                         open: openIn(read),
                         quoted: cart === null ? null : priced,
                       }),

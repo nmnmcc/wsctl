@@ -187,7 +187,7 @@ const find = Effect.fnUntraced(function* ({ browserId, message }: Push) {
     return yield* new NotFound();
   }
   const { body, issue, title } = yield* issueOf(message);
-  const wording = wordingFor({ ...customer, region: customer.address?.country ?? null }, settings);
+  const wording = yield* wordingFor({ ...customer, region: customer.address?.country ?? null }, settings);
   const { icon } = settings;
   const { href } = yield* networkIssuePage(issue.id);
   return {

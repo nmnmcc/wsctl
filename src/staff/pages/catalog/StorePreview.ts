@@ -1,15 +1,18 @@
 /** A product as the store will show it once all that waits is published, in the words of the store itself. */
-import { Record, Schema } from "effect";
+import { Effect, MutableHashMap, Option, Record, Schema } from "effect";
 import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
+import { Alive } from "#components/Alive";
+import { broughtCatalog } from "#components/Catalog";
 import { Loaded } from "#components/Loaded";
 import { Prose } from "#components/Prose";
 import { wordingOf, Words } from "#components/Words";
 import { Compared } from "#customer/pages/store/Shelf";
 import { type Catalog, load, reworded } from "#customer/Texts";
 import { ProductId } from "#domain/Ids";
-import { Language } from "#domain/Language";
+import { isOwn, Language } from "#domain/Language";
+import { addressIn } from "#domain/Site";
 import { ProductPreview } from "#domain/Store";
 import { CurrencyCode } from "#domain/Text";
 import { TranslatedNotes } from "#domain/Translated";
@@ -64,10 +67,21 @@ const storeIn = (language: Language, catalog: Catalog) =>
     },
   });
 
+const loading = (language: Language, read: () => Promise<Catalog>) =>
+  Component.lazy(`StoreCard ${language}`, () => read().then((catalog) => storeIn(language, catalog)));
+
 /** A browser loads what the store says in a language once it is looked at. */
-const stores = Record.map(load, (read, language) =>
-  Component.lazy(`StoreCard ${language}`, () => read().then((catalog) => storeIn(language, catalog))),
-);
+const stores = Record.map(load, (read, language) => loading(language, read));
+
+/** Those of the languages that plugins bring, by where their texts are. */
+const broughtStores = MutableHashMap.empty<string, ReturnType<typeof loading>>();
+
+const broughtStore = (language: Language, address: string, isWhole: boolean) =>
+  Option.getOrElse(MutableHashMap.get(broughtStores, address), () => {
+    const store = loading(language, () => Effect.runPromise(broughtCatalog(load, address, isWhole)));
+    MutableHashMap.set(broughtStores, address, store);
+    return store;
+  });
 
 export const StorePreview = Html.component({
   name: "StorePreview",
@@ -80,7 +94,7 @@ export const StorePreview = Html.component({
   }),
   model: Schema.Null,
   message: Schema.Never,
-  reads: { words: Words },
+  reads: { words: Words, visit: Visit },
   queries: {
     preview: {
       query: GetProductPreview,
@@ -96,9 +110,18 @@ export const StorePreview = Html.component({
     update: ($) => $.model,
     view: (h) => {
       const { description, language, name } = h.props;
-      return Loaded(h, h.reads.words, h.queries.preview, (preview) =>
-        stores[language](h, { key: language, props: { preview, name, description } }),
-      );
+      const { visit, words } = h.reads;
+      return Loaded(h, words, h.queries.preview, (preview) => {
+        const shown = { key: language, props: { preview, name, description } };
+        const { catalog } = preview;
+        if (isOwn(language) || catalog === null) return stores[isOwn(language) ? language : "en"](h, shown);
+        // Only a browser can load them from where they are.
+        return Alive(h, {
+          props: {},
+          view: (isAlive) =>
+            isAlive && broughtStore(language, addressIn(visit.site, catalog.path), catalog.isWhole)(h, shown),
+        });
+      });
     },
   })
   .pipe(Component.provide(GetProductPreview.layer));

@@ -2,9 +2,9 @@
 import { and, eq, inArray, isNotNull, isNull, ne, sql } from "drizzle-orm";
 import { Array, Effect, Record, Struct } from "effect";
 
-import { Language } from "#domain/Language";
 import { grants } from "#domain/Permission";
 import type { SetupState } from "#domain/SetupState";
+import { languagesOf } from "#domain/Translated";
 
 import * as Captcha from "./Captcha.ts";
 import * as Connections from "./Connections.ts";
@@ -88,7 +88,9 @@ export const view = Effect.gen(function* () {
     sendsMails: settings.sendMails,
     signIns: Array.map([...services, ...applications], Struct.get("name")),
     broken: yield* Connections.broken,
-    ownWords: Array.flatMap(Language.literals, (language) => Record.keys(settings.ownWords[language] ?? {})).length,
+    ownWords: Array.flatMap(languagesOf(settings.ownWords), (language) =>
+      Record.keys(settings.ownWords[language] ?? {}),
+    ).length,
     numbers: Array.map(yield* Numbers.list(), Struct.get("written")),
     currencies: Array.map(yield* Currencies.list, Struct.get("code")),
     captcha: yield* Effect.map(Captcha.view, ({ places, service }) => ({

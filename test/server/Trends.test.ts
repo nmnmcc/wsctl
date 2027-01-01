@@ -38,7 +38,7 @@ const tableOf = (name: ReportName, filter = {}, language: Language = "en") =>
       const { settings } = yield* Office;
       const { rows } = yield* Reports.view(name, filter);
       const modules = yield* Modules.named;
-      const wording = wordingFor({ language, timeZone: null, region: CountryCode.make("US") }, settings);
+      const wording = yield* wordingFor({ language, timeZone: null, region: CountryCode.make("US") }, settings);
       return Array.map(rows, (cells) =>
         Array.join(
           Array.map(cells, (cell) => cellText(cell, wording, modules)),

@@ -69,7 +69,10 @@ WSCTL_TEST_IMAGE=wsctl:test pnpm test test/image
 
 ## Add a language
 
-1. Add its tag to `Language` in `src/domain/Language.ts`, and its own name to `endonyms`.
+A language can be a [plugin](plugins.md#a-language), with no change to wsctl, as Spanish is in `plugins/spanish`. One that is part of wsctl is
+there for staff as well, and a change that adds a text has to add it in that language too, or it does not compile.
+
+1. Add its tag to `OwnLanguage` in `src/domain/Language.ts`, and its own name to `endonyms`.
 2. Run `pnpm typecheck`. It now lists what is missing: the plural forms, the catalog, the loading of texts in the browser,
    and the names that Stripe, PayPal and Plesk have for the language.
 3. Copy `src/localization/catalogs/en` to a folder with the tag, and translate it. A text that is missing does not compile.

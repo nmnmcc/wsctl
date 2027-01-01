@@ -167,7 +167,7 @@ export const file = Effect.fn("InvoiceFiles.file")(function* (
   if (!Array.isReadonlyArrayNonEmpty(documents)) {
     return yield* (yield* count(wanted, "staff")) > 0 && reader === "others" ? refuse("document_held") : new NotFound();
   }
-  const { format: words, messages } = wordingFor({ ...reads, region: companyCountry(settings) }, settings);
+  const { format: words, messages } = yield* wordingFor({ ...reads, region: companyCountry(settings) }, settings);
   const called = messages.document.invoices(words.count(documents.length));
   const name = `${called}-${documents[0].number}-${Array.lastNonEmpty(documents).number}`;
   const zip = Effect.fnUntraced(function* (kind: "electronic" | "pdfs") {

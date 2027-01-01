@@ -6,7 +6,7 @@ import { Destination, type OwnCorrectionKind } from "#domain/Corrections";
 import { CreditReason, type OwnCreditEntry } from "#domain/Credit";
 import { DomainDifference } from "#domain/DomainFindings";
 import type { OwnInvoiceEntry } from "#domain/Invoices";
-import { endonyms } from "#domain/Language";
+import { endonymOf } from "#domain/Language";
 import type { ModuleKind, NamedModules } from "#domain/Modules";
 import { writtenAs } from "#domain/Network";
 import type { PaidBy, PaymentView, WayToPay } from "#domain/Payments";
@@ -183,7 +183,7 @@ export const cellText = (
     Term: ({ value }) =>
       Predicate.isNumber(value) ? messages.report.everyYears(format.count(value)) : messages.vocabulary.cycle[value],
     Origin: ({ value }) => (value._tag === "None" ? messages.report.unanswered : shownText(words, value)),
-    Language: ({ value }) => endonyms[value],
+    Language: ({ value }) => endonymOf(value),
     Leading: ({ value }) => messages.vocabulary.leading[value],
     Certificate: ({ value }) => messages.vocabulary.certificateState[value],
     Suspension: ({ value }) => Suspension.match(value, messages.suspension),

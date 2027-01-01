@@ -2,7 +2,7 @@ import { Array } from "effect";
 
 import type { TicketChange } from "#domain/Activity";
 import type { DailyTask } from "#domain/DailyWork";
-import { endonyms } from "#domain/Language";
+import { endonymOf } from "#domain/Language";
 import type { SignUp } from "#domain/Sessions";
 import type { ContactPermission, ServerCheck, SignInNotice, SignInWay } from "#domain/Vocabulary";
 import { outlineOf } from "#domain/Zone";
@@ -153,6 +153,7 @@ export const records: Messages["records"] = {
   decider: "conjunto de regras",
   taxService: "serviço de impostos",
   invoiceSystem: "sistema nacional de faturamento",
+  mailingList: "serviço de newsletters",
   authority: "autoridade fiscal",
   staffNote: "nota",
   calendarEvent: "evento",
@@ -736,7 +737,11 @@ export const activity: Messages["activity"] = (format, inWords) => ({
         : "Consentimento para novidades e ofertas uma vez por trimestre";
     return words === null ? said : `${said}: “${words}”`;
   },
-  ConsentWithdrawn: () => "Consentimento para novidades e ofertas retirado",
+  ConsentWithdrawn: ({ list }) =>
+    list === undefined
+      ? "Consentimento para novidades e ofertas retirado"
+      : `Consentimento para novidades e ofertas retirado por descadastro em ${list}`,
+  MailingListOrdered: ({ list }) => `Comparação dos clientes com ${list} iniciada`,
   EmailChanged: ({ email }) => `Endereço de e-mail alterado para ${email}`,
   EmailChangeRequested: ({ email }) => `Alteração do endereço de e-mail para ${email} pedida`,
   EmailRestored: ({ email }) => `Endereço de e-mail ${email} recuperado`,
@@ -866,12 +871,12 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   CertificateTrusted: ({ fingerprint, name }) =>
     `Certificado ${fingerprint} do servidor “${name}” marcado como confiável`,
   RecordDeleted: ({ record, name }) => `Registro excluído: ${records[record]} “${name}”`,
-  TextReworded: ({ language, text }) => `Texto de página alterado (${endonyms[language]}): ${text}`,
+  TextReworded: ({ language, text }) => `Texto de página alterado (${endonymOf(language)}): ${text}`,
   ArticleSaved: ({ name }) => `Artigo de ajuda “${name}” salvo`,
-  ArticleWritten: ({ language, name }) => `Artigo de ajuda “${name}” escrito (${endonyms[language]})`,
+  ArticleWritten: ({ language, name }) => `Artigo de ajuda “${name}” escrito (${endonymOf(language)})`,
   ArticlePublished: ({ languages, name }) =>
-    `Artigo de ajuda “${name}” publicado (${format.list(Array.map(languages, (language) => endonyms[language]))})`,
-  TranslationRemoved: ({ language, name }) => `Tradução do artigo de ajuda “${name}” excluída (${endonyms[language]})`,
+    `Artigo de ajuda “${name}” publicado (${format.list(Array.map(languages, (language) => endonymOf(language)))})`,
+  TranslationRemoved: ({ language, name }) => `Tradução do artigo de ajuda “${name}” excluída (${endonymOf(language)})`,
   RecordsArranged: ({ record }) => `Ordem alterada: ${records[record]}`,
   PromotionCodesMade: ({ prefix, count }) =>
     `Criação de ${plural(format.count(count), { one: `${format.number(count)} código promocional`, many: `${format.number(count)} de códigos promocionais`, other: `${format.number(count)} códigos promocionais` })} com o prefixo ${prefix}`,

@@ -42,6 +42,8 @@ export type Fact = typeof Fact.Type;
 export const Sheet = Schema.Struct({
   language: Language,
   paper: Schema.Literals(["A4", "LETTER"]),
+  /** What the foot of each page says of it, with `{page}` and `{pages}` for its number and that of all. */
+  pages: Schema.String,
   /** The day that the file says it was made on, so that printing it again gives the same file. */
   day: CalendarDate,
   /** What stands at the top of the first page, beside the logo. */

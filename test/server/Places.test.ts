@@ -3,7 +3,7 @@ import { Array, Effect, Option, Struct } from "effect";
 
 import { Profile } from "#domain/Accounts";
 import type { Address } from "#domain/Address";
-import { Language } from "#domain/Language";
+import { type Language, OwnLanguage } from "#domain/Language";
 import { areaOf, formOf, inOneLine } from "#domain/Places";
 import { onlyRegistrant } from "#domain/Registrant";
 import { CountryCode } from "#domain/Text";
@@ -109,7 +109,7 @@ describe("The postcode", () => {
 describe("The form for an address", () => {
   it("asks for each part once, however often its country writes it", () => {
     for (const country of countries) {
-      for (const language of Language.literals) {
+      for (const language of OwnLanguage.literals) {
         const parts = Array.map(formOf(placeOf(country), language).parts, ({ part }) => part);
         assert.deepStrictEqual(parts, Array.dedupe(parts), country);
       }

@@ -192,7 +192,7 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
       const copy = yield* Post.letterTo("buchhaltung@example.com");
       assert.strictEqual(copy.language, "de");
       assert.match(copy.subject, new RegExp(`^Rechnung ${invoice.number}, 12,50\\s\\$, `, "u"));
-      assert.include(copy.html, '<html lang="de">');
+      assert.include(copy.html, '<html lang="de" dir="ltr">');
 
       const logged = yield* entries;
       assert.sameMembers(

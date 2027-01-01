@@ -1,23 +1,30 @@
 /** Text that the operator writes in as many languages as wanted, such as the name of a product. */
 import { Array, Option, pipe, Predicate, Schema, Struct } from "effect";
 
-import { Language } from "./Language.ts";
+import { BroughtLanguage, inOrder, Language, type OwnLanguage } from "./Language.ts";
 import { expects } from "./Problem.ts";
 import { Line, Notes } from "./Text.ts";
 
 /** Something in as many languages as wanted. */
-export type InEach<A> = { readonly [L in Language]?: A };
+export type InEach<A> = { readonly [L in OwnLanguage]?: A } & { readonly [L in BroughtLanguage]: A };
 
 export const inEach = <S extends Schema.Top>(text: S) =>
-  Schema.Struct({
-    en: Schema.optionalKey(text),
-    "zh-Hans": Schema.optionalKey(text),
-    "zh-Hant": Schema.optionalKey(text),
-    ja: Schema.optionalKey(text),
-    de: Schema.optionalKey(text),
-    fr: Schema.optionalKey(text),
-    "pt-BR": Schema.optionalKey(text),
-  } satisfies Record<Language, unknown>);
+  Schema.StructWithRest(
+    Schema.Struct({
+      en: Schema.optionalKey(text),
+      "zh-Hans": Schema.optionalKey(text),
+      "zh-Hant": Schema.optionalKey(text),
+      ja: Schema.optionalKey(text),
+      de: Schema.optionalKey(text),
+      fr: Schema.optionalKey(text),
+      "pt-BR": Schema.optionalKey(text),
+    } satisfies Record<OwnLanguage, unknown>),
+    [Schema.Record(BroughtLanguage, text)],
+  );
+
+/** The languages in which something is there. */
+export const languagesOf = (self: InEach<unknown>): ReadonlyArray<Language> =>
+  inOrder(Array.filter(Struct.keys(self), Schema.is(Language)));
 
 /** Text of several lines, which may be missing in every language. */
 export const TranslatedNotes = inEach(Notes);
@@ -49,7 +56,7 @@ export const FoundText = Schema.Struct({ text: Schema.String, language: Language
 /** The text in the first of the languages that has one, or else in any language. */
 export const find = <A>(self: InEach<A>, preferred: ReadonlyArray<Language>): Found<A> | undefined =>
   pipe(
-    [...preferred, ...Language.literals],
+    [...preferred, ...languagesOf(self)],
     Array.map((language) => ({ language, text: self[language] })),
     Array.findFirst((found): found is Found<A> => Predicate.isNotUndefined(found.text)),
     Option.getOrUndefined,

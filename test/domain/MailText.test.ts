@@ -1,7 +1,7 @@
 import { assert, describe, it } from "@effect/vitest";
 import { Array } from "effect";
 
-import { Language } from "#domain/Language";
+import { OwnLanguage } from "#domain/Language";
 import { type MailText, putTogether, takenApart, withoutButtons } from "#domain/MailText";
 import { TemplateName } from "#domain/Templates";
 import { catalogs } from "#localization/Catalogs";
@@ -16,7 +16,7 @@ const button = (label: string, address: string) => ({ _tag: "Button" as const, l
 
 describe("The text of a mail", () => {
   it("is the same after it was taken apart and put together, for each mail of wsctl in every language", () => {
-    for (const language of Language.literals)
+    for (const language of OwnLanguage.literals)
       for (const name of TemplateName.literals) {
         const { body } = catalogs[language].mail.draft[name];
         assert.strictEqual(putTogether(takenApart(body), language), body, `${language} ${name}`);

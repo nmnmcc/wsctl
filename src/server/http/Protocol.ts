@@ -58,7 +58,6 @@ import { Denial } from "#domain/Errors";
 import { codeOf } from "#domain/Mistakes";
 import { deviceOf } from "#domain/Sessions";
 import { addressIn } from "#domain/Site";
-import { catalogs } from "#localization/Catalogs";
 import { denialText } from "#localization/Refusals";
 
 import { Database, silenceIn } from "../database/Database.ts";
@@ -66,7 +65,7 @@ import * as Mistakes from "../Mistakes.ts";
 import { begun } from "../Occasion.ts";
 import { office } from "../Operation.ts";
 import { Site } from "../Site.ts";
-import { wordingFor } from "../Wording.ts";
+import { catalogFor, readableByCustomers, wordingFor } from "../Wording.ts";
 import { languageOf, readingOf } from "./Reader.ts";
 import { heeded } from "./Unchanged.ts";
 import { address } from "./Whence.ts";
@@ -81,7 +80,10 @@ const decodeDenial = Schema.decodeEffect(Denial);
 
 /** The words for whoever sends a request. */
 export const wordsFor = (request: HttpServerRequest.HttpServerRequest) =>
-  Effect.map(office, ({ settings }) => wordingFor(readingOf(request, settings, null), settings));
+  Effect.gen(function* () {
+    const { settings } = yield* office;
+    return yield* wordingFor(readingOf(request, settings, yield* readableByCustomers(settings), null), settings);
+  });
 
 /** Adds a header to the answer, whatever writes it. */
 const alongside = (headers: Readonly<Record<string, string>>) =>
@@ -247,7 +249,8 @@ export const apology = Effect.fnUntraced(function* (cause: Cause.Cause<unknown>,
     token: realm === "staff" ? Redacted.make("") : Redacted.make(cookies[customerCookie.key] ?? ""),
   });
   const language = languageOf(yield* HttpServerRequest.HttpServerRequest, "en");
-  return { code, language, text: catalogs[language].denial.broken(code) };
+  const { messages } = yield* catalogFor(language, "en");
+  return { code, language, text: messages.denial.broken(code) };
 }, Effect.withSpan("mistake"));
 
 /** In seconds. Whatever is away for longer is asked for again as often. */
@@ -261,7 +264,8 @@ export const unavailable = Effect.fnUntraced(function* (cause: Cause.Cause<unkno
   yield* Effect.logError("A request could not be answered", cause);
   yield* alongside({ "retry-after": `${pause}` });
   const language = languageOf(yield* HttpServerRequest.HttpServerRequest, "en");
-  return new Unavailable({ detail: catalogs[language].denial.unavailable });
+  const { messages } = yield* catalogFor(language, "en");
+  return new Unavailable({ detail: messages.denial.unavailable });
 });
 
 const broken = Effect.fnUntraced(function* (cause: Cause.Cause<unknown>, endpoint: HttpApiEndpoint.Top) {

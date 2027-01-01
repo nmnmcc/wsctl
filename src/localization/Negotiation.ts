@@ -3,10 +3,9 @@ import { match } from "@formatjs/intl-localematcher";
 import { Array, Option, pipe, Result, Schema, String } from "effect";
 import Negotiator from "negotiator";
 
-import { Language } from "#domain/Language";
+import type { Language } from "#domain/Language";
 import { CountryCode } from "#domain/Text";
 
-const isLanguage = Schema.is(Language);
 const isCountry = Schema.is(CountryCode);
 
 const parse = (tag: string): Option.Option<Intl.Locale> =>
@@ -27,13 +26,16 @@ export const accepted = (header: string | undefined): ReadonlyArray<string> =>
  * language that is not available may be served by one that its readers
  * understand, as CLDR knows them.
  */
-export const languageFor = (
+export const languageFor = <L extends Language>(
   tags: ReadonlyArray<string>,
-  fallback: Language,
-  offered: ReadonlyArray<Language> = Language.literals,
-): Language => {
+  fallback: L,
+  offered: ReadonlyArray<L>,
+): L => {
   const matched = match(tags, offered, fallback);
-  return isLanguage(matched) ? matched : fallback;
+  return Option.getOrElse(
+    Array.findFirst(offered, (language) => language === matched),
+    () => fallback,
+  );
 };
 
 const spoken = (locale: Intl.Locale): string => {

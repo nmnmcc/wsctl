@@ -2,7 +2,7 @@ import { NodeServices } from "@effect/platform-node";
 import { assert, layer } from "@effect/vitest";
 import { Array, Effect, FileSystem, pipe, String } from "effect";
 
-import { Language } from "#domain/Language";
+import { OwnLanguage } from "#domain/Language";
 
 /** Rows of the table in which the glossary says what we do not use: where, what as a regular expression, and what instead. */
 const rows = (glossary: string) =>
@@ -36,7 +36,7 @@ const sentencesIn = (source: string): string =>
   );
 
 /** The parts of a plugin's texts, each called as a catalog of its language would be. */
-const spoken = new RegExp(`^ {2}"?(${Array.join(Language.literals, "|")})"?: `, "mu");
+const spoken = new RegExp(`^ {2}"?(${Array.join(OwnLanguage.literals, "|")})"?: `, "mu");
 const partsOf = (plugin: string, source: string) =>
   Array.map(Array.chunksOf(Array.drop(String.split(spoken)(source), 1), 2), ([language, texts = ""]) => ({
     file: `${language}/plugins/${plugin}`,

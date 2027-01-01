@@ -124,7 +124,7 @@ const instantIn = (zone: string) => {
 };
 const behind = Duration.minutes(2);
 
-const languages: Readonly<Record<Domain.Language, string>> = {
+const languages: Readonly<Partial<Record<Domain.Language, string>>> = {
   en: "en",
   de: "de",
   fr: "fr",
@@ -301,7 +301,8 @@ export const hestiacp = Panel.make({
             run("v-add-user", username, password, owner.email, packageOf(account), ...(name === "" ? [] : [name])),
             isOf(account),
           );
-          yield* run("v-change-user-language", username, languages[owner.language]);
+          const language = languages[owner.language];
+          if (language !== undefined) yield* run("v-change-user-language", username, language);
           if (domain !== null) {
             // HestiaCP answers a domain that is there with the limit of the package, if that is reached first.
             yield* Panel.once(

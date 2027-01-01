@@ -6,10 +6,9 @@
  *
  * @since 0.1.0
  */
-import { Array, Option, Predicate, Record, Result, String } from "effect";
+import { Array, Option, pipe, Predicate, Record, Result, String } from "effect";
 
-import { Language } from "#domain/Language";
-import type { InEach } from "#domain/Translated";
+import { type InEach, languagesOf } from "#domain/Translated";
 
 import type { Listens } from "./Activity.ts";
 import type { Holds } from "./Customers.ts";
@@ -25,12 +24,13 @@ type Fn = (...values: never) => unknown;
 export type Partly<T> = { readonly [K in keyof T]?: T[K] extends string | Fn ? T[K] : Partly<T[K]> };
 
 /**
- * The words of a plugin: all of them in English, and in each other language
- * of wsctl as many as it has. Whatever a language lacks is said in English.
+ * The words of a plugin: all of them in English, and in any other language,
+ * such as `de` or `es`, as many as it has. Whoever reads a language that lacks
+ * some finds them in that of the company, or in English.
  *
  * @since 0.1.0
  */
-export type Texts<T> = { readonly en: T } & { readonly [L in Exclude<Language, "en">]?: Partly<T> };
+export type Texts<T> = { readonly en: T } & { readonly [language: string]: Partly<T> };
 
 /**
  * The words of a setting: its label, what helps to fill it in, and the names
@@ -99,11 +99,11 @@ export interface ReportWords<Columns> {
 }
 
 /**
- * The words of a theme: its name, and one line for whoever does not know it.
+ * The words of what is not set up, such as a theme: its name, and one line for whoever does not know it.
  *
  * @since 0.1.0
  */
-export type ThemeWords = Omit<ModuleWords<never>, "settings">;
+export type PlainWords = Omit<ModuleWords<never>, "settings">;
 
 /** The words of the modules of a kind that needs none of its own. */
 type UsualWords<Kinds> = {
@@ -147,7 +147,9 @@ interface WordsOf<Kinds> {
   readonly importers: UsualWords<Kinds>;
   readonly taxServices: UsualWords<Kinds>;
   readonly invoiceSystems: UsualWords<Kinds>;
-  readonly themes: { readonly [Name in keyof Kinds]: ThemeWords };
+  readonly themes: { readonly [Name in keyof Kinds]: PlainWords };
+  readonly languages: { readonly [Name in keyof Kinds]: PlainWords };
+  readonly mailingLists: UsualWords<Kinds>;
   readonly reports: {
     readonly [Name in keyof Kinds]: Kinds[Name] extends { readonly columns: infer Columns }
       ? ReportWords<Columns>
@@ -182,38 +184,38 @@ export type Needed<P extends Provides> = { readonly about: string } & {
  *   de: { scan: "Scannen Sie den Code mit Alipay." }
  * })
  *
- * deepStrictEqual(Plugin.translated(texts, ({ wait }) => wait).de, "We are waiting for the payment.")
+ * deepStrictEqual(Plugin.translated(texts, ({ wait }) => wait), {
+ *   en: "We are waiting for the payment.",
+ *   "zh-Hans": "正在等待付款。"
+ * })
  * ```
  *
  * @since 0.1.0
  */
-export const texts = <T>(
-  all: { readonly en: T } & { readonly [L in Exclude<Language, "en">]?: Partly<NoInfer<T>> },
-): Texts<T> => all;
+export const texts = <T>(all: { readonly en: T } & { readonly [language: string]: Partly<NoInfer<T>> }): Texts<T> =>
+  all;
 
 /**
- * One text of a plugin in every language, such as the instructions of a way
- * to pay, which wsctl shows in the language of the reader. A language that
- * lacks it has the English one.
+ * One text of a plugin in every language that has it, such as the
+ * instructions of a way to pay, which wsctl shows in the language of the
+ * reader. Who reads another one gets it in that of the company, or in English.
  *
  * @since 0.1.0
  */
-export const translated = <T>(all: Texts<T>, pick: (words: Partly<T>) => string | undefined): InEach<string> => {
-  const textIn = (words: Partly<T> | undefined) =>
-    Option.filter(Option.fromNullishOr(words === undefined ? undefined : pick(words)), String.isNonEmpty);
-  const english = textIn(all.en);
-  return Record.fromEntries(
-    Array.filterMap(Language.literals, (language) =>
-      Option.match(
-        Option.orElse(textIn(all[language]), () => english),
-        {
+export const translated = <T>(all: Texts<T>, pick: (words: Partly<T>) => string | undefined): InEach<string> =>
+  Record.fromEntries(
+    Array.filterMap(languagesOf(all), (language) =>
+      pipe(
+        Option.fromNullishOr(all[language]),
+        Option.flatMap((words) => Option.fromNullishOr(pick(words))),
+        Option.filter(String.isNonEmpty),
+        Option.match({
           onNone: () => Result.failVoid,
           onSome: (text) => Result.succeed([language, text] as const),
-        },
+        }),
       ),
     ),
   );
-};
 
 const TypeId = "~@nmnmcc/wsctl/plugin/Plugin";
 

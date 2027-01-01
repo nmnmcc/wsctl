@@ -7,7 +7,7 @@
  */
 import { Array, Option, pipe, String } from "effect";
 
-import type { Language } from "#domain/Language";
+import { directionOf, type Language } from "#domain/Language";
 import { type Corners, type GroundsByMode, isPicture, paperLogoOf, type Shown } from "#domain/Look";
 import type { Settings } from "#domain/Settings";
 import { piecesOf } from "#localization/Unparted";
@@ -288,7 +288,7 @@ export const framed = (
     String.replaceAll(/<a href="[^"]*"/g, `$& style="color: ${light.main}"`),
   );
   return `<!doctype html>
-<html lang="${language}">
+<html lang="${language}" dir="${directionOf(language)}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">

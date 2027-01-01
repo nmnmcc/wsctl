@@ -1,7 +1,7 @@
 import { assert, describe, it } from "@effect/vitest";
 import { Array, Record } from "effect";
 
-import { Language } from "#domain/Language";
+import { OwnLanguage } from "#domain/Language";
 import { placesIn } from "#domain/OwnWords";
 import { sentences, unanswered } from "#domain/Unanswered";
 import { catalogs } from "#localization/Catalogs";
@@ -9,7 +9,7 @@ import { answerText } from "#localization/Refusals";
 
 describe("What wsctl says of a system that does not answer", () => {
   it("has the same places in every language", () => {
-    for (const language of Language.literals) {
+    for (const language of OwnLanguage.literals) {
       const { unanswered: texts } = catalogs[language].denial;
       assert.deepStrictEqual(Record.map(texts, placesIn), Record.map(sentences, placesIn), language);
     }
@@ -41,8 +41,8 @@ describe("What wsctl says of a system that does not answer", () => {
   it("leaves alone what another system says", () => {
     for (const said of ["Invalid credentials", "Enhance answered with status 401: Invalid session."]) {
       assert.deepStrictEqual(
-        Array.map(Language.literals, (language) => answerText(catalogs[language], said)),
-        Array.map(Language.literals, () => said),
+        Array.map(OwnLanguage.literals, (language) => answerText(catalogs[language], said)),
+        Array.map(OwnLanguage.literals, () => said),
       );
     }
   });

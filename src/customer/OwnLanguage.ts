@@ -8,7 +8,7 @@ import { InEachLanguage } from "#components/Languages";
 import { Choose } from "#components/Rereading";
 import { Words } from "#components/Words";
 import { UserSession } from "#domain/Access";
-import { endonyms, Language } from "#domain/Language";
+import { endonymOf, Language } from "#domain/Language";
 import { UserProfile } from "#domain/Users";
 
 import { commands } from "./Client.ts";
@@ -46,7 +46,7 @@ export const OwnLanguage = Html.component({
       return InEachLanguage(h, words, visit.site.languages, (language) =>
         LanguageButton(h, {
           key: language,
-          props: { subject: { ...Struct.pick(person, ["name"]), language }, label: endonyms[language], look: "text" },
+          props: { subject: { ...Struct.pick(person, ["name"]), language }, label: endonymOf(language), look: "text" },
           onEmit: { Done: () => Message.Chosen({ language }) },
         }),
       );

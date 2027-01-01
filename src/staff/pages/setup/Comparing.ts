@@ -13,7 +13,7 @@ import { Notice } from "#components/Show";
 import { Rows } from "#components/Table";
 import { Words } from "#components/Words";
 import { TemplateId } from "#domain/Ids";
-import { endonyms, Language } from "#domain/Language";
+import { endonymOf, Language } from "#domain/Language";
 import { Draft } from "#domain/Message";
 import { merged, passagesOf } from "#domain/Passages";
 import { OwnTemplateEdit, TemplateName, Variable } from "#domain/Templates";
@@ -126,7 +126,7 @@ export const Comparing = Html.component({
     const { number } = words.format;
     return h.div.class("stack").children(
       Figures(h, [
-        [common.language, endonyms[language]],
+        [common.language, endonymOf(language)],
         [own.current, from.ours],
         [own.other, from.theirs],
         [own.differences, number(differing.length)],

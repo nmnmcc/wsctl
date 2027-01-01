@@ -11,7 +11,7 @@ import { Front } from "#components/Front";
 import { Loaded, LoadedPage } from "#components/Loaded";
 import * as More from "#components/More";
 import { Page } from "#components/Page";
-import { languages } from "#components/Profile";
+import { languageOptions } from "#components/Profile";
 import { Detail, Figures, Part, PartLink } from "#components/Record";
 import { Day, Moment, Notice, Recent, Status } from "#components/Show";
 import { Table } from "#components/Table";
@@ -248,7 +248,7 @@ export const User = Html.component({
                 fields.select(fields.cell("language"), {
                   label: labels.language,
                   hint: own.languageHint,
-                  options: languages,
+                  options: languageOptions(words.languages, [fields.cell("language").value]),
                 }),
                 fields.submit(common.save, "side"),
               );

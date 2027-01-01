@@ -1,0 +1,30 @@
+import type { CustomerTexts } from "@nmnmcc/wsctl/plugin/catalog";
+
+export const products: CustomerTexts["products"] = {
+  all: "Todos",
+  parts: { website: "Sitios web", domain: "Dominios", service: "Servicios", ended: "Finalizados" },
+  kinds: { website: "Sitio web", domain: "Dominio", service: "Servicio" },
+  name: "Nombre",
+  kind: "Tipo",
+  used: "Consumo",
+  automatic: "Auto",
+  on: "Activada",
+  off: "Desactivada",
+  once: "Pago único",
+  search: "Nombre o dominio",
+  renewals: { automatic: "Automática", manual: "Manual", soon: (days: string) => `En los próximos ${days} días` },
+  none: {
+    all: "Ningún producto",
+    website: "Ningún sitio web",
+    domain: "Ningún dominio",
+    service: "Ningún servicio",
+    ended: "Ningún producto finalizado",
+  },
+  export: "Exportar",
+  renew: "Renovar",
+  turnOn: "Activar renovación automática",
+  turnOff: "Desactivar renovación automática",
+  turnedOff: "Cada producto termina al final de su periodo pagado",
+  domainSettings: "Configuración de dominios",
+  newPrice: (price: string) => `Nuevo precio: ${price}`,
+};

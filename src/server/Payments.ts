@@ -676,10 +676,9 @@ const payableOf = Effect.fnUntraced(function* (
 ) {
   const { settings } = yield* Office;
   const customer = yield* holder;
-  const { format, messages } =
-    link === undefined
-      ? yield* accountWording
-      : wordingFor({ language: link.language, region: customer.country, timeZone: null }, settings);
+  const { format, messages } = yield* link === undefined
+    ? accountWording
+    : wordingFor({ language: link.language, region: customer.country, timeZone: null }, settings);
   const invoices = yield* Payables.openOf(id);
   const number = Payables.nameOf(invoices);
   return {

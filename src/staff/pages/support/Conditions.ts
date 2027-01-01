@@ -5,9 +5,10 @@ import type { Html } from "effect/ui/html";
 
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
+import { languageOptions } from "#components/Profile";
 import { Part } from "#components/Record";
 import type { Wording } from "#components/Words";
-import { endonyms, Language } from "#domain/Language";
+import { inOrder } from "#domain/Language";
 import { PlanCondition, TicketCondition } from "#domain/TicketConditions";
 import { Priority, TicketMeaning } from "#domain/Vocabulary";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
@@ -266,8 +267,11 @@ const comparedIn = (
       _tag: "Some",
       name: "languages",
       value: one.languages,
-      options: named(Language.literals, endonyms),
-      put: (value) => ({ ...one, languages: Array.filter(Language.literals, (each) => value.includes(each)) }),
+      options: languageOptions(words.languages, one.languages),
+      put: (value) => ({
+        ...one,
+        languages: Array.filter(inOrder([...words.languages, ...one.languages]), (each) => value.includes(each)),
+      }),
     }),
     Source: (one): Compared<Row> => ({
       _tag: "Some",

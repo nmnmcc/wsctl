@@ -19,7 +19,7 @@ import { Views } from "#components/Views";
 import { Words } from "#components/Words";
 import { needsOfHook } from "#domain/Hooks";
 import { HookDeliveryId, HookId, SecretId } from "#domain/Ids";
-import { endonyms } from "#domain/Language";
+import { endonymOf } from "#domain/Language";
 import { activityText } from "#localization/ActivityText";
 
 import { commands, queries } from "../../Client.ts";
@@ -328,7 +328,7 @@ export const Hook = Html.component({
                     [own.to, place],
                     [own.events, own.count(format.count(hook.events.length))],
                     [own.conditions, Array.isReadonlyArrayNonEmpty(conditions) ? format.list(conditions) : null],
-                    [own.language, channel === "Program" ? null : endonyms[hook.language]],
+                    [own.language, channel === "Program" ? null : endonymOf(hook.language)],
                   ]),
                 ),
                 mayChange &&

@@ -83,7 +83,7 @@ export const shopperOf = Effect.fn("Shoppers.shopperOf")(function* ({
     buyer: {
       id: null,
       currency: currency.code,
-      wording: wordingFor({ language, region: region ?? null, timeZone: null }, settings),
+      wording: yield* wordingFor({ language, region: region ?? null, timeZone: null }, settings),
       region: region ?? null,
       groupId: null,
       terms: { discount: Rate.zero, relief },

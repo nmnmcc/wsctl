@@ -35,7 +35,7 @@ interface Placed {
 /** By place, and then by name in the order of the language. */
 const inOrder = Effect.fnUntraced(function* (language: Language) {
   const { settings } = yield* Office;
-  const { format } = wordingFor({ language, region: null, timeZone: null }, settings);
+  const { format } = yield* wordingFor({ language, region: null, timeZone: null }, settings);
   return Order.combine(
     Order.mapInput(Order.Number, ({ position }: Placed) => position),
     Order.mapInput(format.order, ({ name }: Placed) => name),

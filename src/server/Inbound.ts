@@ -65,6 +65,7 @@ import { Account, audited, Office, office, operation, withAccount } from "./Oper
 import * as Reach from "./Reach.ts";
 import { findingsIn } from "./SenderFindings.ts";
 import * as Support from "./Support.ts";
+import { languagesWritten } from "./Wording.ts";
 
 /** The exit codes that tell a mail server why a message is never accepted (`sysexits.h`). */
 const exitCodes: Readonly<Record<RefusedMail, number>> = {
@@ -516,10 +517,11 @@ const file = Effect.fnUntraced(function* (
   // Nothing says for which of several accounts someone writes. It is asked for the one that they have had the longest.
   // Others can write any address into their account, and do not get to read what is sent from there.
   const sender = Array.findFirst(senders, ({ isProven }) => isProven);
+  const language = languageFor(languages, settings.language, yield* languagesWritten(settings));
   const opened = yield* Option.match(sender, {
     onNone: () =>
       Support.begin(
-        { guestName: name, guestEmail: from, language: languageFor(languages, settings.language) },
+        { guestName: name, guestEmail: from, language },
         { author: "guest", sender: null },
         { ...question, copies },
         files,

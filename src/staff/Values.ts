@@ -4,9 +4,9 @@ import type { Html } from "effect/ui/html";
 
 import { WrittenAddress } from "#components/Address";
 import type { Address } from "#domain/Address";
-import { endonyms, Language } from "#domain/Language";
+import { endonymOf } from "#domain/Language";
 import type { Color } from "#domain/Look";
-import type { InEach } from "#domain/Translated";
+import { type InEach, languagesOf } from "#domain/Translated";
 
 /** One thing that a value says. One with many has a line for each. */
 export type Line =
@@ -38,9 +38,9 @@ export const named =
 
 /** A line for each language that has a text. */
 export const translated = (value: InEach<string>): ReadonlyArray<Line> =>
-  Array.flatMap(Language.literals, (language) => {
+  Array.flatMap(languagesOf(value), (language) => {
     const said = value[language] ?? "";
-    return String.isEmpty(said) ? [] : [{ about: endonyms[language], text: said }];
+    return String.isEmpty(said) ? [] : [{ about: endonymOf(language), text: said }];
   });
 
 const lacking = (lines: ReadonlyArray<Line>, others: ReadonlyArray<Line>) =>

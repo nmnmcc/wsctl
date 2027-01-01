@@ -5,7 +5,7 @@ import { Array, Context, Effect, FileSystem, Layer, String } from "effect";
 import type { Page } from "playwright-core";
 
 import { homeIn } from "#demo/Texts";
-import { Language } from "#domain/Language";
+import { OwnLanguage } from "#domain/Language";
 import * as Links from "#website/Links";
 import { site } from "#website/Project";
 import * as Website from "#website/Website";
@@ -31,7 +31,7 @@ const isMadeElsewhere = ({ link, page }: { readonly link: string; readonly page:
 
 /** The first page in every language, as large words are of another length in each, and one page of each other kind. */
 const places = [
-  ...Array.map(Language.literals, homeIn),
+  ...Array.map(OwnLanguage.literals, homeIn),
   "docs/",
   "docs/billing/",
   "docs/performance/",
@@ -117,7 +117,7 @@ layer(host, { timeout: "3 minutes", excludeTestServices: true })("The website", 
     Effect.gen(function* () {
       const { url } = yield* Host;
       const page = yield* opened(yield* visitor(yield* browsers, { viewport: wide }));
-      const found = yield* Effect.forEach(Language.literals, (language) =>
+      const found = yield* Effect.forEach(OwnLanguage.literals, (language) =>
         Effect.gen(function* () {
           yield* asked(() => page.goto(`${url}/${homeIn(language)}`, { waitUntil: "networkidle" }));
           return yield* strangeLetters(page);

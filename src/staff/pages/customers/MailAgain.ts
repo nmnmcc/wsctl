@@ -11,7 +11,7 @@ import { Part } from "#components/Record";
 import { Facts } from "#components/Show";
 import { Words } from "#components/Words";
 import { CustomerId, EmailLogId } from "#domain/Ids";
-import { endonyms } from "#domain/Language";
+import { endonymOf } from "#domain/Language";
 import { MailAgain as Input } from "#domain/Mailings";
 import { StaffMailView } from "#domain/MailLog";
 
@@ -144,7 +144,7 @@ export const MailAgain = Html.component({
                         mail.languages.length > 1 &&
                           fields.select(fields.cell("language"), {
                             label: words.messages.common.language,
-                            options: Array.map(mail.languages, (value) => ({ value, label: endonyms[value] })),
+                            options: Array.map(mail.languages, (value) => ({ value, label: endonymOf(value) })),
                           }),
                       ),
                       Option.match(read(form.whole.value), {

@@ -10,7 +10,6 @@ import { Array, Number, Option, String } from "effect";
 
 import { inOneLine } from "#domain/Places";
 import { scanCode } from "#domain/ScanCode";
-import { catalogs } from "#localization/Catalogs";
 
 import type { Canvas, Element } from "./Canvas.ts";
 import type { Library } from "./Fonts.ts";
@@ -555,7 +554,8 @@ export const drawSheet = (canvas: Canvas, sheet: Sheet, { logo }: Stationery, li
     ),
   );
 
-  const pageOf = (number: number, count: number) => catalogs[sheet.language].document.page(number, count);
+  const pageOf = (number: number, count: number) =>
+    String.replace("{pages}", `${count}`)(String.replace("{page}", `${number}`)(sheet.pages));
 
   /** What each column at the foot has room for. */
   const footLines = Array.map(sheet.foot, (text) => Array.take(String.linesIterator(text), mostInFoot));

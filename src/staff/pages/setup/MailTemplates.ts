@@ -17,7 +17,7 @@ import { Status } from "#components/Show";
 import { Views } from "#components/Views";
 import { Words } from "#components/Words";
 import { TemplateId } from "#domain/Ids";
-import { endonyms, type Language } from "#domain/Language";
+import { endonymOf, type Language } from "#domain/Language";
 import { kinds } from "#domain/Message";
 import {
   countedDays,
@@ -130,7 +130,7 @@ export const MailTemplates = Html.component({
       const { form, kind: wantedKind, search: sought = "", state, view } = search;
       const at = (next: typeof search) => StaffRoute.MailTemplates.href({ search: next });
       const list = (languages: ReadonlyArray<Language>) =>
-        Array.isReadonlyArrayEmpty(languages) ? "–" : format.list(Array.map(languages, (each) => endonyms[each]));
+        Array.isReadonlyArrayEmpty(languages) ? "–" : format.list(Array.map(languages, (each) => endonymOf(each)));
 
       const rowsOf = (templates: ReadonlyArray<TemplateEntry>, ownOnes: ReadonlyArray<OwnTemplateView>) => [
         ...Array.map(templates, ({ behind, disabled, kind, lately, message, missing, replaced }): Row => ({

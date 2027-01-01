@@ -95,6 +95,7 @@
                   "!drizzle-orm",
                   "!drizzle-orm/**",
                   "!@nmnmcc/wsctl/plugin",
+                  "!@nmnmcc/wsctl/plugin/catalog",
                   "!@nmnmcc/wsctl/plugin/testing",
                   "!@effect/vitest",
                   "!./**",
@@ -106,6 +107,14 @@
             ]
           }
         ]
+      }
+    },
+    {
+      "files": ["plugins/*/src/catalog/**"],
+      "rules": {
+        // Browsers load them one by one, and could not find Effect.
+        "effecttsgo/prefer-effect-array": "off",
+        "effecttsgo/prefer-effect-string": "off"
       }
     }
   ]

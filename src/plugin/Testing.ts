@@ -34,6 +34,7 @@ import type { Questions } from "#server/modules/Decider";
 import type { Gateway, Holder, Payable, Processor, Visitor } from "#server/modules/Gateway";
 import type { Before } from "#server/modules/InvoiceSystem";
 import { type Mailbox, none } from "#server/modules/Mailbox";
+import type { Subscriber } from "#server/modules/MailingList";
 import type { Question, Sale, Trade } from "#server/modules/TaxService";
 import { type Placed, verifyPlace } from "#server/Places";
 import { problems } from "#server/plugins/Loader";
@@ -222,6 +223,27 @@ export const document: Document = {
  * @since 0.1.0
  */
 export const first: Before = { taken: [], refused: [], last: null, now: document.issuedAt };
+
+/**
+ * A customer in Berlin who wants news, has ordered twice and has paid 238.00
+ * euros so far.
+ *
+ * @since 0.1.0
+ */
+export const subscriber: Subscriber = {
+  id: holder.id,
+  email: holder.email,
+  name: holder.name,
+  company: "Rechen GmbH",
+  language: "en",
+  country: CountryCode.make("DE"),
+  group: "Agencies",
+  products: ["Web hosting S"],
+  orders: 2,
+  lastOrderOn: CalendarDate.make("2026-03-04"),
+  customerSince: CalendarDate.make("2025-01-15"),
+  paid: money(238_00, "EUR", 2),
+};
 
 const portland: Address = {
   country: CountryCode.make("US"),

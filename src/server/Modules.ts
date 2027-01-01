@@ -333,6 +333,7 @@ const askings: { readonly [Kind in AccountKind]: Asking<ModuleOf[Kind]["nature"]
   decider: trialAlone(nobodySays),
   taxService: ownTrial,
   invoiceSystem: ownTrial,
+  mailingList: trialAlone(({ list }) => Effect.asVoid(list)),
 };
 
 const { formerSettings } = tables;
@@ -910,7 +911,7 @@ const known = Effect.gen(function* () {
       ...Array.flatMap(Array.filter(PlainKind.literals, isOpen), called),
     ],
     closed: [
-      ...Array.flatMap(["panel", "fileStore", "theme"] as const, (kind) =>
+      ...Array.flatMap(["panel", "fileStore", "theme", "language"] as const, (kind) =>
         Array.map([...registry[kind].values()], ({ label, name }): readonly [ModuleName, Named] => [
           name,
           { kind, label },
@@ -925,7 +926,7 @@ const known = Effect.gen(function* () {
   };
 });
 
-/** The names of the panels, of the services for files and of the themes, and of the modules that were ever set up, as the staff read them. */
+/** The names of what is never set up, such as panels and themes, and of the modules that ever were, as the staff read them. */
 export const named = Effect.map(known, ({ closed, open }) => Record.fromEntries([...open, ...closed])).pipe(
   Effect.withSpan("Modules.named"),
 );
@@ -1036,6 +1037,12 @@ export const bookkeepersInUse = Effect.gen(function* () {
     Array.contains(names, name) ? Result.succeed({ name, ...nature }) : Result.failVoid,
   );
 }).pipe(Effect.withSpan("Modules.bookkeepersInUse"));
+
+/** The programs with mailing lists that are in use, by their names. */
+export const mailingListsInUse = Effect.gen(function* () {
+  const { mailingList: modules } = yield* Registry;
+  return yield* offeredOf("mailingList", modules.values());
+}).pipe(Effect.withSpan("Modules.mailingListsInUse"));
 
 /** A module that is in use, if it is. */
 export const ifInUse = Effect.fn("Modules.ifInUse")(function* <Kind extends AccountKind>(kind: Kind, name: ModuleName) {

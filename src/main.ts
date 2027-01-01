@@ -30,7 +30,7 @@ import { reseal } from "#cli/Resealing";
 import { migrate, rollback } from "#cli/Updating";
 import { work } from "#cli/Working";
 import { Installation } from "#domain/Installation";
-import { endonyms, Language } from "#domain/Language";
+import { endonymOf, OwnLanguage } from "#domain/Language";
 import { ModuleName } from "#domain/Modules";
 import { notice } from "#domain/Notice";
 import { NewPassword } from "#domain/Password";
@@ -129,7 +129,7 @@ const serve = Command.make("serve", {}, () =>
   Layer.mergeAll(Server.layer, Program.background, Postgres.returning).pipe(
     Layer.provideMerge(outside),
     // Before anything connects.
-    Layer.provideMerge(Layer.provide(Pages.Loaded.layer, Site.layer)),
+    Layer.provideMerge(Layer.provide(Pages.loaded, Site.layer)),
     // Nobody can have the same happen again to see where it was, as with the other commands.
     Layer.tapCause((cause) => (Ending.isMistake(cause) ? Effect.logError("wsctl ends", cause) : Effect.void)),
     (all) => Requirements.after([], all),
@@ -171,7 +171,7 @@ const install = Command.make(
   "install",
   {
     company: Asking.flag("company", "Name of the company"),
-    language: Flag.Literals("language", Language.literals).pipe(
+    language: Flag.Literals("language", OwnLanguage.literals).pipe(
       Flag.withDescription("Language of the company, for visitors whose language wsctl does not speak"),
       Flag.optional,
     ),
@@ -201,7 +201,7 @@ const install = Command.make(
       const language = yield* Asking.choice(
         spoken,
         { name: "language", message: "Language of the company" },
-        Array.map(Language.literals, (value) => ({ title: endonyms[value], value })),
+        Array.map(OwnLanguage.literals, (value) => ({ title: endonymOf(value), value })),
       );
       const timeZone = yield* Asking.answer(zone, ZoneName, {
         name: "time-zone",

@@ -5,16 +5,16 @@ import { IconButton } from "#components/Button";
 import { Icon } from "#components/Icon";
 import { name, Sign } from "#components/Sign";
 import { homeIn } from "#demo/Texts";
-import { endonyms, Language } from "#domain/Language";
+import { endonymOf, OwnLanguage } from "#domain/Language";
 
 import { fileAt, repository } from "./Project.ts";
 import type { Markup, Shown, To } from "./Sheet.ts";
 import { texts } from "./Texts.ts";
 
-export const demo = (language: Language): string => `demo/?language=${language}`;
+export const demo = (language: OwnLanguage): string => `demo/?language=${language}`;
 
 /** Where the first page is in each language. */
-export const homes = Record.fromIterableWith(Language.literals, (language) => [language, homeIn(language)]);
+export const homes = Record.fromIterableWith(OwnLanguage.literals, (language) => [language, homeIn(language)]);
 
 /** The languages open in front of the page, which a browser does by itself. */
 const tongues = (h: Markup, to: To) => [
@@ -26,12 +26,12 @@ const tongues = (h: Markup, to: To) => [
     .children(
       h.p("The manual is in English. The first page and wsctl itself speak all of these:"),
       h.ul.children(
-        Array.map(Language.literals, (other) =>
+        Array.map(OwnLanguage.literals, (other) =>
           h.li.children(
             h.a
               .class("drawer-link")
               .attrs({ href: to(homeIn(other)), hreflang: other, lang: other })
-              .children(endonyms[other]),
+              .children(endonymOf(other)),
           ),
         ),
       ),

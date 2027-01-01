@@ -139,7 +139,7 @@ const described = Effect.fnUntraced(function* (
 ) {
   const { currency, customer } = yield* Account;
   const { settings } = yield* Office;
-  const wording = wordingFor(
+  const wording = yield* wordingFor(
     { language: invoice.language, region: payer.address?.country ?? null, timeZone: null },
     settings,
   );
@@ -235,7 +235,7 @@ export const ofSelfBilling = Effect.fn("Electronic.ofSelfBilling")(function* ({
   const { currency, customer } = yield* Account;
   const { settings, today } = yield* Office;
   if (!isReceived(formatOf(customer.receiving, settings))) return null;
-  const { messages, translate } = wordingFor(
+  const { messages, translate } = yield* wordingFor(
     { language: customer.language, region: supplier.address?.country ?? null, timeZone: null },
     settings,
   );

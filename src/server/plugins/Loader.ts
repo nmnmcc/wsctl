@@ -25,9 +25,10 @@ import {
   Struct,
 } from "effect";
 
+import * as CustomerTexts from "#customer/Texts";
 import type { Refused } from "#domain/Errors";
 import { EventName } from "#domain/Hooks";
-import { Language } from "#domain/Language";
+import { broughtAs } from "#domain/Language";
 import { Color, Corners, Palette } from "#domain/Look";
 import {
   type AccountKind,
@@ -49,17 +50,22 @@ import { Cell, CellKind } from "#domain/Reports";
 import { Audience } from "#domain/SecondSteps";
 import { SpanName } from "#domain/Spans";
 import { CountryCode, CurrencyCode, Extension } from "#domain/Text";
-import { inEachLanguage } from "#localization/Catalogs";
+import { languagesOf } from "#domain/Translated";
+import { catalogs, inEachLanguage } from "#localization/Catalogs";
+import { registryFields as registryFieldsInEnglish } from "#localization/catalogs/en/registryFields";
+import { completed } from "#localization/Filling";
 import { type Heard, type Listens, tell } from "#plugin/Activity";
 import type { Holds } from "#plugin/Customers";
 import type * as Kinds from "#plugin/Kinds";
 import { isPlugin, type Plugin } from "#plugin/Plugin";
 import { isDemanding, isSetting } from "#plugin/Setting";
+import * as StaffTexts from "#staff/Texts";
 import { leastContrast } from "#style/Colors";
 import { contrastOf } from "#style/Shade";
 
 import { Database, type Failure, type Writer } from "../database/Database.ts";
 import { type Holder, Holders } from "../Holders.ts";
+import { isOn } from "../Modules.ts";
 import type { AccessPoint } from "../modules/AccessPoint.ts";
 import type { Assessor } from "../modules/Assessor.ts";
 import type { AuthorityModule } from "../modules/Authority.ts";
@@ -73,6 +79,8 @@ import type { FileStoreModule } from "../modules/FileStore.ts";
 import type { GatewayModule } from "../modules/Gateway.ts";
 import type { ImporterModule } from "../modules/Importer.ts";
 import type { InvoiceSystemModule } from "../modules/InvoiceSystem.ts";
+import type { LanguageModule } from "../modules/Language.ts";
+import type { MailingList } from "../modules/MailingList.ts";
 import type { ModuleError } from "../modules/ModuleError.ts";
 import type { PanelDriver, PanelModule } from "../modules/Panel.ts";
 import type { RegistrarModule } from "../modules/Registrar.ts";
@@ -80,6 +88,7 @@ import type { Relay } from "../modules/Relay.ts";
 import type { SecondStepModule } from "../modules/SecondStep.ts";
 import type { TaxServiceModule } from "../modules/TaxService.ts";
 import type { ThemeModule } from "../modules/Theme.ts";
+import { BroughtCatalogs } from "../Wording.ts";
 import type { AccountModule, Module } from "./Module.ts";
 import { type AccountModules, type ModuleOf, type Modules, type OpenedOf, Registry } from "./Registry.ts";
 
@@ -158,7 +167,7 @@ const ModuleWords = Schema.Struct({
 });
 
 /** There is nothing to set up. */
-const ThemeWords = Schema.Struct(Struct.omit(ModuleWords.fields, ["settings"]));
+const PlainWords = Schema.Struct(Struct.omit(ModuleWords.fields, ["settings"]));
 
 const GatewayWords = Schema.Struct({ ...ModuleWords.fields, pay: Text });
 
@@ -196,7 +205,9 @@ const Needed = Schema.Struct({
   importers: wordsOf(ModuleWords),
   taxServices: wordsOf(ModuleWords),
   invoiceSystems: wordsOf(ModuleWords),
-  themes: wordsOf(ThemeWords),
+  themes: wordsOf(PlainWords),
+  languages: wordsOf(PlainWords),
+  mailingLists: wordsOf(ModuleWords),
   reports: wordsOf(ReportWords),
 });
 
@@ -206,14 +217,15 @@ const textAt = (words: unknown, path: ReadonlyArray<string>): Option.Option<stri
     Option.flatMap(at, (value) => (Predicate.hasProperty(value, key) ? Option.some(value[key]) : Option.none())),
   ).pipe(Option.filter(Predicate.isString), Option.filter(String.isNonEmpty));
 
-/** A text of the plugin in every language: in English where a language lacks it. */
-const inEvery = (texts: Plugin["texts"], english: string, path: ReadonlyArray<string>): Words =>
-  Record.fromEntries(
-    Array.map(Language.literals, (language) => [
-      language,
-      Option.getOrElse(textAt(texts[language], path), () => english),
-    ]),
-  );
+/** A text of the plugin in every language that has it. English always does. */
+const inEvery = (texts: Plugin["texts"], english: string, path: ReadonlyArray<string>): Words => ({
+  ...Record.fromEntries(
+    Array.flatMap(languagesOf(texts), (language) =>
+      Option.match(textAt(texts[language], path), { onNone: () => [], onSome: (text) => [[language, text] as const] }),
+    ),
+  ),
+  en: english,
+});
 
 /** A text of a module in every language, which is this one in English and stands there among its words. */
 type Say = (english: string, ...path: ReadonlyArray<string>) => Words;
@@ -232,6 +244,7 @@ interface Family<Kind, Said, M, Shared = Context.Context<Kinds.Services>> {
     kind: Kind,
     fields: ReadonlyArray<ReturnType<typeof fieldsOf>[number]>,
     said: Option.Option<Said>,
+    name: string,
   ) => ReadonlyArray<string>;
   /** The settings that every module of the kind has, for which wsctl has the words. */
   readonly ours?: Readonly<Record<string, Pick<Field, "choices" | "hint" | "label">>>;
@@ -304,6 +317,7 @@ const accessPoints = alike<AccessPoint>({ shelf: "accessPoints", called: "access
 const rateSources = alike<RateSource>({ shelf: "rateSources", called: "source of exchange rates" });
 const relays = alike<Relay>({ shelf: "relays", called: "service that delivers emails" });
 const assessors = alike<Assessor>({ shelf: "assessors", called: "service that assesses orders" });
+const mailingLists = alike<MailingList>({ shelf: "mailingLists", called: "program with a mailing list" });
 
 /** What a policy of a page lets in: one host, or all below one, and nothing that ends the list that it stands in. */
 const letIn = /^https:\/\/(?:\*\.)?[a-z\d-]+(?:\.[a-z\d-]+)+$/;
@@ -536,7 +550,7 @@ const isCorners = Schema.is(Corners);
 /** Where the files of a plugin are, and of which version. */
 type Home = Pick<Candidate, "directory" | "version">;
 
-const themesAt = ({ directory, version }: Home): Family<Kinds.ThemeKind, typeof ThemeWords.Type, ThemeModule> => ({
+const themesAt = ({ directory, version }: Home): Family<Kinds.ThemeKind, typeof PlainWords.Type, ThemeModule> => ({
   shelf: "themes",
   called: "theme",
   wrong: ({ color, corners, grounds, palette, typeface }) => [
@@ -573,6 +587,58 @@ const themesAt = ({ directory, version }: Home): Family<Kinds.ThemeKind, typeof 
 });
 const themes = themesAt({ directory: null, version: "" });
 
+const languagesAt = ({
+  directory,
+}: Pick<Home, "directory">): Family<Kinds.LanguageKind, typeof PlainWords.Type, LanguageModule> => ({
+  shelf: "languages",
+  called: "language",
+  wrong: ({ customer, folder: texts, messages, registryFields, staff }, _, __, name) => [
+    ...(Option.isNone(broughtAs(name))
+      ? ["It is no language that wsctl lacks, by its name in small letters such as es or sr-latn."]
+      : Array.isReadonlyArrayEmpty(Intl.PluralRules.supportedLocalesOf(name))
+        ? ["Node.js does not know how numbers and days are written in it."]
+        : []),
+    ...(folder.test(texts) ? [] : [`Its texts are to be in a folder below that of the plugin, and not in "${texts}".`]),
+    ...Array.flatMap(
+      [messages, registryFields, customer.shared, customer.texts, ...(staff === null ? [] : [staff.texts])],
+      (given) => (Predicate.isObject(given) ? [] : ["Something that it gives as its texts is none."]),
+    ),
+  ],
+  load: (kind, module) =>
+    Effect.gen(function* () {
+      const language = yield* Effect.orDie(Effect.fromOption(broughtAs(module.name)));
+      const messages = completed(catalogs.en, kind.messages, "messages");
+      const registryFields = completed(registryFieldsInEnglish, kind.registryFields, "registryFields");
+      const customer = completed(yield* Effect.promise(CustomerTexts.load.en), kind.customer, "customer");
+      const staff =
+        kind.staff === null ? null : completed(yield* Effect.promise(StaffTexts.load.en), kind.staff, "staff");
+      const lacks = Array.flatMap(
+        [messages, registryFields, customer, ...Array.fromNullishOr(staff)],
+        Struct.get("lacks"),
+      );
+      if (Array.isReadonlyArrayNonEmpty(lacks)) {
+        yield* Effect.logWarning(
+          `The language ${language} lacks ${lacks.length} texts, which are said in English: ${Array.join(Array.take(lacks, 20), ", ")}`,
+        );
+      }
+      return {
+        ...module,
+        nature: {
+          language,
+          lacks,
+          catalog: {
+            messages: messages.catalog,
+            registryFields: registryFields.catalog,
+            customer: customer.catalog,
+            staff: staff?.catalog ?? null,
+          },
+        },
+        folder: directory === null ? null : `${directory}/${kind.folder}`,
+      };
+    }),
+});
+const languages = languagesAt({ directory: null });
+
 /** They are loaded before anything is set up here, and get what they use from whoever reads. */
 const importers: Family<Kinds.ImporterKind, typeof ModuleWords.Type, ImporterModule<Kinds.ReaderServices>, unknown> = {
   shelf: "importers",
@@ -602,9 +668,11 @@ const families = {
   decider: deciders,
   taxService: taxServices,
   invoiceSystem: invoiceSystems,
+  mailingList: mailingLists,
   panel: panels,
   fileStore: fileStores,
   theme: themes,
+  language: languages,
   importer: importers,
 } satisfies Record<ModuleKind, unknown>;
 
@@ -635,7 +703,7 @@ const wrongOccasion = (
 /** Describes the modules of a kind with their words, or says what is wrong with them. */
 const describe = <
   Kind extends { readonly settings: SettingsSchema },
-  Said extends typeof ThemeWords.Type & Partial<Pick<typeof ModuleWords.Type, "settings">>,
+  Said extends typeof PlainWords.Type & Partial<Pick<typeof ModuleWords.Type, "settings">>,
   M,
   Shared = Context.Context<Kinds.Services>,
 >(
@@ -650,7 +718,7 @@ const describe = <
     if (Option.isNone(named)) problems.push(`The ${kind} "${name}" has a name that cannot be used.`);
     const fields = fieldsOf(module.settings);
     const said = Record.get(english, name);
-    problems.push(...Array.map(wrong(module, fields, said), (problem) => `${name}: ${problem}`));
+    problems.push(...Array.map(wrong(module, fields, said, name), (problem) => `${name}: ${problem}`));
     for (const field of fields) {
       if (!isSetting(Struct.get(module.settings.fields, field.name))) {
         problems.push(`The setting ${field.name} of ${name} is no shape of Setting, so no form can draw it.`);
@@ -815,6 +883,7 @@ const check = (
       panel: describe(panels, exported, provides.panels, words.panels),
       fileStore: describe(fileStores, exported, provides.fileStores, words.fileStores),
       theme: describe(themesAt(home), exported, provides.themes, words.themes),
+      language: describe(languagesAt(home), exported, provides.languages, words.languages),
       registrar: describe(registrars, exported, provides.registrars, words.registrars),
       accessPoint: describe(accessPoints, exported, provides.accessPoints, words.accessPoints),
       rateSource: describe(rateSources, exported, provides.rateSources, words.rateSources),
@@ -827,6 +896,7 @@ const check = (
       decider: describe(deciders, exported, provides.deciders, words.deciders),
       taxService: describe(taxServices, exported, provides.taxServices, words.taxServices),
       invoiceSystem: describe(invoiceSystems, exported, provides.invoiceSystems, words.invoiceSystems),
+      mailingList: describe(mailingLists, exported, provides.mailingLists, words.mailingLists),
     };
     const readers = describe(importers, exported, provides.importers, words.importers);
     const reports = describeReports(exported, words.reports);
@@ -1023,13 +1093,16 @@ export const playing = <E, R, E2, R2>(
           decider: playedAs("decider"),
           taxService: playedAs("taxService"),
           invoiceSystem: playedAs("invoiceSystem"),
+          mailingList: playedAs("mailingList"),
           panel: over(modules.panel, (module) => ({ ...module, driver: panel(module) })),
           fileStore: modules.fileStore,
           theme: modules.theme,
+          language: modules.language,
         }),
         Context.add(BroughtReports, yield* BroughtReports),
         Context.add(Listeners, yield* Listeners),
         Context.add(Holders, yield* Holders),
+        Context.add(BroughtCatalogs, yield* BroughtCatalogs),
       );
     }),
   ).pipe(Layer.provide(layer(candidates)));
@@ -1092,6 +1165,24 @@ const holderOf = (plugin: ModuleName, { erase, merge }: Holds, database: Databas
 };
 
 /**
+ * What is said in the languages of those plugins that are on. Whoever asks within a transaction reads in that, and so
+ * waits for no other connection. A browser loads the texts of its pages from files, and a wsctl without files, as the
+ * demo is, has none of these languages.
+ */
+const catalogsOf = (modules: Modules["language"], database: Database["Service"]) =>
+  Effect.gen(function* () {
+    const near = yield* Effect.serviceOption(Database);
+    const there = Array.filter([...modules.values()], ({ folder: texts }) => texts !== null);
+    const on = yield* Effect.filter(there, ({ plugin }) => isOn(plugin)).pipe(
+      Effect.provideService(
+        Database,
+        Option.getOrElse(near, () => database),
+      ),
+    );
+    return new Map(Array.map(on, ({ nature: { catalog, language } }) => [language, catalog] as const));
+  });
+
+/**
  * The plugins and their modules, from the plugins that are given in their
  * order. Each module is opened with the services that wsctl gives every
  * module, and what it does is done as by a part of wsctl.
@@ -1121,6 +1212,7 @@ export const layer = <E, R>(candidates: Effect.Effect<ReadonlyArray<Candidate>, 
         panel: loadedAs("panel"),
         fileStore: loadedAs("fileStore"),
         theme: loadedAs("theme"),
+        language: loadedAs("language"),
         registrar: loadedAs("registrar"),
         accessPoint: loadedAs("accessPoint"),
         rateSource: loadedAs("rateSource"),
@@ -1133,6 +1225,7 @@ export const layer = <E, R>(candidates: Effect.Effect<ReadonlyArray<Candidate>, 
         decider: loadedAs("decider"),
         taxService: loadedAs("taxService"),
         invoiceSystem: loadedAs("invoiceSystem"),
+        mailingList: loadedAs("mailingList"),
       });
       const listeners = new Map(
         Array.flatMap(checked, ({ plugin: { listens, name } }) =>
@@ -1147,6 +1240,7 @@ export const layer = <E, R>(candidates: Effect.Effect<ReadonlyArray<Candidate>, 
         Context.add(BroughtReports, Array.flatMap(checked, Struct.get("reports"))),
         Context.add(Listeners, listeners),
         Context.add(Holders, holders),
+        Context.add(BroughtCatalogs, catalogsOf(registry.language, Context.get(shared, Database))),
       );
     }),
   );

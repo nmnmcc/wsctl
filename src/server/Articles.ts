@@ -2,7 +2,7 @@
  * The articles of the help, as staff write them. The article itself holds what readers see. What is written of it in the
  * meantime waits in a draft, language by language, until somebody publishes it.
  */
-import { and, desc, eq, exists, gt, inArray, isNull, lt, lte, notInArray, type SQL, sql } from "drizzle-orm";
+import { and, desc, eq, exists, gt, inArray, isNull, lt, lte, not, type SQL, sql } from "drizzle-orm";
 import { Array, type DateTime, Effect, Option, pipe, Record, Struct } from "effect";
 
 import type { Activity } from "#domain/Activity";
@@ -26,9 +26,10 @@ import type {
   StaffArticleEntry,
 } from "#domain/Content";
 import type { AdminId, ArticleId, TicketId } from "#domain/Ids";
-import { Language } from "#domain/Language";
+import { inOrder, type Language } from "#domain/Language";
 import { oneMore, pageOf } from "#domain/Page";
 import type { TicketNumber } from "#domain/Support";
+import * as InLanguages from "#domain/Translated";
 import { resolve, type Translated } from "#domain/Translated";
 
 import { actingAdmin } from "./Actor.ts";
@@ -50,6 +51,7 @@ import { asked, audit, auditWork, first, known, Office, officeWording } from "./
 import { publicationOf } from "./Readers.ts";
 import { ticketsSeen } from "./Sight.ts";
 import { permitted } from "./Staff.ts";
+import { languagesWritten } from "./Wording.ts";
 
 interface Texts {
   readonly title: Translated;
@@ -57,7 +59,7 @@ interface Texts {
 }
 
 const languagesOf = ({ body, title }: Texts): ReadonlyArray<Language> =>
-  Array.filter(Language.literals, (language) => title[language] !== undefined || body[language] !== undefined);
+  inOrder([...InLanguages.languagesOf(title), ...InLanguages.languagesOf(body)]);
 
 /** Texts with the one empty line between their paragraphs that comparing them asks for. */
 const settled = <A extends Texts>(input: A): A => ({
@@ -136,14 +138,13 @@ const note = Effect.fnUntraced(function* (articleId: ArticleId, texts: ReadonlyA
 });
 
 /** Drops what is known of languages in which there is no text any more. */
-const forget = Effect.fnUntraced(function* (articleId: ArticleId, kept: ReadonlyArray<Language>) {
+const forget = Effect.fnUntraced(function* (
+  articleId: ArticleId,
+  which: (language: typeof articleTexts.language | typeof articleDrafts.language) => SQL,
+) {
   const writer = yield* Writer;
-  yield* writer
-    .delete(articleTexts)
-    .where(and(eq(articleTexts.articleId, articleId), notInArray(articleTexts.language, [...kept])));
-  yield* writer
-    .delete(articleDrafts)
-    .where(and(eq(articleDrafts.articleId, articleId), notInArray(articleDrafts.language, [...kept])));
+  yield* writer.delete(articleTexts).where(and(eq(articleTexts.articleId, articleId), which(articleTexts.language)));
+  yield* writer.delete(articleDrafts).where(and(eq(articleDrafts.articleId, articleId), which(articleDrafts.language)));
 });
 
 /** Notes some languages of texts that were given together. Each is translated from the original as it is in them. */
@@ -247,7 +248,7 @@ export const edit = Effect.fn("Articles.edit")(function* (id: ArticleId, given: 
     .where(eq(articles.id, id));
   const languages = languagesOf(input);
   const original = originalOf(input, [{ language: before.original, source: null }], settings.language);
-  yield* forget(id, languages);
+  yield* forget(id, (one) => not(inArray(one, [...languages])));
   yield* noteTogether(
     id,
     input,
@@ -350,7 +351,7 @@ export const publish = Effect.fn("Articles.publish")(function* (id: ArticleId) {
   yield* log({ id, title }, (about) => ({
     _tag: "ArticlePublished",
     ...about,
-    languages: Array.filter(Language.literals, (language) => Array.contains(languages, language)),
+    languages: inOrder(languages),
   }));
 });
 
@@ -365,10 +366,7 @@ export const removeText = Effect.fn("Articles.removeText")(function* (id: Articl
     .update(articles)
     .set({ ...texts, searchable: searchableOf({ ...texts, tags: found.tags }), updatedAt: now })
     .where(eq(articles.id, id));
-  yield* forget(
-    id,
-    Array.filter(Language.literals, (one) => one !== language),
-  );
+  yield* forget(id, (one) => eq(one, language));
   return yield* log(found, (about) => ({ _tag: "TranslationRemoved", ...about, language }));
 });
 
@@ -507,7 +505,7 @@ export const list = Effect.fn("Articles.list")(function* ({ before, ...filter }:
       ...article,
       state: stateOf(article),
       languages: pipe(
-        Array.filter(Language.literals, (one) => article.title[one] !== undefined),
+        InLanguages.languagesOf(article.title),
         Array.map((one) => ({
           language: one,
           isOutdated: Array.some(outdated, (each) => each.articleId === article.id && each.language === one),
@@ -556,7 +554,8 @@ export const view = Effect.fn("Articles.view")(function* (id: ArticleId) {
     }),
   );
   const having = languagesOf(written);
-  const translations = Array.map(Language.literals, (language): ArticleTranslation => {
+  const wanted = inOrder([...(yield* languagesWritten(settings)), ...having]);
+  const translations = Array.map(wanted, (language): ArticleTranslation => {
     const draft = Array.findFirst(drafts, (one) => one.language === language);
     const last = Option.orElse(
       Option.map(draft, ({ text, ...one }) => ({ ...one, source: text.source })),

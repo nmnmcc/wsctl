@@ -3,7 +3,7 @@ import { NodeServices } from "@effect/platform-node";
 import { assert, layer } from "@effect/vitest";
 import { Array, Effect, Number, Record } from "effect";
 
-import { Language } from "#domain/Language";
+import { OwnLanguage } from "#domain/Language";
 import * as Comparison from "#website/Comparison";
 import { connectionsIn } from "#website/Connections";
 import { blocksOf } from "#website/scene/Formations";
@@ -32,7 +32,7 @@ layer(NodeServices.layer)("The scene", (it) => {
 
   it.effect("has a whole module for each connection, also when there are more of them", () =>
     Effect.gen(function* () {
-      const found = yield* Effect.forEach(Language.literals, connectionsIn);
+      const found = yield* Effect.forEach(OwnLanguage.literals, connectionsIn);
       const counts = Array.map(found, (connections) => Array.flatten(Record.values(connections)).length);
       // The page looks the same in each language.
       assert.lengthOf(Array.dedupe(counts), 1);

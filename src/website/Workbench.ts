@@ -3,7 +3,7 @@ import { Array } from "effect";
 
 import { Sign } from "#components/Sign";
 import { Amount } from "#domain/Amount";
-import type { Language } from "#domain/Language";
+import type { OwnLanguage } from "#domain/Language";
 import { CurrencyCode } from "#domain/Text";
 import { texts as de } from "#localization/catalogs/de/staff/index";
 import { texts as en } from "#localization/catalogs/en/staff/index";
@@ -19,7 +19,7 @@ import { areas } from "#staff/Navigation";
 import type { Markup, Shown } from "./Sheet.ts";
 import { type Texts, texts } from "./Texts.ts";
 
-const staff: Readonly<Record<Language, StaffTexts>> = {
+const staff: Readonly<Record<OwnLanguage, StaffTexts>> = {
   en,
   "zh-Hans": zhHans,
   "zh-Hant": zhHant,
@@ -59,7 +59,7 @@ const months = [31, 34, 38, 41, 47, 52, 58, 64, 73, 81, 90, 100];
 const income = { amount: Amount.make(14_880), currency: { code: CurrencyCode.make("EUR"), decimals: 0 } };
 
 /** Nobody can use it, so it is one picture for whoever hears the page. */
-export const Workbench = (h: Markup, language: Language, format: Format): Shown => {
+export const Workbench = (h: Markup, language: OwnLanguage, format: Format): Shown => {
   const words = texts[language].workbench;
   const { frame, titles } = staff[language];
   const { areas: names } = frame;

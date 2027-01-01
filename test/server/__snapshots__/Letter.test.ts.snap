@@ -2,7 +2,7 @@
 
 exports[`Letters > look like this: DomainExpiring 1`] = `
 "<!doctype html>
-<html lang="en">
+<html lang="en" dir="ltr">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -69,7 +69,7 @@ exports[`Letters > look like this: DomainExpiring 1`] = `
 
 exports[`Letters > look like this: InvoiceCreated 1`] = `
 "<!doctype html>
-<html lang="en">
+<html lang="en" dir="ltr">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -145,7 +145,7 @@ exports[`Letters > look like this: InvoiceCreated 1`] = `
 
 exports[`Letters > look like this: ServiceWelcome 1`] = `
 "<!doctype html>
-<html lang="en">
+<html lang="en" dir="ltr">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -212,7 +212,7 @@ exports[`Letters > look like this: ServiceWelcome 1`] = `
 
 exports[`Letters > look like this: TicketReplied 1`] = `
 "<!doctype html>
-<html lang="en">
+<html lang="en" dir="ltr">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">

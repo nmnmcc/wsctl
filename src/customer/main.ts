@@ -4,6 +4,7 @@ import { FetchHttpClient, HttpClient } from "effect/http";
 import { Router } from "effect/ui";
 import { BrowserRouter, HtmlHydrate } from "effect/ui/html";
 
+import { catalogOf } from "#components/Catalog";
 import { Confirmer } from "#components/Confirming";
 import { PictureRoute } from "#components/Pictures";
 import { RegistrarClient } from "#components/RegistrarClient";
@@ -37,7 +38,7 @@ const page = Effect.gen(function* () {
   yield* keeping(visit);
 
   const { made, showing } = yield* readerOf(CustomerVisit, visit, (seen) =>
-    Effect.map(Effect.promise(load[seen.reading.language]), (catalog) => ({ visit: seen, ...reworded(seen, catalog) })),
+    Effect.map(catalogOf(load, seen), (catalog) => ({ visit: seen, ...reworded(seen, catalog) })),
   );
   const taken = Effect.gen(function* () {
     const state = yield* embedded("state", Schema.Record(Schema.String, Schema.Unknown));

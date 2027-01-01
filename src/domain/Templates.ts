@@ -1,5 +1,5 @@
 /** The templates of the mails, in which operators replace the words of wsctl by their own. */
-import { Array, type Option, Record, Schema, String, Struct } from "effect";
+import { Array, Option, Record, Schema, String, Struct } from "effect";
 
 import { FieldKey } from "./CustomFields.ts";
 import { EmailLogId, ProductId, TemplateFileId, TemplateId, TemplateVersionId } from "./Ids.ts";
@@ -735,22 +735,37 @@ export const TemplateEntry = Schema.Struct({
 });
 export type TemplateEntry = typeof TemplateEntry.Type;
 
+/** What a template says in a language. */
+export const TemplateText = Schema.Struct({
+  language: Language,
+  draft: Draft,
+  /** What wsctl itself says. */
+  original: Draft,
+  /** What the button says that leads to the page of the mail, if there is one. */
+  button: Schema.NullOr(Schema.String),
+});
+export type TemplateText = typeof TemplateText.Type;
+
 /** A template as it is used in each language. */
 export const TemplateView = Schema.Struct({
   ...TemplateEntry.fields,
   variables: Schema.Array(Variable),
-  drafts: Schema.Record(Language, Draft),
-  /** What wsctl itself says in each language. */
-  originals: Schema.Record(Language, Draft),
-  /** What the button says in each language that leads to the page of the mail, if there is one. */
-  buttons: Schema.NullOr(Schema.Record(Language, Schema.String)),
+  /** One for each language that there is. */
+  texts: Schema.NonEmptyArray(TemplateText),
   ...equipment,
 });
 export type TemplateView = typeof TemplateView.Type;
 
 /** The words of a message of wsctl with which staff can begin a mail of their own. */
-export const Beginning = TemplateView.mapFields(Struct.pick(["message", "drafts"]));
+export const Beginning = Schema.Struct({ message: TemplateName, drafts: TranslatedDraft });
 export type Beginning = typeof Beginning.Type;
+
+/** What a template says in a language, or in English if it is asked for one that is not here. */
+export const textIn = ({ texts }: Pick<TemplateView, "texts">, language: Language): TemplateText =>
+  Option.getOrElse(
+    Array.findFirst(texts, (text) => text.language === language),
+    () => texts[0],
+  );
 
 /** The words that a template had in one language from a time on. */
 export const TemplateVersion = Schema.Struct({

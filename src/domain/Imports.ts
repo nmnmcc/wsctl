@@ -784,10 +784,11 @@ const wordsOf = (schema: Schema.Top): ReadonlyArray<string> => {
   return words.length === ast.types.length ? words : [];
 };
 
-/** What a column has one of: a few words, the countries, or what is here by its name. */
+/** What a column has one of: a few words, the countries, the languages, or what is here by its name. */
 export type ColumnChoice =
   | { readonly _tag: "Words"; readonly words: Array.NonEmptyReadonlyArray<string> }
   | { readonly _tag: "Country" }
+  | { readonly _tag: "Language" }
   | { readonly _tag: "Named"; readonly what: keyof ImportNames };
 
 /** What a column has one of, unless anything can stand in it. The plan can say of other words which of these they mean. */
@@ -796,6 +797,7 @@ export const choiceIn = (file: ImportFile, column: string): Option.Option<Column
   const what = naming[file]?.[column];
   if (what !== undefined) return Option.some({ _tag: "Named", what });
   if (column === "country") return Option.some({ _tag: "Country" });
+  if (column === "language") return Option.some({ _tag: "Language" });
   return Record.get(fields, column).pipe(
     Option.map(wordsOf),
     Option.filter(Array.isReadonlyArrayNonEmpty),

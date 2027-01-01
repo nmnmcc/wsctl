@@ -248,7 +248,7 @@ export const entries = Effect.fn("BooksByMonth.entries")(function* (
 ) {
   const { settings } = yield* Office;
   const { stream } = yield* Database;
-  const wording = wordingFor({ language, timeZone, region: companyCountry(settings) }, settings);
+  const wording = yield* wordingFor({ language, timeZone, region: companyCountry(settings) }, settings);
   const wanted = [
     ...(before === undefined
       ? []

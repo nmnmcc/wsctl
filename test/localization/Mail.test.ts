@@ -1,7 +1,7 @@
 import { assert, describe, it } from "@effect/vitest";
 import { Array, Effect, Record, Schema, String, Struct } from "effect";
 
-import { Language } from "#domain/Language";
+import { OwnLanguage } from "#domain/Language";
 import { titled } from "#domain/MailText";
 import { ExpiryMessage, kinds, Purpose } from "#domain/Message";
 import { countable, facts, keyed, lists, numbers, TemplateName, type Variable, variablesOf } from "#domain/Templates";
@@ -10,11 +10,14 @@ import { setup } from "#localization/catalogs/en/staff/setup";
 import { check, fill } from "#server/mail/Template";
 import { load } from "#staff/Texts";
 
-const all = Array.flatMap(Language.literals, (language) =>
+import { messagesIn } from "../support/languages.ts";
+
+const all = Array.flatMap(messagesIn, ([language, messages]) =>
   Array.map(TemplateName.literals, (name) => ({
     language,
+    messages,
     name,
-    draft: catalogs[language].mail.draft[name],
+    draft: messages.mail.draft[name],
     at: `${language} ${name}`,
   })),
 );
@@ -91,11 +94,11 @@ describe("The templates of mails", () => {
   });
 
   it("speak of a payment that is due only where there is something to pay", () => {
-    for (const { at, draft, language, name } of all) {
+    for (const { at, draft, messages, name } of all) {
       const isAboutMoney = Array.some(["balance", "deposit", "total"] as const, (fact) =>
         Array.contains<Variable>(facts[name], fact),
       );
-      if (!isAboutMoney) assert.notInclude(draft.body, catalogs[language].document.dueOn, at);
+      if (!isAboutMoney) assert.notInclude(draft.body, messages.document.dueOn, at);
     }
   });
 
@@ -140,7 +143,7 @@ describe("The templates of mails", () => {
 
   it.effect("have a name of its own for every message, and for all that a mail can say", () =>
     Effect.forEach(
-      Language.literals,
+      OwnLanguage.literals,
       (language) =>
         Effect.gen(function* () {
           const { title } = catalogs[language].mail;

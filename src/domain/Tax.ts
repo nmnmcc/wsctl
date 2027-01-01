@@ -8,11 +8,10 @@ import { Array, Equal, Option, pipe, Record, Result, Schema, Struct } from "effe
 import { Address } from "./Address.ts";
 import * as Amount from "./Amount.ts";
 import { TaxClassId } from "./Ids.ts";
-import { Language } from "./Language.ts";
 import { ModuleName } from "./Modules.ts";
 import { type Currency, Money, perhaps } from "./Money.ts";
 import * as Rate from "./Rate.ts";
-import { type Translated, TranslatedNotes } from "./Translated.ts";
+import { languagesOf, type Translated, TranslatedNotes } from "./Translated.ts";
 
 export const Level = Schema.Struct({
   /** In no language if there is no such tax. One of nothing at all has a name, such as the reason for it. */
@@ -203,7 +202,10 @@ type Named = Pick<Charge, "level" | "name" | "rate">;
 
 /** By what a charge is told from the others of its document. */
 const nameOf = ({ level, name, rate }: Named): string =>
-  Array.join([`${level}`, `${rate}`, ...Array.map(Language.literals, (language) => name[language] ?? "")], "\n");
+  Array.join(
+    [`${level}`, `${rate}`, ...Array.flatMap(languagesOf(name), (language) => [language, name[language] ?? ""])],
+    "\n",
+  );
 
 /** Whether there is anything to say of a tax. One of nothing stands there for its name. */
 export const isSaid = ({ name, rate }: Pick<Charge, "name" | "rate">): boolean =>
