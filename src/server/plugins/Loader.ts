@@ -66,7 +66,7 @@ import { contrastOf } from "#style/Shade";
 import { Database, type Failure, type Writer } from "../database/Database.ts";
 import { type Holder, Holders } from "../Holders.ts";
 import { isOn } from "../Modules.ts";
-import type { AccessPoint } from "../modules/AccessPoint.ts";
+import type { AccessPointModule } from "../modules/AccessPoint.ts";
 import type { Assessor } from "../modules/Assessor.ts";
 import type { AuthorityModule } from "../modules/Authority.ts";
 import type { BookkeeperModule } from "../modules/Bookkeeper.ts";
@@ -76,6 +76,7 @@ import type { ConnectorModule } from "../modules/Connector.ts";
 import type { DeciderModule } from "../modules/Decider.ts";
 import { discreet, settingsIn } from "../modules/Discretion.ts";
 import type { RateSource } from "../modules/ExchangeRates.ts";
+import type { Exporter } from "../modules/Exporter.ts";
 import type { FileStoreModule } from "../modules/FileStore.ts";
 import type { GatewayModule } from "../modules/Gateway.ts";
 import type { ImporterModule } from "../modules/Importer.ts";
@@ -209,6 +210,7 @@ const Needed = Schema.Struct({
   themes: wordsOf(PlainWords),
   languages: wordsOf(PlainWords),
   mailingLists: wordsOf(ModuleWords),
+  exporters: wordsOf(ModuleWords),
   certificateSuppliers: wordsOf(ModuleWords),
   reports: wordsOf(ReportWords),
 });
@@ -315,11 +317,18 @@ const alike = <Opened extends object>({
   load: (kind, module, _, shared) => Effect.succeed({ ...account(kind, module, shared), nature: null }),
 });
 
-const accessPoints = alike<AccessPoint>({ shelf: "accessPoints", called: "access point" });
+const accessPoints: Family<Kinds.AccessPointKind, typeof ModuleWords.Type, AccessPointModule> = {
+  shelf: "accessPoints",
+  called: "access point",
+  wrong: () => [],
+  load: (kind, module, _, shared) =>
+    Effect.succeed({ ...account(kind, module, shared), nature: { variants: kind.variants } }),
+};
 const rateSources = alike<RateSource>({ shelf: "rateSources", called: "source of exchange rates" });
 const relays = alike<Relay>({ shelf: "relays", called: "service that delivers emails" });
 const assessors = alike<Assessor>({ shelf: "assessors", called: "service that assesses orders" });
 const mailingLists = alike<MailingList>({ shelf: "mailingLists", called: "program with a mailing list" });
+const exporters = alike<Exporter>({ shelf: "exporters", called: "format of files for accounting" });
 const certificateSuppliers = alike<CertificateSupplier>({
   shelf: "certificateSuppliers",
   called: "supplier of certificates",
@@ -675,6 +684,7 @@ const families = {
   taxService: taxServices,
   invoiceSystem: invoiceSystems,
   mailingList: mailingLists,
+  exporter: exporters,
   certificateSupplier: certificateSuppliers,
   panel: panels,
   fileStore: fileStores,
@@ -904,6 +914,7 @@ const check = (
       taxService: describe(taxServices, exported, provides.taxServices, words.taxServices),
       invoiceSystem: describe(invoiceSystems, exported, provides.invoiceSystems, words.invoiceSystems),
       mailingList: describe(mailingLists, exported, provides.mailingLists, words.mailingLists),
+      exporter: describe(exporters, exported, provides.exporters, words.exporters),
       certificateSupplier: describe(
         certificateSuppliers,
         exported,
@@ -1107,6 +1118,7 @@ export const playing = <E, R, E2, R2>(
           taxService: playedAs("taxService"),
           invoiceSystem: playedAs("invoiceSystem"),
           mailingList: playedAs("mailingList"),
+          exporter: playedAs("exporter"),
           certificateSupplier: playedAs("certificateSupplier"),
           panel: over(modules.panel, (module) => ({ ...module, driver: panel(module) })),
           fileStore: modules.fileStore,
@@ -1240,6 +1252,7 @@ export const layer = <E, R>(candidates: Effect.Effect<ReadonlyArray<Candidate>, 
         taxService: loadedAs("taxService"),
         invoiceSystem: loadedAs("invoiceSystem"),
         mailingList: loadedAs("mailingList"),
+        exporter: loadedAs("exporter"),
         certificateSupplier: loadedAs("certificateSupplier"),
       });
       const listeners = new Map(

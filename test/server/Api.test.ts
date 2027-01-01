@@ -612,6 +612,7 @@ const password = Redacted.make("correct horse battery");
 const resellers = {
   name: "Resellers",
   discount: 0,
+  hourlyRate: null,
   ...Record.map(GroupTerms.fields, () => false),
 };
 

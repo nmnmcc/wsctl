@@ -21,13 +21,16 @@ import {
   type SellerSource,
   type Source,
   type Syntax,
+  variantOf,
 } from "#domain/Electronic";
 import { Refused } from "#domain/Errors";
-import type { CorrectionId, InvoiceId } from "#domain/Ids";
+import type { CorrectionId, InvoiceId, PayoutId } from "#domain/Ids";
+import { usualDecimals } from "#domain/Money";
 import { areaOf } from "#domain/Places";
 import type { Settings } from "#domain/Settings";
 import type * as Tax from "#domain/Tax";
 import { taxNumberFor } from "#domain/TaxNumbers";
+import type { CountryCode } from "#domain/Text";
 import type { BillKind } from "#domain/Vocabulary";
 import { printedText, shownText } from "#localization/Shown";
 import { shown } from "#localization/Sums";
@@ -36,11 +39,12 @@ import { Database, Writer } from "./database/Database.ts";
 import { deliveries, deliverySteps } from "./database/schema/index.ts";
 import { cii } from "./documents/Cii.ts";
 import { ubl } from "./documents/Ubl.ts";
+import * as Exchanges from "./Exchanges.ts";
 import { deliver } from "./Jobs.ts";
 import type { Invoice } from "./Ledger.ts";
 import { Account, first, known, Office } from "./Operation.ts";
 import * as OwnAccount from "./OwnAccount.ts";
-import { placeOf } from "./Places.ts";
+import { currencies, placeOf } from "./Places.ts";
 import { Registry } from "./plugins/Registry.ts";
 import { wordingFor } from "./Wording.ts";
 
@@ -93,6 +97,7 @@ export const periodOf = ({
 
 /** What a document says beyond the invoice that it is, or that it corrects. */
 export interface Document extends Pick<Source, "dueOn" | "issuedOn" | "note" | "number" | "paid" | "preceding"> {
+  readonly id: CorrectionId | InvoiceId;
   readonly kind: BillKind;
   readonly lines: ReadonlyArray<Line>;
   readonly totals: Tax.Totals;
@@ -116,6 +121,7 @@ export const paymentOf = Effect.fnUntraced(function* (invoice: Pick<Billed, "gat
 /** What an invoice says that is issued now. What it holds already, as a proforma that was paid does, was paid before. */
 export const invoiceOf = (invoice: Invoice, issued: Pick<Document, "dueOn" | "issuedOn" | "number">): Document => ({
   ...issued,
+  id: invoice.id,
   kind: "invoice",
   note: invoice.notes,
   preceding: null,
@@ -125,6 +131,15 @@ export const invoiceOf = (invoice: Invoice, issued: Pick<Document, "dueOn" | "is
   ),
   totals: invoice,
   paid: Amount.max(Amount.zero, Amount.min(invoice.total, Amount.sum(invoice.paid, invoice.credit))),
+});
+
+/** What the currency of the account is worth in the one of the country where the taxes are owed, if that is another. */
+const exchangeFor = Effect.fnUntraced(function* (country: CountryCode) {
+  const { currency } = yield* Account;
+  const own = currencies[country];
+  if (own === undefined || own === currency.code) return null;
+  const { rate } = yield* Exchanges.of(currency.code, own);
+  return { currency: own, decimals: usualDecimals(own), rate };
 });
 
 /**
@@ -144,24 +159,32 @@ const described = Effect.fnUntraced(function* (
     { language: invoice.language, region: payer.address?.country ?? null, timeZone: null },
     settings,
   );
+  const country = settings.companyAddress?.country ?? null;
+  const variant = variantOf(format, country, payer.address?.country ?? null);
+  // BR-111-GST-SG wants a reason for each credit note. What is paid back may have none.
+  const isUnexplained = variant === "sg" && document.kind === "credit_note" && document.note === "";
   const source: Source = {
     ...document,
     format,
     // The standard has no place for what else is known of a buyer, and Peppol takes a single note.
     note: Array.join(
       Array.filter(
-        [document.note, ...Array.map(invoice.fields, (field) => printedText(wording, field))],
+        [
+          isUnexplained ? wording.messages.document.refunded : document.note,
+          ...Array.map(invoice.fields, (field) => printedText(wording, field)),
+        ],
         String.isNonEmpty,
       ),
       "\n",
     ),
     currency: { code: currency.code, decimals: currency.decimals },
+    exchange: variant === null || country === null ? null : yield* exchangeFor(country),
     purchaseOrder: invoice.purchaseOrder,
     seller: { ...sellerOf(settings), taxId: taxNumberFor(settings, policy.taxedIn) },
     buyer: buyerOf(payer, customer.email, customer.receiving),
     payment: yield* paymentOf(invoice),
     policy,
-    taxName: wording.translate(policy.tax1.name),
+    translate: wording.translate,
     untaxed: { category: settings.untaxedCategory, reason: wording.translate(settings.untaxedReason) },
     lines: Array.map(shown(invoice, document.lines, wording), ({ fields, ...line }) => ({
       ...line,
@@ -208,11 +231,13 @@ export const ofCorrection = Effect.fn("Electronic.ofCorrection")(function* (
     seller: electronic.seller,
     buyer: electronic.buyer,
     buyerReference: electronic.buyerReference,
+    exchange: electronic.exchange ?? description.exchange,
   } satisfies Description;
 });
 
 /** What such an invoice says of the commission that it is about. */
 interface SelfBilled {
+  readonly payoutId: PayoutId;
   readonly number: string;
   /** The affiliate, by the number under which tax authorities know them. */
   readonly supplier: Buyer;
@@ -229,6 +254,7 @@ interface SelfBilled {
 export const ofSelfBilling = Effect.fn("Electronic.ofSelfBilling")(function* ({
   days,
   number,
+  payoutId,
   supplier,
   taxes: policy,
   totals,
@@ -244,6 +270,7 @@ export const ofSelfBilling = Effect.fn("Electronic.ofSelfBilling")(function* ({
   const { contact, ...recipient } = sellerOf(settings);
   const { email, name, ...own } = buyerOf(supplier, customer.email, receivesAsUsual);
   const description = describe({
+    id: payoutId,
     format: "facturx",
     kind: "self_billing",
     number,
@@ -252,12 +279,13 @@ export const ofSelfBilling = Effect.fn("Electronic.ofSelfBilling")(function* ({
     note: "",
     preceding: null,
     currency: { code: currency.code, decimals: currency.decimals },
+    exchange: null,
     purchaseOrder: "",
     seller: { ...own, name, registration: "", contact: { name: supplier.name, phone: "", email } },
     buyer: { ...recipient, email: contact.email, peppolId: null, leitwegId: null, reference: "" },
     payment: { means: null, account: null },
     policy,
-    taxName: translate(policy.tax1.name),
+    translate,
     untaxed: { category: "E", reason: document.untaxedSupply },
     lines: [
       {

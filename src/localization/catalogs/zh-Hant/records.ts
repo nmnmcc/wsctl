@@ -24,6 +24,7 @@ export const invoice: Messages["invoice"] = {
   named: (name, domain) => `${name} – ${domain}`,
   during: (what, period) => `${what}（${period}）`,
   worked: (what, hours, rate) => `${what}（${hours} 小時 × ${rate}）`,
+  done: (day, what) => `${day}：${what}`,
   projectTask: (project, task) => `${project}：${task}`,
   option: (name, choice) => `${name}：${choice}`,
   setupFee: (name) => `${name} – 開通費`,
@@ -145,6 +146,7 @@ export const records: Messages["records"] = {
   taxService: "稅額計算服務",
   invoiceSystem: "國家帳單系統",
   mailingList: "電子報服務",
+  exporter: "會計檔案格式",
   certificateSupplier: "憑證供應商",
   authority: "稅務機關",
   staffNote: "便箋",
@@ -533,6 +535,11 @@ export const activity: Messages["activity"] = (format, inWords) => ({
       : `修改待計費項目「${billable}」：${format.money(cost.before)} → ${format.money(cost.after)}`,
   BillableStopped: ({ billable }) => `停止待計費項目「${billable}」`,
   BillableDeleted: ({ billable }) => `刪除待計費項目「${billable}」`,
+  ExpenseAdded: ({ amount, expense, supplier }) => `新增 ${supplier} 的支出「${expense}」：${format.money(amount)}`,
+  ExpenseEdited: ({ amount, expense, supplier }) => `修改 ${supplier} 的支出「${expense}」：${format.money(amount)}`,
+  ExpenseDeleted: ({ amount, expense, supplier }) => `刪除 ${supplier} 的支出「${expense}」：${format.money(amount)}`,
+  ExpenseFileAdded: ({ expense, file }) => `向支出「${expense}」新增 ${file}`,
+  ExpenseFileRemoved: ({ expense, file }) => `從支出「${expense}」中刪除 ${file}`,
   QuoteDelivered: ({ quote }) => `寄送報價單 ${quote}`,
   QuoteMade: ({ quote, recipient, until }) =>
     recipient === null

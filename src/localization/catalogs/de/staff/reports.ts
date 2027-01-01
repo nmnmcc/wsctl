@@ -77,12 +77,20 @@ export const reports: StaffTexts["reports"] = {
         one: `${count.text} Buchung gilt als nicht übergeben`,
         other: `${count.text} Buchungen gelten als nicht übergeben`,
       }),
-    omitted: (count: Count): string =>
+    omitted: (count: Count, program: string): string =>
       plural(count, {
-        one: `${count.text} Buchung nicht in der DATEV-Datei`,
-        other: `${count.text} Buchungen nicht in der DATEV-Datei`,
+        one: `${count.text} Buchung nicht in der Datei für ${program}`,
+        other: `${count.text} Buchungen nicht in der Datei für ${program}`,
       }),
-    reasons: { currency: "Andere Währung", two_taxes: "Zwei Steuern" },
+    reasons: {
+      currency: "Andere Währung",
+      two_taxes: "Zwei Steuern",
+      advance: "Enthält eine Vorauszahlung",
+      no_rate: "Steuer ohne Steuersatz",
+      unplaced: "Steuersatz nicht zugeordnet",
+      correction: "Keine Korrekturen in diesem Format",
+      rounding: "Steuer anders gerundet",
+    },
     revenue: "Erlöskonto",
     digits: (count: Count): string => `${count.text} Stellen`,
     onlyFrom: (country: string): string => `Nur für Käufe aus ${country}`,
@@ -238,6 +246,7 @@ export const reports: StaffTexts["reports"] = {
   },
   present: (value: string) => `Stand: ${value}`,
   download: "CSV",
+  print: "PDF",
   incomplete: (value: string) => `Erste ${value} Zeilen; alle in der Datei`,
   headlines: {
     recurring: { label: "Pro Monat", beside: (value: string) => `Letzter Monat: ${value}` },
@@ -256,6 +265,8 @@ export const reports: StaffTexts["reports"] = {
     refunded: { label: "Erstattet", beside: (value: string) => `Zuvor: ${value}` },
     fees: { label: "Gebühren", beside: (value: string) => `Zuvor: ${value}` },
     net: { label: "Netto", beside: (value: string) => `Zuvor: ${value}` },
+    expenses: { label: "Ausgaben", beside: (value: string) => `Zuvor: ${value}` },
+    afterExpenses: { label: "Nach Ausgaben", beside: (value: string) => `Zuvor: ${value}` },
     unpaid: { label: "Offen", beside: (value: string) => `Rechnungen: ${value}` },
     overdue: { label: "Überfällig", beside: (value: string) => `Rechnungen: ${value}` },
     overdue_customers: { label: "Säumige Kundenkonten", beside: (value: string) => `Mit offenen Rechnungen: ${value}` },

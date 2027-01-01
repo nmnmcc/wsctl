@@ -99,7 +99,9 @@ const failing =
 const send = Effect.fnUntraced(function* (delivery: Found, description: Description) {
   const route = yield* routeOf(description);
   const { number } = documentOf(delivery);
-  const { accessPoint, name } = yield* holder(delivery.accessPoint);
+  const { accessPoint, name } = yield* delivery.accessPoint === null
+    ? Modules.accessPointFor(description.variant)
+    : holder(delivery.accessPoint);
   const concern: Modules.Concern = {
     customerId: delivery.invoice.customerId,
     matters: [{ _tag: "Invoice", id: delivery.invoiceId }],
@@ -119,11 +121,9 @@ const send = Effect.fnUntraced(function* (delivery: Found, description: Descript
   yield* change(delivery, "transit", null);
 });
 
-/** The access point that has a document, or the one in use for one that is still to be handed over. */
-const holder = (name: AccessPointName | null) =>
-  name === null
-    ? Modules.accessPoint
-    : Effect.map(Modules.formerAccessPoint(name), (accessPoint) => ({ name, accessPoint }));
+/** The access point that has a document. */
+const holder = (name: AccessPointName) =>
+  Effect.map(Modules.formerAccessPoint(name), (accessPoint) => ({ name, accessPoint }));
 
 /** Takes a delivery a step further. */
 export const deliver = Effect.fn("Peppol.deliver")(function* (id: DeliveryId) {

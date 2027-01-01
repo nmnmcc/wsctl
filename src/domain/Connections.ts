@@ -45,6 +45,7 @@ export const ConnectionKind = Schema.Literals([
   "signIn",
   "accessPoint",
   "bookkeeper",
+  "exporter",
   "authority",
   "taxService",
   "invoiceSystem",

@@ -24,6 +24,7 @@ export const invoice: Messages["invoice"] = {
   named: (name, domain) => `${name}（${domain}）`,
   during: (what, period) => `${what}　${period}`,
   worked: (what, hours, rate) => `${what}（${hours} 時間 × ${rate}）`,
+  done: (day, what) => `${day}　${what}`,
   projectTask: (project, task) => `${project}：${task}`,
   option: (name, choice) => `${name}：${choice}`,
   setupFee: (name) => `${name}　初期費用`,
@@ -146,6 +147,7 @@ export const records: Messages["records"] = {
   taxService: "税計算サービス",
   invoiceSystem: "国の請求書システム",
   mailingList: "ニュースレター配信サービス",
+  exporter: "会計用ファイルの形式",
   certificateSupplier: "証明書の仕入先",
   authority: "税務当局",
   staffNote: "メモ",
@@ -549,6 +551,11 @@ export const activity: Messages["activity"] = (format, inWords) => ({
       : `請求項目「${billable}」を変更：${format.money(cost.before)} → ${format.money(cost.after)}`,
   BillableStopped: ({ billable }) => `請求項目「${billable}」を停止`,
   BillableDeleted: ({ billable }) => `請求項目「${billable}」を削除`,
+  ExpenseAdded: ({ amount, expense, supplier }) => `${supplier} の経費「${expense}」を追加：${format.money(amount)}`,
+  ExpenseEdited: ({ amount, expense, supplier }) => `${supplier} の経費「${expense}」を変更：${format.money(amount)}`,
+  ExpenseDeleted: ({ amount, expense, supplier }) => `${supplier} の経費「${expense}」を削除：${format.money(amount)}`,
+  ExpenseFileAdded: ({ expense, file }) => `経費「${expense}」に ${file} を追加`,
+  ExpenseFileRemoved: ({ expense, file }) => `経費「${expense}」から ${file} を削除`,
   QuoteDelivered: ({ quote }) => `見積書 ${quote} を送付`,
   QuoteMade: ({ quote, recipient, until }) =>
     recipient === null

@@ -299,6 +299,7 @@ const all: ReadonlyArray<Section> = [
         entry("Corrections", StaffRoute.Corrections),
       ),
       page("Billables", StaffRoute.Billables),
+      page("Expenses", StaffRoute.Expenses),
       page("SupplierInvoices", StaffRoute.SupplierInvoices),
       page("Disputes", StaffRoute.Disputes),
     ],
@@ -673,6 +674,7 @@ const listOf = (route: StaffRoute) => {
     case "NewDomain":
       return StaffRoute.Domains;
     case "NewBillable":
+    case "NewWork":
       return StaffRoute.Billables;
     case "NewTransaction":
       return StaffRoute.Transactions;

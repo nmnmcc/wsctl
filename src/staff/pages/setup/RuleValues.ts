@@ -144,6 +144,7 @@ const tellingIn = (words: Wording, texts: StaffTexts, { currencies, departments 
     remindQuotes: days,
     overdueNoticeDays: each(format.days),
     applyCredit: onOff,
+    hourlyRate: amount,
     creditMinimum: amount,
     creditMaximum: amount,
     creditLimit: amount,
@@ -253,7 +254,6 @@ const tellingIn = (words: Wording, texts: StaffTexts, { currencies, departments 
     outdatedArticles: named(vocabulary.outdatedText),
 
     projects: onOff,
-    projectRate: amount,
     projectsShown: (parts) => (parts === null ? [] : allNamed(vocabulary.projectPart)(parts)),
 
     downloadMegabytes: megabytes,
@@ -342,6 +342,7 @@ const tellingIn = (words: Wording, texts: StaffTexts, { currencies, departments 
             { about: own.books.noted, text: accounts.noted },
             { about: own.books.commission, text: accounts.commission },
             { about: own.books.commissionAbroad, text: accounts.commissionAbroad },
+            { about: own.books.expenses, text: accounts.expenses },
             { about: own.books.inputTax, text: accounts.inputTax },
             { about: own.books.fees, text: accounts.fees },
             { about: own.books.grants, text: accounts.grants },

@@ -762,6 +762,7 @@ export const customerGroups = snakeCase.table(
     id: id<CustomerGroupId>(),
     name: text().notNull(),
     discount: bigint({ mode: "number" }).$type<Rate>().notNull(),
+    hourlyRate: ownAmount(),
     taxExempt: boolean().notNull().default(false),
     chargeExempt: boolean().notNull().default(false),
     noticeExempt: boolean().notNull().default(false),
@@ -776,6 +777,7 @@ export const customerGroups = snakeCase.table(
   (t) => [
     unique("customer_groups_name_taken").on(t.name),
     check("customer_groups_discount", sql`${t.discount} between 0 and 100000`),
+    check("customer_groups_hourly_rate", sql`${t.hourlyRate} >= 0`),
   ],
 );
 

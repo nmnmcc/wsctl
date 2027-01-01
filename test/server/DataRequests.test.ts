@@ -214,7 +214,7 @@ layer(World.layer, { buildPerTest: true })("What is kept about a customer", (tes
         plan: { _tag: "Held" },
         note: "",
       } as const;
-      yield* World.onAccount(id, Billables.add({ ...work, description: "Not decided" }));
+      yield* World.onAccount(id, Billables.add({ ...work, description: "Not decided", doneOn: null }));
 
       const product = yield* World.addProduct({ prices: { monthly: 1000 } });
       const { order } = yield* World.order(id, { products: [World.cartProduct(product)] });

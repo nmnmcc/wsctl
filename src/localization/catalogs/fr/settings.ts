@@ -91,6 +91,7 @@ export const settings: Messages["settings"] = {
     debitNoteNumbers: { label: "Numéros des notes de débit" },
     selfBillingNumbers: { label: "Numéros des autofacturations" },
     invoiceDaysBefore: { label: "Facturer les renouvellements" },
+    hourlyRate: { label: "Taux horaire" },
     onlyOneUnpaid: {
       label: "Une seule facture impayée par service",
       help: "Pas d’autre facture pour un service tant qu’une reste impayée ; les périodes manquées suivent",
@@ -262,7 +263,6 @@ export const settings: Messages["settings"] = {
     customerSessionDays: { label: "Déconnexion des clients dans tous les cas (jours)" },
 
     projects: { label: "Projets" },
-    projectRate: { label: "Taux horaire" },
     projectsShown: { label: "Projets visibles par les clients" },
     affiliates: { label: "Programme d’affiliation" },
     commission: { label: "Commission" },

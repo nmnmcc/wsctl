@@ -97,6 +97,7 @@ export const settings: Messages["settings"] = {
       help: "O próximo período de um serviço antes da fatura",
     },
     renewAheadDays: { label: "Renovação antecipada, por ciclo", help: "0: não é possível" },
+    hourlyRate: { label: "Valor por hora" },
     onlyOneUnpaid: {
       label: "Uma fatura não paga por serviço",
       help: "Nenhuma outra fatura do serviço enquanto uma não é paga; os períodos pulados vêm depois",
@@ -262,7 +263,6 @@ export const settings: Messages["settings"] = {
     customerSessionDays: { label: "Saída de clientes em qualquer caso (dias)" },
 
     projects: { label: "Projetos" },
-    projectRate: { label: "Valor por hora" },
     projectsShown: { label: "Projetos visíveis para os clientes" },
     affiliates: { label: "Programa de afiliados" },
     commission: { label: "Comissão" },

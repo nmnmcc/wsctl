@@ -22,6 +22,7 @@ export const customers: StaffTexts["customers"] = {
     consents: "新闻与优惠",
     noConsents: "无",
     currency: "货币",
+    usualRate: "默认",
     currencyHint: "首个订单或账单之后固定",
     currencyLocked: "已锁定",
     group: "客户组",

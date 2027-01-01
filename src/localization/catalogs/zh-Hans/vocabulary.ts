@@ -12,6 +12,7 @@ export const vocabulary: Messages["vocabulary"] = {
     orders: "订单",
     quotes: "报价单",
     billables: "可计费项目",
+    expenses: "支出",
     commissions: "推广佣金",
     services: "服务",
     transactions: "付款与退款",
@@ -610,6 +611,7 @@ export const vocabulary: Messages["vocabulary"] = {
     currency: "货币",
     gateway: "首选付款方式",
     chargeDay: "每月扣款日",
+    hourlyRate: "每小时费率",
     answers: "其他资料",
   },
   actorKind: {

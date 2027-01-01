@@ -6,6 +6,7 @@ import * as Amount from "#domain/Amount";
 import { type CreditNoteInput, type DebitNoteInput, restOf, type TimeLeft } from "#domain/Corrections";
 import { Recurring } from "#domain/Cycle";
 import * as Discount from "#domain/Discount";
+import { syntaxesOf } from "#domain/Electronic";
 import { type Hold, isPaying } from "#domain/Hold";
 import type { ActivityId, CorrectionId, CustomerId, InvoiceId, PayableId } from "#domain/Ids";
 import type {
@@ -278,6 +279,7 @@ const viewOf = Effect.fnUntraced(function* (invoice: Found) {
     corrections: Array.map(invoice.corrections, ({ electronic, ...correction }) => ({
       ...Struct.pick(correction, ["id", "kind", "number", "issuedOn", "reason", "total"]),
       einvoice: electronic?.format ?? null,
+      syntaxes: syntaxesOf(electronic),
       isHeld: isHeld(correction.id),
     })),
     payments: Array.map(invoice.allocations, ({ amount, transaction }) => Ledger.movementFrom(transaction, amount)),
@@ -287,6 +289,7 @@ const viewOf = Effect.fnUntraced(function* (invoice: Found) {
         : null,
     together: invoice.status === "unpaid" ? (invoice.jointPayments[0]?.id ?? null) : null,
     einvoice: invoice.electronic?.format ?? null,
+    syntaxes: syntaxesOf(invoice.electronic),
     isHeld: isHeld(null),
   } satisfies InvoiceView;
 });

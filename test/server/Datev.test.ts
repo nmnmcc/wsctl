@@ -38,6 +38,7 @@ const shared: NonNullable<(typeof Settings.Encoded)["bookAccounts"]> = {
   commission: "4760",
   commissionAbroad: "3123",
   inputTax: "1576",
+  expenses: "4900",
 };
 const accounts = { ...shared, debtors: "10000" };
 const datev = { consultant: 29_098, client: 55_003, yearBegins: 1 };
@@ -178,6 +179,8 @@ layer(World.layer, { buildPerTest: true })("For DATEV", (test) => {
           Corrections.creditAmount(found, Amount.Amount.make(400), "Goodwill"),
         ),
       );
+      const later = { from: CalendarDate.make("2025-02-01"), until: CalendarDate.make("2025-02-28") };
+      World.isWith(yield* Effect.flip(inquiry(Datev.documents(later))), { _tag: "NotFound" });
       const archive = yield* inquiry(Datev.documents(january));
       assert.strictEqual(archive.name, "DATEV_Belege_20250101_20250131.zip");
       const [list, ...documents] = yield* unpacked(archive.content);

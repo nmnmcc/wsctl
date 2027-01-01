@@ -270,7 +270,7 @@ layer(World.layer, { buildPerTest: true })("Exports", (test) => {
   test.effect("have what customers pay for work and what quotes come to, as their pages say it", () =>
     Effect.gen(function* () {
       const { id } = yield* World.addCustomer("Ann");
-      const item = { taxable: true, taxClassId: null, plan: { _tag: "Held" }, note: "" } as const;
+      const item = { doneOn: null, taxable: true, taxClassId: null, plan: { _tag: "Held" }, note: "" } as const;
       const rate = Amount.Amount.make(8005);
       yield* World.onAccount(
         id,
@@ -327,7 +327,7 @@ layer(World.layer, { buildPerTest: true })("Exports", (test) => {
       const { invoice } = yield* World.order(ann.id, { products: [World.cartProduct(plan)] });
       yield* World.order(lena.id, { products: [World.cartProduct(plan)] });
       yield* World.pay(invoice, "ch_1");
-      const item = { taxable: true, taxClassId: null, plan: { _tag: "Held" }, note: "" } as const;
+      const item = { doneOn: null, taxable: true, taxClassId: null, plan: { _tag: "Held" }, note: "" } as const;
       yield* World.onAccount(
         lena.id,
         Billables.add({ ...item, description: "Help", worth: { _tag: "Fixed", amount: Amount.Amount.make(500) } }),

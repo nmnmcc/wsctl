@@ -97,6 +97,7 @@ export const settings: Messages["settings"] = {
       help: "The next period of a service before its invoice",
     },
     renewAheadDays: { label: "Early renewal, by cycle", help: "0: not possible" },
+    hourlyRate: { label: "Rate per hour" },
     onlyOneUnpaid: {
       label: "One unpaid invoice per service",
       help: "No further invoice for a service while one is unpaid; missed periods follow",
@@ -235,7 +236,6 @@ export const settings: Messages["settings"] = {
     customerSessionDays: { label: "Maximum customer session (days)" },
 
     projects: { label: "Projects" },
-    projectRate: { label: "Rate per hour" },
     projectsShown: { label: "Projects visible to customers" },
     affiliates: { label: "Affiliate programme" },
     commission: { label: "Commission" },

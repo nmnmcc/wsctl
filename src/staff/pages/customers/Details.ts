@@ -92,7 +92,16 @@ export const Details = Html.component({
           view: (form) => {
             const fields = Fields.of(h, words, form);
             const { set, value } = form.whole;
-            const part = { ...form.whole, set: (some: Partial<typeof value>) => set({ ...value, ...some }) };
+            const part = {
+              ...form.whole,
+              set: (some: Partial<typeof value>) =>
+                set({
+                  ...value,
+                  ...some,
+                  // What an hour costs is agreed in one currency, and says nothing in another.
+                  ...(some.currency === undefined || some.currency === value.currency ? {} : { hourlyRate: null }),
+                }),
+            };
             const country = value.address?.country;
             return fields.sections(
               h.div.class("parts").children(
@@ -161,6 +170,14 @@ export const Details = Html.component({
                         label: common.charging.day,
                         none: common.charging.whenDue,
                       }),
+                      ...Array.map(
+                        Array.filter(visit.site.currencies, ({ code }) => code === value.currency),
+                        (currency) =>
+                          fields.optionalAmount(fields.cell("hourlyRate"), currency, {
+                            label: words.messages.vocabulary.profileField.hourlyRate,
+                            none: own.usualRate,
+                          }),
+                      ),
                     ),
                     ReceivingFields(h, words, fields, fields.cell("receiving"), visit.site.einvoices, country),
                   ),

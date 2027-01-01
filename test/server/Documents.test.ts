@@ -22,7 +22,7 @@ import {
 import * as Amount from "#domain/Amount";
 import { CalendarDate } from "#domain/CalendarDate";
 import type { FieldInput } from "#domain/CustomFields";
-import type { InvoiceId, ServiceId } from "#domain/Ids";
+import { CustomerGroupId, type InvoiceId, type ServiceId } from "#domain/Ids";
 import * as Rate from "#domain/Rate";
 import { CountryCode, CurrencyCode } from "#domain/Text";
 import { Actor } from "#server/Actor";
@@ -40,6 +40,7 @@ import {
   ownReceiptPdf,
   quotePdf,
   receiptPdf,
+  reportPdf,
   sampleSheet,
   statementPdf,
   ticketPdf,
@@ -325,6 +326,45 @@ layer(world, { buildPerTest: true })("The document of", (test) => {
       const { name } = yield* inquiry(ofAccount(id)(statementPdf(span)));
       assert.strictEqual(name, "Relevé-de-compte-2025-01-01-2025-01-15.pdf");
     }),
+  );
+
+  test.effect(
+    "a report has its sums, what it is about and each of its rows, in the words and numbers of its reader",
+    () =>
+      Effect.gen(function* () {
+        yield* office;
+        const { id: groupId } = yield* World.addGroup("Resellers", {});
+        const reader = { language: "de", timeZone: null } as const;
+        const owing = Effect.fnUntraced(function* (
+          name: string,
+          values: Parameters<typeof World.addCustomer>[1],
+          amount: number,
+        ) {
+          const { id } = yield* World.addCustomer(name, values);
+          yield* World.onAccount(id, Invoices.raise({ lines: [line("Work", amount, false)], due: World.begin }));
+        });
+        yield* owing("Ada", { groupId }, 123_456);
+        yield* owing("Grace", {}, 1000);
+        const all = yield* sheetOf(inquiry(reportPdf("debtors", {}, reader)));
+        assert.deepStrictEqual([all.form, all.buyer, all.items?.rows.length], ["list", [], 2]);
+        const pdf = inquiry(reportPdf("debtors", { group: groupId }, reader));
+        const unknownGroup = CustomerGroupId.make("01942c3c-5a00-7000-8000-000000000001");
+        const { facts, heading, items, sums } = yield* sheetOf(pdf);
+        assert.strictEqual(heading, "Offene Beträge nach Kundenkonto");
+        assert.deepStrictEqual(factsOf({ facts })["Kundengruppe"], "Resellers");
+        assert.deepStrictEqual(
+          Array.map(items?.rows ?? [], (row) => [row[0], inEuro(row.at(-1) ?? "")]),
+          [["Ada", "1.234,56 $"]],
+        );
+        assert.deepStrictEqual(
+          Array.map(sums, ({ value }) => inEuro(value)),
+          ["1.234,56 $"],
+        );
+        assert.strictEqual((yield* pdf).name, `debtors-${World.begin}.pdf`);
+        World.isWith(yield* Effect.flip(inquiry(reportPdf("debtors", { group: unknownGroup }, reader))), {
+          _tag: "NotFound",
+        });
+      }),
   );
 
   test.effect("an invoice names the country of a buyer of whom no more is known", () =>
@@ -852,6 +892,7 @@ const sample: Sheet = {
   language: "en",
   pages: "Page {page} of {pages}",
   paper: "A4",
+  form: "letter",
   header: "",
   day: CalendarDate.make("2025-01-15"),
   title: "Invoice",
@@ -1199,6 +1240,29 @@ layer(NodeServices.layer)("A page", (test) => {
       const drawn = yield* drawnOf({ ...sample, aside: { title: "Pay to", rows: where, code: "" } });
       const [sum = { label: "" }] = sample.sums;
       assert.deepStrictEqual([lineWith(drawn, sum.label).page, lineWith(drawn, "Pay to").page], [1, 2]);
+    }),
+  );
+
+  test.effect("has every column of a list in it, however many there are", () =>
+    Effect.gen(function* () {
+      const titles = Array.makeBy(14, (index) => `Number of things ${index}`);
+      const drawn = yield* drawnOf({
+        ...sample,
+        form: "list",
+        buyer: [],
+        items: {
+          columns: Array.map(titles, (title, index) => ({ title, kind: index === 0 ? "text" : "number" })),
+          rows: [Array.map(titles, (_, index) => (index === 0 ? "Hosting in many words" : `$1,234,5${index}.00`))],
+          total: null,
+        },
+      });
+      const amounts = Array.filter(drawn, ({ text }) => String.startsWith("$1,234,5")(text));
+      assert.strictEqual(amounts.length, 13);
+      const ends = Array.map(amounts, ({ size, text, x }) => x + (text.length * size) / 2);
+      // The paper lies across, with its margins.
+      assert.isTrue(Array.every(ends, (end) => end <= 841.89 - 56));
+      const overlaps = Array.filter(Array.zip(ends, Array.drop(amounts, 1)), ([end, next]) => next.x < end);
+      assert.deepStrictEqual(overlaps, []);
     }),
   );
 

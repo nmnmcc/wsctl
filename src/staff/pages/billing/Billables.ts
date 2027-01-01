@@ -145,6 +145,17 @@ export const Billables = Html.component({
                         : StaffRoute.NewBillable.href({ params: { id: filter.customerId } }),
                   },
                 }),
+                Opening(h, {
+                  key: "work",
+                  props: {
+                    label: titles.NewWork,
+                    needs: "billing.change",
+                    href:
+                      filter.customerId === undefined
+                        ? StaffRoute.Billables.href({ search: { ...addressed, edit: "work" } })
+                        : StaffRoute.NewWork.href({ params: { id: filter.customerId } }),
+                  },
+                }),
                 DownloadButton(h, visit.site, {
                   label: texts.reports.exports.export,
                   path: addresses.staffBilling.billableFile({
@@ -153,7 +164,7 @@ export const Billables = Html.component({
                 }),
               ],
             }),
-            ForWhom(h, { props: { of: "NewBillable", isOpen: edit === "new" } }),
+            ForWhom(h, { props: { of: edit === "work" ? "NewWork" : "NewBillable", isOpen: edit !== undefined } }),
             SavedViews(h, {
               props: {
                 label: sales.state,

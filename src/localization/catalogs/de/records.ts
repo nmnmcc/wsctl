@@ -29,6 +29,7 @@ export const invoice: Messages["invoice"] = {
   named: (name, domain) => `${name} – ${domain}`,
   during: (what, period) => `${what} (${period})`,
   worked: (what, hours, rate) => `${what} (${hours} Std. zu ${rate})`,
+  done: (day, what) => `${day}: ${what}`,
   projectTask: (project, task) => `${project}: ${task}`,
   option: (name, choice) => `${name}: ${choice}`,
   setupFee: (name) => `${name} – Einrichtungsgebühr`,
@@ -151,6 +152,7 @@ export const records: Messages["records"] = {
   taxService: "Steuerdienst",
   invoiceSystem: "nationales Rechnungssystem",
   mailingList: "Newsletter-Programm",
+  exporter: "Format für Buchhaltungsdateien",
   certificateSupplier: "Zertifikatsanbieter",
   authority: "Steuerbehörde",
   staffNote: "Notiz",
@@ -613,6 +615,14 @@ export const activity: Messages["activity"] = (format, inWords) => ({
       : `Abrechnungsposten „${billable}“ geändert: ${format.money(cost.before)} → ${format.money(cost.after)}`,
   BillableStopped: ({ billable }) => `Abrechnungsposten „${billable}“ beendet`,
   BillableDeleted: ({ billable }) => `Abrechnungsposten „${billable}“ gelöscht`,
+  ExpenseAdded: ({ amount, expense, supplier }) =>
+    `Ausgabe „${expense}“ bei ${supplier} erfasst: ${format.money(amount)}`,
+  ExpenseEdited: ({ amount, expense, supplier }) =>
+    `Ausgabe „${expense}“ bei ${supplier} geändert: ${format.money(amount)}`,
+  ExpenseDeleted: ({ amount, expense, supplier }) =>
+    `Ausgabe „${expense}“ bei ${supplier} gelöscht: ${format.money(amount)}`,
+  ExpenseFileAdded: ({ expense, file }) => `${file} zur Ausgabe „${expense}“ hinzugefügt`,
+  ExpenseFileRemoved: ({ expense, file }) => `${file} aus der Ausgabe „${expense}“ gelöscht`,
   QuoteDelivered: ({ quote }) => `Angebot ${quote} versandt`,
   QuoteMade: ({ quote, recipient, until }) =>
     recipient === null

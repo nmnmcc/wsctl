@@ -3,7 +3,7 @@ import { Array, Schema, SchemaIssue, Struct } from "effect";
 
 import { Address, addressIn, Whereabouts } from "./Address.ts";
 import { orAllBut, SomeDays } from "./AllBut.ts";
-import { Amount } from "./Amount.ts";
+import { Amount, Price } from "./Amount.ts";
 import { CalendarDate } from "./CalendarDate.ts";
 import { Cart } from "./Cart.ts";
 import { Closure } from "./Closing.ts";
@@ -16,6 +16,7 @@ import { ContactId, CustomerGroupId, CustomerId, ProductId, UserId } from "./Ids
 import { Language } from "./Language.ts";
 import { GatewayName } from "./Modules.ts";
 import { Currency, Money } from "./Money.ts";
+import { OwnAmount } from "./OwnAmount.ts";
 import { ordering } from "./Page.ts";
 import { ChargeDay } from "./Payments.ts";
 import { Phone, reachable } from "./Phone.ts";
@@ -168,6 +169,8 @@ export const CustomerFacts = Schema.Struct({
   gateway: Schema.NullOr(GatewayName),
   /** The day of the month on which their invoices are charged. With null, each is charged when it is due. */
   chargeDay: Schema.NullOr(ChargeDay),
+  /** What an hour of work costs them in their currency. With null it is what it costs their group, or everybody. */
+  hourlyRate: Schema.NullOr(Price),
   /** Whether a program of the operator may have links that sign in here. */
   entryLinks: Schema.Boolean,
   receiving: Receiving,
@@ -688,6 +691,8 @@ export const GroupInput = Schema.Struct({
   name: Line,
   /** Is taken off everything that its customers order and renew. */
   discount: Share,
+  /** What an hour of work costs its customers, if it is not what it costs everybody. */
+  hourlyRate: Schema.NullOr(OwnAmount),
   /** What holds for all customers in the group, whatever their own account says. */
   ...GroupTerms.fields,
 });

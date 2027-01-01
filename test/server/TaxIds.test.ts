@@ -518,6 +518,48 @@ layer(World.layer, { buildPerTest: true })("An invoice with taxes, written while
   );
 });
 
+layer(World.layer, { buildPerTest: true })("The number of a company outside of the European Union", (test) => {
+  /** A company in a country where the shop charges a tax, asked about as people there write their number. */
+  const abroad = Effect.fnUntraced(function* (country: string, authority: string, taxId: string) {
+    yield* shop;
+    yield* World.addTax(country, 25_000, vat);
+    yield* Modules.save("authority", { name: authority, enabled: true, settings: {} });
+    const { id } = yield* World.addCustomer("Ada", { address: addressIn(country), language: "en" });
+    yield* World.onAccount(id, Accounts.changeProfile({ ...profile(taxId), address: addressIn(country) }));
+    return id;
+  });
+
+  test.effect("is known by where the company is, and has it owe the tax itself in Norway", () =>
+    Effect.gen(function* () {
+      yield* knows("NO123456785MVA");
+      const id = yield* abroad("NO", "brreg", "123 456 785");
+      assert.strictEqual(yield* stateOf(id), "awaited");
+      World.isTaxed(yield* billed(id), 2500, { reverseCharge: false });
+      yield* World.work;
+      assert.strictEqual(yield* stateOf(id), "confirmed");
+      World.isTaxed(yield* billed(id), 0, { reverseCharge: true });
+
+      // The same digits say nothing any more once the company is somewhere else.
+      yield* World.onAccount(id, Accounts.changeProfile({ ...profile("123 456 785"), address: addressIn("FR") }));
+      assert.strictEqual(yield* stateOf(id), null);
+      World.isWith(yield* billed(id), { reverseCharge: false });
+    }),
+  );
+
+  test.effect("changes no taxes in Switzerland, and nobody is told that it does", () =>
+    Effect.gen(function* () {
+      const id = yield* abroad("CH", "uid", "CHE-123.456.788 MWST");
+      assert.strictEqual(yield* stateOf(id), null);
+      yield* World.work;
+      assert.strictEqual(yield* World.mailsOf("TaxIdUnknown"), 0);
+      yield* knows("CHE123456788");
+      yield* TaxIds.checkNow(id);
+      assert.strictEqual(yield* stateOf(id), "confirmed");
+      World.isTaxed(yield* billed(id), 2500, { reverseCharge: false });
+    }),
+  );
+});
+
 layer(World.layer, { buildPerTest: true })("An invoice whose buyer owes the tax", (test) => {
   test.effect("has no tax, whoever writes it", () =>
     Effect.gen(function* () {

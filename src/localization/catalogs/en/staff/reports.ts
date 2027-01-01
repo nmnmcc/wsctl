@@ -79,12 +79,20 @@ export const reports = {
         one: `${count.text} entry counts as not handed over`,
         other: `${count.text} entries count as not handed over`,
       }),
-    omitted: (count: Count): string =>
+    omitted: (count: Count, program: string): string =>
       plural(count, {
-        one: `${count.text} entry not in the DATEV file`,
-        other: `${count.text} entries not in the DATEV file`,
+        one: `${count.text} entry not in the file for ${program}`,
+        other: `${count.text} entries not in the file for ${program}`,
       }),
-    reasons: { currency: "Other currency", two_taxes: "Two taxes" },
+    reasons: {
+      currency: "Other currency",
+      two_taxes: "Two taxes",
+      advance: "Includes a payment in advance",
+      no_rate: "Tax without a rate",
+      unplaced: "Tax rate not assigned",
+      correction: "No corrections in this format",
+      rounding: "Tax rounded differently",
+    },
     revenue: "Account for revenue",
     digits: (count: Count): string => `${count.text} digits`,
     onlyFrom: (country: string): string => `Only for buyers in ${country}`,
@@ -243,6 +251,7 @@ export const reports = {
   },
   present: (value: string) => `As of ${value}`,
   download: "CSV",
+  print: "PDF",
   incomplete: (value: string) => `First ${value} rows; all in the file`,
   /** The figures above some reports, and what stands beside each. */
   headlines: {
@@ -262,6 +271,8 @@ export const reports = {
     refunded: { label: "Refunded", beside: (value: string) => `Before: ${value}` },
     fees: { label: "Fees", beside: (value: string) => `Before: ${value}` },
     net: { label: "Net", beside: (value: string) => `Before: ${value}` },
+    expenses: { label: "Expenses", beside: (value: string) => `Before: ${value}` },
+    afterExpenses: { label: "After expenses", beside: (value: string) => `Before: ${value}` },
     unpaid: { label: "Unpaid", beside: (value: string) => `Invoices: ${value}` },
     overdue: { label: "Overdue", beside: (value: string) => `Invoices: ${value}` },
     overdue_customers: { label: "Overdue customers", beside: (value: string) => `With unpaid invoices: ${value}` },

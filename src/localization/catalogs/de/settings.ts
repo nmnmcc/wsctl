@@ -97,6 +97,7 @@ export const settings: Messages["settings"] = {
       help: "Der nächste Zeitraum eines Dienstes vor seiner Rechnung",
     },
     renewAheadDays: { label: "Vorzeitige Verlängerung je Zeitraum", help: "0: nicht möglich" },
+    hourlyRate: { label: "Stundensatz" },
     onlyOneUnpaid: {
       label: "Eine unbezahlte Rechnung je Dienst",
       help: "Keine weitere Rechnung für einen Dienst, solange eine offen ist; ausgelassene Zeiträume folgen",
@@ -262,7 +263,6 @@ export const settings: Messages["settings"] = {
     customerSessionDays: { label: "Abmeldung der Kundschaft in jedem Fall (Tage)" },
 
     projects: { label: "Projekte" },
-    projectRate: { label: "Stundensatz" },
     projectsShown: { label: "Projekte im Kundenkonto sichtbar" },
     affiliates: { label: "Partnerprogramm" },
     commission: { label: "Provision" },

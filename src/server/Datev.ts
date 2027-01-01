@@ -12,7 +12,7 @@ import { Array, DateTime, Effect, Number, Option, pipe, Result, Schema, Stream, 
 import * as Amount from "#domain/Amount";
 import { Batch, type BooksFilter, type BooksView, mostOmissions } from "#domain/Books";
 import { CalendarDate } from "#domain/CalendarDate";
-import { Refused } from "#domain/Errors";
+import { NotFound, Refused } from "#domain/Errors";
 import { memberStates } from "#domain/EuropeanUnion";
 import { CorrectionId } from "#domain/Ids";
 import type { Datev } from "#domain/Settings";
@@ -309,7 +309,9 @@ export const debtors = Effect.fn("Datev.debtors")(function* (filter: BooksFilter
       const account = owedOn(accounts, number);
       if (account === accounts.receivable) return Result.failVoid;
       const isCompany = String.isNonEmpty(company);
-      const member = Option.filter(TaxId.read(taxId), ({ country }) => Array.contains(memberStates, country));
+      const member = Option.filter(TaxId.read(taxId, where?.country ?? null), ({ country }) =>
+        Array.contains(memberStates, country),
+      );
       return Result.succeed({
         Konto: account,
         // A name is one field here, and DATEV has one for whoever says neither that they are a person nor a company.
@@ -365,6 +367,7 @@ export const documents = Effect.fn("Datev.documents")(function* (filter: BooksFi
     });
   });
   if (issued.length > mostDocuments) return yield* refuse("documents_too_many");
+  if (!Array.isReadonlyArrayNonEmpty(issued)) return yield* new NotFound();
   const names = InvoiceFiles.distinctNames(
     Array.map(issued, ({ number }) => `${String.replace(/[^\w-]/g, "")(number)}.pdf`),
   );

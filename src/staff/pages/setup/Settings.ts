@@ -167,6 +167,7 @@ const blankAccounts: Accounts = {
   grants: "",
   commission: "",
   commissionAbroad: "",
+  expenses: "",
   inputTax: "",
 };
 type Unit = keyof StaffTexts["setup"]["settings"]["units"];
@@ -470,6 +471,7 @@ export const Settings = Html.component({
             group(
               "issue",
               fields.checkbox(cell("billOnRegistrationDay"), said("billOnRegistrationDay")),
+              fields.optionalAmount(cell("hourlyRate"), currency, said("hourlyRate")),
               fields.checkbox(cell("onlyOneUnpaid"), said("onlyOneUnpaid")),
               fields.checkbox(cell("groupLines"), said("groupLines")),
               fields.checkbox(cell("applyCredit"), counting("applyCredit")),
@@ -787,7 +789,6 @@ export const Settings = Html.component({
               ? [
                   group(
                     "projectWork",
-                    fields.optionalAmount(cell("projectRate"), currency, said("projectRate")),
                     fields.switched(cell("projectsShown"), { ...said("projectsShown"), start: [] }, (parts) =>
                       fields.checks(parts, {
                         label: own.projectParts,
@@ -988,6 +989,11 @@ export const Settings = Html.component({
                     { label: ownBooks.groups.affiliates },
                     account(accounts, "commission"),
                     account(accounts, "commissionAbroad"),
+                  ),
+                  fields.group(
+                    "expenses",
+                    { label: texts.titles.Expenses },
+                    account(accounts, "expenses"),
                     account(accounts, "inputTax"),
                   ),
                 ),

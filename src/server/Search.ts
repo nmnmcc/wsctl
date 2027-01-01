@@ -9,6 +9,7 @@ import * as CalendarDate from "#domain/CalendarDate";
 import {
   ArticleId,
   BillableId,
+  ExpenseId,
   ContactId,
   CustomerId,
   DisputeId,
@@ -74,6 +75,7 @@ const {
   customers,
   disputes,
   domains,
+  expenses,
   invoices,
   mistakes,
   orders,
@@ -334,6 +336,22 @@ export const places = {
       return Array.map(found, ({ customer: { money: currency, ...customer }, worth, ...billable }) => [
         billable.id,
         { _tag: "Billable", ...billable, amount: { amount: costOf(worth), currency }, customer },
+      ]);
+    }),
+  }),
+  Expense: place({
+    table: expenses,
+    text: searchable.expense(expenses),
+    load: Effect.fnUntraced(function* (ids) {
+      const { read } = yield* Database;
+      const found = yield* read.query.expenses.findMany({
+        where: { id: { in: Array.map(ids, (id) => ExpenseId.make(id)) } },
+        columns: { id: true, description: true, supplier: true, amount: true },
+        with: { money: { columns: { code: true, decimals: true } } },
+      });
+      return Array.map(found, ({ amount, money: currency, ...expense }) => [
+        expense.id,
+        { _tag: "Expense", ...expense, amount: { amount, currency } },
       ]);
     }),
   }),

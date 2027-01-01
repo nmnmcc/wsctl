@@ -680,7 +680,7 @@ A command that cannot do its work says why in a line, or in one line for each th
 ## Exports
 
 **Reports → Exports** puts together tables for a spreadsheet: of customers, the people who sign in, services, domains and orders, of invoices, their
-lines, credit and debit notes, payments, refunds and disputes, and of quotes, billable items and commissions of affiliates. An export has a name, the columns that you choose and up to five filters. It is kept, and its file has what is
+lines, credit and debit notes, payments, refunds and disputes, and of quotes, billable items, commissions of affiliates and expenses. An export has a name, the columns that you choose and up to five filters. It is kept, and its file has what is
 there on the day it is downloaded. **Order in the file** says which column comes first: drag them, or use the arrow keys on
 the grip. **Preview** shows the first rows while you choose, and how many there are. Each filter asks one column for a text that it
 contains, a value that it is, a number or an amount that it reaches or does not exceed, or a day on or after, or on or before,
@@ -713,7 +713,7 @@ that part, and the books belong to billing too. For the people who sign in, all 
 
 **Send regularly** above the reports, a report or an export has them go out by themselves: every day, on a day of the week, on
 a day of each month, or on the first day of each quarter, at an hour of your time zone. One mail can have any number of
-reports and exports. It says what each comes to, such as the net income of last month, and has a CSV file of each. A report is about the
+reports and exports. It says what each comes to, such as the net income of last month, and has a CSV file of each. The [PDF](billing.md#reports) of a report is only on its page. A report is about the
 time that you choose, which is the time since the last mail at first: yesterday, the last 7 days, the last month or the last quarter. An export has
 what is there at that moment.
 
@@ -747,7 +747,7 @@ the list says so, the sending is among the [failed jobs](#work-in-the-background
 Books** says first which account of your chart of accounts each kind of money goes to: what customers owe and what they
 have paid in advance, credit that you give away, revenue for each tax rate, and, if you like, for a rate in one country, each with an account of its own for its tax where one for all tax will not do, revenue without tax and under reverse
 charge, which also gets what a [service](billing.md#sales-tax-of-the-united-states) has taxed without telling a rate, the tax, where the money of each payment provider arrives, money that staff entered under another name or only
-noted, the fees that providers keep, commissions of affiliates at home and under reverse charge, and the tax in them that you get back. All accounts have the same number of digits. **Chart of accounts** fills in the usual ones of
+noted, the fees that providers keep, commissions of affiliates at home and under reverse charge, [what you spend yourself](billing.md#expenses), and the tax that you get back. All accounts have the same number of digits. **Chart of accounts** fills in the usual ones of
 SKR 03 and SKR 04 from Germany or of the plan comptable général from France. Have your accountant look at them before you publish.
 
 All customers share the account of what they owe, unless you fill in **Customer accounts from**. Each then has an account of their own, as
@@ -786,6 +786,8 @@ The postings come from the same entries as the statements of account, so the two
 - What an affiliate is paid is an expense on the day of the payout. It goes to their credit if they were paid with that, and otherwise comes from
   where money is that staff entered under another name. The tax on [an invoice for an affiliate](billing.md#invoices-for-affiliates) goes to
   the account for tax that you get back.
+- An [expense](billing.md#expenses) moves from where the money was to its account, and the tax that you get back out of it to that for such tax. What a
+  supplier pays back moves the other way.
 
 Each month has two files:
 
@@ -815,13 +817,23 @@ Two more go with the batch, if you want them:
 These files follow the formats that DATEV describes for other programs. None was ever tried with DATEV itself, so have your accountant try
 the files of one month first.
 
-No other format is written. A program for accounting that wsctl speaks to gets the documents themselves instead.
+### Files for other programs for accounting
+
+**Xero** and **QuickBooks Online** import invoices from files. Set up what you need with **Settings → All connections → New connection**: what each asks for is in
+[Files for Xero and QuickBooks](integrations.md#files-for-xero-and-quickbooks). From then on each month and each handover has a
+file for it beside the others, and **Custom period** has one of any days. They need none of the accounts above.
+
+Such a file has the invoices, credit notes and debit notes of these days, as far as the program takes them, and no payments: those reach the program from your bank. If the
+program takes only so many at once, you get a ZIP file with several, which you load one after the other. The month lists the documents that are not in the file, with the reason.
+Enter these by hand.
+
+A [plugin](plugins.md#a-format-of-files-for-accounting) can bring the format of another program.
 
 ### Straight into a program for accounting
 
 wsctl can enter each invoice, credit note and debit note into the program with which you keep your books, with its PDF and
 whoever pays it, and then what it got of each payment, if the program takes that. [Lexware Office, sevdesk and Moneybird](integrations.md#programs-for-accounting) come with wsctl, and a
-[plugin](plugins.md#a-program-for-accounting) can bring another one. Set it up with **Settings → All connections → New
+[plugin](plugins.md#a-program-for-accounting) can bring another one. Xero and QuickBooks get [files](#files-for-other-programs-for-accounting) instead. Set it up with **Settings → All connections → New
 connection**. From then on each document goes there once it is issued, mostly within a few minutes, and only once.
 
 - **Send earlier documents** on the page of the program has it get those that it lacks since a day of your choice, such as
@@ -875,7 +887,7 @@ returns of its days as well.
 
 ## Where files are kept
 
-Files of tickets, of canned replies and of projects, attachments of mails, files to download, pictures, files of accounts, [documents of suppliers](billing.md#invoices-of-suppliers), pictures of
+Files of tickets, of canned replies and of projects, attachments of mails, files to download, pictures, files of accounts, [documents of suppliers](billing.md#invoices-of-suppliers), bills of [expenses](billing.md#expenses), pictures of
 staff, and the logos and fonts of the look lie on the machine in `WSCTL_DATA_DIR`, until you choose a file store for them on
 **Settings → File storage**. A file store is a place at a service that keeps files. You can have as many as you like, at one
 service or at several:
@@ -913,7 +925,7 @@ With every kind in a file store, processes on [several machines](#several-proces
 
 Customers and strangers send files that your staff open, and staff put up files that customers load. With
 [`WSCTL_SCANNER`](configuration.md#a-virus-scanner), a scanner of yours looks at each of them before anybody can have it:
-the files of tickets, projects, quotes and accounts, downloads, what goes along with mails, and what suppliers send.
+the files of tickets, projects, quotes and accounts, downloads, what goes along with mails, what suppliers send, and the bills of expenses.
 
 | The scanner says | What happens                                                                                                                                                                         |
 | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |

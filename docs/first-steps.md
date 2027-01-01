@@ -74,7 +74,7 @@ to date](billing.md#rates-of-the-european-union), your own rate in all of them, 
 Companies in another country can buy without your taxes, because they owe the tax themselves: the reverse charge. For
 that, switch on the authorities that know their numbers in **Settings → Tax authorities**. **VIES** knows those of the
 European Union and Northern Ireland and needs nothing but the switch. **HMRC** knows those of the United Kingdom and
-needs an [application of yours](integrations.md#tax-authorities) there. [Billing](billing.md#reverse-charge) says what
+needs an [application of yours](integrations.md#tax-authorities) there. **Brønnøysundregistrene** know those of Norway. [Billing](billing.md#reverse-charge) says what
 follows.
 
 If you charge sales tax in the United States, one rate for a state is not enough, as each city can have its own. Connect a

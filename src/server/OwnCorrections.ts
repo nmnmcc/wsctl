@@ -21,6 +21,7 @@ import {
   type OwnCorrectionView,
 } from "#domain/Corrections";
 import type { NoteCreditChange } from "#domain/Credit";
+import { syntaxesOf } from "#domain/Electronic";
 import type { CorrectionId } from "#domain/Ids";
 import { oneMore, pageOf } from "#domain/Page";
 import type { Cell } from "#domain/Reports";
@@ -342,6 +343,7 @@ export const view = Effect.fn("OwnCorrections.view")(function* (id: CorrectionId
     total: change("total"),
     ...Struct.pick(invoice, ["seller", "buyer"]),
     einvoice: electronic?.format ?? null,
+    syntaxes: syntaxesOf(electronic),
     isHeld: Array.isReadonlyArrayNonEmpty(clearances),
     uses: note.kind === "credit_note" ? yield* usesOf(note.id) : [],
     back: note.kind === "credit_note" ? yield* backFor(note) : null,

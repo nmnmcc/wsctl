@@ -3,6 +3,7 @@ import { Array, type Effect } from "effect";
 
 import type { Whereabouts } from "#domain/Address";
 import { type Amount, zero } from "#domain/Amount";
+import type { Hindrance } from "#domain/Books";
 import type { CalendarDate } from "#domain/CalendarDate";
 import type { CustomerId, TransactionId } from "#domain/Ids";
 import type { Currency } from "#domain/Money";
@@ -66,20 +67,35 @@ export interface Bill {
   readonly file: { readonly name: string; readonly content: Uint8Array };
 }
 
+/** What of a bill only a person can enter into books, whichever the program is. */
+const obstacles = {
+  advance: "The document also takes a payment in advance. Enter it by hand.",
+  two_taxes: "The document has two taxes on the same. Enter it by hand.",
+  no_rate: "A service for sales taxes has computed the tax, without a rate. Enter the document by hand.",
+} as const satisfies Partial<Record<Hindrance, string>>;
+
 /** Why nobody but a person can say where a bill belongs in the books, whichever the program is. Nothing if anybody can. */
-export const obstacleOf = ({ advance, secondTax, taxed }: Bill): string | null => {
-  if (advance !== zero) return "The document also takes a payment in advance. Enter it by hand.";
-  if (secondTax !== zero) return "The document has two taxes on the same. Enter it by hand.";
-  return Array.some(taxed, ({ percent }) => percent === null)
-    ? "A service for sales taxes has computed the tax, without a rate. Enter the document by hand."
-    : null;
+export const hindranceOf = ({
+  advance,
+  secondTax,
+  taxed,
+}: Pick<Bill, "advance" | "secondTax" | "taxed">): keyof typeof obstacles | null => {
+  if (advance !== zero) return "advance";
+  if (secondTax !== zero) return "two_taxes";
+  return Array.some(taxed, ({ percent }) => percent === null) ? "no_rate" : null;
+};
+
+/** The same as whoever reads of a failure is told it. */
+export const obstacleOf = (bill: Pick<Bill, "advance" | "secondTax" | "taxed">): string | null => {
+  const hindrance = hindranceOf(bill);
+  return hindrance === null ? null : obstacles[hindrance];
 };
 
 /**
  * Whether a program that computes the taxes itself comes to those of a bill, from what each rate charges with its tax. It does not
  * where the tax was rounded for each line.
  */
-export const isComputable = ({ taxed }: Bill): boolean =>
+export const isComputable = ({ taxed }: Pick<Bill, "taxed">): boolean =>
   Array.every(taxed, ({ amount, percent, tax }) => {
     const rate = percent ?? 0;
     return Math.round(((amount + tax) * rate) / (100 + rate)) === tax;

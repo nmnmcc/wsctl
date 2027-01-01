@@ -16,7 +16,7 @@ import type { RegistryFieldWords } from "#localization/catalogs/en/registryField
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 import type { Messages, SharedMessages } from "#localization/Messages";
 import type { Database, Failure } from "#server/database/Database";
-import type { AccessPoint } from "#server/modules/AccessPoint";
+import type { AccessPoint, AccessPointNature } from "#server/modules/AccessPoint";
 import type { Assessor } from "#server/modules/Assessor";
 import type { Authority, Nature as AuthorityNature } from "#server/modules/Authority";
 import type { Bookkeeper, Nature as BookkeeperNature } from "#server/modules/Bookkeeper";
@@ -26,6 +26,7 @@ import type { Connector } from "#server/modules/Connector";
 import type { Decider, Nature as DeciderNature } from "#server/modules/Decider";
 import { settingsIn } from "#server/modules/Discretion";
 import type { RateSource } from "#server/modules/ExchangeRates";
+import type { Exporter } from "#server/modules/Exporter";
 import type { FileStore, Nature as FileStoreNature } from "#server/modules/FileStore";
 import type { Gateway, Nature as GatewayNature } from "#server/modules/Gateway";
 import type { Http } from "#server/modules/Http";
@@ -117,7 +118,7 @@ export interface RegistrarKind<S extends Settings = Settings> extends Kind<S, Re
  *
  * @since 0.1.0
  */
-export interface AccessPointKind<S extends Settings = Settings> extends Kind<S, AccessPoint> {}
+export interface AccessPointKind<S extends Settings = Settings> extends Kind<S, AccessPoint>, AccessPointNature {}
 
 /**
  * A source of exchange rates.
@@ -205,6 +206,13 @@ export interface InvoiceSystemKind<S extends Settings = Settings> extends Kind<S
  * @since 0.1.0
  */
 export interface MailingListKind<S extends Settings = Settings> extends Kind<S, MailingList> {}
+
+/**
+ * A format in which a program for accounting reads documents from a file.
+ *
+ * @since 0.1.0
+ */
+export interface ExporterKind<S extends Settings = Settings> extends Kind<S, Exporter> {}
 
 /**
  * A company that sells certificates for websites.
@@ -336,6 +344,7 @@ export interface Provides {
   readonly themes?: Readonly<Record<string, ThemeKind>>;
   readonly languages?: Readonly<Record<string, LanguageKind>>;
   readonly mailingLists?: Readonly<Record<string, MailingListKind>>;
+  readonly exporters?: Readonly<Record<string, ExporterKind>>;
   readonly certificateSuppliers?: Readonly<Record<string, CertificateSupplierKind>>;
   readonly reports?: Readonly<Record<string, ReportKind>>;
 }

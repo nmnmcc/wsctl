@@ -33,6 +33,7 @@ import { DomainFindingFilter } from "#domain/DomainFindings";
 import { StaffDomainFilter } from "#domain/Domains";
 import { DownloadFilter } from "#domain/Downloads";
 import { DuplicateFilter } from "#domain/Duplicates";
+import { ExpenseFilter } from "#domain/Expenses";
 import { ExportKind } from "#domain/Exports";
 import { CostChangeFilter, ExtensionLook } from "#domain/ExtensionPrices";
 import { FollowUpMailFilter, FollowUpState } from "#domain/FollowUps";
@@ -112,6 +113,7 @@ import {
   StaffNoteId,
   StaffNoteVersionId,
   StoreId,
+  ExpenseId,
   SupplierInvoiceId,
   TaskListId,
   TaxReturnId,
@@ -151,7 +153,7 @@ import { PromotionFilter } from "#domain/Promotions";
 import { StaffQuoteFilter } from "#domain/Quotes";
 import { Rate } from "#domain/Rate";
 import { ReceiptFilter } from "#domain/Receipts";
-import { AnyReport } from "#domain/Reports";
+import { AnyReport, ReportFilter } from "#domain/Reports";
 import { HitKind, SearchFilter } from "#domain/Search";
 import { LinkSecret } from "#domain/SecretAddress";
 import { StaffServiceFilter } from "#domain/Services";
@@ -613,12 +615,14 @@ export const StaffRoute = Route.union({
       /** Without one it has what is not invoiced yet. */
       state: Schema.optionalKey(Schema.Union([Schema.Literal("any"), BillableShelf])),
       saving,
-      edit: asked,
+      /** What is made for a customer who is still to be chosen: one item, or several for the hours of some days. */
+      edit: Schema.optionalKey(Schema.Literals(["new", "work"])),
       /** What is said of those that were chosen. */
       form: Schema.optionalKey(Schema.Literal("day")),
     },
   }),
   NewBillable: Route.make("/admin/customers/:id/new-billable", { params: { id: CustomerId } }),
+  NewWork: Route.make("/admin/customers/:id/new-work", { params: { id: CustomerId } }),
   Billable: Route.make("/admin/billables/:id", {
     params: { id: BillableId },
     search: { form: Schema.optionalKey(Schema.Literal("edit")) },
@@ -651,6 +655,19 @@ export const StaffRoute = Route.union({
       /** The one that is sent on. */
       forward: Schema.optionalKey(SupplierInvoiceId),
     },
+  }),
+  Expenses: Route.make("/admin/expenses", { search: Struct.omit(ExpenseFilter.fields, ["limit"]) }),
+  NewExpense: Route.make("/admin/expenses/new", {
+    search: {
+      /** One before of which it says the same. */
+      like: Schema.optionalKey(ExpenseId),
+      /** The invoice of a supplier that it pays. */
+      invoice: Schema.optionalKey(SupplierInvoiceId),
+    },
+  }),
+  Expense: Route.make("/admin/expenses/:id", {
+    params: { id: ExpenseId },
+    search: { form: Schema.optionalKey(Schema.Literals(["edit", "files"])) },
   }),
   Transactions: Route.make("/admin/transactions", { search: { ...TransactionFilter.fields, edit: asked, saving } }),
   BankEntries: Route.make("/admin/transactions/bank", {
@@ -1301,7 +1318,7 @@ export const StaffRoute = Route.union({
   Reports: Route.make("/admin/reports", { search: { form: editing(DispatchId) } }),
   Report: Route.make("/admin/reports/:name", {
     params: { name: AnyReport },
-    search: { ...SpanFilter.fields, ...dispatching },
+    search: { ...ReportFilter.fields, ...dispatching },
   }),
   Exports: Route.make("/admin/exports", {
     search: {
@@ -1474,11 +1491,15 @@ export const needs: Readonly<Record<Tag, Need | ReadonlyArray<Permission> | "any
   NewInvoice: "billing.change",
   Billables: "billing",
   NewBillable: "billing.change",
+  NewWork: "billing.change",
   Billable: "billing",
   GatherInvoices: "billing.change",
   Invoice: "billing",
   Corrections: "billing",
   SupplierInvoices: "billing",
+  Expenses: "billing",
+  NewExpense: "billing.change",
+  Expense: "billing",
   Transactions: "billing",
   BankEntries: "billing",
   Debits: "billing",

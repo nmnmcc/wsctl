@@ -23,6 +23,7 @@ const shapes = {
   currency: "a currency code of three capitals",
   data_parts: "names of parts of the data of a customer, between commas",
   date: "a date written YYYY-MM-DD",
+  day_of_what_repeats: "no day for what is invoiced again and again",
   document_name: "a name with {{number}}, and otherwise only {{title}}, {{date}} and {{company}}",
   email: "an email address",
   end_after_start: "an end after the beginning",
@@ -80,6 +81,9 @@ const shapes = {
   one_day: "an end at most a day after the beginning",
   number_period: "{YEAR} if numbers begin anew, and {MONTH} if they do so each month",
   one_file: "a single file",
+  tax_within: "a tax that is no more than the amount that it is in, and goes the same way",
+  tax_names:
+    "a rate of tax and its name in each line, such as 20 VAT on Income, with a country first if it is another one",
   percentages: "a step in each line, such as 10 5 for 5 % from 10 on",
   phone: "a telephone number as it is dialled in the country of the address, or with + and the country calling code",
   promotion_code: "letters, digits, hyphens and underscores",

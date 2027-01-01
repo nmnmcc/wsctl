@@ -173,9 +173,9 @@ export const SharedPayment = Html.component({
                           ? [
                               {
                                 name: invoice.files,
-                                cell: ({ einvoice, id: billed }: SharedInvoice) =>
+                                cell: ({ einvoice, id: billed, syntaxes }: SharedInvoice) =>
                                   isReceived(einvoice) &&
-                                  ElectronicLinks(h, words, (syntax) =>
+                                  ElectronicLinks(h, words, syntaxes, (syntax) =>
                                     addressIn(
                                       site,
                                       addresses.paymentLinks.documentXml({ params: { token, id: billed, syntax } }),

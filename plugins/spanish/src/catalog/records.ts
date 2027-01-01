@@ -36,6 +36,7 @@ export const invoice: Messages["invoice"] = {
   named: (name, domain) => `${name} – ${domain}`,
   during: (what, period) => `${what} (${period})`,
   worked: (what, hours, rate) => `${what} (${hours} h a ${rate})`,
+  done: (day, what) => `${day}: ${what}`,
   projectTask: (project, task) => `${project}: ${task}`,
   option: (name, choice) => `${name}: ${choice}`,
   setupFee: (name) => `${name} – cuota de alta`,
@@ -150,6 +151,7 @@ export const records: Messages["records"] = {
   secondStep: "servicio de segundo paso",
   bookkeeper: "programa de contabilidad",
   mailingList: "servicio de boletines",
+  exporter: "formato de archivos contables",
   certificateSupplier: "proveedor de certificados",
   connector: "conector",
   decider: "conjunto de reglas",
@@ -625,6 +627,13 @@ export const activity: Messages["activity"] = (format, inWords) => ({
       : `Concepto facturable “${billable}” modificado: ${format.money(cost.before)} → ${format.money(cost.after)}`,
   BillableStopped: ({ billable }) => `Concepto facturable “${billable}” finalizado`,
   BillableDeleted: ({ billable }) => `Concepto facturable “${billable}” eliminado`,
+  ExpenseAdded: ({ amount, expense, supplier }) => `Gasto “${expense}” de ${supplier} añadido: ${format.money(amount)}`,
+  ExpenseEdited: ({ amount, expense, supplier }) =>
+    `Gasto “${expense}” de ${supplier} cambiado: ${format.money(amount)}`,
+  ExpenseDeleted: ({ amount, expense, supplier }) =>
+    `Gasto “${expense}” de ${supplier} eliminado: ${format.money(amount)}`,
+  ExpenseFileAdded: ({ expense, file }) => `${file} en el gasto “${expense}”`,
+  ExpenseFileRemoved: ({ expense, file }) => `Archivo ${file} eliminado del gasto “${expense}”`,
   QuoteDelivered: ({ quote }) => `Presupuesto ${quote} enviado`,
   QuoteMade: ({ quote, recipient, until }) =>
     recipient === null

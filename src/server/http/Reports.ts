@@ -8,11 +8,13 @@ import type { ExportId } from "#domain/Ids";
 import { grants } from "#domain/Permission";
 import { type AnyReport, isOwn, TalliedReport } from "#domain/Reports";
 
+import * as BookFiles from "../BookFiles.ts";
 import * as BooksByMonth from "../BooksByMonth.ts";
 import { beyond } from "../database/Changes.ts";
 import * as Datev from "../Datev.ts";
 import * as DeliveryServer from "../DeliveryServer.ts";
 import * as Dispatches from "../Dispatches.ts";
+import { reportPdf } from "../documents/Documents.ts";
 import * as Exports from "../Exports.ts";
 import * as Headlines from "../Headlines.ts";
 import * as Journal from "../Journal.ts";
@@ -21,6 +23,7 @@ import * as PluginReports from "../PluginReports.ts";
 import * as Reports from "../Reports.ts";
 import * as TaxReturns from "../TaxReturns.ts";
 import { permitted } from "./Access.ts";
+import { send as sendDocument } from "./Documents.ts";
 import { explained } from "./Elsewhere.ts";
 import { send } from "./Sheets.ts";
 
@@ -41,6 +44,7 @@ export const ReportsLive = HttpApiBuilder.group(Api, "reports", (handlers) =>
         ),
       ),
     get: ({ params: { name }, query }) => Effect.andThen(reader(name), inquiry(Reports.view(name, query))),
+    choices: ({ params: { name } }) => Effect.andThen(reader(name), inquiry(Reports.choices(name))),
     fromPlugins: () =>
       Effect.flatMap(CurrentStaff, ({ session }) => inquiry(PluginReports.seenBy(session.permissions))),
     headlines: ({ params: { name }, query }) =>
@@ -52,6 +56,14 @@ export const ReportsLive = HttpApiBuilder.group(Api, "reports", (handlers) =>
         yield* beyond;
         yield* operation(Reports.noteFile(name));
         return send(file);
+      }),
+    print: ({ params: { name }, query }) =>
+      Effect.gen(function* () {
+        const session = yield* reader(name);
+        const file = yield* inquiry(reportPdf(name, query, session));
+        yield* beyond;
+        yield* operation(Reports.noteFile(name));
+        return yield* sendDocument(file);
       }),
     exports: () => inquiry(Exports.list),
     exportFigures: () => inquiry(Exports.figures),
@@ -102,6 +114,8 @@ export const ReportsLive = HttpApiBuilder.group(Api, "reports", (handlers) =>
     takeTaxFilingBack: ({ params }) => operation(TaxReturns.takeBack(params.id, params.from)),
     journal: ({ query }) =>
       Effect.flatMap(CurrentStaff, ({ session }) => Effect.map(inquiry(Journal.journal(query, session)), send)),
+    booksExports: ({ query }) => explained(inquiry(BookFiles.view(query))),
+    booksExport: ({ params, query }) => Effect.map(explained(inquiry(BookFiles.file(params.program, query))), send),
     datev: ({ query }) => Effect.map(inquiry(Datev.batch(query)), send),
     datevDebtors: ({ query }) => Effect.map(inquiry(Datev.debtors(query)), send),
     datevDocuments: ({ query }) => Effect.map(inquiry(Datev.documents(query)), send),

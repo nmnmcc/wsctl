@@ -722,6 +722,21 @@ spreadsheet of the items that the list has. Each item has a plan:
 - **Repeatedly** has it invoiced again every so many days, weeks, months or years, without an end or as often as you
   say.
 
+**Done on** is the day of the work. The invoice says it before the words, and [e-invoices](#e-invoices)
+have it as the time of the line. What is invoiced repeatedly has none.
+
+**Enter hours**, beside the button for a new item and in the menu of the customer, is for the hours of a week, or of any other
+days: a line for each with its day, what was done, the hours and the rate, up to 100 of them. Another line begins with the day
+and the rate of the one before. Below stand the hours and what they come to. Each line becomes an item of its own, and all of
+them get the same taxes and the same plan.
+
+The form proposes what an hour costs this customer: the rate that is agreed with the customer, which stands under **Details** on their page;
+without one that of their [group](#customer-groups); and without that the one for everybody under **Settings → Invoices**. The
+last two are in your currency, and are converted for customers who pay in another one. The same rate holds for the hours of
+[projects](projects.md#what-a-project-costs) and for work that you [bill from a ticket](support.md#billing-from-a-ticket). Whatever is
+proposed can be changed, and what was entered already stays as it is when a rate changes. If the customer gets another currency,
+the rate that is agreed with them is gone, as it says nothing in the new one.
+
 With a day of its own you also say how many days the customer has to pay, and whether they get a mail about the invoice. What
 is invoiced on the same day comes on one invoice: it is due on the earliest of these days, and is mailed if anything on it is to
 be. Anything else is due after 14 days.
@@ -932,12 +947,15 @@ of these are true:
 
 - Taxes are charged, and the settings have the address of your company.
 - The address of the customer is in another country than yours.
-- A tax authority has confirmed their VAT number, and the number is not one of your country.
+- A tax authority has confirmed their VAT number, and the number is not one of your country and not one of Switzerland.
+
+Switzerland has a seller from abroad who is registered there charge its tax to companies as well, so a rule for Switzerland counts for everybody there.
+If you have no such rule, nobody there is charged anything.
 
 wsctl asks the authorities that are switched on in **Settings → Tax authorities**. It asks as soon as a number is
 entered, and again when the last answer is older than 30 days. **Until a number is confirmed, taxes are charged.** A
-customer sees in the account and at the checkout what is known about the number. If an authority does not know it, they
-get a mail. No customer is told anything while the authority does not answer: wsctl tries again for some hours, then shows it
+customer sees in the account and at the checkout what is known about the number, as far as it decides about their taxes. If an authority does not know it and
+they pay taxes for that reason, they get a mail. No customer is told anything while the authority does not answer: wsctl tries again for some hours, then shows it
 in **Operations → Status → Health**, and asks again with the next daily work.
 
 Somebody who orders for the first time does not have to wait for that. wsctl asks while they fill in the checkout, and the
@@ -2244,12 +2262,12 @@ Some buyers need an invoice that their program can read, and many public buyers 
 every invoice, credit note and debit note as EN 16931 describes it, the European standard of e-invoices. An account
 receives its documents in one of four ways:
 
-| Way               | What comes with the PDF                                                                                                        |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| PDF only          | Nothing                                                                                                                        |
-| PDF with Factur-X | The PDF itself carries the e-invoice in CII, as Factur-X and ZUGFeRD want it, in their profile EN 16931                        |
-| XRechnung         | The e-invoice as XRechnung in UBL, with the mail                                                                               |
-| Peppol            | The e-invoice as Peppol BIS Billing 3.0, delivered [through your access point](#delivery-through-peppol). The mail has the PDF |
+| Way               | What comes with the PDF                                                                                                                                                                 |
+| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| PDF only          | Nothing                                                                                                                                                                                 |
+| PDF with Factur-X | The PDF itself carries the e-invoice in CII, as Factur-X and ZUGFeRD want it, in their profile EN 16931                                                                                 |
+| XRechnung         | The e-invoice as XRechnung in UBL, with the mail                                                                                                                                        |
+| Peppol            | The e-invoice as Peppol BIS Billing 3.0 or as the [variant of your country](#variants-of-peppol), delivered [through your access point](#delivery-through-peppol). The mail has the PDF |
 
 Accounts receive what **Invoice format** in **Settings → E-invoices** says, unless they chose for themselves: in
 **Profile** under **Billing details**, or staff for them under **Details** of the customer. Peppol is there to choose once your
@@ -2290,8 +2308,12 @@ which rule, in their language. For an account that receives PDF only, nothing is
 would break a rule of EN 16931 is issued without one, and its invoice page has no XML for it. What wsctl issues by
 itself, such as a renewal, is left out of the daily work and tried again the next day, and **Operations → Status →
 Health** says that some of the work could not be done. wsctl cannot write an e-invoice in a currency with more than
-two decimals, with a second tax, or with lines that are not subject to VAT beside other lines. For those, choose PDF
+two decimals, or with lines that are not subject to VAT beside other lines. For those, choose PDF
 only for the account.
+
+EN 16931 knows one tax, the VAT. Where your [tax rules](#taxes) charge a second one, the e-invoice has the first as its VAT, and
+the second as a charge on the whole document, by its name and with its rate. That is how the standard wants other taxes to
+be told. The sums are those of the PDF.
 
 ### Delivery through Peppol
 
@@ -2307,6 +2329,36 @@ press **Try again**: the same document is sent again, and never twice once it is
 Whoever chose **E-invoices through Peppol** in their profile gets a mail when a document arrives or
 fails. A [notification](notifications.md) tells a program or a channel of each step, as the event **Delivery of an
 e-invoice through Peppol changed**.
+
+### Variants of Peppol
+
+Some countries have a variant of Peppol for what their own companies send each other, and who receives there takes no
+other. wsctl writes them where your company and the billing address of the account are in the same one of these places. Everything
+else that goes through Peppol is Peppol BIS Billing 3.0.
+
+| Where                     | The variant | What it needs besides                                                                                                           |
+| ------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| Australia and New Zealand | PINT A-NZ   | The Peppol ID of both sides with their ABN (scheme `0151`) or NZBN (scheme `0088`)                                              |
+| Japan                     | PINT JP     | The registration number for qualified invoices as your tax number, a T and 13 digits                                            |
+| Singapore                 | PINT SG     | Your UEN, in **Settings → Company details** or in your Peppol ID (scheme `0195`), and a street and a postal code for both sides |
+
+- There is such a file in UBL alone, so the document has no **XML (CII)**.
+- If an account pays in another currency than that of your country, the taxes are in both, at the [rate](#several-currencies) of the
+  day. In Singapore the sums are as well. A credit note has the rate of its invoice. Without a rate, nothing is issued.
+- Japan has no credit notes. A credit note is an invoice there on which everything counts less, with the
+  number of the invoice that it is for. What is taxed at a lower rate than most things has a code of its own.
+- In Singapore, all that you do not tax is written as the supply of a company that is not registered for GST, unless you
+  have entered a tax number.
+- None of them has a place for a second tax. Australia and New Zealand have a reverse charge only between both countries, which is
+  an export there. Japan and Singapore have none, and Japan knows no zero rate. Such a document is refused, as one that
+  breaks a rule is.
+
+Your access point has to send the variant. [e-invoice.be](integrations.md#peppol-access-points) sends Peppol BIS Billing 3.0
+alone, so these documents wait until an access point that does is in use, which a [plugin](plugins.md#an-access-point) can bring. Until then, staff
+and the account can download the file.
+
+> **No access point has taken one of these files from wsctl.** They are valid by the schemas of UBL 2.1 and by the
+> rules that OpenPeppol publishes for each variant. How an access point answers is not tried.
 
 ### National invoice systems
 
@@ -2369,9 +2421,36 @@ a single one, also to another address and once more. A [notification](notificati
 received**.
 
 - wsctl shows what the access point or the system has read of a document. What counts is the file.
-- It pays none of them, enters none in books, and does not tell the supplier whether you accept it.
+- It pays none of them, and does not tell the supplier whether you accept it. Once you have paid one, **Enter as expense** puts it among your [expenses](#expenses).
 - It never deletes one, neither here nor where it came from, as the law says how long you keep them.
 - If one of them cannot be read, the others come in all the same, and that one is among the [failed jobs](operating.md#work-in-the-background).
+
+### Expenses
+
+**Billing → Expenses** has what you pay yourself and what belongs to no customer: servers and racks, licences, domains, certificates, and the fees of a bank. They go into
+[the books](operating.md#books-for-your-accountant) beside what you earn, and the report **Income** says what is left after them. **New expense** asks for:
+
+- the day on which the money went, who got it, and what it was for, with the number of the bill;
+- the **Amount with tax**, in one of your [currencies](#several-currencies), and the **Deductible tax in it**, which you get back from your tax office. Leave that at zero if you get none back.
+  An amount below zero is money that a supplier has paid back to you, with its tax below zero as well;
+- how you paid: from what a payment provider holds for you, or another way, under the name that you give it;
+- the account in your books, if it is not the one for **Other expenses** in **Settings → Books**;
+- the bill as a file, or several. They are kept [with the other files](operating.md#where-files-are-kept), and can also be added later.
+
+What a supplier has sent you [as an e-invoice](#invoices-of-suppliers) need not be written twice. **Enter as expense** in their list fills in the form, takes the files of the invoice along, and
+leads from one to the other from then on. Each can be entered once. **Enter again** on an expense fills in the form with the same facts for today, for what you pay every month.
+
+The list is found by supplier, purpose or reference, and says which expenses have no file yet. Once a month was
+[handed over](operating.md#books-for-your-accountant) to your accountant, its expenses stay as they are, apart from files that come later: correct one with a new expense, which may be below zero.
+
+Whoever may see billing sees them, **Change** of billing enters and edits them, and **Delete** of billing removes them and their files. An
+[export](operating.md#exports) of the kind **Expenses** has them in a table.
+
+- wsctl pays nothing itself. An expense says what has left your account, on that day, and not what you still owe.
+- It computes no tax that you owe for a service from abroad (reverse charge). Give such expenses an account of their own, by which your accountant knows them.
+- Programs for accounting, files for Xero and QuickBooks, and the archive of DATEV get what you issue to customers, and no expenses. The journal and the batch for DATEV have them. The
+  tax that you get back has a posting of its own there, so take accounts that do not take the tax out by themselves.
+- What registrars, affiliates and payment providers take is not entered here by itself. Commissions and the fees of payments are in the books already, so do not enter them again.
 
 ## Changes of a product
 
@@ -3217,6 +3296,8 @@ them pays in a month for all that renews, now and in the other group, and which 
 are.
 
 - **Discount**, as above.
+- **Rate per hour**, if [an hour of work](#work-by-the-hour-and-whatever-else-you-are-paid-for) costs them something else
+  than it costs everybody.
 - **Tax-exempt**, **Manual payment only**, **No overdue notices** and **No late fees**, as for
   [one customer](#terms-for-one-customer). Whoever is in a group that pays manually reads that instead of the settings for
   automatic charges.
@@ -3303,6 +3384,15 @@ Reports show each currency by itself. Only the list of the reports adds them up,
 A report about a period begins with a usual one: this month for most of them, this quarter for taxes and support, and this year for
 churn and the comparison with the year before. Above it are other periods, and **Custom period** has any days. Beside each sum
 stands how much more or less it is than in as many days before.
+
+**CSV** has all rows of a report for a spreadsheet. **PDF** has it for paper, with its sums, what it is about and the day on which it was made,
+on pages that lie across. It is there for reports of up to 500 rows, which is as much as the page shows. The log says who took
+either of them.
+
+Most reports can be about a part of your business: the customers of one **Group** or one **Country**, and those about services and what they bring also
+one **Product** or one **Server**, with the add-ons of its services. The days, the sums, the file and the reports below are then about the same. Customers count where and in which group they are
+now, and services with the product that they have now. What was written down for all at the end of a month cannot be taken apart later, so the months of the recurring revenue and of what was expected
+are only there for the whole, as are the returns below **Taxes**. What goes [out by itself](operating.md#regular-reports) is always about all.
 
 What a report is made of stands below its figures, for the same period: below **Income** each payment, below **Taxes** the
 taxes by country, the companies that owe the tax themselves, and the invoices, below **Unpaid amounts by age** who owes how much,

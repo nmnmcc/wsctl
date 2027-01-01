@@ -42,7 +42,7 @@ const plugins: Readonly<Record<Connection, ReadonlyArray<string>>> = {
     "epp",
     "gogetssl",
   ],
-  taxes: ["vies", "hmrc"],
+  taxes: ["vies", "hmrc", "brreg", "uid"],
 };
 
 /** The forms of an electronic invoice are no plugins. wsctl writes them itself. */

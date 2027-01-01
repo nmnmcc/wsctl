@@ -152,6 +152,8 @@ export interface InvoiceWords {
   readonly during: (what: string, period: string) => string;
   /** Work that is paid by the hour. */
   readonly worked: (what: string, hours: string, rate: string) => string;
+  /** Work of a day, or something else that was done on it. */
+  readonly done: (day: string, what: string) => string;
   /** Work on a task of a project. */
   readonly projectTask: (project: string, task: string) => string;
   /** A configurable option and what was chosen. */
@@ -449,6 +451,8 @@ export interface StatementWords {
   readonly change: (format: Format) => Cases<Change>;
   /** What a payment provider kept of a payment. */
   readonly fee: (payment: string) => string;
+  /** What the operator has paid to somebody, in the journal. */
+  readonly spent: (supplier: string, description: string) => string;
 }
 
 /** A name for each of the words that records use for their kinds and states. */

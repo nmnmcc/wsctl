@@ -32,7 +32,7 @@ export const residenceOf = (
   Option.map(country(address?.country ?? ""), (code) => ({
     country: code,
     ...(address === null || address.area === "" ? {} : { area: address.area }),
-    ...Option.match(read(taxId), { onNone: () => ({}), onSome: ({ text }) => ({ taxId: text }) }),
+    ...Option.match(read(taxId, code), { onNone: () => ({}), onSome: ({ text }) => ({ taxId: text }) }),
   }));
 
 /** Each tax with its rate. One of nothing is there for its name alone, such as that the buyer owes it. */

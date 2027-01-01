@@ -12,6 +12,7 @@ export const vocabulary: Messages["vocabulary"] = {
     orders: "Pedidos",
     quotes: "Presupuestos",
     billables: "Conceptos facturables",
+    expenses: "Gastos",
     commissions: "Comisiones de afiliados",
     services: "Servicios",
     transactions: "Pagos y reembolsos",
@@ -622,6 +623,7 @@ export const vocabulary: Messages["vocabulary"] = {
     currency: "Moneda",
     gateway: "Método de pago preferido",
     chargeDay: "Día del mes para el cobro",
+    hourlyRate: "Precio por hora",
     answers: "Otros datos",
   },
   actorKind: {

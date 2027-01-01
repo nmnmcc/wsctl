@@ -30,6 +30,16 @@ export const Scan = Schema.TaggedUnion({
 });
 export type Scan = typeof Scan.Type;
 
+/** What is told of the files of one record, each of which has an ID of its kind. */
+export const ofFiles = <Id extends Schema.Constraint>(id: Id) =>
+  Schema.Struct({
+    id,
+    name: Schema.String,
+    /** In bytes. */
+    size: Schema.Int,
+    scan: Scan,
+  });
+
 /** Why nobody can load a file that the scanner has looked at, until staff let it through or the scanner takes it after all. */
 export const Held = Schema.Union([Scan.cases.Found, Scan.cases.TooLarge]);
 export type Held = typeof Held.Type;

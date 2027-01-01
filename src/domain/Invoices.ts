@@ -9,7 +9,7 @@ import { ClearanceView } from "./Clearances.ts";
 import { CorrectionView } from "./Corrections.ts";
 import { Printed } from "./CustomFields.ts";
 import { Period } from "./Cycle.ts";
-import { Format } from "./Electronic.ts";
+import { Format, Syntax } from "./Electronic.ts";
 import { Hold } from "./Hold.ts";
 import {
   ActivityId,
@@ -170,7 +170,12 @@ export const InvoiceView = Schema.Struct({
   taxInclusive: Schema.Boolean,
   /** Its credit notes and debit notes, each with what its e-invoice is, if it has one. */
   corrections: Schema.Array(
-    Schema.Struct({ ...CorrectionView.fields, einvoice: Schema.NullOr(Format), isHeld: Schema.Boolean }),
+    Schema.Struct({
+      ...CorrectionView.fields,
+      einvoice: Schema.NullOr(Format),
+      syntaxes: Schema.Array(Syntax),
+      isHeld: Schema.Boolean,
+    }),
   ),
   /** The invoice that took its place. */
   replacedBy: Schema.NullOr(InvoiceName),
@@ -190,6 +195,8 @@ export const InvoiceView = Schema.Struct({
   together: Schema.NullOr(JointPaymentId),
   /** What its e-invoice is, if it has one. One for an account that receives the PDF alone is for staff. */
   einvoice: Schema.NullOr(Format),
+  /** The syntaxes in which there is a file of it. */
+  syntaxes: Schema.Array(Syntax),
   /** Whether its customer has to wait for the document until a national system for invoices has taken it. */
   isHeld: Schema.Boolean,
 });

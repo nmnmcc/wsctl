@@ -19,6 +19,7 @@ import { SqlClient } from "effect/sql";
 
 import { CalendarDate } from "#domain/CalendarDate";
 import { FieldKey } from "#domain/CustomFields";
+import type { Variant } from "#domain/Electronic";
 import { ModuleName } from "#domain/Modules";
 import { OwnAmount } from "#domain/OwnAmount";
 import { HostName } from "#domain/Text";
@@ -162,7 +163,15 @@ const acme = (told: Ref.Ref<ReadonlyArray<string>>) => {
       accessPoints: {
         "acme-post": AccessPoint.make({
           settings: Schema.Struct({}),
-          open: () => Failure.unsupported("Nobody writes here."),
+          variants: ["jp"],
+          open: () =>
+            Effect.succeed({
+              trial: Effect.void,
+              upload: () => Failure.unsupported("Nobody writes here."),
+              send: () => Failure.unsupported("Nobody writes here."),
+              progress: () => Failure.unsupported("Nobody writes here."),
+              inbox: null,
+            }),
         }),
       },
       fileStores: {
@@ -361,6 +370,15 @@ layer(installed, { buildPerTest: true })("A plugin", (test) => {
   );
 });
 
+/** The access point for what follows a variant of Peppol, or why there is none. */
+const postFor = (variant: Variant | null) =>
+  inquiry(Modules.accessPointFor(variant)).pipe(
+    Effect.match({
+      onFailure: (trouble) => (trouble._tag === "Refused" ? trouble.rule : trouble._tag),
+      onSuccess: Struct.get("name"),
+    }),
+  );
+
 layer(installed, { buildPerTest: true })("The database", (test) => {
   test.effect("holds nothing that names a driver which is not there", () =>
     Effect.gen(function* () {
@@ -416,6 +434,18 @@ layer(installed, { buildPerTest: true })("The database", (test) => {
       );
       yield* operation(Stores.remove(id));
       assert.strictEqual(yield* without(), "");
+    }),
+  );
+
+  test.effect("sends what follows a variant of Peppol only through an access point that says it does", () =>
+    Effect.gen(function* () {
+      assert.strictEqual(yield* postFor("jp"), "einvoice_no_access_point");
+      yield* Modules.save("accessPoint", { name: "acme-post", enabled: true, settings: {} });
+      assert.deepStrictEqual(yield* Effect.forEach([null, "jp", "sg"] as const, postFor), [
+        "acme-post",
+        "acme-post",
+        "einvoice_variant_unsupported",
+      ]);
     }),
   );
 

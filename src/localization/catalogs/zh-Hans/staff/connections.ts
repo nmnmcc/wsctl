@@ -24,6 +24,7 @@ export const connections: StaffTexts["connections"] = {
     taxService: "税额计算",
     invoiceSystem: "国家账单系统",
     mailingList: "邮件营销",
+    exporter: "会计文件",
     certificateSupplier: "证书",
   },
   funds: {

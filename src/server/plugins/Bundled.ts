@@ -12,6 +12,7 @@ import azureBlobPlugin from "@nmnmcc/wsctl-azure-blob";
 import bankTransferPlugin from "@nmnmcc/wsctl-bank-transfer";
 import blestaPlugin from "@nmnmcc/wsctl-blesta";
 import brevoPlugin from "@nmnmcc/wsctl-brevo";
+import brregPlugin from "@nmnmcc/wsctl-brreg";
 import btcpayPlugin from "@nmnmcc/wsctl-btcpay";
 import centralnicPlugin from "@nmnmcc/wsctl-centralnic";
 import clientexecPlugin from "@nmnmcc/wsctl-clientexec";
@@ -54,6 +55,7 @@ import pleskPlugin from "@nmnmcc/wsctl-plesk";
 import postmarkPlugin from "@nmnmcc/wsctl-postmark";
 import proxmoxPlugin from "@nmnmcc/wsctl-proxmox";
 import pterodactylPlugin from "@nmnmcc/wsctl-pterodactyl";
+import quickbooksPlugin from "@nmnmcc/wsctl-quickbooks";
 import razorpayPlugin from "@nmnmcc/wsctl-razorpay";
 import recaptchaPlugin from "@nmnmcc/wsctl-recaptcha";
 import s3Plugin from "@nmnmcc/wsctl-s3";
@@ -68,6 +70,7 @@ import stripePlugin from "@nmnmcc/wsctl-stripe";
 import taxjarPlugin from "@nmnmcc/wsctl-taxjar";
 import themesPlugin from "@nmnmcc/wsctl-themes";
 import turnstilePlugin from "@nmnmcc/wsctl-turnstile";
+import uidPlugin from "@nmnmcc/wsctl-uid";
 import unionpayPlugin from "@nmnmcc/wsctl-unionpay";
 import viesPlugin from "@nmnmcc/wsctl-vies";
 import virtualizorPlugin from "@nmnmcc/wsctl-virtualizor";
@@ -76,6 +79,7 @@ import volumeDiscountsPlugin from "@nmnmcc/wsctl-volume-discounts";
 import wechatPayPlugin from "@nmnmcc/wsctl-wechat-pay";
 import whmcsPlugin from "@nmnmcc/wsctl-whmcs";
 import wisecpPlugin from "@nmnmcc/wsctl-wisecp";
+import xeroPlugin from "@nmnmcc/wsctl-xero";
 import yubikeyPlugin from "@nmnmcc/wsctl-yubikey";
 import { Array, Result } from "effect";
 
@@ -101,6 +105,8 @@ const plugins = [
   ["@nmnmcc/wsctl-unionpay", unionpayPlugin],
   ["@nmnmcc/wsctl-vies", viesPlugin],
   ["@nmnmcc/wsctl-hmrc", hmrcPlugin],
+  ["@nmnmcc/wsctl-brreg", brregPlugin],
+  ["@nmnmcc/wsctl-uid", uidPlugin],
   ["@nmnmcc/wsctl-taxjar", taxjarPlugin],
   ["@nmnmcc/wsctl-ksef", ksefPlugin],
   ["@nmnmcc/wsctl-avalara", avalaraPlugin],
@@ -113,6 +119,8 @@ const plugins = [
   ["@nmnmcc/wsctl-lexware", lexwarePlugin],
   ["@nmnmcc/wsctl-sevdesk", sevdeskPlugin],
   ["@nmnmcc/wsctl-moneybird", moneybirdPlugin],
+  ["@nmnmcc/wsctl-xero", xeroPlugin],
+  ["@nmnmcc/wsctl-quickbooks", quickbooksPlugin],
   ["@nmnmcc/wsctl-mailchimp", mailchimpPlugin],
   ["@nmnmcc/wsctl-brevo", brevoPlugin],
   ["@nmnmcc/wsctl-listmonk", listmonkPlugin],

@@ -21,7 +21,7 @@ import { BookedId, InvoiceId } from "#domain/Ids";
 import { Taken } from "#domain/Payments";
 import * as Rate from "#domain/Rate";
 import type { Cell } from "#domain/Reports";
-import { type BookAccounts, companyCountry, DebtorNumber } from "#domain/Settings";
+import { AccountNumber, type BookAccounts, companyCountry, DebtorNumber } from "#domain/Settings";
 import { type Span, spanOf } from "#domain/Spans";
 import * as TaxId from "#domain/TaxId";
 import { CountryCode, CurrencyCode } from "#domain/Text";
@@ -34,7 +34,8 @@ import * as Modules from "./Modules.ts";
 import { asked, Office } from "./Operation.ts";
 import { type Reads, type Wording, wordingFor } from "./Wording.ts";
 
-const { affiliates, booksHanded, creditEntries, currencies, customers, invoices, payouts, selfBillings } = tables;
+const { affiliates, booksHanded, creditEntries, currencies, customers, expenses, invoices, payouts, selfBillings } =
+  tables;
 
 const Invoice = { invoiceId: InvoiceId, invoice: Schema.String };
 
@@ -84,13 +85,23 @@ const What = Schema.TaggedUnion({
     reverseCharge: Schema.Boolean,
     becameCredit: Schema.Boolean,
   },
+  /** What the operator has paid, with the tax in it. */
+  Spent: {
+    supplier: Schema.String,
+    description: Schema.String,
+    reference: Schema.String,
+    gateway: Schema.String,
+    total: Amount.Amount,
+    tax: Amount.Amount,
+    account: Schema.optionalKey(AccountNumber),
+  },
 });
 
 export const Booked = Schema.Struct({
   id: BookedId,
   day: CalendarDate,
-  /** The number of the customer. */
-  customer: Schema.Int,
+  /** The number of the customer. What the operator has paid belongs to none. */
+  customer: Schema.NullOr(Schema.Int),
   what: What,
   currency: Schema.Struct({ code: CurrencyCode, decimals: Schema.Int }),
   /** Why DATEV cannot be told of it, or nothing. */
@@ -129,7 +140,7 @@ export const bookings = Effect.fnUntraced(function* ({ from, part, until }: Aske
           when jsonb_path_exists(booked.what, '$.charges[*] ? (@.level == 2 && @.amount != 0)') then 'two_taxes'
           end as omission
       from (
-        select documents.day, documents.id, documents.customer_id, jsonb_strip_nulls(jsonb_build_object(
+        select documents.day, documents.id, documents.customer_id, null as currency, jsonb_strip_nulls(jsonb_build_object(
           '_tag', documents.kind, 'invoiceId', documents.invoice_id, 'invoice', documents.invoice,
           'note', documents.note, 'total', documents.total, 'charges', documents.charges,
           'funds', documents.funds, 'untaxed', documents.untaxed, 'reverseCharge', ${invoices.reverseCharge},
@@ -139,13 +150,13 @@ export const bookings = Effect.fnUntraced(function* ({ from, part, until }: Aske
         -- What only sells credit charges nothing.
         where documents.total <> documents.funds or documents.untaxed <> 0
         union all
-        select day, id, customer_id, jsonb_strip_nulls(jsonb_build_object(
+        select day, id, customer_id, null, jsonb_strip_nulls(jsonb_build_object(
           '_tag', kind, 'invoices', invoices, 'reference', reference, 'gateway', gateway, 'amount', amount,
           'fee', fee, 'allocated', allocated, 'credited', credited, 'taken', taken
         ))
         from movements
         union all
-        select ${dayIn(creditEntries.createdAt, zone)}, ${creditEntries.id}, ${creditEntries.customerId},
+        select ${dayIn(creditEntries.createdAt, zone)}, ${creditEntries.id}, ${creditEntries.customerId}, null,
           case when ${creditEntries.invoiceId} is null
             then jsonb_build_object('_tag', 'Granted', 'reason', ${creditEntries.reason}, 'amount', ${creditEntries.amount})
             else jsonb_build_object('_tag', 'Moved', 'invoice', coalesce(${invoices.number}, ''),
@@ -156,7 +167,7 @@ export const bookings = Effect.fnUntraced(function* ({ from, part, until }: Aske
         where (${creditEntries.invoiceId} is not null or ${grants(null)})
           and ${isOwnCredit} and ${creditEntries.reason} ->> '_tag' <> 'Commission'
         union all
-        select ${payouts.paidOn}, ${payouts.id}, ${affiliates.customerId}, jsonb_build_object(
+        select ${payouts.paidOn}, ${payouts.id}, ${affiliates.customerId}, null, jsonb_build_object(
           '_tag', 'Commissioned', 'reference', coalesce(${selfBillings.number}, ${payouts.reference}, ''),
           'total', ${payouts.amount} + bill.tax, 'tax', bill.tax,
           'reverseCharge', coalesce(${selfBillings.reverseCharge}, false), 'becameCredit', ${payouts.reference} is null
@@ -165,9 +176,16 @@ export const bookings = Effect.fnUntraced(function* ({ from, part, until }: Aske
         join ${affiliates} on ${affiliates.id} = ${payouts.affiliateId}
         left join ${selfBillings} on ${selfBillings.payoutId} = ${payouts.id}
         cross join lateral (select taxes_of(coalesce(${selfBillings.charges}, '[]')) as tax) as bill
+        union all
+        select ${expenses.paidOn}, ${expenses.id}, null, ${expenses.currency}, jsonb_strip_nulls(jsonb_build_object(
+          '_tag', 'Spent', 'supplier', ${expenses.supplier}, 'description', ${expenses.description},
+          'reference', ${expenses.reference}, 'gateway', ${expenses.gateway}, 'total', ${expenses.amount},
+          'tax', ${expenses.tax}, 'account', ${expenses.account}
+        ))
+        from ${expenses}
       ) as booked
-      join ${customers} on ${customers.id} = booked.customer_id
-      join ${currencies} on ${currencies.code} = ${customers.currency}
+      left join ${customers} on ${customers.id} = booked.customer_id
+      join ${currencies} on ${currencies.code} = coalesce(booked.currency, ${customers.currency})
       left join ${booksHanded} on ${booksHanded.entryId} = booked.id
       where booked.day between ${from}::date and ${until}::date and ${isAsked(part)}
     )`;
@@ -234,8 +252,8 @@ interface Taxed extends Revenue {
  * The account of what a customer owes: one of their own if customers have such, and otherwise that of all. It also is that
  * of all for whoever comes after the last number that is of customers.
  */
-export const owedOn = ({ debtors, receivable }: BookAccounts, customer: number): string => {
-  const own = debtors === undefined ? "" : `${globalThis.Number(debtors) + customer}`;
+export const owedOn = ({ debtors, receivable }: BookAccounts, customer: number | null): string => {
+  const own = debtors === undefined || customer === null ? "" : `${globalThis.Number(debtors) + customer}`;
   return Schema.is(DebtorNumber)(own) && own.length === debtors?.length ? own : receivable;
 };
 
@@ -258,7 +276,9 @@ const revenueAccount = Effect.fnUntraced(function* (
   const isAbroad = (country: CountryCode) =>
     Array.contains(memberStates, country) && country !== companyCountry(settings);
   if (document.reverseCharge) {
-    const buyer = Option.filter(TaxId.read(document.taxId), ({ country }) => isAbroad(country));
+    const buyer = Option.filter(TaxId.read(document.taxId, document.country ?? null), ({ country }) =>
+      isAbroad(country),
+    );
     const abroad = Option.map(buyer, ({ text }): Abroad => ({ place: text, rate: null }));
     return { account: accounts.reverseCharge, abroad: Option.getOrNull(abroad), tax: accounts.tax } satisfies Taxed;
   }
@@ -374,6 +394,14 @@ export const postingsOf = (accounts: BookAccounts, isGross: boolean, { format, m
         return Effect.succeed([
           posting(text, expense, to, Amount.subtract(total, tax)),
           posting(text, accounts.inputTax, to, tax),
+        ]);
+      },
+      Spent: ({ account = accounts.expenses, description, gateway, reference, supplier, tax, total }) => {
+        const from = moneyAccount(accounts, gateway);
+        const text = about(reference, messages.statement.spent(supplier, description));
+        return Effect.succeed([
+          posting(text, account, from, Amount.subtract(total, tax)),
+          posting(text, accounts.inputTax, from, tax),
         ]);
       },
     });

@@ -4,6 +4,8 @@ import { Array, Effect, Schema, Struct } from "effect";
 
 import { misfits, Settings, SettingsForm } from "#domain/Settings";
 
+import { addressIn } from "../support/places.ts";
+
 const usual = Schema.decodeEffect(Settings)({});
 const numbers = (format: string) => ({ format, restarts: "never" as const });
 
@@ -22,6 +24,11 @@ describe("Rules that do not fit each other", () => {
         ["exemption_unexplained", "untaxedReason", "untaxedCategory"],
       ]);
       assert.deepStrictEqual(found({ untaxedCategory: "E", untaxedReason: { ja: "免税" } }), []);
+      const companyAddress = addressIn("AU");
+      assert.deepStrictEqual(found({ companyAddress, companyTaxId: "51 824 753 556" }), []);
+      assert.deepStrictEqual(found({ companyAddress, companyTaxId: "51 824 753 557" }), [
+        ["tax_id_of_another_country", "companyTaxId", "companyAddress"],
+      ]);
     }),
   );
 

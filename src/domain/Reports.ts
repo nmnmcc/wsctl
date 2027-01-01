@@ -8,6 +8,7 @@ import { Cycle } from "./Cycle.ts";
 import { DailyState } from "./DailyWork.ts";
 import { DisputeCause, DisputeState } from "./Disputes.ts";
 import { CertificateState, Leading } from "./Hosted.ts";
+import { CustomerGroupId, ProductId, ServerId } from "./Ids.ts";
 import { Language } from "./Language.ts";
 import { Related } from "./Matter.ts";
 import { ModuleName } from "./Modules.ts";
@@ -15,7 +16,7 @@ import { Money } from "./Money.ts";
 import { Network } from "./Network.ts";
 import { PursuitStep } from "./Pursuit.ts";
 import * as Rate from "./Rate.ts";
-import { Span, type SpanName } from "./Spans.ts";
+import { Span, SpanFilter, type SpanName } from "./Spans.ts";
 import { Suspension } from "./Suspension.ts";
 import { CountryCode, HostName } from "./Text.ts";
 import { TranslatedLine } from "./Translated.ts";
@@ -132,7 +133,7 @@ const about = <Columns extends Readonly<Record<string, CellKind>>>(span: SpanNam
 
 /** Every report with its columns. Amounts in different currencies are in rows of their own and never added up. */
 export const reports = {
-  /** Months without any income are in it too. */
+  /** Months without any income are in it too. Nobody knows what the operator has spent for a part of the business. */
   income: about("this_month", {
     month: "Month",
     currency: "Text",
@@ -141,6 +142,8 @@ export const reports = {
     refunded: "Money",
     fees: "Money",
     net: "Money",
+    expenses: "Money",
+    afterExpenses: "Money",
   }),
   gateways: about("this_month", {
     gateway: "Module",
@@ -551,7 +554,7 @@ export type ColumnName<Name extends ReportName = ReportName> = {
 
 /** The columns of each report whose sums say the most. Of some there is nothing to be added up. */
 export const totals: Readonly<Record<ReportName, ReadonlyArray<ColumnName>>> = {
-  income: ["received", "refunded", "fees", "net"],
+  income: ["received", "refunded", "fees", "net", "expenses", "afterExpenses"],
   gateways: ["received", "refunded", "fees", "net"],
   payments: ["received", "fees", "net"],
   products: ["sold", "invoiced"],
@@ -605,6 +608,108 @@ export const totals: Readonly<Record<ReportName, ReadonlyArray<ColumnName>>> = {
   project_time: ["hours", "billedHours"],
   project_money: ["paid", "invoices"],
 };
+
+/**
+ * What a report can be about besides its days: the customers of one group or one country, where they live now, and the
+ * services of one product or on one server with what belongs to those there.
+ */
+export const ReportScope = Schema.Struct({
+  group: Schema.optionalKey(CustomerGroupId),
+  country: Schema.optionalKey(CountryCode),
+  product: Schema.optionalKey(ProductId),
+  server: Schema.optionalKey(ServerId),
+});
+export type ReportScope = typeof ReportScope.Type;
+
+export const ScopeName = Schema.Literals(Struct.keys(ReportScope.fields));
+export type ScopeName = typeof ScopeName.Type;
+
+/** The days and the part of the business that someone asks a report about. */
+export const ReportFilter = Schema.Struct({ ...SpanFilter.fields, ...ReportScope.fields });
+export type ReportFilter = typeof ReportFilter.Type;
+
+const ofCustomers = ["group", "country"] as const;
+const ofServices = [...ofCustomers, "product", "server"] as const;
+
+/**
+ * By what each report can be narrowed. One that counts what was written down for all at the end of a month cannot be, and
+ * neither can one about staff or about the whole of a server. A tax has the country of its invoice, whatever the customer has now.
+ */
+const scopes: Readonly<Record<ReportName, ReadonlyArray<ScopeName>>> = {
+  income: ofCustomers,
+  gateways: ofCustomers,
+  payments: ofCustomers,
+  products: ofCustomers,
+  recurring: ofServices,
+  recurring_months: [],
+  recurring_changes: ofServices,
+  recurring_planned: ofServices,
+  forecast: ofServices,
+  renewals_received: [],
+  year_on_year: ofCustomers,
+  taxes: ["group"],
+  tax_by_country: ["group"],
+  reverse_charge: ["group"],
+  tax_documents: ["group"],
+  aging: ofCustomers,
+  debtors: ofCustomers,
+  unpaid_invoices: ofCustomers,
+  overdue_months: [],
+  customers: ofCustomers,
+  countries: ["group"],
+  origins: ofCustomers,
+  lifetimes: ofServices,
+  top_customers: ofCustomers,
+  credit: ofCustomers,
+  promotions: ofCustomers,
+  affiliates: ofCustomers,
+  leaving: ofServices,
+  expiring: ofCustomers,
+  causes: ofServices,
+  churn: ofServices,
+  domains: ofCustomers,
+  domain_notices: ofCustomers,
+  suspended: ofServices,
+  credit_given: ofCustomers,
+  hosted_domains: ofServices,
+  daily: [],
+  servers: [],
+  server_products: [...ofCustomers, "server"],
+  usage: ofServices,
+  support: ofCustomers,
+  reply_days: ofCustomers,
+  tags: ofCustomers,
+  answers: [],
+  scores: [],
+  opinions: ofCustomers,
+  low_scores: ofCustomers,
+  turned_away: [],
+  turned_away_countries: [],
+  turned_away_networks: [],
+  projects: ofCustomers,
+  project_time: ofCustomers,
+  project_money: ofCustomers,
+};
+
+/** By what a report can be narrowed. Of one that a plugin brings only the plugin knows what its rows come from. */
+export const scopesOf = (name: AnyReport): ReadonlyArray<ScopeName> => (isOwn(name) ? scopes[name] : []);
+
+/** What a filter says besides the days. */
+export const scopeIn = ({ from: _from, until: _until, ...scope }: ReportFilter): ReportScope => scope;
+
+/** Whether a report can be about just that. */
+export const canBeOf = (name: AnyReport, scope: ReportScope): boolean =>
+  Array.every(Struct.keys(scope), (one) => scope[one] === undefined || Array.contains(scopesOf(name), one));
+
+/** What there is to narrow a report by. What it cannot be narrowed by is missing. */
+export const ReportChoices = Schema.Struct({
+  group: Schema.optionalKey(Schema.Array(Schema.Struct({ id: CustomerGroupId, name: Schema.String }))),
+  /** The countries in which customers live. */
+  country: Schema.optionalKey(Schema.Array(CountryCode)),
+  product: Schema.optionalKey(Schema.Array(Schema.Struct({ id: ProductId, name: TranslatedLine }))),
+  server: Schema.optionalKey(Schema.Array(Schema.Struct({ id: ServerId, name: Schema.String }))),
+});
+export type ReportChoices = typeof ReportChoices.Type;
 
 /** What is known of a report before somebody asks for it. */
 export interface Layout {
@@ -715,11 +820,13 @@ export const HeadlineName = Schema.Literals([
   "still_open",
   /** The mean of all opinions, beside how many there are. */
   "rating",
-  /** What came in and went back, if some of it was in other currencies, beside what it was in the time before. */
+  /** What came in, went back and was spent, if some of it was in other currencies, beside what it was in the time before. */
   "received",
   "refunded",
   "fees",
   "net",
+  "expenses",
+  "afterExpenses",
   /** What is unpaid and how much of it is overdue, beside how many invoices that is. */
   "unpaid",
   "overdue",

@@ -53,7 +53,7 @@ export const EditBillable = Html.component({
       const { texts, visit, words } = h.reads;
       const { customer, id, plan, ...billable } = h.props.billable;
       const before = filled({
-        ...Struct.pick(billable, ["description", "note", "taxable", "taxClassId", "worth"]),
+        ...Struct.pick(billable, ["description", "doneOn", "note", "taxable", "taxClassId", "worth"]),
         plan,
       });
       return Loaded(h, words, h.queries.payer, (payer) =>
@@ -70,6 +70,7 @@ export const EditBillable = Html.component({
                 form,
                 {
                   description: fields.cell("description"),
+                  doneOn: fields.cell("doneOn"),
                   worth: fields.cell("worth"),
                   taxable: fields.cell("taxable"),
                   taxClassId: fields.cell("taxClassId"),

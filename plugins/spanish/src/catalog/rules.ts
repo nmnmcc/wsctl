@@ -179,6 +179,8 @@ export const rule: Messages["rule"] = {
   tax_period_running: "El periodo todavía está en curso",
   tax_return_filed: "Ya presentada; los periodos, los impuestos y el inicio no se pueden cambiar",
   books_not_set_up: "Cuentas contables sin definir",
+  report_not_divided: "No disponible para este informe",
+  report_too_long: "Informe demasiado largo para un PDF",
   books_nothing_open: "No queda nada por entregar",
   books_rate_without_account: "Un tipo impositivo de una factura de este periodo no tiene cuenta de ingresos",
   cancellation_not_offered: "Solo el personal puede cancelar",
@@ -345,6 +347,8 @@ export const rule: Messages["rule"] = {
   payment_declined: "Pago rechazado",
   payment_by_processor: "Pago comunicado por el proveedor de pagos; solo se puede cambiar la nota",
   payment_handed_over: "Pago ya entregado a la contabilidad; solo se puede cambiar la nota",
+  expense_handed_over: "Gasto ya entregado a la contabilidad; corríjalo con uno nuevo",
+  supplier_invoice_entered: "Factura ya registrada como gasto",
   payment_in_future: "Fecha del pago posterior a hoy",
   payment_refunded: "Una parte del pago se ha reembolsado; su importe es definitivo",
   payment_without_reference: "Falta la referencia del proveedor de pagos",
@@ -472,6 +476,7 @@ export const rule: Messages["rule"] = {
   trial_unknown: "No es el último correo electrónico de prueba de un dominio",
   termination_before_suspension: "Eliminación anterior a la suspensión",
   exemption_unexplained: "Falta el motivo de la exención",
+  tax_id_of_another_country: "El número fiscal no corresponde al país de la empresa o contiene una errata",
   server_full: "No hay ningún servidor con espacio para este servicio",
   totp_wrong: "Código incorrecto o ya usado",
   upgrade_not_offered: "Cambio no disponible para este servicio",
@@ -483,7 +488,7 @@ export const rule: Messages["rule"] = {
   upgrade_changes_nothing: "El servicio ya está configurado así",
   plan_too_small: "Plan con menos espacio del que está en uso",
   einvoice_currency: "Factura electrónica en una moneda con más de dos decimales",
-  einvoice_second_tax: "Factura electrónica con un segundo impuesto",
+  einvoice_second_tax: "No hay lugar para un segundo impuesto en la variante de Peppol del país",
   einvoice_untaxed_category: "Falta el motivo de los conceptos sin impuesto en la factura electrónica",
   einvoice_seller_address: "Falta la ciudad o el código postal del vendedor para la factura electrónica",
   einvoice_buyer_address:
@@ -498,7 +503,7 @@ export const rule: Messages["rule"] = {
   document_cleared: "Documento ya aceptado, o enviado de nuevo desde entonces",
   document_awaits_invoice:
     "La factura rectificativa o la nota de débito espera a que se acepte antes la factura correspondiente",
-  national_currency_unknown: "No hay tipo de cambio para la moneda del sistema nacional de facturación",
+  national_currency_unknown: "No hay tipo de cambio para la moneda del país de la empresa",
   einvoice_no_access_point: "No hay ningún punto de acceso Peppol en uso",
   einvoice_tax_mismatch:
     "El impuesto del documento se aleja demasiado de su tipo impositivo para una factura electrónica",
@@ -509,6 +514,11 @@ export const rule: Messages["rule"] = {
   einvoice_payment: "Falta un método de pago, como una cuenta bancaria, para XRechnung",
   einvoice_seller_peppol: "Falta el Peppol ID del vendedor",
   einvoice_buyer_peppol: "Falta el Peppol ID de la cuenta",
+  einvoice_untaxed_variant: "Tipo de los conceptos sin impuesto desconocido en la variante de Peppol del país",
+  einvoice_seller_register: "Peppol ID del vendedor sin su ABN, NZBN o UEN",
+  einvoice_buyer_register: "Peppol ID de la cuenta sin su ABN o NZBN",
+  einvoice_qualified_number: "Falta el número de registro del vendedor para facturas cualificadas: T y 13 cifras",
+  einvoice_variant_unsupported: "Ningún punto de acceso Peppol en uso envía la variante del país",
 };
 
 export const denial: Messages["denial"] = {

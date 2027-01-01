@@ -146,13 +146,21 @@ export const reports: StaffTexts["reports"] = {
         many: `${count.text} de lançamentos passam a contar como não entregues`,
         other: `${count.text} lançamentos passam a contar como não entregues`,
       }),
-    omitted: (count: Count): string =>
+    omitted: (count: Count, program: string): string =>
       plural(count, {
-        one: `${count.text} lançamento fora do arquivo DATEV`,
-        many: `${count.text} de lançamentos fora do arquivo DATEV`,
-        other: `${count.text} lançamentos fora do arquivo DATEV`,
+        one: `${count.text} lançamento fora do arquivo para ${program}`,
+        many: `${count.text} de lançamentos fora do arquivo para ${program}`,
+        other: `${count.text} lançamentos fora do arquivo para ${program}`,
       }),
-    reasons: { currency: "Outra moeda", two_taxes: "Dois impostos" },
+    reasons: {
+      currency: "Outra moeda",
+      two_taxes: "Dois impostos",
+      advance: "Inclui um pagamento antecipado",
+      no_rate: "Imposto sem alíquota",
+      unplaced: "Alíquota não atribuída",
+      correction: "Sem correções neste formato",
+      rounding: "Imposto arredondado de outra forma",
+    },
     revenue: "Conta de receita",
     digits: (count: Count): string => `${count.text} dígitos`,
     onlyFrom: (country: string): string => `Só para compras de: ${country}`,
@@ -310,6 +318,7 @@ export const reports: StaffTexts["reports"] = {
   },
   present: (value: string) => `Em ${value}`,
   download: "CSV",
+  print: "PDF",
   incomplete: (value: string) => `Primeiras ${value} linhas; todas no arquivo`,
   headlines: {
     recurring: { label: "Por mês", beside: (value: string) => `Mês passado: ${value}` },
@@ -328,6 +337,8 @@ export const reports: StaffTexts["reports"] = {
     refunded: { label: "Reembolsado", beside: (value: string) => `Antes: ${value}` },
     fees: { label: "Tarifas", beside: (value: string) => `Antes: ${value}` },
     net: { label: "Líquido", beside: (value: string) => `Antes: ${value}` },
+    expenses: { label: "Despesas", beside: (value: string) => `Antes: ${value}` },
+    afterExpenses: { label: "Após despesas", beside: (value: string) => `Antes: ${value}` },
     unpaid: { label: "Em aberto", beside: (value: string) => `Faturas: ${value}` },
     overdue: { label: "Vencido", beside: (value: string) => `Faturas: ${value}` },
     overdue_customers: { label: "Clientes em atraso", beside: (value: string) => `Com faturas em aberto: ${value}` },

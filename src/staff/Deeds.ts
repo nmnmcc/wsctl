@@ -33,6 +33,7 @@ const fields: Readonly<Record<Related["_tag"], string>> = {
   Project: "project",
   Payment: "reference",
   Billable: "billable",
+  Expense: "expense",
   Server: "name",
 };
 

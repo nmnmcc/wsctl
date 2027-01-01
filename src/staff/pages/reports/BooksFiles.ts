@@ -1,5 +1,6 @@
 /** The files of the books for any days, for whoever needs others than whole months. */
-import { Schema } from "effect";
+import { Array, Option, pipe, Schema } from "effect";
+import { AsyncResult } from "effect/reactivity";
 import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
@@ -20,13 +21,22 @@ export class GetBooks extends UiHttpApi.QueryService<GetBooks>()("staff/GetBooks
   endpoint: "books",
 }) {}
 
+export class ListExports extends UiHttpApi.QueryService<ListExports>()("staff/ListBooksExports", {
+  ...queries,
+  group: "reports",
+  endpoint: "booksExports",
+}) {}
+
 export const BooksFiles = Html.component({
   name: "BooksFiles",
   props: SpanFilter,
   model: Schema.Null,
   message: Schema.Never,
   reads: { words: Words, texts: Texts, visit: Visit },
-  queries: { books: { query: GetBooks, args: ({ props }) => ({ query: props }) } },
+  queries: {
+    books: { query: GetBooks, args: ({ props }) => ({ query: props }) },
+    exports: { query: ListExports, args: ({ props }) => ({ query: props }) },
+  },
 })
   .make({
     init: () => null,
@@ -36,6 +46,7 @@ export const BooksFiles = Html.component({
       const { books: own } = texts.reports;
       const { from, until } = h.props;
       const span = spanOf(h.props, words.today);
+      const exports = Option.getOrElse(AsyncResult.value(h.queries.exports), Array.empty);
       const file = (label: string, href: string) =>
         LinkButton(h, { label, icon: "download", href: addressIn(visit.site, href) }).attrs({
           rel: "external",
@@ -48,28 +59,42 @@ export const BooksFiles = Html.component({
             SpanViews(h, { props: { span, from, until, today: words.today } }),
             h.p.class("faint").children(words.format.span(span)),
           ),
-        Loaded(h, words, h.queries.books, ({ datev, hasDebtors, hasDocuments }) =>
-          h.div
-            .class("stack")
-            .children(
-              h.div
-                .class("row")
-                .children(
-                  file(own.journal, addresses.reports.journal({ query: h.props })),
-                  datev === "ready" && file(own.datev, addresses.reports.datev({ query: h.props })),
-                  datev === "ready" &&
-                    hasDebtors &&
-                    file(own.datevDebtors, addresses.reports.datevDebtors({ query: h.props })),
-                  datev === "ready" &&
-                    hasDocuments &&
-                    file(own.datevDocuments, addresses.reports.datevDocuments({ query: h.props })),
+        Loaded(h, words, h.queries.books, ({ datev, hasDebtors, hasDocuments, isSetUp }) =>
+          h.div.class("stack").children(
+            h.div
+              .class("row")
+              .children(
+                isSetUp && file(own.journal, addresses.reports.journal({ query: h.props })),
+                datev === "ready" && file(own.datev, addresses.reports.datev({ query: h.props })),
+                datev === "ready" &&
+                  hasDebtors &&
+                  file(own.datevDebtors, addresses.reports.datevDebtors({ query: h.props })),
+                datev === "ready" &&
+                  hasDocuments &&
+                  file(own.datevDocuments, addresses.reports.datevDocuments({ query: h.props })),
+                ...Array.map(exports, ({ label, program }) =>
+                  file(words.translate(label), addresses.reports.booksExport({ params: { program }, query: h.props })),
                 ),
-              h.p
-                .class("faint small")
-                .children({ ready: own.left, not_set_up: own.datevNotSetUp, two_years: own.datevTwoYears }[datev]),
+              ),
+            h.p
+              .class("faint small")
+              .children(
+                isSetUp
+                  ? { ready: own.left, not_set_up: own.datevNotSetUp, two_years: own.datevTwoYears }[datev]
+                  : own.notSetUp,
+              ),
+            ...pipe(
+              Array.filter(exports, ({ omissions }) => omissions > 0),
+              Array.map(({ label, omissions, program }) =>
+                h.p
+                  .key(program)
+                  .class("faint small")
+                  .children(own.omitted(words.format.count(omissions), words.translate(label))),
+              ),
             ),
+          ),
         ),
       );
     },
   })
-  .pipe(Component.provide(GetBooks.layer));
+  .pipe(Component.provide([GetBooks.layer, ListExports.layer]));

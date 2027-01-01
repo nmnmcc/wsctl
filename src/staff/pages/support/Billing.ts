@@ -87,7 +87,7 @@ export const Billing = Html.component({
       const { billables } = texts.billing;
       const { fee: own } = texts.support;
       const { email, ticketId } = h.props;
-      return Loaded(h, words, h.queries.payer, ({ currency, language, nextInvoiceOn, taxes }) =>
+      return Loaded(h, words, h.queries.payer, ({ currency, hourlyRate, language, nextInvoiceOn, taxes }) =>
         BillForm(h, {
           props: { subject: ticketId, initial: blank },
           onEmit: { Sent: () => Message.Sent() },
@@ -107,7 +107,7 @@ export const Billing = Html.component({
               set: (next) =>
                 cell.set(
                   next === "hours"
-                    ? { _tag: "Hours", hours: quantity, rate: price }
+                    ? { _tag: "Hours", hours: quantity, rate: Number.isNaN(price) ? (hourlyRate ?? price) : price }
                     : { _tag: "Fixed", unitPrice: price, quantity, invoicing: next },
                 ),
             };

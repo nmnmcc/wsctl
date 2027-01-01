@@ -36,7 +36,7 @@ import { Registrant } from "./Registrant.ts";
 import { DaysAhead, earliest } from "./Renewals.ts";
 import { ShareNetwork } from "./Sharing.ts";
 import { NumberPattern } from "./Support.ts";
-import { OwnTaxId } from "./TaxId.ts";
+import { isWhole, OwnTaxId } from "./TaxId.ts";
 import { TaxNumbers } from "./TaxNumbers.ts";
 import { CountryCode, Email, Extension, Line, Notes, OptionalLine, PageAddress, WebAddress } from "./Text.ts";
 import { inEach, MaybeLine, TranslatedNotes } from "./Translated.ts";
@@ -133,13 +133,15 @@ export const BookAccounts = Schema.Struct({
   noted: AccountNumber,
   /** What payment providers keep of a payment. */
   fees: AccountNumber,
+  /** What is bought, as far as an expense has no account of its own. */
+  expenses: AccountNumber,
   /** Credit that is given away, and what is written off. */
   grants: AccountNumber,
   /** What affiliates earn, without tax. */
   commission: AccountNumber,
   /** The same for affiliates in other countries, on whose commission the operator owes the tax. */
   commissionAbroad: AccountNumber,
-  /** Tax that affiliates charge on it, and tax authorities pay back. */
+  /** Tax that affiliates and suppliers charge, and tax authorities pay back. */
   inputTax: AccountNumber,
 }).check(
   fitting("receivable", "same_length", (accounts) =>
@@ -229,6 +231,12 @@ const numberedAlike = (rules: Numbering) =>
     Array.map(Array.map(Struct.get("rule"))),
   );
 
+/** The number of the company, and the country whose form it has. */
+interface Registered {
+  readonly companyTaxId: string;
+  readonly companyAddress: Pick<Address, "country"> | null;
+}
+
 /** The departments that the rules name. */
 export const departmentsIn = ({ handWork, objections }: Pick<Settings, "handWork" | "objections">) =>
   Array.filter([handWork, objections?.departmentId ?? null], Predicate.isNotNull);
@@ -238,7 +246,7 @@ export const departmentsIn = ({ handWork, objections }: Pick<Settings, "handWork
  * What waits in the draft may not, as others can change meanwhile, so this is asked of rules that are there, and never in
  * order to read or write them.
  */
-export const misfits = (rules: Ending & Exemption & Numbering) => [
+export const misfits = (rules: Ending & Exemption & Numbering & Registered) => [
   ...(warnsFirst(rules)
     ? []
     : [{ reason: "termination_before_suspension", rules: ["terminateAfter", "suspendAfter"] } as const]),
@@ -246,6 +254,9 @@ export const misfits = (rules: Ending & Exemption & Numbering) => [
   ...(explainsExemption(rules)
     ? []
     : [{ reason: "exemption_unexplained", rules: ["untaxedReason", "untaxedCategory"] } as const]),
+  ...(isWhole(rules.companyTaxId, rules.companyAddress?.country ?? null)
+    ? []
+    : [{ reason: "tax_id_of_another_country", rules: ["companyTaxId", "companyAddress"] } as const]),
 ];
 
 /**
@@ -430,6 +441,8 @@ const usual = {
   renewAheadDays: setting(DaysAhead, earliest),
   /** A service has no second unpaid invoice. What was missed is invoiced later, one period a day. */
   onlyOneUnpaid: setting(Schema.Boolean, false),
+  /** What an hour of work costs, unless something else is agreed with a customer or with their group. */
+  hourlyRate: setting(Schema.NullOr(Money), null),
   remindDaysBefore: setting(Schema.NullOr(Days), 7),
   /** How many days before a new quote ends its reader is reminded of it, unless the quote says something else. */
   remindQuotes: setting(Schema.NullOr(Days), 3),
@@ -606,8 +619,6 @@ const usual = {
 
   /** Whether staff keep projects here at all. */
   projects: setting(Schema.Boolean, false),
-  /** What an hour of work costs when nothing else was agreed, in the currency of the operator. */
-  projectRate: setting(Schema.NullOr(Money), null),
   /** What customers see of their projects: nothing at all, or how they stand and the parts that are chosen. */
   projectsShown: setting(Schema.NullOr(Schema.UniqueArray(ProjectPart)), null),
 
@@ -857,6 +868,7 @@ export const sectionOf = {
   renewAhead: "invoices",
   renewAheadDays: "invoices",
   onlyOneUnpaid: "invoices",
+  hourlyRate: "invoices",
   remindDaysBefore: "flow",
   remindQuotes: "invoices",
   overdueNoticeDays: "flow",
@@ -974,7 +986,6 @@ export const sectionOf = {
   suggestions: "domains",
   suggestedExtensions: "domains",
   projects: "projects",
-  projectRate: "projects",
   projectsShown: "projects",
   networkReaders: "content",
   shareOn: "content",

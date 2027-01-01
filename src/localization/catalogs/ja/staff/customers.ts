@@ -22,6 +22,7 @@ export const customers: StaffTexts["customers"] = {
     consents: "お知らせとご案内",
     noConsents: "なし",
     currency: "通貨",
+    usualRate: "標準",
     currencyHint: "最初の注文または請求書以降は固定",
     currencyLocked: "変更不可",
     group: "グループ",

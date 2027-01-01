@@ -380,7 +380,7 @@ export const Invoice = Html.component({
                       [
                         own.files,
                         isReceived(invoice.einvoice) && !invoice.isHeld
-                          ? ElectronicLinks(h, words, (syntax) =>
+                          ? ElectronicLinks(h, words, invoice.syntaxes, (syntax) =>
                               addressIn(visit.site, addresses.documents.invoiceXml({ params: { id, syntax } })),
                             )
                           : null,
