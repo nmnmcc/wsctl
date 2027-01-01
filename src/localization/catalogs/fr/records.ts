@@ -153,6 +153,7 @@ export const records: Messages["records"] = {
   decider: "jeu de règles",
   taxService: "service de calcul des taxes",
   invoiceSystem: "système national de facturation",
+  mailingList: "logiciel de newsletters",
   authority: "administration fiscale",
   staffNote: "note",
   calendarEvent: "événement",
@@ -755,7 +756,11 @@ export const activity: Messages["activity"] = (format, inWords) => ({
         : "Accord pour les actualités et les offres une fois par trimestre";
     return words === null ? said : `${said} : « ${words} »`;
   },
-  ConsentWithdrawn: () => "Retrait de l’accord pour les actualités et les offres",
+  ConsentWithdrawn: ({ list }) =>
+    list === undefined
+      ? "Retrait de l’accord pour les actualités et les offres"
+      : `Retrait de l’accord pour les actualités et les offres par désinscription sur ${list}`,
+  MailingListOrdered: ({ list }) => `Lancement de la comparaison des clients avec ${list}`,
   EmailChanged: ({ email }) => `Remplacement de l’adresse e-mail par ${email}`,
   EmailChangeRequested: ({ email }) => `Demande de remplacement de l’adresse e-mail par ${email}`,
   EmailRestored: ({ email }) => `Reprise de l’adresse e-mail ${email}`,

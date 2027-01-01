@@ -26,6 +26,7 @@ import type { Gateway, Nature as GatewayNature } from "#server/modules/Gateway";
 import type { Http } from "#server/modules/Http";
 import type { Taken } from "#server/modules/Importer";
 import type { InvoiceSystem, Nature as InvoiceSystemNature } from "#server/modules/InvoiceSystem";
+import type { MailingList } from "#server/modules/MailingList";
 import type { ModuleError } from "#server/modules/ModuleError";
 import type { Nature as PanelNature, PanelDriver } from "#server/modules/Panel";
 import type { Nature as RegistrarNature, Registrar } from "#server/modules/Registrar";
@@ -189,6 +190,13 @@ export interface TaxServiceKind<S extends Settings = Settings> extends Kind<S, T
 export interface InvoiceSystemKind<S extends Settings = Settings> extends Kind<S, InvoiceSystem>, InvoiceSystemNature {}
 
 /**
+ * A program that sends mails to a list of people.
+ *
+ * @since 0.1.0
+ */
+export interface MailingListKind<S extends Settings = Settings> extends Kind<S, MailingList> {}
+
+/**
  * With what a panel lets wsctl in: the name and the secret of a user, or a key
  * that belongs to nobody.
  *
@@ -283,6 +291,7 @@ export interface Provides {
   readonly taxServices?: Readonly<Record<string, TaxServiceKind>>;
   readonly invoiceSystems?: Readonly<Record<string, InvoiceSystemKind>>;
   readonly themes?: Readonly<Record<string, ThemeKind>>;
+  readonly mailingLists?: Readonly<Record<string, MailingListKind>>;
   readonly reports?: Readonly<Record<string, ReportKind>>;
 }
 

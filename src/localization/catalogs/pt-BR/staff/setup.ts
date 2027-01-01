@@ -26,6 +26,7 @@ const ended = {
   decider: "Sem mais preços e exceções por essas regras",
   taxService: "Sem alíquotas por endereço exato nem registro das vendas",
   invoiceSystem: "Nenhuma fatura informada à autoridade fiscal",
+  mailingList: "Sem atualização da lista, e os descadastros feitos lá deixam de valer aqui",
   report: "Sem os relatórios dele",
   listener: "Sem reação a eventos",
 };
@@ -881,6 +882,7 @@ export const setup: StaffTexts["setup"] = {
       decider: "Aplicar estas regras",
       taxService: "Consultar alíquotas e registrar vendas",
       invoiceSystem: "Informar as faturas à autoridade fiscal",
+      mailingList: "Manter a lista atualizada",
     },
     notifications: "Notificações",
     address: (name: string) => `Endereço para ${name}:`,
@@ -1144,6 +1146,7 @@ export const setup: StaffTexts["setup"] = {
       decider: "Regras de preços e exceções",
       taxService: "Serviço de impostos",
       invoiceSystem: "Sistema nacional de faturamento",
+      mailingList: "Serviço de newsletters",
       report: "Relatórios",
       listener: "Reação a eventos",
     },

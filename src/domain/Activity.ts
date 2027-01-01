@@ -136,6 +136,7 @@ export const RecordKind = Schema.Literals([
   "decider",
   "taxService",
   "invoiceSystem",
+  "mailingList",
   "admin",
   "affiliate",
   "announcement",
@@ -731,7 +732,10 @@ export const Activity = Schema.TaggedUnion({
   ReceivingChosen: {},
   /** They want news and offers, and how many mails with them, as these words of the operator asked them, or those of wsctl. */
   ConsentGiven: { choice: NewsChoice.pick(["all", "quarterly"]), words: Schema.NullOr(Text) },
-  ConsentWithdrawn: {},
+  /** It can have been withdrawn on a mailing list elsewhere. */
+  ConsentWithdrawn: { list: Schema.optionalKey(Text) },
+  /** A mailing list elsewhere is to be compared with the customers at once. */
+  MailingListOrdered: { list: Text },
   EmailChanged: { email: Text },
   /** Somebody wants to sign in with another address, and has not shown yet that it is theirs. */
   EmailChangeRequested: { email: Text },

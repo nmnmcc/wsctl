@@ -1,11 +1,11 @@
 ---
 title: Writing a plugin
-description: How a plugin brings a panel, a registrar, a payment provider, a tax authority, a tax service, a national invoice system, an access point, exchange rates, a way to send emails, a fraud check, a captcha, a second step of signing in, a place for files, a program for accounting, a theme, a reader of another billing system, a report or rules for prices to wsctl, tells a CRM of what happens there or acts on it, with tables of its own, how it is installed, switched off and removed, and how it is written and tested.
+description: How a plugin brings a panel, a registrar, a payment provider, a tax authority, a tax service, a national invoice system, an access point, exchange rates, a way to send emails, a fraud check, a captcha, a second step of signing in, a place for files, a program for accounting, a program for newsletters, a theme, a reader of another billing system, a report or rules for prices to wsctl, tells a CRM of what happens there or acts on it, with tables of its own, how it is installed, switched off and removed, and how it is written and tested.
 order: 6.5
 ---
 
 A plugin is a package that brings [panels](#a-panel), [registrars](#a-registrar), [payment
-providers](#a-payment-provider), [tax authorities](#a-tax-authority), [tax services](#a-tax-service), [national invoice systems](#a-national-invoice-system), [access points](#an-access-point), [exchange rates](#a-source-of-exchange-rates), [ways to send emails](#a-service-that-delivers-emails), [fraud checks](#a-service-that-assesses-orders), [captchas](#a-service-that-tells-people-from-programs), [second steps of signing in](#a-service-for-the-second-step), [places for files](#a-service-that-keeps-files), [programs for accounting](#a-program-for-accounting), [themes](#a-theme), [readers of other billing systems](#a-reader-of-another-system), [reports](#a-report) and [rules for prices and exceptions](#a-decider) to wsctl, tells
+providers](#a-payment-provider), [tax authorities](#a-tax-authority), [tax services](#a-tax-service), [national invoice systems](#a-national-invoice-system), [access points](#an-access-point), [exchange rates](#a-source-of-exchange-rates), [ways to send emails](#a-service-that-delivers-emails), [fraud checks](#a-service-that-assesses-orders), [captchas](#a-service-that-tells-people-from-programs), [second steps of signing in](#a-service-for-the-second-step), [places for files](#a-service-that-keeps-files), [programs for accounting](#a-program-for-accounting), [programs for newsletters](#a-program-for-newsletters), [themes](#a-theme), [readers of other billing systems](#a-reader-of-another-system), [reports](#a-report) and [rules for prices and exceptions](#a-decider) to wsctl, tells
 [another system](#a-connector) such as a CRM of what happens there, or [acts on it](#hearing-of-what-happens) by itself. Every one of them that wsctl has is a plugin, so that there is
 one way for all: those that come with wsctl are plugins of its source, and others are installed beside them by whoever
 runs the server. What one of them can do, all can. A plugin is a part of wsctl as much as they are: it keeps what it needs in tables of its own,
@@ -45,6 +45,10 @@ whatever it says it does. Install only plugins whose source you have read, or wh
 | `@nmnmcc/wsctl-s3`                  | Amazon S3 and compatible, which keep files    |
 | `@nmnmcc/wsctl-azure-blob`          | Azure Blob Storage, which does the same       |
 | `@nmnmcc/wsctl-lexware`             | Lexware Office, for accounting in Germany     |
+| `@nmnmcc/wsctl-mailchimp`           | Mailchimp, which sends newsletters            |
+| `@nmnmcc/wsctl-brevo`               | Brevo, which does the same                    |
+| `@nmnmcc/wsctl-listmonk`            | listmonk, which does the same                 |
+| `@nmnmcc/wsctl-mautic`              | Mautic, which does the same                   |
 | `@nmnmcc/wsctl-whmcs`               | The records of a WHMCS, for an import         |
 | `@nmnmcc/wsctl-hostbill`            | The records of a HostBill, for an import      |
 | `@nmnmcc/wsctl-fossbilling`         | The records of a FOSSBilling, for an import   |
@@ -161,7 +165,7 @@ back](operating.md#go-back) to the moment before undoes that. The provider does 
 more. If it is to forget the payment methods as well, remove them on the page of each customer while the plugin is still
 installed.
 
-Each module of a plugin is set up and switched on by itself, under **Settings**: payment providers, tax authorities, registrars, access points, sources of exchange rates, services that deliver emails, those that look for fraud, those that tell people from programs, and programs for accounting each have their page, a panel is chosen with a new server, and a service that keeps files with a new file store.
+Each module of a plugin is set up and switched on by itself, under **Settings**: payment providers, tax authorities, registrars, access points, sources of exchange rates, services that deliver emails, those that look for fraud, those that tell people from programs, programs for accounting, and programs for newsletters each have their page, a panel is chosen with a new server, and a service that keeps files with a new file store.
 
 ## Beginning a plugin
 
@@ -727,6 +731,25 @@ document: staff read it, and enter the document by hand. Never enter it in a way
 
 The amounts of a credit note have no sign, as on the document. `advance` is what becomes credit of the customer, which is no
 revenue yet. `where`, `email` and `phone` are `null` for a customer who was erased.
+
+## A program for newsletters
+
+`MailingList.make` takes the settings and `open`, which gives what wsctl needs to [keep a list up to
+date](mail.md#newsletters-from-another-program). wsctl decides who belongs on the list, compares it with the customers and keeps what the program knows, so
+the plugin keeps nothing:
+
+- **`list`** answers with what no other list has, also none of another account, and shows whether wsctl is let in. Where a list has only a
+  number that each account counts from one on, put the account before it. If the answer changes, wsctl begins anew.
+- **`prepare`** makes the fields that the program lacks. wsctl calls it before it tells of somebody.
+- **`put`** has somebody be on the list as they are now, and answers with the `reference` by which the program knows them, which never
+  changes with their address. If they have unsubscribed there, leave that as it is, and answer since when: wsctl decides whether they
+  have agreed again since, and then calls **`rejoin`**.
+- **`leave`** takes somebody off the list, and **`forget`** deletes them. Both succeed as well if they are gone there already.
+- **`left`** names everybody who has unsubscribed since a moment. It may name more than these, as wsctl knows whom it has taken off itself.
+
+Write only to fields with names of your own, as the operator has others there. Fail with `Failure.refused` if the program says something
+against a person, which staff read beside the address, and with `Failure.unreachable` if it asks for patience: then wsctl goes on a quarter of an hour
+later. `subscriber` of the [tests](#testing) is somebody to try it with.
 
 ## A theme
 

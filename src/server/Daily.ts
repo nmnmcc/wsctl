@@ -112,6 +112,7 @@ import * as Ledger from "./Ledger.ts";
 import * as Leniency from "./Leniency.ts";
 import * as LocalRates from "./LocalRates.ts";
 import * as MailDomains from "./MailDomains.ts";
+import * as MailingLists from "./MailingLists.ts";
 import * as Metering from "./Metering.ts";
 import * as Modules from "./Modules.ts";
 import * as MonthlyFigures from "./MonthlyFigures.ts";
@@ -1370,6 +1371,7 @@ const outdated = Effect.gen(function* () {
     forwardConsents,
     keptCalls,
     leases,
+    listSubscribers,
     methodLinks,
     missedSearches,
     mistakes,
@@ -1446,6 +1448,7 @@ const outdated = Effect.gen(function* () {
     [ticketDrafts, lt(ticketDrafts.changedAt, ago(90))],
     [carts, lt(carts.changedAt, ago(keptDays))],
     [findings, lt(findings.decidedAt, old)],
+    [listSubscribers, yield* MailingLists.outdated],
   ];
   return { missed: yield* Retention.outdated, unmissed };
 });

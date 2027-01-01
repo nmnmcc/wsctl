@@ -1179,7 +1179,9 @@ mail accounts or [the service that delivers your mails](mail.md#without-a-mail-s
 sold, without a name), to the [invoice system of your country](billing.md#national-invoice-systems) if you have connected it (each invoice
 with the name, address and tax number of whoever pays, as far as the system asks for them), to a [service that looks for
 fraud](billing.md#fraud-checks) if you use one, to a [program for accounting](operating.md#straight-into-a-program-for-accounting) if you use one
-(whoever pays, with address, phone number and tax number, and each invoice), to where your
+(whoever pays, with address, phone number and tax number, and each invoice), to a [program for
+newsletters](mail.md#newsletters-from-another-program) if you use one (of whoever wants all news: the name, address, company, language, country, group and
+products, and how much they have ordered and paid), to where your
 [notifications](notifications.md#what-is-sent-and-what-never-is) lead, and to a collector of OpenTelemetry if you have one.
 
 wsctl sends nothing to its makers.
@@ -1292,6 +1294,7 @@ the name of the account. If you chose a day for that when the account closed, th
 | Mandates for [debits through your own bank](billing.md#debits-through-your-own-bank), and what was taken with them | Stay for 14 months after the last debit, unless none was ever used  | The bank can ask for a mandate for as long as money can go back |
 | Disputes that are decided, with their evidence                                                                     | Go                                                                  | What they took back is among the payments                       |
 | What campaigns and follow-ups sent                                                                                 | Goes                                                                |                                                                 |
+| What a [program for newsletters](mail.md#newsletters-from-another-program) was told of them                        | Goes, and that program deletes them within a quarter of an hour     | If its connection is off, delete them there yourself            |
 | Entries in the activity log, the module log and the daily work, deliveries of notifications, jobs and failed work  | Go if they name the customer, or anything of theirs that went       | A copy is personal data too                                     |
 | What [plugins](plugins.md#what-it-keeps-of-customers) keep of the customer                                         | Goes. A plugin can refuse, and then nothing is erased               |                                                                 |
 | People who sign in                                                                                                 | Go if you choose so, and if they are in no other account            | They have a right of their own, and may be customers elsewhere  |

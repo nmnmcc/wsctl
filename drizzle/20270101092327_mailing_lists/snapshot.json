@@ -1,0 +1,499 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "378aca3b-d380-4cb7-bdf7-4cf446d8eff6",
+  "prevIds": [
+    "b08746b3-421a-4a4d-8fa4-c8b083c4a451",
+    "73b8674b-083a-42f8-9678-7025a68104c2",
+    "37a43d69-d70f-4f71-a3dd-83d3b979b93d",
+    "ff2ee77e-ee7f-4d98-9666-d873c70f8d17"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "list_subscribers"
+      ],
+      "writes": [
+        "s|tbl|public.list_subscribers",
+        "n|tbl|public.list_subscribers",
+        "e|tbl|public.list_subscribers",
+        "n|rel|public.list_subscribers",
+        "n|type|public.list_subscribers",
+        "n|rel|public.list_subscribers_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "mailing_lists"
+      ],
+      "writes": [
+        "s|tbl|public.mailing_lists",
+        "n|tbl|public.mailing_lists",
+        "e|tbl|public.mailing_lists",
+        "n|rel|public.mailing_lists",
+        "n|type|public.mailing_lists",
+        "n|rel|public.mailing_lists_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "list_subscribers",
+        "list_subscribers_service_reference_index"
+      ],
+      "writes": [
+        "s|idx|public.list_subscribers_service_reference_index",
+        "n|idx|public.list_subscribers_service_reference_index",
+        "e|idx|public.list_subscribers_service_reference_index",
+        "n|rel|public.list_subscribers_service_reference_index"
+      ],
+      "reads": [
+        "n|tbl|public.list_subscribers",
+        "n|sch|public",
+        "n|col|public.list_subscribers.service",
+        "n|col|public.list_subscribers.reference"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "list_subscribers",
+        "list_subscribers_email_index"
+      ],
+      "writes": [
+        "s|idx|public.list_subscribers_email_index",
+        "n|idx|public.list_subscribers_email_index",
+        "e|idx|public.list_subscribers_email_index",
+        "n|rel|public.list_subscribers_email_index"
+      ],
+      "reads": [
+        "n|tbl|public.list_subscribers",
+        "n|sch|public",
+        "n|col|public.list_subscribers.email"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "list_subscribers",
+        "list_subscribers_person"
+      ],
+      "writes": [
+        "s|idx|public.list_subscribers_person",
+        "n|idx|public.list_subscribers_person",
+        "e|idx|public.list_subscribers_person",
+        "n|rel|public.list_subscribers_person"
+      ],
+      "reads": [
+        "n|tbl|public.list_subscribers",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "list_subscribers",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "mailing_lists",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "list_subscribers",
+        "name": "service",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "list_subscribers",
+        "name": "email",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "list_subscribers",
+        "name": "reference",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "list_subscribers",
+        "name": "told",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "list_subscribers",
+        "name": "is_on",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "list_subscribers",
+        "name": "left_at",
+        "type": "timestamptz",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "list_subscribers",
+        "name": "refused",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "list_subscribers",
+        "name": "trouble",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "mailing_lists",
+        "name": "service",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "mailing_lists",
+        "name": "list",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "mailing_lists",
+        "name": "compared_at",
+        "type": "timestamptz",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "mailing_lists",
+        "name": "next_at",
+        "type": "timestamptz",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "mailing_lists",
+        "name": "stopped_at",
+        "type": "timestamptz",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "mailing_lists",
+        "name": "trouble",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "list_subscribers",
+        "name": "list_subscribers_service_reference_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "service",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "reference",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "list_subscribers",
+        "name": "list_subscribers_email_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "email",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "list_subscribers",
+        "name": "list_subscribers_person",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "(\"told\" ->> 'id')",
+            "isExpression": true,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "list_subscribers",
+        "name": "list_subscribers_pkey",
+        "columns": [
+          "service",
+          "email"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "mailing_lists",
+        "name": "mailing_lists_pkey",
+        "columns": [
+          "service"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "list_subscribers",
+        "name": "list_subscribers_left",
+        "value": "\"left_at\" is null or not \"is_on\"",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "list_subscribers",
+        "name": "list_subscribers_known",
+        "value": "(\"reference\" is null) = (\"told\" is null) and (\"reference\" is not null or not \"is_on\")",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "list_subscribers",
+        "name": "list_subscribers_refused",
+        "value": "\"trouble\" is not null or \"refused\" is null and \"reference\" is not null",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "mailing_lists",
+        "name": "mailing_lists_stopped",
+        "value": "(\"stopped_at\" is null) = (\"trouble\" is null)",
+        "entityType": "checks"
+      }
+    }
+  ]
+}
