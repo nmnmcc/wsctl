@@ -42,6 +42,7 @@ export const ReportsLive = HttpApiBuilder.group(Api, "reports", (handlers) =>
         ),
       ),
     get: ({ params: { name }, query }) => Effect.andThen(reader(name), inquiry(Reports.view(name, query))),
+    choices: ({ params: { name } }) => Effect.andThen(reader(name), inquiry(Reports.choices(name))),
     fromPlugins: () =>
       Effect.flatMap(CurrentStaff, ({ session }) => inquiry(PluginReports.seenBy(session.permissions))),
     headlines: ({ params: { name }, query }) =>

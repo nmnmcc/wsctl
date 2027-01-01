@@ -165,6 +165,7 @@ export const ProgramRule = Schema.Literals([
   /** Which periods and which taxes it is about stays as it is. */
   "tax_return_filed",
   "books_not_set_up",
+  "report_not_divided",
   "books_nothing_open",
   "books_rate_without_account",
   "campaign_not_in_state",

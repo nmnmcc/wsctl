@@ -8,7 +8,7 @@ import { Cell, type ColumnName, type Headline, type HeadlineName, type ReportNam
 import { before as timeBefore, type SpanFilter } from "#domain/Spans";
 
 import { Office } from "./Operation.ts";
-import { agingAsWhole, incomeAsWhole, queries, supportAsWhole } from "./ReportQueries.ts";
+import { agingAsWhole, incomeAsWhole, queryOf, supportAsWhole } from "./ReportQueries.ts";
 import { inOwn, questionOf, tableOf } from "./Reports.ts";
 
 type Columns = Readonly<Partial<Record<ColumnName, SQLWrapper>>>;
@@ -28,7 +28,7 @@ const summed = Effect.fnUntraced(function* (
   filter: SpanFilter,
   { money, times, which = () => sql`true` }: Meant,
 ) {
-  const { from, given, ...query } = queries[name](yield* questionOf(name, filter));
+  const { from, given, ...query } = queryOf(name, yield* questionOf(name, filter));
   const columns: Columns = query.columns;
   const value = money === undefined ? none : sql`${columns[money] ?? none}`;
   const each = times === undefined ? sql`1` : sql`${columns[times] ?? sql`1`}`;

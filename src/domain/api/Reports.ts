@@ -21,7 +21,7 @@ import { BooksHandoverId, DispatchId, ExportId, TaxReturnId } from "../Ids.ts";
 import { ModuleName } from "../Modules.ts";
 import { Page } from "../Page.ts";
 import { PluginReport } from "../PluginReports.ts";
-import { AnyReport, Headline, ReportFigure, ReportView } from "../Reports.ts";
+import { AnyReport, Headline, ReportChoices, ReportFigure, ReportFilter, ReportView } from "../Reports.ts";
 import { SpanFilter } from "../Spans.ts";
 import { TaxFilingInput, TaxReturnInput, TaxReturnList } from "../TaxReturns.ts";
 import { AreaOfStaff, Confirmed, NeedsOfStaff, StaffAccess, StaffIdentity, TakesAway } from "./Access.ts";
@@ -50,9 +50,12 @@ export class ReportsApi extends HttpApiGroup.make("reports")
     ),
     /**
      * A report for the days that are asked for. Without them it is about this month, or about this quarter if it is
-     * about taxes or tickets, and about this year if it compares months.
+     * about taxes or tickets, and about this year if it compares months. Most reports can be about the customers of one group or one
+     * country alone, and those about services about one product or one server.
      */
-    HttpApiEndpoint.get("get", "/reports/:name", { params, query: SpanFilter, success: ReportView, error }),
+    HttpApiEndpoint.get("get", "/reports/:name", { params, query: ReportFilter, success: ReportView, error }),
+    /** The groups of customers, countries, products and servers that a report can be narrowed by. What it cannot be narrowed by is missing. */
+    HttpApiEndpoint.get("choices", "/reports/:name/choices", { params, success: ReportChoices, error }),
     /**
      * The reports that plugins bring and the administrator may see, as long as their plugin is on: what each is called, the
      * days that it is about, and its columns. Their names are of the plugin and the report, such as `our-bank:charges`, and
@@ -62,17 +65,17 @@ export class ReportsApi extends HttpApiGroup.make("reports")
       NeedsOfStaff,
       "any",
     ),
-    /** The few figures that say the most about a report, for the same days. Most reports have none but the sums of their columns. */
+    /** The few figures that say the most about a report, for the same days and all of the business. Most reports have none but the sums of their columns. */
     HttpApiEndpoint.get("headlines", "/reports/:name/headlines", {
       params,
       query: SpanFilter,
       success: Schema.Array(Headline),
       error,
     }),
-    /** The whole report for a spreadsheet, for the same days, in the language of whoever asks. */
+    /** The whole report for a spreadsheet, about the same as it is asked for, in the language of whoever asks. */
     HttpApiEndpoint.get("file", "/reports/:name/file", {
       params,
-      query: SpanFilter,
+      query: ReportFilter,
       success: csv,
       error,
     }).annotate(TakesAway, "itself"),

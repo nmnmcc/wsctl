@@ -149,7 +149,7 @@ import { PromotionFilter } from "#domain/Promotions";
 import { StaffQuoteFilter } from "#domain/Quotes";
 import { Rate } from "#domain/Rate";
 import { ReceiptFilter } from "#domain/Receipts";
-import { AnyReport } from "#domain/Reports";
+import { AnyReport, ReportFilter } from "#domain/Reports";
 import { HitKind, SearchFilter } from "#domain/Search";
 import { LinkSecret } from "#domain/SecretAddress";
 import { StaffServiceFilter } from "#domain/Services";
@@ -1284,7 +1284,7 @@ export const StaffRoute = Route.union({
   Reports: Route.make("/admin/reports", { search: { form: editing(DispatchId) } }),
   Report: Route.make("/admin/reports/:name", {
     params: { name: AnyReport },
-    search: { ...SpanFilter.fields, ...dispatching },
+    search: { ...ReportFilter.fields, ...dispatching },
   }),
   Exports: Route.make("/admin/exports", {
     search: {

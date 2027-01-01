@@ -176,6 +176,7 @@ export const rule: Messages["rule"] = {
   tax_period_running: "O período ainda está em curso",
   tax_return_filed: "Já entregue; períodos, impostos e início não mudam mais",
   books_not_set_up: "Contas da contabilidade não definidas",
+  report_not_divided: "Não disponível para este relatório",
   books_nothing_open: "Nada mais a entregar",
   books_rate_without_account: "Alíquota de uma fatura deste período sem conta de receita",
   cancellation_not_offered: "Cancelamento só pela equipe",

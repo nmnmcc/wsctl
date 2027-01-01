@@ -5,6 +5,7 @@ import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import { LinkButton } from "#components/Button";
+import { Filter, FilterChoice } from "#components/Filter";
 import { Front } from "#components/Front";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
@@ -12,6 +13,7 @@ import { Head } from "#components/Record";
 import { SpanViews } from "#components/SpanViews";
 import { type Wording, Words } from "#components/Words";
 import type { CalendarDate } from "#domain/CalendarDate";
+import { canBeOf, type ReportFilter, type ReportScope, scopeIn } from "#domain/Reports";
 import { addressIn } from "#domain/Site";
 import { before, type Span, spanOf } from "#domain/Spans";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
@@ -42,6 +44,11 @@ import { GetReport, ReportPart } from "./ReportPart.ts";
 import { Drawing, ReportTable, writtenIn } from "./ReportTable.ts";
 import { ReturnsPart } from "./ReturnsPart.ts";
 
+class GetChoices extends UiHttpApi.QueryService<GetChoices>()("staff/GetReportChoices", {
+  ...queries,
+  group: "reports",
+  endpoint: "choices",
+}) {}
 class GetHeadlines extends UiHttpApi.QueryService<GetHeadlines>()("staff/GetHeadlines", {
   ...queries,
   group: "reports",
@@ -61,6 +68,13 @@ const lookAt = (
   { texts, words }: { readonly texts: StaffTexts; readonly words: Wording },
 ): Look => lookOf(name, describedIn(texts, words)(name));
 
+/** What the page asks for, as its address says it. */
+const filterOf = ({ search }: Extract<StaffRoute, { readonly _tag: "Report" }>): ReportFilter =>
+  Struct.omit(search, ["do"]);
+
+/** Whether the page is about a part of the business. */
+const isPart = (scope: ReportScope): boolean => Array.isReadonlyArrayNonEmpty(Struct.keys(scope));
+
 const Message = UiSchema.TaggedEnum({ Sent: {} });
 
 /** Where all stands that goes out regularly. */
@@ -75,8 +89,9 @@ export const Report = Html.component({
   queries: {
     report: {
       query: GetReport,
-      args: ({ props: { route } }) => ({ params: route.params, query: Struct.omit(route.search, ["do"]) }),
+      args: ({ props: { route } }) => ({ params: route.params, query: filterOf(route) }),
     },
+    choices: { query: GetChoices, args: ({ props: { route } }) => ({ params: route.params }) },
     /** The same about the time before, to compare its sums with. */
     earlier: {
       query: GetReport,
@@ -84,13 +99,17 @@ export const Report = Html.component({
         const look = lookAt(route, reads);
         const span = daysOf(route, look, reads.words.today);
         return span !== null && Array.isReadonlyArrayNonEmpty(look.totals)
-          ? { params: route.params, query: before(span) }
+          ? { params: route.params, query: { ...scopeIn(filterOf(route)), ...before(span) } }
           : undefined;
       },
     },
+    /** They are about all of the business. */
     headlines: {
       query: GetHeadlines,
-      args: ({ props: { route } }) => ({ params: route.params, query: Struct.omit(route.search, ["do"]) }),
+      args: ({ props: { route } }) => {
+        const filter = filterOf(route);
+        return isPart(scopeIn(filter)) ? undefined : { params: route.params, query: filter };
+      },
     },
     /** The months around, if the page is about too few of them to draw. */
     course: {
@@ -100,7 +119,9 @@ export const Report = Html.component({
         const look = lookAt(route, reads);
         const span = daysOf(route, look, today);
         const query = span === null ? undefined : courseOf(look, span, today);
-        return query === undefined ? undefined : { params: route.params, query };
+        return query === undefined
+          ? undefined
+          : { params: route.params, query: { ...scopeIn(filterOf(route)), ...query } };
       },
     },
   },
@@ -110,13 +131,16 @@ export const Report = Html.component({
     update: { Sent: ($) => $.run(list.push({}).pipe(Command.asNoop)) },
     view: (h) => {
       const { texts, visit, words } = h.reads;
-      const { format, today } = words;
+      const { format, messages, today } = words;
       const { reports: own } = texts;
       const { route } = h.props;
       const { params } = route;
-      const { do: doing, ...search } = route.search;
+      const { do: doing } = route.search;
+      const search = filterOf(route);
+      const scope = scopeIn(search);
       const { name } = params;
-      const maySend = visit.may(needs);
+      // What goes out by itself is always about all.
+      const maySend = visit.may(needs) && !isPart(scope);
       const isSending = maySend && doing === "send";
       const look = lookAt(route, h.reads);
       const { about, more, title, totals: summed } = look;
@@ -185,11 +209,50 @@ export const Report = Html.component({
           ...Array.map(pictures, (picture) =>
             Drawing(h, h.reads, look, picture, {
               hot: span?.until ?? today,
-              leadsTo: (month) => StaffRoute.Report.href({ params, search: monthFrom(month, today) }),
+              leadsTo: (month) => StaffRoute.Report.href({ params, search: { ...scope, ...monthFrom(month, today) } }),
             }).key(picture.currency?.code ?? ""),
           ),
         );
       };
+
+      /** By what the report can be narrowed, if there is anything to choose. */
+      const narrowing = Option.match(AsyncResult.value(h.queries.choices), {
+        onNone: () => [],
+        onSome: ({ country = [], group = [], product = [], server = [] }) =>
+          Array.filter(
+            [
+              FilterChoice({
+                label: texts.customers.fields.group,
+                name: "group",
+                value: scope.group,
+                options: Array.map(group, ({ id, name: label }) => ({ value: id, label })),
+              }),
+              FilterChoice({
+                label: messages.common.country,
+                name: "country",
+                value: scope.country,
+                options: Array.sortWith(
+                  Array.map(country, (value) => ({ value, label: format.country(value) })),
+                  Struct.get("label"),
+                  format.order,
+                ),
+              }),
+              FilterChoice({
+                label: texts.titles.Product,
+                name: "product",
+                value: scope.product,
+                options: Array.map(product, ({ id, name: called }) => ({ value: id, label: words.translate(called) })),
+              }),
+              FilterChoice({
+                label: texts.titles.Server,
+                name: "server",
+                value: scope.server,
+                options: Array.map(server, ({ id, name: label }) => ({ value: id, label })),
+              }),
+            ],
+            (part) => part._tag === "Choice" && Array.isReadonlyArrayNonEmpty(part.options),
+          ),
+      });
 
       const isDrawnAround = span !== null && courseOf(look, span, today) !== undefined;
       const around = Option.filter(AsyncResult.value(h.queries.course), ({ isComplete }) => isComplete);
@@ -235,6 +298,7 @@ export const Report = Html.component({
                     Option.isSome(earlier) && [" ", own.change.against(format.span(before(span)))],
                 ),
             ),
+            Array.isReadonlyArrayNonEmpty(narrowing) && Filter(h, ...narrowing),
             Loaded(h, words, h.queries.report, ({ isComplete, rows }) =>
               h.div.class("stack stack-l").children(
                 Array.isReadonlyArrayNonEmpty(headlines)
@@ -250,12 +314,15 @@ export const Report = Html.component({
               ),
             ),
             name === "taxes" &&
+              !isPart(scope) &&
               span !== null &&
               visit.may("billing") &&
               ReturnsPart(h, { props: { span: { from: span.from, until: span.until } } }),
             ...Array.map(
               Array.filter(
-                Array.map(more, (beside) => Array.filter(beside, (part) => visit.may(`reports.${part.name}`))),
+                Array.map(more, (beside) =>
+                  Array.filter(beside, (part) => visit.may(`reports.${part.name}`) && canBeOf(part.name, scope)),
+                ),
                 Array.isReadonlyArrayNonEmpty,
               ),
               (beside, index) =>
@@ -264,7 +331,7 @@ export const Report = Html.component({
                   .class(beside.length > 1 ? "columns columns-l" : "stack")
                   .children(
                     ...Array.map(beside, (part) =>
-                      ReportPart(h, { key: part.name, props: { ...part, of: name, span } }),
+                      ReportPart(h, { key: part.name, props: { ...part, of: name, scope, span } }),
                     ),
                   ),
             ),
@@ -288,4 +355,4 @@ export const Report = Html.component({
       });
     },
   })
-  .pipe(Component.provide([GetReport.layer, GetHeadlines.layer]));
+  .pipe(Component.provide([GetReport.layer, GetChoices.layer, GetHeadlines.layer]));

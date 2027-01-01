@@ -1,5 +1,18 @@
 /** Reports about the business as tables and as files, and the numbers that the staff see first. */
-import { and, between, eq, isNull, lt, lte, notExists, or, type SQL, sql, type SQLWrapper } from "drizzle-orm";
+import {
+  and,
+  between,
+  eq,
+  isNotNull,
+  isNull,
+  lt,
+  lte,
+  notExists,
+  or,
+  type SQL,
+  sql,
+  type SQLWrapper,
+} from "drizzle-orm";
 import { Array, DateTime, Effect, HashMap, Match, Option, Record, Schema, Stream, String, Struct } from "effect";
 
 import * as Amount from "#domain/Amount";
@@ -10,6 +23,7 @@ import {
   Cell,
   type CellKind,
   type AnyReport,
+  canBeOf,
   type ColumnName,
   type Earned,
   type Income,
@@ -19,9 +33,14 @@ import {
   mostRows,
   type Overview,
   type PluginReportName,
+  type ReportChoices,
+  type ReportFilter,
   type ReportName,
   reports,
   type ReportView,
+  scopeIn,
+  type ScopeName,
+  scopesOf,
   tallies,
   type Tally,
   type TalliedReport,
@@ -29,6 +48,7 @@ import {
 } from "#domain/Reports";
 import { companyCountry } from "#domain/Settings";
 import { type SpanFilter, spanOf } from "#domain/Spans";
+import type { CountryCode } from "#domain/Text";
 import { describing } from "#localization/Reports";
 
 import * as Ahead from "./Ahead.ts";
@@ -37,11 +57,12 @@ import * as Currencies from "./Currencies.ts";
 import * as DailyHistory from "./DailyHistory.ts";
 import { Database } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
+import { refuse } from "./Ledger.ts";
 import * as Modules from "./Modules.ts";
 import { audit, Office, officeWording } from "./Operation.ts";
 import { isToCheck } from "./OrderStates.ts";
 import * as PluginReports from "./PluginReports.ts";
-import { queries, type Question } from "./ReportQueries.ts";
+import { queryOf, type Question } from "./ReportQueries.ts";
 import { permitted } from "./Staff.ts";
 import * as Taxes from "./Taxes.ts";
 import { type Reads, type Wording, wordingFor } from "./Wording.ts";
@@ -59,7 +80,7 @@ const ofRecurring: ReadonlyArray<ReportName> = [
 ];
 
 /** What a report is asked: its days, and what they mean here. */
-export const questionOf = Effect.fnUntraced(function* (name: ReportName, filter: SpanFilter) {
+export const questionOf = Effect.fnUntraced(function* (name: ReportName, filter: ReportFilter) {
   const { settings, today } = yield* Office;
   return {
     ...spanOf(filter, today, reports[name].span ?? undefined),
@@ -68,6 +89,7 @@ export const questionOf = Effect.fnUntraced(function* (name: ReportName, filter:
     language: settings.language,
     areDomainsTaxed: settings.taxDomains,
     relieved: Array.contains(ofRecurring, name) ? yield* Taxes.relieved : [],
+    scope: scopeIn(filter),
   } satisfies Question;
 });
 
@@ -138,8 +160,8 @@ const withNext = Effect.fnUntraced(function* <E, R>(rows: Stream.Stream<Readonly
   );
 });
 
-const ownRows = Effect.fnUntraced(function* (name: ReportName, filter: SpanFilter) {
-  const { columns, from, given } = queries[name](yield* questionOf(name, filter));
+const ownRows = Effect.fnUntraced(function* (name: ReportName, filter: ReportFilter) {
+  const { columns, from, given } = queryOf(name, yield* questionOf(name, filter));
   const kinds: Readonly<Record<string, CellKind>> = reports[name].columns;
   const rows = yield* tableOf(Record.toEntries(kinds), columns, from, given);
   return name === "unpaid_invoices" ? yield* withNext(rows) : rows;
@@ -150,7 +172,8 @@ export const layoutOf = (name: AnyReport) =>
   isOwn(name) ? Effect.succeed(ownLayoutOf(name)) : Effect.map(PluginReports.layoutOf(name), (view): Layout => view);
 
 /** The days that a report is about, and its rows. */
-const opened = Effect.fnUntraced(function* (name: AnyReport, filter: SpanFilter) {
+const opened = Effect.fnUntraced(function* (name: AnyReport, filter: ReportFilter) {
+  if (!canBeOf(name, scopeIn(filter))) return yield* refuse("report_not_divided");
   const { span } = yield* layoutOf(name);
   const { today } = yield* Office;
   const days = spanOf(filter, today, span ?? undefined);
@@ -166,7 +189,7 @@ export const describedIn = ({ messages, translate }: Wording) =>
   Effect.map(PluginReports.views, (brought) => describing(messages.report, brought, translate));
 
 /** A report with as many rows as a page can show. */
-export const view = Effect.fn("Reports.view")(function* (name: AnyReport, filter: SpanFilter) {
+export const view = Effect.fn("Reports.view")(function* (name: AnyReport, filter: ReportFilter) {
   const { period, rows: all } = yield* opened(name, filter);
   const rows = yield* Stream.runCollect(Stream.take(all, mostRows + 1));
   return {
@@ -177,13 +200,47 @@ export const view = Effect.fn("Reports.view")(function* (name: AnyReport, filter
   } satisfies ReportView;
 });
 
+/** What there is to narrow a report by, in the order in which people look for it. */
+export const choices = Effect.fn("Reports.choices")(function* (name: AnyReport) {
+  const { read } = yield* Database;
+  const has = (scope: ScopeName) => Array.contains(scopesOf(name), scope);
+  const { customerGroups, customers, products, servers } = tables;
+  const country = sql<CountryCode>`${customers.address} ->> 'country'`;
+  return {
+    ...(has("group") && {
+      group: yield* read
+        .select({ id: customerGroups.id, name: customerGroups.name })
+        .from(customerGroups)
+        .orderBy(customerGroups.name),
+    }),
+    ...(has("country") && {
+      country: Array.map(
+        yield* read.selectDistinct({ country }).from(customers).where(isNotNull(country)),
+        Struct.get("country"),
+      ),
+    }),
+    ...(has("product") && {
+      product: yield* read
+        .select({ id: products.id, name: products.name })
+        .from(products)
+        .orderBy(products.position, products.id),
+    }),
+    ...(has("server") && {
+      server: yield* read
+        .select({ id: servers.id, name: servers.name })
+        .from(servers)
+        .orderBy(servers.name, servers.id),
+    }),
+  } satisfies ReportChoices;
+});
+
 /** What the file of a report is called. No system of files takes every sign that a name may have. */
 export const fileNameOf = (name: AnyReport): string => String.replace(":", "-")(name);
 
 /** A report as a file for the spreadsheet of its reader, with all rows. Staff write numbers like the country they work in. */
 export const file = Effect.fn("Reports.file")(function* (
   name: AnyReport,
-  filter: SpanFilter,
+  filter: ReportFilter,
   { language, timeZone }: Omit<Reads, "region">,
 ) {
   const { settings } = yield* Office;
@@ -240,7 +297,7 @@ const counted = (tally: Tally, valueOf: (column: ColumnName) => SQL, kindOf: (co
  * currency, and none at all for those of which nobody knows how much they are.
  */
 const tallied = Effect.fnUntraced(function* (name: ReportName, tally: Tally, filter: SpanFilter) {
-  const { columns, from, given } = queries[name](yield* questionOf(name, filter));
+  const { columns, from, given } = queryOf(name, yield* questionOf(name, filter));
   const values: Readonly<Record<string, SQLWrapper>> = columns;
   const kinds: Readonly<Record<string, CellKind>> = reports[name].columns;
   const {

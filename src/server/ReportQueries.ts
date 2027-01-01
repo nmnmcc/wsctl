@@ -11,7 +11,7 @@ import { monthsOf, Recurring } from "#domain/Cycle";
 import { type Language, OwnLanguage } from "#domain/Language";
 import type { RelatedKind } from "#domain/Matter";
 import * as Rate from "#domain/Rate";
-import { Age, type ColumnName, type ReportName } from "#domain/Reports";
+import { Age, type ColumnName, type ReportName, type ReportScope } from "#domain/Reports";
 import { LiveDomainStatus, LiveServiceStatus, OpenCustomerStatus, RunningServiceStatus } from "#domain/Vocabulary";
 
 import { isOwnCredit } from "./Books.ts";
@@ -72,6 +72,9 @@ const {
   usageDays,
 } = tables;
 
+/** A table whose records belong to customers. */
+type Owned = typeof invoices | typeof orders | typeof projects | typeof services | typeof tickets;
+
 /** What a report is about. */
 export interface Question {
   readonly from: CalendarDate.CalendarDate;
@@ -84,6 +87,8 @@ export interface Question {
   readonly language: Language;
   /** Who does not pay the taxes that prices contain, if anyone is asked what they pay. */
   readonly relieved: ReadonlyArray<Relieved>;
+  /** The part of the business that it is about. */
+  readonly scope: ReportScope;
 }
 
 export interface Query<Name extends ReportName> {
@@ -548,7 +553,7 @@ const hosted = (question: Question) =>
     where ${inArray(services.status, LiveServiceStatus.literals)}
   )`;
 
-export const queries: { readonly [Name in ReportName]: (question: Question) => Query<Name> } = {
+const queries: { readonly [Name in ReportName]: (question: Question) => Query<Name> } = {
   income: (question) => ({
     given: sql`${months(question)}, ${movements(question)}`,
     columns: { month: sql`month`, currency, ...flows },
@@ -977,7 +982,7 @@ export const queries: { readonly [Name in ReportName]: (question: Question) => Q
         join ${customers} on ${customers.id} = ${invoices.customerId}
         join ${currencies} on ${currencies.code} = ${customers.currency}
         where ${invoices.status} = 'unpaid'
-        group by ${customers.id}, ${currencies.code}
+        group by ${customers.id}, ${customers.name}, ${currencies.code}
         order by ${worth(sql`sum(${outstanding})`)} desc, ${customers.id}`,
     };
   },
@@ -1143,7 +1148,7 @@ export const queries: { readonly [Name in ReportName]: (question: Question) => Q
     from: sql`from movements
       join ${customers} on ${customers.id} = movements.customer_id
       join ${currencies} on ${currencies.code} = movements.currency
-      group by ${customers.id}, ${currencies.code}
+      group by ${customers.id}, ${customers.name}, ${customers.email}, ${currencies.code}
       order by ${worth(sql`sum(movements.amount)`)} desc, ${customers.id}
       limit 100`,
   }),
@@ -1666,7 +1671,7 @@ export const queries: { readonly [Name in ReportName]: (question: Question) => Q
       join ${projects} on ${projects.id} = ${timeEntries.projectId}
       left join ${admins} on ${admins.id} = ${timeEntries.adminId}
       where ${timeEntries.minutes} is not null and ${timeEntries.workedOn} between ${question.from} and ${question.until}
-      group by ${admins.id}, ${projects.id}
+      group by ${admins.id}, ${projects.id}, ${projects.title}
       order by ${admins.name}, ${admins.id}, ${hoursOf()} desc, ${projects.id}`,
   }),
   project_money: (question) => ({
@@ -1692,7 +1697,59 @@ export const queries: { readonly [Name in ReportName]: (question: Question) => Q
       join ${projects} on ${projects.id} = billed.project_id
       join ${customers} on ${customers.id} = ${projects.customerId}
       join ${currencies} on ${currencies.code} = ${customers.currency}
-      group by ${projects.id}, ${customers.id}, ${currencies.code}
+      group by ${projects.id}, ${projects.title}, ${customers.id}, ${customers.name}, ${currencies.code}
       order by ${currencies.code}, sum(entries.amount) desc, ${projects.id}`,
   }),
+};
+
+/**
+ * What stands for the tables in a question about a part of the business: each has the name of its table, which every query
+ * after it finds instead. So no query has to know of what it is asked, and a new one cannot forget it. Only those that
+ * group by a record have to name all that they say of it, as the database knows a key only of a table.
+ */
+const standIns = ({ scope: { country, group, product, server } }: Question): ReadonlyArray<SQL> => {
+  const isOfCustomers = country !== undefined || group !== undefined;
+  const isOfServices = product !== undefined || server !== undefined;
+  const instead = (table: typeof customers | typeof domains | Owned, condition: SQL | undefined) =>
+    sql`${table} as not materialized (select * from ${table} where ${condition})`;
+  const ofThem = ({ customerId }: Readonly<Record<"customerId", AnyColumn>>) =>
+    isOfCustomers ? sql`${customerId} in (select ${customers.id} from ${customers})` : undefined;
+  return [
+    ...(isOfCustomers
+      ? [
+          instead(
+            customers,
+            and(
+              group === undefined ? undefined : eq(customers.groupId, group),
+              country === undefined ? undefined : sql`${customers.address} ->> 'country' = ${country}`,
+            ),
+          ),
+          ...Array.map([orders, invoices, tickets, projects], (table) => instead(table, ofThem(table))),
+        ]
+      : []),
+    ...(isOfCustomers || isOfServices
+      ? [
+          instead(
+            services,
+            and(
+              ofThem(services),
+              product === undefined ? undefined : eq(services.productId, product),
+              server === undefined
+                ? undefined
+                : sql`coalesce(${services.serverId}, (
+                    select parent.server_id from ${services} as parent where parent.id = ${services.parentId}
+                  )) = ${server}`,
+            ),
+          ),
+          instead(domains, isOfServices ? sql`false` : ofThem(domains)),
+        ]
+      : []),
+  ];
+};
+
+/** What the database is asked for a report. */
+export const queryOf = <Name extends ReportName>(name: Name, question: Question): Query<Name> => {
+  const { given, ...query } = queries[name](question);
+  const all = [...standIns(question), ...Array.fromNullishOr(given)];
+  return Array.isReadonlyArrayNonEmpty(all) ? { ...query, given: sql.join(all, sql`, `) } : query;
 };

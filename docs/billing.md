@@ -3283,6 +3283,11 @@ A report about a period begins with a usual one: this month for most of them, th
 churn and the comparison with the year before. Above it are other periods, and **Custom period** has any days. Beside each sum
 stands how much more or less it is than in as many days before.
 
+Most reports can be about a part of your business: the customers of one **Group** or one **Country**, and those about services and what they bring also
+one **Product** or one **Server**, with the add-ons of its services. The days, the sums, the file and the reports below are then about the same. Customers count where and in which group they are
+now, and services with the product that they have now. What was written down for all at the end of a month cannot be taken apart later, so the months of the recurring revenue and of what was expected
+are only there for the whole, as are the returns below **Taxes**. What goes [out by itself](operating.md#regular-reports) is always about all.
+
 What a report is made of stands below its figures, for the same period: below **Income** each payment, below **Taxes** the
 taxes by country, the companies that owe the tax themselves, and the invoices, below **Unpaid amounts by age** who owes how much,
 each unpaid invoice with the day of its last reminder, and what was overdue at the end of each month. Above it stand what is unpaid and overdue in your default currency, how many customers are late, and who is the longest. Each is a report of its own as well, with a file. Months are drawn, and a press on one shows its days. The names of
