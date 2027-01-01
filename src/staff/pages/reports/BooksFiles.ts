@@ -47,6 +47,7 @@ export const BooksFiles = Html.component({
       const { from, until } = h.props;
       const span = spanOf(h.props, words.today);
       const exports = Option.getOrElse(AsyncResult.value(h.queries.exports), Array.empty);
+      const seesCustomers = visit.may("customers");
       const file = (label: string, href: string) =>
         LinkButton(h, { label, icon: "download", href: addressIn(visit.site, href) }).attrs({
           rel: "external",
@@ -68,11 +69,12 @@ export const BooksFiles = Html.component({
                 datev === "ready" && file(own.datev, addresses.reports.datev({ query: h.props })),
                 datev === "ready" &&
                   hasDebtors &&
+                  seesCustomers &&
                   file(own.datevDebtors, addresses.reports.datevDebtors({ query: h.props })),
                 datev === "ready" &&
                   hasDocuments &&
                   file(own.datevDocuments, addresses.reports.datevDocuments({ query: h.props })),
-                ...Array.map(exports, ({ label, program }) =>
+                ...Array.map(seesCustomers ? exports : [], ({ label, program }) =>
                   file(words.translate(label), addresses.reports.booksExport({ params: { program }, query: h.props })),
                 ),
               ),

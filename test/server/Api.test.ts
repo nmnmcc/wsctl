@@ -17,12 +17,15 @@ import {
   Result,
   Schema,
   SchemaAST,
+  Stream,
   String,
   Struct,
 } from "effect";
+import { Csv } from "effect/encoding";
 import { HttpApi, HttpApiError } from "effect/http-api";
 import { TestClock } from "effect/testing";
 
+import { Amount } from "#domain/Amount";
 import {
   AreaOfStaff,
   Confirmed,
@@ -32,6 +35,7 @@ import {
   NeedsOfStaff,
   OnWebsites,
   TakesAway,
+  takenWith,
   WhileLooking,
 } from "#domain/api/Access";
 import { Api } from "#domain/api/Api";
@@ -40,24 +44,26 @@ import type { Cart } from "#domain/Cart";
 import { sets } from "#domain/ContactRights";
 import { OrderWithdrawalView } from "#domain/ContractWithdrawals";
 import { Forbidden } from "#domain/Errors";
-import { TakenList } from "#domain/Exports";
+import { neededToTake, type TakenList } from "#domain/Exports";
 import type { AdminId, CustomerId, DomainId, OrderId, RoleId, ServiceId, UserId } from "#domain/Ids";
 import { consentPath } from "#domain/MailAccounts";
 import { OrderToQuote, Placement } from "#domain/Orders";
 import { PayoutAccount } from "#domain/Payouts";
 import { grants, includes, OwnPermission, type Permission } from "#domain/Permission";
 import type { Person } from "#domain/Person";
+import { Phone } from "#domain/Phone";
 import { QuoteView } from "#domain/Quotes";
 import { InvoiceName } from "#domain/Reference";
 import { SessionView } from "#domain/Sessions";
 import { ApiKeyInput } from "#domain/Staff";
 import { GroupTerms } from "#domain/Terms";
-import { Email, HostName } from "#domain/Text";
+import { CurrencyCode, Email, HostName } from "#domain/Text";
 import { ContactPermission } from "#domain/Vocabulary";
 import { catalogs } from "#localization/Catalogs";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import { Backend } from "#server/http/Backend";
+import * as Invoices from "#server/Invoices";
 import { tokenOf } from "#server/mail/Subscribers";
 import * as MailAccounts from "#server/MailAccounts";
 import { first, inquiry, known, operation } from "#server/Operation";
@@ -358,9 +364,31 @@ describe("The contract", () => {
   it("gives files with whole numbers of bank accounts only to whoever may pay to them", () => {
     const files = Array.filter(forStaff, ({ name }) => String.startsWith("staffAffiliates.transfers")(name));
     assert.deepStrictEqual(Array.map(files, Function.flow(needed, Option.getOrUndefined)), [
-      ["billing.change"],
-      ["billing.change"],
+      [["billing.change"]],
+      [["billing.change"]],
     ]);
+  });
+
+  it("gives a list with a file only to whoever may see the list, whatever else the file is about", () => {
+    const lax = Array.flatMap(forStaff, (called) => {
+      const need = Option.getOrThrow(needed(called));
+      const asked = need === "any" || need === "self" ? [] : need;
+      return Array.flatMapNullishOr(takenWith(called.annotations), (list) => {
+        const seeing = neededToTake[list];
+        const isAsked =
+          seeing === null || Array.some(asked, (oneOf) => Array.every(oneOf, (one) => includes([one], seeing)));
+        return isAsked ? null : `${called.name}: ${list}`;
+      });
+    });
+    assert.deepStrictEqual(lax, []);
+    // What is open to everybody is not once a list goes away with it, and what goes without saying is not said.
+    const open = Context.make(AreaOfStaff, "any");
+    assert.deepStrictEqual(needOfStaff("GET", Context.add(open, TakesAway, "customers")), Option.some([["customers"]]));
+    assert.deepStrictEqual(needOfStaff("GET", Context.add(open, TakesAway, "queue")), Option.some("any"));
+    assert.deepStrictEqual(
+      needOfStaff("GET", Context.make(AreaOfStaff, "billing").pipe(Context.add(TakesAway, "transfers"))),
+      Option.some([["billing.change"]]),
+    );
   });
 
   it("says of every list that staff can take as a file what of it goes into the log", () => {
@@ -378,9 +406,9 @@ describe("The contract", () => {
   it("guesses of nothing that staff change what it needs", () => {
     const area = Context.make(AreaOfStaff, "customers");
     const needs = Array.map(["GET", "POST", "PUT", "PATCH", "DELETE"], (method) => needOfStaff(method, area));
-    assert.deepStrictEqual(Array.getSomes(needs), [["customers"]]);
+    assert.deepStrictEqual(Array.getSomes(needs), [[["customers"]]]);
     const declared = needOfStaff("POST", Context.add(area, NeedsOfStaff, "customers.access"));
-    assert.deepStrictEqual(declared, Option.some(["customers.access"]));
+    assert.deepStrictEqual(declared, Option.some([["customers.access"]]));
   });
 
   it("opens with a set of permissions what its name says and nothing else", () => {
@@ -407,7 +435,8 @@ describe("The contract", () => {
     const opening = ["all", "admins.change", "customers.access", "services.passwords", "settings.panels"] as const;
     const unguarded = Array.filter(forStaff, (called) => {
       const need = Option.getOrThrow(needed(called));
-      const isOpening = need !== "any" && need !== "self" && Array.some(opening, (one) => Array.contains(need, one));
+      const isOpening =
+        need !== "any" && need !== "self" && Array.some(opening, (one) => Array.contains(Array.flatten(need), one));
       return called.method !== "GET" && isOpening && !called.isGuarded;
     });
     // What takes access away or declines it opens nothing, and neither does what tells only whether something heard is
@@ -735,25 +764,29 @@ layer(services, { buildPerTest: true })("The API", (test) => {
       const needs = Array.dedupe(Array.getSomes(Array.map(forStaff, needed)));
       yield* Effect.forEach(needs, (need) =>
         Effect.gen(function* () {
-          const enough = need === "any" || need === "self" ? [] : need;
-          const others = Array.filter(
-            OwnPermission.literals,
-            (each) => !Array.some(enough, (one) => grants([each], one)),
-          );
-          const without = yield* staffSession(
-            yield* makeAdmin(`without-${Array.join(Array.ensure(need), "-")}`, others),
-          );
+          const each = need === "any" || need === "self" ? [] : need;
+          // Whoever lacks one of what is needed has everything else.
+          const without = yield* Effect.forEach(each, (enough, index) => {
+            const others = Array.filter(
+              OwnPermission.literals,
+              (held) => !Array.some(enough, (one) => grants([held], one)),
+            );
+            return Effect.flatMap(
+              makeAdmin(`without-${Array.join(Array.flatten(each), "-")}-${index}`, others),
+              staffSession,
+            );
+          });
           // One of those that are enough is, so each administrator has another one.
-          const having = Array.isReadonlyArrayNonEmpty(enough)
-            ? Array.map(enough, (one) => (one === "reports" ? ["reports.income" as const] : [one]))
-            : [[]];
+          const having = Array.reduce(each, [Array.empty<Permission>()], (held, enough) =>
+            Array.flatMap(held, (some) =>
+              Array.map(enough, (one) => [...some, one === "reports" ? ("reports.income" as const) : one]),
+            ),
+          );
           const concerned = Array.filter(forStaff, (called) => Option.contains(needed(called), need));
           yield* Effect.forEach(concerned, (called) =>
             Effect.gen(function* () {
-              assert.strictEqual(
-                isLetIn(yield* callStatus(called, without)),
-                Array.isReadonlyArrayEmpty(enough),
-                called.name,
+              yield* Effect.forEach(without, (session) =>
+                Effect.map(callStatus(called, session), (status) => assert.isFalse(isLetIn(status), called.name)),
               );
               yield* Effect.forEach(having, (granted) =>
                 Effect.gen(function* () {
@@ -900,10 +933,7 @@ layer(services, { buildPerTest: true })("The API", (test) => {
       );
 
       const lists = Array.flatMap(forStaff, ({ annotations, path }) =>
-        Option.match(Option.filter(Context.getOption(annotations, TakesAway), Schema.is(TakenList)), {
-          onNone: () => [],
-          onSome: (list) => (String.includes(":")(path) ? [] : [{ list, path }]),
-        }),
+        String.includes(":")(path) ? [] : Array.map(takenWith(annotations), (list) => ({ list, path })),
       );
       const given = yield* Effect.filter(lists, ({ path }) =>
         Effect.map(send(path, { headers }), ({ status }) => status === 200),
@@ -919,6 +949,101 @@ layer(services, { buildPerTest: true })("The API", (test) => {
       const clerk = yield* staffSession(yield* makeAdmin("clerk", ["customers"]));
       assert.strictEqual((yield* send("/api/staff/user-file", { headers: clerk })).status, 403);
       assert.deepStrictEqual(yield* taken, [...names, "Income"]);
+    }),
+  );
+
+  test.effect("gives who the customers are only to whoever may see them, also in a file of the books", () =>
+    Effect.gen(function* () {
+      const files = ["/api/staff/books/datev/debtors", "/api/staff/books/exports/xero"];
+      const needsAt = (headers: Readonly<Record<string, string>>) =>
+        Effect.forEach(files, (path) =>
+          Effect.map(Effect.flatMap(send(path, { headers }), jsonOf), Struct.get("needs")),
+        );
+      const clerk = yield* staffSession(yield* makeAdmin("clerk", ["billing"]));
+      assert.deepStrictEqual(yield* needsAt(clerk), [["customers"], ["customers"]]);
+      const desk = yield* staffSession(yield* makeAdmin("desk", ["customers"]));
+      assert.deepStrictEqual(yield* needsAt(desk), [["billing"], ["billing"]]);
+      const both = yield* staffSession(yield* makeAdmin("both", ["billing", "customers"]));
+      // Neither is set up, but that is not for want of a permission.
+      assert.deepStrictEqual(yield* needsAt(both), [undefined, undefined]);
+    }),
+  );
+
+  test.effect("gives no table in which a spreadsheet would find something to do", () =>
+    Effect.gen(function* () {
+      yield* World.setRules({
+        bookAccounts: {
+          receivable: "1400",
+          credit: "1718",
+          revenue: [],
+          untaxed: "8200",
+          reverseCharge: "8338",
+          tax: "1776",
+          money: {},
+          elsewhere: "1000",
+          noted: "1590",
+          fees: "4970",
+          grants: "4900",
+          commission: "4760",
+          commissionAbroad: "3123",
+          inputTax: "1576",
+          expenses: "4900",
+          debtors: "10000",
+        },
+        datev: { consultant: 29_098, client: 55_003, yearBegins: 1 },
+      });
+      const euro = CurrencyCode.make("EUR");
+      yield* operation(
+        Writer.use((writer) => writer.insert(tables.currencies).values({ code: euro, decimals: 2, rate: 1 })),
+      );
+      const { id } = yield* World.addCustomer("=1+1", {
+        currency: euro,
+        company: "@SUM(1)",
+        email: Email.make("=1+1@example.com"),
+        phone: Phone.make("+4922112345678"),
+        address: { ...addressIn("DE"), locality: "-A1", lines: ["+A1", "＝A1"] },
+      });
+      const line = { kind: "manual", description: "=A1", taxable: false, taxClassId: null } as const;
+      const invoice = yield* World.onAccount(
+        id,
+        Invoices.raise({ lines: [{ ...line, amount: Amount.make(5000) }], due: World.begin }),
+      );
+      yield* World.pay(invoice, "+A1");
+      const headers = yield* staffSession(yield* makeAdmin("reader", ["all"]));
+
+      // It is made only once affiliates are owed something.
+      const unasked = "staffAffiliates.transfersTable";
+      const sheets = Array.filter(
+        forStaff,
+        ({ files, method, name, path }) =>
+          method === "GET" && Array.contains(files, "text/csv") && !String.includes(":")(path) && name !== unasked,
+      );
+      const given = yield* Effect.forEach(sheets, ({ name, path }) =>
+        Effect.gen(function* () {
+          // Those of the books are for the days of one fiscal year.
+          const days = String.startsWith("/api/staff/books/")(path) ? "?from=2025-01-01&until=2025-01-31" : "";
+          const answer = yield* send(`${path}${days}`, { headers });
+          assert.strictEqual(answer.status, 200, name);
+          const text = yield* Effect.promise(() => answer.text());
+          const delimiter = String.startsWith('"EXTF"')(text) ? ";" : ",";
+          const rows = yield* Stream.make(text).pipe(
+            Stream.pipeThroughChannel(Csv.decodeString({ delimiter })),
+            Stream.runCollect,
+          );
+          return { name, fields: Array.flatten(rows) };
+        }),
+      );
+      // Some have a row for the customer, and that for DATEV is none for a spreadsheet, but ends up in one.
+      const told = Array.filter(given, ({ fields }) => Array.some(fields, String.includes("1+1")));
+      assert.includeMembers(Array.map(told, Struct.get("name")), ["customers.file", "reports.datevDebtors"]);
+      const isNumber = /^-?\d+([.,]\d+)?%?$/u;
+      const active = Array.flatMap(given, ({ fields, name }) =>
+        Array.map(
+          Array.filter(fields, (field) => /^[-+=@\t\r\n＝＋－＠]/u.test(field) && !isNumber.test(field)),
+          (field) => `${name}: ${field}`,
+        ),
+      );
+      assert.deepStrictEqual(active, []);
     }),
   );
 

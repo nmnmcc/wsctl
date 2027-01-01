@@ -675,9 +675,7 @@ export class StaffBillingApi extends HttpApiGroup.make("staffBilling")
       query: DisputeSelection,
       success: HttpApiSchema.StreamUint8Array({ contentType: "text/csv" }),
       error,
-    })
-      .annotate(NeedsOfStaff, "billing.disputes")
-      .annotate(TakesAway, "disputes"),
+    }).annotate(TakesAway, "disputes"),
     /** A dispute, with a first draft of its evidence until staff write their own. */
     HttpApiEndpoint.get("dispute", "/disputes/:id", {
       params: { id: DisputeId },

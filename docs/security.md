@@ -871,7 +871,8 @@ changed the role, and when:
   responsible for, has a task of, or watches, as [projects](projects.md#who-sees-a-project) say.
 - Each report has its own, as some have figures that not everyone should know, and so has each that a [plugin](plugins.md#a-report)
   brings. An export is downloaded by whoever may see the records that it holds, such as invoices with **View** of billing,
-  and made, changed and removed by whoever may change them. The books belong to billing too.
+  and made, changed and removed by whoever may change them. The books belong to billing too, and those of their files that say
+  who the customers are and how to reach them need **View** of customers as well.
 
 **View** of customers shows who they are and how to reach them. What they owe and have paid ahead is there only with **View** of
 billing as well, their products and domains with that of services, and how many tickets they have with that of support. So it is in the

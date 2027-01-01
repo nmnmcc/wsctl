@@ -265,8 +265,8 @@ export class ReportsApi extends HttpApiGroup.make("reports")
       error,
     }).annotate(NeedsOfStaff, "billing"),
     /**
-     * The invoices and notes of some days in one of these formats, as CSV. If the program takes no more at once, it is a ZIP
-     * file with several.
+     * The invoices and notes of some days in one of these formats, as CSV, with whoever pays them. If the program takes no
+     * more at once, it is a ZIP file with several.
      */
     HttpApiEndpoint.get("booksExport", "/books/exports/:program", {
       params: { program: ModuleName },
@@ -274,7 +274,7 @@ export class ReportsApi extends HttpApiGroup.make("reports")
       success: HttpApiSchema.StreamUint8Array({ contentType: "application/octet-stream" }),
       error,
     })
-      .annotate(TakesAway, "books")
+      .annotate(TakesAway, { allOf: ["books", "customers"] })
       .annotate(NeedsOfStaff, "billing"),
     /** The postings of some days, in the language of whoever asks. */
     HttpApiEndpoint.get("journal", "/books/journal", { query: BooksFilter, success: csv, error })

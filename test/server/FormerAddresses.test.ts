@@ -1,12 +1,14 @@
 /** Where the addresses lead that pages had in another system. */
 import { assert, layer } from "@effect/vitest";
+import { eq } from "drizzle-orm";
 import { Array, Effect, Layer, Redacted } from "effect";
 import { HttpRouter, HttpServer, HttpServerRequest, HttpServerResponse } from "effect/http";
 
 import { CustomerRoute } from "#customer/routes";
 import { customerCookie } from "#domain/api/Access";
-import { Email } from "#domain/Text";
-import { Database } from "#server/database/Database";
+import { Email, Slug } from "#domain/Text";
+import { Database, Writer } from "#server/database/Database";
+import { productGroups } from "#server/database/schema/index";
 import * as FormerAddresses from "#server/FormerAddresses";
 import { Assets } from "#server/http/Assets";
 import { Backend } from "#server/http/Backend";
@@ -91,6 +93,8 @@ const records = {
   products: [
     { id: "11", productGroup: "Web hosting", name: "Large", kind: "hosting", status: "unlisted" },
     { id: "12", productGroup: "Web hosting", name: "Hidden", kind: "hosting", status: "draft" },
+    { id: "13", productGroup: "Web hosting", name: "Small", kind: "hosting", status: "listed" },
+    { id: "14", productGroup: "For friends", name: "Gift", kind: "hosting", status: "listed" },
   ],
 };
 
@@ -101,6 +105,7 @@ const addresses = [
   { from: "/knowledgebase/{id}/*", to: { _tag: "Record", kind: "articles" } },
   { from: "/kb/{name}", to: { _tag: "Record", kind: "articles" } },
   { from: "/cart.php?a=add&pid={id}", to: { _tag: "Record", kind: "products" } },
+  { from: "/buy/{name}", to: { _tag: "Record", kind: "products" } },
   { from: "/cart.php", to: { _tag: "Page", page: "/store" } },
   { from: "/blog/*", to: { _tag: "Page", page: "https://blog.example.com/all" } },
 ] as const;
@@ -171,11 +176,34 @@ layer(services, { buildPerTest: true })("The addresses of another system", (it) 
       const reader = yield* tokenOf("mary@math.example");
       assert.deepEqual(yield* ask("/knowledgebase/4/x", reader), [301, `${site}/help/for-customers`]);
       assert.deepEqual(yield* ask("/knowledgebase/5/x", reader), [404, null]);
-      assert.deepEqual(yield* ask("/cart.php?a=add&pid=11"), [301, `${site}/store/web-hosting/large`]);
-      assert.deepEqual(yield* ask("/cart.php?a=add&pid=12"), [404, null]);
       assert.deepEqual(yield* ask("/cart.php?gid=1"), [301, `${site}/store`]);
       assert.deepEqual(yield* ask("/blog/2020/news"), [301, "https://blog.example.com/all"]);
       assert.deepEqual(yield* ask("/nowhere.php"), [404, null]);
+    }),
+  );
+
+  it.effect("lead to a product by its number only if the store shows it, as anybody can count", () =>
+    Effect.gen(function* () {
+      const { ask } = yield* moved;
+      yield* operation(
+        Writer.use((writer) =>
+          writer
+            .update(productGroups)
+            .set({ hidden: true })
+            .where(eq(productGroups.slug, Slug.make("for-friends"))),
+        ),
+      );
+      const numbered = (id: number) => ask(`/cart.php?a=add&pid=${id}`);
+      assert.deepEqual(yield* numbered(13), [301, `${site}/store/web-hosting/small`]);
+      assert.deepEqual(yield* Effect.forEach([11, 12, 14], numbered), [
+        [404, null],
+        [404, null],
+        [404, null],
+      ]);
+      // Whoever knows its name has it from the operator.
+      assert.deepEqual(yield* ask("/buy/large"), [301, `${site}/store/web-hosting/large`]);
+      assert.deepEqual(yield* ask("/buy/gift"), [301, `${site}/store/for-friends/gift`]);
+      assert.deepEqual(yield* ask("/buy/hidden"), [404, null]);
     }),
   );
 

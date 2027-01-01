@@ -2653,7 +2653,7 @@ There is no connection to Xero and QuickBooks. wsctl runs on your own server, so
 used by one company only, and not be offered to others, and Intuit wants whoever makes the program to register it, answer for it and have it examined.
 
 Both import invoices from files, though, in formats that they publish for everybody, and wsctl writes these. Set up **Xero** or **QuickBooks Online** with **Settings → All connections →
-New connection**. The files are then with [the books](operating.md#files-for-other-programs-for-accounting), and nothing goes there by itself.
+New connection**. The files are then with [the books](operating.md#files-for-other-programs-for-accounting) for staff who may see customers, and nothing goes there by itself.
 
 |                            | Xero                                   | QuickBooks Online                        |
 | -------------------------- | -------------------------------------- | ---------------------------------------- |

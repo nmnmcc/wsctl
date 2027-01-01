@@ -957,7 +957,13 @@ of these are true:
 
 - Taxes are charged, and the settings have the address of your company.
 - The address of the customer is in another country than yours.
-- A tax authority has confirmed their VAT number, and the number is not one of your country and not one of Switzerland.
+- A tax authority has confirmed their VAT number, the number is one of the country of their address, and that country is not Switzerland.
+
+The numbers of companies are public, so one from elsewhere proves nothing: a customer with an address in France and a Spanish number
+pays the tax of France. The same holds for a company that has a number only in another country than the one it is in, such as one in Monaco
+with a French number. If you have convinced yourself that somebody like that owes the tax themselves, switch on **Tax-exempt** under
+[**Terms**](#terms-for-one-customer) on their page. Their invoices then have no tax and do not say why, which a
+[custom field that is printed](#custom-fields-on-invoices) can do.
 
 Switzerland has a seller from abroad who is registered there charge its tax to companies as well, so a rule for Switzerland counts for everybody there.
 If you have no such rule, nobody there is charged anything.
