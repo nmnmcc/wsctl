@@ -19,6 +19,7 @@ import * as Modules from "./Modules.ts";
 import { type ModuleError, refused } from "./modules/ModuleError.ts";
 import type { Nature, Registrar } from "./modules/Registrar.ts";
 import { auditAccount, inquiry, ofAccount, Office, operation, withAccount } from "./Operation.ts";
+import { heeding } from "./OthersNameservers.ts";
 import { registrarOf } from "./plugins/Registry.ts";
 
 /** A domain and whose it is. One that belongs to someone else is not found. */
@@ -58,11 +59,11 @@ export const allow = (action: DomainAction) =>
     return isOffered(action) ? undefined : yield* refuse("module_unavailable");
   });
 
-interface Action<P, A, E1, R1, E2, R2, E3> {
+interface Action<P, A, E1, R1, E2, R2, E3, R3> {
   readonly name: DomainAction;
   /** Collects what the registrar is told. */
   readonly begin: (domain: Domains.Domain) => Effect.Effect<P, E1, R1>;
-  readonly ask: (registrar: Registrar, prepared: P) => Effect.Effect<A, ModuleError | E3>;
+  readonly ask: (registrar: ReturnType<typeof heeding>, prepared: P) => Effect.Effect<A, ModuleError | E3, R3>;
   /** Records the answer. The domain may have changed since the action began. */
   readonly record: (domain: Domains.Domain, answer: A) => Effect.Effect<unknown, E2, R2>;
   /** What the log says if that is more than what was done. Nothing if nothing came of it. */
@@ -74,9 +75,9 @@ const acted =
   (domain: Domains.Domain): Activity | null =>
     action === "sync" ? null : { _tag: "DomainActed", ...Domains.reference(domain), action };
 
-export const perform = <P, A, E1, R1, E2, R2, E3>(
+export const perform = <P, A, E1, R1, E2, R2, E3, R3>(
   { customerId, id }: Subject,
-  { ask, begin, name, noted = acted(name), record }: Action<P, A, E1, R1, E2, R2, E3>,
+  { ask, begin, name, noted = acted(name), record }: Action<P, A, E1, R1, E2, R2, E3, R3>,
 ) =>
   Effect.gen(function* () {
     const { domain, prepared } = yield* inquiry(
@@ -89,7 +90,9 @@ export const perform = <P, A, E1, R1, E2, R2, E3>(
       ),
     );
     const { name: module, opened } = yield* registrarAt(domain);
-    const answer = yield* ask(opened, prepared).pipe(Modules.logged(module, name, domain.name, about(domain)));
+    const answer = yield* ask(heeding(opened, domain), prepared).pipe(
+      Modules.logged(module, name, domain.name, about(domain)),
+    );
     // Another customer may have taken it over in the meantime.
     yield* operation(
       Domains.withOwnerOf(id)(

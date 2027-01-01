@@ -224,6 +224,8 @@ export const rule: Messages["rule"] = {
   domain_key_unseen: "このネームサーバーはこの鍵で署名していません",
   domain_signed:
     "新しいネームサーバーにドメインの鍵がありません。先に DNSSEC を無効にし、1 日後にネームサーバーを変更する必要があります",
+  nameserver_unknown:
+    "レジストリに登録されていないネームサーバーです。先にそのドメインの所有者が登録する必要があります",
   domain_of_website: "すでにこのサイトのドメインです",
   domain_not_renewable: "ドメインは更新できる期間外か、別のアカウントのものです",
   name_not_renewable: "このドメインは現在ここでは更新できません",

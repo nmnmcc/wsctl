@@ -76,6 +76,7 @@ export const fields = {
   language_not_offered: ["language"],
   mail_filters_taken: ["value"],
   mail_templates_name_taken: ["name"],
+  nameserver_unknown: ["nameservers"],
   name_differs: ["name"],
   number_given: ["next"],
   numbers_alike: ["format"],

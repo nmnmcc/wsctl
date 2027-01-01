@@ -1212,6 +1212,12 @@ unless **Settings → Domains → Contact for all domains** names somebody. **Ed
 **Name servers** has those below the name of the domain itself with their addresses, and how many domains of the customer use each. **Edit** gives one
 other addresses.
 
+A domain is led to a name server below the domain of another customer only once the registry knows that name server, as far as the registrar
+lists them. Otherwise it could be made there below a domain whose owner was never asked. **Name server unknown to the
+registry** says so: the other customer, or you on the page of that domain, adds it under **Name servers** first. Your own name
+servers from the settings, extensions, products and servers need no such step, and domains at your registrar that wsctl does not know
+are not looked at.
+
 The page of a domain says which name servers it has: those that the registrar tells, or else those that were entered in
 wsctl, or else those that [the daily look](#where-domains-lead) found. Whoever changes them, a customer or staff, chooses
 whose they are: yours, which are those that [a new domain would get](billing.md#name-servers); those of the registrar, if it keeps records for the domain; or those of another provider, which are

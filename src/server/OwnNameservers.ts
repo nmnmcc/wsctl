@@ -37,6 +37,22 @@ export const ofNextAccount = (product: Named, servers: ReadonlyArray<Named>, usu
     ? firstOf([product.nameservers, usual])
     : shared(Array.map(servers, (server) => firstOf([ofAccount(product, server), usual])));
 
+/** Every one of the operator, whatever it is for. */
+export const all = Effect.gen(function* () {
+  const { read } = yield* Database;
+  const { settings } = yield* Office;
+  const columns = { nameservers: true } as const;
+  const named = yield* Effect.all([
+    read.query.tlds.findMany({ columns }),
+    read.query.products.findMany({ columns }),
+    read.query.servers.findMany({ columns }),
+  ]);
+  return HashSet.fromIterable([
+    ...settings.nameservers,
+    ...Array.flatMap(Array.flatten(named), ({ nameservers }) => nameservers),
+  ]);
+}).pipe(Effect.withSpan("OwnNameservers.all"));
+
 export type Domain = Pick<typeof domains.$inferSelect, "customerId" | "extension" | "name">;
 
 /** The services that a customer has below the name of a domain, the latest first. */

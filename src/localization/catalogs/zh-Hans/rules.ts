@@ -222,6 +222,7 @@ export const rule: Messages["rule"] = {
   undo_overtaken: "之后又有新的更改，无法撤销",
   domain_key_unseen: "域名服务器未使用此密钥签名",
   domain_signed: "新的域名服务器没有该域名的密钥；先关闭 DNSSEC，一天后再更改域名服务器",
+  nameserver_unknown: "注册局没有该域名服务器的记录；须先由其域名的持有人登记",
   domain_of_website: "已是该网站的域名",
   domain_not_renewable: "域名不在可续费期内，或属于其他账户",
   name_not_renewable: "域名目前无法在此续费",

@@ -222,6 +222,7 @@ export const rule: Messages["rule"] = {
   undo_overtaken: "之後又有新的變更，無法復原",
   domain_key_unseen: "名稱伺服器未使用此金鑰簽署",
   domain_signed: "新的名稱伺服器沒有該網域的金鑰；先關閉 DNSSEC，一天後再更改名稱伺服器",
+  nameserver_unknown: "註冊管理機構沒有該名稱伺服器；須先由其網域的持有人登記",
   domain_of_website: "已是該網站的網域",
   domain_not_renewable: "網域不在可續費期間內，或屬於其他帳戶",
   name_not_renewable: "網域目前無法在此續費",

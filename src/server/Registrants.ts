@@ -28,8 +28,10 @@ import { registrarOf } from "./plugins/Registry.ts";
 export const termsOf = (name: HostName, { onNewRegistrant }: Nature): RegistrantTerms =>
   isGeneric(name) ? onNewRegistrant : { asks: Party.literals, lock: null };
 
+type Confirming = Pick<Registrar, "contacts" | "verification">;
+
 /** Whether somebody still has to agree to a new registrant. */
-const isAwaited = ({ verification }: Registrar, name: HostName) =>
+const isAwaited = ({ verification }: Confirming, name: HostName) =>
   verification === undefined
     ? Effect.succeed(false)
     : Effect.map(verification.get(name), ({ change }) => Predicate.isNotNull(change));
@@ -42,7 +44,7 @@ export interface Begun {
 }
 
 /** What becomes of the registrant that the registrar of a domain was just told. */
-export const begun = (registrar: Registrar, name: HostName, { registrant }: RecordedContacts, next: Identity) => {
+export const begun = (registrar: Confirming, name: HostName, { registrant }: RecordedContacts, next: Identity) => {
   const former = Struct.pick(registrant, identity);
   return isSamePerson(former, next)
     ? Effect.succeed<Begun>({ former, course: "kept" })
@@ -79,7 +81,7 @@ export const begin = Effect.fn("Registrants.begin")(function* (
 
 /** Who the registry of a domain has now that nobody has to agree any more. Nothing as long as somebody does. */
 export const outcome = Effect.fnUntraced(
-  function* (registrar: Registrar, { name, registrantChange }: Domains.Domain) {
+  function* (registrar: Confirming, { name, registrantChange }: Domains.Domain) {
     const { contacts } = registrar;
     if (registrantChange === null || contacts === undefined || (yield* isAwaited(registrar, name)))
       return Option.none();

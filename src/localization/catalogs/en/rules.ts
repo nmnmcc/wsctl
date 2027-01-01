@@ -224,6 +224,7 @@ export const rule: Messages["rule"] = {
   domain_key_unseen: "Name servers do not sign with this key",
   domain_signed:
     "New name servers lack the key of the domain; turn off DNSSEC first, change the name servers a day later",
+  nameserver_unknown: "Name server unknown to the registry; to be registered first by whoever has its domain",
   domain_of_website: "Already the domain of the website",
   domain_not_renewable: "Domain outside its renewal period or in another account",
   name_not_renewable: "Domain cannot be renewed here at present",

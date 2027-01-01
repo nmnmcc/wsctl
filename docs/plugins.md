@@ -502,7 +502,8 @@ an address of its own and the panel knows it by then, `create` returns that as w
 
 `Registrar.make` takes the settings, the `abilities` that the registrar has beyond what all have, what its registries ask
 (`fields`), and `open`. Every registrar can `check`, `register`, `transfer`, `renew` and `find` a domain, and change its
-name servers and its lock. An ability is a function of the same name besides these: the types ask for just those that
+name servers and its lock. If it makes name servers at the registry by itself, give it the ability `hosts` with a list of them: wsctl then
+leads no domain to one below the domain of another customer that is not there yet. An ability is a function of the same name besides these: the types ask for just those that
 `abilities` names, and wsctl offers customers and staff nothing else.
 
 An operator asks [questions of their own](integrations.md#questions-of-your-own) for an extension, and says what your registrar

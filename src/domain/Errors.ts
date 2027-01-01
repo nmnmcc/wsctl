@@ -217,6 +217,7 @@ export const ProgramRule = Schema.Literals([
   "undo_overtaken",
   "domain_key_unseen",
   "domain_signed",
+  "nameserver_unknown",
   "domain_of_website",
   "domain_not_offered",
   "domain_misfit",

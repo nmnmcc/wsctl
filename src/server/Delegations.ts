@@ -7,11 +7,10 @@ import { Delegation, type DelegationInput } from "#domain/Domains";
 import type { CustomerId } from "#domain/Ids";
 import type { Proof } from "#domain/SiteCertificates";
 import type { HostName } from "#domain/Text";
-import { isRunningService, LiveDomainStatus } from "#domain/Vocabulary";
+import { isRunningService } from "#domain/Vocabulary";
 import { type Compared, ZoneRecord } from "#domain/Zone";
 import * as ZoneFile from "#domain/ZoneFile";
 
-import { Database } from "./database/Database.ts";
 import * as Domains from "./Domains.ts";
 import * as Limits from "./Limits.ts";
 import * as Management from "./Management.ts";
@@ -218,17 +217,9 @@ type RecordProof = Extract<Proof, { readonly _tag: "Record" }>;
  * hosting if that answers for it, or else at its registrar. Answers whether that could be done.
  */
 export const enter = Effect.fn("Delegations.enter")(function* (customerId: CustomerId, proof: RecordProof) {
-  const among = yield* inquiry(
-    Database.use(({ read }) =>
-      read.query.domains.findMany({ where: { customerId, status: { in: [...LiveDomainStatus.literals] } } }),
-    ),
-  );
-  const isBelow = (name: string) => String.endsWith(`.${name}`)(`.${proof.host}`);
-  const [above, ...others] = Array.filter(among, ({ name }) => isBelow(name));
-  if (above === undefined) return false;
-  const { id, name, nameservers } = Array.reduce(others, above, (nearest, one) =>
-    one.name.length > nearest.name.length ? one : nearest,
-  );
+  const above = yield* inquiry(Domains.above(proof.host, { customerId }));
+  if (Option.isNone(above)) return false;
+  const { id, name, nameservers } = above.value;
   const record = proving(name, proof);
   if (Option.isNone(record)) return false;
   const subject = { customerId, id };

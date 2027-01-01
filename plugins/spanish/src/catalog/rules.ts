@@ -227,6 +227,7 @@ export const rule: Messages["rule"] = {
   domain_key_unseen: "Los servidores de nombres no firman con esta clave",
   domain_signed:
     "Los nuevos servidores de nombres no tienen la clave del dominio; primero hay que desactivar DNSSEC y un día después cambiar los servidores",
+  nameserver_unknown: "Servidor de nombres desconocido para el registro; antes debe registrarlo quien tiene su dominio",
   domain_of_website: "Ya es el dominio del sitio web",
   domain_not_renewable: "Dominio fuera de su plazo de renovación o en otra cuenta",
   name_not_renewable: "Por ahora, el dominio no se puede renovar aquí",
