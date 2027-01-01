@@ -18,6 +18,7 @@ import einvoicebePlugin from "@nmnmcc/wsctl-einvoicebe";
 import enhancePlugin from "@nmnmcc/wsctl-enhance";
 import facturePlugin from "@nmnmcc/wsctl-facture";
 import fossbillingPlugin from "@nmnmcc/wsctl-fossbilling";
+import fraudlabsproPlugin from "@nmnmcc/wsctl-fraudlabspro";
 import gocardlessPlugin from "@nmnmcc/wsctl-gocardless";
 import hcaptchaPlugin from "@nmnmcc/wsctl-hcaptcha";
 import hestiacpPlugin from "@nmnmcc/wsctl-hestiacp";
@@ -96,6 +97,7 @@ const plugins = [
   ["@nmnmcc/wsctl-listmonk", listmonkPlugin],
   ["@nmnmcc/wsctl-mautic", mauticPlugin],
   ["@nmnmcc/wsctl-minfraud", minfraudPlugin],
+  ["@nmnmcc/wsctl-fraudlabspro", fraudlabsproPlugin],
   ["@nmnmcc/wsctl-hcaptcha", hcaptchaPlugin],
   ["@nmnmcc/wsctl-turnstile", turnstilePlugin],
   ["@nmnmcc/wsctl-recaptcha", recaptchaPlugin],

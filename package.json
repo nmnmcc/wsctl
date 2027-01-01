@@ -65,6 +65,7 @@
     "@nmnmcc/wsctl-enhance": "workspace:*",
     "@nmnmcc/wsctl-facture": "workspace:*",
     "@nmnmcc/wsctl-fossbilling": "workspace:*",
+    "@nmnmcc/wsctl-fraudlabspro": "workspace:*",
     "@nmnmcc/wsctl-gocardless": "workspace:*",
     "@nmnmcc/wsctl-hcaptcha": "workspace:*",
     "@nmnmcc/wsctl-hestiacp": "workspace:*",

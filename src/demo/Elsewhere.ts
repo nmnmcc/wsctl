@@ -620,7 +620,7 @@ const bundledPlayed = Loader.playing(
     panel: played.panel,
     registrar: registrarsOf(play(played.registry)),
     accessPoint: { einvoicebe: accessPoint },
-    assessor: { minfraud: assessor },
+    assessor: { minfraud: assessor, fraudlabspro: assessor },
   })),
 );
 

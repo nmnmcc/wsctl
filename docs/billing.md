@@ -159,12 +159,23 @@ addresses. Somebody who travels or uses a VPN orders from elsewhere too.
 
 Whoever pays with a stolen card has a server for as long as it takes until its owner notices. A service that knows IP
 addresses, mailboxes and cards from the orders of thousands of shops sees many of these before anything is set up. **MaxMind
-minFraud** comes with wsctl, and a [plugin](plugins.md#a-service-that-assesses-orders) can bring another one.
+minFraud** and **FraudLabs Pro** come with wsctl, and a [plugin](plugins.md#a-service-that-assesses-orders) can bring another
+one. Only one of them checks an order, so switch on the one that you want.
+
+With MaxMind:
 
 1. Open an account at [MaxMind](https://www.maxmind.com) with minFraud. MaxMind charges for each order that it looks at.
 2. Make a license key there on the page **Manage License Keys**, and note the account ID.
 3. Choose **MaxMind minFraud** in **Settings → All connections → New connection** and enter both there. Say which of its services you have
    bought, and from which score an order is suspicious. A score is a probability in percent. 20 is a usual beginning.
+4. Switch it on.
+
+With FraudLabs Pro:
+
+1. Open an account at [FraudLabs Pro](https://www.fraudlabspro.com). It counts each order that it looks at, and some are free.
+2. Make your rules there, on the page **Rules**: which orders it approves, and which it wants to have reviewed or rejected.
+   wsctl goes by what they decide, whatever the score is.
+3. Copy the API key there, choose **FraudLabs Pro** in **Settings → All connections → New connection**, and enter it.
 4. Switch it on.
 
 From then on an order that a customer places waits for the answer, which mostly comes within seconds. If the service finds
@@ -184,12 +195,15 @@ The service never decides more than that. It refuses no order, and nobody's mone
   order that waits goes on if the answer is a good one. For one that you have accepted already, the answer changes nothing.
 - Rules that you make at MaxMind come before the score: **Accept** lets an order through, **Reject** and **Manual review**
   hold it back.
+- FraudLabs Pro checks no order without an IP address, such as one that [a program](api.md) places without naming the address of
+  the customer. It waits until you have decided.
 
 What MaxMind learns: the number, the time and the sum of the order, the IP address, the postal address, the phone number, the
 domain of the email address and an MD5 hash of all of it, and whether it is confirmed. It learns neither the name of the
-customer nor what they ordered. Your privacy notice has to say so.
+customer nor what they ordered. FraudLabs Pro learns the same without the time and the confirmation, and gets an SHA-256 hash.
+Your privacy notice has to say so.
 
-> **This was never tried with a real MaxMind.** It is written from the public reference of its API.
+> **This was never tried with a real MaxMind or FraudLabs Pro.** Both are written from the public references of their APIs.
 
 ### What customers see after ordering
 

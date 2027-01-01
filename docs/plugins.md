@@ -42,6 +42,7 @@ whatever it says it does. Install only plugins whose source you have read, or wh
 | `@nmnmcc/wsctl-open-exchange-rates` | Open Exchange Rates, for about 170 currencies |
 | `@nmnmcc/wsctl-postmark`            | Postmark, which delivers emails               |
 | `@nmnmcc/wsctl-minfraud`            | MaxMind minFraud, which looks for fraud       |
+| `@nmnmcc/wsctl-fraudlabspro`        | FraudLabs Pro, which does the same            |
 | `@nmnmcc/wsctl-hcaptcha`            | hCaptcha, which tells people from programs    |
 | `@nmnmcc/wsctl-turnstile`           | Cloudflare Turnstile, which does the same     |
 | `@nmnmcc/wsctl-recaptcha`           | Google reCAPTCHA, which does the same         |
