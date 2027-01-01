@@ -2705,5 +2705,6 @@ You can load your customers there as a file, though. Make an export of **Custome
 with the columns **Email**, **Customer** and whatever else you want to know there. Filter **Wants news and offers** by **All**, and
 **Status** by **Active** and **Inactive**. Mailchimp imports contacts from CSV files.
 
-Nothing comes back from there. Whoever unsubscribes at Mailchimp still wants news here until somebody changes that, so do not write to the same people
-with wsctl as well, and load a new file often enough that whoever has unsubscribed here gets no more mail from there.
+Neither side hears of what changes at the other. Whoever unsubscribes at Mailchimp still wants news here until somebody changes that, so do not
+write to the same people with wsctl as well. Whoever unsubscribes here is missing in the next file but stays on the list there. So make a second
+export of those who chose **None**, and import it there as unsubscribed.
