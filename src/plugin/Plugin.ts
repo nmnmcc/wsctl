@@ -148,6 +148,7 @@ interface WordsOf<Kinds> {
   readonly taxServices: UsualWords<Kinds>;
   readonly invoiceSystems: UsualWords<Kinds>;
   readonly themes: { readonly [Name in keyof Kinds]: ThemeWords };
+  readonly mailingLists: UsualWords<Kinds>;
   readonly reports: {
     readonly [Name in keyof Kinds]: Kinds[Name] extends { readonly columns: infer Columns }
       ? ReportWords<Columns>

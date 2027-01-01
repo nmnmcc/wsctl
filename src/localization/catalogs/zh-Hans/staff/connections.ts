@@ -23,6 +23,7 @@ export const connections: StaffTexts["connections"] = {
     decider: "规则",
     taxService: "税额计算",
     invoiceSystem: "国家账单系统",
+    mailingList: "邮件营销",
   },
   funds: {
     balance: "余额",
@@ -52,6 +53,15 @@ export const connections: StaffTexts["connections"] = {
     ordered: (count) => plural(count, { other: `正在发送 ${count.text} 份单据` }),
     nothing: "没有缺少的单据",
     open: "在会计软件中打开",
+  },
+  subscribers: {
+    comparedAt: "上次比对",
+    subscribed: "已订阅",
+    left: "已退订",
+    refused: "被拒绝",
+    refusals: "被拒绝的地址",
+    reason: "原因",
+    compare: "立即比对",
   },
   states: {
     good: "正常",

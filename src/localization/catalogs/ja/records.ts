@@ -145,6 +145,7 @@ export const records: Messages["records"] = {
   decider: "ルール",
   taxService: "税計算サービス",
   invoiceSystem: "国の請求書システム",
+  mailingList: "ニュースレター配信サービス",
   authority: "税務当局",
   staffNote: "メモ",
   calendarEvent: "予定",
@@ -654,7 +655,11 @@ export const activity: Messages["activity"] = (format, inWords) => ({
     const said = choice === "all" ? "お知らせとご案内を希望" : "お知らせとご案内を四半期に 1 通希望";
     return words === null ? said : `${said}：「${words}」`;
   },
-  ConsentWithdrawn: () => "お知らせとご案内の受け取りを停止",
+  ConsentWithdrawn: ({ list }) =>
+    list === undefined
+      ? "お知らせとご案内の受け取りを停止"
+      : `${list} での配信停止により、お知らせとご案内の受け取りを停止`,
+  MailingListOrdered: ({ list }) => `顧客と ${list} の照合を開始`,
   EmailChanged: ({ email }) => `メールアドレスを ${email} に変更`,
   EmailChangeRequested: ({ email }) => `メールアドレスを ${email} に変更することを申請`,
   EmailRestored: ({ email }) => `メールアドレスを ${email} に戻す`,

@@ -32,7 +32,7 @@ export class ConnectionsApi extends HttpApiGroup.make("connections")
      * An account at a payment provider, a registrar, an access point or whatever else a plugin brings: what it has to
      * be told, what is stored, and how it went in the last days. Its secrets are only named, with who has entered them and when. Of a
      * registrar it also tells what is left there, as it was at the last test, and what is to be paid from it soon, and of
-     * a program for accounting which documents it has got.
+     * a program for accounting which documents it has got, and of one with a mailing list whom it knows.
      */
     HttpApiEndpoint.get("account", "/connections/:kind/:name", {
       params: account,
@@ -71,6 +71,14 @@ export class ConnectionsApi extends HttpApiGroup.make("connections")
     })
       .annotate(NeedsOfStaff, "settings.change")
       .middleware(Confirmed),
+    /**
+     * Has a program with a mailing list be compared with the customers within a minute, and be told once more of those whom it
+     * did not take. By itself that happens every quarter of an hour.
+     */
+    HttpApiEndpoint.post("compareList", "/mailing-lists/:name/comparison", {
+      params: { name: ModuleName },
+      error,
+    }).annotate(NeedsOfStaff, "settings.change"),
     /**
      * Tests a connection as it is stored, whether it is on or off. A mail account that sends writes a mail to whoever
      * asks, a hook is told of an event that is only a test, and the others are asked for something that changes nothing.

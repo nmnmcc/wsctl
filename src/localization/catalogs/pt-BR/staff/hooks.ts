@@ -459,6 +459,7 @@ export const hooks: StaffTexts["hooks"] = {
     ReceivingChosen: "Formato das faturas de uma conta escolhido",
     ConsentGiven: "Consentimento para novidades e ofertas dado",
     ConsentWithdrawn: "Consentimento para novidades e ofertas retirado",
+    MailingListOrdered: "Comparação com um serviço de newsletters iniciada",
     CustomerDataExported: "Dados de um cliente exportados",
     CustomerDataSent: "Cópia dos dados liberada para um cliente",
     NoteAdded: "Nota sobre um cliente adicionada",

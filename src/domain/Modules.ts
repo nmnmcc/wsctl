@@ -315,6 +315,7 @@ export const PlainKind = Schema.Literals([
   "decider",
   "captcha",
   "secondStep",
+  "mailingList",
 ]);
 export type PlainKind = typeof PlainKind.Type;
 

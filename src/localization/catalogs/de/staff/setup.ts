@@ -26,6 +26,7 @@ const ended = {
   decider: "Keine Preise und Ausnahmen nach diesen Regeln mehr",
   taxService: "Steuern werden nicht mehr nach genauer Adresse berechnet und Verkäufe nicht mehr gemeldet",
   invoiceSystem: "Keine Meldung von Rechnungen an die Steuerbehörde mehr",
+  mailingList: "Keine Änderungen an der Liste mehr, und Abmeldungen dort gelten hier nicht mehr",
   report: "Keine Berichte mehr daraus",
   listener: "Keine Reaktion auf Ereignisse mehr",
 };
@@ -819,6 +820,7 @@ export const setup: StaffTexts["setup"] = {
       decider: "Diese Regeln anwenden",
       taxService: "Steuern berechnen und Verkäufe melden",
       invoiceSystem: "Rechnungen an die Steuerbehörde melden",
+      mailingList: "Liste aktuell halten",
     },
     notifications: "Benachrichtigungen",
     address: (name: string) => `Adresse für ${name}:`,
@@ -1077,6 +1079,7 @@ export const setup: StaffTexts["setup"] = {
       decider: "Regeln für Preise und Ausnahmen",
       taxService: "Steuerdienst",
       invoiceSystem: "Nationales Rechnungssystem",
+      mailingList: "Newsletter-Programm",
       report: "Berichte",
       listener: "Reaktion auf Ereignisse",
     },
