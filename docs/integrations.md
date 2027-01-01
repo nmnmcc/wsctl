@@ -1778,6 +1778,54 @@ connection**, and with **Test environment** first if it has one. As soon as it i
 > writes is checked against the schemas that are published there. Try the test environment before you rely on it, and ask your tax
 > adviser whether what is told of your invoices is right.
 
+### Poland: KSeF
+
+Companies in Poland issue their invoices in KSeF, the system of the ministry of finance. An invoice counts as issued on the
+day on which it is sent there, and wsctl gives it to the customer once KSeF has given it a number. The PDF shows that number and a code by
+which anybody can look the invoice up.
+
+1. Sign in to the **Aplikacja Podatnika KSeF** for your company, with a qualified signature, a qualified seal or the
+   national node.
+2. Make a token there with the permission to issue invoices, and with no other. KSeF shows it once.
+3. In wsctl, add **KSeF** with **Settings → All connections → New connection**. Enter the **NIP** of your company, the same as in
+   **Settings → Company details**, and the **KSeF token**.
+4. Choose the **Environment**. Each has tokens of its own, and only production counts in law. What you send to the test
+   environment can be seen by others: use an invented NIP and invented customers there.
+
+Make a new token before the old one ends. One that was made before 1 January 2027 is valid until 30 November 2027 at the
+longest, and one made after that for a year at most. If possible, the same person makes it, as KSeF shows what was sent only to them. If it is
+somebody else, add the permission to read invoices.
+
+|                                        | Told                                                                                               |
+| -------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| Companies, in Poland and elsewhere     | always                                                                                             |
+| Private individuals with a NIP         | always, as they do business                                                                        |
+| Other private individuals              | only with **Invoices to private individuals**, as the law leaves it to you                         |
+| Credit notes and debit notes           | as a corrective invoice (KOR) with the differences, and with the number that KSeF gave the invoice |
+| Notes for an invoice that was not told | marked as notes for an invoice outside KSeF                                                        |
+
+If you declare the VAT of private buyers in other member states in the one-stop shop, switch on **VAT of other member states
+through the OSS**. Portugal has a rate of 23 % as Poland does, so the rate alone does not say whose tax it is.
+
+What is exempt from the tax needs the law by which it is. Write it as **Reason for no tax** in **Settings → E-invoices**, such as
+`art. 113 ust. 1 ustawy o VAT`. Without it, KSeF is not told, and the document is rejected here.
+
+If an answer of KSeF is lost, wsctl sends the invoice again. KSeF never takes the same twice: it names the first one, and
+the invoice is accepted under that number if it is the same file. If another program has used the number for another invoice, the document is
+rejected.
+
+What it does not do:
+
+- **Certificates.** KSeF also lets programs in with a certificate, but wants a signature for it that wsctl does not write.
+- **Offline modes.** While KSeF or the connection is down, invoices wait. **Due by** is the next working day after the date of the
+  invoice, up to which the law lets you send it.
+- **Invoices from suppliers** and official receipts (UPO) are not fetched. You find them in KSeF.
+- **Margin schemes, cash accounting, self-billing and split payment** are not written, and all that is sold is written as a service.
+- **Withdrawing.** An invoice in KSeF cannot be deleted, only corrected with a note.
+
+> **KSeF has never taken a file from wsctl.** The files are valid by the published schema of FA(3), and wsctl was written from the published
+> description of the API. Begin with the test environment, and show your tax adviser one file of each kind before you choose production.
+
 ## Peppol access points
 
 They deliver the [e-invoices](billing.md#delivery-through-peppol) of the accounts that receive through Peppol. Set one

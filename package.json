@@ -68,6 +68,7 @@
     "@nmnmcc/wsctl-hmrc": "workspace:*",
     "@nmnmcc/wsctl-hostbill": "workspace:*",
     "@nmnmcc/wsctl-interworx": "workspace:*",
+    "@nmnmcc/wsctl-ksef": "workspace:*",
     "@nmnmcc/wsctl-lexware": "workspace:*",
     "@nmnmcc/wsctl-minfraud": "workspace:*",
     "@nmnmcc/wsctl-mollie": "workspace:*",
