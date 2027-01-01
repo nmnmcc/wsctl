@@ -143,6 +143,7 @@ export const records: Messages["records"] = {
   connector: "外部連携",
   decider: "ルール",
   taxService: "税計算サービス",
+  invoiceSystem: "国の請求書システム",
   authority: "税務当局",
   staffNote: "メモ",
   calendarEvent: "予定",
@@ -323,6 +324,10 @@ export const activity: Messages["activity"] = (format, inWords) => ({
     correction === null
       ? `請求書 ${number} を ${program} に登録`
       : `請求書 ${number} に対する${vocabulary.documentKind[correction.kind]} ${correction.number} を ${program} に登録`,
+  DocumentCleared: ({ correction, invoice: number, state, system }) =>
+    correction === null
+      ? `${system} での請求書 ${number}：${vocabulary.clearanceState[state]}`
+      : `${system} での請求書 ${number} に対する${vocabulary.documentKind[correction.kind]} ${correction.number}：${vocabulary.clearanceState[state]}`,
   EarlierDocumentsSubmitted: ({ count, program, since }) =>
     `${format.day(since)} 以降の書類 ${format.number(count)} 件を ${program} に送信`,
   DisputeAnswered: ({ reference, isSubmitted }) =>

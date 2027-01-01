@@ -1761,6 +1761,16 @@ name, no email address and no text of a line.
 > [Stripe](https://docs.stripe.com/api/tax/calculations), [TaxJar](https://developers.taxjar.com/api/reference/) and
 > [Avalara](https://developer.avalara.com/api-reference/avatax/rest/v2/).
 
+## National invoice systems
+
+They are run by the tax authority of a country, which wants to know [each invoice, credit note and debit
+note](billing.md#national-invoice-systems) of the companies there. Set yours up with **Settings → All connections → New
+connection**, and with **Test environment** first if it has one. As soon as it is on, it is told of everything that you issue.
+
+> **No authority has ever taken a document from wsctl.** Each is written from what its authority publishes, and what wsctl
+> writes is checked against the schemas that are published there. Try the test environment before you rely on it, and ask your tax
+> adviser whether what is told of your invoices is right.
+
 ## Peppol access points
 
 They deliver the [e-invoices](billing.md#delivery-through-peppol) of the accounts that receive through Peppol. Set one

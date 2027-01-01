@@ -25,6 +25,7 @@ import * as tables from "./database/schema/index.ts";
 import { Account, accountMoney, known, first, Office } from "./Operation.ts";
 import * as OwnFiles from "./OwnFiles.ts";
 import * as PayoutRequests from "./PayoutRequests.ts";
+import * as SelfBilling from "./SelfBilling.ts";
 import * as Shoppers from "./Shoppers.ts";
 import { affiliateLink } from "./Site.ts";
 import * as Store from "./Store.ts";
@@ -156,7 +157,7 @@ export const program = Effect.gen(function* () {
     minimum: yield* accountMoney(yield* Affiliates.minimumNow),
     gift: yield* accountMoney(yield* Currencies.local(settings.affiliatesGift, currency)),
     toBank,
-    isBilled: settings.affiliatesBilled,
+    isBilled: yield* SelfBilling.areWritten,
     products: yield* promoted,
   } satisfies AffiliateProgram;
 }).pipe(Effect.withSpan("OwnAffiliate.program"));

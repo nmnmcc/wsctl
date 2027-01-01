@@ -8,7 +8,7 @@ import * as CalendarDate from "#domain/CalendarDate";
 
 import { Installation } from "./installation.ts";
 import { asked, cutOff, listenTo, narrow, obstacles, opened, settled, wide } from "./person.ts";
-import { at, Office, services } from "./walk.ts";
+import { answerTo, at, Office, services } from "./walk.ts";
 
 layer(services, {
   timeout: "2 minutes",
@@ -179,10 +179,7 @@ layer(services, {
       const { href } = yield* Schema.decodeUnknownEffect(Schema.Struct({ href: Schema.String }))(
         yield* asked(() => answer.json()),
       );
-      const statusOf = Effect.map(
-        asked(() => page.request.get(href)),
-        (calendar) => calendar.status(),
-      );
+      const statusOf = Effect.map(answerTo(page, href), (calendar) => calendar.status());
       assert.strictEqual(yield* statusOf, 200);
       yield* asked(() => page.getByText(href, { exact: true }).waitFor());
       yield* asked(() => page.getByRole("button", { name: "Copy" }).waitFor());

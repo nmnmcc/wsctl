@@ -329,6 +329,7 @@ export const common: Common = {
     usual: (format: string) => `預設：${format}`,
     leitwegId: "Leitweg-ID",
     reference: "買方參考編號",
+    systemAddress: "在國家帳單系統中的地址",
     peppol: "透過 Peppol 接收",
     peppolScheme: "方案",
     peppolValue: "Peppol 識別碼",

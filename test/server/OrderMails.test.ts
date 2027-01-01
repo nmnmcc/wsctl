@@ -22,11 +22,12 @@ const makers = Email.make("technik@example.com");
 
 /** An invoice has a file of its own, as with the documents that wsctl makes. */
 const enclosed = ({ _tag }: Message) =>
-  Effect.succeed(
-    Effect.succeed(
+  Effect.succeed({
+    awaits: [],
+    make: Effect.succeed(
       _tag === "InvoiceCreated" ? [{ name: "invoice.pdf", type: "application/pdf", content: new Uint8Array() }] : [],
     ),
-  );
+  });
 
 const send = Effect.provideService(Post.send, Enclosures, enclosed);
 

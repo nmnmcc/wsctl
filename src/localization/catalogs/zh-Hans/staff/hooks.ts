@@ -130,6 +130,7 @@ export const hooks: StaffTexts["hooks"] = {
     DisputeOpened: "付款被提出争议",
     DisputeChanged: "争议状态已更改",
     DeliveryChanged: "通过 Peppol 发送的电子账单状态已更改",
+    DocumentCleared: "国家账单系统接受或拒绝了单据",
     DocumentSubmitted: "单据已录入会计软件",
     EarlierDocumentsSubmitted: "已向会计软件发送以前的单据",
     DisputeAnswered: "已为争议提交证据",

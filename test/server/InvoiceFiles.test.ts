@@ -39,7 +39,7 @@ const raise = (customerId: CustomerId, amount = 100) =>
 const file = (wanted: InvoicesInFile) =>
   inquiry(
     Effect.gen(function* () {
-      const { content, name, type } = yield* InvoiceFiles.file(wanted, { language: "en", timeZone: null });
+      const { content, name, type } = yield* InvoiceFiles.file(wanted, "staff", { language: "en", timeZone: null });
       return { name, type, bytes: yield* Stream.mkUint8Array(content) };
     }),
   );

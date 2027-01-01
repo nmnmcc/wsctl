@@ -68,6 +68,7 @@ export const billing: CustomerTexts["billing"] = {
     about: "內容",
     order: "訂單",
     files: "檔案",
+    held: "稅務機關接受後即可下載此單據",
     timesFailed: (n: Count): string => `失敗 ${n.text} 次`,
     failures: "失敗的付款",
     useCredit: "使用餘額",
@@ -132,6 +133,7 @@ export const billing: CustomerTexts["billing"] = {
     customer: "客戶",
     payee: "收款方",
     receiptTo: "收據信箱",
+    awaited: "稅務機關尚未接受",
     over: "連結已失效",
   },
   joint: {

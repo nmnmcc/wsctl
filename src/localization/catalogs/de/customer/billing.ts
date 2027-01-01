@@ -68,6 +68,7 @@ export const billing: CustomerTexts["billing"] = {
     about: "Für",
     order: "Bestellung",
     files: "Dateien",
+    held: "Das Dokument folgt, sobald die Steuerbehörde es angenommen hat",
     timesFailed: (n: Count): string => `${n.text}-mal fehlgeschlagen`,
     failures: "Fehlgeschlagene Zahlungen",
     useCredit: "Guthaben verwenden",
@@ -132,6 +133,7 @@ export const billing: CustomerTexts["billing"] = {
     customer: "Kundenkonto",
     payee: "Zahlungsempfänger",
     receiptTo: "E-Mail-Adresse für die Zahlungsbestätigung",
+    awaited: "Von der Steuerbehörde noch nicht angenommen",
     over: "Link nicht mehr gültig",
   },
   joint: {

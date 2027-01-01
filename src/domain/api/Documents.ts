@@ -5,7 +5,7 @@ import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema } from "effect/http-api";
 import { InvoicesFigures, InvoicesInFile, MonthlyInvoices, OwnInvoicesInFile, SharedInvoices } from "../Documents.ts";
 import { Syntax } from "../Electronic.ts";
 import { NotFound, Refused, TooMany } from "../Errors.ts";
-import { CorrectionId, InvoiceId, PayoutId, QuoteId, TransactionId } from "../Ids.ts";
+import { ClearanceId, CorrectionId, InvoiceId, PayoutId, QuoteId, TransactionId } from "../Ids.ts";
 import {
   AreaOfStaff,
   CustomerAccess,
@@ -108,6 +108,8 @@ export class StaffDocumentsApi extends HttpApiGroup.make("staffDocuments")
     electronicOfCorrection,
     ofQuote,
     ofPayout,
+    /** What was written for a national system for invoices about a document, as it was sent there. */
+    HttpApiEndpoint.get("clearance", "/clearances/:id/file", { params: { id: ClearanceId }, success, error }),
     /** The receipt for a payment that has arrived, as PDF. What was paid to the customer, or taken out of the books, has none. */
     HttpApiEndpoint.get("receipt", "/transactions/:id/receipt", { params: { id: TransactionId }, success, error }),
     /** Many invoices in one file: a PDF, a ZIP with a file for each, or a table as CSV. */

@@ -13,7 +13,7 @@ import { needs, StaffRoute } from "#staff/routes";
 import { failedSetup } from "../failing.ts";
 import { Installation } from "../installation.ts";
 import { asked, browsers, signIn, visitor } from "../person.ts";
-import { at, firstOf, Office, walk } from "../walk.ts";
+import { answerTo, at, firstOf, Office, walk } from "../walk.ts";
 
 /**
  * What somebody needs to see a page says what the page is about. Every walk also reads the pages of all others, as they lead to
@@ -47,7 +47,7 @@ const Products = Schema.Array(
 
 /** The product whose setup was tried when the installation was made. Only from there a link leads to a trial. */
 const triedProduct = Effect.fnUntraced(function* (staff: BrowserContext) {
-  const found = yield* asked(() => staff.request.get(at("/api/staff/products")));
+  const found = yield* answerTo(staff, at("/api/staff/products"));
   const products = yield* Schema.decodeUnknownEffect(Products)(yield* asked(() => found.json()));
   return yield* Effect.fromOption(Array.findFirst(products, ({ place }) => place?.slug === "starter"));
 });
@@ -60,7 +60,7 @@ const TaxReturns = Schema.Struct({
 
 /** Where only pages lead on which somebody has chosen something, while a walk goes past those of other parts. */
 const chosen = Effect.fnUntraced(function* (staff: BrowserContext) {
-  const found = yield* asked(() => staff.request.get(at("/api/staff/tax-returns")));
+  const found = yield* answerTo(staff, at("/api/staff/tax-returns"));
   const { returns } = yield* Schema.decodeUnknownEffect(TaxReturns)(yield* asked(() => found.json()));
   const { id, periods } = yield* Effect.fromOption(Array.head(returns));
   const { from } = yield* Effect.fromOption(Array.head(periods));

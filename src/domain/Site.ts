@@ -131,7 +131,12 @@ export const SiteView = Schema.Struct({
   /** The reports that plugins bring, as far as whoever looks may see them. Customers hear of none. */
   reports: Schema.Array(PluginReport),
   /** What accounts receive of their documents unless they choose, and what they can choose. */
-  einvoices: Schema.Struct({ usual: Format, offered: Schema.Array(Format) }),
+  einvoices: Schema.Struct({
+    usual: Format,
+    offered: Schema.Array(Format),
+    /** The national system for invoices that is told of them, if there is one, and whether buyers have an address there. */
+    national: Schema.NullOr(Schema.Struct({ isAddressed: Schema.Boolean })),
+  }),
 });
 export type SiteView = typeof SiteView.Type;
 

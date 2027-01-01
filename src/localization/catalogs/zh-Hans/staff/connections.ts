@@ -21,6 +21,7 @@ export const connections: StaffTexts["connections"] = {
     connector: "其他系统",
     decider: "规则",
     taxService: "税额计算",
+    invoiceSystem: "国家账单系统",
   },
   funds: {
     balance: "余额",

@@ -216,8 +216,15 @@ const samples: Readonly<Record<string, ReadonlyArray<Schema.Json>>> = {
   scan: [{ _tag: "TooLarge" }, { _tag: "Found", what: null }, { _tag: "Found", what: "Win.Example-1" }],
   step: ["Order both"],
   // Some states are of several kinds, and each is given once.
-  state: Array.dedupe([...PlanState.literals, ...DisputeState.literals, ...DeliveryState.literals]),
+  state: Array.dedupe([
+    ...PlanState.literals,
+    ...DisputeState.literals,
+    ...DeliveryState.literals,
+    "accepted",
+    "refused",
+  ]),
   subject: ["Maintenance"],
+  system: ["National register"],
   task: Array.dedupe([...Task.literals, ...PostponableTask.literals]),
   tasks: [null, ["remind"], ["invoice", "charge"]],
   taxNumber: ["DE136695976"],

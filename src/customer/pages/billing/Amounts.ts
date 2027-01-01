@@ -50,7 +50,8 @@ export const Amounts = <M>(
           title: page.title(h.h1),
           state: InvoiceBadge(h, words, invoice),
           actions: [
-            DownloadButton(h, site, { label: "PDF", path: addresses.documents.invoice({ params: { id } }) }),
+            !invoice.isHeld &&
+              DownloadButton(h, site, { label: "PDF", path: addresses.documents.invoice({ params: { id } }) }),
             DownloadButton(h, site, { label: "CSV", path: addresses.billing.calculationFile({ params: { id } }) }),
           ],
         }),

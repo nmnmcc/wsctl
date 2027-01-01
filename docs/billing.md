@@ -2268,6 +2268,51 @@ Whoever chose **E-invoices through Peppol** in their profile gets a mail when a 
 fails. A [notification](notifications.md) tells a program or a channel of each step, as the event **Delivery of an
 e-invoice through Peppol changed**.
 
+### National invoice systems
+
+In some countries the tax authority wants to know each invoice, and in some of them an invoice is none before the authority has
+taken it. wsctl tells the [system of your country](integrations.md#national-invoice-systems) of every invoice, credit note
+and debit note from the moment you connect it with **Settings → All connections → New connection**. What counts is the country in
+**Settings → Company details**. Documents that were issued before are not told, and an invoice that only
+sells [credit](#credit) never is, as it is a payment in advance.
+
+What the system gets is written from the document as it was issued. An invoice for which something is missing is not issued,
+and whoever issues it is told what: your address, your tax number, the address of the buyer, why a line is not taxed, or
+the [rate](#several-currencies) of the currency of your country, in which the system wants to know the taxes.
+
+Staff see on the page of the invoice, under **National invoice system**, how far each document is:
+
+| State        | What it means                                                                                        |
+| ------------ | ---------------------------------------------------------------------------------------------------- |
+| **Waiting**  | It has not been sent, or the system did not answer. wsctl tries again for as long as it takes        |
+| **Sent**     | The system works on it, and wsctl asks what came of it, after a minute at first and later less often |
+| **Accepted** | The system has taken it, and **Number there** is by what it knows it                                 |
+| **Rejected** | The system does not want it as it is, for the reason that stands there in its own words              |
+
+- **File** is what the system gets, to the letter.
+- **Due by** is the last day on which the law of the country lets you tell it.
+- Where a document needs the number of the system, **Not with the customer yet** stands beside it until it is accepted. The customer
+  sees the invoice and can pay it, but gets no PDF, and the emails that would bring it wait. Reminders of it wait as well. Once it
+  is accepted, they go, and the PDF shows the number and the code that the country wants to see on it. No other way leads around
+  this: a payment link has no file of it, and it goes [through Peppol](#delivery-through-peppol) only then. The page with the
+  [invoices of a month](#invoices-as-a-file) counts what is not yet accepted, and has it as soon as it is.
+- A note waits until its invoice is accepted, if the system has to know the invoice first.
+
+When a document is rejected, the staff get an email, **Billing → Invoices** finds it with the status **Rejected by the tax authority**,
+and a [notification](notifications.md) tells of it as the event **Document accepted or rejected by a national invoice system**. Correct
+what the reason names, such as your settings of the connection or where the customer receives documents, and press **Try
+again**: the file is written anew then. What stands on the document itself does not change any more. If that is what is
+wrong, [take it back with a credit note](#correcting-an-invoice) and issue another one.
+
+**Mark as accepted** is for a document that you have entered in the system yourself. Give the number that it got there, and
+wsctl goes on as if it had told it.
+
+If buyers have an address in the system of your country, accounts with a company enter theirs as **Address at the national invoice
+system** in **Profile** under **Billing details**, or staff do so under **Details** of the customer.
+
+If you switch the connection off, no new documents are told. What waits stays where it is and goes on when you switch it on
+again.
+
 ## Changes of a product
 
 A new product is a **draft**. Only staff see it, and what you save holds at once. **Put on sale** publishes it.
@@ -3479,6 +3524,10 @@ and so does everybody while the setting is off.
   page of the affiliate.
 - An account that [receives e-invoices](#e-invoices) gets it as a PDF with the data of Factur-X in it, if both of you have
   what the standard asks for, such as a VAT number.
+
+While a [national invoice system](#national-invoice-systems) is in use, affiliates are paid without these invoices. The system
+would have to get each of them in the name of the affiliate, which wsctl cannot do. They write you an invoice themselves
+then. What they have agreed to holds again once the system is off.
 
 wsctl takes the word of the affiliate for the number and the taxes. Look at both on their page before you pay, and ask your tax
 adviser whether this way holds in your country. If something on an invoice is wrong, correct it outside of wsctl.

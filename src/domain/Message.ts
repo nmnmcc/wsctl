@@ -22,6 +22,7 @@ import {
   CancelRequestId,
   CartId,
   ContractWithdrawalId,
+  ClearanceId,
   ContactId,
   CorrectionId,
   CustomerFileId,
@@ -527,6 +528,8 @@ export const Message = Schema.TaggedUnion({
   StaffRefundFailed: { transactionId: TransactionId, refund: Schema.String, reason: Schema.String },
   /** An e-invoice, or one of its credit and debit notes, was delivered through Peppol, or could not be. */
   StaffDelivery: { deliveryId: DeliveryId, state: DeliveryState.pick(["delivered", "failed"]) },
+  /** A national system for invoices has refused an invoice, or one of its credit and debit notes. */
+  StaffClearance: { clearanceId: ClearanceId },
   /** A mail to somebody outside of the staff could not be delivered. */
   StaffMailReturned: { logId: EmailLogId },
   /** A campaign did not begin, or rests, although nobody has stopped it. */
@@ -602,6 +605,7 @@ export const noticeOf = {
   StaffDisputeDecided: "disputes",
   StaffRefundFailed: "failures",
   StaffDelivery: "einvoices",
+  StaffClearance: "einvoices",
   StaffMailReturned: "mails",
   StaffCampaignHalted: "failures",
   StaffServer: "servers",
@@ -804,6 +808,7 @@ const mails = {
   StaffDisputeDecided: ["staff", "billing.disputes"],
   StaffRefundFailed: ["staff", "billing"],
   StaffDelivery: ["staff", "billing"],
+  StaffClearance: ["staff", "billing"],
   StaffMailReturned: ["staff", "logs"],
   StaffCampaignHalted: ["staff", "logs"],
   StaffServer: ["staff", "settings"],

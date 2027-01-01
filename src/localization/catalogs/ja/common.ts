@@ -330,6 +330,7 @@ export const common: Common = {
     usual: (format: string) => `標準：${format}`,
     leitwegId: "Leitweg-ID",
     reference: "買い手の参照番号",
+    systemAddress: "国の請求書システムでの宛先",
     peppol: "Peppol で受け取る",
     peppolScheme: "スキーム",
     peppolValue: "Peppol ID",

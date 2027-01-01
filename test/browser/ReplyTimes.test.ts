@@ -5,7 +5,7 @@ import { Array, Effect, Schema, Struct } from "effect";
 import { ReplyTimesView } from "#domain/ReplyTimes";
 
 import { asked, cutOff, listenTo, narrow, opened, settled, wide } from "./person.ts";
-import { at, Office, services } from "./walk.ts";
+import { answerTo, at, Office, services } from "./walk.ts";
 
 layer(services, {
   timeout: "2 minutes",
@@ -18,7 +18,7 @@ layer(services, {
       yield* asked(() => page.setViewportSize(wide));
       const problems = listenTo(page);
       const now = Effect.gen(function* () {
-        const response = yield* asked(() => office.request.get(at("/api/staff/reply-times")));
+        const response = yield* answerTo(office, at("/api/staff/reply-times"));
         return yield* Schema.decodeUnknownEffect(ReplyTimesView)(yield* asked(() => response.json()));
       });
       const press = (name: string) => asked(() => page.getByRole("button", { name, exact: true }).click());

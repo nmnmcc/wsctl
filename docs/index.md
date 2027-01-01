@@ -70,7 +70,7 @@ If you come from another billing system, look here first.
   place for a customer, and send its link instead.
 - **Its [invoices for affiliates](billing.md#invoices-for-affiliates) are written once.** An affiliate cannot object to one on their page, and
   staff cannot correct one. They do not go out through Peppol or as XRechnung, or into a program for accounting that
-  gets the other documents by itself.
+  gets the other documents by itself, and there are none while a national invoice system is in use.
 - **It is not released yet.** Until version 0.1.0 is out, you run it [from the source](installation.md#from-the-source).
 - **Its backups are no restore by button.** wsctl makes them every day and keeps them on a server, in a file store or in a directory, but
   [restoring one](operating.md#restore) is done by hand, and files that lie in file stores are not in them.

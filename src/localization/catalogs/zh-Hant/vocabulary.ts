@@ -749,6 +749,7 @@ export const vocabulary: Messages["vocabulary"] = {
     deliver: "透過 Peppol 送達電子帳單",
     submit: "向會計軟體傳送單據",
     recordTax: "向稅額計算服務報送單據",
+    clear: "向國家帳單系統報送單據",
     mail: "寄送郵件",
     mailbox: "讀取信箱",
     file: "接收郵件",
@@ -814,6 +815,12 @@ export const vocabulary: Messages["vocabulary"] = {
     transit: "傳送中",
     delivered: "已送達",
     failed: "失敗",
+  },
+  clearanceState: {
+    waiting: "等待中",
+    sent: "已傳送",
+    accepted: "已接受",
+    refused: "已拒絕",
   },
   submissionState: {
     waiting: "等待中",

@@ -44,7 +44,7 @@ import type { PluginSource } from "#domain/Plugins";
 import { RegistryField } from "#domain/RegistryFields";
 import { Cell, CellKind } from "#domain/Reports";
 import { SpanName } from "#domain/Spans";
-import { CountryCode, Extension } from "#domain/Text";
+import { CountryCode, CurrencyCode, Extension } from "#domain/Text";
 import { type Heard, type Listens, tell } from "#plugin/Activity";
 import type { Holds } from "#plugin/Customers";
 import type * as Kinds from "#plugin/Kinds";
@@ -64,6 +64,7 @@ import { discreet, settingsIn } from "../modules/Discretion.ts";
 import type { RateSource } from "../modules/ExchangeRates.ts";
 import type { FileStoreModule } from "../modules/FileStore.ts";
 import type { GatewayModule } from "../modules/Gateway.ts";
+import type { InvoiceSystemModule } from "../modules/InvoiceSystem.ts";
 import type { ModuleError } from "../modules/ModuleError.ts";
 import type { PanelDriver, PanelModule } from "../modules/Panel.ts";
 import type { RegistrarModule } from "../modules/Registrar.ts";
@@ -179,6 +180,7 @@ const Needed = Schema.Struct({
   connectors: wordsOf(ModuleWords),
   deciders: wordsOf(ModuleWords),
   taxServices: wordsOf(ModuleWords),
+  invoiceSystems: wordsOf(ModuleWords),
   reports: wordsOf(ReportWords),
 });
 
@@ -370,6 +372,21 @@ const taxServices: Family<Kinds.TaxServiceKind, typeof ModuleWords.Type, TaxServ
     Effect.succeed({ ...account(kind, module, shared), nature: { countries: kind.countries } }),
 };
 
+const invoiceSystems: Family<Kinds.InvoiceSystemKind, typeof ModuleWords.Type, InvoiceSystemModule> = {
+  shelf: "invoiceSystems",
+  called: "national system for invoices",
+  wrong: ({ country, currency, most }) => [
+    ...wrongCountries([country]),
+    ...(Schema.is(CurrencyCode)(currency) ? [] : [`It counts in ${String.String(currency)}, which is no currency.`]),
+    ...(Schema.is(Schema.Int.check(Schema.isGreaterThan(0)))(most) ? [] : ["It takes no documents at once."]),
+  ],
+  load: (kind, module, _, shared) =>
+    Effect.succeed({
+      ...account(kind, module, shared),
+      nature: Struct.pick(kind, ["country", "currency", "isAddressed", "isAwaited", "isChained", "most"]),
+    }),
+};
+
 const fileStores: Family<Kinds.FileStoreKind, typeof ModuleWords.Type, FileStoreModule> = {
   shelf: "fileStores",
   called: "service that keeps files",
@@ -486,6 +503,7 @@ const families = {
   connector: connectors,
   decider: deciders,
   taxService: taxServices,
+  invoiceSystem: invoiceSystems,
   panel: panels,
   fileStore: fileStores,
 } satisfies Record<ModuleKind, unknown>;
@@ -695,6 +713,7 @@ const check = (
       connector: describe(connectors, exported, provides.connectors, words.connectors),
       decider: describe(deciders, exported, provides.deciders, words.deciders),
       taxService: describe(taxServices, exported, provides.taxServices, words.taxServices),
+      invoiceSystem: describe(invoiceSystems, exported, provides.invoiceSystems, words.invoiceSystems),
     };
     const reports = describeReports(exported, words.reports);
     const { holds } = exported;
@@ -879,6 +898,7 @@ export const playing = <E, R, E2, R2>(
           connector: playedAs("connector"),
           decider: playedAs("decider"),
           taxService: playedAs("taxService"),
+          invoiceSystem: playedAs("invoiceSystem"),
           panel: over(modules.panel, (module) => ({ ...module, driver: panel(module) })),
           fileStore: modules.fileStore,
         }),
@@ -985,6 +1005,7 @@ export const layer = <E, R>(candidates: Effect.Effect<ReadonlyArray<Candidate>, 
         connector: loadedAs("connector"),
         decider: loadedAs("decider"),
         taxService: loadedAs("taxService"),
+        invoiceSystem: loadedAs("invoiceSystem"),
       });
       const listeners = new Map(
         Array.flatMap(checked, ({ plugin: { listens, name } }) =>

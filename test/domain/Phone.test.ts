@@ -84,7 +84,7 @@ describe("A telephone number", () => {
         groupId: null,
         gateway: null,
         entryLinks: false,
-        receiving: { format: null, leitwegId: null, reference: "", peppolId: null },
+        receiving: { format: null, leitwegId: null, reference: "", peppolId: null, systemAddress: "" },
       };
       const people = [
         yield* Schema.decodeEffect(AccountOpening)(hanako),

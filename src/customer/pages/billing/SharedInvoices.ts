@@ -53,6 +53,7 @@ export const SharedInvoices = Html.component({
                     Facts(h, [
                       [messages.document.invoicedOn, format.span(file)],
                       [texts.titles.SharedInvoices, format.number(file.documents)],
+                      [texts.billing.share.awaited, file.awaited > 0 ? format.number(file.awaited) : null],
                       [messages.document.fileFormat, messages.document.invoiceFiles[file.format]],
                       [messages.document.validUntil, Day(h, words, file.goodUntil)],
                     ]),

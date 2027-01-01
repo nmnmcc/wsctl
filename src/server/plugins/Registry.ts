@@ -21,6 +21,7 @@ import type { DeciderModule } from "../modules/Decider.ts";
 import type { RateSourceModule } from "../modules/ExchangeRates.ts";
 import type { FileStoreModule } from "../modules/FileStore.ts";
 import type { GatewayModule } from "../modules/Gateway.ts";
+import type { InvoiceSystemModule } from "../modules/InvoiceSystem.ts";
 import type { PanelModule } from "../modules/Panel.ts";
 import type { RegistrarModule } from "../modules/Registrar.ts";
 import type { RelayModule } from "../modules/Relay.ts";
@@ -43,6 +44,7 @@ export interface ModuleOf {
   readonly connector: ConnectorModule;
   readonly decider: DeciderModule;
   readonly taxService: TaxServiceModule;
+  readonly invoiceSystem: InvoiceSystemModule;
 }
 
 /** What the account of the operator at a module of a kind is once it is opened. */

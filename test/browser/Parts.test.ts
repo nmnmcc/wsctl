@@ -15,7 +15,7 @@ import { readAt } from "#server/http/Unchanged";
 
 import { Installation } from "./installation.ts";
 import { asked, browsers, signIn, visitor } from "./person.ts";
-import { at, Office, services } from "./walk.ts";
+import { answerTo, at, Office, services } from "./walk.ts";
 
 /** The addresses of all lists that come in parts, and of all that is compared before it is changed. */
 const lists = Array.empty<string>();
@@ -44,7 +44,7 @@ const entriesIn = (list: Schema.Json) =>
 
 const answered = <S extends Schema.ConstraintDecoder<unknown>>(by: BrowserContext, address: string, schema: S) =>
   Effect.gen(function* () {
-    const answer = yield* asked(() => by.request.get(at(address)));
+    const answer = yield* answerTo(by, at(address));
     return answer.ok()
       ? Schema.decodeUnknownOption(schema)(yield* asked(() => answer.json()))
       : Option.none<S["Type"]>();
@@ -123,9 +123,8 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The lists 
             const address = yield* Effect.flatMap(placeOf(by, path), Effect.fromOption);
             // An answer that is kept comes again as it was. This header has it made anew.
             const version = (attempt: string) =>
-              Effect.map(
-                asked(() => by.request.get(at(address), { headers: { [proofHeader]: attempt } })),
-                (answer) => (answer.ok() ? (answer.headers()["etag"] ?? "none") : null),
+              Effect.map(answerTo(by, at(address), { headers: { [proofHeader]: attempt } }), (answer) =>
+                answer.ok() ? (answer.headers()["etag"] ?? "none") : null,
               );
             const first = yield* Effect.flatMap(version("1"), Effect.fromNullishOr);
             return { path, isStable: first !== "none" && first === (yield* version("2")) };

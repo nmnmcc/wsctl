@@ -24,7 +24,7 @@ import {
   visitor,
   wide,
 } from "./person.ts";
-import { at, affiliateOf, checkOut, fillCart, firstOf, looks, send, services } from "./walk.ts";
+import { affiliateOf, answerTo, at, checkOut, fillCart, firstOf, looks, send, services } from "./walk.ts";
 
 /** What a domain says and has to say that somebody has elsewhere. The installation has none, so it is played. */
 const elsewhere = [
@@ -1367,9 +1367,8 @@ layer(services, {
       const { url } = yield* Installation;
       const page = yield* opened(yield* visitor(yield* browsers, { baseURL: url, locale: "en-GB" }));
       const problems = listenTo(page);
-      const sold = yield* asked(() =>
-        page.request.get(at("/api/store/extensions?language=en")).then((response) => response.json()),
-      );
+      const offered = yield* answerTo(page, at("/api/store/extensions?language=en"));
+      const sold = yield* asked(() => offered.json());
       const com = { extension: sold.extensions.find((one: { extension: string }) => one.extension === ".com") };
       const domains = [
         { ...com, name: "weber-physio.com", state: "available", premium: null },
