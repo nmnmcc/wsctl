@@ -54,7 +54,7 @@ export type { Exporter, Written } from "#server/modules/Exporter";
  *   )
  * )
  *
- * deepStrictEqual(rows, Result.succeed([["2026-0042", "2026-03-04", "Ada Lovelace", "119.00", "200"]]))
+ * deepStrictEqual(rows, Result.succeed([["2026-0042", "2026-03-04", "Ada", "119.00", "200"]]))
  * ```
  *
  * @since 0.1.0
