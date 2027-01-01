@@ -134,7 +134,7 @@ export const LeavingDomain = Html.component({
                   },
                   { label: texts.logs.mails.to, options: peopleIn(texts, people) },
                 ),
-                fields.submit(own.leaving.send, "text"),
+                fields.submit(own.leaving.send, "side"),
               );
             },
           }),

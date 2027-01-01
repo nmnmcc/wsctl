@@ -2989,7 +2989,7 @@ summary {
 .timeline > li {
   position: relative;
   display: grid;
-  grid-template-columns: minmax(5.5rem, auto) minmax(0, 1fr);
+  grid-template-columns: minmax(6rem, auto) minmax(0, 1fr);
   gap: 0 1rem;
   padding-block-end: 1rem;
   padding-inline-start: 1.25rem;
@@ -3048,8 +3048,9 @@ summary {
   display: flex;
   gap: var(--gap-s);
 }
+/* Beside each other where there is room, which a card beside a form never has. */
 @media (width >= 37.5rem) {
-  .timeline:not(.timeline-below) {
+  .timeline:not(.timeline-below, .form-beside > :last-child *) {
     display: grid;
     grid-auto-columns: minmax(0, 1fr);
     grid-auto-flow: column;

@@ -7,6 +7,7 @@ import type { DomainRecord } from "#domain/Whois";
 import { Copyable } from "./Copyable.ts";
 import { Part } from "./Record.ts";
 import { Facts, Moment } from "./Show.ts";
+import { Unfold } from "./Unfold.ts";
 import type { Wording } from "./Words.ts";
 
 type Registered = Extract<DomainRecord, { readonly _tag: "Registered" }>;
@@ -34,7 +35,11 @@ export const recordFacts = <M>(h: Html.H<M>, words: Wording, found: Registered) 
   ] as const;
 };
 
-/** The answer of a registry as it wrote it. It is text, and keeps its lines. */
+/** What a registry wrote. It is text, and keeps its lines. */
+const Lines = <M>(h: Html.H<M>, answer: string) =>
+  h.pre.class("card answer").attrs({ tabindex: "0", translate: "no" }).children(answer);
+
+/** The answer of a registry as it wrote it, on a ground of its own. */
 export const RawAnswer = <M>(h: Html.H<M>, { messages }: Wording, answer: string) => {
   const { common, registry } = messages;
   return Part(
@@ -43,7 +48,7 @@ export const RawAnswer = <M>(h: Html.H<M>, { messages }: Wording, answer: string
       title: registry.whois.answer,
       more: Copyable(h, { props: { text: answer, label: common.copy, look: "text" } }),
     },
-    h.pre.class("card answer").attrs({ tabindex: "0", translate: "no" }).children(answer),
+    Lines(h, answer),
   );
 };
 
@@ -54,10 +59,15 @@ export const Whois = <M>(h: Html.H<M>, words: Wording, record: DomainRecord) => 
     Unknown: () => h.p(whois.unknown),
     Written: ({ answer }) => RawAnswer(h, words, answer),
     Registered: (found) =>
-      Facts(h, [
-        [whois.registrar, found.registrar ?? whois.hidden],
-        [whois.registrant, found.registrant ?? whois.hidden],
-        ...recordFacts(h, words, found),
-      ]),
+      h.div
+        .class("stack")
+        .children(
+          Facts(h, [
+            [whois.registrar, found.registrar ?? whois.hidden],
+            [whois.registrant, found.registrant ?? whois.hidden],
+            ...recordFacts(h, words, found),
+          ]),
+          Unfold(h, whois.answer, Lines(h, found.answer)),
+        ),
   });
 };

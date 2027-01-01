@@ -1863,7 +1863,7 @@ server](integrations.md#domains-without-a-registrar).
 Staff look up names in **Sales → Domains → Look up a domain**, several at once with commas between them. A name without an
 extension is tried with those in **Extensions**, or with the first ones of the store. Each line says whether the name is
 free, what the registrar asks for the first year and what customers pay for it. **Register** opens a new order with the
-name, and **WHOIS** shows what the registry says of one that somebody has.
+name, and **WHOIS** shows what the registry says of one that somebody has, with **Raw response** for the whole answer.
 
 ## Extras of domains
 
