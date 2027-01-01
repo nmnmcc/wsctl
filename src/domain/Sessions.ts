@@ -93,6 +93,8 @@ export const SessionView = Schema.Struct({
   id: SessionId,
   device: Device,
   ...Whereabouts,
+  /** The website of the operator on which they have signed in, if it was not on the pages of wsctl. */
+  origin: Schema.NullOr(Schema.String),
   createdAt: Schema.DateTimeUtc,
   /** When it was last used, to a few minutes. */
   seenAt: Schema.DateTimeUtc,

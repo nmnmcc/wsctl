@@ -29,6 +29,7 @@ export const invoice: Messages["invoice"] = {
   setupFee: (name) => `${name}　初期費用`,
   unused: (name) => `${name}（未使用の日数）`,
   promotion: (code, name) => `プロモーション ${code}　${name}`,
+  bundle: (bundle, name) => `${bundle}：${name}`,
   adjustment: (reason, name) => `${reason}　${name}`,
   registration: (domain, n) => `ドメイン登録 ${domain}（${n.text} 年）`,
   transfer: (domain, n) => `ドメイン移管 ${domain}（${n.text} 年延長）`,
@@ -195,6 +196,7 @@ export const records: Messages["records"] = {
   ticketStatus: "お問い合わせのステータス",
   tld: "ドメイン拡張子",
   trackingLink: "計測リンク",
+  bundle: "セット",
   user: "ユーザー",
 };
 
@@ -442,6 +444,10 @@ export const activity: Messages["activity"] = (format, inWords) => ({
     `${to} にドメイン ${format.host(domain)} の譲渡を申し出（${format.day(until)} まで）`,
   DomainOfferWithdrawn: ({ domain, to }) => `${to} へのドメイン ${format.host(domain)} の譲渡の申し出を取り消し`,
   DomainOfferDeclined: ({ domain, to }) => `ドメイン ${format.host(domain)} の譲受を辞退：${to}`,
+  RegistrantSettled: ({ domain, isAgreed }) =>
+    isAgreed
+      ? `ドメイン ${format.host(domain)} の登録者の変更を完了`
+      : `同意が得られず、ドメイン ${format.host(domain)} の登録者を維持`,
   DomainDifferenceSettled: ({ difference, domain, side }) => {
     const { found, recorded } = sidesOf(difference, { format, messages: { vocabulary } });
     const named = vocabulary.domainFact[difference._tag];
@@ -496,6 +502,9 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   DomainsDiffer: ({ domains }) => `レジストラとの差異を検出：${format.number(domains)} 件のドメイン`,
   AffiliateJoined: () => "アフィリエイトプログラムに参加",
   AffiliateCodeChanged: ({ from, to }) => `アフィリエイトコードを ${from} から ${to} に変更`,
+  SelfBillingAgreed: ({ isTaxed, taxNumber }) =>
+    `仕入明細書の発行に同意（納税者番号 ${taxNumber}、${isTaxed ? "税あり" : "税なし"}）`,
+  SelfBillingEnded: () => "仕入明細書の発行を終了",
   AffiliateStopped: () => "アフィリエイトを停止",
   AffiliateResumed: () => "アフィリエイトを再開",
   PayoutRequested: ({ account, amount, kind }) =>

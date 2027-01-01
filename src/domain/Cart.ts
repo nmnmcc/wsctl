@@ -5,7 +5,7 @@ import { Choices } from "./Choice.ts";
 import { Answers } from "./CustomFields.ts";
 import { Cycle } from "./Cycle.ts";
 import { mostListed } from "./DomainList.ts";
-import { DomainId, ProductId, ServiceId, StockWaitId } from "./Ids.ts";
+import { BundleId, DomainId, ProductId, ServiceId, StockWaitId } from "./Ids.ts";
 import type { Language } from "./Language.ts";
 import { expects, fitting } from "./Problem.ts";
 import { PromotionCode } from "./Promotions.ts";
@@ -25,6 +25,29 @@ export const Quantity = Schema.Int.check(Schema.isBetween({ minimum: 1, maximum:
 
 /** One of something, unless somebody wants more. */
 const howMany = Quantity.pipe(usually(Quantity.make(1)));
+
+/** So many parts a bundle has at most. */
+export const mostParts = 20;
+
+/** Which part of which bundle something in a cart is. All parts have to be there for the price of the bundle. */
+export const BundledPart = Schema.Struct({
+  bundleId: BundleId,
+  /** Any name that the parts share which are ordered together, so that a cart can hold the same bundle more than once. */
+  set: Schema.String.check(Schema.isMinLength(1), Schema.isMaxLength(36)),
+  /** The place of the part in the bundle, counted from 0. */
+  part: Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: mostParts - 1 })),
+});
+export type BundledPart = typeof BundledPart.Type;
+
+/** What the parts share that are ordered together as one bundle. */
+export const BundleSet = Schema.Struct(Struct.pick(BundledPart.fields, ["bundleId", "set"]));
+export type BundleSet = typeof BundleSet.Type;
+
+/** Whether something in a cart is part of such a set. */
+export const isOfSet =
+  ({ bundleId, set }: BundleSet) =>
+  ({ bundled }: { readonly bundled?: BundledPart }): boolean =>
+    bundled !== undefined && bundled.bundleId === bundleId && bundled.set === set;
 
 /** An add-on that is ordered together with the product that it is for. */
 export const CartAddon = Schema.Struct({ productId: ProductId, quantity: howMany });
@@ -53,6 +76,8 @@ export const CartProduct = Schema.Struct({
   sshKey: Schema.optionalKey(SshKey),
   /** What was kept of it for whoever waited while it was sold out, by the ID in the link of the mail about that. */
   waitId: Schema.optionalKey(StockWaitId),
+  /** The bundle that it is ordered with, if it is part of one. */
+  bundled: Schema.optionalKey(BundledPart),
 });
 export type CartProduct = typeof CartProduct.Type;
 
@@ -94,6 +119,8 @@ export const KeptDomain = Schema.Struct({
    * registrar is told none.
    */
   language: Schema.NullOr(NameLanguage),
+  /** The bundle that it is ordered with, if it is part of one. */
+  bundled: Schema.optionalKey(BundledPart),
 }).check(DomainLanguageFits);
 export type KeptDomain = typeof KeptDomain.Type;
 

@@ -1,5 +1,5 @@
 /** What is asked before a campaign goes out: when, to how many, in which language each of them reads it, and how long it takes. */
-import { Array, Duration, Schema } from "effect";
+import { Array, Duration, Schema, Struct } from "effect";
 import { Command, Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
@@ -45,11 +45,15 @@ export const CampaignSending = Html.component({
       const { campaigns: own } = texts;
       const { format, house } = words;
       const { campaign, readership } = h.props;
-      const { draft, id, minutes, portion } = campaign;
+      const { draft, files, id, minutes, portion } = campaign;
       const portions = Math.ceil(readership.customers / portion);
       return h.div.class("stack stack-l").children(
         Facts(h, [
           [own.mail, find(draft, [house])?.text.subject ?? ""],
+          [
+            texts.setup.delivery.files,
+            Array.isReadonlyArrayEmpty(files) ? null : format.list(Array.map(files, Struct.get("name"))),
+          ],
           [own.portions, format.number(portions)],
           [own.duration, portions > 1 ? format.duration(Duration.minutes((portions - 1) * minutes)) : null],
         ]),

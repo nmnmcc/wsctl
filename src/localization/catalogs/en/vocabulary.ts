@@ -259,6 +259,7 @@ export const vocabulary: Messages["vocabulary"] = {
     proforma: "Pro forma invoice",
     credit_note: "Credit note",
     debit_note: "Debit note",
+    self_billing: "Self-billing invoice",
   },
   transactionKind: {
     payment: "Payment",
@@ -397,6 +398,7 @@ export const vocabulary: Messages["vocabulary"] = {
     transfer: "Transfer",
   },
   campaignStatus: {
+    template: "Template",
     draft: "Draft",
     scheduled: "Scheduled",
     sending: "Sending",

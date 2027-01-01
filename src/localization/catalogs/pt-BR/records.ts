@@ -38,6 +38,7 @@ export const invoice: Messages["invoice"] = {
   setupFee: (name) => `${name} – taxa de instalação`,
   unused: (name) => `${name}, dias não utilizados`,
   promotion: (code, name) => `Promoção ${code} – ${name}`,
+  bundle: (bundle, name) => `${bundle} – ${name}`,
   adjustment: (reason, name) => `${reason} – ${name}`,
   registration: (domain, n) => `Registro de ${domain} por ${years(n)}`,
   transfer: (domain, n) => `Transferência de ${domain}, com extensão de ${years(n)}`,
@@ -203,6 +204,7 @@ export const records: Messages["records"] = {
   ticketStatus: "status de chamados",
   tld: "extensão de domínio",
   trackingLink: "link de rastreamento",
+  bundle: "combo",
   user: "pessoa",
 };
 
@@ -505,6 +507,10 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   DomainOffered: ({ domain, to, until }) => `Domínio ${format.host(domain)} oferecido a ${to} até ${format.day(until)}`,
   DomainOfferWithdrawn: ({ domain, to }) => `Oferta do domínio ${format.host(domain)} a ${to} retirada`,
   DomainOfferDeclined: ({ domain, to }) => `Oferta do domínio ${format.host(domain)} recusada: ${to}`,
+  RegistrantSettled: ({ domain, isAgreed }) =>
+    isAgreed
+      ? `Troca de titular do domínio ${format.host(domain)} concluída`
+      : `Titular do domínio ${format.host(domain)} mantido por falta de consentimento`,
   DomainDifferenceSettled: ({ difference, domain, side }) => {
     const { found, recorded } = sidesOf(difference, { format, messages: { vocabulary } });
     const named = vocabulary.domainFact[difference._tag];
@@ -561,6 +567,9 @@ export const activity: Messages["activity"] = (format, inWords) => ({
     `Diferenças encontradas nos registradores: ${plural(format.count(domains), { one: `${format.number(domains)} domínio`, many: `${format.number(domains)} de domínios`, other: `${format.number(domains)} domínios` })}`,
   AffiliateJoined: () => "Entrada no programa de afiliados",
   AffiliateCodeChanged: ({ from, to }) => `Código de afiliado alterado de ${from} para ${to}`,
+  SelfBillingAgreed: ({ isTaxed, taxNumber }) =>
+    `Autofaturas aceitas, identificação fiscal ${taxNumber}, ${isTaxed ? "com imposto" : "sem imposto"}`,
+  SelfBillingEnded: () => "Autofaturas encerradas",
   AffiliateStopped: () => "Afiliado suspenso",
   AffiliateResumed: () => "Afiliado reativado",
   PayoutRequested: ({ account, amount, kind }) =>

@@ -1,5 +1,6 @@
 /** Discounts for a code: what staff see and change of them. `Pricing.ts` says when one can be used. */
-import { and, count, desc, eq, getColumns, inArray, isNull, lt, notExists, or, sql } from "drizzle-orm";
+import { and, count, desc, eq, getColumns, inArray, isNull, lt, notExists, or, type SQL, sql } from "drizzle-orm";
+import type { AnyPgColumn } from "drizzle-orm/pg-core";
 import { Array, Effect, Struct } from "effect";
 
 import type { PromotionId } from "#domain/Ids";
@@ -30,17 +31,28 @@ const usesOf = Effect.map(Database, ({ read }) =>
   read.$count(orders, and(standing, eq(orders.promotionId, promotions.id))),
 );
 
-/** Whether a promotion can be used today. What staff did counts before its days, and these before its uses. */
-const standingOf = Effect.map(
-  Effect.all({ uses: usesOf, office: Office }),
-  ({ office: { today }, uses }) => sql<PromotionStanding>`case
-    when ${promotions.isStopped} then 'stopped'
-    when ${promotions.endsOn} < ${today} then 'over'
-    when ${uses} >= ${promotions.maxUses} then 'used_up'
-    when ${promotions.startsOn} > ${today} then 'planned'
+/** Whether something with days and a number of uses can be ordered today. What staff did counts before its days, and these before its uses. */
+export const standingOf = Effect.fnUntraced(function* (
+  {
+    endsOn,
+    isStopped,
+    maxUses,
+    startsOn,
+  }: Readonly<Record<"endsOn" | "isStopped" | "maxUses" | "startsOn", AnyPgColumn>>,
+  uses: SQL,
+) {
+  const { today } = yield* Office;
+  return sql<PromotionStanding>`case
+    when ${isStopped} then 'stopped'
+    when ${endsOn} < ${today} then 'over'
+    when ${uses} >= ${maxUses} then 'used_up'
+    when ${startsOn} > ${today} then 'planned'
     else 'running'
-  end`,
-);
+  end`;
+});
+
+/** The same for a promotion. */
+const standingNow = Effect.flatMap(usesOf, (uses) => standingOf(promotions, sql`${uses}`));
 
 /** The code of a promotion as long as it can be used. */
 export const usableCode = Effect.fn("Promotions.usableCode")(function* (id: PromotionId) {
@@ -48,7 +60,7 @@ export const usableCode = Effect.fn("Promotions.usableCode")(function* (id: Prom
   const [found] = yield* read
     .select({ code: promotions.code })
     .from(promotions)
-    .where(and(eq(promotions.id, id), eq(yield* standingOf, "running")));
+    .where(and(eq(promotions.id, id), eq(yield* standingNow, "running")));
   return found?.code ?? null;
 });
 
@@ -92,7 +104,7 @@ const meant = Effect.fnUntraced(function* ({ kind, product, search }: PromotionC
 
 /** The same with the part of the list that is shown. */
 const isChosen = Effect.fnUntraced(function* ({ state, ...filter }: Omit<PromotionFilter, "before">) {
-  return and(state === undefined ? undefined : inArray(yield* standingOf, standingsIn(state)), yield* meant(filter));
+  return and(state === undefined ? undefined : inArray(yield* standingNow, standingsIn(state)), yield* meant(filter));
 });
 
 /** So many of the newest that a filter asks for. */
@@ -134,7 +146,7 @@ export const list = Effect.fn("Promotions.list")(function* (filter: PromotionFil
         "startsOn",
       ]),
       uses: yield* usesOf,
-      standing: yield* standingOf,
+      standing: yield* standingNow,
     })
     .from(promotions)
     .where(inArray(promotions.id, yield* chosen(filter)))
@@ -159,7 +171,7 @@ export const counts = Effect.fn("Promotions.counts")(function* (filter: Promotio
   const { read } = yield* Database;
   const found = yield* (
     read
-      .select({ standing: yield* standingOf, count: count() })
+      .select({ standing: yield* standingNow, count: count() })
       .from(promotions)
       .where(yield* meant(filter))
       // The first of what is selected, as the database takes the same expression with other parameters for another one.
@@ -278,7 +290,7 @@ export const view = Effect.fn("Promotions.view")(function* (id: PromotionId) {
   const now = yield* known(
     first(
       read
-        .select({ standing: yield* standingOf, uses: yield* usesOf })
+        .select({ standing: yield* standingNow, uses: yield* usesOf })
         .from(promotions)
         .where(eq(promotions.id, id)),
     ),

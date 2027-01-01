@@ -15,6 +15,8 @@ export const document: Messages["document"] = {
   },
   quote: "Presupuesto",
   proforma: "Factura proforma",
+  commission: "Comisión del programa de afiliados",
+  untaxedSupply: "El proveedor no repercute impuestos",
   receipt: "Recibo",
   billTo: "Facturar a",
   quoteFor: "Presupuesto para",

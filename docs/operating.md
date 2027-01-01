@@ -531,7 +531,8 @@ not tell whether mails leave or panels answer.
 
 **While the database is away**, visitors and customers read in place of every page that it is not available for now, in their
 language and under the name of your company. Staff read there as well where to look for the cause. The API answers with status 503
-and `Retry-After`. wsctl goes on by itself once the database is back. Nobody has to start it again.
+and `Retry-After`. wsctl goes on by itself once the database is back. Nobody has to start it again. If you stop it meanwhile, it
+ends within 15 seconds, and a job that it was in the middle of is done again after the next start.
 
 **The log** goes to the standard output, so that systemd keeps it: `journalctl -u wsctl`. Outside of a terminal each
 event is one line of names and values:
@@ -747,7 +748,7 @@ the list says so, the sending is among the [failed jobs](#work-in-the-background
 Books** says first which account of your chart of accounts each kind of money goes to: what customers owe and what they
 have paid in advance, credit that you give away, revenue for each tax rate, and, if you like, for a rate in one country, each with an account of its own for its tax where one for all tax will not do, revenue without tax and under reverse
 charge, the tax, where the money of each payment provider arrives, money that staff entered under another name or only
-noted, and the fees that providers keep. All accounts have the same number of digits. **Chart of accounts** fills in the usual ones of
+noted, the fees that providers keep, commissions of affiliates at home and under reverse charge, and the tax in them that you get back. All accounts have the same number of digits. **Chart of accounts** fills in the usual ones of
 SKR 03 and SKR 04 from Germany or of the plan comptable général from France. Have your accountant look at them before you publish.
 
 Beside the form stands what the accounts lead to that wait in the draft: each tax rate of the last twelve months that has none yet,
@@ -778,6 +779,9 @@ The postings come from the same entries as the statements of account, so the two
   credit, and to the account of noted money for the rest. A fee moves from where the money arrived to the fees.
 - Credit that pays an invoice, or that an invoice gives back, moves between what customers owe and their credit. Credit
   that you give or take moves between that and the account for credit given.
+- What an affiliate is paid is an expense on the day of the payout. It goes to their credit if they were paid with that, and otherwise comes from
+  where money is that staff entered under another name. The tax on [an invoice for an affiliate](billing.md#invoices-for-affiliates) goes to
+  the account for tax that you get back.
 
 Each month has two files:
 

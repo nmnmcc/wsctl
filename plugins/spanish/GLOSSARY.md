@@ -15,6 +15,8 @@ alike. Where no single word does, the one that more countries read without a stu
 | to order                            | contratar (a service), registrar (a domain)         |
 | invoice                             | factura                                             |
 | pro forma invoice                   | factura proforma                                    |
+| self-billing invoice                | facturación por el destinatario                     |
+| bundle (sold together)              | paquete                                             |
 | credit note                         | factura rectificativa                               |
 | debit note                          | nota de débito                                      |
 | e-invoice                           | factura electrónica                                 |

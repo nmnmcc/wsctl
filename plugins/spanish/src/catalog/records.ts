@@ -41,6 +41,7 @@ export const invoice: Messages["invoice"] = {
   setupFee: (name) => `${name} – cuota de alta`,
   unused: (name) => `${name}, días no utilizados`,
   promotion: (code, name) => `Promoción ${code} – ${name}`,
+  bundle: (bundle, name) => `${bundle} – ${name}`,
   adjustment: (reason, name) => `${reason} – ${name}`,
   registration: (domain, n) => `Registro de ${domain} por ${years(n)}`,
   transfer: (domain, n) => `Transferencia de ${domain} con ${years(n)} más`,
@@ -203,6 +204,7 @@ export const records: Messages["records"] = {
   ticketStatus: "estado de solicitudes",
   tld: "extensión de dominio",
   trackingLink: "enlace de seguimiento",
+  bundle: "paquete",
   user: "persona",
 };
 
@@ -511,6 +513,10 @@ export const activity: Messages["activity"] = (format, inWords) => ({
     `Dominio ${format.host(domain)} ofrecido a ${to} hasta el ${format.day(until)}`,
   DomainOfferWithdrawn: ({ domain, to }) => `Oferta del dominio ${format.host(domain)} a ${to} retirada`,
   DomainOfferDeclined: ({ domain, to }) => `Oferta del dominio ${format.host(domain)} rechazada: ${to}`,
+  RegistrantSettled: ({ domain, isAgreed }) =>
+    isAgreed
+      ? `Cambio de titular de ${format.host(domain)} completado`
+      : `Titular de ${format.host(domain)} conservado por falta de consentimiento`,
   DomainDifferenceSettled: ({ difference, domain, side }) => {
     const { found, recorded } = sidesOf(difference, { format, messages: { vocabulary } });
     const named = vocabulary.domainFact[difference._tag];
@@ -567,6 +573,9 @@ export const activity: Messages["activity"] = (format, inWords) => ({
     `Diferencias encontradas en los registradores: ${plural(format.count(domains), { one: `${format.number(domains)} dominio`, many: `${format.number(domains)} de dominios`, other: `${format.number(domains)} dominios` })}`,
   AffiliateJoined: () => "Alta en el programa de afiliados",
   AffiliateCodeChanged: ({ from, to }) => `Código de afiliado cambiado de ${from} a ${to}`,
+  SelfBillingAgreed: ({ isTaxed, taxNumber }) =>
+    `Facturación por el destinatario aceptada, número fiscal ${taxNumber}, ${isTaxed ? "con impuesto" : "sin impuesto"}`,
+  SelfBillingEnded: () => "Facturación por el destinatario finalizada",
   AffiliateStopped: () => "Cuenta de afiliado suspendida",
   AffiliateResumed: () => "Cuenta de afiliado reactivada",
   PayoutRequested: ({ account, amount, kind }) =>

@@ -44,6 +44,7 @@ const shape: Readonly<Record<Shape, string>> = {
   certificate_fingerprint: "SHA-256：32 组两位十六进制数，以冒号分隔",
   key_digest: "40 至 128 位十六进制数",
   file_extension: "格式：.pdf",
+  fixed_term: "仅限已选定期限时",
   file_size: "文件过大",
   file_type: "不接受该文件类型",
   needs_consent: "关于购物车的邮件需要收件人同意，因此只能是新闻或优惠",

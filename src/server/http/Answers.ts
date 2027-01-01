@@ -25,12 +25,13 @@ import * as Websites from "./Websites.ts";
 const api = HttpRouter.use((router) => Effect.flatMap(Backend, ({ answer }) => router.add("*", "/api/*", answer)));
 
 /** What is made from the database is kept for as long as that does not change. */
+const kept = <A, E, R>(routes: Layer.Layer<A, E, R>) =>
+  routes.pipe(Layer.provide(Keeping.layer), Layer.provide(Counting.layer), Layer.provide(Blocking.layer));
+
 export const layer = Layer.mergeAll(
-  Layer.mergeAll(api, Pages.layer, Robots.layer).pipe(
-    Layer.provide(Keeping.layer),
-    Layer.provide(Counting.layer),
-    Layer.provide(Blocking.layer),
-  ),
+  // Other websites get to the API and to nothing else, so that nobody is there for them anywhere else.
+  kept(api).pipe(Layer.provide(Websites.shared)),
+  kept(Layer.merge(Pages.layer, Robots.layer)),
   // What programs are told about people is never kept for others.
   Layer.merge(Provider.layer, Panels.layer).pipe(Layer.provide(Blocking.layer)),
   Look.layer,

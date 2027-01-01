@@ -279,6 +279,8 @@ export const billing: CustomerTexts["billing"] = {
     payable: "出金可能",
     maturing: "未確定",
     paidOut: "出金済み",
+    gift: "入会特典",
+    withCommission: (amount) => `${amount}（最初の報酬とともに出金可能）`,
     customers: "顧客",
     visits: "訪問数",
     lately: (visits: string, orders: string, takenBack: string) => `訪問 ${visits}、注文 ${orders}、取消 ${takenBack}`,
@@ -307,5 +309,8 @@ export const billing: CustomerTexts["billing"] = {
     noPayouts: "出金はありません",
     asCredit: "残高への繰り入れ",
     asCreditOrToBank: "残高への繰り入れ、または銀行口座",
+    billedBy: (company) => `${company} による仕入明細書の発行`,
+    taxNumber: "納税者番号",
+    isTaxed: "報酬に税を上乗せ",
   },
 };

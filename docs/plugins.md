@@ -496,6 +496,13 @@ is answered, keeps it with the domain, and gives it to `register` and `transfer`
 a box to tick or a country, can be required only if another has a certain value, and says whether the registry takes a
 change of it later. `Registrar.Fields` has the fields of the registries that wsctl knows, in all of its languages.
 
+With `onNewRegistrant`, a registrar says what follows if a generic domain gets another registrant: whom it asks (`asks`), and
+for how many days the domain stays (`lock`), and whether whoever has it can refuse that. Without it, wsctl expects
+what the rules of ICANN ask for: both sides agree, and then the domain stays for 60 days. `contacts.set` gets as its last
+argument whether the lock is refused. While somebody still has to agree, `verification.get` answers with a `change`, which says
+who that is and until when, and `contacts.get` with the former registrant. wsctl asks for both until nobody has to agree any
+more, and learns from the contacts how it ended.
+
 A second order costs its price again, so `Registrar.orderOnce` looks first whether the account has the domain already,
 and `Registrar.isRenewed` whether it has its years.
 

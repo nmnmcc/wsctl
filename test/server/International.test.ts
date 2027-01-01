@@ -7,11 +7,12 @@ import type { Language } from "#domain/Language";
 import { HostName, likelyLanguage, type NameLanguage } from "#domain/Text";
 import * as Domains from "#server/Domains";
 import { inquiry, operation } from "#server/Operation";
+import type * as Shoppers from "#server/Shoppers";
 import * as Store from "#server/Store";
 
 import * as World from "../support/world.ts";
 
-const guest: Store.Visitor = { language: "en", customerId: null };
+const guest: Shoppers.Visitor = { language: "en", customerId: null };
 
 const statesOf = (wanted: string) =>
   Effect.map(Store.findDomains({ wanted: World.wish(wanted) }, guest), ({ domains }) =>

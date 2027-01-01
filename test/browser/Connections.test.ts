@@ -9,7 +9,7 @@ import { CustomerId, InvoiceId } from "#domain/Ids";
 import { WayView } from "#domain/Payments";
 
 import { asked, listenTo, opened, settled, thereAre, wide } from "./person.ts";
-import { at, looks, Office, services } from "./walk.ts";
+import { answerTo, at, looks, Office, services } from "./walk.ts";
 
 const go = (page: Page, address: string) => asked(() => page.goto(at(address), { waitUntil: "networkidle" }));
 const seen = (page: Page, text: string) => asked(() => page.getByText(text, { exact: true }).first().waitFor());
@@ -135,7 +135,7 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The connec
 
       const offers = Effect.gen(function* () {
         yield* settled(page);
-        const response = yield* asked(() => page.request.get(at("/login")));
+        const response = yield* answerTo(page, at("/login"));
         return yield* asked(() => response.text());
       });
       assert.notInclude(yield* offers, "GitHub");
@@ -158,7 +158,7 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The connec
       const page = yield* opened(yield* Office);
       const problems = listenTo(page);
       const address = "/admin/connections/bookkeeper/lexware";
-      const response = yield* asked(() => page.request.get(at("/api/staff/connections/bookkeeper/lexware")));
+      const response = yield* answerTo(page, at("/api/staff/connections/bookkeeper/lexware"));
       const { account } = yield* readConnection(yield* asked(() => response.text()));
       const now = yield* DateTime.now;
       const invoiceId = InvoiceId.make("019b3a5e-0000-7000-8000-00000000002a");
@@ -369,7 +369,7 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The connec
       const page = yield* opened(office);
       const problems = listenTo(page);
       const stored = Effect.gen(function* () {
-        const response = yield* asked(() => office.request.get(at("/api/staff/ways")));
+        const response = yield* answerTo(office, at("/api/staff/ways"));
         return yield* Schema.decodeUnknownEffect(Schema.Array(WayView))(yield* asked(() => response.json()));
       });
       const order = Effect.map(stored, (all) =>

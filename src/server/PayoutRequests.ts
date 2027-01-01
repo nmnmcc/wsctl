@@ -29,6 +29,7 @@ import * as Ledger from "./Ledger.ts";
 import * as Limits from "./Limits.ts";
 import { Account, accountMoney, asked, auditAccount, first, Office, withAccount } from "./Operation.ts";
 import { ofCustomer } from "./Reference.ts";
+import * as SelfBilling from "./SelfBilling.ts";
 import * as Transactions from "./Transactions.ts";
 
 const { creditEntries } = tables;
@@ -186,33 +187,44 @@ export const pay = Effect.fn("PayoutRequests.pay")(function* (
 ) {
   yield* Ledger.notAhead(paidOn);
   const { account, amount, customerId, money, source } = yield* close(id, "paid", { note: reference });
+  if (source === "commission") return yield* Affiliates.note({ amount, paidOn, reference }, account);
   // The credit is gone since it was asked for, so the payment is only noted.
-  yield* source === "credit"
-    ? Transactions.payOut({
-        gateway: "banktransfer",
-        reference,
-        amount,
-        paidOn,
-        fee: Amount.zero,
-        note: "",
-        fromCredit: false,
-        notify: false,
-      })
-    : Affiliates.note({ amount, paidOn, reference });
+  yield* Transactions.payOut({
+    gateway: "banktransfer",
+    reference,
+    amount,
+    paidOn,
+    fee: Amount.zero,
+    note: "",
+    fromCredit: false,
+    notify: false,
+  });
   return yield* Effect.asVoid(
-    mailCustomer(customerId, { _tag: "PayoutSent", amount: money, account: endingOf(account), reference }),
+    mailCustomer(customerId, {
+      _tag: "PayoutSent",
+      amount: money,
+      account: endingOf(account),
+      reference,
+      payoutId: null,
+    }),
   );
 });
 
-const viewOf = ({
-  closedAt,
-  customer: { money: currency, ...customer },
-  ...found
-}: Effect.Success<ReturnType<typeof select>>[number]): PayoutRequestView => ({
+const viewOf = (
+  { closedAt, customer: { address, affiliate, money: currency, ...customer }, ...found }: Found,
+  dueFor: Effect.Success<typeof SelfBilling.dueFor>,
+): PayoutRequestView => ({
   id: found.id,
   customer,
   source: found.source,
   amount: { amount: found.amount, currency },
+  due: {
+    amount:
+      found.source === "commission" && affiliate !== null
+        ? dueFor({ address, billing: affiliate.billing }, found.amount)
+        : found.amount,
+    currency,
+  },
   account: found.account,
   closed:
     found.outcome === null || closedAt === null ? null : { outcome: found.outcome, at: closedAt, note: found.note },
@@ -229,19 +241,29 @@ const select = Effect.fnUntraced(function* ({
   const { read } = yield* Database;
   return yield* read.query.payoutRequests.findMany({
     where: { AND: [{ id: given(id) }, { id: after(before) }], customerId: given(customerId), source: given(source) },
-    with: { customer: ofCustomer },
+    with: {
+      customer: {
+        columns: { ...ofCustomer.columns, address: true },
+        with: { ...ofCustomer.with, affiliate: { columns: { billing: true } } },
+      },
+    },
     orderBy: { id: "desc" },
     limit: oneMore({ limit }),
   });
 });
+type Found = Effect.Success<ReturnType<typeof select>>[number];
 
 /** The requests of customers, the latest first. */
 export const list = Effect.fn("PayoutRequests.list")(function* (filter: PayoutRequestFilter) {
-  return pageOf(Array.map(yield* select(filter), viewOf), filter);
+  const dueFor = yield* SelfBilling.dueFor;
+  return pageOf(
+    Array.map(yield* select(filter), (found) => viewOf(found, dueFor)),
+    filter,
+  );
 });
 
 export const view = Effect.fn("PayoutRequests.view")(function* (id: PayoutRequestId) {
-  return viewOf(yield* asked(first(select({ id }))));
+  return viewOf(yield* asked(first(select({ id }))), yield* SelfBilling.dueFor);
 });
 
 /** Runs an effect on the locked account whose request it is. */

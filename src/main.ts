@@ -43,6 +43,7 @@ import { Dumper } from "#server/database/Dumper";
 import * as Postgres from "#server/database/Postgres";
 import * as Thread from "#server/documents/Thread";
 import * as Ground from "#server/Ground";
+import * as Pages from "#server/http/Pages";
 import * as Server from "#server/http/Server";
 import * as Identities from "#server/Identities";
 import * as Inbound from "#server/Inbound";
@@ -120,6 +121,8 @@ const outside = Layer.mergeAll(Program.mails, Drivers.layer, Ground.layer).pipe(
 const serve = Command.make("serve", {}, () =>
   Layer.mergeAll(Server.layer, Program.background, Postgres.returning).pipe(
     Layer.provideMerge(outside),
+    // Before anything connects.
+    Layer.provideMerge(Layer.provide(Pages.loaded, Site.layer)),
     // Nobody can have the same happen again to see where it was, as with the other commands.
     Layer.tapCause((cause) => (Ending.isMistake(cause) ? Effect.logError("wsctl ends", cause) : Effect.void)),
     (all) => Requirements.after([], all),
@@ -137,7 +140,7 @@ const serve = Command.make("serve", {}, () =>
         running,
       ),
     ),
-    Effect.scoped,
+    Ending.inTime,
   ),
 ).pipe(Command.withDescription("Serve the installation, and do its work in the background"));
 

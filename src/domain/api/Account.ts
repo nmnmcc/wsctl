@@ -41,6 +41,7 @@ import {
   CustomerAccess,
   CustomerInPerson,
   NeedsOfCustomer,
+  OnWebsites,
   WithinWebsite,
 } from "./Access.ts";
 
@@ -52,7 +53,9 @@ const params = { id: ContactId };
 export class AccountApi extends HttpApiGroup.make("account")
   .add(
     /** The account: who it belongs to, what may be changed in it, and what it has in credit. */
-    HttpApiEndpoint.get("get", "/account", { success: AccountView, error }).annotate(NeedsOfCustomer, "profile"),
+    HttpApiEndpoint.get("get", "/account", { success: AccountView, error })
+      .annotate(OnWebsites, true)
+      .annotate(NeedsOfCustomer, "profile"),
     /**
      * All that the account has and had: services, each with its add-ons, and domains. What goes on stands before what has
      * ended, and the newest first. It holds what whoever asks may see.
@@ -113,7 +116,9 @@ export class AccountApi extends HttpApiGroup.make("account")
      * Changes what the account says of the customer, and how invoices, credit notes and debit notes arrive. It is refused
      * if it would change a field that the operator has locked.
      */
-    HttpApiEndpoint.put("edit", "/account", { payload: ProfileChange, error }).annotate(NeedsOfCustomer, "profile"),
+    HttpApiEndpoint.put("edit", "/account", { payload: ProfileChange, error })
+      .annotate(OnWebsites, true)
+      .annotate(NeedsOfCustomer, "profile"),
     /** Says how many mails with news and offers the account wants. The log keeps when that was, and to which words. */
     HttpApiEndpoint.put("chooseNews", "/account/news", {
       payload: NewsInput,
@@ -128,7 +133,10 @@ export class AccountApi extends HttpApiGroup.make("account")
       "profile",
     ),
     /** Everyone besides the owner who gets into the account or gets mails about it. */
-    HttpApiEndpoint.get("contacts", "/account/contacts", { success: Schema.Array(ContactView), error }),
+    HttpApiEndpoint.get("contacts", "/account/contacts", { success: Schema.Array(ContactView), error }).annotate(
+      OnWebsites,
+      true,
+    ),
     /** Who gets which mails: the address of the account, and its contacts. */
     HttpApiEndpoint.get("recipients", "/account/recipients", { success: Recipients, error }),
     /** Adds somebody who gets copies of mails, or to whom invoices are written. */

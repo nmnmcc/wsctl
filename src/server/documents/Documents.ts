@@ -35,6 +35,7 @@ import type {
   CustomerId,
   InvoiceId,
   PayableId,
+  PayoutId,
   QuoteId,
   TicketId,
   TransactionId,
@@ -1128,6 +1129,89 @@ const receiptSheet = Effect.fn("Documents.receiptSheet")(function* (
 export const receiptPdf = (id: TransactionId, whose: Received = {}) =>
   Effect.flatMap(receiptSheet(id, whose), (sheet) => publish(null, sheet));
 
+/** The invoice about a payout of commission, which the operator has written in the place of the affiliate. */
+const selfBillingSheet = Effect.fn("Documents.selfBillingSheet")(function* (id: PayoutId, customerId?: CustomerId) {
+  const { read } = yield* Database;
+  const { settings } = yield* Office;
+  const { payout, ...bill } = yield* asked(
+    read.query.selfBillings.findFirst({
+      where: { payoutId: id, payout: { affiliate: { customerId: given(customerId) } } },
+      with: {
+        payout: {
+          with: {
+            affiliate: {
+              columns: {},
+              with: {
+                customer: { columns: {}, with: { money: { columns: { code: true, decimals: true } } } },
+              },
+            },
+          },
+        },
+      },
+    }),
+  );
+  const { amount, paidOn, reference } = payout;
+  const { electronic, language, number, recipient, reverseCharge, supplier } = bill;
+  const currency = payout.affiliate.customer.money;
+  const wording = yield* wordingFor({ language, region: supplier.country, timeZone: null }, settings);
+  const { format, messages } = wording;
+  const { document, vocabulary } = messages;
+  const title = vocabulary.documentKind.self_billing;
+  const tax = Tax.taxesOf(bill);
+  const sheet = {
+    ...(yield* letterhead({ buyer: supplier, seller: recipient, language, settings, wording })),
+    day: bill.issuedOn,
+    title,
+    number,
+    heading: headed(messages, title, number),
+    mark: document.field(document.paidOn, format.day(paidOn)),
+    facts: [
+      { label: document.issuedOn, value: format.day(bill.issuedOn) },
+      {
+        label: document.supplied,
+        value: format.period({ start: bill.startsOn, end: CalendarDate.addDays(bill.endsOn, 1) }),
+      },
+      reference === null
+        ? { label: document.method, value: document.toCredit }
+        : { label: document.reference, value: reference },
+      ...buyerFacts(supplier, wording),
+      { label: document.currency, value: currency.code },
+    ],
+    subject: "",
+    introduction: "",
+    items: {
+      columns: [
+        { title: document.description, kind: "name" },
+        { title: document.amount, kind: "number" },
+      ],
+      rows: [[document.commission, format.money({ amount, currency })]],
+      total: null,
+    },
+    sums: sumsOf(
+      {
+        subtotal: amount,
+        total: Amount.sum(amount, tax),
+        currency,
+        taxes: Tax.charges(bill, wording.translate),
+        taxInclusive: false,
+      },
+      wording,
+    ),
+    aside: null,
+    further: [],
+    notes: titled(document.notes, tax === 0 && !reverseCharge ? document.untaxedSupply : ""),
+    acceptAt: "",
+    signing: null,
+    stamp: null,
+    talk: [],
+  } satisfies Sheet;
+  return { sheet, electronic, awaits: null } satisfies Issued;
+}, atOnce);
+
+/** The document of such an invoice. */
+export const selfBillingPdf = (id: PayoutId, customerId?: CustomerId) =>
+  Effect.flatMap(selfBillingSheet(id, customerId), ({ electronic, sheet }) => publish(electronic, sheet));
+
 /** What was said in a ticket, in the language of whoever asked. Notes and what was held back stay with the staff. */
 export const ticketPdf = Effect.fn("Documents.ticketPdf")(function* (id: TicketId) {
   const { settings } = yield* Office;
@@ -1371,6 +1455,9 @@ export const ownCorrectionXml = (id: CorrectionId, syntax: Syntax) =>
   Effect.flatMap(Account, ({ customer }) => correctionXml(id, syntax, customer.id));
 
 /** The document of a quote that the account has received. */
+export const ownSelfBillingPdf = (id: PayoutId) =>
+  Effect.flatMap(Account, ({ customer }) => selfBillingPdf(id, customer.id));
+
 export const ownQuotePdf = (id: QuoteId) => Effect.flatMap(Account, ({ customer }) => quotePdf(id, customer.id));
 
 /** The receipt for a payment of the account, or for the part that one invoice got of it. */
@@ -1434,6 +1521,9 @@ export const enclosures = Layer.effect(
     const invoiceOf = ({ invoiceId }: { readonly invoiceId: InvoiceId }) => one(invoiceSheet(invoiceId));
     const noteOf = ({ correctionId }: { readonly correctionId: CorrectionId | null }) =>
       Predicate.isNull(correctionId) ? none : one(correctionSheet(correctionId));
+    // There is none for an affiliate who gets no invoices about commission.
+    const billOf = ({ payoutId }: { readonly payoutId: PayoutId | null }) =>
+      Predicate.isNull(payoutId) ? none : one(selfBillingSheet(payoutId));
     const quoteOf = ({ quoteId }: { readonly quoteId: QuoteId }) => plain(quoteSheet(quoteId));
     return (message) =>
       Match.value(message).pipe(
@@ -1455,6 +1545,8 @@ export const enclosures = Layer.effect(
           PaymentCredited: noteOf,
           CreditNoteIssued: noteOf,
           DebitNoteIssued: noteOf,
+          CommissionPaid: billOf,
+          PayoutSent: billOf,
           QuoteDelivered: quoteOf,
           QuoteShared: quoteOf,
           QuoteAccepted: quoteOf,

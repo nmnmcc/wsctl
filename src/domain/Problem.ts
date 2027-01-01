@@ -33,6 +33,7 @@ const shapes = {
   seen_by_customers: "a field that customers see, as only they are asked to fill it in",
   shown_not_secret: "a field other than a password, as passwords are never shown",
   file_extension: "a file extension such as .pdf",
+  fixed_term: "an amount only for a term that is chosen already",
   file_size: "a file that is not larger than what is accepted",
   file_type: "a file of a type that is accepted",
   host: "a name such as example.com",

@@ -70,17 +70,26 @@ export const registry: SharedMessages["registry"] = {
     changes: { title: "Cambios", field: "Campo", before: "Antes", after: "Después" },
     effects: {
       consent: "Consentimiento, si se solicita",
+      notice: "Notificación",
       lock: "Bloqueo de transferencia",
-      lockedFor: "hasta 60 días",
+      lockedFor: (days) =>
+        plural(days, {
+          one: `hasta ${days.text} día`,
+          many: `hasta ${days.text} de días`,
+          other: `hasta ${days.text} días`,
+        }),
+      refuse: "Renunciar al bloqueo de transferencia",
     },
     saved: "Contactos guardados",
   },
   verification: {
     waiting: (email) => `${email} sin confirmar; sin confirmación, el dominio deja de funcionar a los 15 días`,
     changing: "Cambio de titular en espera de consentimiento",
+    until: (day) => `hasta el ${day}`,
     resend: "Enviar de nuevo",
     sent: "Correo electrónico enviado",
   },
+  transferable: (day) => `Transferible desde el ${day}`,
   /** The records of a domain as a file that other name servers read. */
   zone: {
     import: "Importar",

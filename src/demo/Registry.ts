@@ -9,7 +9,7 @@ import { Headers } from "effect/http";
 import * as CalendarDate from "#domain/CalendarDate";
 import type { Cost } from "#domain/Costs";
 import { Information } from "#domain/Domains";
-import { Contacts } from "#domain/Registrant";
+import { Contacts, isSamePerson, Party } from "#domain/Registrant";
 import { RegistryValues } from "#domain/RegistryFields";
 import { SigningKey } from "#domain/Signing";
 import { CurrencyCode, Extension, HostName } from "#domain/Text";
@@ -31,6 +31,16 @@ export const RegisteredDomain = Schema.Struct({
   nameservers: Schema.Array(HostName),
   isLocked: Schema.Boolean,
   contacts: Schema.toEncoded(Contacts),
+  /** The contacts with another registrant that somebody still has to agree to. */
+  change: Schema.NullOr(
+    Schema.Struct({
+      contacts: Schema.toEncoded(Contacts),
+      waitsFor: Schema.Array(Party),
+      until: Schema.DateTimeUtc,
+      /** When all of them have agreed. Nothing if that is not foreseen. */
+      agreedOn: Schema.NullOr(CalendarDate.CalendarDate),
+    }),
+  ),
   fields: RegistryValues,
   isVerified: Schema.Boolean,
   idProtection: Schema.Boolean,
@@ -50,7 +60,10 @@ interface Play {
   readonly put: (name: HostName, domain: RegisteredDomain) => Effect.Effect<void>;
   /** Hears of each call that costs money or changes something, and can have it fail. */
   readonly heard: (call: string) => Effect.Effect<void, ModuleError>;
-  /** For how many days a domain is on its way from another registrar. Nothing if it only arrives when the play says so. */
+  /**
+   * For how many days a domain is on its way from another registrar, and somebody thinks about a new registrant. Nothing if it
+   * only arrives, and they only agree, when the play says so.
+   */
   readonly journey: number | null;
   /** Whether somebody elsewhere has a name. */
   readonly isTaken: (name: HostName) => boolean;
@@ -130,6 +143,7 @@ export const play = ({ balance, costs, get, heard, isTaken, journey, held, put }
       nameservers: Array.isReadonlyArrayNonEmpty(nameservers) ? nameservers : ownNameservers,
       isLocked: true,
       contacts: yield* Effect.orDie(Schema.encodeEffect(Contacts)(contacts)),
+      change: null,
       fields,
       isVerified: false,
       idProtection,
@@ -139,6 +153,41 @@ export const play = ({ balance, costs, get, heard, isTaken, journey, held, put }
       keys: [],
     });
   });
+
+  /** What is known of a domain once everybody has agreed to its new registrant. */
+  const settled = Effect.fnUntraced(function* (name: HostName) {
+    const { change: asked, ...domain } = yield* find(name);
+    const isAgreed = asked !== null && asked.agreedOn !== null && asked.agreedOn <= (yield* today);
+    return isAgreed ? { ...domain, contacts: asked.contacts, change: null } : { ...domain, change: asked };
+  });
+
+  const contacts = {
+    get: (name: HostName) => Effect.map(settled(name), Struct.get("contacts")),
+    set: Effect.fnUntraced(function* (name: HostName, wanted: Contacts, fields: RegistryValues) {
+      const { fields: known } = yield* find(name);
+      const encoded = yield* Effect.orDie(Schema.encodeEffect(Contacts)(wanted));
+      yield* change("contacts", name, { contacts: encoded, change: null, fields: { ...known, ...fields } });
+    }),
+  };
+
+  /** The same at a registrar that asks both sides whether they agree to another registrant. */
+  const consented = {
+    get: contacts.get,
+    set: Effect.fnUntraced(function* (name: HostName, wanted: Contacts, fields: RegistryValues, refusesLock: boolean) {
+      const encoded = yield* Effect.orDie(Schema.encodeEffect(Contacts)(wanted));
+      const { contacts: present, fields: known } = yield* settled(name);
+      if (isSamePerson(present.registrant, encoded.registrant)) return yield* contacts.set(name, wanted, fields);
+      return yield* change(refusesLock ? "contacts without a lock" : "contacts", name, {
+        fields: { ...known, ...fields },
+        change: {
+          contacts: encoded,
+          waitsFor: Party.literals,
+          until: DateTime.add(yield* DateTime.now, { days: 7 }),
+          agreedOn: journey === null ? null : CalendarDate.addDays(yield* today, journey),
+        },
+      });
+    }),
+  };
 
   return {
     check: Effect.fnUntraced(function* (names: ReadonlyArray<HostName>) {
@@ -182,16 +231,14 @@ export const play = ({ balance, costs, get, heard, isTaken, journey, held, put }
       }),
     setLock: (name: HostName, isLocked: boolean) => change(isLocked ? "lock" : "unlock", name, { isLocked }),
     authCode: (name: HostName) => Effect.as(find(name), Redacted.make(`EPP-${String.toUpperCase(name)}`)),
-    contacts: {
-      get: (name: HostName) => Effect.map(find(name), Struct.get("contacts")),
-      set: Effect.fnUntraced(function* (name: HostName, contacts: Contacts, fields: RegistryValues) {
-        const encoded = yield* Effect.orDie(Schema.encodeEffect(Contacts)(contacts));
-        const { fields: known } = yield* find(name);
-        yield* change("contacts", name, { contacts: encoded, fields: { ...known, ...fields } });
-      }),
-    },
+    contacts,
+    consented,
     verification: {
-      get: (name: HostName) => Effect.map(find(name), ({ isVerified }) => ({ isVerified, isChanging: false })),
+      get: (name: HostName) =>
+        Effect.map(settled(name), ({ change: asked, isVerified }) => ({
+          isVerified,
+          change: asked === null ? null : Struct.pick(asked, ["until", "waitsFor"]),
+        })),
       resend: (name: HostName) => change("verification", name, {}),
     },
     records: {
@@ -258,9 +305,9 @@ export const play = ({ balance, costs, get, heard, isTaken, journey, held, put }
 /** The registrars that come with wsctl, each played with what it can do. */
 export const registrarsOf = (all: ReturnType<typeof play>) =>
   ({
-    namecheap: Struct.omit(all, ["authCode", "release", "removal", "suggestions", "verification"]),
-    namesilo: Struct.omit(all, ["release", "removal", "suggestions"]),
-    resellerclub: Struct.omit(all, ["balance", "forwards"]),
+    namecheap: Struct.omit(all, ["authCode", "consented", "release", "removal", "suggestions", "verification"]),
+    namesilo: Struct.omit(all, ["consented", "release", "removal", "suggestions"]),
+    resellerclub: { ...Struct.omit(all, ["balance", "consented", "forwards"]), contacts: all.consented },
   }) satisfies Record<string, Registrar.Registrar>;
 
 /** A domain as an RDAP server describes it (RFC 9083). */

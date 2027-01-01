@@ -267,7 +267,8 @@ export const taxation = (
     reverseCharge: false,
   };
   const reversed: Policy = { ...exempt, tax1: { name: reverseCharge, rate: zero }, reverseCharge: true };
-  const contained = taxInclusive ? at({ address: companyAddress, localRates: null }) : null;
+  const atHome = at({ address: companyAddress, localRates: null });
+  const contained = taxInclusive ? atHome : null;
   const isAbroad = (country: CountryCode) => home.country !== null && country !== home.country;
 
   /** Whether someone is a company in another country, with a number of another country, and so owes the tax there. */
@@ -291,6 +292,12 @@ export const taxation = (
     contained,
     /** The taxes someone pays. */
     policyFor,
+    /**
+     * The taxes that come on top of what the operator buys, which are those of its own place. A company abroad charges
+     * none, and the operator owes them.
+     */
+    ofSupplier: ({ country, isTaxed }: { readonly country: CountryCode; readonly isTaxed: boolean }): Policy =>
+      !isTaxed ? exempt : !isAbroad(country) ? { ...atHome, inclusive: false, place: null } : taxes ? reversed : exempt,
     /** Whether the operator sells to someone. Who owes the tax themselves and who pays none can buy from everywhere. */
     isServed: (who: Taxed): boolean =>
       sellsInUnion ||

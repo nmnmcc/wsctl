@@ -487,7 +487,8 @@ layer(services, {
       yield* asked(() => form.getByLabel("Payment", { exact: true }).selectOption("elsewhere"));
       yield* asked(() => form.getByLabel("Reference").fill("PP-7788"));
       assert.deepStrictEqual(yield* obstacles(page), []);
-      yield* asked(() => form.getByRole("button", { name: "Pay out €50.00" }).click());
+      // The first commission brings what there was for joining along.
+      yield* asked(() => form.getByRole("button", { name: "Pay out €60.00" }).click());
       yield* asked(() => form.waitFor({ state: "detached" }));
       // Nobody is left who is to be paid, so the affiliate is among all of them only.
       yield* asked(() => page.getByRole("link", { name: "Lena Schmidt" }).waitFor({ state: "detached" }));

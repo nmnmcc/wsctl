@@ -321,6 +321,7 @@ const all: ReadonlyArray<Section> = [
       page("Extras", StaffRoute.Extras),
       page("Extensions", StaffRoute.Extensions),
       page("Promotions", StaffRoute.Promotions),
+      page("Bundles", StaffRoute.Bundles),
       page("TrackingLinks", StaffRoute.TrackingLinks),
       page("PriceChanges", StaffRoute.PriceChanges),
     ],

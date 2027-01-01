@@ -60,6 +60,7 @@ import {
   type PayMethodOrder,
   type PayMethodView,
   type Refund,
+  returnParameter,
   type Side,
   type Unpaid,
   type WayToOrder,
@@ -69,6 +70,7 @@ import {
 import type { Email } from "#domain/Text";
 
 import { Actor, ActorKind, system } from "./Actor.ts";
+import { AtWebsite } from "./AtWebsite.ts";
 import * as Currencies from "./Currencies.ts";
 import { beyond, remembering } from "./database/Changes.ts";
 import { Database, Writer } from "./database/Database.ts";
@@ -661,9 +663,15 @@ const dueOf = (invoices: ReadonlyArray<Ledger.Invoice>, part: Amount.Amount | un
   return part !== undefined && part > left ? Ledger.refuse("amount_exceeds_balance") : Effect.succeed(part ?? left);
 };
 
+/** The page of a website that sells goes along with whoever pays, as nothing else says where they were. */
+const backTo = (page: URL, returnTo: URL | undefined): URL => {
+  if (returnTo !== undefined) page.searchParams.set(returnParameter, returnTo.href);
+  return page;
+};
+
 /** What is paid, as a processor sees it. */
 const payableOf = Effect.fnUntraced(function* (
-  { id, inFields = false, keeps = false, link, order, part }: Subject,
+  { id, inFields = false, keeps = false, link, order, part, returnTo }: Subject,
   gateway: GatewayName,
 ) {
   const { settings } = yield* Office;
@@ -685,8 +693,11 @@ const payableOf = Effect.fnUntraced(function* (
           holder: customer,
           keeps,
           inFields,
-          returnUrl: yield* order === undefined ? returnPage(id, gateway) : orderReturnPage(order, gateway),
-          cancelUrl: yield* Payables.pageOf({ id, order }),
+          returnUrl: backTo(
+            yield* order === undefined ? returnPage(id, gateway) : orderReturnPage(order, gateway),
+            returnTo,
+          ),
+          cancelUrl: yield* Payables.pageOf({ id, order, returnTo }),
         }
       : {
           payer: { ...customer, language: link.language, email: link.email ?? customer.email },
@@ -850,7 +861,8 @@ export const checkout = Effect.fn("Payments.checkout")(function* (
 ) {
   yield* allow(subject.link === undefined ? subject.customerId : subject.id);
   yield* inquiry(holdTo(subject, gateway));
-  // They come back to nothing else than what they pay for.
+  // They come back to nothing else than what they pay for, and to no other website than the one they are on.
+  if (subject.returnTo !== undefined && subject.returnTo.origin !== (yield* AtWebsite)) return yield* new NotFound();
   if (subject.order !== undefined && (yield* Payables.ofOrder(subject.order)).id !== subject.id) {
     return yield* new NotFound();
   }

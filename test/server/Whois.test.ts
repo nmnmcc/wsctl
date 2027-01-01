@@ -10,12 +10,13 @@ import type { DomainRecord } from "#domain/Whois";
 import { ideas } from "#localization/catalogs/en/ideas";
 import { Registries } from "#server/modules/Registries";
 import { inquiry, operation } from "#server/Operation";
+import type * as Shoppers from "#server/Shoppers";
 import * as Store from "#server/Store";
 import * as Whois from "#server/Whois";
 
 import * as World from "../support/world.ts";
 
-const guest: Store.Visitor = { language: "en", customerId: null };
+const guest: Shoppers.Visitor = { language: "en", customerId: null };
 
 const statesOf = (wanted: string) =>
   Effect.map(Store.findDomains({ wanted: World.wish(wanted) }, guest), ({ domains }) =>

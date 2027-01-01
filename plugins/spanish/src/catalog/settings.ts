@@ -75,7 +75,7 @@ export const settings: Messages["settings"] = {
     statisticsAsks: { label: "Preguntar antes a los visitantes" },
     statisticsOrders: { label: "Comunicar los pedidos pagados", help: "Número, importe y productos, sin nombre" },
     ownScripts: { label: "Scripts de terceros" },
-    websites: { label: "Sitios web de la empresa", help: "Uno por línea, por ejemplo https://example.com" },
+    websites: { label: "Sitios web de la empresa" },
     documentPaper: { label: "Papel" },
     documentLogoWidth: { label: "Ancho del logotipo", help: "10–120 mm" },
     documentHeader: { label: "Texto del encabezado" },
@@ -91,6 +91,7 @@ export const settings: Messages["settings"] = {
     proformaNumbers: { label: "Facturas proforma" },
     creditNoteNumbers: { label: "Números de las facturas rectificativas" },
     debitNoteNumbers: { label: "Números de las notas de débito" },
+    selfBillingNumbers: { label: "Números de las facturas expedidas por el destinatario" },
     invoiceDaysBefore: { label: "Facturar las renovaciones" },
     billOnRegistrationDay: {
       label: "Facturar el día del registro",
@@ -283,6 +284,8 @@ export const settings: Messages["settings"] = {
     affiliatesRememberedFor: { label: "Periodo de atribución" },
     affiliatesJoin: { label: "Los clientes pueden unirse por sí mismos" },
     affiliatesTold: { label: "Informe mensual de afiliados" },
+    affiliatesGift: { label: "Bono de alta" },
+    affiliatesBilled: { label: "Facturación por el destinatario para afiliados con actividad empresarial" },
 
     closeTicketsAfter: { label: "Cerrar las solicitudes inactivas" },
     ticketNumbers: {

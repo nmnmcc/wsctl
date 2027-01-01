@@ -42,11 +42,14 @@ export const taxName = (
   return taxesIn(words, texts, taxInclusive ? texts.taxed(tax) : tax, placeOf(quote));
 };
 
-/** What a promotion takes off, if it counts, what else changes the sum, what the taxes are, and what the credit of the account pays. */
+/** What a promotion and bundles take off, if they count, what else changes the sum, what the taxes are, and what the credit of the account pays. */
 export const Changes = <M>(h: Html.H<M>, words: Wording, texts: StoreTexts, quote: CartQuote) => {
-  const { adjustments, credit, currency, promotion, taxes, total } = quote;
+  const { adjustments, bundles, credit, currency, promotion, taxes, total } = quote;
   const money = (amount: Amount.Amount) => words.format.money({ amount, currency });
   return [
+    ...Array.flatMap(bundles, ({ bundleId, name, off, set }) =>
+      off === 0 ? [] : [Entry(h, `${bundleId} ${set}`, name, money(Amount.negate(off)))],
+    ),
     promotion !== null &&
       promotion.refusal === null &&
       Entry(h, "promotion", promotion.code, money(Amount.negate(promotion.off)), [

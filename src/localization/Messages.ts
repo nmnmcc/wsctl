@@ -159,6 +159,8 @@ export interface InvoiceWords {
   /** The days of a plan that are paid back when it changes. */
   readonly unused: (name: string) => string;
   readonly promotion: (code: string, name: string) => string;
+  /** What a bundle takes off one of its parts. */
+  readonly bundle: (bundle: string, name: string) => string;
   /** What a plugin has added to a cart or taken off it, for one of the things in it. */
   readonly adjustment: (reason: string, name: string) => string;
   readonly registration: (domain: string, years: Count) => string;
@@ -224,6 +226,10 @@ export interface DocumentWords {
   readonly quote: string;
   /** What is an invoice once it is paid. */
   readonly proforma: string;
+  /** What affiliates supply, on the invoice that is written for them. */
+  readonly commission: string;
+  /** Stands on such an invoice of whoever charges no taxes. */
+  readonly untaxedSupply: string;
   /** What says that money has arrived. */
   readonly receipt: string;
   /** Stands above who gets it. */

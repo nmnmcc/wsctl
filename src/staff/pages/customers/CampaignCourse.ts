@@ -31,6 +31,7 @@ import { Pager } from "../../Pager.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
+import { CampaignFiles } from "./CampaignFiles.ts";
 import { PaceInputs } from "./CampaignForm.ts";
 import { CampaignMenu, Taken, TakeStep } from "./CampaignMenu.ts";
 import { GetReadership } from "./CampaignReaders.ts";
@@ -373,6 +374,7 @@ export const CampaignCourse = Html.component({
               SenderFact(h, { props: { sender: campaign.sender } }),
               ...Written(h, campaign.draft),
             ),
+            CampaignFiles(h, { props: { campaign } }),
             Front(h, {
               props: { name: "form", title: isGoingOn ? own.steps.resume : null },
               slots: { form: isGoingOn ? goingOn() : null },

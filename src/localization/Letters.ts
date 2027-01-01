@@ -541,7 +541,7 @@ const parts: Readonly<Record<WordedName, ReadonlyArray<Part>>> = {
   TaskAnswered: [rows("project", "task", "answer"), details, message, link],
   CommissionPaid: [rows("amount")],
   PayoutRequested: [rows("amount", "holder", "ending"), say("unknown")],
-  PayoutSent: [rows("amount", "holder", "ending", "reference")],
+  PayoutSent: [rows("amount", maybe("holder"), maybe("ending"), "reference")],
   PayoutDeclined: [rows("amount", "reason"), say("credit_back")],
   AffiliateTerms: [rows("commission", "commissionFor", "startsOn"), link],
   AffiliateMonthly: [rows("referred", "earned", "paidOut"), rows("payable", "maturing"), link],

@@ -1,8 +1,7 @@
 /** What promotions bring in: how much orders with a code are worth, what was taken off, and what was ordered when. */
 import { and, desc, eq, inArray } from "drizzle-orm";
-import { Array, Effect, Number, pipe, Predicate, Struct } from "effect";
+import { Array, Effect, Predicate } from "effect";
 
-import * as CalendarDate from "#domain/CalendarDate";
 import type { PromotionId } from "#domain/Ids";
 import type { PromotionFilter, PromotionIncome, PromotionUse } from "#domain/Promotions";
 import { LiveServiceStatus } from "#domain/Vocabulary";
@@ -30,32 +29,15 @@ export const incomes = Effect.fn("PromotionSales.incomes")(function* (filter: Pr
 export const use = Effect.fn("PromotionSales.use")(function* (id: PromotionId) {
   const { read } = yield* Database;
   const { today } = yield* Office;
-  const { endsOn, startsOn } = yield* asked(
+  const promotion = yield* asked(
     read.query.promotions.findFirst({ where: { id }, columns: { endsOn: true, startsOn: true } }),
   );
-  const { days, income, off, sold } = yield* OrderIncome.course(eq(orders.promotionId, id));
-  // Its days say when it was used, and where it has none, the orders do.
-  const first = days[0]?.day ?? today;
-  const from = CalendarDate.min(startsOn ?? first, first);
-  const until = endsOn === null ? today : CalendarDate.min(endsOn, today);
-  const { parts, step } = CalendarDate.isBefore(until, from)
-    ? { step: "day" as const, parts: [] }
-    : OrderIncome.spread(days, { from, until });
   return {
-    income,
-    off,
+    ...(yield* OrderIncome.during(eq(orders.promotionId, id), promotion, today)),
     renewing: yield* read.$count(
       services,
       and(eq(services.promotionId, id), inArray(services.status, LiveServiceStatus.literals)),
     ),
-    span: {
-      step,
-      parts: Array.map(parts, ({ found, from: start }) => ({
-        from: start,
-        orders: pipe(found, Array.map(Struct.get("orders")), Number.sumAll),
-      })),
-    },
-    sold: Array.map(sold, Struct.omit(["ordered"])),
     refusals: yield* read
       .select({ rule: promotionRefusals.rule, times: promotionRefusals.times })
       .from(promotionRefusals)

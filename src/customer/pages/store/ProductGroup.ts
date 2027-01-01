@@ -18,6 +18,7 @@ import type { StoreGroup } from "#domain/Store";
 import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
+import { BundleList } from "./BundleList.ts";
 import { TaxNote } from "./PriceList.ts";
 import { listLookOf, ShowFront, ShowSection } from "./Queries.ts";
 import { Sections } from "./Sections.ts";
@@ -88,14 +89,13 @@ export const ProductGroup = Html.component({
                 }),
                 Sections(h, words, store, groups, group.slug),
               ),
-              Array.isReadonlyArrayEmpty(group.products)
+              Array.isReadonlyArrayNonEmpty(group.products) &&
+                Compared(h, words, store, { currency, cycle: search.cycle, extras, group }),
+              Array.isReadonlyArrayNonEmpty(group.bundles) &&
+                BundleList(h, words, store, { currency, rows: group.bundles }),
+              Array.isReadonlyArrayEmpty(group.products) && Array.isReadonlyArrayEmpty(group.bundles)
                 ? Empty(h, { text: store.nothing })
-                : h.div
-                    .class("stack")
-                    .children(
-                      Compared(h, words, store, { currency, cycle: search.cycle, extras, group }),
-                      TaxNote(h, words, store, taxes),
-                    ),
+                : TaxNote(h, words, store, taxes),
             ),
         });
       });

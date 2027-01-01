@@ -5,7 +5,7 @@
  */
 import {
   Array,
-  type Context,
+  Context,
   Effect,
   type FileSystem,
   Function,
@@ -32,6 +32,7 @@ import {
   CustomerInPerson,
   needOfCustomer,
   needOfStaff,
+  OnWebsites,
   StaffIdentity,
   StaffInPerson,
 } from "#domain/api/Access";
@@ -94,7 +95,11 @@ export const accessOf = (endpoint: HttpApiEndpoint.Top, annotations: Context.Con
   return {
     isOpen: Option.isNone(callers),
     words: Array.join(
-      [Option.getOrElse(callers, () => "Visitors may call it."), ...Array.map(besides, ([, sentence]) => sentence)],
+      [
+        Option.getOrElse(callers, () => "Visitors may call it."),
+        ...Array.map(besides, ([, sentence]) => sentence),
+        ...(Context.get(annotations, OnWebsites) ? ["A website that sells may call it too."] : []),
+      ],
       " ",
     ),
   };

@@ -26,7 +26,7 @@ import {
   visitor,
   wide,
 } from "./person.ts";
-import { at, Office, services } from "./walk.ts";
+import { answerTo, at, Office, services } from "./walk.ts";
 
 /** Gives somebody who is signed in a passkey on the computer whose page that is. */
 const keep = Effect.fnUntraced(function* (own: Page, name: string) {
@@ -66,13 +66,13 @@ layer(services, {
       const page = yield* opened(office);
       const problems = listenTo(page);
       const now = Effect.gen(function* () {
-        const response = yield* asked(() => office.request.get(at("/api/staff/settings")));
+        const response = yield* answerTo(office, at("/api/staff/settings"));
         return yield* Schema.decodeUnknownEffect(SettingsForm)(yield* asked(() => response.json()));
       });
       const press = (name: string) => asked(() => page.getByRole("button", { name, exact: true }).click());
       // The sample has published some versions, and more as it grows.
       const before = yield* Effect.gen(function* () {
-        const response = yield* asked(() => office.request.get(at("/api/staff/settings/versions")));
+        const response = yield* answerTo(office, at("/api/staff/settings/versions"));
         const { entries } = yield* Schema.decodeUnknownEffect(
           Schema.toCodecJson(partOfList(SettingsVersion, VersionNumber)),
         )(yield* asked(() => response.json()));
@@ -139,7 +139,7 @@ layer(services, {
       const other = yield* opened(office);
       const problems = listenTo(page);
       const wanted = Effect.gen(function* () {
-        const response = yield* asked(() => office.request.get(at("/api/staff/settings/draft")));
+        const response = yield* answerTo(office, at("/api/staff/settings/draft"));
         const { rules } = yield* Schema.decodeUnknownEffect(Schema.toCodecJson(SettingsDraft))(
           yield* asked(() => response.json()),
         );
@@ -206,7 +206,7 @@ layer(services, {
       const headers = { "sec-fetch-site": "same-origin" };
       const draft = at("/api/staff/settings/draft");
       const waiting = Effect.gen(function* () {
-        const response = yield* asked(() => office.request.get(draft));
+        const response = yield* answerTo(office, draft);
         const { rules } = yield* Schema.decodeUnknownEffect(Schema.toCodecJson(SettingsDraft))(
           yield* asked(() => response.json()),
         );
@@ -466,7 +466,7 @@ layer(services, {
       const days = page.getByRole("textbox", { name: "Time to pay for an order" });
       const link = page.locator("main").getByRole("link", { name: /^Publish \d+ changes?$/ });
       const held = Effect.gen(function* () {
-        const response = yield* asked(() => office.request.get(at("/api/staff/settings")));
+        const response = yield* answerTo(office, at("/api/staff/settings"));
         return (yield* Schema.decodeUnknownEffect(SettingsForm)(yield* asked(() => response.json()))).firstInvoiceDays;
       });
       const before = yield* held;
@@ -527,7 +527,7 @@ layer(services, {
       yield* seen("2 changes");
       yield* asked(() => page.getByRole("button", { name: "Save", exact: true }).click());
       yield* seen("Saved as a draft, not in use yet");
-      const response = yield* asked(() => office.request.get(at("/api/staff/settings/draft")));
+      const response = yield* answerTo(office, at("/api/staff/settings/draft"));
       const { rules } = yield* Schema.decodeUnknownEffect(Schema.toCodecJson(SettingsDraft))(
         yield* asked(() => response.json()),
       );

@@ -428,7 +428,16 @@ export const extraFields = <M, Whole extends object>(
   words: Wording,
   fields: Fields<M, Whole>,
   list: AsyncResult.AsyncResult<StoreExtensions, unknown>,
-  { extras, name }: { readonly name: string; readonly extras: Form.Cell<ReadonlyArray<DomainExtra>, Whole> },
+  {
+    extras,
+    given = [],
+    name,
+  }: {
+    readonly name: string;
+    readonly extras: Form.Cell<ReadonlyArray<DomainExtra>, Whole>;
+    /** What it has anyway, which nobody chooses. */
+    readonly given?: ReadonlyArray<DomainExtra>;
+  },
 ) => {
   const extension = Option.flatMap(Schema.decodeOption(HostName)(name), extensionOf);
   const priced = Option.flatMap(AsyncResult.value(list), ({ currency, extensions }) =>
@@ -447,7 +456,7 @@ export const extraFields = <M, Whole extends object>(
   // What was chosen for another extension stays in sight, so that it can be taken back.
   const shown = Array.filter(
     DomainExtra.literals,
-    (extra) => Option.isSome(priceOf(extra)) || Array.contains(extras.value, extra),
+    (extra) => !Array.contains(given, extra) && (Option.isSome(priceOf(extra)) || Array.contains(extras.value, extra)),
   );
   return Array.map(shown, (extra) =>
     h.div.key(extra).children(

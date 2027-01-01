@@ -473,8 +473,11 @@ const registrars: Family<Kinds.RegistrarKind, typeof ModuleWords.Type, Registrar
   called: "registrar",
   wrong: ({ fields }) => wrongQuestions(fields),
   load: (kind, module, _, shared) => {
-    const { abilities, fields, recordKinds } = kind;
-    return Effect.succeed({ ...account(kind, module, shared), nature: { abilities, fields, recordKinds } });
+    const { abilities, fields, onNewRegistrant, recordKinds } = kind;
+    return Effect.succeed({
+      ...account(kind, module, shared),
+      nature: { abilities, fields, onNewRegistrant, recordKinds },
+    });
   },
 };
 

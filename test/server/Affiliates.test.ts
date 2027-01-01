@@ -11,6 +11,7 @@ import { OwnAmount } from "#domain/OwnAmount";
 import { PayoutAccount } from "#domain/Payouts";
 import * as Rate from "#domain/Rate";
 import { CurrencyCode } from "#domain/Text";
+import * as Accounts from "#server/Accounts";
 import { Actor } from "#server/Actor";
 import * as Affiliates from "#server/Affiliates";
 import * as Billing from "#server/Billing";
@@ -154,6 +155,80 @@ layer(World.layer, { buildPerTest: true })("Affiliates", (test) => {
       yield* payOut;
       assert.strictEqual(yield* World.creditOf(seller), 100);
       World.isWith(yield* Effect.flip(payOut), { rule: "payout_below_minimum" });
+    }),
+  );
+
+  test.effect(
+    "get something for joining, which waits for their first commission and counts for the least paid out",
+    () =>
+      Effect.gen(function* () {
+        const { affiliateId, commissionId, seller } = yield* broughtFor(1000, {
+          affiliatesGift: 500,
+          minimumPayout: 550,
+        });
+        assert.deepStrictEqual(yield* balanceOf(affiliateId), [0, 600, 0]);
+        const { ahead, gift } = yield* inquiry(Affiliates.staffView(affiliateId));
+        assert.deepStrictEqual(gift, World.dollars(500));
+        assert.deepStrictEqual(ahead, [{ on: CalendarDate.make("2025-02-14"), amount: World.dollars(600) }]);
+        const payOut = World.asCustomer(seller)(World.onAccount(seller, Affiliates.payOut()));
+        World.isWith(yield* Effect.flip(payOut), { rule: "payout_below_minimum" });
+        yield* World.setDay("2025-02-20");
+        assert.lengthOf(yield* codesOf("reached"), 1);
+        yield* payOut;
+        assert.deepStrictEqual(yield* balanceOf(affiliateId), [0, 0, 600]);
+        // Without that commission it waits again, and what was paid out has to be made up for.
+        yield* operation(Affiliates.withEarnerOf(commissionId)(Affiliates.reverse(commissionId)));
+        assert.deepStrictEqual(yield* balanceOf(affiliateId), [-600, 500, 600]);
+      }),
+  );
+
+  test.effect("get nothing out for joining alone, however little is paid out at least", () =>
+    Effect.gen(function* () {
+      yield* World.setRules({ affiliates: true, affiliatesGift: 500, minimumPayout: 0 });
+      const { id: customerId } = yield* World.addCustomer();
+      const id = yield* World.onAccount(customerId, Affiliates.join());
+      yield* World.setDay("2025-12-20");
+      World.isWith(yield* Effect.flip(World.onAccount(customerId, Affiliates.payOut())), {
+        rule: "payout_below_minimum",
+      });
+      assert.lengthOf(yield* codesOf("reached"), 0);
+      // What is given later is for those who join later.
+      yield* World.setRules({ affiliatesGift: 900 });
+      assert.deepStrictEqual(yield* balanceOf(id), [0, 500, 0]);
+      const { money } = yield* inquiry(Affiliates.figures);
+      World.isWith(money[0], { payable: World.dollars(0), maturing: World.dollars(500) });
+    }),
+  );
+
+  test.effect("get it in the currency of their account", () =>
+    Effect.gen(function* () {
+      const code = CurrencyCode.make("EUR");
+      yield* operation(Currencies.add({ code, decimals: 2, rate: 0.9 }));
+      yield* World.setRules({ affiliates: true, affiliatesGift: 500 });
+      const { id: customerId } = yield* World.addCustomer("Seller", { currency: code });
+      yield* World.onAccount(customerId, Affiliates.join());
+      const program = yield* inquiry(ofAccount(customerId)(OwnAffiliate.program));
+      const view = yield* inquiry(ofAccount(customerId)(OwnAffiliate.view));
+      const gift = { amount: Amount.Amount.make(450), currency: { code, decimals: 2 } };
+      World.isWith(program, { gift });
+      World.isWith(view ?? undefined, { gift, maturing: gift });
+    }),
+  );
+
+  test.effect("keep the currency of their account once they have earned or got something in it", () =>
+    Effect.gen(function* () {
+      const { seller } = yield* earned;
+      const code = CurrencyCode.make("EUR");
+      yield* operation(Currencies.add({ code, decimals: 2, rate: 0.9 }));
+      const change = (id: CustomerId) => answerOf(World.onAccount(id, Accounts.edit({ currency: code })));
+      assert.strictEqual(yield* change(seller), "customers_currency_final");
+      const { id: idle } = yield* World.addCustomer("Grace Hopper");
+      yield* World.onAccount(idle, Affiliates.join());
+      assert.strictEqual(yield* change(idle), "done");
+      yield* World.setRules({ affiliates: true, affiliatesGift: 500 });
+      const { id: fresh } = yield* World.addCustomer("Mary Shelley");
+      yield* World.onAccount(fresh, Affiliates.join());
+      assert.strictEqual(yield* change(fresh), "customers_currency_final");
     }),
   );
 

@@ -26,8 +26,8 @@ import { asked, audit, operation } from "../Operation.ts";
 import * as Outages from "../Outages.ts";
 import * as Stores from "./Stores.ts";
 
-const { attachments, cannedFiles, customerFiles, downloadVersions, isClosed, mailTemplates, projectFiles } = tables;
-const { quoteFiles, quoteMessages, sendingFiles, templateFiles, ticketReplies } = tables;
+const { attachments, campaignFiles, cannedFiles, customerFiles, downloadVersions, isClosed, mailTemplates } = tables;
+const { projectFiles, quoteFiles, quoteMessages, sendingFiles, templateFiles, ticketReplies } = tables;
 
 /** What a file belongs to, as JSON. */
 const placed = (tag: Exclude<FilePlace["_tag"], "Template">, id: SQLWrapper) =>
@@ -57,6 +57,7 @@ const places = [
     place: sql`(select jsonb_build_object('_tag', 'Template', 'id', ${mailTemplates.id}, 'message', ${mailTemplates.message})
       from ${mailTemplates} where ${mailTemplates.id} = ${templateFiles.templateId})`,
   },
+  { table: campaignFiles, kind: "mails", place: placed("Campaign", campaignFiles.campaignId) },
   { table: downloadVersions, kind: "downloads", place: placed("Download", downloadVersions.downloadId) },
 ] as const satisfies ReadonlyArray<{ readonly table: unknown; readonly kind: FileKind; readonly place: SQL }>;
 

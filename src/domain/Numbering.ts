@@ -81,7 +81,7 @@ export const NextNumber = Schema.Struct({
 export type NextNumber = typeof NextNumber.Type;
 
 /** What can count without numbers of its own. */
-export const Optional = DocumentKind.pick(["credit_note", "debit_note", "proforma"]);
+export const Optional = DocumentKind.pick(["credit_note", "debit_note", "proforma", "self_billing"]);
 
 /** Numbers only go on from one that is higher than all that were given. */
 export const SeriesInput = Schema.Struct({
@@ -93,7 +93,7 @@ export type SeriesInput = typeof SeriesInput.Type;
 /** How a kind of document is numbered. */
 export const SeriesView = Schema.Struct({
   document: DocumentKind,
-  /** Without numbers of their own, corrections count on with the invoices, and there are no proformas. */
+  /** Without numbers of their own, corrections and self-billed invoices count on with the invoices, and there are no proformas. */
   isOwn: Schema.Boolean,
   /** The numbers that it has, or that it would have. */
   series: Series,

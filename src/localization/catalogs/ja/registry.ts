@@ -67,15 +67,23 @@ export const registry: RegistryWords = {
     others: "その他の連絡先",
     also: "同じ連絡先にするドメイン",
     changes: { title: "変更内容", field: "項目", before: "変更前", after: "変更後" },
-    effects: { consent: "同意（求められた場合）", lock: "移管ロック", lockedFor: "最長 60 日間" },
+    effects: {
+      consent: "同意（求められた場合）",
+      notice: "通知",
+      lock: "移管ロック",
+      lockedFor: (days) => `最長 ${days.text} 日間`,
+      refuse: "移管ロックを拒否",
+    },
     saved: "連絡先を保存しました",
   },
   verification: {
     waiting: (email) => `${email} は未確認です。15 日以内に確認されないとドメインが停止します`,
     changing: "登録者の変更は同意待ち",
+    until: (day) => `${day} まで`,
     resend: "再送信",
     sent: "メールを送信しました",
   },
+  transferable: (day) => `${day} から移管可能`,
   /** The records of a domain as a file that other name servers read. */
   zone: {
     import: "インポート",

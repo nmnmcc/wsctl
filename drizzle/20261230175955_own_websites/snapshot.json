@@ -1,0 +1,142 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "0f745aba-0f95-44e3-914c-874694106c36",
+  "prevIds": [
+    "9ea16f4a-8c21-44d1-acb4-6fede055d4bd",
+    "77dd19de-29fc-47f1-a85f-a989b223ed16"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "sessions",
+        "origin"
+      ],
+      "writes": [
+        "s|col|public.sessions.origin",
+        "n|col|public.sessions.origin",
+        "e|col|public.sessions.origin"
+      ],
+      "reads": [
+        "n|tbl|public.sessions",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "sign_ins",
+        "origin"
+      ],
+      "writes": [
+        "s|col|public.sign_ins.origin",
+        "n|col|public.sign_ins.origin",
+        "e|col|public.sign_ins.origin"
+      ],
+      "reads": [
+        "n|tbl|public.sign_ins",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "sessions"
+      ],
+      "writes": [
+        "s|ck|public.sessions.sessions_origin",
+        "n|ck|public.sessions.sessions_origin",
+        "e|ck|public.sessions.sessions_origin",
+        "n|con|public.sessions.sessions_origin"
+      ],
+      "reads": [
+        "n|tbl|public.sessions",
+        "n|sch|public",
+        "n|col|public.sessions.origin",
+        "n|col|public.sessions.admin_id"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "sign_ins"
+      ],
+      "writes": [
+        "s|ck|public.sign_ins.sign_ins_origin",
+        "n|ck|public.sign_ins.sign_ins_origin",
+        "e|ck|public.sign_ins.sign_ins_origin",
+        "n|con|public.sign_ins.sign_ins_origin"
+      ],
+      "reads": [
+        "n|tbl|public.sign_ins",
+        "n|sch|public",
+        "n|col|public.sign_ins.origin",
+        "n|col|public.sign_ins.admin_id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sessions",
+        "name": "origin",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sign_ins",
+        "name": "origin",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sessions",
+        "name": "sessions_origin",
+        "value": "\"origin\" is null or \"admin_id\" is null",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sign_ins",
+        "name": "sign_ins_origin",
+        "value": "\"origin\" is null or \"admin_id\" is null",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

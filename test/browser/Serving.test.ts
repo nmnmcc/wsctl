@@ -9,7 +9,7 @@ import { hanako, lena } from "#demo/Sample";
 
 import { Installation } from "./installation.ts";
 import { asked, browsers, opened, signIn, visitor } from "./person.ts";
-import { at, services } from "./walk.ts";
+import { answerTo, at, services } from "./walk.ts";
 
 layer(services, {
   timeout: "2 minutes",
@@ -116,10 +116,7 @@ layer(services, {
         Array.flatten(Array.replicate(people, 20)),
         ({ context, email }) =>
           Effect.map(
-            Effect.flatMap(
-              asked(() => context.request.get(at("/account/security"))),
-              (response) => asked(() => response.text()),
-            ),
+            Effect.flatMap(answerTo(context, at("/account/security")), (response) => asked(() => response.text())),
             (page) => ({ email, shown: Array.filter([lena, hanako], (each) => String.includes(each)(page)) }),
           ),
         { concurrency: "unbounded" },

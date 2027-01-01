@@ -54,7 +54,7 @@ layer(Post.layer, { buildPerTest: true })("Mailings", (test) => {
       // The template gets the usual sender back, but what a mailing has, it keeps.
       yield* template(usualSender);
       yield* operation(Campaigns.edit(id, campaign(news)));
-      const copy = yield* operation(Campaigns.copy(id));
+      const copy = yield* operation(Campaigns.copy(id, { as: "draft" }));
       World.isWith(yield* inquiry(Campaigns.find(copy)), { sender: news });
       World.isWith(yield* Effect.flip(operation(Campaigns.edit(id, campaign({ ...news, name: "Boss" })))), {
         rule: "sender_not_offered",

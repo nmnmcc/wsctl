@@ -75,7 +75,11 @@ layer(World.layer, { buildPerTest: true })("The end of the sale of a product", (
       );
       // One for every product goes on without it.
       yield* operation(Promotions.add({ ...promotion, code: PromotionCode.make("ALL") }));
-      assert.deepStrictEqual(yield* inquiry(Products.outlook(id)), { pendingOrders: 1, promotions: 1 });
+      assert.deepStrictEqual(yield* inquiry(Products.outlook(id)), {
+        pendingOrders: 1,
+        promotions: 1,
+        bundles: 0,
+      });
     }),
   );
 

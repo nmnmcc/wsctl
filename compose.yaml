@@ -10,6 +10,8 @@ name: wsctl
 
 x-wsctl: &wsctl # A number with three parts is one version, and one with two is the newest that has fixes only.
   image: ghcr.io/nmnmcc/wsctl:${WSCTL_VERSION:-0.1}
+  # wsctl ends within 15 s, also while its database is away. Docker would kill it after 10.
+  stop_grace_period: 30s
   env_file:
     - path: .env
       required: false

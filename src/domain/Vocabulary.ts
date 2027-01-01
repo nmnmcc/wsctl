@@ -138,8 +138,11 @@ export type InvoiceItemKind = typeof InvoiceItemKind.Type;
 export const Standing = Schema.Literals(["billed", "withdrawn", "waived"]);
 export type Standing = typeof Standing.Type;
 
-/** What has a number, as the law wants it for documents that tell of money. */
-export const DocumentKind = Schema.Literals(["invoice", "proforma", "credit_note", "debit_note"]);
+/**
+ * What has a number, as the law wants it for documents that tell of money. With `self_billing`, the operator writes the
+ * invoice for what they buy from an affiliate, in the place of that one.
+ */
+export const DocumentKind = Schema.Literals(["invoice", "proforma", "credit_note", "debit_note", "self_billing"]);
 export type DocumentKind = typeof DocumentKind.Type;
 
 /** The documents by which customers owe more or less. A pro forma invoice only asks for money. */

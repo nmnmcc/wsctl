@@ -12,6 +12,7 @@ import {
   type CommissionPayout,
   CommissionPayouts as Payouts,
   type CommissionWay,
+  dueWith,
 } from "#domain/Affiliates";
 import * as Amount from "#domain/Amount";
 import type { Money } from "#domain/Money";
@@ -42,10 +43,10 @@ const Message = UiSchema.TaggedEnum({ Sent: { refused: Refusals(Schema.String) }
 /** Whether an affiliate has something to be paid. */
 export const isPayable = ({ payable }: Pick<AffiliateEntry, "payable">) => payable.amount > 0;
 
-/** All that some affiliates have to get, in the currency of each. */
-export const totalsOf = (entries: ReadonlyArray<Pick<AffiliateEntry, "payable">>): ReadonlyArray<Money> =>
+/** All that some affiliates have to get with the taxes that they charge, in the currency of each. */
+export const totalsOf = (entries: ReadonlyArray<Pick<AffiliateEntry, "payable" | "taxes">>): ReadonlyArray<Money> =>
   pipe(
-    Array.map(entries, Struct.get("payable")),
+    Array.map(entries, ({ payable: { amount, currency }, taxes }) => ({ amount: dueWith(taxes, amount), currency })),
     Array.groupBy(({ currency }) => currency.code),
     Record.values,
     Array.map((sums) => ({
@@ -105,8 +106,8 @@ export const CommissionPayouts = Html.component({
               Array.flatMap((payout) =>
                 Option.match(known(payout), {
                   onNone: () => [],
-                  onSome: ({ account, id, payable: { currency } }) => [
-                    { id, account, payable: { amount: payout.amount, currency } },
+                  onSome: ({ account, id, payable: { currency }, taxes }) => [
+                    { id, account, taxes, payable: { amount: payout.amount, currency } },
                   ],
                 }),
               ),
@@ -193,7 +194,10 @@ export const CommissionPayouts = Html.component({
                 {
                   icon: "mail",
                   name: own.mails,
-                  end: format.number(getting("credit", "bank").length),
+                  end: format.number(
+                    getting("credit", "bank").length +
+                      Array.filter(getting("elsewhere"), ({ taxes }) => taxes !== null).length,
+                  ),
                 },
               ]),
             fields.finish(Option.isSome(draft) ? own.pay(sum("bank", "credit", "elsewhere")) : affiliate.settle, back),

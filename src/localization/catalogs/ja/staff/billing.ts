@@ -477,6 +477,7 @@ export const billing: StaffTexts["billing"] = {
     fixed: "定額",
     recurring: "更新も対象にする",
     earnedBy: "対象",
+    gift: "入会特典",
     edit: "報酬を編集",
     editHint: "次回の支払いから適用",
     commissions: "報酬の履歴",
@@ -510,6 +511,7 @@ export const billing: StaffTexts["billing"] = {
     notify: "アフィリエイトにメールで知らせる",
     startsOn: "適用開始日",
     wasPaid: (amount: string) => `${amount} 支払い済み`,
+    isTaxed: "報酬に税を上乗せ",
   },
   credits: {
     search: "顧客または理由",

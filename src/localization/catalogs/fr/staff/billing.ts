@@ -542,6 +542,7 @@ export const billing: StaffTexts["billing"] = {
     fixed: "Montant fixe",
     recurring: "Aussi pour les renouvellements",
     earnedBy: "S’applique à",
+    gift: "Prime d’adhésion",
     edit: "Modifier la commission",
     editHint: "À partir du prochain paiement",
     commissions: "Commissions",
@@ -575,6 +576,7 @@ export const billing: StaffTexts["billing"] = {
     notify: "Informer l’affilié par e-mail",
     startsOn: "À partir du",
     wasPaid: (amount: string) => `${amount} versés`,
+    isTaxed: "TVA en sus de la commission",
   },
   credits: {
     search: "Client ou motif",

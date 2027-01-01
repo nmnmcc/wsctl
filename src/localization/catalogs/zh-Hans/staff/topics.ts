@@ -36,6 +36,7 @@ export const topics: StaffTexts["topics"] = {
   Extras: "附加服务, 选项",
   Extensions: "TLD, 域名价格, 注册",
   Promotions: "优惠码, 优惠券, 折扣",
+  Bundles: "套餐, 套装, 特价",
   TrackingLinks: "推广, 点击, 访客, UTM",
   PriceChanges: "涨价, 调价, 价目表",
   Health: "状态, 监控, 失败的任务, 错误",

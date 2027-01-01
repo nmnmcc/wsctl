@@ -255,6 +255,9 @@ const accounts: NonNullable<(typeof Settings.Encoded)["bookAccounts"]> = {
   noted: "1590",
   fees: "4970",
   grants: "4900",
+  commission: "4760",
+  commissionAbroad: "3123",
+  inputTax: "1576",
 };
 
 const textOf = <E>(content: Stream.Stream<Uint8Array, E>) =>

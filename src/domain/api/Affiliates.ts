@@ -11,13 +11,14 @@ import {
   PayoutEntry,
   PayoutFilter,
   PayoutToCredit,
+  SelfBillingChoice,
 } from "../Affiliates.ts";
 import { NotFound, Refused, TooMany } from "../Errors.ts";
 import { PayoutRequestId } from "../Ids.ts";
 import { Page } from "../Page.ts";
 import { PayoutWish } from "../Payouts.ts";
 import { Line } from "../Text.ts";
-import { AreaOfCustomer, Confirmed, CustomerAccess, NeedsOfCustomer, VisitorAccess } from "./Access.ts";
+import { AreaOfCustomer, Confirmed, CustomerAccess, NeedsOfCustomer, OnWebsites, VisitorAccess } from "./Access.ts";
 
 const error = [Refused, NotFound];
 
@@ -35,6 +36,14 @@ export class AffiliateApi extends HttpApiGroup.make("affiliate")
     ),
     /** Has the link end with another code. The link that was passed on before leads to nobody any more. */
     HttpApiEndpoint.put("rename", "/affiliate", { payload: AffiliateChoice, error }).annotate(
+      NeedsOfCustomer,
+      "affiliate",
+    ),
+    /**
+     * Has the operator write an invoice about each payout from now on in the place of the affiliate, who has a business
+     * and agrees to that, with the taxes that they charge on top. Or ends that.
+     */
+    HttpApiEndpoint.put("bill", "/affiliate/billing", { payload: SelfBillingChoice, error }).annotate(
       NeedsOfCustomer,
       "affiliate",
     ),
@@ -78,4 +87,5 @@ export class AffiliateLinksApi extends HttpApiGroup.make("affiliateLinks")
     /** Notes that somebody has followed the link of an affiliate. */
     HttpApiEndpoint.post("visit", "/affiliate-links/:code/visits", { params: { code: Line }, error }),
   )
+  .annotate(OnWebsites, true)
   .middleware(VisitorAccess) {}

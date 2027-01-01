@@ -30,7 +30,8 @@ export const PromotionCode = Schema.String.pipe(
   .pipe(Schema.brand("PromotionCode"));
 export type PromotionCode = typeof PromotionCode.Type;
 
-const ordered = fitting<{ readonly startsOn: CalendarDate | null; readonly endsOn: CalendarDate | null }>(
+/** The rule for the days between which something is offered. */
+export const isInOrder = fitting<{ readonly startsOn: CalendarDate | null; readonly endsOn: CalendarDate | null }>(
   "endsOn",
   "end_after_start",
   ({ startsOn, endsOn }) => Predicate.isNull(startsOn) || Predicate.isNull(endsOn) || !isBefore(endsOn, startsOn),
@@ -71,7 +72,7 @@ export const PromotionInput = Schema.Struct({
   /** The groups whose customers can use it; none means all. */
   groups: Schema.UniqueArray(CustomerGroupId).pipe(usually([])),
   notes: Notes,
-}).check(ordered);
+}).check(isInOrder);
 export type PromotionInput = typeof PromotionInput.Type;
 
 /** Many codes at once that nobody can guess, each for one order. */
@@ -80,7 +81,7 @@ export const PromotionBatch = Schema.Struct({
   prefix: PromotionCode.check(Schema.isMaxLength(40)),
   count: Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 1000 })),
   /** What each of them gives, and to whom. */
-  promotion: Schema.Struct(Struct.omit(PromotionInput.fields, ["code", "maxUses"])).check(ordered),
+  promotion: Schema.Struct(Struct.omit(PromotionInput.fields, ["code", "maxUses"])).check(isInOrder),
 });
 export type PromotionBatch = typeof PromotionBatch.Type;
 
@@ -174,6 +175,7 @@ export const PromotionRefusal = Rule.pick([
   "promotion_other_domains",
   "promotion_other_cycle",
   "promotion_other_products",
+  "promotion_in_bundle",
 ]);
 export type PromotionRefusal = typeof PromotionRefusal.Type;
 

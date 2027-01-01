@@ -21,6 +21,7 @@ import {
 import { Schema } from "effect";
 
 import type { Address } from "#domain/Address";
+import { SelfBilling } from "#domain/Affiliates";
 import * as Amount from "#domain/Amount";
 import { AssessmentState, Finding } from "#domain/Assessments";
 import { Holdings } from "#domain/Balances";
@@ -42,6 +43,7 @@ import { Certificate, CertificateState, Leading } from "#domain/Hosted";
 import type {
   AdminId,
   AffiliateId,
+  BundleId,
   AwaitedForwardId,
   BillableId,
   CancelRequestId,
@@ -107,7 +109,7 @@ import { PayoutAccount, PayoutOutcome, PayoutSource } from "#domain/Payouts";
 import { Named } from "#domain/Purchases";
 import { Prospect, QuoteStep, QuoteWish, ToldAcceptance } from "#domain/Quotes";
 import type { Rate } from "#domain/Rate";
-import { Registrant } from "#domain/Registrant";
+import { Registrant, RegistrantChange } from "#domain/Registrant";
 import { RegistryValues } from "#domain/RegistryFields";
 import { type LeavingDoubt, Relocation, type RelocationStep } from "#domain/Relocations";
 import { CustomItem } from "#domain/Services";
@@ -150,6 +152,7 @@ import type { Placed, PlacedRegistrant } from "../../Places.ts";
 import { bytes, day, id, instant, json, ownAmount, sealed } from "../columns.ts";
 import { searchable } from "../Search.ts";
 import {
+  bundles,
   currencies,
   customerGroups,
   cycle,
@@ -1172,6 +1175,10 @@ export const domains = snakeCase.table(
     /** What the registrar asks if the registry wants more for this name than for others, as it was accepted. */
     premium: json(PremiumCosts),
     registrant: json(Registrant).$type<PlacedRegistrant>().notNull(),
+    /** That somebody still has to agree to that registrant, and whom its registry has until then. */
+    registrantChange: json(RegistrantChange),
+    /** The first day on which another registrar can get it, by the rules for generic domains. */
+    movableFrom: day(),
     nameservers: json(Schema.Array(HostName)).notNull(),
     /** The hosting that was ordered with it, to whose name servers it goes once both are there, as nobody has named others. */
     hostingId: uuid()
@@ -1211,6 +1218,7 @@ export const domains = snakeCase.table(
     check("domains_ordered", sql`${t.orderId} is null or ${t.orderedYears} is not null`),
     check("domains_amounts", sql`${t.firstAmount} >= 0 and ${t.recurringAmount} >= 0`),
     check("domains_premium_yearly", sql`${t.premium} is null or ${t.years} = 1`),
+    check("domains_registrant_change", sql`${t.registrantChange} is null or ${t.registrar} is not null`),
     check("domains_language", sql`${t.language} is null or ${t.name} ~ '(^|[.])xn--'`),
   ],
 );
@@ -2481,6 +2489,10 @@ export const affiliates = snakeCase.table(
       .notNull()
       .references(() => customers.id, { onDelete: "cascade" }),
     code: text().notNull(),
+    /** What they have said to get invoices about their commission, or nothing if they get none. */
+    billing: json(SelfBilling),
+    /** What they got for joining, in the currency of their account. */
+    gift: bigint({ mode: "number" }).$type<Amount.Amount>().notNull().default(Amount.zero),
     /** Whether they can have it sent to a bank account, or nothing if that is as for all others. */
     toBank: boolean(),
     /** Since when staff have stopped them, if they have. */
@@ -2491,7 +2503,11 @@ export const affiliates = snakeCase.table(
       .notNull()
       .default(sql`now()`),
   },
-  (t) => [unique("affiliates_one_per_customer").on(t.customerId), unique("affiliates_code_taken").on(t.code)],
+  (t) => [
+    unique("affiliates_one_per_customer").on(t.customerId),
+    unique("affiliates_code_taken").on(t.code),
+    check("affiliates_gift", sql`${t.gift} >= 0`),
+  ],
 );
 
 /** What an affiliate earns from a day on, until the next such day. Before the first one, it is what all others earn. */
@@ -2534,6 +2550,27 @@ export const trackingLinks = snakeCase.table(
     unique("tracking_links_slug_taken").on(t.slug),
     index().on(t.promotionId),
     check("tracking_links_days", sql`${t.days} between 1 and 365`),
+  ],
+);
+
+/** How often an order has a bundle. A bundle that was ordered is not deleted. */
+export const orderBundles = snakeCase.table(
+  "order_bundles",
+  {
+    orderId: uuid()
+      .$type<OrderId>()
+      .notNull()
+      .references(() => orders.id, { onDelete: "cascade" }),
+    bundleId: uuid()
+      .$type<BundleId>()
+      .notNull()
+      .references(() => bundles.id),
+    times: integer().notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.orderId, t.bundleId] }),
+    index().on(t.bundleId),
+    check("order_bundles_times", sql`${t.times} > 0`),
   ],
 );
 
@@ -2638,7 +2675,7 @@ export const commissions = snakeCase.table(
   ],
 );
 
-/** Commission that the affiliate got. */
+/** Commission that the affiliate got. Nothing of it ever changes, as it is in the books. */
 export const payouts = snakeCase.table(
   "payouts",
   {
@@ -2656,6 +2693,41 @@ export const payouts = snakeCase.table(
       .default(sql`now()`),
   },
   (t) => [index().on(t.affiliateId), check("payouts_amount", sql`${t.amount} > 0`)],
+);
+
+/**
+ * The invoice about commission that the operator writes in the place of the affiliate who supplies it. The taxes on it
+ * come on top of what was paid out. Nothing on it ever changes.
+ */
+export const selfBillings = snakeCase.table(
+  "self_billings",
+  {
+    payoutId: uuid()
+      .$type<PayoutId>()
+      .primaryKey()
+      .references(() => payouts.id, { onDelete: "cascade" }),
+    number: text().notNull(),
+    issuedOn: day().notNull(),
+    /** The first and the last day on which the commission was earned that it is about. */
+    startsOn: day().notNull(),
+    endsOn: day().notNull(),
+    language: text().$type<Language>().notNull(),
+    /** The affiliate. */
+    supplier: json(Party).notNull(),
+    /** The operator. */
+    recipient: json(Party).notNull(),
+    charges: json(Schema.Array(Tax.Charge)).notNull(),
+    /** Whether the operator owes the tax, as the affiliate is a company in another country. */
+    reverseCharge: boolean().notNull(),
+    /** What it says as EN 16931 describes it, for an affiliate who receives e-invoices. */
+    electronic: json(Description),
+  },
+  (t) => [
+    unique("self_billings_number_taken").on(t.number),
+    check("self_billings_days", sql`${t.startsOn} <= ${t.endsOn}`),
+    check("self_billings_charges", sql`taxes_of(${t.charges}) >= 0`),
+    check("self_billings_reversed", sql`not ${t.reverseCharge} or taxes_of(${t.charges}) = 0`),
+  ],
 );
 
 /**

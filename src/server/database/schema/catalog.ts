@@ -21,12 +21,14 @@ import { Schema } from "effect";
 
 import { ProductCommission } from "#domain/Affiliates";
 import type { Amount } from "#domain/Amount";
+import { BundlePart } from "#domain/Bundles";
 import { Asked, Cost, Kind, PriceRule } from "#domain/Costs";
 import { Cycle } from "#domain/Cycle";
-import { Discount } from "#domain/Discount";
+import { Amounts, Discount } from "#domain/Discount";
 import { Lookup, NameLetters } from "#domain/Extensions";
 import type {
   AdminId,
+  BundleId,
   CustomerGroupId,
   CostChangeId,
   ExtensionCategoryId,
@@ -1030,6 +1032,51 @@ export const promotionGroups = snakeCase.table(
       .references(() => customerGroups.id),
   },
   (t) => [primaryKey({ columns: [t.promotionId, t.groupId] })],
+);
+
+/** Products and domains that are sold together. How often they were is in `order_bundles`. */
+export const bundles = snakeCase.table(
+  "bundles",
+  {
+    id: id<BundleId>(),
+    slug: text().$type<Slug>().notNull(),
+    name: json(TranslatedLine).notNull(),
+    description: json(TranslatedNotes).notNull(),
+    /** The section of the store in which it is offered. A section is not deleted as long as a bundle is in it. */
+    groupId: uuid()
+      .$type<ProductGroupId>()
+      .references(() => productGroups.id),
+    parts: json(Schema.Array(BundlePart)).notNull(),
+    sums: json(Amounts),
+    recurring: boolean().notNull(),
+    startsOn: day(),
+    endsOn: day(),
+    maxUses: integer(),
+    /** Whether staff have ended it before its last day. */
+    isStopped: boolean().notNull().default(false),
+  },
+  (t) => [
+    unique("bundles_slug_taken").on(t.slug),
+    index().on(t.groupId),
+    check("bundles_dates", sql`${t.endsOn} >= ${t.startsOn}`),
+    check("bundles_limits", sql`coalesce(${t.maxUses} > 0, true)`),
+  ],
+);
+
+/** The products and add-ons in the parts of a bundle. None of them is deleted as long as it is in one. */
+export const bundleProducts = snakeCase.table(
+  "bundle_products",
+  {
+    bundleId: uuid()
+      .$type<BundleId>()
+      .notNull()
+      .references(() => bundles.id, { onDelete: "cascade" }),
+    productId: uuid()
+      .$type<ProductId>()
+      .notNull()
+      .references(() => products.id),
+  },
+  (t) => [primaryKey({ columns: [t.bundleId, t.productId] }), index().on(t.productId)],
 );
 
 /** What is taxed alike, by the code that authorities know it by. It stays as long as anything is of it. */

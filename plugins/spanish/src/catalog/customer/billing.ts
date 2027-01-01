@@ -285,6 +285,8 @@ export const billing: CustomerTexts["billing"] = {
     payable: "Disponible",
     maturing: "En espera",
     paidOut: "Pagado",
+    gift: "Bono de alta",
+    withCommission: (amount: string) => `${amount}, se paga con la primera comisión`,
     customers: "Clientes",
     visits: "Visitas",
     lately: (visits: string, orders: string, takenBack: string) =>
@@ -314,5 +316,8 @@ export const billing: CustomerTexts["billing"] = {
     noPayouts: "Ningún pago",
     asCredit: "Como saldo",
     asCreditOrToBank: "Como saldo o en una cuenta bancaria",
+    billedBy: (company: string) => `Facturación por el destinatario: ${company}`,
+    taxNumber: "Número de identificación fiscal",
+    isTaxed: "Impuesto añadido a la comisión",
   },
 };

@@ -6,7 +6,7 @@ import { DepartmentView } from "#domain/Support";
 import { Email } from "#domain/Text";
 
 import { asked, cutOff, listenTo, narrow, opened, settled, wide } from "./person.ts";
-import { at, Office, services } from "./walk.ts";
+import { answerTo, at, Office, services } from "./walk.ts";
 
 layer(services, {
   timeout: "2 minutes",
@@ -19,7 +19,7 @@ layer(services, {
       yield* asked(() => page.setViewportSize(wide));
       const problems = listenTo(page);
       const all = Effect.gen(function* () {
-        const response = yield* asked(() => office.request.get(at("/api/staff/departments")));
+        const response = yield* answerTo(office, at("/api/staff/departments"));
         return yield* Schema.decodeUnknownEffect(Schema.Array(DepartmentView))(yield* asked(() => response.json()));
       });
       const names = Effect.map(

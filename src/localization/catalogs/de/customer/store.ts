@@ -54,6 +54,16 @@ export const store: CustomerTexts["store"] = {
   endsAfter: (n: Count): string => plural(n, { one: `Endet nach ${n.text} Tag`, other: `Endet nach ${n.text} Tagen` }),
   addons: "Zusatzleistungen",
   recommended: "Passt dazu",
+  /** Products and domains that are sold together at a price of their own. */
+  bundles: {
+    title: "Bundles",
+    one: "Bundle",
+    contents: "Inhalt",
+    /** What the parts cost by themselves. */
+    apart: (price: string): string => `einzeln ${price}`,
+    endsOn: "Erhältlich bis",
+    renewals: { title: "Verlängerungen", reduced: "Mit demselben Rabatt", usual: "Zum üblichen Preis" },
+  },
   put: "In den Warenkorb",
   copyReferral: "Partnerlink kopieren",
   /** Parts of the form in which something is not as the link to the page wants it. */
@@ -236,6 +246,8 @@ export const store: CustomerTexts["store"] = {
     more: "Weitere Optionen",
     moreOf: (name: string): string => `Weitere Optionen für ${name}`,
     removed: (name: string): string => `${name} entfernt`,
+    unbundled: (name: string, bundle: string, amount: string): string =>
+      `${name} entfernt, Rabatt von ${amount} (${bundle}) entfällt`,
     years: (n: Count): string => plural(n, { one: `${n.text} Jahr`, other: `${n.text} Jahre` }),
     checkOut: "Zur Kasse",
     checkOutFor: (amount: string): string => `Zur Kasse, ${amount}`,

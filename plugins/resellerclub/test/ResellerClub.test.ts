@@ -1,7 +1,7 @@
 import { assert, layer } from "@effect/vitest";
 import { Domain, Registrar } from "@nmnmcc/wsctl/plugin";
 import { database, failureOf, Registrars, type Reply } from "@nmnmcc/wsctl/plugin/testing";
-import { Array, Effect, Formatter, Record, Redacted, type Schema, String, Struct } from "effect";
+import { Array, DateTime, Effect, Formatter, Record, Redacted, type Schema, String, Struct } from "effect";
 
 import { resellerclub } from "../src/ResellerClub.ts";
 
@@ -428,7 +428,7 @@ layer(database())("ResellerClub", (it) => {
         "domains/modify-contact": done,
       });
       // The contact that is there may be known to the registry for something else, which ResellerClub does not tell.
-      yield* extra(running.registrar.contacts).set(american, everyRole(ada), fields);
+      yield* extra(running.registrar.contacts).set(american, everyRole(ada), fields, false);
       const [, another, modified] = yield* running.calls;
       assert.deepStrictEqual(another, ["contacts/add", { ...contact, ...attributes }]);
       assert.strictEqual(modified?.[1]["reg-contact-id"], "58471299");
@@ -765,9 +765,9 @@ layer(database())("ResellerClub", (it) => {
       assert.deepStrictEqual(recorded.registrant, { ...ada, email: "Ada@Example.org" });
       assert.deepStrictEqual(recorded.tech, { ...grace });
       assert.deepStrictEqual(recorded.billing, recorded.registrant);
-      yield* contacts.set(name, registration.contacts, {});
+      yield* contacts.set(name, registration.contacts, {}, false);
       assert.deepStrictEqual(yield* calls, [lookup, lookup]);
-      yield* contacts.set(name, { ...registration.contacts, tech: { ...grace, familyName: "Murray" } }, {});
+      yield* contacts.set(name, { ...registration.contacts, tech: { ...grace, familyName: "Murray" } }, {}, false);
       assert.deepStrictEqual(yield* lastCall, [
         "domains/modify-contact",
         {
@@ -778,6 +778,9 @@ layer(database())("ResellerClub", (it) => {
           "billing-contact-id": "58471234",
         },
       ]);
+      // Whoever has the domain may refuse the lock that follows another registrant.
+      yield* contacts.set(name, everyRole(grace), {}, true);
+      assert.strictEqual((yield* lastCall)[1]["sixty-day-lock-optout"], "true");
     }),
   );
 
@@ -792,7 +795,7 @@ layer(database())("ResellerClub", (it) => {
       const contacts = extra(registrar.contacts);
       const recorded = yield* contacts.get(name);
       assert.deepStrictEqual(recorded.admin, recorded.registrant);
-      yield* contacts.set(name, everyRole(grace), {});
+      yield* contacts.set(name, everyRole(grace), {}, false);
       assert.deepStrictEqual((yield* lastCall)[1], {
         "order-id": "62000001",
         "reg-contact-id": "58471299",
@@ -813,24 +816,40 @@ layer(database())("ResellerClub", (it) => {
         return yield* extra(registrar.verification).get(name);
       });
       const none = told({ status: "ERROR", message: "No verification found" });
-      assert.deepStrictEqual(yield* verificationOf("Verified", none), { isVerified: true, isChanging: false });
-      assert.deepStrictEqual(yield* verificationOf("Suspended", none), { isVerified: false, isChanging: false });
-      assert.deepStrictEqual(yield* verificationOf("NA", told({ "task-status": "APPROVED" })), {
-        isVerified: null,
-        isChanging: false,
-      });
-      assert.deepStrictEqual(yield* verificationOf("Pending", told({ "task-status": "PENDING" })), {
+      assert.deepStrictEqual(yield* verificationOf("Verified", none), { isVerified: true, change: null });
+      assert.deepStrictEqual(yield* verificationOf("Suspended", none), { isVerified: false, change: null });
+      const over = told({ "irtp-status": { "task-status": "APPROVED", "losing-foa-status": "APPROVED" } });
+      assert.deepStrictEqual(yield* verificationOf("NA", over), { isVerified: null, change: null });
+      const status = {
+        "task-status": "PENDING",
+        "losing-foa-status": "APPROVED",
+        "gaining-foa-status": "PENDING",
+        expiry: "1799020800",
+      };
+      const waiting: Registrar.Verification = {
         isVerified: false,
-        isChanging: true,
-      });
+        change: { until: DateTime.makeUnsafe("2027-01-04"), waitsFor: ["next"] },
+      };
+      assert.deepStrictEqual(yield* verificationOf("Pending", told({ "irtp-status": status })), waiting);
+      assert.deepStrictEqual(yield* verificationOf("Pending", told(status)), waiting);
       const sent = yield* open({
         "domains/details-by-name": details(),
+        "domains/irtp/verification/details": none,
         "domains/raa/resend-verification": told(true),
       });
       yield* extra(sent.registrar.verification).resend(name);
       assert.deepStrictEqual(yield* sent.lastCall, ["domains/raa/resend-verification", { "order-id": "62000001" }]);
+      // Whoever has to agree to another registrant is asked for that.
+      const asking = yield* open({
+        "domains/details-by-name": details(),
+        "domains/irtp/verification/details": told({ "irtp-status": status }),
+        "domains/irtp/verification/resend": told({ status: "SUCCESS" }),
+      });
+      yield* extra(asking.registrar.verification).resend(name);
+      assert.deepStrictEqual(yield* asking.lastCall, ["domains/irtp/verification/resend", { "order-id": "62000001" }]);
       const not = yield* open({
         "domains/details-by-name": details(),
+        "domains/irtp/verification/details": none,
         "domains/raa/resend-verification": told(false),
       });
       assert.strictEqual((yield* failureOf(extra(not.registrar.verification).resend(name))).reason, "Refused");

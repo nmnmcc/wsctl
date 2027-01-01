@@ -8,7 +8,7 @@ export const campaigns: StaffTexts["campaigns"] = {
   add: "新增郵件活動",
   type: "類型",
   types: { campaign: "郵件活動", followUp: "後續郵件" },
-  views: { all: "全部", ongoing: "進行中", followUps: "後續郵件", draft: "草稿", over: "已傳送" },
+  views: { all: "全部", ongoing: "進行中", followUps: "後續郵件", draft: "草稿", over: "已傳送", template: "範本" },
   by: "負責人",
   handled: "已處理",
   state: "狀態",
@@ -97,6 +97,8 @@ export const campaigns: StaffTexts["campaigns"] = {
   error: "原因",
   mail: "郵件",
   copy: "建立副本",
+  keep: "另存為範本",
+  keptConsequence: "用它建立的郵件活動會保留",
   question: (name: string) => `刪除「${name}」`,
   consequence: "同時刪除收件人清單；已傳送的郵件保留在紀錄中",
   followUps: {

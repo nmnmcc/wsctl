@@ -259,6 +259,7 @@ export const vocabulary: Messages["vocabulary"] = {
     proforma: "Factura proforma",
     credit_note: "Factura rectificativa",
     debit_note: "Nota de débito",
+    self_billing: "Facturación por el destinatario",
   },
   transactionKind: {
     payment: "Pago",
@@ -397,6 +398,7 @@ export const vocabulary: Messages["vocabulary"] = {
     transfer: "Transferencia",
   },
   campaignStatus: {
+    template: "Plantilla",
     draft: "Borrador",
     scheduled: "Programada",
     sending: "En envío",

@@ -4,13 +4,25 @@
  * shows it only after it was read here. Whoever is signed in has the same
  * cart on every device.
  */
-import { Array, DateTime, Effect, Equal, Layer, Option, pipe, Schema, SchemaTransformation, Struct } from "effect";
+import {
+  Array,
+  DateTime,
+  Effect,
+  Equal,
+  Layer,
+  Option,
+  pipe,
+  Predicate,
+  Schema,
+  SchemaTransformation,
+  Struct,
+} from "effect";
 import { SecureRandom } from "effect/crypto";
 import { KeyValueStore } from "effect/persistence";
 import { Command, Component, UiSchema } from "effect/ui";
 import { HtmlSubscription } from "effect/ui/html";
 
-import { KeptDomain } from "#domain/Cart";
+import { type BundledPart, BundleSet, isOfSet, KeptDomain } from "#domain/Cart";
 import { Item, NewItem, type OwnCart } from "#domain/OwnCart";
 import { PromotionCode } from "#domain/Promotions";
 import { HostName, Line, Slug } from "#domain/Text";
@@ -85,6 +97,10 @@ export const Change = UiSchema.TaggedEnum({
   Reconfigured: { id: Schema.String, items: Schema.Array(NewItem), domains: Schema.Array(KeptDomain) },
   /** Another domain takes the place of one, also for the products that are ordered with it. */
   Replaced: { name: HostName, by: KeptDomain },
+  /** The parts of a bundle that is in are chosen anew, and take the place of those that were chosen before. */
+  Rebundled: { ...BundleSet.fields, items: Schema.Array(NewItem), domains: Schema.Array(KeptDomain) },
+  /** What was ordered as a bundle is had without it, at the price that each part has by itself. */
+  Unbundled: BundleSet.fields,
   ItemRemoved: { id: Schema.String },
   DomainRemoved: { name: HostName },
   PromotionChosen: { promotion: Schema.NullOr(PromotionCode) },
@@ -107,6 +123,70 @@ const withAll = <A>(there: ReadonlyArray<A>, put: ReadonlyArray<A>, nameOf: (ent
     ),
   );
 
+/** The parts of bundles in the basket, of products as well as domains. */
+const partsIn = ({ domains, items }: Pick<Contents, "domains" | "items">): ReadonlyArray<BundledPart> =>
+  Array.filter(
+    [...Array.map(items, ({ product }) => product.bundled), ...Array.map(domains, ({ bundled }) => bundled)],
+    Predicate.isNotUndefined,
+  );
+
+const countIn = (parts: ReadonlyArray<BundledPart>, set: BundleSet): number =>
+  Array.countBy(parts, (bundled) => isOfSet(set)({ bundled }));
+
+/** The basket with each of its parts of bundles as `next` says. What is left without one is there by itself. */
+const marked = (contents: Contents, next: (part: BundledPart) => BundledPart | null): Contents => {
+  const mark = <A extends { readonly bundled?: BundledPart }>(entry: A) => {
+    const { bundled, ...bare } = entry;
+    const part = bundled === undefined ? null : next(bundled);
+    return part === null ? bare : { ...bare, bundled: part };
+  };
+  return {
+    ...contents,
+    items: Array.map(contents.items, (item) => ({ ...item, product: mark(item.product) })),
+    domains: Array.map(contents.domains, (domain) => mark(domain)),
+  };
+};
+
+/** A bundle that has lost a part is none any more, and what is left of it costs what it does by itself. */
+const wholeAfter = (before: Contents, after: Contents): Contents => {
+  const [there, left] = [partsIn(before), partsIn(after)];
+  return marked(after, (part) => (countIn(left, part) < countIn(there, part) ? null : part));
+};
+
+const withoutSet = (contents: Contents, set: BundleSet): Contents => ({
+  ...contents,
+  items: Array.filter(contents.items, ({ product }) => !isOfSet(set)(product)),
+  domains: Array.filter(contents.domains, (domain) => !isOfSet(set)(domain)),
+});
+
+/** The name of a set that nothing in the basket has yet, for the same bundle once more. */
+const freeSet = (contents: Contents, bundleId: BundleSet["bundleId"]): string => {
+  const taken = Array.flatMap(partsIn(contents), (part) => (part.bundleId === bundleId ? [part.set] : []));
+  const names = Array.makeBy(taken.length + 1, (index) => `${index + 1}`);
+  return Option.getOrElse(
+    Array.findFirst(names, (name) => !Array.contains(taken, name)),
+    () => "1",
+  );
+};
+
+const inFreeSet = <A extends { readonly bundled?: BundledPart }>(contents: Contents, entry: A): A =>
+  entry.bundled === undefined
+    ? entry
+    : { ...entry, bundled: { ...entry.bundled, set: freeSet(contents, entry.bundled.bundleId) } };
+
+/** Without the bundles that come in anew for a domain that they are in for already, as nobody needs them twice for it. */
+const withoutSame = (contents: Contents, domains: ReadonlyArray<KeptDomain>): Contents =>
+  Array.reduce(domains, contents, (left, { bundled, name }) => {
+    const there = Array.findFirst(contents.domains, (domain) => domain.name === name);
+    return Option.match(
+      Option.filter(
+        Option.flatMapNullishOr(there, (domain) => domain.bundled),
+        ({ bundleId }) => bundleId === bundled?.bundleId,
+      ),
+      { onNone: () => left, onSome: (set) => withoutSet(left, set) },
+    );
+  });
+
 /** What an order says of who and what has brought the customer. */
 export const broughtBy = ({ link, referral }: Contents) => ({
   referrer: referral?.code ?? null,
@@ -115,8 +195,8 @@ export const broughtBy = ({ link, referral }: Contents) => ({
 
 export const countOf = ({ domains, items }: Contents): number => items.length + domains.length;
 
-/** The basket after a change, with an ID for each thing that comes in. */
-export const changed = (contents: Contents, change: Change, ids: ReadonlyArray<string>): Contents => {
+/** The basket after a change, whatever becomes of the bundles in it. */
+const after = (contents: Contents, change: Change, ids: ReadonlyArray<string>): Contents => {
   const put = (items: ReadonlyArray<Item>, domains: ReadonlyArray<KeptDomain>): Contents => ({
     ...contents,
     items: withAll(contents.items, items, Struct.get("id")),
@@ -162,6 +242,12 @@ export const changed = (contents: Contents, change: Change, ids: ReadonlyArray<s
         (domain) => (domain.name === name ? by.name : domain.name),
       ),
     }),
+    Rebundled: ({ domains, items }) =>
+      put(
+        Array.zipWith(ids, items, (id, item) => ({ id, ...item })),
+        domains,
+      ),
+    Unbundled: (set) => marked(contents, (part) => (isOfSet(set)({ bundled: part }) ? null : part)),
     ItemRemoved: ({ id }) => ({ ...contents, items: Array.filter(contents.items, (item) => item.id !== id) }),
     DomainRemoved: ({ name }) => ({
       ...contents,
@@ -173,6 +259,27 @@ export const changed = (contents: Contents, change: Change, ids: ReadonlyArray<s
     // Who brought the customer also counts for what they order next.
     Ordered: () => ({ ...empty, ...Struct.pick(contents, ["link", "referral"]) }),
   });
+};
+
+/** The basket after a change, with an ID for each thing that comes in. */
+export const changed = (contents: Contents, change: Change, ids: ReadonlyArray<string>): Contents => {
+  // What is chosen anew has the parts that the bundle has now, however many it had before.
+  const before =
+    change._tag === "Rebundled"
+      ? withoutSet(contents, change)
+      : change._tag === "Added"
+        ? withoutSame(contents, change.domains)
+        : contents;
+  const next =
+    change._tag === "Added"
+      ? // The same bundle can be in more than once.
+        Change.Added({
+          ...change,
+          items: Array.map(change.items, (item) => ({ ...item, product: inFreeSet(before, item.product) })),
+          domains: Array.map(change.domains, (domain) => inFreeSet(before, domain)),
+        })
+      : change;
+  return wholeAfter(before, after(before, next, ids));
 };
 
 const Message = UiSchema.TaggedEnum({
@@ -245,9 +352,7 @@ export class Keep extends Command.Service<Keep>()("customer/Basket/Keep", {
             () => current,
             (before, change) =>
               Effect.map(
-                Effect.forEach(change._tag === "Added" || change._tag === "Reconfigured" ? change.items : [], () =>
-                  uuidV4(),
-                ),
+                Effect.forEach("items" in change && change._tag !== "Put" ? change.items : [], () => uuidV4()),
                 (ids) => changed(before, change, ids),
               ),
           );

@@ -143,11 +143,15 @@ export const dispositionOf = (name: string): string =>
     (escaped) => `attachment; filename*=UTF-8''${escaped}`,
   );
 
+/** Refuses a file that nobody can load yet, or at all. */
+export const requireOpen = ({ name, scan }: Pick<StoredFile, "name" | "scan">) =>
+  scan._tag === "Passed"
+    ? Effect.void
+    : Effect.fail(new Refused({ rule: scan._tag === "Waiting" ? "file_waiting" : "file_held", detail: name }));
+
 /** A file to be sent to someone who may have it. */
 export const sending = Effect.fnUntraced(function* (file: StoredFile) {
-  if (file.scan._tag !== "Passed") {
-    return yield* refuse(file.scan._tag === "Waiting" ? "file_waiting" : "file_held");
-  }
+  yield* requireOpen(file);
   return {
     name: file.name,
     size: file.size,

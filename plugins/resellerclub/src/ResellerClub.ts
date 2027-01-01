@@ -123,7 +123,15 @@ const Found = Schema.Struct({
 });
 
 const Verifiable = Schema.Struct({ orderid: Whole, raaVerificationStatus: Schema.optionalKey(Schema.String) });
-const ChangeOfRegistrant = Schema.Struct({ "task-status": Schema.optionalKey(Schema.String) });
+const Consent = Schema.Struct({
+  "task-status": Schema.optionalKey(Schema.String),
+  /** In seconds since 1970, as all its other moments are. */
+  expiry: Schema.optionalKey(Whole),
+  "losing-foa-status": Schema.optionalKey(Schema.String),
+  "gaining-foa-status": Schema.optionalKey(Schema.String),
+});
+/** Who has to agree to another registrant. The reference shows it in a part of its own, and it is read without that part as well. */
+const ChangeOfRegistrant = Schema.Struct({ ...Consent.fields, "irtp-status": Schema.optionalKey(Consent) });
 /** The name servers below the domain with their addresses. */
 const Parent = Schema.Struct({
   orderid: Whole,
@@ -755,6 +763,30 @@ const connect = (http: Http.Http["Service"], settings: typeof Settings.Type) => 
     get("domains/details-by-name.json", { "domain-name": name, options: "All" }, schema);
   const details = (name: Domain.HostName) => about(name, Order);
 
+  /** Another registrant that somebody still has to agree to. */
+  const changeOf = (orderId: number) =>
+    post("domains/irtp/verification/details.json", { "order-id": orderId }, ChangeOfRegistrant).pipe(
+      Effect.map((answer): Registrar.Verification["change"] => {
+        const {
+          expiry,
+          "gaining-foa-status": next,
+          "losing-foa-status": former,
+          "task-status": status,
+        } = answer["irtp-status"] ?? answer;
+        return status === "PENDING"
+          ? {
+              until: expiry === undefined ? null : DateTime.makeUnsafe(expiry * 1000),
+              waitsFor: [
+                ...(former === "PENDING" ? ["former" as const] : []),
+                ...(next === "PENDING" ? ["next" as const] : []),
+              ],
+            }
+          : null;
+      }),
+      // Nothing is told if nobody has to agree, which only some registries ask for.
+      Effect.catchIf(Failure.isRefusal, () => Effect.succeed(null)),
+    );
+
   /** Where the operator wants the domains of the customer to lead that have no other name servers. */
   const defaultNameservers = get(
     "domains/customer-default-ns.json",
@@ -966,6 +998,7 @@ const connect = (http: Http.Http["Service"], settings: typeof Settings.Type) => 
     act,
     about,
     details,
+    changeOf,
     nameserversOr,
     identify,
     order,
@@ -998,6 +1031,7 @@ export const resellerclub = Registrar.make({
   ],
   recordKinds: ["A", "AAAA", "CNAME", "MX", "TXT", "SRV", "NS"],
   fields: Registrar.Attributes.askedIn({ ...ofContact, ...ofOrder }),
+  onNewRegistrant: { asks: ["former", "next"], lock: { days: 60, canBeRefused: true } },
   open: (settings) =>
     Effect.map(Http.Http, (http) => {
       const account = connect(http, settings);
@@ -1127,7 +1161,7 @@ export const resellerclub = Registrar.make({
               billing: inRole(billingcontact),
             };
           }),
-          set: Effect.fn("ResellerClub.contacts.set")(function* (name, contacts, fields) {
+          set: Effect.fn("ResellerClub.contacts.set")(function* (name, contacts, fields, refusesLock) {
             const people = yield* about(name, People);
             const present = idsIn(people);
             const ids = yield* account.identify(
@@ -1136,27 +1170,28 @@ export const resellerclub = Registrar.make({
               (role) => present[role] === nobody,
             );
             if (Equal.equals(ids, present)) return;
-            yield* act("domains/modify-contact.json", { "order-id": people.orderid, ...inRoles(ids) });
+            yield* act("domains/modify-contact.json", {
+              "order-id": people.orderid,
+              ...inRoles(ids),
+              ...(refusesLock && { "sixty-day-lock-optout": true }),
+            });
           }),
         },
         verification: {
           get: Effect.fn("ResellerClub.verification.get")(function* (name) {
             const { orderid, raaVerificationStatus: status } = yield* about(name, Verifiable);
-            const change = yield* post(
-              "domains/irtp/verification/details.json",
-              { "order-id": orderid },
-              ChangeOfRegistrant,
-            ).pipe(
-              // Nothing is told if nobody has to agree, which only some registries ask for.
-              Effect.catchIf(Failure.isRefusal, () => Effect.succeed<typeof ChangeOfRegistrant.Type>({})),
-            );
             return {
               isVerified: status === "Verified" ? true : status === "Pending" || status === "Suspended" ? false : null,
-              isChanging: change["task-status"] === "PENDING",
+              change: yield* account.changeOf(orderid),
             };
           }),
           resend: Effect.fn("ResellerClub.verification.resend")(function* (name) {
             const { orderid } = yield* details(name);
+            // Whoever does not agree in time keeps a domain from its new registrant, and an address can wait longer.
+            if ((yield* account.changeOf(orderid)) !== null) {
+              yield* post("domains/irtp/verification/resend.json", { "order-id": orderid }, Things);
+              return;
+            }
             const isSent = yield* post("domains/raa/resend-verification.json", { "order-id": orderid }, Flag);
             yield* isYes(isSent) ? Effect.void : Failure.refused(noReason);
           }),

@@ -5,6 +5,7 @@ export const titles: CustomerTexts["titles"] = {
   Store: "商店",
   ProductGroup: "产品",
   Product: "产品",
+  Bundle: "组合包",
   DomainSearch: "查找域名",
   Whois: "WHOIS",
   Referral: "推广链接",

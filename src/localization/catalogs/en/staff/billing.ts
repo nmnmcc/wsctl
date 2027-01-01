@@ -528,6 +528,7 @@ export const billing = {
     fixed: "Fixed amount",
     recurring: "Also for renewals",
     earnedBy: "Applies to",
+    gift: "Joining bonus",
     edit: "Edit commission",
     editHint: "From the next payment on",
     commissions: "Commissions",
@@ -561,6 +562,7 @@ export const billing = {
     notify: "Notify the affiliate by email",
     startsOn: "Effective from",
     wasPaid: (amount: string) => `${amount} paid out`,
+    isTaxed: "Tax on top of the commission",
   },
   credits: {
     search: "Customer or reason",

@@ -20,6 +20,7 @@ import type {
 import * as Acceptance from "./Acceptance.ts";
 import * as AwaitedChanges from "./AwaitedChanges.ts";
 import * as Blocks from "./Blocks.ts";
+import * as CartPricing from "./CartPricing.ts";
 import * as HeldOrders from "./HeldOrders.ts";
 import * as Invoices from "./Invoices.ts";
 import { accountMoney, auditAccount } from "./Operation.ts";
@@ -32,7 +33,7 @@ import * as Withdrawals from "./Withdrawals.ts";
 /** The change and the add-ons with what is billed for them, before anything of it is written down. */
 const priced = Effect.fnUntraced(function* (id: ServiceId, { addons, ...change }: StaffServiceChange) {
   const { parent, priced: changed, situation } = yield* Upgrades.withAddons(id, change);
-  const items = yield* Pricing.addedTo(parent, addons, situation.buyer);
+  const items = yield* CartPricing.addedTo(parent, addons, situation.buyer);
   // What begins at once costs nothing before the renewal.
   const isFree = change.starts === "now";
   const lines: ReadonlyArray<Tax.Line> = isFree
@@ -41,7 +42,7 @@ const priced = Effect.fnUntraced(function* (id: ServiceId, { addons, ...change }
         ...(changed === null || changed.due <= 0
           ? []
           : [{ amount: changed.due, ...Struct.pick(changed.product, ["taxable", "taxClassId"]) }]),
-        ...Array.flatMap(items, (item) => Array.flatMap(Pricing.servicesOf(item), Struct.get("lines"))),
+        ...Array.flatMap(items, (item) => Array.flatMap(CartPricing.servicesOf(item), Struct.get("lines"))),
       ];
   return { changed, isFree, items, lines, situation };
 });
@@ -118,6 +119,7 @@ export const decide = Effect.fn("ServiceChanges.decide")(function* (id: ServiceI
       // What plugins add to a cart or take off it is about that alone.
       adjustments: [],
       shares: [],
+      held: [],
       totals: Tax.compute(situation.buyer.taxes, lines),
     },
     {

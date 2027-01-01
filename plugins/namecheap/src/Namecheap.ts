@@ -749,6 +749,8 @@ export const namecheap = Registrar.make({
   ],
   recordKinds: ["A", "AAAA", "CNAME", "MX", "TXT", "CAA", "NS", "Redirect", "Frame"],
   fields: Registrar.Attributes.askedIn(attributes),
+  // Whoever has an account there has agreed to that by the terms: it agrees for both sides, and refuses the lock.
+  onNewRegistrant: { asks: [], lock: null },
   open: (settings) =>
     Effect.map(Http.Http, (http) => {
       const account = connect(http, settings);

@@ -123,7 +123,7 @@ export const BillingLive = HttpApiBuilder.group(Api, "billing", (handlers) =>
       Effect.gen(function* () {
         const subject = {
           ...(yield* own(params.id)),
-          ...Struct.pick(payload, ["inFields", "keeps", "order"]),
+          ...Struct.pick(payload, ["inFields", "keeps", "order", "returnTo"]),
           receipt: yield* receiptOf(params.id, payload.receiptTo),
         };
         if (payload.credit !== undefined) yield* changeOwn(Billing.useCredit(params.id, payload.credit));

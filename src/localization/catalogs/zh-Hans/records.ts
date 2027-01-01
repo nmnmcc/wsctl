@@ -29,6 +29,7 @@ export const invoice: Messages["invoice"] = {
   setupFee: (name) => `${name} – 开通费`,
   unused: (name) => `${name}，未使用的天数`,
   promotion: (code, name) => `优惠码 ${code} – ${name}`,
+  bundle: (bundle, name) => `${bundle}：${name}`,
   adjustment: (reason, name) => `${reason} – ${name}`,
   registration: (domain, n) => `注册域名 ${domain}，${n.text} 年`,
   transfer: (domain, n) => `转入域名 ${domain}，延长 ${n.text} 年`,
@@ -194,6 +195,7 @@ export const records: Messages["records"] = {
   ticketStatus: "工单状态",
   tld: "域名后缀",
   trackingLink: "跟踪链接",
+  bundle: "组合包",
   user: "用户",
 };
 
@@ -429,6 +431,10 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   DomainOffered: ({ domain, to, until }) => `向 ${to} 移交域名 ${format.host(domain)}，接受期限 ${format.day(until)}`,
   DomainOfferWithdrawn: ({ domain, to }) => `取消向 ${to} 移交域名 ${format.host(domain)}`,
   DomainOfferDeclined: ({ domain, to }) => `拒绝接受域名 ${format.host(domain)} 的移交：${to}`,
+  RegistrantSettled: ({ domain, isAgreed }) =>
+    isAgreed
+      ? `域名 ${format.host(domain)} 的注册人变更已完成`
+      : `未获同意，域名 ${format.host(domain)} 的注册人保持不变`,
   DomainDifferenceSettled: ({ difference, domain, side }) => {
     const { found, recorded } = sidesOf(difference, { format, messages: { vocabulary } });
     const named = vocabulary.domainFact[difference._tag];
@@ -481,6 +487,9 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   DomainsDiffer: ({ domains }) => `发现与注册商的差异：${format.number(domains)} 个域名`,
   AffiliateJoined: () => "加入推广计划",
   AffiliateCodeChanged: ({ from, to }) => `将推广代码从 ${from} 改为 ${to}`,
+  SelfBillingAgreed: ({ isTaxed, taxNumber }) =>
+    `同意自开账单，税号 ${taxNumber}，${isTaxed ? "另加税款" : "不收税款"}`,
+  SelfBillingEnded: () => "停止自开账单",
   AffiliateStopped: () => "停用推广伙伴",
   AffiliateResumed: () => "恢复推广伙伴",
   PayoutRequested: ({ account, amount, kind }) =>

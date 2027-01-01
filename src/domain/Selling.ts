@@ -38,7 +38,7 @@ const fees = Schema.NullOr(OwnFees).pipe(usually(null));
 export const SoldAddon = Schema.Struct({ ...CartAddon.fields, fees });
 
 export const SoldProduct = Schema.Struct({
-  ...CartProduct.fields,
+  ...Struct.omit(CartProduct.fields, ["bundled"]),
   fees,
   addons: extrasOf(SoldAddon).pipe(usually([])),
 });
@@ -53,7 +53,7 @@ export const OwnDomainFees = Schema.Struct({
 export type OwnDomainFees = typeof OwnDomainFees.Type;
 
 export const SoldDomain = Schema.Struct({
-  ...CartDomain.fields,
+  ...Struct.omit(CartDomain.fields, ["bundled"]),
   fees: Schema.NullOr(OwnDomainFees).pipe(usually(null)),
 });
 export type SoldDomain = typeof SoldDomain.Type;
@@ -199,3 +199,7 @@ export const Choosable = Schema.Struct({
   ),
 });
 export type Choosable = typeof Choosable.Type;
+
+/** The same for whoever puts a product into a bundle. */
+export const BundleChoosable = Schema.Struct({ ...Choosable.fields, quantities: Quantities });
+export type BundleChoosable = typeof BundleChoosable.Type;

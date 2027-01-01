@@ -14,6 +14,8 @@ import type { CartQuote } from "#domain/Store";
 import * as Tax from "#domain/Tax";
 import { counted } from "#localization/Counted";
 
+import * as BundlePrices from "./BundlePrices.ts";
+import type * as CartPricing from "./CartPricing.ts";
 import * as CustomFields from "./CustomFields.ts";
 import * as Invoices from "./Invoices.ts";
 import { Office, ofAccount } from "./Operation.ts";
@@ -47,10 +49,12 @@ interface Returning {
   readonly changes: ReadonlyArray<number>;
 }
 
-/** Something that is ordered, with its lines before the promotion. What returns of it is what the first line is for. */
+/** Something that is ordered, with its lines before what a promotion or a bundle takes off. What returns of it is what the first line is for. */
 interface Entry<L extends Line = Line> extends Tax.Taxable {
   readonly lines: ReadonlyArray<L>;
   readonly off: Amount.Amount;
+  /** What tells the bundle that takes it off from others in the cart, if that is no promotion. */
+  readonly bundle: string | null;
   readonly returning: Returning | null;
 }
 
@@ -60,11 +64,14 @@ const serviceEntry = (
   service: Pricing.PricedService,
   count: number,
   buyer: Pricing.Buyer,
-  { domains, promotion }: Pick<Pricing.PricedCart, "domains" | "promotion">,
+  domains: ReadonlyArray<Pricing.PricedDomain>,
   today: CalendarDate.CalendarDate,
 ): Entry<ProductLine> => {
-  const { anchorDay, cycle, domain, fees, firstDiscount, labels, lines, period, product, quantity } = service;
-  const { currency, terms, wording } = buyer;
+  const { anchorDay, cycle, domain, fees, firstDiscount, labels, lines, period, product, quantity, reduction } =
+    service;
+  const { terms, wording } = buyer;
+  const bundle = reduction?.bundle ?? null;
+  const isBundled = bundle !== null;
   const { format, messages, translate } = wording;
   const name = translate(product.name);
   const all = (amount: Amount.Amount) => Amount.times(amount, count);
@@ -83,7 +90,16 @@ const serviceEntry = (
       kind === "promo"
         ? []
         : kind === "setup"
-          ? [{ addonId, name: messages.invoice.setupFee(name), details: [], cycle: "onetime", amount: all(amount) }]
+          ? [
+              {
+                addonId,
+                name: messages.invoice.setupFee(name),
+                details: [],
+                cycle: "onetime",
+                amount: all(amount),
+                isBundled,
+              },
+            ]
           : [
               {
                 addonId,
@@ -95,10 +111,12 @@ const serviceEntry = (
                   ...labels,
                 ],
                 amount: all(amount),
+                isBundled,
               },
             ],
     ),
     off: all(firstDiscount),
+    bundle,
     ...Struct.pick(product, ["taxable", "taxClassId"]),
     returning: isRenewed
       ? {
@@ -107,16 +125,13 @@ const serviceEntry = (
           startOf: (renewal) => Cycle.after(cycle, begins, renewal - 1, Cycle.anchorFrom(begins, anchorDay)),
           isLater: false,
           costOf: (renewal) => {
-            const off =
-              promotion === undefined
-                ? Amount.zero
-                : Pricing.offRenewal(promotion, product, service, renewal, currency);
+            const off = reduction === null ? Amount.zero : Pricing.offRenewalBy(reduction, renewal);
             const price = due(agree(fees.price), terms, product);
             const lowered = due(agree(Amount.subtract(fees.price, off)), terms, product);
             return { price: all(price), off: all(Amount.subtract(price, lowered)) };
           },
           changes: [
-            ...(Predicate.isNullish(promotion?.renewals) ? [] : [promotion.renewals + 1]),
+            ...(Predicate.isNullish(reduction?.renewals) ? [] : [reduction.renewals + 1]),
             ...(last === null ? [] : [last + 1]),
           ],
         }
@@ -126,12 +141,24 @@ const serviceEntry = (
 
 /** A domain, and each of its extras. */
 const domainEntries = (
-  { decided, extras, firstAmount, firstDiscount, inclusion, item, line, period, recurringAmount }: Pricing.PricedDomain,
+  {
+    decided,
+    extras,
+    firstAmount,
+    firstDiscount,
+    inclusion,
+    item,
+    line,
+    period,
+    recurringAmount,
+    reduction,
+  }: Pricing.PricedDomain,
   { terms, wording }: Pricing.Buyer,
 ): ReadonlyArray<Entry<DomainLine>> => {
   const { format, messages } = wording;
   const taxed = Struct.pick(line, ["taxable", "taxClassId"]);
   const host = format.host(item.name);
+  const bundle = reduction?.bundle ?? null;
   const every = (yearly: Agreed, times: number): Returning => ({
     months: 12 * item.years,
     last: null,
@@ -157,15 +184,26 @@ const domainEntries = (
             ...(decided === null ? [] : [wording.translate(decided.reason)]),
           ],
           amount: Amount.sum(firstAmount, firstDiscount),
+          isBundled: bundle !== null,
         },
       ],
       off: firstDiscount,
+      bundle,
       ...taxed,
       returning: inclusion?.lasts === "always" ? null : every(recurringAmount, 1),
     },
-    ...Array.map(extras, ({ extra, line: { amount }, recurringAmount: yearly }) => ({
-      lines: [{ extra, name: messages.vocabulary.domainExtra[extra], details: [host], amount }],
-      off: Amount.zero,
+    ...Array.map(extras, ({ discount, extra, line: { amount }, recurringAmount: yearly }) => ({
+      lines: [
+        {
+          extra,
+          name: messages.vocabulary.domainExtra[extra],
+          details: [host],
+          amount: Amount.sum(amount, discount),
+          isBundled: Array.some(reduction?.extras ?? [], (one) => one.extra === extra),
+        },
+      ],
+      off: discount,
+      bundle,
       ...taxed,
       returning: every(yearly, item.years),
     })),
@@ -181,6 +219,7 @@ const renewedEntry = ({
 }: Pick<Invoices.Content, "amount" | "description" | "taxClassId" | "taxable">): Entry => ({
   lines: [{ name: description, details: [], amount }],
   off: Amount.zero,
+  bundle: null,
   taxable,
   taxClassId,
   returning: null,
@@ -331,7 +370,7 @@ const wherePriced = <A, B, E, R>(
 
 /** What a cart costs whoever wants it, as far as it can be ordered. */
 export const quoteOf = Effect.fn("CartQuotes.quoteOf")(function* (
-  wanted: Pricing.WantedCart & Pick<Cart, "renewedNames">,
+  wanted: CartPricing.WantedCart & Pick<Cart, "renewedNames">,
   cart: Renewals.QuotedCart,
   buyer: Pricing.Buyer,
   currency: Currency,
@@ -344,7 +383,7 @@ export const quoteOf = Effect.fn("CartQuotes.quoteOf")(function* (
   const { settings, today } = yield* Office;
   const { renewals, renewedNames, renewedServices, taxes, taxInclusive, totals } = cart;
   const promotion = Result.getOrUndefined(cart.promotion);
-  const around = { domains: Array.getSuccesses(cart.domains), promotion };
+  const pricedDomains = Array.getSuccesses(cart.domains);
   const products = yield* wherePriced(cart.products, (item) =>
     Effect.map(CustomFields.askedFields({ _tag: "Product", productId: item.product.id }, "first"), (fields) => {
       const addons = Record.values(Array.groupBy(item.addons, ({ product }) => product.id));
@@ -352,9 +391,9 @@ export const quoteOf = Effect.fn("CartQuotes.quoteOf")(function* (
         item,
         fields,
         entries: [
-          serviceEntry(null, item, item.services, buyer, around, today),
+          serviceEntry(null, item, item.services, buyer, pricedDomains, today),
           ...Array.map(addons, (same) =>
-            serviceEntry(same[0].product.id, same[0], item.services * same.length, buyer, around, today),
+            serviceEntry(same[0].product.id, same[0], item.services * same.length, buyer, pricedDomains, today),
           ),
         ],
       };
@@ -389,6 +428,9 @@ export const quoteOf = Effect.fn("CartQuotes.quoteOf")(function* (
     ],
     (each): ReadonlyArray<Entry> => each.entries,
   );
+  /** What a bundle takes off, or a promotion if it is none. */
+  const offBy = (which: string | null) =>
+    Amount.sumAll(Array.flatMap(entries, ({ bundle, off }) => (bundle === which ? [off] : [])));
   const credit =
     seesCredit && buyer.id !== null ? yield* ofAccount(buyer.id)(Invoices.creditAtOnce(totals.total)) : Amount.zero;
   const left = Amount.subtract(totals.total, credit);
@@ -447,15 +489,20 @@ export const quoteOf = Effect.fn("CartQuotes.quoteOf")(function* (
         ? null
         : {
             code: Predicate.isString(wanted.promotion) ? wanted.promotion : wanted.promotion.code,
-            off: Amount.sumAll(Array.map(entries, Struct.get("off"))),
+            off: offBy(null),
             lowers: Array.dedupe(
-              Array.flatMap(entries, ({ lines, off }) =>
-                off > 0 ? Array.map(Array.take(lines, 1), Struct.get("name")) : [],
+              Array.flatMap(entries, ({ bundle, lines, off }) =>
+                off > 0 && bundle === null ? Array.map(Array.take(lines, 1), Struct.get("name")) : [],
               ),
             ),
             rate: promotion?.discount._tag === "Percent" ? promotion.discount.rate : null,
             refusal: Result.match(cart.promotion, { onFailure: reasonOf, onSuccess: () => null }),
           },
+    bundles: Array.map(cart.bundles, ({ parts, ...bundle }) => ({
+      ...Struct.pick(bundle, ["bundleId", "name", "set", "slug"]),
+      off: offBy(BundlePrices.keyOf(bundle)),
+      refusal: Result.match(parts, { onFailure: reasonOf, onSuccess: () => null }),
+    })),
     adjustments: Array.map(cart.adjustments, ({ amount, reason }) => ({
       reason: buyer.wording.translate(reason),
       amount,
