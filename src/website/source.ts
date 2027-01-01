@@ -4,7 +4,8 @@
  * time, so a process of its own does it, beside which the rest of the site is made.
  */
 import { Configuration, Domain, Parser, Printer } from "@effect/docgen";
-import { NodeRuntime, NodeServices } from "@effect/platform-node";
+import * as NodeRuntime from "@effect/platform-node/NodeRuntime";
+import * as NodeServices from "@effect/platform-node/NodeServices";
 import { Array, Effect, FileSystem, Layer, Option, Path, Schema, Stdio, String, Struct } from "effect";
 
 import { fileAt, name, site } from "./Project.ts";

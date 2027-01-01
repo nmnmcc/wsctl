@@ -1,6 +1,9 @@
 #!/usr/bin/env node
 /** The program `wsctl`: it serves the installation, and does what only whoever runs it may do. */
-import { NodeCrypto, NodeDns, NodeRuntime, NodeServices } from "@effect/platform-node";
+import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
+import * as NodeDns from "@effect/platform-node/NodeDns";
+import * as NodeRuntime from "@effect/platform-node/NodeRuntime";
+import * as NodeServices from "@effect/platform-node/NodeServices";
 import {
   Array,
   Config,

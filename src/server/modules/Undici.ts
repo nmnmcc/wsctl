@@ -2,7 +2,7 @@
 // oxlint-disable-next-line effecttsgo/node-builtin-import -- Effect has no TLS socket that tells the certificate of the other side, nor one that shows its own.
 import { createSecureContext, type SecureContext, type SecureContextOptions, TLSSocket } from "node:tls";
 
-import { NodeHttpClient } from "@effect/platform-node";
+import * as NodeHttpClient from "@effect/platform-node/NodeHttpClient";
 import { buildConnector } from "@effect/platform-node/Undici";
 import { Cache, Context, Effect, Layer, Redacted, type Scope } from "effect";
 import { HttpClient, type HttpClientRequest } from "effect/http";

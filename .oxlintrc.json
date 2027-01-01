@@ -65,6 +65,22 @@
       }
     },
     {
+      "files": ["src/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "paths": [
+              {
+                "name": "@effect/platform-node",
+                "message": "It brings clients of systems that wsctl does not use, and every command would wait for them. Take the part by its name, such as `@effect/platform-node/NodeServices`."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
       "files": ["src/{client,components,domain,entrance,localization}/**", "src/{customer,staff}/*.ts"],
       "rules": {
         "no-restricted-imports": [

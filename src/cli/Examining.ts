@@ -1,5 +1,5 @@
 /** The commands that look at an installation and change nothing: `doctor` before it runs, and `status` while it does. */
-import { NodeDns } from "@effect/platform-node";
+import * as NodeDns from "@effect/platform-node/NodeDns";
 import { Array, Console, type DateTime, Effect, Layer, Logger, Match, Predicate } from "effect";
 import { Command } from "effect/cli";
 
