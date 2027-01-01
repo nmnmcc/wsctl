@@ -105,6 +105,7 @@ export const templates: Pick<Messages["mail"], "title"> = {
     DomainOffered: "別の顧客へのドメインの譲渡の申し出",
     DomainOfferDeclined: "ドメインの譲受の辞退",
     TransferCodeSent: "認証コードの送信",
+    DomainOrdered: "外部へのドメイン作業の依頼",
     DomainExpiring: "ドメインの期限が近いお知らせ",
     DomainExpired: "ドメインの期限切れ",
     DomainEnded: "ドメインの更新不可",

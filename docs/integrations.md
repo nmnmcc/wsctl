@@ -1363,6 +1363,19 @@ domain, and enter the day on which it expires, as the registrar states it. The d
 mail, and the to-do is done. For a transfer the button is **Transferred**, and for a renewal **Renewed**. Such a to-do can neither be
 ticked nor deleted before, since the customer has paid for it. If the domain cannot be had, cancel it, and the to-do ends too.
 
+If somebody outside does this for you, such as a registry or a partner whose system no program can ask, enter their address as **Orders
+by email to** on the page of the extension. They get a mail for each domain that is to be registered, transferred or renewed, in
+the language of your company, with everything that is needed: the name, the years, the contacts with their addresses, the name
+servers, and the [answers to your questions](#questions-of-your-own). The code of a transfer is not in the mail, but on the page behind its
+link, where whoever has the mail asks for it. There they also say what came of the order. **Completed**, with the day on which the
+domain expires, does the same as your own press of **Registered**. **Not possible**, with the reason, puts the order among the
+[failed jobs](operating.md#work-in-the-background), and the staff are told.
+
+Until then the page of the domain says who has the order and since when, and the to-do is in the list without a mail about it. It is due after three days, so that an order that nobody has answered
+stands out there. You can still do the work yourself, and then the link in the mail is over. **Send order again** makes a new link, and the former one is
+over. Changes of the registrant and the name servers stay with
+the staff.
+
 What a registrar has refused is in the same list, as somebody has to look after it in any case.
 
 Customers can change the registrant and the name servers of such a domain as well. wsctl notes what they want, and the

@@ -453,6 +453,8 @@ export const catalog: StaffTexts["catalog"] = {
     registrar: "レジストラ",
     noRegistrar: "なし（手動）",
     noRegistrars: "使用中のレジストラなし",
+    ordersTo: "依頼メールの宛先",
+    ordersToHint: "ドメインの登録・移管・更新を行い、リンクから結果を報告。空欄の場合はスタッフが対応",
     register: "登録",
     transfer: "移管",
     renew: "更新料金",

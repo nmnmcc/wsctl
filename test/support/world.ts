@@ -1377,6 +1377,7 @@ export const refuseMailsAt = (domain: string) =>
 /** An extension as a form has it, with what is said of it. */
 export const anExtension = (values: Partial<ExtensionEdit> = {}): ExtensionEdit => ({
   registrar: null,
+  ordersTo: null,
   authCodeRequired: true,
   acceptanceRequired: false,
   cost: null,

@@ -453,6 +453,8 @@ export const catalog: StaffTexts["catalog"] = {
     registrar: "註冊商",
     noRegistrar: "無（手動）",
     noRegistrars: "沒有啟用的註冊商",
+    ordersTo: "委託郵件收件人",
+    ordersToHint: "由其註冊、轉移和續費網域，並透過連結確認；留空則由員工辦理",
     register: "註冊",
     transfer: "轉移",
     renew: "續費",

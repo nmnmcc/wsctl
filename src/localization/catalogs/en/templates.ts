@@ -105,6 +105,7 @@ export const templates: Pick<Messages["mail"], "title"> = {
     DomainOffered: "Domain offered to another customer",
     DomainOfferDeclined: "Offer of a domain declined",
     TransferCodeSent: "Transfer code sent",
+    DomainOrdered: "Domain order to an external recipient",
     DomainExpiring: "Domain expires soon",
     DomainExpired: "Domain expired",
     DomainEnded: "Domain no longer renewable",

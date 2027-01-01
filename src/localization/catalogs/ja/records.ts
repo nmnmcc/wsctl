@@ -464,6 +464,10 @@ export const activity: Messages["activity"] = (format, inWords) => ({
     `ドメイン ${format.host(domain)} の認証コードへのリンクを ${to} に送信、${format.day(until)} まで有効`,
   CodeLinkWithdrawn: ({ domain, to }) =>
     `${to} に送ったドメイン ${format.host(domain)} の認証コードへのリンクを取り消し`,
+  DomainOrderSent: ({ domain, to, work }) => `${to} に依頼を送信：${vocabulary.leftWork[work](format.host(domain))}`,
+  DomainOrderDone: ({ by, domain, work }) => `${by} が依頼を完了：${vocabulary.leftWork[work](format.host(domain))}`,
+  DomainOrderDeclined: ({ by, domain, reason, work }) =>
+    `${by} が依頼を辞退：${vocabulary.leftWork[work](format.host(domain))}（${reason}）`,
   DomainActed: ({ domain, action }) =>
     ({
       register: `ドメイン ${format.host(domain)} を登録`,

@@ -256,6 +256,7 @@ const samples: Readonly<Record<string, ReadonlyArray<Schema.Json>>> = {
   where: [null, "sftp://backups@backup.example:22/wsctl"],
   month: ["2026-11-01"],
   words: [null, "One mail a month"],
+  work: ["register"],
 };
 
 const valuesOf = (field: string): ReadonlyArray<Schema.Json> =>
@@ -317,6 +318,7 @@ const inWords = HashSet.make(
   "tasks",
   "term",
   "ways",
+  "work",
 );
 
 const isFound = Schema.is(Scan.cases.Found);

@@ -453,6 +453,8 @@ export const catalog: StaffTexts["catalog"] = {
     registrar: "注册商",
     noRegistrar: "无（手动）",
     noRegistrars: "没有启用的注册商",
+    ordersTo: "委托邮件收件人",
+    ordersToHint: "由其注册、转移和续费域名，并通过链接确认；留空则由员工办理",
     register: "注册",
     transfer: "转移",
     renew: "续费",

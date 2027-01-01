@@ -466,6 +466,9 @@ export const catalog: StaffTexts["catalog"] = {
     registrar: "Registrar",
     noRegistrar: "Keiner (von Hand)",
     noRegistrars: "Kein Registrar in Gebrauch",
+    ordersTo: "Aufträge per E-Mail an",
+    ordersToHint:
+      "Registriert, transferiert und verlängert die Domains und bestätigt per Link; ohne Adresse übernimmt das Team die Aufgaben",
     register: "Registrierung",
     transfer: "Transfer",
     renew: "Verlängerung",

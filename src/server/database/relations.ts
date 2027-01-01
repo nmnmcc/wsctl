@@ -679,6 +679,9 @@ export const relations = defineRelations(schema, (r) => ({
   domainOffers: {
     domain: r.one.domains({ from: r.domainOffers.domainId, to: r.domains.id, optional: false }),
   },
+  domainOrders: {
+    domain: r.one.domains({ from: r.domainOrders.domainId, to: r.domains.id, optional: false }),
+  },
   codeLinks: {
     domain: r.one.domains({ from: r.codeLinks.domainId, to: r.domains.id, optional: false }),
   },

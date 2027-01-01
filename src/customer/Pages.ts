@@ -127,6 +127,9 @@ export const pages = {
     import("./pages/billing/MethodLink.ts").then((file) => file.MethodLink),
   ),
   CodeLink: Component.lazy("CodeLink", () => import("./pages/domains/CodeLink.ts").then((file) => file.CodeLink)),
+  DomainOrder: Component.lazy("DomainOrder", () =>
+    import("./pages/domains/DomainOrder.ts").then((file) => file.DomainOrder),
+  ),
   JointPayment: Component.lazy("JointPayment", () =>
     import("./pages/billing/JointPayment.ts").then((file) => file.JointPayment),
   ),
@@ -262,6 +265,7 @@ export const show = <M>(h: Html.H<M>, words: Wording, at: CustomerRoute, session
     Mandate: (route) => pages.Mandate(h, of(route)),
     MethodLink: (route) => pages.MethodLink(h, of(route)),
     CodeLink: (route) => pages.CodeLink(h, of(route)),
+    DomainOrder: (route) => pages.DomainOrder(h, of(route)),
     Credit: (route) => pages.Credit(h, of(route)),
     Statement: (route) => pages.Statement(h, of(route)),
     PayMethods: (route) => pages.PayMethods(h, of(route)),

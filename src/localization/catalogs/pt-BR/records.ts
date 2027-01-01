@@ -527,6 +527,12 @@ export const activity: Messages["activity"] = (format, inWords) => ({
     `Link para o código de transferência do domínio ${format.host(domain)} enviado a ${to}, válido até ${format.day(until)}`,
   CodeLinkWithdrawn: ({ domain, to }) =>
     `Link para o código de transferência do domínio ${format.host(domain)} enviado a ${to} cancelado`,
+  DomainOrderSent: ({ domain, to, work }) =>
+    `Pedido enviado a ${to}: ${vocabulary.leftWork[work](format.host(domain))}`,
+  DomainOrderDone: ({ by, domain, work }) =>
+    `Pedido concluído por ${by}: ${vocabulary.leftWork[work](format.host(domain))}`,
+  DomainOrderDeclined: ({ by, domain, reason, work }) =>
+    `Pedido recusado por ${by}: ${vocabulary.leftWork[work](format.host(domain))}, ${reason}`,
   DomainActed: ({ domain, action }) =>
     ({
       register: `Domínio ${format.host(domain)} registrado`,

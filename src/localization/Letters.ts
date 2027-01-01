@@ -510,6 +510,7 @@ const parts: Readonly<Record<WordedName, ReadonlyArray<Part>>> = {
   DomainOffered: [rows("domain", maybe("expiresOn"), "openUntil"), link],
   DomainOfferDeclined: [rows("invited", "domain")],
   TransferCodeSent: [rows("domain", "linkUntil"), say("code_shown"), link],
+  DomainOrdered: [plain("{{items}}"), link],
   DomainExpiring: [
     rows("domain", "expiresOn", "renewal", maybe("invoice"), maybe("balance"), maybe("dueOn"), "renewableUntil"),
     link,

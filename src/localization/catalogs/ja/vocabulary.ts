@@ -426,6 +426,19 @@ export const vocabulary: Messages["vocabulary"] = {
     status: "状態",
     nameservers: "ネームサーバー",
   },
+  contactRole: {
+    registrant: "登録者",
+    admin: "管理担当者",
+    tech: "技術担当者",
+    billing: "経理担当者",
+  },
+  domainOrder: {
+    everyRole: "登録者および全担当者",
+    domain: "ドメイン",
+    ascii: "ASCII 表記",
+    years: "年数",
+    expiresThen: "完了後の有効期限",
+  },
   domainExtra: {
     idProtection: "登録者情報の非公開",
     records: "DNS レコード",

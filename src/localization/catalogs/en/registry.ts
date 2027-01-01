@@ -62,12 +62,6 @@ export const registry = {
     hosts: (domain: string) => `Name servers below ${domain}`,
   },
   contacts: {
-    role: {
-      registrant: "Registrant",
-      admin: "Administrative contact",
-      tech: "Technical contact",
-      billing: "Billing contact",
-    },
     /** The columns of a list of all roles, and where each contact comes from. */
     roles: { role: "Role", source: "Source" },
     sources: { own: "Entered separately", registrant: "Registrant", settings: "Settings" },

@@ -451,6 +451,10 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   CodeLinkSent: ({ domain, to, until }) =>
     `已將網域 ${format.host(domain)} 的轉移碼連結寄送至 ${to}，有效期限至 ${format.day(until)}`,
   CodeLinkWithdrawn: ({ domain, to }) => `撤銷了寄送至 ${to} 的網域 ${format.host(domain)} 轉移碼連結`,
+  DomainOrderSent: ({ domain, to, work }) => `向 ${to} 寄送了委託：${vocabulary.leftWork[work](format.host(domain))}`,
+  DomainOrderDone: ({ by, domain, work }) => `${by} 完成了委託：${vocabulary.leftWork[work](format.host(domain))}`,
+  DomainOrderDeclined: ({ by, domain, reason, work }) =>
+    `${by} 拒絕了委託：${vocabulary.leftWork[work](format.host(domain))}，${reason}`,
   DomainActed: ({ domain, action }) =>
     ({
       register: `註冊網域 ${format.host(domain)}`,

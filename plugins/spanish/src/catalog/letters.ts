@@ -106,6 +106,7 @@ export const letters: Language.LetterWords = {
     DomainOffered: "{{customer}} le ofrece el dominio {{domain}}",
     DomainOfferDeclined: "{{invited}} ha rechazado el dominio {{domain}}",
     TransferCodeSent: "Código de transferencia de {{domain}}",
+    DomainOrdered: "Encargo: {{todo}}",
     DomainExpiring: "{{domain}}, caduca el {{expiresOn}}",
     DomainExpired: "{{domain}}, caducó el {{expiresOn}}",
     DomainEnded: "{{domain}}, ya no se puede renovar",

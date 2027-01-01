@@ -205,7 +205,7 @@ export const LeadOrder = Html.component({
     view: (h, chosen) => {
       const { basket, texts, visit, words } = h.reads;
       const { messages } = words;
-      const { common, registry, vocabulary } = messages;
+      const { common, vocabulary } = messages;
       const { store } = texts;
       const { checkout: own, domain: domainTexts } = store;
       const { currency, found, kind, serviceId, site } = h.props;
@@ -285,7 +285,7 @@ export const LeadOrder = Html.component({
                         SelectField<Form.Change<typeof form.whole.value>, "other" | "usual">(within, words, {
                           id: h.id("registrant"),
                           name: "registrant",
-                          label: registry.contacts.role.registrant,
+                          label: vocabulary.contactRole.registrant,
                           isRequired: true,
                           value: other === null ? "usual" : "other",
                           options: [

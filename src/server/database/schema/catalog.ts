@@ -61,7 +61,7 @@ import { DaysAhead } from "#domain/Renewals";
 import { noSearchTexts, SearchTexts } from "#domain/SearchTexts";
 import { Filling, type Fingerprint, Storage } from "#domain/Servers";
 import type { TaxLevel } from "#domain/TaxRules";
-import { type CountryCode, type CurrencyCode, type Extension, HostName, type Slug } from "#domain/Text";
+import { type CountryCode, type CurrencyCode, type Email, type Extension, HostName, type Slug } from "#domain/Text";
 import { MaybeLine, TranslatedLine, TranslatedNotes } from "#domain/Translated";
 import { StepTaken, type TrialResult } from "#domain/Trials";
 import {
@@ -784,6 +784,8 @@ export const tlds = snakeCase.table(
     registrar: text()
       .$type<RegistrarName>()
       .references(() => registrars.name),
+    /** Who gets a mail with what is to be done for its domains without a registrar, if the staff do not do it. */
+    ordersTo: text().$type<Email>(),
     /** Whether customers can get domains with it. Those that they have are renewed either way. */
     isOnSale: boolean().notNull().default(true),
     authCodeRequired: boolean().notNull().default(true),

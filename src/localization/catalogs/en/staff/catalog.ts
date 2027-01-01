@@ -469,6 +469,8 @@ export const catalog = {
     registrar: "Registrar",
     noRegistrar: "None (manual)",
     noRegistrars: "No registrar in use",
+    ordersTo: "Orders by email to",
+    ordersToHint: "Registers, transfers and renews the domains and confirms by link; if empty, the staff do",
     register: "Registration",
     transfer: "Transfer",
     renew: "Renewal",

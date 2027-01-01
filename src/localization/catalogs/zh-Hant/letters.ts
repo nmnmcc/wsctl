@@ -108,6 +108,7 @@ export const letters: LetterWords = {
     DomainOffered: "{{customer}} 請您接收網域 {{domain}}",
     DomainOfferDeclined: "{{invited}} 不接受 {{domain}} 的移交",
     TransferCodeSent: "{{domain}} 的轉移碼",
+    DomainOrdered: "委託：{{todo}}",
     DomainExpiring: "{{domain}} 將於 {{expiresOn}} 到期",
     DomainExpired: "{{domain}} 已於 {{expiresOn}} 到期",
     DomainEnded: "{{domain}} 已無法續費",

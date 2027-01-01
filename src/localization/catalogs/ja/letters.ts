@@ -108,6 +108,7 @@ export const letters: LetterWords = {
     DomainOffered: "{{customer}} 様からのドメイン {{domain}} の譲渡のお申し出",
     DomainOfferDeclined: "{{invited}} 様が {{domain}} の譲受を辞退されました",
     TransferCodeSent: "{{domain}} の認証コード",
+    DomainOrdered: "依頼：{{todo}}",
     DomainExpiring: "{{domain}} の有効期限：{{expiresOn}}",
     DomainExpired: "{{domain}} の期限切れ（{{expiresOn}}）",
     DomainEnded: "{{domain}} は更新できなくなりました",

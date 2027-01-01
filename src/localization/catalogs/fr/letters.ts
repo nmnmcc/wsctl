@@ -108,6 +108,7 @@ export const letters: LetterWords = {
     DomainOffered: "{{customer}} vous propose de reprendre le domaine {{domain}}",
     DomainOfferDeclined: "{{invited}} ne reprend pas {{domain}}",
     TransferCodeSent: "Code de transfert de {{domain}}",
+    DomainOrdered: "Commande : {{todo}}",
     DomainExpiring: "{{domain}}, expire le {{expiresOn}}",
     DomainExpired: "{{domain}}, expiré le {{expiresOn}}",
     DomainEnded: "{{domain}}, renouvellement devenu impossible",

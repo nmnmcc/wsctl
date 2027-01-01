@@ -29,7 +29,7 @@ import { differencesOf, DomainFact, DomainFacts } from "#domain/DomainFindings";
 import { type Ideas, inTurns, namesNear, type WantedDomain } from "#domain/DomainIdeas";
 import type { Information, WorkDone } from "#domain/Domains";
 import type { DomainId } from "#domain/Ids";
-import type { DomainJob, HandWork } from "#domain/Job";
+import type { DomainJob } from "#domain/Job";
 import type { RegistrarName } from "#domain/Modules";
 import { inRoles, onlyRegistrant } from "#domain/Registrant";
 import { type Extension, extensionOf, type HostName } from "#domain/Text";
@@ -40,7 +40,6 @@ import { Actor } from "./Actor.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import * as Domains from "./Domains.ts";
-import * as DomainWork from "./DomainWork.ts";
 import * as Failures from "./Failures.ts";
 import * as Findings from "./Findings.ts";
 import { mailCustomer, registrar as orderWork } from "./Jobs.ts";
@@ -60,7 +59,7 @@ import * as SiteLeads from "./SiteLeads.ts";
 import * as Whois from "./Whois.ts";
 
 /** Where a new domain is to lead. */
-const destinationOf = Effect.fnUntraced(function* (domain: Domains.Domain) {
+export const destinationOf = Effect.fnUntraced(function* (domain: Domains.Domain) {
   // Only the registrar itself leads a domain on to a website.
   if (yield* SiteLeads.isOrdered(domain.id)) return [];
   const chosen = domain.arrival.nameservers ?? domain.nameservers;
@@ -398,14 +397,7 @@ export const run = Effect.fnUntraced(function* (subject: Subject, job: DomainJob
   yield* jobs[job](subject);
 });
 
-/** Has the staff do by hand what no registrar does for a domain. */
-export const leave = Effect.fnUntraced(function* (subject: Subject, work: HandWork) {
-  const domain = yield* domainAt(subject);
-  yield* inState(work)(domain);
-  yield* operation(DomainWork.leave(domain, work));
-});
-
-/** Records what staff have done for a domain by hand, as if a registrar had answered. */
+/** Records what somebody has done for a domain by hand, as if a registrar had answered. */
 export const recordWork = Effect.fn("Registration.recordWork")(function* (id: DomainId, { expiresOn, work }: WorkDone) {
   const { today } = yield* Office;
   const domain = yield* Domains.domainOf(id);

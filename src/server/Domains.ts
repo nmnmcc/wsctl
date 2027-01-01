@@ -810,6 +810,7 @@ export const staffView = Effect.fn("Domains.staffView")(function* (id: DomainId)
           currency: domain.premium.renew.currency,
         },
     left: yield* DomainWork.leftOf(id),
+    ordered: yield* DomainWork.orderedFor(id),
   } satisfies Omit<
     StaffDomainView,
     | "codeLink"

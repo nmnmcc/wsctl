@@ -96,6 +96,7 @@ import type {
   UserId,
 } from "#domain/Ids";
 import { LinePart } from "#domain/Invoices";
+import { HandWork } from "#domain/Job";
 import type { Language } from "#domain/Language";
 import type { ExpiryMessage } from "#domain/Message";
 import { Statement, Tariff, UsageLimit, type Warning } from "#domain/Metering";
@@ -1372,6 +1373,28 @@ export const codeLinks = snakeCase.table(
     until: day().notNull(),
   },
   (t) => [uniqueIndex().on(t.digest), index().on(t.customerId)],
+);
+
+export const domainWork = pgEnum("domain_work", HandWork.literals);
+
+/**
+ * What somebody outside was asked to do for a domain, until they say what has come of it or it is done otherwise. There is
+ * one as long as the staff are left with the same work.
+ */
+export const domainOrders = snakeCase.table(
+  "domain_orders",
+  {
+    domainId: uuid()
+      .$type<DomainId>()
+      .primaryKey()
+      .references(() => domains.id, { onDelete: "cascade" }),
+    work: domainWork().notNull(),
+    digest: bytes().notNull(),
+    /** Who has got the mail with the order. */
+    recipient: text().$type<Email>().notNull(),
+    sentAt: instant().notNull(),
+  },
+  (t) => [uniqueIndex().on(t.digest)],
 );
 
 /**

@@ -131,6 +131,14 @@ export class StaffDomainsApi extends HttpApiGroup.make("staffDomains")
       "services.commands",
     ),
     /**
+     * Sends the order of what is to be done for one by hand once more, to whoever gets the orders of its extension now. The link
+     * of the mail from before does not work again.
+     */
+    HttpApiEndpoint.post("orderAgain", "/domains/:id/order", { params, error }).annotate(
+      NeedsOfStaff,
+      "services.commands",
+    ),
+    /**
      * Stops the transfer of a domain that is still under way, where the registrar can do that, and tells the customer why.
      * The domain stays where it is. The transfer can begin again.
      */

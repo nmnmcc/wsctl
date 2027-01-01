@@ -183,6 +183,8 @@ export const ExtensionInputs = <M, Picks extends View.Children<M>[number]>(
                   options: registrars,
                 })
               : Notice(h, "info", own.noRegistrars),
+            registrar === null &&
+              fields.optionalText(cell("ordersTo"), { label: own.ordersTo, hint: own.ordersToHint, type: "email" }),
             registrar !== null &&
               fields.select(
                 {

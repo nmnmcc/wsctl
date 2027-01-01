@@ -193,6 +193,16 @@ export const domains: CustomerTexts["domains"] = {
     provider: "目前的服務商",
     mailed: "已由註冊商寄送至網域擁有者的電子郵件地址",
   },
+  /** Where somebody outside carries out an order for the operator. */
+  order: {
+    from: "委託方",
+    outcome: "結果",
+    done: "已完成",
+    declined: "無法辦理",
+    reason: "原因",
+    saved: "結果已記錄",
+    over: "委託已辦結或連結已失效",
+  },
   offered: {
     title: "待接受的網域",
     giver: "移交方",

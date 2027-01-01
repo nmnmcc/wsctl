@@ -58,12 +58,6 @@ export const registry: RegistryWords = {
     hosts: (domain) => `Nameserver unterhalb von ${domain}`,
   },
   contacts: {
-    role: {
-      registrant: "Domaininhaber/‑in",
-      admin: "Administrativer Kontakt",
-      tech: "Technischer Kontakt",
-      billing: "Kontakt für Rechnungen",
-    },
     roles: { role: "Aufgabe", source: "Herkunft" },
     sources: { own: "Eigener Kontakt", registrant: "Domaininhaber/‑in", settings: "Einstellungen" },
     others: "Weitere Kontakte",
