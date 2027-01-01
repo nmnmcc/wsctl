@@ -44,6 +44,8 @@ describe("What went wrong elsewhere", () => {
       assert.strictEqual(yield* detailOf(trial), "Nobody has the key ••••••••.");
       assert.strictEqual(yield* detailOf(create(account)), "ada may not have ••••••••.");
       assert.strictEqual(yield* detailOf(act.start(account)), "No machine for ••••••••.");
+      const lines = { ...system, trial: refused("This is no key: 4711") };
+      assert.strictEqual(yield* detailOf(discreet(lines, Redacted.make("4711\n")).trial), "This is no key: ••••••••");
     }),
   );
 });

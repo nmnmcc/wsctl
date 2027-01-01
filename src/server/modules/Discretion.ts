@@ -16,7 +16,8 @@ const veil = "••••••••";
 const secretsIn = (value: unknown): ReadonlyArray<string> => {
   if (Redacted.isRedacted(value)) {
     const secret = Redacted.value(value);
-    return Predicate.isString(secret) && secret !== "" ? [secret] : [];
+    // Whoever repeats a key that ends with a line break mostly leaves that out.
+    return Predicate.isString(secret) ? Array.filter([String.trim(secret)], String.isNonEmpty) : [];
   }
   if (Array.isArray(value)) return Array.flatMap(value, secretsIn);
   return hasParts(value) ? Array.flatMap(Record.values(value), secretsIn) : [];
