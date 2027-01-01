@@ -11,7 +11,7 @@ import { password } from "#demo/Browser";
 import { lena, staffEmail } from "#demo/Sample";
 
 import { Installation, path } from "./installation.ts";
-import { adrift, asked, browsers, obstacles, opened, ready, thereAre, visitor } from "./person.ts";
+import { adrift, asked, browsers, obstacles, opened, ready, settled, thereAre, visitor } from "./person.ts";
 
 /** All scripts but the one that stands in for them. */
 const scripts = /\/assets\/(?!Early-)[^/]*\.js$/;
@@ -257,7 +257,7 @@ layer(Layer.provide(Installation.layer, Digest.layerWebCrypto), {
     }).pipe(Effect.scoped),
   );
 
-  it.effect("sees a form in front of a page as it is once the page is alive", () =>
+  it.effect("sees a form in front of a page stay where it is when the page comes alive", () =>
     Effect.gen(function* () {
       const context = yield* coming();
       yield* signedIn(context, "/admin/login", staffEmail);
@@ -266,15 +266,19 @@ layer(Layer.provide(Installation.layer, Digest.layerWebCrypto), {
       const ends = front.getByRole("button", { name: "Save", exact: true });
       yield* asked(() => ends.waitFor());
       assert.deepStrictEqual(yield* adrift(page), []);
+      yield* settled(page);
       const before = yield* asked(() => ends.boundingBox());
-      release();
-      yield* asked(() => page.locator("dialog:modal").waitFor());
+      // If it came in once more, whoever is about to press something in it would press what is there instead.
       yield* asked(() =>
         front.evaluate((dialog) =>
-          // oxlint-disable-next-line effecttsgo/prefer-effect-array -- This runs in the page, which does not have it.
-          Promise.all(dialog.getAnimations().map(({ finished }) => finished)),
+          dialog.addEventListener("animationstart", () => dialog.setAttribute("data-moved", ""), { once: true }),
         ),
       );
+      release();
+      yield* asked(() => page.locator("dialog:modal").waitFor());
+      yield* ready(page);
+      yield* settled(page);
+      assert.isNull(yield* asked(() => front.getAttribute("data-moved")));
       assert.deepStrictEqual(yield* asked(() => ends.boundingBox()), before);
     }).pipe(Effect.scoped),
   );
