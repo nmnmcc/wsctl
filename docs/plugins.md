@@ -73,6 +73,7 @@ whatever it says it does. Install only plugins whose source you have read, or wh
 | `@nmnmcc/wsctl-solusvm1`            | SolusVM 1                                     |
 | `@nmnmcc/wsctl-solusvm2`            | SolusVM 2                                     |
 | `@nmnmcc/wsctl-hetzner`             | Hetzner Cloud                                 |
+| `@nmnmcc/wsctl-openstack`           | OpenStack                                     |
 | `@nmnmcc/wsctl-pterodactyl`         | Pterodactyl                                   |
 | `@nmnmcc/wsctl-tcadmin`             | TCAdmin 3                                     |
 | `@nmnmcc/wsctl-namecheap`           | Namecheap                                     |

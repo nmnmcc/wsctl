@@ -79,7 +79,10 @@ export type Answers = Readonly<Record<string, Reply | ((request: Received) => Re
  *
  * @since 0.1.0
  */
-export const play = Effect.fnUntraced(function* (kind: PanelKind, answers: Answers | ((request: Received) => Reply)) {
+export const play = Effect.fnUntraced(function* (
+  kind: PanelKind,
+  answers: Answers | ((request: Received) => Reply | Effect.Effect<Reply>),
+) {
   const { http, received } = yield* simulate((request) => {
     if (Predicate.isFunction(answers)) return answers(request);
     const answer = answers[commandOf(request.url)] ?? { status: 404, body: "" };

@@ -4,7 +4,7 @@ description: What each panel, registrar, payment provider, tax authority, tax se
 order: 6
 ---
 
-wsctl speaks to seventeen panels, three registrars, one access point of Peppol, and the payment providers, tax
+wsctl speaks to eighteen panels, three registrars, one access point of Peppol, and the payment providers, tax
 authorities and tax services below, bank transfers among them. Each is a plugin that comes with wsctl, and [Writing a
 plugin](plugins.md) says how another one is added.
 
@@ -134,6 +134,7 @@ Each panel sets up, suspends, reactivates and deletes accounts, changes their pl
 | SolusVM 1     | 5656       | API ID and API key             | no                      | yes                   | plan                           | yes                                  | no                 |
 | SolusVM 2     | 443        | API token                      | disk and traffic        | no                    | plan                           | yes                                  | yes                |
 | Hetzner Cloud | 443        | API token                      | traffic                 | no                    | server type                    | yes                                  | yes                |
+| OpenStack     | 5000       | application credential         | no                      | no                    | flavor, disk                   | yes                                  | yes                |
 | Pterodactyl   | 443        | API key                        | disk                    | no                    | all of its settings            | yes                                  | yes                |
 | TCAdmin 3     | 443        | API key                        | no                      | yes                   | game, slots, place             | yes                                  | yes                |
 | Your own      | 443        | path and signing secret        | as you choose           | as you choose         | any                            | no                                   | no                 |
@@ -146,13 +147,13 @@ cloud-init, from their next start. Virtualizor changes neither the plan nor the 
 Hetzner Cloud choose a new password themselves: staff and customers ask for one instead of typing it, wsctl keeps it as
 the password of the service, and the customer who asked sees it once.
 
-Hetzner Cloud, containers of Proxmox VE and its virtual machines with cloud-init are made with the [SSH key](fields.md#servers) of
+Hetzner Cloud, OpenStack, containers of Proxmox VE and its virtual machines with cloud-init are made with the [SSH key](fields.md#servers) of
 whoever orders them. At the others customers sign in with the password.
 
-Customers have no user of their own at Proxmox VE, SolusVM 2 and Hetzner Cloud. At CyberPanel, HestiaCP, InterWorx, ISPConfig and
+Customers have no user of their own at Proxmox VE, SolusVM 2, Hetzner Cloud and OpenStack. At CyberPanel, HestiaCP, InterWorx, ISPConfig and
 Pterodactyl they have one, but these panels document no link that signs somebody in, so customers go there with their password.
 
-The page of a machine tells its customer how to sign in to it, and at Proxmox VE, SolusVM 2 and Hetzner Cloud also what it does
+The page of a machine tells its customer how to sign in to it, and at Proxmox VE, SolusVM 2, Hetzner Cloud and OpenStack also what it does
 [at the moment](#what-a-machine-does). Of the server on which machines run customers see nothing but its **Name for customers**.
 
 At cPanel & WHM, Enhance and HestiaCP customers [restore backups](#the-backups-of-a-website) themselves, and at DirectAdmin
@@ -701,6 +702,47 @@ as `nbg1`. It can say how many [snapshots](#snapshots-that-customers-make) a cus
 What a machine uses is its traffic in both directions in the current billing period of Hetzner. Hetzner does not tell how
 full its disk is, and the traffic that it includes is not a limit of the service, so wsctl shows none.
 
+### OpenStack
+
+wsctl makes machines in every cloud that speaks as OpenStack does: one of your own, one of a provider, or
+Virtuozzo Hybrid Infrastructure, whose compute API is that of OpenStack.
+
+Make an **application credential** in the project where the machines shall be, in Horizon under **Identity**, with the role `member`. Its
+ID and its secret are what wsctl signs in with. A server in wsctl is such a project: its host name and its port are those of the
+identity service, often port 5000, or 443 where one port has all services. wsctl asks there at which addresses the other services
+are, and goes to those that are public, only by TLS. If they are in your own network and not on the host that you entered, name that network in
+[`WSCTL_REACHABLE_NETWORKS`](configuration.md#where-notifications-and-plugins-may-go).
+
+A product names the **Flavor**, the **Image** and the **Network**, each by its name or its ID. Of several images with one name, the
+newest counts. Besides, it can say:
+
+- **Disk in GB**: the machine gets a volume of this size, which is deleted with it. Without it, a machine has the disk of its
+  flavor. Virtuozzo wants it, and so does every flavor without a disk. An option can only change the disk of a product that has one.
+- **Network for floating IPs**: where the network of the machines has only internal addresses, each machine gets one of these, and it
+  goes back with the machine.
+- **Region**: needed if the cloud has several.
+- **Snapshots**: how many a customer [may have](#snapshots-that-customers-make).
+
+What wsctl does with them:
+
+- Each machine has a tag that begins with `wsctl-service-`, and ends with the ID of its service. wsctl finds the machine by that and does nothing
+  to one without it, so leave it there.
+- The image needs cloud-init and Linux. cloud-init sets the password of the service for `root`, as a hash only. Without an SSH key it also
+  lets `root` in by SSH with the password, which most images do not. With a key, the password counts on the screen of the
+  machine only.
+- A new machine gets a security group that lets everything through, as a cloud lets nothing in without one. See
+  [Connections of a machine](#connections-of-a-machine).
+- A new password later needs the QEMU guest agent in the machine, and a cloud that can do that. wsctl shows what the cloud says if it
+  cannot.
+- To suspend turns the machine off. To shut down asks its system to end, and after a while turns it off.
+- To reinstall a machine with a volume needs OpenStack Zed or later. An earlier one refuses it, and the machine stays as it was.
+- There are no snapshots of machines with a volume, as OpenStack would leave parts of them behind when they are deleted.
+- After a change of the flavor the machine starts again. A disk can grow and never shrink.
+
+A cloud does not tell with this what a machine uses, so wsctl shows neither traffic nor how busy it is.
+
+This was written from the documentation of OpenStack and of Virtuozzo, and never tried with a real cloud.
+
 ### Pterodactyl
 
 wsctl speaks to Pterodactyl 1.x and 2.0. On 2.0, enter the Client API key of a root administrator, which opens both the
@@ -858,7 +900,7 @@ kept in the same way, so report what a counter shows, and not what came since th
 
 ### What a machine does
 
-Proxmox VE, SolusVM 2 and Hetzner Cloud tell at any time whether a machine is on and which addresses it has. Proxmox VE and
+Proxmox VE, SolusVM 2, Hetzner Cloud and OpenStack tell at any time whether a machine is on and which addresses it has. Proxmox VE and
 Hetzner Cloud tell how much of its processors is in use, Proxmox VE also that of the memory and of the disk of containers, and
 SolusVM 2 that of the disk. The customer sees it on the
 page of the service, and staff on theirs, which ask once a minute while they are open. However many people look, wsctl asks for each machine once
@@ -880,7 +922,7 @@ they can reinstall it, such as after a break-in, before they resume the service.
   your network is laid out. If you want them to know it, enter it at the service.
 - Hetzner gives each machine a network of IPv6. The page names it, such as `2001:db8::/64`, as the machine chooses its
   addresses in it.
-- The names to which the addresses lead back are those at Hetzner and in SolusVM 2. Proxmox VE does not know them.
+- The names to which the addresses lead back are those at Hetzner and in SolusVM 2. Proxmox VE and OpenStack do not tell them.
 
 ### The console of a machine
 
@@ -895,6 +937,8 @@ each time is in the log of the account, and it is given 20 times in an hour at m
   the server. Such a connection ends within a minute after the customer has signed out or the service is theirs no more, and after
   four hours in any case. The [web server in front of wsctl](installation.md#put-a-web-server-in-front) has to let WebSocket through.
   The console was never tried with a real server of Proxmox VE.
+- At **OpenStack**, it goes through wsctl in the same way, as a cloud lets in no page but its own. wsctl connects to the host that the
+  cloud names for its page with the screen, by TLS. It was never tried with a real cloud either.
 - At **Virtualizor** and **SolusVM 1**, it is in the panel, where the customer gets by signing in from the page of the service.
 - At **SolusVM 2** there is none yet: it documents a call for that, and not where a browser would connect to.
 
@@ -915,20 +959,20 @@ A password that comes of it is shown once. wsctl does not keep it.
 
 ### Snapshots that customers make
 
-A product for machines of Hetzner Cloud, Proxmox VE or SolusVM 2 says under **Snapshots** how many its customers may have, and an
+A product for machines of Hetzner Cloud, OpenStack, Proxmox VE or SolusVM 2 says under **Snapshots** how many its customers may have, and an
 [option](#options-that-change-a-setting) can let them buy more. They make them on the page **Backups** of their machine, go back to
 them, and delete them, for both of which they confirm that it is them. There is no new one while there are as many as they may have. They stay until the customer deletes
 them, and all go with the machine. You pay Hetzner for each by its size, so let the price of the option cover that. At Proxmox
 VE they lie on the storage of the guest, and are deleted when it is reinstalled, which the form says. SolusVM 2 does not tell
 whether they outlast that, so the form says the same there.
 
-wsctl then makes none by itself before a machine at Hetzner is reinstalled: the customer makes one on that page if they want to.
+wsctl then makes none by itself before a machine at Hetzner or OpenStack is reinstalled: the customer makes one on that page if they want to.
 Without a number, customers make none, and those before a reinstallation are made and deleted as
 [the settings](#hetzner-cloud) say. Nothing is deleted if the number becomes smaller.
 
 ### Connections of a machine
 
-A machine that somebody has broken into often attacks others. On the page of its service at Hetzner Cloud or Proxmox VE,
+A machine that somebody has broken into often attacks others. On the page of its service at Hetzner Cloud, OpenStack or Proxmox VE,
 staff have switches under **Network** that stop some of its connections outside of the machine, where nobody on it can
 change that:
 
@@ -945,6 +989,8 @@ Each change is in the log.
   to the machines that need it. Leave the label `wsctl-lets-through` on it. If a machine has a firewall of your own too,
   wsctl does not stop anything, as what one of several firewalls lets through gets through. Hetzner does not end connections that
   are open already, and its firewalls do not count within your private networks.
+- At **OpenStack**, wsctl makes a security group for each mix, eight at most in a project, and gives it to the machines that need
+  it. Leave their names and their rules. A machine with a group of your own keeps it, and has no switches that work.
 - At **Proxmox VE**, the firewall of the data center has to be on. Look at its rules before you switch it on, so that you do not
   lock yourself out. wsctl then switches the firewall of the guest on, with rules before all others that have `wsctl` as
   their comment. Your own rules stay. If the guest had no firewall, everything else gets through as before.
@@ -965,11 +1011,11 @@ kept. The service then has the new system and the new key, also if a change of i
 panel does not do it, the service stays what it was. Staff reinstall a machine with what it has.
 
 Such an option sets the **Container template** or the **Virtual machine to clone** at Proxmox VE, the **Image** at
-Hetzner Cloud, and the template or the operating system at Virtualizor and SolusVM.
+Hetzner Cloud and OpenStack, and the template or the operating system at Virtualizor and SolusVM.
 
 ### Addresses from your ranges
 
-Hetzner, Virtualizor, SolusVM, Pterodactyl and TCAdmin give each machine an address themselves. Proxmox VE has none to give, so a guest asks for
+Hetzner, OpenStack, Virtualizor, SolusVM, Pterodactyl and TCAdmin give each machine an address themselves. Proxmox VE has none to give, so a guest asks for
 one in its network by DHCP, or wsctl gives it those that you have. Enter them in **Operations → IP ranges**:
 
 - the **Network**, such as `203.0.113.0/24` or `2001:db8:64::/64`, and its **Gateway**. The gateway can lie outside the network
@@ -1257,6 +1303,8 @@ be the one that the panel counts in.
 - **SolusVM 1**: the plan name and the operating system template. The plan alone can change later.
 - **SolusVM 2**: the plan, the snapshots, the location and the operating system. The first two can change later.
 - **Hetzner Cloud**: the server type, the image, the location and the snapshots. The server type and the snapshots can change later.
+- **OpenStack**: the flavor, the image, the region, the snapshots, and the disk if the product has one. All but the image and the region can
+  change later.
 - **Pterodactyl**: all of its settings but the variables. Only the limits can change later.
 - **TCAdmin**: the game, the slots, the data center and the server. Only the slots can change later.
 - **A system of your own**: the plan, and every other name that you give an option.
@@ -1313,7 +1361,7 @@ it made, took over or linked.
 - Virtualmin lists its top-level servers; their sub-servers and aliases belong to them.
 - Enhance lists each subscription of a customer, with the email address of the owner of the organisation as its username
   and its first website as its domain.
-- Machines of Proxmox VE, Virtualizor, SolusVM 2 and Hetzner Cloud and servers of Pterodactyl and TCAdmin [are compared as
+- Machines of Proxmox VE, Virtualizor, SolusVM 2, Hetzner Cloud and OpenStack and servers of Pterodactyl and TCAdmin [are compared as
   well](#machines-that-wsctl-did-not-make). SolusVM 1 tells its machines only node by node, so wsctl does not read them.
 
 **Link** is a difference too: wsctl found the account by its name alone, and the service does not keep its ID there yet, or the account
@@ -1349,7 +1397,7 @@ At cPanel & WHM wsctl can [move an account itself](#another-server-for-a-service
 ### Machines that wsctl did not make
 
 wsctl does nothing to a machine without the mark of its service, so that a number that was given anew never leads to the machine of
-somebody else. The mark is a tag at Proxmox VE, a label at Hetzner Cloud, a word in the description at SolusVM 2, the external ID at
+somebody else. The mark is a tag at Proxmox VE and OpenStack, a label at Hetzner Cloud, a word in the description at SolusVM 2, the external ID at
 Pterodactyl and the billing ID at TCAdmin. Taking a machine over gives it the mark, before wsctl does anything else with it, and changes nothing else: what it is
 called, what it may use and who gets in stay. Tags, labels and descriptions of your own stay beside it.
 
@@ -1360,7 +1408,7 @@ called, what it may use and who gets in stay. Tags, labels and descriptions of y
   changes, or with **Apply plan again**.
 - Virtualizor, Pterodactyl and TCAdmin know the email address of the owner, and wsctl proposes that customer. At the others you choose
   whose it is, as nobody reads the mail of a machine.
-- A machine that is off may be suspended or shut down by its customer, which Proxmox VE, Virtualizor and Hetzner Cloud do not tell
+- A machine that is off may be suspended or shut down by its customer, which Proxmox VE, Virtualizor, Hetzner Cloud and OpenStack do not tell
   apart. So only one that runs although its service is suspended is a difference.
 - Templates of Proxmox VE are left out, and so is what the token may not see.
 - What has the mark of a service that is not here is listed, but not taken over: another wsctl may look after it. Once you are

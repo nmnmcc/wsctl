@@ -393,7 +393,7 @@ server {
 }
 ```
 
-Only the [console of machines at Proxmox VE](integrations.md#the-console-of-a-machine) needs the second part.
+Only the [console of machines at Proxmox VE and OpenStack](integrations.md#the-console-of-a-machine) needs the second part.
 
 ### Caddy
 

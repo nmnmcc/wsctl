@@ -86,6 +86,7 @@
     "@nmnmcc/wsctl-namecheap": "workspace:*",
     "@nmnmcc/wsctl-namesilo": "workspace:*",
     "@nmnmcc/wsctl-open-exchange-rates": "workspace:*",
+    "@nmnmcc/wsctl-openstack": "workspace:*",
     "@nmnmcc/wsctl-own-system": "workspace:*",
     "@nmnmcc/wsctl-patience": "workspace:*",
     "@nmnmcc/wsctl-paypal": "workspace:*",

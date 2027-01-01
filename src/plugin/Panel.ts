@@ -94,6 +94,7 @@ export type {
   Server,
 } from "#server/modules/Panel";
 export { endpoint } from "#server/modules/panels/Endpoint";
+export { firstBoot } from "#server/modules/panels/FirstBoot";
 export { forwardsIn, mailboxIn, type Retargeted, retargeted, type Targets } from "#server/modules/panels/Forwards";
 export { type Limits, limitsOf } from "#server/modules/panels/Limits";
 export { once } from "#server/modules/panels/Once";

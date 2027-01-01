@@ -1096,7 +1096,7 @@ have set up is reached wherever it is, but only by its panel and only during the
 checked, whether it was written as a number, found for a name, or reached by a redirect.
 
 A customer gets through wsctl to one thing behind it, the [console of their machine](integrations.md#the-console-of-a-machine)
-at Proxmox VE. wsctl chooses the address, which the browser neither sees nor can change, and lets in only the session that
+at Proxmox VE and OpenStack. wsctl chooses the address, which the browser neither sees nor can change, and lets in only the session that
 asked for it and only from its own pages.
 
 ## What people send

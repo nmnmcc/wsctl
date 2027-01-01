@@ -23,7 +23,7 @@ const plugins: Readonly<Record<Connection, ReadonlyArray<string>>> = {
     "interworx",
     "virtualmin",
   ],
-  machines: ["proxmox", "virtualizor", "solusvm1", "solusvm2", "hetzner", "pterodactyl", "tcadmin"],
+  machines: ["proxmox", "virtualizor", "solusvm1", "solusvm2", "hetzner", "openstack", "pterodactyl", "tcadmin"],
   payments: ["stripe", "paypal", "mollie", "authorizenet", "gocardless", "alipay", "wechat-pay", "unionpay"],
   domains: ["namecheap", "namesilo", "resellerclub"],
   taxes: ["vies", "hmrc"],

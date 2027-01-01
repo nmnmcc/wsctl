@@ -39,6 +39,7 @@ import molliePlugin from "@nmnmcc/wsctl-mollie";
 import namecheapPlugin from "@nmnmcc/wsctl-namecheap";
 import namesiloPlugin from "@nmnmcc/wsctl-namesilo";
 import openExchangeRatesPlugin from "@nmnmcc/wsctl-open-exchange-rates";
+import openstackPlugin from "@nmnmcc/wsctl-openstack";
 import ownSystemPlugin from "@nmnmcc/wsctl-own-system";
 import patiencePlugin from "@nmnmcc/wsctl-patience";
 import paypalPlugin from "@nmnmcc/wsctl-paypal";
@@ -127,6 +128,7 @@ const plugins = [
   ["@nmnmcc/wsctl-solusvm1", solusvm1Plugin],
   ["@nmnmcc/wsctl-solusvm2", solusvm2Plugin],
   ["@nmnmcc/wsctl-hetzner", hetznerPlugin],
+  ["@nmnmcc/wsctl-openstack", openstackPlugin],
   ["@nmnmcc/wsctl-pterodactyl", pterodactylPlugin],
   ["@nmnmcc/wsctl-tcadmin", tcadminPlugin],
   ["@nmnmcc/wsctl-namecheap", namecheapPlugin],
