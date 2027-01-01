@@ -1004,8 +1004,8 @@ from there and what is closed to it, with the way to a new rule. A network is wh
 with it.
 
 The country is that in which the network is **registered**, as the registries of the internet [publish it](operating.md#new-releases).
-Somebody who uses a VPN or a server elsewhere counts for the country of that. Of private networks, and until the daily work has
-taken that list, no country is known.
+Somebody who uses a VPN or a server elsewhere counts for the country of that. No country is known of private networks, and of any
+network before you have that list [loaded](operating.md#new-releases), which is off at first.
 
 wsctl keeps no single address for this. After 90 days it forgets the networks as well and only knows how many attempts came from
 which country. It does the same with every network after the first 5,000 of a day. A dash in place of a network stands for these.

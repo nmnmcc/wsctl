@@ -280,6 +280,7 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
       projects: true,
       hourlyRate: 9000,
       projectsShown: ["tasks", "time", "files", "messages"],
+      askForCountries: true,
     }),
   });
   yield* setup.saveSettings({

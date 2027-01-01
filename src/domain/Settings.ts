@@ -683,9 +683,10 @@ const usual = {
   askForPlugins: setting(Schema.Boolean, true),
   /**
    * Whether the daily work takes the list by which the registries of the internet say to which country a network belongs.
-   * It takes all of it once a month, as long as somebody was turned away, and tells nobody of whom.
+   * It takes all of it once a month, as long as somebody was turned away, and tells nobody of whom. It is off at first, as the
+   * terms of the RIPE NCC, from whose server it comes, do not clearly allow that.
    */
-  askForCountries: setting(Schema.Boolean, true),
+  askForCountries: setting(Schema.Boolean, false),
   /** Whether the servers are asked every minute, as far as each is set up for it. */
   watchServers: setting(Schema.Boolean, true),
   /** Whether the daily work looks where hosted and registered domains lead, and which certificates their websites show. */
