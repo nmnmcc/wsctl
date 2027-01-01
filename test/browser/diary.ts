@@ -10,6 +10,9 @@ interface Requests {
   readonly last: number;
 }
 
+/** Whether the answer to a request has begun to come. It may be there as a whole, and read by nobody. */
+export const isAnswered = (request: Request): boolean => request.existingResponse() !== null;
+
 /**
  * What is on its way to a page. What a document has asked for goes with it, and so does what was still to come of itself:
  * browsers do not always tell the end of that, as Chromium does not where a document asks for itself again.
@@ -132,7 +135,9 @@ export const telling = Effect.fnUntraced(function* (
       const state = Option.isSome(shown)
         ? shown.value
         : `no answer. ${Option.isSome(session) ? yield* busyWith(session.value) : ""}`;
-      const waiting = Array.map(MutableRef.get(requests).open, (request) => request.url());
+      const waiting = Array.map(MutableRef.get(requests).open, (request) =>
+        isAnswered(request) ? `${request.url()} (answered)` : request.url(),
+      );
       yield* Effect.logError(
         Array.join(
           [

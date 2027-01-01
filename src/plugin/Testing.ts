@@ -9,7 +9,7 @@
  */
 import { fileURLToPath } from "node:url";
 
-import { NodeServices } from "@effect/platform-node";
+import * as NodeServices from "@effect/platform-node/NodeServices";
 import { PgliteClient } from "@effect/sql-pglite";
 import { Array, Context, DateTime, Effect, Layer, MutableHashMap, Option, pipe, Record, Schema, String } from "effect";
 

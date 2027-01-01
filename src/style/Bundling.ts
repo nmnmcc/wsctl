@@ -1,7 +1,8 @@
 /** What every bundle with pages of wsctl needs to know. */
 import * as zlib from "node:zlib";
 
-import { NodeCrypto, NodeServices } from "@effect/platform-node";
+import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
+import * as NodeServices from "@effect/platform-node/NodeServices";
 import { Array, Effect, FileSystem, Order, Path, Predicate, Record, Result, Schema, String } from "effect";
 import type { Plugin } from "vite";
 

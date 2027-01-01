@@ -1,8 +1,9 @@
 /** How staff send a mail to many, and what holds one back that is not as they mean it. */
 import { assert, layer } from "@effect/vitest";
 import { Effect, String } from "effect";
+import type { Locator, Route } from "playwright-core";
 
-import { asked, entryIn, listenTo, obstacles, opened, wide } from "./person.ts";
+import { asked, entryIn, holding, listenTo, narrow, obstacles, opened, settled, wide } from "./person.ts";
 import { at, Office, services } from "./walk.ts";
 
 layer(services, { timeout: "2 minutes", excludeTestServices: true })("A campaign", (it) => {
@@ -139,6 +140,39 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("A campaign
       yield* asked(() => page.goto(at("/admin/mailing?view=template"), { waitUntil: "networkidle" }));
       yield* asked(() => file("Works in spring").waitFor());
       assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("does what is pressed below its preview, also if that is only there while somebody presses", () =>
+    Effect.gen(function* () {
+      const office = yield* Office;
+      yield* Effect.forEach(
+        [wide, narrow],
+        Effect.fnUntraced(function* (viewport) {
+          const page = yield* opened(office);
+          const main = page.locator("main");
+          const name = `Works at ${viewport.width}`;
+          yield* asked(() => page.setViewportSize(viewport));
+          yield* asked(() => page.goto(at("/admin/mailing/new"), { waitUntil: "networkidle" }));
+          const held = yield* holding(page, (request) => String.endsWith("/preview")(request.url()));
+          const during = Effect.fnUntraced(function* (pressed: Locator, preview: Route) {
+            yield* settled(page);
+            yield* asked(() => pressed.hover());
+            yield* asked(() => page.mouse.down());
+            yield* asked(() => preview.continue());
+            yield* asked(() => main.locator("iframe").waitFor());
+            yield* asked(() => page.mouse.up());
+          });
+          yield* asked(() => page.getByLabel("Internal name").fill(name));
+          const written = yield* held(
+            asked(() => page.getByRole("textbox", { name: "Subject" }).fill("We work at night")),
+          );
+          const shown = yield* held(during(main.getByRole("button", { name: "Save", exact: true }), written));
+          yield* asked(() => page.getByRole("heading", { name, level: 1 }).waitFor());
+          yield* during(main.getByRole("link", { name: "Upload" }), shown);
+          yield* asked(() => page.locator("dialog[open] input[type=file]").waitFor());
+        }),
+      );
     }).pipe(Effect.scoped),
   );
 

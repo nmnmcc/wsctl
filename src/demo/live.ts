@@ -1,5 +1,5 @@
 /** Makes the database that the demo begins with: `node src/demo/live.ts <file>`. */
-import { NodeRuntime } from "@effect/platform-node";
+import * as NodeRuntime from "@effect/platform-node/NodeRuntime";
 import { Effect, FileSystem, Schema, Stdio } from "effect";
 
 import * as Dump from "./Dump.ts";
