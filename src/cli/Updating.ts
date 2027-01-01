@@ -1,6 +1,5 @@
 /** The commands that take an installation to the version of wsctl that they come with, and back to the one before. */
 import { Console, Effect, Match, Path } from "effect";
-import { Command, Flag } from "effect/cli";
 
 import * as Variables from "#server/Variables";
 import * as Versions from "#server/Versions";
@@ -14,16 +13,9 @@ const placeOf = Effect.fnUntraced(function* (backup: string) {
   return path.join(yield* Variables.dataDirectory.config, "backups", backup);
 });
 
-const forgotten = Flag.String("forget").pipe(
-  Flag.withDescription(
-    "A plugin that is gone for good, or a module of one. What is kept of it is forgotten, such as the payment methods of customers. Can be given several times",
-  ),
-  Flag.atLeast(0),
-);
-
-export const migrate = Command.make("migrate", { forgotten }, ({ forgotten: named }) =>
+export const migrate = ({ forgotten }: { readonly forgotten: ReadonlyArray<string> }) =>
   Effect.flatMap(
-    Versions.upgrade(named),
+    Versions.upgrade(forgotten),
     Match.valueTags({
       Made: ({ to }) =>
         Console.log(
@@ -37,16 +29,9 @@ export const migrate = Command.make("migrate", { forgotten }, ({ forgotten: name
           ),
         ),
     }),
-  ),
-).pipe(
-  Command.withDescription(
-    "Bring the database up to date, with a backup before, as is needed before each new version of wsctl or of a plugin is served",
-  ),
-);
+  );
 
-const yes = Flag.Boolean("yes").pipe(Flag.withDescription("Do not ask first"), Flag.withDefault(false));
-
-export const rollback = Command.make("rollback", { yes }, (asked) =>
+export const rollback = (asked: { readonly yes: boolean }) =>
   Effect.gen(function* () {
     const { at, backup, of, to } = yield* Versions.wayBack;
     const { instantWithZone } = yield* format;
@@ -61,5 +46,4 @@ export const rollback = Command.make("rollback", { yes }, (asked) =>
     yield* Console.log(
       `The data is that of ${before} again, as of ${instantWithZone(at)}. ${start}\nWhat was there until now is kept in ${yield* placeOf(replaced)}.`,
     );
-  }),
-).pipe(Command.withDescription("Go back to the version before the last update, with the data of the moment before it"));
+  });

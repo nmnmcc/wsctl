@@ -1,13 +1,7 @@
 /** How commands answer that have something to tell: in lines for people, or in JSON for programs. */
 import { Array, Console, DateTime, Effect, Schema, String } from "effect";
-import { Flag } from "effect/cli";
 
 import * as Format from "#localization/Format";
-
-export const json = Flag.Boolean("json").pipe(
-  Flag.withDescription("Answer in JSON, for programs"),
-  Flag.withDefault(false),
-);
 
 /** The times are those of the machine, as in its log. */
 export const format = Effect.sync(() =>
@@ -29,3 +23,14 @@ export const table = (rows: ReadonlyArray<readonly [name: string, value: string]
     "\n",
   );
 };
+
+/** How many there are of each, without those of which there are none. */
+export const tally = (
+  parts: ReadonlyArray<readonly [count: number, word: string]>,
+  { number }: Format.Format,
+  between: string,
+): string =>
+  Array.join(
+    Array.flatMap(parts, ([count, word]) => (count === 0 ? [] : [`${number(count)} ${word}`])),
+    between,
+  );

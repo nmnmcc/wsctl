@@ -61,14 +61,15 @@ const Look = Schema.Literals(["html", "text", "inbox"]);
 
 const Preview = Html.component({
   name: "Preview",
-  props: Schema.Struct({ attempt: Attempt }),
+  /** Without one, there is nothing yet that could arrive. */
+  props: Schema.Struct({ attempt: Schema.NullOr(Attempt) }),
   model: Schema.Struct({ look: Look }),
   message: UiSchema.TaggedEnum({ Opened: { look: Look } }),
   reads: { words: Words, texts: Texts, visit: Visit },
   queries: {
     rendition: {
       query: PreviewTemplate,
-      args: ({ props: { attempt } }) => ({ payload: attempt }),
+      args: ({ props: { attempt } }) => (attempt === null ? undefined : { payload: attempt }),
       debounce: "400 millis",
     },
   },
@@ -79,17 +80,8 @@ const Preview = Html.component({
     const { texts, visit, words } = h.reads;
     const { rendition } = h.queries;
     const { mails: own } = texts.setup;
-    const { language } = h.props.attempt;
-    return h.div.class("stack").children(
-      Views(
-        h,
-        own.preview,
-        Array.map(Look.literals, (each) => ({
-          label: own.looks[each],
-          isCurrent: each === look,
-          onPress: { _tag: "Opened" as const, look: each },
-        })),
-      ),
+    const { attempt } = h.props;
+    const arrived = (language: Language) =>
       Option.match(AsyncResult.error(rendition), {
         // Why it cannot be read counts more than what it was before.
         onSome: (failure) => Notice(h, "bad", explain(failure, words)),
@@ -106,7 +98,20 @@ const Preview = Html.component({
             };
             return looks[look]();
           }),
-      }),
+      });
+    return h.div.class("stack").children(
+      Views(
+        h,
+        own.preview,
+        Array.map(Look.literals, (each) => ({
+          label: own.looks[each],
+          isCurrent: each === look,
+          onPress: { _tag: "Opened" as const, look: each },
+        })),
+      ),
+      h.div
+        .class(look === "html" && "mail-frame")
+        .children(attempt === null ? h.p.class("faint small").children(own.previewWaits) : arrived(attempt.language)),
     );
   },
 });
@@ -381,10 +386,7 @@ export const DraftFields = <M, Whole extends object>(
                   Icon(h, "down"),
                 )
             : h.p.class("faint small").children(own.previewHint),
-          Option.match(attempt, {
-            onNone: () => h.p.class("faint small").key("waits").children(own.previewWaits),
-            onSome: (tried) => Preview(h, { props: { attempt: tried } }),
-          }),
+          Preview(h, { props: { attempt: Option.getOrNull(attempt) } }),
         ),
       );
     },

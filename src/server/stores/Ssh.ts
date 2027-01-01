@@ -3,7 +3,7 @@
  * JavaScript alone. Each call opens its own connection, as copies are rare
  * and a connection that waits would only break off in between.
  */
-import { NodeStream } from "@effect/platform-node";
+import * as NodeStream from "@effect/platform-node/NodeStream";
 import { Array, DateTime, Deferred, Effect, Layer, Predicate, Redacted, Result, Schema, Stream, String } from "effect";
 import { Base64, Hex } from "effect/encoding";
 // A module of CommonJS, whose `utils` Node does not see among its names.

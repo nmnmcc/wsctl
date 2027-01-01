@@ -5,7 +5,10 @@
  */
 import { workerData } from "node:worker_threads";
 
-import { NodeRuntime, NodeServices, NodeStream, NodeWorkerRunner } from "@effect/platform-node";
+import * as NodeRuntime from "@effect/platform-node/NodeRuntime";
+import * as NodeServices from "@effect/platform-node/NodeServices";
+import * as NodeStream from "@effect/platform-node/NodeStream";
+import * as NodeWorkerRunner from "@effect/platform-node/NodeWorkerRunner";
 import { Effect, FileSystem, Layer, Predicate, Schema } from "effect";
 import { RpcServer } from "effect/rpc";
 
