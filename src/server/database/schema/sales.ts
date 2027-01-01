@@ -918,7 +918,7 @@ export const siteCertificates = snakeCase.table(
     /** What the supplier or the panel has said last, if it refused something. */
     trouble: text(),
     startedAt: instant().notNull(),
-    /** When the supplier was asked for it first. Whoever asks again does not know whether that has arrived. */
+    /** When it was ordered the last time. Whoever orders again does not know whether that has arrived. */
     askedAt: instant(),
     /** When its customer was told that there is something to do for them. */
     toldAt: instant(),
