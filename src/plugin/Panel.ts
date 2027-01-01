@@ -49,6 +49,17 @@ export {
   Unmatched,
 } from "#domain/SiteMail";
 export { SiteRedirect } from "#domain/SiteRedirects";
+export type {
+  FtpAccounts,
+  NewDatabase,
+  NewFtpAccount,
+  NewSiteTask,
+  NewWordPress,
+  SiteDatabases,
+  SitePhp,
+  SiteTask,
+  WordPressSite,
+} from "#domain/SiteTools";
 export { flagOf, ZoneRecord } from "#domain/Zone";
 export { textParts } from "#domain/ZoneFile";
 export type {
@@ -74,6 +85,7 @@ export type {
   PanelZone,
   PanelRelocation,
   PanelRestoring,
+  PanelTools,
   AccountKey,
   PanelKeys,
   Presence,

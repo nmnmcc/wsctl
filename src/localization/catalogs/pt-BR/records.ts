@@ -416,6 +416,11 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   SiteBackupFailed: ({ service }) => `Falha no backup do serviço ${service}`,
   SiteRestoreOrdered: ({ madeAt, service }) =>
     `Restauração do serviço ${service} a partir do backup de ${format.moment(madeAt)} solicitada`,
+  SiteThingMade: ({ name, service, tool }) => `Criação no serviço ${service}: ${vocabulary.siteTool[tool]} ${name}`,
+  SiteThingChanged: ({ name, service, tool }) =>
+    `Alteração no serviço ${service}: ${vocabulary.siteTool[tool]} ${name}`,
+  SiteThingRemoved: ({ name, service, tool }) => `Exclusão no serviço ${service}: ${vocabulary.siteTool[tool]} ${name}`,
+  SiteThingEntered: ({ name, service, tool }) => `Acesso no serviço ${service}: ${vocabulary.siteTool[tool]} ${name}`,
   SshKeyAdded: ({ fingerprint, name, service }) =>
     `Chave SSH ${name} (${fingerprint}) adicionada ao serviço ${service}`,
   SshKeyRemoved: ({ fingerprint, name, service }) =>

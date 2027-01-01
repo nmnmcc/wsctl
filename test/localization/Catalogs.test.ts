@@ -18,6 +18,7 @@ import { type Language, OwnLanguage } from "#domain/Language";
 import { Money } from "#domain/Money";
 import { PayoutSource } from "#domain/Payouts";
 import { DeliveryState } from "#domain/Peppol";
+import { SiteTool } from "#domain/SiteTools";
 import { StatementRhythm } from "#domain/Statements";
 import { FileKind, Scan } from "#domain/StoredFile";
 import { Suspension } from "#domain/Suspension";
@@ -252,6 +253,7 @@ const samples: Readonly<Record<string, ReadonlyArray<Schema.Json>>> = {
   isOpen: [true, false],
   todo: ["store.example"],
   left: [{ work: "renew", domain: "store.example" }],
+  tool: SiteTool.literals,
   total: [money],
   until: ["2026-03-31", null],
   ways: [[], ["password", "totp"]],
@@ -318,6 +320,7 @@ const inWords = HashSet.make(
   "task",
   "tasks",
   "term",
+  "tool",
   "ways",
 );
 

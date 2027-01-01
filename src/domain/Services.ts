@@ -31,6 +31,7 @@ import { CustomerName, InvoiceName, OrderName, ProductName, ServiceName } from "
 import { OutlookEntry } from "./Renewals.ts";
 import { some } from "./Several.ts";
 import { ofLate } from "./Since.ts";
+import { SiteTool } from "./SiteTools.ts";
 import { NamedKey } from "./SshKey.ts";
 import { Suspension } from "./Suspension.ts";
 import { Taxable } from "./Tax.ts";
@@ -301,6 +302,8 @@ export const PanelAbilities = Schema.Struct({
   usage: Schema.Boolean,
   /** Whether its panel keeps SSH keys that can be changed here. */
   keys: Schema.Boolean,
+  /** What of the website can be looked after without the panel, beside its mail and its backups. */
+  tools: Schema.Array(SiteTool),
   /** Whether its panel tells what takes its space. */
   space: Schema.Boolean,
   /** Whether it is a machine of which the panel tells what it does at the moment. */
@@ -556,7 +559,16 @@ export const ServiceView = Schema.Struct({
 export type ServiceView = typeof ServiceView.Type;
 
 /** The pages about a service beside its first one. */
-export const ServicePart = Schema.Literals(["mail", "backups", "usage", "access", "console", "plan", "cancel"]);
+export const ServicePart = Schema.Literals([
+  "mail",
+  "tools",
+  "backups",
+  "usage",
+  "access",
+  "console",
+  "plan",
+  "cancel",
+]);
 export type ServicePart = typeof ServicePart.Type;
 
 /** A change that was ordered for a service, and waits for its payment. */

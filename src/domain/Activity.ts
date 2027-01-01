@@ -54,6 +54,7 @@ import { Need } from "./Permission.ts";
 import { Rate } from "./Rate.ts";
 import { Device, SignUp } from "./Sessions.ts";
 import { BackupTime } from "./SiteBackups.ts";
+import { SiteTool } from "./SiteTools.ts";
 import { Span } from "./Spans.ts";
 import { StatementRhythm } from "./Statements.ts";
 import { FileKind, Held } from "./StoredFile.ts";
@@ -446,6 +447,12 @@ export const Activity = Schema.TaggedUnion({
   SiteBackupOrdered: Service,
   SiteBackupFailed: Service,
   SiteRestoreOrdered: { ...Service, madeAt: BackupTime },
+  /** Of the programs of a website and what they need. A task is named by when it is done, as its command can be secret. */
+  SiteThingMade: { ...Service, tool: SiteTool, name: Text },
+  SiteThingChanged: { ...Service, tool: SiteTool, name: Text },
+  SiteThingRemoved: { ...Service, tool: SiteTool, name: Text },
+  /** Somebody was signed in to one of them. */
+  SiteThingEntered: { ...Service, tool: SiteTool, name: Text },
   /** A public SSH key gets into the account of the service, or does not any more. */
   SshKeyAdded: { ...Service, name: Text, fingerprint: Text },
   SshKeyRemoved: { ...Service, name: Text, fingerprint: Text },

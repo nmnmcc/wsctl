@@ -105,7 +105,7 @@ layer(database())("DirectAdmin", (it) => {
       });
       assert.deepStrictEqual(yield* failure({ status: 404, body: "<html>Not found</html>" }), {
         reason: "Unsupported",
-        detail: "This version of DirectAdmin makes no login URLs.",
+        detail: "This version of DirectAdmin does not do this.",
       });
       assert.deepStrictEqual(yield* failure({ status: 402, body: '{"type":"LICENSE_OVERUSED"}' }), {
         reason: "Refused",

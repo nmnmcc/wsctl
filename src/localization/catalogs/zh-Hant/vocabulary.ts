@@ -2,6 +2,13 @@ import type { Messages } from "../../Messages.ts";
 
 export const vocabulary: Messages["vocabulary"] = {
   answer: { yes: "是", no: "否" },
+  siteTool: {
+    wordpress: "WordPress",
+    databases: "資料庫",
+    ftp: "FTP 帳戶",
+    php: "PHP",
+    schedule: "排程工作",
+  },
   takenList: {
     customers: "客戶",
     users: "使用者",

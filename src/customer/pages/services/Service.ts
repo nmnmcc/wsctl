@@ -26,6 +26,7 @@ import { GetService, GetSite } from "./Queries.ts";
 import { lackedFor, partsOf, rightsOf } from "./Rights.ts";
 import { Setup } from "./Setup.ts";
 import { Summary } from "./Summary.ts";
+import { Tools } from "./Tools.ts";
 import { UsagePage } from "./Usage.ts";
 
 /** The page about it that was asked for. */
@@ -60,6 +61,7 @@ const Asked = Html.component({
     if (!Array.contains(partsOf(rightsOf(visit, service), service), params.part)) return Missing(h, {});
     const page = {
       mail: () => Mailboxes(h, { props: { service, search } }),
+      tools: () => Tools(h, { props: { service, search } }),
       backups: () => Backups(h, { props: { service, chosen: search.backup ?? null } }),
       usage: () => UsagePage(h, { props: { service, isLimiting: search.form === "limit" } }),
       access: () => Panel(h, { props: { service, search } }),

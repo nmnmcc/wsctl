@@ -28,6 +28,8 @@ import {
 } from "effect";
 import { HttpClientRequest } from "effect/http";
 
+import { toolsOf } from "./Tools.ts";
+
 const Settings = Schema.Struct({ plan: Setting.Line });
 
 /** As many as the API gives at once. */
@@ -81,7 +83,9 @@ const Using = Schema.Struct({
 
 const Website = Schema.Struct({
   id: Schema.String,
-  domain: Schema.Struct({ domain: Schema.String }),
+  /** Its own domain, and the folder from its home on that is shown there. */
+  domain: Schema.Struct({ domain: Schema.String, documentRoot: Schema.optional(Schema.String) }),
+  phpVersion: Schema.optional(Schema.String),
   subscriptionId: Schema.optional(Schema.Int),
   serverIps: Schema.optional(Schema.Array(Schema.Struct({ ip: Schema.String, isPrimary: Schema.Boolean }))),
 });
@@ -433,8 +437,8 @@ export const enhance = Panel.make({
       const subscribe = (orgId: string, subscription: string, changes: object) =>
         order(patch(at`/orgs/${orgId}/subscriptions/${subscription}`).pipe(bodyJsonUnsafe(changes)));
 
-      /** Where the API has the backups of the website of a service, and what goes on there. */
-      const backupsOf = Effect.fn("Enhance.backupsOf")(function* (account: Panel.Held) {
+      /** The website that a service is about, and where the API has it. */
+      const websiteOf = Effect.fn("Enhance.websiteOf")(function* (account: Panel.Held) {
         const { orgId, subscription } = yield* placeOf(account);
         const own = Array.filter(
           yield* all(at`/orgs/${orgId}/websites`, Website),
@@ -446,8 +450,19 @@ export const enhance = Panel.make({
           () => Array.head(own),
         );
         if (Option.isNone(website)) return yield* Failure.refused("The subscription has no website in Enhance.");
-        const { id } = website.value;
-        const path = at`/orgs/${orgId}/websites/${id}`;
+        return {
+          path: at`/orgs/${orgId}/websites/${website.value.id}`,
+          subscription: at`/orgs/${orgId}/subscriptions/${subscription}`,
+          website: website.value,
+        };
+      });
+
+      /** Where the API has the backups of the website of a service, and what goes on there. */
+      const backupsOf = Effect.fn("Enhance.backupsOf")(function* (account: Panel.Held) {
+        const {
+          path,
+          website: { id },
+        } = yield* websiteOf(account);
         return {
           path: `${path}/backups`,
           keys: `${path}/ssh/keys`,
@@ -648,6 +663,7 @@ export const enhance = Panel.make({
             databases: countOf("mysqlDbs"),
           };
         }),
+        tools: toolsOf({ ask, order }, websiteOf),
         // It tells only the databases by themselves, and all else in one number.
         space: Effect.fn("Enhance.space")(function* (account) {
           const { databases: path } = yield* backupsOf(account);

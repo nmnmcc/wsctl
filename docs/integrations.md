@@ -1058,6 +1058,43 @@ log of the account says who added or removed which key.
 cPanel & WHM has keys as well, but documents only how to import private ones, so customers manage them in the panel. InterWorx, Plesk
 and Virtualmin document nothing of the kind.
 
+### What a website is made of
+
+With these panels a website has the page **Tools**, on which customers look after what it is made of, without going to the
+panel:
+
+| Panel        | WordPress                                  | Databases | Accounts for FTP | Version of PHP | Tasks of cron |
+| ------------ | ------------------------------------------ | --------- | ---------------- | -------------- | ------------- |
+| cPanel & WHM | no                                         | yes       | yes              | yes            | yes           |
+| DirectAdmin  | install, sign in                           | yes       | no               | no             | no            |
+| Enhance      | install, sign in, bring the newest version | no        | yes              | yes            | no            |
+| HestiaCP     | no                                         | yes       | yes              | yes            | yes           |
+| Plesk        | no                                         | yes       | yes              | yes            | no            |
+
+- **WordPress** is installed in a folder of the website, or as the website itself, with the name, address and password that the
+  customer chooses. Its title is the domain at first. **Sign in** opens it as its administrator, without a password.
+- **A new database** has a user of the same name, who may do everything in it. Deleting one deletes all that is in it, and the users
+  that get into no other one.
+- **An account for FTP** gets to one folder of the website, or to all of it. Deleting one leaves the files where they are.
+- **PHP** is one of the versions that the panel offers this website.
+- **A task** is a command that the server runs at the times that cron writes with five fields, such as `0 3 * * *` for each day at
+  three. The times are those of the server.
+
+The panel keeps all of it, and wsctl asks it when somebody looks, and does only what the panel lists for this very website. Customers
+change something up to 30 times an hour for each website, and say again who they are before they do. Contacts need the permission
+**Services: control panel, passwords, mailboxes, backups**. The log of the account says who made, changed, removed or entered
+what. It names a task by its times, as a command can have a password in it. While a service is suspended, the page is closed.
+
+| Panel        | What to know                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| cPanel & WHM | The feature list of the package has to allow each of these. WHM documents the WP Toolkit only for people and its own commands. Only an older interface of cPanel, which cPanel calls deprecated, has the tasks                                                                                                                                                                                                                                                                                                                              |
+| DirectAdmin  | wsctl asks as the user of the account, which the login key has to allow. WordPress comes with the Pro Pack of DirectAdmin. DirectAdmin tells no newer version of WordPress, and brings none when it is asked. It does not document what it answers about accounts for FTP, versions of PHP and tasks                                                                                                                                                                                                                                        |
+| Enhance      | A WordPress that somebody uploaded is listed once Enhance has found it. Enhance does not say which user gets into which database, and lets nobody add a task                                                                                                                                                                                                                                                                                                                                                                                |
+| HestiaCP     | The access key needs all permissions, or besides those that wsctl uses already `v-list-databases`, `v-add-database`, `v-delete-database`, `v-change-database-password`, `v-list-web-domain`, `v-add-web-domain-ftp`, `v-delete-web-domain-ftp`, `v-change-web-domain-ftp-password`, `v-list-web-templates-backend`, `v-change-web-domain-backend-tpl`, `v-list-cron-jobs`, `v-add-cron-job` and `v-delete-cron-job`. A version of PHP is a template such as `PHP-8_3`. A command with a backslash is refused, as HestiaCP could not list it |
+| Plesk        | Names of databases and of accounts for FTP are free once on the whole server. Plesk does not tell how large a database is, and does not document what its WP Toolkit and its scheduler answer to programs. One version of PHP can be there several times, for each way in which Plesk runs it                                                                                                                                                                                                                                               |
+
+InterWorx and Virtualmin have none of it here: their customers do this in the panel. None of this was ever tried with a real panel.
+
 ### Whose user it is
 
 At Enhance, Pterodactyl and Virtualizor a customer is a user who gets into everything that is theirs. So wsctl makes sure

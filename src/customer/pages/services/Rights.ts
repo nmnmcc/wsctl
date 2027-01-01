@@ -46,6 +46,7 @@ export const rightsOf = (
     mail: opens && abilities.mail,
     backups: opens && abilities.backups,
     keys: opens && abilities.keys,
+    tools: opens ? abilities.tools : [],
     space: opens && abilities.space,
     /** Whether the mail and the backups can be changed. While it is suspended they can only be looked at. */
     edits: opens && isRunningService(status),
@@ -84,12 +85,13 @@ export const websiteAt = ({
 
 /** The pages beside the first one that have something to show. */
 export const partsOf = (
-  { backups, changesPlan, console, ends, mail }: ServiceRights,
+  { backups, changesPlan, console, ends, mail, tools }: ServiceRights,
   { abilities, cancellation, isMetered, server, space, status }: OwnServiceView,
 ): ReadonlyArray<ServicePart> => {
   const isLive = isLiveService(status);
   const there: Readonly<Record<ServicePart, boolean>> = {
     mail,
+    tools: Array.isReadonlyArrayNonEmpty(tools),
     backups,
     usage: abilities.usage || abilities.course || space !== null || isMetered,
     access: isLive && (server !== null || abilities.login || abilities.password !== null),
@@ -103,6 +105,7 @@ export const partsOf = (
 /** What each of these pages needs beside the right to see the services. */
 const needs: Readonly<Record<ServicePart, ContactPermission>> = {
   mail: "services.access",
+  tools: "services.access",
   backups: "services.access",
   usage: "services",
   access: "services",

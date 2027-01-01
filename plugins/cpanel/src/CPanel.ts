@@ -25,6 +25,7 @@ import {
 } from "effect";
 import { HttpClientRequest, type UrlParams } from "effect/http";
 
+import { toolsOf } from "./Tools.ts";
 import { zoneOf } from "./Zone.ts";
 
 const Whole = Setting.Number.check(Schema.isBetween({ minimum: 1, maximum: 1_000_000_000 }));
@@ -185,6 +186,18 @@ const Uapi = Schema.Struct({
   data: Schema.Struct({
     uapi: Schema.Struct({ status: Schema.Literals([0, 1]), errors: Schema.NullOr(Schema.Array(Schema.String)) }),
   }),
+});
+
+/** What a function of its older interface came to. Its error stands beside, or in what it did. */
+const Older = Schema.Struct({
+  cpanelresult: Schema.Union([
+    Schema.Struct({ error: Schema.String }),
+    Schema.Struct({
+      data: Schema.Array(
+        Schema.Struct({ status: Schema.optionalKey(Schema.Finite), statusmsg: Schema.optionalKey(Schema.String) }),
+      ),
+    }),
+  ]),
 });
 
 /** What such a function tells. */
@@ -436,20 +449,34 @@ const Links = Schema.Struct({ data: Schema.Struct({ links: Schema.Array(Schema.S
 const connect = (http: Http.Http["Service"], server: Panel.Reached) => {
   const { base, client } = Panel.endpoint(http, server);
 
-  const run = Effect.fn("CPanel.run")(function* (name: string, parameters: UrlParams.Input) {
-    const answer = yield* Http.exchange(
+  /** Asks for a function of WHM, and reads what every answer of its interface tells. */
+  const asked = <S extends Schema.Constraint>(
+    name: string,
+    version: UrlParams.Input,
+    parameters: UrlParams.Input,
+    outcome: S,
+  ) =>
+    Http.exchange(
       client,
-      HttpClientRequest.post(`${base}/json-api/${name}`, { urlParams: { "api.version": 1 } }).pipe(
+      HttpClientRequest.post(`${base}/json-api/${name}`, { urlParams: version }).pipe(
         HttpClientRequest.setHeader("Authorization", `whm ${server.username}:${Redacted.value(server.secret)}`),
         HttpClientRequest.bodyUrlParams(parameters),
       ),
-    );
-    const { metadata } = yield* Http.json(Outcome)(answer).pipe(
-      Effect.catchIf(
-        () => answer.status === 401 || answer.status === 403,
-        () => Failure.refused("WHM does not accept the user or the token."),
+    ).pipe(
+      Effect.flatMap((answer) =>
+        Http.json(outcome)(answer).pipe(
+          Effect.catchIf(
+            () => answer.status === 401 || answer.status === 403,
+            () => Failure.refused("WHM does not accept the user or the token."),
+          ),
+          Effect.map((read) => ({ answer, read })),
+        ),
       ),
     );
+
+  const run = Effect.fn("CPanel.run")(function* (name: string, parameters: UrlParams.Input) {
+    const { answer, read } = yield* asked(name, { "api.version": 1 }, parameters, Outcome);
+    const { metadata } = read;
     return metadata.result === 1 ? answer : yield* Failure.refused(metadata.reason);
   });
 
@@ -461,7 +488,7 @@ const connect = (http: Http.Http["Service"], server: Panel.Reached) => {
     username: string,
     name: string,
     parameters: Readonly<Record<string, string | number | undefined>>,
-    module: "DiskUsage" | "DNS" | "Email" | "Mime" | "Mysql" | "ResourceUsage" = "Email",
+    module: "DiskUsage" | "DNS" | "Email" | "Ftp" | "LangPHP" | "Mime" | "Mysql" | "ResourceUsage" = "Email",
   ) {
     const answer = yield* run("uapi_cpanel", {
       "cpanel.user": username,
@@ -471,6 +498,30 @@ const connect = (http: Http.Http["Service"], server: Panel.Reached) => {
     });
     const { uapi } = (yield* Http.json(Uapi)(answer)).data;
     return uapi.status === 1 ? answer : yield* Failure.refused(Array.join(uapi.errors ?? [], " "));
+  });
+
+  /** Has cron do something in an account. Only the older interface of cPanel can. */
+  const cron = Effect.fn("CPanel.cron")(function* (
+    username: string,
+    name: string,
+    parameters: Readonly<Record<string, string | number>>,
+  ) {
+    const { answer, read } = yield* asked(
+      "cpanel",
+      {},
+      {
+        cpanel_jsonapi_user: username,
+        cpanel_jsonapi_apiversion: 2,
+        cpanel_jsonapi_module: "Cron",
+        cpanel_jsonapi_func: name,
+        ...parameters,
+      },
+      Older,
+    );
+    const { cpanelresult: result } = read;
+    if ("error" in result) return yield* Failure.refused(result.error);
+    const failed = Array.findFirst(result.data, ({ status }) => status === 0);
+    return Option.isSome(failed) ? yield* Failure.refused(failed.value.statusmsg ?? "") : answer;
   });
 
   /** What cPanel tells of an account, if it does. Older versions do not know everything, and a package can lack any feature. */
@@ -523,7 +574,7 @@ const connect = (http: Http.Http["Service"], server: Panel.Reached) => {
       Array.some([...data.active, ...data.pending], isTask(username, day)),
     );
 
-  return { run, ask, change, earlier, find, isWaiting, limit, toldBy };
+  return { run, ask, change, cron, earlier, find, isWaiting, limit, toldBy };
 };
 
 export const cpanel = Panel.make({
@@ -604,7 +655,7 @@ export const cpanel = Panel.make({
         }),
       ),
     open: (server, settings) => {
-      const { ask, change, earlier, find, isWaiting, limit, run, toldBy } = connect(http, server);
+      const { ask, change, cron, earlier, find, isWaiting, limit, run, toldBy } = connect(http, server);
       /** The account of a service at this server. One of the same name with another domain is somebody else's. */
       const own = ({ domain, username }: Panel.Held) =>
         Effect.map(
@@ -846,6 +897,7 @@ export const cpanel = Panel.make({
               };
             },
           ),
+        tools: toolsOf(change, cron),
         space: ({ username }) =>
           Effect.map(
             Effect.all(

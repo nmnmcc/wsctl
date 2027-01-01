@@ -376,6 +376,11 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   SiteBackupFailed: ({ service }) => `サービス ${service} のバックアップに失敗`,
   SiteRestoreOrdered: ({ madeAt, service }) =>
     `サービス ${service} を ${format.moment(madeAt)} のバックアップから復元するよう指示`,
+  SiteThingMade: ({ name, service, tool }) => `サービス ${service} の${vocabulary.siteTool[tool]} ${name} を作成`,
+  SiteThingChanged: ({ name, service, tool }) => `サービス ${service} の${vocabulary.siteTool[tool]} ${name} を変更`,
+  SiteThingRemoved: ({ name, service, tool }) => `サービス ${service} の${vocabulary.siteTool[tool]} ${name} を削除`,
+  SiteThingEntered: ({ name, service, tool }) =>
+    `サービス ${service} の${vocabulary.siteTool[tool]} ${name} にログイン`,
   SshKeyAdded: ({ fingerprint, name, service }) => `サービス ${service} に SSH 鍵 ${name}（${fingerprint}）を追加`,
   SshKeyRemoved: ({ fingerprint, name, service }) => `サービス ${service} の SSH 鍵 ${name}（${fingerprint}）を削除`,
   SiteBackupDownloaded: ({ file, service }) => `サービス ${service} の ${file} をダウンロード`,

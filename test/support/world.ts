@@ -96,6 +96,7 @@ import type { Settings } from "#domain/Settings";
 import type { SiteBackup } from "#domain/SiteBackups";
 import type { SiteMail } from "#domain/SiteMail";
 import type { SiteRedirect } from "#domain/SiteRedirects";
+import type { FtpAccount, SiteDatabase, SiteTask, WordPressSite } from "#domain/SiteTools";
 import { type Policy, taxesOf, type Totals } from "#domain/Tax";
 import { CountryCode, CurrencyCode, Email, Extension, HostName, Slug } from "#domain/Text";
 import type { Translated } from "#domain/Translated";
@@ -266,6 +267,14 @@ export const validCertificate: ShownCertificate = {
 /** What a service says of an order that nobody has to look at. */
 export const harmless: Assessor.Assessment = { score: 1.5, reasons: [], reference: "r-1", isSuspicious: false };
 
+interface SiteThings {
+  readonly wordpress: ReadonlyArray<WordPressSite>;
+  readonly databases: ReadonlyArray<SiteDatabase>;
+  readonly ftp: ReadonlyArray<FtpAccount>;
+  readonly php: string;
+  readonly tasks: ReadonlyArray<SiteTask>;
+}
+
 export class Outside extends Context.Service<
   Outside,
   {
@@ -276,6 +285,8 @@ export class Outside extends Context.Service<
     readonly redirects: Ref.Ref<ReadonlyArray<SiteRedirect>>;
     /** The SSH keys of every account there, or nothing where the plan has no SSH. */
     readonly sshKeys: Ref.Ref<ReadonlyArray<Panel.AccountKey> | null>;
+    /** What the websites there are made of. */
+    readonly tools: Ref.Ref<SiteThings>;
     /** The backups of every account there, how many are kept, and what has become of the one that was gone back to. */
     readonly backups: Ref.Ref<{
       readonly backups: ReadonlyArray<SiteBackup>;
@@ -360,6 +371,7 @@ export class Outside extends Context.Service<
       siteMails: Ref.make(HashMap.empty<string, SiteMail>()),
       redirects: Ref.make<ReadonlyArray<SiteRedirect>>([]),
       sshKeys: Ref.make<ReadonlyArray<Panel.AccountKey> | null>([]),
+      tools: Ref.make<SiteThings>({ wordpress: [], databases: [], ftp: [], php: "8.3", tasks: [] }),
       backups: Ref.make<{
         readonly backups: ReadonlyArray<SiteBackup>;
         readonly most: number | null;
@@ -513,6 +525,91 @@ const changeMail = (outside: Outer, call: string, account: Panel.Held, how: (mai
     yield* Ref.update(outside.siteMails, HashMap.set(account.username, how(mail)));
   });
 
+/** What a panel tells of the tools of a website, and what it was told to do with them. */
+const toolsAt = (outside: Outside["Service"]): Panel.PanelTools => {
+  const told = (call: string, change: (all: SiteThings) => SiteThings) =>
+    Effect.andThen(called(outside, call), Ref.update(outside.tools, change));
+  const all = <A>(read: (things: SiteThings) => A) =>
+    Effect.andThen(asked(outside, "tools"), Effect.map(Ref.get(outside.tools), read));
+  return {
+    wordpress: {
+      all: () => all(({ wordpress }) => wordpress),
+      install: ({ domain }, { folder }) =>
+        told(`wordpress ${domain}/${folder}`, (things) => ({
+          ...things,
+          wordpress: [
+            ...things.wordpress,
+            {
+              id: folder || "first",
+              url: new URL(`https://${domain}/${folder}`),
+              title: domain,
+              version: "6.8",
+              newest: "6.9",
+            },
+          ],
+        })),
+      signIn: (_, id) => Effect.succeed(new URL(`https://panel.example.net/wordpress/${id}?once`)),
+      update: (_, id) =>
+        told(`wordpress ${id} updated`, (things) => ({
+          ...things,
+          wordpress: Array.map(things.wordpress, (one) => (one.id === id ? { ...one, version: "6.9" } : one)),
+        })),
+    },
+    databases: {
+      all: () => all(({ databases }) => ({ databases, naming: { before: "kim_", after: "" }, host: "localhost" })),
+      add: (_, { name }) =>
+        told(`database kim_${name}`, (things) => ({
+          ...things,
+          databases: [...things.databases, { name: `kim_${name}`, users: [`kim_${name}`], usedMegabytes: 0 }],
+        })),
+      remove: (_, name, users) =>
+        told(`database ${name} removed with ${Array.join(users, ", ")}`, (things) => ({
+          ...things,
+          databases: Array.filter(things.databases, (one) => one.name !== name),
+        })),
+      setPassword: (_, user) => called(outside, `password of ${user}`),
+    },
+    ftp: {
+      all: () => all(({ ftp }) => ({ accounts: ftp, naming: { before: "", after: "@example.com" } })),
+      add: (_, { folder, name }) =>
+        told(`ftp ${name} in /${folder}`, (things) => ({
+          ...things,
+          ftp: [...things.ftp, { username: `${name}@example.com`, folder: `/${folder}` }],
+        })),
+      remove: (_, username) =>
+        told(`ftp ${username} removed`, (things) => ({
+          ...things,
+          ftp: Array.filter(things.ftp, (one) => one.username !== username),
+        })),
+      setPassword: (_, username) => called(outside, `password of ${username}`),
+    },
+    php: {
+      read: () =>
+        all(({ php }) => ({
+          current: php,
+          versions: [
+            { id: "8.3", name: "PHP 8.3" },
+            { id: "8.4", name: "PHP 8.4" },
+          ],
+        })),
+      choose: (_, php) => told(`php ${php}`, (things) => ({ ...things, php })),
+    },
+    schedule: {
+      all: () => all(({ tasks }) => tasks),
+      add: (_, { command, schedule }) =>
+        told(`task ${schedule}`, (things) => ({
+          ...things,
+          tasks: [...things.tasks, { id: `${things.tasks.length + 1}`, schedule, command }],
+        })),
+      remove: (_, id) =>
+        told(`task ${id} removed`, (things) => ({
+          ...things,
+          tasks: Array.filter(things.tasks, (one) => one.id !== id),
+        })),
+    },
+  };
+};
+
 /** What an account of the panel goes back to. It makes backups and brings them back only when a test says so. */
 const backupsAt = (outside: Outer): Panel.PanelBackups => ({
   all: () => Effect.andThen(asked(outside, "backups"), Ref.get(outside.backups)),
@@ -604,6 +701,7 @@ const played = (outside: Outer, plan: string): Panel.Panel => ({
         Ref.update(outside.sshKeys, (all) => Array.filter(all ?? [], (key) => key.id !== id)),
       ),
   },
+  tools: toolsAt(outside),
   redirects: {
     all: () => Effect.andThen(asked(outside, "redirects"), Ref.get(outside.redirects)),
     canBeAlone: true,

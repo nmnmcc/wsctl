@@ -2,6 +2,13 @@ import type { Messages } from "@nmnmcc/wsctl/plugin/catalog";
 
 export const vocabulary: Messages["vocabulary"] = {
   answer: { yes: "Sí", no: "No" },
+  siteTool: {
+    wordpress: "WordPress",
+    databases: "Base de datos",
+    ftp: "Cuenta de FTP",
+    php: "PHP",
+    schedule: "Tarea programada",
+  },
   takenList: {
     customers: "Clientes",
     users: "Personas",

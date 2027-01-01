@@ -14,6 +14,7 @@ import { HttpClientRequest } from "effect/http";
 
 import { mailOf } from "./Mail.ts";
 import { textsAt, within } from "./Reading.ts";
+import { toolsOf } from "./Tools.ts";
 import { zoneOf } from "./Zone.ts";
 
 /** A reseller is made without a website, so a product cannot say its address. */
@@ -689,9 +690,15 @@ export const plesk = Panel.make({
         yield* Effect.forEach(Array.difference(current, wanted), subscribe("remove-subscription"), { discard: true });
       });
 
+      const subscriptionOf = (account: Panel.Mailed) =>
+        Effect.flatMap(webspaceOf(account), (webspace) => {
+          const { id } = textsAt(webspace);
+          return id === undefined ? Failure.undocumented : Effect.succeed(id);
+        });
+
       /** The website that a subscription has for the domain of the service. */
       const siteOf = Effect.fn("Plesk.siteOf")(function* (account: Panel.Mailed) {
-        const { id: webspace } = textsAt(yield* webspaceOf(account));
+        const webspace = yield* subscriptionOf(account);
         const sites = yield* list(
           "site",
           having("name", account.domain),
@@ -713,6 +720,7 @@ export const plesk = Panel.make({
         }),
         mail: mailOf({ one, read }, siteOf),
         zone: zoneOf({ one }, siteOf),
+        tools: toolsOf({ one, read }, subscriptionOf, siteOf),
         space,
         usage,
         // The customer may be there without the subscription.

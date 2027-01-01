@@ -2,6 +2,13 @@ import type { Messages } from "../../Messages.ts";
 
 export const vocabulary: Messages["vocabulary"] = {
   answer: { yes: "Ja", no: "Nein" },
+  siteTool: {
+    wordpress: "WordPress",
+    databases: "Datenbank",
+    ftp: "FTP-Konto",
+    php: "PHP",
+    schedule: "Geplante Aufgabe",
+  },
   takenList: {
     customers: "Kundenkonten",
     users: "Personen",

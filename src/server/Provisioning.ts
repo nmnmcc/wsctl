@@ -62,6 +62,7 @@ import {
   type SetupInput,
   type StaffSuspension,
 } from "#domain/Services";
+import { SiteTool } from "#domain/SiteTools";
 import { inOrder, type SpaceRead } from "#domain/Space";
 import { Suspension } from "#domain/Suspension";
 import type { HostName } from "#domain/Text";
@@ -1304,6 +1305,7 @@ const none: PanelAbilities = {
   shortcuts: [],
   usage: false,
   keys: false,
+  tools: [],
   space: false,
   machine: false,
   course: false,
@@ -1383,6 +1385,10 @@ export const abilitiesOf = Effect.fn("Provisioning.abilitiesOf")(function* (serv
     redirects: panel.redirects !== undefined && Predicate.isNotNull(service.domain),
     shortcuts: panel.login === undefined ? [] : nature.shortcuts,
     keys: panel.keys !== undefined,
+    tools:
+      panel.tools === undefined || service.domain === null
+        ? []
+        : Array.filter(SiteTool.literals, (tool) => panel.tools?.[tool] !== undefined),
     naming: panel.nameAddress !== undefined,
     console: panel.console !== undefined,
     password: panel.newPassword !== undefined ? "panel" : panel.setPassword === undefined ? null : "reader",

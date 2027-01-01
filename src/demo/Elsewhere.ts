@@ -355,6 +355,52 @@ const panel = Effect.map(
     const naming: Pick<Panel.Panel, "zone"> = {
       zone: { takes: ({ _tag }) => _tag !== "Redirect" && _tag !== "Frame", add: () => Effect.void },
     };
+    // What the website is made of is that of a shop, and stays so.
+    const making: Pick<Panel.Panel, "tools"> = {
+      tools: {
+        databases: {
+          all: ({ username }) =>
+            Effect.succeed({
+              databases: [
+                { name: `${username}_shop`, users: [`${username}_shop`], usedMegabytes: 84.5 },
+                { name: `${username}_blog`, users: [`${username}_blog`], usedMegabytes: 12.2 },
+              ],
+              naming: { before: `${username}_`, after: "" },
+              host: "localhost",
+            }),
+          add: () => Effect.void,
+          remove: () => Effect.void,
+          setPassword: () => Effect.void,
+        },
+        ftp: {
+          all: ({ domain, username }) =>
+            Effect.succeed({
+              accounts: [{ username: `photos@${domain}`, folder: `/home/${username}/public_html/photos` }],
+              naming: { before: "", after: `@${domain}` },
+            }),
+          add: () => Effect.void,
+          remove: () => Effect.void,
+          setPassword: () => Effect.void,
+        },
+        php: {
+          read: () =>
+            Effect.succeed({
+              current: "ea-php84",
+              versions: Array.map(["8.2", "8.3", "8.4", "8.5"], (version) => ({
+                id: `ea-php${String.replace(".", "")(version)}`,
+                name: `PHP ${version}`,
+              })),
+            }),
+          choose: () => Effect.void,
+        },
+        schedule: {
+          all: () =>
+            Effect.succeed([{ id: "1", schedule: "*/15 * * * *", command: "php ~/public_html/shop/cron.php" }]),
+          add: () => Effect.void,
+          remove: () => Effect.void,
+        },
+      },
+    };
     // One is made each night, and thirty of them are kept. What is in them is nothing that a demo could hand out.
     const keeping: Pick<Panel.Panel, "backups"> = {
       backups: {
@@ -398,6 +444,7 @@ const panel = Effect.map(
             ...mailing,
             ...naming,
             ...keeping,
+            ...making,
             space: (account: Panel.Held) => Effect.succeed(spaceIn(account)),
           }),
           ...(Array.isReadonlyArrayNonEmpty(nature.actions) && {

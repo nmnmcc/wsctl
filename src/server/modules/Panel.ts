@@ -28,6 +28,17 @@ import type {
   Unmatched,
 } from "#domain/SiteMail";
 import type { SiteRedirect } from "#domain/SiteRedirects";
+import type {
+  FtpAccounts,
+  NewDatabase,
+  NewFtpAccount,
+  NewSiteTask,
+  NewWordPress,
+  SiteDatabases,
+  SitePhp,
+  SiteTask,
+  WordPressSite,
+} from "#domain/SiteTools";
 import type { SpaceUse } from "#domain/Space";
 import type { SshKey } from "#domain/SshKey";
 import type { CountryCode, Email, HostName } from "#domain/Text";
@@ -278,6 +289,55 @@ export interface PanelBackups {
   readonly pack?: (account: Held, content: PackContent) => Effect.Effect<Archive, ModuleError>;
 }
 
+/**
+ * What a website is made of beside its mail and its backups. What is changed was listed for the same account before, so a
+ * driver need not ask whose it is.
+ */
+export interface PanelTools {
+  readonly wordpress?: {
+    readonly all: (account: Mailed) => Effect.Effect<ReadonlyArray<WordPressSite>, ModuleError>;
+    /** Installs one with a database of its own, in the folder or as the website itself. */
+    readonly install: (account: Mailed, wanted: NewWordPress) => Effect.Effect<void, ModuleError>;
+    /** Gives a link that signs somebody in once as the one who looks after it. */
+    readonly signIn?: (account: Mailed, id: string) => Effect.Effect<URL, ModuleError>;
+    /** Brings the newest version. */
+    readonly update?: (account: Mailed, id: string) => Effect.Effect<void, ModuleError>;
+  };
+  readonly databases?: {
+    readonly all: (account: Mailed) => Effect.Effect<SiteDatabases, ModuleError>;
+    /** Makes one with a user of the same name, who may do everything in it. Both get what the panel puts before them. */
+    readonly add: (account: Mailed, wanted: NewDatabase) => Effect.Effect<void, ModuleError>;
+    /** Deletes one, and the users that get into no other. */
+    readonly remove: (account: Mailed, name: string, users: ReadonlyArray<string>) => Effect.Effect<void, ModuleError>;
+    readonly setPassword: (
+      account: Mailed,
+      user: string,
+      password: Redacted.Redacted,
+    ) => Effect.Effect<void, ModuleError>;
+  };
+  readonly ftp?: {
+    readonly all: (account: Mailed) => Effect.Effect<FtpAccounts, ModuleError>;
+    /** Lets one get to a folder of the website, and no higher. */
+    readonly add: (account: Mailed, wanted: NewFtpAccount) => Effect.Effect<void, ModuleError>;
+    /** Takes one away, and leaves the files. */
+    readonly remove: (account: Mailed, username: string) => Effect.Effect<void, ModuleError>;
+    readonly setPassword: (
+      account: Mailed,
+      username: string,
+      password: Redacted.Redacted,
+    ) => Effect.Effect<void, ModuleError>;
+  };
+  readonly php?: {
+    readonly read: (account: Mailed) => Effect.Effect<SitePhp, ModuleError>;
+    readonly choose: (account: Mailed, version: string) => Effect.Effect<void, ModuleError>;
+  };
+  readonly schedule?: {
+    readonly all: (account: Mailed) => Effect.Effect<ReadonlyArray<SiteTask>, ModuleError>;
+    readonly add: (account: Mailed, wanted: NewSiteTask) => Effect.Effect<void, ModuleError>;
+    readonly remove: (account: Mailed, id: string) => Effect.Effect<void, ModuleError>;
+  };
+}
+
 /** A public SSH key as a panel lists it for an account. */
 export interface AccountKey {
   /** By what the panel takes it away, or nothing if it could not do that without others. */
@@ -417,6 +477,8 @@ export interface Panel {
   readonly zone?: PanelZone;
   /** The backups of the account, if it can go back to one here or get one. */
   readonly backups?: PanelBackups;
+  /** What else of the website its customer can look after without the panel. */
+  readonly tools?: PanelTools;
   /** The SSH keys of the account. */
   readonly keys?: PanelKeys;
   /** Takes the account to another server of the panel, if the panel can do that. */
