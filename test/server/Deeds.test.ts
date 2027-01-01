@@ -4,10 +4,8 @@ import { Array, Context, Effect, Layer, Redacted, Ref, Schema, Struct } from "ef
 
 import { NotFound, Refused } from "#domain/Errors";
 import type { ServiceId } from "#domain/Ids";
-import { OwnAmount } from "#domain/OwnAmount";
 import { isRelinked, ServiceEdit } from "#domain/Services";
 import type { Settings as Rules } from "#domain/Settings";
-import { HostName } from "#domain/Text";
 import * as Panel from "#plugin/Panel";
 import * as Plugin from "#plugin/Plugin";
 import * as Setting from "#plugin/Setting";
@@ -16,7 +14,6 @@ import * as Machines from "#server/Machines";
 import * as Modules from "#server/Modules";
 import { inquiry, Office, operation } from "#server/Operation";
 import * as Provisioning from "#server/Provisioning";
-import * as Servers from "#server/Servers";
 import * as Services from "#server/Services";
 import * as Settings from "#server/Settings";
 
@@ -103,37 +100,7 @@ const allow = (customerActions: Rules["customerActions"]) =>
   operation(Office.use(({ settings }) => Settings.save({ ...settings, customerActions })));
 
 /** A service at the ship whose plan is called so. */
-const aboard = Effect.fn(function* (plan: string) {
-  yield* operation(
-    Servers.add({
-      name: "Ship",
-      hostname: HostName.make("ship.example.net"),
-      ip: "192.0.2.7",
-      port: null,
-      verified: true,
-      username: "",
-      nameservers: [],
-      maxAccounts: null,
-      maxStorage: null,
-      disabled: false,
-      groupName: "",
-      location: "",
-      monthlyCost: OwnAmount.make(0),
-      publicName: "",
-      checks: [],
-      statusUrl: null,
-      module: "ship",
-      secret: Redacted.make("token"),
-    }),
-  );
-  const productId = yield* World.addProduct({
-    prices: { monthly: 0 },
-    values: { module: "ship", moduleSettings: { plan } },
-  });
-  const { id: customerId } = yield* World.addCustomer();
-  const { id } = yield* World.running(customerId, productId);
-  return { customerId, id };
-});
+const aboard = (plan: string) => World.machineAt({ name: "ship", settings: { plan } }, "ship.example.net");
 
 const namesOf = ({ deeds }: { readonly deeds: ReadonlyArray<{ readonly name: string }> }) =>
   Array.map(deeds, Struct.get("name"));

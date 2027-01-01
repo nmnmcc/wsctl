@@ -182,7 +182,7 @@ export const texts = Plugin.texts({
       diskGigabytes: { label: "Festplatte (GB)" },
       storage: { label: "Speicherort" },
       snapshots: { label: "Snapshots", hint: "Höchstzahl je Kundenkonto" },
-      discs: { label: "Speicher der Discs", hint: "Seine ISO-Abbilder kann die gesamte Kundschaft einlegen" },
+      discs: { label: "Speicher der Discs", hint: "Alle Kundenkonten können die ISO-Abbilder darauf einlegen" },
       bridge: { label: "Netzwerkbrücke" },
       cloudInit: {
         label: "cloud-init verwenden",

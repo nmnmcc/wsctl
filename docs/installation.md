@@ -378,8 +378,22 @@ server {
         # Some panels take minutes to set something up.
         proxy_read_timeout 15m;
     }
+
+    # The screens of machines come over WebSocket.
+    location = /console {
+        proxy_pass http://127.0.0.1:8080;
+        proxy_http_version 1.1;
+        proxy_set_header Connection "upgrade";
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        # A screen on which nothing moves says nothing.
+        proxy_read_timeout 4h;
+    }
 }
 ```
+
+Only the [console of machines at Proxmox VE](integrations.md#the-console-of-a-machine) needs the second part.
 
 ### Caddy
 
@@ -410,6 +424,7 @@ location /billing {
 ```
 
 There is no slash after the port in `proxy_pass`: with one, nginx would cut off the path.
+The part for the screens of machines is then for `/billing/console`.
 
 ```caddy
 example.com {

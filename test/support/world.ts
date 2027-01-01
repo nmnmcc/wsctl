@@ -2125,7 +2125,7 @@ interface PlanOfPanel {
  * A running virtual machine of a new customer, on a server of its own at a panel of machines. Its product may cost
  * something by how much is used.
  */
-const machineAt = (plan: PlanOfPanel, hostname: string, usage?: UsagePrices) =>
+export const machineAt = (plan: PlanOfPanel, hostname: string, usage?: UsagePrices) =>
   Effect.gen(function* () {
     yield* operation(
       Effect.gen(function* () {

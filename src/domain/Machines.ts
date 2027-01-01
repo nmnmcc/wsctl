@@ -55,7 +55,7 @@ export type MachineRead = typeof MachineRead.Type;
 
 /**
  * What lets one browser to the screen and the keyboard of a machine, once and within a minute. The browser connects to the
- * provider itself.
+ * provider itself, or to wsctl where only that gets to the machine.
  */
 export const ConsoleAccess = Schema.Struct({
   /** Where a program for VNC over WebSocket connects to. */

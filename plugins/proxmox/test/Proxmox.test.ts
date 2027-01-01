@@ -1,7 +1,8 @@
 import { assert, layer } from "@effect/vitest";
-import { Domain, type Panel } from "@nmnmcc/wsctl/plugin";
+import { Domain, Http, type Panel } from "@nmnmcc/wsctl/plugin";
 import { database, failureOf, Panels, type Received, type Reply } from "@nmnmcc/wsctl/plugin/testing";
-import { Array, DateTime, Effect, Fiber, Option, Record, Redacted, Schema, String, Struct } from "effect";
+import { Array, DateTime, Effect, Fiber, Option, Record, Redacted, Ref, Schema, String, Struct } from "effect";
+import { Socket } from "effect/socket";
 import { TestClock } from "effect/testing";
 
 import { proxmox } from "../src/Proxmox.ts";
@@ -137,6 +138,12 @@ const startOf = (guest: string, kind: string) => [
   turn(`POST ${guest}/status/start`, yes(`"${task(kind)}"`)),
   ending(kind),
 ];
+
+/** A connection on which nobody says anything. */
+const silent = Socket.make({
+  reader: Effect.succeed({ pull: Effect.never, upgrade: () => Effect.void }),
+  writer: Effect.succeed({ write: () => Effect.void, writeAll: () => Effect.void }),
+});
 
 /** Waits, in real time, until there were as many requests. */
 const until = (received: Effect.Effect<ReadonlyArray<Received>>, count: number) =>
@@ -427,6 +434,52 @@ layer(database())("A container", (it) => {
         });
         yield* assertHeard;
       }),
+  );
+
+  it.effect("shows its screen to whoever has its password, through wsctl, which alone has the token for it", () =>
+    Effect.gen(function* () {
+      const asked = yield* Ref.make(Array.empty<readonly [string, Http.Beginning]>());
+      const { assertHeard, hypervisor } = yield* converse(
+        [
+          listing(guestIn("pve1", "qemu")),
+          turn(
+            "POST /nodes/pve1/qemu/101/vncproxy",
+            yes(`{"port":"5900","ticket":"PVEVNC:65::a+b/c==","password":"Zk3!x~9Q","user":"root@pam!billing"}`),
+            { websocket: "1", "generate-password": "1" },
+          ),
+        ],
+        machine,
+      ).pipe(
+        Effect.provideService(Http.Sockets, {
+          open: (_, { href }, beginning) =>
+            Effect.as(Ref.update(asked, Array.append([href, beginning] as const)), silent),
+        }),
+      );
+      const { password, url } = yield* (yield* Effect.fromNullishOr(hypervisor.console))(account);
+      assert.strictEqual(
+        url.href,
+        "wss://panel.example.net:8006/api2/json/nodes/pve1/qemu/101/vncwebsocket?port=5900&vncticket=PVEVNC%3A65%3A%3Aa%2Bb%2Fc%3D%3D",
+      );
+      assert.strictEqual(Redacted.value(password), "Zk3!x~9Q");
+      yield* assertHeard;
+      yield* Effect.scoped((yield* Effect.fromNullishOr(hypervisor.relay))(account, url));
+      assert.deepStrictEqual(yield* Ref.get(asked), [
+        [url.href, { headers: { Authorization: "PVEAPIToken=root@pam!billing=0b6c-secret" }, protocols: ["binary"] }],
+      ]);
+    }),
+  );
+
+  it.effect("shows the screen of a container to whoever has its ticket, as that has no password", () =>
+    Effect.gen(function* () {
+      const { assertHeard, hypervisor } = yield* converse([
+        listing(guestIn("pve1", "lxc")),
+        turn("POST /nodes/pve1/lxc/101/vncproxy", yes(`{"port":5901,"ticket":"PVEVNC:65::abc"}`), { websocket: "1" }),
+      ]);
+      const { password, url } = yield* (yield* Effect.fromNullishOr(hypervisor.console))(account);
+      assert.strictEqual(Redacted.value(password), "PVEVNC:65::abc");
+      assert.strictEqual(url.pathname, "/api2/json/nodes/pve1/lxc/101/vncwebsocket");
+      yield* assertHeard;
+    }),
   );
 
   it.effect("must exist to be changed", () =>

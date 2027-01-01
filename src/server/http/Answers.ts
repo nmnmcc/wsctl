@@ -8,6 +8,7 @@ import { Tallies } from "../Tallies.ts";
 import * as Attending from "./Attending.ts";
 import { Backend } from "./Backend.ts";
 import * as Blocking from "./Blocking.ts";
+import * as Consoles from "./Consoles.ts";
 import * as Counting from "./Counting.ts";
 import * as Faults from "./Faults.ts";
 import * as Keeping from "./Keeping.ts";
@@ -33,7 +34,7 @@ export const layer = Layer.mergeAll(
   kept(api).pipe(Layer.provide(Websites.shared)),
   kept(Layer.merge(Pages.layer, Robots.layer)),
   // What programs are told about people is never kept for others.
-  Layer.merge(Provider.layer, Panels.layer).pipe(Layer.provide(Blocking.layer)),
+  Layer.mergeAll(Provider.layer, Panels.layer, Consoles.layer).pipe(Layer.provide(Blocking.layer)),
   Look.layer,
   Others.layer,
   Pushes.layer,

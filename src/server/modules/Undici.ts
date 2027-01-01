@@ -1,11 +1,14 @@
 /** The clients that drivers speak through, on the network. */
 // oxlint-disable-next-line effecttsgo/node-builtin-import -- Effect has no TLS socket that tells the certificate of the other side, nor one that shows its own.
+import type { Socket as Connection } from "node:net";
 import { createSecureContext, type SecureContext, TLSSocket } from "node:tls";
 
 import { NodeHttpClient } from "@effect/platform-node";
+import { WebSocket } from "@effect/platform-node/NodeWS";
 import { buildConnector } from "@effect/platform-node/Undici";
-import { Cache, Context, Effect, Layer, Redacted, type Scope } from "effect";
+import { Cache, Context, Duration, Effect, Layer, Redacted, type Scope } from "effect";
 import { HttpClient, type HttpClientRequest } from "effect/http";
+import * as Socket from "effect/socket/Socket";
 
 import type { Fingerprint } from "#domain/Servers";
 
@@ -13,7 +16,8 @@ import { leaving } from "../database/Changes.ts";
 import { Reach } from "../security/Reach.ts";
 import { connector } from "./Guard.ts";
 import { Http, type Identity, untrusted, Visited } from "./Http.ts";
-import { refused } from "./ModuleError.ts";
+import { type ModuleError, refused, unreachable } from "./ModuleError.ts";
+import { type Beginning, Sockets } from "./Sockets.ts";
 
 /** A client with connections of its own, fresh as one that was built before would otherwise stand in for it. */
 export const clientOf = (
@@ -29,6 +33,8 @@ type Connecting = (options: {
   readonly rejectUnauthorized: boolean;
   /** How many sessions are kept, with which a later connection to the same server is made sooner. */
   readonly maxCachedSessions?: number;
+  /** Whether the other side may choose HTTP/2. */
+  readonly allowH2?: boolean;
   /** What it shows of itself, if the server asks for that. */
   readonly secureContext?: SecureContext;
 }) => buildConnector.connector;
@@ -38,9 +44,13 @@ type Connecting = (options: {
  * whoever signed it, and to no other. The certificate is not checked
  * otherwise, as it is trusted as it is.
  */
-const pinnedTo = (certificate: Fingerprint | null, connecting: Connecting): buildConnector.connector => {
+const pinnedTo = (
+  certificate: Fingerprint | null,
+  connecting: Connecting,
+  allowH2 = true,
+): buildConnector.connector => {
   // A connection that resumes the session of an earlier one is not shown any certificate, so each begins anew.
-  const connect = connecting({ rejectUnauthorized: false, maxCachedSessions: 0 });
+  const connect = connecting({ rejectUnauthorized: false, maxCachedSessions: 0, allowH2 });
   return (options, callback) =>
     connect(options, (error, socket) => {
       if (error !== null) return callback(error, null);
@@ -64,6 +74,44 @@ const shownBy = ({ certificate, key }: Identity) =>
     catch: () => "The certificate and the private key do not belong together, or are not in PEM.",
   }).pipe(Effect.catch(refused));
 
+/** How long the other side may take until the first message can go. */
+const patience = "10 seconds";
+
+/** In bytes. No picture of a screen is larger that comes in one piece. */
+const largestMessage = 64 * 1024 * 1024;
+
+/** Opens the connection by itself, so that the same is looked at as with every other, and speaks WebSocket over that. */
+const speaking = (connect: buildConnector.connector) =>
+  Effect.fn("Undici.speaking")(function* (url: URL, { headers, protocols }: Beginning) {
+    yield* leaving;
+    const { host, hostname, port } = url;
+    const opened = yield* Effect.acquireRelease(
+      Effect.callback<Connection, ModuleError>((resume) =>
+        connect({ protocol: "https:", host, hostname, port: port || "443" }, (error, socket) =>
+          resume(
+            error === null ? Effect.succeed(socket) : unreachable(`${host} could not be reached: ${error.message}`),
+          ),
+        ),
+      ),
+      (socket) => Effect.sync(() => socket.destroy()),
+    );
+    return yield* Socket.fromWebSocket(
+      Effect.acquireRelease(
+        Effect.sync(
+          () =>
+            new WebSocket(url, [...protocols], {
+              headers,
+              handshakeTimeout: Duration.toMillis(patience),
+              maxPayload: largestMessage,
+              createConnection: () => opened,
+            }),
+        ),
+        (socket) => Effect.sync(() => socket.close()),
+      ),
+      { disableReconnects: true },
+    );
+  });
+
 /** The clients that connect as `connecting` says. */
 const make = Effect.fnUntraced(function* (connecting: Connecting) {
   const scope = yield* Effect.scope;
@@ -81,6 +129,11 @@ const make = Effect.fnUntraced(function* (connecting: Connecting) {
     capacity: Number.MAX_SAFE_INTEGER,
   });
   return {
+    speaking: ({ fingerprint, verified }: Parameters<(typeof Sockets)["Service"]["open"]>[0]) =>
+      // WebSocket begins with a request of HTTP/1.1.
+      speaking(
+        verified ? connecting({ rejectUnauthorized: true, allowH2: false }) : pinnedTo(fingerprint, connecting, false),
+      ),
     identified: (identity: Identity) => Cache.get(identified, identity),
     verifying: Effect.succeed(yield* clientOf({ connect: connecting({ rejectUnauthorized: true }) }, scope)),
     pinned: (certificate: Fingerprint | null) => Cache.get(pinned, certificate),
@@ -93,31 +146,36 @@ const make = Effect.fnUntraced(function* (connecting: Connecting) {
  * server that staff have set up while it is asked about that, and else only
  * what `Reach` admits, as with addresses that someone typed in.
  */
-export const layer = Layer.effect(
-  Http,
+export const layer = Layer.effectContext(
   Effect.gen(function* () {
     const { admits } = yield* Reach;
     const scope = yield* Effect.scope;
     const anywhere = yield* make(buildConnector);
     const admitted = yield* make((options) => connector(admits, options));
+    /** How an address is reached now. */
+    const clientsFor = (url: URL | null) =>
+      Effect.map(Visited, (visited) => (visited !== null && url?.hostname === visited ? anywhere : admitted));
     /** Decides for each request, as one may lead on to another. */
     const deciding = (clientIn: (clients: typeof anywhere) => Effect.Effect<HttpClient.HttpClient>) =>
       HttpClient.makeWith(
         Effect.fnUntraced(function* <E, R>(request: Effect.Effect<HttpClientRequest.HttpClientRequest, E, R>) {
           const sent = yield* request;
-          const visited = yield* Visited;
-          const isVisited = visited !== null && URL.parse(sent.url)?.hostname === visited;
-          const client = yield* clientIn(isVisited ? anywhere : admitted);
+          const client = yield* clientIn(yield* clientsFor(URL.parse(sent.url)));
           return yield* client.execute(sent);
         }),
         (request: HttpClientRequest.HttpClientRequest) => Effect.succeed(request),
       );
-    return {
+    return Context.make(Http, {
       verifying: deciding(({ verifying }) => verifying),
       // No server that staff visit asks for it.
       identified: admitted.identified,
       pinned: (certificate) => deciding(({ pinned }) => pinned(certificate)),
       outward: yield* clientOf({ connect: connector(admits) }, scope),
-    };
+    }).pipe(
+      Context.add(Sockets, {
+        open: (server, url, beginning) =>
+          Effect.flatMap(clientsFor(url), ({ speaking: open }) => open(server)(url, beginning)),
+      }),
+    );
   }),
 );

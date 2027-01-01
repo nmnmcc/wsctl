@@ -3,7 +3,8 @@
  * When something is done, whether it is tried again and what it means for
  * the records is decided elsewhere.
  */
-import type { Array, DateTime, Effect, Option, Redacted, Schema, Stream } from "effect";
+import type { Array, DateTime, Effect, Option, Redacted, Schema, Scope, Stream } from "effect";
+import type { Socket } from "effect/socket/Socket";
 
 import type { CalendarDate } from "#domain/CalendarDate";
 import type { PanelAccount } from "#domain/Comparison";
@@ -335,7 +336,10 @@ export type RestoreState = "running" | "done" | "failed";
 
 /** Lets one browser to the screen and the keyboard of a machine, once and only for a short while. */
 export interface ConsoleAccess {
-  /** Where the browser connects to, which is the provider itself. It has the token in it, so it is a secret as well. */
+  /**
+   * Where the browser connects to, which is the provider itself, or wsctl if the panel has `relay`. It has the token in
+   * it, so it is a secret as well.
+   */
   readonly url: URL;
   readonly password: Redacted.Redacted;
 }
@@ -408,11 +412,13 @@ export interface Panel {
    * until the next call, also while the machine is off or made anew. Then `machine` tells which get through.
    */
   readonly letThrough?: (account: Held, connections: MachineConnections) => Effect.Effect<void, ModuleError>;
-  /**
-   * Has the provider let somebody to the screen and the keyboard of a machine. Only for a provider that gives a way of its
-   * own for once, as wsctl passes nothing on that comes through there. Without that, there is no console.
-   */
+  /** Has the provider let somebody to the screen and the keyboard of a machine, once. Without it, there is no console. */
   readonly console?: (account: Held) => Effect.Effect<ConsoleAccess, ModuleError>;
+  /**
+   * Connects to an address of its own server that `console` has given, where that lets in only whoever shows what wsctl
+   * has and no browser may get. wsctl then passes on what comes through there, and looks at none of it.
+   */
+  readonly relay?: (account: Held, url: URL) => Effect.Effect<Socket, ModuleError, Scope.Scope>;
   /** A link that signs the customer in, once. A panel may bind it to the address of whoever asked for it. */
   readonly login?: (account: Held, to: Shortcut | null, address: string) => Effect.Effect<URL, ModuleError>;
   /** What can be done to a machine, as the description of its panel says. */

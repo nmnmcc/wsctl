@@ -109,6 +109,14 @@ interface Guest {
 
 const Condition = Schema.Struct({ status: Schema.String });
 
+/** What lets one connection to the screen of a guest, if it comes within seconds. */
+const Screen = Schema.Struct({
+  port: Told,
+  ticket: Schema.RedactedFromValue(Schema.String),
+  /** What the screen asks for then. A container takes the ticket for that. */
+  password: Schema.optionalKey(Schema.RedactedFromValue(Schema.String)),
+});
+
 /** In bytes. */
 const Disk = Schema.Struct({ disk: Schema.Finite, maxdisk: Schema.Finite });
 
@@ -307,6 +315,11 @@ const startsFrom = (configured: typeof Configured.Type): ReadonlyArray<string> =
 
 const orderOf = (devices: ReadonlyArray<string>): string => `order=${Array.join(devices, ";")}`;
 
+/** By what Proxmox knows wsctl. */
+const shownTo = ({ secret, username }: Panel.Reached) => ({
+  Authorization: `PVEAPIToken=${username}=${Redacted.value(secret)}`,
+});
+
 /** The comment of the rules of wsctl. */
 const mark = "wsctl";
 
@@ -373,10 +386,7 @@ const connect = (http: Http.Http["Service"], server: Panel.Reached) => {
   ) {
     const answer = yield* Http.exchange(
       client,
-      request.pipe(
-        HttpClientRequest.prependUrl(`${base}/api2/extjs`),
-        HttpClientRequest.setHeader("Authorization", `PVEAPIToken=${server.username}=${Redacted.value(server.secret)}`),
-      ),
+      request.pipe(HttpClientRequest.prependUrl(`${base}/api2/extjs`), HttpClientRequest.setHeaders(shownTo(server))),
     );
     if (answer.status === 401) return yield* Failure.refused("Proxmox does not accept the token.");
     if (!Http.isSuccess(answer)) return yield* Failure.unreachable(`Proxmox answered with status ${answer.status}.`);
@@ -650,7 +660,7 @@ export const proxmox = Panel.make({
   deeds: ["insert-disc", "eject-disc"],
   kept: ["vmid"],
   takesKey,
-  driver: Effect.map(Http.Http, (http) => ({
+  driver: Effect.map(Effect.all([Http.Http, Http.Sockets]), ([http, sockets]) => ({
     test: (server) => Effect.asVoid(connect(http, server).ask(get("/version"), Version)),
     open: (server, settings) => {
       const {
@@ -879,6 +889,24 @@ export const proxmox = Panel.make({
               }
             : undefined,
         },
+        console: Effect.fn("Proxmox.console")(function* (account) {
+          const guest = yield* existing(account);
+          const { password, port, ticket } = yield* ask(
+            post(pathTo(guest, "vncproxy")).pipe(
+              bodyUrlParams({ websocket: 1, ...(guest.type === "qemu" ? { "generate-password": 1 } : {}) }),
+            ),
+            Screen,
+          );
+          const url = new URL(
+            `/api2/json${pathTo(guest, "vncwebsocket")}`,
+            String.replace(/^https/u, "wss")(Panel.endpoint(http, server).base),
+          );
+          url.searchParams.set("port", `${port}`);
+          url.searchParams.set("vncticket", Redacted.value(ticket));
+          return { url, password: password ?? ticket };
+        }),
+        // The ticket counts only for whoever shows the token as well.
+        relay: (_, url) => sockets.open(server, url, { headers: shownTo(server), protocols: ["binary"] }),
         letThrough: (account, passes) => Effect.flatMap(existing(account), (guest) => letThrough(guest, passes)),
         // Proxmox does not know how much of its disk a virtual machine uses.
         ...(settings.guest === "lxc" ? { usage } : {}),

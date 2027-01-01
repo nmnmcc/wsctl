@@ -1,19 +1,16 @@
 /** Snapshots of a machine that its customer makes and deletes, as many as the product allows. */
 import { assert, layer } from "@effect/vitest";
-import { Array, Context, DateTime, Effect, Layer, Predicate, Redacted, Ref, Schema, Struct } from "effect";
+import { Array, Context, DateTime, Effect, Layer, Predicate, Ref, Schema, Struct } from "effect";
 import { TestClock } from "effect/testing";
 
 import { NotFound } from "#domain/Errors";
-import { OwnAmount } from "#domain/OwnAmount";
 import type { SiteBackup } from "#domain/SiteBackups";
-import { HostName } from "#domain/Text";
 import * as Panel from "#plugin/Panel";
 import * as Plugin from "#plugin/Plugin";
 import * as Setting from "#plugin/Setting";
 import { Database } from "#server/database/Database";
-import { inquiry, ofAccount, operation } from "#server/Operation";
+import { inquiry, ofAccount } from "#server/Operation";
 import type * as Provisioning from "#server/Provisioning";
-import * as Servers from "#server/Servers";
 import * as Services from "#server/Services";
 import * as SiteBackups from "#server/SiteBackups";
 
@@ -97,35 +94,8 @@ const installed = World.layer.pipe(
 /** A machine whose product allows so many. */
 const machine = Effect.fn(function* (snapshots: number | null) {
   yield* World.setDay("2025-01-15");
-  yield* operation(
-    Servers.add({
-      name: "Attic",
-      hostname: HostName.make("attic.example.net"),
-      ip: "192.0.2.7",
-      port: null,
-      verified: true,
-      username: "",
-      nameservers: [],
-      maxAccounts: null,
-      maxStorage: null,
-      disabled: false,
-      groupName: "",
-      location: "",
-      monthlyCost: OwnAmount.make(0),
-      publicName: "",
-      checks: [],
-      statusUrl: null,
-      module: "attic",
-      secret: Redacted.make("token"),
-    }),
-  );
-  const productId = yield* World.addProduct({
-    prices: { monthly: 0 },
-    values: { module: "attic", moduleSettings: { snapshots } },
-  });
-  const { id: customerId } = yield* World.addCustomer();
-  const { id } = yield* World.running(customerId, productId);
-  return { subject: { customerId, id }, as: World.asCustomer(customerId) };
+  const subject = yield* World.machineAt({ name: "attic", settings: { snapshots } }, "attic.example.net");
+  return { subject, as: World.asCustomer(subject.customerId) };
 });
 
 const ruleOf = (failure: unknown) =>

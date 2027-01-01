@@ -468,7 +468,7 @@ those to make, change, start, stop and delete guests, on the storage as well. Fo
 does](#what-a-machine-does) it needs `VM.Audit`, and for the addresses of virtual machines `VM.GuestAgent.Audit`. To
 [stop connections](#connections-of-a-machine) it needs `VM.Config.Network`, and `Sys.Audit` for the whole data center.
 For [snapshots](#snapshots-that-customers-make) it needs `VM.Snapshot` and `VM.Snapshot.Rollback`, and for discs `VM.Config.CDROM`,
-`VM.Config.Options` and `Datastore.Audit` on their storage.
+`VM.Config.Options` and `Datastore.Audit` on their storage. For the [console](#the-console-of-a-machine) it needs `VM.Console`.
 
 - A **Container (LXC)** is made from a **Container template**, with an address from DHCP. Its user is `root`, who also gets
   the SSH key of the customer.
@@ -613,10 +613,8 @@ as `nbg1`. It can say how many [snapshots](#snapshots-that-customers-make) a cus
   count again.
 - Customers get to the screen and the keyboard of their machine on its page **Console**, such as when it does not start any more or
   its network is set up wrong. Hetzner gives an address and a password for that, which are good once and for a minute. wsctl hands
-  them to the browser, which connects to `console.hetzner.cloud` itself. wsctl sees and keeps nothing of what is typed or shown.
-  Customers have to confirm that it is them, each time is in the log of the account, and it is given 20 times in an hour at most. Staff who
-  act for a customer with [View as customer](security.md#staff-in-the-account-of-a-customer) cannot open it, and neither can a
-  program with a key.
+  them to the browser, which connects to `console.hetzner.cloud` itself. See
+  [The console of a machine](#the-console-of-a-machine).
 - To change the server type, wsctl shuts the machine down, waits until it is off, and lets Hetzner copy it to the new
   type, which starts it again. The disk grows with the type, so a type with a smaller disk is refused later.
 
@@ -771,6 +769,21 @@ they can reinstall it, such as after a break-in, before they resume the service.
 - Hetzner gives each machine a network of IPv6. The page names it, such as `2001:db8::/64`, as the machine chooses its
   addresses in it.
 - The names to which the addresses lead back are those at Hetzner. Proxmox VE does not know them.
+
+### The console of a machine
+
+Customers get to the screen and the keyboard of their machine on its page **Console**, such as when it does not start any more or its
+network is set up wrong. wsctl has the panel let in one browser, once and within a minute. Customers have to confirm that it is them,
+each time is in the log of the account, and it is given 20 times in an hour at most. Staff who act for a customer with
+[View as customer](security.md#staff-in-the-account-of-a-customer) cannot open it, and neither can a program with a key.
+
+- At **Hetzner Cloud**, the browser connects to `console.hetzner.cloud` itself, and wsctl sees nothing of what is typed or shown.
+- At **Proxmox VE**, only whoever has the token gets to the screen of a guest, and no browser may have that. The browser connects to
+  wsctl, which passes on what comes from both sides, and neither looks at it nor keeps it. Your customers need no way to
+  the server. Such a connection ends within a minute after the customer has signed out or the service is theirs no more, and after
+  four hours in any case. The [web server in front of wsctl](installation.md#put-a-web-server-in-front) has to let WebSocket through.
+  The console was never tried with a real server of Proxmox VE.
+- At **Virtualizor** and **SolusVM 1**, it is in the panel, where the customer gets by signing in from the page of the service.
 
 ### What only one panel can do
 

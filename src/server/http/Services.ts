@@ -10,6 +10,7 @@ import { isRelinked, type OwnServiceView, type ServiceEdit } from "#domain/Servi
 
 import * as Comparison from "../Comparison.ts";
 import { foreseen } from "../Consequences.ts";
+import * as Consoles from "../Consoles.ts";
 import * as Downloads from "../Downloads.ts";
 import * as Endings from "../Endings.ts";
 import * as Exports from "../Exports.ts";
@@ -150,7 +151,7 @@ export const ServicesLive = HttpApiBuilder.group(Api, "services", (handlers) =>
     reinstallation: ({ params: { id } }) => readOwn(Effect.flatMap(Services.serviceOf(id), Reinstalling.offer)),
     reinstall: ({ params: { id }, payload }) =>
       wished((customerId) => Reinstalling.reinstall({ customerId, id }, payload)),
-    console: ({ params: { id } }) => wished((customerId) => Provisioning.openConsole({ customerId, id })),
+    console: ({ params: { id } }) => wished((customerId) => Consoles.open({ customerId, id })),
     nameAddress: ({ params: { id }, payload }) =>
       wished((customerId) => Machines.nameAddress({ customerId, id }, payload)),
 
