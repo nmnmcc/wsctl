@@ -242,7 +242,7 @@ export const raise = Effect.fn("Invoices.raise")(function* (bill: Bill) {
           status: "draft",
           issuedOn: today,
           dueOn: CalendarDate.max(bill.due, today),
-          taxes: Struct.pick(policy, ["tax1", "tax2", "isAsked", "classes", "place"]),
+          taxes: Struct.pick(policy, ["tax1", "tax2", "isAsked", "classes", "place", "taxedIn"]),
           taxCompound: policy.compound,
           taxInclusive: policy.inclusive,
           groupsLines: settings.groupLines && !separateLines,
@@ -252,7 +252,7 @@ export const raise = Effect.fn("Invoices.raise")(function* (bill: Bill) {
           gateway: bill.gateway ?? null,
           payMethodId: bill.payMethodId ?? null,
           language: customer.language,
-          ...(yield* Issuing.parties),
+          ...(yield* Issuing.parties(policy.taxedIn)),
           notes: bill.notes ?? "",
           purchaseOrder: bill.purchaseOrder ?? "",
         })

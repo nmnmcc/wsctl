@@ -167,6 +167,7 @@ export const bill: Bill = {
   untaxed: Amount.zero,
   advance: Amount.zero,
   isReverseCharge: false,
+  taxedIn: CountryCode.make("DE"),
   seller: CountryCode.make("DE"),
   buyer: CountryCode.make("DE"),
   file: { name: "2026-0042.pdf", content: new TextEncoder().encode("%PDF-1.7") },

@@ -55,6 +55,8 @@ export interface Bill {
   /** What becomes credit of the customer, and so is no revenue yet. */
   readonly advance: Amount;
   readonly isReverseCharge: boolean;
+  /** The country whose tax is charged, also where the seller declares it from another one. Nothing if none is, or nobody can say. */
+  readonly taxedIn: CountryCode | null;
   /** The countries of whoever sells and whoever buys, as the document names them. */
   readonly seller: CountryCode | null;
   readonly buyer: CountryCode | null;

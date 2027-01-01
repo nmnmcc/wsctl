@@ -137,6 +137,9 @@ export const setup: StaffTexts["setup"] = {
     rate: "割合",
     amount: "金額",
     when: "時期",
+    addTaxNumber: "登録番号を追加",
+    taxNumber: "税務上の登録番号",
+    oneStopShop: "EU（ワンストップショップ）",
     withdrawal: {
       addRule: "ルールを追加",
       countries: "対象国",

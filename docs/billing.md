@@ -912,6 +912,13 @@ wsctl goes on asking for some hours. Then it shows that in **Operations → Stat
 Some regions have rates of their own that are not published in a way that wsctl could follow, such as Madeira and the
 Azores. If you sell there, add rules with a fixed rate.
 
+An invoice names the number under which you pay the tax that it charges. That is your **Tax number** in **Settings → Company
+details**, unless you enter others there as **Tax numbers in other countries**, for where you are registered as well: an invoice
+with the tax of one of these countries names the number of there. If you are in one member state and charge the tax of another
+without such a number, the invoice and its credit notes say that you declare it through the one-stop shop. A company from outside the European
+Union enters the number that the shop has given to it, which begins with `EU`, for **European Union, one-stop shop**. Whose tax it is
+says the rule: that of the country whose published rate it has, or else that of the country that it is for.
+
 Two reports are for what you have to declare. Both begin with this quarter, and **Custom period** has any other time.
 **Taxes by country** has the taxable amount and the tax for each country and rate, for the one-stop shop of the European
 Union, and **Reverse charge** has the companies that owed the tax themselves, by their VAT number, for the recapitulative

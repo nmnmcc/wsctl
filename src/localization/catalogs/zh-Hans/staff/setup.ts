@@ -137,6 +137,9 @@ export const setup: StaffTexts["setup"] = {
     rate: "百分比",
     amount: "金额",
     when: "时间",
+    addTaxNumber: "添加税号",
+    taxNumber: "税号",
+    oneStopShop: "欧盟（一站式申报）",
     withdrawal: {
       addRule: "添加规则",
       countries: "国家或地区",

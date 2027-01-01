@@ -138,6 +138,7 @@ layer(World.layer, { buildPerTest: true })("A program for accounting", (test) =>
         untaxed: Amount.make(5_00),
         advance: zero,
         isReverseCharge: false,
+        taxedIn: CountryCode.make("AT"),
         seller: CountryCode.make("DE"),
         buyer: CountryCode.make("AT"),
       });

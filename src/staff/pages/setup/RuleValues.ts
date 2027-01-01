@@ -82,6 +82,7 @@ const tellingIn = (words: Wording, texts: StaffTexts, { currencies, departments 
     companyPhone: perhaps(format.phone),
     companyWebsite: perhaps(({ href }: URL) => href),
     companyTaxId: text,
+    taxNumbers: Array.map(({ country, number }) => ({ about: format.country(country), text: number })),
     language: (one) => line(endonymOf(one)),
     timeZone: (zone) => line(zone.id),
     offeredLanguages: Array.map((language) => ({ text: endonymOf(language) })),

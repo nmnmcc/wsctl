@@ -406,6 +406,19 @@ export const Settings = Html.component({
               group(
                 "registration",
                 fields.text(cell("companyTaxId"), said("companyTaxId")),
+                fields.entries(cell("taxNumbers"), {
+                  ...said("taxNumbers"),
+                  add: own.addTaxNumber,
+                  blank: { country: EuropeanUnion.union, number: "" },
+                  entry: (each) =>
+                    h.div.class("columns columns-s").children(
+                      OptionalCountryField(h, words, fields, withinUnion(Form.at(each, "country")), {
+                        label: words.messages.common.country,
+                        none: own.oneStopShop,
+                      }),
+                      fields.text(Form.at(each, "number"), { label: own.taxNumber }),
+                    ),
+                }),
                 fields.text(cell("companyRegistration"), said("companyRegistration")),
                 fields.text(cell("invoiceContact"), { ...said("invoiceContact"), ...demanded(invoiceContact === "") }),
               ),

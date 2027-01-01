@@ -30,6 +30,7 @@ const policyOf = ({ compound, inclusive, tax1, tax2 }: typeof Policy.Type): Tax.
   isAsked: false,
   classes: [],
   place: null,
+  taxedIn: null,
   compound,
   inclusive,
   perLine: false,

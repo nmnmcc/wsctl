@@ -37,6 +37,7 @@ import { DaysAhead, earliest } from "./Renewals.ts";
 import { ShareNetwork } from "./Sharing.ts";
 import { NumberPattern } from "./Support.ts";
 import { OwnTaxId } from "./TaxId.ts";
+import { TaxNumbers } from "./TaxNumbers.ts";
 import { CountryCode, Email, Extension, Line, Notes, OptionalLine, PageAddress, WebAddress } from "./Text.ts";
 import { inEach, MaybeLine, TranslatedNotes } from "./Translated.ts";
 import {
@@ -317,6 +318,11 @@ const usual = {
   /** The website where the company tells of itself, if that is another one. */
   companyWebsite: setting(Schema.NullOr(WebAddress), null),
   companyTaxId: setting(OwnTaxId, ""),
+  /**
+   * The tax numbers that the company has in other countries. An invoice that charges the tax of one names the number of
+   * there, and any other names `companyTaxId`.
+   */
+  taxNumbers: setting(TaxNumbers, []),
   /** For visitors whose language wsctl does not speak, and for what is not translated into another. */
   language: setting(Language, "en"),
   /** The languages that customers can choose. The default one is always among them, whether it stands here or not. */
@@ -785,6 +791,7 @@ export const sectionOf = {
   companyPhone: "company",
   companyWebsite: "company",
   companyTaxId: "company",
+  taxNumbers: "company",
   language: "company",
   offeredLanguages: "company",
   timeZone: "company",

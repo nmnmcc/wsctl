@@ -65,6 +65,7 @@ const vat: Tax.Policy = {
   isAsked: false,
   classes: [],
   place: null,
+  taxedIn: null,
   compound: false,
   inclusive: false,
   perLine: false,

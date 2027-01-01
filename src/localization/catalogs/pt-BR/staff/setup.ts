@@ -170,6 +170,9 @@ export const setup: StaffTexts["setup"] = {
     rate: "Porcentagem",
     amount: "Valor",
     when: "Quando",
+    addTaxNumber: "Adicionar número fiscal",
+    taxNumber: "Número fiscal",
+    oneStopShop: "União Europeia, balcão único",
     withdrawal: {
       addRule: "Adicionar regra",
       countries: "Países",

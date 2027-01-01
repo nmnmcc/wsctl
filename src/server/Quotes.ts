@@ -1285,7 +1285,7 @@ export const find = Effect.fn("Quotes.find")(function* (id: QuoteId, customerId?
     isAsked: Predicate.isNotNull(quote.askedAt),
     createdOn: CalendarDate.ofInstant(DateTime.setZone(createdAt, settings.timeZone)),
     contact: sender?.name ?? null,
-    seller: Issuing.sellerOf(settings, buyer.language),
+    seller: Issuing.sellerOf(settings, buyer.language, policy.taxedIn),
     buyer: Issuing.buyerOf(buyer),
     introduction: quote.introduction,
     notes: quote.notes,

@@ -77,6 +77,8 @@ export const document: Messages["document"] = {
   pastLine: "Wie auf der Rechnung aus unserem früheren System angegeben",
   reverseCharge: "Steuerschuldnerschaft des Leistungsempfängers",
   onReverseCharge: "Reverse-Charge",
+  throughShop: (country) =>
+    `Umsatzsteuer des Bestimmungslandes: ${country}. Gemeldet über den One-Stop-Shop der Europäischen Union.`,
   total: "Gesamtbetrag",
   deposit: (share) => `Anzahlung von ${share}, fällig bei Annahme`,
   rest: (days) => `Restbetrag, fällig ${plural(days, { one: `${days.text} Tag`, other: `${days.text} Tage` })} später`,

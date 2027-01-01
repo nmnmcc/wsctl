@@ -74,6 +74,7 @@ export const document: Messages["document"] = {
   pastLine: "以前のシステムで発行した請求書に記載のとおり",
   reverseCharge: "リバースチャージ（Reverse charge）",
   onReverseCharge: "リバースチャージ",
+  throughShop: (country) => `購入者の国の付加価値税：${country}（EU のワンストップショップで申告）`,
   total: "合計",
   deposit: (share) => `前払い金 ${share}（承諾時）`,
   rest: ({ text }) => `残金（${text} 日後）`,

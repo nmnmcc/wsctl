@@ -103,6 +103,7 @@ const billOf = Effect.fnUntraced(function* (found: Found) {
     untaxed: Amount.sumAll([untaxed, ...Array.map(free, Struct.get("amount"))]),
     advance: funds,
     isReverseCharge: invoice.reverseCharge,
+    taxedIn: invoice.taxes.taxedIn,
     seller: invoice.seller.country,
     buyer: invoice.buyer.country,
   } satisfies Omit<Bill, "file">;

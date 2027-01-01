@@ -153,6 +153,9 @@ export const setup = {
     rate: "Percentage",
     amount: "Amount",
     when: "When",
+    addTaxNumber: "Add tax number",
+    taxNumber: "Tax number",
+    oneStopShop: "European Union, one-stop shop",
     withdrawal: {
       addRule: "Add rule",
       countries: "Countries",
