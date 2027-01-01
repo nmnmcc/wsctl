@@ -60,6 +60,6 @@ export const tellingOf = (event: Event, wording: Wording, modules: NamedModules)
 /** The same in a language, for people whose place and time are those of the company. */
 export const tellingIn = Effect.fnUntraced(function* (event: Event, language: Language) {
   const { settings } = yield* Office;
-  const wording = wordingFor({ language, region: companyCountry(settings), timeZone: null }, settings);
+  const wording = yield* wordingFor({ language, region: companyCountry(settings), timeZone: null }, settings);
   return tellingOf(event, wording, yield* Modules.named);
 });

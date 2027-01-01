@@ -35,7 +35,7 @@ const hosts = {
 };
 
 /** The pages of Antom in the languages of wsctl. Antom writes traditional Chinese only as in Hong Kong. */
-const locales: { readonly [L in Domain.Language]: string } = {
+const locales: Readonly<Partial<Record<Domain.Language, string>>> = {
   en: "en_US",
   de: "de_DE",
   fr: "fr_FR",
@@ -486,7 +486,7 @@ export const alipayGlobal = Gateway.make({
           env: telephone
             ? { terminalType: "WAP", ...systemOf(visitor), clientIp: visitor.ip }
             : { terminalType: "WEB", clientIp: visitor.ip },
-          locale: locales[payer.language],
+          locale: locales[payer.language] ?? "en_US",
         });
         // A cashier payment waits for the customer, which Antom tells as one in process.
         if (answered.result.resultCode !== "PAYMENT_IN_PROCESS") return yield* failed(answered.result);

@@ -59,7 +59,7 @@ const kinds: { readonly [P in PanelPage]: LinkKind } = {
 
 /** The links for the panel of a service, with names in the language of its owner, and the digests of their tokens. */
 export const make = Effect.fn("PanelLinks.make")(function* (settings: Settings, language: Language, id: ServiceId) {
-  const { messages } = wordingFor({ language, region: null, timeZone: null }, settings);
+  const { messages } = yield* wordingFor({ language, region: null, timeZone: null }, settings);
   const entrance = yield* panelEntrance;
   return yield* Effect.forEach(settings.panelLinks, ({ name, page }: PanelLink) =>
     Effect.gen(function* () {

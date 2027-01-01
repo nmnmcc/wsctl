@@ -1,12 +1,13 @@
 /** The texts of a template of the operator's own, in the form that has its name. */
-import { Array, Struct } from "effect";
+import { Struct } from "effect";
 import type { Html } from "effect/ui/html";
 
 import type * as Fields from "#components/Fields";
 import { Part } from "#components/Record";
 import type { Wording } from "#components/Words";
-import { Language } from "#domain/Language";
+import type { Language } from "#domain/Language";
 import type { OwnTemplateInput } from "#domain/Templates";
+import { languagesOf } from "#domain/Translated";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
 import { type blankDraft, DraftFields, LanguageTabs } from "./Drafts.ts";
@@ -44,13 +45,9 @@ export const TextFields = <M>(
       words,
       {
         language,
-        written: Struct.keys(drafts.value),
+        written: languagesOf(drafts.value),
         writtenLabel: own.hasText,
-        // What is wrong would not be seen otherwise.
-        wrong: Array.filter(
-          Language.literals,
-          (each) => each !== language && form.problem(`${drafts.path}.${each}`) !== undefined,
-        ),
+        isWrong: (each) => form.problem(`${drafts.path}.${each}`) !== undefined,
         wrongLabel: own.incomplete,
         open,
       },

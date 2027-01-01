@@ -8,7 +8,7 @@ import { FileLimits } from "./Files.ts";
 import { FrameView } from "./Front.ts";
 import { OtherSignIn, StaffService } from "./Identities.ts";
 import { NetworkIssueId } from "./Ids.ts";
-import { Language } from "./Language.ts";
+import { CatalogPlace, Language } from "./Language.ts";
 import { Corners, Shown } from "./Look.ts";
 import { NamedModules } from "./Modules.ts";
 import { Currency } from "./Money.ts";
@@ -69,6 +69,8 @@ export const SiteView = Schema.Struct({
   currencies: Schema.Array(Currency),
   /** Those that customers can choose. */
   languages: Schema.Array(Language),
+  /** All that there are here, those of plugins among them, whether customers can choose them or not. */
+  allLanguages: Schema.Array(Language),
   /** Whether the store sells domains. */
   domains: Schema.Boolean,
   /** Whether anybody but staff sees the pages for customers at the moment. */
@@ -140,16 +142,18 @@ export const SiteView = Schema.Struct({
 });
 export type SiteView = typeof SiteView.Type;
 
-/** The whole address of something that the installation has at a path, wherever the installation itself is. */
 /** The whole address of a page that the operator leads to, which can be one here. */
 export const pageAt = (site: Pick<SiteView, "url">, address: string): string =>
   String.startsWith("/")(address) ? addressIn(site, address) : new URL(address).href;
 
+/** The whole address of something that the installation has at a path, wherever the installation itself is. */
 export const addressIn = ({ url }: Pick<SiteView, "url">, path: string): string => new URL(`.${path}`, url).href;
 
 const visit = {
   site: SiteView,
   reading: Reading,
+  /** Where the texts of the page are, if they do not come with wsctl. */
+  catalog: Schema.NullOr(CatalogPlace),
   /** When the page was opened. It is the same at the server and in the browser, which show the same for that. */
   openedAt: Schema.DateTimeUtc,
 };
@@ -193,6 +197,8 @@ const ofStaff = {
   ...office,
   /** The tax classes that something can be of. Whoever has none is not asked for one. */
   taxClasses: Schema.Array(TaxClassName),
+  /** The languages in which there are pages for staff. */
+  pagesIn: Schema.Array(Language),
 };
 
 /** Someone looks at a page for staff. */

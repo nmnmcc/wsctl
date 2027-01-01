@@ -8,6 +8,7 @@ import { PlaceForm } from "#components/Address";
 import { finding } from "#components/Directory";
 import type * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
+import { languageOptions } from "#components/Profile";
 import { Status } from "#components/Show";
 import { Unfold } from "#components/Unfold";
 import type { Wording } from "#components/Words";
@@ -30,7 +31,7 @@ import {
   unconditional,
 } from "#domain/Hooks";
 import { HookId } from "#domain/Ids";
-import { endonyms, Language } from "#domain/Language";
+import type { Language } from "#domain/Language";
 import { countedDays } from "#domain/Notifications";
 import { inDefault, type OwnAmount } from "#domain/OwnAmount";
 import type { Permission } from "#domain/Permission";
@@ -372,7 +373,7 @@ export const HookInputs = <M, Whole extends object>(
       ? may("customers") && fields.checkbox(Form.at(hook, "withContact"), { label: own.withContact })
       : fields.select(Form.at(hook, "language"), {
           label: own.language,
-          options: literal(Language.literals, endonyms),
+          options: languageOptions(words.languages, [hook.value.language]),
         }),
     fields.checkbox(Form.at(hook, "enabled"), { label: own.enabled }),
     channel !== "Program" &&

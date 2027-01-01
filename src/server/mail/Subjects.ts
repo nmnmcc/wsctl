@@ -46,7 +46,7 @@ import type {
   TransactionId,
 } from "#domain/Ids";
 import { IssuedStatus } from "#domain/Invoices";
-import { Language } from "#domain/Language";
+import type { Language } from "#domain/Language";
 import { plainOf } from "#domain/Markdown";
 import {
   About as Matter,
@@ -73,7 +73,7 @@ import { confirmed, read as readTaxId } from "#domain/TaxId";
 import { type MailAction, type VariableOf, usualDelivery } from "#domain/Templates";
 import type { HostName } from "#domain/Text";
 import { titleOf } from "#domain/Todos";
-import type { InEach, Translated } from "#domain/Translated";
+import { type InEach, languagesOf, type Translated } from "#domain/Translated";
 import {
   type DomainStatus,
   type InvoiceStatus,
@@ -1208,7 +1208,7 @@ const momentIn = ({ format }: Wording, at: DateTime.Utc | null) =>
 
 /** A text with the marks of Markdown in every language that has it. */
 const drawnIn = Effect.fnUntraced(function* (body: Translated) {
-  const written = Array.flatMap(Language.literals, (language) =>
+  const written = Array.flatMap(languagesOf(body), (language) =>
     Array.map(Array.fromNullishOr(body[language]), (text) => ({ language, text })),
   );
   const passages = yield* Effect.forEach(written, ({ language, text }) =>

@@ -7,6 +7,7 @@ import { cookieNames, cookieOf, type Preference } from "#domain/Preferences";
 import { Settings } from "#domain/Settings";
 import { CountryCode } from "#domain/Text";
 import { closedIssuesOf, firstWeekdayOf, readingOf, remembering } from "#server/http/Reader";
+import { readableByCustomers } from "#server/Wording";
 
 /** What the server learns from a browser that keeps this. */
 const closed = (value: string) => {
@@ -42,7 +43,10 @@ describe("Where a reader is", () => {
     const settings = yield* Schema.decodeEffect(Settings)({});
     const request = HttpServerRequest.fromWeb(new Request("https://my.example.com/store", { headers }));
     const account = region === null ? null : { language: "en" as const, region: CountryCode.make(region) };
-    return Struct.pick(readingOf(request, settings, account), ["region", "country"]);
+    return Struct.pick(readingOf(request, settings, yield* readableByCustomers(settings), account), [
+      "region",
+      "country",
+    ]);
   });
   const english = { "accept-language": "en-US" };
 

@@ -309,7 +309,10 @@ export const view = Effect.fn("OwnCorrections.view")(function* (id: CorrectionId
       },
     }),
   );
-  const wording = wordingFor({ language: invoice.language, region: invoice.buyer.country, timeZone: null }, settings);
+  const wording = yield* wordingFor(
+    { language: invoice.language, region: invoice.buyer.country, timeZone: null },
+    settings,
+  );
   const lines = [
     ...Array.map(added, Struct.pick(["amount", "code", "description", "fields", "taxable", "taxClassId"])),
     ...Array.map(credited, ({ amount, item }) => ({

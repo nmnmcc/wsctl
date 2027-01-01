@@ -256,7 +256,7 @@ export const speaking = Effect.fnUntraced(function* (id: TicketId, adminId: Admi
   const admin = Predicate.isNull(adminId)
     ? undefined
     : yield* read.query.admins.findFirst({ where: { id: adminId }, columns: { name: true, signature: true } });
-  const { format, translate } = wordingFor({ language, region: null, timeZone: null }, settings);
+  const { format, translate } = yield* wordingFor({ language, region: null, timeZone: null }, settings);
   const domain = service?.domain ?? null;
   const facts: Facts = {
     name: contact?.name ?? contact?.email ?? customer?.name ?? guestName ?? "",

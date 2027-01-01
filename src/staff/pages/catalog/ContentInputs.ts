@@ -9,7 +9,7 @@ import { Part } from "#components/Record";
 import { Table } from "#components/Table";
 import type { Wording } from "#components/Words";
 import type { ProductId } from "#domain/Ids";
-import { endonyms, type Language } from "#domain/Language";
+import { endonymOf, type Language } from "#domain/Language";
 import type { ProductGroupView } from "#domain/ProductGroups";
 import type { ProductView } from "#domain/Products";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
@@ -112,7 +112,7 @@ export const ContentInputs = <M>(
         Field(
           h,
           words,
-          { id: form.id("original"), label: translations.originalIn(endonyms[original]), isRequired: true },
+          { id: form.id("original"), label: translations.originalIn(endonymOf(original)), isRequired: true },
           h.textarea.attrs({ id: form.id("original"), rows: "4", disabled: "", lang: original }).value(longer),
         ),
       marks(["name", "description"]),

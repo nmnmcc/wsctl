@@ -6,7 +6,7 @@ import { Html } from "effect/ui/html";
 import { Moment, Notice, Recent } from "#components/Show";
 import { Table } from "#components/Table";
 import type { Wording } from "#components/Words";
-import { endonyms, type Language } from "#domain/Language";
+import { endonymOf, type Language } from "#domain/Language";
 import { Topic } from "#domain/Message";
 import type { Lately, TemplateVersion } from "#domain/Templates";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
@@ -91,7 +91,7 @@ export const LackingLanguages = <M>(
   missing: ReadonlyArray<Language>,
 ) =>
   Array.isReadonlyArrayNonEmpty(missing) &&
-  Notice(h, "warn", setup.mails.lacking(format.list(Array.map(missing, (language) => endonyms[language])))).key(
+  Notice(h, "warn", setup.mails.lacking(format.list(Array.map(missing, (language) => endonymOf(language))))).key(
     "lacking",
   );
 

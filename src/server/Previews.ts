@@ -9,12 +9,13 @@ import { companyCountry } from "#domain/Settings";
 import {
   type Attempt,
   countable,
-  type Known,
   keyed,
+  type Known,
   lists,
   numbers,
   type Specimen,
   type TemplateName,
+  textIn,
   type Variable,
   variablesOf,
 } from "#domain/Templates";
@@ -38,7 +39,7 @@ import * as Sight from "./Sight.ts";
 import { Site } from "./Site.ts";
 import * as Templates from "./Templates.ts";
 import * as Themes from "./Themes.ts";
-import { wordingFor } from "./Wording.ts";
+import { catalogsBeside, wordingFor } from "./Wording.ts";
 
 const { customers, emailLogs } = tables;
 
@@ -119,7 +120,10 @@ const madeUp = Effect.fnUntraced(function* (
   const { settings } = yield* Office;
   const { url } = yield* Site;
   const isAboutTicket = Array.contains(variablesOf(purpose), "ticket");
-  const wording = wordingFor({ language, region: companyCountry(settings), timeZone: reader.timeZone }, settings);
+  const wording = yield* wordingFor(
+    { language, region: companyCountry(settings), timeZone: reader.timeZone },
+    settings,
+  );
   return compose(
     {
       purpose,
@@ -140,7 +144,7 @@ const madeUp = Effect.fnUntraced(function* (
 /** Somebody made up, who reads a language. */
 const somebody = Effect.fnUntraced(function* ({ language }: Pick<Attempt, "language">) {
   const { settings } = yield* Office;
-  const { messages } = wordingFor({ language, region: null, timeZone: null }, settings);
+  const { messages } = yield* wordingFor({ language, region: null, timeZone: null }, settings);
   return { name: messages.mail.sample.name, timeZone: null };
 });
 
@@ -157,8 +161,8 @@ export const preview = Effect.fn("Previews.preview")(function* (words: Attempt) 
 
 /** What a mail of wsctl looks like, in the words that it has at the moment. */
 export const sample = Effect.fn("Previews.sample")(function* (purpose: TemplateName, language: Language) {
-  const { drafts } = yield* Templates.view(purpose);
-  const { rendition } = yield* madeUp({ purpose, language, draft: drafts[language] }, yield* somebody({ language }));
+  const { draft } = textIn(yield* Templates.view(purpose), language);
+  const { rendition } = yield* madeUp({ purpose, language, draft }, yield* somebody({ language }));
   return rendition;
 });
 
@@ -193,9 +197,10 @@ export const welcomeOf = Effect.fn("Previews.welcomeOf")(function* (templateId: 
       ? undefined
       : yield* read.query.mailTemplates.findFirst({ where: { id: templateId }, columns: { drafts: true } });
   const { settings } = yield* Office;
+  const catalogIn = yield* catalogsBeside(settings.language);
   return (language: Language) =>
     find(own?.drafts ?? {}, [language, settings.language])?.text ??
-    inUse("ServiceWelcome", usual?.drafts ?? {}, language);
+    inUse("ServiceWelcome", usual?.drafts ?? {}, catalogIn(language));
 });
 
 /** Sends such words to the administrator who tries a product, about the account that was made for it. */
@@ -206,7 +211,7 @@ export const sendWelcome = Effect.fn("Previews.sendWelcome")(function* (
   const { settings } = yield* Office;
   const admin = yield* whoAsks;
   const { language } = admin;
-  const { format, translate } = wordingFor({ language, region: null, timeZone: null }, settings);
+  const { format, translate } = yield* wordingFor({ language, region: null, timeZone: null }, settings);
   const { rendition } = yield* madeUp({ purpose: "ServiceWelcome", language, draft: words(language) }, admin, {
     ...account,
     product: translate(product),
@@ -224,7 +229,7 @@ const entriesOf: Readonly<Record<string, ReadonlyArray<Variable>>> = lists;
 /** What words can say, and what that is at the moment. */
 export const known = Effect.fn("Previews.known")(function* (words: Omit<Attempt, "draft">) {
   const { settings } = yield* Office;
-  const { format } = wordingFor({ language: words.language, region: null, timeZone: null }, settings);
+  const { format } = yield* wordingFor({ language: words.language, region: null, timeZone: null }, settings);
   const { facts } = yield* written({ ...words, draft: { subject: "", body: "" } }, yield* somebody(words));
   const texts = each(facts, textOf);
   const variables = variablesOf(words.purpose);

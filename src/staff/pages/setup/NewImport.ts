@@ -20,7 +20,7 @@ import { Icon } from "#components/Icon";
 import { Loaded } from "#components/Loaded";
 import { Opening } from "#components/Opening";
 import { Page } from "#components/Page";
-import { ZoneField } from "#components/Profile";
+import { languageOptions, ZoneField } from "#components/Profile";
 import { Head } from "#components/Record";
 import { Status } from "#components/Show";
 import { Table } from "#components/Table";
@@ -157,6 +157,7 @@ const Meaning = <M>(
     onSome: Match.valueTags({
       Words: ({ words: some }) => all(some),
       Named: ({ what }) => all(names[what]),
+      Language: () => choosing(languageOptions(words.languages)),
       Country: () => OptionalCountryField(h, words, fields, here, { label: there, none: own.unassigned }),
     }),
   });

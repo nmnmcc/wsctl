@@ -23,11 +23,13 @@ import {
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
 
 import { largestLookFile } from "#domain/Look";
+import type { LanguageKind } from "#plugin/Kinds";
 import { isPlugin } from "#plugin/Plugin";
 
 import { isTypeface } from "../look/Picture.ts";
 import * as Variables from "../Variables.ts";
 import { bundled } from "./Bundled.ts";
+import * as CatalogFiles from "./CatalogFiles.ts";
 import { Peers, unfit } from "./Fit.ts";
 import * as Loader from "./Loader.ts";
 
@@ -96,7 +98,23 @@ const shared = Effect.sync(() =>
 
 const missing = 'A package has only what "files" in its package.json names.';
 
-/** That the migrations and typefaces are where a plugin says that they are, as npm packs only what its author names. */
+/** That browsers find the same texts in the folder of a language as the plugin gives to the server. */
+const catalogsAt = (folder: string, { customer, staff }: LanguageKind) => {
+  const at = Effect.fnUntraced(function* (side: CatalogFiles.Side, texts: unknown) {
+    const { entry } = yield* Effect.mapError(
+      CatalogFiles.scriptsOf(folder, side),
+      (message) => `${message} ${missing}`,
+    );
+    return yield* Effect.filterOrFail(
+      CatalogFiles.isSame(folder, entry, texts),
+      (isSame) => isSame,
+      () => `${folder}/${entry} has other texts than the plugin gives for ${side}.`,
+    );
+  });
+  return Effect.andThen(at("customer", customer.texts), staff === null ? Effect.void : at("staff", staff.texts));
+};
+
+/** That the migrations, typefaces and texts are where a plugin says that they are, as npm packs only what its author names. */
 export const complete = Effect.fnUntraced(function* (root: string, plugin: unknown) {
   if (!isPlugin(plugin)) return undefined;
   const files = yield* FileSystem.FileSystem;
@@ -110,6 +128,9 @@ export const complete = Effect.fnUntraced(function* (root: string, plugin: unkno
   }
   const typefaces = Array.filterMap(Record.values(plugin.provides.themes ?? {}), ({ typeface }) =>
     typeface === null ? Result.failVoid : Result.succeed(path.join(root, typeface)),
+  );
+  yield* Effect.forEach(Record.values(plugin.provides.languages ?? {}), (language) =>
+    catalogsAt(path.join(root, language.folder), language),
   );
   return yield* Effect.forEach(
     typefaces,

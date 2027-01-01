@@ -9,7 +9,7 @@ import { Beside, Figures, Part } from "#components/Record";
 import { Facts, Moment, Recent } from "#components/Show";
 import { Views } from "#components/Views";
 import { Words } from "#components/Words";
-import { endonyms } from "#domain/Language";
+import { endonymOf } from "#domain/Language";
 import { StaffMailView } from "#domain/MailLog";
 import { addressIn, type SiteView } from "#domain/Site";
 import { TemplateName } from "#domain/Templates";
@@ -80,7 +80,7 @@ export const MailSheet = Html.component({
         [own.to, mail.recipient],
         [own.states.sent, mail.sentAt === null ? null : Moment(h, words, mail.sentAt)],
         [own.states.returned, mail.returnedAt === null ? null : Moment(h, words, mail.returnedAt)],
-        [own.language, endonyms[language]],
+        [own.language, endonymOf(language)],
         [own.template, templateLink],
       ]),
       Beside(

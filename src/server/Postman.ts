@@ -63,7 +63,7 @@ import type { Vault } from "./security/Vault.ts";
 import { followingPage, Site, unsubscribeCall, unsubscribePage, Within } from "./Site.ts";
 import type { Storage } from "./stores/Storage.ts";
 import * as Themes from "./Themes.ts";
-import { type Wording, wordingFor } from "./Wording.ts";
+import { catalogFor, type Wording, wordingFor } from "./Wording.ts";
 
 /** A message and who is to get it. */
 export type Mail = Pick<Extract<Job, { readonly _tag: "Mail" }>, "id" | "message" | "recipient">;
@@ -111,7 +111,10 @@ const draftFor = Effect.fnUntraced(function* ({ mail, subject, template }: Writt
   }
   return message._tag === "Custom"
     ? yield* Effect.die("A message without words.")
-    : ({ language, text: inUse(message._tag, template.drafts, language) } satisfies Found<unknown>);
+    : ({
+        language,
+        text: inUse(message._tag, template.drafts, yield* catalogFor(language, settings.language)),
+      } satisfies Found<unknown>);
 });
 
 /** Whether an answer by mail can get into the ticket. It goes to the address of the department. */
@@ -252,7 +255,7 @@ const written = Effect.fnUntraced(function* (work: Written, reader: Reader, whos
   const { url } = yield* Site;
   const { mail, subject } = work;
   const { language, text: draft } = yield* draftFor(work, reader);
-  const wording = wordingFor({ ...reader.reads, language }, settings);
+  const wording = yield* wordingFor({ ...reader.reads, language }, settings);
   // A link to end some mails is for the reader alone.
   const { pages, unsubscribe } =
     whose === "reader"

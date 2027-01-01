@@ -111,7 +111,7 @@ export const buyerOf = Effect.fn("Pricing.buyerOf")(function* (customer: typeof 
   return {
     id: customer.id,
     currency: customer.currency,
-    wording: wordingFor({ ...customer, region }, settings),
+    wording: yield* wordingFor({ ...customer, region }, settings),
     region,
     country: region,
     groupId: customer.groupId,

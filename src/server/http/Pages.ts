@@ -45,12 +45,12 @@ import { customerCookie, staffCookie } from "#domain/api/Access";
 import { ofInstant } from "#domain/CalendarDate";
 import { stepsLeft } from "#domain/Health";
 import { InvoiceId } from "#domain/Ids";
-import { Language } from "#domain/Language";
+import type { Language } from "#domain/Language";
 import { noTheme } from "#domain/Look";
 import { inUse } from "#domain/OwnWords";
 import { Preview, type PreviewPage, previewPath } from "#domain/Preview";
 import { letsIn, secretParam } from "#domain/SecretAddress";
-import { companyCountry, languagesOffered, type Settings } from "#domain/Settings";
+import { companyCountry, type Settings } from "#domain/Settings";
 import { addressIn, CustomerVisit, officeRules, type Reading, type SiteView, StaffVisit } from "#domain/Site";
 import { Email } from "#domain/Text";
 import { codeOf, scriptOf, WidgetPreview, widgetPreviewPath } from "#domain/Widgets";
@@ -63,7 +63,6 @@ import { Outbox } from "#staff/Outbox";
 import { Pad } from "#staff/Pad";
 import { pages as staffPages } from "#staff/Pages";
 import * as Staff from "#staff/routes";
-import * as StaffTexts from "#staff/Texts";
 
 import * as Blocks from "../Blocks.ts";
 import * as Captcha from "../Captcha.ts";
@@ -77,6 +76,7 @@ import { escaped } from "../Markup.ts";
 import { inquiry, office, supposing } from "../Operation.ts";
 import { admittedBy } from "../Others.ts";
 import * as OwnWords from "../OwnWords.ts";
+import * as PageTexts from "../PageTexts.ts";
 import * as Payments from "../Payments.ts";
 import type { BroughtReports } from "../plugins/Loader.ts";
 import type { Registry } from "../plugins/Registry.ts";
@@ -89,9 +89,11 @@ import * as SiteClosings from "../SiteClosings.ts";
 import * as Store from "../Store.ts";
 import { type Named, namedForCustomers, namedForStaff, siteView } from "../Surroundings.ts";
 import * as TaxClasses from "../TaxClasses.ts";
-import { Assets, type Wanted } from "./Assets.ts";
+import { type Readable, readableByCustomers, readableByStaff } from "../Wording.ts";
+import { Assets, preload, type Wanted } from "./Assets.ts";
 import * as Backend from "./Backend.ts";
 import * as Blocking from "./Blocking.ts";
+import { Catalogs } from "./Catalogs.ts";
 import * as Exemplary from "./Exemplary.ts";
 import { answered } from "./Faults.ts";
 import * as Look from "./Look.ts";
@@ -156,7 +158,7 @@ interface Side<A extends Place, Viewer, Clients, R, Admitting> {
   /** Where they are sent from a page that turns out to need more than they are, if anywhere. */
   readonly unwelcome: (viewer: Viewer, here: string) => string | null;
   /** The languages that whoever has none yet can read the pages in. */
-  readonly languages: (settings: Settings) => ReadonlyArray<Language>;
+  readonly languages: (settings: Settings) => Effect.Effect<Readable>;
   /** What plugins bring that whoever looks may know. */
   readonly names: (viewer: Viewer) => Effect.Effect<Named, never, BroughtReports | Database | Registry>;
   /** Whether whoever asks finds the pages closed while they are. */
@@ -351,7 +353,8 @@ const answerOf = <A extends Place, Viewer, Clients, R, Admitting>(whole: Ready<A
     const { settings } = yield* office;
     const closed = side.isShutOut(viewer) ? standing.closed : null;
     if (closed !== null && closed.url !== null) return elsewhere(closed.url.href, 302);
-    const reading = readingOf(request, settings, side.preferences(viewer), parts, side.languages(settings));
+    const readable = yield* side.languages(settings);
+    const reading = readingOf(request, settings, readable, side.preferences(viewer), parts);
     const { made: shown, status } = yield* seenBy(whole, { here, reading, request, route, settings, standing, viewer });
     // Some of what strangers see is only for customers, which the page finds out when it asks for it.
     const unwelcome = status === 401 ? side.unwelcome(viewer, here) : null;
@@ -363,7 +366,8 @@ const answerOf = <A extends Place, Viewer, Clients, R, Admitting>(whole: Ready<A
     yield* Effect.forEach(failures, ({ cause, path }) => Effect.logError(`A part of a page failed: ${path}`, cause), {
       discard: true,
     });
-    const { tags, vite } = yield* Assets;
+    const { catalog: helper, tags, vite } = yield* Assets;
+    const brought = yield* (yield* Catalogs).placeOf(reading.language, side.folder);
     const captcha = yield* Captcha.admitted;
     const dress = yield* side.dress(url, settings);
     const head = [
@@ -374,7 +378,13 @@ const answerOf = <A extends Place, Viewer, Clients, R, Admitting>(whole: Ready<A
         language: reading.language,
         typeface: dress.typeface,
       }),
-      isOpen && isKnown ? addressesOf(new URL(here, url), side.languages(settings)) : "",
+      ...(brought === null || helper === null
+        ? []
+        : Array.map(
+            [helper, ...Array.map(brought.scripts, (script) => addressIn({ url: url.href }, script))],
+            preload,
+          )),
+      isOpen && isKnown ? addressesOf(new URL(here, url), readable.offered) : "",
       dress.head,
     ];
     const response = HttpServerResponse.text(documentOf(shown, Array.join(head, ""), lively(shown)), {
@@ -417,10 +427,6 @@ const { StaffRoute } = Staff;
  */
 const unhurried = { budget: Duration.infinity };
 
-/** The texts of a side in every language. Here they are all in memory. */
-const inMemory = <A>(load: Readonly<Record<Language, () => Promise<A>>>) =>
-  Effect.all(Record.map(load, (catalog) => Effect.promise(catalog)));
-
 const preloaded = (pages: Readonly<Record<string, { readonly preload: () => Promise<unknown> }>>) =>
   Effect.forEach(Record.values(pages), (page) => Effect.promise(() => page.preload()), { discard: true });
 
@@ -444,7 +450,8 @@ const isShared = ({ isStaff }: CustomerViewer, route: Customer.CustomerRoute) =>
 /** Nothing is asked for while the server makes a page, so nothing is finished here either. */
 const unattended = Unattended.layer(Effect.succeed(""));
 
-const customers = Effect.flatMap(Effect.tap(inMemory(CustomerTexts.load), preloaded(customerPages)), (catalogs) =>
+const customers = Effect.andThen(
+  preloaded(customerPages),
   ready({
     look: sightOf(CustomerRoute, Customer.isOpen),
     routes: CustomerRoute,
@@ -474,7 +481,7 @@ const customers = Effect.flatMap(Effect.tap(inMemory(CustomerTexts.load), preloa
     preferences: ({ person, session }) => session ?? person,
     lead: () => Effect.succeed(null),
     early: () => null,
-    languages: languagesOffered,
+    languages: readableByCustomers,
     detour: ({ person, session, wasIn }, route: Customer.CustomerRoute, here) => {
       const home = CustomerRoute.Home.href();
       if (person === null && session === null) {
@@ -522,8 +529,11 @@ const customers = Effect.flatMap(Effect.tap(inMemory(CustomerTexts.load), preloa
     render: ({ basket, ...seen }: CustomerViewer & Visit, settings, route, standing) =>
       Effect.gen(function* () {
         const { language } = seen.reading;
+        const said = yield* PageTexts.forCustomers(language, settings.language);
+        const { placeOf } = yield* Catalogs;
         const visit: CustomerVisit = {
           ...seen,
+          catalog: yield* placeOf(said.language, "customer"),
           ...SiteClosings.noticesOf(seen.isStaff ? { ...standing, closed: null } : standing, settings, language),
           frame: frameOf(
             settings,
@@ -534,7 +544,7 @@ const customers = Effect.flatMap(Effect.tap(inMemory(CustomerTexts.load), preloa
           others: isShared(seen, route) ? yield* othersOf(seen.site.url, settings) : { scripts: [] },
           words: inUse(settings.ownWords[language]),
         };
-        const catalog = CustomerTexts.reworded(visit, catalogs[language]);
+        const catalog = CustomerTexts.reworded(visit, said);
         return yield* Effect.all({
           rendered: HtmlServer.renderToHtml(
             App,
@@ -553,7 +563,8 @@ const customers = Effect.flatMap(Effect.tap(inMemory(CustomerTexts.load), preloa
   }),
 );
 
-const staff = Effect.flatMap(Effect.tap(inMemory(StaffTexts.load), preloaded(staffPages)), (catalogs) =>
+const staff = Effect.andThen(
+  preloaded(staffPages),
   ready({
     look: sightOf(StaffRoute, Staff.isOpen),
     routes: StaffRoute,
@@ -603,7 +614,7 @@ const staff = Effect.flatMap(Effect.tap(inMemory(StaffTexts.load), preloaded(sta
             Effect.orElseSucceed(() => null),
           );
     },
-    languages: () => Language.literals,
+    languages: readableByStaff,
     // There is nobody yet who could sign in.
     early: ({ _tag }: Staff.StaffRoute) => (_tag === "Installation" ? null : CustomerRoute.Home.href()),
     detour: ({ session }, route: Staff.StaffRoute, here) =>
@@ -629,19 +640,26 @@ const staff = Effect.flatMap(Effect.tap(inMemory(StaffTexts.load), preloaded(sta
     page: (_, { _tag }) => _tag,
     folder: "staff",
     dress: (url) => Effect.succeed({ head: Look.staffTags(url), typeface: null }),
-    render: (seen: Pick<StaffVisit, "services" | "session" | "taxClasses"> & Visit, settings) => {
-      const visit: StaffVisit = { ...seen, ...Struct.pick(settings, officeRules) };
-      const catalog = catalogs[visit.reading.language];
-      return Effect.all({
-        rendered: HtmlServer.renderToHtml(
-          StaffApp,
-          Effect.map(Router.props(StaffRoute), ({ route }) => ({ route, visit, ...catalog })),
-          unhurried,
-        ),
-        visit: Effect.orDie(encodeStaffVisit(visit)),
-        common: Effect.succeed(catalog.shared.common),
-      });
-    },
+    render: (seen: Pick<StaffVisit, "services" | "session" | "taxClasses"> & Visit, settings) =>
+      Effect.gen(function* () {
+        const { language, shared, texts } = yield* PageTexts.forStaff(seen.reading.language, settings.language);
+        const { placeOf } = yield* Catalogs;
+        const visit: StaffVisit = {
+          ...seen,
+          ...Struct.pick(settings, officeRules),
+          catalog: yield* placeOf(language, "staff"),
+          pagesIn: (yield* readableByStaff(settings)).offered,
+        };
+        return yield* Effect.all({
+          rendered: HtmlServer.renderToHtml(
+            StaffApp,
+            Effect.map(Router.props(StaffRoute), ({ route }) => ({ route, visit, shared, texts })),
+            unhurried,
+          ),
+          visit: Effect.orDie(encodeStaffVisit(visit)),
+          common: Effect.succeed(shared.common),
+        });
+      }),
   }),
 );
 
@@ -698,7 +716,7 @@ const previewOf = (whole: Effect.Success<typeof customers>) =>
       const front = yield* inquiry(Store.front({ language, customerId: null }));
       const { made } = yield* seenBy(whole, {
         here: CustomerRoute.print(route),
-        reading: { ...readingOf(visitor, settings, { language }), mode },
+        reading: { ...readingOf(visitor, settings, yield* readableByCustomers(settings), { language }), mode },
         request: visitor,
         route,
         settings,
@@ -739,7 +757,8 @@ const widgetPreview = Effect.gen(function* () {
   if (!(yield* mayPreview) || Option.isNone(wanted)) return notFound;
   const { language, ...widget } = wanted.value;
   const { url } = yield* Site;
-  const { texts } = yield* Effect.promise(StaffTexts.load[language]);
+  const { settings } = yield* office;
+  const { texts } = yield* PageTexts.forStaff(language, settings.language);
   const at = (path: `/${string}`) => addressIn({ url: url.href }, path);
   const { DomainSearch, Register, SignIn } = CustomerRoute.routes;
   const places = {

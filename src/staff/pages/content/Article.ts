@@ -18,7 +18,7 @@ import { Words } from "#components/Words";
 import { CustomerRoute } from "#customer/routes";
 import { ArticleCounts, type ArticleTranslation, TicketByNumber } from "#domain/Content";
 import { ArticleId, TicketId } from "#domain/Ids";
-import { endonyms, type Language } from "#domain/Language";
+import { endonymOf, type Language } from "#domain/Language";
 
 import { commands, queries } from "../../Client.ts";
 import { RecordLog } from "../../History.ts";
@@ -153,7 +153,7 @@ export const Article = Html.component({
           StaffRoute.Article.href({ params: { id }, search: next === original ? {} : { language: next } });
 
         const tab = ({ draft, language: one, state }: ArticleTranslation): ViewLink<never> => ({
-          label: endonyms[one],
+          label: endonymOf(one),
           lang: one,
           isCurrent: one === language,
           href: at(one),
@@ -225,7 +225,7 @@ export const Article = Html.component({
                             icon: "delete",
                             isBad: true,
                             doubt: {
-                              question: own.question(endonyms[language]),
+                              question: own.question(endonymOf(language)),
                               consequence: texts.catalog.consequence,
                             },
                           },
@@ -247,7 +247,7 @@ export const Article = Html.component({
                   h,
                   own.translate,
                   Array.map(missing, ({ language: one }) => ({
-                    label: endonyms[one],
+                    label: endonymOf(one),
                     lang: one,
                     isCurrent: one === language,
                     href: at(one),
@@ -388,7 +388,7 @@ export const Article = Html.component({
                     columns: [
                       {
                         name: common.language,
-                        cell: ({ language: one }) => h.a.attrs({ href: at(one), lang: one }).children(endonyms[one]),
+                        cell: ({ language: one }) => h.a.attrs({ href: at(one), lang: one }).children(endonymOf(one)),
                       },
                       {
                         name: names.name,

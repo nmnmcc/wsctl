@@ -22,7 +22,7 @@ import { Words } from "#components/Words";
 import type { Amount } from "#domain/Amount";
 import * as CalendarDate from "#domain/CalendarDate";
 import { InvoiceId, QuoteId } from "#domain/Ids";
-import { endonyms } from "#domain/Language";
+import { endonymOf } from "#domain/Language";
 import {
   placesOrder,
   QuoteAcceptance,
@@ -502,7 +502,7 @@ export const Quote = Html.component({
                                   messages.entrance.signIn.email,
                                   h.a.attr("href", `mailto:${prospect.email}`).children(Breaking(h, prospect.email)),
                                 ],
-                                [customers.fields.language, endonyms[prospect.language]],
+                                [customers.fields.language, endonymOf(prospect.language)],
                               ]),
                             ),
                           Part(

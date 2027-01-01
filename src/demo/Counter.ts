@@ -3,7 +3,7 @@ import { Array, DateTime, Effect, Layer, Option } from "effect";
 import { HttpRouter, HttpServerRequest, HttpServerResponse } from "effect/http";
 
 import { openapiPath, openapiPaths } from "#domain/api/StaffSide";
-import type { Language } from "#domain/Language";
+import { OwnLanguage } from "#domain/Language";
 import * as Format from "#localization/Format";
 import { accepted, languageFor } from "#localization/Negotiation";
 import { escaped } from "#server/Markup";
@@ -20,7 +20,7 @@ const styles =
   "button{padding:.5rem 1rem;border:0;border-radius:.375rem;background:#0a6549;color:#fff;font:inherit;cursor:pointer}" +
   "a{color:inherit}";
 
-const page = (language: Language, title: string, content: ReadonlyArray<string>) =>
+const page = (language: OwnLanguage, title: string, content: ReadonlyArray<string>) =>
   HttpServerResponse.text(
     `<!doctype html><html lang="${language}"><head><meta charset="utf-8">` +
       `<meta name="viewport" content="width=device-width, initial-scale=1"><title>${escaped(title)}</title>` +
@@ -34,7 +34,7 @@ const paragraph = (text: string): string => `<p>${escaped(text)}</p>`;
 
 /** In which language someone reads a page of another system. */
 const reader = Effect.map(HttpServerRequest.HttpServerRequest, ({ headers }) => {
-  const language = languageFor(accepted(headers["accept-language"]), "en");
+  const language = languageFor(accepted(headers["accept-language"]), "en", OwnLanguage.literals);
   return { language, words: texts[language] };
 });
 

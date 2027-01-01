@@ -4,7 +4,7 @@ import { type Component, Router } from "effect/ui";
 import { HtmlSubscription } from "effect/ui/html";
 
 import type { Words } from "#components/Words";
-import { Language } from "#domain/Language";
+import { OwnLanguage } from "#domain/Language";
 import type { Currency } from "#domain/Money";
 import type { SiteView } from "#domain/Site";
 import { CurrencyCode } from "#domain/Text";
@@ -23,7 +23,8 @@ const site: SiteView = {
   language: "en",
   timeZone: "Europe/Berlin",
   currencies: [euro],
-  languages: Language.literals,
+  languages: OwnLanguage.literals,
+  allLanguages: OwnLanguage.literals,
   pages: "open",
   files: {
     messages: { types: [], megabytes: 1, most: 1 },

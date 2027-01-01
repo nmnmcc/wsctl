@@ -6,7 +6,7 @@ import { CustomerRoute } from "#customer/routes";
 import * as CustomerTexts from "#customer/Texts";
 import type { CustomerSession, UserSession } from "#domain/Access";
 import { ContactId, CustomerId, ServiceId, UserId } from "#domain/Ids";
-import { Language } from "#domain/Language";
+import { OwnLanguage } from "#domain/Language";
 import { TicketNumber } from "#domain/Support";
 import { Email, HostName } from "#domain/Text";
 import { texts } from "#localization/catalogs/de/customer/index";
@@ -124,7 +124,7 @@ describe("The menu of a member", () => {
 
   it.effect("calls no area as one of its pages is called, so that nobody reads the same word twice", () =>
     Effect.gen(function* () {
-      for (const language of Language.literals) {
+      for (const language of OwnLanguage.literals) {
         const { frame, titles } = (yield* Effect.promise(CustomerTexts.load[language])).texts;
         for (const { area, pages } of placesFor(session, reader.site, invoices)) {
           // The first page of the products is called "All" there.

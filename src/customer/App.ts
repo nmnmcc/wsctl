@@ -33,6 +33,7 @@ import { catalog, Words } from "#components/Words";
 import { actorIn, mayAccess } from "#domain/Access";
 import { accountName } from "#domain/Accounts";
 import type { FramePart } from "#domain/Front";
+import { directionOf } from "#domain/Language";
 import { CustomerVisit, Mode } from "#domain/Site";
 import type { Found } from "#domain/Translated";
 import { Confirm } from "#entrance/Confirm";
@@ -472,6 +473,7 @@ const Frame = Html.component({
   head: ({ model: { mode }, props: { visit } }) => [
     titledBy(visit.site.companyName),
     HtmlHead.lang(visit.reading.language),
+    HtmlHead.htmlData("data-direction", directionOf(visit.reading.language)),
     HtmlHead.htmlData("data-mode", mode),
     HtmlHead.htmlData("data-corners", visit.site.corners),
   ],

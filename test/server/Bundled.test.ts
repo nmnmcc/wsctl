@@ -2,7 +2,7 @@
 import { assert, it } from "@effect/vitest";
 import { Array, Effect, Predicate, Record, String } from "effect";
 
-import { Language } from "#domain/Language";
+import { OwnLanguage } from "#domain/Language";
 import { bundled } from "#server/plugins/Bundled";
 import * as Loader from "#server/plugins/Loader";
 
@@ -20,7 +20,7 @@ it.effect("The plugins that come with wsctl say everything in every language", (
     for (const { plugin } of yield* Loader.loadable(bundled)) {
       const wanted = placesIn(plugin.texts.en);
       assert.isAbove(wanted.length, 0, plugin.name);
-      const others = Array.filter(Language.literals, (language) => language !== "en");
+      const others = Array.filter(OwnLanguage.literals, (language) => language !== "en");
       const said = Array.map(others, (language) => placesIn(plugin.texts[language]));
       // A hint can be what the other system calls something, or a host, which is the same in every language.
       const names = Array.filter(

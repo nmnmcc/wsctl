@@ -2,7 +2,7 @@ import { Array } from "effect";
 
 import type { TicketChange } from "#domain/Activity";
 import type { DailyTask } from "#domain/DailyWork";
-import { endonyms } from "#domain/Language";
+import { endonymOf } from "#domain/Language";
 import type { SignUp } from "#domain/Sessions";
 import type { ContactPermission, ServerCheck, SignInNotice, SignInWay } from "#domain/Vocabulary";
 import { outlineOf } from "#domain/Zone";
@@ -742,12 +742,12 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   ServerEntered: ({ name }) => `登录服务器 ${name} 的控制面板`,
   CertificateTrusted: ({ fingerprint, name }) => `信任服务器 ${name} 的证书 ${fingerprint}`,
   RecordDeleted: ({ record, name }) => `删除${records[record]} ${name}`,
-  TextReworded: ({ language, text }) => `修改页面文字（${endonyms[language]}）：${text}`,
+  TextReworded: ({ language, text }) => `修改页面文字（${endonymOf(language)}）：${text}`,
   ArticleSaved: ({ name }) => `保存帮助文章“${name}”`,
-  ArticleWritten: ({ language, name }) => `编写帮助文章“${name}”（${endonyms[language]}）`,
+  ArticleWritten: ({ language, name }) => `编写帮助文章“${name}”（${endonymOf(language)}）`,
   ArticlePublished: ({ languages, name }) =>
-    `发布帮助文章“${name}”（${format.list(Array.map(languages, (language) => endonyms[language]))}）`,
-  TranslationRemoved: ({ language, name }) => `删除帮助文章“${name}”的译文（${endonyms[language]}）`,
+    `发布帮助文章“${name}”（${format.list(Array.map(languages, (language) => endonymOf(language)))}）`,
+  TranslationRemoved: ({ language, name }) => `删除帮助文章“${name}”的译文（${endonymOf(language)}）`,
   RecordsArranged: ({ record }) => `调整顺序：${records[record]}`,
   PromotionCodesMade: ({ prefix, count }) => `批量创建了 ${format.number(count)} 个以 ${prefix} 开头的优惠码`,
   ProductTried: ({ name, server }) => `在 ${server} 上试开通 ${name}`,

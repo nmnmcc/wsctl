@@ -1,20 +1,22 @@
-/**
- * How someone who asks for a page reads: in which language, by the conventions
- * of which place, in what time, and prices in which currency and with which taxes.
- */
 import { Array, DateTime, Option, pipe, Predicate, Schema, String, Struct } from "effect";
 import { Cookies, HttpServerRequest, HttpServerResponse } from "effect/http";
 
 import { NetworkIssueId } from "#domain/Ids";
-import { Language } from "#domain/Language";
+import { Language, OwnLanguage } from "#domain/Language";
 import { cookieNames, cookieOf } from "#domain/Preferences";
-import { languagesOffered, type Settings } from "#domain/Settings";
+import type { Settings } from "#domain/Settings";
 import { Mode, type Reading } from "#domain/Site";
 import { PricesListed } from "#domain/Store";
 import { CountryCode, CurrencyCode } from "#domain/Text";
 import { calledToday } from "#domain/Zones";
 import { localeOf } from "#localization/Format";
 import { accepted, languageFor, regionFor } from "#localization/Negotiation";
+
+/**
+ * How someone who asks for a page reads: in which language, by the conventions
+ * of which place, in what time, and prices in which currency and with which taxes.
+ */
+import type { Readable } from "../Wording.ts";
 
 declare global {
   namespace Intl {
@@ -79,7 +81,7 @@ export const languageOf = (
   request: HttpServerRequest.HttpServerRequest,
   otherwise: Language,
   own: ReadonlyArray<string> = [],
-  offered: ReadonlyArray<Language> = Language.literals,
+  offered: ReadonlyArray<Language> = OwnLanguage.literals,
 ): Language =>
   pipe(
     wishOf("language", wishes.language, request, own),
@@ -94,10 +96,9 @@ export const firstWeekdayOf = (reader: Pick<Reading, "language" | "region">): nu
 export const readingOf = (
   request: HttpServerRequest.HttpServerRequest,
   settings: Settings,
+  { here, offered, otherwise }: Readable,
   account: Preferences | null,
   own: ReadonlyArray<string> = [],
-  /** The languages to choose from. Staff read what is for them in any. */
-  offered: ReadonlyArray<Language> = languagesOffered(settings),
 ): Reading => {
   const tags = accepted(request.headers["accept-language"]);
   const ownTime = pipe(
@@ -106,7 +107,10 @@ export const readingOf = (
     Array.findFirst(isZone),
     Option.map(calledToday),
   );
-  const language = account?.language ?? languageOf(request, settings.language, own, offered);
+  const language =
+    account !== null && Array.contains(here, account.language)
+      ? account.language
+      : languageOf(request, otherwise, own, offered);
   // The region that a browser names is about how somebody writes, and who reads English is anywhere.
   const country = account?.region ?? Option.getOrNull(wishOf("country", wishes.country, request, own));
   // Where they are says how they write as long as nothing else does.

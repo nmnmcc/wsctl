@@ -13,13 +13,14 @@ import { Enclosures, Files, packing } from "#components/Files";
 import * as Form from "#components/Form";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
+import { languageOptions } from "#components/Profile";
 import { Beside } from "#components/Record";
 import { serviceChoices } from "#components/ServiceChoices";
 import { Words } from "#components/Words";
 import { contactName } from "#domain/Accounts";
 import { questionOf } from "#domain/CustomFields";
 import { AdminId, ContactId, CustomerId, InvoiceId } from "#domain/Ids";
-import { endonyms, Language } from "#domain/Language";
+import type { Language } from "#domain/Language";
 import { withAnswers, withQuestions } from "#domain/Questions";
 import {
   askedBy,
@@ -284,7 +285,7 @@ export const NewTicket = Html.component({
                           guest !== null &&
                             fields.select(Form.at(guest, "language"), {
                               label: own.language,
-                              options: Array.map(Language.literals, (one) => ({ value: one, label: endonyms[one] })),
+                              options: languageOptions(words.languages),
                             }),
                         ),
                         customer !== null &&

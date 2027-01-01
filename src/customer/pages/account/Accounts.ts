@@ -15,7 +15,7 @@ import { Leave, within } from "#components/Leave";
 import { Loaded } from "#components/Loaded";
 import { Menu, MenuLink } from "#components/Menu";
 import { Page } from "#components/Page";
-import { languagesFor } from "#components/Profile";
+import { languageOptions } from "#components/Profile";
 import { Cut, Day, Facts, Notice, Status } from "#components/Show";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
@@ -169,7 +169,7 @@ export const Accounts = Html.component({
       const { accounts: own } = texts.account;
       const { format, messages } = words;
       const { search } = h.props.route;
-      const languages = languagesFor(visit.site, words.language);
+      const languages = languageOptions(visit.site.languages, [words.language]);
       const add =
         visit.site.registration === "closed"
           ? null

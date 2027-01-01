@@ -9,7 +9,7 @@
 import { Array, DateTime, Option, pipe, Schema, SchemaTransformation, String } from "effect";
 import punycode from "punycode/punycode.js";
 
-import type { Language } from "./Language.ts";
+import { isOwn, type Language, type OwnLanguage } from "./Language.ts";
 import { expects } from "./Problem.ts";
 import { normalized } from "./Unicode.ts";
 
@@ -349,7 +349,7 @@ const scripts: ReadonlyArray<readonly [RegExp, NameLanguage]> = [
 ];
 
 /** What each language of wsctl is written with beside the letters a to z. Several of them share letters. */
-const letters: Readonly<Record<Language, readonly [RegExp, NameLanguage]>> = {
+const letters: Readonly<Record<OwnLanguage, readonly [RegExp, NameLanguage]>> = {
   en: [/[^\s\S]/u, "en"],
   de: [/[äöüß]/u, "de"],
   fr: [/[àâæçéèêëîïôœùû]/u, "fr"],
@@ -369,7 +369,7 @@ export const likelyLanguage = (name: HostName, reader: Language): NameLanguage |
   if (!isInternational(name)) return null;
   const written = punycode.toUnicode(name);
   const beyond = Array.fromIterable(String.replaceAll(/[a-z\d.-]/gu, "")(written));
-  const [own, language] = letters[reader];
+  const [own, language] = isOwn(reader) ? letters[reader] : letters.en;
   return Array.every(beyond, (letter) => own.test(letter))
     ? language
     : pipe(

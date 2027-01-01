@@ -4,7 +4,7 @@ import { Rpc, RpcGroup } from "effect/rpc";
 import { Transferable } from "effect/workers";
 
 import { CalendarDate } from "#domain/CalendarDate";
-import { Language } from "#domain/Language";
+import { OwnLanguage } from "#domain/Language";
 import { Money } from "#domain/Money";
 import { ZoneName } from "#domain/Text";
 
@@ -18,7 +18,7 @@ export const Opening = Schema.fromJsonString(
     /** Where the files of the demo are. */
     files: Schema.URLFromString,
     /** The language and the time zone of the visitor, whom everyone in the demo resembles in that. */
-    language: Language,
+    language: OwnLanguage,
     timeZone: ZoneName,
   }),
 );

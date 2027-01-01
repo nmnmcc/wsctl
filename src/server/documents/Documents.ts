@@ -157,6 +157,7 @@ const letterhead = Effect.fnUntraced(function* ({
   const isBelow = buyer.country !== null && isNameBelow(buyer.country, buyer.address);
   return {
     language,
+    pages: document.page("{page}", "{pages}"),
     paper:
       documentPaper !== "reader"
         ? papers[documentPaper]
@@ -370,7 +371,7 @@ const electronicFile = Effect.fnUntraced(function* (
 ) {
   if (electronic === null) return yield* new NotFound();
   const { settings } = yield* Office;
-  const { messages } = wordingFor({ language, region: buyer.country, timeZone: null }, settings);
+  const { messages } = yield* wordingFor({ language, region: buyer.country, timeZone: null }, settings);
   const title = messages.vocabulary.documentKind[kind];
   return Electronic.fileOf(
     electronic,
@@ -455,7 +456,7 @@ export const invoiceSheet = Effect.fn("Documents.invoiceSheet")(function* (id: I
   } = invoice;
   const currency = customer.money;
   const payments = Array.map(allocations, ({ amount, transaction }) => movementFrom(transaction, amount));
-  const wording = wordingFor({ language, region: buyer.country, timeZone: null }, settings);
+  const wording = yield* wordingFor({ language, region: buyer.country, timeZone: null }, settings);
   const { format, messages } = wording;
   const naming = { modules: yield* Modules.namedOpenly, translate: wording.translate };
   const { document } = messages;
@@ -613,7 +614,7 @@ export const invoiceXml = Effect.fn("Documents.invoiceXml")(function* (
 export const sampleSheet = Effect.fn("Documents.sampleSheet")(function* (kind: ShownDocument["_tag"]) {
   const { settings, today } = yield* Office;
   const { language } = settings;
-  const wording = wordingFor({ language, region: companyCountry(settings), timeZone: null }, settings);
+  const wording = yield* wordingFor({ language, region: companyCountry(settings), timeZone: null }, settings);
   const { format, messages } = wording;
   const { document } = messages;
   const { customer, product } = messages.mail.sample;
@@ -718,7 +719,7 @@ export const correctionSheet = Effect.fn("Documents.correctionSheet")(function* 
   const [cleared] = clearances;
   const { buyer, fields, language, seller } = invoice;
   const currency = invoice.customer.money;
-  const wording = wordingFor({ language, region: buyer.country, timeZone: null }, settings);
+  const wording = yield* wordingFor({ language, region: buyer.country, timeZone: null }, settings);
   const { format, messages } = wording;
   const { document } = messages;
   const policy = Corrections.policyOf(invoice);
@@ -1062,7 +1063,7 @@ const receiptSheet = Effect.fn("Documents.receiptSheet")(function* (
   const amount = invoiceId === undefined ? payment.amount : Amount.sumAll(Array.map(allocations, Struct.get("amount")));
   const { language, money: currency } = customer;
   const buyer = Issuing.buyerOf(customer);
-  const wording = wordingFor({ language, region: buyer.country, timeZone: null }, settings);
+  const wording = yield* wordingFor({ language, region: buyer.country, timeZone: null }, settings);
   const { format, messages } = wording;
   const { document, vocabulary } = messages;
   const naming = { modules: yield* Modules.namedOpenly, translate: wording.translate };
@@ -1132,7 +1133,7 @@ export const ticketPdf = Effect.fn("Documents.ticketPdf")(function* (id: TicketI
   const { settings } = yield* Office;
   const ticket = yield* atOnce(Support.staffView(id));
   const { closedAt, language, lastReplyAt, number, requester, status, subject } = ticket;
-  const wording = wordingFor({ language, region: null, timeZone: null }, settings);
+  const wording = yield* wordingFor({ language, region: null, timeZone: null }, settings);
   const { format, messages, translate } = wording;
   const { document, vocabulary } = messages;
   const asks = requester._tag === "Customer" ? (requester.contact ?? requester) : requester;

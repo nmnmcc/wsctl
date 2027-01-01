@@ -2,7 +2,6 @@
 import { and, asc, eq, lte, sql } from "drizzle-orm";
 import { Array, DateTime, Duration, Effect, Equal, Predicate, Record, Struct } from "effect";
 
-import { Language } from "#domain/Language";
 import type { Vitals } from "#domain/Servers";
 import { slotAt, slotsShown } from "#domain/Systems";
 import type { Translated } from "#domain/Translated";
@@ -16,7 +15,7 @@ import { Probe } from "./modules/Probe.ts";
 import * as Network from "./Network.ts";
 import { audit, first, inquiry, Office, onItsOwn, operation } from "./Operation.ts";
 import * as Registry from "./plugins/Registry.ts";
-import { wordingFor } from "./Wording.ts";
+import { languagesHere, wordingFor } from "./Wording.ts";
 
 /** Where each can be asked. Mail is there where programs fetch it, as a server takes mail for others at any time. */
 const ports = { web: 443, mail: 993, ftp: 21 } as const satisfies Record<Exclude<ServerCheck, "panel">, number>;
@@ -116,14 +115,18 @@ const noteChanges = Effect.fnUntraced(function* (server: Watched, changes: Reado
 const patience = Duration.minutes(10);
 
 /** What an outage is called in every language, by what does not answer. Customers may read it one day. */
-const outageTitle = (parts: ReadonlyArray<ServerCheck>) =>
-  Effect.map(Office, ({ settings }): Translated =>
-    Record.fromIterableWith(Language.literals, (language) => {
-      const { format, messages } = wordingFor({ language, region: null, timeZone: null }, settings);
+const outageTitle = Effect.fnUntraced(function* (parts: ReadonlyArray<ServerCheck>) {
+  const { settings } = yield* Office;
+  const titles = yield* Effect.forEach(
+    yield* languagesHere,
+    Effect.fnUntraced(function* (language) {
+      const { format, messages } = yield* wordingFor({ language, region: null, timeZone: null }, settings);
       const named = Array.map(parts, (part) => messages.vocabulary.serverPart[part]);
-      return [language, messages.feed.outage(format.list(named))];
+      return [language, messages.feed.outage(format.list(named))] as const;
     }),
   );
+  return Record.fromEntries(titles) satisfies Translated;
+});
 
 /**
  * Begins an issue about a server that has not answered for a while, with all that is known of it. It is a draft, so that

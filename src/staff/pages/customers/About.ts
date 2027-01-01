@@ -11,7 +11,7 @@ import { Words } from "#components/Words";
 import { CustomerView } from "#domain/Accounts";
 import { FieldKey } from "#domain/CustomFields";
 import { CustomerId } from "#domain/Ids";
-import { endonyms } from "#domain/Language";
+import { endonymOf } from "#domain/Language";
 
 import { commands } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
@@ -84,7 +84,7 @@ export const AboutCustomer = Html.component({
                   TaxIdBadge(h, words, taxIdState),
                 ),
         ],
-        [labels.language, endonyms[customer.language]],
+        [labels.language, endonymOf(customer.language)],
         ...keptFactsWith(words, fields, ({ key, name }) =>
           FieldPassword(h, {
             props: { id: { id, key }, label: texts.sales.service.showPassword, object: words.translate(name) },

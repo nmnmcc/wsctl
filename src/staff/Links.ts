@@ -143,7 +143,7 @@ const accountPlace =
   (kind: AccountKind) =>
   (name: string): ModulePlace => ({ tag: "Connection", href: StaffRoute.Connection.href({ params: { kind, name } }) });
 
-/** Where a module of each kind is set up. A panel has servers, a service for files has stores, a theme is worn, and a reader of another system is told where that is when it reads. */
+/** Where a module of each kind is set up. A panel has servers, a service for files has stores, a theme is worn, a language is offered, and a reader of another system is told where that is when it reads. */
 export const modulePlace: { readonly [Kind in ModuleKind]: (name: string) => ModulePlace } = {
   gateway: accountPlace("gateway"),
   authority: accountPlace("authority"),
@@ -162,5 +162,6 @@ export const modulePlace: { readonly [Kind in ModuleKind]: (name: string) => Mod
   panel: () => ({ tag: "Servers", href: StaffRoute.Servers.href() }),
   fileStore: () => ({ tag: "Files", href: StaffRoute.Files.href() }),
   theme: () => ({ tag: "Settings", href: StaffRoute.Settings.href({ params: { section: "look" } }) }),
+  language: () => ({ tag: "Settings", href: StaffRoute.Settings.href({ params: { section: "company" } }) }),
   importer: () => ({ tag: "Imports", href: StaffRoute.Imports.href() }),
 };

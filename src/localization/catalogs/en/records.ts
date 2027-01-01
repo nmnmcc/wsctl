@@ -2,7 +2,7 @@ import { Array } from "effect";
 
 import type { TicketChange } from "#domain/Activity";
 import type { DailyTask } from "#domain/DailyWork";
-import { endonyms } from "#domain/Language";
+import { endonymOf } from "#domain/Language";
 import type { SignUp } from "#domain/Sessions";
 import type { ContactPermission, ServerCheck, SignInNotice, SignInWay } from "#domain/Vocabulary";
 import { outlineOf } from "#domain/Zone";
@@ -732,12 +732,13 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   ServerEntered: ({ name }) => `Signed in to the panel of server ${name}`,
   CertificateTrusted: ({ fingerprint, name }) => `Trusted the certificate ${fingerprint} of server ${name}`,
   RecordDeleted: ({ record, name }) => `Deleted ${records[record]} ${name}`,
-  TextReworded: ({ language, text }) => `Changed a page text (${endonyms[language]}): ${text}`,
+  TextReworded: ({ language, text }) => `Changed a page text (${endonymOf(language)}): ${text}`,
   ArticleSaved: ({ name }) => `Saved help article “${name}”`,
-  ArticleWritten: ({ language, name }) => `Wrote help article “${name}” (${endonyms[language]})`,
+  ArticleWritten: ({ language, name }) => `Wrote help article “${name}” (${endonymOf(language)})`,
   ArticlePublished: ({ languages, name }) =>
-    `Published help article “${name}” (${format.list(Array.map(languages, (language) => endonyms[language]))})`,
-  TranslationRemoved: ({ language, name }) => `Deleted a translation of help article “${name}” (${endonyms[language]})`,
+    `Published help article “${name}” (${format.list(Array.map(languages, (language) => endonymOf(language)))})`,
+  TranslationRemoved: ({ language, name }) =>
+    `Deleted a translation of help article “${name}” (${endonymOf(language)})`,
   RecordsArranged: ({ record }) => `Changed the sort order: ${records[record]}`,
   PromotionCodesMade: ({ prefix, count }) =>
     `Created ${plural(format.count(count), { one: `${format.number(count)} promotion code`, other: `${format.number(count)} promotion codes` })} starting with ${prefix}`,

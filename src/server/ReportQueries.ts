@@ -8,7 +8,7 @@ import { Array, Option, Result, Struct } from "effect";
 import type { Defence } from "#domain/Blocks";
 import * as CalendarDate from "#domain/CalendarDate";
 import { monthsOf, Recurring } from "#domain/Cycle";
-import { Language } from "#domain/Language";
+import { type Language, OwnLanguage } from "#domain/Language";
 import type { RelatedKind } from "#domain/Matter";
 import * as Rate from "#domain/Rate";
 import { Age, type ColumnName, type ReportName } from "#domain/Reports";
@@ -260,9 +260,9 @@ const domainTaxed = ({ areDomainsTaxed }: Question): Taxed => ({
 /** A name in the language of the operator, or else in any other. By that they know a tax in whatever language it was written. */
 const ownName = (name: SQL, { language }: Question) =>
   sql`coalesce(${sql.join(
-    Array.map([language, ...Language.literals], (each) => sql`${name} ->> ${each}::text`),
+    Array.map([language, ...OwnLanguage.literals], (each) => sql`${name} ->> ${each}::text`),
     sql`, `,
-  )})`;
+  )}, (select min(value) from jsonb_each_text(${name})))`;
 
 /** What the newest of some invoices has. Whoever has renamed something since wants to read the newer name. */
 const newest = (value: SQL) => sql`(array_agg(${value} order by charged.invoice_id desc))[1]`;

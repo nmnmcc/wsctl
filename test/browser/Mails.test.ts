@@ -4,7 +4,7 @@ import { Array, Effect } from "effect";
 import { TestClock } from "effect/testing";
 import type { Page } from "playwright-core";
 
-import { Language } from "#domain/Language";
+import { OwnLanguage } from "#domain/Language";
 import { TemplateName } from "#domain/Templates";
 import { catalogs } from "#localization/Catalogs";
 import { costsOf, framed, lookOf } from "#server/mail/Frame";
@@ -86,7 +86,7 @@ layer(World.layer, { timeout: "3 minutes" })("Mails", (it) => {
           TemplateName.literals,
           (purpose, index) =>
             Effect.gen(function* () {
-              const language = Language.literals[index % Language.literals.length] ?? "en";
+              const language = OwnLanguage.literals[index % OwnLanguage.literals.length] ?? "en";
               const colorScheme = index % 2 === 0 ? "light" : "dark";
               const draft = catalogs[language].mail.draft[purpose];
               const { html } = yield* inquiry(Previews.preview({ purpose, language, draft, specimen: null }));

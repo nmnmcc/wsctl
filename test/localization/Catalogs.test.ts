@@ -14,7 +14,7 @@ import { Rule } from "#domain/Errors";
 import { TakenList } from "#domain/Exports";
 import { HoldKind } from "#domain/Hold";
 import { Task } from "#domain/Job";
-import { Language } from "#domain/Language";
+import { type Language, OwnLanguage } from "#domain/Language";
 import { Money } from "#domain/Money";
 import { PayoutSource } from "#domain/Payouts";
 import { DeliveryState } from "#domain/Peppol";
@@ -38,9 +38,12 @@ import { activityText } from "#localization/ActivityText";
 import { catalogs } from "#localization/Catalogs";
 import { common as french } from "#localization/catalogs/fr/common";
 import * as Format from "#localization/Format";
+import type { Messages } from "#localization/Messages";
 import { categories } from "#localization/Plural";
 import * as Words from "#localization/Words";
 import * as StaffTexts from "#staff/Texts";
+
+import { brought, messagesIn } from "../support/languages.ts";
 
 const id = "0192f0c1-2b3c-7d4e-8f5a-6b7c8d9e0f1a";
 const money = { amount: 123_450, currency: { code: "EUR", decimals: 2 } };
@@ -151,7 +154,7 @@ const samples: Readonly<Record<string, ReadonlyArray<Schema.Json>>> = {
   isSubmitted: [true, false],
   label: ["Visa 4242", null],
   labels: [["Called", "Waits for papers"], []],
-  language: Language.literals,
+  language: OwnLanguage.literals,
   languages: [["de"], ["en", "zh-Hant"]],
   limit: [null, money],
   list: ["Move of a website"],
@@ -337,11 +340,11 @@ const factsOf = (entry: object, format: Format.Format): ReadonlyArray<string> =>
     ),
   );
 
-const wordsIn = (language: Language) =>
+const wordsIn = (language: Language, messages: Messages) =>
   Words.make(
     { language, region: null, timeZone: null },
     { language: "en", timeZone: DateTime.zoneMakeOffset(0) },
-    catalogs[language],
+    messages,
   );
 
 /** Names as people write them in Japan and China, one with a space of its own and one that ends with a sign. */
@@ -374,7 +377,7 @@ const widthOf = (name: string) => String.replaceAll(/[\u3000-\u9FFF]/gu, "  ")(n
 
 describe("Catalogs", () => {
   it("have the plural forms that CLDR knows", () => {
-    for (const language of Language.literals) {
+    for (const language of OwnLanguage.literals) {
       const { pluralCategories } = new Intl.PluralRules(language).resolvedOptions();
       assert.sameMembers([...categories[language]], pluralCategories, language);
     }
@@ -403,9 +406,9 @@ describe("Catalogs", () => {
   });
 
   it("leave no refusal in English", () => {
-    for (const language of Language.literals) {
+    for (const [language, { rule: said }] of messagesIn) {
       if (language === "en") continue;
-      const left = Array.filter(Rule.literals, (rule) => catalogs[language].rule[rule] === catalogs.en.rule[rule]);
+      const left = Array.filter(Rule.literals, (rule) => said[rule] === catalogs.en.rule[rule]);
       assert.deepStrictEqual(left, [], language);
     }
   });
@@ -421,7 +424,7 @@ describe("Catalogs", () => {
 
   it.effect("name the way to a page as the menu for staff and the page itself do", () =>
     Effect.gen(function* () {
-      const astray = yield* Effect.forEach(Language.literals, (language) =>
+      const astray = yield* Effect.forEach(OwnLanguage.literals, (language) =>
         Effect.map(Effect.promise(StaffTexts.load[language]), ({ texts }) => {
           const { rule, settings } = catalogs[language];
           const places = [
@@ -447,12 +450,14 @@ describe("Catalogs", () => {
 
   it.effect("name the areas for customers in what the navigation of a phone has room for", () =>
     Effect.gen(function* () {
-      const tooLong = yield* Effect.forEach(Language.literals, (language) =>
-        Effect.map(Effect.promise(CustomerTexts.load[language]), ({ texts }) =>
-          Array.filter(Record.values(texts.frame.areas), (name) => widthOf(name) > 12),
-        ),
+      const ofWsctl = yield* Effect.forEach(OwnLanguage.literals, (language) =>
+        Effect.promise(CustomerTexts.load[language]),
       );
-      assert.deepStrictEqual(Array.flatten(tooLong), []);
+      const all = [...ofWsctl, ...Array.map(brought, ([, { customer }]) => customer)];
+      const tooLong = Array.flatMap(all, ({ texts }) =>
+        Array.filter(Record.values(texts.frame.areas), (name) => widthOf(name) > 12),
+      );
+      assert.deepStrictEqual(tooLong, []);
     }),
   );
 
@@ -489,7 +494,8 @@ describe("Catalogs", () => {
 
   it("put none there either in what the log and a statement tell", () => {
     const said = Array.flatMap(["ja", "zh-Hans", "zh-Hant"] as const, (language) => {
-      const words = { ...wordsIn(language), naming: { modules: {}, translate: wordsIn(language).translate } };
+      const spoken = wordsIn(language, catalogs[language]);
+      const words = { ...spoken, naming: { modules: {}, translate: spoken.translate } };
       return [
         activityText(words, { _tag: "PermissionsDeclined", name: "東京" }),
         activityText(words, { _tag: "UnenteredHidden", names: ["東京"] }),
@@ -499,17 +505,17 @@ describe("Catalogs", () => {
   });
 
   it("tell every fact of an entry, and each kind of entry differently", () => {
-    for (const language of Language.literals) {
+    for (const [language, messages] of messagesIn) {
       const format = Format.make({ language, region: null, timeZone: DateTime.zoneMakeOffset(0) });
-      const { find, translate } = wordsIn(language);
-      const words = { find, format, messages: catalogs[language], naming: { modules: {}, translate } };
-      const credit = catalogs[language].credit(format);
+      const { find, translate } = wordsIn(language, messages);
+      const words = { find, format, messages, naming: { modules: {}, translate } };
+      const credit = messages.credit(format);
       const lists = [
         Array.map(entries(Activity), (entry) => ({ entry, text: activityText(words, entry) })),
         Array.map(entries(CreditReason), (entry) => ({ entry, text: CreditReason.match(entry, credit) })),
         Array.map(entries(Suspension), (entry) => ({
           entry,
-          text: Suspension.match(entry, catalogs[language].suspension),
+          text: Suspension.match(entry, messages.suspension),
         })),
       ];
       for (const told of lists) {

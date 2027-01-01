@@ -6,7 +6,7 @@ import { Html } from "effect/ui/html";
 
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
-import { languages } from "#components/Profile";
+import { languageOptions } from "#components/Profile";
 import { Words } from "#components/Words";
 import { TemplateId } from "#domain/Ids";
 import { Language } from "#domain/Language";
@@ -120,7 +120,10 @@ export const NewTemplateForm = Html.component({
             view: ({ found }) => copying(Option.getOrElse(AsyncResult.value(found), Array.empty<Beginning>)),
           }),
           values.copied === null &&
-            fields.select(fields.cell("language"), { label: words.messages.common.language, options: languages }),
+            fields.select(fields.cell("language"), {
+              label: words.messages.common.language,
+              options: languageOptions(words.languages),
+            }),
           fields.submit(words.messages.common.add),
         );
       },

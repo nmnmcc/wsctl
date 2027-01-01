@@ -6,7 +6,7 @@ import { Html } from "effect/ui/html";
 import { Choices } from "#components/Views";
 import { Words } from "#components/Words";
 import { PagePart, StartPart } from "#domain/Front";
-import { endonyms, Language } from "#domain/Language";
+import { endonymOf, Language } from "#domain/Language";
 import { Preview, PreviewPage, previewOf } from "#domain/Preview";
 import { SettingsDraft } from "#domain/SettingsVersions";
 import { addressIn } from "#domain/Site";
@@ -139,7 +139,7 @@ export const SitePreview = Html.component({
               h,
               words.messages.common.language,
               Array.map(languages, (each) => ({
-                label: endonyms[each],
+                label: endonymOf(each),
                 isCurrent: each === language,
                 onPress: Message.ChoseLanguage({ language: each }),
               })),

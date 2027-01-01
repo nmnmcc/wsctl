@@ -7,10 +7,9 @@ import { Array, Equal, Option, pipe, Predicate, Record, Schema, Struct } from "e
 import { Address } from "./Address.ts";
 import * as Amount from "./Amount.ts";
 import { TaxClassId } from "./Ids.ts";
-import { Language } from "./Language.ts";
 import { Money } from "./Money.ts";
 import * as Rate from "./Rate.ts";
-import { type Translated, TranslatedNotes } from "./Translated.ts";
+import { languagesOf, type Translated, TranslatedNotes } from "./Translated.ts";
 
 export const Level = Schema.Struct({
   /** In no language if there is no such tax. One of nothing at all has a name, such as the reason for it. */
@@ -158,7 +157,10 @@ interface Named extends Level {
 
 /** By what a charge is told from the others of its document. */
 const nameOf = ({ level, name, rate }: Named): string =>
-  Array.join([`${level}`, `${rate}`, ...Array.map(Language.literals, (language) => name[language] ?? "")], "\n");
+  Array.join(
+    [`${level}`, `${rate}`, ...Array.flatMap(languagesOf(name), (language) => [language, name[language] ?? ""])],
+    "\n",
+  );
 
 /** Whether there is anything to say of a tax. One of nothing stands there for its name. */
 export const isSaid = ({ name, rate }: Level): boolean => rate > 0 || Array.isReadonlyArrayNonEmpty(Struct.keys(name));

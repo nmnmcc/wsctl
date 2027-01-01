@@ -2,7 +2,7 @@
  * The forms a word has with a number. Each language has its own, and the types
  * demand all that the language of a message has.
  */
-import type { Language } from "#domain/Language";
+import type { Language, OwnLanguage } from "#domain/Language";
 
 /** The plural categories of each language, as CLDR defines them. */
 export const categories = {
@@ -13,7 +13,11 @@ export const categories = {
   de: ["one", "other"],
   fr: ["one", "many", "other"],
   "pt-BR": ["one", "many", "other"],
-} as const satisfies Record<Language, ReadonlyArray<Intl.LDMLPluralRule>>;
+} as const satisfies Record<OwnLanguage, ReadonlyArray<Intl.LDMLPluralRule>>;
+
+/** The same for any language, as the program that runs wsctl knows them. */
+export const categoriesOf = (language: Language): ReadonlyArray<Intl.LDMLPluralRule> =>
+  new Intl.PluralRules(language).resolvedOptions().pluralCategories;
 
 /** A number, and how the reader writes it. */
 export interface Count {
@@ -21,11 +25,14 @@ export interface Count {
   readonly text: string;
 }
 
-type Category<L extends Language> = (typeof categories)[L][number];
+type Category<L extends OwnLanguage> = (typeof categories)[L][number];
 
-export type Forms<L extends Language> = { readonly other: string } & Readonly<
-  Record<Exclude<Category<L>, "other">, string>
+/** A word in each of the forms that a language has. */
+export type FormsOf<C extends Intl.LDMLPluralRule> = { readonly other: string } & Readonly<
+  Record<Exclude<C, "other">, string>
 >;
+
+export type Forms<L extends OwnLanguage> = FormsOf<Category<L>>;
 
 /**
  * Chooses the form of a language for a count: `plural(n, { one: "day", other: "days" })`.
@@ -45,9 +52,12 @@ export type Forms<L extends Language> = { readonly other: string } & Readonly<
  * deepStrictEqual(plural({ value: 1_000_000, text: "1 000 000" }, days), "de jours");
  * ```
  */
-export const pluralOf = <L extends Language>(language: L) => {
+export const pluralOf = <L extends OwnLanguage>(language: L) => pluralsOf<Category<L>>(language);
+
+/** The same for a language that wsctl itself does not have, whose forms are named along with it. */
+export const pluralsOf = <C extends Intl.LDMLPluralRule>(language: string) => {
   const rules = new Intl.PluralRules(language);
-  return (count: Count, forms: Forms<L>): string => {
+  return (count: Count, forms: FormsOf<C>): string => {
     const byCategory: Partial<Record<Intl.LDMLPluralRule, string>> = forms;
     return byCategory[rules.select(count.value)] ?? forms.other;
   };

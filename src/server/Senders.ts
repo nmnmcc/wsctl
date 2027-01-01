@@ -21,7 +21,7 @@ const senders = Effect.gen(function* () {
   const id = yield* actingAdmin;
   const writer =
     id === null ? undefined : yield* read.query.admins.findFirst({ where: { id }, columns: { name: true } });
-  const { messages } = wordingFor({ language: settings.language, region: null, timeZone: null }, settings);
+  const { messages } = yield* wordingFor({ language: settings.language, region: null, timeZone: null }, settings);
   const templates = yield* read.query.mailTemplates.findMany({ columns: { delivery: true }, orderBy: { id: "asc" } });
   return Array.dedupeWith(
     [

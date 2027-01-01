@@ -1,5 +1,5 @@
 /** One answer to several tickets, each in the language of whoever asked. If they ask because of an issue, it begins with what was told of that. */
-import { Array, Option, pipe, Schema, Struct } from "effect";
+import { Array, Option, Schema, Struct } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
@@ -11,7 +11,7 @@ import { Part } from "#components/Record";
 import { Notice } from "#components/Show";
 import { Words } from "#components/Words";
 import { NetworkIssueId } from "#domain/Ids";
-import { Language } from "#domain/Language";
+import { inOrder } from "#domain/Language";
 import { Refusals } from "#domain/Several";
 import { SeenTicket, StaffTicketEntry, TicketsAnswer } from "#domain/Support";
 import type { Translated } from "#domain/Translated";
@@ -83,11 +83,10 @@ const AnswerForm = Form.about("TicketsAnswerForm", Schema.Array(SeenTicket), {
 
 /** The languages in which the tickets are answered, with how many of them there are of each. */
 const spokenIn = (tickets: ReadonlyArray<StaffTicketEntry>) =>
-  pipe(
-    Language.literals,
-    Array.map((language) => ({ language, count: Array.countBy(tickets, (ticket) => ticket.language === language) })),
-    Array.filter(({ count }) => count > 0),
-  );
+  Array.map(inOrder(Array.map(tickets, Struct.get("language"))), (language) => ({
+    language,
+    count: Array.countBy(tickets, (ticket) => ticket.language === language),
+  }));
 
 const Message = UiSchema.TaggedEnum({ Sent: { refused: Refusals(Schema.String) } });
 const Events = UiSchema.TaggedEnum({ Answered: { refused: Refusals(Schema.String) } });

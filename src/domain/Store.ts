@@ -24,7 +24,7 @@ import {
   TraitId,
 } from "./Ids.ts";
 import { IncludedDomain } from "./IncludedDomains.ts";
-import { Language } from "./Language.ts";
+import { CatalogPlace, Language } from "./Language.ts";
 import { UsageOffer } from "./Metering.ts";
 import { Currency } from "./Money.ts";
 import { Range } from "./Options.ts";
@@ -181,6 +181,8 @@ export const ProductPreview = Schema.Struct({
   ...StoreSection.fields,
   /** What the pages for customers say otherwise than usual in the language. */
   words: WordsInUse,
+  /** Where the texts of these pages are, if a plugin brings the language. */
+  catalog: Schema.NullOr(CatalogPlace),
 });
 export type ProductPreview = typeof ProductPreview.Type;
 

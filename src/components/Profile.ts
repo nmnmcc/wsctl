@@ -3,8 +3,7 @@ import { Array, Option, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Html } from "effect/ui/html";
 
-import { endonyms, Language } from "#domain/Language";
-import type { SiteView } from "#domain/Site";
+import { endonymOf, inOrder, type Language } from "#domain/Language";
 import type { CurrencyCode } from "#domain/Text";
 import { NewsChoice } from "#domain/Vocabulary";
 import { timeZones } from "#localization/Names";
@@ -14,12 +13,9 @@ import type { Fields, Labelled } from "./Fields.ts";
 import type * as Form from "./Form.ts";
 import type { Wording } from "./Words.ts";
 
-/** The languages to choose from, each by its own name. */
-export const languages = Array.map(Language.literals, (value) => ({ value, label: endonyms[value] }));
-
-/** Those that customers can choose, and the one that somebody has already. */
-export const languagesFor = ({ languages: offered }: Pick<SiteView, "languages">, current: Language) =>
-  Array.filter(languages, ({ value }) => value === current || Array.contains(offered, value));
+/** The languages to choose from, each by its own name. What somebody has already is among them, also where it is offered no more. */
+export const languageOptions = (offered: ReadonlyArray<Language>, current: ReadonlyArray<Language> = []) =>
+  Array.map(inOrder([...offered, ...current]), (value) => ({ value, label: endonymOf(value) }));
 
 /** How many mails with news and offers somebody can want. */
 export const newsChoices = ({ messages }: Wording) =>

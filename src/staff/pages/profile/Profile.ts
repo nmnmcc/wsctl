@@ -14,7 +14,7 @@ import { Leave } from "#components/Leave";
 import { Loaded } from "#components/Loaded";
 import { Opening } from "#components/Opening";
 import { Page } from "#components/Page";
-import { languages, ZoneField } from "#components/Profile";
+import { languageOptions, ZoneField } from "#components/Profile";
 import { Head, Part } from "#components/Record";
 import { Words } from "#components/Words";
 import { OwnProfile } from "#domain/Staff";
@@ -159,7 +159,7 @@ export const Profile = Html.component({
                               fields.select(fields.cell("language"), {
                                 label: own.language,
                                 hint: own.languageHint,
-                                options: languages,
+                                options: languageOptions(visit.pagesIn, [words.language]),
                               }),
                             ),
                             ZoneField(h, words, fields, fields.cell("timeZone"), {

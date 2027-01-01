@@ -20,7 +20,7 @@ import type { Html } from "effect/ui/html";
 import * as Amount from "#domain/Amount";
 import { domainIn } from "#domain/DomainIdeas";
 import type { FileLimits } from "#domain/Files";
-import { endonyms, Language } from "#domain/Language";
+import { endonymOf, type Language } from "#domain/Language";
 import { finerDecimals, thousandths, UnitPrice } from "#domain/Metering";
 import type { Currency } from "#domain/Money";
 import { strengthOf } from "#domain/Password";
@@ -663,7 +663,7 @@ export const of = <M, Whole extends object>(
     const others = pipe(
       Struct.keys(cell.value),
       Array.filter((language) => language !== words.house),
-      Array.map((language) => endonyms[language]),
+      Array.map((language) => endonymOf(language)),
     );
     return h.div.class("translated").children(
       oneOf(cell, words.house, drawnIn, {
@@ -687,13 +687,13 @@ export const of = <M, Whole extends object>(
           ),
         h.div.class("stack").children(
           Array.map(
-            Array.filter(Language.literals, (language) => language !== words.house),
+            Array.filter(words.languages, (language) => language !== words.house),
             // Here the name of the field is in that language too.
             (language) =>
               h.div
                 .key(language)
                 .attr("lang", language)
-                .children(oneOf(cell, language, drawnIn, { label: endonyms[language] })),
+                .children(oneOf(cell, language, drawnIn, { label: endonymOf(language) })),
           ),
         ),
       ),

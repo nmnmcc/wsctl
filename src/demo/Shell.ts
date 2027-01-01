@@ -16,7 +16,7 @@ import { name as brand, Sign } from "#components/Sign";
 import { told, Telling } from "#components/Toasts";
 import { Views } from "#components/Views";
 import { CalendarDate } from "#domain/CalendarDate";
-import { Language } from "#domain/Language";
+import { OwnLanguage } from "#domain/Language";
 import { CountryCode } from "#domain/Text";
 import * as Format from "#localization/Format";
 
@@ -120,7 +120,7 @@ const nextDay = () =>
 const Props = Schema.Struct({
   /** Where the pages of wsctl are. */
   url: Schema.String,
-  language: Language,
+  language: OwnLanguage,
   region: Schema.NullOr(CountryCode),
 });
 
@@ -128,7 +128,7 @@ const Props = Schema.Struct({
 const Done = Day.mapFields(Struct.pick(["invoices", "payments", "mails"]));
 const nothing: typeof Done.Type = { invoices: 0, payments: 0, mails: 0 };
 
-const formatOf = (language: Language, region: CountryCode | null) =>
+const formatOf = (language: OwnLanguage, region: CountryCode | null) =>
   Format.make({ language, region, timeZone: DateTime.zoneMakeOffset(0) });
 
 /** A mail as its reader gets it, with the files that came with it. */

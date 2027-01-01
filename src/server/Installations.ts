@@ -37,7 +37,7 @@ import { usualDecimals } from "#domain/Money";
 import type { Person } from "#domain/Person";
 import type { Settings } from "#domain/Settings";
 import { NoticeWays } from "#domain/Vocabulary";
-import { catalogs, inEachLanguage } from "#localization/Catalogs";
+import { inEachLanguage } from "#localization/Catalogs";
 
 import { Actor, asThemselves, columns } from "./Actor.ts";
 import { beyond } from "./database/Changes.ts";
@@ -55,6 +55,7 @@ import { keep } from "./Settings.ts";
 import { installationPage } from "./Site.ts";
 import * as SiteClosings from "./SiteClosings.ts";
 import * as TaxRules from "./TaxRules.ts";
+import { catalogFor } from "./Wording.ts";
 
 const newId = Effect.flatMap(SecureRandom.SecureRandom, (random) =>
   Effect.map(random.uuidV7(), (id) => AdminId.make(id)),
@@ -77,7 +78,7 @@ const furnish = Effect.fn("Installations.furnish")(function* <A, E, R>(
   administrator: First,
   next: (person: Extract<Person, { readonly _tag: "Admin" }>) => Effect.Effect<A, E, R>,
 ) {
-  const { full, support } = catalogs[rules.language].installation;
+  const { full, support } = (yield* catalogFor(rules.language, rules.language)).messages.installation;
   yield* expectCurrency(currency);
   return yield* operation(
     Effect.gen(function* () {

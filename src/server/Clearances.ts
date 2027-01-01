@@ -99,7 +99,10 @@ const told = Effect.fnUntraced(function* (
   if (from === null) return yield* lacks("einvoice_seller_address");
   if (settings.companyTaxId === "") return yield* lacks("einvoice_seller_tax_id");
   if (payer.address === null) return yield* lacks("einvoice_buyer_address");
-  const wording = wordingFor({ language: invoice.language, region: payer.address.country, timeZone: null }, settings);
+  const wording = yield* wordingFor(
+    { language: invoice.language, region: payer.address.country, timeZone: null },
+    settings,
+  );
   const lines = shown(invoice, document.lines, wording);
   const categorized = categoryOf(policy, settings.untaxedCategory);
   const described = Array.map(

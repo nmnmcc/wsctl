@@ -19,7 +19,7 @@ export const table = Effect.fn("OwnFiles.table")(function* <
   rowsIn: (wording: Wording) => ReadonlyArray<Readonly<Record<Column, Cell>>>,
 ) {
   const { settings, today } = yield* Office;
-  const wording = wordingFor(session, settings);
+  const wording = yield* wordingFor(session, settings);
   return {
     name: `${name}-${today}.csv`,
     type: "text/csv; charset=utf-8",

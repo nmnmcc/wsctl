@@ -13,7 +13,7 @@ import {
   type WithdrawalTerms,
 } from "#domain/ContractWithdrawals";
 import type { OrderId } from "#domain/Ids";
-import { Language } from "#domain/Language";
+import type { Language } from "#domain/Language";
 import * as Markdown from "#domain/Markdown";
 import { companyCountry, type Settings } from "#domain/Settings";
 import type { CountryCode, HostName } from "#domain/Text";
@@ -28,7 +28,7 @@ import { Account, known, Office } from "./Operation.ts";
 import * as OrderReview from "./OrderReview.ts";
 import { companyLines } from "./Places.ts";
 import { withdrawalPage } from "./Site.ts";
-import { type Wording, wordingFor } from "./Wording.ts";
+import { type Wording, languagesHere, wordingFor } from "./Wording.ts";
 
 /** What tells whether somebody is a private customer, and where they live. */
 interface Buyer {
@@ -213,7 +213,7 @@ const wordingIn = (language: Language, settings: Settings) =>
 export const terms = Effect.fn("WithdrawalRights.terms")(function* (language: Language) {
   const { settings } = yield* Office;
   const page = yield* withdrawalPage;
-  const wording = wordingIn(language, settings);
+  const wording = yield* wordingIn(language, settings);
   return Array.map(settings.withdrawals, (rule): WithdrawalTerms => ({
     ...Struct.pick(rule, ["countries", "days"]),
     text: toldOf(settings, rule, wording, page),
@@ -233,8 +233,8 @@ export const confirmation = Effect.fn("WithdrawalRights.confirmation")(function*
   const page = yield* withdrawalPage;
   const text = ruleOf(settings, customer)?.text ?? {};
   const names = unreservedIn(domains);
-  const said = (language: Language): string => {
-    const wording = wordingIn(language, settings);
+  const said = Effect.fnUntraced(function* (language: Language) {
+    const wording = yield* wordingIn(language, settings);
     const { format } = wording;
     const { withdrawal } = wording.messages.document;
     const asked = {
@@ -249,8 +249,9 @@ export const confirmation = Effect.fn("WithdrawalRights.confirmation")(function*
       unasked: [],
     }[begins];
     return Array.join([...asked, toldOf(settings, { days, text }, wording, page).text], "\n\n");
-  };
-  return Record.fromEntries(
-    Array.map(Language.literals, (language) => [language, said(language)]),
-  ) satisfies Translated;
+  });
+  const inEach = yield* Effect.forEach(yield* languagesHere, (language) =>
+    Effect.map(said(language), (told) => [language, told] as const),
+  );
+  return Record.fromEntries(inEach) satisfies Translated;
 });

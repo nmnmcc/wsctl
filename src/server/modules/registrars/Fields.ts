@@ -3,9 +3,10 @@
  * values that registrars have for it. Each registrar says which of it it asks,
  * and `Attributes.ts` how it is told.
  */
-import { Array, Record } from "effect";
+import { Array, Option, Record, Struct } from "effect";
 
 import { FieldKey, type Requirement } from "#domain/CustomFields";
+import type { Language } from "#domain/Language";
 import type { RegistryField, RegistryShape } from "#domain/RegistryFields";
 import type { InEach } from "#domain/Translated";
 import type { RegistryFieldWords } from "#localization/catalogs/en/registryFields";
@@ -14,6 +15,39 @@ import { registryFields } from "#localization/RegistryFields";
 type Key = keyof RegistryFieldWords;
 
 const inEvery = (text: (words: RegistryFieldWords) => string): InEach<string> => Record.map(registryFields, text);
+
+const withText = (language: Language, text: InEach<string>, said: string | undefined): InEach<string> =>
+  said === undefined ? text : { ...text, [language]: said };
+
+/** A field in one more language. What a registrar asks under a key of its own stays as it has described it. */
+export const saidIn =
+  (language: Language, words: RegistryFieldWords) =>
+  (asked: RegistryField): RegistryField =>
+    Option.match(
+      Array.findFirst(Struct.keys(words), (key) => key === asked.key),
+      {
+        onNone: () => asked,
+        onSome: (key) => {
+          const said = words[key];
+          const choices: Readonly<Record<string, string>> = "choices" in said ? said.choices : {};
+          return {
+            ...asked,
+            name: withText(language, asked.name, said.name),
+            description: withText(language, asked.description, said.description),
+            shape:
+              asked.shape._tag === "Choice"
+                ? {
+                    ...asked.shape,
+                    choices: Array.map(asked.shape.choices, ({ text, value }) => ({
+                      value,
+                      text: withText(language, text, choices[value]),
+                    })),
+                  }
+                : asked.shape,
+          };
+        },
+      },
+    );
 
 const field = (key: Key, shape: RegistryShape, required: Requirement): RegistryField => ({
   key: FieldKey.make(key),

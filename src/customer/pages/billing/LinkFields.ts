@@ -4,7 +4,7 @@ import type { Html } from "effect/ui/html";
 import { LinkDaysField, WrittenDays } from "#components/domain/LinkDays";
 import type * as Fields from "#components/Fields";
 import type * as Form from "#components/Form";
-import { languagesFor } from "#components/Profile";
+import { languageOptions } from "#components/Profile";
 import type { Wording } from "#components/Words";
 import type { Language } from "#domain/Language";
 import { PaymentLinkInput, usualDays } from "#domain/PaymentLinks";
@@ -50,7 +50,7 @@ export const TermsFields = <M, Whole extends object>(
       LinkDaysField(words, share, fields, terms.days),
       fields.select(terms.language, {
         label: words.messages.common.language,
-        options: languagesFor(site, terms.language.value),
+        options: languageOptions(site.languages, [terms.language.value]),
       }),
     ),
   );

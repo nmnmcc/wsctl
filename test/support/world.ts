@@ -1140,7 +1140,12 @@ export const candidate = (plugin: Plugin): Loader.Candidate => ({
   exported: Result.succeed(plugin),
 });
 
-const installedHere = Effect.map(Others, (others) => [...bundled, ...Array.map(others, candidate)]);
+/** The plugins that come with wsctl. Most tests do without what they have in files, such as the languages. */
+export const Bundled = Context.Reference<ReadonlyArray<Loader.Candidate>>("wsctl/test/Bundled", {
+  defaultValue: () => bundled,
+});
+
+const installedHere = Effect.zipWith(Bundled, Others, (own, others) => [...own, ...Array.map(others, candidate)]);
 
 /** The template of the database knows the drivers that come with wsctl, and a test may want more. */
 const enrolled = Layer.effectDiscard(

@@ -8,6 +8,7 @@ import { type Edition, translationsOf } from "#domain/Translations";
 import { Database } from "./database/Database.ts";
 import { asked, Office } from "./Operation.ts";
 import * as ProductDrafts from "./ProductDrafts.ts";
+import { languagesWritten } from "./Wording.ts";
 
 const columns = { name: true, description: true, searchTexts: true } as const;
 const isText = Schema.is(Schema.Literals(Struct.keys(columns)));
@@ -58,5 +59,5 @@ export const list = Effect.fn("ProductTranslations.list")(function* (id: Product
   const { language } = settings;
   const { name } = Array.lastNonEmpty(waiting).texts;
   const original = name[language] === undefined ? (Struct.keys(name)[0] ?? language) : language;
-  return translationsOf(Array.map(editions, editionOf), original);
+  return translationsOf(Array.map(editions, editionOf), original, yield* languagesWritten(settings));
 });

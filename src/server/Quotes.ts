@@ -1176,7 +1176,7 @@ export const find = Effect.fn("Quotes.find")(function* (id: QuoteId, customerId?
     side._tag === "Customer"
       ? side.customer
       : { ...side.prospect, confirmedTaxId: null, localRates: null, taxExempt: false, timeZone: null };
-  const wording = wordingFor({ ...buyer, region: buyer.address?.country ?? null }, settings);
+  const wording = yield* wordingFor({ ...buyer, region: buyer.address?.country ?? null }, settings);
   const { relief, taxes } = yield* side._tag === "Customer" ? Taxes.ofAccount(side.customer) : Taxes.of(buyer);
   const policy = Predicate.isNull(invoice) ? taxes : Corrections.policyOf(invoice);
   const terms = { discount: customer?.group?.discount ?? Rate.zero, relief };

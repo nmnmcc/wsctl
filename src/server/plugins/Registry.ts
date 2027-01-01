@@ -22,6 +22,7 @@ import type { RateSourceModule } from "../modules/ExchangeRates.ts";
 import type { FileStoreModule } from "../modules/FileStore.ts";
 import type { GatewayModule } from "../modules/Gateway.ts";
 import type { InvoiceSystemModule } from "../modules/InvoiceSystem.ts";
+import type { LanguageModule } from "../modules/Language.ts";
 import type { PanelModule } from "../modules/Panel.ts";
 import type { RegistrarModule } from "../modules/Registrar.ts";
 import type { RelayModule } from "../modules/Relay.ts";
@@ -37,6 +38,7 @@ export interface ModuleOf {
   readonly panel: PanelModule;
   readonly fileStore: FileStoreModule;
   readonly theme: ThemeModule;
+  readonly language: LanguageModule;
   readonly registrar: RegistrarModule;
   readonly accessPoint: AccessPointModule;
   readonly rateSource: RateSourceModule;
@@ -63,6 +65,7 @@ export type Modules = AccountModules & {
   readonly panel: ReadonlyMap<ModuleName, PanelModule>;
   readonly fileStore: ReadonlyMap<ModuleName, FileStoreModule>;
   readonly theme: ReadonlyMap<ModuleName, ThemeModule>;
+  readonly language: ReadonlyMap<ModuleName, LanguageModule>;
 };
 
 export class Registry extends Context.Service<Registry, Modules>()("wsctl/server/plugins/Registry") {}

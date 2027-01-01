@@ -2,7 +2,7 @@ import { Array } from "effect";
 
 import type { TicketChange } from "#domain/Activity";
 import type { DailyTask } from "#domain/DailyWork";
-import { endonyms } from "#domain/Language";
+import { endonymOf } from "#domain/Language";
 import type { SignUp } from "#domain/Sessions";
 import type { ContactPermission, ServerCheck, SignInNotice, SignInWay } from "#domain/Vocabulary";
 import { outlineOf } from "#domain/Zone";
@@ -853,12 +853,12 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   CertificateTrusted: ({ fingerprint, name }) =>
     `Certificado ${fingerprint} do servidor “${name}” marcado como confiável`,
   RecordDeleted: ({ record, name }) => `Registro excluído: ${records[record]} “${name}”`,
-  TextReworded: ({ language, text }) => `Texto de página alterado (${endonyms[language]}): ${text}`,
+  TextReworded: ({ language, text }) => `Texto de página alterado (${endonymOf(language)}): ${text}`,
   ArticleSaved: ({ name }) => `Artigo de ajuda “${name}” salvo`,
-  ArticleWritten: ({ language, name }) => `Artigo de ajuda “${name}” escrito (${endonyms[language]})`,
+  ArticleWritten: ({ language, name }) => `Artigo de ajuda “${name}” escrito (${endonymOf(language)})`,
   ArticlePublished: ({ languages, name }) =>
-    `Artigo de ajuda “${name}” publicado (${format.list(Array.map(languages, (language) => endonyms[language]))})`,
-  TranslationRemoved: ({ language, name }) => `Tradução do artigo de ajuda “${name}” excluída (${endonyms[language]})`,
+    `Artigo de ajuda “${name}” publicado (${format.list(Array.map(languages, (language) => endonymOf(language)))})`,
+  TranslationRemoved: ({ language, name }) => `Tradução do artigo de ajuda “${name}” excluída (${endonymOf(language)})`,
   RecordsArranged: ({ record }) => `Ordem alterada: ${records[record]}`,
   PromotionCodesMade: ({ prefix, count }) =>
     `Criação de ${plural(format.count(count), { one: `${format.number(count)} código promocional`, many: `${format.number(count)} de códigos promocionais`, other: `${format.number(count)} códigos promocionais` })} com o prefixo ${prefix}`,

@@ -2,7 +2,7 @@
 import { Array, Effect, Record, String } from "effect";
 
 import type { Format } from "#domain/Electronic";
-import type { Language } from "#domain/Language";
+import type { OwnLanguage } from "#domain/Language";
 import { labelOf } from "#server/Modules";
 import { bundled } from "#server/plugins/Bundled";
 import { brought } from "#server/plugins/Loader";
@@ -31,7 +31,7 @@ const labels = Record.fromIterableWith(brought(bundled), ({ label, name }) => [n
 const withoutVersion = String.replace(/ \d+$/, "");
 
 /** Nothing comes out if a plugin is gone, so that no page is made with its name. */
-export const connectionsIn = (language: Language) =>
+export const connectionsIn = (language: OwnLanguage) =>
   Effect.all(
     Record.map(plugins, (names, connection) =>
       Effect.map(

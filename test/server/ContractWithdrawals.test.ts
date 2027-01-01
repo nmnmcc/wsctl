@@ -7,7 +7,7 @@ import { CalendarDate } from "#domain/CalendarDate";
 import type { Cart } from "#domain/Cart";
 import type { OrderWithdrawalView } from "#domain/ContractWithdrawals";
 import type { CustomerId, OrderId } from "#domain/Ids";
-import { Language } from "#domain/Language";
+import { OwnLanguage } from "#domain/Language";
 import * as Markdown from "#domain/Markdown";
 import { PayoutAccount } from "#domain/Payouts";
 import { CountryCode, HostName } from "#domain/Text";
@@ -744,7 +744,7 @@ layer(World.layer, { buildPerTest: true })("The right to withdraw from a contrac
       yield* World.setRules({ companyName: "Hosting *with* [stars]", withdrawals: [europe] });
       const { href } = yield* inquiry(withdrawalPage);
       yield* Effect.forEach(
-        Language.literals,
+        OwnLanguage.literals,
         Effect.fnUntraced(function* (language) {
           const [terms] = yield* inquiry(WithdrawalRights.terms(language));
           const { text } = yield* known(Effect.succeed(terms?.text));

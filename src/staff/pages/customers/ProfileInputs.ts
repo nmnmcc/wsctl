@@ -6,7 +6,7 @@ import { WhereFields } from "#components/Address";
 import type * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { dialled } from "#components/Phone";
-import { currencies, languages, newsChoices, ReadingField, ZoneField } from "#components/Profile";
+import { currencies, languageOptions, newsChoices, ReadingField, ZoneField } from "#components/Profile";
 import { Settled } from "#components/Settled";
 import { type GroupView, located, NewCustomer } from "#domain/Accounts";
 import { withQuestions } from "#domain/Questions";
@@ -128,7 +128,7 @@ export const communicationFields = <M, Whole extends object>(
     fields.select(Form.at(part, "language"), {
       label: own.language,
       hint: own.languageHint,
-      options: languages,
+      options: languageOptions(words.languages, [part.value.language]),
     }),
     ZoneField(h, words, fields, Form.at(part, "timeZone"), { label: own.timeZone, none: own.timeZoneNone }),
     fields.select(Form.at(part, "marketing"), {

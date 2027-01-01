@@ -1,11 +1,11 @@
 ---
 title: Writing a plugin
-description: How a plugin brings a panel, a registrar, a payment provider, a tax authority, a tax service, a national invoice system, an access point, exchange rates, a way to send emails, a fraud check, a captcha, a second step of signing in, a place for files, a program for accounting, a theme, a reader of another billing system, a report or rules for prices to wsctl, tells a CRM of what happens there or acts on it, with tables of its own, how it is installed, switched off and removed, and how it is written and tested.
+description: How a plugin brings a panel, a registrar, a payment provider, a tax authority, a tax service, a national invoice system, an access point, exchange rates, a way to send emails, a fraud check, a captcha, a second step of signing in, a place for files, a program for accounting, a theme, a language, a reader of another billing system, a report or rules for prices to wsctl, tells a CRM of what happens there or acts on it, with tables of its own, how it is installed, switched off and removed, and how it is written and tested.
 order: 6.5
 ---
 
 A plugin is a package that brings [panels](#a-panel), [registrars](#a-registrar), [payment
-providers](#a-payment-provider), [tax authorities](#a-tax-authority), [tax services](#a-tax-service), [national invoice systems](#a-national-invoice-system), [access points](#an-access-point), [exchange rates](#a-source-of-exchange-rates), [ways to send emails](#a-service-that-delivers-emails), [fraud checks](#a-service-that-assesses-orders), [captchas](#a-service-that-tells-people-from-programs), [second steps of signing in](#a-service-for-the-second-step), [places for files](#a-service-that-keeps-files), [programs for accounting](#a-program-for-accounting), [themes](#a-theme), [readers of other billing systems](#a-reader-of-another-system), [reports](#a-report) and [rules for prices and exceptions](#a-decider) to wsctl, tells
+providers](#a-payment-provider), [tax authorities](#a-tax-authority), [tax services](#a-tax-service), [national invoice systems](#a-national-invoice-system), [access points](#an-access-point), [exchange rates](#a-source-of-exchange-rates), [ways to send emails](#a-service-that-delivers-emails), [fraud checks](#a-service-that-assesses-orders), [captchas](#a-service-that-tells-people-from-programs), [second steps of signing in](#a-service-for-the-second-step), [places for files](#a-service-that-keeps-files), [programs for accounting](#a-program-for-accounting), [themes](#a-theme), [languages](#a-language), [readers of other billing systems](#a-reader-of-another-system), [reports](#a-report) and [rules for prices and exceptions](#a-decider) to wsctl, tells
 [another system](#a-connector) such as a CRM of what happens there, or [acts on it](#hearing-of-what-happens) by itself. Every one of them that wsctl has is a plugin, so that there is
 one way for all: those that come with wsctl are plugins of its source, and others are installed beside them by whoever
 runs the server. What one of them can do, all can. A plugin is a part of wsctl as much as they are: it keeps what it needs in tables of its own,
@@ -69,9 +69,10 @@ whatever it says it does. Install only plugins whose source you have read, or wh
 | `@nmnmcc/wsctl-patience`            | Late fees and suspensions that wait           |
 | `@nmnmcc/wsctl-affiliate-steps`     | Commissions that rise with what was brought   |
 | `@nmnmcc/wsctl-themes`              | Paper and Harbour, two looks for the pages    |
+| `@nmnmcc/wsctl-spanish`             | Spanish for customers                         |
 
 They are in the folder `plugins` of the source, each with its tests, and they load before any other. What each needs on
-the other side is in [Panels, registrars and payments](integrations.md), and what the last three do in [Rules of your
+the other side is in [Panels, registrars and payments](integrations.md), and what those for discounts, patience and affiliates do in [Rules of your
 own](billing.md#rules-of-your-own).
 
 ## Installing one
@@ -257,8 +258,8 @@ its addresses, and names are what payments, servers and domains keep, so they ne
 
 ## Texts
 
-A plugin says everything in English, and in each other language of wsctl as much as it has. Whatever a language lacks is
-said in English, so a language that wsctl adds stops no plugin. English gives the shape: `Plugin.texts` does not compile
+A plugin says everything in English, and in any other language as much as it has, also in one that is a [plugin](#a-language)
+itself. Whoever reads a language that it lacks reads that of the company, or English, so a new language stops no plugin. English gives the shape: `Plugin.texts` does not compile
 when another language has a text that English does not, or one of another kind. Each module has a `label`, one line
 `about` it, and the words of each setting. Pages name things and advise nobody, so keep these texts short, without a
 full stop. A report has the words of its columns in place of settings. A payment provider has besides the button `pay` with which customers pay through it, and a panel the words of
@@ -758,6 +759,72 @@ the rest before anybody else sees it.
 
 A theme that is switched off with its plugin gives the pages the look of wsctl at once, and gets them back when it is switched on. As long as the
 settings or the draft name a theme, its plugin cannot be removed.
+
+## A language
+
+`Language.make` brings all that wsctl says to customers in a language that it does not have: the pages, the emails, the documents and the
+answers of the [API](api.md). Where the plugin has the texts of the pages for staff too, administrators can choose the language for
+themselves. Once it is installed, the operator [offers it to customers](languages.md#more-languages).
+
+```ts
+import { Language, Plugin } from "@nmnmcc/wsctl/plugin";
+
+import * as customer from "./catalog/customer/index.ts";
+import { messages } from "./catalog/index.ts";
+import { registryFields } from "./catalog/registryFields.ts";
+
+export default Plugin.make({
+  name: "spanish",
+  texts: {
+    en: {
+      about: "Spanish for customers",
+      languages: { es: { label: "Spanish", about: "Spanish as it is understood in every country" } },
+    },
+  },
+  provides: {
+    languages: { es: Language.make({ messages, registryFields, customer, folder: "src/catalog" }) },
+  },
+});
+```
+
+The name of the language is its tag in small letters, such as `es`, `pt-pt` or `sr-latn`. It is one that wsctl lacks and that Node.js knows:
+from the tag come how numbers, days, amounts and lists are written, the names of countries, and the direction of the pages.
+
+Begin with a copy of the English texts, from
+[`src/localization/catalogs/en`](https://github.com/nmnmcc/wsctl/tree/main/src/localization/catalogs/en), or of Spanish, from
+[`plugins/spanish`](https://github.com/nmnmcc/wsctl/tree/main/plugins/spanish), which has the forms that a plugin needs. The types are
+those of the English texts, so the compiler names each text that is missing.
+
+- **`messages`** are what emails, documents and the API say. `Language.draftsOf` makes the drafts of all emails from the words in
+  `letters.ts`.
+- **`registryFields`** are the questions that some registries ask, such as the one of `.es` for the number of an identity card.
+- **`customer`** are the pages for customers, and **`staff`** those for staff. Each is a module that exports `shared` and `texts`.
+- **`folder`** is where all of it lies, by its path in the package. Browsers load the texts of the pages from there, file by file:
+  those of customers from `customer/index.ts`, or `.js`, and those of staff from `staff/index.ts`. wsctl takes away the types, so nothing has
+  to be built for it.
+
+What browsers load can import the other files of the folder and `@nmnmcc/wsctl/plugin/catalog`, and nothing else. That module has what texts are
+made with, such as `pluralsOf`, which chooses the form of a word with a number:
+
+```ts
+import { pluralsOf } from "@nmnmcc/wsctl/plugin/catalog";
+
+const plural = pluralsOf<"one" | "many" | "other">("es");
+```
+
+Name the forms that [CLDR has for the language](https://www.unicode.org/cldr/charts/latest/supplemental/language_plural_rules.html).
+A word that lacks one of them does not compile.
+
+A new version of wsctl says more than the plugin knows of. Until the plugin has it too, those texts are in English, and when wsctl starts, its
+log counts and names them. An author finds them at once, as the plugin no longer compiles with the new version.
+
+When the plugin is turned off, whoever reads its language reads that of the company instead, or English if that is the one that is gone.
+Customers keep the language that they have chosen, and texts that the operator has written in it stay, so that everything is as before once it is
+turned on again. As long as the language is offered to customers, the plugin cannot be removed.
+
+What other plugins say, such as the name of a payment provider, is theirs to translate: each can have texts in this language as in any
+[other](#texts). Documents are set from left to right only, so a language that is written from right to left has pages and emails that run
+that way, and PDF files that do not.
 
 ## A reader of another system
 

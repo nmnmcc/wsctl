@@ -72,7 +72,7 @@ const sayingOf = Effect.fnUntraced(function* (
 ) {
   const { settings } = yield* Office;
   const { url } = yield* Site;
-  const wording = wordingFor({ language, region: companyCountry(settings), timeZone }, settings);
+  const wording = yield* wordingFor({ language, region: companyCountry(settings), timeZone }, settings);
   const { rendition } = compose(
     {
       purpose: "Customer",

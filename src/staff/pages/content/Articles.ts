@@ -11,6 +11,7 @@ import { Filter, FilterChoice, FilterText } from "#components/Filter";
 import { Loaded } from "#components/Loaded";
 import { Opening } from "#components/Opening";
 import { Page } from "#components/Page";
+import { languageOptions } from "#components/Profile";
 import { Head, Part } from "#components/Record";
 import { Day, Recent } from "#components/Show";
 import { Sorting } from "#components/Sorting";
@@ -19,7 +20,7 @@ import { told } from "#components/Toasts";
 import { Words } from "#components/Words";
 import type { CategoryRecord } from "#domain/Content";
 import type { CategoryId } from "#domain/Ids";
-import { endonyms, Language } from "#domain/Language";
+import { endonymOf } from "#domain/Language";
 import type { ViewConditions } from "#domain/SavedViews";
 
 import { commands, queries } from "../../Client.ts";
@@ -216,7 +217,7 @@ export const Articles = Html.component({
           label: common.language,
           name: "language",
           value: search.language,
-          options: Array.map(Language.literals, (value) => ({ value, label: endonyms[value] })),
+          options: languageOptions(words.languages),
         }),
         FilterChoice({
           label: own.writer,
@@ -277,7 +278,7 @@ export const Articles = Html.component({
                       name: own.missed.search,
                       cell: (each) => h.span.attr("lang", each.language).children(each.search),
                     },
-                    { name: own.missed.language, cell: ({ language }) => endonyms[language] },
+                    { name: own.missed.language, cell: ({ language }) => endonymOf(language) },
                     { name: own.missed.times, isNumber: true, cell: ({ times }) => format.number(times) },
                     { name: own.missed.lastAt, cell: ({ lastAt }) => Recent(h, words, lastAt) },
                   ],

@@ -2,7 +2,7 @@ import { Array } from "effect";
 
 import type { TicketChange } from "#domain/Activity";
 import type { DailyTask } from "#domain/DailyWork";
-import { endonyms } from "#domain/Language";
+import { endonymOf } from "#domain/Language";
 import type { SignUp } from "#domain/Sessions";
 import type { ContactPermission, ServerCheck, SignInNotice, SignInWay } from "#domain/Vocabulary";
 import { outlineOf } from "#domain/Zone";
@@ -876,13 +876,13 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   ServerEntered: ({ name }) => `Connexion au panneau du serveur « ${name} »`,
   CertificateTrusted: ({ fingerprint, name }) => `Certificat ${fingerprint} du serveur « ${name} » approuvé`,
   RecordDeleted: ({ record, name }) => `Suppression : ${records[record]} « ${name} »`,
-  TextReworded: ({ language, text }) => `Texte de page modifié (${endonyms[language]}) : ${text}`,
+  TextReworded: ({ language, text }) => `Texte de page modifié (${endonymOf(language)}) : ${text}`,
   ArticleSaved: ({ name }) => `Article d’aide « ${name} » enregistré`,
-  ArticleWritten: ({ language, name }) => `Article d’aide « ${name} » rédigé (${endonyms[language]})`,
+  ArticleWritten: ({ language, name }) => `Article d’aide « ${name} » rédigé (${endonymOf(language)})`,
   ArticlePublished: ({ languages, name }) =>
-    `Article d’aide « ${name} » publié (${format.list(Array.map(languages, (language) => endonyms[language]))})`,
+    `Article d’aide « ${name} » publié (${format.list(Array.map(languages, (language) => endonymOf(language)))})`,
   TranslationRemoved: ({ language, name }) =>
-    `Traduction de l’article d’aide « ${name} » supprimée (${endonyms[language]})`,
+    `Traduction de l’article d’aide « ${name} » supprimée (${endonymOf(language)})`,
   RecordsArranged: ({ record }) => `Modification de l’ordre : ${records[record]}`,
   PromotionCodesMade: ({ prefix, count }) =>
     `Création de ${plural(format.count(count), { one: `${format.number(count)} code promotionnel`, many: `${format.number(count)} de codes promotionnels`, other: `${format.number(count)} codes promotionnels` })} au préfixe ${prefix}`,

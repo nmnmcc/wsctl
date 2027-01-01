@@ -40,6 +40,7 @@ import s3Plugin from "@nmnmcc/wsctl-s3";
 import sepaDebitPlugin from "@nmnmcc/wsctl-sepa-debit";
 import solusvm1Plugin from "@nmnmcc/wsctl-solusvm1";
 import solusvm2Plugin from "@nmnmcc/wsctl-solusvm2";
+import spanishPlugin from "@nmnmcc/wsctl-spanish";
 import stripePlugin from "@nmnmcc/wsctl-stripe";
 import taxjarPlugin from "@nmnmcc/wsctl-taxjar";
 import themesPlugin from "@nmnmcc/wsctl-themes";
@@ -107,6 +108,7 @@ const plugins = [
   ["@nmnmcc/wsctl-affiliate-steps", affiliateStepsPlugin],
   ["@nmnmcc/wsctl-patience", patiencePlugin],
   ["@nmnmcc/wsctl-volume-discounts", volumeDiscountsPlugin],
+  ["@nmnmcc/wsctl-spanish", spanishPlugin],
   ["@nmnmcc/wsctl-themes", themesPlugin],
 ] as const;
 

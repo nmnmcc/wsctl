@@ -138,7 +138,7 @@ const described = Effect.fnUntraced(function* (
 ) {
   const { currency, customer } = yield* Account;
   const { settings } = yield* Office;
-  const wording = wordingFor(
+  const wording = yield* wordingFor(
     { language: invoice.language, region: payer.address?.country ?? null, timeZone: null },
     settings,
   );

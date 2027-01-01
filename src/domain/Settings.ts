@@ -18,7 +18,7 @@ import { DomainFact } from "./DomainFindings.ts";
 import { BankAccount, type BankDetails, Bic, Format, Untaxed } from "./Electronic.ts";
 import { FrameParts, Menu, OwnLink, SocialAccount, StartPanel, StartParts } from "./Front.ts";
 import { DepartmentId } from "./Ids.ts";
-import { Language } from "./Language.ts";
+import { inOrder, Language, OwnLanguage } from "./Language.ts";
 import { Color, Corners, LookFile, Palette, usualColor } from "./Look.ts";
 import { GatewayName, MachineAction, ModuleName } from "./Modules.ts";
 import { Network } from "./Network.ts";
@@ -300,7 +300,7 @@ const usual = {
   /** For visitors whose language wsctl does not speak, and for what is not translated into another. */
   language: setting(Language, "en"),
   /** The languages that customers can choose. The default one is always among them, whether it stands here or not. */
-  offeredLanguages: setting(Schema.UniqueArray(Language), Language.literals),
+  offeredLanguages: setting(Schema.UniqueArray(Language), OwnLanguage.literals),
   /** Decides when a day begins. */
   timeZone: setting(Schema.TimeZoneNamedFromString, "UTC"),
   /** Where the terms and the privacy policy are, in as many languages as wanted. Whoever orders accepts the terms. */
@@ -968,4 +968,4 @@ export const sectionOf = {
 
 /** The languages that customers can choose, in the order of all of them. */
 export const languagesOffered = ({ language, offeredLanguages }: Pick<Settings, "language" | "offeredLanguages">) =>
-  Array.filter(Language.literals, (one) => one === language || Array.contains(offeredLanguages, one));
+  inOrder([language, ...offeredLanguages]);

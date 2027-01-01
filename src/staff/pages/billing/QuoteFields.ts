@@ -6,7 +6,7 @@ import type { Html } from "effect/ui/html";
 import { AddressFields, blankAddress } from "#components/Address";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
-import { currencies, languages } from "#components/Profile";
+import { currencies, languageOptions } from "#components/Profile";
 import { Part } from "#components/Record";
 import type { Wording } from "#components/Words";
 import { Amount, allocate, times } from "#domain/Amount";
@@ -121,7 +121,10 @@ export const QuoteFields = <M>(h: Html.H<M>, { texts, visit, words }: Reads, for
           label: labels.currency,
           options: currencies(words, site.currencies),
         }),
-        fields.select(Form.at(prospect, "language"), { label: labels.language, options: languages }),
+        fields.select(Form.at(prospect, "language"), {
+          label: labels.language,
+          options: languageOptions(words.languages, [prospect.value.language]),
+        }),
         fields.text(Form.at(prospect, "taxId"), taxIdField(address.value?.country, { label: labels.taxId })),
       ),
       fields.checkbox(

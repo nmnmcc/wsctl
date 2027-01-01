@@ -7,7 +7,7 @@ import { Array, DateTime, Effect, Predicate, Struct } from "effect";
 
 import { name, Sign } from "#components/Sign";
 import { homeIn } from "#demo/Texts";
-import { endonyms, Language } from "#domain/Language";
+import { endonymOf, OwnLanguage } from "#domain/Language";
 import * as Format from "#localization/Format";
 
 import type { SideName } from "../../bench/Results.ts";
@@ -24,11 +24,11 @@ import { Workbench } from "./Workbench.ts";
 /** The styles of these pages, and those of their fonts that each of them shows. */
 const look = { styles: ["landing.css"], fonts: ["inter-400.woff2", "inter-700.woff2"] };
 
-const Demo = (h: Markup, to: To, language: Language) =>
+const Demo = (h: Markup, to: To, language: OwnLanguage) =>
   h.a.attr("href", to(demo(language))).children(texts[language].demo);
-const Docs = (h: Markup, to: To, language: Language) => h.a.attr("href", to("docs/")).children(texts[language].docs);
+const Docs = (h: Markup, to: To, language: OwnLanguage) => h.a.attr("href", to("docs/")).children(texts[language].docs);
 
-const framed = (h: Markup, to: To, language: Language, ...content: ReadonlyArray<Shown>): Shown => {
+const framed = (h: Markup, to: To, language: OwnLanguage, ...content: ReadonlyArray<Shown>): Shown => {
   const { kind, menu, source, status } = texts[language];
   return h.div.children(
     h.header.class("top").children(
@@ -50,7 +50,7 @@ const framed = (h: Markup, to: To, language: Language, ...content: ReadonlyArray
       h.p(kind),
       h.p(status(version), h.br, h.a.attr("href", fileAt("LICENSE")).children("AGPL 3.0")),
       h.ul.class("tongues").children(
-        ...Array.map(Language.literals, (other) =>
+        ...Array.map(OwnLanguage.literals, (other) =>
           h.li.children(
             h.a
               .attrs({
@@ -59,7 +59,7 @@ const framed = (h: Markup, to: To, language: Language, ...content: ReadonlyArray
                 lang: other,
                 "aria-current": other === language ? "true" : undefined,
               })
-              .children(endonyms[other]),
+              .children(endonymOf(other)),
           ),
         ),
       ),
@@ -75,7 +75,7 @@ const inLines = (h: Markup, lines: Texts["opening"]["heading"]) =>
   Array.map(lines, (line) => h.span.class("line").children(...(Predicate.isString(line) ? [line] : inParts(h, line))));
 
 /** What to do next. */
-const Ways = (h: Markup, to: To, language: Language) =>
+const Ways = (h: Markup, to: To, language: OwnLanguage) =>
   h.p.class("ways").children(Demo(h, to, language).class("key"), Docs(h, to, language));
 
 /** The screens by the names of their pictures. */
@@ -103,7 +103,7 @@ const Screen = (h: Markup, to: To, screen: ScreenName, ...content: ReadonlyArray
       ...content,
     );
 
-const landing = (h: Markup, to: To, language: Language, { connections, race }: Known) => {
+const landing = (h: Markup, to: To, language: OwnLanguage, { connections, race }: Known) => {
   const words = texts[language];
   const format = Format.make({ language, region: null, timeZone: DateTime.zoneMakeOffset(0) });
   // The names in the order of their modules, some of which are dark.
@@ -239,7 +239,7 @@ const landing = (h: Markup, to: To, language: Language, { connections, race }: K
 };
 
 export const landings = Effect.fn("Landing.landings")(function* (race: Race) {
-  return yield* Effect.forEach(Language.literals, (language) =>
+  return yield* Effect.forEach(OwnLanguage.literals, (language) =>
     Effect.map(connectionsIn(language), (connections): Sheet => ({
       ...look,
       path: homeIn(language),
@@ -271,7 +271,7 @@ export const missingPage: Sheet = {
         .children(
           h.h1("404"),
           h.ul.children(
-            ...Array.map(Language.literals, (language) =>
+            ...Array.map(OwnLanguage.literals, (language) =>
               h.li.attr("lang", language).children(texts[language].missing),
             ),
           ),

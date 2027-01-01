@@ -160,7 +160,7 @@ const tableOf = (name: ReportName, filter = {}) =>
       const { settings } = yield* Office;
       const { rows } = yield* Reports.view(name, filter);
       const modules = yield* Modules.named;
-      const wording = wordingFor({ ...reader, region: CountryCode.make("US") }, settings);
+      const wording = yield* wordingFor({ ...reader, region: CountryCode.make("US") }, settings);
       return Array.map(rows, (cells) =>
         Array.join(
           Array.map(cells, (cell) => cellText(cell, wording, modules)),

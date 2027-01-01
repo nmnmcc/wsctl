@@ -21,6 +21,7 @@ import { inquiry, office, operation } from "../Operation.ts";
 import * as SecondSteps from "../SecondSteps.ts";
 import * as Sessions from "../Sessions.ts";
 import * as SignIns from "../SignIns.ts";
+import { readableByCustomers } from "../Wording.ts";
 import { told } from "./Orders.ts";
 import { readingOf } from "./Reader.ts";
 
@@ -46,7 +47,7 @@ const arrival = Effect.gen(function* () {
     clocks: kept[cookieNames.timeZone] ?? "",
     note: yield* HttpApiBuilder.securityDecode(knownCookie),
     from: headers[fromHeader] ?? "",
-    region: readingOf(request, settings, null).region,
+    region: readingOf(request, settings, yield* readableByCustomers(settings), null).region,
   });
 });
 

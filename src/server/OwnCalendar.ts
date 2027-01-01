@@ -125,7 +125,7 @@ export const written = Effect.fn("OwnCalendar.written")(function* (token: Redact
 
 const entries = Effect.fnUntraced(function* (reader: Pick<typeof admins.$inferSelect, "language" | "timeZone">) {
   const { now, settings, today } = yield* Office;
-  const wording = wordingFor({ ...reader, region: null }, settings);
+  const wording = yield* wordingFor({ ...reader, region: null }, settings);
   const { messages, translate } = wording;
   const window = { from: CalendarDate.addDays(today, -reach.back), to: CalendarDate.addDays(today, reach.ahead) };
   const events = yield* Effect.forEach(yield* Calendar.occurrences(window), (entry) =>

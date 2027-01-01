@@ -14,12 +14,12 @@ import { pursuedUntil } from "#domain/Pursuit";
 import * as Rate from "#domain/Rate";
 import * as Tax from "#domain/Tax";
 import { isOpenService, OpenDomainStatus } from "#domain/Vocabulary";
-import { catalogs } from "#localization/Catalogs";
 
 import type * as tables from "../database/schema/index.ts";
 import * as Issuing from "../Issuing.ts";
 import { balanceOf } from "../Ledger.ts";
 import { Office } from "../Operation.ts";
+import { catalogFor } from "../Wording.ts";
 import { type Ground, originName, pair } from "./Ground.ts";
 import { type Domains, type Held, ofOwner, type Registered, type Services } from "./Holdings.ts";
 import {
@@ -236,7 +236,7 @@ export const money = Effect.fn("Money.money")(function* (
 ) {
   const { settings, today } = yield* Office;
   const { taken } = ground;
-  const words = catalogs[settings.language];
+  const { messages: words } = yield* catalogFor(settings.language, settings.language);
   const parts = partsIn("lines", "invoices", files.lines);
   const givenPayments = yield* candidates(ground, "payments", files.payments, ({ paidOn }) => paidOn);
   const moving = movingOf(

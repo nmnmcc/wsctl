@@ -7,9 +7,9 @@ import { HttpApiBuilder } from "effect/http-api";
 
 import { keepingCookie } from "#domain/api/Access";
 import { CustomerId, OrderId, PayableId } from "#domain/Ids";
+import { directionOf } from "#domain/Language";
 import { GatewayName, notificationsPath } from "#domain/Modules";
 import { type KeptOutcome, Side, type Unpaid } from "#domain/Payments";
-import { catalogs } from "#localization/Catalogs";
 
 import { escaped } from "../Markup.ts";
 import type { Visitor } from "../modules/Gateway.ts";
@@ -19,6 +19,7 @@ import { ofOrder, pageOf, type Payment } from "../Payables.ts";
 import * as Payments from "../Payments.ts";
 import { Registry } from "../plugins/Registry.ts";
 import { payMethodsPage, Site } from "../Site.ts";
+import { catalogFor } from "../Wording.ts";
 
 /** An answer without words, for programs. */
 export const answer = (status: number) => Effect.succeed(HttpServerResponse.empty({ status }));
@@ -181,14 +182,15 @@ const forward = Effect.gen(function* () {
   // A token of the processor is good for a quarter of an hour, and the way to it as long.
   if (Option.isNone(found)) return HttpServerResponse.empty({ status: 410 });
   const { fields, language, url } = found.value;
-  const onward = escaped(catalogs[language].invoice.onward);
+  const { messages } = yield* catalogFor(language, "en");
+  const onward = escaped(messages.invoice.onward);
   const inputs = Array.map(
     Record.toEntries(fields),
     ([name, value]) => `<input type="hidden" name="${escaped(name)}" value="${escaped(value)}">`,
   );
   const document = Array.join(
     [
-      `<!doctype html><html lang="${language}"><head><meta charset="utf-8">`,
+      `<!doctype html><html lang="${language}" dir="${directionOf(language)}"><head><meta charset="utf-8">`,
       `<meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark">`,
       `<title>${onward}</title><style>${look}</style></head>`,
       `<body><form method="post" action="${escaped(url.href)}">${Array.join(inputs, "")}`,

@@ -400,6 +400,7 @@ layer(World.layer, { buildPerTest: true })("Saved views", (test) => {
         month: ["2025-01"],
         year: ["2025"],
         tag: ["urgent"],
+        language: ["es"],
       };
       /** Every value that a part of a filter can have with a sign before it, or an ID. */
       const valuesIn = (name: string, ast: SchemaAST.AST): ReadonlyArray<number | string> =>

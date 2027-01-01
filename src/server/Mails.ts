@@ -6,7 +6,7 @@ import { NotFound } from "#domain/Errors";
 import { type CustomerFileId, type CustomerId, EmailLogId } from "#domain/Ids";
 import { IssuedStatus } from "#domain/Invoices";
 import type { Addressee } from "#domain/Job";
-import { Language } from "#domain/Language";
+import type { Language } from "#domain/Language";
 import type { TimelineFilter } from "#domain/Logs";
 import {
   type Addressed,
@@ -23,6 +23,7 @@ import { Chosen, isOpen, kinds, type OpenMessage, purposeOf } from "#domain/Mess
 import type { Subscription } from "#domain/News";
 import { oneMore, pageOf } from "#domain/Page";
 import { variablesOf } from "#domain/Templates";
+import * as Translated from "#domain/Translated";
 import { find } from "#domain/Translated";
 import type { NewsChoice } from "#domain/Vocabulary";
 
@@ -53,6 +54,7 @@ import * as Search from "./Search.ts";
 import * as Senders from "./Senders.ts";
 import * as Sight from "./Sight.ts";
 import { ownTemplate } from "./Templates.ts";
+import { languagesWritten } from "./Wording.ts";
 
 const { customers, domains, emailLogs, invoices, orders, projects, services } = tables;
 
@@ -194,12 +196,11 @@ const pastOf = (
 });
 
 /** The languages in which staff may send it once more. */
-const languagesOf = ({ content }: Pick<typeof emailLogs.$inferSelect, "content">) =>
-  content === null
-    ? []
-    : content._tag === "Custom"
-      ? Array.filter(Language.literals, (each) => content.draft[each] !== undefined)
-      : Language.literals;
+const languagesOf = (
+  { content }: Pick<typeof emailLogs.$inferSelect, "content">,
+  here: ReadonlyArray<Language>,
+): ReadonlyArray<Language> =>
+  content === null ? [] : content._tag === "Custom" ? Translated.languagesOf(content.draft) : here;
 const staffEntry = {
   returned: true,
   id: true,
@@ -259,11 +260,12 @@ const entryOf = Effect.fnUntraced(function* (id: EmailLogId, customerId?: Custom
 export const logged = Effect.fn("Mails.logged")(function* (id: EmailLogId, customerId?: CustomerId) {
   const { content, head, matter, occasion, template, ...found } = yield* entryOf(id, customerId);
   const hits = yield* Search.shownAll(Array.fromNullishOr(matter));
+  const { settings } = yield* Office;
   return {
     occasion,
     entry: {
       ...found,
-      languages: languagesOf({ content }),
+      languages: languagesOf({ content }, yield* languagesWritten(settings)),
       headers: linesOf(pastOf({ ...found, head }, [])),
       files: head.files,
       template: template === null || template.name === null ? null : { id: template.id, name: template.name },

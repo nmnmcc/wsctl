@@ -11,6 +11,10 @@ import type { CalendarDate } from "#domain/CalendarDate";
 import type { SettingsSchema } from "#domain/Modules";
 import type { CellKind } from "#domain/Reports";
 import type { SpanName } from "#domain/Spans";
+import type { CustomerTexts } from "#localization/catalogs/en/customer/index";
+import type { RegistryFieldWords } from "#localization/catalogs/en/registryFields";
+import type { StaffTexts } from "#localization/catalogs/en/staff/index";
+import type { Messages, SharedMessages } from "#localization/Messages";
 import type { Database, Failure } from "#server/database/Database";
 import type { AccessPoint } from "#server/modules/AccessPoint";
 import type { Assessor } from "#server/modules/Assessor";
@@ -231,6 +235,32 @@ export interface ThemeKind extends ThemeNature {
 }
 
 /**
+ * The texts of the pages of a side, as the module exports them that browsers
+ * load.
+ *
+ * @since 0.1.0
+ */
+export interface LanguagePages<Texts> {
+  readonly shared: SharedMessages;
+  readonly texts: Texts;
+}
+
+/**
+ * What wsctl says in a language. There is nothing to set up.
+ *
+ * @since 0.1.0
+ */
+export interface LanguageKind {
+  readonly settings: Schema.Struct<{}>;
+  readonly messages: Messages;
+  readonly registryFields: RegistryFieldWords;
+  readonly customer: LanguagePages<CustomerTexts>;
+  readonly staff: LanguagePages<StaffTexts> | null;
+  /** The folder with its texts, below that of the plugin. */
+  readonly folder: string;
+}
+
+/**
  * What a report is asked: the days that it is about, both included, and what
  * day it is where the operator is. A report about the present is asked for
  * days as well, which mean nothing to it.
@@ -283,6 +313,7 @@ export interface Provides {
   readonly taxServices?: Readonly<Record<string, TaxServiceKind>>;
   readonly invoiceSystems?: Readonly<Record<string, InvoiceSystemKind>>;
   readonly themes?: Readonly<Record<string, ThemeKind>>;
+  readonly languages?: Readonly<Record<string, LanguageKind>>;
   readonly reports?: Readonly<Record<string, ReportKind>>;
 }
 

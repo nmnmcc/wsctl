@@ -110,6 +110,16 @@ const needsOf = Effect.fnUntraced(function* ({ kind, name }: Part) {
       WHERE key = 'settings' AND value ->> 'theme' = ${name}
       UNION ALL SELECT 'drafts of rules that name it', count(*)::int FROM setting_drafts
       WHERE rule = 'theme' AND value #>> '{}' = ${name}`,
+    // Customers keep the language that they have chosen, and read that of the company until it is back.
+    language: sql`
+      SELECT 'rules that offer it' AS what, count(*)::int AS times FROM settings
+      WHERE key = 'settings'
+        AND ${name} IN (SELECT lower(one) FROM jsonb_array_elements_text(
+          coalesce(value -> 'offeredLanguages', '[]') || coalesce(value -> 'language', '[]')
+        ) AS one)
+      UNION ALL SELECT 'drafts of rules that offer it', count(*)::int FROM setting_drafts
+      WHERE rule IN ('language', 'offeredLanguages')
+        AND ${name} IN (SELECT lower(one) FROM jsonb_array_elements_text('[]'::jsonb || value) AS one)`,
   };
   const found = yield* Effect.flatMap(records[kind] ?? Effect.succeed([]), Schema.decodeUnknownEffect(Counts));
   return counted(found);
@@ -145,7 +155,7 @@ const mentions: Partial<Record<Kind, ReadonlyArray<Mention>>> = {
 const mentionsOf = ({ kind }: Part) => mentions[kind] ?? [];
 
 /** Of these, something is either needed, or nothing is kept of it. */
-const Needed = ServingKind.pick(["panel", "fileStore", "theme"]);
+const Needed = ServingKind.pick(["panel", "fileStore", "theme", "language"]);
 const isNeeded = Schema.is(Needed);
 
 /** Something of which there can be something to forget. */

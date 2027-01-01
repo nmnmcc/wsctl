@@ -82,7 +82,7 @@ export const raise = Effect.fn("Objections.raise")(function* (
   const contactId = contactOf(yield* Actor);
   const owner = yield* Support.ownerOf(contactId);
   const region = customer.address?.country ?? companyCountry(settings);
-  const { format, messages } = wordingFor({ language: owner.language, region, timeZone: null }, settings);
+  const { format, messages } = yield* wordingFor({ language: owner.language, region, timeZone: null }, settings);
   const { document, objection: said, vocabulary } = messages;
   const billed = Option.match(line, { onNone: () => invoice.total, onSome: ({ amount }) => amount });
   const facts = pipe(

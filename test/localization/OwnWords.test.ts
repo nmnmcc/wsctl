@@ -2,7 +2,7 @@ import { assert, describe, it } from "@effect/vitest";
 import { Array, Effect, Record, String, Struct } from "effect";
 
 import { load } from "#customer/Texts";
-import { Language } from "#domain/Language";
+import { OwnLanguage } from "#domain/Language";
 import { placesIn } from "#domain/OwnWords";
 import { inOwnWords, textsIn } from "#localization/OwnWords";
 import { categories } from "#localization/Plural";
@@ -46,7 +46,7 @@ describe("Texts in the words of the operator", () => {
 
   it.effect("can be written for the same texts in every language, all with the same places", () =>
     Effect.gen(function* () {
-      const found = yield* Effect.forEach(Language.literals, (language) =>
+      const found = yield* Effect.forEach(OwnLanguage.literals, (language) =>
         Effect.map(Effect.promise(load[language]), ({ shared, texts }) => ({
           language,
           texts: textsIn(language, {

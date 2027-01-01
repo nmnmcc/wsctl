@@ -4,7 +4,7 @@ import { HttpClient } from "effect/http";
 
 import { MandateInput } from "#domain/Debits";
 import type { InvoiceId } from "#domain/Ids";
-import type { Language } from "#domain/Language";
+import type { OwnLanguage } from "#domain/Language";
 import { AccountInput, GatewayName } from "#domain/Modules";
 
 import { type Browser, given } from "./Browser.ts";
@@ -32,7 +32,7 @@ export const offer = Effect.fn("Debits.offer")(function* ({ staff: { connections
 export const pay = Effect.fn("Debits.pay")(function* (
   { billing, mandates }: Browser["customer"],
   id: InvoiceId,
-  { language, name }: { readonly language: Language; readonly name: string },
+  { language, name }: { readonly language: OwnLanguage; readonly name: string },
 ) {
   const checkout = yield* billing.checkOut({ params: { id }, payload: { gateway } });
   if (checkout._tag !== "Redirect") return yield* Effect.die("A mandate is given on a page of its own");

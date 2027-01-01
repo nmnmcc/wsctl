@@ -14,7 +14,7 @@ import { Notice, Status } from "#components/Show";
 import { Words } from "#components/Words";
 import { Language } from "#domain/Language";
 import { Draft } from "#domain/Message";
-import { TemplateName, type TemplatesChange } from "#domain/Templates";
+import { TemplateName, type TemplatesChange, textIn } from "#domain/Templates";
 
 import { commands, queries } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
@@ -88,24 +88,12 @@ export const MailTemplate = Html.component({
       const { texts, words } = h.reads;
       const own = texts.setup.mails;
       const { params, search } = h.props.route;
-      const { form, language = words.house, version: wanted } = search;
-      const at = (next: typeof search) => StaffRoute.MailTemplate.href({ params, search: { language, ...next } });
+      const { form, language: asked = words.house, version: wanted } = search;
       const all = AsyncResult.all({ template: h.queries.template, versions: h.queries.versions });
       return LoadedPage(h, words, all, ({ template, versions }) => {
-        const {
-          behind,
-          buttons,
-          delivery,
-          disabled,
-          drafts,
-          files,
-          kind,
-          lately,
-          message,
-          missing,
-          originals,
-          replaced,
-        } = template;
+        const { behind, delivery, disabled, files, kind, lately, message, missing, replaced } = template;
+        const { button, draft, language, original } = textIn(template, asked);
+        const at = (next: typeof search) => StaffRoute.MailTemplate.href({ params, search: { language, ...next } });
         const isReplaced = Array.contains(replaced, language);
         const compared = form === "compare";
         const former = Array.findFirst(versions, ({ id }) => id === wanted);
@@ -156,10 +144,10 @@ export const MailTemplate = Html.component({
                       props: {
                         template: { _tag: "Message", message },
                         language,
-                        ours: drafts[language],
+                        ours: draft,
                         theirs: Option.match(former, {
-                          onNone: () => originals[language],
-                          onSome: ({ draft }) => draft,
+                          onNone: () => original,
+                          onSome: (version) => version.draft,
                         }),
                         from: {
                           ours: Option.match(current, {
@@ -195,14 +183,14 @@ export const MailTemplate = Html.component({
                         ).key("compare"),
                       DraftForm(h, {
                         key: `${language} ${resets}`,
-                        props: { subject: { message, language }, initial: drafts[language] },
-                        view: (draft) => {
-                          const fields = Fields.of(h, words, draft);
+                        props: { subject: { message, language }, initial: draft },
+                        view: (typed) => {
+                          const fields = Fields.of(h, words, typed);
                           return fields.sections(
-                            DraftFields(h, texts, words, fields, draft.whole, {
+                            DraftFields(h, texts, words, fields, typed.whole, {
                               language,
                               purpose: message,
-                              record: { button: buttons?.[language] ?? null },
+                              record: { button },
                             }),
                             fields.save(),
                           );

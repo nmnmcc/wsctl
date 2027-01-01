@@ -13,14 +13,14 @@ import { Loaded, LoadedPage } from "#components/Loaded";
 import { Log } from "#components/Log";
 import * as More from "#components/More";
 import { Page } from "#components/Page";
-import { languages, ZoneField } from "#components/Profile";
+import { languageOptions, ZoneField } from "#components/Profile";
 import { Detail, Figures, Part, PartLink } from "#components/Record";
 import { Day, Facts, Moment, Notice, Recent } from "#components/Show";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { AnsweredRequest } from "#domain/ContactRights";
 import { AdminId, SessionId } from "#domain/Ids";
-import { endonyms } from "#domain/Language";
+import { endonymOf } from "#domain/Language";
 import { covers, grants, type Permission } from "#domain/Permission";
 import type { SessionView } from "#domain/Sessions";
 import { type AdminDetail, AdminInput, type ApiKeyView, type RoleView, WorkKind } from "#domain/Staff";
@@ -202,7 +202,10 @@ export const Admin = Html.component({
               hint: own.departmentsHint,
               options: Array.map(departments, ({ id, name }) => ({ value: id, label: words.translate(name) })),
             }),
-          fields.select(fields.cell("language"), { label: profile.own.language, options: languages }),
+          fields.select(fields.cell("language"), {
+            label: profile.own.language,
+            options: languageOptions(visit.pagesIn, [fields.cell("language").value]),
+          }),
           ZoneField(h, words, fields, fields.cell("timeZone"), {
             label: profile.own.timeZone,
             none: own.timeZoneNone,
@@ -302,7 +305,7 @@ export const Admin = Html.component({
           h,
           { title: people.details },
           Facts(h, [
-            [profile.own.language, endonyms[language]],
+            [profile.own.language, endonymOf(language)],
             [profile.own.timeZone, timeZone ?? own.timeZoneNone],
             [own.services, format.list(Array.map(services, ({ name }) => name))],
             [own.departments, format.list(Array.map(theirs, ({ name }) => words.translate(name)))],

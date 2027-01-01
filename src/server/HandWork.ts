@@ -34,7 +34,7 @@ export const ask = Effect.fn("HandWork.ask")(function* (service: Services.Servic
   }
   const { customer } = yield* Account;
   const officeWords = yield* officeWording;
-  const customerWords = wordingFor(
+  const customerWords = yield* wordingFor(
     { language: customer.language, region: customer.address?.country ?? companyCountry(settings), timeZone: null },
     settings,
   );

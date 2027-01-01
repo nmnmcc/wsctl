@@ -8,7 +8,6 @@ import { Nameservers } from "./Cart.ts";
 import { Recurring } from "./Cycle.ts";
 import { OptionGroupId, ProductGroupId, ProductId, ServerId, TemplateId } from "./Ids.ts";
 import { IncludedDomain } from "./IncludedDomains.ts";
-import { Language } from "./Language.ts";
 import { PanelName, PanelPlan } from "./Modules.ts";
 import { Money } from "./Money.ts";
 import { OnetimePrices, PaidCycle, Prices, RecurringPrices } from "./Prices.ts";
@@ -17,7 +16,7 @@ import { DaysAhead } from "./Renewals.ts";
 import { SearchTexts } from "./SearchTexts.ts";
 import { Taxable } from "./Tax.ts";
 import { HostName, Line, OptionalLine, Slug } from "./Text.ts";
-import { MaybeLine, TranslatedLine, TranslatedNotes } from "./Translated.ts";
+import { languagesOf, MaybeLine, TranslatedLine, TranslatedNotes } from "./Translated.ts";
 import {
   ExchangeBy,
   PayType,
@@ -407,6 +406,6 @@ export const inList = (
       (status === undefined || product.status === status) &&
       isAsked(setup, (one) => product.setup === one) &&
       isAsked(payType, (one) => product.payType === one) &&
-      (has(product.packageName) || Array.some(Language.literals, (language) => has(product.name[language]))),
+      (has(product.packageName) || Array.some(languagesOf(product.name), (language) => has(product.name[language]))),
   );
 };

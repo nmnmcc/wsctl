@@ -240,7 +240,7 @@ const own = ({ correctionId }: Invoices.Item) => Predicate.isNull(correctionId);
 
 /** The words of an invoice, which are those of whoever it is written to. */
 const wordingOf = ({ buyer, language }: Pick<Found, "buyer" | "language">) =>
-  Effect.map(Office, ({ settings }) => wordingFor({ language, region: buyer.country, timeZone: null }, settings));
+  Effect.flatMap(Office, ({ settings }) => wordingFor({ language, region: buyer.country, timeZone: null }, settings));
 
 const viewOf = Effect.fnUntraced(function* (invoice: Found) {
   const { settings } = yield* Office;
@@ -587,7 +587,7 @@ export const sumLines = Effect.fn("Billing.sumLines")(function* ({ deposit, line
           localRates: null,
           taxExempt: false,
         });
-        const wording = wordingFor({ language, region: address?.country ?? null, timeZone: null }, settings);
+        const wording = yield* wordingFor({ language, region: address?.country ?? null, timeZone: null }, settings);
         return summed(taxes, { discount: Rate.zero, relief }, wording);
       }),
   });

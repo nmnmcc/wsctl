@@ -12,7 +12,7 @@ import * as Form from "#components/Form";
 import { Leave } from "#components/Leave";
 import { Arriving, Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
-import { languagesFor } from "#components/Profile";
+import { languageOptions } from "#components/Profile";
 import { Head } from "#components/Record";
 import { serviceChoice, serviceChoices } from "#components/ServiceChoices";
 import { Notice } from "#components/Show";
@@ -168,7 +168,7 @@ export const NewTicket = Html.component({
       const { common, vocabulary } = messages;
       const { question: own } = texts.support;
       const { session, site } = visit;
-      const languages = languagesFor(site, words.language);
+      const languages = languageOptions(site.languages, [words.language]);
       const leaving = search.leaving === undefined ? null : own.leaving(words.format.host(search.leaving));
       const about = Option.map(AsyncResult.value(h.queries.about), (service) => serviceChoice(words, service));
       const isAsking = search.service !== undefined && seesServices(session) && AsyncResult.isInitial(h.queries.about);

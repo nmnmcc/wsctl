@@ -7,7 +7,7 @@ import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Unfold } from "#components/Unfold";
 import type { Wording } from "#components/Words";
-import { endonyms, Language } from "#domain/Language";
+import { endonymOf, type Language } from "#domain/Language";
 import { OwnTextInput, placesIn, type UsualText, type Word, type WordState } from "#domain/OwnWords";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
@@ -26,8 +26,8 @@ export class SaveText extends UiHttpApi.CommandService<SaveText>()("staff/SaveTe
 }) {}
 
 /** Asks for the one with a key, among those that have the same letters in them. */
-export const askedFor = (id: string) => ({
-  query: { languages: Language.literals, view: "all" as const, search: id },
+export const askedFor = (id: string, { languages }: Pick<Wording, "languages">) => ({
+  query: { languages, view: "all" as const, search: id },
 });
 export const foundBy = (
   id: string,
@@ -54,7 +54,7 @@ export const OwnTextForm = <M>(
   sent: M,
   {
     end,
-    first = Language.literals,
+    first = words.languages,
   }: {
     /** The languages that stand open. The others unfold. */
     readonly first?: ReadonlyArray<Language>;
@@ -86,7 +86,7 @@ export const OwnTextForm = <M>(
             set: (text) => cell.set({ ...cell.value, [language]: text ?? "" }),
           },
           {
-            label: endonyms[language],
+            label: endonymOf(language),
             none: usual,
             hint: Array.join(
               Array.filter(

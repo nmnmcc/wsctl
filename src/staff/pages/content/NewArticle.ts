@@ -8,12 +8,13 @@ import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
+import { languageOptions } from "#components/Profile";
 import { Notice } from "#components/Show";
 import { Words } from "#components/Words";
 import { ArticleTextInput } from "#domain/ArticleTexts";
 import { ArticleSettings } from "#domain/Content";
 import { ArticleId, TicketId } from "#domain/Ids";
-import { endonyms, Language } from "#domain/Language";
+import { Language } from "#domain/Language";
 import type { StaffTicketView } from "#domain/Support";
 
 import { commands } from "../../Client.ts";
@@ -129,7 +130,7 @@ export const NewArticle = Html.component({
                               fields.select(fields.cell("readers"), { label: own.readers, options: readersIn(words) }),
                               fields.select(language, {
                                 label: words.messages.common.language,
-                                options: Array.map(Language.literals, (value) => ({ value, label: endonyms[value] })),
+                                options: languageOptions(words.languages),
                               }),
                             ),
                             fields.text(fields.cell("title"), { label: announcements.title }),

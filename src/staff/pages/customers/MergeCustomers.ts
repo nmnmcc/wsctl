@@ -18,7 +18,7 @@ import { Words } from "#components/Words";
 import * as Amount from "#domain/Amount";
 import type { FieldKey } from "#domain/CustomFields";
 import { CustomerId } from "#domain/Ids";
-import { endonyms } from "#domain/Language";
+import { endonymOf } from "#domain/Language";
 import {
   type AccountComparison,
   AccountMerger,
@@ -160,7 +160,7 @@ export const MergeCustomers = Html.component({
           phone: () => (customer.phone === null ? "" : format.phone(customer.phone)),
           taxId: () => customer.taxId,
           email: () => customer.email,
-          language: () => endonyms[customer.language],
+          language: () => endonymOf(customer.language),
           timeZone: () => customer.timeZone ?? labels.timeZoneNone,
           groupId: () => customer.group?.name ?? "",
           marketing: () => messages.vocabulary.newsChoice[customer.marketing],

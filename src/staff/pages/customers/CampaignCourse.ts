@@ -20,7 +20,7 @@ import { Words, type Wording } from "#components/Words";
 import { CampaignResumption, CampaignView, Reaction, ReceiptState } from "#domain/Campaigns";
 import { Choices } from "#domain/Conditions";
 import { CampaignId } from "#domain/Ids";
-import { endonyms } from "#domain/Language";
+import { endonymOf } from "#domain/Language";
 import type { Receipt } from "#domain/Receipts";
 import { addressIn } from "#domain/Site";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
@@ -229,7 +229,7 @@ export const CampaignCourse = Html.component({
                             endedNewsAt === null ? null : Recent(h, words, endedNewsAt),
                         },
                       ]),
-                  { name: own.language, isShort: true, cell: ({ language }) => endonyms[language] },
+                  { name: own.language, isShort: true, cell: ({ language }) => endonymOf(language) },
                   {
                     name: own.inPortion,
                     cell: ({ portion }) => (portion === null ? null : format.number(portion)),

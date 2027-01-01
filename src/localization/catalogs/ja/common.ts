@@ -60,6 +60,7 @@ const shape: Readonly<Record<Shape, string>> = {
   mailbox_name: "@ より前の部分（例：info）",
   browser_key: "ブラウザーのキー",
   site_path: "パス：/catalogue",
+  language: "言語（例：en、pt-BR）",
   registry_tag: "英字、数字、ハイフン（例：EXAMPLE-TAG）",
   mail_read: "受信サーバーが未設定",
   mail_sent: "送信サーバーが未設定",

@@ -46,7 +46,7 @@ import { Database } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import * as Modules from "./Modules.ts";
 import { asked, Office } from "./Operation.ts";
-import { type Reads, wordingFor } from "./Wording.ts";
+import { type Reads, type Wording, wordingFor } from "./Wording.ts";
 
 const { booksHanded, creditEntries, currencies, customers, invoices } = tables;
 
@@ -202,7 +202,7 @@ const posting = (
     ? { ...of, debit: credit, credit: debit, amount: Amount.negate(amount) }
     : { ...of, debit, credit, amount };
 
-type Words = ReturnType<typeof wordingFor>;
+type Words = Wording;
 
 /** An account, and what it says of revenue there. */
 interface Revenue {
@@ -380,7 +380,7 @@ export const journal = Effect.fn("Journal.journal")(function* (
 ) {
   const { settings, today } = yield* Office;
   const span = spanOf(filter, today);
-  const wording = wordingFor({ language, timeZone, region: companyCountry(settings) }, settings);
+  const wording = yield* wordingFor({ language, timeZone, region: companyCountry(settings) }, settings);
   const postings = yield* postingsIn({ ...span, part }, false, wording);
   const rows = Array.map(postings, ({ amount, credit, currency, day, debit, document, text }): ReadonlyArray<Cell> => [
     { _tag: "Day", value: day },
@@ -562,7 +562,7 @@ export const datev = Effect.fn("Journal.datev")(function* ({ part, ...filter }: 
   );
   if (datevFor(numbers, span) === "two_years") return yield* new Refused({ rule: "datev_span_in_two_years" });
   const accounts = yield* accountsFor({ ...span, part });
-  const wording = wordingFor({ language: "de", timeZone: null, region: CountryCode.make("DE") }, settings);
+  const wording = yield* wordingFor({ language: "de", timeZone: null, region: CountryCode.make("DE") }, settings);
   const postings = yield* postingsIn({ ...span, part }, true, wording);
   const created = DateTime.toParts(DateTime.setZone(now, settings.timeZone));
   const header = [

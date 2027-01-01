@@ -3,10 +3,10 @@ import { NodeServices } from "@effect/platform-node";
 import { assert, layer } from "@effect/vitest";
 import { Array, Effect, FileSystem, pipe, Record, String } from "effect";
 
-import type { Language } from "#domain/Language";
+import type { OwnLanguage } from "#domain/Language";
 
 /** Words with which a text addresses its reader, asks for something, greets, thanks or is sorry. */
-const spoken: Readonly<Record<Language, RegExp>> = {
+const spoken: Readonly<Record<OwnLanguage, RegExp>> = {
   en: /\b(?:you|yours?|we|us(?!-)|our|please|thanks?|sorry|welcome)\b/iu,
   de: /\b(?:Sie|Ihnen|Ihre?[mnrs]?|[Ww]ir|[Uu]ns|[Uu]nsere?[mnrs]?|[Bb]itte|[Dd]anke|[Ll]eider|[Ww]illkommen)\b/u,
   fr: /\b(?:vous|votre|vos|nous|notre|nos|merci|veuillez|bienvenue)\b/iu,
@@ -15,6 +15,18 @@ const spoken: Readonly<Record<Language, RegExp>> = {
   "zh-Hans": /您|你|我们|欢迎|谢谢|抱歉|(?<![申邀])请(?!求)/u,
   "zh-Hant": /您|你|我們|歡迎|謝謝|抱歉|(?<![申邀])請(?!求)/u,
 };
+
+/** Where the texts of each language are, with such words. */
+const places = [
+  ...Array.map(
+    Record.toEntries(spoken),
+    ([language, words]) => [`src/localization/catalogs/${language}`, words] as const,
+  ),
+  [
+    "plugins/spanish/src/catalog",
+    /\b(?:usted(?:es)?|nosotros|nuestr[ao]s?|gracias|por favor|bienvenid\w*|sentimos)\b/iu,
+  ] as const,
+];
 
 /** A question, a call, or the end of a sentence. An abbreviation ends with a full stop, too. */
 const sentence = /[!?](?:\s|$)|[！？]|。$|(?<!\b(?:Min|Std|Nr|IdNr|MwSt|No|etc|usw))(?<=[\p{L}\d)”»])\.$/u;
@@ -41,9 +53,8 @@ layer(NodeServices.layer)("The texts of pages", (it) => {
   it.effect("name, show and offer, and speak to nobody", () =>
     Effect.gen(function* () {
       const files = yield* FileSystem.FileSystem;
-      const found = yield* Effect.forEach(Record.toEntries(spoken), ([language, words]) =>
+      const found = yield* Effect.forEach(places, ([directory, words]) =>
         Effect.gen(function* () {
-          const directory = `src/localization/catalogs/${language}`;
           const all = yield* files.readDirectory(directory, { recursive: true });
           const read = Array.filter(all, (file) => String.endsWith(".ts")(file) && !letters.test(file));
           return yield* Effect.forEach(read, (file) =>
@@ -51,7 +62,7 @@ layer(NodeServices.layer)("The texts of pages", (it) => {
               pipe(
                 textsIn(source),
                 Array.filter((text) => words.test(text) || sentence.test(text)),
-                Array.map((text) => `${language}/${file}: ${text}`),
+                Array.map((text) => `${directory}/${file}: ${text}`),
               ),
             ),
           );

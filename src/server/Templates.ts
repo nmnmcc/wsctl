@@ -3,11 +3,11 @@
  * in any language, and they can have others of their own.
  */
 import { and, count, desc, eq, gte, inArray, isNull, max, notInArray, type SQL, sql } from "drizzle-orm";
-import { Array, DateTime, Effect, Equal, Function, Option, Record, Schema, String, Struct } from "effect";
+import { Array, DateTime, Effect, Equal, Function, Option, pipe, Record, Schema, String, Struct } from "effect";
 
 import { NotFound } from "#domain/Errors";
 import type { TemplateId } from "#domain/Ids";
-import { Language } from "#domain/Language";
+import { inOrder, type Language } from "#domain/Language";
 import { type Draft, type Drafts, kinds, letsIn, type MessageName, type Topic } from "#domain/Message";
 import { languagesOffered } from "#domain/Settings";
 import { maxAttachments } from "#domain/Support";
@@ -15,9 +15,9 @@ import {
   actionOf,
   type Beginning,
   countedDays,
-  type Lately,
   type DeliveryInput,
   facts,
+  type Lately,
   type OwnTemplateEdit,
   type OwnTemplateInput,
   type OwnTemplateView,
@@ -25,13 +25,14 @@ import {
   type TemplateKey,
   TemplateName,
   type TemplatesChange,
+  type TemplateText,
   type TemplateVersion,
   type TemplateView,
   usualDelivery,
   variablesOf,
 } from "#domain/Templates";
+import { languagesOf } from "#domain/Translated";
 import type { MailKind } from "#domain/Vocabulary";
-import { catalogs } from "#localization/Catalogs";
 
 import { actingAdmin } from "./Actor.ts";
 import type { StoredFile } from "./Attachments.ts";
@@ -41,6 +42,7 @@ import { given } from "./database/Search.ts";
 import { refuse } from "./Ledger.ts";
 import { check, checkAll, inUse } from "./mail/Template.ts";
 import { asked, audit, first, known, Office, officeWording } from "./Operation.ts";
+import { catalogFor, catalogsBeside, languagesWritten } from "./Wording.ts";
 
 const { admins, emailLogs, mailTemplates, templateFiles, templateVersions } = tables;
 
@@ -52,8 +54,6 @@ const unchanged: Pick<Row, "delivery" | "disabled" | "drafts"> = {
 };
 
 const files = { columns: { id: true, name: true, size: true }, orderBy: { id: "asc" } } as const;
-
-const originalOf = (message: TemplateName, language: Language): Draft => catalogs[language].mail.draft[message];
 
 const unused: Lately = { sent: 0, lastAt: null };
 
@@ -90,7 +90,7 @@ const lacking = Effect.gen(function* () {
   const languages = { customers: languagesOffered(settings), staff: Array.map(staff, Struct.get("language")) };
   return (kind: MailKind, written: ReadonlyArray<Language>) => {
     const readIn = kind === "staff" ? languages.staff : languages.customers;
-    return Array.filter(Language.literals, (one) => Array.contains(readIn, one) && !Array.contains(written, one));
+    return Array.filter(inOrder(readIn), (one) => !Array.contains(written, one));
   };
 });
 
@@ -120,10 +120,12 @@ const entries = Effect.fnUntraced(function* (messages: ReadonlyArray<TemplateNam
     and(inArray(emailLogs.message, [...messages]), isNull(emailLogs.templateId)),
   );
   const lacks = yield* lacking;
+  const { settings } = yield* Office;
+  const catalogIn = yield* catalogsBeside(settings.language);
   return Array.map(messages, (message): TemplateEntry => {
     const template = Array.findFirst(changed, (one) => one.message === message);
     const { disabled, drafts } = Option.getOrElse(template, () => unchanged);
-    const replaced = Array.filter(Language.literals, (language) => drafts[language] !== undefined);
+    const replaced = languagesOf(drafts);
     const isBehind = (language: Language) =>
       Array.some(
         looked,
@@ -131,7 +133,7 @@ const entries = Effect.fnUntraced(function* (messages: ReadonlyArray<TemplateNam
           one.language === language &&
           Option.exists(template, ({ id }) => id === one.templateId) &&
           original !== null &&
-          !Equal.equals(original, originalOf(message, language)),
+          !Equal.equals(original, catalogIn(language).messages.mail.draft[message]),
       );
     return {
       message,
@@ -153,15 +155,22 @@ export const view = Effect.fn("Templates.view")(function* (message: TemplateName
   const { read } = yield* Database;
   const changed = yield* read.query.mailTemplates.findFirst({ where: { message }, with: { files } });
   const { delivery, drafts } = changed ?? unchanged;
+  const action = actionOf(message);
+  const { settings } = yield* Office;
+  const catalogIn = yield* catalogsBeside(settings.language);
   return {
     ...(yield* known(first(entries([message])))),
     variables: variablesOf(message),
-    drafts: Record.map(catalogs, (_, language) => inUse(message, drafts, language)),
-    originals: Record.map(catalogs, (_, language) => originalOf(message, language)),
-    buttons: Option.match(actionOf(message), {
-      onNone: () => null,
-      onSome: (action) => Record.map(catalogs, ({ mail }) => mail.action[action]),
-    }),
+    texts: pipe(
+      yield* languagesWritten(settings),
+      Array.map(catalogIn),
+      Array.map((spoken): TemplateText => ({
+        language: spoken.language,
+        draft: inUse(message, drafts, spoken),
+        original: spoken.messages.mail.draft[message],
+        button: Option.match(action, { onNone: () => null, onSome: (one) => spoken.messages.mail.action[one] }),
+      })),
+    ),
     delivery,
     files: changed?.files ?? [],
   } satisfies TemplateView;
@@ -181,7 +190,10 @@ export const beginnings = Effect.fn("Templates.beginnings")(function* (topic: To
       Array.every(facts[name], (variable) => Array.contains(variables, variable)),
   );
   return yield* Effect.forEach(fitting, (name) =>
-    Effect.map(view(name), ({ drafts, message }): Beginning => ({ message, drafts })),
+    Effect.map(view(name), ({ message, texts }): Beginning => ({
+      message,
+      drafts: Record.fromEntries(Array.map(texts, ({ draft, language }) => [language, draft] as const)),
+    })),
   );
 });
 
@@ -201,7 +213,7 @@ const keepVersions = Effect.fnUntraced(function* (
   const writer = yield* Writer;
   const adminId = yield* actingAdmin;
   yield* Effect.forEach(
-    Array.filter(Language.literals, (language) => drafts[language] !== undefined),
+    languagesOf(drafts),
     Effect.fnUntraced(function* (language) {
       const draft = drafts[language];
       const original = originalIn(language);
@@ -220,6 +232,7 @@ const keepVersions = Effect.fnUntraced(function* (
 /** Replaces the words of a message in one language. */
 export const save = Effect.fn("Templates.save")(function* (message: TemplateName, language: Language, draft: Draft) {
   const writer = yield* Writer;
+  const { settings } = yield* Office;
   yield* check(draft, variablesOf(message));
   const { id } = yield* known(
     first(
@@ -233,7 +246,8 @@ export const save = Effect.fn("Templates.save")(function* (message: TemplateName
         .returning({ id: mailTemplates.id }),
     ),
   );
-  yield* keepVersions(id, { [language]: draft }, (each) => originalOf(message, each));
+  const { messages } = yield* catalogFor(language, settings.language);
+  yield* keepVersions(id, { [language]: draft }, () => messages.mail.draft[message]);
   yield* auditTemplate(yield* titleOf(message));
 });
 
@@ -328,14 +342,17 @@ export const saying = Effect.fn("Templates.saying")(function* (text: string) {
   const { read } = yield* Database;
   const kept = yield* read.query.mailTemplates.findMany({ columns: { id: true, message: true, drafts: true } });
   const wanted = String.toLowerCase(text);
+  const { settings } = yield* Office;
+  const catalogIn = yield* catalogsBeside(settings.language);
+  const written = yield* languagesWritten(settings);
   const isSaid = (draftIn: (language: Language) => Draft | undefined) =>
-    Array.some(Language.literals, (language) => {
+    Array.some(written, (language) => {
       const { body = "", subject = "" } = draftIn(language) ?? {};
       return String.includes(wanted)(String.toLowerCase(`${subject}\n${body}`));
     });
   const messages = Array.filter(TemplateName.literals, (name) => {
     const { drafts } = Array.findFirst(kept, ({ message }) => message === name).pipe(Option.getOrElse(() => unchanged));
-    return isSaid((language) => inUse(name, drafts, language));
+    return isSaid((language) => inUse(name, drafts, catalogIn(language)));
   });
   const ownOnes = Array.filter(
     kept,

@@ -36,6 +36,7 @@ import {
   type PartFile,
   partsOf,
 } from "#domain/Imports";
+import type { Language } from "#domain/Language";
 import * as Problem from "#domain/Problem";
 
 import { asWritten, plain } from "../Csv.ts";
@@ -305,7 +306,12 @@ const called = (rows: ReadonlyArray<Row<"invoices">>): ReadonlyArray<Row<"invoic
 };
 
 /** Reads the files. Those that are missing have no records. */
-export const read = Effect.fn("Reading.read")(function* (files: Files, plan: ImportPlan, zone: DateTime.TimeZone) {
+export const read = Effect.fn("Reading.read")(function* (
+  files: Files,
+  plan: ImportPlan,
+  zone: DateTime.TimeZone,
+  languages: ReadonlyArray<Language>,
+) {
   const schemas = columnsFor({ days: plan.days, decimal: plan.decimal, zone });
 
   const tableOf = Effect.fnUntraced(function* <File extends ImportFile>(file: File, schema: ColumnsOf<File>) {
@@ -315,7 +321,7 @@ export const read = Effect.fn("Reading.read")(function* (files: Files, plan: Imp
         ? { columns: [], lines: [], faults: [], ignored: [], guessed: [] }
         : yield* sheetOf(file, bytes, plan);
     const said = saidOf(plan.values, file);
-    const meanings = meaningsIn(file);
+    const meanings = meaningsIn(file, languages);
     /** What a cell means: what the plan says, or what it can only mean. */
     const meaningOf = (cell: string, column: string): string =>
       pipe(
