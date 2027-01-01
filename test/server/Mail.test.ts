@@ -1108,7 +1108,10 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
       const refund = Array.filter(texts, String.includes("The account is closed."));
       assert.lengthOf(refund, 1);
       assert.match(refund[0] ?? "", /\/admin\/transactions\//);
-      const dispute = Array.filter(texts, String.includes("You have lost the dispute. The payment has been reversed"));
+      const dispute = Array.filter(
+        texts,
+        String.includes("You have lost the dispute. The disputed amount has been reversed"),
+      );
       assert.lengthOf(dispute, 1);
       assert.match(dispute[0] ?? "", /\/admin\/disputes\//);
     }),

@@ -49,6 +49,7 @@ export const GatewayUsePart = <M>(
     {
       title: own.title,
       more: Opening(h, {
+        key: "replace",
         props: {
           label: own.replace,
           href: StaffRoute.Connection.href({
