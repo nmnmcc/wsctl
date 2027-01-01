@@ -37,6 +37,7 @@ whatever it says it does. Install only plugins whose source you have read, or wh
 | `@nmnmcc/wsctl-ksef`                | KSeF, the invoice system of Poland            |
 | `@nmnmcc/wsctl-sdi`                 | SdI, for invoices of companies in Italy       |
 | `@nmnmcc/wsctl-facture`             | Approved platforms for invoices in France     |
+| `@nmnmcc/wsctl-irp`                 | Registration portals, for invoices of India   |
 | `@nmnmcc/wsctl-open-exchange-rates` | Open Exchange Rates, for about 170 currencies |
 | `@nmnmcc/wsctl-postmark`            | Postmark, which delivers emails               |
 | `@nmnmcc/wsctl-minfraud`            | MaxMind minFraud, which looks for fraud       |

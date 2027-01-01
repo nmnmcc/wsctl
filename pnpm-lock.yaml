@@ -213,6 +213,9 @@ catalogs:
     '@formatjs/intl-localematcher':
       specifier: ^0.10.4
       version: 0.10.4
+    '@noble/ciphers':
+      specifier: ^2.5.0
+      version: 2.5.0
     '@novnc/novnc':
       specifier: ^1.7.0
       version: 1.7.0
@@ -431,6 +434,9 @@ importers:
       '@nmnmcc/wsctl-interworx':
         specifier: workspace:*
         version: link:plugins/interworx
+      '@nmnmcc/wsctl-irp':
+        specifier: workspace:*
+        version: link:plugins/irp
       '@nmnmcc/wsctl-ksef':
         specifier: workspace:*
         version: link:plugins/ksef
@@ -935,6 +941,22 @@ importers:
         version: 4.2.2(patch_hash=b473098e0cb7cbc9a7ad546875647cb278d7ff7a72c7091c4cef38387dcac093)
 
   plugins/interworx:
+    devDependencies:
+      '@effect/vitest':
+        specifier: 'catalog:'
+        version: 4.2.2(effect@4.2.2(patch_hash=b473098e0cb7cbc9a7ad546875647cb278d7ff7a72c7091c4cef38387dcac093))(vitest@5.1.2(@types/node@26.6.12)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)))
+      '@nmnmcc/wsctl':
+        specifier: workspace:^
+        version: link:../..
+      effect:
+        specifier: 'catalog:'
+        version: 4.2.2(patch_hash=b473098e0cb7cbc9a7ad546875647cb278d7ff7a72c7091c4cef38387dcac093)
+
+  plugins/irp:
+    dependencies:
+      '@noble/ciphers':
+        specifier: 'catalog:'
+        version: 2.5.0
     devDependencies:
       '@effect/vitest':
         specifier: 'catalog:'

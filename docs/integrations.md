@@ -1854,6 +1854,73 @@ What it does not do:
 > French rules were gone through one by one from the published standard, version 1.5. Whether your platform follows the Flow Service in all that wsctl uses is
 > not known. Begin with its test environment, and show your tax adviser one file of each kind.
 
+### India: Invoice Registration Portals
+
+Companies in India with a turnover of more than ₹5 crore in any financial year since 2017-18 register their invoices to
+businesses, and their exports, at an Invoice Registration Portal (IRP). The portal gives each an Invoice Reference Number (IRN).
+Without it, such an invoice is none in law, so wsctl gives it to the customer only after that. The PDF shows the IRN, the
+number and date of the acknowledgement, and the QR code that the portal has signed.
+
+There are several portals, and which one you use is up to you. NIC lets programs in directly only from a turnover of ₹100 crore on.
+Below that, use one that does so for everybody, or a GST Suvidha Provider (GSP), which stands between you and the portal.
+The portals talk only to addresses in India that you have named to them, so your server needs a fixed one. wsctl is neither a GSP nor among the
+programs that GSTN has listed, and comes with no access to a portal: what you enter is your own.
+
+1. On the portal, create a user for the API for your GSTIN, and choose there whether you come directly or through a GSP. You get a
+   username and a password. NIC also wants a report of what you have tried in its test environment before it lets you in for real.
+2. Get the **Client ID**, the **Client secret** and the public key of the portal, from the portal or from the GSP.
+3. In **Settings → Company details**, enter your GSTIN as **Tax ID**, and your address with its PIN code.
+4. In **Settings → Taxes**, choose **GST, divided by state** for India, and give everything that you sell a
+   [tax class](billing.md#tax-classes) with its HSN or SAC as **Classification code**, such as 998315 for hosting. Six digits are what the
+   portals want.
+5. In **Settings → Document numbers**, see to it that numbers have at most 16 characters, with nothing but letters, digits, `-` and `/`,
+   and begin with a letter or a digit other than 0. Each number may be used once in a financial year, which begins on 1 April.
+6. Add **Invoice Registration Portal (IRP)** with **Settings → All connections → New connection**. The **Portal address** is what the
+   portal or the GSP has told you. Leave the two paths empty unless they name others.
+7. If your turnover is ₹10 crore or more, switch on **Annual turnover of ₹10 crore or more**. You then have 30 days to register a
+   document, and **Due by** shows the last one.
+
+Try it first with the test environment of a portal. It has users, a public key and an address of its own, and nothing that is
+registered there counts.
+
+|                                                   | Told                                                                         |
+| ------------------------------------------------- | ---------------------------------------------------------------------------- |
+| Customers in India with a GSTIN                   | always, if something on the invoice is taxed                                 |
+| Customers abroad, also private individuals        | as an export, with IGST or without                                           |
+| Customers in a special economic zone, without tax | if **Settings → E-invoices** says that what is not taxed is zero-rated       |
+| Customers in India without a GSTIN                | never                                                                        |
+| Invoices with nothing but exempt lines            | never                                                                        |
+| Credit notes and debit notes                      | as `CRN` and `DBN`, with the number of the invoice, if that was one of these |
+
+An invoice in another currency is told in rupees, with the rate of the day of issue. Customers abroad need a whole address, and
+not only a country.
+
+The first two digits of a GSTIN are its state. If the address of a customer is in another state than their GSTIN, the tax on the
+invoice is not the one that the portal expects, and the document is rejected. The customer corrects one of the two, you take the
+invoice back with a credit note, and issue another one.
+
+If an answer of the portal is lost, wsctl sends the document again. No portal registers the same twice: it says that the
+document is there, and wsctl fetches it with its QR code. If another program has used the number for another document, yours is
+rejected. A portal shows a document for three days. If yours is there and no longer shown, look it up at
+[einvoice.gst.gov.in](https://einvoice.gst.gov.in), and use **Mark as accepted** with its IRN. The PDF of wsctl then has no QR code,
+so send the customer the document from there.
+
+What it does not do:
+
+- **Cancelling.** A portal cancels a document within 24 hours, and its number cannot be used again in that financial year. wsctl does not
+  do this by itself. Correct an invoice with a credit note or a debit note, which are registered as well.
+- **Special economic zones with IGST.** wsctl does not know which customers are in one. An invoice that charges them tax is written as
+  one to any other business.
+- **Invoices to yourself**, which some buyers register for what they buy under the reverse charge or import.
+- **E-way bills**, and the declaration that companies print which are above the turnover but exempt from registering. Units in special economic zones,
+  banks and insurers are exempt, for example: do not connect a portal then.
+- **The signed invoice as a file.** wsctl keeps the signed QR code. The rest is at the portal.
+- **Several GSTINs.** One connection is for the one in **Company details**.
+
+> **No portal has ever taken a document from wsctl.** What it sends was written from what NIC and IRIS publish of the form. The file of the schema
+> could not be had, so the documents were checked against one that we have written from the description of the fields. Only the test environment tells
+> whether a portal agrees. Show your tax adviser one document of each kind before you register any for real.
+
 ### Italy: Sistema di Interscambio
 
 Every invoice of a company in Italy goes through the Sistema di Interscambio (SdI), to companies, private persons and buyers

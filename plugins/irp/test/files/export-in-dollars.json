@@ -1,0 +1,63 @@
+{
+  "Version": "1.1",
+  "TranDtls": {
+    "TaxSch": "GST",
+    "SupTyp": "EXPWOP",
+    "RegRev": "N"
+  },
+  "DocDtls": {
+    "Typ": "INV",
+    "No": "INV/2026/42",
+    "Dt": "04/03/2026"
+  },
+  "SellerDtls": {
+    "Gstin": "29AABCU9603R1ZJ",
+    "LglNm": "Udaharan Hosting Private Limited",
+    "Addr1": "5 M. G. Road",
+    "Addr2": "2nd floor",
+    "Loc": "Bengaluru",
+    "Pin": 560001,
+    "Stcd": "29"
+  },
+  "BuyerDtls": {
+    "Gstin": "URP",
+    "LglNm": "Rechen GmbH",
+    "Pos": "96",
+    "Addr1": "Unter den Linden 1",
+    "Loc": "Berlin",
+    "Pin": 999999,
+    "Stcd": "96"
+  },
+  "ItemList": [
+    {
+      "SlNo": "1",
+      "PrdDesc": "Web hosting",
+      "IsServc": "Y",
+      "HsnCd": "998315",
+      "Qty": 1,
+      "Unit": "OTH",
+      "UnitPrice": 9131.63,
+      "TotAmt": 9131.63,
+      "Discount": 0,
+      "AssAmt": 9131.63,
+      "GstRt": 0,
+      "IgstAmt": 0,
+      "CgstAmt": 0,
+      "SgstAmt": 0,
+      "TotItemVal": 9131.63
+    }
+  ],
+  "ValDtls": {
+    "AssVal": 9131.63,
+    "CgstVal": 0,
+    "SgstVal": 0,
+    "IgstVal": 0,
+    "Discount": 0,
+    "TotInvVal": 9131.63,
+    "TotInvValFc": 99.99
+  },
+  "ExpDtls": {
+    "CntCode": "DE",
+    "ForCur": "USD"
+  }
+}

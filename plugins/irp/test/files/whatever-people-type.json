@@ -1,0 +1,58 @@
+{
+  "Version": "1.1",
+  "TranDtls": {
+    "TaxSch": "GST",
+    "SupTyp": "B2B",
+    "RegRev": "N"
+  },
+  "DocDtls": {
+    "Typ": "INV",
+    "No": "INV/2026/43",
+    "Dt": "04/03/2026"
+  },
+  "SellerDtls": {
+    "Gstin": "29AABCU9603R1ZJ",
+    "LglNm": "Udaharan Hosting Private Limited",
+    "Addr1": "5 M. G. Road",
+    "Addr2": "2nd floor",
+    "Loc": "Bengaluru",
+    "Pin": 560001,
+    "Stcd": "29"
+  },
+  "BuyerDtls": {
+    "Gstin": "29AAGCB7383J1Z4",
+    "LglNm": "'A B' / ﷐ ಅ ಅ ಅ ಅ ಅ ಅ ಅ ಅ ಅ ಅ ಅ ಅ ಅ ಅ ಅ ಅ ಅ ಅ ಅ ಅ ಅ ಅ ಅ ಅ ಅ ಅ ಅ ಅ ಅ ಅ ಅ ಅ ಅ ಅ ಅ ಅ ಅ ಅ ಅ ಅ ಅ ಅ ಅ ಅ ಅ",
+    "Pos": "29",
+    "Addr1": "ರಸ್ತೆ ರಸ್ತೆ ರಸ್ತೆ ರಸ್ತೆ ರಸ್ತೆ ರಸ್ತೆ ರಸ್ತೆ ರಸ್ತೆ ರಸ್ತೆ ರಸ್ತೆ ರಸ್ತೆ ರಸ್ತೆ ರಸ್ತೆ ರಸ್ತೆ ರಸ್ತೆ ರಸ್ತೆ ರಸ್ತ",
+    "Loc": "KA.",
+    "Pin": 570001,
+    "Stcd": "29"
+  },
+  "ItemList": [
+    {
+      "SlNo": "1",
+      "PrdDesc": "'/ '/ '/ '/ '/ '/ '/ '/ '/ '/ '/ '/ '/ '/ '/ '/ '/ '/ '/ '/ '/ '/ '/ '/ '/ '/ '/ '/ '/ '/ '/ '/ '/ '/ '/ '/ '/ '/ '/ '/ '/ '/ '/ '/ '/ '/ '/ '/ '/ '/ '/ '/ '/ '/ '/ '/ '/ '/ '/ '/ '/ '/ '/ '/ '/ '/ '/ '/ '/ '/ '/ '/ '/ '/ '/ '/ '/ '/ '/ '/ '/ '/ '/ '/ '/ '/ '/ '/ '/ '/ '/ '/ '/ '/ '/ '/ '/ '/ '/ '/",
+      "IsServc": "Y",
+      "HsnCd": "998315",
+      "Qty": 1,
+      "Unit": "OTH",
+      "UnitPrice": 1000,
+      "TotAmt": 1000,
+      "Discount": 0,
+      "AssAmt": 1000,
+      "GstRt": 18,
+      "IgstAmt": 0,
+      "CgstAmt": 90,
+      "SgstAmt": 90,
+      "TotItemVal": 1180
+    }
+  ],
+  "ValDtls": {
+    "AssVal": 1000,
+    "CgstVal": 90,
+    "SgstVal": 90,
+    "IgstVal": 0,
+    "Discount": 0,
+    "TotInvVal": 1180
+  }
+}

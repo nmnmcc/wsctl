@@ -23,6 +23,7 @@ import hetznerPlugin from "@nmnmcc/wsctl-hetzner";
 import hmrcPlugin from "@nmnmcc/wsctl-hmrc";
 import hostbillPlugin from "@nmnmcc/wsctl-hostbill";
 import interworxPlugin from "@nmnmcc/wsctl-interworx";
+import irpPlugin from "@nmnmcc/wsctl-irp";
 import ksefPlugin from "@nmnmcc/wsctl-ksef";
 import lexwarePlugin from "@nmnmcc/wsctl-lexware";
 import minfraudPlugin from "@nmnmcc/wsctl-minfraud";
@@ -79,6 +80,7 @@ const plugins = [
   ["@nmnmcc/wsctl-avalara", avalaraPlugin],
   ["@nmnmcc/wsctl-sdi", sdiPlugin],
   ["@nmnmcc/wsctl-facture", facturePlugin],
+  ["@nmnmcc/wsctl-irp", irpPlugin],
   ["@nmnmcc/wsctl-open-exchange-rates", openExchangeRatesPlugin],
   ["@nmnmcc/wsctl-postmark", postmarkPlugin],
   ["@nmnmcc/wsctl-lexware", lexwarePlugin],

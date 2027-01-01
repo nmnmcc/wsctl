@@ -1,0 +1,26 @@
+{
+  "name": "@nmnmcc/wsctl-irp",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Registers invoices at an Invoice Registration Portal of India, for wsctl.",
+  "keywords": [
+    "wsctl-plugin"
+  ],
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@noble/ciphers": "catalog:"
+  },
+  "devDependencies": {
+    "@effect/vitest": "catalog:",
+    "@nmnmcc/wsctl": "workspace:^",
+    "effect": "catalog:"
+  },
+  "peerDependencies": {
+    "@nmnmcc/wsctl": "workspace:^",
+    "effect": "catalog:"
+  }
+}
