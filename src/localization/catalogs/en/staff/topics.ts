@@ -20,6 +20,7 @@ export const topics = {
   Whois: "WHOIS, RDAP, owner",
   Changes: "upgrades, downgrades, churn",
   Invoices: "bills, overdue, unpaid",
+  SupplierInvoices: "purchases, incoming e-invoices, vendors",
   Transactions: "payments, refunds",
   BankEntries: "bank statement, transfers, CSV",
   Credits: "balance, prepaid",

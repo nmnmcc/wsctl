@@ -23,6 +23,7 @@ import {
   Record,
   Redacted,
   Schema,
+  Stream,
   String,
   Struct,
 } from "effect";
@@ -52,6 +53,7 @@ import * as Authority from "#server/modules/Authority";
 import { ExchangeRates } from "#server/modules/ExchangeRates";
 import type * as Gateway from "#server/modules/Gateway";
 import { Http } from "#server/modules/Http";
+import type { Inbox } from "#server/modules/Inbox";
 import { type ModuleError, refused } from "#server/modules/ModuleError";
 import type * as Panel from "#server/modules/Panel";
 import { Probe } from "#server/modules/Probe";
@@ -545,12 +547,38 @@ const authority: Authority.Authority = {
     ),
 };
 
+/** A supplier who sends an invoice at the beginning of each month. */
+const inbox: Inbox = {
+  arrived: (since) =>
+    Effect.map(DateTime.now, (now) => {
+      const day = CalendarDate.startOfMonth(CalendarDate.fromMidnight(now));
+      return DateTime.isLessThan(CalendarDate.midnight(day), since) ? [] : [day];
+    }),
+  fetched: (reference) =>
+    Effect.map(Effect.orDie(Schema.decodeEffect(CalendarDate.CalendarDate)(reference)), (day) => ({
+      kind: "invoice",
+      number: `NB-${CalendarDate.monthOf(day)}`,
+      supplier: { name: "Northbridge Datacenter", taxId: "BE0123456749" },
+      issuedOn: day,
+      dueOn: CalendarDate.addDays(day, 30),
+      total: { amount: Amount.make(480_00), currency: { code: CurrencyCode.make("EUR"), decimals: 2 } },
+      arrivedAt: CalendarDate.midnight(day),
+      files: [
+        {
+          name: `NB-${CalendarDate.monthOf(day)}.xml`,
+          content: Stream.make(new TextEncoder().encode("<!-- The demo has no real invoice here. -->\n")),
+        },
+      ],
+    })),
+};
+
 /** An access point through which every document arrives at once. */
 const accessPoint: AccessPoint = {
   trial: Effect.void,
   upload: (ubl) => Effect.succeed(`DEMO-${Hash.string(ubl)}`),
   send: () => Effect.void,
   progress: () => Effect.succeed({ state: "delivered" }),
+  inbox,
 };
 
 /** Where whoever orders with a stolen card has a mailbox. */

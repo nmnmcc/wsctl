@@ -48,6 +48,7 @@ const nowhere: Homes = {
   look: null,
   accounts: null,
   portraits: null,
+  suppliers: null,
 };
 const goTo = (homes: Partial<Homes>) => operation(Stores.saveHomes({ ...nowhere, ...homes }));
 

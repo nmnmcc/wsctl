@@ -242,6 +242,7 @@ export const setup: StaffTexts["setup"] = {
       names: "Noms en vente",
       receiving: "Documents pour les clients",
       untaxed: "Ventes non taxées",
+      suppliers: "Documents des fournisseurs",
     },
     accountNames: {
       domain: "À partir du domaine, avec quatre caractères aléatoires",
@@ -1410,6 +1411,8 @@ export const setup: StaffTexts["setup"] = {
       awaitedUntil: "Attendu jusqu’au",
       collectOn: "Prélevé le",
       creditorId: "Identifiant créancier SEPA",
+      document: "Document",
+      supplier: "Fournisseur",
       mandate: "Référence unique du mandat",
       at: "Date et heure",
       balance: "Reste à payer",

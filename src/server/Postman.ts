@@ -423,8 +423,8 @@ const enclosuresOf = Effect.fnUntraced(function* (
   { files }: Template,
 ) {
   const read = yield* Enclosures;
-  const { enclosures = [], invoiceId } = subject;
-  const all = { enclosures, own: yield* read(message), files };
+  const { enclosures = [], files: kept = [], invoiceId } = subject;
+  const all = { enclosures, own: yield* read(message), files: [...kept, ...files] };
   if (invoiceId === undefined) return { ...all, invoice: nothing, payers: [] };
   const aboutInvoice = { _tag: "InvoiceCreated", invoiceId } as const;
   const invoice = yield* read(aboutInvoice);

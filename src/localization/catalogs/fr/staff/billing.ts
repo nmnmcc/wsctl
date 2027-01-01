@@ -166,6 +166,17 @@ export const billing: StaffTexts["billing"] = {
     charged: "Taxe facturée",
     told: "Taxe selon le service",
   },
+  suppliers: {
+    search: "Numéro, fournisseur ou numéro fiscal",
+    empty: "Aucun fournisseur n’a encore envoyé de facture électronique",
+    looked: (name: string) => `Dernière relève de ${name}`,
+    supplier: "Fournisseur",
+    source: "Reçue par",
+    forward: "Transférer",
+    forwarded: "Transférée",
+    waiting: "Transférée une fois les fichiers vérifiés",
+    to: "Adresse e-mail",
+  },
   corrections: {
     title: (number: string) => `Corriger la facture ${number}`,
     kind: "Type",

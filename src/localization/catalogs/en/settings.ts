@@ -340,6 +340,7 @@ export const settings: Messages["settings"] = {
     bankAccountHolder: { label: "Account holder", help: "Empty: company name" },
     untaxedCategory: { label: "Category of untaxed lines" },
     untaxedReason: { label: "Reason for no tax" },
+    supplierInvoicesTo: { label: "Forward invoices of suppliers to" },
     peppolId: { label: "Peppol ID" },
   },
   replyTimes: "Reply times",

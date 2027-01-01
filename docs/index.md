@@ -91,8 +91,8 @@ If you come from another billing system, look here first.
   none of them has certified it.
 - **Its e-invoices follow the European standard.** It writes them after EN 16931, as XRechnung, Factur-X and ZUGFeRD,
   and delivers them through Peppol with e-invoice.be as its access point. It does not write the variants of Peppol of
-  Australia, Japan or Singapore, nor e-invoices with a second tax or in a currency with more than two decimals, and it
-  receives none.
+  Australia, Japan or Singapore, nor e-invoices with a second tax or in a currency with more than two decimals. Those of your
+  [suppliers](billing.md#invoices-of-suppliers) it keeps and forwards, but it neither pays them nor enters them in books.
 
 ## Where you must not use it as it is
 

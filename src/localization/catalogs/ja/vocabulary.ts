@@ -754,6 +754,8 @@ export const vocabulary: Messages["vocabulary"] = {
     submit: "会計ソフトへの書類の送信",
     recordTax: "税計算サービスへの書類の報告",
     clear: "国の請求書システムへの書類の報告",
+    lookIntoInbox: "仕入先からの請求書の確認",
+    takeIn: "仕入先からの請求書の取り込み",
     mail: "メールの送信",
     mailbox: "メールボックスの読み込み",
     file: "メールの取り込み",
@@ -787,6 +789,7 @@ export const vocabulary: Messages["vocabulary"] = {
     look: "ロゴ、アイコン、フォント",
     accounts: "顧客アカウントのファイル",
     portraits: "スタッフの写真",
+    suppliers: "仕入先からの請求書",
   },
   leading: {
     here: "自社サーバーに向いている",

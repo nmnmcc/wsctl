@@ -851,7 +851,7 @@ returns of its days as well.
 
 ## Where files are kept
 
-Files of tickets, of canned replies and of projects, attachments of mails, files to download, pictures, files of accounts, pictures of
+Files of tickets, of canned replies and of projects, attachments of mails, files to download, pictures, files of accounts, [documents of suppliers](billing.md#invoices-of-suppliers), pictures of
 staff, and the logos and fonts of the look lie on the machine in `WSCTL_DATA_DIR`, until you choose a file store for them on
 **Settings → File storage**. A file store is a place at a service that keeps files. You can have as many as you like, at one
 service or at several:
@@ -889,7 +889,7 @@ With every kind in a file store, processes on [several machines](#several-proces
 
 Customers and strangers send files that your staff open, and staff put up files that customers load. With
 [`WSCTL_SCANNER`](configuration.md#a-virus-scanner), a scanner of yours looks at each of them before anybody can have it:
-the files of tickets, projects, quotes and accounts, downloads, and what goes along with mails.
+the files of tickets, projects, quotes and accounts, downloads, what goes along with mails, and what suppliers send.
 
 | The scanner says | What happens                                                                                                                                                                         |
 | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |

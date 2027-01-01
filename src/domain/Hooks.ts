@@ -145,6 +145,8 @@ export const needsOfEvent = {
   DeliveryChanged: "billing",
   DocumentCleared: "billing",
   DocumentSubmitted: "billing",
+  SupplierInvoiceReceived: "billing",
+  SupplierInvoiceForwarded: "billing",
   EarlierDocumentsSubmitted: "billing",
   DisputeAnswered: "billing.disputes",
   DisputeAccepted: "billing.disputes",

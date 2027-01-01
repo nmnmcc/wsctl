@@ -63,6 +63,7 @@ const {
   quoteFiles,
   sendingFiles,
   stores,
+  supplierFiles,
   templateFiles,
 } = tables;
 
@@ -80,7 +81,8 @@ type Table =
   | typeof pictures
   | typeof customerFiles
   | typeof disputeFiles
-  | typeof portraits;
+  | typeof portraits
+  | typeof supplierFiles;
 const records: { readonly [kind in FileKind]: ReadonlyArray<Table> } = {
   attachments: [attachments, cannedFiles, sendingFiles, projectFiles, quoteFiles],
   mails: [templateFiles, campaignFiles],
@@ -88,6 +90,7 @@ const records: { readonly [kind in FileKind]: ReadonlyArray<Table> } = {
   pictures: [pictures],
   accounts: [customerFiles, disputeFiles],
   portraits: [portraits],
+  suppliers: [supplierFiles],
   look: [lookFiles],
 };
 

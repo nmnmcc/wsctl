@@ -367,6 +367,7 @@ export const settings: Messages["settings"] = {
     bankAccountHolder: { label: "Zahlungsempfänger", help: "Leer: Name des Unternehmens" },
     untaxedCategory: { label: "Kategorie unbesteuerter Positionen" },
     untaxedReason: { label: "Grund der Steuerfreiheit" },
+    supplierInvoicesTo: { label: "Rechnungen von Lieferanten weiterleiten an" },
     peppolId: { label: "Peppol-ID" },
   },
   replyTimes: "Antwortzeiten",

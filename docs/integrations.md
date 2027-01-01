@@ -1792,6 +1792,9 @@ wsctl keeps the name that e-invoice.be gives a document before it sends it, so t
 answer to handing it over gets lost, wsctl hands it over again, and an unsent copy stays at e-invoice.be. e-invoice.be
 tells no reason when a delivery fails, so **Failed** says only that it did. Its app may know more.
 
+It hands out what [suppliers send you](billing.md#invoices-of-suppliers), with the original in UBL and the files that came with it. It has to be the access point where they reach
+you: a Peppol ID can receive at one only.
+
 The page of the access point says how many documents arrived and how many failed among those that it was given this month,
 for how many customers it is there, and names the last ten documents with how long each took. Only staff who may see invoices
 see that.

@@ -16,5 +16,6 @@ export * from "./post.ts";
 export * from "./projects.ts";
 export * from "./repricing.ts";
 export * from "./sales.ts";
+export * from "./suppliers.ts";
 export * from "./support.ts";
 export * from "./system.ts";

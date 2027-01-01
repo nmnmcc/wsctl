@@ -205,6 +205,7 @@ const state = Plugin.make({
         settings: Schema.Struct({}),
         open: () =>
           Effect.succeed({
+            inbox: null,
             trial: Effect.void,
             write: () => Effect.succeed(null),
             submit: () => Effect.succeed({ outcomes: [], rest: null }),

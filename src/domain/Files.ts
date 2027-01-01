@@ -21,12 +21,15 @@ export const FileLimits = Schema.Struct({
 });
 export type FileLimits = typeof FileLimits.Type;
 
-/** What files are for: they come with a message, customers can have them, or texts show them. */
-export const FilePurpose = Schema.Literals(["messages", "downloads", "pictures"]);
+/** What files are for: they come with a message, customers can have them, texts show them, or suppliers have sent them. */
+export const FilePurpose = Schema.Literals(["messages", "downloads", "pictures", "suppliers"]);
 export type FilePurpose = typeof FilePurpose.Type;
 
 /** What every browser shows, and nothing that could hold a script. */
 const pictures: FileLimits = { types: [".gif", ".jpeg", ".jpg", ".png", ".webp"], megabytes: 10, most: 10 };
+
+/** An invoice is kept as it came, whatever is in it. Peppol lets none through that is larger. */
+const suppliers: FileLimits = { types: null, megabytes: 100, most: 100 };
 
 /** What the operator accepts. */
 export const limitsOf = ({
@@ -39,6 +42,7 @@ export const limitsOf = ({
   messages: { types: attachmentTypes, megabytes: attachmentMegabytes, most: maxAttachments },
   downloads: { types: null, megabytes: downloadMegabytes, most: 1 },
   pictures,
+  suppliers,
 });
 
 /** The type of a file as far as its name shows it, such as `.pdf`. */

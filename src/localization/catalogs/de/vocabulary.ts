@@ -765,6 +765,8 @@ export const vocabulary: Messages["vocabulary"] = {
     submit: "Dokument an das Buchhaltungsprogramm übergeben",
     recordTax: "Dokument an den Steuerdienst melden",
     clear: "Dokumente an ein nationales Rechnungssystem melden",
+    lookIntoInbox: "Nach Rechnungen von Lieferanten sehen",
+    takeIn: "Rechnung eines Lieferanten entgegennehmen",
     mail: "E-Mail senden",
     mailbox: "Postfach lesen",
     file: "E-Mail aufnehmen",
@@ -798,6 +800,7 @@ export const vocabulary: Messages["vocabulary"] = {
     look: "Logos, Symbol und Schriften",
     accounts: "Dateien von Kundenkonten",
     portraits: "Bilder des Teams",
+    suppliers: "Rechnungen von Lieferanten",
   },
   leading: {
     here: "Zeigt auf ihren Server",

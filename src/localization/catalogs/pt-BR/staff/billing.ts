@@ -162,6 +162,17 @@ export const billing: StaffTexts["billing"] = {
     charged: "Imposto cobrado",
     told: "Imposto segundo o serviço",
   },
+  suppliers: {
+    search: "Número, fornecedor ou identificação fiscal",
+    empty: "Nenhum fornecedor enviou uma fatura eletrônica ainda",
+    looked: (name: string) => `Última consulta a ${name}`,
+    supplier: "Fornecedor",
+    source: "Recebida por",
+    forward: "Encaminhar",
+    forwarded: "Encaminhada",
+    waiting: "Será encaminhada após a verificação dos arquivos",
+    to: "E-mail",
+  },
   corrections: {
     title: (number: string) => `Corrigir fatura ${number}`,
     kind: "Tipo",

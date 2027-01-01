@@ -360,6 +360,10 @@ export const activity: Messages["activity"] = (format, inWords) => ({
     correction === null
       ? `Facture ${number} auprès de ${system} : ${vocabulary.clearanceState[state]}`
       : `${vocabulary.documentKind[correction.kind]} ${correction.number} sur la facture ${number} auprès de ${system} : ${vocabulary.clearanceState[state]}`,
+  SupplierInvoiceReceived: ({ kind, number, source, supplier, total }) =>
+    `Reçu de ${supplier} par ${source} : ${vocabulary.documentKind[kind]} ${number}, ${format.money(total)}`,
+  SupplierInvoiceForwarded: ({ kind, number, supplier, to }) =>
+    `Transféré à ${to} : ${vocabulary.documentKind[kind]} ${number} de ${supplier}`,
   EarlierDocumentsSubmitted: ({ count, program, since }) =>
     plural(format.count(count), {
       one: `${format.number(count)} document émis depuis le ${format.day(since)} transmis à ${program}`,

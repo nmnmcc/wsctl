@@ -748,6 +748,8 @@ export const vocabulary: Messages["vocabulary"] = {
     submit: "向會計軟體傳送單據",
     recordTax: "向稅額計算服務報送單據",
     clear: "向國家帳單系統報送單據",
+    lookIntoInbox: "查收供應商帳單",
+    takeIn: "接收供應商帳單",
     mail: "寄送郵件",
     mailbox: "讀取信箱",
     file: "接收郵件",
@@ -781,6 +783,7 @@ export const vocabulary: Messages["vocabulary"] = {
     look: "標誌、圖示和字型",
     accounts: "客戶帳戶的檔案",
     portraits: "員工頭像",
+    suppliers: "供應商帳單",
   },
   leading: {
     here: "指向其伺服器",

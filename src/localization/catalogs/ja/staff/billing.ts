@@ -141,6 +141,17 @@ export const billing: StaffTexts["billing"] = {
     charged: "請求した税額",
     told: "サービスによる税額",
   },
+  suppliers: {
+    search: "番号、仕入先、納税者番号",
+    empty: "仕入先からの電子請求書はまだありません",
+    looked: (name: string) => `${name} の最終確認`,
+    supplier: "仕入先",
+    source: "受領経路",
+    forward: "転送",
+    forwarded: "転送しました",
+    waiting: "ファイルの確認後に転送",
+    to: "メールアドレス",
+  },
   corrections: {
     title: (number: string) => `請求書 ${number} を訂正`,
     kind: "種類",

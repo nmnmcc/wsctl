@@ -147,6 +147,17 @@ export const billing: StaffTexts["billing"] = {
     charged: "Berechnete Steuer",
     told: "Steuer laut Dienst",
   },
+  suppliers: {
+    search: "Nummer, Lieferant oder Steuernummer",
+    empty: "Noch hat kein Lieferant eine E-Rechnung gesendet",
+    looked: (name: string) => `Zuletzt bei ${name} nachgesehen`,
+    supplier: "Lieferant",
+    source: "Eingegangen über",
+    forward: "Weiterleiten",
+    forwarded: "Weitergeleitet",
+    waiting: "Wird weitergeleitet, sobald die Dateien geprüft sind",
+    to: "E-Mail-Adresse",
+  },
   corrections: {
     title: (number: string) => `Rechnung ${number} korrigieren`,
     kind: "Art",

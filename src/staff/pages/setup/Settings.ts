@@ -663,6 +663,10 @@ export const Settings = Html.component({
                   refused: misfitIn(words, form.whole.value)("untaxedReason"),
                 }),
             ),
+            group(
+              "suppliers",
+              fields.optionalText(cell("supplierInvoicesTo"), { ...said("supplierInvoicesTo"), type: "email" }),
+            ),
           ],
           security: () => [
             group(

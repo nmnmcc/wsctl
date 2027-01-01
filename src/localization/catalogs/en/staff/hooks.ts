@@ -139,6 +139,8 @@ export const hooks = {
     DeliveryChanged: "Delivery of an e-invoice through Peppol changed",
     DocumentCleared: "Document accepted or rejected by a national invoice system",
     DocumentSubmitted: "Document entered in an accounting program",
+    SupplierInvoiceReceived: "Invoice of a supplier received",
+    SupplierInvoiceForwarded: "Invoice of a supplier forwarded",
     EarlierDocumentsSubmitted: "Earlier documents sent to an accounting program",
     DisputeAnswered: "Evidence saved for a dispute",
     DisputeAccepted: "Dispute given up",

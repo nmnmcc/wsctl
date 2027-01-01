@@ -141,6 +141,17 @@ export const billing: StaffTexts["billing"] = {
     charged: "收取的稅費",
     told: "服務計算的稅費",
   },
+  suppliers: {
+    search: "編號、供應商或稅籍編號",
+    empty: "還沒有供應商寄來電子帳單",
+    looked: (name: string) => `上次查看 ${name}`,
+    supplier: "供應商",
+    source: "接收途徑",
+    forward: "轉寄",
+    forwarded: "已轉寄",
+    waiting: "檔案檢查完成後轉寄",
+    to: "電子郵件地址",
+  },
   corrections: {
     title: (number: string) => `更正帳單 ${number}`,
     kind: "類型",

@@ -135,6 +135,7 @@ type Plain = Extract<
   | "startsOn"
   | "status"
   | "subject"
+  | "supplier"
   | "suspendOn"
   | "task"
   | "taxId"
@@ -595,6 +596,7 @@ const parts: Readonly<Record<WordedName, ReadonlyArray<Part>>> = {
   StaffRefundFailed: [rows("customer"), plain("{{event}}"), say("refund_booked"), link],
   StaffDelivery: [rows("customer", maybe("reason")), link],
   StaffClearance: [rows("customer", maybe("reason"), maybe("dueBy")), link],
+  StaffSupplierInvoice: [rows("supplier", "total", "issuedOn", maybe("dueOn")), link],
   StaffMailReturned: [rows("email", maybe("customer"), "reason"), say("returned"), link],
   StaffCampaignHalted: [rows("reason"), link],
   StaffServer: [link],

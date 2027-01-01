@@ -188,6 +188,16 @@ export type SubmissionId = typeof SubmissionId.Type;
 export const ClearanceId = id().pipe(Schema.brand("ClearanceId"));
 export type ClearanceId = typeof ClearanceId.Type;
 
+/** A document that waits for the operator at an access point or a national system. */
+export const ArrivalId = id().pipe(Schema.brand("ArrivalId"));
+export type ArrivalId = typeof ArrivalId.Type;
+
+/** An invoice that a supplier has sent, and a file of it. */
+export const SupplierInvoiceId = id().pipe(Schema.brand("SupplierInvoiceId"));
+export type SupplierInvoiceId = typeof SupplierInvoiceId.Type;
+export const SupplierFileId = id().pipe(Schema.brand("SupplierFileId"));
+export type SupplierFileId = typeof SupplierFileId.Type;
+
 /** What a service for sales taxes is told of a document. */
 export const TaxRecordId = id().pipe(Schema.brand("TaxRecordId"));
 export type TaxRecordId = typeof TaxRecordId.Type;

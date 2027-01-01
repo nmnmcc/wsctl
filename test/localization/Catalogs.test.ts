@@ -24,6 +24,7 @@ import { Suspension } from "#domain/Suspension";
 import { Term } from "#domain/Terms";
 import { CountryCode, HostName } from "#domain/Text";
 import {
+  BillKind,
   CancelKind,
   CancelReason,
   CustomerStatus,
@@ -139,6 +140,7 @@ const samples: Readonly<Record<string, ReadonlyArray<Schema.Json>>> = {
   invoices: [["INV-2041", "INV-2042"]],
   keepDays: [14],
   kind: Array.dedupe([
+    ...BillKind.literals,
     ...CancelKind.literals,
     ...DataRequestKind.literals,
     ...PayoutSource.literals,
@@ -224,6 +226,7 @@ const samples: Readonly<Record<string, ReadonlyArray<Schema.Json>>> = {
     "refused",
   ]),
   subject: ["Maintenance"],
+  supplier: ["Rack & Power Ltd"],
   system: ["National register"],
   task: Array.dedupe([...Task.literals, ...PostponableTask.literals]),
   tasks: [null, ["remind"], ["invoice", "charge"]],
@@ -235,7 +238,7 @@ const samples: Readonly<Record<string, ReadonlyArray<Schema.Json>>> = {
   text: ["Store"],
   ticket: ["TCK-8"],
   tickets: [["TCK-8"], ["TCK-8", "TCK-9"]],
-  to: ["Aoi Tanaka", { _tag: "Colleague", id, name: "Aoi Tanaka" }],
+  to: ["Aoi Tanaka", "books@example.org", { _tag: "Colleague", id, name: "Aoi Tanaka" }],
   title: ["Contract 2026"],
   score: [72],
   isAgreed: [true, false],

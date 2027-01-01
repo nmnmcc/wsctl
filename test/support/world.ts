@@ -139,6 +139,7 @@ import type { CaptchaService } from "#server/modules/Captcha";
 import { ExchangeRates } from "#server/modules/ExchangeRates";
 import type * as Gateway from "#server/modules/Gateway";
 import { Http } from "#server/modules/Http";
+import type { Received } from "#server/modules/Inbox";
 import { ModuleError, refused } from "#server/modules/ModuleError";
 import type * as Panel from "#server/modules/Panel";
 import { type Knocked, Probe } from "#server/modules/Probe";
@@ -347,6 +348,8 @@ export class Outside extends Context.Service<
     readonly knocked: Ref.Ref<Knocked>;
     /** What the access point to Peppol was given, and what it says has become of each. */
     readonly peppol: Ref.Ref<ReadonlyArray<Handed>>;
+    /** What suppliers have sent there, by its name. */
+    readonly suppliers: Ref.Ref<HashMap.HashMap<string, Received>>;
   }
 >()("wsctl/test/Outside") {
   static readonly layer = Layer.effect(
@@ -403,6 +406,7 @@ export class Outside extends Context.Service<
       websites: Ref.make<Websites>({}),
       mailbox: Ref.make<MailboxContent>({ validity: 1n, mails: [], keeps: false }),
       peppol: Ref.make<ReadonlyArray<Handed>>([]),
+      suppliers: Ref.make(HashMap.empty<string, Received>()),
     }),
   );
 }
@@ -988,6 +992,27 @@ const accessPoint = (outside: Outer): AccessPoint.AccessPoint => ({
         ),
       ),
     ),
+  inbox: {
+    arrived: (since) =>
+      Effect.andThen(
+        called(outside, `arrived ${DateTime.formatIsoDateUtc(since)}`),
+        Effect.map(Ref.get(outside.suppliers), (all) =>
+          Array.fromIterable(
+            HashMap.keys(HashMap.filter(all, ({ arrivedAt }) => DateTime.isGreaterThan(arrivedAt, since))),
+          ),
+        ),
+      ),
+    fetched: (reference) =>
+      Effect.andThen(
+        called(outside, `fetched ${reference}`),
+        Effect.flatMap(Ref.get(outside.suppliers), (all) =>
+          Option.match(HashMap.get(all, reference), {
+            onNone: () => refused("Unknown document"),
+            onSome: Effect.succeed,
+          }),
+        ),
+      ),
+  },
 });
 
 /** Has the access point say what became of a document. */

@@ -409,6 +409,20 @@ export const relations = defineRelations(schema, (r) => ({
     correction: r.one.corrections({ from: r.clearances.correctionId, to: r.corrections.id }),
     mails: r.many.heldMails(),
   },
+  arrivals: {
+    invoice: r.one.supplierInvoices({ from: r.arrivals.id, to: r.supplierInvoices.arrivalId }),
+  },
+  supplierInvoices: {
+    arrival: r.one.arrivals({ from: r.supplierInvoices.arrivalId, to: r.arrivals.id, optional: false }),
+    files: r.many.supplierFiles(),
+  },
+  supplierFiles: {
+    invoice: r.one.supplierInvoices({
+      from: r.supplierFiles.invoiceId,
+      to: r.supplierInvoices.id,
+      optional: false,
+    }),
+  },
   heldMails: {
     clearance: r.one.clearances({ from: r.heldMails.clearanceId, to: r.clearances.id, optional: false }),
   },

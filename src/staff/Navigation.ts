@@ -298,6 +298,7 @@ const all: ReadonlyArray<Section> = [
         entry("Corrections", StaffRoute.Corrections),
       ),
       page("Billables", StaffRoute.Billables),
+      page("SupplierInvoices", StaffRoute.SupplierInvoices),
       page("Disputes", StaffRoute.Disputes),
     ],
   },

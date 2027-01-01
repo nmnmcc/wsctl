@@ -27,7 +27,7 @@ import * as Outages from "../Outages.ts";
 import * as Stores from "./Stores.ts";
 
 const { attachments, campaignFiles, cannedFiles, customerFiles, downloadVersions, isClosed, mailTemplates } = tables;
-const { projectFiles, quoteFiles, quoteMessages, sendingFiles, templateFiles, ticketReplies } = tables;
+const { projectFiles, quoteFiles, quoteMessages, sendingFiles, supplierFiles, templateFiles, ticketReplies } = tables;
 
 /** What a file belongs to, as JSON. */
 const placed = (tag: Exclude<FilePlace["_tag"], "Template">, id: SQLWrapper) =>
@@ -59,6 +59,7 @@ const places = [
   },
   { table: campaignFiles, kind: "mails", place: placed("Campaign", campaignFiles.campaignId) },
   { table: downloadVersions, kind: "downloads", place: placed("Download", downloadVersions.downloadId) },
+  { table: supplierFiles, kind: "suppliers", place: placed("SupplierInvoice", supplierFiles.invoiceId) },
 ] as const satisfies ReadonlyArray<{ readonly table: unknown; readonly kind: FileKind; readonly place: SQL }>;
 
 /** The tables that say of their files whether they are closed. */

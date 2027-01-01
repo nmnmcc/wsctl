@@ -748,6 +748,8 @@ export const vocabulary: Messages["vocabulary"] = {
     submit: "向会计软件发送单据",
     recordTax: "向税额计算服务报送单据",
     clear: "向国家账单系统报送单据",
+    lookIntoInbox: "查收供应商账单",
+    takeIn: "接收供应商账单",
     mail: "发送邮件",
     mailbox: "读取邮箱",
     file: "接收邮件",
@@ -781,6 +783,7 @@ export const vocabulary: Messages["vocabulary"] = {
     look: "徽标、图标和字体",
     accounts: "客户账户的文件",
     portraits: "员工头像",
+    suppliers: "供应商账单",
   },
   leading: {
     here: "指向其服务器",

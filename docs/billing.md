@@ -2325,6 +2325,26 @@ system** in **Profile** under **Billing details**, or staff do so under **Detail
 If you switch the connection off, no new documents are told. What waits stays where it is and goes on when you switch it on
 again.
 
+### Invoices of suppliers
+
+What your suppliers send you as an e-invoice arrives at your access point, or in the national system of your country. If that one hands it out, which
+[Peppol access points](integrations.md#peppol-access-points) and [national invoice systems](integrations.md#national-invoice-systems) say of
+themselves, wsctl looks there every hour and takes in what is new: invoices, credit notes and debit notes, each with the file that the supplier has made and
+whatever came with it. The first time it looks 30 days back.
+
+**Billing → Supplier invoices** lists them, the latest first, with the supplier, the day by which it wants its money, and the files. Above the list stands
+when wsctl looked last. You find one by its number, or by the name or the tax ID of the supplier.
+
+To have them go on to whoever keeps your books, enter an address with **Settings → E-invoices → Forward invoices of suppliers to**. Each then goes there in an email with
+all of its files, once the [virus scanner](operating.md#a-virus-scanner) has looked at them. A file that is blocked stays behind. **Forward** in the list sends
+a single one, also to another address and once more. A [notification](notifications.md) can tell a program of each, as the event **Invoice of a supplier
+received**.
+
+- wsctl shows what the access point or the system has read of a document. What counts is the file.
+- It pays none of them, enters none in books, and does not tell the supplier whether you accept it.
+- It never deletes one, neither here nor where it came from, as the law says how long you keep them.
+- If one of them cannot be read, the others come in all the same, and that one is among the [failed jobs](operating.md#work-in-the-background).
+
 ## Changes of a product
 
 A new product is a **draft**. Only staff see it, and what you save holds at once. **Put on sale** publishes it.

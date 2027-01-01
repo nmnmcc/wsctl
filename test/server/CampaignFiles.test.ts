@@ -178,6 +178,7 @@ layer(Post.layer, { buildPerTest: true })("The files of a campaign", (test) => {
           look: null,
           accounts: null,
           portraits: null,
+          suppliers: null,
         }),
       );
       const moving = yield* Effect.forkChild(Stores.move("mails"));

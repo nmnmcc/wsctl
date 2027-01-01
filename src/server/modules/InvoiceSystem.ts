@@ -15,6 +15,7 @@ import type { ClearanceId } from "#domain/Ids";
 import type { CountryCode, CurrencyCode } from "#domain/Text";
 
 import type { AccountModule } from "../plugins/Module.ts";
+import type { Inbox } from "./Inbox.ts";
 import type { ModuleError } from "./ModuleError.ts";
 
 /** What was made of a document for a system. */
@@ -95,6 +96,8 @@ export interface InvoiceSystem {
   >;
   /** Asks what has become of documents that were sent, no more at once than go at once, and says it of each. */
   readonly progress: (records: NonEmptyReadonlyArray<Sent>) => Effect.Effect<ReadonlyArray<Outcome>, ModuleError>;
+  /** What suppliers have sent to the operator through it, unless it does not hand that out. */
+  readonly inbox: Inbox | null;
 }
 
 /** What a system is, apart from the account of the operator. */

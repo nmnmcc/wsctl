@@ -12,6 +12,7 @@ import {
   ProjectId,
   QuoteId,
   StoreId,
+  SupplierInvoiceId,
   TemplateId,
   TicketId,
 } from "./Ids.ts";
@@ -76,6 +77,7 @@ export const FilePlace = Schema.TaggedUnion({
   Customer: { id: CustomerId },
   Download: { id: DownloadId },
   Campaign: { id: CampaignId },
+  SupplierInvoice: { id: SupplierInvoiceId },
   Template: {
     id: TemplateId,
     /** The message of wsctl that it says, unless it is one of the operator's own. */

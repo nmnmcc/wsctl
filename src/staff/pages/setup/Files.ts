@@ -124,7 +124,16 @@ const homesOf = ({ kinds }: FilesView) =>
   encodedHomes(
     Array.reduce(
       kinds,
-      { attachments: null, mails: null, downloads: null, pictures: null, look: null, accounts: null, portraits: null },
+      {
+        attachments: null,
+        mails: null,
+        downloads: null,
+        pictures: null,
+        look: null,
+        accounts: null,
+        portraits: null,
+        suppliers: null,
+      },
       (homes: Homes, { home, kind }) => ({
         ...homes,
         [kind]: home,
@@ -219,6 +228,7 @@ const whereIs = FilePlace.match({
   Customer: ({ id }) => StaffRoute.CustomerFiles.href({ params: { id } }),
   Download: ({ id }) => StaffRoute.Download.href({ params: { id } }),
   Campaign: ({ id }) => StaffRoute.Campaign.href({ params: { id } }),
+  SupplierInvoice: ({ id }) => StaffRoute.SupplierInvoices.href({ search: { id } }),
   Template: ({ id, message }) =>
     message === null
       ? StaffRoute.OwnTemplate.href({ params: { id } })

@@ -13,6 +13,7 @@ import { type AccessPointKind, opening, type Services, type Settings } from "./K
 
 export type { Endpoint } from "#domain/Electronic";
 export type { AccessPoint, Progress, Route } from "#server/modules/AccessPoint";
+export type { Inbox, Received } from "#server/modules/Inbox";
 
 /**
  * Makes an access point.
