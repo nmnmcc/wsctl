@@ -30,6 +30,7 @@ const settings = Setting.Struct({
   post: Setting.Host,
   token: Setting.Secret,
   key: Setting.SecretText,
+  headers: Schema.optionalKey(Setting.SecretText),
   live: Setting.Flag,
   tries: Setting.when({ setting: "live", is: true, isDemanded: false }, Setting.optional(Setting.Number)),
   retries: Setting.Number,
@@ -106,7 +107,7 @@ layer(clients.pipe(Layer.provideMerge(TestHost.layer())), { buildPerTest: true }
       Effect.gen(function* () {
         const play = yield* HtmlPlay.make(SettingsPage, { written: {} });
         const form = play.expect(Locator.tag("form"));
-        const optional = ["bank", "limit", "remark"];
+        const optional = ["bank", "headers", "limit", "remark"];
         yield* Effect.forEach(optional, (name) => form.toHaveText(new RegExp(`${name}\\(optional\\)`)));
         // A choice always has a value, so it is no question whether that may be left out.
         const others = Array.filterMap(fields, ({ name }) =>

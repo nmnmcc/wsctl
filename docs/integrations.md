@@ -65,8 +65,8 @@ wsctl deletes it. Replacing a secret again ends the former one at once.
 ### A key that ends
 
 Many services let a key or a client secret end by itself, and few of them say so to a program. Enter that day as **Valid
-until** where you enter or replace the secret: at payment providers, registrars and the others above, at mail accounts and at
-services to sign in with. Two weeks before, the connection says **Expires soon** in the list and on its page, and
+until**: at mail accounts and services to sign in with where you enter the secret, and at payment providers, registrars and the
+others above with **Replace** on the page of the connection. Two weeks before, the connection says **Expires soon** in the list and on its page, and
 **Operations → Status → Health** says it too, until there is another secret. Nothing is switched off because of
 that day: what the service still takes goes on working.
 
@@ -2062,14 +2062,15 @@ The registration is done once, and the signing in takes some minutes once a year
    the right to act for your company in the virtual private space (SPV), as its legal representative or with a power of attorney.
 5. Copy the **refresh token**, which Postman shows under **Manage Tokens**.
 6. In wsctl, add **RO e-Factura** with **Settings → All connections → New connection**. Enter the **CIF** of your company, the same
-   as in **Settings → Company details**, the **Client ID**, the **Client secret** and the **Refresh token**. As **Valid until** of the
-   refresh token, enter the day one year later: wsctl then reminds you two weeks before.
+   as in **Settings → Company details**, the **Client ID**, the **Client secret** and the **Refresh token**.
+7. On the page of the connection, press **Replace** at the refresh token. Enter it once more, and as **Valid until** the day one
+   year after the sign-in. wsctl then reminds you two weeks before.
 
 Treat these tokens as you treat the certificate: whoever has them can hand in invoices for your company. Delete them in
 Postman once wsctl has them. If somebody else may have got them, ANAF wants to be sent them, so that it can block them.
 
 wsctl renews its access by itself during the year. When the refresh token has ended, the connection says that somebody has to sign
-in again. Repeat the steps 3 to 5, and press **Replace** at the refresh token. Documents wait meanwhile, and none is lost.
+in again. Repeat the steps 3 to 5 and 7. Documents wait meanwhile, and none is lost.
 
 |                                                  | Told                                                                       |
 | ------------------------------------------------ | -------------------------------------------------------------------------- |

@@ -876,17 +876,21 @@ export const of = <M, Whole extends object>(
    * pasted, as a key is not typed, and is never shown once it is stored.
    */
   const secretArea = (
-    { path, set, value }: Form.Cell<Redacted.Redacted | undefined, Whole>,
+    cell: Form.Cell<Redacted.Redacted | undefined, Whole>,
     { isStored, ...options }: Labelled & { readonly isStored: boolean },
   ) =>
     plainly(
       {
-        path,
-        value: value === undefined ? "" : Redacted.value(value),
-        set: (next) => set(String.trim(next) === "" ? undefined : Redacted.make(next)),
+        path: cell.path,
+        value: cell.value === undefined ? "" : Redacted.value(cell.value),
+        set: (next) => cell.set(String.trim(next) === "" ? undefined : Redacted.make(next)),
       },
-      { ...options, hint: options.hint ?? (isStored ? common.stored : undefined) },
-      !isStored,
+      {
+        ...options,
+        hint: options.hint ?? (isStored ? common.stored : undefined),
+        isDemanded: !isStored && options.isDemanded === true,
+      },
+      !isStored && form.isRequired(cell, undefined),
       { rows: 4 },
     );
 
