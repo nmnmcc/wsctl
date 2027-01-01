@@ -1920,7 +1920,8 @@ your own wallet. It needs BTCPay Server 2.4 or later. wsctl has never been tried
 network first.
 
 1. Enter the **Address** where customers open it, and the **Store ID** from Settings › General of the store.
-2. Make an **API key** under Account › API Keys for this store alone, with the permissions to create invoices and to view them. With
+2. Make an **API key** under Account › API Keys for this store alone, with the permissions to create invoices, to view them and to
+   view your stores. With
    the one to modify webhooks, wsctl makes the webhook as you save, and you can take it away after that. None that moves money is needed.
 3. Without that permission, add a webhook in the store for the address `https://my.example.com/api/gateways/btcpay/notifications`, with
    automatic redelivery and the events about payments that were received and settled, and invoices that are settled, expired or
@@ -1928,9 +1929,13 @@ network first.
 
 If BTCPay Server reaches wsctl at an address of a private network, allow that with its option `ssrfexceptions`.
 
-The invoice of wsctl stays in its own currency. Each payment is booked once it is settled, with what it was worth then at the rate of BTCPay
-Server, so what comes late, in part or too much is booked as it came. What lacks confirmations is under way. What is different from a card:
+The invoice of wsctl stays in its own currency. Each payment is booked once it is settled, with what it was worth at the rate that the
+customer was shown, so what comes in part or too much is booked as it came. What lacks confirmations is under way. What is different from a card:
 
+- The rate holds until the page of BTCPay Server expires. What comes after that is booked with what it is worth then, so nobody gains by
+  waiting for another rate. Without the permission to view your stores, or while no exchange answers, wsctl does not know it. The
+  payment is then under **Operations → Status → Health**: record it with what it was worth and with its reference, and choose **Try
+  again**.
 - You pay back at BTCPay Server, where the customer claims the money with a link, and note the refund in wsctl.
 - An invoice that you mark as settled there brings no money into wsctl. Record such a payment yourself.
 - A network fee that it adds to what a customer pays is not booked.

@@ -352,6 +352,7 @@ export const rule: Messages["rule"] = {
   invoice_objected: "此账单已有更正工单",
   iban_wrong: "IBAN 校验码有误",
   payment_unknown: "付款不在账簿中",
+  payment_worth_unknown: "付款价值未知；须连同参考号手动登记",
   commission_worthless: "佣金对应的付款已无余额",
   payout_below_minimum: "佣金低于最低提取金额",
   payout_exceeds_commission: "金额超过可支付的佣金",

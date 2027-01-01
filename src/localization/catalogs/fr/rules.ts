@@ -361,6 +361,7 @@ export const rule: Messages["rule"] = {
   invoice_objected: "Une demande de correction existe déjà pour cette facture",
   iban_wrong: "IBAN avec une clé de contrôle erronée",
   payment_unknown: "Paiement absent des comptes",
+  payment_worth_unknown: "Valeur du paiement inconnue ; à saisir à la main, avec sa référence",
   commission_worthless: "Il ne reste rien du paiement lié à la commission",
   payout_below_minimum: "Solde inférieur au retrait minimal",
   payout_exceeds_commission: "Montant supérieur à la commission disponible",

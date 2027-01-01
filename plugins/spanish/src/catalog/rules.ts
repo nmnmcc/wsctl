@@ -361,6 +361,7 @@ export const rule: Messages["rule"] = {
   invoice_objected: "Ya se ha solicitado la corrección de esta factura",
   iban_wrong: "Los dígitos de control del IBAN no son correctos",
   payment_unknown: "El pago no está registrado",
+  payment_worth_unknown: "Valor del pago desconocido; debe registrarse a mano, con su referencia",
   commission_worthless: "Del pago no queda nada para una comisión",
   payout_below_minimum: "Importe disponible inferior al pago mínimo",
   payout_exceeds_commission: "Importe superior a la comisión disponible",

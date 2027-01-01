@@ -4,10 +4,12 @@
  *
  * An invoice of BTCPay Server is in the currency of the books, and can be paid
  * with several payments, also after it has expired. Each of them is booked by
- * itself once it is settled, with what it was worth at the rate of the
- * invoice. So what comes late, in part or too much is booked as it came, and
- * what has too few confirmations is pending. An invoice that somebody marked
- * as settled by hand brings no money that is not there.
+ * itself once it is settled, so what comes in part or too much is booked as it
+ * came, and what has too few confirmations is pending. The rate of an invoice
+ * holds until it expires. What comes later is worth what it is worth then, or
+ * customers could wait for a better rate, and if the server does not tell that,
+ * the staff find out. An invoice that somebody marked as settled by hand
+ * brings no money that is not there.
  *
  * BTCPay Server signs its notifications with the secret of the webhook. Each
  * only names an invoice, which is asked of BTCPay Server, since they may come
@@ -16,7 +18,7 @@
  * @see https://docs.btcpayserver.org/API/Greenfield/v1/
  */
 import { Domain, Failure, Gateway, Http, Money, Sameness, Setting } from "@nmnmcc/wsctl/plugin";
-import { Array, BigDecimal, Effect, Option, Order, Redacted, Schema, String } from "effect";
+import { Array, BigDecimal, Effect, Option, Order, pipe, Record, Redacted, Schema, String, Struct } from "effect";
 import { Mac } from "effect/crypto";
 import { Headers, HttpClientRequest } from "effect/http";
 
@@ -78,6 +80,8 @@ const Invoice = Schema.Struct({
   additionalStatus: Schema.String,
   amount: Schema.BigDecimalFromString,
   currency: Schema.String,
+  /** Until when its rate holds, in seconds. */
+  expirationTime: Schema.Finite,
   metadata: Schema.optionalKey(Schema.Unknown),
 });
 type Invoice = typeof Invoice.Type;
@@ -97,17 +101,25 @@ const Payment = Schema.Struct({
 const Way = Schema.Struct({
   paymentMethodId: Schema.String,
   currency: Schema.NullOr(Schema.String),
-  /** What one unit of the currency is worth in that of the invoice. */
+  /** What one unit of the currency was worth in that of the invoice when that was made. */
   rate: Schema.BigDecimalFromString,
   payments: Schema.Array(Payment),
 });
 type Way = typeof Way.Type;
 
+/** What one unit of a currency is worth in another one now. Nothing if no exchange that the store asks knows it. */
+const Rate = Schema.Struct({ rate: Schema.NullOr(Schema.BigDecimalFromString) });
+
+/** What one unit of each currency is worth now in that of an invoice, as far as somebody knows. */
+type Rates = Readonly<Record<string, BigDecimal.BigDecimal>>;
+
 /** A payment as the books have it. */
 interface Came extends Pick<typeof Payment.Type, "id" | "receivedDate" | "status"> {
   readonly method: string;
-  /** In the currency of the invoice, before it is rounded. */
-  readonly worth: BigDecimal.BigDecimal;
+  /** What came, as people write it. */
+  readonly text: string;
+  /** In the currency of the invoice, before it is rounded. Nothing if nobody knows. */
+  readonly worth: Option.Option<BigDecimal.BigDecimal>;
 }
 
 const inOrder = Order.combine(
@@ -115,14 +127,28 @@ const inOrder = Order.combine(
   Order.mapInput(Order.String, ({ id }: Came) => id),
 );
 
-const cameBy = ({ currency, paymentMethodId, payments, rate }: Way): ReadonlyArray<Came> =>
-  Array.map(payments, ({ fee, id, receivedDate, status, value }) => ({
-    id,
-    receivedDate,
-    status,
-    method: `${currency ?? paymentMethodId}${/-LN(?:URL)?$/u.test(paymentMethodId) ? " Lightning" : ""}`,
-    worth: BigDecimal.multiply(BigDecimal.max(BigDecimal.subtract(value, fee), nothing), rate),
-  }));
+const isLate = ({ expirationTime }: Invoice, { receivedDate }: Pick<Came, "receivedDate">): boolean =>
+  receivedDate > expirationTime;
+
+const cameBy =
+  (invoice: Invoice, now: Rates) =>
+  ({ currency, paymentMethodId, payments, rate }: Way): ReadonlyArray<Came> => {
+    const unit = currency ?? paymentMethodId;
+    return pipe(
+      payments,
+      Array.map((payment) => ({ ...payment, net: BigDecimal.subtract(payment.value, payment.fee) })),
+      // A payment that is less than its fee brings nothing.
+      Array.filter(({ net }) => BigDecimal.isPositive(net)),
+      Array.map(({ net, ...payment }) => ({
+        ...Struct.pick(payment, ["id", "receivedDate", "status"]),
+        method: `${unit}${/-LN(?:URL)?$/u.test(paymentMethodId) ? " Lightning" : ""}`,
+        text: `${BigDecimal.format(net)} ${unit}`,
+        worth: Option.map(isLate(invoice, payment) ? Record.get(now, unit) : Option.some(rate), (one) =>
+          BigDecimal.multiply(net, one),
+        ),
+      })),
+    );
+  };
 
 /**
  * What each payment adds to the sum of those before it, where only the sums
@@ -130,11 +156,12 @@ const cameBy = ({ currency, paymentMethodId, payments, rate }: Way): ReadonlyArr
  */
 const added = (came: ReadonlyArray<Came>, decimals: number): ReadonlyArray<Came> =>
   Array.mapAccum(came, { sum: nothing, rounded: nothing }, (before, one) => {
-    const sum = BigDecimal.sum(before.sum, one.worth);
+    if (Option.isNone(one.worth)) return [before, one] as const;
+    const sum = BigDecimal.sum(before.sum, one.worth.value);
     const rounded = BigDecimal.round(sum, { scale: decimals, mode: "half-even" });
     return [
       { sum, rounded },
-      { ...one, worth: BigDecimal.subtract(rounded, before.rounded) },
+      { ...one, worth: Option.some(BigDecimal.subtract(rounded, before.rounded)) },
     ] as const;
   })[1];
 
@@ -158,10 +185,11 @@ const outcomeOf = Effect.fnUntraced(function* (
   invoice: Invoice,
   { decimals, payable: payableId }: typeof Marks.Type.wsctl,
   ways: ReadonlyArray<Way>,
+  now: Rates,
 ): Effect.fn.Return<ReadonlyArray<Gateway.Event>, Failure.ModuleError> {
   const { additionalStatus, id, status } = invoice;
   const code = yield* currencyOf(invoice);
-  const came = Array.sort(Array.flatMap(ways, cameBy), inOrder);
+  const came = Array.sort(Array.flatMap(ways, cameBy(invoice, now)), inOrder);
   const own = (payment: Came) => ({ payableId, reference: `${id}/${payment.id}` });
   // Whoever marks an invoice as invalid does not expect any more what is not settled.
   const isGivenUp = status === "Invalid" && additionalStatus === "Marked";
@@ -174,10 +202,10 @@ const outcomeOf = Effect.fnUntraced(function* (
       added(counted, decimals),
       Effect.fnUntraced(function* (payment) {
         if (payment.status === "Processing") return [{ _tag: "Pending", ...own(payment) } satisfies Gateway.Event];
+        const { method, text, worth } = payment;
         // Less than the smallest unit is in what came after it.
-        if (!BigDecimal.isPositive(payment.worth)) return [];
-        const amount = yield* amountOf(payment.worth, code, decimals);
-        const { method } = payment;
+        if (Option.isSome(worth) && !BigDecimal.isPositive(worth.value)) return [];
+        const amount = Option.isNone(worth) ? text : yield* amountOf(worth.value, code, decimals);
         return [{ _tag: "Paid", ...own(payment), amount, fee: null, kept: null, method } satisfies Gateway.Event];
       }),
     ),
@@ -257,6 +285,26 @@ export const btcpay = Gateway.make({
         understood(schema),
       );
 
+    /** What one unit of a currency is worth in another one now, if the key may see it and an exchange says so. */
+    const rateNow = (currency: string, other: string) =>
+      get(Schema.Tuple([Rate]), `/stores/${store}/rates`, { currencyPair: `${currency}_${other}` }).pipe(
+        Effect.map(([{ rate }]) => rate),
+        Effect.catchIf(Failure.isRefusal, () => Effect.succeed(null)),
+      );
+
+    /** The rates for what came after the one of the invoice was over. */
+    const ratesFor = (invoice: Invoice, ways: ReadonlyArray<Way>) =>
+      pipe(
+        ways,
+        Array.filter(({ payments }) => Array.some(payments, (one) => one.status === "Settled" && isLate(invoice, one))),
+        Array.flatMap(({ currency }) => Array.fromNullishOr(currency)),
+        Array.dedupe,
+        Effect.forEach((currency) =>
+          Effect.map(rateNow(currency, invoice.currency), (rate) => (rate === null ? [] : [[currency, rate] as const])),
+        ),
+        Effect.map((found) => Record.fromEntries(Array.flatten(found))),
+      );
+
     /** An invoice as it is now. Of one that is not for wsctl nothing is told. */
     const known = Effect.fn("BtcPay.known")(function* (id: string) {
       const invoice = yield* get(Invoice, `/invoices/${id}`);
@@ -264,7 +312,8 @@ export const btcpay = Gateway.make({
       if (Option.isNone(mark)) return { invoice, payable: null, events: [] };
       // What was replaced or spent elsewhere is told only if it is asked for.
       const ways = yield* get(Schema.Array(Way), `/invoices/${id}/payment-methods`, { onlyAccountedPayments: "false" });
-      return { invoice, payable: mark.value.payable, events: yield* outcomeOf(invoice, mark.value, ways) };
+      const now = yield* ratesFor(invoice, ways);
+      return { invoice, payable: mark.value.payable, events: yield* outcomeOf(invoice, mark.value, ways, now) };
     });
 
     /** The invoice that staff look for, by its ID, by what the books call a payment, or by a transaction. */

@@ -356,6 +356,7 @@ export const rule: Messages["rule"] = {
   invoice_objected: "Zur Korrektur dieser Rechnung gibt es bereits eine Anfrage",
   iban_wrong: "IBAN mit falscher Prüfziffer",
   payment_unknown: "Zahlung nicht in den Büchern",
+  payment_worth_unknown: "Wert der Zahlung nicht bekannt; von Hand mit ihrer Referenz zu erfassen",
   commission_worthless: "Von der Zahlung zur Provision nichts übrig",
   payout_below_minimum: "Guthaben unter dem Mindestbetrag für Auszahlungen",
   payout_exceeds_commission: "Betrag höher als die verfügbare Provision",

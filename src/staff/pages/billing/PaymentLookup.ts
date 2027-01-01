@@ -1,5 +1,5 @@
 /** What a payment provider says of a payment, and what of it is missing in the books. */
-import { Array, Option, Schema } from "effect";
+import { Array, Option, Predicate, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
@@ -157,7 +157,11 @@ export const PaymentLookup = Html.component({
                   cell: ({ booked }) =>
                     booked === null ? Status(h, "warn", own.missing) : Status(h, "good", billing.billables.recorded),
                 },
-                { name: document.amount, isNumber: true, cell: ({ amount }) => format.money(amount) },
+                {
+                  name: document.amount,
+                  isNumber: true,
+                  cell: ({ amount }) => (Predicate.isString(amount) ? amount : format.money(amount)),
+                },
               ],
             }),
         );

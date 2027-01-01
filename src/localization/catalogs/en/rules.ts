@@ -354,6 +354,7 @@ export const rule: Messages["rule"] = {
   invoice_objected: "Correction of this invoice already requested",
   iban_wrong: "Check digits of the IBAN do not match",
   payment_unknown: "Payment not recorded",
+  payment_worth_unknown: "Value of the payment unknown; to be recorded manually, with its reference",
   commission_worthless: "Nothing left of the payment for a commission",
   payout_below_minimum: "Balance below the minimum payout",
   payout_exceeds_commission: "Amount above the available commission",

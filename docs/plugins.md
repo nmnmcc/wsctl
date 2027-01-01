@@ -622,7 +622,8 @@ What the provider tells is a list of events. `notified`, `returned`, `charge` an
 | `Lapsed`       | `token`                                                                                                      | A kept one can be charged no more                                    |
 
 `reference` is what the provider calls the payment, the refund or the dispute. wsctl books each once by it, however often the
-provider tells of it. Of a payment by card, `Gateway.cardFrom` tells which country the card is from, as staff see at an order if it is
+provider tells of it. If money has come and nobody can say what it is worth, such as a coin that came after its rate was over, the
+`amount` of `Paid` is what came, in words such as `0.0015 BTC`. wsctl books nothing then, and the staff find out and enter it. Of a payment by card, `Gateway.cardFrom` tells which country the card is from, as staff see at an order if it is
 not that of the customer.
 
 If a provider has no `returned`, or it answers with nothing, the customer reads that the payment is under way until a notification

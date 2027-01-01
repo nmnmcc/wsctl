@@ -343,6 +343,7 @@ export const ProgramRule = Schema.Literals([
   "invoice_objected",
   "iban_wrong",
   "payment_unknown",
+  "payment_worth_unknown",
   "commission_worthless",
   "payout_below_minimum",
   "payout_exceeds_commission",

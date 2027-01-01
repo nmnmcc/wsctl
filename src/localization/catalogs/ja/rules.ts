@@ -358,6 +358,7 @@ export const rule: Messages["rule"] = {
   invoice_objected: "この請求書の訂正については、すでにお問い合わせがあります",
   iban_wrong: "IBAN のチェックディジットが正しくありません",
   payment_unknown: "この支払いは帳簿にありません",
+  payment_worth_unknown: "支払いの価値が不明なため、参照番号を付けて手動で記録する必要があります",
   commission_worthless: "報酬の対象となる支払いの残額がありません",
   payout_below_minimum: "報酬が最低出金額に達していません",
   payout_exceeds_commission: "金額が出金可能な報酬を超えています",
