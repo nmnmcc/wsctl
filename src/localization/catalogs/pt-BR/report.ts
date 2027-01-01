@@ -293,6 +293,7 @@ export const report: Messages["report"] = {
     recipient: "Destinatário",
     sentOn: "Enviado em",
     autoRenew: "Renovação automática",
+    isEstimate: "Estimativa",
     server: "Servidor",
     module: "Módulo",
     suspended: "Suspensos",

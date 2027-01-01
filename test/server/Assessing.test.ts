@@ -1,6 +1,6 @@
 /** The taxes that a service computes for each document, and what it is told of the documents in turn. */
 import { assert, layer } from "@effect/vitest";
-import { Array, Effect, type Layer, Ref, String, Struct } from "effect";
+import { Array, Effect, type Layer, Ref, Stream, String, Struct } from "effect";
 import { TestClock } from "effect/testing";
 
 import type { Address } from "#domain/Address";
@@ -219,6 +219,10 @@ layer(World.layer, { buildPerTest: true })("The taxes that a service computes", 
         { ...World.dollars(106_00), isEstimate: true },
       ]);
       assert.strictEqual((yield* asked).length, before, "nobody is asked for a list");
+      const { content } = yield* inquiry(ofAccount(id)(Outlook.file(World.contactOf(id, ContactPermission.literals))));
+      const [titles, row = ""] = String.split(/\r?\n/)(yield* Stream.mkString(Stream.decodeText(content)));
+      assert.isTrue(String.endsWith("Amount,Estimate")(titles), titles);
+      assert.isTrue(String.endsWith("106.00,Yes")(row), row);
     }),
   );
 

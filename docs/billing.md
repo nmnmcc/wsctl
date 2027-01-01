@@ -854,7 +854,8 @@ wsctl charges what it says.
 - The rate in the rule counts where the service does not answer within a few seconds or does not know the address. So
   nobody waits for long, and the daily work bills on time. What is billed stays as it is.
 - Lists, mails about what comes, and whatever else only looks ahead use the rate in the rule, and have the sign for
-  _about_ before the amount, such as in ~$10.40 or ≈10,40 €. A visitor of whom only the country is known reads that the tax depends on their exact address.
+  _about_ before the amount, such as in ~$10.40 or ≈10,40 €. A file for a
+  spreadsheet has the column _Estimate_ instead. A visitor of whom only the country is known reads that the tax depends on their exact address.
 - Nobody is billed something else than what they have confirmed. If the service says another tax with the order than it
   did before, or does not answer any more, nothing is ordered: the page shows the new total first.
 - A credit note gives back the same share of each tax on the invoice as of its price.

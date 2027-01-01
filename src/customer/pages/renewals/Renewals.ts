@@ -14,8 +14,7 @@ import { type Wording, Words } from "#components/Words";
 import { mayAccess } from "#domain/Access";
 import * as Amount from "#domain/Amount";
 import * as CalendarDate from "#domain/CalendarDate";
-import type { Money } from "#domain/Money";
-import type { Installment, OutlookEntry } from "#domain/Renewals";
+import { type Installment, type OutlookEntry, sumOfPayments } from "#domain/Renewals";
 import type { CustomerTexts } from "#localization/catalogs/en/customer/index";
 
 import { addresses } from "../../Client.ts";
@@ -28,15 +27,6 @@ import { GetOutlook } from "./Queries.ts";
 import { Renew } from "./Renew.ts";
 import { RenewalTable } from "./RenewalTable.ts";
 
-/** The sum of some amounts, all of which are in the currency of the account. */
-const sumOf = (all: ReadonlyArray<Money>): Option.Option<Money> =>
-  Option.map(Array.head(all), ({ currency }) => ({
-    amount: Amount.sumAll(Array.map(all, Struct.get("amount"))),
-    currency,
-  }));
-
-const pricesOf = Array.map(Struct.get<Installment, "price">("price"));
-
 /** What is charged by itself next, and on which day. */
 const nextCharge = (entries: ReadonlyArray<OutlookEntry>) => {
   const charged = Array.flatMap(entries, ({ charge, method }) =>
@@ -47,7 +37,7 @@ const nextCharge = (entries: ReadonlyArray<OutlookEntry>) => {
     Array.head(Array.sort(days, Order.String)),
     Option.flatMap((day) => {
       const then = Array.filter(charged, (payment) => payment.day === day);
-      return Option.all({ day: Option.some(day), first: Array.head(then), sum: sumOf(pricesOf(then)) });
+      return Option.all({ day: Option.some(day), first: Array.head(then), sum: sumOfPayments(then) });
     }),
   );
 };
@@ -57,13 +47,11 @@ const inMonths = ({ today }: Pick<Wording, "today">, payments: ReadonlyArray<Ins
   const months = Array.makeBy(12, (index) => CalendarDate.addMonths(today, index, 1));
   return Array.map(months, (month, index) => ({
     month,
-    prices: pricesOf(
-      Array.filter(payments, ({ day }) => {
-        const own = String.slice(0, 7)(day);
-        const of = String.slice(0, 7)(month);
-        return own === of || (index === 0 && own < of);
-      }),
-    ),
+    due: Array.filter(payments, ({ day }) => {
+      const own = String.slice(0, 7)(day);
+      const of = String.slice(0, 7)(month);
+      return own === of || (index === 0 && own < of);
+    }),
   }));
 };
 
@@ -118,8 +106,11 @@ export const Renewals = Html.component({
             }),
             Loaded(h, words, h.queries.outlook, ({ entries }) => {
               const payments = Array.flatMap(entries, Struct.get("payments"));
-              const sum = sumOf(pricesOf(payments));
-              const none = Option.map(Array.head(entries), ({ price }) => ({ ...price, amount: Amount.zero }));
+              const sum = sumOfPayments(payments);
+              const none = Option.map(Array.head(entries), ({ price: { currency } }) => ({
+                amount: Amount.zero,
+                currency,
+              }));
               const next = nextCharge(entries);
               const months = inMonths(words, payments);
               const open = Array.filter(entries, ({ what }) => Array.contains<string>(renew, what.id));
@@ -160,7 +151,7 @@ export const Renewals = Html.component({
                         { title: own.total },
                         h.ul.class("brief").children(
                           ...Array.flatMap(entries, (entry) =>
-                            Option.match(sumOf(pricesOf(entry.payments)), {
+                            Option.match(sumOfPayments(entry.payments), {
                               onNone: () => [],
                               onSome: (paid) => [
                                 h.li
@@ -187,12 +178,15 @@ export const Renewals = Html.component({
                         h,
                         words,
                         own.monthly(sum.value.currency.code),
-                        Array.map(months, ({ month, prices }) => {
-                          const due = Option.getOrElse(sumOf(prices), () => ({ ...sum.value, amount: Amount.zero }));
+                        Array.map(months, ({ due, month }) => {
+                          const all = Option.getOrElse(sumOfPayments(due), () => ({
+                            amount: Amount.zero,
+                            currency: sum.value.currency,
+                          }));
                           return {
                             label: format.monthInShort(month),
-                            value: due.amount,
-                            written: format.money(due),
+                            value: all.amount,
+                            written: format.money(all),
                           };
                         }),
                       ),

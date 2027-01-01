@@ -40,7 +40,7 @@ const use = (name: ModuleName, enabled = true) => {
     name === yubikey
       ? { clientId: "1", secret: "c2VjcmV0" }
       : { clientId: "D", secret: "s3cret", host: "api-1b9bb8a4.duosecurity.com" };
-  return operation(Modules.save("secondStep", { name, enabled, settings: { audience: "everyone", ...account } }));
+  return Modules.save("secondStep", { name, enabled, settings: { audience: "everyone", ...account } });
 };
 
 /** Why something was refused, or else what came of it. */

@@ -255,6 +255,7 @@ layer(World.layer, { buildPerTest: true })("What is paid for again and again", (
       const written = yield* Stream.mkString(Stream.decodeText(content));
       const [titles, row, ...rest] = Array.filter(String.split(/\r?\n/)(written), String.isNonEmpty);
       assert.include(titles, "Next due date");
+      assert.notInclude(titles, "Estimate", "where all amounts are exact, nothing says so");
       assert.include(row, "Plan 1");
       assert.include(row, "2025-02-15");
       assert.deepStrictEqual(rest, []);

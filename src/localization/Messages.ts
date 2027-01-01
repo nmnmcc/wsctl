@@ -706,6 +706,7 @@ export interface ReportWords {
     | OwnCorrectionColumn
     | OwnProductColumn
     | Metric
+    | "isEstimate"
   >;
   readonly age: Names<Age>;
   readonly source: Names<Source>;

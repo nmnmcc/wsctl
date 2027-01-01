@@ -18,12 +18,11 @@ import { Table } from "#components/Table";
 import { told } from "#components/Toasts";
 import { type Wording, Words } from "#components/Words";
 import { mayAccess } from "#domain/Access";
-import * as Amount from "#domain/Amount";
 import * as CalendarDate from "#domain/CalendarDate";
 import { monthsOf } from "#domain/Cycle";
 import type { Renewable } from "#domain/Domains";
 import { PayMethodId } from "#domain/Ids";
-import type { Money } from "#domain/Money";
+import { type Money, perhaps, sumOf } from "#domain/Money";
 import { RenewalOrder } from "#domain/Orders";
 import { OutlookEntry, type RenewalOffer, type Renewing } from "#domain/Renewals";
 
@@ -90,7 +89,7 @@ const serviceTerms = (
           value: what.cycle,
           label: format.months(monthsOf(what.cycle)),
           until: together[0].period.end,
-          price: { ...together[0].price, amount: Amount.sumAll(Array.map(together, ({ price }) => price.amount)) },
+          price: sumOf(together[0].price.currency, Array.map(together, Struct.get("price"))),
           order: { renewals: [], renewedServices: Array.map(together, ({ service }) => service.id) },
         },
       ]
@@ -328,10 +327,9 @@ export const Renew = Html.component({
         });
 
       const paying = (order: Term["order"], names: ReadonlyArray<string>) => {
-        const total = Option.map(AsyncResult.value(quote), (found) => ({
-          amount: found.total,
-          currency: found.currency,
-        }));
+        const total = Option.map(AsyncResult.value(quote), ({ currency, isEstimate, total: amount }) =>
+          perhaps(isEstimate, { amount, currency }),
+        );
         const written = Option.match(total, { onNone: () => "", onSome: format.money });
         const label = Option.isSome(total) ? texts.billing.invoice.payAmount(written) : texts.billing.invoices.pay;
         return [
