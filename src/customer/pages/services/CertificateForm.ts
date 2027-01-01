@@ -57,9 +57,11 @@ const props = Schema.Struct({ service: OwnServiceView, found: SiteCertificates }
 const goesBack = ($: { readonly props: typeof props.Type }) =>
   going($.props.service, "certificate").pipe(Command.asNoop);
 
-/** The names that most want: the domain of the service, and the same with `www`, which are two. */
-const usualNames = ({ domain, names }: Pick<SiteCertificates, "domain" | "names">): ReadonlyArray<string> =>
-  domain === null ? [] : Array.take([domain, `www.${domain}`], names);
+/** The names that most want: the domain of the service and the same with `www`, which are two, or all that are below it. */
+const usualNames = ({ domain, names, offer }: Pick<SiteCertificates, "domain" | "names" | "offer">) => {
+  if (domain === null) return [];
+  return offer.wildcards === "only" ? [`*.${domain}`] : Array.take([domain, `www.${domain}`], names);
+};
 
 /** The mailbox that is asked for if the names are proven by mail. */
 const usualApprover = (names: ReadonlyArray<string>, domain: string | null): string => {

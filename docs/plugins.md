@@ -1,10 +1,10 @@
 ---
 title: Writing a plugin
-description: How a plugin brings a panel, a registrar, a payment provider, a tax authority, a tax service, a national invoice system, an access point, exchange rates, a way to send emails, a fraud check, a captcha, a second step of signing in, a place for files, a program for accounting, a program for newsletters, a theme, a language, a reader of another billing system, a report or rules for prices to wsctl, tells a CRM of what happens there or acts on it, with tables of its own, how it is installed, switched off and removed, and how it is written and tested.
+description: How a plugin brings a panel, a registrar, a supplier of certificates, a payment provider, a tax authority, a tax service, a national invoice system, an access point, exchange rates, a way to send emails, a fraud check, a captcha, a second step of signing in, a place for files, a program for accounting, a program for newsletters, a theme, a language, a reader of another billing system, a report or rules for prices to wsctl, tells a CRM of what happens there or acts on it, with tables of its own, how it is installed, switched off and removed, and how it is written and tested.
 order: 6.5
 ---
 
-A plugin is a package that brings [panels](#a-panel), [registrars](#a-registrar), [payment
+A plugin is a package that brings [panels](#a-panel), [registrars](#a-registrar), [suppliers of certificates](#a-supplier-of-certificates), [payment
 providers](#a-payment-provider), [tax authorities](#a-tax-authority), [tax services](#a-tax-service), [national invoice systems](#a-national-invoice-system), [access points](#an-access-point), [exchange rates](#a-source-of-exchange-rates), [ways to send emails](#a-service-that-delivers-emails), [fraud checks](#a-service-that-assesses-orders), [captchas](#a-service-that-tells-people-from-programs), [second steps of signing in](#a-service-for-the-second-step), [places for files](#a-service-that-keeps-files), [programs for accounting](#a-program-for-accounting), [programs for newsletters](#a-program-for-newsletters), [themes](#a-theme), [languages](#a-language), [readers of other billing systems](#a-reader-of-another-system), [reports](#a-report) and [rules for prices and exceptions](#a-decider) to wsctl, tells
 [another system](#a-connector) such as a CRM of what happens there, or [acts on it](#hearing-of-what-happens) by itself. Every one of them that wsctl has is a plugin, so that there is
 one way for all: those that come with wsctl are plugins of its source, and others are installed beside them by whoever
@@ -82,6 +82,7 @@ whatever it says it does. Install only plugins whose source you have read, or wh
 | `@nmnmcc/wsctl-centralnic`          | CentralNic Reseller                           |
 | `@nmnmcc/wsctl-openprovider`        | Openprovider                                  |
 | `@nmnmcc/wsctl-epp`                 | Registries at which you are a registrar       |
+| `@nmnmcc/wsctl-gogetssl`            | Certificates for websites from GoGetSSL       |
 | `@nmnmcc/wsctl-einvoicebe`          | e-invoice.be, an access point of Peppol       |
 | `@nmnmcc/wsctl-volume-discounts`    | Discounts by number, and for large orders     |
 | `@nmnmcc/wsctl-patience`            | Late fees and suspensions that wait           |
@@ -478,7 +479,7 @@ before they order. The `driver` does the rest:
 | `console`                       | gives an address that begins with `wss://` and a password, with which a browser gets to the screen and the keyboard of a machine once, if the provider itself has such a thing. The host has to be among `consoleHosts`, as the pages connect to no other                                                                             |
 | `redirects`                     | has addresses of the website of an account lead on to others, if the panel can. It lists those that can be told by a path, an address and a status alone, and leaves out all others                                                                                                                                                   |
 | `zone`                          | puts records of the domain name system beside the domain of an account, if the panel can. `takes` says which ones it keeps just as they are. wsctl hands out those that are missing there before a domain is led to it                                                                                                                |
-| `certificates`                  | has the website of the domain of an account show a certificate that was bought in place of the one that it has, if the panel can, leaves none of those that were bought before it, and keeps the panel from putting one of its own there                                                                                              |
+| `certificates`                  | has the website of the domain of an account show a certificate that was bought in place of the one that it has, if the panel can, leaves none of those that were bought before it, and keeps the panel from putting one of its own there. `release` has the panel see to that again, if it does not do so by itself                   |
 | `paidUntil`                     | hears until when the account is paid for, for a licence or anything else that you buy elsewhere for as long: once the account is made, with each payment for its next term, and when that is moved or taken back. The day can be earlier than the last one, and is `null` for what is not paid for by the term                        |
 | `login`, `mail`, `links`, `act` | what only some panels can: wsctl offers it where the panel has it                                                                                                                                                                                                                                                                     |
 
@@ -528,6 +529,26 @@ more, and learns from the contacts how it ended.
 
 A second order costs its price again, so `Registrar.orderOnce` looks first whether the account has the domain already,
 and `Registrar.isRenewed` whether it has its years.
+
+## A supplier of certificates
+
+`CertificateSupplier.make` takes the settings and `open`, which gives a company of which the operator buys the
+[certificates that customers want](integrations.md#certificates):
+
+| Function  | What it does                                                                                                                                                                                                                                                          |
+| --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `offers`  | what it sells: the `code` by which it is ordered, what the authority looks into (`validation`), for how many `months`, how many `names` come with it and can be in it, whether those can or must begin with `*.` (`wildcards`), and how they can be proven (`proofs`) |
+| `order`   | buys a certificate for a request, and answers with the reference of the order                                                                                                                                                                                         |
+| `reissue` | has another one issued within an order that is paid, for the same names. It answers with a reference too, which can be the same                                                                                                                                       |
+| `renew`   | buys the next one before the order ends, if the supplier has a call of its own for that. Without it, wsctl uses `order`                                                                                                                                               |
+| `find`    | tells what has become of an order: `Proving` with what has to be where, `Issued` with the certificate, those above it and the day on which the order ends, or `Refused` with the reason                                                                               |
+| `check`   | has the authority look at once whether the names are proven                                                                                                                                                                                                           |
+| `cancel`  | gives up an order of which no certificate has come                                                                                                                                                                                                                    |
+
+wsctl makes the key and the request, enters the records that prove a name where it can, installs the certificate at the
+[panel](#a-panel) and sees to the next one. So nothing of that is up to you. An order costs money, and its answer can be lost. wsctl
+then orders again with the same `key`, and says in `askedAt` when it did so before. Look first whether the order is there, by something
+that the supplier gives back with it, and order again only if it is not.
 
 ## An access point
 

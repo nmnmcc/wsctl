@@ -987,7 +987,7 @@ without a service of its own name is there only if it leads to none of your serv
 Under **Certificates with problems** are those whose certificates need care. In both,
 **Check all again** has all names looked at within minutes, at most once an hour. The report **Hosted domains** in **Reports** has those of all
 services as a file. Only public addresses are asked, on
-port 443, and name servers on port 53, and nothing is changed anywhere: the certificates themselves come from the panels. **Check domains every day**
+port 443, and name servers on port 53, and nothing is changed anywhere: the certificates themselves come from the panels, or from [those that you sell](#certificates). **Check domains every day**
 in **Settings → Automation** switches the daily looks off, and the pages of services and domains then say nothing of it.
 
 If the website of a service here shows a certificate that expires within two weeks, its customer gets a mail, **Certificate of a
@@ -1491,6 +1491,84 @@ What a registrar has refused is in the same list, as somebody has to look after 
 
 Customers can change the registrant and the name servers of such a domain as well. wsctl notes what they want, and the
 entry that staff get is for them to have it done.
+
+## Certificates
+
+Most panels get certificates for their websites by themselves, at no cost. For whoever wants one of a certain authority, or one
+that names a company, you can sell those of a supplier. wsctl orders it, has the customer prove that the names are theirs,
+installs it at a panel, and sees to the next one before it ends, without a person.
+
+### Selling them
+
+1. Enter the supplier with **Settings → All connections → New connection**, and choose **Test**.
+2. Make a product, and choose **Certificate, ordered from** the supplier under **Panel** and then the certificate. wsctl reads there
+   what the supplier sells: what the authority looks into, for how many months it can be bought, and how many names it has.
+3. Give the product its prices. If a certificate can have more names than come with it, the **quantity** of the product is the
+   number of names. What they cost you is in the list of your supplier, and wsctl does not know it.
+
+A service is one certificate. It is active once it is paid, and its customer gets the mail **Names needed for a certificate**.
+On the page **Certificate** of the service they say:
+
+- for which **names** it is. The domain of the service and the same with `www` are proposed.
+- where the **private key** is. wsctl makes one, or they paste a certificate request (CSR) from the server on which it is. Then
+  the key never leaves that server, and wsctl can install nothing.
+- how they **prove** that the names are theirs: with a DNS record, with a file on the website, or with a mail to one of `admin`,
+  `administrator`, `hostmaster`, `postmaster` and `webmaster` at the domain. The page then shows what has to be where, each part with a
+  button that copies it. If a name is in a zone that wsctl keeps at a registrar, it enters the records itself. A name that
+  begins with `*.` cannot be proven with a file.
+- who the **applicant** is, which is the account if its address and its phone number are there. An authority that looks into a
+  company calls or writes to this one.
+- at which website it is **installed**, if they have hosting with you at cPanel & WHM, DirectAdmin or Plesk.
+
+wsctl looks whether the certificate is there, every few minutes at first and every three hours after a day, and **Check now** has the authority look at once. Then the customer
+gets the mail **Certificate issued** and can download it. They see the key as well if wsctl made it, and the log says who has seen it. Only
+customers order certificates and see their keys. Staff see on the page of the service how far it is, what the supplier calls the order
+and what it has said.
+
+### The next one
+
+No certificate is valid for a year anymore, so one that is paid for a year is issued several times. wsctl begins 30 days before
+the end, or after two thirds of its time if that is later. As long as the order at the supplier lasts, that costs nothing. After that wsctl buys another
+one, but only for a service that is paid beyond it. It buys for as many months as the service is paid at once, or for the fewest
+that the supplier sells. A product that is paid once gets what one order brings, and no other.
+
+Each has a key of its own, unless the customer has pasted a request, which is used again. If the supplier wants another proof, the
+customer gets a mail for what wsctl cannot enter itself. A certificate that is refused is tried again a week later.
+
+If a call fails, or a panel refuses the certificate, that is in **Operations → Status → Health** like all that other systems
+did not do, and wsctl tries again. When a service ends, its certificate stays valid until its last day. An order that has brought none yet
+is cancelled at the supplier, and nothing is revoked.
+
+### Where they are installed
+
+| Panel       | How                                                                                                                                                                         | The automatic certificates of the panel                                                                                                                         |
+| ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| cPanel      | As `install_ssl` of the user, whose package needs the feature `sslinstall`. Certificates and keys are called `wsctl`, the domain and the time, and those before are deleted | AutoSSL leaves it alone until it has ended, unless it is told to replace certificates that are about to                                                         |
+| DirectAdmin | As the certificate of the domain, as the user of the account, which the login key has to allow                                                                              | Switched off for the name, and on again once no bought one follows there. If they are on for the domain, DirectAdmin then deletes the last one and gets its own |
+| Plesk       | As `wsctl` and the domain among the certificates of the subscription                                                                                                        | SSL It! replaces it only after it has ended, with **Keep websites secured**                                                                                     |
+
+Only the website of the service itself shows the certificate. What else is at its account, such as a subdomain or a further domain, keeps what it has,
+also if its name is in there. Enhance, HestiaCP, InterWorx and Virtualmin have no part in this. Customers install it there by hand.
+
+### GoGetSSL
+
+[GoGetSSL](https://www.gogetssl.com) sells certificates of Sectigo, DigiCert, GeoTrust, Thawte, RapidSSL and its own. Enter the
+**Username** of its client area and the **API password**, which you make there under Reseller Modules › API settings. It is another
+one than that of the account.
+
+- Names beyond those that come with a certificate cost you more there, so give the product a price for each.
+- One that is called a wildcard takes only names with `*.`. Where wildcards cost more than the other names of a certificate, wsctl sells it
+  without them, as a service has one price for each name.
+- If the balance does not cover an order, it waits at GoGetSSL until you pay it there. wsctl does not order it again.
+- wsctl writes `wsctl` and an ID of its own as the title of the technical contact. If the answer to an order is lost, it finds the order by
+  that and buys nothing twice, so leave the title as it is.
+- An order that is cancelled is looked at by GoGetSSL within 48 hours.
+- A CAA record can forbid an authority to issue certificates for a domain. Once it is changed, **Check now** has GoGetSSL look again.
+- Your customers have to accept the terms of the authority whose certificate they buy. Link to them in your own terms.
+
+wsctl follows the documentation of GoGetSSL, and was never tried with a real account. The same is true of installing at the three panels.
+
+Another supplier can be [added with a plugin](plugins.md#a-supplier-of-certificates).
 
 ## Payment providers
 

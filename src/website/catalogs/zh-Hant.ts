@@ -46,7 +46,7 @@ export const texts: Texts = {
       panels: "主機面板",
       machines: "虛擬機與遊戲伺服器",
       payments: "收款",
-      domains: "網域",
+      domains: "網域與憑證",
       taxes: "稅務與電子發票",
     },
     untried: "這些串接只用模擬系統測試過，尚未接過真實帳戶。",

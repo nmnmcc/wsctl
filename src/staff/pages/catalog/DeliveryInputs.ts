@@ -116,6 +116,10 @@ export const wayOf = (delivery: Values["delivery"]): string => {
   return delivery._tag === "Account" ? delivery.plan.name : delivery._tag;
 };
 
+/** What a product is that is now set up in another way: no certificate is a website. */
+export const kindFor = ({ _tag }: Values["delivery"], kind: Values["kind"]): Values["kind"] =>
+  _tag === "Certificate" ? "other" : kind;
+
 /** What the form calls these ways. */
 export const waysToSetUp = (
   words: Wording,
@@ -142,7 +146,7 @@ export const offersWith = (
 ): ReadonlyArray<SupplierOffers> => {
   if (delivery._tag !== "Certificate") return suppliers;
   const { offer, supplier } = delivery;
-  const [others, [own = { supplier, offers: [] }]] = Array.partition(suppliers, (one) =>
+  const [[own = { supplier, offers: [] }], others] = Array.partition(suppliers, (one) =>
     one.supplier === supplier ? Result.succeed(one) : Result.fail(one),
   );
   const isSold = Array.some(own.offers, ({ code }) => code === offer.code);
@@ -331,7 +335,10 @@ export const DeliveryInputs = <M, Stock extends View.Children<M>[number]>(
         {
           path: "delivery",
           value: wayOf(delivery),
-          set: (way): Values => ({ ...whole.value, delivery: ways[way] ?? delivery }),
+          set: (way): Values => {
+            const next = ways[way] ?? delivery;
+            return { ...whole.value, delivery: next, kind: kindFor(next, kind) };
+          },
         },
         {
           label: own.panel,

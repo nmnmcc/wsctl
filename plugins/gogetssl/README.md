@@ -16,8 +16,8 @@ It is written from the documentation of GoGetSSL and was never tried with the re
 What GoGetSSL lists for websites can be chosen for a product. Certificates that sign programs, documents or mails are left
 out.
 
-- GoGetSSL does not tell in its list how the names in a certificate may be mixed. One that is called a wildcard for a single
-  name takes only a name with `*.`, and one for several names wants a name without it first.
+- GoGetSSL does not tell in its list how the names in a certificate may be mixed. One that it lists as a wildcard is sold only
+  for names that begin with `*.`.
 - Where wildcards cost more than the other names of a certificate, it is offered without them, as a service has one price
   for each name. Choose one that comes with wildcards to sell them.
 - Names beyond those that come with a certificate cost you more at GoGetSSL. Give the product a price for each.

@@ -302,7 +302,6 @@ export const services = {
     /** When another one takes its place by itself. */
     next: "Next certificate",
     download: "Download certificate",
-    showKey: "Show private key",
     install: "Install",
     placed: "Installation changed",
   },

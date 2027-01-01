@@ -290,7 +290,6 @@ export const services: CustomerTexts["services"] = {
     validUntil: "Válido hasta",
     next: "Próximo certificado",
     download: "Descargar certificado",
-    showKey: "Mostrar clave privada",
     install: "Instalar",
     placed: "Instalación cambiada",
   },

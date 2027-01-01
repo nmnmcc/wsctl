@@ -23,7 +23,7 @@ import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 import { commands } from "../../Client.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
-import { AccountInputs, CertificateInputs, usualWays, wayOf, waysToSetUp } from "./DeliveryInputs.ts";
+import { AccountInputs, CertificateInputs, kindFor, usualWays, wayOf, waysToSetUp } from "./DeliveryInputs.ts";
 import {
   GetCatalogChoices,
   ListCertificateOffers,
@@ -98,7 +98,14 @@ export const setupFields = <M>(
   const ways: Readonly<Record<string, StartValues["delivery"]>> = usualWays(panels, suppliers);
   return [
     fields.select(
-      { path: "delivery", value: wayOf(delivery), set: (way) => ({ ...value, delivery: ways[way] ?? delivery }) },
+      {
+        path: "delivery",
+        value: wayOf(delivery),
+        set: (way) => {
+          const next = ways[way] ?? delivery;
+          return { ...value, delivery: next, kind: kindFor(next, value.kind) };
+        },
+      },
       { label: texts.catalog.products.panel, options: waysToSetUp(words, texts, panels, suppliers) },
     ),
     ...(delivery._tag === "Account"

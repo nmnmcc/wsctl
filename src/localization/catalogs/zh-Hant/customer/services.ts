@@ -270,7 +270,6 @@ export const services: CustomerTexts["services"] = {
     validUntil: "到期時間",
     next: "下一張憑證",
     download: "下載憑證",
-    showKey: "顯示私密金鑰",
     install: "安裝",
     placed: "安裝位置已變更",
   },

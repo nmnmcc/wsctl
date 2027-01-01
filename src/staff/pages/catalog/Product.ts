@@ -233,7 +233,7 @@ export const Product = Html.component({
                 Facts(h, [
                   [own.when, vocabulary.setup[product.setup]],
                   [
-                    own.panel,
+                    delivery._tag === "Certificate" ? own.certificate : own.panel,
                     Match.valueTags(delivery, {
                       Staff: () => own.noPanel,
                       Nothing: () => own.nothing,

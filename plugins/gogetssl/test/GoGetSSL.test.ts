@@ -76,7 +76,7 @@ const wanted: CertificateSupplier.WantedCertificate = {
   key,
   askedAt: null,
 };
-const again = { ...wanted, askedAt: DateTime.makeUnsafe("2027-01-01T12:00:00Z") };
+const again = { ...wanted, askedAt: DateTime.makeUnsafe(0) };
 
 const ordered = (order_id: Schema.Json): Reply =>
   json({ product_id: "45", order_id, order_status: "active", success: true });
@@ -376,34 +376,24 @@ layer(database())("GoGetSSL", (it) => {
           "GET orders": json([]),
         });
         yield* failureOf(buy(supplier, wanted));
+        const first = { ...wanted, askedAt: yield* DateTime.now };
         yield* TestClock.adjust("9 minutes");
-        assert.strictEqual((yield* failureOf(buy(supplier, again))).reason, "Unreachable");
+        assert.strictEqual((yield* failureOf(buy(supplier, first))).reason, "Unreachable");
         yield* TestClock.adjust("1 minute");
-        yield* failureOf(buy(supplier, again));
+        yield* failureOf(buy(supplier, first));
         // The answer to the second was lost as well, so the time begins anew.
+        const later = { ...wanted, askedAt: yield* DateTime.now };
         yield* TestClock.adjust("9 minutes");
-        yield* failureOf(buy(supplier, again));
+        yield* failureOf(buy(supplier, later));
         assert.lengthOf(
           Array.filter(yield* commands, (one) => one === command),
           2,
         );
         yield* TestClock.adjust("1 minute");
-        assert.strictEqual(yield* buy(supplier, again), "7");
+        assert.strictEqual(yield* buy(supplier, later), "7");
       }),
     );
   }
-
-  it.effect("waits as long after a restart, when nobody knows how long ago it was asked", () =>
-    Effect.gen(function* () {
-      const { commands, supplier } = yield* open({ [buying]: ordered(7), "GET orders": json([]) });
-      yield* failureOf(supplier.order(again));
-      yield* TestClock.adjust("5 minutes");
-      yield* failureOf(supplier.order(again));
-      yield* TestClock.adjust("5 minutes");
-      assert.strictEqual(yield* supplier.order(again), "7");
-      assert.deepStrictEqual(yield* commands, ["GET orders", "GET orders", "GET orders", buying]);
-    }),
-  );
 
   it.effect("looks at orders without a name, and not at an earlier one with the same request", () =>
     Effect.gen(function* () {

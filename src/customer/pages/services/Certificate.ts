@@ -81,18 +81,18 @@ const Standing = <M>(
 
 /** What somebody enters, puts somewhere or opens, as they need it there. */
 const proofFacts = <M>(h: Html.H<M>, { services: { certificate: own } }: CustomerTexts, proof: Proof) => {
-  const copied = (key: string, text: string) => Copyable(h, { key, props: { text } });
+  const copied = (about: string, text: string) => Copyable(h, { key: about, props: { text, about } });
   return Match.valueTags(proof, {
     Record: ({ host, type, value }) =>
       Facts(h, [
         [own.record.type, type],
-        [own.record.host, copied("host", host)],
-        [own.record.value, copied("value", value)],
+        [own.record.host, copied(own.record.host, host)],
+        [own.record.value, copied(own.record.value, value)],
       ]),
     File: ({ address, content }) =>
       Facts(h, [
-        [own.file.address, copied("address", address)],
-        [own.file.content, copied("content", content)],
+        [own.file.address, copied(own.file.address, address)],
+        [own.file.content, copied(own.file.content, content)],
       ]),
     Mail: ({ address }) => Facts(h, [[own.mailTo, address]]),
   });
@@ -105,11 +105,13 @@ const Proving = <M>(h: Html.H<M>, words: Wording, texts: CustomerTexts, id: Serv
     h,
     { title: own.proof },
     run.isEntered && h.p(own.entered),
-    ...Array.map(run.proofs, (proof, index) =>
-      h.section
-        .key(`${index}`)
-        .class("stack")
-        .children(h.h3(words.format.host(proof.name)), proofFacts(h, texts, proof)),
+    h.div.class("stack stack-l").children(
+      ...Array.map(run.proofs, (proof, index) =>
+        h.section
+          .key(`${index}`)
+          .class("stack")
+          .children(h.h3(words.format.host(proof.name)), proofFacts(h, texts, proof)),
+      ),
     ),
     h.div.class("row").children(
       isWaiting(run) &&
@@ -137,7 +139,7 @@ export const Certificate = Html.component({
     view: (h) => {
       const { texts, visit, words } = h.reads;
       const { format, messages } = words;
-      const { certificate: own, parts } = texts.services;
+      const { certificate: own, parts, pieces } = texts.services;
       const { form, service } = h.props;
       const { id, status } = service;
       const rights = rightsOf(visit, service);
@@ -184,7 +186,7 @@ export const Certificate = Html.component({
                     [own.place, current.installedAt === null ? null : format.host(current.installedAt)],
                     [
                       own.key,
-                      current.hasKey ? CertificateKey(h, { props: { id, label: own.showKey, object: own.key } }) : null,
+                      current.hasKey ? CertificateKey(h, { props: { id, label: pieces.show, object: own.key } }) : null,
                     ],
                   ]),
                 current === null && orders && CertificateForm(h, { props: { service, found } }),
@@ -193,7 +195,7 @@ export const Certificate = Html.component({
                     props: {
                       title:
                         form === "certificate" && orders ? own.again : form === "place" && places ? own.install : null,
-                      name: "certificate",
+                      name: "form",
                     },
                     slots: {
                       form:

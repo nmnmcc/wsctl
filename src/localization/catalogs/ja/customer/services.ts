@@ -269,7 +269,6 @@ export const services: CustomerTexts["services"] = {
     validUntil: "有効期限",
     next: "次の証明書",
     download: "証明書をダウンロード",
-    showKey: "秘密鍵を表示",
     install: "インストール",
     placed: "インストール先を変更しました",
   },

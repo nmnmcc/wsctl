@@ -16,14 +16,12 @@ import {
   Effect,
   Equal,
   Exit,
-  HashMap,
   HashSet,
   Option,
   Order,
   pipe,
   Predicate,
   Redacted,
-  Ref,
   Schema,
   Stream,
   String,
@@ -303,25 +301,17 @@ const connect = Effect.fnUntraced(function* ({ verifying }: Http.Http["Service"]
       : Option.map(found, ({ order_id }) => `${order_id}`);
   });
 
-  /** When an order for each purchase may have gone out last, as far as that is known. */
-  const sent = yield* Ref.make(HashMap.empty<string, DateTime.Utc>());
-
   /** Buys a certificate, unless that was done already and only the answer was lost. */
   const buy = (path: string) =>
     Effect.fn("GoGetSSL.buy")(function* (wanted: CertificateSupplier.WantedCertificate) {
-      const { askedAt, key } = wanted;
-      const now = yield* DateTime.now;
+      const { askedAt } = wanted;
       if (askedAt !== null) {
         const found = yield* arrived(wanted);
         if (Option.isSome(found)) return found.value;
-        // Nobody knows when it went out if that was before a restart, so it counts from now.
-        const since = Option.getOrElse(HashMap.get(yield* Ref.get(sent), key), () => now);
-        if (Duration.isLessThan(DateTime.distance(since, now), settling)) {
-          yield* Ref.update(sent, HashMap.set(key, since));
+        if (Duration.isLessThan(DateTime.distance(askedAt, yield* DateTime.now), settling)) {
           return yield* Failure.unreachable("GoGetSSL may not show an order yet whose answer was lost.");
         }
       }
-      yield* Ref.update(sent, HashMap.set(key, now));
       const { order_id } = yield* Effect.flatMap(telling(path, orderOf(wanted)), read(Ordered));
       return `${order_id}`;
     });

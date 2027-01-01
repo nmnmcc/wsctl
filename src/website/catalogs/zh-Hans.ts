@@ -46,7 +46,7 @@ export const texts: Texts = {
       panels: "主机面板",
       machines: "虚拟机与游戏服务器",
       payments: "收款",
-      domains: "域名",
+      domains: "域名与证书",
       taxes: "税务与电子发票",
     },
     untried: "这些对接只用模拟系统测试过，尚未接过真实账户。",
