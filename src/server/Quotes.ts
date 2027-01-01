@@ -199,9 +199,12 @@ const valuesOf = Effect.fnUntraced(function* ({
 
 type Values = Omit<typeof quotes.$inferInsert, "number">;
 
+/** A number that says nothing of how many quotes there are. */
+export const newNumber = Tokens.text(10, "0123456789");
+
 const add = Effect.fnUntraced(function* (values: Values, lines: ReadonlyArray<Line>) {
   const writer = yield* Writer;
-  const number = yield* Tokens.text(10, "0123456789");
+  const number = yield* newNumber;
   const { id } = yield* known(
     first(
       writer

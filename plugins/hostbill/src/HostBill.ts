@@ -19,6 +19,7 @@ const {
   isYes,
   languageNamed,
   partsOf,
+  plainly,
   politely,
   sumOf,
   text,
@@ -75,8 +76,9 @@ const listed = Effect.fnUntraced(function* (
     const answer = yield* ask(call, { ...given, page: `${page}`, perpage: `${atOnce}` });
     const entries = partsOf(answer, name);
     const { sorterrecords: total, totalpages: pages } = Option.getOrElse(sorterIn(answer["sorter"]), () => ({
-      sorterrecords: entries.length,
-      totalpages: 1,
+      // Some lists say how many parts there are, and not how much is in all of them.
+      sorterrecords: null,
+      totalpages: Number(text(answer, "totalpages")),
     }));
     return [[{ entries, total }], page + 1 < pages ? Option.some(page + 1) : Option.none()] as const;
   });
@@ -84,7 +86,7 @@ const listed = Effect.fnUntraced(function* (
   const own = new Map(
     Array.flatMap(parts, ({ entries }) => Array.map(entries, (entry) => [text(entry, "id"), entry] as const)),
   );
-  return Array.some(parts, ({ total }) => total !== own.size)
+  return Array.some(parts, ({ total }) => total !== null && total !== own.size)
     ? yield* Failure.unreachable(`What ${call} lists has changed meanwhile. Try again when nobody works there.`)
     : Array.fromIterable(own.values());
 });
@@ -302,6 +304,92 @@ const messagesOf = (answer: Answers.Entry) => {
   ];
 };
 
+const stages: Readonly<Record<string, string>> = {
+  Draft: "draft",
+  Sent: "delivered",
+  Dead: "withdrawn",
+};
+/** One that somebody has taken, for which there is an invoice. */
+const isTaken = (estimate: Answers.Entry): boolean =>
+  Array.contains(["Accepted", "Invoiced"], text(estimate, "status"));
+
+const quoteOf = (estimate: Answers.Entry) => {
+  const stage = text(estimate, "status");
+  return {
+    id: text(estimate, "id"),
+    customer: text(estimate, "client_id"),
+    subject: text(estimate, "subject") || "-",
+    stage: stages[stage] ?? stage,
+    sentOn: stage === "Draft" ? "" : dayIn(estimate, "date_created"),
+    validUntil: dayIn(estimate, "date_expires"),
+    closing: text(estimate, "notes"),
+    notes: text(estimate, "notes_private"),
+  };
+};
+
+const itemsOf = (estimate: Answers.Entry) =>
+  Array.map(partsOf(estimate, "items"), (item) => {
+    const [description, ...more] = String.split(/\r?\n/)(String.trim(text(item, "description")));
+    return {
+      quote: text(estimate, "id"),
+      description: description || "-",
+      details: Array.join(more, "\n"),
+      quantity: text(item, "qty"),
+      price: text(item, "amount"),
+      taxed: isYes(item, "taxed") ? "yes" : "no",
+    };
+  });
+
+/** The categories of the help with their articles, of which the list has only the beginning. */
+const helpOf = Effect.fnUntraced(function* (ask: Ask) {
+  const categories = partsOf(
+    partOf(yield* ask("getKBCategories", { with_subcategories: "1" }), "categories"),
+    "categories",
+  );
+  const articles = yield* Effect.forEach(
+    categories,
+    Effect.fnUntraced(function* (category) {
+      const listing = partsOf(yield* ask("getKBCategoryArticles", { id: text(category, "id") }), "articles");
+      return yield* Effect.forEach(listing, (entry) =>
+        Effect.gen(function* () {
+          const article = partOf(yield* ask("getKBArticle", { id: text(entry, "id") }), "article");
+          return {
+            id: text(entry, "id"),
+            category: text(category, "id"),
+            title: text(article, "title"),
+            body: (yield* plainly(text(article, "body"))) || "-",
+            // Some are only for those who have signed in.
+            readers: isYes(article, "registered") ? "customers" : "everyone",
+            views: text(article, "views"),
+            useful: text(article, "upvotes"),
+            useless: text(article, "downvotes"),
+          };
+        }),
+      );
+    }),
+    politely,
+  );
+  return {
+    categories: Array.map(categories, (category) => ({
+      id: text(category, "id"),
+      within: idIn(category, "parent_cat"),
+      name: text(category, "name"),
+      readers: "everyone",
+    })),
+    articles: Array.flatten(articles),
+  };
+});
+
+/** What is charged in a country, or in one of its areas. The second one is charged beside the first. */
+const taxesIn = (country: string, answer: Answers.Entry) =>
+  Array.map(Array.filter(Record.values(partOf(answer, "taxes")), isEntry), (tax) => ({
+    id: `${country}-${text(tax, "type")}`,
+    name: text(tax, "name"),
+    taxRate: text(tax, "rate"),
+    country,
+    second: yes(text(tax, "type") === "L2"),
+  }));
+
 /** What stands there for a status that is called otherwise here. */
 const plan: Importer.Plan = {
   source: "hostbill",
@@ -363,16 +451,56 @@ export const read = Effect.fn("HostBill.read")(function* (access: Access) {
     ({ answer }) => answer,
   );
 
-  const services = Array.flatMap(accounts, ({ account, addons, isEnding }) => [
-    serviceOf(account, isEnding),
-    ...Array.map(addons, (addon) => addonOf(account, addon)),
-  ]);
+  const estimates = Array.map(
+    yield* detailed(yield* listed(ask, "getEstimates", "estimates"), "getEstimateDetails"),
+    ({ answer }) => partOf(answer, "estimate"),
+  );
+  const affiliates = Array.map(
+    yield* detailed(yield* listed(ask, "getAffiliates", "affiliates"), "getAffiliate"),
+    ({ answer, entry }) => ({
+      affiliate: { ...entry, ...partOf(answer, "affiliate") },
+      brought: partsOf(answer, "clients"),
+    }),
+  );
+  const broughtBy = new Map(
+    Array.flatMap(affiliates, ({ affiliate, brought }) =>
+      Array.map(brought, (client) => [text(client, "client_id"), text(affiliate, "id")] as const),
+    ),
+  );
+  const taxes = Array.flatten(
+    yield* Effect.forEach(
+      Array.filter(Array.dedupe(Array.map(clients, (client) => text(client, "country"))), String.isNonEmpty),
+      (country) => Effect.map(ask("getCountryTaxDetails", { country }), (answer) => taxesIn(country, answer)),
+      politely,
+    ),
+  );
+  const help = yield* helpOf(ask);
+
+  const services = Array.flatMap(accounts, ({ account, addons, isEnding }) => {
+    // Whoever brought a client gets something for all that they have.
+    const affiliate = broughtBy.get(text(account, "client_id")) ?? "";
+    return Array.map(
+      [serviceOf(account, isEnding), ...Array.map(addons, (addon) => addonOf(account, addon))],
+      (service) => ({ ...service, affiliate }),
+    );
+  });
   const holding = {
     services: new Set(Array.map(services, ({ id }) => id)),
     domains: new Set(Array.map(domains, ({ domain }) => text(domain, "id"))),
   };
   const issued = Array.filter(invoices, (invoice) => text(invoice, "status") !== "Draft");
+  const offered = Array.filter(estimates, (estimate) => !isTaken(estimate));
   const lines: Importer.Lines = {
+    taxes,
+    ...help,
+    affiliates: Array.map(affiliates, ({ affiliate }) => ({
+      id: text(affiliate, "id"),
+      customer: text(affiliate, "client_id"),
+      joinedOn: dayIn(affiliate, "date_created"),
+      earned: text(affiliate, "balance"),
+    })),
+    quotes: Array.map(offered, quoteOf),
+    items: Array.flatMap(offered, itemsOf),
     customers: Array.map(clients, (client) => customerOf(client, currencies)),
     contacts: Array.map(people, (person) => ({ ...profileOf(person), customer: text(person, "parent_id") })),
     services,
@@ -391,6 +519,7 @@ export const read = Effect.fn("HostBill.read")(function* (access: Access) {
   );
   const told = {
     drafts: invoices.length - issued.length,
+    accepted: estimates.length - offered.length,
     attachments: count(tickets, ({ attachments }) => sizeOf(attachments)),
     options: count(
       Array.map(accounts, ({ account }) => account),

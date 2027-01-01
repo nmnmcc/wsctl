@@ -21,6 +21,7 @@ import {
   Struct,
 } from "effect";
 
+import { AffiliateCode } from "./Affiliates.ts";
 import { CalendarDate, ofInstant } from "./CalendarDate.ts";
 import { Cycle } from "./Cycle.ts";
 import { AccountHolder, DebitableAccount, MandateReference } from "./Debits.ts";
@@ -47,6 +48,7 @@ import {
   OptionalCode,
   OptionalLine,
   Reading,
+  WebAddress,
 } from "./Text.ts";
 import { usually } from "./Usual.ts";
 import {
@@ -60,6 +62,8 @@ import {
   NamedSet,
   OptionKind,
   PayType,
+  QuoteStage,
+  Readers,
   Priority,
   ProductKind,
   ProductStatus,
@@ -340,6 +344,17 @@ export const columnsFor = (writing: Writing) => {
       /** What it says of a ticket. Without a word, somebody has to answer it. */
       meaning: maybe(TicketMeaning),
     }),
+    /** Of two that are for the same, only one can be here. */
+    taxes: Schema.Struct({
+      id: SourceId,
+      name: Line,
+      taxRate: Percent,
+      /** Where customers pay it. Without a country everyone does, and without an area the whole country. */
+      country: maybe(CountryCode),
+      area: maybe(Line),
+      /** Whether it is charged beside another tax of the same place. */
+      second: maybe(Answer),
+    }),
     products: Schema.Struct({
       id: SourceId,
       /** Where it stands in the store: the name of a group of products here, or of a new one. What has none is an add-on. */
@@ -489,6 +504,41 @@ export const columnsFor = (writing: Writing) => {
       /** Without a time it is a draft. */
       publishedAt: maybe(Moment),
     }),
+    categories: Schema.Struct({
+      id: SourceId,
+      /** The category that it is in. */
+      within: maybe(SourceId),
+      name: Line,
+      /** Without a word it is for everyone. Nobody sees more of what is in it. */
+      readers: maybe(Readers),
+    }),
+    articles: Schema.Struct({
+      id: SourceId,
+      category: SourceId,
+      title: Line,
+      body: Body,
+      readers: maybe(Readers),
+      /** Without a time it is a draft. */
+      publishedAt: maybe(Moment),
+      views: maybe(whole(0, 1_000_000_000)),
+      useful: maybe(whole(0, 1_000_000_000)),
+      useless: maybe(whole(0, 1_000_000_000)),
+    }),
+    downloads: Schema.Struct({
+      id: SourceId,
+      category: SourceId,
+      title: Line,
+      description: maybe(Notes),
+      /** What the file is called that comes along. Customers save it under this name. */
+      file: maybe(Line),
+      /** Where it is, if it does not come along. */
+      url: maybe(WebAddress),
+      version: maybe(Line),
+      publishedOn: maybe(Day),
+      readers: maybe(Readers),
+      /** The products that somebody has to have for it. */
+      products: maybe(inOneField(Schema.Array(SourceId))),
+    }),
     customers: Schema.Struct({
       id: SourceId,
       /** Where everything about the account is sent. */
@@ -569,6 +619,20 @@ export const columnsFor = (writing: Writing) => {
       /** Where the holder lives, for an account outside the European Economic Area. */
       ...address,
     }),
+    affiliates: Schema.Struct({
+      id: SourceId,
+      customer: SourceId,
+      /** What their link ends with. */
+      code: maybe(AffiliateCode),
+      joinedOn: maybe(Day),
+      /** What was agreed with them, as a share or as an amount. Without either they earn what all others do. */
+      commissionRate: maybe(Percent),
+      commissionAmount: maybe(Sum),
+      /** Whether renewals bring it too. */
+      recurring: maybe(Answer),
+      /** What they have earned there and were not paid, in the currency of their account. */
+      earned: maybe(Sum),
+    }),
     services: Schema.Struct({
       id: SourceId,
       customer: SourceId,
@@ -602,6 +666,8 @@ export const columnsFor = (writing: Writing) => {
       /** Why it is suspended, for its customer to read. Without a reason, it is because nobody has paid. */
       suspendedFor: maybe(Line),
       overdueExempt: maybe(Answer),
+      /** Who has brought the customer to it, and earns with it. */
+      affiliate: maybe(SourceId),
       gateway: maybe(OptionalLine),
       /** The number of its subscription at the payment provider. */
       subscription: maybe(OptionalLine),
@@ -688,6 +754,41 @@ export const columnsFor = (writing: Writing) => {
       refundOf: maybe(SourceId),
       note: maybe(Notes),
     }),
+    /** What was offered and not accepted. Of what was accepted there are invoices. */
+    quotes: Schema.Struct({
+      id: SourceId,
+      customer: maybe(SourceId),
+      /** For whom it is, if that is nobody with an account. */
+      guestName: maybe(Line),
+      guestEmail: maybe(Email),
+      company: maybe(OptionalLine),
+      ...address,
+      taxId: maybe(OptionalLine),
+      language: maybe(Language),
+      /** The one of the account, if it is for a customer. */
+      currency: maybe(CurrencyCode),
+      number: maybe(Line),
+      subject: Line,
+      stage: QuoteStage.pick(["draft", "delivered", "on_hold", "lost", "withdrawn"]),
+      sentOn: maybe(Day),
+      /** The last day on which it can be accepted. */
+      validUntil: Day,
+      /** What stands above and below its lines. */
+      introduction: maybe(Notes),
+      closing: maybe(Notes),
+      /** For the staff. */
+      notes: maybe(Notes),
+    }),
+    items: Schema.Struct({
+      quote: SourceId,
+      description: Line,
+      details: maybe(Notes),
+      quantity: maybe(whole(1, 100_000)),
+      /** What one of them costs, before the discount. */
+      price: Sum,
+      discount: maybe(Percent),
+      taxed: maybe(Answer),
+    }),
     tickets: Schema.Struct({
       id: SourceId,
       customer: maybe(SourceId),
@@ -718,6 +819,15 @@ export const columnsFor = (writing: Writing) => {
       /** Whether its marks are those of Markdown. */
       markdown: maybe(Answer),
     }),
+    attachments: Schema.Struct({
+      id: SourceId,
+      /** The message with which it was sent. */
+      reply: SourceId,
+      /** What the file is called that comes along. */
+      file: Line,
+      /** What its sender called it, if that is something else. */
+      name: maybe(Line),
+    }),
     answers: Schema.Struct({
       field: SourceId,
       /** Who has filled it in, or for what: a customer, a service or a ticket, as the field is one of these. */
@@ -742,6 +852,7 @@ export const ImportFile = Schema.Literals([
   "groups",
   "departments",
   "statuses",
+  "taxes",
   "products",
   "options",
   "values",
@@ -753,18 +864,25 @@ export const ImportFile = Schema.Literals([
   "promotions",
   "replies",
   "announcements",
+  "categories",
+  "articles",
+  "downloads",
   "customers",
   "contacts",
   "methods",
   "mandates",
+  "affiliates",
   "services",
   "choices",
   "domains",
   "invoices",
   "lines",
   "payments",
+  "quotes",
+  "items",
   "tickets",
   "messages",
+  "attachments",
   "answers",
 ]);
 export type ImportFile = typeof ImportFile.Type;
@@ -816,6 +934,7 @@ const naming: Readonly<Partial<Record<ImportFile, Readonly<Record<string, keyof 
   domains: { registrar: "registrar", gateway: "gateway" },
   invoices: { gateway: "gateway" },
   payments: { gateway: "gateway" },
+  quotes: { currency: "currency" },
   tickets: { department: "department", status: "status" },
   messages: { admin: "admin" },
 };
@@ -858,6 +977,7 @@ export const ImportKind = ImportFile.pick([
   "groups",
   "departments",
   "statuses",
+  "taxes",
   "products",
   "options",
   "fields",
@@ -865,16 +985,22 @@ export const ImportKind = ImportFile.pick([
   "promotions",
   "replies",
   "announcements",
+  "categories",
+  "articles",
+  "downloads",
   "customers",
   "contacts",
   "methods",
   "mandates",
+  "affiliates",
   "services",
   "domains",
   "invoices",
   "payments",
+  "quotes",
   "tickets",
   "messages",
+  "attachments",
 ]);
 export type ImportKind = typeof ImportKind.Type;
 
@@ -896,20 +1022,27 @@ export const keyIn = (kind: ImportKind): string =>
 
 /** What is remembered by the ID that it had, as its name says nothing or can be another one here. */
 export const OriginKind = ImportKind.pick([
+  "taxes",
   "products",
   "options",
   "fields",
   "announcements",
+  "categories",
+  "articles",
+  "downloads",
   "customers",
   "contacts",
   "methods",
   "mandates",
+  "affiliates",
   "services",
   "domains",
   "invoices",
   "payments",
+  "quotes",
   "tickets",
   "messages",
+  "attachments",
 ]);
 export type OriginKind = typeof OriginKind.Type;
 
@@ -924,6 +1057,7 @@ export const partsOf = {
   fees: { extension: "extensions" },
   choices: { service: "services" },
   lines: { invoice: "invoices" },
+  items: { quote: "quotes" },
   answers: { customer: "customers", service: "services", ticket: "tickets" },
 } as const satisfies Partial<Record<ImportFile, Readonly<Record<string, ImportKind>>>>;
 export type PartFile = keyof typeof partsOf;
@@ -1002,6 +1136,8 @@ export const ImportFault = Schema.TaggedUnion({
   NoValues: {},
   /** It has a price for a cycle in which the product is not paid, such as once for what is paid every month. */
   OtherCycle: {},
+  /** No file of this name came along. */
+  NoFile: { value: Schema.String },
   /** The payment provider here cannot charge what another system has kept there, or takes no such mandates. */
   NotKept: {},
   /** Its customer has no address or no telephone number, which whoever a domain is for must have. */
@@ -1041,6 +1177,8 @@ export const ImportRemark = Schema.TaggedUnion({
   Joined: {},
   /** Something here has its name and is taken for it. That stays as it is. */
   Met: {},
+  /** There is a tax rule here for the same, which stays as it is. */
+  Present: {},
   /** Its panel is known, but not the package that it is there. Staff set it up until somebody says which. */
   NoPackage: { panel: Schema.String },
   /** Nothing says what it costs, so nobody can order it. */

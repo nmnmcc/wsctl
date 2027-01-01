@@ -1,4 +1,3 @@
-import { Answers, Failure, type Importer } from "@nmnmcc/wsctl/plugin";
 /**
  * Reads what a WHMCS knows through its API and writes it down as the files of an import, which can be read, corrected
  * and taken over like any others. Nothing is changed there.
@@ -6,12 +5,15 @@ import { Answers, Failure, type Importer } from "@nmnmcc/wsctl/plugin";
  * It follows the public reference of that API and nothing else. What an answer lacks is missing in the files, where the
  * check of the import finds it. What the API does not tell, or what wsctl has no place for, is counted.
  */
+import { Answers, Failure, Http, type Importer } from "@nmnmcc/wsctl/plugin";
 import { Array, DateTime, Effect, Number, Option, Record, Result, Schema, String } from "effect";
+import { Base64 } from "effect/encoding";
 
 import { type Access, type Ask, asking, listed, listIn, wordsIn } from "./Asking.ts";
 import { addonId, catalogueOf, cycleOf } from "./Catalogue.ts";
 import { announcementsOf, repliesOf } from "./News.ts";
 import { promotionsOf } from "./Promotions.ts";
+import { affiliateOf, isAccepted, itemsOf, quoteOf } from "./Selling.ts";
 
 const { count, dayIn, idIn, isEntry, isNothing, isYes, languageNamed, politely, sumOf, text, worded, yes } = Answers;
 
@@ -331,8 +333,45 @@ const messagesOf = (ticket: Answers.Entry) => {
   ];
 };
 
-const attachedTo = (message: Answers.Entry): number =>
-  Array.filter(listIn(message, "attachments"), (file) => text(file, "filename") !== "").length;
+/** The files that were sent with a message, which are gone if somebody has cleaned up there. */
+const filesWith = (message: Answers.Entry) =>
+  Array.filter(listIn(message, "attachments"), (file) => text(file, "filename") !== "");
+
+const isCleaned = (message: Answers.Entry) => isYes(message, "attachments_removed");
+
+/** The end of the name of a file that says of what type it is. */
+const typeOf = (name: string): string => /\.[A-Za-z0-9]{1,10}$/.exec(name)?.[0] ?? "";
+
+/** The files of a ticket, with how they are asked for. The message that it was opened with goes by the ticket. */
+const attachedTo = (ask: Ask, ticket: Answers.Entry) => {
+  const id = text(ticket, "ticketid");
+  const of = (message: Answers.Entry, type: string, relatedid: string, own: string) =>
+    isCleaned(message)
+      ? []
+      : Array.map(filesWith(message), (file) => {
+          const index = text(file, "index");
+          const name = text(file, "filename");
+          return {
+            row: { id: `${own}-${index}`, reply: own, file: `${own}-${index}${typeOf(name)}`, name },
+            content: Effect.flatMap(ask("GetTicketAttachment", { relatedid, type, index }), (answer) =>
+              Result.match(Base64.decode(text(answer, "data")), {
+                onSuccess: Effect.succeed,
+                onFailure: () => Failure.refused(`GetTicketAttachment: ${own} has a file that cannot be read.`),
+              }),
+            ),
+          };
+        });
+  return [
+    ...Array.flatMap(listIn(ticket, "replies"), (reply) => {
+      const own = idIn(reply, "replyid");
+      const isFirst = own === "";
+      return of(reply, isFirst ? "ticket" : "reply", isFirst ? id : own, `${id}-${text(reply, "replyid")}`);
+    }),
+    ...Array.flatMap(listIn(ticket, "notes"), (note) =>
+      of(note, "note", text(note, "noteid"), `${id}-note-${text(note, "noteid")}`),
+    ),
+  ];
+};
 
 const groupOf = (group: Answers.Entry) => ({
   name: text(group, "groupname"),
@@ -350,6 +389,7 @@ const plan: Importer.Plan = { source: "whmcs", values: { tickets: { status: ownW
 
 /** Reads everything. It takes as long as the other side needs for a question for each account, invoice and ticket. */
 export const read = Effect.fn("Whmcs.read")(function* (access: Access) {
+  const http = yield* Http.Http;
   const ask = asking(access);
   const groups = listIn(yield* ask("GetClientGroups"), "groups");
   const groupNames = new Map(Array.map(groups, (group) => [text(group, "id"), text(group, "groupname")] as const));
@@ -410,6 +450,13 @@ export const read = Effect.fn("Whmcs.read")(function* (access: Access) {
     (invoice) => Effect.map(ask("GetInvoice", { invoiceid: text(invoice, "id") }), (whole) => ({ invoice, whole })),
     politely,
   );
+  const [quotes, accepted] = Array.partition(yield* listed(ask, "GetQuotes", "quotes"), (quote) =>
+    isAccepted(quote) ? Result.fail(quote) : Result.succeed(quote),
+  );
+  const affiliates = yield* listed(ask, "GetAffiliates", "affiliates");
+  const currencyCodes = new Map(
+    Array.map(currencies, (currency) => [text(currency, "id"), text(currency, "code")] as const),
+  );
   const tickets = yield* Effect.forEach(
     yield* listed(ask, "GetTickets", "tickets", everywhere),
     (ticket) => ask("GetTicket", { ticketid: text(ticket, "id"), repliessort: "ASC" }),
@@ -447,6 +494,7 @@ export const read = Effect.fn("Whmcs.read")(function* (access: Access) {
     services: new Set(Array.map(serviceRows, ({ id }) => id)),
     domains: new Set(Array.map(domains, (domain) => text(domain, "id"))),
   };
+  const attached = Array.flatMap(tickets, (ticket) => attachedTo(ask, ticket));
   const messages = Array.flatMap(tickets, (ticket) => [...listIn(ticket, "replies"), ...listIn(ticket, "notes")]);
   return {
     plan,
@@ -483,13 +531,22 @@ export const read = Effect.fn("Whmcs.read")(function* (access: Access) {
           ({ amount, refund }) => !isNothing(amount) || !isNothing(refund),
         ),
       ),
+      affiliates: Array.map(affiliates, affiliateOf),
+      quotes: Array.map(quotes, (quote) => quoteOf(quote, currencyCodes)),
+      items: Array.flatMap(quotes, itemsOf),
       tickets: Array.map(tickets, (ticket) => ticketOf(ticket, holding.services)),
       messages: Array.flatMap(tickets, messagesOf),
+      attachments: Array.map(attached, ({ row }) => row),
     },
+    enclosures: Array.map(attached, ({ content, row }) => ({
+      name: row.file,
+      content: Effect.provideService(content, Http.Http, http),
+    })),
     told: {
       ...catalogue.told,
       drafts: drafts.length,
-      attachments: count(messages, attachedTo),
+      accepted: accepted.length,
+      attachments: count(Array.filter(messages, isCleaned), (message) => filesWith(message).length),
       kept: Number.sumAll(
         Array.map(accounts, ({ methods }) => Array.countBy(methods, (method) => !isElsewhere(method))),
       ),

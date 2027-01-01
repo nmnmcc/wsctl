@@ -33,7 +33,7 @@ const unmarked = (written: string): string =>
  * such as `R&amp;D`, and are plain ones in the files. A column that no import knows is written all the same, so that the
  * trial names it.
  */
-export const filesOf = Effect.fnUntraced(function* ({ lines, plan, told }: Taken) {
+export const filesOf = Effect.fnUntraced(function* ({ enclosures = [], lines, plan, told }: Taken) {
   const own = Array.filterMap(ImportFile.literals, (file) => {
     const rows: ReadonlyArray<Readonly<Record<string, string>>> = lines[file] ?? [];
     return Array.isReadonlyArrayNonEmpty(rows) ? Result.succeed({ file, rows }) : Result.failVoid;
@@ -46,5 +46,10 @@ export const filesOf = Effect.fnUntraced(function* ({ lines, plan, told }: Taken
     );
   });
   const texts = Array.flatMap(own, ({ rows }) => Array.flatMap(rows, Record.values));
-  return { files: Record.fromEntries(files), plan, told: { ...told, marked: Array.filter(texts, isMarked).length } };
+  return {
+    files: Record.fromEntries(files),
+    enclosures,
+    plan,
+    told: { ...told, marked: Array.filter(texts, isMarked).length },
+  };
 });

@@ -5,7 +5,7 @@ order: 4.5
 ---
 
 An import brings what another system knows: what you sell with its prices, customers with their contacts, their services and
-domains, the invoices of the past with their numbers, what was paid, the tickets, what your staff has written, and the passwords with which people sign in. The IDs of the other
+domains, the invoices of the past with their numbers, what was paid, quotes, affiliates, the tickets with their files, what your staff has written, and the passwords with which people sign in. The IDs of the other
 system stay known, so an import can be done again later and brings only what is new since.
 
 It works from a CSV file for each kind of record. You write these files yourself, from what the other system exports, or
@@ -72,6 +72,9 @@ from.
 Try it again until nothing is rejected. **Import** then does what was tried last. **Import the rest** leaves out [what is
 rejected](#what-it-says). Only an administrator who may do everything sees these pages, as an import brings passwords and money.
 
+If there are [attachments or downloads](#files-beside-the-tables) among the records, choose the files themselves under **Attachments and
+downloads** below the tables.
+
 All files together can have 256 MiB, if the [web server in front](installation.md#nginx) lets as much through. The command line
 has no such limit.
 
@@ -89,10 +92,12 @@ wsctl import run moving
 They are called
 
 - `products.csv`, `prices.csv`, `options.csv`, `values.csv`, `fields.csv`, `extensions.csv`, `terms.csv` and `fees.csv` for [what you sell](#what-you-sell), and `promotions.csv` for [what makes it cheaper](#promotions),
-- `currencies.csv`, `groups.csv`, `departments.csv` and `statuses.csv` for [what others go by](#what-others-go-by),
-- `customers.csv`, `contacts.csv`, `services.csv`, `choices.csv`, `domains.csv`, `invoices.csv`, `lines.csv`, `payments.csv`, `tickets.csv`,
-  `messages.csv` and `answers.csv` for your customers and what they have,
-- `replies.csv` and `announcements.csv` for [what your staff has written](#replies-and-news).
+- `currencies.csv`, `groups.csv`, `departments.csv`, `statuses.csv` and `taxes.csv` for [what others go by](#what-others-go-by),
+- `customers.csv`, `contacts.csv`, `methods.csv`, `mandates.csv`, `affiliates.csv`, `services.csv`, `choices.csv`, `domains.csv`,
+  `invoices.csv`, `lines.csv`, `payments.csv`, `quotes.csv`, `items.csv`, `tickets.csv`, `messages.csv`, `attachments.csv` and
+  `answers.csv` for your customers and what they have,
+- `replies.csv` and `announcements.csv` for [what your staff has written](#replies-and-news), and `categories.csv`, `articles.csv` and
+  `downloads.csv` for [the help](#help-and-downloads).
 
 One that you do not have is left out. The first line has the names of the columns, in any order.
 Fields are separated by commas, semicolons or tabs, and the text is UTF-8. A column that is empty everywhere can be left out,
@@ -186,6 +191,10 @@ A code that is here already stays as it is. What customers have agreed with a pr
   address for mail yet.
 - `statuses.csv`: **`name`** of a [status](support.md#statuses) of tickets, and what it means: `waiting` for an answer by staff, which is what it means
   without a word, `held`, `resting` until the customer answers, or `done`.
+- `taxes.csv`: **`id`**, **`name`** and **`taxRate`** in percent of a [tax](billing.md#taxes), with `country` and `area` for where it is charged. Without
+  them it is charged everywhere. `second` is `yes` for a tax that is charged beside the first one. If you charge something for the
+  same place here already, that stays as it is. Look at the rules before you take anything over: what your country asks for is
+  better said by wsctl itself, such as the [rates of the European Union](billing.md#taxes).
 
 ### Customers
 
@@ -311,6 +320,26 @@ payment was paid back, and `note` whatever else there is to say.
 An invoice that is marked as paid without payments that explain it is taken over as paid, and the report names what nobody
 explains.
 
+### Quotes
+
+`quotes.csv` has the quotes that nobody has accepted: **`id`**, **`subject`**, **`stage`**, **`validUntil`**, and `customer`, or `guestName` and
+`guestEmail` for somebody without an account, whose address, `company`, `taxId`, `language` and `currency` it can have as well.
+The stage is `draft`, `delivered`, `on_hold`, `lost` or `withdrawn`. It can have `number`, `sentOn`, `introduction` above the items,
+`closing` below them, and `notes` that only staff see. A number that somebody has here is replaced by another one. One that is
+delivered can be accepted here as any [other quote](billing.md#quotes), as long as it is valid. What was accepted comes as its invoice.
+
+`items.csv` has what they are about: **`quote`**, **`description`**, **`price`** of one, and `quantity`, `details`, `discount` in percent and `taxed`,
+which is `yes` unless it says something else.
+
+### Affiliates
+
+`affiliates.csv` has who [brings you customers](billing.md#affiliates): **`id`** and **`customer`**, with `joinedOn`, `code` in their address, `commissionRate`
+in percent or `commissionAmount` in your main currency if they get something else than others do, `recurring` if they get it with
+each renewal, and `earned`, what you still owe them. That is added to what they earn here, and is paid out with it. A code that
+somebody has is replaced by another one.
+
+`affiliate` in `services.csv` says who has brought that service. They get their commission for what it costs from now on, if they get one for renewals.
+
 ### Tickets
 
 `tickets.csv` has **`id`**, **`department`**, **`subject`**, **`status`**, and `customer`, or `guestName` and `guestEmail` for somebody without
@@ -319,8 +348,12 @@ are those that you have here, by their names.
 
 `messages.csv` has the messages of all tickets: **`id`**, **`ticket`**, **`writtenAt`**, **`message`** and **`author`**: `customer`,
 `guest` or `staff`. `admin` names the administrator here who wrote it. `internal` is `yes` for a note that only staff see, and
-`markdown` for a text whose marks are those of Markdown. Every ticket needs a message that its customer sees. Files that were
-attached do not come along.
+`markdown` for a text whose marks are those of Markdown. Every ticket needs a message that its customer sees.
+
+`attachments.csv` has the files that were sent with them: **`id`**, **`reply`** with the `id` of the message, **`file`**, what the file is
+called [beside the tables](#files-beside-the-tables), and `name`, what people read. Pictures lose what tells where they were
+taken, as those do that are sent here, and a virus scanner looks at all of them if you have one. Neither the size nor the type
+of a file is limited by your settings.
 
 ### Replies and news
 
@@ -328,6 +361,25 @@ attached do not come along.
   whoever gets it. One whose name is here already stays as it is.
 - `announcements.csv`: **`id`**, **`title`**, **`body`** and `publishedAt` of [news](content.md#news). What has no time is a draft, and
   what has one is for everyone to read. Nobody gets a mail about it.
+
+### Help and downloads
+
+- `categories.csv`: **`id`** and **`name`** of a [category of the help](content.md#categories), `within` with the `id` of the one around it, and `readers`: `everyone`,
+  `customers` or `nobody`. It is for everyone without a word.
+- `articles.csv`: **`id`**, **`category`**, **`title`** and **`body`** in Markdown of an article, with `readers`, `publishedAt`, `views`, and `useful` and `useless`, how
+  many readers said so. What has no time is a draft.
+- `downloads.csv`: **`id`**, **`category`** and **`title`** of a [file to download](content.md#files-to-download), with `description`, `version` and `publishedOn`, and either `file`, what it is
+  called [beside the tables](#files-beside-the-tables), or `url`, where it is. Nobody can download it before you let them, unless `readers` says who. With
+  `products`, only customers who have one of these can.
+
+All of them come in the language of your company.
+
+### Files beside the tables
+
+The files that `attachments.csv` and `downloads.csv` name lie in a folder `files` beside the tables. On the page you choose them below
+the tables, up to 1,000 of them, and all files of an import together have up to 256 MiB. At the command line there is no limit. A record whose
+file is missing is rejected. Each goes [where its kind is kept](operating.md#where-files-are-kept), and is removed again if the import
+is not done after all. What no record names stays where it is.
 
 ### What was filled in
 
@@ -485,6 +537,8 @@ These come:
   their extras. A service that its customer has cancelled ends once what is paid is over, also if it was to end at once,
 - invoices with their lines, transactions, and tickets with all replies and notes. An invoice without a number of its own goes by its
   ID, unless others have numbers: then it is only a request for payment, and becomes an invoice here when it is paid,
+- files that were sent with tickets, each asked for by itself and written into `files`,
+- quotes that nobody has accepted, and affiliates with their commission and what they have earned,
 - canned replies with their categories, and announcements in the language in which they were first written.
 
 ### What the API does not tell
@@ -516,12 +570,13 @@ take them over, or here afterwards.
 | **Cards and bank accounts that it keeps itself**, and not a payment provider. wsctl counts them                    | Nobody may hand out such numbers. Customers keep a new one when they pay their next invoice, or by [a link that you send them](billing.md#kept-payment-methods). Until then they pay each invoice by hand |
 | The access to servers, registrars and payment providers                                                            | Enter it here, before the import. No API gives such secrets away                                                                                                                                          |
 | The access of people of whom the API does not tell what they may do. wsctl counts them                             | [Invite](security.md#how-far-a-member-gets) those who still need it. They are among the contacts of the account                                                                                           |
-| Files attached to tickets. wsctl counts them                                                                       | Save those that you still need                                                                                                                                                                            |
+| Files of tickets that somebody has removed there. wsctl counts them                                                | Nothing                                                                                                                                                                                                   |
 | Custom fields of tickets                                                                                           | They are told by nobody. Read them there                                                                                                                                                                  |
 | Drafts of invoices. wsctl counts them                                                                              | Issue or delete them there before                                                                                                                                                                         |
 | Promotions that are over, used up or for what is gone. wsctl counts them                                           | Nothing                                                                                                                                                                                                   |
 | The end of a promotion that a service has for some renewals only. wsctl counts these services                      | They keep the price that they have. Raise it when the last of these renewals is over                                                                                                                      |
-| Quotes, orders and affiliates                                                                                      | Enter those that still hold                                                                                                                                                                               |
+| Orders, and quotes that were accepted. wsctl counts the quotes                                                     | Nothing. Their invoices and services come                                                                                                                                                                 |
+| Whom an affiliate has brought, and the code in their address                                                       | Write the `id` of the affiliate as `affiliate` into `services.csv`. Each gets a new code                                                                                                                  |
 | Bundles, upgrade paths, tax rules, texts of mails, translations of announcements, the knowledge base and downloads | Set them up here                                                                                                                                                                                          |
 | Logs                                                                                                               | Keep the other system for as long as you need them                                                                                                                                                        |
 
@@ -531,7 +586,7 @@ take them over, or here afterwards.
 > the settings for several pieces of a product mean, how grace periods of domains are told, in which time zone times are, whether the total of an invoice is before
 > or after credit, for what a line of an invoice is unless it is for hosting, what the price of a service is when there are several of it,
 > whether the next due date moves when an invoice is written or when it is paid, what else than products a promotion names,
-> which words but `[NAME]` stand in canned replies for something else, how the permissions of somebody are written, and whether special characters in
+> which words but `[NAME]` stand in canned replies for something else, how the permissions of somebody are written, in which currency a fixed commission is, and whether special characters in
 > passwords were changed before they were hashed. If something is not as wsctl expects it, [tell
 > us](https://github.com/nmnmcc/wsctl/issues), without the data of your customers.
 
@@ -553,7 +608,9 @@ wsctl reads a HostBill through its [Admin API](https://api2.hostbillapp.com/remo
 3. Go on as [above](#the-way) with `wsctl import try moving`.
 
 These come: clients with their credit, their password and their contacts, accounts with their add-ons, domains, invoices with their
-lines, transactions, and tickets with all replies and notes. Add-ons become services with a name of their own, which begin with
+lines, transactions, estimates that nobody has accepted, affiliates with what they have earned and whom they brought, tickets with
+all replies and notes, and the knowledge base as plain text. So do the taxes of each country in which a client is. Whoever brought a
+client gets their commission for all that the client has. Add-ons become services with a name of their own, which begin with
 the account that they belong to, as HostBill does not tell when they did. A password comes if HostBill has it as bcrypt, and whose
 does not chooses a [new one](#passwords). An invoice without a final number goes by its ID, unless others have one: then it is
 only a request for payment.
@@ -561,8 +618,8 @@ only a request for payment.
 wsctl counts what does not come: drafts of invoices, files attached to tickets, the options of accounts, and the protection of
 the owners of domains. It also counts accounts that HostBill does not renew by itself, as they go on here. One whose customer has cancelled it ends once
 what is paid is over.
-Products, prices, estimates, affiliates and kept payment methods do not come, and neither do VAT numbers, of which the reference
-says nothing. Nor does it say what a contact may do in the account, so [invite](security.md#how-far-a-member-gets) those who signed in
+Products, prices, the commission plans of affiliates and kept payment methods do not come, and neither do VAT numbers, of which the
+reference says nothing. Nor does it say which of several messages a file was sent with. Nor does it say what a contact may do in the account, so [invite](security.md#how-far-a-member-gets) those who signed in
 there.
 
 > **This was never tried with a real HostBill.** It is written from the public reference of its API alone, and tested against a
@@ -593,7 +650,7 @@ wsctl reads a FOSSBilling through its [API](https://docs.fossbilling.org/extensi
 3. Go on as [above](#the-way) with `wsctl import try moving`.
 
 These come: customers with their balance as credit, services and domains from the orders, invoices with their lines, transactions,
-and tickets with all messages and notes. Another address for invoices becomes a contact, and add-ons become services with a
+tickets with all messages and notes, the knowledge base, and tax rules. Another address for invoices becomes a contact, and add-ons become services with a
 name of their own. A domain that is suspended there comes as expired. An order that is to end with its period does so here. An invoice that reverses another one does not come:
 the other comes as refunded.
 
@@ -621,7 +678,8 @@ and leave out what you do not have.
 ## By a program
 
 `POST /api/staff/imports` takes the same files as a form, and answers with the same report. `input` says how the files are read
-and whether it is only a trial, and each file is in a field with the name of its kind:
+and whether it is only a trial, and each file is in a field with the name of its kind. [Files that they name](#files-beside-the-tables) are in the field `files`, as many
+as there are. A trial only needs to know which these are, so they can be empty there:
 
 ```bash
 curl "$WSCTL/api/staff/imports" --header "Authorization: Bearer $KEY" \
@@ -637,7 +695,6 @@ permissions, as an import can bring anything.
 
 - It brings no cards that the other system keeps itself, and none from another account at a payment provider. Ask Stripe or
   your other provider whether they move cards and mandates to your new account, or ask your customers to enter them again.
-- It brings no files that were attached to tickets.
 - Credit and debit notes come as what they left of their invoice, not as documents of their own.
 - When somebody agreed to get news, and how, does not come along: only whether they did.
 - Addresses of the other system, such as those in bookmarks and old mails, lead nowhere here.

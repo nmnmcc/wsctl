@@ -25,6 +25,9 @@ const error = [Refused, NotFound];
 /** How large the files of an import can be together. */
 export const importMegabytes = 256;
 
+/** How many files can come beside the tables. */
+export const importEnclosures = 1000;
+
 /** What is done with the files, and how they are read. */
 export const ImportOrder = Schema.Struct({ plan: ImportPlan, ...ImportMode.fields });
 
@@ -37,6 +40,7 @@ const tables = {
   groups: file,
   departments: file,
   statuses: file,
+  taxes: file,
   products: file,
   options: file,
   values: file,
@@ -48,25 +52,36 @@ const tables = {
   promotions: file,
   replies: file,
   announcements: file,
+  categories: file,
+  articles: file,
+  downloads: file,
   customers: file,
   contacts: file,
   methods: file,
   mandates: file,
+  affiliates: file,
   services: file,
   choices: file,
   domains: file,
   invoices: file,
   lines: file,
   payments: file,
+  quotes: file,
+  items: file,
   tickets: file,
   messages: file,
+  attachments: file,
   answers: file,
 } satisfies Record<ImportFile, typeof file>;
 
-/** A form with `input` as JSON, and a CSV file for each kind of record that comes. */
-const withTables = Schema.Struct({ input: besideFiles(ImportOrder), ...tables }).pipe(
+/** A form with `input` as JSON, a CSV file for each kind of record that comes, and the files that these name. */
+const withTables = Schema.Struct({
+  input: besideFiles(ImportOrder),
+  ...tables,
+  files: Schema.optionalKey(Schema.NonEmptyArray(Multipart.PersistedFileSchema)),
+}).pipe(
   HttpApiSchema.asMultipart({
-    maxParts: 1 + ImportFile.literals.length,
+    maxParts: 1 + ImportFile.literals.length + importEnclosures,
     maxFieldSize: "4 MiB",
     maxTotalSize: `${importMegabytes} MiB`,
   }),
@@ -79,12 +94,14 @@ export class ImportsApi extends HttpApiGroup.make("imports")
     /**
      * Takes over the records of another system, or tries to. The form has the field `input`, and for each kind of record
      * a CSV file in a field of its name. What is on sale comes in `currencies`, `groups`, `departments`, `statuses`,
-     * `products`, `options`, `values`, `prices`, `fields`, `extensions`, `terms`, `fees` and `promotions`, what staff have
-     * written in `replies` and `announcements`, and what customers have in `customers`, `contacts`, `methods`, `mandates`,
-     * `services`, `choices`, `domains`, `invoices`, `lines`, `payments`, `tickets`, `messages` and `answers`. Everything is
-     * taken over at once or nothing is, and nothing comes twice. The answer says of every record what became of it. Whether
-     * it is done says `isDone`, not the status of the answer. Payment providers are asked afterwards about what they have
-     * kept for the customers: what they do not know is a failed job.
+     * `taxes`, `products`, `options`, `values`, `prices`, `fields`, `extensions`, `terms`, `fees` and `promotions`, what
+     * staff have written in `replies`, `announcements`, `categories`, `articles` and `downloads`, and what customers have in
+     * `customers`, `contacts`, `methods`, `mandates`, `affiliates`, `services`, `choices`, `domains`, `invoices`, `lines`,
+     * `payments`, `quotes`, `items`, `tickets`, `messages`, `attachments` and `answers`. The files that `attachments` and
+     * `downloads` name come in the field `files`, each under that name. Everything is taken over at once or nothing is, and
+     * nothing comes twice. The answer says of every record what became of it. Whether it is done says `isDone`, not the
+     * status of the answer. Payment providers are asked afterwards about what they have kept for the customers: what they do
+     * not know is a failed job.
      */
     HttpApiEndpoint.post("import", "/imports", { payload: withTables, success: ImportReport, error })
       .annotate(NeedsOfStaff, "all")

@@ -283,6 +283,7 @@ export const billing: CustomerTexts["billing"] = {
     maturing: "Non confirmée",
     paidOut: "Versée",
     gift: "Prime d’adhésion",
+    carried: "Report",
     withCommission: (amount) => `${amount}, à retirer avec la première commission`,
     customers: "Clients",
     visits: "Visites",

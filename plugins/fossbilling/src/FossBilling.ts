@@ -396,7 +396,29 @@ const plan: Importer.Plan = {
   values: { tickets: { status: { on_hold: "answered" } } },
 };
 
-/** Reads everything. It takes as long as the other side needs for a question for each domain and each ticket. */
+const taxOf = (tax: Answers.Entry) => ({
+  id: text(tax, "id"),
+  name: text(tax, "name"),
+  taxRate: text(tax, "taxrate"),
+  country: text(tax, "country"),
+  area: text(tax, "state"),
+});
+
+/** An article. Only its own answer has what is written there. */
+const articleOf = (article: Answers.Entry) => {
+  const isOut = text(article, "status") === "active";
+  return {
+    id: text(article, "id"),
+    category: text(article, "kb_article_category_id"),
+    title: text(article, "title"),
+    body: text(article, "content") || "-",
+    readers: isOut ? "everyone" : "nobody",
+    publishedAt: isOut ? text(article, "created_at") : "",
+    views: text(article, "views"),
+  };
+};
+
+/** Reads everything. It takes as long as the other side needs for a question for each domain, ticket and article. */
 export const read = Effect.fn("FossBilling.read")(function* (access: Access) {
   const ask = asking(access);
   const clients = yield* listed(ask, "client/get_list");
@@ -436,6 +458,17 @@ export const read = Effect.fn("FossBilling.read")(function* (access: Access) {
     politely,
   );
 
+  const taxes = yield* listed(ask, "invoice/tax_get_list");
+  const categories = yield* listed(ask, "support/kb_category_get_list");
+  const articles = yield* Effect.forEach(
+    yield* listed(ask, "support/kb_article_get_list"),
+    (article) =>
+      Effect.map(ask("support/kb_article_get", { id: text(article, "id") }), (whole) =>
+        isEntry(whole) ? whole : article,
+      ),
+    politely,
+  );
+
   const customers = idsOf(clients);
   const holding = { services: idsOf(services), domains: idsOf(Array.map(domains, ({ order }) => order)) };
   const known = {
@@ -458,6 +491,13 @@ export const read = Effect.fn("FossBilling.read")(function* (access: Access) {
   const payers = new Map(Array.map(invoices, (invoice) => [text(invoice, "id"), text(invoice, "client_id")]));
   const brought = idsOf(issued);
   const lines: Importer.Lines = {
+    taxes: Array.map(taxes, taxOf),
+    categories: Array.map(categories, (category) => ({
+      id: text(category, "id"),
+      name: text(category, "title"),
+      readers: "everyone",
+    })),
+    articles: Array.map(articles, articleOf),
     customers: Array.map(clients, customerOf),
     contacts: Array.map(
       Array.filter(clients, (client) => !Array.contains(["", text(client, "email")], text(client, "billing_email"))),

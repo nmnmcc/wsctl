@@ -17,6 +17,7 @@ import {
   Redacted,
   Schema,
   String,
+  Stream,
   Struct,
 } from "effect";
 import { Argument, Command, Flag } from "effect/cli";
@@ -49,8 +50,8 @@ import * as Sample from "#server/imports/Sample";
 import { filesOf } from "#server/imports/Taken";
 import * as Installations from "#server/Installations";
 import { barring } from "#server/modules/Guard";
-import type { ImporterModule, Told } from "#server/modules/Importer";
-import { isRefusal } from "#server/modules/ModuleError";
+import { type Enclosure, EnclosureName, type ImporterModule, type Told } from "#server/modules/Importer";
+import { isRefusal, type ModuleError } from "#server/modules/ModuleError";
 import * as Installed from "#server/plugins/Installed";
 import * as Loader from "#server/plugins/Loader";
 import { Reach } from "#server/security/Reach";
@@ -241,6 +242,9 @@ const writeFolder = Effect.fnUntraced(function* (folder: string, files: Readonly
 /** The plan, written so that people can go on with it. */
 const PlanText = Schema.fromJsonString(Schema.toEncoded(ImportPlan), { space: 2 });
 
+/** Where the files lie that the tables name, beside these. */
+const enclosed = "files";
+
 /** Writes a folder that an import can start from. */
 export const writeInto = Effect.fnUntraced(function* (folder: string, plan: typeof ImportPlan.Encoded, files: Files) {
   const tables = Record.fromEntries(
@@ -283,6 +287,37 @@ const readFiles = Effect.fnUntraced(function* (folder: string) {
   return Record.fromEntries(files) satisfies Files;
 });
 
+/**
+ * Writes what the tables name, one after the other, and answers how many of them the other system did not give away. The
+ * trial says which records miss theirs.
+ */
+const writeEnclosures = Effect.fnUntraced(function* (folder: string, enclosures: ReadonlyArray<Enclosure>) {
+  const { join } = yield* Path.Path;
+  const missing = yield* Effect.forEach(enclosures, ({ content, name }) =>
+    Effect.gen(function* () {
+      const own = yield* Effect.orDie(Schema.decodeEffect(EnclosureName)(name));
+      yield* writeFolder(join(folder, enclosed), { [own]: yield* content });
+      return 0;
+    }).pipe(
+      Effect.catchTag("ModuleError", (error: ModuleError) =>
+        isRefusal(error) ? Effect.succeed(1) : Effect.fail(error),
+      ),
+    ),
+  );
+  return Number.sumAll(missing);
+});
+
+/** What lies there. Only what the folder has is looked for by its name, so that no table names a file elsewhere. */
+const readEnclosures = Effect.fnUntraced(function* (folder: string) {
+  const { exists, readDirectory, stream } = yield* FileSystem.FileSystem;
+  const { join } = yield* Path.Path;
+  const within = join(folder, enclosed);
+  const names = (yield* exists(within)) ? yield* readDirectory(within) : [];
+  return new Map(
+    Array.map(names, (name) => [name, Stream.orDie(stream(join(within, name)))] as const),
+  ) satisfies Imports.Enclosures;
+});
+
 /** Every record with what became of it, and what was refused in files that can be corrected and taken over. */
 const writeReport = Effect.fnUntraced(function* (folder: string, files: Files, plan: ImportPlan, report: ImportReport) {
   const words = yield* format;
@@ -323,7 +358,7 @@ const perform = Effect.fnUntraced(function* (
   }
   const plan = yield* readPlan(asked.folder);
   const files = yield* readFiles(asked.folder);
-  const report = yield* explained(Imports.perform(files, plan, mode));
+  const report = yield* explained(Imports.perform(files, plan, mode, yield* readEnclosures(asked.folder)));
   if (Option.isSome(asked.report)) yield* writeReport(asked.report.value, files, plan, report);
   yield* asked.json
     ? answer(ImportReport, report)
@@ -360,6 +395,10 @@ export const sample = Command.make(
   ({ folder: into }) =>
     Effect.gen(function* () {
       yield* writeInto(into, Sample.plan, yield* Sample.together);
+      yield* writeFolder(
+        (yield* Path.Path).join(into, enclosed),
+        Record.map(Sample.enclosures, (text) => new TextEncoder().encode(text)),
+      );
       yield* Console.log(`${into} has a file for each type of record, and the plan ${planName}.`);
     }),
 ).pipe(Command.withDescription("Write files to go on from, with every column that they can have"));
@@ -464,8 +503,9 @@ const settingsFor = Effect.fnUntraced(function* (
 /** What the files do not have. The texts that were HTML are counted here, whichever system they come from. */
 const toldText: Readonly<Record<Told | "marked", string>> = {
   drafts: "drafts of invoices, left there",
+  accepted: "quotes that were accepted, left there, as their invoices come",
   returns: "invoices that reverse another one, which comes as refunded",
-  attachments: "files of tickets, left there",
+  attachments: "files of tickets that it does not give away, or has no more",
   fields: "values of custom fields, left there",
   kept: "cards and bank accounts that no payment provider has: customers keep them here with their next payment, or by a link that you send them",
   options: "configurable options of services, left there",
@@ -516,15 +556,23 @@ export const from = Command.make(
     const { about, label, read } = reader.value;
     const settings = yield* settingsFor(reader.value, given);
     yield* Console.log(`Reading all of ${label.en} takes a while. ${about.en}.`);
-    const { files, plan, told } = yield* read(settings).pipe(
+    const { missing, told } = yield* read(settings).pipe(
+      Effect.flatMap(filesOf),
+      Effect.flatMap(({ enclosures, files, plan, told: counts }) =>
+        writeInto(into, plan, files).pipe(
+          Effect.andThen(writeEnclosures(into, enclosures)),
+          Effect.map((lost) => ({ missing: lost, told: counts })),
+        ),
+      ),
       Effect.catchTag("ModuleError", (error) =>
         Effect.fail(new Ended({ code: isRefusal(error) ? codes.refused : codes.unavailable, says: error.detail })),
       ),
-      Effect.flatMap(filesOf),
     );
-    yield* writeInto(into, plan, files);
     const counted = some(
-      Array.map(Struct.keys(toldText), (what) => [told[what] ?? 0, toldText[what]] as const),
+      [
+        ...Array.map(Struct.keys(toldText), (what) => [told[what] ?? 0, toldText[what]] as const),
+        [missing, "files that it did not give away: the trial says which records name them"],
+      ],
       yield* format,
       "\n",
     );

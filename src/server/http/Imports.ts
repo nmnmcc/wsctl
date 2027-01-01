@@ -12,16 +12,19 @@ import { send } from "./Sheets.ts";
 export const ImportsLive = HttpApiBuilder.group(Api, "imports", (handlers) =>
   handlers.handleAll({
     imports: () => inquiry(Imports.list),
-    import: ({ payload: { input, ...sent } }) =>
+    import: ({ payload: { files: beside = [], input, ...sent } }) =>
       Effect.gen(function* () {
-        const { readFile } = yield* FileSystem.FileSystem;
+        const { readFile, stream } = yield* FileSystem.FileSystem;
         const { plan, ...mode } = input;
         const files = Array.flatMap(ImportFile.literals, (kind) =>
           Array.map(sent[kind] ?? [], ({ path }) =>
             Effect.map(Effect.orDie(readFile(path)), (bytes) => [kind, bytes] as const),
           ),
         );
-        return yield* Imports.perform(Record.fromEntries(yield* Effect.all(files)), plan, mode);
+        const enclosures: Imports.Enclosures = new Map(
+          Array.map(beside, ({ name, path }) => [name, Stream.orDie(stream(path))] as const),
+        );
+        return yield* Imports.perform(Record.fromEntries(yield* Effect.all(files)), plan, mode, enclosures);
       }),
     names: () => inquiry(Imports.names),
     sample: ({ params: { file } }) =>

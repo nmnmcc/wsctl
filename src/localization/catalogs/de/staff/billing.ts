@@ -508,6 +508,7 @@ export const billing: StaffTexts["billing"] = {
     recurring: "Auch für Verlängerungen",
     earnedBy: "Gilt für",
     gift: "Startguthaben",
+    carried: "Übertrag",
     edit: "Provision bearbeiten",
     editHint: "Ab der nächsten Zahlung",
     commissions: "Provisionen",

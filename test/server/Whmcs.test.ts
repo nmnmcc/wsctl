@@ -1,7 +1,8 @@
 /** The other system answers here as its public reference says. No real one was ever asked. */
 import { assert, layer } from "@effect/vitest";
 import { hashSync } from "bcryptjs";
-import { Array, Effect, type Layer, Option, Record, Schema, String } from "effect";
+import { Array, Effect, type Layer, Option, Record, Schema, Stream, String } from "effect";
+import { Base64 } from "effect/encoding";
 
 import { allRights } from "#domain/ContactRights";
 import { ImportPlan } from "#domain/Imports";
@@ -364,6 +365,43 @@ const transactions = [
   },
 ];
 
+const quote = {
+  id: 2,
+  subject: "",
+  stage: "Delivered",
+  validuntil: "2026-01-30",
+  userid: 1,
+  currency: 1,
+  proposal: "As discussed:",
+  customernotes: "Thank you.",
+  adminnotes: "He wants it soon.",
+  datecreated: "2025-12-30",
+  datesent: "2025-12-30",
+  items: {
+    item: [
+      { id: 1, description: "Apple\r\nA red one", quantity: "1", unitprice: "1.23", discount: "0.00", taxable: 1 },
+      { id: 2, description: "Pear", quantity: "3", unitprice: "5.00", discount: "2.50", taxable: 0 },
+    ],
+  },
+};
+
+const quotes = [
+  quote,
+  {
+    ...quote,
+    id: 3,
+    userid: 0,
+    stage: "Dead",
+    subject: "A tree",
+    firstname: "William",
+    lastname: "Smith",
+    email: "william@example.com",
+    country: "US",
+    datesent: "0000-00-00",
+  },
+  { ...quote, id: 4, stage: "Accepted" },
+];
+
 const ticket = {
   ticketid: "1",
   tid: "516757",
@@ -391,7 +429,8 @@ const ticket = {
         requestor_type: "Operator",
         date: "2025-01-10 10:00:00",
         message: "Use <b> & look.",
-        attachments: [[]],
+        attachments: [{ filename: "answer.pdf", index: 0 }],
+        attachments_removed: true,
         admin: "Alan",
       },
     ],
@@ -589,6 +628,21 @@ const answers = (asked: URLSearchParams): Entry => {
     GetInvoice: () => ({ items: { item: items[asked.get("invoiceid") ?? ""] ?? [] }, transactions: "" }),
     GetTickets: () => ({ totalresults: 1, tickets: { ticket: [{ id: "1" }] } }),
     GetTicket: () => ticket,
+    GetTicketAttachment: () => ({
+      filename: "slow.png",
+      data: Base64.encode(`${asked.get("type") ?? ""} ${asked.get("relatedid") ?? ""} ${asked.get("index") ?? ""}`),
+    }),
+    GetQuotes: () => ({ totalresults: quotes.length, quotes: { quote: part(quotes) } }),
+    GetAffiliates: () => ({
+      totalresults: "1",
+      "affiliates[affiliate][0][id]": "1",
+      "affiliates[affiliate][0][date]": "2022-01-08",
+      "affiliates[affiliate][0][clientid]": "1",
+      "affiliates[affiliate][0][paytype]": "percentage",
+      "affiliates[affiliate][0][payamount]": "15.00",
+      "affiliates[affiliate][0][onetime]": "0",
+      "affiliates[affiliate][0][balance]": "12.50",
+    }),
   };
   const found = Record.get(known, asked.get("action") ?? "");
   return Option.match(found, {
@@ -710,6 +764,11 @@ layer(World.layer, { buildPerTest: true })("The reader of WHMCS", (it) => {
         "2,1,stripe,cus_7 pm_2",
         "3,1,stripe,pm_3",
       ]);
+      assert.deepEqual(linesOf(files["affiliates"]), [
+        "id,customer,joinedOn,commissionRate,recurring,earned",
+        "1,1,2022-01-08,15.00,yes,12.50",
+      ]);
+      assert.deepEqual(linesOf(files["attachments"]), ["id,reply,file,name", "1-0-0,1-0,1-0-0.png,slow.png"]);
     }),
   );
 
@@ -717,7 +776,10 @@ layer(World.layer, { buildPerTest: true })("The reader of WHMCS", (it) => {
     Effect.gen(function* () {
       yield* addAdmin("Alan");
       const { http, received } = yield* simulate(honest);
-      const { files, plan, told } = yield* readHere(http);
+      const { enclosures, files, plan, told } = yield* readHere(http);
+      const beside = yield* Effect.forEach(enclosures, ({ content, name }) =>
+        Effect.map(content, (bytes) => [name, Stream.succeed(bytes)] as const),
+      );
 
       for (const request of yield* received) {
         assert.strictEqual(request.url.href, "https://billing.example.com/panel/includes/api.php");
@@ -731,6 +793,7 @@ layer(World.layer, { buildPerTest: true })("The reader of WHMCS", (it) => {
       }
       assert.deepEqual(told, {
         drafts: 1,
+        accepted: 1,
         attachments: 1,
         kept: 1,
         unnamed: 2,
@@ -748,7 +811,7 @@ layer(World.layer, { buildPerTest: true })("The reader of WHMCS", (it) => {
 
       const decoded = yield* Schema.decodeEffect(ImportPlan)(plan);
       const report = yield* World.stripeWith({ adopt: () => Effect.die("Nobody is asked before all is written.") })(
-        Imports.perform(files, decoded, { isTrial: false, isPartial: false }),
+        Imports.perform(files, decoded, { isTrial: false, isPartial: false }, new Map(beside)),
       );
       assert.deepEqual([...report.faults, ...Array.flatMap(report.entries, ({ problems }) => problems)], []);
       assert.isTrue(report.isDone);
@@ -794,6 +857,26 @@ layer(World.layer, { buildPerTest: true })("The reader of WHMCS", (it) => {
       World.isWith(open, { number: "2", proforma: "2", isFinal: false, status: "unpaid", total: 1200 });
       const [asked] = yield* read.query.tickets.findMany({ with: { replies: { orderBy: { createdAt: "asc" } } } });
       World.isWith(asked, { number: "516757", priority: "high", serviceId: hosting?.id });
+      const sent = yield* read.query.attachments.findMany();
+      // The message that opened the ticket is asked for by the ticket.
+      assert.deepEqual(
+        Array.map(sent, ({ name, size }) => [name, size]),
+        [["slow.png", "ticket 1 0".length]],
+      );
+      const offered = yield* read.query.quotes.findMany({ with: { items: true }, orderBy: { subject: "asc" } });
+      assert.deepEqual(
+        Array.map(offered, ({ customerId, items: lines, notes, stage, subject }) => [
+          subject,
+          stage,
+          notes,
+          customerId === grace?.id,
+          Array.map(lines, (line) => `${line.description} ${line.details} ${line.discount}`),
+        ]),
+        [
+          ["-", "delivered", "Thank you.", true, ["Apple A red one 0", "Pear  2500"]],
+          ["A tree", "withdrawn", "Thank you.", false, ["Apple A red one 0", "Pear  2500"]],
+        ],
+      );
       assert.deepEqual(
         Array.map(asked?.replies ?? [], ({ internal, message }) => [message, internal]),
         [

@@ -6,6 +6,9 @@ import { columnsOf, type ImportFile, type ImportPlan } from "#domain/Imports";
 import * as Csv from "../Csv.ts";
 import type { Lines } from "./Reading.ts";
 
+/** What the files name that come along. */
+export const enclosures = { "slow-page.txt": "https://navy.example/shop answers after ten seconds.\n" };
+
 /** What the sample calls one of its columns, to show how the plan says that. */
 const vatNumber = "VAT number";
 
@@ -26,6 +29,7 @@ const lines: Readonly<Record<ImportFile, Lines>> = {
   groups: [{ name: "Resellers", discount: "10", taxExempt: "no" }],
   departments: [{ name: "Billing", offered: "yes" }],
   statuses: [{ name: "On hold", meaning: "held" }],
+  taxes: [{ id: "1", name: "VAT", taxRate: "20", country: "GB" }],
   products: [
     {
       id: "1",
@@ -91,6 +95,35 @@ const lines: Readonly<Record<ImportFile, Lines>> = {
       publishedAt: "2024-05-02 09:00",
     },
   ],
+  categories: [
+    { id: "1", name: "Mail", readers: "everyone" },
+    { id: "2", within: "1", name: "On a telephone", readers: "everyone" },
+  ],
+  articles: [
+    {
+      id: "1",
+      category: "2",
+      title: "How to add a mailbox",
+      body: "Open the **settings** of your telephone and choose *Mail*.",
+      readers: "everyone",
+      publishedAt: "2024-03-01 10:00",
+      views: "120",
+      useful: "14",
+      useless: "2",
+    },
+  ],
+  downloads: [
+    {
+      id: "1",
+      category: "1",
+      title: "Mail program",
+      description: "For computers with Windows.",
+      url: "https://downloads.example.com/mail-setup.exe",
+      version: "2.1",
+      publishedOn: "2024-04-01",
+      readers: "customers",
+    },
+  ],
   customers: [
     {
       id: "1",
@@ -122,6 +155,9 @@ const lines: Readonly<Record<ImportFile, Lines>> = {
       signedOn: "2024-04-01",
       lastUsedOn: "2026-12-01",
     },
+  ],
+  affiliates: [
+    { id: "1", customer: "1", code: "leeweb", joinedOn: "2022-01-10", commissionRate: "10", earned: "12.50" },
   ],
   services: [
     {
@@ -210,6 +246,19 @@ const lines: Readonly<Record<ImportFile, Lines>> = {
       fee: "0.43",
     },
   ],
+  quotes: [
+    {
+      id: "1",
+      customer: "1",
+      number: "Q-17",
+      subject: "A new website",
+      stage: "delivered",
+      sentOn: "2026-11-20",
+      validUntil: "2027-06-30",
+      introduction: "As we have discussed on the telephone:",
+    },
+  ],
+  items: [{ quote: "1", description: "Design", quantity: "2", price: "400.00", discount: "5", taxed: "yes" }],
   tickets: [
     {
       id: "50",
@@ -237,6 +286,7 @@ const lines: Readonly<Record<ImportFile, Lines>> = {
       message: "We have moved it to a faster server.",
     },
   ],
+  attachments: [{ id: "1", reply: "501", file: "slow-page.txt", name: "The slow page.txt" }],
   answers: [
     { field: "1", customer: "1", value: "Agency" },
     { field: "2", service: "10", value: "8.4" },

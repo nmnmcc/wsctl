@@ -5,16 +5,20 @@
 import { Array, Effect } from "effect";
 
 import * as Currencies from "../Currencies.ts";
+import type { FileOf } from "./Enclosures.ts";
 import { type Before, catalog } from "./Ground.ts";
+import { help } from "./Help.ts";
 import { inquiries } from "./Inquiries.ts";
 import { extensions, names } from "./Names.ts";
 import { promotions } from "./Offers.ts";
 import type { Tables } from "./Reading.ts";
+import { taxes } from "./Taxes.ts";
 import { announcements, replies } from "./Texts.ts";
 import { options, products, type Shop } from "./Wares.ts";
 
-export const bring = Effect.fn("Catalogue.bring")(function* (files: Tables, before: Before) {
+export const bring = Effect.fn("Catalogue.bring")(function* (files: Tables, before: Before, fileOf: FileOf) {
   const named = yield* names(yield* catalog, files);
+  const taxed = yield* taxes(files, before);
   const shop: Shop = { before, same: new Map(), catalog: yield* catalog, own: yield* Currencies.standard };
   const goods = yield* products(shop, files);
   const chosen = yield* options(shop, files, goods);
@@ -23,9 +27,11 @@ export const bring = Effect.fn("Catalogue.bring")(function* (files: Tables, befo
   const offered = yield* promotions(shop, files, goods);
   const answered = yield* replies(files);
   const told = yield* announcements(files, before);
+  const helping = yield* help(files, before, goods, fileOf);
   return {
     entries: [
       ...named,
+      ...taxed.entries,
       ...goods.entries,
       ...chosen.entries,
       ...asked.entries,
@@ -33,14 +39,19 @@ export const bring = Effect.fn("Catalogue.bring")(function* (files: Tables, befo
       ...offered,
       ...answered,
       ...told.entries,
+      ...helping.entries,
     ],
     /** What to remember of what has an ID there. */
     origins: [
+      ...Array.map(taxed.origins, (origin) => ({ kind: "taxes" as const, ...origin })),
       ...Array.map(goods.origins, (origin) => ({ kind: "products" as const, ...origin })),
       ...Array.map(chosen.origins, (origin) => ({ kind: "options" as const, ...origin })),
       ...Array.map(asked.origins, (origin) => ({ kind: "fields" as const, ...origin })),
       ...Array.map(told.origins, (origin) => ({ kind: "announcements" as const, ...origin })),
+      ...helping.origins,
     ],
+    /** The files that it has to have. */
+    wanted: helping.wanted,
     goods,
     chosen,
     asked,

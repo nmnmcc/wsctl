@@ -85,6 +85,9 @@ import * as SelfBilling from "./SelfBilling.ts";
 import * as Several from "./Several.ts";
 import { affiliateLink } from "./Site.ts";
 
+/** A code that nobody can guess. */
+export const newCode = Tokens.text(10, Tokens.lettersAndDigits);
+
 /** Takes the account into the affiliate programme, with a code that nobody can guess unless they choose one. */
 export const join = Effect.fn("Affiliates.join")(function* (chosen?: AffiliateChoice) {
   const writer = yield* Writer;
@@ -92,7 +95,7 @@ export const join = Effect.fn("Affiliates.join")(function* (chosen?: AffiliateCh
   const { settings } = yield* Office;
   if (!settings.affiliates) return yield* Ledger.refuse("affiliates_disabled");
   if (!settings.affiliatesJoin && asCustomer(yield* Actor)) return yield* Ledger.refuse("affiliates_invited");
-  const code = chosen?.code ?? (yield* Tokens.text(10, Tokens.lettersAndDigits));
+  const code = chosen?.code ?? (yield* newCode);
   const gift = yield* Currencies.local(settings.affiliatesGift, currency);
   const { id } = yield* known(
     first(
@@ -204,7 +207,7 @@ const give = Effect.fnUntraced(function* (invoice: Ledger.Invoice, serviceId: Se
     commissions,
     ({ invoiceId, maturesOn }) => invoiceId !== invoice.id && maturesOn !== null,
   );
-  const isRenewal = Array.isReadonlyArrayNonEmpty(others);
+  const isRenewal = referral.renews || Array.isReadonlyArrayNonEmpty(others);
   const commission = terms === null || (isRenewal && !terms.recurring) ? null : terms.commission;
   const own = affiliate.customer.money;
   const paid = convert(Tax.compute(policyOf(invoice), lines).subtotal, currency, own);
@@ -355,9 +358,8 @@ const sums = (today: CalendarDate.CalendarDate) => {
   // Nobody gets anything for joining alone, so that waits until they have earned something too.
   return {
     matured: (affiliate: typeof tables.affiliates) =>
-      sql`(${matured(affiliate)} + case when ${matured(affiliate)} > 0 then ${affiliate.gift} else 0 end)`.mapWith(
-        affiliate.gift,
-      ),
+      sql`(${matured(affiliate)} + ${affiliate.carried}
+        + case when ${matured(affiliate)} > 0 then ${affiliate.gift} else 0 end)`.mapWith(affiliate.gift),
     maturing: (affiliate: typeof tables.affiliates) =>
       sql`(${maturing(affiliate)} + case when ${matured(affiliate)} > 0 then 0 else ${affiliate.gift} end)`.mapWith(
         affiliate.gift,
@@ -464,6 +466,7 @@ const entryOf = (
   maturing: { amount: affiliate.maturing, currency },
   paidOut: { amount: affiliate.paidOut, currency },
   gift: { amount: affiliate.gift, currency },
+  carried: { amount: affiliate.carried, currency },
   account:
     payoutAccount === null || !isSentToBank(affiliate, settings)
       ? null
@@ -589,7 +592,7 @@ export const staffView = Effect.fn("Affiliates.staffView")(function* (id: Affili
       on,
       amount: {
         // What they got for joining comes with the first commission.
-        amount: index === 0 && affiliate.matured === 0 ? Amount.sum(amount, affiliate.gift) : amount,
+        amount: index === 0 && affiliate.matured === affiliate.carried ? Amount.sum(amount, affiliate.gift) : amount,
         currency: affiliate.customer.money,
       },
     })),

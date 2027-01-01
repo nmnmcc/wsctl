@@ -70,6 +70,12 @@ const losesTraces: Readonly<Record<FilePurpose, boolean>> = {
   suppliers: false,
 };
 
+/** Removes files again that nothing came of. What cannot be removed now is removed by the sweep. */
+export const discarded = (files: ReadonlyArray<Stores.Kept>) =>
+  Effect.forEach(files, ({ storeId, storedAs }) => Effect.ignore(Stores.discard({ storeId, storedAs })), {
+    discard: true,
+  });
+
 /**
  * Puts files where their kind goes and records them in an operation. What they are for limits them, wherever they stay.
  * They are removed unless all of it succeeds, also that staff are told of what was found in them. Once they are written,
@@ -87,7 +93,7 @@ export const withFiles = Effect.fn("Attachments.withFiles")(function* <E, R, A, 
   const random = yield* SecureRandom.SecureRandom;
   const storeId = yield* Stores.homeOf(kind);
   const named = yield* Effect.forEach(uploads, ({ content, name }) =>
-    Effect.map(random.uuidV4(), (storedAs) => ({ content, name: cleanName(name), storedAs })),
+    Effect.map(random.uuidV4(), (storedAs) => ({ content, name: cleanName(name), storedAs, storeId })),
   );
   const store = Effect.forEach(named, ({ content, name, storedAs }) => {
     if (!isAcceptedType(name, types)) return Effect.fail(refusal(name));
@@ -109,12 +115,7 @@ export const withFiles = Effect.fn("Attachments.withFiles")(function* <E, R, A, 
   return yield* Effect.uninterruptibleMask((restore) =>
     restore(store).pipe(
       Effect.flatMap((files) => operation(Effect.tap(record(files), () => Scans.tell(files)))),
-      // What cannot be removed now is removed by the sweep.
-      Effect.onError(() =>
-        Effect.forEach(named, ({ storedAs }) => Effect.ignore(Stores.discard({ storedAs, storeId })), {
-          discard: true,
-        }),
-      ),
+      Effect.onError(() => discarded(named)),
     ),
   );
 });

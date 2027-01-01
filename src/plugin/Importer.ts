@@ -16,7 +16,7 @@ import { type ImporterKind, opening, type ReaderServices, type Settings } from "
 export { Cycle } from "#domain/Cycle";
 export type { FieldKind, ImportFile } from "#domain/Imports";
 export type { OptionKind, PayType } from "#domain/Vocabulary";
-export type { Line, Lines, Plan, Taken, Told } from "#server/modules/Importer";
+export type { Enclosure, Line, Lines, Plan, Taken, Told } from "#server/modules/Importer";
 
 /**
  * Makes a reader. It changes nothing in the other system and nothing in wsctl:

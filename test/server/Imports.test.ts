@@ -313,11 +313,22 @@ const exported = (kind: "invoices" | "lines", filters: (typeof ExportInput.Encod
 
 const ImportText = Schema.fromJsonString(ImportOrder);
 
-/** The form that a program sends. */
+/** The form that a program sends, with an attachment. A trial needs only to know that there is one. */
 const orderOf = Effect.fnUntraced(function* (isTrial: boolean) {
   const body = new FormData();
   body.set("input", yield* Schema.encodeEffect(ImportText)({ plan: plan(), isTrial, isPartial: false }));
   body.set("customers", new File([new Uint8Array(sheetOf([customer]))], "customers.csv", { type: "text/csv" }));
+  const support = {
+    tickets: [
+      { id: "1", customer: "7", department: "Support", subject: "Slow", status: "open", openedAt: "2024-05-02 09:00" },
+    ],
+    messages: [{ id: "1", ticket: "1", author: "customer", writtenAt: "2024-05-02 09:00", message: "Look." }],
+    attachments: [{ id: "1", reply: "1", file: "1.txt", name: "slow.txt" }],
+  };
+  for (const [name, lines] of Record.toEntries(support)) {
+    body.set(name, new File([new Uint8Array(sheetOf(lines))], `${name}.csv`, { type: "text/csv" }));
+  }
+  body.append("files", new File(isTrial ? [] : ["ten seconds"], "1.txt"));
   return body;
 });
 
@@ -1391,7 +1402,14 @@ layer(world, { buildPerTest: true })("An import", (it) => {
       yield* takingDebits;
       const files = yield* Sample.files;
       const report = yield* World.stripeWith({ adopt: () => Effect.die("Nobody is asked before all is written.") })(
-        Imports.perform(files, plan(Sample.plan), trial),
+        Imports.perform(
+          files,
+          plan(Sample.plan),
+          trial,
+          new Map(
+            Array.map(Record.toEntries(Sample.enclosures), ([name, text]) => [name, Stream.succeed(bytes(text))]),
+          ),
+        ),
       );
       assert.deepEqual(problems(report), []);
       assert.deepEqual(report.ignored, []);
@@ -1441,6 +1459,8 @@ layer(served, { buildPerTest: true })("An import over HTTP", (it) => {
       assert.strictEqual(tried.status, 200);
       assert.include(yield* jsonOf(tried), { source: "old", isTrial: true, isDone: false, id: null });
       assert.include(yield* jsonOf(yield* upload(key, false)), { isDone: true });
+      const attachment = yield* Database.use(({ read }) => read.query.attachments.findFirst());
+      World.isWith(attachment, { name: "slow.txt", size: 11 });
       const list = yield* ask("/api/staff/imports", key);
       assert.lengthOf(yield* Effect.promise(() => list.json()), 1);
       const origins = yield* jsonOf(yield* ask("/api/staff/imports/origins?kind=customers", key));
