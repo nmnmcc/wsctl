@@ -78,12 +78,12 @@ const staying = (page: Page, requests: ReturnType<typeof requestsOf>): Page => {
         )
       : Effect.succeed(Array.isReadonlyArrayEmpty(open));
   });
-  // The notice goes once the scripts of a page have taken it over. One that is on its way to another page has no answer.
-  const isTaken = asked(() => page.evaluate(`document.querySelector("#early") === null`)).pipe(
-    Effect.catchCause(() => Effect.succeed(false)),
-  );
+  // The notice goes once the scripts of a page have taken it over.
+  const isTaken = asked(() => page.evaluate(`document.querySelector("#early") === null`));
   const restless = new Cause.TimeoutError("The page never became calm.");
   const calm = Effect.zipWith(isTaken, isCalm, (taken, quiet) => taken === true && quiet).pipe(
+    // A page that is on its way to another one has no answer.
+    Effect.catchCause(() => Effect.succeed(false)),
     Effect.repeat({ until: (is) => is, schedule: Schedule.spaced("50 millis") }),
     Effect.timeoutOrElse({ duration: "10 seconds", orElse: () => Effect.die(restless) }),
   );
