@@ -199,16 +199,8 @@ const Frame = Html.component({
           .class("accounts")
           .attr("data-part", "accounts")
           .children(
-            Array.map(own.accounts, ({ icon, name, url }) =>
-              h.li
-                .key(url)
-                .children(
-                  h.a
-                    .attrs({ href: url, "aria-label": name, title: name, rel: "me noopener" })
-                    .children(
-                      h.svg.attrs({ viewBox: "0 0 24 24", "aria-hidden": "true" }).children(h.path.attr("d", icon)),
-                    ),
-                ),
+            Array.map(own.accounts, ({ name, url }) =>
+              h.li.key(url).children(h.a.attrs({ href: url, rel: "me noopener" }).children(name)),
             ),
           ),
       session === null &&

@@ -274,12 +274,7 @@
 .accounts {
   display: flex;
   flex-wrap: wrap;
-  gap: 1rem;
-
-  & svg {
-    inline-size: 1.25rem;
-    fill: currentColor;
-  }
+  gap: 0.5rem 1.5rem;
 }
 /* What a visitor is asked before the scripts of others run. The page goes on without an answer. */
 .others-choice {
