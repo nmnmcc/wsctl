@@ -8,6 +8,7 @@ import * as Action from "#components/Action";
 import { Part } from "#components/Record";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
+import { Amount } from "#domain/Amount";
 import type { CalendarDate } from "#domain/CalendarDate";
 import { DomainId, InvoiceId } from "#domain/Ids";
 import type { Money } from "#domain/Money";
@@ -24,9 +25,9 @@ import { isSwitched, rightsOf } from "./Rights.ts";
 
 const Subject = Schema.Struct({ id: DomainId, extra: DomainExtra });
 
-const OrderButton = Action.make("OrderButton", Subject, {
+const OrderButton = Action.make("OrderButton", Schema.Struct({ ...Subject.fields, total: Amount }), {
   command: OrderExtra,
-  args: ({ extra, id }) => ({ params: { id }, payload: { extra } }),
+  args: ({ id, ...payload }) => ({ params: { id }, payload }),
 });
 const EndButton = Action.make("EndButton", Subject, {
   command: EndExtra,
@@ -137,7 +138,7 @@ export const Extras = Html.component({
                     ? OrderButton(h, {
                         key: extra,
                         props: {
-                          subject: { id, extra },
+                          subject: { id, extra, total: due.amount },
                           label: own.order,
                           look: "text",
                           doubt: {

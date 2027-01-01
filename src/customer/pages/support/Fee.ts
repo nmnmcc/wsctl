@@ -11,9 +11,11 @@ import { Loaded } from "#components/Loaded";
 import { Prose } from "#components/Prose";
 import { Day, Facts } from "#components/Show";
 import { Words } from "#components/Words";
+import { Amount } from "#domain/Amount";
 import { costOf } from "#domain/Billables";
 import type { FeeView } from "#domain/Fees";
 import { TicketFeeId } from "#domain/Ids";
+import { perhaps } from "#domain/Money";
 import { TicketNumber } from "#domain/Support";
 import { taxesOf } from "#localization/Sums";
 
@@ -39,11 +41,16 @@ class DeclineFee extends UiHttpApi.CommandService<DeclineFee>()("customer/Declin
 }) {}
 
 const Reference = Schema.Struct({ number: TicketNumber, id: TicketFeeId });
-const AcceptButton = Action.make("AcceptFeeButton", Reference, { command: AcceptFee, args: (params) => ({ params }) });
+const AcceptButton = Action.make("AcceptFeeButton", Schema.Struct({ ...Reference.fields, total: Amount }), {
+  command: AcceptFee,
+  args: ({ total, ...params }) => ({ params, payload: { total } }),
+});
 const DeclineButton = Action.make("DeclineFeeButton", Reference, {
   command: DeclineFee,
   args: (params) => ({ params }),
 });
+
+const totalOf = ({ currency, isEstimate, total: amount }: FeeView) => perhaps(isEstimate, { amount, currency });
 
 const Message = UiSchema.TaggedEnum({ Answered: {} });
 
@@ -66,7 +73,7 @@ export const Fee = Html.component({
 
       /** What it costs, with the taxes in it or on top. Of hours the sum is the most that it can come to. */
       const sums = (fee: FeeView) => {
-        const { currency, description, terms, total } = fee;
+        const { currency, description, terms } = fee;
         const money = (amount: FeeView["total"]) => format.money({ amount, currency });
         const isByHours = terms._tag === "Hours";
         return h.div
@@ -87,13 +94,13 @@ export const Fee = Html.component({
               .class("sum-total")
               .children(
                 h.span(isByHours ? own.limit : messages.document.total),
-                h.strong.class("figure").children(money(total)),
+                h.strong.class("figure").children(format.money(totalOf(fee))),
               ),
           );
       };
 
       return Loaded(h, words, h.queries.fee, (fee) => {
-        const { currency, description, details, dueOn, invoice, proposer, terms, total, validUntil } = fee;
+        const { description, details, dueOn, invoice, proposer, terms, total, validUntil } = fee;
         const owed = terms._tag === "Hours" ? texts.billing.owing.most : texts.billing.owing.whole;
         return h.div.class("stack stack-l").children(
           Facts(h, [
@@ -117,7 +124,7 @@ export const Fee = Html.component({
           ]),
           h.div.class("row").children(
             AcceptButton(h, {
-              props: { subject, label: owed(format.money({ amount: total, currency })), look: "main" },
+              props: { subject: { ...subject, total }, label: owed(format.money(totalOf(fee))), look: "main" },
               onEmit: { Done: () => Message.Answered() },
             }),
             LinkButton(h, {

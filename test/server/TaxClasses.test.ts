@@ -7,6 +7,7 @@ import type { InvoiceId, TaxClassId } from "#domain/Ids";
 import { numberOf } from "#domain/IndianTax";
 import * as Rate from "#domain/Rate";
 import type { CustomItem } from "#domain/Services";
+import { rateOf } from "#domain/Tax";
 import type { TaxRuleInput } from "#domain/TaxRules";
 import { CountryCode, Extension, Slug } from "#domain/Text";
 import * as Billing from "#server/Billing";
@@ -53,7 +54,7 @@ const sheetOf = <E, R>(pdf: Effect.Effect<{ readonly content: Uint8Array }, E, R
 
 const taxed = (id: InvoiceId) =>
   Effect.map(World.invoiceNow(id), ({ charges }) =>
-    Array.map(charges, ({ amount, base, rate }) => [rate / 1000, base, amount]),
+    Array.map(charges, (charge) => [rateOf(charge) / 1000, charge.base, charge.amount]),
   );
 
 /** 19 % on everything, but 7 % on what is of a class, on top of the prices unless it says otherwise. */
@@ -138,7 +139,7 @@ layer(World.layer, { buildPerTest: true })("Something of a tax class", (test) =>
         }),
       );
       const corrections = yield* Database.use(({ read }) => read.query.corrections.findMany());
-      assert.deepStrictEqual(
+      assert.deepStrictEqual<unknown>(
         Array.map(corrections, ({ charges, total }) => [
           Array.map(charges, ({ amount, rate }) => [rate, amount]),
           total,
@@ -193,7 +194,7 @@ layer(World.layer, { buildPerTest: true })("Something of a tax class", (test) =>
       const change = { ...Struct.pick(held, ["choices", "cycle", "quantity"]), productId: leaflet };
       const { due, taxes } = yield* World.onAccount(id, Upgrades.quote(service.id, change));
       assert.deepStrictEqual(due, World.dollars(-1070));
-      assert.deepStrictEqual(
+      assert.deepStrictEqual<unknown>(
         Array.map(taxes, ({ amount, base, rate }) => [rate, base, amount]),
         [[7000, -1000, -70]],
       );
@@ -221,7 +222,7 @@ layer(World.layer, { buildPerTest: true })("Something of a tax class", (test) =>
         }),
       );
       assert.strictEqual(total, 535);
-      assert.deepStrictEqual(renewals, [{ cycle: "monthly", total: Amount.make(1070) }]);
+      assert.deepStrictEqual(renewals, [{ cycle: "monthly", total: Amount.make(1070), isEstimate: false }]);
     }),
   );
 
@@ -324,7 +325,7 @@ layer(World.layer, { buildPerTest: true })("The tax of India", (test) => {
         assert.isNotEmpty(buyer);
         assert.include(items?.rows[0]?.[0], "HSN/SAC: 998315");
         return {
-          taxes: Array.map(charges, ({ amount, name: called, rate }) => [called.en, rate / 1000, amount]),
+          taxes: Array.map(charges, (charge) => [charge.name.en, rateOf(charge) / 1000, charge.amount]),
           place: Array.map(
             Array.filter(facts, ({ label }) => label === "Place of supply" || label === "Reverse charge"),
             Struct.get("value"),

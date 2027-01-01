@@ -16,7 +16,7 @@ const shape: Readonly<Record<Shape, string>> = {
   area_with_country: "省/州缺少所属国家/地区",
   whole_account: "只能选择全部，部分权限涉及整个账户",
   whole_india: "印度的税只能作为整个国家的第一种税设置",
-  asked_in_country: "按具体地址确定的税率只能用于某个国家或州的第一种税",
+  asked_in_country: "只有某个国家或州的第一种税可以按具体地址计算",
   whole_member_state: "欧盟仅公布整个成员国的税率",
   cart_filled: "没有可订购的内容",
   erased_after: "早于账户的关闭日期",

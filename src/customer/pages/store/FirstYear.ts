@@ -8,6 +8,7 @@ import { Rows } from "#components/Table";
 import type { Wording } from "#components/Words";
 import * as Amount from "#domain/Amount";
 import type { Cycle } from "#domain/Cycle";
+import { type Money, perhaps } from "#domain/Money";
 import type { CartQuote } from "#domain/Store";
 
 import { taxName } from "./OrderSum.ts";
@@ -23,6 +24,10 @@ const amountOf = <A extends { readonly amount: Amount.Amount }>(
   found: Option.Option<A>,
 ): Option.Option<Amount.Amount> => Option.map(found, Struct.get("amount"));
 
+/** The same for what a service is asked about each time that something is paid. */
+const perhapsOf = ({ quote }: Paid, amount: Amount.Amount): Money =>
+  perhaps(quote.year.isEstimate, { amount, currency: quote.currency });
+
 export const FirstYear = <M>(
   h: Html.H<M>,
   words: Wording,
@@ -35,16 +40,25 @@ export const FirstYear = <M>(
   const { year: own } = texts;
   const { payments } = chosen.quote.year;
   const all = [chosen, ...others];
-  const money = (amount: Amount.Amount) => format.money({ amount, currency: chosen.quote.currency });
+  const { currency } = chosen.quote;
+  const money = (isEstimate: boolean, amount: Amount.Amount) => format.money(perhaps(isEstimate, { amount, currency }));
+  const exactly = ({ quote }: Paid, amount: Amount.Amount): Money => ({ amount, currency: quote.currency });
   /** A line with what it comes to in each cycle. What cannot be had in one has nothing there. */
-  const line = (key: string, name: string, amount: (paid: Paid) => Option.Option<Amount.Amount>) =>
+  const line = (
+    key: string,
+    name: string,
+    amount: (paid: Paid) => Option.Option<Amount.Amount>,
+    told: typeof exactly = exactly,
+  ) =>
     h.tr.key(key).children(
       h.th.attr("scope", "row").children(name),
       ...Array.map(all, (paid) =>
         h.td
           .key(paid.cycle)
           .class("number")
-          .children(Option.match(amount(paid), { onNone: () => "–", onSome: money })),
+          .children(
+            Option.match(amount(paid), { onNone: () => "–", onSome: (known) => format.money(told(paid, known)) }),
+          ),
       ),
     );
   return h.div.class("stack stack-l").children(
@@ -73,16 +87,22 @@ export const FirstYear = <M>(
               chosen.quote.year.off > 0 &&
                 line("off", document.discount, ({ quote }) => Option.some(Amount.negate(quote.year.off))),
               ...Array.map(chosen.quote.year.taxes, (tax, index) =>
-                line(`tax ${index}`, taxName(words, texts, chosen.quote, tax), ({ quote }) =>
-                  amountOf(
-                    Array.findFirst(quote.year.taxes, (other) =>
-                      Equal.equals([other.name, other.rate], [tax.name, tax.rate]),
+                line(
+                  `tax ${index}`,
+                  taxName(words, texts, chosen.quote, tax),
+                  ({ quote }) =>
+                    amountOf(
+                      Array.findFirst(quote.year.taxes, (other) =>
+                        Equal.equals([other.name, other.rate], [tax.name, tax.rate]),
+                      ),
                     ),
-                  ),
+                  perhapsOf,
                 ),
               ),
             ),
-            h.tfoot(line("total", document.total, ({ quote }) => Option.some(quote.year.total)).class("totals")),
+            h.tfoot(
+              line("total", document.total, ({ quote }) => Option.some(quote.year.total), perhapsOf).class("totals"),
+            ),
           ),
       ),
     ),
@@ -103,8 +123,12 @@ export const FirstYear = <M>(
                   cell: ({ count, from, until }) => (count === 1 ? format.day(from) : format.span({ from, until })),
                 },
                 { name: own.count, cell: ({ count }) => format.number(count), isNumber: true },
-                { name: own.each, cell: ({ each }) => money(each), isNumber: true },
-                { name: document.amount, cell: ({ count, each }) => money(Amount.times(each, count)), isNumber: true },
+                { name: own.each, cell: ({ each, isEstimate }) => money(isEstimate, each), isNumber: true },
+                {
+                  name: document.amount,
+                  cell: ({ count, each, isEstimate }) => money(isEstimate, Amount.times(each, count)),
+                  isNumber: true,
+                },
               ],
             }),
           ),

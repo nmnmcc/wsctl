@@ -7,10 +7,11 @@ import { and, between, count, eq, gte, inArray, isNotNull, isNull, lte, ne, sql 
 import { Array, DateTime, Effect, Number, Option, pipe, Predicate, Result, Struct } from "effect";
 
 import { isAsked } from "#domain/AllBut";
+import * as Amount from "#domain/Amount";
 import * as CalendarDate from "#domain/CalendarDate";
 import { NotFound, Refused } from "#domain/Errors";
 import type { CustomerId, OrderId, QuoteId } from "#domain/Ids";
-import type { Currency } from "#domain/Money";
+import { type Currency, perhaps } from "#domain/Money";
 import type { OrderToQuote } from "#domain/Orders";
 import { type InParts, oneMore, pageOf } from "#domain/Page";
 import {
@@ -55,6 +56,7 @@ import { priceWithTerm } from "#localization/Priced";
 import * as Acceptance from "./Acceptance.ts";
 import * as Accounts from "./Accounts.ts";
 import { actingAdmin, Actor } from "./Actor.ts";
+import * as Assessing from "./Assessing.ts";
 import * as Authors from "./Authors.ts";
 import * as Carts from "./Carts.ts";
 import * as Consequences from "./Consequences.ts";
@@ -578,6 +580,29 @@ export const quoteSale = Effect.fn("Quotes.quoteSale")(function* (customerId: Cu
 const depositOf = ({ depositShare: share, restAfter }: Pick<Quote, "depositShare" | "restAfter">): Deposit | null =>
   Predicate.isNull(share) || Predicate.isNull(restAfter) ? null : { share, restAfter };
 
+type Reckoned = ReturnType<typeof Tax.estimate>;
+
+/**
+ * What the lines of a quote come to as they are billed: on one invoice, or on one for the deposit and one for the rest, each
+ * with its own taxes.
+ */
+const reckoned = Effect.fnUntraced(function* <E, R>(
+  quote: Pick<Quote, "depositShare" | "restAfter">,
+  lines: ReadonlyArray<Tax.Line>,
+  totalsOf: (part: ReadonlyArray<Tax.Line>, invoice: "deposit" | "invoice") => Effect.Effect<Reckoned, E, R>,
+) {
+  const terms = depositOf(quote);
+  if (Predicate.isNull(terms)) return { ...(yield* totalsOf(lines, "invoice")), deposit: null };
+  const parts = divided(lines, terms);
+  const now = yield* totalsOf(parts.now, "deposit");
+  const rest = yield* totalsOf(parts.rest, "invoice");
+  return {
+    ...Tax.both(now, rest),
+    isEstimate: now.isEstimate || rest.isEstimate,
+    deposit: { ...terms, now: now.total, rest: rest.total },
+  };
+});
+
 /** Raises what a quote of the account becomes: one invoice, or one for the deposit and one for the rest. */
 const fulfil = Effect.fnUntraced(function* (
   quote: Quote,
@@ -587,6 +612,7 @@ const fulfil = Effect.fnUntraced(function* (
     notify,
     purchaseOrder,
     told,
+    total,
   }: Omit<QuoteAcceptance, "told" | "version"> & Pick<Quote, "told">,
 ) {
   const writer = yield* Writer;
@@ -621,15 +647,24 @@ const fulfil = Effect.fnUntraced(function* (
     }),
   );
   const { taxes } = yield* Taxes.ofAccount(customer);
-  const totals = Tax.compute(taxes, Array.flatMap(items, QuotedProducts.billedAs));
+  const totals = yield* reckoned(quote, Array.flatMap(items, QuotedProducts.billedAs), (part) =>
+    Assessing.totals({ ...Struct.pick(customer, ["id", "currency"]), taxes }, part),
+  );
+  yield* Ledger.asTold(total, totals.total);
   const sold = yield* QuotedProducts.order(items, totals, beginsAtOnce === undefined ? {} : { beginsAtOnce });
   const lines = Array.flatMap(contents, ({ id, isChange, line }): ReadonlyArray<Invoices.Line> => {
     if (isChange && change !== undefined) return [change.line];
     const own = sold?.linesFor(id) ?? [];
     return Array.isReadonlyArrayNonEmpty(own) ? own : [{ ...line, kind: "manual" }];
   });
-  const raise = (part: ReadonlyArray<Invoices.Line>, due: CalendarDate.CalendarDate, orderId?: OrderId) =>
+  const raise = (
+    part: ReadonlyArray<Invoices.Line>,
+    due: CalendarDate.CalendarDate,
+    sum: Amount.Amount,
+    orderId?: OrderId,
+  ) =>
     Invoices.raise({
+      told: sum,
       orderId,
       gateway: change?.gateway,
       payMethodId: change?.payMethodId,
@@ -643,18 +678,19 @@ const fulfil = Effect.fnUntraced(function* (
   const notes = messages.invoice.quote(quote.number, quote.subject);
   // It comes before the invoices, of which it speaks.
   if (notify) yield* mailCustomer(customer.id, { _tag: "QuoteAccepted", quoteId: quote.id });
-  const deposit = depositOf(quote);
+  const { deposit } = totals;
   const named = (part: ReadonlyArray<Invoices.Line>, name: (share: string, what: string) => string, share: Rate.Rate) =>
     Array.map(part, (line) => ({ ...line, description: name(format.rate(share), line.description) }));
-  const raiseBoth = Effect.fnUntraced(function* (terms: Deposit) {
+  const raiseBoth = Effect.fnUntraced(function* (terms: NonNullable<typeof deposit>) {
     const { now, rest } = divided(lines, terms);
-    const due = yield* raise(named(now, messages.invoice.deposit, terms.share), dueOn, sold?.order.id);
+    const due = yield* raise(named(now, messages.invoice.deposit, terms.share), dueOn, terms.now, sold?.order.id);
     const later = yield* raise(
       // What is set up gets its time with the deposit.
       Array.map(named(rest, messages.invoice.rest, Rate.Rate.make(Rate.whole - terms.share)), (line): Invoices.Line =>
         line.kind === "service" ? { ...line, kind: "rest" } : line,
       ),
       CalendarDate.addDays(dueOn, terms.restAfter),
+      terms.rest,
     );
     return { due, invoiceId: later.id, depositInvoiceId: due.id };
   });
@@ -668,15 +704,14 @@ const fulfil = Effect.fnUntraced(function* (
       notes,
       purchaseOrder,
     });
-    // It costs what its reader has seen, or nothing is ordered.
-    if (invoice.total !== totals.total) return yield* Ledger.refuse("price_changed");
+    yield* Ledger.asTold(totals.total, invoice.total);
     // What was filled in is kept with the services and the domains from now on.
     yield* writer.delete(quoteOrders).where(eq(quoteOrders.quoteId, quote.id));
     if (Predicate.isNotNull(wanted) && wanted !== invoice.dueOn) yield* Invoices.defer(invoice.id, wanted);
     if (opened.isByStaff) yield* Acceptance.acceptOwn(placed.id);
     return invoice;
   });
-  const raiseAll = raise(lines, dueOn, change?.orderId ?? sold?.order.id);
+  const raiseAll = raise(lines, dueOn, totals.total, change?.orderId ?? sold?.order.id);
   const raiseOne = Effect.map(order === undefined ? raiseAll : place(order), (invoice) => ({
     due: invoice,
     invoiceId: invoice.id,
@@ -801,7 +836,7 @@ export const acceptable = Effect.fnUntraced(function* (id: QuoteId, read: QuoteR
  */
 export const accept = Effect.fn("Quotes.accept")(function* <E, R>(
   id: QuoteId,
-  { beginsAtOnce, purchaseOrder, ...read }: OwnQuoteAcceptance,
+  { beginsAtOnce, purchaseOrder, total, ...read }: OwnQuoteAcceptance,
   mayOrder: Effect.Effect<void, E, R>,
 ) {
   const quote = yield* acceptable(id, read);
@@ -813,6 +848,7 @@ export const accept = Effect.fn("Quotes.accept")(function* <E, R>(
     due: null,
     told: null,
     ...(beginsAtOnce === undefined ? {} : { beginsAtOnce }),
+    ...(total === undefined ? {} : { total }),
   });
 });
 
@@ -862,23 +898,50 @@ const ofBuyer = {
     taxId: true,
     payerId: true,
     confirmedTaxId: true,
-    localRates: true,
     ...ofTerms,
   },
 } as const;
 
+type Invoice = typeof tables.invoices.$inferSelect;
+
+/**
+ * What the lines of a quote come to that are on an invoice, with the taxes of that. Where a service has computed them, the
+ * invoice says what they are, or roughly if it has taken the place of others and has more on it.
+ */
+const acceptedAt = (invoice: Invoice, lines: ReadonlyArray<Tax.Line>): Reckoned => {
+  const policy = Corrections.policyOf(invoice);
+  if (invoice.assessed === null) {
+    return { ...Tax.compute(policy, Tax.settle(policy, lines, null)), isEstimate: false };
+  }
+  const { charges, subtotal, total } = invoice;
+  const isAlone = Amount.sumAll(Array.map(lines, Struct.get("amount"))) === (policy.inclusive ? total : subtotal);
+  return isAlone ? { charges, subtotal, total, isEstimate: false } : Tax.estimate(policy, lines);
+};
+
 /** What a quote comes to with its taxes: those of its invoice once it is accepted, and those of today until then. */
 const totalOf = Effect.fnUntraced(function* ({
+  depositInvoice,
   invoice,
   items,
   side,
-}: Pick<Effect.Success<ReturnType<typeof select>>[number], "invoice" | "items" | "side">) {
-  const policy = Predicate.isNull(invoice)
-    ? (yield* side._tag === "Customer"
-        ? Taxes.ofAccount(side.customer)
-        : Taxes.of({ ...side.prospect, confirmedTaxId: null, localRates: null, taxExempt: false })).taxes
-    : Corrections.policyOf(invoice);
-  return { amount: Tax.compute(policy, Array.flatMap(items, QuotedProducts.billedAs)).total, currency: side.currency };
+  ...quote
+}: Pick<
+  Effect.Success<ReturnType<typeof select>>[number],
+  "depositInvoice" | "depositShare" | "invoice" | "items" | "restAfter" | "side"
+>) {
+  const lines = Array.flatMap(items, QuotedProducts.billedAs);
+  const { isEstimate, total } = yield* reckoned(quote, lines, (part, which) => {
+    const bill = which === "deposit" ? depositInvoice : invoice;
+    return bill === null
+      ? Effect.map(
+          side._tag === "Customer"
+            ? Taxes.ofAccount(side.customer)
+            : Taxes.of({ ...side.prospect, confirmedTaxId: null, taxExempt: false }),
+          ({ taxes }) => Tax.estimate(taxes, part),
+        )
+      : Effect.succeed(acceptedAt(bill, part));
+  });
+  return perhaps(isEstimate, { amount: total, currency: side.currency });
 });
 
 type Columns = Pick<
@@ -917,6 +980,7 @@ const ofTotal = {
   customer: ofBuyer,
   money: ofMoney,
   invoice: true,
+  depositInvoice: true,
   items: {
     columns: { quantity: true, unitPrice: true, discount: true, taxable: true, taxClassId: true },
     with: QuotedProducts.ofItem,
@@ -924,18 +988,18 @@ const ofTotal = {
 } as const;
 
 /** The filter with those quotes that come to what it asks. Their taxes are those of the day, so that no column has the sum. */
-const reckoned = Effect.fnUntraced(function* <Filter extends QuoteCountsFilter>(filter: Filter) {
+const amounting = Effect.fnUntraced(function* <Filter extends QuoteCountsFilter>(filter: Filter) {
   const { totalFrom: least = 0, totalUntil: most = globalThis.Number.MAX_SAFE_INTEGER } = filter;
   if (filter.totalFrom === undefined && filter.totalUntil === undefined) return filter;
   const { read } = yield* Database;
   const found = yield* read.query.quotes.findMany({
     where: { RAW: (quote) => given(meant(quote, filter)) },
-    columns: { id: true, prospect: true },
+    columns: { id: true, prospect: true, depositShare: true, restAfter: true },
     with: ofTotal,
   });
-  const totals = yield* Effect.forEach(found, ({ id, invoice, items, ...of }) =>
-    Effect.flatMap(sideOf(of), (side) =>
-      Effect.map(totalOf({ invoice, items, side }), ({ amount }) => ({ id, amount })),
+  const totals = yield* Effect.forEach(found, ({ customer, id, money, prospect, ...quote }) =>
+    Effect.flatMap(sideOf({ customer, money, prospect }), (side) =>
+      Effect.map(totalOf({ ...quote, side }), ({ amount }) => ({ id, amount })),
     ),
   );
   return {
@@ -975,9 +1039,11 @@ const select = Effect.fnUntraced(function* ({ before, isExpired, stages, year, .
       askedAt: true,
       openings: true,
       openedAt: true,
+      depositShare: true,
+      restAfter: true,
       ...ofReminder,
     },
-    with: { ...ofTotal, depositInvoice: true },
+    with: ofTotal,
     orderBy: { id: "desc" },
     limit: oneMore(filter),
   });
@@ -995,15 +1061,23 @@ const select = Effect.fnUntraced(function* ({ before, isExpired, stages, year, .
 /** The quotes that match, the newest first. */
 export const staffList = Effect.fn("Quotes.staffList")(function* ({ stage, ...filter }: StaffQuoteFilter) {
   const found = yield* select({
-    ...(yield* reckoned(filter)),
+    ...(yield* amounting(filter)),
     stages: Array.filter(QuoteStage.literals, (each) => isAsked(stage, (one) => one === each)),
   });
   return pageOf(
     yield* Effect.forEach(found, ({ items, side, ...quote }) =>
       Effect.map(
-        Effect.all([totalOf({ invoice: quote.invoice, items, side }), remindOn(quote)]),
+        Effect.all([totalOf({ ...quote, items, side }), remindOn(quote)]),
         ([total, reminded]): StaffQuoteEntry => ({
-          ...Struct.omit(quote, ["depositInvoice", "invoice", "remindDays", "remindTimes", "toldOn"]),
+          ...Struct.omit(quote, [
+            "depositInvoice",
+            "depositShare",
+            "invoice",
+            "remindDays",
+            "remindTimes",
+            "restAfter",
+            "toldOn",
+          ]),
           total,
           recipient: recipientOf(side),
           remindOn: reminded,
@@ -1017,7 +1091,7 @@ export const staffList = Effect.fn("Quotes.staffList")(function* ({ stage, ...fi
 /** The IDs of the quotes that match, for a query about something else of them. */
 export const thoseThatMatch = Effect.fnUntraced(function* ({ stage, ...filter }: QuoteSelection) {
   const { read } = yield* Database;
-  const selected = yield* reckoned(filter);
+  const selected = yield* amounting(filter);
   return read
     .select({ id: quotes.id })
     .from(quotes)
@@ -1047,7 +1121,7 @@ export const counts = Effect.fn("Quotes.counts")(function* (filter: QuoteCountsF
   const found = yield* read
     .select({ stage: quotes.stage, count: count() })
     .from(quotes)
-    .where(meant(quotes, yield* reckoned(filter)))
+    .where(meant(quotes, yield* amounting(filter)))
     .groupBy(quotes.stage);
   const inStage = (stage: QuoteStage) =>
     Option.match(
@@ -1103,8 +1177,8 @@ export const list = Effect.fn("Quotes.list")(function* ({ state, ...filter }: Ow
   const found = yield* select({ ...filter, ...inState(state), customerId: customer.id });
   return pageOf(
     yield* Effect.forEach(found, ({ items, side, ...quote }) =>
-      Effect.map(totalOf({ invoice: quote.invoice, items, side }), (total): OwnQuoteEntry => ({
-        ...Struct.omit(quote, ["depositInvoice", "invoice"]),
+      Effect.map(totalOf({ ...quote, items, side }), (total): OwnQuoteEntry => ({
+        ...Struct.omit(quote, ["depositInvoice", "depositShare", "invoice", "restAfter"]),
         total,
         invoices: invoicesOf(quote),
       })),
@@ -1144,7 +1218,6 @@ export const find = Effect.fn("Quotes.find")(function* (id: QuoteId, customerId?
             taxId: true,
             payerId: true,
             confirmedTaxId: true,
-            localRates: true,
             ...ofTerms,
             language: true,
             timeZone: true,
@@ -1170,20 +1243,33 @@ export const find = Effect.fn("Quotes.find")(function* (id: QuoteId, customerId?
       },
     }),
   );
-  const { invoice } = quote;
+  const { depositInvoice, invoice } = quote;
   const side = yield* sideOf({ customer, money, prospect });
   const buyer =
     side._tag === "Customer"
       ? side.customer
-      : { ...side.prospect, confirmedTaxId: null, localRates: null, taxExempt: false, timeZone: null };
+      : { ...side.prospect, confirmedTaxId: null, taxExempt: false, timeZone: null };
   const wording = yield* wordingFor({ ...buyer, region: buyer.address?.country ?? null }, settings);
   const { relief, taxes } = yield* side._tag === "Customer" ? Taxes.ofAccount(side.customer) : Taxes.of(buyer);
   const policy = Predicate.isNull(invoice) ? taxes : Corrections.policyOf(invoice);
   const terms = { discount: customer?.group?.discount ?? Rate.zero, relief };
   const billed = Array.flatMap(items, QuotedProducts.billedAs);
-  const totals = Tax.compute(policy, billed);
-  const deposit = depositOf(quote);
-  const parts = Predicate.isNull(deposit) ? null : { ...deposit, ...divided(billed, deposit) };
+  const payer = {
+    id: side._tag === "Customer" ? side.customer.id : null,
+    currency: side.currency.code,
+    taxes,
+  };
+  /** One that is not accepted yet costs what its invoices would come to if that happened now. */
+  const totals = yield* reckoned(quote, billed, (part, which) => {
+    const bill = which === "deposit" ? depositInvoice : invoice;
+    return bill === null ? Assessing.totals(payer, part) : Effect.succeed(acceptedAt(bill, part));
+  });
+  const rates = Array.some(totals.charges, ({ rate }) => rate === null)
+    ? Array.map(items, () => null)
+    : Tax.ratesByLine(
+        policy,
+        Array.map(items, (item) => ({ ...item, tax: null })),
+      );
   const own: Omit<QuoteView, "dueOn" | "lines" | "order" | "withdrawal"> & Pick<StaffQuoteView, "lines"> = {
     id,
     number: quote.number,
@@ -1201,19 +1287,16 @@ export const find = Effect.fn("Quotes.find")(function* (id: QuoteId, customerId?
     introduction: quote.introduction,
     notes: quote.notes,
     currency: side.currency,
-    lines: Array.zipWith(items, Tax.ratesByLine(policy, items), ({ cycle, domain, productId, ...line }, taxRate) => ({
+    lines: Array.zipWith(items, rates, ({ cycle, domain, productId, ...line }, taxRate) => ({
       ...Struct.omit(line, ["product"]),
       amount: amountOf(line),
       product: QuotedProducts.productIn({ cycle, domain, productId }),
       taxRate,
       renewal: QuotedProducts.renewalOf({ ...line, cycle }, terms),
     })),
-    ...Struct.pick(totals, ["subtotal", "total"]),
+    ...Struct.pick(totals, ["deposit", "isEstimate", "subtotal", "total"]),
     taxes: Tax.charges(totals, wording.translate),
     taxInclusive: policy.inclusive,
-    deposit: Predicate.isNull(parts)
-      ? null
-      : { ...parts, now: Tax.compute(policy, parts.now).total, rest: Tax.compute(policy, parts.rest).total },
     steps: quote.steps,
     invoices: invoicesOf(quote),
     messages: Array.map(

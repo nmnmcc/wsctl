@@ -364,10 +364,12 @@ const shapes = `(() => {
   for (const element of document.querySelectorAll("body *:not(script, style, svg, svg *, img, iframe, select, textarea)")) {
     if (!element.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
     for (const part of [null, "::before", "::after"]) {
-      const { backgroundColor, content, height, width } = getComputedStyle(element, part);
+      const { backgroundColor, content, height, position, top, width } = getComputedStyle(element, part);
       const isShape = part === null ? element.childNodes.length === 0 : content === '""';
       if (!isShape || backgroundColor === clear || !(parseFloat(width) > 1 && parseFloat(height) > 1)) continue;
-      const behind = part === null ? element.parentElement : element;
+      // What is drawn below its element lies on the same as that.
+      const isBelow = position === "absolute" && parseFloat(top) >= element.offsetHeight;
+      const behind = part === null || isBelow ? element.parentElement : element;
       const [one, other] = [brightness(backgroundColor), brightness(groundOf(behind))];
       if (Math.max(one, other) / Math.min(one, other) >= 3) found.push((part ?? "") + element.outerHTML);
     }

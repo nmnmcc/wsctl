@@ -15,11 +15,12 @@ import type { TicketNumber } from "#domain/Support";
 import * as Tax from "#domain/Tax";
 import { counted } from "#localization/Counted";
 
+import * as Assessing from "./Assessing.ts";
 import * as BillableList from "./BillableList.ts";
 import { Database, Writer } from "./database/Database.ts";
 import { ticketBillables, ticketFees } from "./database/schema/index.ts";
 import { type Fee, lineOf, standingOf } from "./Fees.ts";
-import { refuse } from "./Ledger.ts";
+import { asTold, refuse } from "./Ledger.ts";
 import { Account, accountMoney, asked, first, known, ofAccount, Office, withAccount } from "./Operation.ts";
 import * as Outlook from "./Outlook.ts";
 import * as Payments from "./Payments.ts";
@@ -178,11 +179,22 @@ export const withdraw = Effect.fn("TicketBills.withdraw")(function* (id: TicketI
   );
 });
 
-/** Accepts paid work in one's own ticket. */
-export const accept = Effect.fn("TicketBills.accept")(function* (number: TicketNumber, id: TicketFeeId) {
+/** What paid work comes to. Its taxes are those of its invoice, so that they are only known if that is written at once. */
+const totalsOf = (buyer: Pricing.Buyer, fee: Fee) => {
+  const lines = [lineOf(fee)];
+  return fee.terms._tag === "Fixed" && fee.terms.invoicing === "now"
+    ? Assessing.totals(buyer, lines)
+    : Effect.succeed(Tax.estimate(buyer.taxes, lines));
+};
+
+/** Accepts paid work in one's own ticket, for what its customer was told that it costs. */
+export const accept = Effect.fn("TicketBills.accept")(function* (number: TicketNumber, id: TicketFeeId, told?: Amount) {
+  const { customer } = yield* Account;
   const { find } = yield* Requester;
   const ticket = yield* find(number);
   const fee = yield* open(ticket, id);
+  const { total } = yield* totalsOf(yield* Pricing.buyerOf(customer), fee);
+  yield* asTold(told, total);
   yield* settle(fee, "accepted");
   yield* begin(ticket, fee);
   yield* heard(ticket);
@@ -234,15 +246,16 @@ export const view = Effect.fn("TicketBills.view")(function* (
   const { proposer, ...fee } = yield* asked(
     read.query.ticketFees.findFirst({ where: { id, ticketId }, with: { proposer: { columns: { name: true } } } }),
   );
-  const { taxes: policy, wording } = yield* Pricing.buyerOf(customer);
-  const totals = Tax.compute(policy, [lineOf(fee)]);
+  const buyer = yield* Pricing.buyerOf(customer);
+  const { taxes: policy, wording } = buyer;
+  const totals = yield* totalsOf(buyer, fee);
   const { currency } = yield* accountMoney(totals.total);
   return {
     ...Struct.pick(fee, ["id", "description", "details", "terms", "dueOn", "validUntil"]),
     standing: standingOf(fee, today),
     proposer: proposer?.name ?? null,
     currency,
-    ...Struct.pick(totals, ["subtotal", "total"]),
+    ...Struct.pick(totals, ["isEstimate", "subtotal", "total"]),
     taxes: Tax.charges(totals, wording.translate),
     taxInclusive: policy.inclusive,
     invoice: yield* invoiceOf(fee.terms, totals.total, session),

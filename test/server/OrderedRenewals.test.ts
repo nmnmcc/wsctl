@@ -189,7 +189,7 @@ layer(World.layer, { buildPerTest: true })("A domain that its customer renews", 
       yield* World.charge({ idProtection: cents(365) });
       const { domain } = yield* World.holding();
       yield* World.liveThrough("2026-01-02");
-      const extra = yield* World.onAccount(domain.customerId, DomainExtras.order(domain.id, "idProtection"));
+      const extra = yield* World.onAccount(domain.customerId, DomainExtras.order(domain.id, { extra: "idProtection" }));
       assert(extra !== undefined);
       yield* World.pay(extra, "until the renewal");
       const [, ahead] = yield* World.unpaid(domain.customerId);

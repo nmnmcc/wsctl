@@ -54,7 +54,7 @@ export const Correction = Html.component({
         const sums = [
           ...(Array.isReadonlyArrayEmpty(note.taxes) ? [] : [{ name: document.net, ...note.subtotal }]),
           ...Array.map(note.taxes, ({ name, rate, ...change }) => ({
-            name: `${name} ${format.rate(rate)}`,
+            name: rate === null ? name : `${name} ${format.rate(rate)}`,
             ...change,
           })),
           { name: document.total, ...note.total },

@@ -1,5 +1,5 @@
 /** What of the time of a project is billed: a choice of its tasks, what an hour costs, and what all of it comes to. */
-import { Array, Number, Option, Schema } from "effect";
+import { Array, Number, Option, Schema, Struct } from "effect";
 import type { Html } from "effect/ui/html";
 
 import { Effects } from "#components/Effects";
@@ -8,6 +8,7 @@ import { Rows } from "#components/Table";
 import type { Wording } from "#components/Words";
 import * as Amount from "#domain/Amount";
 import { costOf } from "#domain/Billables";
+import { perhaps } from "#domain/Money";
 import { hoursOf, limitOf, minutesIn, type ProjectView, type TimeBilling } from "#domain/Projects";
 import type { StaffVisit } from "#domain/Site";
 import * as Tax from "#domain/Tax";
@@ -59,14 +60,20 @@ export const BillFields = <M>(
   const lines = Option.flatMap(readTaxable(form.whole.value), (taxed) =>
     Option.all(Array.map(chosen, (row) => Option.map(amountOf(row), (amount) => ({ ...taxed, amount })))),
   );
-  const totals = Option.map(lines, (known) => Tax.compute(taxes, known));
+  const totals = Option.map(lines, (known) => Tax.estimate(taxes, known));
   const charges = Option.match(totals, {
     onNone: () => [],
     onSome: (known) => Tax.charges(known, words.translate),
   });
   const money = (amount: Option.Option<Amount.Amount>) =>
     Option.match(amount, { onNone: () => "–", onSome: (known) => format.money({ amount: known, currency }) });
-  const total = money(Option.map(totals, (known) => known.total));
+  /** A service says what the taxes are only once this is invoiced. */
+  const taxed = (amountIn: (known: ReturnType<typeof Tax.estimate>) => Amount.Amount) =>
+    Option.match(totals, {
+      onNone: () => "–",
+      onSome: (known) => format.money(perhaps(known.isEstimate, { amount: amountIn(known), currency })),
+    });
+  const total = taxed(Struct.get("total"));
   const minutes = Number.sumAll(Array.map(chosen, (row) => row.minutes));
   const limit = limitOf(costs);
   const isTaxed = taxable && !Tax.areFree(Tax.levelsOf(taxes, taxClassId));
@@ -132,8 +139,12 @@ export const BillFields = <M>(
               h.li
                 .key(name)
                 .children(
-                  h.span(document.tax(name, format.rate(share), money(Option.some(base)))),
-                  h.span.class("number").children(money(Option.some(amount))),
+                  h.span(
+                    share === null
+                      ? document.taxOn(name, money(Option.some(base)))
+                      : document.tax(name, format.rate(share), money(Option.some(base))),
+                  ),
+                  h.span.class("number").children(taxed(() => amount)),
                 ),
             ),
           ),

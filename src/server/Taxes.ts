@@ -13,6 +13,7 @@ import { catalogs } from "#localization/Catalogs";
 import { remembering } from "./database/Changes.ts";
 import { Database } from "./database/Database.ts";
 import * as Issuing from "./Issuing.ts";
+import * as Modules from "./Modules.ts";
 import { Office } from "./Operation.ts";
 import { termsOf } from "./Terms.ts";
 
@@ -23,10 +24,14 @@ const rules = remembering<ReadonlyArray<TaxRule>>()(
 
 const reverseCharge = Record.map(catalogs, ({ document }) => document.reverseCharge);
 
+/** The countries whose taxes a service computes, which is only asked if a rule says so. */
+const served = Effect.map(Modules.taxServices, Array.flatMap(Struct.get("countries")));
+
 /** How the operator charges taxes now. */
 export const now = Effect.gen(function* () {
   const { settings } = yield* Office;
-  return taxation(yield* rules, settings, reverseCharge);
+  const all = yield* rules;
+  return taxation(all, settings, reverseCharge, Array.some(all, Struct.get("asked")) ? yield* served : []);
 });
 
 /** The classes of the extensions whose domains have one. */
@@ -83,7 +88,7 @@ export const inExtensions = Effect.gen(function* () {
 
 /**
  * The taxes that someone pays now, those that prices contain without them paying any, whether they can buy at all, and
- * whether their exact address will tell other rates.
+ * whether nobody knows the taxes before they say their exact address.
  */
 export const of = (who: Taxed) =>
   Effect.map(now, ({ isAsked, isServed, policyFor, reliefFor }) => {
@@ -130,7 +135,6 @@ export const relieved = Effect.gen(function* () {
       taxExempt: true,
       taxId: true,
       confirmedTaxId: true,
-      localRates: true,
       payerId: true,
     },
     with: { group: { columns: { taxExempt: true } } },

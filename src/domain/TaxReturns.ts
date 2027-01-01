@@ -110,7 +110,8 @@ export const TaxFigure = Schema.Struct({
   /** Of the buyers, if it is known. */
   country: Schema.NullOr(CountryCode),
   tax: TranslatedLine,
-  rate: Rate,
+  /** Nothing for what a service has said, which told no rate. */
+  rate: Schema.NullOr(Rate),
   /** Invoices, and what has corrected them. */
   documents: Schema.Int,
   base: Money,

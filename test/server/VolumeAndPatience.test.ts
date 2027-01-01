@@ -6,12 +6,12 @@ import { type ModuleInput, ModuleName } from "#domain/Modules";
 import * as Affiliates from "#server/Affiliates";
 import { Database } from "#server/database/Database";
 import * as Modules from "#server/Modules";
-import { known, operation } from "#server/Operation";
+import { known } from "#server/Operation";
 
 import * as World from "../support/world.ts";
 
 const use = (name: string, settings: ModuleInput["settings"]) =>
-  operation(Modules.save("decider", { name: ModuleName.make(name), enabled: true, settings }));
+  Modules.save("decider", { name: ModuleName.make(name), enabled: true, settings });
 
 const reasons = Effect.map(
   Database.use(({ read }) => read.query.decisions.findMany({ orderBy: { id: "asc" } })),

@@ -169,8 +169,7 @@ export const DomainsLive = HttpApiBuilder.group(Api, "domains", (handlers) =>
     setAutoRenew: ({ params, payload }) => changeOwn(Domains.setAutoRenew(params.id, payload.isAutomatic)),
     beginTransfer: ({ params, payload }) => changeOwn(DomainTransfers.begin(params.id, payload.authCode)),
     extras: ({ params }) => readOwn(DomainExtras.offers(params.id)),
-    orderExtra: ({ params, payload }) =>
-      Effect.map(changeOwn(DomainExtras.order(params.id, payload.extra)), raisedName),
+    orderExtra: ({ params, payload }) => Effect.map(changeOwn(DomainExtras.order(params.id, payload)), raisedName),
     endExtra: ({ params }) => changeOwn(DomainExtras.end(params.id, params.extra)),
   }),
 );

@@ -215,6 +215,7 @@ export const OwnQuoteAcceptance = Schema.Struct({
    * as when they order it themselves.
    */
   beginsAtOnce: Schema.optionalKey(Schema.Boolean),
+  total: Tax.ToldTotal,
 });
 export type OwnQuoteAcceptance = typeof OwnQuoteAcceptance.Type;
 
@@ -356,6 +357,8 @@ export const QuoteView = Schema.Struct({
   taxes: Schema.Array(Tax.Charged),
   taxInclusive: Schema.Boolean,
   total: Amount.Amount,
+  /** Whether that will rather be another amount, as a service computes the taxes and the exact address is not known. */
+  isEstimate: Schema.Boolean,
   deposit: DividedDeposit,
   /** The day on which its invoice is due if it is accepted now, or that for the deposit. */
   dueOn: CalendarDate,

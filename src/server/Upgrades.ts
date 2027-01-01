@@ -20,7 +20,7 @@ import { agree, type Agreed, charged, due } from "#domain/Discount";
 import { isRefused, NotFound } from "#domain/Errors";
 import type { OptionValueId, OrderId, ProductId, ServiceId, UpgradeId } from "#domain/Ids";
 import { usualDays } from "#domain/Invoices";
-import type { Currency } from "#domain/Money";
+import type { Currency, Money } from "#domain/Money";
 import { rangeFrom } from "#domain/Options";
 import * as Proration from "#domain/Proration";
 import type { PlanInOrder } from "#domain/Purchases";
@@ -302,11 +302,14 @@ const price = Effect.fn("Upgrades.price")(function* (
 type Priced = Effect.Success<ReturnType<typeof price>>;
 
 /** What a change comes to with the taxes: an invoice for it, or the credit notes over what was paid. */
-const settled = Effect.fnUntraced(function* (situation: Situation, { back, due: asked, product }: Priced) {
+const settled = Effect.fnUntraced(function* (
+  situation: Situation,
+  { back, due: asked, product }: Priced,
+  /** Whether somebody decides about it, or only chooses what to look at. */
+  billing: typeof Pricing.expected | typeof Pricing.invoiced,
+) {
   if (Array.isReadonlyArrayEmpty(back)) {
-    return yield* Pricing.invoiced(situation.buyer, [
-      { amount: asked, ...Struct.pick(product, ["taxable", "taxClassId"]) },
-    ]);
+    return yield* billing(situation.buyer, [{ amount: asked, ...Struct.pick(product, ["taxable", "taxClassId"]) }]);
   }
   const { taxes } = situation.buyer;
   const { translate } = yield* accountWording;
@@ -328,8 +331,8 @@ export const inMoney = Effect.fnUntraced(function* ({ amount, price: full, ...da
 });
 
 /** What somebody reads that something costs from now on. Customers read what they pay in the end, with the taxes. */
-const costing = ({ buyer: { taxes }, by }: Situation, amount: Amount.Amount, { taxable, taxClassId }: Tax.Taxable) =>
-  by === "customer" ? Tax.compute(taxes, [{ amount, taxable, taxClassId }]).total : amount;
+const costing = ({ buyer: { taxes }, by }: Situation, before: Money, { taxable, taxClassId }: Tax.Taxable): Money =>
+  by === "customer" ? Tax.expected(taxes, [{ amount: before.amount, taxable, taxClassId }], before.currency) : before;
 
 /** What a private customer is told who can withdraw from a change. One that costs nothing now has nothing to go back. */
 export const noticeOf = Effect.fn("Upgrades.noticeOf")(function* ({
@@ -359,20 +362,23 @@ export const shown = Effect.fnUntraced(function* (situation: Situation, priced: 
   return {
     ...Struct.pick(priced, ["cycle", "quantity", "choices", "labels"]),
     product: Struct.pick(priced.product, ["id", "name"]),
-    recurring: yield* accountMoney(costing(situation, recurring, priced.product)),
+    recurring: costing(situation, yield* accountMoney(recurring), priced.product),
     credit: yield* accountMoney(priced.credit),
     charge: yield* accountMoney(priced.charge),
     shares: {
       credit: yield* Effect.forEach(priced.shares.credit, inMoney),
       charge: yield* Effect.forEach(priced.shares.charge, inMoney),
     },
-    ...(yield* settled(situation, priced)),
+    ...(yield* settled(situation, priced, Pricing.invoiced)),
     period: priced.period ?? null,
     usage: yield* UsagePrices.offersFor(priced.product, situation.buyer),
-    domains: IncludedDomains.changesIn(changed, (agreed, domain) => ({
-      amount: costing(situation, due(agreed, terms, taxedAs(domain)), taxedAs(domain)),
-      currency: Struct.pick(currency, ["code", "decimals"]),
-    })),
+    domains: IncludedDomains.changesIn(changed, (agreed, domain) =>
+      costing(
+        situation,
+        { amount: due(agreed, terms, taxedAs(domain)), currency: Struct.pick(currency, ["code", "decimals"]) },
+        taxedAs(domain),
+      ),
+    ),
     withdrawal: yield* noticeOf(priced),
   } satisfies ChangeQuote;
 });
@@ -561,10 +567,11 @@ const offered = Effect.fnUntraced(
         product: Struct.pick(target, ["id", "name"]),
         cycle: wanted.cycle,
         quantities: target.quantities,
-        recurring: {
-          amount: costing(situation, due((change ?? service).recurringAmount, buyer.terms, target), target),
-          currency: shownIn,
-        },
+        recurring: costing(
+          situation,
+          { amount: due((change ?? service).recurringAmount, buyer.terms, target), currency: shownIn },
+          target,
+        ),
         choices: wanted.choices,
         options: Array.map(
           optionsIn(target, wanted.cycle, buyer, shownIn, service.choices),
@@ -572,7 +579,7 @@ const offered = Effect.fnUntraced(
             ...option,
             values: Array.map(values, ({ price: each, ...value }) => ({
               ...value,
-              price: { ...each, amount: costing(situation, each.amount, target) },
+              price: costing(situation, each, target),
             })),
           }),
         ),
@@ -671,7 +678,7 @@ export const staffPlans = Effect.fn("Upgrades.staffPlans")(function* (id: Servic
         const costs = isAtOnce && change !== null;
         return {
           ...offer,
-          due: costs ? (yield* settled(situation, change)).due : null,
+          due: costs ? (yield* settled(situation, change, Pricing.expected)).due : null,
           traits: traitsOf(offer),
           addons: yield* addonsWith(situation, target, offer.cycle),
         };
@@ -1083,7 +1090,7 @@ export const join = Effect.fn("Upgrades.join")(function* (situation: Situation, 
 /** Orders a change. If it is to be paid it is made when its invoice is, or at once if nothing is due. */
 const ordered = Effect.fn("Upgrades.order")(function* (
   serviceId: ServiceId,
-  { beginsAtOnce, starts, ...asked }: OwnServiceChange & Pick<StaffServiceChange, "starts">,
+  { beginsAtOnce, starts, total: told, ...asked }: OwnServiceChange & Pick<StaffServiceChange, "starts">,
   by: ExchangeBy,
   /** Until when it is to be paid. Without it as long as any other order. */
   dueOn?: CalendarDate.CalendarDate,
@@ -1122,6 +1129,7 @@ const ordered = Effect.fn("Upgrades.order")(function* (
     lines: [line],
     due: dueOn ?? (yield* TimeToPay.forOrder(service.gateway)),
     announce: true,
+    told,
   });
   return { ...raised, order: orderId };
 });
@@ -1210,14 +1218,16 @@ export const addonOffers = Effect.fn("Upgrades.addonOffers")(
     return yield* Effect.forEach(addons, ({ addon, cycle, fees }) =>
       Effect.gen(function* () {
         const { amount, period } = Pricing.join(service, cycle, today).first(fees.price);
-        const { due: atOnce } = yield* Pricing.invoiced(situation.buyer, [
+        const { due: atOnce } = yield* Pricing.expected(situation.buyer, [
           { amount: Amount.sum(amount, fees.setup), ...Struct.pick(addon, ["taxable", "taxClassId"]) },
         ]);
         return {
           ...Struct.pick(addon, ["id", "name", "description", "quantities", "stock"]),
           cycle,
-          recurring: yield* accountMoney(
-            Cycle.isRecurring(cycle) ? costing(situation, fees.price, addon) : Amount.zero,
+          recurring: costing(
+            situation,
+            yield* accountMoney(Cycle.isRecurring(cycle) ? fees.price : Amount.zero),
+            addon,
           ),
           due: atOnce,
           period: period ?? null,

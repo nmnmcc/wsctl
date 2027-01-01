@@ -31,14 +31,21 @@ wsctl asks Stripe about everything that it is told of. Switch on in Stripe the w
 
 ## Stripe Tax
 
-Knows the sales tax of each address in the United States, whatever your customers pay through. It is a connection of its
-own among the services for sales taxes, with one setting:
+Computes the sales tax of each document for an address in the United States, whatever your customers pay through. It is a
+connection of its own among the services for sales taxes, with one setting:
 
 - **Secret key**: a restricted key is enough that can read the tax settings, and write tax calculations and transactions.
 
 At Stripe, switch on Stripe Tax, enter the address of your company, the usual tax code (web hosting is `txcd_10701100`)
-and each state in which you have to collect sales tax. In the others the rate is zero.
+and each state in which you have to collect sales tax. In the others the tax is zero.
 
-Stripe is told of every invoice once it is paid, and of every credit note for it. It takes no tax that somebody else has
-calculated, and calculates it once more, for the rates of the day of the invoice, or of thirty days ago if that is
-longer. So its figure can be a cent more or less than the one on the invoice. wsctl shows both.
+Stripe is asked about each invoice and debit note before it is written, and about what somebody looks at before they order
+it. Its amounts are charged as they are, and no rate is kept. Each of these is a calculation, for which Stripe may want
+something: look up its prices.
+
+It is told of every invoice once it is paid, and of every credit note for it. As long as it remembers its calculation for the
+invoice, which is 90 days, it writes that down. Afterwards, and for an invoice whose tax it has not calculated, it calculates
+anew, for the day of the invoice, or for thirty days ago if that is longer. Then its figure can be another than the one on the
+invoice. wsctl shows both.
+
+wsctl is not certified by Stripe.

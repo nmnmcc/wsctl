@@ -29,6 +29,7 @@ const none = { name: {}, rate: Rate.make(0) };
 const untaxed = {
   tax1: none,
   tax2: none,
+  isAsked: false,
   classes: [],
   place: null,
   compound: false,

@@ -445,7 +445,7 @@ export const Checkout = Html.component({
             }),
         );
       const mayOrder = session === null || mayAccess(session, "orders");
-      const ways = quote === null ? [] : waysOn(visit, dueOf(quote));
+      const ways = quote === null ? [] : waysOn(visit, dueOf(quote).amount);
       /** Whoever may not order has the owner of the account decide. */
       const goesTo = mayOrder
         ? handedOn !== null && Array.contains(ways, handedOn._tag)
@@ -455,7 +455,7 @@ export const Checkout = Html.component({
       const isForQuote = goesTo?._tag === "Quote";
       const orderLabel = isForQuote
         ? own.sendQuote
-        : goesTo === null || quote === null || dueOf(quote) === 0
+        : goesTo === null || quote === null || dueOf(quote).amount === 0
           ? payLabel(words, store, quote)
           : own.sendLink;
 
@@ -923,7 +923,7 @@ export const Checkout = Html.component({
           props: {
             handedOn: goesTo,
             ways,
-            total: quote === null ? "" : money(dueOf(quote)),
+            total: quote === null ? "" : format.money(dueOf(quote)),
             back: here,
           },
           onEmit: { Chosen: (chosen) => Message.HandedOn(chosen) },

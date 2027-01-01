@@ -78,7 +78,7 @@ needs an [application of yours](integrations.md#tax-authorities) there. [Billing
 follows.
 
 If you charge sales tax in the United States, one rate for a state is not enough, as each city can have its own. Connect a
-[tax service](billing.md#sales-tax-of-the-united-states), and choose **By exact address** in the rule.
+[tax service](billing.md#sales-tax-of-the-united-states) that computes the tax, and choose **By exact address** in the rule.
 
 Who pays no taxes for another reason, such as a charity, gets **Tax-exempt** under **Billing** on their page. wsctl does
 not decide that by itself.

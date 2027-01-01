@@ -116,9 +116,8 @@ export const Billing = Html.component({
               now: format.day(today),
               held: noDay,
             };
-            const total = Option.map(
-              readTaxed(whole),
-              ({ terms: read, ...taxed }) => Tax.compute(taxes, [{ ...taxed, amount: amountOf(read) }]).total,
+            const total = Option.map(readTaxed(whole), ({ terms: read, ...taxed }) =>
+              Tax.expected(taxes, [{ ...taxed, amount: amountOf(read) }], currency),
             );
 
             return fields.form(
@@ -166,7 +165,7 @@ export const Billing = Html.component({
                   Reckoned(h, words, {
                     name: "total",
                     label: messages.document.total,
-                    amount: Option.getOrNull(total),
+                    money: Option.getOrNull(total),
                     currency,
                   }),
                 ),
@@ -195,8 +194,8 @@ export const Billing = Html.component({
                   ),
               Option.match(total, {
                 onNone: () => null,
-                onSome: (amount) => {
-                  const sum = format.money({ amount, currency });
+                onSome: (known) => {
+                  const sum = format.money(known);
                   const becomes = isByHours
                     ? ({ icon: "board", name: texts.titles.Project, end: own.upTo(sum) } as const)
                     : terms.invoicing === "now"

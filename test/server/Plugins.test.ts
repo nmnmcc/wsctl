@@ -94,13 +94,11 @@ const ownBank = Plugin.make({
 });
 
 const saveBank = (address: string, key?: string) =>
-  operation(
-    Payments.saveGateway({
-      name: "own-bank",
-      enabled: true,
-      settings: { address, ...(key === undefined ? {} : { key: Redacted.make(key) }) },
-    }),
-  );
+  Payments.saveGateway({
+    name: "own-bank",
+    enabled: true,
+    settings: { address, ...(key === undefined ? {} : { key: Redacted.make(key) }) },
+  });
 
 /** Tests the settings without storing them. */
 const tryBank = (address: string, key?: string) =>

@@ -403,7 +403,7 @@ export const money = Effect.fn("Money.money")(function* (
         subtotal,
         charges: base > 0 ? Tax.charging({ ...levels, compound }, base, [tax1, tax2]) : [],
         total,
-        taxes: { ...levels, classes: [], place: null },
+        taxes: { ...levels, isAsked: false, classes: [], place: null },
         taxCompound: compound,
         taxInclusive: isInclusive,
         groupsLines: false,

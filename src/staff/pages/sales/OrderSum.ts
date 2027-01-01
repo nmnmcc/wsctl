@@ -11,6 +11,7 @@ import { Wrong } from "#components/Submission";
 import { type Wording, Words } from "#components/Words";
 import * as Amount from "#domain/Amount";
 import { CustomerId } from "#domain/Ids";
+import { perhaps } from "#domain/Money";
 import { SoldCart } from "#domain/Selling";
 import type { CartQuote } from "#domain/Store";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
@@ -71,7 +72,7 @@ const linesOf = (
 
 /** What is to be paid of it, as a button says that. */
 export const totalOf = (words: Wording, quote: CartQuote): string =>
-  words.format.money({ amount: quote.total, currency: quote.currency });
+  words.format.money(perhaps(quote.isEstimate, { amount: quote.total, currency: quote.currency }));
 
 /** What the order comes to as far as it is filled in, and what is missing. */
 export const OrderSum = <M>(

@@ -104,7 +104,7 @@ const told = Effect.fnUntraced(function* (
     settings,
   );
   const lines = shown(invoice, document.lines, wording);
-  const categorized = categoryOf(policy, settings.untaxedCategory);
+  const categorized = categoryOf(policy, document.totals, settings.untaxedCategory);
   const described = Array.map(
     Array.zip(lines, Tax.chargesByLine(policy, lines, document.totals)),
     ([{ amount, code, description, period, ...line }, taxes]) => {

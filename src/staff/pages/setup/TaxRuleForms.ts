@@ -12,7 +12,7 @@ import type { Address } from "#domain/Address";
 import { Amount } from "#domain/Amount";
 import { TaxRuleId } from "#domain/Ids";
 import { india } from "#domain/IndianTax";
-import type { Currency } from "#domain/Money";
+import { type Currency, perhaps } from "#domain/Money";
 import { noNumber } from "#domain/Problem";
 import { Rate } from "#domain/Rate";
 import type { SettingsForm } from "#domain/Settings";
@@ -160,11 +160,13 @@ export const ruleFields = <M>(
         Array.map([{ ...rule, rate }, ...rules], applied),
         { ...settings, taxes: true, companyAddress: home },
         {},
+        asked,
       ),
       { country: at, kind: "person", area: rule.area ?? "" },
       price,
       rule.taxClassId,
     );
+    const expected = (amount: Amount) => format.money(perhaps(totals.isEstimate, { amount, currency }));
     return h.section
       .class("stack")
       .children(
@@ -173,9 +175,10 @@ export const ruleFields = <M>(
           [own.net, money(totals.subtotal)],
           ...Array.map(
             charges(totals, translate),
-            (tax) => [`${tax.name} ${format.rate(tax.rate)}`, money(tax.amount)] as const,
+            (tax) =>
+              [tax.rate === null ? tax.name : `${tax.name} ${format.rate(tax.rate)}`, expected(tax.amount)] as const,
           ),
-          [own.total, h.strong(money(totals.total))],
+          [own.total, h.strong(expected(totals.total))],
         ]),
       );
   };

@@ -11,6 +11,7 @@ import type { PromotionCode } from "#domain/Promotions";
 import * as Tax from "#domain/Tax";
 import { extensionOf } from "#domain/Text";
 
+import * as Assessing from "./Assessing.ts";
 import * as BundlePrices from "./BundlePrices.ts";
 import type { Content } from "./Invoices.ts";
 import { refuse } from "./Ledger.ts";
@@ -135,13 +136,14 @@ interface Reducing {
 const byNothing: Reducing = { ofProduct: () => () => undefined, ofDomain: () => () => undefined };
 
 /**
- * Prices what is new in a cart, as far as it can be ordered, and sums it up with the lines for what is renewed. Whatever
- * cannot be ordered says why.
+ * Prices what is new in a cart, as far as it can be ordered, and adds its lines to those for what is renewed. Whatever cannot
+ * be ordered says why.
  *
  * What a plugin decides about a product or a domain takes the place of what the catalogue says. A bundle, or else a promotion,
  * comes off that, and then the discount of the customer's group. What plugins make of the whole cart comes last.
+ * The taxes are another question, as a service may be asked for them.
  */
-export const quotedBy = Effect.fn("CartPricing.quotedBy")(function* (
+export const pricedBy = Effect.fn("CartPricing.pricedBy")(function* (
   deciders: Pricing.Deciders,
   given: WantedCart,
   buyer: Pricing.Buyer,
@@ -165,7 +167,7 @@ export const quotedBy = Effect.fn("CartPricing.quotedBy")(function* (
     Array.getSomes(Array.map(given.domains, ({ name }) => extensionOf(name))),
   );
   const premiums = yield* Pricing.premiumsOf(given.domains, buyer);
-  const pricedBy = Effect.fnUntraced(function* ({ ofDomain, ofProduct }: Reducing) {
+  const eachBy = Effect.fnUntraced(function* ({ ofDomain, ofProduct }: Reducing) {
     const products = yield* Effect.forEach(given.products, (item, index) =>
       Pricing.pricedItem(item, found, countsOf, isNamable, buyer, ofProduct(index), deciders).pipe(
         Pricing.judged(`products.${index}`),
@@ -189,7 +191,7 @@ export const quotedBy = Effect.fn("CartPricing.quotedBy")(function* (
   // A bundle divides its price by what each part costs otherwise.
   const bundles = Array.isReadonlyArrayEmpty(sets)
     ? []
-    : yield* Effect.flatMap(pricedBy(byNothing), ({ domains, products }) =>
+    : yield* Effect.flatMap(eachBy(byNothing), ({ domains, products }) =>
         BundlePrices.priced(sets, { domains, products: Array.zip(given.products, products) }, buyer, {
           on,
           known: given.bundles,
@@ -199,7 +201,7 @@ export const quotedBy = Effect.fn("CartPricing.quotedBy")(function* (
       );
   const held = given.held ?? BundlePrices.standingIn(bundles);
   // Whoever has the price of a bundle gets nothing else off its parts.
-  const { domains: eachDomain, products: eachProduct } = yield* pricedBy(
+  const { domains: eachDomain, products: eachProduct } = yield* eachBy(
     BundlePrices.reducing(held, buyer, {
       ofProduct: Pricing.byPromotion(promotion, buyer),
       ofDomain: Pricing.domainByPromotion(promotion, buyer),
@@ -257,7 +259,6 @@ export const quotedBy = Effect.fn("CartPricing.quotedBy")(function* (
     ...Array.flatten(shares),
     ...renewed,
   ];
-  const totals = Tax.compute(buyer.taxes, lines);
   return {
     adjustments,
     /** What of the adjustments each thing gets: the services in the order in which they are recorded, then each domain and its extras. */
@@ -267,9 +268,7 @@ export const quotedBy = Effect.fn("CartPricing.quotedBy")(function* (
     promotion: yield* unused,
     bundles,
     held,
-    totals,
-    taxes: Tax.charges(totals, buyer.wording.translate),
-    taxInclusive: buyer.taxes.inclusive,
+    lines,
   };
 });
 
@@ -301,9 +300,21 @@ export const addedTo = Effect.fn("CartPricing.addedTo")(function* (
   );
 });
 
-/** The same by what the plugins in use decide. */
-export const quoted = (given: WantedCart, buyer: Pricing.Buyer, renewed: ReadonlyArray<Tax.Line>) =>
-  Effect.flatMap(Pricing.decidersFor(buyer), (deciders) => quotedBy(deciders, given, buyer, renewed));
+/** Prices a cart by what the plugins in use decide, and says what it comes to with its taxes. */
+export const quoted = Effect.fn("CartPricing.quoted")(function* (
+  given: WantedCart,
+  buyer: Pricing.Buyer,
+  renewed: ReadonlyArray<Tax.Line>,
+) {
+  const { lines, ...priced } = yield* pricedBy(yield* Pricing.decidersFor(buyer), given, buyer, renewed);
+  const totals = yield* Assessing.totals(buyer, lines);
+  return {
+    ...priced,
+    totals,
+    taxes: Tax.charges(totals, buyer.wording.translate),
+    taxInclusive: buyer.taxes.inclusive,
+  };
+});
 
 /** Prices a cart that is ordered as a whole or not at all. */
 export const cart = Effect.fn("CartPricing.cart")(function* (...wanted: Parameters<typeof quoted>) {

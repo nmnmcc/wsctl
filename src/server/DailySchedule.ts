@@ -37,7 +37,7 @@ import * as Holds from "./Holds.ts";
 import * as Ledger from "./Ledger.ts";
 import * as Leniency from "./Leniency.ts";
 import * as Metering from "./Metering.ts";
-import { Account, accountMoney, asked, auditAccount, ofAccount, Office, operation, withAccount } from "./Operation.ts";
+import { Account, asked, auditAccount, ofAccount, Office, operation, withAccount } from "./Operation.ts";
 import * as Orders from "./Orders.ts";
 import * as Outlook from "./Outlook.ts";
 import * as Postponements from "./Postponements.ts";
@@ -138,7 +138,7 @@ const moneyOf = Option.match({
 const nextInvoices = Effect.fnUntraced(function* (day: CalendarDate.CalendarDate) {
   const { dueOn, renews, total } = yield* Outlook.issuedBy(day);
   const isMore = (yield* Billables.isNext(day)) || (yield* Metering.isNext);
-  return { renews, dueOn, invoice: null, amount: isMore ? null : yield* accountMoney(total) };
+  return { renews, dueOn, invoice: null, amount: isMore ? null : total };
 });
 
 /** What is looked for in the name of a record, beside its customer. */

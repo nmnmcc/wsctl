@@ -8,7 +8,7 @@ import { StoreRules } from "#domain/Site";
 import type { ListLook } from "#domain/Store";
 
 import { directions } from "../Directions.ts";
-import * as LocalRates from "../LocalRates.ts";
+import * as Limits from "../Limits.ts";
 import { inquiry, Office } from "../Operation.ts";
 import * as SiteClosings from "../SiteClosings.ts";
 import * as StockWaits from "../StockWaits.ts";
@@ -23,6 +23,9 @@ const visitorWith = (look: ListLook) =>
     ...Struct.pick(look, ["language", "currency", "country", "region", "prices"]),
     customerId: customer?.id ?? null,
   }));
+
+/** More than anybody changes their cart within an hour. */
+const carts: Limits.Limit = { limit: 300, window: "1 hour" };
 
 export const StoreLive = HttpApiBuilder.group(Api, "store", (handlers) =>
   handlers.handleAll({
@@ -64,13 +67,16 @@ export const StoreLive = HttpApiBuilder.group(Api, "store", (handlers) =>
     quote: ({ payload: { isUndecided = false, stranger, ...cart }, query }) =>
       Effect.gen(function* () {
         const visitor = yield* visitorWith(query);
+        const { customer, ip } = yield* CurrentVisitor;
+        // Of whom it is known where they are, a service may be asked what the taxes are, and be paid for that.
+        if (stranger !== undefined || visitor.customerId !== null) {
+          yield* Limits.allow(["cart", visitor.customerId ?? Limits.visitorOf(ip)], carts);
+        }
         // An account says who has it, whatever a page still tells besides.
         const taxed =
           stranger === undefined || visitor.customerId !== null
             ? {}
-            : yield* Effect.flatMap(TaxIds.vouch({ address: stranger, taxId: stranger.taxId }), LocalRates.ofStranger);
-        const { customer } = yield* CurrentVisitor;
-        if (visitor.customerId !== null) yield* LocalRates.ahead(visitor.customerId);
+            : yield* TaxIds.vouch({ address: stranger, taxId: stranger.taxId });
         const seesCredit = customer !== null && mayAccess(customer, "billing");
         return yield* inquiry(Store.quote(cart, { ...visitor, ...taxed, isUndecided, seesCredit }));
       }),

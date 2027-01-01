@@ -62,6 +62,8 @@ export const document: Messages["document"] = {
   tax: (name, rate, base) => `${name} (${rate} sobre ${base})`,
   gross: "Total",
   taxIncluded: (name, rate, base) => `Incluye ${name} (${rate} sobre ${base})`,
+  taxOn: (name, base) => `${name} (sobre ${base})`,
+  taxOnIncluded: (name, base) => `Incluye ${name} (sobre ${base})`,
   times: (count, what) => `${count}\u00a0× ${what}`,
   others: (count) => `${count.text} más`,
   valueAddedTax: "IVA",

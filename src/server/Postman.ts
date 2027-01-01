@@ -56,7 +56,7 @@ import * as MailSending from "./MailSending.ts";
 import type { Http } from "./modules/Http.ts";
 import { ModuleError } from "./modules/ModuleError.ts";
 import { Occasion } from "./Occasion.ts";
-import { asked, first, type Herald, inquiry, Office, operation } from "./Operation.ts";
+import { asked, first, type Herald, type Inquirer, inquiry, Office, operation } from "./Operation.ts";
 import type { BroughtReports } from "./plugins/Loader.ts";
 import type { Registry } from "./plugins/Registry.ts";
 import type { Vault } from "./security/Vault.ts";
@@ -575,6 +575,7 @@ export class Postman extends Context.Service<
         | Database
         | Herald
         | Http
+        | Inquirer
         | Mailer
         | Registry
         | SecureRandom.SecureRandom

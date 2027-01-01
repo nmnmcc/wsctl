@@ -188,8 +188,6 @@ export const Job = Schema.TaggedUnion({
   TaxId: { customerId: CustomerId, number: Schema.String },
   /** Asks an authority about all numbers for which it has no answer, or an old one. */
   TaxIds: { authority: AuthorityName },
-  /** Asks a service for the rates of the address of a customer. */
-  LocalRates: { customerId: CustomerId },
   /** Asks for the published tax rates, and has the rules follow them. */
   TaxRates: {},
   /** Asks a registrar what extensions cost, and has the prices follow that are made by a rule of its own accord. */
@@ -280,7 +278,6 @@ export const Task = Schema.Literals([
   "hear",
   "taxId",
   "taxIds",
-  "localRates",
   "taxRates",
   "costs",
   "deliver",
@@ -327,7 +324,6 @@ export const taskOf = Job.match({
   Hear: (): Task => "hear",
   TaxId: (): Task => "taxId",
   TaxIds: (): Task => "taxIds",
-  LocalRates: (): Task => "localRates",
   TaxRates: (): Task => "taxRates",
   Costs: (): Task => "costs",
   Deliver: (): Task => "deliver",
@@ -376,7 +372,6 @@ export const matterOf = Job.match({
   Hear: ({ customerId: id }): Matter | null => (id === null ? null : { _tag: "Customer", id }),
   TaxId: ({ customerId: id }): Matter => ({ _tag: "Customer", id }),
   TaxIds: () => null,
-  LocalRates: ({ customerId: id }): Matter => ({ _tag: "Customer", id }),
   TaxRates: () => null,
   Costs: () => null,
   Look: () => null,

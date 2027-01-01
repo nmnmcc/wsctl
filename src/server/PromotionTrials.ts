@@ -5,6 +5,7 @@ import * as Amount from "#domain/Amount";
 import * as Cycle from "#domain/Cycle";
 import { exampleIn } from "#domain/DomainIdeas";
 import { PromotionCode, type PromotionTrial, type PromotionTrialResult } from "#domain/Promotions";
+import * as Tax from "#domain/Tax";
 
 import * as CartPricing from "./CartPricing.ts";
 import { Office } from "./Operation.ts";
@@ -84,7 +85,8 @@ export const tryOut = Effect.fn("PromotionTrials.tryOut")(function* (trial: Prom
     const buyer = { ...found, seesHidden: true };
     const usable = yield* Pricing.expectUsable(draft, buyer, on).pipe(Pricing.judged("promotion"));
     const promotion = Result.isSuccess(usable) ? draft : null;
-    const quoted = yield* CartPricing.quoted(
+    const priced = yield* CartPricing.pricedBy(
+      yield* Pricing.decidersFor(buyer),
       {
         products: Array.map(products, ({ addons, cycle, productId }) => ({
           productId,
@@ -111,16 +113,17 @@ export const tryOut = Effect.fn("PromotionTrials.tryOut")(function* (trial: Prom
       buyer,
       [],
     );
-    const services = Array.flatMap(yield* Effect.forEach(quoted.products, Effect.fromResult), (item) => [
+    const services = Array.flatMap(yield* Effect.forEach(priced.products, Effect.fromResult), (item) => [
       item,
       ...item.addons,
     ]);
-    const names = yield* Effect.forEach(quoted.domains, Effect.fromResult);
+    const names = yield* Effect.forEach(priced.domains, Effect.fromResult);
     const rule = Result.isFailure(usable)
       ? usable.failure
-      : Result.isFailure(quoted.promotion)
-        ? quoted.promotion.failure
+      : Result.isFailure(priced.promotion)
+        ? priced.promotion.failure
         : null;
+    const totals = Tax.estimate(buyer.taxes, priced.lines);
     return {
       currency,
       rule: rule?.rule ?? null,
@@ -136,9 +139,9 @@ export const tryOut = Effect.fn("PromotionTrials.tryOut")(function* (trial: Prom
           setup: Amount.zero,
         })),
       ],
-      taxes: Array.map(quoted.taxes, Struct.pick(["amount", "name"])),
-      taxInclusive: quoted.taxInclusive,
-      total: quoted.totals.total,
+      taxes: Array.map(Tax.charges(totals, buyer.wording.translate), Struct.pick(["amount", "name"])),
+      taxInclusive: buyer.taxes.inclusive,
+      ...Struct.pick(totals, ["isEstimate", "total"]),
       renewals: renewalsOf(services, promotion, buyer),
     } satisfies PromotionTrialResult;
   });

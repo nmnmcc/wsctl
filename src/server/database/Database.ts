@@ -16,7 +16,7 @@ import { SqlClient, SqlError } from "effect/sql";
 
 import { Refused, StoredRule } from "#domain/Errors";
 
-import { apart } from "./Changes.ts";
+import { apart, repeatable } from "./Changes.ts";
 import type { relations } from "./relations.ts";
 
 /** The parts of PostgreSQL that the migrations ask for. Some systems have them in a package of its own. */
@@ -170,6 +170,7 @@ export class Database extends Context.Service<
         transaction: (operation) =>
           operation.pipe(
             Effect.provideService(Writer, client),
+            repeatable,
             sql.withTransaction,
             Effect.retry({
               while: lostRace,

@@ -1,10 +1,11 @@
 /**
- * Sales taxes through TaxJar. It takes what was charged as it was, and calculates nothing anew.
+ * Sales taxes through TaxJar, which computes the tax of each document. What was charged is written down as it was, and
+ * TaxJar calculates nothing anew by then.
  *
  * @see https://developers.taxjar.com/api/reference/
  */
 import { Domain, Failure, Http, Money, Setting, TaxService } from "@nmnmcc/wsctl/plugin";
-import { Array, Effect, Option, pipe, Schema, String } from "effect";
+import { Array, Effect, Option, pipe, Schema, String, Struct } from "effect";
 import { HttpClientRequest } from "effect/http";
 
 const { Amount } = Money;
@@ -25,11 +26,7 @@ const Taxed = Schema.Struct({
     has_nexus: Schema.Boolean,
     breakdown: Schema.optional(
       Schema.Struct({
-        line_items: Schema.optional(
-          Schema.Array(
-            Schema.Struct({ id: Schema.String, taxable_amount: Schema.Finite, combined_tax_rate: Schema.Finite }),
-          ),
-        ),
+        line_items: Schema.optional(Schema.Array(Schema.Struct({ id: Schema.String, tax_collectable: Schema.Finite }))),
       }),
     ),
   }),
@@ -37,9 +34,6 @@ const Taxed = Schema.Struct({
 
 const Order = Schema.Struct({ order: Schema.Struct({ transaction_id: Schema.String, sales_tax: Schema.String }) });
 const Refund = Schema.Struct({ refund: Schema.Struct({ transaction_id: Schema.String, sales_tax: Schema.String }) });
-
-/** A price of which the rate is asked. */
-const price = 1000;
 
 /** TaxJar reads letters, digits, hyphens and underscores in the number of a document, so other signs are spelt. */
 const idOf = (number: string) =>
@@ -71,6 +65,17 @@ const read =
   <S extends Schema.Constraint>(schema: S) =>
   (answer: Http.Answer) =>
     Http.isSuccess(answer) ? Http.json(schema)(answer) : explained(answer);
+
+type Currency = TaxService.Trade["currency"];
+
+/** An amount as TaxJar writes it, which knows no other currency. */
+const inDollars = (amount: Money.Amount.Amount, currency: Currency) =>
+  currency.code === "USD"
+    ? Effect.map(Money.toDecimal({ amount, currency }, 2), (text) => Number(text))
+    : Failure.refused("TaxJar takes documents in US dollars alone.");
+
+const fromDollars = (dollars: string, { code, decimals }: Currency) =>
+  Effect.map(Money.fromDecimal(dollars, code, decimals, "TaxJar"), ({ amount }) => amount);
 
 /** The code of something, or the usual one if the operator has said none. TaxJar has none for what nobody taxes. */
 const codeOf = (code: string | null, usual: string) => {
@@ -104,10 +109,8 @@ export const taxjar = TaxService.make({
         more: Readonly<Record<string, string>>,
       ) {
         const { countsOn, currency, from, isExempt, number, sold, to } = sale;
-        if (currency.code !== "USD") return yield* Failure.refused("TaxJar takes documents in US dollars alone.");
-        const inDollars = (amount: Money.Amount.Amount) =>
-          Effect.map(Money.toDecimal({ amount, currency }, 2), (text) => sign * Number(text));
-        const sum = (part: "amount" | "tax") => inDollars(Amount.sumAll(Array.map(sold, (one) => one[part])));
+        const signed = (amount: Money.Amount.Amount) => Effect.map(inDollars(amount, currency), (sum) => sign * sum);
+        const sum = (part: "amount" | "tax") => signed(Amount.sumAll(Array.map(sold, (one) => one[part])));
         const id = idOf(number);
         const body = {
           transaction_id: id,
@@ -120,7 +123,7 @@ export const taxjar = TaxService.make({
           shipping: 0,
           sales_tax: yield* sum("tax"),
           line_items: yield* Effect.forEach(sold, ({ amount, code, kind, tax }) =>
-            Effect.map(Effect.all([inDollars(amount), inDollars(tax)]), ([unitPrice, salesTax]) => ({
+            Effect.map(Effect.all([signed(amount), signed(tax)]), ([unitPrice, salesTax]) => ({
               id: kind,
               quantity: 1,
               unit_price: unitPrice,
@@ -141,40 +144,56 @@ export const taxjar = TaxService.make({
         { currency }: TaxService.Sale,
         { sales_tax: tax, transaction_id: reference }: typeof Order.Type.order,
       ) {
-        const { amount } = yield* Money.fromDecimal(tax, currency.code, currency.decimals, "TaxJar");
+        const amount = yield* fromDollars(tax, currency);
         return { reference, tax: Amount.max(amount, Amount.negate(amount)) };
+      });
+
+      /** The tax on prices without it, in their order. */
+      const taxed = Effect.fnUntraced(function* (
+        { currency, from, sold, to }: TaxService.Question,
+        prices: ReadonlyArray<Money.Amount.Amount>,
+      ) {
+        const { tax } = yield* pipe(
+          HttpClientRequest.post("/taxes"),
+          HttpClientRequest.bodyJsonUnsafe({
+            ...placed("from", from),
+            ...placed("to", to),
+            shipping: 0,
+            line_items: yield* Effect.forEach(Array.zip(sold, prices), ([{ code, kind }, price]) =>
+              Effect.map(inDollars(price, currency), (unitPrice) => ({
+                id: kind,
+                quantity: 1,
+                unit_price: unitPrice,
+                ...codeOf(code, taxCode),
+              })),
+            ),
+          }),
+          send,
+          Effect.flatMap(read(Taxed)),
+        );
+        const lines = tax.breakdown?.line_items ?? [];
+        return yield* Effect.forEach(sold, ({ kind }) =>
+          Option.match(
+            Array.findFirst(lines, ({ id }) => id === kind),
+            {
+              onNone: () => (tax.has_nexus ? Failure.undocumented : Effect.succeed(Amount.zero)),
+              onSome: ({ tax_collectable: due }) => fromDollars(due.toFixed(2), currency),
+            },
+          ),
+        );
       });
 
       return {
         trial: Effect.asVoid(Effect.flatMap(send(HttpClientRequest.get("/nexus/regions")), read(Regions))),
-        rates: Effect.fnUntraced(function* ({ from, to }, codes) {
-          const { tax } = yield* pipe(
-            HttpClientRequest.post("/taxes"),
-            HttpClientRequest.bodyJsonUnsafe({
-              ...placed("from", from),
-              ...placed("to", to),
-              shipping: 0,
-              line_items: Array.map(codes, (code, at) => ({
-                id: `${at}`,
-                quantity: 1,
-                unit_price: price,
-                ...codeOf(code, taxCode),
-              })),
-            }),
-            send,
-            Effect.flatMap(read(Taxed)),
+        assess: Effect.fnUntraced(function* (question) {
+          const prices = Array.map(question.sold, Struct.get("amount"));
+          const onTop = yield* taxed(question, prices);
+          if (!question.isIncluded) return { reference: "", taxes: onTop };
+          // TaxJar computes what comes on top of a price alone. What that is on all of it says how much of it is the price.
+          const before = Array.zipWith(prices, onTop, (price, tax) =>
+            Amount.scale(price, price, Amount.sum(price, tax)),
           );
-          const lines = tax.breakdown?.line_items ?? [];
-          return yield* Effect.forEach(codes, (_, at) =>
-            Option.match(
-              Array.findFirst(lines, ({ id }) => id === `${at}`),
-              {
-                onNone: () => (tax.has_nexus ? Failure.undocumented : TaxService.rateOf(0)),
-                onSome: ({ combined_tax_rate: rate, taxable_amount: taxable }) =>
-                  TaxService.rateOf((100 * rate * taxable) / price),
-              },
-            ),
-          );
+          return { reference: "", taxes: yield* taxed(question, before) };
         }),
         sold: (sale) =>
           Effect.flatMap(write("/transactions/orders", Order, sale, 1, {}), ({ order }) => recorded(sale, order)),

@@ -229,6 +229,7 @@ export const report: Messages["report"] = {
     recipient: "收件人",
     sentOn: "寄送日期",
     autoRenew: "自動續費",
+    isEstimate: "預估",
     server: "伺服器",
     module: "模組",
     suspended: "已暫停",

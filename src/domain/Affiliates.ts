@@ -378,7 +378,7 @@ export type CommissionPayouts = typeof CommissionPayouts.Type;
 
 /** What an affiliate gets for some commission: the taxes that they charge come on top. */
 export const dueWith = (taxes: Policy | null, amount: Amount): Amount =>
-  taxes === null ? amount : compute(taxes, [{ amount, taxable: true, taxClassId: null }]).total;
+  taxes === null ? amount : compute(taxes, [{ amount, taxable: true, taxClassId: null, tax: null }]).total;
 
 /** Who is to get a transfer, for a file that the bank takes or a spreadsheet, and what it says. */
 export const TransferFile = Schema.Struct({

@@ -138,10 +138,7 @@ export const CartContents = Html.component({
           back,
           h.div.class("finish").children(
             LinkButton(h, {
-              label:
-                quote === null
-                  ? own.checkOut
-                  : own.checkOutFor(format.money({ amount: dueOf(quote), currency: quote.currency })),
+              label: quote === null ? own.checkOut : own.checkOutFor(format.money(dueOf(quote))),
               look: "main",
               href: CustomerRoute.Checkout.href(),
             }),

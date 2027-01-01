@@ -90,7 +90,7 @@ export const issue = Effect.fn("SelfBilling.issue")(function* (
   if (addressIn(address) === null || address === null) return yield* Ledger.refuse("supplier_without_address");
   const { ofSupplier } = yield* Taxes.now;
   const taxes = ofSupplier({ country: address.country, isTaxed: billing.isTaxed });
-  const totals = Tax.compute(taxes, [{ amount, taxable: true, taxClassId: null }]);
+  const totals = Tax.compute(taxes, [{ amount, taxable: true, taxClassId: null, tax: null }]);
   const days = yield* daysOf(affiliate, payoutId);
   const number = yield* Numbers.take("self_billing");
   const supplier = { address, company, name, taxId: billing.taxNumber };

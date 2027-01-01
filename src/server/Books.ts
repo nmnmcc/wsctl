@@ -150,7 +150,7 @@ export const Charging = {
 
 /**
  * What a document sells at each rate of the first tax on it, without its taxes, and what a second tax adds to all of
- * that. All parts come to the total, also those of a credit note for an amount, whose taxes are rounded by themselves.
+ * that. There is no rate if a service has said the tax. All parts come to the total, also those of a credit note for an amount, whose taxes are rounded by themselves.
  */
 export const salesOf = ({ charges, funds, total, untaxed }: Schema.Struct.Type<typeof Charging>) => {
   const [first, second] = Array.partition(charges, (charge) =>

@@ -78,12 +78,14 @@ import * as Modules from "../Modules.ts";
 import {
   Account,
   accountWording,
+  type Answers,
   asked,
   type Herald,
+  type Inquirer,
   inquiry,
+  ofAccount,
   Office,
   officeWording,
-  ofAccount,
 } from "../Operation.ts";
 import * as OwnAccount from "../OwnAccount.ts";
 import * as Payables from "../Payables.ts";
@@ -415,6 +417,7 @@ export const invoiceSheet = Effect.fn("Documents.invoiceSheet")(function* (id: I
             amount: true,
             taxable: true,
             taxClassId: true,
+            tax: true,
             code: true,
             periodStart: true,
             periodEnd: true,
@@ -725,10 +728,10 @@ export const correctionSheet = Effect.fn("Documents.correctionSheet")(function* 
   const { document } = messages;
   const policy = Corrections.policyOf(invoice);
   const lines = [
-    ...Array.map(added, Struct.pick(["amount", "code", "description", "fields", "taxable", "taxClassId"])),
+    ...Array.map(added, Struct.pick(["amount", "code", "description", "fields", "tax", "taxable", "taxClassId"])),
     ...Array.map(credited, ({ amount, item }) => ({
       amount,
-      ...Struct.pick(item, ["code", "description", "fields", "taxable", "taxClassId"]),
+      ...Struct.pick(item, ["code", "description", "fields", "tax", "taxable", "taxClassId"]),
     })),
   ];
   const listed = shown(invoice, lines, wording);
@@ -1493,9 +1496,9 @@ const ofMoney = Effect.fnUntraced(function* (id: TransactionId) {
 export const enclosures = Layer.effect(
   Enclosures,
   Effect.gen(function* () {
-    type Sources = Database | Herald | Registry | SecureRandom.SecureRandom | Site.Site | Storage | Vault;
+    type Sources = Database | Herald | Inquirer | Registry | SecureRandom.SecureRandom | Site.Site | Storage | Vault;
     const services = yield* Effect.context<Printer | Sources>();
-    type Reading<A> = Effect.Effect<A, NotFound | Failure, Office | Sources>;
+    type Reading<A> = Effect.Effect<A, NotFound | Failure, Answers | Office | Sources>;
     const made = (documents: Reading<ReadonlyArray<Issued>>) =>
       Effect.zipWith(Office, documents, (office, found) => ({
         awaits: Array.filter(Array.map(found, Struct.get("awaits")), Predicate.isNotNull),

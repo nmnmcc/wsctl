@@ -37,6 +37,7 @@ const party = { name: "", company: "", taxId: "", country: null, area: "", addre
 const untaxed: Tax.Policy = {
   tax1: { name: {}, rate: Rate.zero },
   tax2: { name: {}, rate: Rate.zero },
+  isAsked: false,
   classes: [],
   place: null,
   compound: false,
@@ -82,7 +83,7 @@ const invoiced = (
   operation(
     Effect.gen(function* () {
       const writer = yield* Writer;
-      const totals = Tax.compute(policy, lines);
+      const totals = Tax.compute(policy, Tax.settle(policy, lines, null));
       const number = `INV-${yield* writer.$count(tables.invoices)}`;
       const { id } = yield* known(
         first(
@@ -341,6 +342,7 @@ layer(World.layer, { buildPerTest: true })("Reports", (test) => {
       const policy = {
         tax1: { name: { en: "GST" }, rate: Rate.Rate.make(5000) },
         tax2: { name: { en: "PST" }, rate: Rate.Rate.make(10_000) },
+        isAsked: false,
         classes: [],
         place: null,
         compound: false,

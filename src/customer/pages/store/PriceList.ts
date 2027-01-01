@@ -39,10 +39,10 @@ export const TaxNote = <M>(
 ) => {
   const { format } = words;
   const named = (levels: ListedTaxes["kinds"][number]) =>
-    format.list(Array.map(levels, ({ name, rate }) => texts.tax(name, format.rate(rate))));
+    format.list(Array.map(levels, ({ name, rate }) => (rate === null ? name : texts.tax(name, format.rate(rate)))));
   const charged = Array.map(
     kinds,
-    Array.filter(({ rate }) => rate > 0),
+    Array.filter(({ rate }) => rate !== 0),
   );
   const reasons = Array.dedupe(Array.map(Array.flatten(kinds), Struct.get("name")));
   const taxes = Array.some(charged, Array.isReadonlyArrayNonEmpty)

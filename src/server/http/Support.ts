@@ -51,7 +51,8 @@ export const TicketsLive = HttpApiBuilder.group(Api, "tickets", (handlers) =>
       Effect.flatMap(CurrentCustomer, ({ session }) =>
         readOwn(Support.asCustomer(TicketBills.view(params.number, params.id, session))),
       ),
-    acceptFee: ({ params }) => changeOwn(Support.asCustomer(TicketBills.accept(params.number, params.id))),
+    acceptFee: ({ params, payload }) =>
+      changeOwn(Support.asCustomer(TicketBills.accept(params.number, params.id, payload.total))),
     declineFee: ({ params }) => changeOwn(Support.asCustomer(TicketBills.decline(params.number, params.id))),
     download: ({ params }) =>
       Effect.map(readOwn(Support.asCustomer(Support.attachment(params.number, params.id))), download),

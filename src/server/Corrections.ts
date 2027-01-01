@@ -15,6 +15,7 @@ import * as Tax from "#domain/Tax";
 import type { CorrectionKind, Standing } from "#domain/Vocabulary";
 
 import { actingAdmin } from "./Actor.ts";
+import * as Assessing from "./Assessing.ts";
 import * as Clearances from "./Clearances.ts";
 import { Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
@@ -48,15 +49,19 @@ export const policyOf = (
 export const billedOf = ({ items }: Pick<Invoice, "items">): ReadonlyArray<Item> =>
   Array.filter(items, ({ standing }) => standing === "billed");
 
-/** Issues a correction, described as its invoice is. What it is due by is said by a debit note alone. */
-const write = Effect.fnUntraced(function* (
-  invoice: Invoice,
-  kind: CorrectionKind,
-  totals: Tax.Totals,
-  reason: string,
-  lines: ReadonlyArray<Electronic.Line>,
-  dueOn: CalendarDate | null,
-) {
+interface Note {
+  readonly kind: CorrectionKind;
+  readonly totals: Tax.Totals;
+  /** The service that was asked for a debit note. A credit note gives back what others have said before. */
+  readonly assessed: Tax.Assessor | null;
+  readonly reason: string;
+  readonly lines: ReadonlyArray<Electronic.Line>;
+  /** What a debit note alone says. */
+  readonly dueOn: CalendarDate | null;
+}
+
+/** Issues a correction, described as its invoice is. */
+const write = Effect.fnUntraced(function* (invoice: Invoice, { assessed, dueOn, kind, lines, reason, totals }: Note) {
   const writer = yield* Writer;
   const { today } = yield* Office;
   const { customer } = yield* Account;
@@ -81,6 +86,7 @@ const write = Effect.fnUntraced(function* (
         .insert(tables.corrections)
         .values({
           ...totals,
+          assessed,
           invoiceId: invoice.id,
           adminId: yield* actingAdmin,
           kind,
@@ -122,7 +128,7 @@ const takeBack = Effect.fnUntraced(function* (
   const writer = yield* Writer;
   const { invoiceItems: items, invoices } = tables;
   const lines = Array.map(taken, ({ amount, item }) => ({ ...item, amount, period: Electronic.periodOf(item) }));
-  const id = yield* write(invoice, "credit_note", totals, reason, lines, null);
+  const id = yield* write(invoice, { kind: "credit_note", totals, assessed: null, reason, lines, dueOn: null });
   yield* writer
     .insert(tables.creditedItems)
     .values(Array.map(taken, ({ amount, item }) => ({ correctionId: id, itemId: item.id, amount })));
@@ -175,11 +181,8 @@ export const worthOf = (invoice: Invoice, taken: ReadonlyArray<Taken>): Tax.Tota
   return Corrections.creditOf(
     policyOf(invoice),
     left,
-    Array.map(taken, ({ amount, item }) => ({ amount, ...Struct.pick(item, ["taxable", "taxClassId"]) })),
-    Array.map(billedOf(invoice), (item) => ({
-      amount: Amount.subtract(Corrections.restOf(item), takenOf(item)),
-      ...Struct.pick(item, ["taxable", "taxClassId"]),
-    })),
+    Array.map(taken, ({ amount, item }) => Tax.partOf(item, amount)),
+    Array.map(billedOf(invoice), (item) => Tax.partOf(item, Amount.subtract(Corrections.restOf(item), takenOf(item)))),
   );
 };
 
@@ -242,10 +245,22 @@ export const debit = Effect.fn("Corrections.debit")(function* (
   dueOn: CalendarDate,
 ) {
   const writer = yield* Writer;
+  const { customer } = yield* Account;
+  const taxes = policyOf(invoice);
+  const { assessed, lines: settled } = yield* Assessing.settle(
+    { ...Struct.pick(customer, ["id", "currency"]), taxes },
+    lines,
+  );
   const codeOf = yield* TaxClasses.codes;
-  const coded = Array.map(lines, (line) => ({ ...line, code: codeOf(line.taxClassId) }));
-  const added = Array.map(coded, (line) => ({ ...line, fields: [], period: null }));
-  const id = yield* write(invoice, "debit_note", Tax.compute(policyOf(invoice), lines), reason, added, dueOn);
+  const coded = Array.map(settled, (line) => ({ ...line, code: codeOf(line.taxClassId) }));
+  const id = yield* write(invoice, {
+    kind: "debit_note",
+    totals: Tax.compute(taxes, settled),
+    assessed,
+    reason,
+    lines: Array.map(coded, (line) => ({ ...line, fields: [], period: null })),
+    dueOn,
+  });
   yield* writer
     .insert(tables.invoiceItems)
     .values(Array.map(coded, (line) => ({ ...line, invoiceId: invoice.id, correctionId: id })));

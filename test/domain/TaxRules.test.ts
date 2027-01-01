@@ -3,11 +3,9 @@ import { Array, Option, Schema, Struct } from "effect";
 
 import type { Address } from "#domain/Address";
 import { Amount } from "#domain/Amount";
-import { CalendarDate } from "#domain/CalendarDate";
 import { charged } from "#domain/Discount";
 import { TaxClassId } from "#domain/Ids";
 import { supplyOf } from "#domain/IndianTax";
-import { textOf } from "#domain/LocalRates";
 import * as Rate from "#domain/Rate";
 import { isSaid, levelsOf, type Policy } from "#domain/Tax";
 import { taxation, type Taxed, type TaxRule, TaxRuleInput } from "#domain/TaxRules";
@@ -56,11 +54,10 @@ const at = (country: string, area = ""): Taxed => ({
   taxExempt: false,
   taxId: "",
   confirmedTaxId: null,
-  localRates: null,
 });
 
 const namesFor = (who: Taxed, settings = usual) => {
-  const { tax1, tax2 } = taxation(rules, settings, reverseCharge).policyFor(who);
+  const { tax1, tax2 } = taxation(rules, settings, reverseCharge, []).policyFor(who);
   return [tax1.name.en, tax2.name.en];
 };
 
@@ -82,14 +79,15 @@ describe("The taxes someone pays", () => {
 });
 
 const company = (country: string, taxId: string): Taxed => ({ ...at(country), taxId, confirmedTaxId: taxId });
-const policyOf = (who: Taxed, settings = usual) => taxation(rules, settings, reverseCharge).policyFor(who);
-const abroad = (settings = usual) => taxation(rules, settings, reverseCharge).ofCompanyAbroad;
+const policyOf = (who: Taxed, settings = usual) => taxation(rules, settings, reverseCharge, []).policyFor(who);
+const abroad = (settings = usual) => taxation(rules, settings, reverseCharge, []).ofCompanyAbroad;
 
 describe("Whoever is a company in another country", () => {
   it("owes the tax there, which the invoice says", () => {
     assert.deepStrictEqual(policyOf(company("ES", "ESB12345678")), {
       tax1: { name: reverseCharge, rate: Rate.zero },
       tax2: { name: {}, rate: Rate.zero },
+      isAsked: false,
       classes: [],
       place: null,
       compound: false,
@@ -127,7 +125,7 @@ describe("Whoever is a company in another country", () => {
   });
 
   it("awaits that only as long as it pays taxes because of it", () => {
-    const { awaits } = taxation(rules, usual, reverseCharge);
+    const { awaits } = taxation(rules, usual, reverseCharge, []);
     const spanish = { ...at("ES"), taxId: "ESB12345678" };
     assert.deepStrictEqual(
       Array.map(
@@ -146,7 +144,7 @@ describe("Whoever is a company in another country", () => {
 
 /** What someone pays of 11.90, and whether that contains taxes. */
 const chargedTo = (who: Taxed, settings = usual, what = { taxable: true, taxClassId: null }) => {
-  const { policyFor, reliefFor } = taxation(rules, settings, reverseCharge);
+  const { policyFor, reliefFor } = taxation(rules, settings, reverseCharge, []);
   const policy = policyFor(who);
   const terms = { discount: Rate.zero, relief: reliefFor(policy) };
   return [charged(Amount.make(1190), terms, what), policy.inclusive];
@@ -170,7 +168,7 @@ describe("A price that contains the tax of the operator's country", () => {
     const both = [rule("GST", 5, "CA"), rule("QST", 10, "CA", null, 2)];
     const net = (taxCompound: boolean) => {
       const settings = { ...usual, companyAddress: region("CA"), taxCompound };
-      const { policyFor, reliefFor } = taxation(both, settings, reverseCharge);
+      const { policyFor, reliefFor } = taxation(both, settings, reverseCharge, []);
       const relief = reliefFor(policyFor({ ...at("CA"), taxExempt: true }));
       return charged(Amount.make(11_550), { discount: Rate.zero, relief }, { taxable: true, taxClassId: null });
     };
@@ -233,7 +231,7 @@ describe("What is of a tax class", () => {
     { ...rule("Food", 19, "DE"), name: { en: "USt." }, taxClassId: foods },
   ];
   const ratesOf = (who: Taxed, taxClassId: TaxClassId | null) => {
-    const { tax1, tax2 } = levelsOf(taxation(classed, usual, reverseCharge).policyFor(who), taxClassId);
+    const { tax1, tax2 } = levelsOf(taxation(classed, usual, reverseCharge, []).policyFor(who), taxClassId);
     return [tax1.rate / 1000, tax2.rate / 1000];
   };
 
@@ -246,12 +244,12 @@ describe("What is of a tax class", () => {
   });
 
   it("is named in the taxes that somebody pays only if these are others for it", () => {
-    const { classes } = taxation(classed, usual, reverseCharge).policyFor(at("DE"));
+    const { classes } = taxation(classed, usual, reverseCharge, []).policyFor(at("DE"));
     assert.deepStrictEqual(Array.map(classes, Struct.get("id")), [books]);
   });
 
   it("costs whoever pays no taxes on it what is left without those in its price", () => {
-    const { policyFor, reliefFor } = taxation(classed, usual, reverseCharge);
+    const { policyFor, reliefFor } = taxation(classed, usual, reverseCharge, []);
     const terms = { discount: Rate.zero, relief: reliefFor(policyFor({ ...at("DE"), taxExempt: true })) };
     const cost = (taxClassId: TaxClassId | null) => charged(Amount.make(11_900), terms, { taxable: true, taxClassId });
     assert.deepStrictEqual(Array.map([null, books, foods], cost), [10_000, 11_121, 10_000]);
@@ -262,7 +260,7 @@ describe("The tax of India", () => {
   const indian = { ...rule("GST", 18, "IN"), divided: true };
   const paidBy = (seller: Taxed["address"], buyer: Taxed["address"]) => {
     const settings = { ...usual, companyAddress: seller, taxInclusive: false };
-    const { tax1, tax2 } = taxation([indian], settings, reverseCharge).policyFor({ ...at("IN"), address: buyer });
+    const { tax1, tax2 } = taxation([indian], settings, reverseCharge, []).policyFor({ ...at("IN"), address: buyer });
     return Array.map(Array.filter([tax1, tax2], isSaid), ({ name, rate }) => `${name.en} ${rate / 1000}`);
   };
 
@@ -292,11 +290,15 @@ describe("The tax of India", () => {
   });
 });
 
-const ratesOf = ({ classes, place, tax1 }: Policy) => [place, tax1.rate, Array.map(classes, (one) => one.tax1.rate)];
+const ratesOf = ({ classes, isAsked, place, tax1 }: Policy) => [
+  place,
+  [isAsked, tax1.rate],
+  ...Array.map(classes, (one) => [one.isAsked, one.tax1.rate]),
+];
 
 const sold = (address: Address, isExempt = false) => ({ address, isExempt });
 
-describe("Rates that a service knows for each address", () => {
+describe("Taxes that a service computes", () => {
   const seattle = {
     ...region("US", "WA"),
     locality: "Seattle",
@@ -305,44 +307,40 @@ describe("Rates that a service knows for each address", () => {
     sortingCode: "",
     lines: ["920 5th Ave"],
   };
-  const told = (address: typeof seattle, usualRate: number, ofBooks: number): Taxed => ({
-    ...at("US"),
-    address,
-    localRates: {
-      service: "taxjar",
-      place: textOf(seattle),
-      askedOn: CalendarDate.make("2027-01-20"),
-      rates: [
-        { taxClassId: null, code: "30070", rate: Rate.Rate.make(usualRate) },
-        { taxClassId: books, code: "81100", rate: Rate.Rate.make(ofBooks) },
-      ],
-    },
-  });
+  const there: Taxed = { ...at("US"), address: seattle };
   const byAddress = { ...rule("Sales tax", 6, "US"), asked: true };
-  const { policyFor } = taxation([...rules, byAddress], { ...usual, taxInclusive: false }, reverseCharge);
+  const served = [CountryCode.make("US")];
+  const { policyFor } = taxation([...rules, byAddress], { ...usual, taxInclusive: false }, reverseCharge, served);
 
-  it("count at that address, also for a class that no rule names", () => {
-    assert.deepStrictEqual<unknown>(ratesOf(policyFor(told(seattle, 10_350, 0))), [sold(seattle), 10_350, [0]]);
+  it("are asked for at an exact address, and the rate of the rule is there for when nobody answers", () => {
+    assert.deepStrictEqual<unknown>(ratesOf(policyFor(there)), [sold(seattle), [true, 6000]]);
   });
 
-  it("are those of the rule as long as nobody has told them, as after a move", () => {
-    assert.deepStrictEqual<unknown>(ratesOf(policyFor(at("US", "WA"))), [null, 6000, []]);
-    const moved = { ...seattle, lines: ["1 Pike St"] };
-    assert.deepStrictEqual<unknown>(ratesOf(policyFor(told(moved, 10_350, 0))), [sold(moved), 6000, []]);
+  it("are not known where only the state is", () => {
+    assert.deepStrictEqual<unknown>(ratesOf(policyFor(at("US", "WA"))), [null, [true, 6000]]);
   });
 
-  it("change nothing where another rule counts, and nobody is told of what is sold there", () => {
-    const { policyFor: withOregon } = taxation(
-      [...rules, byAddress, rule("None in Oregon", 0, "US", "OR")],
-      usual,
-      reverseCharge,
-    );
-    assert.deepStrictEqual<unknown>(ratesOf(withOregon(told({ ...seattle, area: "OR" }, 10_350, 0))), [null, 0, []]);
+  it("are not asked for where another rule counts, for a place or for a class", () => {
+    const more = [...rules, byAddress, rule("None in Oregon", 0, "US", "OR")];
+    const withOregon = taxation(more, usual, reverseCharge, served);
+    assert.deepStrictEqual<unknown>(ratesOf(withOregon.policyFor({ ...there, address: { ...seattle, area: "OR" } })), [
+      null,
+      [false, 0],
+    ]);
+    const ofBooks = { ...rule("None on books", 0, "US"), taxClassId: books };
+    const withBooks = taxation([...rules, byAddress, ofBooks], usual, reverseCharge, served);
+    assert.deepStrictEqual<unknown>(ratesOf(withBooks.policyFor(there)), [sold(seattle), [true, 6000], [false, 0]]);
     assert.isNull(policyFor(at("DE")).place);
   });
 
+  it("are those of the rule if no service is in use that computes them for the country", () => {
+    const alone = taxation([...rules, byAddress], usual, reverseCharge, []);
+    assert.deepStrictEqual<unknown>(ratesOf(alone.policyFor(there)), [null, [false, 6000]]);
+    assert.isFalse(alone.isAsked(there));
+  });
+
   it("are not charged to whoever is exempt, of whom the service is told as well", () => {
-    const exempt = policyFor({ ...told(seattle, 10_350, 0), taxExempt: true });
-    assert.deepStrictEqual<unknown>(ratesOf(exempt), [sold(seattle, true), 0, []]);
+    const exempt = policyFor({ ...there, taxExempt: true });
+    assert.deepStrictEqual<unknown>(ratesOf(exempt), [sold(seattle, true), [false, 0]]);
   });
 });

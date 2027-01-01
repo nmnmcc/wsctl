@@ -371,6 +371,7 @@ export const QuoteFields = <M>(h: Html.H<M>, { texts, visit, words }: Reads, for
                     address: Option.getOrNull(knownPlace(reader.prospect.address)),
                     taxId: reader.prospect.taxId,
                     language: reader.prospect.language,
+                    currency: currency.code,
                   },
                 }),
               ),

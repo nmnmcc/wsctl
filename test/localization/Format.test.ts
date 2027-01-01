@@ -159,6 +159,18 @@ describe("Format", () => {
     assert.strictEqual(plain(formatFor("en").money(money(1_234_567, "KWD", 3))), "KWD 1,234.567");
   });
 
+  it("never writes an estimate as if it were exact", () => {
+    const sum = { ...money(1040, "EUR", 2), isEstimate: true } as const;
+    const ways = (format: ReturnType<typeof formatFor>) =>
+      Array.map([format.money(sum), format.shortMoney(sum), format.moneyChange(sum), format.amount(sum)], plain);
+    assert.deepStrictEqual(ways(formatFor("en")), ["~€10.40", "~€10.40", "~+€10.40", "~10.40"]);
+    assert.deepStrictEqual(ways(formatFor("de")), ["≈10,40 €", "≈10,40 €", "≈+10,40 €", "≈10,40"]);
+    assert.deepStrictEqual(
+      Array.map([formatFor("fr"), formatFor("ja"), formatFor("zh-Hans")], (format) => plain(format.money(sum))),
+      ["≃10,40 €", "約€10.40", "~€10.40"],
+    );
+  });
+
   it("keeps every digit of the greatest amounts", () => {
     assert.strictEqual(formatFor("en").amount(money(Number.MAX_SAFE_INTEGER, "EUR", 2)), "90071992547409.91");
   });

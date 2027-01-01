@@ -14,10 +14,10 @@ import { Words } from "#components/Words";
 import { Amount } from "#domain/Amount";
 import { memberStates } from "#domain/EuropeanUnion";
 import { ProductId } from "#domain/Ids";
-import { Currency } from "#domain/Money";
+import { Currency, perhaps } from "#domain/Money";
 import { PaidCycle } from "#domain/Prices";
 import { zero } from "#domain/Rate";
-import { levelsOf, taxesOf } from "#domain/Tax";
+import { taxesOf } from "#domain/Tax";
 import { applied, isInUnion, isOtherState, taxation, TaxRuleView, unruledStates } from "#domain/TaxRules";
 import { buyers, paid } from "#domain/TaxTrial";
 import { CountryCode } from "#domain/Text";
@@ -49,6 +49,8 @@ export const TaxTrial = Html.component({
     /** Whether that is what the draft says, and customers still pay by something else. */
     isDrafted: Schema.Boolean,
     rules: Schema.Array(TaxRuleView),
+    /** The countries whose taxes a service computes. */
+    asked: Schema.Array(CountryCode),
     product: Schema.optionalKey(ProductId),
     country: Schema.optionalKey(CountryCode),
   }),
@@ -68,8 +70,10 @@ export const TaxTrial = Html.component({
       const { setup, titles } = texts;
       const own = setup.taxRules;
       const { format, messages, translate } = words;
-      const { calculation, country, currency, home, isDrafted, product, rules } = h.props;
+      const { asked, calculation, country, currency, home, isDrafted, product, rules } = h.props;
       const money = (amount: Amount) => format.money({ amount, currency });
+      const expected = ({ isEstimate }: { readonly isEstimate: boolean }, amount: Amount) =>
+        format.money(perhaps(isEstimate, { amount, currency }));
 
       return Loaded(
         h,
@@ -118,7 +122,7 @@ export const TaxTrial = Html.component({
           const unruled = unruledStates(rules, home.country);
           const elsewhere =
             country === undefined ? usualPlaces : Array.filter([country], (other) => other !== home.country);
-          const taxes = taxation(Array.map(rules, applied), { ...calculation, companyAddress: home }, {});
+          const taxes = taxation(Array.map(rules, applied), { ...calculation, companyAddress: home }, {}, asked);
 
           const tried = Array.map(buyers(home.country, [home.country, ...elsewhere]), (buyer) => ({
             ...buyer,
@@ -156,8 +160,7 @@ export const TaxTrial = Html.component({
                 {
                   name: own.rule,
                   cell: ({ country: at, isSold, kind, policy }) => {
-                    const { reverseCharge } = policy;
-                    const paidTaxes = taxesText(words, { reverseCharge, ...levelsOf(policy, taxClassId) });
+                    const paidTaxes = taxesText(words, policy, taxClassId);
                     return !isSold
                       ? own.unsold
                       : kind !== "checked" && Array.contains(unruled, at)
@@ -169,12 +172,12 @@ export const TaxTrial = Html.component({
                 {
                   name: own.tax,
                   isNumber: true,
-                  cell: ({ isSold, totals }) => isSold && money(taxesOf(totals)),
+                  cell: ({ isSold, totals }) => isSold && expected(totals, taxesOf(totals)),
                 },
                 {
                   name: own.total,
                   isNumber: true,
-                  cell: ({ isSold, totals }) => isSold && h.strong(money(totals.total)),
+                  cell: ({ isSold, totals }) => isSold && h.strong(expected(totals, totals.total)),
                 },
               ],
             }),

@@ -7,7 +7,7 @@ import * as CalendarDate from "./CalendarDate.ts";
 import { TicketFeeId } from "./Ids.ts";
 import { Currency, Money } from "./Money.ts";
 import { QuoteLine } from "./Quotes.ts";
-import { Charged, Taxable } from "./Tax.ts";
+import { Charged, Taxable, ToldTotal } from "./Tax.ts";
 import { Line, Notes } from "./Text.ts";
 import { Invoicing } from "./Vocabulary.ts";
 
@@ -90,6 +90,8 @@ export const FeeView = Schema.Struct({
   /** Whether the taxes are a part of the amounts, instead of coming on top. */
   taxInclusive: Schema.Boolean,
   total: Amount.Amount,
+  /** Whether a service for sales taxes says only with the invoice what the taxes are, so that the total is roughly this. */
+  isEstimate: Schema.Boolean,
   /** The invoice on which it will be if it is accepted now, as far as that is known. */
   invoice: Schema.NullOr(
     Schema.Struct({
@@ -101,3 +103,6 @@ export const FeeView = Schema.Struct({
   ),
 });
 export type FeeView = typeof FeeView.Type;
+
+/** What a customer accepts. */
+export const FeeAcceptance = Schema.Struct({ total: ToldTotal });

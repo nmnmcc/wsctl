@@ -23,15 +23,8 @@ import type { Amount } from "#domain/Amount";
 import * as CalendarDate from "#domain/CalendarDate";
 import { InvoiceId, QuoteId } from "#domain/Ids";
 import { endonymOf } from "#domain/Language";
-import {
-  placesOrder,
-  QuoteAcceptance,
-  QuoteInput,
-  QuoteNote,
-  QuoteRead,
-  QuoteSetback,
-  type StaffQuoteView,
-} from "#domain/Quotes";
+import { perhaps } from "#domain/Money";
+import { placesOrder, QuoteAcceptance, QuoteInput, QuoteNote, QuoteSetback, StaffQuoteView } from "#domain/Quotes";
 import { addressIn } from "#domain/Site";
 import { AcceptanceWay } from "#domain/Vocabulary";
 import { counted } from "#localization/Counted";
@@ -121,10 +114,11 @@ const ClosingForm = Form.about("QuoteClosingForm", QuoteId, {
   args: (payload, id) => ({ params: { id }, payload }),
 });
 
-const AcceptanceForm = Form.about("QuoteAcceptanceForm", Schema.Struct({ id: QuoteId, ...QuoteRead.fields }), {
-  input: Schema.Struct({ ...Struct.omit(QuoteAcceptance.fields, ["version"]), beginsAtOnce: Schema.Boolean }),
+const Offered = Schema.Struct(Struct.pick(StaffQuoteView.fields, ["id", "version", "total"]));
+const AcceptanceForm = Form.about("QuoteAcceptanceForm", Offered, {
+  input: Schema.Struct({ ...Struct.omit(QuoteAcceptance.fields, ["total", "version"]), beginsAtOnce: Schema.Boolean }),
   command: AcceptQuote,
-  args: (acceptance, { id, version }) => ({ params: { id }, payload: { ...acceptance, version } }),
+  args: (acceptance, { id, ...read }) => ({ params: { id }, payload: { ...acceptance, ...read } }),
 });
 
 const filled = Form.filled(QuoteInput);
@@ -264,7 +258,7 @@ export const Quote = Html.component({
       const accepting = (quote: StaffQuoteView) =>
         AcceptanceForm(h, {
           props: {
-            subject: Struct.pick(quote, ["id", "version"]),
+            subject: Struct.pick(quote, ["id", "version", "total"]),
             initial: {
               purchaseOrder: "",
               notify: true,
@@ -443,7 +437,10 @@ export const Quote = Html.component({
                             own.opened,
                             prospect !== null || quote.sentOn === null ? null : own.times(format.count(openings)),
                           ],
-                          [document.total, format.money({ amount: quote.total, currency: quote.currency })],
+                          [
+                            document.total,
+                            format.money(perhaps(quote.isEstimate, { amount: quote.total, currency: quote.currency })),
+                          ],
                         ]),
                         timeline: Timeline(h, words, now, [
                           [document.quotedOn, quote.createdOn],

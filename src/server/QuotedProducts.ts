@@ -180,7 +180,7 @@ export const order = Effect.fn("QuotedProducts.order")(function* (
       renewals: [],
       renewalsForOthers: [],
       renewedServices: [],
-      totals,
+      totals: { ...totals, isEstimate: false },
     },
     { ...wishes, asking: "staff", isPaid: false, gateway: null, notes: "", registrant: null },
   );

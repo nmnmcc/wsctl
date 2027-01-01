@@ -1,13 +1,15 @@
 /**
  * The taxes of an invoice: up to two on each line, added to the prices or
- * contained in them, at rates that can differ by what is sold.
+ * contained in them, at rates that can differ by what is sold. Where a service
+ * computes them, a line has the amount that this has said, and no rate.
  */
-import { Array, Equal, Option, pipe, Predicate, Record, Schema, Struct } from "effect";
+import { Array, Equal, Option, pipe, Record, Result, Schema, Struct } from "effect";
 
 import { Address } from "./Address.ts";
 import * as Amount from "./Amount.ts";
 import { TaxClassId } from "./Ids.ts";
-import { Money } from "./Money.ts";
+import { ModuleName } from "./Modules.ts";
+import { type Currency, Money, perhaps } from "./Money.ts";
 import * as Rate from "./Rate.ts";
 import { languagesOf, type Translated, TranslatedNotes } from "./Translated.ts";
 
@@ -25,6 +27,18 @@ export type Levels = typeof Levels.Type;
 /** That there is no tax. */
 export const none: Level = { name: {}, rate: Rate.zero };
 
+/** The same as the rules have them for somebody, where a service may have to be asked. */
+const Ruled = Schema.Struct({
+  ...Levels.fields,
+  /** Whether a service computes the first tax. The rate of it counts then only where the service does not answer. */
+  isAsked: Schema.Boolean,
+});
+export type Ruled = typeof Ruled.Type;
+
+/** Whether somebody pays the same on two things, and hears of it from the same. */
+export const hasSameTaxes = (self: Ruled, that: Ruled): boolean =>
+  self.isAsked === that.isAsked && Equal.equals(self.tax1, that.tax1) && Equal.equals(self.tax2, that.tax2);
+
 /** Where something is sold, as a service for sales taxes is told of it. */
 export const Place = Schema.Struct({
   address: Address,
@@ -35,9 +49,9 @@ export type Place = typeof Place.Type;
 
 /** The taxes on everything, and on what is of a tax class that has others. */
 export const Rates = Schema.Struct({
-  ...Levels.fields,
-  classes: Schema.Array(Schema.Struct({ id: TaxClassId, ...Levels.fields })),
-  /** Is there if a service knows the rates of the address, which then is told of what was sold there. */
+  ...Ruled.fields,
+  classes: Schema.Array(Schema.Struct({ id: TaxClassId, ...Ruled.fields })),
+  /** Is there if a service computes the taxes at the address, which then is told of what was sold there. */
   place: Schema.NullOr(Place),
 });
 export type Rates = typeof Rates.Type;
@@ -55,13 +69,16 @@ export const Policy = Schema.Struct({
 });
 export type Policy = typeof Policy.Type;
 
-/** What is needed of a policy to tell how much of a price is taxes. */
-export const Contained = Schema.Struct(Struct.pick(Policy.fields, ["classes", "compound", "tax1", "tax2"]));
-export type Contained = typeof Contained.Type;
-
 /** The taxes within the price of one thing. */
-export const Within = Schema.Struct(Struct.omit(Contained.fields, ["classes"]));
+export const Within = Schema.Struct({ ...Levels.fields, compound: Policy.fields.compound });
 export type Within = typeof Within.Type;
+
+/** What is needed of a policy to tell how much of a price is taxes. */
+export const Contained = Schema.Struct({
+  ...Within.fields,
+  classes: Schema.Array(Schema.Struct({ id: TaxClassId, ...Levels.fields })),
+});
+export type Contained = typeof Contained.Type;
 
 /** Whether something is taxed, and as what. */
 export const Taxable = Schema.Struct({
@@ -71,15 +88,32 @@ export const Taxable = Schema.Struct({
 });
 export type Taxable = typeof Taxable.Type;
 
-/** The taxes on what is of a class. */
-export const levelsOf = (rates: Pick<Rates, "classes" | keyof Levels>, taxClassId: string | null): Levels =>
+/** The taxes on everything, with those on each class that has others. */
+type ByClass = Levels & { readonly classes: ReadonlyArray<Levels & { readonly id: TaxClassId }> };
+
+const amongClasses = <Each>(
+  usual: Each,
+  classes: ReadonlyArray<Each & { readonly id: TaxClassId }>,
+  taxClassId: string | null,
+): Each =>
   Option.getOrElse(
-    Array.findFirst(rates.classes, ({ id }) => id === taxClassId),
-    () => rates,
+    Array.findFirst(classes, ({ id }) => id === taxClassId),
+    () => usual,
   );
 
+/** The taxes on what is of a class. */
+export const levelsOf = (rates: ByClass, taxClassId: string | null): Levels =>
+  amongClasses<Levels>(rates, rates.classes, taxClassId);
+
+/** Whether a service computes the tax on anything. */
+export const asksService = (rates: Rates): boolean => rates.isAsked || Array.some(rates.classes, Struct.get("isAsked"));
+
+/** Whether a service computes the tax on something. */
+const isServed = (rates: Rates, { taxable, taxClassId }: Taxable): boolean =>
+  taxable && amongClasses<Ruled>(rates, rates.classes, taxClassId).isAsked;
+
 export const within = (contained: Contained, taxClassId: TaxClassId | null): Within => ({
-  ...levelsOf(contained, taxClassId),
+  ...Struct.pick(levelsOf(contained, taxClassId), ["tax1", "tax2"]),
   compound: contained.compound,
 });
 
@@ -87,12 +121,21 @@ export const within = (contained: Contained, taxClassId: TaxClassId | null): Wit
 export const areFree = ({ tax1, tax2 }: Levels): boolean => tax1.rate === 0 && tax2.rate === 0;
 
 /** Whether nothing is charged, whatever it is. */
-export const isFree = (rates: Pick<Rates, "classes" | keyof Levels>): boolean =>
-  areFree(rates) && Array.every(rates.classes, areFree);
+export const isFree = (rates: ByClass): boolean => areFree(rates) && Array.every(rates.classes, areFree);
 
 export interface Line extends Taxable {
   readonly amount: Amount.Amount;
 }
+
+/** A line of a document for which a service was asked, if it computes the tax on it. */
+export interface Settled extends Line {
+  /** The tax that the service has said. Nothing if none computes it or it did not answer, as the rates count then. */
+  readonly tax: Amount.Amount | null;
+}
+
+/** The service that has said the taxes of a document, and by what it knows that. */
+export const Assessor = Schema.Struct({ service: ModuleName, reference: Schema.String });
+export type Assessor = typeof Assessor.Type;
 
 /** A tax as a document charges it, with the amount that it is charged on. Each has another name or rate, or is of the other level. */
 export const Charge = Schema.Struct({
@@ -101,7 +144,9 @@ export const Charge = Schema.Struct({
    * first level, also what no tax takes anything of, which is there without a name.
    */
   level: Schema.Literals([1, 2]),
-  ...Level.fields,
+  name: Level.fields.name,
+  /** Nothing if a service has said the amount, and not how it came to that. */
+  rate: Schema.NullOr(Rate.Rate),
   base: Amount.Amount,
   amount: Amount.Amount,
 });
@@ -151,9 +196,7 @@ const taxesOn = (
   return [tax1, tax2];
 };
 
-interface Named extends Level {
-  readonly level: Charge["level"];
-}
+type Named = Pick<Charge, "level" | "name" | "rate">;
 
 /** By what a charge is told from the others of its document. */
 const nameOf = ({ level, name, rate }: Named): string =>
@@ -163,7 +206,8 @@ const nameOf = ({ level, name, rate }: Named): string =>
   );
 
 /** Whether there is anything to say of a tax. One of nothing stands there for its name. */
-export const isSaid = ({ name, rate }: Level): boolean => rate > 0 || Array.isReadonlyArrayNonEmpty(Struct.keys(name));
+export const isSaid = ({ name, rate }: Pick<Charge, "name" | "rate">): boolean =>
+  rate !== 0 || Array.isReadonlyArrayNonEmpty(Struct.keys(name));
 
 /** The charges, those of one tax as one. */
 const merged = (charges: ReadonlyArray<Charge>): ReadonlyArray<Charge> =>
@@ -184,19 +228,23 @@ interface Together {
   readonly lines: ReadonlyArray<{ readonly at: number; readonly amount: Amount.Amount }>;
 }
 
-/** The lines that are taxed, by the taxes on them. Classes with the same taxes are one, as if there were none. */
-const alike = (policy: Rates, lines: ReadonlyArray<Line>): ReadonlyArray<Together> =>
+/** The lines that are taxed at rates, by the taxes on them. Classes with the same taxes are one, as if there were none. */
+const alike = (policy: Rates, lines: ReadonlyArray<Settled>): ReadonlyArray<Together> =>
   pipe(
-    Array.map(lines, ({ amount, taxable, taxClassId }, at) => ({
+    Array.map(lines, ({ amount, tax, taxable, taxClassId }, at) => ({
       line: { at, amount },
-      taxable,
+      isRated: taxable && tax === null,
       levels: levelsOf(policy, taxClassId),
     })),
-    Array.filter(Struct.get("taxable")),
+    Array.filter(Struct.get("isRated")),
     Array.groupBy(({ levels: { tax1, tax2 } }) => `${nameOf({ level: 1, ...tax1 })}\n${nameOf({ level: 2, ...tax2 })}`),
     Record.values,
     Array.map((same) => ({ levels: same[0].levels, lines: Array.map(same, Struct.get("line")) })),
   );
+
+/** Two taxes in the order in which a document charges them: one that takes nothing does not come before one that does. */
+const inOrder = <A extends Pick<Level, "rate">>(one: A, other: A): readonly [A, A] =>
+  one.rate === 0 && other.rate > 0 ? [other, one] : [one, other];
 
 /** What the two taxes on an amount come to, as a document charges them. */
 export const charging = (
@@ -206,7 +254,7 @@ export const charging = (
 ): ReadonlyArray<Charge> => {
   const one = { ...tax1, base, amount: amount1 };
   const other = { ...tax2, base: compound ? Amount.sum(base, amount1) : base, amount: amount2 };
-  const [first, second] = one.rate === 0 && other.rate > 0 ? [other, one] : [one, other];
+  const [first, second] = inOrder(one, other);
   return [{ level: 1, ...first }, ...(isSaid(second) ? [{ level: 2 as const, ...second }] : [])];
 };
 
@@ -223,6 +271,21 @@ const chargesOn = (policy: Policy, { levels, lines }: Together): ReadonlyArray<C
   return charging({ ...levels, compound: policy.compound }, base, [tax1, tax2]);
 };
 
+/** The taxes that a service has said, those of one name as one. */
+const given = (policy: Policy, lines: ReadonlyArray<Settled>): ReadonlyArray<Charge> =>
+  pipe(
+    lines,
+    Array.flatMap(({ amount, tax, taxClassId }): ReadonlyArray<Charge> => {
+      if (tax === null) return [];
+      const { name } = levelsOf(policy, taxClassId).tax1;
+      return [
+        { level: 1, name, rate: null, base: policy.inclusive ? Amount.subtract(amount, tax) : amount, amount: tax },
+      ];
+    }),
+    merged,
+    Array.filter(({ amount, base }) => amount !== 0 || base > 0),
+  );
+
 /** What lines come to, by the taxes on them. */
 const totalsOf = ({ inclusive }: Ways, sum: Amount.Amount, charges: ReadonlyArray<Charge>): Totals => {
   const taxes = amountOf(charges);
@@ -236,15 +299,84 @@ const totalsOf = ({ inclusive }: Ways, sum: Amount.Amount, charges: ReadonlyArra
  * the policy wants that: so the tax is the same however the lines are split,
  * and each tax is rounded once.
  */
-export const compute = (policy: Policy, lines: ReadonlyArray<Line>): Totals =>
-  totalsOf(
-    policy,
-    amountOf(lines),
-    merged(Array.flatMap(alike(policy, lines), (together) => chargesOn(policy, together))),
+export const compute = (policy: Policy, lines: ReadonlyArray<Settled>): Totals =>
+  totalsOf(policy, amountOf(lines), [
+    ...given(policy, lines),
+    ...merged(Array.flatMap(alike(policy, lines), (together) => chargesOn(policy, together))),
+  ]);
+
+/** What is sold of one tax class, or of none, all of it together. */
+export interface Sold {
+  readonly taxClassId: TaxClassId | null;
+  readonly amount: Amount.Amount;
+}
+
+/** The lines about which a service is asked, by their tax class, each with its place among all. */
+const askedByClass = (policy: Policy, lines: ReadonlyArray<Line>) =>
+  pipe(
+    Array.map(lines, (line, at) => ({ ...line, at })),
+    Array.filter((line) => policy.place !== null && isServed(policy, line)),
+    Array.groupBy(({ taxClassId }): string => taxClassId ?? ""),
+    Record.values,
+    Array.map((same) => ({ lines: same, taxClassId: same[0].taxClassId, amount: amountOf(same) })),
   );
 
+/** What a service has to be asked about the lines of a document. A sum that is not positive is not taxed. */
+export const askedOf = (policy: Policy, lines: ReadonlyArray<Line>): ReadonlyArray<Sold> =>
+  Array.filter(
+    Array.map(askedByClass(policy, lines), Struct.pick(["taxClassId", "amount"])),
+    ({ amount }) => amount > 0,
+  );
+
+/** The lines with the tax that a service has said on what is sold of each class. Without an answer the rates count. */
+export const settle = <A extends Line>(
+  policy: Policy,
+  lines: ReadonlyArray<A>,
+  said: ReadonlyArray<Pick<Sold, "taxClassId"> & { readonly tax: Amount.Amount }> | null,
+): ReadonlyArray<A & Settled> => {
+  const shares = new Map(
+    Array.flatMap(said === null ? [] : askedByClass(policy, lines), ({ amount, lines: same, taxClassId }) => {
+      const tax = Option.match(
+        Array.findFirst(said ?? [], (one) => one.taxClassId === taxClassId),
+        { onNone: () => Amount.zero, onSome: Struct.get("tax") },
+      );
+      return Array.zip(
+        Array.map(same, Struct.get("at")),
+        Amount.shares(tax, Array.map(same, Struct.get("amount")), amount),
+      );
+    }),
+  );
+  return Array.map(lines, (line, at) => ({ ...line, tax: shares.get(at) ?? null }));
+};
+
+/** A part of a line, with the same part of the tax that a service has said of it. */
+export const partOf = <A extends Settled>(line: A, amount: Amount.Amount): A => ({
+  ...line,
+  amount,
+  tax: line.tax === null ? null : line.amount === 0 ? Amount.zero : Amount.scale(line.tax, amount, line.amount),
+});
+
+/**
+ * What lines would come to if somebody bought them, without asking anyone. Where a service computes the taxes, only it
+ * knows what they really are, and nothing is billed by this.
+ */
+export const estimate = (policy: Policy, lines: ReadonlyArray<Line>) => ({
+  ...compute(
+    policy,
+    Array.map(lines, (line) => ({ ...line, tax: null })),
+  ),
+  /** Whether the total can be another. One that contains its taxes stays as it is, whatever they are. */
+  isEstimate: !policy.inclusive && Array.some(lines, (line) => line.amount !== 0 && isServed(policy, line)),
+});
+
+/** What somebody will have to pay for lines, as far as that is known without asking anyone. */
+export const expected = (policy: Policy, lines: ReadonlyArray<Line>, currency: Currency): Money => {
+  const { isEstimate, total } = estimate(policy, lines);
+  return perhaps(isEstimate, { amount: total, currency });
+};
+
 /** What of the taxes falls on each line, so that all of it is what `compute` says. */
-export const byLine = (policy: Policy, lines: ReadonlyArray<Line>): ReadonlyArray<Amount.Amount> => {
+export const byLine = (policy: Policy, lines: ReadonlyArray<Settled>): ReadonlyArray<Amount.Amount> => {
   const shares = new Map(
     Array.flatMap(alike(policy, lines), (together) => {
       const parts = Array.map(together.lines, Struct.get("amount"));
@@ -254,7 +386,7 @@ export const byLine = (policy: Policy, lines: ReadonlyArray<Line>): ReadonlyArra
       );
     }),
   );
-  return Array.map(lines, (_, at) => shares.get(at) ?? Amount.zero);
+  return Array.map(lines, ({ tax }, at) => tax ?? shares.get(at) ?? Amount.zero);
 };
 
 /**
@@ -263,13 +395,28 @@ export const byLine = (policy: Policy, lines: ReadonlyArray<Line>): ReadonlyArra
  */
 export const chargedByLine = (
   policy: Policy,
-  lines: ReadonlyArray<Line>,
+  lines: ReadonlyArray<Settled>,
   { charges }: Pick<Totals, "charges">,
 ): ReadonlyArray<Amount.Amount> => {
   const usual = byLine(policy, lines);
   const isUsual = Amount.sumAll(usual) !== 0;
   const parts = isUsual ? usual : Array.map(lines, ({ amount, taxable }) => (taxable ? amount : Amount.zero));
   return Amount.shares(taxesOf({ charges }), parts, Amount.sumAll(parts));
+};
+
+/** The rate of a charge for those who cannot do without one: what it comes to if a service has said the amount alone. */
+export const rateOf = ({ amount, base, rate }: Pick<Charge, "amount" | "base" | "rate">): Rate.Rate =>
+  rate ?? (base <= 0 ? Rate.zero : Rate.Rate.make(Amount.scale(amount, Rate.whole, base)));
+
+/** The taxes that a document charges on something. What a service has said of it is one of them, and has no other beside it. */
+export const chargedOn = (policy: Policy, { charges }: Pick<Totals, "charges">, what: Taxable): Levels => {
+  if (!what.taxable) return { tax1: none, tax2: none };
+  const levels = levelsOf(policy, what.taxClassId);
+  const { name } = levels.tax1;
+  const said = Array.findFirst(charges, (charge) => charge.rate === null && Equal.equals(charge.name, name));
+  return isServed(policy, what) && Option.isSome(said)
+    ? { tax1: { name, rate: rateOf(said.value) }, tax2: none }
+    : levels;
 };
 
 /**
@@ -279,12 +426,15 @@ export const chargedByLine = (
 export const chargesByLine = (
   policy: Policy,
   lines: ReadonlyArray<Line>,
-  { charges: all }: Pick<Totals, "charges">,
+  totals: Pick<Totals, "charges">,
 ): ReadonlyArray<ReadonlyArray<Level & Pick<Charge, "amount">>> => {
-  const parts = Array.map(all, ({ amount, level, name, rate }) => {
-    const bearing = Array.map(lines, ({ taxClassId, taxable, ...line }) => {
-      const { tax1, tax2 } = levelsOf(policy, taxClassId);
-      return taxable && Equal.equals(level === 1 ? tax1 : tax2, { name, rate }) ? line.amount : null;
+  const parts = Array.map(totals.charges, (charge) => {
+    const { amount, level, name } = charge;
+    const rate = rateOf(charge);
+    const bearing = Array.map(lines, (line) => {
+      const { tax1, tax2 } = chargedOn(policy, totals, line);
+      const [first, second] = inOrder(tax1, tax2);
+      return line.taxable && Equal.equals(level === 1 ? first : second, { name, rate }) ? line.amount : null;
     });
     const known = Array.map(bearing, (part) => part ?? Amount.zero);
     const shares = Amount.shares(amount, known, Amount.sumAll(known));
@@ -294,25 +444,41 @@ export const chargesByLine = (
 };
 
 /** What is to be paid for each line with its taxes, so that all of it is the total that `compute` says. */
-export const dueByLine = (policy: Policy, lines: ReadonlyArray<Line>): ReadonlyArray<Amount.Amount> =>
+export const dueByLine = (policy: Policy, lines: ReadonlyArray<Settled>): ReadonlyArray<Amount.Amount> =>
   policy.inclusive
     ? Array.map(lines, Struct.get("amount"))
     : Array.zipWith(lines, byLine(policy, lines), ({ amount }, taxes) => Amount.sum(amount, taxes));
 
-/** The rate of both taxes on each line together, if they are not the same on all lines that are taxed. */
-export const ratesByLine = (policy: Policy, lines: ReadonlyArray<Taxable>): ReadonlyArray<Rate.Rate | null> => {
-  const rates = Array.map(lines, ({ taxable, taxClassId }) => {
+/**
+ * The rate of both taxes on each line together, if they are not the same on all lines that are taxed. There is none where a
+ * service has said the tax.
+ */
+export const ratesByLine = (
+  policy: Policy,
+  lines: ReadonlyArray<Omit<Settled, "amount">>,
+): ReadonlyArray<Rate.Rate | null> => {
+  const rates = Array.map(lines, ({ tax, taxable, taxClassId }) => {
     const { compound, tax1, tax2 } = within(policy, taxClassId);
-    return taxable
+    return taxable && tax === null
       ? Rate.Rate.make(tax1.rate + tax2.rate + (compound ? Rate.of(Amount.Amount.make(tax1.rate), tax2.rate) : 0))
       : null;
   });
-  return Array.dedupe(Array.filter(rates, Predicate.isNotNull)).length > 1 ? rates : Array.map(rates, () => null);
+  const taxed = Array.filterMap(Array.zip(lines, rates), ([{ taxable }, rate]) =>
+    taxable ? Result.succeed(rate) : Result.failVoid,
+  );
+  return Array.dedupe(taxed).length > 1 ? rates : Array.map(rates, () => null);
 };
 
 /** The charges of two documents together. */
 export const sum = (self: ReadonlyArray<Charge>, that: ReadonlyArray<Charge>): ReadonlyArray<Charge> =>
   merged([...self, ...that]);
+
+/** What two documents come to together. */
+export const both = (self: Totals, that: Totals): Totals => ({
+  charges: sum(self.charges, that.charges),
+  subtotal: Amount.sum(self.subtotal, that.subtotal),
+  total: Amount.sum(self.total, that.total),
+});
 
 /** What is left of the charges of a document without those of another. */
 export const less = (self: ReadonlyArray<Charge>, that: ReadonlyArray<Charge>): ReadonlyArray<Charge> =>
@@ -362,14 +528,20 @@ export const charges = (
     ),
   );
 
-/** The taxes that somebody pays, each once. */
-export const taxesIn = (rates: Rates): ReadonlyArray<Level> =>
-  pipe(
-    [rates, ...rates.classes],
-    Array.flatMap(({ tax1, tax2 }) => [tax1, tax2]),
-    Array.filter(isSaid),
-    Array.dedupeWith(Equal.equals),
-  );
+/** A tax as somebody is told of it before anything is billed. There is no rate if a service will say the amount. */
+export const Told = Schema.Struct({ name: TranslatedNotes, rate: Charge.fields.rate });
+export type Told = typeof Told.Type;
+
+const toldOf = ({ isAsked, tax1, tax2 }: Ruled): ReadonlyArray<Told> =>
+  Array.filter([isAsked ? { ...tax1, rate: null } : tax1, tax2], isSaid);
+
+/** The taxes that somebody pays on something. */
+export const saidOf = (rates: Rates, { taxable, taxClassId }: Taxable): ReadonlyArray<Told> =>
+  taxable ? toldOf(amongClasses<Ruled>(rates, rates.classes, taxClassId)) : [];
+
+/** The taxes that somebody pays on anything, each once. */
+export const taxesIn = (rates: Rates): ReadonlyArray<Told> =>
+  Array.dedupeWith(Array.flatMap([rates, ...rates.classes], toldOf), Equal.equals);
 
 /** What of a sum is net, and which taxes are a part of it. */
 export const Shares = Schema.Struct({
@@ -379,6 +551,9 @@ export const Shares = Schema.Struct({
   taxInclusive: Schema.Boolean,
 });
 export type Shares = typeof Shares.Type;
+
+/** What somebody was told that it costs which they order, with its taxes. Nothing is ordered if that is not true any more. */
+export const ToldTotal = Schema.optionalKey(Amount.Amount);
 
 /** What an invoice would come to. */
 export const Invoiced = Schema.Struct({

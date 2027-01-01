@@ -5,18 +5,18 @@
  * on it is billed with each renewal (see `Renewals.ts`).
  */
 import { eq } from "drizzle-orm";
-import { Array, Effect, Option, Predicate, Result } from "effect";
+import { Array, Effect, Option, Predicate, Result, Struct } from "effect";
 
 import * as Amount from "#domain/Amount";
 import * as CalendarDate from "#domain/CalendarDate";
 import { agree as agreed, charged, due } from "#domain/Discount";
-import type { DomainEdit } from "#domain/Domains";
+import type { DomainEdit, ExtraOrder } from "#domain/Domains";
 import type { DomainExtraId, DomainId } from "#domain/Ids";
 import { canHave } from "#domain/Modules";
 import * as Proration from "#domain/Proration";
-import * as Tax from "#domain/Tax";
 import type { DomainExtra } from "#domain/Vocabulary";
 
+import * as Assessing from "./Assessing.ts";
 import * as Blocks from "./Blocks.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
@@ -24,7 +24,7 @@ import * as Domains from "./Domains.ts";
 import * as Invoices from "./Invoices.ts";
 import { registrar } from "./Jobs.ts";
 import { refuse } from "./Ledger.ts";
-import { Account, accountMoney, accountWording, auditAccount, known, Office } from "./Operation.ts";
+import { Account, accountMoney, accountWording, auditAccount, expectedOf, known, Office } from "./Operation.ts";
 import { abilitiesOf } from "./plugins/Registry.ts";
 import * as Pricing from "./Pricing.ts";
 import * as Taxes from "./Taxes.ts";
@@ -76,20 +76,22 @@ const offered = Effect.fnUntraced(function* (domain: Domains.Domain) {
           ? []
           : Proration.explained(Proration.named(buyer.wording.messages.vocabulary.domainExtra[extra], rest)),
       };
-      /** Customers read what they pay in the end. */
-      const whole = (amount: Amount.Amount) => Tax.compute(buyer.taxes, [{ amount, ...taxed }]).total;
       return {
         extra,
         price,
         held: Option.getOrUndefined(held),
         line,
-        yearly: whole(
-          Option.match(held, {
-            onNone: () => yearly,
-            onSome: ({ recurringAmount }) => due(recurringAmount, buyer.terms, taxed),
-          }),
-        ),
-        due: whole(now),
+        // Customers read what they pay in the end.
+        yearly: yield* expectedOf(buyer.taxes, [
+          {
+            ...taxed,
+            amount: Option.match(held, {
+              onNone: () => yearly,
+              onSome: ({ recurringAmount }) => due(recurringAmount, buyer.terms, taxed),
+            }),
+          },
+        ]),
+        due: yield* accountMoney((yield* Assessing.totals(buyer, [{ ...taxed, amount: now }])).total),
       };
     }),
   );
@@ -97,16 +99,7 @@ const offered = Effect.fnUntraced(function* (domain: Domains.Domain) {
 
 /** The extras that a domain of the account can still get. */
 export const offers = Effect.fn("DomainExtras.offers")(function* (id: DomainId) {
-  const found = yield* offered(yield* Domains.domainOf(id));
-  return yield* Effect.forEach(found, (offer) =>
-    Effect.gen(function* () {
-      return {
-        extra: offer.extra,
-        yearly: yield* accountMoney(offer.yearly),
-        due: yield* accountMoney(offer.due),
-      };
-    }),
-  );
+  return Array.map(yield* offered(yield* Domains.domainOf(id)), Struct.pick(["extra", "yearly", "due"]));
 });
 
 /** Bills an extra for the years that its domain was invoiced for without it. */
@@ -114,6 +107,7 @@ const catchUp = Effect.fnUntraced(function* (
   domain: Domains.Domain,
   { extra, id, recurringAmount }: Domains.Extra,
   from: CalendarDate.CalendarDate,
+  told?: Amount.Amount,
 ) {
   const years = Domains.yearsOwed(from, domain.nextInvoice);
   if (years <= 0 || recurringAmount === 0) return undefined;
@@ -128,11 +122,12 @@ const catchUp = Effect.fnUntraced(function* (
     due: from,
     owed: true,
     announce: true,
+    told,
   });
 });
 
 /** Orders an extra for a domain. Nothing is to be paid for one that is free, or that was about to end. */
-export const order = Effect.fn("DomainExtras.order")(function* (id: DomainId, extra: DomainExtra) {
+export const order = Effect.fn("DomainExtras.order")(function* (id: DomainId, { extra, total: told }: ExtraOrder) {
   const { customer } = yield* Account;
   yield* Blocks.admitOrder(customer.id);
   const domain = yield* Domains.domainOf(id);
@@ -142,7 +137,7 @@ export const order = Effect.fn("DomainExtras.order")(function* (id: DomainId, ex
   yield* auditAccount({ _tag: "DomainExtraOrdered", ...Domains.reference(domain), extra });
   if (held !== undefined) {
     yield* update(held.id, { endsOn: null });
-    return yield* catchUp(domain, held, held.endsOn ?? domain.nextDue);
+    return yield* catchUp(domain, held, held.endsOn ?? domain.nextDue, told);
   }
   const isFree = price === 0;
   const domainExtraId = yield* Domains.addExtra(
@@ -158,6 +153,7 @@ export const order = Effect.fn("DomainExtras.order")(function* (id: DomainId, ex
     lines: [{ ...line, domainExtraId }],
     due: yield* TimeToPay.forOrder(domain.gateway),
     announce: true,
+    told,
   });
 });
 

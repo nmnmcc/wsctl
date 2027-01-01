@@ -90,7 +90,6 @@ import { mail, mailCustomer, mailStaff } from "./Jobs.ts";
 import { requireOffered } from "./Languages.ts";
 import { balanceOf, refuse } from "./Ledger.ts";
 import * as Limits from "./Limits.ts";
-import * as LocalRates from "./LocalRates.ts";
 import { isProven, isTwoStep, meansOf, proof, requireProvenActor, withMeans, withSteps } from "./Logins.ts";
 import * as Mergers from "./Mergers.ts";
 import {
@@ -160,7 +159,6 @@ const insert = Effect.fnUntraced(function* (
   yield* audit({ _tag: "AccountCreated", ...(signUp === undefined ? {} : { signUp }) }, id);
   yield* noteConsent(id, values.marketing, "none", values.language);
   yield* TaxIds.order({ id, taxId: values.taxId ?? "", confirmedTaxId: null });
-  yield* LocalRates.order(id);
   return id;
 });
 
@@ -355,7 +353,6 @@ export const changeProfile = Effect.fn("Accounts.changeProfile")(function* ({
     yield* CustomFields.answer({ _tag: "Customer", customerId: customer.id }, answers, "customer"),
   );
   yield* TaxIds.order({ ...customer, taxId: profile.taxId });
-  yield* LocalRates.order(customer.id);
   return Array.isReadonlyArrayNonEmpty(changes)
     ? yield* Effect.asVoid(mailStaff({ _tag: "StaffProfileChanged", customerId: customer.id, changes }))
     : undefined;
@@ -424,7 +421,6 @@ export const edit = Effect.fn("Accounts.edit")(function* ({
     yield* CustomFields.answer({ _tag: "Customer", customerId: customer.id }, answers, "staff"),
   );
   if (taxId !== undefined) yield* TaxIds.order({ ...customer, taxId });
-  if (address !== undefined) yield* LocalRates.order(customer.id);
 });
 
 /** Changes what is agreed with the customer. The log tells of each term that is different now. */
@@ -523,7 +519,7 @@ export const staffView = Effect.gen(function* () {
   const { customer } = yield* Account;
   const { settings, today } = yield* Office;
   const may = yield* permitted;
-  const { confirmedTaxId: _, localRates: __, credit, mailKinds, ownerId, payerId, ...shown } = customer;
+  const { confirmedTaxId: _, credit, mailKinds, ownerId, payerId, ...shown } = customer;
   const owner = yield* known(
     read.query.users.findFirst({
       where: { id: ownerId },

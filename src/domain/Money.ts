@@ -1,7 +1,7 @@
 /** An amount together with its currency, as it leaves the books for people to read. */
-import { type Option, Schema } from "effect";
+import { Array, type Option, Schema, Struct } from "effect";
 
-import { Amount } from "./Amount.ts";
+import { Amount, sumAll } from "./Amount.ts";
 import { CurrencyCode } from "./Text.ts";
 
 export const Currency = Schema.Struct({
@@ -11,8 +11,27 @@ export const Currency = Schema.Struct({
 });
 export type Currency = typeof Currency.Type;
 
-export const Money = Schema.Struct({ amount: Amount, currency: Currency });
+export const Money = Schema.Struct({
+  amount: Amount,
+  currency: Currency,
+  /**
+   * Is there if somebody will rather pay another amount, as a service computes the taxes on it and is asked once it is billed.
+   * What is told until then is by the operator's own tax rules. Nothing is ever billed by it.
+   */
+  isEstimate: Schema.optionalKey(Schema.Literal(true)),
+});
 export type Money = typeof Money.Type;
+
+/** Money that may be told before anybody knows the exact amount. */
+export const perhaps = (isEstimate: boolean, money: Pick<Money, "amount" | "currency">): Money =>
+  isEstimate ? { ...money, isEstimate } : money;
+
+/** All of some money in the same currency. One estimate among it makes the sum one. */
+export const sumOf = (currency: Currency, all: ReadonlyArray<Money>): Money =>
+  perhaps(
+    Array.some(all, ({ isEstimate = false }) => isEstimate),
+    { amount: sumAll(Array.map(all, Struct.get("amount"))), currency },
+  );
 
 /** The same amount in a currency with other decimals. Nothing if it has more digits than that currency. */
 export const inDecimals = ({ amount, currency }: Money, decimals: number): Option.Option<Amount> => {

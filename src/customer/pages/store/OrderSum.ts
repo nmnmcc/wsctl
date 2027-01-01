@@ -7,7 +7,8 @@ import { Button } from "#components/Button";
 import { Renewals } from "#components/Renewals";
 import type { Wording } from "#components/Words";
 import * as Amount from "#domain/Amount";
-import { type CartQuote, dueOf, type ListedTaxes } from "#domain/Store";
+import { perhaps } from "#domain/Money";
+import { type CartQuote, dueOf, type ListedTaxes, type Payable } from "#domain/Store";
 
 import { toCart } from "../../CartSheet.ts";
 import { type Line, LineEntry, type Removable } from "./Lines.ts";
@@ -37,14 +38,14 @@ export const taxName = (
   { taxInclusive, ...quote }: Pick<CartQuote, "taxedIn" | "taxesFollowAddress" | "taxInclusive">,
   { name, rate }: CartQuote["taxes"][number],
 ): string => {
-  // The name of one that nobody pays says why.
-  const tax = rate === 0 ? name : texts.tax(name, words.format.rate(rate));
+  // The name of one that nobody pays says why, and a service says no rate.
+  const tax = rate === 0 || rate === null ? name : texts.tax(name, words.format.rate(rate));
   return taxesIn(words, texts, taxInclusive ? texts.taxed(tax) : tax, placeOf(quote));
 };
 
 /** What a promotion and bundles take off, if they count, what else changes the sum, what the taxes are, and what the credit of the account pays. */
 export const Changes = <M>(h: Html.H<M>, words: Wording, texts: StoreTexts, quote: CartQuote) => {
-  const { adjustments, bundles, credit, currency, promotion, taxes, total } = quote;
+  const { adjustments, bundles, credit, currency, isEstimate, promotion, taxes, total } = quote;
   const money = (amount: Amount.Amount) => words.format.money({ amount, currency });
   return [
     ...Array.flatMap(bundles, ({ bundleId, name, off, set }) =>
@@ -58,7 +59,12 @@ export const Changes = <M>(h: Html.H<M>, words: Wording, texts: StoreTexts, quot
       ]),
     ...Array.map(adjustments, ({ amount, reason }, index) => Entry(h, `adjustment ${index}`, reason, money(amount))),
     ...Array.map(taxes, (tax, index) =>
-      Entry(h, `tax ${index}`, taxName(words, texts, quote, tax), money(tax.amount)).class("faint"),
+      Entry(
+        h,
+        `tax ${index}`,
+        taxName(words, texts, quote, tax),
+        words.format.money(perhaps(isEstimate, { amount: tax.amount, currency })),
+      ).class("faint"),
     ),
     Array.isReadonlyArrayEmpty(taxes) &&
       total > 0 &&
@@ -68,17 +74,13 @@ export const Changes = <M>(h: Html.H<M>, words: Wording, texts: StoreTexts, quot
 };
 
 /** What the button says that orders, with what is paid for that at once. */
-export const payLabel = (
-  { format }: Wording,
-  { checkout }: StoreTexts,
-  quote: Pick<CartQuote, "credit" | "currency" | "total"> | null,
-): string => {
+export const payLabel = ({ format }: Wording, { checkout }: StoreTexts, quote: Payable | null): string => {
   if (quote === null || quote.total === 0) return checkout.orderFree;
   const { credit, currency, total } = quote;
   const due = dueOf(quote);
-  return due === 0
+  return due.amount === 0
     ? checkout.payFromCredit(format.money({ amount: Amount.min(credit, total), currency }))
-    : checkout.pay(format.money({ amount: due, currency }));
+    : checkout.pay(format.money(due));
 };
 
 /** What there is to pay now. */
@@ -86,16 +88,13 @@ export const Due = <M>(
   h: Html.H<M>,
   { format }: Wording,
   { bill }: StoreTexts,
-  quote: Pick<CartQuote, "credit" | "currency" | "total"> | null,
+  quote: Payable | null,
   isWaiting: boolean,
 ) =>
   h.p
     .class("order-due")
     .attrs({ "aria-live": "polite", "aria-atomic": "true", "aria-busy": isWaiting ? "true" : undefined })
-    .children(
-      h.span(bill.due),
-      h.strong(quote === null ? "–" : format.money({ amount: dueOf(quote), currency: quote.currency })),
-    );
+    .children(h.span(bill.due), h.strong(quote === null ? "–" : format.money(dueOf(quote))));
 
 export const OrderSum = <M, R extends Removable, C extends View.Children<M>, P extends View.Children<M>[number] = null>(
   h: Html.H<M>,
@@ -175,7 +174,11 @@ export const OrderSum = <M, R extends Removable, C extends View.Children<M>, P e
                 h.a.attr("href", toYear).children(bill.year),
                 h.span
                   .class("number")
-                  .children(words.format.money({ amount: quote.year.total, currency: quote.currency })),
+                  .children(
+                    words.format.money(
+                      perhaps(quote.year.isEstimate, { amount: quote.year.total, currency: quote.currency }),
+                    ),
+                  ),
               ),
         ),
       ...ways,

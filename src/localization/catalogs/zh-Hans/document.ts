@@ -64,6 +64,8 @@ export const document: Messages["document"] = {
   tax: (name, rate, base) => `${name}（${rate}，计税金额 ${base}）`,
   gross: "合计（含税）",
   taxIncluded: (name, rate, base) => `其中 ${name}（${rate}，计税金额 ${base}）`,
+  taxOn: (name, base) => `${name}（计税金额 ${base}）`,
+  taxOnIncluded: (name, base) => `其中 ${name}（计税金额 ${base}）`,
   times: (count, what) => `${what} ×\u00a0${count}`,
   others: (count) => `另外 ${count.text} 项`,
   valueAddedTax: "增值税",

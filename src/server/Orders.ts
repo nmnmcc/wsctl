@@ -616,7 +616,7 @@ export const place = Effect.fn("Orders.place")(function* (placement: Placement) 
   yield* Pricing.admitBuyer(buyer, cart);
   const priced = yield* Renewals.cart(cart, buyer);
   const { total } = priced.totals;
-  if (placement.total !== undefined && placement.total !== total) return yield* Ledger.refuse("price_changed");
+  yield* Ledger.asTold(placement.total, total);
   const isAgreed = byStaff(actor);
   // Whoever does not know of the credit chooses by the whole sum, and everybody else by what it leaves.
   const due = Amount.subtract(total, yield* Invoices.creditAtOnce(total));
@@ -1026,6 +1026,7 @@ const ofBill = {
         amount: true,
         taxable: true,
         taxClassId: true,
+        tax: true,
         periodStart: true,
         periodEnd: true,
       },
@@ -1336,7 +1337,7 @@ const nextOf = Effect.fnUntraced(function* (order: Details) {
         : [],
     ),
   ];
-  return { on, total: { amount: Tax.compute(taxes, lines).total, currency: order.customer.money } };
+  return { on, total: Tax.expected(taxes, lines, order.customer.money) };
 });
 
 /** An order of the account as its customer sees it. */

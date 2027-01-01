@@ -12,7 +12,7 @@ const shape: Readonly<Record<Shape, string>> = {
   area_with_country: "Estado o provincia sin su país",
   whole_account: "Todos obligatorios, ya que algunos permisos se aplican a toda la cuenta",
   whole_india: "El impuesto de la India es una sola regla para el primer impuesto de todo el país",
-  asked_in_country: "Los tipos impositivos por dirección exacta son para el primer impuesto de un país o estado",
+  asked_in_country: "Solo el primer impuesto de un país o estado puede calcularse por dirección exacta",
   whole_member_state: "Tipos impositivos publicados solo para Estados miembros completos de la Unión Europea",
   cart_filled: "Nada que pedir",
   erased_after: "Antes del cierre de la cuenta",

@@ -23,7 +23,7 @@ import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import type { ByDebit, DebitTerms, Opened, OwnProcessor, Payable } from "./modules/Gateway.ts";
 import { refused } from "./modules/ModuleError.ts";
-import { first, type Herald, inquiry, known, Office, operation } from "./Operation.ts";
+import { first, type Herald, type Inquirer, inquiry, known, Office, operation } from "./Operation.ts";
 import * as Tokens from "./security/Tokens.ts";
 import { Vault } from "./security/Vault.ts";
 import * as Site from "./Site.ts";
@@ -176,7 +176,7 @@ const sentSince = Effect.fnUntraced(function* (gateway: GatewayName, since: Cale
 });
 
 /** What it takes to keep mandates and debits. */
-type Services = Database | Herald | SecureRandom.SecureRandom | Site.Site | Vault;
+type Services = Database | Herald | Inquirer | SecureRandom.SecureRandom | Site.Site | Vault;
 
 const isRefused = Schema.is(Refused);
 

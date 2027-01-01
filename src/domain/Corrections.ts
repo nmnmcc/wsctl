@@ -15,7 +15,6 @@ import { inParts } from "./Page.ts";
 import { Party } from "./Party.ts";
 import { PaidBy, PaymentView } from "./Payments.ts";
 import { expects } from "./Problem.ts";
-import { Rate } from "./Rate.ts";
 import { CustomerName, InvoiceName } from "./Reference.ts";
 import * as Tax from "./Tax.ts";
 import { CurrencyCode, Description, Line, OptionalLine } from "./Text.ts";
@@ -154,7 +153,7 @@ export const OwnCorrectionView = Schema.Struct({
   /** Each with what it takes from the invoice or adds to it, as `amount` does for all of them. */
   lines: Schema.Array(Schema.Struct({ description: Schema.String, amount: Amount.Amount })),
   subtotal: Changed,
-  taxes: Schema.Array(Schema.Struct({ ...Changed.fields, name: Schema.String, rate: Rate })),
+  taxes: Schema.Array(Schema.Struct({ ...Changed.fields, name: Schema.String, rate: Tax.Charged.fields.rate })),
   total: Changed,
   /** Whom the invoice names, as they were when it was issued. */
   seller: Party,
@@ -281,8 +280,8 @@ export const corrected = (invoice: Tax.Totals, corrections: ReadonlyArray<Kept>)
 export const creditOf = (
   policy: Tax.Policy,
   left: Tax.Totals,
-  taken: ReadonlyArray<Tax.Line>,
-  kept: ReadonlyArray<Tax.Line>,
+  taken: ReadonlyArray<Tax.Settled>,
+  kept: ReadonlyArray<Tax.Settled>,
 ): Tax.Totals => {
   const { subtotal, total } = Tax.compute(policy, taken);
   // A note for an amount spreads the taxes otherwise, so what is left may differ from them by what was rounded. A note

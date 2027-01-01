@@ -202,13 +202,11 @@ layer(services)("A page", (test) => {
       );
       assert.include(yield* policy, "frame-src 'self';");
       assert.notInclude(yield* policy, "https://");
-      yield* operation(
-        Modules.save("captcha", {
-          name: "turnstile",
-          enabled: true,
-          settings: { siteKey: "1x00000000000000000000AA", secret: "1x0000000000000000000000000000000AA" },
-        }),
-      );
+      yield* Modules.save("captcha", {
+        name: "turnstile",
+        enabled: true,
+        settings: { siteKey: "1x00000000000000000000AA", secret: "1x0000000000000000000000000000000AA" },
+      });
       assert.include(yield* policy, "script-src 'self' https://challenges.cloudflare.com;");
       assert.include(yield* policy, "frame-src 'self' https://challenges.cloudflare.com;");
       assert.notInclude(yield* policy, "hcaptcha");

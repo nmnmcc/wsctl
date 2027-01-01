@@ -168,7 +168,7 @@ export type SellableProduct = typeof SellableProduct.Type;
 export const Assortment = Schema.Struct({
   currency: Currency,
   /** The taxes that the customer pays on what is taxed. */
-  taxes: Schema.Struct(Struct.pick(Policy.fields, ["reverseCharge", "tax1", "tax2"])),
+  taxes: Policy,
   products: Schema.Array(SellableProduct),
   /** With what the registry of each asks when a name is ordered. */
   extensions: Schema.Array(Schema.Struct({ ...StoreExtension.fields, fields: Schema.Array(RegistryField) })),

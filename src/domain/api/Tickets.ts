@@ -3,7 +3,7 @@ import { Schema } from "effect";
 import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
 
 import { NotFound, Refused, TooMany } from "../Errors.ts";
-import { FeeView } from "../Fees.ts";
+import { FeeAcceptance, FeeView } from "../Fees.ts";
 import { AttachmentId, TicketFeeId, TicketReplyId } from "../Ids.ts";
 import { Page } from "../Page.ts";
 import { SupportHours } from "../ReplyTimes.ts";
@@ -117,10 +117,11 @@ export class TicketsApi extends HttpApiGroup.make("tickets")
      * Accepts paid work. An amount becomes a billable item, and hours become a project, on which no more is billed than was
      * accepted.
      */
-    HttpApiEndpoint.post("acceptFee", "/tickets/:number/fees/:id/acceptance", { params: ofFee, error }).annotate(
-      NeedsOfCustomer,
-      "quotes",
-    ),
+    HttpApiEndpoint.post("acceptFee", "/tickets/:number/fees/:id/acceptance", {
+      params: ofFee,
+      payload: FeeAcceptance,
+      error,
+    }).annotate(NeedsOfCustomer, "quotes"),
     /** Declines paid work. */
     HttpApiEndpoint.post("declineFee", "/tickets/:number/fees/:id/refusal", { params: ofFee, error }).annotate(
       NeedsOfCustomer,

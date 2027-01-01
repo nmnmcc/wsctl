@@ -7,6 +7,7 @@ import {
   DomainEntry,
   DomainFilter,
   ExtraOffer,
+  ExtraOrder,
   needOfDomainAction,
   Renewable,
   RenewableFilter,
@@ -144,7 +145,7 @@ export class DomainsApi extends HttpApiGroup.make("domains")
     /** Answers with the invoice after whose payment it is switched on, or with nothing if there is nothing to pay. */
     HttpApiEndpoint.post("orderExtra", "/domains/:id/extras", {
       params,
-      payload: Schema.Struct({ extra: DomainExtra }),
+      payload: ExtraOrder,
       success: Schema.NullOr(InvoiceName),
       error: limited,
     }).annotate(NeedsOfCustomer, "orders"),

@@ -258,7 +258,7 @@ layer(World.layer, { buildPerTest: true })("The health of wsctl", (test) => {
     Effect.gen(function* () {
       const left = Effect.map(inquiry(Health.firstSteps), ({ steps }) => stepsLeft(steps));
       const settings = { keepMethods: false, publishableKey: "" };
-      yield* operation(Payments.saveGateway({ name: "stripe", enabled: false, settings }));
+      yield* Payments.saveGateway({ name: "stripe", enabled: false, settings });
       assert.deepStrictEqual(yield* left, ["company", "payment", "product"]);
       yield* World.addProduct({ prices: { monthly: 1000 } });
       yield* World.setRules({
@@ -273,13 +273,11 @@ layer(World.layer, { buildPerTest: true })("The health of wsctl", (test) => {
           lines: ["1 Main Street"],
         },
       });
-      yield* operation(
-        Payments.saveGateway({
-          name: "banktransfer",
-          enabled: true,
-          settings: World.bankAccount,
-        }),
-      );
+      yield* Payments.saveGateway({
+        name: "banktransfer",
+        enabled: true,
+        settings: World.bankAccount,
+      });
       assert.isEmpty(yield* left);
 
       // Each step says what there is of it, and whether that is only for tests.
@@ -294,13 +292,11 @@ layer(World.layer, { buildPerTest: true })("The health of wsctl", (test) => {
       const saved = Array.map(areSaved, ({ step }) => step);
       assert.include(saved, "payment");
       assert.notInclude(saved, "product");
-      yield* operation(
-        Payments.saveGateway({
-          name: "stripe",
-          enabled: true,
-          settings: { ...settings, publishableKey: "pk_test_1", secretKey: "sk_test_1", webhookSecret: "whsec_1" },
-        }),
-      );
+      yield* Payments.saveGateway({
+        name: "stripe",
+        enabled: true,
+        settings: { ...settings, publishableKey: "pk_test_1", secretKey: "sk_test_1", webhookSecret: "whsec_1" },
+      });
       const { steps: playing } = yield* inquiry(Health.firstSteps).pipe(World.stripeWith({ isTest: true }));
       const paying = Array.findFirst(playing, ({ step }) => step === "payment");
       assert.isTrue(Option.exists(paying, ({ isTest }) => isTest));

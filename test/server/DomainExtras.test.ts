@@ -14,7 +14,7 @@ import * as Withdrawals from "#server/Withdrawals";
 import * as World from "../support/world.ts";
 
 const order = ({ customerId, id }: Domains.Domain, extra: DomainExtra) =>
-  World.onAccount(customerId, DomainExtras.order(id, extra));
+  World.onAccount(customerId, DomainExtras.order(id, { extra }));
 
 const end = ({ customerId, id }: Domains.Domain, extra: DomainExtra) =>
   World.onAccount(customerId, DomainExtras.end(id, extra));

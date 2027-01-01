@@ -16,7 +16,7 @@ const shape: Readonly<Record<Shape, string>> = {
   area_with_country: "都道府県・州に対応する国が未選択",
   whole_account: "アカウント全体に関わる権限があるため、すべてを選ぶ必要があります",
   whole_india: "インドの税は国全体の第1の税としてのみ設定可能",
-  asked_in_country: "住所ごとの税率は、国または州の第1の税にのみ設定可能",
+  asked_in_country: "住所ごとに計算できるのは、国または州の第1の税のみ",
   whole_member_state: "税率の公表は欧州連合の加盟国単位のみ",
   cart_filled: "注文するものがありません",
   erased_after: "アカウントの閉鎖より前の日付です",

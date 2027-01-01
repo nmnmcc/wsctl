@@ -1,6 +1,15 @@
 import { assert, layer } from "@effect/vitest";
 import { Money } from "@nmnmcc/wsctl/plugin";
-import { database, json, open, problemsOf, type Received, type Reply, sale, trade } from "@nmnmcc/wsctl/plugin/testing";
+import {
+  database,
+  json,
+  open,
+  problemsOf,
+  question,
+  type Received,
+  type Reply,
+  sale,
+} from "@nmnmcc/wsctl/plugin/testing";
 import { Array, Effect, Option, Record, Schema } from "effect";
 
 import { avalara } from "../src/Avalara.ts";
@@ -8,24 +17,20 @@ import plugin from "../src/index.ts";
 
 const amount = (value: number) => Money.Amount.Amount.make(value);
 
-/** Rates in percent. */
-const inPercent = Array.map((rate: number) => rate / 1000);
-
-const detail = (rate: number, taxableAmount: number, more: object = {}) => ({ rate, taxableAmount, ...more });
-
-/** The answer about two things: one taxed by the state and the city, with a fee, and one taxed on a part of its price. */
-const estimated = json({
+/** Two things, of which the operator never charges a tax on the second, and what Avalara answers about them. */
+const two = { ...question, sold: [...question.sold, { kind: "untaxed", code: null, amount: amount(5_00) }] } as const;
+const ordered = json({
   code: "",
-  totalTax: 163.5,
+  totalTax: 10.35,
   lines: [
-    { lineNumber: "0", details: [detail(0.065, 1000), detail(0.0385, 1000), detail(0.4, 1000, { isFee: true })] },
-    { lineNumber: "1", details: [detail(0.0625, 800), detail(0.02, 800)] },
+    { lineNumber: "untaxed", tax: 0 },
+    { lineNumber: "usual", tax: 10.35 },
   ],
 });
 
 const usual: Readonly<Record<string, Reply>> = {
   "GET /api/v2/companies": json({ value: [{ companyCode: "OTHER" }, { companyCode: "DEFAULT" }] }),
-  "POST /api/v2/transactions/create": estimated,
+  "POST /api/v2/transactions/create": ordered,
   "POST /api/v2/transactions/createoradjust": json({ code: "2026-0042", totalTax: 10.35 }, 201),
 };
 
@@ -58,25 +63,42 @@ layer(database())("Avalara", (it) => {
     assert.deepStrictEqual(problemsOf(plugin), []);
   });
 
-  it.effect("tells the rate of each code at an address, without what is a sum for each piece", () =>
+  it.effect("says the tax on each kind of what is sold in a document, whatever its order", () =>
     Effect.gen(function* () {
       const { opened: service, received } = yield* opened();
-      assert.deepStrictEqual(inPercent(yield* service.rates(trade, ["", "SW050300"])), [10.35, 6.6]);
+      assert.deepStrictEqual<unknown>(yield* service.assess(two), { reference: "", taxes: [10_35, 0] });
       const [first] = yield* received;
       assert.strictEqual(first?.url.host, "rest.avatax.com");
-      assert.strictEqual(first?.url.search, "?%24include=Lines%2CDetails");
+      assert.strictEqual(first?.url.search, "?%24include=Lines");
       assert.strictEqual(first?.headers["authorization"], "Basic MjAwMDprZXk=");
       assert.containSubset(yield* lastSent(received), {
         type: "SalesOrder",
         companyCode: "DEFAULT",
         date: "2026-03-04",
         currencyCode: "USD",
+        customerCode: question.customer,
         addresses: { shipTo: seattle, billTo: seattle },
         lines: [
-          { number: "0", quantity: 1, amount: 1000, taxCode: "SW050400" },
-          { number: "1", quantity: 1, amount: 1000, taxCode: "SW050300" },
+          { number: "usual", quantity: 1, amount: 100, taxCode: "SW050400", taxIncluded: false },
+          { number: "untaxed", quantity: 1, amount: 5, taxCode: "NT", taxIncluded: false },
         ],
       });
+    }),
+  );
+
+  it.effect("finds the tax in a price that contains it, also for somebody who only looks", () =>
+    Effect.gen(function* () {
+      const { opened: service, received } = yield* opened({
+        "POST /api/v2/transactions/create": json({ lines: [{ lineNumber: "usual", tax: 9.38 }] }),
+      });
+      const asked = { ...question, customer: null, isIncluded: true };
+      assert.deepStrictEqual<unknown>(yield* service.assess(asked), { reference: "", taxes: [9_38] });
+      assert.containSubset(yield* lastSent(received), {
+        customerCode: "visitor",
+        lines: [{ number: "usual", amount: 100, taxIncluded: true }],
+      });
+      const { opened: silent } = yield* opened({ "POST /api/v2/transactions/create": json({ lines: [] }) });
+      assert.strictEqual((yield* Effect.flip(silent.assess(question))).reason, "Unreachable");
     }),
   );
 

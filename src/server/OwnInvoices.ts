@@ -30,6 +30,7 @@ import * as TaxId from "#domain/TaxId";
 import type { HostName } from "#domain/Text";
 import { paidWith as paidWithIn } from "#localization/Cells";
 import { purchasesName } from "#localization/Purchases";
+import { ratesOf } from "#localization/Sums";
 
 import { Actor } from "./Actor.ts";
 import * as Ahead from "./Ahead.ts";
@@ -324,12 +325,12 @@ export const calculation = Effect.fn("OwnInvoices.calculation")(function* (sessi
   const { lines, number, taxes, total } = yield* Billing.view(id);
   const money = (amount: Amount.Amount): Cell => ({ _tag: "Money", value: { ...total, amount } });
   const nothing: Cell = { _tag: "Nothing" };
-  const [tax, ...others] = taxes;
+  const [rate, ...others] = Array.flatMap(taxes, (tax) => Array.fromNullishOr(tax.rate));
   return yield* OwnFiles.table(
     session,
     number === null ? "invoice" : String.replace(/[^\p{L}\p{N}-]+/gu, "-")(number),
     CalculationColumn.literals,
-    ({ format }) =>
+    (words) =>
       Array.map(
         calculated(lines),
         ({ amount, days, name, period, price, taxable }): Readonly<Record<CalculationColumn, Cell>> => ({
@@ -341,11 +342,11 @@ export const calculation = Effect.fn("OwnInvoices.calculation")(function* (sessi
           days: days === null ? nothing : { _tag: "Count", value: days.days },
           periodDays: days === null ? nothing : { _tag: "Count", value: days.of },
           rate:
-            !taxable || tax === undefined
+            !taxable || rate === undefined
               ? nothing
               : Array.isReadonlyArrayEmpty(others)
-                ? { _tag: "Rate", value: tax.rate }
-                : { _tag: "Text", value: format.list(Array.map(taxes, ({ rate }) => format.rate(rate))) },
+                ? { _tag: "Rate", value: rate }
+                : { _tag: "Text", value: ratesOf(taxes, words) },
           amount: money(amount),
         }),
       ),
@@ -509,7 +510,7 @@ const byDay = Order.mapInput(Order.String, ({ day }: Scheduled) => day);
 /** What comes next by itself: charges for what is unpaid, and the invoices for what renews itself. */
 export const scheduled = Effect.fn("OwnInvoices.scheduled")(function* (session: CustomerSession) {
   const { settings, today } = yield* Office;
-  const { currency, customer } = yield* Account;
+  const { customer } = yield* Account;
   const { invoices } = yield* owed;
   const unpaid = Array.flatMap(
     invoices,
@@ -525,7 +526,7 @@ export const scheduled = Effect.fn("OwnInvoices.scheduled")(function* (session: 
     yield* Outlook.invoiced(session),
     ({ amount, day, invoicedOn, methods: [method = null, next = null], what }): ReadonlyArray<Scheduled> => {
       const about = { _tag: "Renewal", what } as const;
-      const each = { about, amount: { amount, currency: Struct.pick(currency, ["code", "decimals"]) } };
+      const each = { about, amount };
       return [
         { ...each, day: invoicedOn, step: "invoice", method: null, next: null },
         method === null

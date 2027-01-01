@@ -1,6 +1,6 @@
 import { assert, layer } from "@effect/vitest";
 import { Money } from "@nmnmcc/wsctl/plugin";
-import { database, json, open, type Reply, sale, trade } from "@nmnmcc/wsctl/plugin/testing";
+import { database, json, open, question, type Reply, sale } from "@nmnmcc/wsctl/plugin/testing";
 import { Array, Effect, Option, Record } from "effect";
 import { TestClock } from "effect/testing";
 
@@ -8,26 +8,10 @@ import { taxes } from "../src/Taxes.ts";
 
 const amount = (value: number) => Money.Amount.Amount.make(value);
 
-/** Rates in percent. */
-const inPercent = Array.map((rate: number) => rate / 1000);
-
-const part = (percent: string | null, taxable: number) => ({
-  amount: 0,
-  taxable_amount: taxable,
-  taxability_reason: percent === null ? "not_subject_to_tax" : "standard_rated",
-  tax_rate_details:
-    percent === null ? null : { display_name: "Tax", percentage_decimal: percent, tax_type: "sales_tax" },
-});
-
 const calculated = json({
   data: [
-    { reference: "1", amount: 100_000, amount_tax: 8280, tax_breakdown: [part("6.5", 80_000), part("3.85", 80_000)] },
-    {
-      reference: "0",
-      amount: 100_000,
-      amount_tax: 10_350,
-      tax_breakdown: [part("6.5", 100_000), part(null, 0), part("3.85", 100_000)],
-    },
+    { reference: "books", amount: 5000, amount_tax: 414 },
+    { reference: "usual", amount: 10_000, amount_tax: 1035 },
   ],
 });
 
@@ -37,11 +21,11 @@ const usual: Readonly<Record<string, Reply>> = {
   "GET /v1/tax/calculations/taxcalc_1/line_items": calculated,
   "POST /v1/tax/transactions/create_from_calculation": json({ id: "tax_1" }),
   "GET /v1/tax/transactions/tax_1/line_items": json({
-    data: [{ id: "tax_li_1", reference: "usual", amount_tax: 1034 }],
+    data: [{ id: "tax_li_1", reference: "usual", amount_tax: 1034, tax_behavior: "exclusive" }],
   }),
   "POST /v1/tax/transactions/create_reversal": json({ id: "tax_2" }),
   "GET /v1/tax/transactions/tax_2/line_items": json({
-    data: [{ id: "tax_li_2", reference: "K-1/usual", amount_tax: -1034 }],
+    data: [{ id: "tax_li_2", reference: "K-1/usual", amount_tax: -1034, tax_behavior: "exclusive" }],
   }),
 };
 
@@ -59,11 +43,15 @@ const fieldsOf = (body: string) => Record.fromEntries(new URLSearchParams(body))
 const noon = (day: string) => Date.parse(`${day}T12:00:00Z`) / 1000;
 
 layer(database())("Stripe Tax", (it) => {
-  it.effect("tells the rate of each code at an address, and less where only a part is taxed", () =>
+  it.effect("says the tax on each kind of what is sold in a document, and by what it knows its calculation", () =>
     Effect.gen(function* () {
       yield* TestClock.setTime(Date.parse("2026-03-04T08:00:00Z"));
       const { calls, opened: service, received } = yield* opened();
-      assert.deepStrictEqual(inPercent(yield* service.rates(trade, ["", "txcd_10103001"])), [10.35, 8.28]);
+      const books = { kind: "books", code: "txcd_10103001", amount: amount(50_00) };
+      assert.deepStrictEqual<unknown>(yield* service.assess({ ...question, sold: [...question.sold, books] }), {
+        reference: "taxcalc_1",
+        taxes: [10_35, 4_14],
+      });
       assert.deepStrictEqual(yield* calls, [
         "POST /v1/tax/calculations",
         "GET /v1/tax/calculations/taxcalc_1/line_items",
@@ -81,38 +69,80 @@ layer(database())("Stripe Tax", (it) => {
         "customer_details[address][country]": "US",
         "customer_details[address_source]": "billing",
         "customer_details[taxability_override]": "none",
-        "line_items[0][amount]": "100000",
-        "line_items[0][reference]": "0",
+        "line_items[0][amount]": "10000",
+        "line_items[0][reference]": "usual",
         "line_items[0][tax_behavior]": "exclusive",
-        "line_items[1][amount]": "100000",
-        "line_items[1][reference]": "1",
+        "line_items[1][amount]": "5000",
+        "line_items[1][reference]": "books",
         "line_items[1][tax_behavior]": "exclusive",
         "line_items[1][tax_code]": "txcd_10103001",
       });
     }),
   );
 
-  it.effect("calculates a sale anew, once however often it is told, and says what it comes to", () =>
+  it.effect("finds the tax in a price that contains it, and gives back both together", () =>
     Effect.gen(function* () {
-      yield* TestClock.setTime(Date.parse("2026-03-11T08:00:00Z"));
-      const { opened: service, received } = yield* opened();
-      const untaxed = { kind: "untaxed", code: null, amount: amount(2_50), tax: amount(0) };
-      const recorded = yield* service.sold({ ...sale, isExempt: true, sold: [...sale.sold, untaxed] });
-      assert.deepStrictEqual(recorded, { reference: "tax_1", tax: 10_34 });
-      const [calculation, transaction] = yield* received;
-      const day = noon("2026-03-04");
-      assert.containSubset(fieldsOf(calculation?.body ?? ""), {
-        tax_date: `${day}`,
-        "customer_details[taxability_override]": "customer_exempt",
-        "line_items[0][amount]": "10000",
-        "line_items[0][reference]": "usual",
-        "line_items[1][amount]": "250",
-        "line_items[1][tax_code]": "txcd_00000000",
+      const { opened: service, received } = yield* opened({
+        "GET /v1/tax/transactions/tax_1/line_items": json({
+          data: [{ id: "tax_li_1", reference: "usual", amount_tax: 1035, tax_behavior: "inclusive" }],
+        }),
       });
-      assert.deepStrictEqual(fieldsOf(transaction?.body ?? ""), { calculation: "taxcalc_1", reference: "2026-0042" });
-      assert.strictEqual(calculation?.headers["idempotency-key"], `tax/2026-0042/${day}/calculation`);
-      assert.strictEqual(transaction?.headers["idempotency-key"], `tax/2026-0042/${day}`);
+      yield* service.assess({ ...question, isIncluded: true });
+      yield* service.returned({ ...sale, number: "K-1" }, { number: sale.number, on: sale.on, reference: "tax_1" });
+      const [calculation, , , reversal] = yield* received;
+      assert.containSubset(fieldsOf(calculation?.body ?? ""), { "line_items[0][tax_behavior]": "inclusive" });
+      assert.containSubset(fieldsOf(reversal?.body ?? ""), {
+        "line_items[0][amount]": "-11035",
+        "line_items[0][amount_tax]": "-1035",
+      });
     }),
+  );
+
+  it.effect("writes down what it has calculated for the document, and anew only if it has forgotten that", () =>
+    Effect.gen(function* () {
+      const told = { ...sale, assessed: "taxcalc_7" };
+      const { calls, opened: service, received } = yield* opened();
+      assert.deepStrictEqual(yield* service.sold(told), { reference: "tax_1", tax: 10_34 });
+      const entered = "POST /v1/tax/transactions/create_from_calculation";
+      const written = "GET /v1/tax/transactions/tax_1/line_items";
+      assert.deepStrictEqual(yield* calls, [entered, written]);
+      const [transaction] = yield* received;
+      assert.deepStrictEqual(fieldsOf(transaction?.body ?? ""), { calculation: "taxcalc_7", reference: "2026-0042" });
+      assert.strictEqual(transaction?.headers["idempotency-key"], "tax/2026-0042/taxcalc_7");
+      const gone = json({ error: { type: "invalid_request_error", message: "No such tax calculation" } }, 404);
+      const { calls: again, opened: forgetful } = yield* opened({ [entered]: gone });
+      assert.strictEqual((yield* Effect.flip(forgetful.sold(told))).reason, "Refused");
+      assert.deepStrictEqual(yield* again, [entered, "POST /v1/tax/calculations", entered]);
+      const away = json({ error: { type: "api_error", message: "Later" } }, 503);
+      const { calls: once, opened: absent } = yield* opened({ [entered]: away });
+      assert.strictEqual((yield* Effect.flip(absent.sold(told))).reason, "Unreachable");
+      assert.deepStrictEqual(yield* once, [entered]);
+    }),
+  );
+
+  it.effect(
+    "calculates a sale anew that it has not calculated before, once however often it is told, and says what it comes to",
+    () =>
+      Effect.gen(function* () {
+        yield* TestClock.setTime(Date.parse("2026-03-11T08:00:00Z"));
+        const { opened: service, received } = yield* opened();
+        const untaxed = { kind: "untaxed", code: null, amount: amount(2_50), tax: amount(0) };
+        const recorded = yield* service.sold({ ...sale, isExempt: true, sold: [...sale.sold, untaxed] });
+        assert.deepStrictEqual(recorded, { reference: "tax_1", tax: 10_34 });
+        const [calculation, transaction] = yield* received;
+        const day = noon("2026-03-04");
+        assert.containSubset(fieldsOf(calculation?.body ?? ""), {
+          tax_date: `${day}`,
+          "customer_details[taxability_override]": "customer_exempt",
+          "line_items[0][amount]": "10000",
+          "line_items[0][reference]": "usual",
+          "line_items[1][amount]": "250",
+          "line_items[1][tax_code]": "txcd_00000000",
+        });
+        assert.deepStrictEqual(fieldsOf(transaction?.body ?? ""), { calculation: "taxcalc_1", reference: "2026-0042" });
+        assert.strictEqual(calculation?.headers["idempotency-key"], `tax/2026-0042/${day}/calculation`);
+        assert.strictEqual(transaction?.headers["idempotency-key"], "tax/2026-0042/taxcalc_1");
+      }),
   );
 
   it.effect("takes the rates of thirty days ago for a sale that is older, as it knows no earlier ones", () =>

@@ -192,7 +192,7 @@ const listener = Effect.map(Heard, (heard) => {
 const named = (name: string) => ModuleName.make(name);
 
 const use = (name: string, settings: ModuleInput["settings"] = {}, enabled = true) =>
-  operation(Modules.save("decider", { name: named(name), enabled, settings }));
+  Modules.save("decider", { name: named(name), enabled, settings });
 
 const decisions = Database.use(({ read }) => read.query.decisions.findMany({ orderBy: { id: "asc" } }));
 

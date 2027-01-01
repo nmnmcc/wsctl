@@ -8,6 +8,7 @@ import { Array, Effect, Option, Result, Struct } from "effect";
 import type { CalendarDate } from "#domain/CalendarDate";
 import type { CorrectionId, InvoiceId, TaxRecordId } from "#domain/Ids";
 import type { ModuleName } from "#domain/Modules";
+import * as Tax from "#domain/Tax";
 
 import { Database, Writer } from "./database/Database.ts";
 import { taxRecords } from "./database/schema/index.ts";
@@ -40,7 +41,7 @@ export const addedBy = ({ items }: Papers, correctionId: CorrectionId | null): R
 
 /** What a credit note gives back, of whichever document it was. */
 export const givenBackBy = ({ credited }: Correction): ReadonlyArray<Item> =>
-  Array.map(credited, ({ amount, item }) => ({ ...item, amount }));
+  Array.map(credited, ({ amount, item }) => Tax.partOf(item, amount));
 
 /** Whether a service is told of a line. Credit is no sale, but what it pays for later is. */
 export const isSale = ({ amount, kind }: Item): boolean => kind !== "funds" && amount !== 0;
