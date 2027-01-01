@@ -11,6 +11,7 @@ import azureBlobPlugin from "@nmnmcc/wsctl-azure-blob";
 import bankTransferPlugin from "@nmnmcc/wsctl-bank-transfer";
 import cpanelPlugin from "@nmnmcc/wsctl-cpanel";
 import directadminPlugin from "@nmnmcc/wsctl-directadmin";
+import efacturaPlugin from "@nmnmcc/wsctl-efactura";
 import einvoicebePlugin from "@nmnmcc/wsctl-einvoicebe";
 import enhancePlugin from "@nmnmcc/wsctl-enhance";
 import gocardlessPlugin from "@nmnmcc/wsctl-gocardless";
@@ -67,6 +68,7 @@ const plugins = [
   ["@nmnmcc/wsctl-hmrc", hmrcPlugin],
   ["@nmnmcc/wsctl-taxjar", taxjarPlugin],
   ["@nmnmcc/wsctl-avalara", avalaraPlugin],
+  ["@nmnmcc/wsctl-efactura", efacturaPlugin],
   ["@nmnmcc/wsctl-open-exchange-rates", openExchangeRatesPlugin],
   ["@nmnmcc/wsctl-postmark", postmarkPlugin],
   ["@nmnmcc/wsctl-lexware", lexwarePlugin],

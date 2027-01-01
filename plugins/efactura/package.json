@@ -1,0 +1,25 @@
+{
+  "name": "@nmnmcc/wsctl-efactura",
+  "version": "0.1.0",
+  "private": true,
+  "description": "RO e-Factura, the national invoice system of Romania, for wsctl.",
+  "keywords": [
+    "wsctl-plugin"
+  ],
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "devDependencies": {
+    "@effect/vitest": "catalog:",
+    "@nmnmcc/wsctl": "workspace:^",
+    "drizzle-orm": "catalog:",
+    "effect": "catalog:"
+  },
+  "peerDependencies": {
+    "@nmnmcc/wsctl": "workspace:^",
+    "drizzle-orm": "catalog:",
+    "effect": "catalog:"
+  }
+}
