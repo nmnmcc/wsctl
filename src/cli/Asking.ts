@@ -1,6 +1,6 @@
 /** What a command needs to know: it is said with the command, or asked for one by one, and refused in words for people. */
 import { Array, DateTime, Effect, Match, Option, Predicate, type Redacted, Schema, String, Terminal } from "effect";
-import { Flag, Prompt, TerminalCapabilities } from "effect/cli";
+import { Prompt, TerminalCapabilities } from "effect/cli";
 
 import * as Problem from "#domain/Problem";
 import { common } from "#localization/catalogs/en/common";
@@ -48,10 +48,6 @@ const ask = <A>(name: string, question: Prompt.Prompt<A>) =>
 /** Whether somebody means it, unless they have said so already. */
 export const isMeant = (given: boolean, message: string) =>
   given ? Effect.succeed(true) : ask("--yes", Prompt.Confirm({ message }));
-
-/** Something that can be said with the command. */
-export const flag = (name: string, description: string) =>
-  Flag.String(name).pipe(Flag.withDescription(description), Flag.optional);
 
 /** What was said for a flag, or else the answer to a question, which is asked again until it is one. */
 export const answer = Effect.fn("Asking.answer")(function* <A>(

@@ -60,6 +60,12 @@ const behind = Effect.gen(function* () {
   return { env, name };
 });
 
+/** Has Node.js name each file that it loads, in the errors of the program. */
+const naming = `--import=data:text/javascript,${encodeURIComponent(`
+  import { registerHooks } from "node:module";
+  registerHooks({ load: (url, context, next) => (console.error(url), next(url, context)) });
+`)}`;
+
 const settled = Layer.merge(NodeServices.layer, TestDatabase.copying);
 
 layer(settled, { timeout: "2 minutes" })("The program", (it) => {
@@ -151,6 +157,17 @@ layer(settled, { timeout: "2 minutes" })("The program", (it) => {
       assert.match(err, /^[^\n]*email[^\n]* See `wsctl recover --help`\.\n$/);
       assert.strictEqual(code, 64);
     }),
+  );
+
+  it.effect.each(["--help", "--version", "keygen", "work --help", "stauts"])(
+    "has nobody wait for what other commands work with: %s",
+    (command) =>
+      Effect.gen(function* () {
+        const { err } = yield* run(String.split(command, " "), { NODE_OPTIONS: naming });
+        const loaded = String.split(err, "\n");
+        assert.isTrue(Array.some(loaded, String.endsWith("/src/main.ts")), err);
+        assert.deepStrictEqual(Array.filter(loaded, String.includes("/src/server/")), []);
+      }),
   );
 
   it.effect("says of every task of the daily work what it does", () =>
