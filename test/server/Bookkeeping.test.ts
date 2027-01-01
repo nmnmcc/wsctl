@@ -326,7 +326,7 @@ layer(World.layer, { buildPerTest: true })("A program for accounting", (test) =>
       const [, credited, struck] = yield* World.Outside.use((outside) => Ref.get(outside.paid));
       World.isWith(credited?.payment, { amount: -60_00, strikes: null });
       World.isWith(credited?.payment.document, { kind: "credit_note" });
-      World.isWith(struck?.payment, { amount: -65_00, strikes: id });
+      World.isWith(struck?.payment, { amount: -65_00, strikes: { id, reference: "one" } });
       World.isWith(struck?.payment.document, { kind: "invoice" });
     }),
   );

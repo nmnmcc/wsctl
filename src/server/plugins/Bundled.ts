@@ -33,6 +33,7 @@ import mailchimpPlugin from "@nmnmcc/wsctl-mailchimp";
 import mauticPlugin from "@nmnmcc/wsctl-mautic";
 import minfraudPlugin from "@nmnmcc/wsctl-minfraud";
 import molliePlugin from "@nmnmcc/wsctl-mollie";
+import moneybirdPlugin from "@nmnmcc/wsctl-moneybird";
 import namecheapPlugin from "@nmnmcc/wsctl-namecheap";
 import namesiloPlugin from "@nmnmcc/wsctl-namesilo";
 import openExchangeRatesPlugin from "@nmnmcc/wsctl-open-exchange-rates";
@@ -47,6 +48,7 @@ import resellerclubPlugin from "@nmnmcc/wsctl-resellerclub";
 import s3Plugin from "@nmnmcc/wsctl-s3";
 import sdiPlugin from "@nmnmcc/wsctl-sdi";
 import sepaDebitPlugin from "@nmnmcc/wsctl-sepa-debit";
+import sevdeskPlugin from "@nmnmcc/wsctl-sevdesk";
 import solusvm1Plugin from "@nmnmcc/wsctl-solusvm1";
 import solusvm2Plugin from "@nmnmcc/wsctl-solusvm2";
 import spanishPlugin from "@nmnmcc/wsctl-spanish";
@@ -91,6 +93,8 @@ const plugins = [
   ["@nmnmcc/wsctl-open-exchange-rates", openExchangeRatesPlugin],
   ["@nmnmcc/wsctl-postmark", postmarkPlugin],
   ["@nmnmcc/wsctl-lexware", lexwarePlugin],
+  ["@nmnmcc/wsctl-sevdesk", sevdeskPlugin],
+  ["@nmnmcc/wsctl-moneybird", moneybirdPlugin],
   ["@nmnmcc/wsctl-mailchimp", mailchimpPlugin],
   ["@nmnmcc/wsctl-brevo", brevoPlugin],
   ["@nmnmcc/wsctl-listmonk", listmonkPlugin],

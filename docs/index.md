@@ -90,7 +90,7 @@ If you come from another billing system, look here first.
   wsctl](integrations.md#links-back-to-wsctl).
 - **It is no accounting software.** It exports reports as CSV files, and its postings as a journal and as a batch for
   DATEV, for the program of your accountant, or enters each document [straight into Lexware
-  Office](operating.md#straight-into-a-program-for-accounting), without its payments. It does not keep a general ledger. It tells you [when a
+  Office, sevdesk or Moneybird](integrations.md#programs-for-accounting), and into the latter two its payments as well. None of these was tried for real, and it speaks to neither Xero nor QuickBooks. It does not keep a general ledger. It tells you [when a
   tax return is due and with which figures](operating.md#tax-returns), but files none. In the United States a [tax
   service](billing.md#sales-tax-of-the-united-states) can do that with what wsctl tells it. Only there does it ask one, and
   none of them has certified it.

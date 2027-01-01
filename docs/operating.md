@@ -801,7 +801,7 @@ No other format is written. A program for accounting that wsctl speaks to gets t
 ### Straight into a program for accounting
 
 wsctl can enter each invoice, credit note and debit note into the program with which you keep your books, with its PDF and
-whoever pays it, and then what it got of each payment, if the program takes that. [Lexware Office](integrations.md#programs-for-accounting) comes with wsctl, and a
+whoever pays it, and then what it got of each payment, if the program takes that. [Lexware Office, sevdesk and Moneybird](integrations.md#programs-for-accounting) come with wsctl, and a
 [plugin](plugins.md#a-program-for-accounting) can bring another one. Set it up with **Settings → All connections → New
 connection**. From then on each document goes there once it is issued, mostly within a few minutes, and only once.
 

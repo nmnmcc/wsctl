@@ -1,8 +1,8 @@
 /** Programs with which the operator, or their accountant, keeps the books. */
-import type { Effect } from "effect";
+import { Array, type Effect } from "effect";
 
 import type { Whereabouts } from "#domain/Address";
-import type { Amount } from "#domain/Amount";
+import { type Amount, zero } from "#domain/Amount";
 import type { CalendarDate } from "#domain/CalendarDate";
 import type { CustomerId, TransactionId } from "#domain/Ids";
 import type { Currency } from "#domain/Money";
@@ -17,6 +17,8 @@ import type { ModuleError } from "./ModuleError.ts";
 export interface Buyer {
   /** By what the customer can be told from others. It stays the same for good. */
   readonly id: CustomerId;
+  /** The customer number, which stays the same as well, and which people can say. */
+  readonly number: number;
   readonly name: string;
   /** Empty if there is none. */
   readonly company: string;
@@ -64,6 +66,25 @@ export interface Bill {
   readonly file: { readonly name: string; readonly content: Uint8Array };
 }
 
+/** Why nobody but a person can say where a bill belongs in the books, whichever the program is. Nothing if anybody can. */
+export const obstacleOf = ({ advance, secondTax, taxed }: Bill): string | null => {
+  if (advance !== zero) return "The document also takes a payment in advance. Enter it by hand.";
+  if (secondTax !== zero) return "The document has two taxes on the same. Enter it by hand.";
+  return Array.some(taxed, ({ percent }) => percent === null)
+    ? "A service for sales taxes has computed the tax, without a rate. Enter the document by hand."
+    : null;
+};
+
+/**
+ * Whether a program that computes the taxes itself comes to those of a bill, from what each rate charges with its tax. It does not
+ * where the tax was rounded for each line.
+ */
+export const isComputable = ({ taxed }: Bill): boolean =>
+  Array.every(taxed, ({ amount, percent, tax }) => {
+    const rate = percent ?? 0;
+    return Math.round(((amount + tax) * rate) / (100 + rate)) === tax;
+  });
+
 /** What a document got of money that moved, or what went back from it. */
 export interface Payment {
   /** By what it can be told from every other one. It stays the same for good. */
@@ -78,7 +99,7 @@ export interface Payment {
   /** By what the payment provider knows it. */
   readonly reference: string;
   /** The payment that this one takes out of the books again, such as a direct debit that the bank has returned. */
-  readonly strikes: TransactionId | null;
+  readonly strikes: Pick<Payment, "id" | "reference"> | null;
 }
 
 /** A program for accounting, opened with the settings of the operator. */

@@ -2134,15 +2134,34 @@ see that.
 ## Programs for accounting
 
 They get [each invoice, credit note and debit note](operating.md#straight-into-a-program-for-accounting) as soon as it is
-issued. There is one so far: [Lexware Office](https://www.lexware.de), which was called lexoffice before and is for companies in Germany.
+issued, and [what it got of each payment](operating.md#straight-into-a-program-for-accounting), if they take that. Connect one with **Settings → All connections → New connection**.
 
-Make an API key at [app.lexware.de/addons/public-api](https://app.lexware.de/addons/public-api), with access to contacts, vouchers, files
-and the profile, and enter it with **Settings → All connections → New connection**. wsctl asks for nothing else: whether you
-are a small business, and where you tax sales to private persons elsewhere in the European Union, it reads from
+|                       | Lexware Office            | sevdesk                 | Moneybird                 |
+| --------------------- | ------------------------- | ----------------------- | ------------------------- |
+| For companies in      | Germany                   | Germany                 | the Netherlands           |
+| A document becomes    | A voucher                 | A receipt               | An external sales invoice |
+| Payments              | No, as its API takes none | Yes, if you want        | Yes, if you want          |
+| A customer is told by | Email address and name    | The customer number     | The customer number       |
+| Where revenue goes    | By the taxes, see below   | To one account of yours | To one category of yours  |
+| Other currencies      | No                        | No                      | No                        |
+
+Each document has its PDF there. Have your tax adviser look at the first ones of each kind. What a program has no place for that wsctl could know is among the [failed
+jobs](operating.md#work-in-the-background), and you enter it there by hand: documents with two different taxes, with a tax that a [service](#tax-services) has computed, or with a
+payment in advance beside other things.
+
+There is no connection to **Xero** and **QuickBooks**. wsctl runs on your own server, so every company that uses it would need a key of its own there. Xero lets such an app be
+used by one company only, and not be offered to others, and Intuit wants whoever makes the program to register it, answer for it and have it examined.
+
+> **None of the three was ever tried for real.** They are written from the public references of their APIs: [Lexware
+> Office](https://developers.lexware.io/docs/), [sevdesk](https://api.sevdesk.de/) and [Moneybird](https://developer.moneybird.com/).
+
+### Lexware Office
+
+[Lexware Office](https://www.lexware.de) was called lexoffice before. Make an API key at [app.lexware.de/addons/public-api](https://app.lexware.de/addons/public-api), with access to contacts, vouchers, files
+and the profile. wsctl asks for nothing else: whether you are a small business, and where you tax sales to private persons elsewhere in the European Union, it reads from
 Lexware Office itself.
 
-Each document becomes a voucher there, with its PDF. It stays open until you assign its payment in Lexware Office, whose API
-takes no payments. Whoever pays becomes a contact. A contact that you have already is used if it has the same email
+A voucher stays open until you assign its payment in Lexware Office. A contact that you have already is used if it has the same email
 address and the same name, and it then gets the address, the phone number and the VAT number that wsctl has. One with several
 addresses, email addresses, phone numbers or persons is left as it is, as Lexware Office lets nobody else change it.
 
@@ -2155,14 +2174,39 @@ addresses, email addresses, phone numbers or persons is left as it is, as Lexwar
 | others elsewhere in the European Union, if you tax them where they live | Elektronische Dienstleistung in EU-Land steuerpflichtig |
 | outside the European Union, without taxes                               | Dienstleistungen an Drittländer                         |
 
-Have your tax adviser look at the first ones of each kind. Lexware Office keeps books in euros only, so documents in other
-currencies do not go there. Documents with two different taxes, with a tax that a [service](#tax-services) has computed, with a
-payment in advance beside other things, or for which a company in Germany owes the tax have no place there that wsctl could
-know. They are among the
-[failed jobs](operating.md#work-in-the-background), and you enter them there by hand.
+Documents for which a company in Germany owes the tax have no category there.
 
-> **This was never tried with a real Lexware Office.** It is written from the [public reference of its
-> API](https://developers.lexware.io/docs/).
+### sevdesk
+
+Take the **API token** from the settings of your user in [sevdesk](https://my.sevdesk.de/admin/userManagement), and name the **revenue account** by its number, such as 8400. The tax rule of a document follows from its taxes:
+
+| Sold to                                   | Tax rule at sevdesk                 |
+| ----------------------------------------- | ----------------------------------- |
+| anyone, by a small business               | Steuer nicht erhoben nach §19 UStG  |
+| anyone, with taxes of Germany             | Umsatzsteuerpflichtige Umsätze      |
+| companies in Germany, who owe the tax     | Reverse Charge gem. §13b UStG       |
+| outside the European Union, without taxes | Nicht im Inland steuerbare Leistung |
+
+sevdesk takes no receipts through its API yet for **companies elsewhere in the European Union** who owe the tax, and for others there whom you tax where they live. wsctl asks it which
+rules the account allows, and a document with another one is refused. So is one whose tax was rounded for each line and not for the whole, as sevdesk computes it anew.
+
+For payments, make an account with file import in sevdesk, under "Zahlungen", and give its name as the **payment account**. Each payment becomes a transaction there, which is booked
+on the receipt at once. Do not take one that your bank fills as well, or everything is there twice. Money that goes back from an invoice after it was booked, such as a returned debit, is among the
+failed jobs: sevdesk undoes what was booked on a receipt only as a whole.
+
+A customer is a contact with the customer number `wsctl-1001`, if theirs is 1001 here. It has the name and the VAT number. The address is on the PDF.
+
+### Moneybird
+
+Make an **API token** at [moneybird.com/user/applications/new](https://moneybird.com/user/applications/new) for yourself, with access to sales invoices and to settings. The **number of the administration**
+stands in the address of every page once you have signed in. The **revenue category** is the name of one of yours. Without it Moneybird takes its default one.
+
+What is taxed gets the active VAT rate for sales that charges as much, of the country whose tax it is. Make one in Moneybird for each country where you charge its tax. Moneybird can have several rates that
+charge nothing and only differ in where they are declared, so you name them: one for **untaxed sales**, one for **reverse charge in the EU**, and one for **sales outside the EU**. Leave empty what you do not
+sell. A document that needs a rate that you have not named is refused, and so is one whose tax was rounded for each line and not for the whole, as Moneybird computes it anew.
+
+With **Enter payments** each payment is entered at its invoice with its reference, by which you find it at your bank. Do not switch it on if you assign the transactions of your bank to the invoices in
+Moneybird, or everything is paid twice. A payment that is taken back as a whole is removed there. If only a part of it is, it is among the failed jobs.
 
 ## Programs for newsletters
 

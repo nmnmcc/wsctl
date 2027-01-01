@@ -50,6 +50,8 @@ whatever it says it does. Install only plugins whose source you have read, or wh
 | `@nmnmcc/wsctl-s3`                  | Amazon S3 and compatible, which keep files    |
 | `@nmnmcc/wsctl-azure-blob`          | Azure Blob Storage, which does the same       |
 | `@nmnmcc/wsctl-lexware`             | Lexware Office, for accounting in Germany     |
+| `@nmnmcc/wsctl-sevdesk`             | sevdesk, for accounting in Germany            |
+| `@nmnmcc/wsctl-moneybird`           | Moneybird, for accounting in the Netherlands  |
 | `@nmnmcc/wsctl-mailchimp`           | Mailchimp, which sends newsletters            |
 | `@nmnmcc/wsctl-brevo`               | Brevo, which does the same                    |
 | `@nmnmcc/wsctl-listmonk`            | listmonk, which does the same                 |

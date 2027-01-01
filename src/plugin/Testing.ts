@@ -141,6 +141,7 @@ export const order: Ordered = {
  */
 export const buyer: Buyer = {
   id: holder.id,
+  number: 1001,
   name: holder.name,
   company: "Rechen GmbH",
   taxId: "DE123456789",

@@ -528,6 +528,16 @@ layer(services, {
 
       // The first one is there before anybody opens it, and whoever writes in it goes on to its other languages.
       const own = main.getByRole("textbox", { name: "Text", exact: true });
+      /** Saves, and goes on only once that is done: the note of it looks like that of the time before. */
+      const save = Effect.suspend(() => {
+        const answer = page.waitForResponse((each) => each.request().method() === "PUT");
+        return asked(() =>
+          main
+            .getByRole("button", { name: "Save", exact: true })
+            .click()
+            .then(() => answer),
+        );
+      });
       const before = yield* asked(() => own.inputValue());
       yield* asked(() => own.fill("Not saved yet"));
       yield* link("Français");
@@ -562,13 +572,12 @@ layer(services, {
       // A file goes along with it from then on, until somebody takes it out of an answer.
       const file = { name: "how-to.txt", mimeType: "text/plain", buffer: Buffer.from("Look at the bar") };
       yield* asked(() => main.locator("input[type=file]").setInputFiles(file));
-      yield* asked(() => main.getByRole("button", { name: "Save", exact: true }).click());
-      yield* asked(() => page.locator(".toasts").getByText("Saved").first().waitFor());
+      yield* save;
       // It can go into a category that there is not yet, which is one like the others from then on.
       const category = main.getByRole("combobox", { name: "Category" }).last();
       yield* asked(() => category.selectOption({ label: "New category" }));
       yield* asked(() => main.getByRole("textbox", { name: "New category" }).fill("Moving house"));
-      yield* asked(() => main.getByRole("button", { name: "Save", exact: true }).click());
+      yield* save;
       yield* asked(() =>
         category.locator("option:checked", { hasText: "Moving house" }).waitFor({ state: "attached" }),
       );

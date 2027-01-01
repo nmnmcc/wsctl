@@ -385,6 +385,22 @@ layer(world, { buildPerTest: true })("An import", (it) => {
     }),
   );
 
+  it.effect("counts what was paid back alike on both sides, whether it has a column of its own or a minus", () =>
+    Effect.gen(function* () {
+      yield* setUp;
+      const paidBack = Effect.fnUntraced(function* (back: Readonly<Record<string, string>>) {
+        const payments = Array.map(everything.payments ?? [], (each) =>
+          each["id"] === "902" ? { ...each, ...back } : each,
+        );
+        const { sums } = yield* run({ ...everything, payments }, trial);
+        return sums;
+      });
+      const usual = yield* paidBack({});
+      assert.deepEqual(yield* paidBack({ amount: "0", refund: "8.00" }), usual);
+      assert.deepEqual(yield* paidBack({ amount: "0", refund: "-8.00" }), usual);
+    }),
+  );
+
   it.effect("closes tickets whose time to answer was over there, and says so before", () =>
     Effect.gen(function* () {
       yield* setUp;

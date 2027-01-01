@@ -37,6 +37,9 @@ const parts = ["invoiced", "paid", "open", "credit"] as const;
 /** The same amount with the other sign, as it is written. */
 const less = (text = "0"): string => (String.startsWith("-")(text) ? String.slice(1)(text) : `-${text}`);
 
+/** What went out, which is written with a minus by some, and without by others. */
+const out = (text = "0"): string => (String.startsWith("-")(text) ? text : `-${text}`);
+
 /** What the files say. A line that cannot be read is in no sum, and neither is anything of which nobody knows the currency. */
 const there = ({ catalog }: Ground, files: Tables, { customers }: Judged) => {
   const named = new Map(Array.map(files.customers, ({ cells }) => [cells["id"] ?? "", cells["currency"]] as const));
@@ -94,8 +97,9 @@ const there = ({ catalog }: Ground, files: Tables, { customers }: Judged) => {
       }),
     ),
     ...Array.flatMap(readIn(files.payments), (payment) => {
+      const moved = [payment.amount, out(payment.refund)];
       const isForUnpaid = unpaid.has(invoiceOf(payment) ?? "");
-      return partsOf(payment.customer, { paid: [payment.amount], open: isForUnpaid ? [less(payment.amount)] : [] });
+      return partsOf(payment.customer, { paid: moved, open: isForUnpaid ? Array.map(moved, less) : [] });
     }),
   ];
   return { single, going };

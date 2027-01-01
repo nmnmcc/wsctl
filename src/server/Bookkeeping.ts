@@ -39,7 +39,11 @@ const find = (id: SubmissionId) =>
     asked(
       read.query.submissions.findFirst({
         where: { id },
-        with: { invoice: { with: { customer: { with: { money: true } } } }, correction: true, transaction: true },
+        with: {
+          invoice: { with: { customer: { with: { money: true } } } },
+          correction: true,
+          transaction: { with: { struck: { columns: { id: true, reference: true } } } },
+        },
       }),
     ),
   );
@@ -91,6 +95,8 @@ const billOf = Effect.fnUntraced(function* (found: Found) {
   const [taxed, free] = Array.partition(sold, (part) =>
     invoice.reverseCharge || part.percent !== 0 ? Result.succeed(part) : Result.fail(part),
   );
+  const isTaxed = Array.some(taxed, ({ tax }) => tax !== 0);
+  const home = invoice.seller.country;
   return {
     ...documentOf(found),
     corrects: correction === null ? null : invoice.number,
@@ -103,7 +109,8 @@ const billOf = Effect.fnUntraced(function* (found: Found) {
     untaxed: Amount.sumAll([untaxed, ...Array.map(free, Struct.get("amount"))]),
     advance: funds,
     isReverseCharge: invoice.reverseCharge,
-    taxedIn: invoice.taxes.taxedIn,
+    // Of an older invoice nobody knows that, unless nobody else could have charged a tax.
+    taxedIn: invoice.taxes.taxedIn ?? (isTaxed && invoice.buyer.country === home ? home : null),
     seller: invoice.seller.country,
     buyer: invoice.buyer.country,
   } satisfies Omit<Bill, "file">;
@@ -114,7 +121,7 @@ const buyerOf = Effect.fnUntraced(function* ({ invoice: { buyer, customer: store
   return yield* Option.match(yield* Effect.option(present(stored)), {
     onNone: () =>
       Effect.succeed<Buyer>({
-        id: stored.id,
+        ...Struct.pick(stored, ["id", "number"]),
         ...Struct.pick(buyer, ["name", "company", "taxId"]),
         email: null,
         phone: null,
@@ -122,7 +129,7 @@ const buyerOf = Effect.fnUntraced(function* ({ invoice: { buyer, customer: store
       }),
     onSome: (customer) =>
       Effect.map(payerOf(customer), (payer): Buyer => ({
-        id: customer.id,
+        ...Struct.pick(customer, ["id", "number"]),
         ...Struct.pick(payer, ["name", "company", "taxId"]),
         where: payer.address,
         email: customer.email,
@@ -212,7 +219,7 @@ const documentKnown = Effect.fnUntraced(function* ({ bookkeeper, correctionId, i
 const pay = Effect.fnUntraced(function* (
   found: Found,
   amount: Amount.Amount,
-  { gateway, id: transactionId, paidOn, reference, strikeOf }: typeof tables.transactions.$inferSelect,
+  { gateway, id: transactionId, paidOn, reference, struck }: NonNullable<Found["transaction"]>,
 ) {
   const { bookkeeper, id, invoice, invoiceId } = found;
   const program = yield* Modules.chosen("bookkeeper", bookkeeper);
@@ -233,7 +240,7 @@ const pay = Effect.fnUntraced(function* (
         currency,
         through: yield* Modules.nameOf(gateway),
         reference,
-        strikes: strikeOf,
+        strikes: struck,
       },
       document,
     )
