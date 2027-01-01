@@ -38,8 +38,9 @@ import {
 } from "#domain/Imports";
 import type { Language } from "#domain/Language";
 import * as Problem from "#domain/Problem";
+import { asWritten } from "#localization/Sheets";
 
-import { asWritten, plain } from "../Csv.ts";
+import { plain } from "../Csv.ts";
 import { columnsBehind, meaningsIn } from "./Meanings.ts";
 
 /** The files that somebody has given, as they are. */
