@@ -395,6 +395,9 @@ importers:
       '@nmnmcc/wsctl-bank-transfer':
         specifier: workspace:*
         version: link:plugins/bank-transfer
+      '@nmnmcc/wsctl-blesta':
+        specifier: workspace:*
+        version: link:plugins/blesta
       '@nmnmcc/wsctl-brevo':
         specifier: workspace:*
         version: link:plugins/brevo
@@ -404,6 +407,9 @@ importers:
       '@nmnmcc/wsctl-centralnic':
         specifier: workspace:*
         version: link:plugins/centralnic
+      '@nmnmcc/wsctl-clientexec':
+        specifier: workspace:*
+        version: link:plugins/clientexec
       '@nmnmcc/wsctl-cpanel':
         specifier: workspace:*
         version: link:plugins/cpanel
@@ -482,6 +488,9 @@ importers:
       '@nmnmcc/wsctl-mollie':
         specifier: workspace:*
         version: link:plugins/mollie
+      '@nmnmcc/wsctl-moneybird':
+        specifier: workspace:*
+        version: link:plugins/moneybird
       '@nmnmcc/wsctl-namecheap':
         specifier: workspace:*
         version: link:plugins/namecheap
@@ -530,6 +539,9 @@ importers:
       '@nmnmcc/wsctl-sepa-debit':
         specifier: workspace:*
         version: link:plugins/sepa-debit
+      '@nmnmcc/wsctl-sevdesk':
+        specifier: workspace:*
+        version: link:plugins/sevdesk
       '@nmnmcc/wsctl-solusvm1':
         specifier: workspace:*
         version: link:plugins/solusvm1
@@ -575,6 +587,9 @@ importers:
       '@nmnmcc/wsctl-whmcs':
         specifier: workspace:*
         version: link:plugins/whmcs
+      '@nmnmcc/wsctl-wisecp':
+        specifier: workspace:*
+        version: link:plugins/wisecp
       '@nmnmcc/wsctl-yubikey':
         specifier: workspace:*
         version: link:plugins/yubikey
@@ -844,6 +859,18 @@ importers:
         specifier: 'catalog:'
         version: 4.2.2(patch_hash=b473098e0cb7cbc9a7ad546875647cb278d7ff7a72c7091c4cef38387dcac093)
 
+  plugins/blesta:
+    devDependencies:
+      '@effect/vitest':
+        specifier: 'catalog:'
+        version: 4.2.2(effect@4.2.2(patch_hash=b473098e0cb7cbc9a7ad546875647cb278d7ff7a72c7091c4cef38387dcac093))(vitest@5.1.2(@types/node@26.6.12)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)))
+      '@nmnmcc/wsctl':
+        specifier: workspace:^
+        version: link:../..
+      effect:
+        specifier: 'catalog:'
+        version: 4.2.2(patch_hash=b473098e0cb7cbc9a7ad546875647cb278d7ff7a72c7091c4cef38387dcac093)
+
   plugins/brevo:
     devDependencies:
       '@effect/vitest':
@@ -869,6 +896,18 @@ importers:
         version: 4.2.2(patch_hash=b473098e0cb7cbc9a7ad546875647cb278d7ff7a72c7091c4cef38387dcac093)
 
   plugins/centralnic:
+    devDependencies:
+      '@effect/vitest':
+        specifier: 'catalog:'
+        version: 4.2.2(effect@4.2.2(patch_hash=b473098e0cb7cbc9a7ad546875647cb278d7ff7a72c7091c4cef38387dcac093))(vitest@5.1.2(@types/node@26.6.12)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)))
+      '@nmnmcc/wsctl':
+        specifier: workspace:^
+        version: link:../..
+      effect:
+        specifier: 'catalog:'
+        version: 4.2.2(patch_hash=b473098e0cb7cbc9a7ad546875647cb278d7ff7a72c7091c4cef38387dcac093)
+
+  plugins/clientexec:
     devDependencies:
       '@effect/vitest':
         specifier: 'catalog:'
@@ -1199,6 +1238,18 @@ importers:
         specifier: 'catalog:'
         version: 4.2.2(patch_hash=b473098e0cb7cbc9a7ad546875647cb278d7ff7a72c7091c4cef38387dcac093)
 
+  plugins/moneybird:
+    devDependencies:
+      '@effect/vitest':
+        specifier: 'catalog:'
+        version: 4.2.2(effect@4.2.2(patch_hash=b473098e0cb7cbc9a7ad546875647cb278d7ff7a72c7091c4cef38387dcac093))(vitest@5.1.2(@types/node@26.6.12)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)))
+      '@nmnmcc/wsctl':
+        specifier: workspace:^
+        version: link:../..
+      effect:
+        specifier: 'catalog:'
+        version: 4.2.2(patch_hash=b473098e0cb7cbc9a7ad546875647cb278d7ff7a72c7091c4cef38387dcac093)
+
   plugins/namecheap:
     devDependencies:
       '@effect/vitest':
@@ -1383,6 +1434,18 @@ importers:
         version: 4.2.2(patch_hash=b473098e0cb7cbc9a7ad546875647cb278d7ff7a72c7091c4cef38387dcac093)
 
   plugins/sepa-debit:
+    devDependencies:
+      '@effect/vitest':
+        specifier: 'catalog:'
+        version: 4.2.2(effect@4.2.2(patch_hash=b473098e0cb7cbc9a7ad546875647cb278d7ff7a72c7091c4cef38387dcac093))(vitest@5.1.2(@types/node@26.6.12)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)))
+      '@nmnmcc/wsctl':
+        specifier: workspace:^
+        version: link:../..
+      effect:
+        specifier: 'catalog:'
+        version: 4.2.2(patch_hash=b473098e0cb7cbc9a7ad546875647cb278d7ff7a72c7091c4cef38387dcac093)
+
+  plugins/sevdesk:
     devDependencies:
       '@effect/vitest':
         specifier: 'catalog:'
@@ -1713,6 +1776,18 @@ importers:
         version: 4.2.2(patch_hash=b473098e0cb7cbc9a7ad546875647cb278d7ff7a72c7091c4cef38387dcac093)
 
   plugins/whmcs:
+    devDependencies:
+      '@effect/vitest':
+        specifier: 'catalog:'
+        version: 4.2.2(effect@4.2.2(patch_hash=b473098e0cb7cbc9a7ad546875647cb278d7ff7a72c7091c4cef38387dcac093))(vitest@5.1.2(@types/node@26.6.12)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(tsx@4.23.16)))
+      '@nmnmcc/wsctl':
+        specifier: workspace:^
+        version: link:../..
+      effect:
+        specifier: 'catalog:'
+        version: 4.2.2(patch_hash=b473098e0cb7cbc9a7ad546875647cb278d7ff7a72c7091c4cef38387dcac093)
+
+  plugins/wisecp:
     devDependencies:
       '@effect/vitest':
         specifier: 'catalog:'

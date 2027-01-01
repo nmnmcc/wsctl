@@ -8,6 +8,7 @@ import type { Common } from "../en/common.ts";
 
 const shape: Readonly<Record<Shape, string>> = {
   account_number: "4～8 桁の数字",
+  debtor_number: "1～6 で始まる 5～9 桁の数字",
   affiliate_code: "3～20 文字（a～z、0～9）",
   iban: "IBAN のチェックディジットが正しくありません",
   sepa_iban: "SEPA 参加国の IBAN ではないか、チェックディジットが正しくありません",
@@ -31,6 +32,7 @@ const shape: Readonly<Record<Shape, string>> = {
   date: "形式：2026-12-31",
   email: "メールアドレスではありません",
   end_after_start: "終了が開始より前です",
+  within_a_year: "開始から 1 年を超えています",
   once_at_a_server: "サーバーを選んだ、繰り返しのない予定にのみ設定できます",
   one_day: "最長 1 日",
   extension: "形式：.com、.jp",
@@ -61,6 +63,8 @@ const shape: Readonly<Record<Shape, string>> = {
   mailbox_name: "@ より前の部分（例：info）",
   browser_key: "ブラウザーのキー",
   site_path: "パス：/catalogue",
+  former_address: "パス：/viewinvoice.php?id={id}",
+  former_record: "{id} が 1 つ必要です。番号や名前のある対象では {name} も使えます",
   language: "言語（例：en、pt-BR）",
   registry_tag: "英字、数字、ハイフン（例：EXAMPLE-TAG）",
   registrar_parameter: "英数字で始まり、英数字と . _ : - [ ] のみ（例：X-IT-PIN）",
@@ -79,6 +83,7 @@ const shape: Readonly<Record<Shape, string>> = {
   recovery_code: "英数字 16 文字",
   second_code: "6 桁の数字、または 16 文字のリカバリーコード",
   same_length: "他の勘定科目と桁数が不一致",
+  one_digit_longer: "他の勘定科目より 1 桁多い数字が必要",
   share: "0～100 パーセント",
   single_line: "1 行のみ",
   six_weeks: "最長 6 週間",

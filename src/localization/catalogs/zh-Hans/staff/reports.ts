@@ -37,6 +37,8 @@ export const reports: StaffTexts["reports"] = {
     setUp: "设置科目",
     journal: "日记账（CSV）",
     datev: "DATEV（CSV）",
+    datevDebtors: "DATEV 客户 (CSV)",
+    datevDocuments: "DATEV 单据 (ZIP)",
     datevNotSetUp: "DATEV：缺少顾问编号和客户编号",
     datevTwoYears: "DATEV：仅限同一会计年度内的日期",
     left: "DATEV：仅限欧元，不含有两种税的账单",

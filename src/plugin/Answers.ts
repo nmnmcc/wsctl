@@ -19,7 +19,7 @@
  *
  * @since 0.1.0
  */
-import { Array, BigDecimal, Effect, Match, Option, Predicate, Schema, String } from "effect";
+import { Array, BigDecimal, Effect, Match, Option, Predicate, Record, Schema, String } from "effect";
 
 import { textOf } from "#server/mail/HtmlText";
 
@@ -121,6 +121,39 @@ export const sumOf = (entry: Entry, names: ReadonlyArray<string>): string =>
   BigDecimal.format(BigDecimal.sumAll(Array.map(names, (name) => decimalIn(entry, name))));
 
 /**
+ * The share of a tax in percent, for an answer that only tells what it came
+ * to. It is as exact as that amount is.
+ *
+ * **Example** (A tax and what it was charged on)
+ *
+ * ```ts
+ * import { deepStrictEqual } from "node:assert"
+ * import { BigDecimal } from "effect"
+ * import { Answers } from "@nmnmcc/wsctl/plugin"
+ *
+ * deepStrictEqual(Answers.rateOf(BigDecimal.fromStringUnsafe("3.80"), BigDecimal.fromStringUnsafe("20")), "19")
+ * ```
+ *
+ * @since 0.1.0
+ */
+export const rateOf = (tax: BigDecimal.BigDecimal, net: BigDecimal.BigDecimal): string =>
+  Option.match(BigDecimal.divide(tax, net), {
+    onNone: () => "",
+    onSome: (share) => BigDecimal.format(BigDecimal.round(BigDecimal.multiply(share, hundred), { scale: 2 })),
+  });
+const hundred = BigDecimal.fromBigInt(100n);
+
+/**
+ * An amount, which is in the currency of its customer in the files. One in
+ * another currency keeps the name of that, by which the check finds it, as it
+ * would be another amount without.
+ *
+ * @since 0.1.0
+ */
+export const inCurrency = (amount: string, currency: string, own: string): string =>
+  currency === own || currency === "" || amount === "" ? amount : `${amount} ${currency}`;
+
+/**
  * Whether an amount is zero or missing.
  *
  * @since 0.1.0
@@ -182,6 +215,31 @@ const languages: Readonly<Record<string, string>> = {
  * @since 0.1.0
  */
 export const languageNamed = (name: string): string => languages[String.toLowerCase(name)] ?? "";
+
+/**
+ * The language that is written with its country, such as `de_DE` or `en-us`, or
+ * none if wsctl does not speak it.
+ *
+ * @since 0.1.0
+ */
+export const languageTagged = (written: string): string => {
+  const [language, region = ""] = String.split(String.toLowerCase(written), /[_-]/);
+  if (language === "zh") return Array.contains(["tw", "hk", "mo", "hant"], region) ? "zh-Hant" : "zh-Hans";
+  if (language === "pt") return region === "br" ? "pt-BR" : "";
+  return Array.contains(["en", "de", "fr", "ja"], language) ? language : "";
+};
+
+/**
+ * Gives each a name of its own, where others can have several that are called
+ * the same.
+ *
+ * @since 0.1.0
+ */
+export const namedApart = <A extends { readonly name: string }>(all: ReadonlyArray<A>): ReadonlyArray<A> =>
+  Array.flatMap(Record.values(Array.groupBy(all, ({ name }) => String.toLowerCase(name))), ([first, ...others]) => [
+    first,
+    ...Array.map(others, (one, index) => ({ ...one, name: `${one.name} (${index + 2})` })),
+  ]);
 
 /**
  * A text that can be written as HTML, as plain text. Any other is what it

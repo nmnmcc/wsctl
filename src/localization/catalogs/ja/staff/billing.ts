@@ -503,6 +503,7 @@ export const billing: StaffTexts["billing"] = {
     recurring: "更新も対象にする",
     earnedBy: "対象",
     gift: "入会特典",
+    carried: "繰越分",
     edit: "報酬を編集",
     editHint: "次回の支払いから適用",
     commissions: "報酬の履歴",

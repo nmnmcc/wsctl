@@ -12,6 +12,7 @@ const plural = pluralOf("en");
 
 const shape: Readonly<Record<Shape, string>> = {
   account_number: "4 to 8 digits",
+  debtor_number: "5 to 9 digits, the first from 1 to 6",
   affiliate_code: "3 to 20 characters: a to z, 0 to 9",
   iban: "Check digits of the IBAN do not match",
   sepa_iban: "Not an IBAN from a SEPA country, or its check digits do not match",
@@ -35,6 +36,7 @@ const shape: Readonly<Record<Shape, string>> = {
   date: "Format: 2026-12-31",
   email: "Not an email address",
   end_after_start: "End before the start",
+  within_a_year: "More than a year after the start",
   once_at_a_server: "Only for a one-time event on a server",
   one_day: "One day at most",
   extension: "Format: .com, .jp",
@@ -65,6 +67,8 @@ const shape: Readonly<Record<Shape, string>> = {
   mailbox_name: "Part before the @: info",
   browser_key: "Key of a browser",
   site_path: "Path: /catalogue",
+  former_address: "Path: /viewinvoice.php?id={id}",
+  former_record: "Needs {id} once, or {name} where the record has a number or name",
   language: "Language such as en or pt-BR",
   registry_tag: "Letters, digits and hyphens: EXAMPLE-TAG",
   registrar_parameter: "Letters, digits and . _ : - [ ], starting with a letter or digit: X-IT-PIN",
@@ -83,6 +87,7 @@ const shape: Readonly<Record<Shape, string>> = {
   recovery_code: "Letters and digits, 16 in all",
   second_code: "Six digits, or a recovery code of 16 characters",
   same_length: "Not the same number of digits as the other accounts",
+  one_digit_longer: "Not one digit more than the other accounts",
   share: "0 to 100 percent",
   single_line: "One line only",
   six_weeks: "Six weeks at most",

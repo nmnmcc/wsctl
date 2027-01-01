@@ -48,7 +48,7 @@ export const BooksFiles = Html.component({
             SpanViews(h, { props: { span, from, until, today: words.today } }),
             h.p.class("faint").children(words.format.span(span)),
           ),
-        Loaded(h, words, h.queries.books, ({ datev }) =>
+        Loaded(h, words, h.queries.books, ({ datev, hasDebtors, hasDocuments }) =>
           h.div
             .class("stack")
             .children(
@@ -57,6 +57,12 @@ export const BooksFiles = Html.component({
                 .children(
                   file(own.journal, addresses.reports.journal({ query: h.props })),
                   datev === "ready" && file(own.datev, addresses.reports.datev({ query: h.props })),
+                  datev === "ready" &&
+                    hasDebtors &&
+                    file(own.datevDebtors, addresses.reports.datevDebtors({ query: h.props })),
+                  datev === "ready" &&
+                    hasDocuments &&
+                    file(own.datevDocuments, addresses.reports.datevDocuments({ query: h.props })),
                 ),
               h.p
                 .class("faint small")

@@ -312,6 +312,8 @@ export interface DocumentWords {
   readonly reverseCharge: string;
   /** Asks whether the customer owes the tax, and is answered with yes or no. */
   readonly onReverseCharge: string;
+  /** On an invoice that charges the tax of another country, which its seller declares at the one-stop shop. */
+  readonly throughShop: (country: string) => string;
   /** The sum where there is no tax. */
   readonly total: string;
   /** The part of a quote that is due when it is accepted, and what is due some days later. */

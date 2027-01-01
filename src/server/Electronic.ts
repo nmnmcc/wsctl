@@ -27,6 +27,7 @@ import type { CorrectionId, InvoiceId } from "#domain/Ids";
 import { areaOf } from "#domain/Places";
 import type { Settings } from "#domain/Settings";
 import type * as Tax from "#domain/Tax";
+import { taxNumberFor } from "#domain/TaxNumbers";
 import type { BillKind } from "#domain/Vocabulary";
 import { printedText, shownText } from "#localization/Shown";
 import { shown } from "#localization/Sums";
@@ -156,7 +157,7 @@ const described = Effect.fnUntraced(function* (
     ),
     currency: { code: currency.code, decimals: currency.decimals },
     purchaseOrder: invoice.purchaseOrder,
-    seller: sellerOf(settings),
+    seller: { ...sellerOf(settings), taxId: taxNumberFor(settings, policy.taxedIn) },
     buyer: buyerOf(payer, customer.email, customer.receiving),
     payment: yield* paymentOf(invoice),
     policy,

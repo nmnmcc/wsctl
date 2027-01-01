@@ -90,6 +90,7 @@ export const frame: StaffTexts["frame"] = {
     promotions: "没有优惠活动",
     bundles: "没有组合包",
     trackingLinks: "没有跟踪链接",
+    formerAddresses: "没有旧链接",
     replies: "没有预设回复",
     rules: "没有规则",
     texts: "没有文字",

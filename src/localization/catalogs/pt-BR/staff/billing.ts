@@ -561,6 +561,7 @@ export const billing: StaffTexts["billing"] = {
     recurring: "Também para renovações",
     earnedBy: "Vale para",
     gift: "Bônus de adesão",
+    carried: "Saldo anterior",
     edit: "Editar a comissão",
     editHint: "A partir do próximo pagamento",
     commissions: "Comissões",

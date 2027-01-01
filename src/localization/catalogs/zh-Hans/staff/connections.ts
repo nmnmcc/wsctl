@@ -55,6 +55,7 @@ export const connections: StaffTexts["connections"] = {
     state: "状态",
   },
   submitted: {
+    payment: (amount) => `付款：${amount}`,
     entered: "本月已录入",
     waiting: "等待中",
     failed: "失败",

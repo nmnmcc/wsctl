@@ -7,7 +7,7 @@ import { Part } from "#components/Record";
 import { type Mood, Status } from "#components/Show";
 import { Table } from "#components/Table";
 import type { Wording } from "#components/Words";
-import type { ImportFile, ImportReport } from "#domain/Imports";
+import type { ImportFile, ImportProblem, ImportReport } from "#domain/Imports";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 import { importColumnText, importFaultText, importRemarkText } from "#localization/ImportReports";
 
@@ -48,7 +48,7 @@ export const telling = (report: ImportReport): ImportReport => ({
 });
 
 /** The first of many rows, and how many more there are. */
-const First = <M, A, C extends View.Children<M>[number]>(
+export const First = <M, A, C extends View.Children<M>[number]>(
   h: Html.H<M>,
   { format }: Wording,
   { more }: StaffTexts["imports"],
@@ -93,42 +93,46 @@ export const ImportCounts = <M>(
   });
 };
 
+/** What is wrong with the files, line by line. */
+export const ImportProblems = <M>(
+  h: Html.H<M>,
+  words: Wording,
+  { imports: own }: StaffTexts,
+  problems: ReadonlyArray<ImportProblem>,
+  nameOf: (file: ImportFile) => string,
+) =>
+  First(h, words, own, problems, (rows) =>
+    Table(h, words, {
+      rows,
+      empty: { add: null },
+      key: ({ index }) => `${index}`,
+      columns: [
+        { name: own.name, cell: ({ file }) => nameOf(file) },
+        { name: own.line, isNumber: true, cell: ({ line }) => words.format.number(line) },
+        { name: own.column, cell: ({ column }) => column !== null && importColumnText(column, own) },
+        { name: own.problem, cell: ({ fault }) => importFaultText(fault, words, own) },
+      ],
+    }),
+  );
+
 /** What is wrong and worth knowing, and what all of it comes to. */
 export const ImportFindings = <M>(
   h: Html.H<M>,
   words: Wording,
-  { imports: own, setup }: StaffTexts,
+  texts: StaffTexts,
   { entries, faults, numbers, sums }: ImportReport,
   /** What the file with some records is called. */
   nameOf: (file: ImportFile) => string,
 ) => {
   const { format, messages } = words;
+  const { imports: own, setup } = texts;
   const problems = [...faults, ...Array.flatMap(entries, (entry) => entry.problems)];
   const remarks = Array.flatMap(entries, ({ id, kind, remarks: all }) =>
     Array.map(all, (remark) => ({ record: own.one[kind](id), remark })),
   );
-  const none = { add: null };
   return [
     Array.isReadonlyArrayNonEmpty(problems) &&
-      h.div.class("card").children(
-        Part(
-          h,
-          { title: own.problems },
-          First(h, words, own, problems, (rows) =>
-            Table(h, words, {
-              rows,
-              empty: none,
-              key: ({ index }) => `${index}`,
-              columns: [
-                { name: own.name, cell: ({ file }) => nameOf(file) },
-                { name: own.line, isNumber: true, cell: ({ line }) => format.number(line) },
-                { name: own.column, cell: ({ column }) => column !== null && importColumnText(column, own) },
-                { name: own.problem, cell: ({ fault }) => importFaultText(fault, words, own) },
-              ],
-            }),
-          ),
-        ),
-      ),
+      h.div.class("card").children(Part(h, { title: own.problems }, ImportProblems(h, words, texts, problems, nameOf))),
     Array.isReadonlyArrayNonEmpty(remarks) &&
       h.div.class("card").children(
         Part(
@@ -137,7 +141,7 @@ export const ImportFindings = <M>(
           First(h, words, own, remarks, (rows) =>
             Table(h, words, {
               rows,
-              empty: none,
+              empty: { add: null },
               key: ({ index }) => `${index}`,
               columns: [
                 { name: own.record, cell: ({ record }) => record },

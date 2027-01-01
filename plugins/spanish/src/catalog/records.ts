@@ -205,6 +205,7 @@ export const records: Messages["records"] = {
   ticketStatus: "estado de solicitudes",
   tld: "extensión de dominio",
   trackingLink: "enlace de seguimiento",
+  formerAddress: "enlace antiguo",
   bundle: "paquete",
   user: "persona",
 };
@@ -363,6 +364,8 @@ export const activity: Messages["activity"] = (format, inWords) => ({
     correction === null
       ? `Factura ${number} registrada en ${program}`
       : `${vocabulary.documentKind[correction.kind]} ${correction.number} de la factura ${number} registrada en ${program}`,
+  PaymentSubmitted: ({ amount, invoice: number, program, reference }) =>
+    `Pago ${reference} de la factura ${number} registrado en ${program}: ${format.money(amount)}`,
   DocumentCleared: ({ correction, invoice: number, state, system }) =>
     correction === null
       ? `Factura ${number} en ${system}: ${vocabulary.clearanceState[state]}`

@@ -74,6 +74,8 @@ export const document: Messages["document"] = {
   pastLine: "Según la factura de nuestro sistema anterior",
   reverseCharge: "Inversión del sujeto pasivo",
   onReverseCharge: "Inversión del sujeto pasivo",
+  throughShop: (country) =>
+    `IVA del país del comprador: ${country}. Declarado a través de la ventanilla única de la Unión Europea.`,
   total: "Total",
   deposit: (share) => `Anticipo del ${share}, a pagar con la aceptación`,
   rest: (days) =>

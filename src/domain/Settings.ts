@@ -37,6 +37,7 @@ import { DaysAhead, earliest } from "./Renewals.ts";
 import { ShareNetwork } from "./Sharing.ts";
 import { NumberPattern } from "./Support.ts";
 import { OwnTaxId } from "./TaxId.ts";
+import { TaxNumbers } from "./TaxNumbers.ts";
 import { CountryCode, Email, Extension, Line, Notes, OptionalLine, PageAddress, WebAddress } from "./Text.ts";
 import { inEach, MaybeLine, TranslatedNotes } from "./Translated.ts";
 import {
@@ -90,6 +91,9 @@ const FileExtension = Schema.String.check(Schema.isPattern(/^\.[a-z0-9]{1,10}$/,
 /** The number of an account in the books, as programs for accounting take it. */
 export const AccountNumber = Schema.String.check(Schema.isPattern(/^\d{4,8}$/, expects("account_number")));
 
+/** The number of an account of a customer. Those from 7 on are of suppliers. */
+export const DebtorNumber = Schema.String.check(Schema.isPattern(/^[1-6]\d{4,8}$/, expects("debtor_number")));
+
 /**
  * Where the books put each kind of money. Programs for accounting tell an
  * account of the ledger from one of a person by its length, so all have one.
@@ -97,6 +101,11 @@ export const AccountNumber = Schema.String.check(Schema.isPattern(/^\d{4,8}$/, e
 export const BookAccounts = Schema.Struct({
   /** What customers owe. */
   receivable: AccountNumber,
+  /**
+   * From where each customer has an account of their own for that: the customer number is added to it. Without it, all
+   * share the account of what customers owe.
+   */
+  debtors: Schema.optionalKey(DebtorNumber),
   /** What customers have paid in advance, as credit. */
   credit: AccountNumber,
   /**
@@ -136,12 +145,17 @@ export const BookAccounts = Schema.Struct({
   fitting("receivable", "same_length", (accounts) =>
     Array.every(
       [
-        ...Record.values(Struct.omit(accounts, ["money", "revenue"])),
+        ...Record.values(Struct.omit(accounts, ["debtors", "money", "revenue"])),
         ...Record.values(accounts.money),
         ...Array.flatMap(accounts.revenue, ({ account, tax = account }) => [account, tax]),
       ],
       ({ length }) => length === accounts.receivable.length,
     ),
+  ),
+  fitting(
+    "debtors",
+    "one_digit_longer",
+    ({ debtors, receivable }) => debtors === undefined || debtors.length === receivable.length + 1,
   ),
 );
 export type BookAccounts = typeof BookAccounts.Type;
@@ -152,6 +166,8 @@ export const Datev = Schema.Struct({
   client: Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 99_999 })),
   /** The month in which the fiscal year begins, January being 1. */
   yearBegins: Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 12 })),
+  /** Whether the documents themselves go to DATEV as well, so that each posting names its own. */
+  documents: Schema.optionalKey(Schema.Boolean),
 });
 export type Datev = typeof Datev.Type;
 const extensionsUpTo = (most: number) => Schema.UniqueArray(Extension).check(Schema.isMaxLength(most));
@@ -317,6 +333,11 @@ const usual = {
   /** The website where the company tells of itself, if that is another one. */
   companyWebsite: setting(Schema.NullOr(WebAddress), null),
   companyTaxId: setting(OwnTaxId, ""),
+  /**
+   * The tax numbers that the company has in other countries. An invoice that charges the tax of one names the number of
+   * there, and any other names `companyTaxId`.
+   */
+  taxNumbers: setting(TaxNumbers, []),
   /** For visitors whose language wsctl does not speak, and for what is not translated into another. */
   language: setting(Language, "en"),
   /** The languages that customers can choose. The default one is always among them, whether it stands here or not. */
@@ -785,6 +806,7 @@ export const sectionOf = {
   companyPhone: "company",
   companyWebsite: "company",
   companyTaxId: "company",
+  taxNumbers: "company",
   language: "company",
   offeredLanguages: "company",
   timeZone: "company",

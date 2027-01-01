@@ -1,0 +1,153 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "ba4cfee2-c5f2-435d-82a0-e63623ef8406",
+  "prevIds": [
+    "dae14a6b-9adf-43a9-b8c0-da70fcb5ca22"
+  ],
+  "footprints": [
+    {
+      "statementType": "alter_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "import_kind"
+      ],
+      "writes": [
+        "s|enum|public.import_kind"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "affiliates",
+        "carried"
+      ],
+      "writes": [
+        "s|col|public.affiliates.carried",
+        "n|col|public.affiliates.carried",
+        "e|col|public.affiliates.carried"
+      ],
+      "reads": [
+        "n|tbl|public.affiliates",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "referrals",
+        "renews"
+      ],
+      "writes": [
+        "s|col|public.referrals.renews",
+        "n|col|public.referrals.renews",
+        "e|col|public.referrals.renews"
+      ],
+      "reads": [
+        "n|tbl|public.referrals",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "affiliates"
+      ],
+      "writes": [
+        "s|ck|public.affiliates.affiliates_carried",
+        "n|ck|public.affiliates.affiliates_carried",
+        "e|ck|public.affiliates.affiliates_carried",
+        "n|con|public.affiliates.affiliates_carried"
+      ],
+      "reads": [
+        "n|tbl|public.affiliates",
+        "n|sch|public",
+        "n|col|public.affiliates.carried"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "affiliates",
+        "name": "carried",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "referrals",
+        "name": "renews",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "affiliates",
+        "name": "affiliates_carried",
+        "value": "\"carried\" >= 0",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"public\",\"import_kind\"]",
+      "set": {
+        "values": [
+          "taxes",
+          "products",
+          "options",
+          "fields",
+          "announcements",
+          "categories",
+          "articles",
+          "downloads",
+          "customers",
+          "contacts",
+          "methods",
+          "mandates",
+          "affiliates",
+          "services",
+          "domains",
+          "invoices",
+          "payments",
+          "quotes",
+          "tickets",
+          "messages",
+          "attachments"
+        ]
+      }
+    }
+  ]
+}

@@ -495,6 +495,7 @@ export const billing: StaffTexts["billing"] = {
     recurring: "续费也适用",
     earnedBy: "适用于",
     gift: "加入奖励",
+    carried: "结转",
     edit: "编辑佣金",
     editHint: "自下一笔付款起生效",
     commissions: "佣金记录",

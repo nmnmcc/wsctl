@@ -20,6 +20,7 @@ const rule = (
 ): TaxRule => ({
   divided: false,
   asked: false,
+  follows: null,
   taxClassId: null,
   level,
   name: { en: name },
@@ -82,6 +83,29 @@ const company = (country: string, taxId: string): Taxed => ({ ...at(country), ta
 const policyOf = (who: Taxed, settings = usual) => taxation(rules, settings, reverseCharge, []).policyFor(who);
 const abroad = (settings = usual) => taxation(rules, settings, reverseCharge, []).ofCompanyAbroad;
 
+const taxedIn = (who: Taxed, settings = usual) =>
+  taxation(
+    [...rules, { ...rule("USt.", 19, "AT"), follows: CountryCode.make("DE") }, rule("Nothing", 0, "CH")],
+    settings,
+    reverseCharge,
+    [],
+  ).policyFor(who).taxedIn;
+
+describe("The country whose tax is charged", () => {
+  it("is that of the rule, or the one whose rate the rule follows, or else that of the operator", () => {
+    assert.strictEqual(taxedIn(at("CA", "QC")), "CA");
+    assert.strictEqual(taxedIn(at("AT")), "DE");
+    assert.strictEqual(taxedIn(at("JP")), "DE");
+    assert.strictEqual(taxedIn(at("JP"), { ...usual, companyAddress: region("FR") }), "FR");
+  });
+
+  it("is none where nothing is charged", () => {
+    assert.isNull(taxedIn(at("CH")));
+    assert.isNull(taxedIn({ ...at("CA"), taxExempt: true }));
+    assert.isNull(taxedIn(company("ES", "ESB12345678")));
+  });
+});
+
 describe("Whoever is a company in another country", () => {
   it("owes the tax there, which the invoice says", () => {
     assert.deepStrictEqual(policyOf(company("ES", "ESB12345678")), {
@@ -90,6 +114,7 @@ describe("Whoever is a company in another country", () => {
       isAsked: false,
       classes: [],
       place: null,
+      taxedIn: null,
       compound: false,
       perLine: false,
       inclusive: false,

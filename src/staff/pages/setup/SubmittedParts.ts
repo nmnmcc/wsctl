@@ -1,4 +1,5 @@
 /** What a program for accounting, a service for sales taxes or a national system for invoices has got of the documents of customers. */
+import { Array } from "effect";
 import type { Html } from "effect/ui/html";
 
 import { Opening } from "#components/Opening";
@@ -55,6 +56,8 @@ export const SubmittedPart = <M>(
   module: { readonly kind: AccountKind; readonly name: ModuleName },
 ) => {
   const { common, document, vocabulary } = words.messages;
+  // A document can be there twice, with one of its payments.
+  const rows = Array.map(latest, (one, index) => ({ ...one, index }));
   return Part(
     h,
     {
@@ -72,16 +75,19 @@ export const SubmittedPart = <M>(
         }),
     },
     Table(h, words, {
-      rows: latest,
-      key: ({ kind, number }) => `${kind} ${number}`,
+      rows,
+      key: ({ index }) => `${index}`,
       empty: { add: null },
       columns: [
         {
           name: carried.document,
-          cell: ({ invoiceId, kind, number }) =>
-            h.a
-              .attr("href", StaffRoute.Invoice.href({ params: { id: invoiceId } }))
-              .children(document.numbered(vocabulary.documentKind[kind], number)),
+          cell: ({ invoiceId, kind, number, payment }) =>
+            h.div.children(
+              h.a
+                .attr("href", StaffRoute.Invoice.href({ params: { id: invoiceId } }))
+                .children(document.numbered(vocabulary.documentKind[kind], number)),
+              payment !== null && h.div.class("faint small").children(own.payment(words.format.money(payment))),
+            ),
         },
         { name: titles.Customer, cell: ({ customer }) => CustomerLink(h, words, reader, customer) },
         { name: logs.when, cell: ({ settledAt }) => Recent(h, words, settledAt) },

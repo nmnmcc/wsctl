@@ -260,11 +260,18 @@ export const BooksMonth = Html.component({
                   // What was handed over keeps the accounts that it had.
                   if (row.handover === null && Array.isReadonlyArrayNonEmpty(view.unplaced)) return own.states.unplaced;
                   const query = { ...span, ...(row.part === undefined ? {} : { part: row.part }) };
+                  const isForDatev = datev?.datev === "ready";
                   return h.div
                     .class("row")
                     .children(
                       file(own.journal, nameOf(row), addresses.reports.journal({ query })),
-                      datev?.datev === "ready" && file(own.datev, nameOf(row), addresses.reports.datev({ query })),
+                      isForDatev && file(own.datev, nameOf(row), addresses.reports.datev({ query })),
+                      isForDatev &&
+                        (row.handover ?? datev).hasDebtors &&
+                        file(own.datevDebtors, nameOf(row), addresses.reports.datevDebtors({ query })),
+                      isForDatev &&
+                        datev.hasDocuments &&
+                        file(own.datevDocuments, nameOf(row), addresses.reports.datevDocuments({ query })),
                     );
                 },
               },

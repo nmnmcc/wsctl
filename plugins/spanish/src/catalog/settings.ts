@@ -37,6 +37,10 @@ export const settings: Messages["settings"] = {
     companyAddress: { label: "Dirección de la empresa" },
     companyAddressAbroad: { label: "Dirección en alfabeto latino", help: "Para quienes leen en otros idiomas" },
     companyTaxId: { label: "Número de identificación fiscal" },
+    taxNumbers: {
+      label: "Números de identificación fiscal en otros países",
+      help: "Para facturas con el impuesto de ese país",
+    },
     language: { label: "Idioma predeterminado" },
     offeredLanguages: { label: "Idiomas para clientes", help: "El idioma predeterminado siempre está incluido" },
     footerLinks: { label: "Enlaces al pie de cada página" },

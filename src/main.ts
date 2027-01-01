@@ -22,6 +22,7 @@ import { SecureRandom } from "effect/crypto";
 import { Base64 } from "effect/encoding";
 
 import * as Asking from "#cli/Asking";
+import { compare } from "#cli/Comparing";
 import * as Ending from "#cli/Ending";
 import { doctor, status } from "#cli/Examining";
 import * as Importing from "#cli/Importing";
@@ -391,6 +392,7 @@ const importing = Command.make("import").pipe(
     Importing.sample,
     Command.provide(Importing.tried, installed),
     Command.provide(Importing.run, installed),
+    Command.provide(compare, installed),
   ]),
 );
 

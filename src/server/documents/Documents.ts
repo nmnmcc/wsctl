@@ -49,6 +49,8 @@ import type { Rate } from "#domain/Rate";
 import { companyAccount, companyCountry, type Settings } from "#domain/Settings";
 import type { SpanFilter } from "#domain/Spans";
 import * as Tax from "#domain/Tax";
+import { isThroughShop } from "#domain/TaxNumbers";
+import type { CountryCode } from "#domain/Text";
 import type { DocumentKind } from "#domain/Vocabulary";
 import { moduleName, paymentName, wayOf } from "#localization/Cells";
 import { wholeLine } from "#localization/Contents";
@@ -224,6 +226,10 @@ const buyerFacts = (buyer: Party, wording: Wording, fields: ReadonlyArray<Printe
   ...(buyer.taxId === "" ? [] : [taxIdOf(buyer, wording.messages)]),
   ...Array.map(fields, ({ name, value }) => ({ label: wording.translate(name), value: shownText(wording, value) })),
 ];
+
+/** That the tax of another country goes there by way of the one-stop shop, if a document charges such a one. */
+const shopNote = (seller: Party, taxedIn: CountryCode | null, { format, messages }: Wording): string =>
+  taxedIn !== null && isThroughShop(seller, taxedIn) ? messages.document.throughShop(format.country(taxedIn)) : "";
 
 /** What the law of India wants on a tax invoice besides: where it is supplied, and whether the buyer owes the tax. */
 const indianFacts = (
@@ -575,7 +581,13 @@ export const invoiceSheet = Effect.fn("Documents.invoiceSheet")(function* (id: I
         money(moved.amount),
       ]),
     ),
-    notes: titled(document.notes, Array.join(Array.filter([notes, awaited?.text ?? ""], String.isNonEmpty), "\n\n")),
+    notes: titled(
+      document.notes,
+      Array.join(
+        Array.filter([notes, shopNote(seller, policy.taxedIn, wording), awaited?.text ?? ""], String.isNonEmpty),
+        "\n\n",
+      ),
+    ),
     acceptAt: "",
     signing: null,
     talk: [],
@@ -818,7 +830,7 @@ export const correctionSheet = Effect.fn("Documents.correctionSheet")(function* 
         },
       },
     ],
-    notes: null,
+    notes: titled(document.notes, shopNote(seller, policy.taxedIn, wording)),
     acceptAt: "",
     signing: null,
     talk: [],
@@ -882,7 +894,7 @@ export const quoteSheet = Effect.fn("Documents.quoteSheet")(function* (id: Quote
   return {
     ...(yield* letterhead({
       buyer: party,
-      seller: Issuing.sellerOf(settings, buyer.language),
+      seller: own.seller,
       language: buyer.language,
       settings,
       wording,

@@ -8,6 +8,7 @@ import { Array, Match, Option, pipe, Redacted, Schema, SchemaAST, type SchemaIss
 /** Shapes that a check expects, with the words for programs that call the API. */
 const shapes = {
   account_number: "an account number of 4 to 8 digits",
+  debtor_number: "an account number of 5 to 9 digits that begins with 1 to 6",
   alias_alone: "an alias (CNAME) without other records for the same name",
   affiliate_code: "3 to 20 characters, only a to z and digits",
   area_with_country: "a country for the area",
@@ -25,6 +26,7 @@ const shapes = {
   document_name: "a name with {{number}}, and otherwise only {{title}}, {{date}} and {{company}}",
   email: "an email address",
   end_after_start: "an end after the beginning",
+  within_a_year: "an end that is at most a year after the beginning",
   extension: "a domain extension such as .com",
   choice: "one of the choices",
   field_key: "a name of small letters, digits and underscores that begins with a letter, such as tax_office",
@@ -57,6 +59,8 @@ const shapes = {
   mailbox: "what stands before the @ of an email address, or *",
   mailbox_name: "what stands before the @ of an email address",
   browser_key: "a key of a browser, in Base64",
+  former_address: "a path such as /viewinvoice.php?id={id}, with {id} or {name} where the record is named",
+  former_record: "the {id} of the record once, or its {name} where it is found by that",
   site_path: "a path such as /catalogue, of the letters a to z, digits and . _ ~ -",
   language: "a language such as en or pt-BR",
   registry_tag: "a tag such as EXAMPLE-TAG",
@@ -83,6 +87,7 @@ const shapes = {
     "an https address without #, one with http on the same computer, or one of an app such as com.example.app:/back",
   rising_steps: "steps of which the first begins at 0 and each other one beyond the one before",
   same_length: "account numbers that all have the same length",
+  one_digit_longer: "an account number with one digit more than the other accounts",
   script: "code without <script> around it",
   second_code: "a code of six digits or a recovery code",
   share: "a share of at most all",

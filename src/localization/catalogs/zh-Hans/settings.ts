@@ -37,6 +37,7 @@ export const settings: Messages["settings"] = {
     companyAddress: { label: "公司地址" },
     companyAddressAbroad: { label: "公司地址（拉丁字母）", help: "向其他语言的读者显示" },
     companyTaxId: { label: "税号" },
+    taxNumbers: { label: "其他国家/地区的税号", help: "用于收取当地税款的账单" },
     language: { label: "默认语言" },
     offeredLanguages: { label: "面向客户的语言", help: "始终包含默认语言" },
     footerLinks: { label: "页面底部的链接" },

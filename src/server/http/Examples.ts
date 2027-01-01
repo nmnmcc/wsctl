@@ -183,6 +183,8 @@ const meant: Readonly<Record<string, ReadonlyArray<Json>>> = {
   href: ["https://my.example.com/api/calendars/staff/8zJ0c1Yx5sQvT2mKp7Lh"],
   html: ["<p>It is faster now.</p>"],
   id: [id, "1042"],
+  "import.from": ["/viewinvoice.php?id={id}"],
+  "import.source": ["whmcs"],
   "identity provider.name": ["Example ID"],
   introduction: ["Thank you for asking. This is what we suggest."],
   invitation: ["7kxq-2mfa"],

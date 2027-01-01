@@ -750,6 +750,11 @@ charge, which also gets what a [service](billing.md#sales-tax-of-the-united-stat
 noted, the fees that providers keep, commissions of affiliates at home and under reverse charge, and the tax in them that you get back. All accounts have the same number of digits. **Chart of accounts** fills in the usual ones of
 SKR 03 and SKR 04 from Germany or of the plan comptable général from France. Have your accountant look at them before you publish.
 
+All customers share the account of what they owe, unless you fill in **Customer accounts from**. Each then has an account of their own, as
+a debtor: that number plus the [customer number](support.md#a-customer-at-a-glance). With 10000, customer 1007 owes on account 11007. These accounts have one digit
+more than the others, by which programs for accounting tell them apart, and begin with 1 to 6, as those from 7 on are of suppliers. Whoever comes after the last of
+them, here 69999, stays on the shared account, so take longer numbers if you have more customers than that. Credit stays on one account for all.
+
 Beside the form stands what the accounts lead to that wait in the draft: each tax rate of the last twelve months that has none yet,
 with how many entries need it, and the postings of your newest invoice. What your accountant has already is not in it.
 
@@ -794,21 +799,38 @@ Each month has two files:
   only what is booked in euros, as DATEV would need the rate of each day for other currencies, and no document with two
   taxes, which one account cannot take out. The month lists all that it lacks, with the reason. The [API](api.md) says so too, with what the
   documents in it come to together. Book the rest by hand. Its texts are German, and its signs those of Windows-1252, which DATEV reads
-  by default. All customers share the account of what they owe, as wsctl does not number them as debtors.
+  by default.
+
+Two more go with the batch, if you want them:
+
+- **DATEV debtors**, once customers have accounts of their own: the customers of these days with their account, name,
+  company, address, email address, phone number, language and VAT number of today, in DATEV's format for debtors (_Debitoren/Kreditoren_).
+  Import it before the batch, so that the accounts have names. What is longer than DATEV takes is cut, and a postcode
+  with letters stands before the town, as DATEV takes only digits. Of a customer who was erased nothing is in it.
+- **DATEV documents**, with **Settings → Books → Documents for the archive**: a ZIP file with the PDF of each invoice, credit note and debit note of these days, which **Belegtransfer** or
+  _Unternehmen online_ takes. They are filed there by year and month under _Buchführung_, as outgoing invoices, and each posting of the batch has the link to its
+  document. Load them before your accountant imports the batch. There are at most 5,000 in a file, and DATEV advises against more than about 100 MB: take
+  shorter periods with **Custom period** if you have more. Documents that the batch lacks are in it as well, for whoever books them by hand.
+
+These files follow the formats that DATEV describes for other programs. None was ever tried with DATEV itself, so have your accountant try
+the files of one month first.
 
 No other format is written. A program for accounting that wsctl speaks to gets the documents themselves instead.
 
 ### Straight into a program for accounting
 
 wsctl can enter each invoice, credit note and debit note into the program with which you keep your books, with its PDF and
-whoever pays it. [Lexware Office](integrations.md#programs-for-accounting) comes with wsctl, and a
+whoever pays it, and then what it got of each payment, if the program takes that. [Lexware Office, sevdesk and Moneybird](integrations.md#programs-for-accounting) come with wsctl, and a
 [plugin](plugins.md#a-program-for-accounting) can bring another one. Set it up with **Settings → All connections → New
 connection**. From then on each document goes there once it is issued, mostly within a few minutes, and only once.
 
 - **Send earlier documents** on the page of the program has it get those that it lacks since a day of your choice, such as
-  the first of the year. It needs **Change** of billing.
-- The page says how many documents were entered this month, how many wait, and how many failed, and names the last ten with a
-  link to each in the program. Only staff who may see invoices see that.
+  the first of the year, and the payments since that day. It needs **Change** of billing.
+- The page says how many documents and payments were entered this month, how many wait, and how many failed, and names the last
+  ten with a link to each in the program. Only staff who may see invoices see that.
+- A payment goes there after the document that it pays. Money for an invoice is for that first, and then for its debit notes, as
+  the program keeps each of them by itself. What a credit note gives back is told for that. Money that came back another way,
+  such as by a dispute, is told for the invoice, as less than nothing. Each comes with its day, the way on which it came, and its reference.
 - A document that the program refuses is among the [failed jobs](#work-in-the-background), with the reason in the words of the program.
   Have it tried again there once the reason is gone, or enter it by hand. If the program does not answer, wsctl asks
   again for some hours before it gives up.
@@ -816,8 +838,10 @@ connection**. From then on each document goes there once it is issued, mostly wi
   [erased](security.md#erasing-a-customer) the program only learns what the document says.
 - If you use several programs, each of them gets every document.
 
-Not everything goes there: no payments, no drafts and pro forma invoices, no invoices that only sell credit, as that is no revenue, and
-no documents in a currency in which the program keeps no books. The page of the program does not count these. Use either this or the
+Not everything goes there: no drafts and pro forma invoices, no invoices that only sell credit, as that is no revenue, no
+documents in a currency in which the program keeps no books, and no payments to a program that takes none. What a document got from
+the credit of a customer or went back to that is told to none, as no money moved: mark such a document as paid there by hand.
+The page of the program does not count these. Use either this or the
 files above for the same months, or everything is booked twice.
 
 ## Tax returns

@@ -8,6 +8,7 @@ import type { Common } from "../en/common.ts";
 
 const shape: Readonly<Record<Shape, string>> = {
   account_number: "4 至 8 位数字",
+  debtor_number: "以 1 至 6 开头的 5 至 9 位数字",
   affiliate_code: "3 至 20 个字符，a 至 z、0 至 9",
   iban: "IBAN 校验码不正确",
   sepa_iban: "不是 SEPA 国家的 IBAN，或校验码不正确",
@@ -31,6 +32,7 @@ const shape: Readonly<Record<Shape, string>> = {
   date: "格式：2026-12-31",
   email: "不是电子电子邮箱",
   end_after_start: "结束早于开始",
+  within_a_year: "距开始超过一年",
   once_at_a_server: "仅适用于选定服务器且不重复的日程",
   one_day: "最长一天",
   extension: "格式：.com、.jp",
@@ -61,6 +63,8 @@ const shape: Readonly<Record<Shape, string>> = {
   mailbox_name: "@ 之前的部分，如 info",
   browser_key: "浏览器的密钥",
   site_path: "路径：/catalogue",
+  former_address: "路径：/viewinvoice.php?id={id}",
+  former_record: "须包含一个 {id}；若记录有编号或名称，也可用 {name}",
   language: "语言，如 en 或 pt-BR",
   registry_tag: "字母、数字和连字符，如 EXAMPLE-TAG",
   registrar_parameter: "以字母或数字开头，仅含字母、数字和 . _ : - [ ]，如 X-IT-PIN",
@@ -79,6 +83,7 @@ const shape: Readonly<Record<Shape, string>> = {
   recovery_code: "16 位字母和数字",
   second_code: "六位数字，或 16 个字符的恢复码",
   same_length: "与其他科目的位数不同",
+  one_digit_longer: "应比其他科目多一位数字",
   share: "0 至 100%",
   single_line: "仅限一行",
   six_weeks: "最长六周",

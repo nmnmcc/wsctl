@@ -323,6 +323,7 @@ export const Affiliate = Html.component({
         const {
           account,
           billing: agreed,
+          carried,
           code,
           commission,
           createdAt,
@@ -403,6 +404,7 @@ export const Affiliate = Html.component({
                         [own.earnedBy, vocabulary.commissionFor[recurring ? "every" : "first"]],
                         [own.since, Day(h, words, format.dayOf(createdAt))],
                         [own.gift, gift.amount > 0 && format.money(gift)],
+                        [own.carried, carried.amount > 0 && format.money(carried)],
                         [own.stopped, stoppedOn && Day(h, words, stoppedOn)],
                         [vocabulary.documentKind.self_billing, agreed && agreed.taxNumber],
                         [own.isTaxed, agreed && vocabulary.answer[agreed.isTaxed ? "yes" : "no"]],

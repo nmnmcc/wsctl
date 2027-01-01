@@ -37,6 +37,8 @@ export const reports: StaffTexts["reports"] = {
     setUp: "勘定科目を設定",
     journal: "仕訳帳（CSV）",
     datev: "DATEV（CSV）",
+    datevDebtors: "DATEV 得意先 (CSV)",
+    datevDocuments: "DATEV 書類 (ZIP)",
     datevNotSetUp: "DATEV：コンサルタント番号とクライアント番号が未設定",
     datevTwoYears: "DATEV：1 つの会計年度内の期間のみ",
     left: "DATEV はユーロのみです。税が 2 つある請求書は含まれません",

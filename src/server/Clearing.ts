@@ -444,6 +444,7 @@ export const submittedTo = Effect.fn("Clearing.submittedTo")(function* (system: 
               customer: invoice.customer,
               state: state === "accepted" ? ("entered" as const) : ("failed" as const),
               address: null,
+              payment: null,
             },
           ],
     ),

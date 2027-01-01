@@ -11,6 +11,7 @@ import { TaxClassId } from "./Ids.ts";
 import { ModuleName } from "./Modules.ts";
 import { type Currency, Money, perhaps } from "./Money.ts";
 import * as Rate from "./Rate.ts";
+import { CountryCode } from "./Text.ts";
 import { languagesOf, type Translated, TranslatedNotes } from "./Translated.ts";
 
 export const Level = Schema.Struct({
@@ -53,6 +54,8 @@ export const Rates = Schema.Struct({
   classes: Schema.Array(Schema.Struct({ id: TaxClassId, ...Ruled.fields })),
   /** Is there if a service computes the taxes at the address, which then is told of what was sold there. */
   place: Schema.NullOr(Place),
+  /** The country whose tax the first one is. Nothing if none is charged, and for an invoice of another system. */
+  taxedIn: Schema.NullOr(CountryCode),
 });
 export type Rates = typeof Rates.Type;
 
