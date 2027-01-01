@@ -83,6 +83,15 @@ const Managed = Schema.Struct({ vps: Schema.Struct({ vpsid: Id, uid: Id }) });
 const Users = Schema.Struct({ users: Schema.optionalKey(Entries(Schema.Struct({ uid: Id, email: Schema.String }))) });
 const Added = Schema.Struct({ uid: Id });
 
+/** A session of a user, and the folder of the panel for end users that it is in. */
+const Session = Schema.Struct({
+  token_key: Schema.String.check(Schema.isPattern(/^\w+$/)),
+  sid: Schema.NonEmptyString,
+});
+
+/** Where the panel for end users answers, beside that for administrators. */
+const endUserPort = 4083;
+
 /** Whether machines run, by their IDs. */
 const Running = Schema.Struct({
   status: Schema.Record(Schema.String, Schema.Union([Schema.Literals(["0", "1"]), Schema.Literals([0, 1])])),
@@ -171,6 +180,7 @@ const connect = (
   server: Panel.Reached,
 ) => {
   const { base, client } = Panel.endpoint(http, server);
+  const { base: endUsers } = Panel.endpoint(http, { ...server, port: endUserPort });
 
   /** A random text with the digest of it and the password, which is all that Virtualizor checks of it. */
   const signature = Effect.gen(function* () {
@@ -180,21 +190,13 @@ const connect = (
     return `${salt}${hash}`;
   }).pipe(Effect.provideContext(signing));
 
-  const ask = Effect.fn("Virtualizor.ask")(function* <A>(
+  const answered = Effect.fn("Virtualizor.answered")(function* <A>(
     request: HttpClientRequest.HttpClientRequest,
     data: Schema.Codec<A, unknown>,
   ) {
     const answer = yield* Http.exchange(
       client,
-      request.pipe(
-        HttpClientRequest.prependUrl(base),
-        HttpClientRequest.appendUrlParams({
-          adminapikey: server.username,
-          adminapipass: server.secret,
-          api: "json",
-          apikey: yield* signature,
-        }),
-      ),
+      HttpClientRequest.appendUrlParams(request, { api: "json", apikey: yield* signature }),
     );
     if (!Http.isSuccess(answer))
       return yield* Failure.unreachable(`Virtualizor answered with status ${answer.status}.`);
@@ -202,6 +204,27 @@ const connect = (
     if (Array.isReadonlyArrayNonEmpty(error))
       return yield* Failure.refused(Array.join(Array.map(error, String.trim), " "));
     return yield* Http.json(data)(answer);
+  });
+
+  const ask = <A>(request: HttpClientRequest.HttpClientRequest, data: Schema.Codec<A, unknown>) =>
+    answered(
+      request.pipe(
+        HttpClientRequest.prependUrl(base),
+        HttpClientRequest.appendUrlParams({ adminapikey: server.username, adminapipass: server.secret }),
+      ),
+      data,
+    );
+
+  /** A session of the user of a machine, whom the signature of an administrator is enough for. */
+  const enter = Effect.fn("Virtualizor.enter")(function* (vpsid: number) {
+    const { sid, token_key } = yield* answered(
+      command("sso", { svs: vpsid }).pipe(HttpClientRequest.prependUrl(endUsers)),
+      Session,
+    );
+    const url = new URL(`/${token_key}/`, endUsers);
+    url.searchParams.set("as", sid);
+    url.searchParams.set("svs", `${vpsid}`);
+    return url;
   });
 
   /** All machines, page by page, until a page brings no more than the rest. */
@@ -297,7 +320,7 @@ const connect = (
   const power = (vpsid: number, action: "start" | "stop" | "restart") =>
     Effect.asVoid(ask(command("vs", { action, serid: 0, vpsid }), Schema.Unknown));
 
-  return { ask, earlier, existing, find, findMade, isRunning, power, userOf };
+  return { ask, earlier, enter, existing, find, findMade, isRunning, power, userOf };
 };
 
 export const virtualizor = Panel.make({
@@ -317,7 +340,11 @@ export const virtualizor = Panel.make({
       test: (server) =>
         Effect.asVoid(connect(http, signing, server).ask(command("vs", { page: 1, reslen: 1 }), Machines)),
       open: (server, settings: Settings) => {
-        const { ask, earlier, existing, find, findMade, isRunning, power, userOf } = connect(http, signing, server);
+        const { ask, earlier, enter, existing, find, findMade, isRunning, power, userOf } = connect(
+          http,
+          signing,
+          server,
+        );
 
         const start = Effect.fn("Virtualizor.start")(function* (account: Panel.Account) {
           const vpsid = yield* existing(account);
@@ -410,6 +437,7 @@ export const virtualizor = Panel.make({
               },
             };
           }),
+          login: (account) => Effect.flatMap(existing(account), enter),
           act: {
             start,
             // The stop of Virtualizor asks the system of the machine to end.

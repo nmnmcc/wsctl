@@ -120,15 +120,15 @@ Each panel sets up, suspends, reactivates and deletes accounts, changes their pl
 | Panel         | Usual port | Signs in with                  | Shows what is used      | Signs the customer in | Limits from options          | Start, shut down, restart, reinstall | Lists its accounts |
 | ------------- | ---------- | ------------------------------ | ----------------------- | --------------------- | ---------------------------- | ------------------------------------ | ------------------ |
 | cPanel & WHM  | 2087       | user and API token             | everything              | yes                   | 11                           | no                                   | yes                |
-| DirectAdmin   | 2222       | user and login key or password | everything              | no                    | 20                           | no                                   | yes                |
+| DirectAdmin   | 2222       | user and login key or password | everything              | yes                   | 20                           | no                                   | yes                |
 | Enhance       | 443        | organisation and access token  | everything              | yes                   | no                           | no                                   | yes                |
 | HestiaCP      | 8083       | access key and secret key      | everything              | no                    | no                           | no                                   | yes                |
 | InterWorx     | 2443       | email and password, or a key   | disk and traffic        | no                    | 14                           | no                                   | yes                |
-| Plesk         | 8443       | user and password, or a key    | everything but websites | no                    | add-on plans                 | no                                   | yes                |
+| Plesk         | 8443       | user and password, or a key    | everything but websites | yes                   | add-on plans                 | no                                   | yes                |
 | Virtualmin    | 10000      | master administrator, password | disk and traffic        | yes                   | 7                            | no                                   | yes                |
 | Proxmox VE    | 8006       | API token                      | disk of containers      | no                    | cores, memory, disk          | yes                                  | no                 |
-| Virtualizor   | 4085       | API key and API password       | disk and traffic        | no                    | cores, memory, disk, traffic | yes                                  | no                 |
-| SolusVM 1     | 5656       | API ID and API key             | no                      | no                    | plan                         | yes                                  | no                 |
+| Virtualizor   | 4085       | API key and API password       | disk and traffic        | yes                   | cores, memory, disk, traffic | yes                                  | no                 |
+| SolusVM 1     | 5656       | API ID and API key             | no                      | yes                   | plan                         | yes                                  | no                 |
 | SolusVM 2     | 443        | API token                      | disk and traffic        | no                    | plan                         | yes                                  | no                 |
 | Hetzner Cloud | 443        | API token                      | traffic                 | no                    | server type                  | yes                                  | no                 |
 | Pterodactyl   | 443        | API key                        | disk                    | no                    | all of its settings          | yes                                  | no                 |
@@ -143,6 +143,9 @@ the password of the service, and the customer who asked sees it once.
 
 Hetzner Cloud, containers of Proxmox VE and its virtual machines with cloud-init are made with the [SSH key](fields.md#servers) of
 whoever orders them. At the others customers sign in with the password.
+
+Customers have no user of their own at Proxmox VE, SolusVM 2 and Hetzner Cloud. At HestiaCP, InterWorx and Pterodactyl they
+have one, but these panels document no link that signs somebody in, so customers go there with their password.
 
 The page of a machine tells its customer how to sign in to it, and at Proxmox VE and Hetzner Cloud also what it does
 [at the moment](#what-a-machine-does). Of the server on which machines run customers see nothing but its **Name for customers**.
@@ -323,6 +326,12 @@ the panel**, as the user of the login key, without its password. DirectAdmin mak
 among the login keys of that user, so login keys have to be allowed for it. The URL is bound to no address, as the one
 that wsctl sees need not be the one that DirectAdmin sees. The log says who signed in.
 
+Customers go from the page of their service to DirectAdmin in the same way, with a login URL that wsctl has made in the name
+of their user, and that DirectAdmin keeps among the login keys of that user.
+
+> **Signing customers in was never tried with a real DirectAdmin.** It is written from its public documentation, and tested
+> against a server that answers as that says. Try it with an account of your own first.
+
 ### Enhance
 
 wsctl speaks to the API of the control panel of Enhance. Make an access token with the role SuperAdmin there, and enter
@@ -416,6 +425,16 @@ panel**, as the user that wsctl signs in as, or as the owner of its secret key, 
 for this, for the address from which they asked, but holds the session to that address only if **Allow IP address
 changes during a single session** is switched off in its settings. The log says who signed in.
 
+Customers go from the page of their service to Plesk through such a session of their own:
+
+- It is one of the customer whom wsctl made for the service, or of its reseller.
+- A subscription that wsctl [took over](#accounts-that-wsctl-did-not-make) has another customer, who can have more of them at
+  Plesk. wsctl signs in as them only if this is their only one, as it does not know whose the others are.
+- Plesk can still ask for the second step of a user who has set one up there.
+
+> **Signing customers in was never tried with a real Plesk.** It is written from the public reference of its XML API, and
+> tested against a server that answers as that says. Try it with an account of your own first.
+
 ### Virtualmin
 
 wsctl signs in as the master administrator of Virtualmin, such as `root`, with its password, at the port of Webmin:
@@ -487,10 +506,16 @@ those of the plan, if they are given.
 - To shut down asks the system of the machine to end. To reinstall installs the template anew, with the password of the
   service; what was on the disk is lost.
 - What a machine uses is what Virtualizor counts on its active server.
+- Customers go from the page of their machine to the panel for end users of Virtualizor, as its user and at that machine.
+  That panel is at port 4083 of the same host, so let wsctl and the customers through to it. Customers see all of their machines
+  there, so whoever may get to one website only is not let in.
+
+> **Signing customers in was never tried with a real Virtualizor.** Its documentation shows the call, and the program library
+> that Virtualizor publishes how an administrator makes it. It is tested against a server that answers so. Try it with a machine
+> of your own first.
 
 wsctl cannot set the password of a machine later, as Virtualizor changes it only together with settings that it would
-reset to their defaults, such as ACPI and the firmware. Nor can it sign customers in: the single sign-on of Virtualizor
-needs an API pair of the customer's own user. A machine keeps the plan that it was made with: when the product or an option changes, only the cores, the memory,
+reset to their defaults, such as ACPI and the firmware. A machine keeps the plan that it was made with: when the product or an option changes, only the cores, the memory,
 the disk and the traffic change with it. Virtualizor does not answer with what it made, so wsctl looks for a new machine
 in the list of all machines, and tries again later if it is not there yet.
 
@@ -516,8 +541,14 @@ addresses** a machine gets.
   from the template of the product; what was on the disk is lost, and SolusVM takes no password for it.
 - A change of the plan changes the disk with it.
 
-wsctl does not show what a machine uses, as SolusVM does not document the units in which it tells that. Nor does it sign
-customers in: SolusVM does not document how its keys for signing in lead to its panel.
+Customers go from the page of their machine to the panel of SolusVM as the client, with a key that SolusVM makes for that. It
+leads to the same host and port that wsctl speaks to, so customers have to get through to it.
+
+> **Signing customers in was never tried with a real SolusVM 1.** Its documentation has the call that makes the key, and the
+> modules that SolusVM publishes for other systems show where it goes. It is tested against a server that answers so. Try it
+> with a machine of your own first.
+
+wsctl does not show what a machine uses, as SolusVM does not document the units in which it tells that.
 
 ### SolusVM 2
 
@@ -713,15 +744,15 @@ address, which mail servers want as well. At the other panels, customers ask you
 
 ### Somebody else in the control panel
 
-Whoever works on a website for a customer needs no password of theirs. On the page **Access** of a website at cPanel & WHM or
-Virtualmin, the customer enters an address under **Temporary access** and says for how long, from one hour to seven days.
+Whoever works on a website for a customer needs no password of theirs. On the page **Access** of a website at cPanel & WHM, DirectAdmin,
+Plesk or Virtualmin, the customer enters an address under **Temporary access** and says for how long, from one hour to seven days.
 Whoever gets the mail signs in to the control panel with its link as often as they want until then, without an account.
 The page lists who was let in, until when, and how often they have signed in. **End access** ends it at once.
 
 - It is the whole control panel of that website, as no panel opens only a part of it. What somebody sets up there, such as
   an FTP user, an SSH key or an API token, stays when the time is over. Whoever is in the panel at that moment stays in until the
   panel signs them out.
-- Where a customer is one user at the panel, as at Enhance, nobody else can be let in: the link would open all that the
+- Where a customer is one user at the panel, as at Enhance and Virtualizor, nobody else can be let in: the link would open all that the
   customer has there.
 - The same is so while [links back to wsctl](#links-back-to-wsctl) sign customers in: by one of them, whoever is in the panel
   would come into the account of the customer. A link that is out already does not work as long as that is so.

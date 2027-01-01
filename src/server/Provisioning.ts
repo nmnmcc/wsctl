@@ -1435,7 +1435,7 @@ export const admit = Effect.fn("Provisioning.admit")(function* (subject: Subject
     return yield* refuse("module_unavailable");
   }
   const url = yield* panel
-    .login(heldOf(service), to)
+    .login(heldOf(service), to, columns(yield* Actor).ip)
     .pipe(logged(module, "login", service.username, about(subject.customerId, subject.id, serverId)));
   return { url, service };
 });

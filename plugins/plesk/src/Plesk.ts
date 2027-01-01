@@ -70,7 +70,7 @@ const texts = (values: Readonly<Record<string, string>>): ReadonlyArray<Xml.Elem
 const property = (name: string, value: string): Xml.Element => Elements.element("property", ...texts({ name, value }));
 
 /** What an operation is done to. A filter without a rule would mean everything on the server. */
-const having = (rule: "external-id" | "id" | "login" | "name", value: string): Xml.Element =>
+const having = (rule: "external-id" | "id" | "login" | "name" | "owner-id", value: string): Xml.Element =>
   Elements.element("filter", Elements.element(rule, value));
 
 /** Everything of a kind: a filter without a rule, but for resellers, which have a rule for it. */
@@ -229,7 +229,39 @@ const connect = (http: Http.Http["Service"], server: Panel.Reached) => {
     return results;
   });
 
-  return { add, all, find, list, localeOf, one, read, remove };
+  /**
+   * A session of a user, and the address that enters it once. Of what Plesk may
+   * be told about the session, it demands only the address of whoever asked,
+   * written in Base64.
+   */
+  const enter = Effect.fn("Plesk.enter")(function* (login: string, address: string) {
+    const { id } = yield* one(
+      "server",
+      Elements.element(
+        "create_session",
+        Elements.element("login", login),
+        Elements.element(
+          "data",
+          Elements.element("user_ip", Base64.encode(address)),
+          Elements.element("source_server"),
+        ),
+      ),
+    );
+    if (id === undefined) return yield* Failure.unreachable("Plesk does not say which session it made.");
+    const url = new URL("/enterprise/rsession_init.php", base);
+    url.searchParams.set("PLESKSESSID", id);
+    return url;
+  });
+
+  /** The name with which a customer or a reseller signs in. */
+  const loginOf = Effect.fn("Plesk.loginOf")(function* (operator: "customer" | "reseller", filter: Xml.Element) {
+    const general = generalOf(operator);
+    const [found] = yield* list(operator, filter, Elements.element("dataset", Elements.element(general)));
+    const login = found === undefined ? undefined : textsAt(found, "data", general)["login"];
+    return login ?? (yield* Failure.refused(`Plesk does not know the ${operator} of this service.`));
+  });
+
+  return { add, all, enter, find, list, localeOf, loginOf, one, read, remove };
 };
 
 type Connection = ReturnType<typeof connect>;
@@ -436,7 +468,7 @@ const webspaceFor = Effect.fn("Plesk.webspaceFor")(function* (
  * The customer that was created for a service, if wsctl did that. Any other
  * customer may have more than this one subscription, and is left alone.
  */
-const customerOf = ({ data: { customerId } }: Panel.Account): ReadonlyArray<Xml.Element> =>
+const customerOf = ({ data: { customerId } }: Panel.Held): ReadonlyArray<Xml.Element> =>
   customerId === undefined ? [] : [having("id", customerId)];
 
 /** Nothing, if the options of a reseller name no add-on plans. */
@@ -446,7 +478,7 @@ const withoutAddons = (account: Panel.Account) =>
     : Effect.void;
 
 /** The reseller of a service. One that wsctl did not create is known by its login. */
-const resellerOf = ({ data: { resellerId }, username }: Panel.Account): Xml.Element =>
+const resellerOf = ({ data: { resellerId }, username }: Panel.Held): Xml.Element =>
   resellerId === undefined ? having("login", username) : having("id", resellerId);
 
 /**
@@ -454,7 +486,7 @@ const resellerOf = ({ data: { resellerId }, username }: Panel.Account): Xml.Elem
  * is made without a website, and so needs neither a domain nor an address.
  */
 const resellers = (
-  { add, find, localeOf, one, remove }: Connection,
+  { add, enter, find, localeOf, loginOf, one, remove }: Connection,
   planOf: (account: Panel.Account) => string,
 ): Panel.Opened<never> => {
   const setGeneral = Effect.fn("Plesk.setReseller")(function* (
@@ -467,6 +499,8 @@ const resellers = (
     );
   });
   return {
+    login: (account, _, address) =>
+      Effect.flatMap(loginOf("reseller", resellerOf(account)), (login) => enter(login, address)),
     earlier: ({ id, username }) =>
       Effect.map(
         find("reseller", id),
@@ -526,11 +560,6 @@ const ownerOfKey = Effect.fn("Plesk.ownerOfKey")(function* ({ read }: Connection
   return Option.isSome(login) ? login.value : yield* Failure.unreachable("Plesk does not say whose the secret key is.");
 });
 
-/**
- * A session of the user of wsctl, and the address that enters it once. Of
- * what Plesk may be told about the session, it demands only the address of
- * whoever asked, written in Base64.
- */
 const signInOf = Effect.fn("Plesk.signIn")(function* (
   http: Http.Http["Service"],
   server: Panel.Reached,
@@ -538,18 +567,7 @@ const signInOf = Effect.fn("Plesk.signIn")(function* (
 ) {
   const connection = connect(http, server);
   const login = String.isNonEmpty(server.username) ? server.username : yield* ownerOfKey(connection, server.secret);
-  const { id } = yield* connection.one(
-    "server",
-    Elements.element(
-      "create_session",
-      Elements.element("login", login),
-      Elements.element("data", Elements.element("user_ip", Base64.encode(address)), Elements.element("source_server")),
-    ),
-  );
-  if (id === undefined) return yield* Failure.unreachable("Plesk does not say which session it made.");
-  const url = new URL("/enterprise/rsession_init.php", Panel.endpoint(http, server).base);
-  url.searchParams.set("PLESKSESSID", id);
-  return url;
+  return yield* connection.enter(login, address);
 });
 
 export const plesk = Panel.make({
@@ -572,7 +590,7 @@ export const plesk = Panel.make({
       const connection = connect(http, server);
       const planOf = ({ options }: Panel.Account): string => options["plan"] || settings.plan;
       if (settings.reseller) return resellers(connection, planOf);
-      const { add, all, find, list, localeOf, one, read, remove } = connection;
+      const { add, all, enter, find, list, localeOf, loginOf, one, read, remove } = connection;
       const ip = settings.ip || server.ip;
 
       const webspaceOf = (account: Panel.Held) =>
@@ -602,6 +620,25 @@ export const plesk = Panel.make({
         const dataset = Elements.element("dataset", ...Array.map(wanted, (name) => Elements.element(name)));
         const [found] = yield* read("webspace", Elements.element("get", webspace, dataset));
         return found ?? (yield* Failure.refused("Plesk does not know this subscription."));
+      });
+
+      /**
+       * The customer to whom a service opens Plesk. One that wsctl did not create can have other subscriptions, which are
+       * those of other services or of nobody that wsctl knows, and then it opens to no one.
+       */
+      const holderOf = Effect.fn("Plesk.holderOf")(function* (account: Panel.Held) {
+        const [created] = customerOf(account);
+        if (created !== undefined) return created;
+        const owner = textsAt(yield* toldOf(account, "gen_info"), "data", "gen_info")["owner-id"];
+        if (owner === undefined) return yield* Failure.undocumented;
+        const owned = yield* list(
+          "webspace",
+          having("owner-id", owner),
+          Elements.element("dataset", Elements.element("gen_info")),
+        );
+        return owned.length === 1
+          ? having("id", owner)
+          : yield* Failure.refused("The customer of this subscription has others at Plesk as well.");
       });
 
       const space = (account: Panel.Held) =>
@@ -671,6 +708,9 @@ export const plesk = Panel.make({
       });
 
       return {
+        login: Effect.fn("Plesk.login")(function* (account, _, address) {
+          return yield* enter(yield* loginOf("customer", yield* holderOf(account)), address);
+        }),
         mail: mailOf({ one, read }, siteOf),
         zone: zoneOf({ one }, siteOf),
         space,

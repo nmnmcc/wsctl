@@ -218,6 +218,9 @@ const change = (id: TrialId, values: Partial<Trial>) =>
 const find = (id: TrialId) =>
   inquiry(Database.use(({ read }) => asked(read.query.productTrials.findFirst({ where: { id } }))));
 
+/** An address that nobody has, for a link that nobody follows. */
+const nobody = "192.0.2.1";
+
 /** Sets the account up, and asks for it what a customer would ask first. */
 const attempt = Effect.fnUntraced(function* (trial: Trial) {
   const { account, panel: opening, server, step } = yield* preparedOf(trial);
@@ -232,7 +235,7 @@ const attempt = Effect.fnUntraced(function* (trial: Trial) {
     }),
   );
   if (panel.usage !== undefined) yield* step("usage", panel.usage(held));
-  if (panel.login !== undefined) yield* step("login", panel.login(held, null));
+  if (panel.login !== undefined) yield* step("login", panel.login(held, null, nobody));
   yield* welcome(trial, {
     ...Struct.pick(held, ["password", "username"]),
     domain: trial.domain,

@@ -395,8 +395,8 @@ export interface Panel {
    * own for once, as wsctl passes nothing on that comes through there. Without that, there is no console.
    */
   readonly console?: (account: Held) => Effect.Effect<ConsoleAccess, ModuleError>;
-  /** A link that signs the customer in, once. */
-  readonly login?: (account: Held, to: Shortcut | null) => Effect.Effect<URL, ModuleError>;
+  /** A link that signs the customer in, once. A panel may bind it to the address of whoever asked for it. */
+  readonly login?: (account: Held, to: Shortcut | null, address: string) => Effect.Effect<URL, ModuleError>;
   /** What can be done to a machine, as the description of its panel says. */
   readonly act?: Readonly<Partial<Record<MachineAction, (account: Account) => Effect.Effect<void, ModuleError>>>>;
   /**

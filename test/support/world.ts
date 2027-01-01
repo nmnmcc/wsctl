@@ -819,8 +819,8 @@ const panel = (outside: Outer): Panel.PanelDriver => ({
     Effect.succeed({
       ...played(outside, settingIn(settings, "package")),
       relocation: relocationAt(outside, server),
-      login: ({ username }, to) =>
-        Effect.as(called(outside, `login ${username} ${to}`), new URL(`https://panel.example/${username}`)),
+      login: ({ username }, to, address) =>
+        Effect.as(called(outside, `login ${username} ${to} ${address}`), new URL(`https://panel.example/${username}`)),
       links: (account, links) => changeAccount(outside, "links", account, { links }),
     }),
 });

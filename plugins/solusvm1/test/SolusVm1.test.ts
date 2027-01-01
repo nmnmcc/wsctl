@@ -5,7 +5,7 @@ import { Array, Effect, Option, Record, Redacted, type Schema, Struct } from "ef
 
 import { solusvm1 } from "../src/SolusVm1.ts";
 
-const { account: shop, play, server: other } = Panels;
+const { account: shop, enter, play, server: other } = Panels;
 
 const server: Panel.Server = { ...other, username: "Zq8Y2Kx1mPw4", secret: Redacted.make("k3y&9Lm2") };
 
@@ -362,10 +362,29 @@ layer(database())("SolusVM 1", (it) => {
     }),
   );
 
-  it.effect("has no link to sign in, nor tells what a machine uses", () =>
+  it.effect("signs the client in with a key of two halves that leads to the machine", () =>
+    Effect.gen(function* () {
+      const key = turn(
+        "client-key-login",
+        { vserverid: "412", forward: "0" },
+        success(',"hasha":"2c624232cdd2","hashb":"19581e27de7c&x"'),
+      );
+      const { assertHeard, hypervisor } = yield* converse([info(), key, info(9)]);
+      assert.strictEqual(
+        (yield* enter(hypervisor, account)).href,
+        "https://panel.example.net:5656/auth.php?_a=2c624232cdd2&_b=19581e27de7c%26x",
+      );
+      assert.deepStrictEqual(yield* failureOf(enter(hypervisor, account)), {
+        reason: "Refused",
+        detail: "The machine 412 belongs to another client of SolusVM.",
+      });
+      yield* assertHeard;
+    }),
+  );
+
+  it.effect("does not tell what a machine uses", () =>
     Effect.gen(function* () {
       const { assertHeard, hypervisor } = yield* converse([]);
-      assert.isUndefined(hypervisor.login);
       assert.isUndefined(hypervisor.usage);
       assert.isUndefined(hypervisor.newPassword);
       yield* assertHeard;

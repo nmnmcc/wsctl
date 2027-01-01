@@ -491,6 +491,7 @@ export const directadmin = Panel.make({
       /** The same connection as the user of an account, for whom whoever manages them may act. */
       const as = ({ username }: Panel.Held) => connect(http, { ...server, username: `${server.username}|${username}` });
       return {
+        login: (account) => as(account).loginUrl(),
         mail: mailOf(as),
         redirects: redirectsOf(as),
         ...(!reseller && {
