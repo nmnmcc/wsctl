@@ -16,6 +16,8 @@ const closed: ReadonlyArray<CountryCode> = Array.map(
     // Croatia and Slovenia: each invoice is registered with the tax authority, which is called fiscalisation.
     "HR",
     "SI",
+    // Hungary: software for invoices reports the data of each one to the tax authority by itself.
+    "HU",
   ],
   (code) => CountryCode.make(code),
 );
