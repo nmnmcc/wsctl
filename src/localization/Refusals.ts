@@ -2,6 +2,8 @@
 import { DateTime, Match, Option } from "effect";
 
 import { type Denial, passwordPolicy, type Refused } from "#domain/Errors";
+import { unusableAddress } from "#domain/Manual";
+import type { CountryCode } from "#domain/Text";
 import { Halt, Trouble } from "#domain/Trouble";
 import { inWords } from "#domain/Unanswered";
 
@@ -46,8 +48,14 @@ export const haltText = (
 
 interface Wording {
   readonly messages: Pick<Messages, "denial" | "rule">;
-  readonly format: Pick<Format, "count" | "time">;
+  readonly format: Pick<Format, "count" | "country" | "time">;
 }
+
+/** Why the company cannot be in a country. */
+export const companyCountryText = (
+  country: CountryCode,
+  { format, messages }: { readonly format: Pick<Format, "country">; readonly messages: Pick<Messages, "denial"> },
+): string => messages.denial.companyCountry(format.country(country), unusableAddress);
 
 /** The first full minute that is not before a moment, as clocks show no seconds. */
 const minuteOf = (moment: DateTime.Utc) => DateTime.startOf(DateTime.add(moment, { milliseconds: 59_999 }), "minute");
@@ -55,8 +63,9 @@ const minuteOf = (moment: DateTime.Utc) => DateTime.startOf(DateTime.add(moment,
 export const denialText = (denial: Denial, { format, messages }: Wording): string => {
   const { denial: texts } = messages;
   return Match.valueTags(denial, {
-    Refused: ({ triesLeft, ...refused }) => {
-      const text = refusalText(refused, messages);
+    Refused: ({ country, triesLeft, ...refused }) => {
+      const text =
+        country === undefined ? refusalText(refused, messages) : companyCountryText(country, { format, messages });
       return triesLeft === undefined ? text : texts.triesLeft(text, format.count(triesLeft));
     },
     Reused: () => texts.reused,

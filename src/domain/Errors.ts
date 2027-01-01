@@ -4,6 +4,7 @@
 import { Effect, ErrorReporter, Schema, Struct } from "effect";
 
 import { Puzzle } from "./Captcha.ts";
+import { CountryCode } from "./Text.ts";
 
 /**
  * Rules the database enforces, named as the constraints and triggers that do.
@@ -358,6 +359,8 @@ export const ProgramRule = Schema.Literals([
   "price_notice_short",
   "price_changed",
   "decision_failed",
+  /** The law there asks of software for invoices what wsctl does not have, so no company there can use it. */
+  "company_country_refused",
   /** The operator does not sell to private customers there. */
   "country_not_served",
   "price_not_held",
@@ -519,6 +522,8 @@ export const Reason = Schema.Struct({
   detail: Schema.optionalKey(Schema.String),
   /** What staff call that system, if it is known which one it was. */
   system: Schema.optionalKey(Schema.String),
+  /** The country in which the company cannot be, if that is why. */
+  country: Schema.optionalKey(CountryCode),
 });
 export type Reason = typeof Reason.Type;
 

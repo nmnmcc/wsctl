@@ -38,6 +38,7 @@ import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 import { gatewayChoices } from "#localization/Cells";
 
 import { queries } from "../../Client.ts";
+import { companyRefused } from "../../CompanyCountry.ts";
 import { blankMarkup, MarkupFields } from "../../MarkupFields.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
@@ -365,7 +366,10 @@ export const Settings = Html.component({
                 fields.switched(
                   cell("companyAddress"),
                   { ...said("companyAddress"), start: blankAddress(visit.reading.region) },
-                  (address) => AddressFields(h, words, fields, address),
+                  (address) =>
+                    AddressFields(h, words, fields, address, {
+                      refused: companyRefused(words, address.value.country),
+                    }),
                 ),
                 // Whoever has an address in Latin letters already needs no other.
                 (companyAddressAbroad !== null || (companyAddress !== null && !isInLatin(companyAddress))) &&
@@ -378,7 +382,10 @@ export const Settings = Html.component({
                         ...Struct.pick(blankAddress(visit.reading.region), ["locality", "district", "lines"]),
                       },
                     },
-                    (address) => AddressFields(h, words, fields, address),
+                    (address) =>
+                      AddressFields(h, words, fields, address, {
+                        refused: companyRefused(words, address.value.country),
+                      }),
                   ),
                 fields.optionalText(cell("companyPhone"), {
                   ...said("companyPhone"),

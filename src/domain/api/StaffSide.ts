@@ -1,6 +1,7 @@
 /** What staff can do. */
 import { HttpApi } from "effect/http-api";
 
+import { manualAddress } from "../Manual.ts";
 import { ApplicationsApi } from "./Applications.ts";
 import { BackupsApi } from "./Backups.ts";
 import { BankApi } from "./Bank.ts";
@@ -58,9 +59,6 @@ export const openapiPath = "/api/openapi.json";
 
 /** The same for one side only, as a client for all calls is large and most programs need those for staff. */
 export const openapiPaths = { staff: "/api/openapi/staff.json", customers: "/api/openapi/customers.json" } as const;
-
-/** The manual. It is on the website, as no installation has it. */
-export const manualAddress = "https://nmnmcc.github.io/wsctl/docs/";
 
 /** The same calls for people, with an example of each. */
 export const referenceAddress = `${manualAddress}api/reference/`;

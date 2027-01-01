@@ -96,14 +96,19 @@ If you come from another billing system, look here first.
 ## Where you must not use it as it is
 
 Some countries ask something of the software that writes invoices, not only of whoever sends them. wsctl has no
-certification and makes no declaration of compliance under any such rules. Do not issue invoices with it where your law
-asks that of the software, for example:
+certification and makes no declaration of compliance under any such rules. So it refuses companies in four countries. It
+takes no address there as that of your company, neither when you set it up nor in the settings or over the API:
 
-- **Spain:** if you have to keep to Real Decreto 1007/2023. It allows only software whose producer has declared that it
-  complies, and there is no such declaration for wsctl.
+- **Spain:** Real Decreto 1007/2023 allows only software whose producer has declared that it complies, and there is no such
+  declaration for wsctl. It refuses every company there, also one that need not keep to that.
 - **Portugal:** invoices that software writes have to come from a program that the tax authority has certified.
 - **Croatia and Slovenia:** invoices have to be registered with the tax authority as they are issued or paid
   (fiscalisation), which wsctl does not do.
+
+Your customers can be in these countries as in any other.
+
+Everywhere else wsctl leaves it to you. Do not issue invoices with it where your law asks that of the software, for example:
+
 - **France:** software that records payments of private customers needs a certificate or an attestation of its publisher,
   unless you are exempt. wsctl has neither.
 

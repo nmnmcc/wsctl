@@ -43,6 +43,7 @@ It opens a page that asks in three steps for what wsctl needs:
    your value added tax if you charge one and whether your prices include it, the time zone, and the language of whoever
    reads none that wsctl speaks. The currency, and whether prices include the tax, follow the country that you choose, and you
    can change both. A postcode that the country does not have is refused, and so is a VAT number of Europe that is not whole.
+   So is an address in a country [where you must not use wsctl](index.md#where-you-must-not-use-it-as-it-is).
 3. **Recovery codes**, if you have chosen a passkey. Keep them for the day on which your device is gone.
 
 Then you are signed in, and see the [first steps](first-steps.md). The link works once. After an hour the log has another
