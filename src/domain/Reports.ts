@@ -133,7 +133,7 @@ const about = <Columns extends Readonly<Record<string, CellKind>>>(span: SpanNam
 
 /** Every report with its columns. Amounts in different currencies are in rows of their own and never added up. */
 export const reports = {
-  /** Months without any income are in it too. */
+  /** Months without any income are in it too. Nobody knows what the operator has spent for a part of the business. */
   income: about("this_month", {
     month: "Month",
     currency: "Text",
@@ -142,6 +142,8 @@ export const reports = {
     refunded: "Money",
     fees: "Money",
     net: "Money",
+    expenses: "Money",
+    afterExpenses: "Money",
   }),
   gateways: about("this_month", {
     gateway: "Module",
@@ -552,7 +554,7 @@ export type ColumnName<Name extends ReportName = ReportName> = {
 
 /** The columns of each report whose sums say the most. Of some there is nothing to be added up. */
 export const totals: Readonly<Record<ReportName, ReadonlyArray<ColumnName>>> = {
-  income: ["received", "refunded", "fees", "net"],
+  income: ["received", "refunded", "fees", "net", "expenses", "afterExpenses"],
   gateways: ["received", "refunded", "fees", "net"],
   payments: ["received", "fees", "net"],
   products: ["sold", "invoiced"],
@@ -818,11 +820,13 @@ export const HeadlineName = Schema.Literals([
   "still_open",
   /** The mean of all opinions, beside how many there are. */
   "rating",
-  /** What came in and went back, if some of it was in other currencies, beside what it was in the time before. */
+  /** What came in, went back and was spent, if some of it was in other currencies, beside what it was in the time before. */
   "received",
   "refunded",
   "fees",
   "net",
+  "expenses",
+  "afterExpenses",
   /** What is unpaid and how much of it is overdue, beside how many invoices that is. */
   "unpaid",
   "overdue",

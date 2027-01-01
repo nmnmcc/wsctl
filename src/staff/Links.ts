@@ -38,6 +38,7 @@ export const pageOf = Matter.match({
   Project: ({ id }) => ({ tag: "Project", href: StaffRoute.Project.href({ params: { id } }) }) as const,
   Payment: ({ id }) => ({ tag: "Transactions", href: StaffRoute.Transaction.href({ params: { id } }) }) as const,
   Billable: ({ id }) => ({ tag: "Billable", href: StaffRoute.Billable.href({ params: { id } }) }) as const,
+  Expense: ({ id }) => ({ tag: "Expense", href: StaffRoute.Expense.href({ params: { id } }) }) as const,
   Server: ({ id }) => ({ tag: "Server", href: StaffRoute.Server.href({ params: { id } }) }) as const,
   Service: ({ id }) => ({ tag: "Service", href: StaffRoute.Service.href({ params: { id } }) }) as const,
   Domain: ({ id }) => ({ tag: "Domain", href: StaffRoute.Domain.href({ params: { id } }) }) as const,

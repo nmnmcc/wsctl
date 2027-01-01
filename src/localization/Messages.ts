@@ -451,6 +451,8 @@ export interface StatementWords {
   readonly change: (format: Format) => Cases<Change>;
   /** What a payment provider kept of a payment. */
   readonly fee: (payment: string) => string;
+  /** What the operator has paid to somebody, in the journal. */
+  readonly spent: (supplier: string, description: string) => string;
 }
 
 /** A name for each of the words that records use for their kinds and states. */

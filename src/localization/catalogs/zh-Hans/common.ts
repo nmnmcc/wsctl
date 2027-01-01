@@ -74,6 +74,7 @@ const shape: Readonly<Record<Shape, string>> = {
   maximum_after_minimum: "最大值小于最小值",
   network: "格式：203.0.113.10 或 203.0.113.0/24",
   not_zero: "金额不能为零",
+  tax_within: "税额不能超过含税金额",
   number_format: "{NUMBER} 恰好一次，此外仅可用 {YEAR}、{MONTH} 和 {DAY}",
   number_period: "每年重新编号需包含 {YEAR}，每月重新编号还需包含 {MONTH}",
   percentages: "每行须为一个档位，例如“10 5”表示从 10 起为 5%",

@@ -335,6 +335,8 @@ export const rule: Messages["rule"] = {
   payment_declined: "Pago rechazado",
   payment_by_processor: "Pago comunicado por el proveedor de pagos; solo se puede cambiar la nota",
   payment_handed_over: "Pago ya entregado a la contabilidad; solo se puede cambiar la nota",
+  expense_handed_over: "Gasto ya entregado a la contabilidad; corríjalo con uno nuevo",
+  supplier_invoice_entered: "Factura ya registrada como gasto",
   payment_in_future: "Fecha del pago posterior a hoy",
   payment_refunded: "Una parte del pago se ha reembolsado; su importe es definitivo",
   payment_without_reference: "Falta la referencia del proveedor de pagos",

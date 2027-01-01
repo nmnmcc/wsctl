@@ -306,6 +306,7 @@ export const setup: StaffTexts["setup"] = {
       commission: "Commissions",
       commissionAbroad: "Commissions en autoliquidation",
       inputTax: "TVA déductible",
+      expenses: "Autres dépenses",
       consultant: "Numéro de conseiller",
       client: "Numéro de client",
       yearBegins: "L’exercice commence en",

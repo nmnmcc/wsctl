@@ -100,7 +100,7 @@ If you come from another billing system, look here first.
 - **Its e-invoices follow the European standard.** It writes them after EN 16931, as XRechnung, Factur-X and ZUGFeRD,
   and delivers them through Peppol with e-invoice.be as its access point. It does not write the variants of Peppol of
   Australia, Japan or Singapore, nor e-invoices with a second tax or in a currency with more than two decimals. Those of your
-  [suppliers](billing.md#invoices-of-suppliers) it keeps and forwards, but it neither pays them nor enters them in books.
+  [suppliers](billing.md#invoices-of-suppliers) it keeps and forwards, and you can enter them as [expenses](billing.md#expenses), but it pays none of them.
 - **It knows the invoice systems of five countries.** wsctl tells those of [France, India, Italy, Poland and Romania](integrations.md#national-invoice-systems) of your
   invoices. None of them has taken a document from it so far. Where another country has such a system, invoices have to be entered there in
   another way.

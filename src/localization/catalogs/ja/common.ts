@@ -74,6 +74,7 @@ const shape: Readonly<Record<Shape, string>> = {
   maximum_after_minimum: "最大値が最小値を下回っています",
   network: "形式：203.0.113.10 または 203.0.113.0/24",
   not_zero: "金額は 0 以外",
+  tax_within: "税額は税込金額以下",
   number_format: "{NUMBER} は 1 回だけ必要です。ほかに使えるのは {YEAR}、{MONTH}、{DAY} だけです",
   number_period: "毎年 1 から始める番号には {YEAR}、毎月の場合は {MONTH} も必要です",
   percentages: "1行に1段階（例: 10 以上で 5% なら「10 5」）",

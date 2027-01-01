@@ -43,6 +43,7 @@ const {
   domainNotices,
   domains,
   emailLogs,
+  expenses,
   fieldValues,
   fields,
   hostedLooks,
@@ -174,6 +175,21 @@ const movements = (question: Question) => {
   )`;
 };
 
+const isWhole = ({ scope }: Question) => Array.isReadonlyArrayEmpty(Struct.keys(scope));
+
+/**
+ * The same with what the operator itself has paid, which is of no customer. A part of the business has nothing of that,
+ * as nobody knows for whom it was.
+ */
+const cashflow = (question: Question) => sql`${movements(question)}, cashflow as (
+    select month, currency, amount, fee, day, is_income, count, 0 as spent from movements
+    union all
+    select date_trunc('month', ${expenses.paidOn})::date, ${expenses.currency}, 0, 0, ${expenses.paidOn}, null, 0,
+      ${expenses.amount}
+    from ${expenses}
+    where ${isWhole(question)} and ${expenses.paidOn} between ${question.from} and ${question.until}
+  )`;
+
 const flows = {
   payments: sql`coalesce(sum(movements.count) filter (where movements.is_income), 0)`,
   received: money(sql`sum(movements.amount) filter (where movements.is_income)`),
@@ -182,6 +198,15 @@ const flows = {
   net: money(sql`sum(movements.amount - movements.fee)`),
 };
 
+/** What the operator itself has paid, and what is left after that. Nothing is said of it for a part of the business. */
+const spent = (question: Question) =>
+  isWhole(question)
+    ? {
+        expenses: money(sql`sum(movements.spent)`),
+        afterExpenses: money(sql`sum(movements.amount - movements.fee - movements.spent)`),
+      }
+    : { expenses: sql`null`, afterExpenses: sql`null` };
+
 const moneyInOwn = (amount: SQL) =>
   sql`jsonb_build_object('amount', coalesce(${amount}, 0)::bigint, 'currency', ${ownCurrency})`;
 
@@ -189,16 +214,20 @@ const moneyInOwn = (amount: SQL) =>
 export const incomeAsWhole = (question: Question) => {
   const amount = converted(sql`movements.amount`);
   const fee = converted(sql`movements.fee`);
+  const spending = converted(sql`movements.spent`);
   return {
-    given: sql`${movements(question)}, worths as (${worths(sql`select day, currency from movements`, question.zone)})`,
+    given: sql`${cashflow(question)}, worths as (${worths(sql`select day, currency from cashflow`, question.zone)})`,
     columns: {
       received: moneyInOwn(sql`sum(${amount}) filter (where movements.is_income)`),
       refunded: moneyInOwn(sql`-sum(${amount}) filter (where not movements.is_income)`),
       fees: moneyInOwn(sql`sum(${fee})`),
       net: moneyInOwn(sql`sum(${amount} - ${fee})`),
+      expenses: moneyInOwn(sql`sum(${spending})`),
+      afterExpenses: moneyInOwn(sql`sum(${amount} - ${fee} - ${spending})`),
       foreign: sql`count(*) filter (where not its.is_default)`,
+      foreignPayments: sql`count(*) filter (where not its.is_default and movements.is_income is not null)`,
     },
-    from: sql`from movements
+    from: sql`from cashflow as movements
       join worths using (day, currency)
       join ${currencies} as its on its.code = movements.currency`,
   };
@@ -563,12 +592,12 @@ const hosted = (question: Question) =>
 
 const queries: { readonly [Name in ReportName]: (question: Question) => Query<Name> } = {
   income: (question) => ({
-    given: sql`${months(question)}, ${movements(question)}`,
-    columns: { month: sql`month`, currency, ...flows },
+    given: sql`${months(question)}, ${cashflow(question)}`,
+    columns: { month: sql`month`, currency, ...flows, ...spent(question) },
     from: sql`from months
-      cross join (select distinct currency from movements) as used
+      cross join (select distinct currency from cashflow) as used
       join ${currencies} on ${currencies.code} = used.currency
-      left join movements using (month, currency)
+      left join cashflow as movements using (month, currency)
       group by month, ${currencies.code}
       order by month, ${currencies.code}`,
   }),

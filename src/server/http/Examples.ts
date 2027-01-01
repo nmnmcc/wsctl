@@ -415,6 +415,7 @@ const meant: Readonly<Record<string, ReadonlyArray<Json>>> = {
   "store.text": ["Web hosting"],
   sub: ["0193b2c4-5d6e-7f80-91a2-b3c4d5e6f708"],
   subject: ["The website is slow"],
+  supplier: ["Rack & Power Ltd"],
   subscription: ["sub_example"],
   subtotal: [15_126],
   suspensionRemark: ["The invoice is still open."],

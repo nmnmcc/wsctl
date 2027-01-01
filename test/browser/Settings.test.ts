@@ -721,7 +721,7 @@ layer(services, {
       const row = (name: string) => page.getByRole("row").filter({ hasText: name });
       yield* asked(() => row("USD").getByRole("link", { name: "Make default" }).click());
       const form = page.getByRole("dialog");
-      yield* asked(() => form.getByRole("row").filter({ hasText: "Rate per hour" }).waitFor());
+      yield* asked(() => form.getByRole("row", { name: /^Rate per hour/ }).waitFor());
       yield* asked(() => form.getByLabel("Type USD to confirm").fill("eur"));
       yield* asked(() => form.getByRole("button", { name: "Make default" }).click());
       yield* asked(() => form.getByText("Confirmation required").waitFor());

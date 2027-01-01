@@ -342,6 +342,7 @@ const tellingIn = (words: Wording, texts: StaffTexts, { currencies, departments 
             { about: own.books.noted, text: accounts.noted },
             { about: own.books.commission, text: accounts.commission },
             { about: own.books.commissionAbroad, text: accounts.commissionAbroad },
+            { about: own.books.expenses, text: accounts.expenses },
             { about: own.books.inputTax, text: accounts.inputTax },
             { about: own.books.fees, text: accounts.fees },
             { about: own.books.grants, text: accounts.grants },

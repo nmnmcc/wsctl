@@ -337,6 +337,8 @@ export const reports: StaffTexts["reports"] = {
     refunded: { label: "Remboursé", beside: (value: string) => `Avant : ${value}` },
     fees: { label: "Frais", beside: (value: string) => `Avant : ${value}` },
     net: { label: "Net", beside: (value: string) => `Avant : ${value}` },
+    expenses: { label: "Dépenses", beside: (value: string) => `Avant : ${value}` },
+    afterExpenses: { label: "Après dépenses", beside: (value: string) => `Avant : ${value}` },
     unpaid: { label: "Impayé", beside: (value: string) => `Factures : ${value}` },
     overdue: { label: "En retard", beside: (value: string) => `Factures : ${value}` },
     overdue_customers: {

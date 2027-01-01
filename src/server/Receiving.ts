@@ -222,15 +222,17 @@ export const list = Effect.fn("Receiving.list")(function* ({ before, id, search,
     with: {
       arrival: { columns: { source: true } },
       files: { columns: { id: true, name: true, size: true, scan: true }, orderBy: { id: "asc" } },
+      expense: { columns: { id: true } },
     },
     orderBy: { id: "desc" },
     limit: oneMore(asking),
   });
   return pageOf(
-    Array.map(found, ({ arrival, supplier: name, supplierTaxId: taxId, ...invoice }): SupplierInvoiceView => ({
+    Array.map(found, ({ arrival, expense, supplier: name, supplierTaxId: taxId, ...invoice }): SupplierInvoiceView => ({
       ...invoice,
       ...arrival,
       supplier: { name, taxId },
+      expenseId: expense?.id ?? null,
     })),
     asking,
   );

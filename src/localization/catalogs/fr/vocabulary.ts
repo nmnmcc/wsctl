@@ -12,6 +12,7 @@ export const vocabulary: Messages["vocabulary"] = {
     orders: "Commandes",
     quotes: "Devis",
     billables: "Éléments facturables",
+    expenses: "Dépenses",
     commissions: "Commissions des affiliés",
     services: "Services",
     transactions: "Paiements et remboursements",

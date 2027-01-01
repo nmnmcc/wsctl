@@ -140,6 +140,24 @@ export const SupplierInvoices = Html.component({
                         ),
                     },
                     {
+                      name: titles.Expense,
+                      cell: (one) =>
+                        one.expenseId === null
+                          ? Opening(h, {
+                              key: `expense:${one.id}`,
+                              props: {
+                                label: billing.expenses.enter,
+                                about: nameOf(one),
+                                href: StaffRoute.NewExpense.href({ search: { invoice: one.id } }),
+                                look: "text",
+                                needs: "billing.change",
+                              },
+                            })
+                          : h.a
+                              .attr("href", StaffRoute.Expense.href({ params: { id: one.expenseId } }))
+                              .children(billing.expenses.done),
+                    },
+                    {
                       name: own.forwarded,
                       cell: (one) =>
                         h.div(

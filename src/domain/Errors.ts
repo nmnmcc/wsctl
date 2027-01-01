@@ -179,6 +179,9 @@ export const ProgramRule = Schema.Literals([
   "payer_without_address",
   "self_billing_disabled",
   "supplier_without_address",
+  /** An accountant has the expense in the books of its month. */
+  "expense_handed_over",
+  "supplier_invoice_entered",
   "correction_exceeds_invoice",
   "credentials_wrong",
   "credit_above_maximum",

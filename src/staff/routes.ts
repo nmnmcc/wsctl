@@ -33,6 +33,7 @@ import { DomainFindingFilter } from "#domain/DomainFindings";
 import { StaffDomainFilter } from "#domain/Domains";
 import { DownloadFilter } from "#domain/Downloads";
 import { DuplicateFilter } from "#domain/Duplicates";
+import { ExpenseFilter } from "#domain/Expenses";
 import { ExportKind } from "#domain/Exports";
 import { CostChangeFilter, ExtensionLook } from "#domain/ExtensionPrices";
 import { FollowUpMailFilter, FollowUpState } from "#domain/FollowUps";
@@ -112,6 +113,7 @@ import {
   StaffNoteId,
   StaffNoteVersionId,
   StoreId,
+  ExpenseId,
   SupplierInvoiceId,
   TaskListId,
   TaxReturnId,
@@ -653,6 +655,19 @@ export const StaffRoute = Route.union({
       /** The one that is sent on. */
       forward: Schema.optionalKey(SupplierInvoiceId),
     },
+  }),
+  Expenses: Route.make("/admin/expenses", { search: Struct.omit(ExpenseFilter.fields, ["limit"]) }),
+  NewExpense: Route.make("/admin/expenses/new", {
+    search: {
+      /** One before of which it says the same. */
+      like: Schema.optionalKey(ExpenseId),
+      /** The invoice of a supplier that it pays. */
+      invoice: Schema.optionalKey(SupplierInvoiceId),
+    },
+  }),
+  Expense: Route.make("/admin/expenses/:id", {
+    params: { id: ExpenseId },
+    search: { form: Schema.optionalKey(Schema.Literals(["edit", "files"])) },
   }),
   Transactions: Route.make("/admin/transactions", { search: { ...TransactionFilter.fields, edit: asked, saving } }),
   BankEntries: Route.make("/admin/transactions/bank", {
@@ -1482,6 +1497,9 @@ export const needs: Readonly<Record<Tag, Need | ReadonlyArray<Permission> | "any
   Invoice: "billing",
   Corrections: "billing",
   SupplierInvoices: "billing",
+  Expenses: "billing",
+  NewExpense: "billing.change",
+  Expense: "billing",
   Transactions: "billing",
   BankEntries: "billing",
   Debits: "billing",

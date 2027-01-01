@@ -49,7 +49,7 @@ export const report: Messages["report"] = {
     },
     income: {
       title: "Receita",
-      about: "Pagamentos recebidos, reembolsos e tarifas dos provedores de pagamento",
+      about: "Pagamentos recebidos, reembolsos, tarifas dos provedores de pagamento e despesas",
     },
     gateways: {
       title: "Receita por forma de pagamento",
@@ -239,6 +239,8 @@ export const report: Messages["report"] = {
     refunded: "Reembolsado",
     fees: "Tarifas",
     net: "Líquido",
+    expenses: "Despesas",
+    afterExpenses: "Após despesas",
     converted: "Convertido",
     gateway: "Forma de pagamento",
     product: "Produto",
@@ -370,6 +372,8 @@ export const report: Messages["report"] = {
     day: "Data",
     invoice: "Fatura",
     reference: "Referência",
+    supplier: "Fornecedor",
+    account: "Conta",
     amount: "Valor",
     fee: "Taxa",
     description: "Histórico",

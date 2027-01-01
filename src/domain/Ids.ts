@@ -201,6 +201,12 @@ export type SupplierInvoiceId = typeof SupplierInvoiceId.Type;
 export const SupplierFileId = id().pipe(Schema.brand("SupplierFileId"));
 export type SupplierFileId = typeof SupplierFileId.Type;
 
+/** What the operator itself has paid, and a file of it. */
+export const ExpenseId = id().pipe(Schema.brand("ExpenseId"));
+export type ExpenseId = typeof ExpenseId.Type;
+export const ExpenseFileId = id().pipe(Schema.brand("ExpenseFileId"));
+export type ExpenseFileId = typeof ExpenseFileId.Type;
+
 /** What a service for sales taxes is told of a document. */
 export const TaxRecordId = id().pipe(Schema.brand("TaxRecordId"));
 export type TaxRecordId = typeof TaxRecordId.Type;

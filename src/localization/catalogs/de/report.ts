@@ -53,7 +53,7 @@ export const report: Messages["report"] = {
     },
     income: {
       title: "Einnahmen",
-      about: "Eingegangene Zahlungen, Erstattungen und Gebühren der Zahlungsanbieter",
+      about: "Eingegangene Zahlungen, Erstattungen, Gebühren der Zahlungsanbieter und Ausgaben",
     },
     gateways: {
       title: "Einnahmen nach Zahlungsmittel",
@@ -256,6 +256,8 @@ export const report: Messages["report"] = {
     refunded: "Erstattet",
     fees: "Gebühren",
     net: "Netto",
+    expenses: "Ausgaben",
+    afterExpenses: "Nach Ausgaben",
     converted: "Umgerechnet",
     gateway: "Zahlungsmittel",
     product: "Produkt",
@@ -387,6 +389,8 @@ export const report: Messages["report"] = {
     day: "Datum",
     invoice: "Rechnung",
     reference: "Referenz",
+    supplier: "Lieferant",
+    account: "Konto",
     amount: "Betrag",
     fee: "Gebühr",
     description: "Buchungstext",

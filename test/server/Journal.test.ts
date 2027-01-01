@@ -53,6 +53,7 @@ const accounts: NonNullable<(typeof Settings.Encoded)["bookAccounts"]> = {
   commission: "4760",
   commissionAbroad: "3123",
   inputTax: "1576",
+  expenses: "4900",
 };
 
 const books = World.setRules({

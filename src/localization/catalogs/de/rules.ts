@@ -330,6 +330,8 @@ export const rule: Messages["rule"] = {
   payment_declined: "Zahlung abgelehnt",
   payment_by_processor: "Zahlung vom Zahlungsanbieter gemeldet; nur der Vermerk ist änderbar",
   payment_handed_over: "Zahlung bereits an die Buchhaltung übergeben; nur der Vermerk ist änderbar",
+  expense_handed_over: "Ausgabe bereits an die Buchhaltung übergeben; Korrektur nur durch eine neue",
+  supplier_invoice_entered: "Rechnung bereits als Ausgabe erfasst",
   payment_in_future: "Zahlungsdatum nach dem heutigen Tag",
   payment_refunded: "Ein Teil der Zahlung wurde erstattet; der Betrag steht fest",
   payment_without_reference: "Referenz des Zahlungsanbieters fehlt",

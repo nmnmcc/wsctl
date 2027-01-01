@@ -68,6 +68,7 @@ const {
   affiliates,
   allocations,
   billables,
+  expenses,
   commissions,
   corrections,
   currencies,
@@ -308,6 +309,21 @@ const inside = (zone: string, today: CalendarDate.CalendarDate): { readonly [Kin
       },
       from: owned(billables, billables.customerId),
       order: sql`${billables.createdAt}, ${billables.id}`,
+    },
+    expenses: {
+      columns: {
+        paidOn: expenses.paidOn,
+        supplier: expenses.supplier,
+        description: expenses.description,
+        reference: expenses.reference,
+        account: expenses.account,
+        gateway: expenses.gateway,
+        currency: currencies.code,
+        tax: money(sql`${expenses.tax}`),
+        amount: money(sql`${expenses.amount}`),
+      },
+      from: sql`from ${expenses} join ${currencies} on ${currencies.code} = ${expenses.currency}`,
+      order: sql`${expenses.paidOn}, ${expenses.id}`,
     },
     commissions: {
       columns: {

@@ -332,6 +332,8 @@ export const rule: Messages["rule"] = {
   payment_declined: "お支払いが承認されませんでした",
   payment_by_processor: "決済サービスから通知された入金です。変更できるのはメモだけです",
   payment_handed_over: "会計担当者に提出済みの入金です。変更できるのはメモだけです",
+  expense_handed_over: "会計担当者に提出済みの経費です。訂正には新しい経費が必要です",
+  supplier_invoice_entered: "この請求書は経費として登録済みです",
   payment_in_future: "入出金日が今日より後の日付です",
   payment_refunded: "入金の一部が返金済みのため、金額は変更できません",
   payment_without_reference: "決済サービスの参照番号がありません",

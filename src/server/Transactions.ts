@@ -68,7 +68,7 @@ const tell = Effect.fnUntraced(function* (_tag: "PaymentRecorded" | "PayoutRecor
 type Worded<A extends { readonly gateway: MoneyWay }> = Omit<A, "gateway"> & { readonly gateway: string };
 
 /** The way as the books have it. Whoever names a provider means one that there is, or the one that they have already. */
-const inWords = Effect.fnUntraced(function* (way: MoneyWay, former?: string) {
+export const wayInWords = Effect.fnUntraced(function* (way: MoneyWay, former?: string) {
   const name = nameOfWay(way);
   if (Predicate.isString(way) && name !== former) yield* requireProvider(way);
   return name;
@@ -89,7 +89,7 @@ const bookReceived = Effect.fnUntraced(function* ({ asCredit, invoices, notify, 
 });
 
 export const receive = Effect.fn("Transactions.receive")(function* ({ gateway, ...money }: MoneyIn) {
-  return yield* bookReceived({ ...money, gateway: yield* inWords(gateway) });
+  return yield* bookReceived({ ...money, gateway: yield* wayInWords(gateway) });
 });
 
 /** Books money that was paid to the customer for no invoice. */
@@ -101,7 +101,7 @@ const bookPaidOut = Effect.fnUntraced(function* ({ fromCredit, notify, ...paymen
 });
 
 export const payOut = Effect.fn("Transactions.payOut")(function* ({ gateway, ...money }: MoneyOut) {
-  return yield* bookPaidOut({ ...money, gateway: yield* inWords(gateway) });
+  return yield* bookPaidOut({ ...money, gateway: yield* wayInWords(gateway) });
 });
 
 /** Books money that has arrived for one invoice. What it does not need becomes credit, as does all of it if it is paid. */
@@ -158,7 +158,7 @@ export const edit = Effect.fn("Transactions.edit")(function* (
 ) {
   const writer = yield* Writer;
   const found = yield* Ledger.movementOf(id);
-  const input = { ...noted, gateway: yield* inWords(gateway, found.gateway) };
+  const input = { ...noted, gateway: yield* wayInWords(gateway, found.gateway) };
   yield* Ledger.checkReference(input);
   const { note, paidOn } = input;
   const reference = referenceOf(found, input);
@@ -200,7 +200,7 @@ const putRight = Effect.fnUntraced(function* (id: TransactionId, input: Transact
   const writer = yield* Writer;
   const { asCredit, amount, gateway, invoices, notify, ...rest } = input;
   const found = yield* Ledger.movementOf(id);
-  const noted = { ...rest, gateway: yield* inWords(gateway, found.gateway) };
+  const noted = { ...rest, gateway: yield* wayInWords(gateway, found.gateway) };
   const isOut = found.amount < 0;
   const isNoted = Predicate.isNotNull(found.adminId);
   const isHanded = isNoted && (yield* writer.$count(tables.booksHanded, asHanded(id))) > 0;

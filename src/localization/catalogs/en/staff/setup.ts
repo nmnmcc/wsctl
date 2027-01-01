@@ -280,6 +280,7 @@ export const setup = {
       commission: "Commission",
       commissionAbroad: "Commission under reverse charge",
       inputTax: "Input tax",
+      expenses: "Other expenses",
       consultant: "Consultant number",
       client: "Client number",
       yearBegins: "Fiscal year starts in",

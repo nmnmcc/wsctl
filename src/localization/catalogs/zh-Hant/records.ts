@@ -528,6 +528,11 @@ export const activity: Messages["activity"] = (format, inWords) => ({
       : `修改待計費項目「${billable}」：${format.money(cost.before)} → ${format.money(cost.after)}`,
   BillableStopped: ({ billable }) => `停止待計費項目「${billable}」`,
   BillableDeleted: ({ billable }) => `刪除待計費項目「${billable}」`,
+  ExpenseAdded: ({ amount, expense, supplier }) => `新增 ${supplier} 的支出「${expense}」：${format.money(amount)}`,
+  ExpenseEdited: ({ amount, expense, supplier }) => `修改 ${supplier} 的支出「${expense}」：${format.money(amount)}`,
+  ExpenseDeleted: ({ amount, expense, supplier }) => `刪除 ${supplier} 的支出「${expense}」：${format.money(amount)}`,
+  ExpenseFileAdded: ({ expense, file }) => `向支出「${expense}」新增 ${file}`,
+  ExpenseFileRemoved: ({ expense, file }) => `從支出「${expense}」中刪除 ${file}`,
   QuoteDelivered: ({ quote }) => `寄送報價單 ${quote}`,
   QuoteMade: ({ quote, recipient, until }) =>
     recipient === null

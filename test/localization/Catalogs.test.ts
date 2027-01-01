@@ -117,6 +117,7 @@ const samples: Readonly<Record<string, ReadonlyArray<Schema.Json>>> = {
   every: [null, ...StatementRhythm.literals],
   extensions: [1, 340],
   extra: DomainExtra.literals,
+  expense: ["Racks in January"],
   file: ["offer.pdf"],
   failures: [0, 1, 7],
   fileKind: FileKind.literals,

@@ -39,6 +39,7 @@ const accounts: NonNullable<(typeof Rules.Encoded)["bookAccounts"]> = {
   commission: "4760",
   commissionAbroad: "3123",
   inputTax: "1576",
+  expenses: "4900",
 };
 const january = "2025-01";
 const reader = { language: "en", timeZone: null } as const;

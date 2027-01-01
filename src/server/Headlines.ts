@@ -181,15 +181,20 @@ const aging = Effect.gen(function* () {
 });
 
 const flows = ["received", "refunded", "fees", "net"] as const;
+const spending = ["expenses", "afterExpenses"] as const;
 
-/** What came in and went back, in the currency of the operator. If all was in that one, the sums of the report say it. */
-const income = Effect.fnUntraced(function* (filter: SpanFilter) {
+/** What came in, went back and was spent, in the currency of the operator. If all was in that one, the sums of the report say it. */
+const income = Effect.fnUntraced(function* (name: "gateways" | "income", filter: SpanFilter) {
+  const shown = name === "income" ? [...flows, ...spending] : flows;
   const span = Struct.pick(yield* questionOf("income", filter), ["from", "until"]);
   const within = Effect.fnUntraced(function* (part: SpanFilter) {
     const { columns, from, given } = incomeAsWhole(yield* questionOf("income", part));
     const rows = yield* Stream.runCollect(
       yield* tableOf(
-        [...Array.map(flows, (name) => [name, "Money"] as const), ["foreign", "Count"]],
+        [
+          ...Array.map(shown, (each) => [each, "Money"] as const),
+          [name === "income" ? "foreign" : "foreignPayments", "Count"],
+        ],
         columns,
         from,
         given,
@@ -200,9 +205,9 @@ const income = Effect.fnUntraced(function* (filter: SpanFilter) {
   const now = yield* within(span);
   const earlier = yield* within(timeBefore(span));
   if (!Array.some(now, (cell) => cell._tag === "Count" && cell.value > 0)) return [];
-  return Array.flatMap(flows, (name, index): ReadonlyArray<Headline> => {
+  return Array.flatMap(shown, (each, index): ReadonlyArray<Headline> => {
     const value = now[index];
-    return value === undefined ? [] : [{ name, value, beside: earlier[index] ?? null }];
+    return value === undefined ? [] : [{ name: each, value, beside: earlier[index] ?? null }];
   });
 });
 
@@ -211,7 +216,7 @@ export const of = Effect.fn("Headlines.of")(function* (name: ReportName, filter:
   if (name === "recurring") return yield* recurring;
   if (name === "leaving") return yield* leaving(filter);
   if (name === "support") return yield* support(filter);
-  if (name === "income" || name === "gateways") return yield* income(filter);
+  if (name === "income" || name === "gateways") return yield* income(name, filter);
   if (name === "aging") return yield* aging;
   return [];
 });

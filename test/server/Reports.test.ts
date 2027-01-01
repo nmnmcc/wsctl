@@ -197,14 +197,14 @@ layer(World.layer, { buildPerTest: true })("Reports", (test) => {
 
       const period = { from: CalendarDate.make("2024-10-01"), until: CalendarDate.make("2025-01-31") };
       assert.deepStrictEqual(yield* tableOf("income", period), [
-        "October 2024 | JPY | 0 | ¥0 | ¥0 | ¥0 | ¥0",
-        "October 2024 | USD | 1 | $10.00 | $0.00 | $0.30 | $9.70",
-        "November 2024 | JPY | 0 | ¥0 | ¥0 | ¥0 | ¥0",
-        "November 2024 | USD | 1 | $20.00 | $0.00 | $0.00 | $20.00",
-        "December 2024 | JPY | 0 | ¥0 | ¥0 | ¥0 | ¥0",
-        "December 2024 | USD | 0 | $0.00 | $0.00 | $0.00 | $0.00",
-        "January 2025 | JPY | 2 | ¥800 | ¥300 | ¥0 | ¥500",
-        "January 2025 | USD | 0 | $0.00 | $0.00 | $0.00 | $0.00",
+        "October 2024 | JPY | 0 | ¥0 | ¥0 | ¥0 | ¥0 | ¥0 | ¥0",
+        "October 2024 | USD | 1 | $10.00 | $0.00 | $0.30 | $9.70 | $0.00 | $9.70",
+        "November 2024 | JPY | 0 | ¥0 | ¥0 | ¥0 | ¥0 | ¥0 | ¥0",
+        "November 2024 | USD | 1 | $20.00 | $0.00 | $0.00 | $20.00 | $0.00 | $20.00",
+        "December 2024 | JPY | 0 | ¥0 | ¥0 | ¥0 | ¥0 | ¥0 | ¥0",
+        "December 2024 | USD | 0 | $0.00 | $0.00 | $0.00 | $0.00 | $0.00 | $0.00",
+        "January 2025 | JPY | 2 | ¥800 | ¥300 | ¥0 | ¥500 | ¥0 | ¥500",
+        "January 2025 | USD | 0 | $0.00 | $0.00 | $0.00 | $0.00 | $0.00 | $0.00",
       ]);
       assert.deepStrictEqual(yield* tableOf("gateways", period), [
         "Stripe | JPY | 2 | ¥800 | ¥300 | ¥0 | ¥500",
@@ -300,6 +300,8 @@ layer(World.layer, { buildPerTest: true })("Reports", (test) => {
         ["refunded", inOwn(400), inOwn(0)],
         ["fees", inOwn(200), inOwn(0)],
         ["net", inOwn(5300), inOwn(3000)],
+        ["expenses", inOwn(0), inOwn(0)],
+        ["afterExpenses", inOwn(5300), inOwn(3000)],
       ]);
       const { total } = yield* inquiry(Reports.income);
       assert.deepStrictEqual(total.month.now, World.dollars(5500));

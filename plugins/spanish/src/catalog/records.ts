@@ -618,6 +618,13 @@ export const activity: Messages["activity"] = (format, inWords) => ({
       : `Concepto facturable “${billable}” modificado: ${format.money(cost.before)} → ${format.money(cost.after)}`,
   BillableStopped: ({ billable }) => `Concepto facturable “${billable}” finalizado`,
   BillableDeleted: ({ billable }) => `Concepto facturable “${billable}” eliminado`,
+  ExpenseAdded: ({ amount, expense, supplier }) => `Gasto “${expense}” de ${supplier} añadido: ${format.money(amount)}`,
+  ExpenseEdited: ({ amount, expense, supplier }) =>
+    `Gasto “${expense}” de ${supplier} cambiado: ${format.money(amount)}`,
+  ExpenseDeleted: ({ amount, expense, supplier }) =>
+    `Gasto “${expense}” de ${supplier} eliminado: ${format.money(amount)}`,
+  ExpenseFileAdded: ({ expense, file }) => `${file} en el gasto “${expense}”`,
+  ExpenseFileRemoved: ({ expense, file }) => `Archivo ${file} eliminado del gasto “${expense}”`,
   QuoteDelivered: ({ quote }) => `Presupuesto ${quote} enviado`,
   QuoteMade: ({ quote, recipient, until }) =>
     recipient === null

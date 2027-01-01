@@ -12,6 +12,7 @@ export const vocabulary: Messages["vocabulary"] = {
     orders: "注文",
     quotes: "見積書",
     billables: "請求対象の項目",
+    expenses: "経費",
     commissions: "アフィリエイトの報酬",
     services: "サービス",
     transactions: "お支払いと返金",

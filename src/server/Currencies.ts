@@ -64,6 +64,14 @@ export const list = remembering<ReadonlyArray<typeof currencies.$inferSelect>>()
 
 type Currency = Effect.Success<typeof list>[number];
 
+/** A currency that somebody names, if it is on offer. */
+export const onOffer = Effect.fnUntraced(function* (code: CurrencyCode) {
+  const found = Array.findFirst(yield* list, (each) => each.code === code);
+  return Option.isNone(found)
+    ? yield* new Refused({ rule: "currency_not_offered" })
+    : Struct.pick(found.value, ["code", "decimals"]);
+});
+
 /**
  * The currency in which somebody sees prices: the one that they want, or else what is paid with in the country where they
  * are, if it is on offer, or else the default one. There is none before wsctl is set up.

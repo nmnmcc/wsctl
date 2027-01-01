@@ -26,6 +26,7 @@ const programs = Effect.gen(function* () {
   const terms = {
     name: "Resellers",
     discount: 0,
+    hourlyRate: null,
     ...Record.map(GroupTerms.fields, () => false),
   };
   const made = yield* ask("/api/staff/customer-groups", { method: "POST", body: terms });

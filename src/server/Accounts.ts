@@ -58,7 +58,7 @@ import { oneMore, size } from "#domain/Page";
 import type { FirstWay, SignUp } from "#domain/Sessions";
 import type { Settings } from "#domain/Settings";
 import { GroupTerm, Term, type TermCounts, Terms, type TermsChange } from "#domain/Terms";
-import type { CountryCode, CurrencyCode, Email } from "#domain/Text";
+import type { CountryCode, Email } from "#domain/Text";
 import { find } from "#domain/Translated";
 import {
   AccountMailKind,
@@ -75,6 +75,7 @@ import { Arrival } from "./Arrivals.ts";
 import * as Blocks from "./Blocks.ts";
 import { dayIn } from "./Books.ts";
 import * as Credentials from "./Credentials.ts";
+import * as Currencies from "./Currencies.ts";
 import * as CustomFields from "./CustomFields.ts";
 import { beyond } from "./database/Changes.ts";
 import { Database, Writer } from "./database/Database.ts";
@@ -120,12 +121,6 @@ const { currencies, customerGroups, customers, domains, invoices, services, sess
 
 const countryOf = sql`${customers.address} ->> 'country'`;
 
-const currencyOf = Effect.fnUntraced(function* (code: CurrencyCode) {
-  const { read } = yield* Database;
-  const found = yield* read.query.currencies.findFirst({ where: { code } });
-  return found === undefined ? yield* refuse("currency_not_offered") : Struct.pick(found, ["code", "decimals"]);
-});
-
 /** Where somebody has said that they want no more news, unless they did so here. */
 interface ConsentWithdrawal {
   /** The mailing list elsewhere that they have left. */
@@ -156,7 +151,7 @@ const insert = Effect.fnUntraced(function* (
 ) {
   const writer = yield* Writer;
   const address = yield* verifyPlace(values.address);
-  yield* currencyOf(values.currency);
+  yield* Currencies.onOffer(values.currency);
   const { id } = yield* known(
     first(
       writer
@@ -324,7 +319,7 @@ const noteChanges = Effect.fnUntraced(function* (after: Partial<CustomerFacts>, 
       Described.customer(customer, currency),
       Described.customer(
         { ...customer, ...after },
-        after.currency === undefined ? currency : yield* currencyOf(after.currency),
+        after.currency === undefined ? currency : yield* Currencies.onOffer(after.currency),
       ),
     ),
     ...(Array.isReadonlyArrayNonEmpty(answered) ? [{ field: "answers" as const, from: null, to: null }] : []),
@@ -424,7 +419,7 @@ export const edit = Effect.fn("Accounts.edit")(function* ({
 }: Omit<CustomerEdit, "payerId">) {
   const { customer } = yield* Account;
   const { currency, taxId } = values;
-  if (currency !== undefined) yield* currencyOf(currency);
+  if (currency !== undefined) yield* Currencies.onOffer(currency);
   const facts = {
     ...values,
     ...(address === undefined ? {} : { address: yield* verifyChange(address, customer.address) }),

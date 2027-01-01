@@ -12,6 +12,7 @@ export const vocabulary: Messages["vocabulary"] = {
     orders: "订单",
     quotes: "报价单",
     billables: "可计费项目",
+    expenses: "支出",
     commissions: "推广佣金",
     services: "服务",
     transactions: "付款与退款",

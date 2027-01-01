@@ -26,8 +26,8 @@ export const journalColumns = [
 export type JournalColumn = (typeof journalColumns)[number];
 
 /**
- * What can be booked: documents, money that moved, credit that was given, credit that paid an invoice, and commission
- * that affiliates got.
+ * What can be booked: documents, money that moved, credit that was given, credit that paid an invoice, commission
+ * that affiliates got, and what the operator has spent.
  */
 export const Booking = Schema.Literals([
   "Invoiced",
@@ -39,6 +39,7 @@ export const Booking = Schema.Literals([
   "Granted",
   "Moved",
   "Commissioned",
+  "Spent",
 ]);
 
 /**
@@ -187,8 +188,8 @@ export type BooksHandover = typeof BooksHandover.Type;
 /** What a month comes to. */
 export const BooksMonthView = Schema.Struct({
   ...BooksMonth.fields,
-  /** What came in, went back and was kept by providers, once in each currency. */
-  money: Schema.Array(Schema.Struct({ received: Money, refunded: Money, fees: Money })),
+  /** What came in, went back, was kept by providers and was spent, once in each currency. */
+  money: Schema.Array(Schema.Struct({ received: Money, refunded: Money, fees: Money, spent: Money })),
   /** The newest first. */
   handovers: Schema.Array(BooksHandover),
 });
@@ -206,9 +207,10 @@ export const BooksEntry = Schema.Struct({
   day: CalendarDate,
   /** The number of the document, or the reference of the payment. Empty if it has none. */
   document: Schema.String,
-  /** The invoice or the transaction, if it is about one. */
+  /** The invoice, the transaction or the expense, if it is about one. */
   about: Schema.NullOr(Related),
-  customer: Schema.Struct({ id: CustomerId, name: Schema.String }),
+  /** Nobody for what the operator has spent. */
+  customer: Schema.NullOr(Schema.Struct({ id: CustomerId, name: Schema.String })),
   /** Whether it was handed over. */
   isHanded: Schema.Boolean,
   /** Empty as long as one of its rates has no account. */

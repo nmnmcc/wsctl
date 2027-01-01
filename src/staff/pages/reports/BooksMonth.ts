@@ -195,9 +195,10 @@ export const BooksMonth = Html.component({
                     cell: ({ entry: { customer, isHanded }, posting, unplaced: revenue }) =>
                       h.div(
                         Stated(h, revenue === null ? (posting?.text ?? "") : unplaced(revenue)),
-                        h.div
-                          .class("faint small")
-                          .children(customer.name === "" ? words.messages.common.erased : customer.name),
+                        customer !== null &&
+                          h.div
+                            .class("faint small")
+                            .children(customer.name === "" ? words.messages.common.erased : customer.name),
                         !isHanded && view.handedAt !== null && h.div.class("late small").children(own.states.open),
                       ),
                   },
@@ -364,12 +365,13 @@ export const BooksMonth = Html.component({
                 Figures(h, [
                   [own.entries, format.number(view.entries)],
                   [own.states.open, view.open === view.entries ? "" : format.number(view.open)],
-                  ...Array.flatMap(view.money, ({ fees, received, refunded }) =>
+                  ...Array.flatMap(view.money, ({ fees, received, refunded, spent }) =>
                     Array.map(
                       [
                         [column.received, received],
                         [column.refunded, refunded],
                         [column.fees, fees],
+                        [column.expenses, spent],
                       ] as const,
                       ([name, money]) =>
                         [

@@ -76,6 +76,7 @@ const shape: Readonly<Record<Shape, string>> = {
   maximum_after_minimum: "Maximum inférieur au minimum",
   network: "Format : 203.0.113.10 ou 203.0.113.0/24",
   not_zero: "Montant différent de zéro obligatoire",
+  tax_within: "Taxe au plus égale au montant qui la comprend",
   number_format: "{NUMBER} exactement une fois ; sinon uniquement {YEAR}, {MONTH} et {DAY}",
   number_period: "{YEAR} obligatoire si la numérotation repart chaque année, et {MONTH} si elle repart chaque mois",
   percentages: "Un palier par ligne obligatoire, comme 10 5 pour 5 % à partir de 10",

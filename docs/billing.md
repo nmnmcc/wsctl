@@ -2387,9 +2387,36 @@ a single one, also to another address and once more. A [notification](notificati
 received**.
 
 - wsctl shows what the access point or the system has read of a document. What counts is the file.
-- It pays none of them, enters none in books, and does not tell the supplier whether you accept it.
+- It pays none of them, and does not tell the supplier whether you accept it. Once you have paid one, **Enter as expense** puts it among your [expenses](#expenses).
 - It never deletes one, neither here nor where it came from, as the law says how long you keep them.
 - If one of them cannot be read, the others come in all the same, and that one is among the [failed jobs](operating.md#work-in-the-background).
+
+### Expenses
+
+**Billing → Expenses** has what you pay yourself and what belongs to no customer: servers and racks, licences, domains, certificates, and the fees of a bank. They go into
+[the books](operating.md#books-for-your-accountant) beside what you earn, and the report **Income** says what is left after them. **New expense** asks for:
+
+- the day on which the money went, who got it, and what it was for, with the number of the bill;
+- the **Amount with tax**, in one of your [currencies](#several-currencies), and the **Deductible tax in it**, which you get back from your tax office. Leave that at zero if you get none back.
+  An amount below zero is money that a supplier has paid back to you, with its tax below zero as well;
+- how you paid: from what a payment provider holds for you, or another way, under the name that you give it;
+- the account in your books, if it is not the one for **Other expenses** in **Settings → Books**;
+- the bill as a file, or several. They are kept [with the other files](operating.md#where-files-are-kept), and can also be added later.
+
+What a supplier has sent you [as an e-invoice](#invoices-of-suppliers) need not be written twice. **Enter as expense** in their list fills in the form, takes the files of the invoice along, and
+leads from one to the other from then on. Each can be entered once. **Enter again** on an expense fills in the form with the same facts for today, for what you pay every month.
+
+The list is found by supplier, purpose or reference, and says which expenses have no file yet. Once a month was
+[handed over](operating.md#books-for-your-accountant) to your accountant, its expenses stay as they are, apart from files that come later: correct one with a new expense, which may be below zero.
+
+Whoever may see billing sees them, **Change** of billing enters and edits them, and **Delete** of billing removes them and their files. An
+[export](operating.md#exports) of the kind **Expenses** has them in a table.
+
+- wsctl pays nothing itself. An expense says what has left your account, on that day, and not what you still owe.
+- It computes no tax that you owe for a service from abroad (reverse charge). Give such expenses an account of their own, by which your accountant knows them.
+- Programs for accounting, files for Xero and QuickBooks, and the archive of DATEV get what you issue to customers, and no expenses. The journal and the batch for DATEV have them. The
+  tax that you get back has a posting of its own there, so take accounts that do not take the tax out by themselves.
+- What registrars, affiliates and payment providers take is not entered here by itself. Commissions and the fees of payments are in the books already, so do not enter them again.
 
 ## Changes of a product
 

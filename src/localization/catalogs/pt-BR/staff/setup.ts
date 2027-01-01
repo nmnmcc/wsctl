@@ -302,6 +302,7 @@ export const setup: StaffTexts["setup"] = {
       commission: "Comissões",
       commissionAbroad: "Comissões com inversão do sujeito passivo",
       inputTax: "Imposto a recuperar",
+      expenses: "Outras despesas",
       consultant: "Número do consultor",
       client: "Número do cliente",
       yearBegins: "O exercício fiscal começa em",

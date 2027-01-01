@@ -158,6 +158,11 @@ export const pages = {
   SupplierInvoices: Component.lazy("SupplierInvoices", () =>
     import("./pages/billing/SupplierInvoices.ts").then((file) => file.SupplierInvoices),
   ),
+  Expenses: Component.lazy("Expenses", () => import("./pages/billing/Expenses.ts").then((file) => file.Expenses)),
+  NewExpense: Component.lazy("NewExpense", () =>
+    import("./pages/billing/NewExpense.ts").then((file) => file.NewExpense),
+  ),
+  Expense: Component.lazy("Expense", () => import("./pages/billing/Expense.ts").then((file) => file.Expense)),
   PaymentLookup: Component.lazy("PaymentLookup", () =>
     import("./pages/billing/PaymentLookup.ts").then((file) => file.PaymentLookup),
   ),
@@ -526,6 +531,9 @@ export const show = <M>(h: Html.H<M>, words: Wording, at: StaffRoute) => {
     Invoice: (route) => pages.Invoice(h, of(route)),
     Corrections: (route) => pages.Corrections(h, of(route)),
     SupplierInvoices: (route) => pages.SupplierInvoices(h, of(route)),
+    Expenses: (route) => pages.Expenses(h, of(route)),
+    NewExpense: (route) => pages.NewExpense(h, of(route)),
+    Expense: (route) => pages.Expense(h, of(route)),
     PaymentLookup: (route) => pages.PaymentLookup(h, of(route)),
     NewTransaction: (route) => pages.NewTransaction(h, of(route)),
     Transaction: (route) => pages.Transaction(h, of(route)),

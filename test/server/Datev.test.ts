@@ -38,6 +38,7 @@ const shared: NonNullable<(typeof Settings.Encoded)["bookAccounts"]> = {
   commission: "4760",
   commissionAbroad: "3123",
   inputTax: "1576",
+  expenses: "4900",
 };
 const accounts = { ...shared, debtors: "10000" };
 const datev = { consultant: 29_098, client: 55_003, yearBegins: 1 };

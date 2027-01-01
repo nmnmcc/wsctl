@@ -326,6 +326,8 @@ export const rule: Messages["rule"] = {
   payment_declined: "付款被拒绝",
   payment_by_processor: "付款由支付平台通知；只能修改备注",
   payment_handed_over: "付款已交给会计；只能修改备注",
+  expense_handed_over: "支出已交给会计；只能以新的支出更正",
+  supplier_invoice_entered: "该账单已登记为支出",
   payment_in_future: "付款日期晚于今天",
   payment_refunded: "付款已部分退款；金额不能再修改",
   payment_without_reference: "缺少支付平台的流水号",

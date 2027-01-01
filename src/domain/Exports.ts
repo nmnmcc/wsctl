@@ -240,6 +240,18 @@ export const kinds = {
     currency: "Text",
     amount: "Money",
   },
+  /** What the operator itself has paid. */
+  expenses: {
+    paidOn: "Day",
+    supplier: "Text",
+    description: "Text",
+    reference: "Text",
+    account: "Text",
+    gateway: "Gateway",
+    currency: "Text",
+    tax: "Money",
+    amount: "Money",
+  },
   /** What affiliates have earned. The customer is the affiliate. */
   commissions: {
     customer: "Text",
@@ -329,6 +341,7 @@ const parts = {
   orders: "orders",
   quotes: "billing",
   billables: "billing",
+  expenses: "billing",
   commissions: "billing",
   services: "services",
   transactions: "billing",

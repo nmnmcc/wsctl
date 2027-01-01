@@ -544,6 +544,11 @@ export const activity: Messages["activity"] = (format, inWords) => ({
       : `請求項目「${billable}」を変更：${format.money(cost.before)} → ${format.money(cost.after)}`,
   BillableStopped: ({ billable }) => `請求項目「${billable}」を停止`,
   BillableDeleted: ({ billable }) => `請求項目「${billable}」を削除`,
+  ExpenseAdded: ({ amount, expense, supplier }) => `${supplier} の経費「${expense}」を追加：${format.money(amount)}`,
+  ExpenseEdited: ({ amount, expense, supplier }) => `${supplier} の経費「${expense}」を変更：${format.money(amount)}`,
+  ExpenseDeleted: ({ amount, expense, supplier }) => `${supplier} の経費「${expense}」を削除：${format.money(amount)}`,
+  ExpenseFileAdded: ({ expense, file }) => `経費「${expense}」に ${file} を追加`,
+  ExpenseFileRemoved: ({ expense, file }) => `経費「${expense}」から ${file} を削除`,
   QuoteDelivered: ({ quote }) => `見積書 ${quote} を送付`,
   QuoteMade: ({ quote, recipient, until }) =>
     recipient === null

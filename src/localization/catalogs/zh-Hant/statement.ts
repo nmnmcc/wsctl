@@ -17,6 +17,7 @@ export const statement: Messages["statement"] = {
   balance: "累計應付",
   inFavour: "累計應付為負數時，該金額是您的餘額。",
   fee: (payment) => `付款 ${payment} 的手續費`,
+  spent: (supplier, description) => `${supplier}：${description}`,
   change: (format) => {
     const names = (invoices: ReadonlyArray<{ readonly invoice: string }>) =>
       format.list(Array.map(invoices, Struct.get("invoice")));

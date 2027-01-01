@@ -260,6 +260,7 @@ export const setup: StaffTexts["setup"] = {
       commission: "報酬",
       commissionAbroad: "リバースチャージの報酬",
       inputTax: "仮払消費税",
+      expenses: "その他の経費",
       consultant: "コンサルタント番号",
       client: "クライアント番号",
       yearBegins: "会計年度の開始月",

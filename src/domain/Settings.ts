@@ -133,13 +133,15 @@ export const BookAccounts = Schema.Struct({
   noted: AccountNumber,
   /** What payment providers keep of a payment. */
   fees: AccountNumber,
+  /** What is bought, as far as an expense has no account of its own. */
+  expenses: AccountNumber,
   /** Credit that is given away, and what is written off. */
   grants: AccountNumber,
   /** What affiliates earn, without tax. */
   commission: AccountNumber,
   /** The same for affiliates in other countries, on whose commission the operator owes the tax. */
   commissionAbroad: AccountNumber,
-  /** Tax that affiliates charge on it, and tax authorities pay back. */
+  /** Tax that affiliates and suppliers charge, and tax authorities pay back. */
   inputTax: AccountNumber,
 }).check(
   fitting("receivable", "same_length", (accounts) =>

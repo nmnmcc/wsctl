@@ -270,6 +270,7 @@ export const setup: StaffTexts["setup"] = {
       commission: "Provisionen",
       commissionAbroad: "Provisionen mit Reverse-Charge",
       inputTax: "Vorsteuer",
+      expenses: "Übrige Ausgaben",
       consultant: "Beraternummer",
       client: "Mandantennummer",
       yearBegins: "Wirtschaftsjahr beginnt im",

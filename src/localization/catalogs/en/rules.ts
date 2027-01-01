@@ -328,6 +328,8 @@ export const rule: Messages["rule"] = {
   payment_declined: "Payment declined",
   payment_by_processor: "Payment reported by the payment provider; only the note can change",
   payment_handed_over: "Payment already handed over to the accountant; only the note can change",
+  expense_handed_over: "Expense already handed over to the accountant; correct it with a new one",
+  supplier_invoice_entered: "Invoice already entered as an expense",
   payment_in_future: "Payment date later than today",
   payment_refunded: "Part of the payment was refunded; its amount is final",
   payment_without_reference: "Reference of the payment provider missing",

@@ -260,6 +260,7 @@ export const setup: StaffTexts["setup"] = {
       commission: "佣金",
       commissionAbroad: "反向課稅的佣金",
       inputTax: "進項稅",
+      expenses: "其他支出",
       consultant: "顧問編號",
       client: "客戶編號",
       yearBegins: "會計年度起始月份",

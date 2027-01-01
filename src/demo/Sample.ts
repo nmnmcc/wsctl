@@ -30,6 +30,7 @@ import { NoteInput } from "#domain/CustomerNotes";
 import { NewField } from "#domain/CustomFields";
 import { DispatchInput } from "#domain/Dispatches";
 import { NewDownload, NewVersion, pathOf } from "#domain/Downloads";
+import { ExpenseInput } from "#domain/Expenses";
 import { ExportInput } from "#domain/Exports";
 import { ExtensionCategoryInput, ExtensionInput, type NameLetters } from "#domain/Extensions";
 import { TicketBill } from "#domain/Fees";
@@ -305,6 +306,7 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
         grants: "6290",
         commission: "6270",
         commissionAbroad: "6275",
+        expenses: "6200",
         inputTax: "1410",
       },
       datev: { consultant: 29_098, client: 55_003, yearBegins: 4, documents: true },
@@ -2288,6 +2290,25 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
       addresses: ["accountant@example.net"],
       toServer: false,
     }),
+  });
+  yield* office.staff.expenses.add({
+    payload: yield* written(
+      ExpenseInput,
+      {
+        supplier: "Licence Depot",
+        description: "Licences of the control panels",
+        reference: "LD-2044",
+        paidOn: yield* Company.today,
+        currency: "EUR",
+        amount: 5900,
+        tax: 0,
+        account: null,
+        gateway: { other: "Bank transfer" },
+        supplierInvoiceId: null,
+        note: "",
+      },
+      [new File(["This sample has no real invoice here.\n"], "LD-2044.txt", { type: "text/plain" })],
+    ),
   });
   const idOf = (email: string) =>
     Effect.orDie(
