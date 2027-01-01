@@ -482,7 +482,7 @@ export const rule: Messages["rule"] = {
   upgrade_changes_nothing: "サービスはすでにこの構成です",
   plan_too_small: "使用中の容量よりディスク容量が小さいプランです",
   einvoice_currency: "電子請求書の通貨の小数点以下が 2 桁を超えています",
-  einvoice_second_tax: "電子請求書に 2 つ目の税があります",
+  einvoice_second_tax: "その国の Peppol 仕様には、2 つ目の税を記載する場所がありません",
   einvoice_untaxed_category: "電子請求書に、税のない明細の理由がありません",
   einvoice_seller_address: "電子請求書に必要な、売り手の市区町村または郵便番号がありません",
   einvoice_buyer_address: "電子請求書に必要な、請求先住所の市区町村または郵便番号がありません",
@@ -493,7 +493,7 @@ export const rule: Messages["rule"] = {
   document_held: "税務当局がまだ書類を受理していません。受理後にダウンロードできます",
   document_cleared: "書類はすでに受理されたか、その後に再送信されています",
   document_awaits_invoice: "請求書が受理されるまで、クレジットノートまたはデビットノートは待機します",
-  national_currency_unknown: "国の請求書システムの通貨の為替レートがありません",
+  national_currency_unknown: "会社の所在国の通貨の為替レートがありません",
   einvoice_no_access_point: "使用中の Peppol アクセスポイントがありません",
   einvoice_tax_mismatch: "書類の税額と税率の差が、電子請求書の許容範囲を超えています",
   einvoice_seller_contact: "XRechnung に必要な、売り手の担当者の名前・電話番号・メールアドレスのいずれかがありません",
@@ -501,6 +501,11 @@ export const rule: Messages["rule"] = {
   einvoice_payment: "XRechnung に必要な、銀行口座などの支払い手段がありません",
   einvoice_seller_peppol: "売り手の Peppol ID がありません",
   einvoice_buyer_peppol: "アカウントの Peppol ID がありません",
+  einvoice_untaxed_variant: "税のない明細の種類が、その国の Peppol 仕様にありません",
+  einvoice_seller_register: "売り手の Peppol ID が ABN、NZBN または UEN ではありません",
+  einvoice_buyer_register: "アカウントの Peppol ID が ABN または NZBN ではありません",
+  einvoice_qualified_number: "売り手の適格請求書発行事業者の登録番号（T と 13 桁の数字）がありません",
+  einvoice_variant_unsupported: "その国の Peppol 仕様で送信できる、使用中のアクセスポイントがありません",
 };
 
 export const denial: Messages["denial"] = {

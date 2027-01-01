@@ -46,7 +46,7 @@ export const isNumbered = (country: CountryCode): boolean => isEuropean(country)
 export const owesItself = (country: CountryCode): boolean =>
   isNumbered(country) && !Array.contains(["BR", "CH"], country);
 
-const bare = (taxId: string): string => String.replace(/[^\dA-Z+*]/gu, "")(String.toUpperCase(taxId));
+export const bare = (taxId: string): string => String.replace(/[^\dA-Z+*]/gu, "")(String.toUpperCase(taxId));
 
 /**
  * Reads what somebody in a country entered as their tax number. A number of Europe begins with the place where it was

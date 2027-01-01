@@ -2,14 +2,13 @@
 import { ne, sql } from "drizzle-orm";
 import { Array, Effect, HashMap, Option } from "effect";
 
-import { Format, type FormatState, lackingFor } from "#domain/Electronic";
+import { Format, type FormatState, lackingFor, variantOf } from "#domain/Electronic";
 
 import { Database } from "./database/Database.ts";
 import { customers } from "./database/schema/index.ts";
 import { sellerOf } from "./Electronic.ts";
 import * as Modules from "./Modules.ts";
 import * as OwnAccount from "./OwnAccount.ts";
-import { Registry } from "./plugins/Registry.ts";
 import * as Settings from "./Settings.ts";
 
 /** Each format with the draft of the rules, as the form beside it has them. */
@@ -23,9 +22,10 @@ export const list = Effect.gen(function* () {
     .where(ne(customers.status, "closed"))
     .groupBy(sql`1`);
   const counts = HashMap.fromIterable(Array.map(counted, (one) => [one.format, one.count] as const));
-  const { accessPoint } = yield* Registry;
   const account = yield* OwnAccount.paying(settings);
-  const [connected] = yield* Modules.offeredOf("accessPoint", accessPoint.values());
+  // What is sent to others in the same country.
+  const country = settings.companyAddress?.country ?? null;
+  const { fitting: connected } = yield* Modules.accessPointsFor(variantOf("peppol", country, country));
   return Array.map(Format.literals, (each): FormatState => ({
     format: each,
     customers: Option.getOrElse(HashMap.get(counts, each), () => 0),
@@ -37,7 +37,7 @@ export const list = Effect.gen(function* () {
         untaxed: settings.untaxedCategory,
       }),
       // Without an access point there is no way into the network.
-      ...(each === "peppol" && connected === undefined ? (["accessPoint"] as const) : []),
+      ...(each === "peppol" && Array.isReadonlyArrayEmpty(connected) ? (["accessPoint"] as const) : []),
     ],
   }));
 }).pipe(Effect.withSpan("EinvoiceFormats.list"));

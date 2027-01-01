@@ -29,6 +29,7 @@ import {
   type Receiving,
   type Source,
   type Syntax,
+  syntaxesOf,
   taxOf,
 } from "#domain/Electronic";
 import { Destination, Event, unconditional } from "#domain/Hooks";
@@ -40,6 +41,7 @@ import { taxesOf, type Totals } from "#domain/Tax";
 import { CountryCode, CurrencyCode } from "#domain/Text";
 import * as Billing from "#server/Billing";
 import * as Connections from "#server/Connections";
+import * as Currencies from "#server/Currencies";
 import * as CustomFields from "#server/CustomFields";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
@@ -55,6 +57,7 @@ import {
 import { Printer } from "#server/documents/Printer";
 import * as Thread from "#server/documents/Thread";
 import { ubl } from "#server/documents/Ubl";
+import * as EinvoiceFormats from "#server/EinvoiceFormats";
 import * as Failures from "#server/Failures";
 import * as Hooks from "#server/hooks/Hooks";
 import * as Invoices from "#server/Invoices";
@@ -66,6 +69,7 @@ import * as Peppol from "#server/Peppol";
 
 import { addAdmin, addClerk, asAdmin } from "../support/desk.ts";
 import { placeIn, problems, reduced, sample, taxedAt, totalsOf } from "../support/einvoice.ts";
+import { charged, variants } from "../support/variants.ts";
 import * as World from "../support/world.ts";
 
 const money = (amount: number) => Amount.Amount.make(amount);
@@ -91,7 +95,7 @@ const unusual: ReadonlyArray<readonly [string, Source]> = [
     {
       ...sample("peppol", "invoice"),
       policy: taxedAt(0, { reverseCharge: true }),
-      taxName: "Autoliquidation",
+      translate: () => "Autoliquidation",
       buyer: {
         ...sample("peppol", "invoice").buyer,
         name: "Société SA",
@@ -219,6 +223,32 @@ const unusual: ReadonlyArray<readonly [string, Source]> = [
   ],
 ];
 
+/** The same bills with a tax beside the first one, which is on the amount, or on it with the first one. */
+const taxedTwice: ReadonlyArray<readonly [string, Source]> = Array.flatMap(
+  ["facturx", "xrechnung", "peppol"] as const,
+  (format) =>
+    Array.flatMap(["invoice", "credit_note"] as const, (kind) =>
+      Array.map([true, false], (isInclusive) => {
+        const bill = sample(format, kind);
+        return [
+          `${format} ${kind} with a second tax, ${isInclusive ? "which prices contain with the first" : "on top"}`,
+          charged({
+            ...bill,
+            policy: {
+              ...taxedAt(5, { inclusive: isInclusive }),
+              tax2: { name: { en: "PST" }, rate: Rate.Rate.make(9975) },
+              compound: isInclusive,
+            },
+            // What is not taxed at all is either of the same category as the second tax, or not there.
+            ...(kind === "invoice"
+              ? { untaxed: { category: "Z", reason: "" } }
+              : { lines: Array.filter(bill.lines, ({ taxable }) => taxable) }),
+          }),
+        ] as const;
+      }),
+    ),
+);
+
 const documents: ReadonlyArray<readonly [string, Source]> = [
   ...Array.flatMap(Format.literals, (format) =>
     Array.map(
@@ -227,6 +257,8 @@ const documents: ReadonlyArray<readonly [string, Source]> = [
     ),
   ),
   ...unusual,
+  ...taxedTwice,
+  ...variants,
 ];
 
 const documentOf = (description: Description, syntax: Syntax) => ({
@@ -242,12 +274,10 @@ class Verdicts extends Context.Service<Verdicts, Record.ReadonlyRecord<string, R
   static readonly layer = Layer.effect(
     this,
     Effect.gen(function* () {
-      const all = Array.flatMap(documents, ([name, source]) =>
-        Array.map(["ubl", "cii"] as const, (syntax) => ({
-          name,
-          ...documentOf(Result.getOrThrow(describe(source)), syntax),
-        })),
-      );
+      const all = Array.flatMap(documents, ([name, source]) => {
+        const description = Result.getOrThrow(describe(source));
+        return Array.map(syntaxesOf(description), (syntax) => ({ name, ...documentOf(description, syntax) }));
+      });
       const found = Array.zip(all, yield* problems(all));
       return Record.map(
         Array.groupBy(found, ([{ name }]) => name),
@@ -264,7 +294,7 @@ layer(Verdicts.layer.pipe(Layer.provide(NodeServices.layer)), { timeout: "120 se
       it.effect(`pass every schema and rule as ${name}`, () =>
         Effect.gen(function* () {
           const verdicts = yield* Verdicts;
-          assert.deepStrictEqual(verdicts[name], [[], []]);
+          assert.deepStrictEqual(Array.flatten(verdicts[name] ?? [["Nobody has looked at it."]]), []);
         }),
       );
     }
@@ -344,6 +374,43 @@ const raise = (customerId: CustomerId) =>
       owed: true,
     }),
   );
+
+const australian = (line1: string, postcode: string) => ({
+  country: CountryCode.make("AU"),
+  area: "NSW",
+  locality: "Sydney",
+  district: "",
+  postcode,
+  sortingCode: "",
+  lines: [line1],
+});
+
+/** The operator is in Sydney and sends everyone e-invoices through Peppol. */
+const sydney = Effect.gen(function* () {
+  yield* World.setRules({
+    taxes: true,
+    companyName: "Hosting Pty Ltd",
+    companyAddress: australian("1 Harbour Street", "2000"),
+    companyTaxId: "47 555 222 000",
+    companyEmail: "billing@hosting.example",
+    untaxedCategory: "E",
+    untaxedReason: { en: "GST-free" },
+    peppolId: { scheme: "0151", value: "47555222000" },
+    invoiceFormat: "peppol",
+  });
+  yield* operation(
+    Writer.use((writer) =>
+      writer.insert(tables.taxRules).values({ level: 1, name: { en: "GST" }, rate: Rate.Rate.make(10_000) }),
+    ),
+  );
+});
+
+/** A shop in the same town. */
+const neighbour = World.addCustomer("Ada", {
+  company: "Shop Pty Ltd",
+  address: australian("2 Station Street", "2001"),
+  receiving: { ...asUsual, reference: "PO-7", peppolId: { scheme: "0151", value: "57946356658" } },
+});
 
 const electronicOf = (id: InvoiceId) => Effect.map(World.invoiceNow(id), ({ electronic }) => electronic);
 
@@ -525,6 +592,47 @@ layer(world, { buildPerTest: true, timeout: "120 seconds" })("An e-invoice", (it
     }).pipe(Effect.scoped),
   );
 
+  it.effect(
+    "of the same country follows its variant of Peppol, with the taxes in its currency at the rate of the day",
+    () =>
+      Effect.gen(function* () {
+        yield* sydney;
+        const { id: customerId } = yield* neighbour;
+        World.isWith(yield* Effect.flip(raise(customerId)), { rule: "national_currency_unknown" });
+        const code = CurrencyCode.make("AUD");
+        yield* operation(Currencies.add({ code, decimals: 2, rate: 1.5 }));
+        const { id } = yield* raise(customerId);
+        const invoice = yield* World.invoiceNow(id);
+        const description = yield* known(Effect.succeed(invoice.electronic ?? undefined));
+        World.isWith(description, { id, variant: "aunz", exchange: { currency: code, decimals: 2, rate: 1.5 } });
+        assert.deepStrictEqual(yield* broken(description, "ubl"), []);
+        assert.strictEqual(grossOf(description), invoice.total);
+        // There is no such file in the other syntax.
+        assert.deepStrictEqual((yield* inquiry(ofAccount(customerId)(Billing.view(id)))).syntaxes, ["ubl"]);
+        World.isWith(yield* Effect.flip(inquiry(invoiceXml(id, "cii"))), { _tag: "NotFound" });
+
+        // What it is worth stays as it was on its day.
+        yield* operation(Currencies.edit(code, { decimals: 2, rate: 2 }));
+        const [hosting] = invoice.items;
+        const { id: itemId } = yield* known(Effect.succeed(hosting));
+        yield* operation(
+          Billing.withOwnerOf(id)(
+            Billing.credit(id, {
+              lines: [{ id: itemId, amount: Amount.NotZero.make(400) }],
+              reason: "Not delivered",
+              time: null,
+              notify: false,
+            }),
+          ),
+        );
+        const { read: reading } = yield* Database;
+        const note = yield* known(reading.query.corrections.findFirst({ where: { invoiceId: id } }));
+        const credited = yield* known(Effect.succeed(note.electronic ?? undefined));
+        World.isWith(credited, { id: note.id, variant: "aunz", exchange: description.exchange });
+        assert.deepStrictEqual(yield* broken(credited, "ubl"), []);
+      }).pipe(Effect.scoped),
+  );
+
   it.effect("goes with the mails about its document as the account receives it", () =>
     Effect.gen(function* () {
       yield* office("pdf");
@@ -698,6 +806,27 @@ layer(world, { buildPerTest: true, timeout: "120 seconds" })("A delivery through
         ["invoice", "transit", ["transit", "failed", "transit", "waiting"]],
       ]);
       assert.lengthOf(yield* handed, 1);
+    }),
+  );
+
+  it.effect("waits as long as no access point in use sends the variant of its country", () =>
+    Effect.gen(function* () {
+      yield* sydney;
+      yield* accessPoint;
+      yield* operation(Currencies.add({ code: CurrencyCode.make("AUD"), decimals: 2, rate: 1.5 }));
+      const { id: customerId } = yield* neighbour;
+      const { id } = yield* raise(customerId);
+      yield* World.work;
+      assert.deepStrictEqual(yield* deliveriesOf(id), [["invoice", "waiting", ["waiting"]]]);
+      const [waiting] = yield* World.failures;
+      World.isWith(waiting?.trouble, { _tag: "Rule", rule: "einvoice_variant_unsupported" });
+      assert.lengthOf(yield* handed, 0);
+      // The settings say it before anybody is billed.
+      const formats = yield* inquiry(EinvoiceFormats.list);
+      assert.deepStrictEqual(
+        Array.flatMap(formats, ({ format, lacking }) => (format === "peppol" ? lacking : [])),
+        ["accessPoint"],
+      );
     }),
   );
 

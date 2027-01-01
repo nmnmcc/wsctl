@@ -561,7 +561,8 @@ that the supplier gives back with it, and order again only if it is not.
 
 ## An access point
 
-`AccessPoint.make` takes the settings and `open`, which gives what takes e-invoices to their recipients over Peppol:
+`AccessPoint.make` takes the settings, the `variants` of Peppol that it sends besides Peppol BIS Billing 3.0 (`aunz` of Australia
+and New Zealand, `jp` of Japan, `sg` of Singapore, often none), and `open`, which gives what takes e-invoices to their recipients over Peppol:
 `trial` tries the settings, `upload` hands in a document, `send` has it sent from one participant to another, and
 `progress` tells later what became of it.
 

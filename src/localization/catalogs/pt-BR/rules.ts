@@ -479,7 +479,7 @@ export const rule: Messages["rule"] = {
   upgrade_changes_nothing: "Serviço já configurado assim",
   plan_too_small: "Plano com menos espaço do que o já usado",
   einvoice_currency: "Fatura eletrônica em moeda com mais de duas casas decimais",
-  einvoice_second_tax: "Fatura eletrônica com um segundo imposto",
+  einvoice_second_tax: "Não há lugar para um segundo imposto na variante Peppol do país",
   einvoice_untaxed_category: "Falta o motivo das linhas sem imposto na fatura eletrônica",
   einvoice_seller_address: "Falta a cidade ou o código postal do vendedor para a fatura eletrônica",
   einvoice_buyer_address: "Falta a cidade ou o código postal do endereço de cobrança para a fatura eletrônica",
@@ -490,7 +490,7 @@ export const rule: Messages["rule"] = {
   document_held: "Documento ainda não aceito pela autoridade fiscal. O download fica disponível depois disso",
   document_cleared: "Documento já aceito, ou enviado novamente desde então",
   document_awaits_invoice: "Nota de crédito ou de débito aguardando a aceitação da fatura",
-  national_currency_unknown: "Nenhuma taxa de câmbio para a moeda do sistema nacional de faturamento",
+  national_currency_unknown: "Nenhuma taxa de câmbio para a moeda do país da empresa",
   einvoice_no_access_point: "Nenhum ponto de acesso Peppol em uso",
   einvoice_tax_mismatch: "Imposto do documento distante demais da alíquota para uma fatura eletrônica",
   einvoice_seller_contact: "Falta o nome, o telefone ou o e-mail do contato do vendedor para a XRechnung",
@@ -498,6 +498,11 @@ export const rule: Messages["rule"] = {
   einvoice_payment: "Falta a forma de pagar, como uma conta bancária, para a XRechnung",
   einvoice_seller_peppol: "Falta o identificador Peppol do vendedor",
   einvoice_buyer_peppol: "Falta o identificador Peppol da conta",
+  einvoice_untaxed_variant: "Tipo das linhas sem imposto desconhecido na variante Peppol do país",
+  einvoice_seller_register: "Identificador Peppol do vendedor sem o ABN, o NZBN ou o UEN dele",
+  einvoice_buyer_register: "Identificador Peppol da conta sem o ABN ou o NZBN dela",
+  einvoice_qualified_number: "Falta o número de registro do vendedor para faturas qualificadas: T e 13 dígitos",
+  einvoice_variant_unsupported: "Nenhum ponto de acesso Peppol em uso envia a variante do país",
 };
 
 export const denial: Messages["denial"] = {

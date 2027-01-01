@@ -27,7 +27,7 @@ import type { DataPart } from "#domain/CustomerData";
 import type { Printed } from "#domain/CustomFields";
 import type { Period } from "#domain/Cycle";
 import type { OwnInvoicesInFile } from "#domain/Documents";
-import type { BankDetails, Description, Syntax } from "#domain/Electronic";
+import { type BankDetails, type Description, type Syntax, syntaxesOf } from "#domain/Electronic";
 import { NotFound, Refused } from "#domain/Errors";
 import type {
   ClearanceId,
@@ -378,7 +378,7 @@ const electronicFile = Effect.fnUntraced(function* (
   { buyer, language }: Pick<Invoice, "buyer" | "language">,
   kind: DocumentKind,
 ) {
-  if (electronic === null) return yield* new NotFound();
+  if (electronic === null || !Array.contains(syntaxesOf(electronic), syntax)) return yield* new NotFound();
   const { settings } = yield* Office;
   const { messages } = yield* wordingFor({ language, region: buyer.country, timeZone: null }, settings);
   const title = messages.vocabulary.documentKind[kind];

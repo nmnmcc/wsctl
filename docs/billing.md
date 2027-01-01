@@ -2262,12 +2262,12 @@ Some buyers need an invoice that their program can read, and many public buyers 
 every invoice, credit note and debit note as EN 16931 describes it, the European standard of e-invoices. An account
 receives its documents in one of four ways:
 
-| Way               | What comes with the PDF                                                                                                        |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| PDF only          | Nothing                                                                                                                        |
-| PDF with Factur-X | The PDF itself carries the e-invoice in CII, as Factur-X and ZUGFeRD want it, in their profile EN 16931                        |
-| XRechnung         | The e-invoice as XRechnung in UBL, with the mail                                                                               |
-| Peppol            | The e-invoice as Peppol BIS Billing 3.0, delivered [through your access point](#delivery-through-peppol). The mail has the PDF |
+| Way               | What comes with the PDF                                                                                                                                                                 |
+| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| PDF only          | Nothing                                                                                                                                                                                 |
+| PDF with Factur-X | The PDF itself carries the e-invoice in CII, as Factur-X and ZUGFeRD want it, in their profile EN 16931                                                                                 |
+| XRechnung         | The e-invoice as XRechnung in UBL, with the mail                                                                                                                                        |
+| Peppol            | The e-invoice as Peppol BIS Billing 3.0 or as the [variant of your country](#variants-of-peppol), delivered [through your access point](#delivery-through-peppol). The mail has the PDF |
 
 Accounts receive what **Invoice format** in **Settings → E-invoices** says, unless they chose for themselves: in
 **Profile** under **Billing details**, or staff for them under **Details** of the customer. Peppol is there to choose once your
@@ -2308,8 +2308,12 @@ which rule, in their language. For an account that receives PDF only, nothing is
 would break a rule of EN 16931 is issued without one, and its invoice page has no XML for it. What wsctl issues by
 itself, such as a renewal, is left out of the daily work and tried again the next day, and **Operations → Status →
 Health** says that some of the work could not be done. wsctl cannot write an e-invoice in a currency with more than
-two decimals, with a second tax, or with lines that are not subject to VAT beside other lines. For those, choose PDF
+two decimals, or with lines that are not subject to VAT beside other lines. For those, choose PDF
 only for the account.
+
+EN 16931 knows one tax, the VAT. Where your [tax rules](#taxes) charge a second one, the e-invoice has the first as its VAT, and
+the second as a charge on the whole document, by its name and with its rate. That is how the standard wants other taxes to
+be told. The sums are those of the PDF.
 
 ### Delivery through Peppol
 
@@ -2325,6 +2329,36 @@ press **Try again**: the same document is sent again, and never twice once it is
 Whoever chose **E-invoices through Peppol** in their profile gets a mail when a document arrives or
 fails. A [notification](notifications.md) tells a program or a channel of each step, as the event **Delivery of an
 e-invoice through Peppol changed**.
+
+### Variants of Peppol
+
+Some countries have a variant of Peppol for what their own companies send each other, and who receives there takes no
+other. wsctl writes them where your company and the billing address of the account are both in the same of these places. Everything
+else that goes through Peppol is Peppol BIS Billing 3.0.
+
+| Where                     | The variant | What it needs besides                                                                                                           |
+| ------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| Australia and New Zealand | PINT A-NZ   | The Peppol ID of both sides with their ABN (scheme `0151`) or NZBN (scheme `0088`)                                              |
+| Japan                     | PINT JP     | The registration number for qualified invoices as your tax number, a T and 13 digits                                            |
+| Singapore                 | PINT SG     | Your UEN, in **Settings → Company details** or in your Peppol ID (scheme `0195`), and a street and a postal code for both sides |
+
+- There is such a file in UBL alone, so the document has no **XML (CII)**.
+- If an account pays in another currency than that of your country, the taxes are in both, at the [rate](#several-currencies) of the
+  day. In Singapore the sums are as well. A credit note has the rate of its invoice. Without a rate, nothing is issued.
+- Japan has no credit notes. A credit note is an invoice there on which everything counts less, with the
+  number of the invoice that it is for. What is taxed at a lower rate than most things has a code of its own.
+- In Singapore, all that you do not tax is written as the supply of a company that is not registered for GST, unless you
+  have entered a tax number.
+- None of them has a place for a second tax. Australia and New Zealand have a reverse charge only between both countries, which is
+  an export there. Japan and Singapore have none, and Japan knows no zero rate. Such a document is refused, as one that
+  breaks a rule is.
+
+Your access point has to send the variant. [e-invoice.be](integrations.md#peppol-access-points) sends Peppol BIS Billing 3.0
+alone, so these documents wait until an access point that does is in use, which a [plugin](plugins.md#an-access-point) can bring. Until then, staff
+and the account can download the file.
+
+> **No access point has taken one of these files from wsctl.** They are valid by the schemas of UBL 2.1 and by the
+> rules that OpenPeppol publishes for each variant. How an access point answers is not tried.
 
 ### National invoice systems
 

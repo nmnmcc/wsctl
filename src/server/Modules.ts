@@ -26,6 +26,7 @@ import {
 
 import type { CalendarDate } from "#domain/CalendarDate";
 import type { Connection } from "#domain/Connections";
+import type { Variant } from "#domain/Electronic";
 import { NotFound, Refused } from "#domain/Errors";
 import type { CustomerId } from "#domain/Ids";
 import type { Language } from "#domain/Language";
@@ -972,13 +973,27 @@ export const namedOpenly = Effect.map(known, ({ open }) => Record.fromEntries(op
 /** The name of something of a plugin in a language, or else in English, which every plugin has. */
 export const labelOf = (words: Words, name: string, language: Language): string => words[language] ?? words.en ?? name;
 
-/** The access point that is in use. Of several, the first one is. */
-export const accessPoint = Effect.gen(function* () {
+/** The access points in use that send what follows a variant of Peppol, or what follows none. */
+export const accessPointsFor = Effect.fn("Modules.accessPointsFor")(function* (variant: Variant | null) {
   const { accessPoint: modules } = yield* Registry;
-  const [name] = yield* offeredOf("accessPoint", modules.values());
-  if (name === undefined) return yield* new Refused({ rule: "einvoice_no_access_point" });
+  const offered = yield* offeredOf("accessPoint", modules.values());
+  return {
+    isAny: Array.isReadonlyArrayNonEmpty(offered),
+    fitting: Array.filter(offered, (name) =>
+      variant === null ? true : Array.contains(modules.get(name)?.nature.variants ?? [], variant),
+    ),
+  };
+});
+
+/** The access point for a document. Of several, the first one is. */
+export const accessPointFor = Effect.fn("Modules.accessPointFor")(function* (variant: Variant | null) {
+  const { fitting, isAny } = yield* accessPointsFor(variant);
+  const [name] = fitting;
+  if (name === undefined) {
+    return yield* new Refused({ rule: isAny ? "einvoice_variant_unsupported" : "einvoice_no_access_point" });
+  }
   return { name, accessPoint: yield* formerAccessPoint(name) };
-}).pipe(Effect.withSpan("Modules.accessPoint"));
+});
 
 /** The sources of exchange rates that are in use, by their names, in the order in which their plugins were loaded. */
 export const rateSources = Effect.gen(function* () {

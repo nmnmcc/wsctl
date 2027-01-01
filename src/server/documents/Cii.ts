@@ -64,8 +64,8 @@ export const cii = (description: Electronic.Description): string => {
   const { buyer, currency, decimals, dueOn, lines, payment, preceding, seller, subtotals } = description;
   const money = (name: string, amount: Amount.Amount, attributes: Readonly<Record<string, string>> = {}) =>
     text(name, Amount.format(amount, decimals), attributes);
-  const { customization, process } = Electronic.identifiers[description.format];
-  const net = Electronic.netOf(description);
+  const { charges } = description;
+  const { customization, process } = Electronic.identifiersOf(description);
   return write(
     element(
       "rsm:CrossIndustryInvoice",
@@ -182,11 +182,28 @@ export const cii = (description: Electronic.Description): string => {
               text("RateApplicablePercent", Rate.format(subtotal.rate)),
             ),
           ),
+          ...Array.map(charges, ({ amount, category, name, share }) =>
+            ram(
+              "SpecifiedTradeAllowanceCharge",
+              ram("ChargeIndicator", element("udt:Indicator", {}, "true")),
+              share === null ? null : text("CalculationPercent", Rate.format(share.rate)),
+              share === null ? null : money("BasisAmount", share.base),
+              money("ActualAmount", amount),
+              text("Reason", name),
+              ram(
+                "CategoryTradeTax",
+                text("TypeCode", "VAT"),
+                text("CategoryCode", category),
+                text("RateApplicablePercent", Rate.format(Rate.zero)),
+              ),
+            ),
+          ),
           dueOn === null ? null : ram("SpecifiedTradePaymentTerms", ram("DueDateDateTime", dayOf("udt", dueOn))),
           ram(
             "SpecifiedTradeSettlementHeaderMonetarySummation",
-            money("LineTotalAmount", net),
-            money("TaxBasisTotalAmount", net),
+            money("LineTotalAmount", Electronic.netOf(description)),
+            Array.isReadonlyArrayEmpty(charges) ? null : money("ChargeTotalAmount", Electronic.chargesOf(description)),
+            money("TaxBasisTotalAmount", Electronic.untaxedOf(description)),
             money("TaxTotalAmount", Electronic.taxOf(description), { currencyID: currency }),
             money("GrandTotalAmount", Electronic.grossOf(description)),
             description.paid === 0 ? null : money("TotalPrepaidAmount", description.paid),

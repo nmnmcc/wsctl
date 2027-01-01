@@ -66,7 +66,7 @@ import { contrastOf } from "#style/Shade";
 import { Database, type Failure, type Writer } from "../database/Database.ts";
 import { type Holder, Holders } from "../Holders.ts";
 import { isOn } from "../Modules.ts";
-import type { AccessPoint } from "../modules/AccessPoint.ts";
+import type { AccessPointModule } from "../modules/AccessPoint.ts";
 import type { Assessor } from "../modules/Assessor.ts";
 import type { AuthorityModule } from "../modules/Authority.ts";
 import type { BookkeeperModule } from "../modules/Bookkeeper.ts";
@@ -317,7 +317,13 @@ const alike = <Opened extends object>({
   load: (kind, module, _, shared) => Effect.succeed({ ...account(kind, module, shared), nature: null }),
 });
 
-const accessPoints = alike<AccessPoint>({ shelf: "accessPoints", called: "access point" });
+const accessPoints: Family<Kinds.AccessPointKind, typeof ModuleWords.Type, AccessPointModule> = {
+  shelf: "accessPoints",
+  called: "access point",
+  wrong: () => [],
+  load: (kind, module, _, shared) =>
+    Effect.succeed({ ...account(kind, module, shared), nature: { variants: kind.variants } }),
+};
 const rateSources = alike<RateSource>({ shelf: "rateSources", called: "source of exchange rates" });
 const relays = alike<Relay>({ shelf: "relays", called: "service that delivers emails" });
 const assessors = alike<Assessor>({ shelf: "assessors", called: "service that assesses orders" });

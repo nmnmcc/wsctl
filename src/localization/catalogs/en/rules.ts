@@ -478,7 +478,7 @@ export const rule: Messages["rule"] = {
   upgrade_changes_nothing: "Service already set up this way",
   plan_too_small: "Plan with less space than is in use",
   einvoice_currency: "E-invoice in a currency with more than two decimals",
-  einvoice_second_tax: "E-invoice with a second tax",
+  einvoice_second_tax: "No place for a second tax in the Peppol variant of the country",
   einvoice_untaxed_category: "Reason missing for lines without tax on the e-invoice",
   einvoice_seller_address: "City or postal code of the seller missing for the e-invoice",
   einvoice_buyer_address: "City or postal code of the billing address missing for the e-invoice",
@@ -489,7 +489,7 @@ export const rule: Messages["rule"] = {
   document_held: "Document not yet accepted by the tax authority. It can be downloaded once it is",
   document_cleared: "Document already accepted, or sent again since",
   document_awaits_invoice: "Credit or debit note waiting for its invoice to be accepted first",
-  national_currency_unknown: "No exchange rate for the currency of the national invoice system",
+  national_currency_unknown: "No exchange rate for the currency of the company’s country",
   einvoice_no_access_point: "No Peppol access point in use",
   einvoice_tax_mismatch: "Tax of the document too far from its rate for an e-invoice",
   einvoice_seller_contact: "Name, phone or email of the seller’s contact missing for XRechnung",
@@ -497,6 +497,11 @@ export const rule: Messages["rule"] = {
   einvoice_payment: "Payment method, such as a bank account, missing for XRechnung",
   einvoice_seller_peppol: "Peppol ID of the seller missing",
   einvoice_buyer_peppol: "Peppol ID of the account missing",
+  einvoice_untaxed_variant: "Type of lines without tax that the Peppol variant of the country does not have",
+  einvoice_seller_register: "Peppol ID of the seller without its ABN, NZBN or UEN",
+  einvoice_buyer_register: "Peppol ID of the account without its ABN or NZBN",
+  einvoice_qualified_number: "Registration number of the seller for qualified invoices missing: T and 13 digits",
+  einvoice_variant_unsupported: "No Peppol access point in use that sends the variant of the country",
 };
 
 export const denial: Messages["denial"] = {

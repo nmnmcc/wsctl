@@ -6,7 +6,7 @@
  */
 import type { Effect } from "effect";
 
-import type { Endpoint } from "#domain/Electronic";
+import type { Endpoint, Variant } from "#domain/Electronic";
 
 import type { AccountModule } from "../plugins/Module.ts";
 import type { Inbox } from "./Inbox.ts";
@@ -37,5 +37,11 @@ export interface AccessPoint {
   readonly inbox: Inbox | null;
 }
 
-/** An access point of a plugin, of which there is nothing to know before it is opened. */
-export type AccessPointModule = AccountModule<null, AccessPoint>;
+/** What is known of an access point before it is opened. */
+export interface AccessPointNature {
+  /** The variants of Peppol for some countries that it sends, besides Peppol BIS Billing 3.0. */
+  readonly variants: ReadonlyArray<Variant>;
+}
+
+/** An access point of a plugin. */
+export type AccessPointModule = AccountModule<AccessPointNature, AccessPoint>;

@@ -487,7 +487,7 @@ export const rule: Messages["rule"] = {
   upgrade_changes_nothing: "El servicio ya está configurado así",
   plan_too_small: "Plan con menos espacio del que está en uso",
   einvoice_currency: "Factura electrónica en una moneda con más de dos decimales",
-  einvoice_second_tax: "Factura electrónica con un segundo impuesto",
+  einvoice_second_tax: "No hay lugar para un segundo impuesto en la variante de Peppol del país",
   einvoice_untaxed_category: "Falta el motivo de los conceptos sin impuesto en la factura electrónica",
   einvoice_seller_address: "Falta la ciudad o el código postal del vendedor para la factura electrónica",
   einvoice_buyer_address:
@@ -502,7 +502,7 @@ export const rule: Messages["rule"] = {
   document_cleared: "Documento ya aceptado, o enviado de nuevo desde entonces",
   document_awaits_invoice:
     "La factura rectificativa o la nota de débito espera a que se acepte antes la factura correspondiente",
-  national_currency_unknown: "No hay tipo de cambio para la moneda del sistema nacional de facturación",
+  national_currency_unknown: "No hay tipo de cambio para la moneda del país de la empresa",
   einvoice_no_access_point: "No hay ningún punto de acceso Peppol en uso",
   einvoice_tax_mismatch:
     "El impuesto del documento se aleja demasiado de su tipo impositivo para una factura electrónica",
@@ -513,6 +513,11 @@ export const rule: Messages["rule"] = {
   einvoice_payment: "Falta un método de pago, como una cuenta bancaria, para XRechnung",
   einvoice_seller_peppol: "Falta el Peppol ID del vendedor",
   einvoice_buyer_peppol: "Falta el Peppol ID de la cuenta",
+  einvoice_untaxed_variant: "Tipo de los conceptos sin impuesto desconocido en la variante de Peppol del país",
+  einvoice_seller_register: "Peppol ID del vendedor sin su ABN, NZBN o UEN",
+  einvoice_buyer_register: "Peppol ID de la cuenta sin su ABN o NZBN",
+  einvoice_qualified_number: "Falta el número de registro del vendedor para facturas cualificadas: T y 13 cifras",
+  einvoice_variant_unsupported: "Ningún punto de acceso Peppol en uso envía la variante del país",
 };
 
 export const denial: Messages["denial"] = {

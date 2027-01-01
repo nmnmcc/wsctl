@@ -16,7 +16,7 @@ import type { RegistryFieldWords } from "#localization/catalogs/en/registryField
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 import type { Messages, SharedMessages } from "#localization/Messages";
 import type { Database, Failure } from "#server/database/Database";
-import type { AccessPoint } from "#server/modules/AccessPoint";
+import type { AccessPoint, AccessPointNature } from "#server/modules/AccessPoint";
 import type { Assessor } from "#server/modules/Assessor";
 import type { Authority, Nature as AuthorityNature } from "#server/modules/Authority";
 import type { Bookkeeper, Nature as BookkeeperNature } from "#server/modules/Bookkeeper";
@@ -118,7 +118,7 @@ export interface RegistrarKind<S extends Settings = Settings> extends Kind<S, Re
  *
  * @since 0.1.0
  */
-export interface AccessPointKind<S extends Settings = Settings> extends Kind<S, AccessPoint> {}
+export interface AccessPointKind<S extends Settings = Settings> extends Kind<S, AccessPoint>, AccessPointNature {}
 
 /**
  * A source of exchange rates.

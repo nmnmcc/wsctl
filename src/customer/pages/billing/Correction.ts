@@ -46,7 +46,8 @@ export const Correction = Html.component({
       const { document, vocabulary } = messages;
       const { corrections: own, invoice: ofInvoice, invoices } = texts.billing;
       return LoadedPage(h, words, h.queries.correction, (note) => {
-        const { amount, back, destination, einvoice, id, invoice, issuedOn, kind, lines, number, reason } = note;
+        const { amount, back, destination, einvoice, id, invoice, issuedOn, kind, lines, number, reason, syntaxes } =
+          note;
         const { isHeld, underWay, uses } = note;
         const { currency } = amount;
         const money = (value: Amount.Amount) => format.money({ amount: value, currency });
@@ -77,7 +78,7 @@ export const Correction = Html.component({
                       path: addresses.documents.correction({ params: { id } }),
                     }),
                   ...(isReceived(einvoice) && !isHeld
-                    ? ElectronicButtons(h, words, visit.site, (syntax) =>
+                    ? ElectronicButtons(h, words, visit.site, syntaxes, (syntax) =>
                         addresses.documents.correctionXml({ params: { id, syntax } }),
                       )
                     : []),

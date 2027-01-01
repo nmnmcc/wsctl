@@ -2503,6 +2503,9 @@ wsctl keeps the name that e-invoice.be gives a document before it sends it, so t
 answer to handing it over gets lost, wsctl hands it over again, and an unsent copy stays at e-invoice.be. e-invoice.be
 tells no reason when a delivery fails, so **Failed** says only that it did. Its app may know more.
 
+It sends Peppol BIS Billing 3.0 alone. What follows a [variant of a country](billing.md#variants-of-peppol), such as those of
+Australia, Japan and Singapore, is never handed to it.
+
 It hands out what [suppliers send you](billing.md#invoices-of-suppliers), with the original in UBL and the files that came with it. It has to be the access point where they reach
 you: a Peppol ID can receive at one only.
 

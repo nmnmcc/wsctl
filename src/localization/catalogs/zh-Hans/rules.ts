@@ -474,7 +474,7 @@ export const rule: Messages["rule"] = {
   upgrade_changes_nothing: "服务已是此配置",
   plan_too_small: "套餐空间小于已用空间",
   einvoice_currency: "电子账单的货币超过两位小数",
-  einvoice_second_tax: "电子账单含第二种税",
+  einvoice_second_tax: "该国的 Peppol 规范没有第二种税的位置",
   einvoice_untaxed_category: "电子账单缺少无税明细的原因",
   einvoice_seller_address: "电子账单缺少卖方的城市或邮政编码",
   einvoice_buyer_address: "电子账单缺少账单地址的城市或邮政编码",
@@ -485,7 +485,7 @@ export const rule: Messages["rule"] = {
   document_held: "税务机关尚未接受此单据，接受后即可下载",
   document_cleared: "单据已被接受，或此后已重新发送",
   document_awaits_invoice: "贷记单或借记单须等待其账单先被接受",
-  national_currency_unknown: "没有国家账单系统所用货币的汇率",
+  national_currency_unknown: "没有公司所在国家或地区货币的汇率",
   einvoice_no_access_point: "没有正在使用的 Peppol 接入点",
   einvoice_tax_mismatch: "单据税额与税率的差异超出电子账单的允许范围",
   einvoice_seller_contact: "XRechnung 缺少卖方联系人的姓名、电话或电子邮件",
@@ -493,6 +493,11 @@ export const rule: Messages["rule"] = {
   einvoice_payment: "XRechnung 缺少付款途径，例如银行账户",
   einvoice_seller_peppol: "缺少卖方的 Peppol 标识",
   einvoice_buyer_peppol: "缺少账户的 Peppol 标识",
+  einvoice_untaxed_variant: "该国的 Peppol 规范没有此类无税明细",
+  einvoice_seller_register: "卖方的 Peppol 标识不是其 ABN、NZBN 或 UEN",
+  einvoice_buyer_register: "账户的 Peppol 标识不是其 ABN 或 NZBN",
+  einvoice_qualified_number: "缺少卖方的适格请求书登记号（T 加 13 位数字）",
+  einvoice_variant_unsupported: "正在使用的 Peppol 接入点都不发送该国的规范",
 };
 
 export const denial: Messages["denial"] = {

@@ -479,7 +479,7 @@ export const rule: Messages["rule"] = {
   upgrade_changes_nothing: "Dienst bereits so eingerichtet",
   plan_too_small: "Tarif mit weniger Speicherplatz, als belegt ist",
   einvoice_currency: "E-Rechnung in einer Währung mit mehr als zwei Nachkommastellen",
-  einvoice_second_tax: "E-Rechnung mit einer zweiten Steuer",
+  einvoice_second_tax: "Kein Platz für eine zweite Steuer in der Peppol-Variante des Landes",
   einvoice_untaxed_category: "Grund für Posten ohne Steuer auf der E-Rechnung fehlt",
   einvoice_seller_address: "Ort oder Postleitzahl des Verkäufers für die E-Rechnung fehlt",
   einvoice_buyer_address: "Ort oder Postleitzahl der Rechnungsadresse für die E-Rechnung fehlt",
@@ -490,7 +490,7 @@ export const rule: Messages["rule"] = {
   document_held: "Dokument von der Steuerbehörde noch nicht angenommen. Danach kann es heruntergeladen werden",
   document_cleared: "Dokument bereits angenommen oder seitdem erneut gesendet",
   document_awaits_invoice: "Gutschrift oder Nachbelastung wartet, bis ihre Rechnung angenommen ist",
-  national_currency_unknown: "Kein Wechselkurs für die Währung des nationalen Rechnungssystems",
+  national_currency_unknown: "Kein Wechselkurs für die Währung des Landes, in dem die Firma sitzt",
   einvoice_no_access_point: "Kein Peppol-Zugangspunkt in Gebrauch",
   einvoice_tax_mismatch: "Steuer des Dokuments weicht für eine E-Rechnung zu weit von ihrem Satz ab",
   einvoice_seller_contact: "Name, Telefon oder E-Mail der Ansprechperson des Verkäufers für XRechnung fehlt",
@@ -498,6 +498,11 @@ export const rule: Messages["rule"] = {
   einvoice_payment: "Zahlungsweg, etwa ein Bankkonto, für XRechnung fehlt",
   einvoice_seller_peppol: "Peppol-ID des Verkäufers fehlt",
   einvoice_buyer_peppol: "Peppol-ID des Kontos fehlt",
+  einvoice_untaxed_variant: "Art der Posten ohne Steuer gibt es in der Peppol-Variante des Landes nicht",
+  einvoice_seller_register: "Peppol-ID des Verkäufers ohne dessen ABN, NZBN oder UEN",
+  einvoice_buyer_register: "Peppol-ID des Kontos ohne dessen ABN oder NZBN",
+  einvoice_qualified_number: "Registrierungsnummer des Verkäufers für qualifizierte Rechnungen fehlt: T und 13 Ziffern",
+  einvoice_variant_unsupported: "Kein Peppol-Zugangspunkt in Gebrauch, der die Variante des Landes sendet",
 };
 
 export const denial: Messages["denial"] = {
