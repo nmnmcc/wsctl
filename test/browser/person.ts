@@ -18,7 +18,7 @@ import { password } from "#demo/Browser";
 import type { Realm } from "#domain/Access";
 
 import { proofFor } from "../support/proof.ts";
-import { requestsOf, telling } from "./diary.ts";
+import { isAnswered, requestsOf, telling } from "./diary.ts";
 
 declare global {
   interface Window {
@@ -65,9 +65,18 @@ export const visitor = (browser: Browser, options: BrowserContextOptions) =>
  * and calls an error of the page. One that never becomes calm ends its test, which then tells what it still waited for.
  */
 const staying = (page: Page, requests: ReturnType<typeof requestsOf>): Page => {
-  const isCalm = Effect.sync(() => {
+  const isCalm = Effect.suspend(() => {
     const { last, open } = MutableRef.get(requests);
-    return Array.isReadonlyArrayEmpty(open) && performance.now() - last > 500;
+    if (performance.now() - last <= 500) return Effect.succeed(false);
+    // What a page has given up just as the answer came is read by nobody. Its client ends it with the garbage of the page,
+    // which a page that rests may never collect.
+    const isUnread = Array.isReadonlyArrayNonEmpty(open) && Array.every(open, isAnswered);
+    return isUnread
+      ? Effect.as(
+          asked(() => page.requestGC()),
+          false,
+        )
+      : Effect.succeed(Array.isReadonlyArrayEmpty(open));
   });
   // The notice goes once the scripts of a page have taken it over. One that is on its way to another page has no answer.
   const isTaken = asked(() => page.evaluate(`document.querySelector("#early") === null`)).pipe(
