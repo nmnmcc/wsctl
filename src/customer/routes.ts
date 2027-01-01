@@ -44,7 +44,7 @@ import {
 } from "#domain/Ids";
 import { OwnInvoiceFilter } from "#domain/Invoices";
 import { MailFilter } from "#domain/Mail";
-import { GatewayName } from "#domain/Modules";
+import { GatewayName, ModuleName } from "#domain/Modules";
 import { OrderFilter } from "#domain/Orders";
 import { OwnDomainPart } from "#domain/OwnDomains";
 import { OwnProductFilter } from "#domain/OwnProducts";
@@ -158,6 +158,15 @@ export const CustomerRoute = Route.union({
       price: Schema.optionalKey(Schema.Literal("year")),
     },
   }),
+  /** Products and domains that are sold together. */
+  Bundle: Route.make("/bundles/:bundle", {
+    params: { bundle: Slug },
+    search: {
+      ...linked,
+      /** What the parts share that are in the cart already and are changed. */
+      set: Schema.optionalKey(Schema.String),
+    },
+  }),
   /** Where a link from a mail leads with which somebody shows that an address is theirs that is to hear of a product. */
   ConfirmWait: Route.make("/waiting/:token", { params: { token: Schema.String } }),
   /** Whoever has a domain elsewhere can bring it here. */
@@ -235,6 +244,15 @@ export const CustomerRoute = Route.union({
       do: Schema.optionalKey(Schema.Literals(["register", "confirm"])),
     },
   }),
+  /** Where a service sends back whoever shows a second step on its pages. What it says stands in the address as well. */
+  SecondStepAt: Route.make("/login/step/:service", {
+    params: { service: ModuleName },
+    search: {
+      state: text,
+      /** Whether they go there to show again that it is them. */
+      do: Schema.optionalKey(Schema.Literal("confirm")),
+    },
+  }),
   ChoosePassword: Route.make("/password/:token", { params: { token: LinkSecret } }),
   /** Where a mail leads that has a link to the new password of a service. */
   ServicePassword: Route.make("/service-password/:token", { params: { token: LinkSecret } }),
@@ -268,7 +286,13 @@ export const CustomerRoute = Route.union({
   Account: Route.make("/account", { search: { edit: Schema.optionalKey(Schema.Literals(["owner", "closing"])) } }),
   /** What is kept about the customer. With `ask` there is in front of it what they ask staff to do with that. */
   OwnData: Route.make("/account/data", { search: { ask: Schema.optionalKey(DataRequestKind) } }),
-  Security: Route.make("/account/security", { search: { edit: Schema.optionalKey(SecurityPart) } }),
+  Security: Route.make("/account/security", {
+    search: {
+      edit: Schema.optionalKey(SecurityPart),
+      /** The service at which they set up a second step. */
+      step: Schema.optionalKey(ModuleName),
+    },
+  }),
   /** Where someone allows another program of the operator to learn who they are. */
   Consent: Route.make("/consent", { search: { request: Schema.String } }),
   /** Where they read why that cannot be. */
@@ -307,7 +331,7 @@ export const CustomerRoute = Route.union({
       /** The product to which the link leads that is given to others. */
       to: text,
       /** What stands in front of the page. */
-      form: Schema.optionalKey(Schema.Literals(["payout", "qr"])),
+      form: Schema.optionalKey(Schema.Literals(["payout", "qr", "billing"])),
     },
   }),
 
@@ -478,6 +502,7 @@ const open: ReadonlyArray<Name> = [
   "Store",
   "ProductGroup",
   "Product",
+  "Bundle",
   "DomainSearch",
   "Whois",
   // Whoever has no account renews domains there.
@@ -489,6 +514,7 @@ const open: ReadonlyArray<Name> = [
   "SignIn",
   "Register",
   "SignInWith",
+  "SecondStepAt",
   "SignInCode",
   "Recover",
   "KeepSecondStep",
@@ -548,7 +574,11 @@ export const nextOf = ({ search }: CustomerRoute): Option.Option<CustomerRoute> 
  * else learns of it, such as a script that counts visits.
  */
 export const isSecret = (route: CustomerRoute): boolean =>
-  letsIn(route.params) || hasKey(route) || route._tag === "SignInWith" || Option.exists(nextOf(route), isSecret);
+  letsIn(route.params) ||
+  hasKey(route) ||
+  route._tag === "SignInWith" ||
+  route._tag === "SecondStepAt" ||
+  Option.exists(nextOf(route), isSecret);
 
 /** The code of a promotion that a link to the page has brought along. */
 export const codeIn = ({ search }: CustomerRoute): PromotionCode | null =>

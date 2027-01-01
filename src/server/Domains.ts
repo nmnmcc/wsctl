@@ -560,6 +560,8 @@ export const edit = Effect.fn("Domains.edit")(function* (id: DomainId, input: Do
     ...values,
     registrant: yield* verifyRegistrant(values.registrant),
     recurringAmount: agreed,
+    // Nobody there is asked about a registrant that another registrar was told.
+    ...(input.registrar === domain.registrar ? {} : { registrantChange: null }),
     ...(Predicate.isNull(premium) || premiumRenewal === undefined
       ? {}
       : {
@@ -718,7 +720,7 @@ const details = Effect.fnUntraced(function* (
   const due = customerId === undefined ? agreedNow : whole;
   const renewalFor =
     customerId === undefined ? (agreed: Agreed) => agreedNow(agreed, what) : wholeRenewal(paying, what, domain);
-  const { settings } = yield* Office;
+  const { settings, today } = yield* Office;
   const isOffered = yield* offeredAt(domain.registrar);
   const inclusion = inclusionOf(domain, renewalFor(domain.recurringAmount));
   const own: DomainView = {
@@ -773,6 +775,10 @@ const details = Effect.fnUntraced(function* (
           }
         : null,
     locksThen: isExpected(domain) ? domain.arrival.isLocked : null,
+    movableFrom:
+      domain.movableFrom !== null && isLiveDomain(domain.status) && domain.movableFrom > today
+        ? domain.movableFrom
+        : null,
   };
   return { own, domain, customer, first: money(domain.firstAmount) };
 });

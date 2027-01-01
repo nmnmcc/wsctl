@@ -30,6 +30,7 @@ import {
   needOfCustomer,
   needOfStaff,
   NeedsOfStaff,
+  OnWebsites,
   TakesAway,
   WhileLooking,
 } from "#domain/api/Access";
@@ -261,8 +262,10 @@ describe("The contract", () => {
       "trackingLinks.follow",
       "trackingLinks.begin",
       "store.front",
+      "store.rules",
       "store.section",
       "store.product",
+      "store.bundle",
       "store.recommended",
       "store.directions",
       "store.extensions",
@@ -291,9 +294,48 @@ describe("The contract", () => {
       "elsewhere.newcomer",
       "elsewhere.register",
       "elsewhere.order",
+      "secondSteps.setOutToEnter",
+      "secondSteps.setOutToConfirm",
+      "secondSteps.arrive",
       "arrivals.view",
       "partings.view",
       "calendarPrograms.calendar",
+    ]);
+  });
+
+  it("gives a website that sells what a store needs, and nothing that weighs more", () => {
+    const given = Array.filter(all, ({ annotations }) => Context.get(annotations, OnWebsites));
+    // Each of these groups is there for whoever visits a store.
+    const whole = ["store", "places", "trackingLinks", "affiliateLinks"];
+    const apart = Array.filter(given, ({ name }) => !Array.contains(whole, String.split(name, ".")[0]));
+    assert.deepStrictEqual(Array.map(apart, Struct.get("name")), [
+      "entrance.requestAccountCode",
+      "entrance.register",
+      "entrance.order",
+      "entrance.begun",
+      "entrance.forget",
+      "entrance.requestCode",
+      "entrance.enterCode",
+      "entrance.showSecondStep",
+      "entrance.signOut",
+      "account.get",
+      "account.edit",
+      "account.contacts",
+      "self.get",
+      "self.accounts",
+      "self.choose",
+      "billing.invoice",
+      "billing.checkOut",
+      "billing.transfer",
+      "billing.announceTransfer",
+      "billing.withdrawTransfer",
+      "billing.scanned",
+      "billing.pay",
+      "billing.payFromCredit",
+      "orders.place",
+      "orders.cart",
+      "orders.keepCart",
+      "orders.get",
     ]);
   });
 
@@ -477,6 +519,8 @@ describe("The contract", () => {
       "guestTickets.open",
       "passwordLinks.follow",
       "codeLinks.read",
+      // Whoever comes back with a new second step was asked before they set out.
+      "secondSteps.arrive",
     ]);
   });
 

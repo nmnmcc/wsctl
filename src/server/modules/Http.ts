@@ -10,6 +10,7 @@ import {
   Exit,
   Function,
   Option,
+  type Redacted,
   Result,
   Schema,
   type Scope,
@@ -33,9 +34,16 @@ import { calls, measured } from "../Measures.ts";
 import * as Outages from "../Outages.ts";
 import { ModuleError, undocumented, unreachable } from "./ModuleError.ts";
 
+/** By what a company proves who it is: a certificate and its private key, both in PEM. */
+export interface Identity {
+  readonly certificate: string;
+  readonly key: Redacted.Redacted;
+}
+
 /**
- * Clients that know whom they speak to. One demands a valid certificate. The
- * others are for panels whose certificate is not valid, such as one that they
+ * Clients that know whom they speak to. One demands a valid certificate, and
+ * `identified` does so as well and shows one of its own, for authorities that
+ * know by it who asks. The others are for panels whose certificate is not valid, such as one that they
  * signed themselves: each takes only the certificate that staff trust, and
  * none while there is none. `outward` is for addresses that someone typed in,
  * and never goes to a server that is visited. They share no connection.
@@ -44,6 +52,7 @@ export class Http extends Context.Service<
   Http,
   {
     readonly verifying: HttpClient.HttpClient;
+    readonly identified: (identity: Identity) => Effect.Effect<HttpClient.HttpClient, ModuleError>;
     readonly pinned: (certificate: Fingerprint | null) => HttpClient.HttpClient;
     readonly outward: HttpClient.HttpClient;
   }

@@ -32,6 +32,7 @@ import {
   CustomerInPerson,
   HumanCheck,
   NeedsOfCustomer,
+  OnWebsites,
   ProvenHuman,
 } from "./Access.ts";
 
@@ -51,6 +52,7 @@ export class OrdersApi extends HttpApiGroup.make("orders")
     HttpApiEndpoint.get("file", "/orders/file", { query: OrderSelection, success: csv, error }),
     /** Orders what is in the cart, and answers with the invoice to pay. */
     HttpApiEndpoint.post("place", "/orders", { payload: Placement, success: Placed, error: limited })
+      .annotate(OnWebsites, true)
       .middleware(HumanCheck)
       .annotate(ProvenHuman, ["checkout"])
       .annotate(NeedsOfCustomer, "orders"),
@@ -67,6 +69,7 @@ export class OrdersApi extends HttpApiGroup.make("orders")
      * forgotten 90 days after its last change.
      */
     HttpApiEndpoint.get("cart", "/cart", { success: OwnCart, error })
+      .annotate(OnWebsites, true)
       .middleware(CustomerInPerson)
       .annotate(NeedsOfCustomer, "orders"),
     /**
@@ -74,6 +77,7 @@ export class OrdersApi extends HttpApiGroup.make("orders")
      * ordered out of it by itself.
      */
     HttpApiEndpoint.put("keepCart", "/cart", { payload: OwnCart, error })
+      .annotate(OnWebsites, true)
       .middleware(CustomerInPerson)
       .annotate(NeedsOfCustomer, "orders"),
     /** What the account waits for of a product that is sold out, or what is kept for it. `null` if it does not wait. */
@@ -96,7 +100,7 @@ export class OrdersApi extends HttpApiGroup.make("orders")
       "orders",
     ),
     /** An order. */
-    HttpApiEndpoint.get("get", "/orders/:id", { params, success: OrderView, error }),
+    HttpApiEndpoint.get("get", "/orders/:id", { params, success: OrderView, error }).annotate(OnWebsites, true),
     /** Changes what the customer has said about an order that nobody has dealt with yet. */
     HttpApiEndpoint.put("note", "/orders/:id/notes", { params, payload: OrderNotes, error }).annotate(
       NeedsOfCustomer,

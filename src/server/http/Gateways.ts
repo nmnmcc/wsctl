@@ -8,7 +8,7 @@ import { HttpApiBuilder } from "effect/http-api";
 import { keepingCookie } from "#domain/api/Access";
 import { CustomerId, OrderId, PayableId } from "#domain/Ids";
 import { GatewayName, notificationsPath } from "#domain/Modules";
-import { type KeptOutcome, Side, type Unpaid } from "#domain/Payments";
+import { type KeptOutcome, returnParameter, ReturnPage, Side, type Unpaid } from "#domain/Payments";
 import { catalogs } from "#localization/Catalogs";
 
 import { escaped } from "../Markup.ts";
@@ -43,6 +43,8 @@ const posted = Effect.gen(function* () {
   return Record.fromEntries(new URLSearchParams(body).entries());
 });
 
+const readPage = Schema.decodeUnknownOption(ReturnPage);
+
 /** What a provider gives along with whoever comes back from it. */
 export const parametersOfReturn = Effect.gen(function* () {
   return {
@@ -67,10 +69,9 @@ export const unpaidAfter = {
  */
 const returned = Effect.fnUntraced(
   function* (payment: Payment, gateway: GatewayName) {
-    const unpaid = yield* Payments.returned(payment, gateway, yield* parametersOfReturn).pipe(
-      Effect.catchTags(unpaidAfter),
-    );
-    const page = yield* inquiry(pageOf(payment));
+    const { [returnParameter]: returnTo, ...parameters } = yield* parametersOfReturn;
+    const unpaid = yield* Payments.returned(payment, gateway, parameters).pipe(Effect.catchTags(unpaidAfter));
+    const page = yield* inquiry(pageOf({ ...payment, returnTo: Option.getOrUndefined(readPage(returnTo)) }));
     if (Predicate.isNotNull(unpaid)) page.searchParams.set("payment", unpaid);
     return HttpServerResponse.redirect(page, { status: 303 });
   },

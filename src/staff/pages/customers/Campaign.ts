@@ -1,4 +1,4 @@
-/** A campaign. Until it is sent its page is the form for it, and from then on it says how far it has got. */
+/** A campaign. Until it is sent, and always for a template, its page is the form for it. From then on it says how far it has got. */
 import { Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Component } from "effect/ui";
@@ -6,6 +6,7 @@ import { Html } from "effect/ui/html";
 
 import { LoadedPage } from "#components/Loaded";
 import { Words } from "#components/Words";
+import { openStatus } from "#domain/Campaigns";
 
 import { StaffRoute } from "../../routes.ts";
 import { CampaignCourse } from "./CampaignCourse.ts";
@@ -34,7 +35,7 @@ export const Campaign = Html.component({
         AsyncResult.all({ campaign: h.queries.campaign, choices: h.queries.choices }),
         ({ campaign, choices }) => {
           const props = { campaign, choices, route: h.props.route };
-          return campaign.status === "draft"
+          return Schema.is(openStatus)(campaign.status)
             ? CampaignDraft(h, { key: campaign.id, props })
             : CampaignCourse(h, { key: campaign.id, props });
         },

@@ -18,9 +18,11 @@ export const connections: StaffTexts["connections"] = {
     rateSource: "為替レート",
     assessor: "不正検知",
     captcha: "CAPTCHA",
+    secondStep: "2 段階認証",
     connector: "その他のシステム",
     decider: "ルール",
     taxService: "税計算",
+    invoiceSystem: "国の請求書システム",
   },
   funds: {
     balance: "残高",

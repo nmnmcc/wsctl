@@ -8,7 +8,7 @@ import type { Adjustment } from "#domain/Decisions";
 import { TaxClassId } from "#domain/Ids";
 import { ModuleName } from "#domain/Modules";
 import { catalogs } from "#localization/Catalogs";
-import { type Place, shared } from "#server/Pricing";
+import { type Place, shared } from "#server/CartPricing";
 
 const between = (minimum: number, maximum: number) => Schema.Int.check(Schema.isBetween({ minimum, maximum }));
 

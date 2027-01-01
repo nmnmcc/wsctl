@@ -2,6 +2,7 @@
 import { Array, Function, Option, Order, pipe, Predicate, Record, Schema, String } from "effect";
 
 import { addressesIn } from "#domain/Links";
+import type { GroundsByMode } from "#domain/Look";
 import { titled, withoutButtons } from "#domain/MailText";
 import { type Draft, kinds, type Purpose } from "#domain/Message";
 import { inOneLine } from "#domain/Places";
@@ -166,6 +167,8 @@ export const compose = (
   settings: Settings,
   /** Where the installation is, from which mails get the logo. */
   url: URL,
+  /** What the theme of the pages is drawn on, if they wear one. */
+  grounds: GroundsByMode | null,
 ): {
   readonly rendition: Rendition;
   readonly record: Pick<Rendition, "html" | "subject" | "text">;
@@ -231,7 +234,7 @@ export const compose = (
   const text = Array.join(Array.filter([border, header, title, named(body)], String.isNonEmpty), "\n\n");
   // On the screen of a locked telephone, everyone reads the preview.
   const preview = previewOf(template, open, logged.subject);
-  const look = lookOf(settings, url);
+  const look = lookOf(settings, url, grounds);
   const written = ({ html, text: words }: Written) => html ?? toHtml(words, links);
   const drawn = Block.$match({
     Words: ({ text: words }) => toHtml(words, links, ways),

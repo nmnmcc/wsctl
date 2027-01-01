@@ -95,7 +95,7 @@ export const LeavingDomain = Html.component({
       const { texts, visit, words } = h.reads;
       const { handover, domain: own } = texts.sales;
       const { payMethods: link } = texts.customers;
-      const { actions, codeLink, id, name, nextDue, recurring, status } = h.props.domain;
+      const { actions, codeLink, id, movableFrom, name, nextDue, recurring, status } = h.props.domain;
       const mayMove = visit.may(needs);
       const isLocked = Option.getOrNull(AsyncResult.value(h.queries.information))?.isLocked ?? null;
       const record = Option.getOrNull(AsyncResult.value(h.queries.record));
@@ -145,7 +145,7 @@ export const LeavingDomain = Html.component({
           Part(
             h,
             { title: own.leaving.title, more: State() },
-            isLocked !== null && SettingLines(h, [lockLine(h, h.reads, { id, name }, isLocked)]),
+            isLocked !== null && SettingLines(h, [lockLine(h, h.reads, { id, movableFrom, name }, isLocked)]),
             Array.contains(actions, "authCode") &&
               Facts(h, [
                 [

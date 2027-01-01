@@ -10,8 +10,8 @@ import { TestHost } from "effect/ui/testing";
 
 import { Agree, Basket, broughtBy, Change, changing, type Contents, empty, Keep } from "#customer/Basket";
 import { clients } from "#customer/Client";
-import type { CartDomain, KeptDomain } from "#domain/Cart";
-import { ProductId } from "#domain/Ids";
+import type { BundledPart, CartDomain, KeptDomain } from "#domain/Cart";
+import { BundleId, ProductId } from "#domain/Ids";
 import { type NewItem, nothing, OwnCart } from "#domain/OwnCart";
 import { PromotionCode } from "#domain/Promotions";
 import { HostName, Line, Slug } from "#domain/Text";
@@ -56,6 +56,22 @@ const domain = (name: string, years = 1): KeptDomain => ({
 });
 
 const both = Change.cases.Added.make({ items: [plan], domains: [domain("ada.com")] });
+
+/** The plan and a domain as the two parts of one bundle. */
+const bundleId = BundleId.make("0198f000-0000-7000-8000-00000000000b");
+const bundled = (name: string, set = "1") => {
+  const part = (index: number): BundledPart => ({ bundleId, set, part: index });
+  return {
+    items: [{ ...plan, product: { ...plan.product, bundled: part(0) } }],
+    domains: [{ ...domain(name), bundled: part(1) }],
+  };
+};
+
+/** The sets that parts of the bundle belong to, of products first. */
+const setsIn = ({ domains, items }: Contents) => [
+  ...Array.map(items, ({ product }) => product.bundled?.set),
+  ...Array.map(domains, (one) => one.bundled?.set),
+];
 
 /** Does it with what the browser keeps, and says what is in the basket then. */
 const keep = (change: Change | null, known = empty, isOwned = false) =>
@@ -119,6 +135,57 @@ layer(Keep.layer.pipe(Layer.provideMerge(Layer.merge(KeyValueStore.layerMemory, 
         assert.deepStrictEqual([items.length, domains.length], [2, 1]);
         // Whoever presses the button once more wants one more.
         assert.lengthOf((yield* keep(both)).items, 3);
+      }),
+    );
+
+    test.effect("has a bundle as often as it was put in, each with its own parts", () =>
+      Effect.gen(function* () {
+        yield* keep(Change.cases.Added.make(bundled("ada.com")));
+        const twice = yield* keep(Change.cases.Added.make(bundled("bob.com")));
+        assert.deepStrictEqual(setsIn(twice), ["1", "2", "1", "2"]);
+        // The place of one that is gone is free again.
+        yield* keep(Change.cases.Unbundled.make({ bundleId, set: "1" }));
+        const thrice = yield* keep(Change.cases.Added.make(bundled("eve.com")));
+        assert.deepStrictEqual(setsIn(thrice), [undefined, "2", "1", undefined, "2", "1"]);
+      }),
+    );
+
+    test.effect("has a bundle once for a domain, however often it is put in with it", () =>
+      Effect.gen(function* () {
+        yield* keep(Change.cases.Added.make(bundled("ada.com")));
+        yield* keep(Change.cases.Added.make(bundled("bob.com")));
+        const again = yield* keep(Change.cases.Added.make(bundled("ada.com")));
+        assert.strictEqual(again.items.length, 2);
+        assert.deepStrictEqual(setsIn(again), ["2", "1", "2", "1"]);
+      }),
+    );
+
+    test.effect("has no bundle any more once a part of it is gone, until that comes back", () =>
+      Effect.gen(function* () {
+        const whole = yield* keep(Change.cases.Added.make(bundled("ada.com")));
+        const less = yield* keep(Change.cases.DomainRemoved.make({ name: HostName.make("ada.com") }));
+        assert.deepStrictEqual(productsIn(less), [plan]);
+        const again = yield* keep(Change.cases.Put.make(whole));
+        assert.deepStrictEqual([again.items, again.domains], [whole.items, whole.domains]);
+        // The same domain without the bundle takes its place in the cart as well.
+        assert.deepStrictEqual(setsIn(yield* keep(both)), [undefined, undefined, undefined]);
+      }),
+    );
+
+    test.effect("has the parts of a bundle as they were last chosen", () =>
+      Effect.gen(function* () {
+        yield* keep(Change.cases.Added.make(bundled("ada.com")));
+        yield* keep(Change.cases.Added.make(bundled("bob.com")));
+        const { items } = bundled("ada.com");
+        // Its offer has one part less by now.
+        const next = yield* keep(Change.cases.Rebundled.make({ bundleId, set: "1", items, domains: [] }));
+        assert.deepStrictEqual(setsIn(next), ["2", "1", "2"]);
+        assert.deepStrictEqual(Array.map(next.domains, Struct.get("name")), ["bob.com"]);
+        const other = Change.cases.Replaced.make({
+          name: HostName.make("bob.com"),
+          by: { ...domain("eve.com"), bundled: { bundleId, set: "2", part: 1 } },
+        });
+        assert.deepStrictEqual(setsIn(yield* keep(other)), ["2", "1", "2"]);
       }),
     );
 

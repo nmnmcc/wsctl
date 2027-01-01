@@ -15,6 +15,9 @@ export const pages = {
   Queue: Component.lazy("Queue", () => import("./pages/overview/Queue.ts").then((file) => file.Queue)),
   Done: Component.lazy("Done", () => import("./pages/overview/Done.ts").then((file) => file.Done)),
   SignIn: Component.lazy("SignIn", () => import("./pages/entrance/SignIn.ts").then((file) => file.SignIn)),
+  SecondStepAt: Component.lazy("SecondStepAt", () =>
+    import("./pages/entrance/SecondStepAt.ts").then((file) => file.SecondStepAt),
+  ),
   SignInWith: Component.lazy("SignInWith", () =>
     import("./pages/entrance/SignInWith.ts").then((file) => file.SignInWith),
   ),
@@ -291,6 +294,12 @@ export const pages = {
   EditPromotion: Component.lazy("EditPromotion", () =>
     import("./pages/catalog/EditPromotion.ts").then((file) => file.EditPromotion),
   ),
+  Bundles: Component.lazy("Bundles", () => import("./pages/catalog/Bundles.ts").then((file) => file.Bundles)),
+  NewBundle: Component.lazy("NewBundle", () => import("./pages/catalog/NewBundle.ts").then((file) => file.NewBundle)),
+  Bundle: Component.lazy("Bundle", () => import("./pages/catalog/Bundle.ts").then((file) => file.Bundle)),
+  EditBundle: Component.lazy("EditBundle", () =>
+    import("./pages/catalog/EditBundle.ts").then((file) => file.EditBundle),
+  ),
   TrackingLinks: Component.lazy("TrackingLinks", () =>
     import("./pages/catalog/TrackingLinks.ts").then((file) => file.TrackingLinks),
   ),
@@ -437,6 +446,7 @@ export const show = <M>(h: Html.H<M>, words: Wording, at: StaffRoute) => {
     Done: (route) => pages.Done(h, of(route)),
     SignIn: (route) => pages.SignIn(h, of(route)),
     SignInWith: (route) => pages.SignInWith(h, of(route)),
+    SecondStepAt: (route) => pages.SecondStepAt(h, of(route)),
     Recover: (route) => pages.Recover(h, of(route)),
     ChoosePassword: (route) => pages.ChoosePassword(h, of(route)),
     Installation: (route) => pages.Installation(h, of(route)),
@@ -569,6 +579,10 @@ export const show = <M>(h: Html.H<M>, words: Wording, at: StaffRoute) => {
     NewPromotion: (route) => pages.NewPromotion(h, of(route)),
     Promotion: (route) => pages.Promotion(h, of(route)),
     EditPromotion: (route) => pages.EditPromotion(h, of(route)),
+    Bundles: (route) => pages.Bundles(h, of(route)),
+    NewBundle: (route) => pages.NewBundle(h, of(route)),
+    Bundle: (route) => pages.Bundle(h, of(route)),
+    EditBundle: (route) => pages.EditBundle(h, of(route)),
     TrackingLinks: (route) => pages.TrackingLinks(h, of(route)),
     TrackingLink: (route) => pages.TrackingLink(h, of(route)),
     Extensions: (route) => pages.Extensions(h, of(route)),

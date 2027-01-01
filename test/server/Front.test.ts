@@ -384,7 +384,7 @@ layer(services)("What visitors find", (test) => {
 
   test.effect("give prices to the websites of the operator, and to no others", () =>
     Effect.gen(function* () {
-      yield* World.setRules({ websites: ["https://www.one.example"] });
+      yield* World.setRules({ websites: [{ url: "https://www.one.example", sells: false }] });
       assert.strictEqual(yield* sharedWith("https://www.one.example"), "https://www.one.example");
       assert.isNull(yield* sharedWith("https://other.example"));
       const script = yield* asked("/embed.js");
@@ -395,14 +395,17 @@ layer(services)("What visitors find", (test) => {
       // Whoever asks from elsewhere is no website of the operator, and is not counted.
       yield* Tallies.use(({ write }) => write);
       const root = yield* addAdmin("Root");
-      const wanted = [new URL("https://www.one.example"), new URL("https://two.example")];
+      const wanted = [
+        { url: new URL("https://www.one.example"), sells: false },
+        { url: new URL("https://two.example"), sells: true },
+      ];
       yield* operation(Settings.draft({ websites: wanted })).pipe(asAdmin(root));
       const websites = yield* inquiry(OwnWebsites.list);
       assert.deepStrictEqual(
-        Array.map(websites, ({ hits, isAllowed, url }) => ({ hits, isAllowed, url })),
+        Array.map(websites, ({ hits, isAllowed, sells, url }) => ({ hits, isAllowed, sells, url })),
         [
-          { hits: 1, isAllowed: true, url: "https://www.one.example/" },
-          { hits: 0, isAllowed: false, url: "https://two.example/" },
+          { hits: 1, isAllowed: true, sells: false, url: "https://www.one.example/" },
+          { hits: 0, isAllowed: false, sells: true, url: "https://two.example/" },
         ],
       );
     }),

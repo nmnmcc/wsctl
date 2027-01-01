@@ -13,7 +13,7 @@ import { addressIn } from "#domain/Site";
 
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
-import { FileChooser, SendLookFile } from "../setup/LookFiles.ts";
+import { acceptedFor, FileChooser, SendLookFile } from "../setup/LookFiles.ts";
 
 const Chosen = UiSchema.TaggedEnum({ Chosen: { file: Schema.NullOr(LookFile) } });
 const Message = UiSchema.TaggedEnum({
@@ -68,7 +68,7 @@ export const LogoField = Html.component({
                 : h.a.attrs({ href: addressIn(visit.site, addressOf(file)), target: "_blank" }).children(file.name),
             ),
           FileChooser(h, {
-            kind: "logo",
+            accept: acceptedFor("logo"),
             label: choosing,
             name: `${label} · ${choosing}`,
             about,

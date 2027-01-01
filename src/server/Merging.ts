@@ -20,6 +20,7 @@ import {
 import { alias, getTableConfig, type PgColumn, type PgTable } from "drizzle-orm/pg-core";
 import { Array, Effect, Equal, HashMap, Option, Result, Schema, Struct } from "effect";
 
+import * as Amount from "#domain/Amount";
 import * as CalendarDate from "#domain/CalendarDate";
 import type { Consequence } from "#domain/Consequences";
 import { allRights, common, isCopied, Rights } from "#domain/ContactRights";
@@ -640,6 +641,9 @@ const bringAffiliate = Effect.fnUntraced(function* (mergerId: MergerId, mergedId
     }),
     { discard: true },
   );
+  const one = eq(affiliates.id, into.id);
+  const both = { gift: Amount.sum(into.gift, from.gift), billing: into.billing ?? from.billing };
+  yield* noting(mergerId, affiliates, one, writer.update(affiliates).set(both).where(one));
   yield* putAside(mergerId, affiliateVisits, eq(affiliateVisits.affiliateId, from.id));
   yield* putAside(mergerId, affiliateTerms, eq(affiliateTerms.affiliateId, from.id));
   yield* putAside(mergerId, affiliates, eq(affiliates.id, from.id));
@@ -734,7 +738,7 @@ const rename = Effect.fnUntraced(function* (
   isMeant: (key: PgColumn, names: PgColumn) => SQL,
 ) {
   const writer = yield* Writer;
-  const { attempts, digestEntries, emailLogs, failures, hookDeliveries } = tables;
+  const { attempts, digestEntries, emailLogs, failures, heldMails, hookDeliveries } = tables;
   const renamed = (column: PgColumn) => sql`replace(${column}::text, ${from}, ${to})`;
   const json = (column: PgColumn) => sql`${renamed(column)}::jsonb`;
   yield* writer
@@ -754,6 +758,20 @@ const rename = Effect.fnUntraced(function* (
     .update(hookDeliveries)
     .set({ event: json(hookDeliveries.event) })
     .where(isMeant(hookDeliveries.id, hookDeliveries.event));
+  const held = yield* writer
+    .select({ id: heldMails.id, job: heldMails.job, names: heldMails.names })
+    .from(heldMails)
+    .where(isMeant(heldMails.id, heldMails.names));
+  yield* Effect.forEach(
+    held,
+    Effect.fnUntraced(function* ({ id, ...entry }) {
+      yield* writer
+        .update(heldMails)
+        .set(yield* JobStore.redirect(entry, from, to))
+        .where(eq(heldMails.id, id));
+    }),
+    { discard: true },
+  );
   const failed = yield* writer
     .select({ id: failures.id, job: failures.job, names: failures.names })
     .from(failures)
@@ -776,7 +794,8 @@ const rename = Effect.fnUntraced(function* (
 /** Has the jobs and mails that name the account that is merged name the one that remains, so that they still go out. */
 const redirectCopies = Effect.fnUntraced(function* (mergerId: MergerId, mergedId: CustomerId, remainingId: CustomerId) {
   const writer = yield* Writer;
-  const { attempts, digestEntries, emailLogs, failures, hookDeliveries, staffNotes, todos, watches } = tables;
+  const { attempts, digestEntries, emailLogs, failures, heldMails, hookDeliveries, staffNotes, todos, watches } =
+    tables;
   const merged = setOf([mergedId]);
   const isWatched = sql`${watches.about} ->> 'id' = ${mergedId}`;
   const watchers = yield* writer.select().from(watches).where(isWatched);
@@ -807,7 +826,7 @@ const redirectCopies = Effect.fnUntraced(function* (mergerId: MergerId, mergedId
     }),
     { discard: true },
   );
-  for (const names of [attempts.names, digestEntries.names, failures.names, hookDeliveries.event])
+  for (const names of [attempts.names, digestEntries.names, failures.names, heldMails.names, hookDeliveries.event])
     yield* note(mergerId, getColumnTable(names), "moved", sql`null::jsonb`, sql`mentions(${names}, ${merged})`);
   // A mail to staff can be about an account and belong to none.
   const isToOthers = and(isNull(emailLogs.customerId), sql`mentions(${emailLogs.names}, ${merged})`);

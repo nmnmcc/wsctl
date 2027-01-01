@@ -263,7 +263,7 @@ layer(World.layer, { buildPerTest: true })("A stranger", (test) => {
   test.effect("is not taken for the owner of an address with which they signed up first", () =>
     Effect.gen(function* () {
       const { person } = yield* World.comeUnproven({ email: ada, password }).pipe(at(afar));
-      const before = [{ id: person.id, at: yield* DateTime.now }];
+      const before = [{ id: person.id, at: yield* DateTime.now, origin: null }];
       const theirs = Effect.provideService(Arrival, {
         device: deviceOf(""),
         before,

@@ -29,6 +29,7 @@ export const invoice: Messages["invoice"] = {
   setupFee: (name) => `${name} – 开通费`,
   unused: (name) => `${name}，未使用的天数`,
   promotion: (code, name) => `优惠码 ${code} – ${name}`,
+  bundle: (bundle, name) => `${bundle}：${name}`,
   adjustment: (reason, name) => `${reason} – ${name}`,
   registration: (domain, n) => `注册域名 ${domain}，${n.text} 年`,
   transfer: (domain, n) => `转入域名 ${domain}，延长 ${n.text} 年`,
@@ -137,10 +138,12 @@ export const records: Messages["records"] = {
   relay: "邮件发送服务",
   assessor: "欺诈检测服务",
   captcha: "人机验证服务",
+  secondStep: "两步验证服务",
   bookkeeper: "会计软件",
   connector: "连接器",
   decider: "规则",
   taxService: "税额计算服务",
+  invoiceSystem: "国家账单系统",
   authority: "税务机关",
   staffNote: "便笺",
   calendarEvent: "日程",
@@ -192,6 +195,7 @@ export const records: Messages["records"] = {
   ticketStatus: "工单状态",
   tld: "域名后缀",
   trackingLink: "跟踪链接",
+  bundle: "组合包",
   user: "用户",
 };
 
@@ -313,6 +317,10 @@ export const activity: Messages["activity"] = (format, inWords) => ({
     correction === null
       ? `将账单 ${number} 录入 ${program}`
       : `将针对账单 ${number} 的${vocabulary.documentKind[correction.kind]} ${correction.number} 录入 ${program}`,
+  DocumentCleared: ({ correction, invoice: number, state, system }) =>
+    correction === null
+      ? `${system} 中的账单 ${number}：${vocabulary.clearanceState[state]}`
+      : `${system} 中针对账单 ${number} 的${vocabulary.documentKind[correction.kind]} ${correction.number}：${vocabulary.clearanceState[state]}`,
   EarlierDocumentsSubmitted: ({ count, program, since }) =>
     `向 ${program} 发送 ${format.day(since)} 以来的 ${format.number(count)} 份单据`,
   DisputeAnswered: ({ reference, isSubmitted }) =>
@@ -423,6 +431,10 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   DomainOffered: ({ domain, to, until }) => `向 ${to} 移交域名 ${format.host(domain)}，接受期限 ${format.day(until)}`,
   DomainOfferWithdrawn: ({ domain, to }) => `取消向 ${to} 移交域名 ${format.host(domain)}`,
   DomainOfferDeclined: ({ domain, to }) => `拒绝接受域名 ${format.host(domain)} 的移交：${to}`,
+  RegistrantSettled: ({ domain, isAgreed }) =>
+    isAgreed
+      ? `域名 ${format.host(domain)} 的注册人变更已完成`
+      : `未获同意，域名 ${format.host(domain)} 的注册人保持不变`,
   DomainDifferenceSettled: ({ difference, domain, side }) => {
     const { found, recorded } = sidesOf(difference, { format, messages: { vocabulary } });
     const named = vocabulary.domainFact[difference._tag];
@@ -475,6 +487,9 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   DomainsDiffer: ({ domains }) => `发现与注册商的差异：${format.number(domains)} 个域名`,
   AffiliateJoined: () => "加入推广计划",
   AffiliateCodeChanged: ({ from, to }) => `将推广代码从 ${from} 改为 ${to}`,
+  SelfBillingAgreed: ({ isTaxed, taxNumber }) =>
+    `同意自开账单，税号 ${taxNumber}，${isTaxed ? "另加税款" : "不收税款"}`,
+  SelfBillingEnded: () => "停止自开账单",
   AffiliateStopped: () => "停用推广伙伴",
   AffiliateResumed: () => "恢复推广伙伴",
   PayoutRequested: ({ account, amount, kind }) =>
@@ -637,6 +652,8 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   TotpDisabled: () => "移除身份验证器",
   PasskeyAdded: ({ name }) => `添加通行密钥 ${name}`,
   PasskeyRemoved: ({ name }) => `删除通行密钥 ${name}`,
+  SecondStepAdded: ({ name }) => `添加两步验证方式 ${name}`,
+  SecondStepRemoved: ({ name }) => `删除两步验证方式 ${name}`,
   RecoveryCodesRenewed: () => "生成新的恢复码",
   RecoveryCodeUsed: () => "使用恢复码",
   SecondStepsRemoved: () => "取消两步验证",

@@ -25,7 +25,7 @@ import { expects, fitting } from "./Problem.ts";
 import { CustomerName, InvoiceName } from "./Reference.ts";
 import { SettlementOfPayment } from "./Settlements.ts";
 import { ofLate } from "./Since.ts";
-import { CurrencyCode, Email, Label, Line, OptionalLine } from "./Text.ts";
+import { CurrencyCode, Email, Label, Line, OptionalLine, WebAddress } from "./Text.ts";
 import { TranslatedNotes } from "./Translated.ts";
 import { TransactionKind } from "./Vocabulary.ts";
 
@@ -323,6 +323,14 @@ export type WaysToPay = typeof WaysToPay.Type;
 /** Who gets a receipt by email: the addresses as far as the reader may see them, and how many others there are. */
 export const Receivers = Schema.Struct({ to: Schema.Array(Email), others: Schema.Int });
 export type Receivers = typeof Receivers.Type;
+
+/** Where somebody goes on who has paid. Their provider gets it along with the way back, and has not room for more. */
+export const ReturnPage = WebAddress.check(
+  Schema.makeFilter(({ href }: URL) => href.length <= 500, expects("web_address")),
+);
+
+/** In what the way back from a provider has it. */
+export const returnParameter = "page";
 
 /** What the customer does to pay. */
 export const Checkout = Schema.TaggedUnion({

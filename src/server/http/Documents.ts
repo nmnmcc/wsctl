@@ -10,6 +10,7 @@ import { Api } from "#domain/api/Api";
 import { dispositionOf } from "../Attachments.ts";
 import * as Dispatches from "../Dispatches.ts";
 import {
+  clearanceFile,
   correctionPdf,
   correctionXml,
   invoicePdf,
@@ -21,8 +22,10 @@ import {
   ownInvoiceXml,
   ownQuotePdf,
   ownReceiptPdf,
+  ownSelfBillingPdf,
   quotePdf,
   receiptPdf,
+  selfBillingPdf,
 } from "../documents/Documents.ts";
 import * as InvoiceFiles from "../documents/InvoiceFiles.ts";
 import type { Enclosure } from "../mail/Enclosures.ts";
@@ -57,6 +60,7 @@ export const DocumentsLive = HttpApiBuilder.group(Api, "documents", (handlers) =
     correctionXml: ({ params }) => Effect.flatMap(readOwn(ownCorrectionXml(params.id, params.syntax)), send),
     quote: ({ params }) => Effect.flatMap(readOwn(ownQuotePdf(params.id)), send),
     receipt: ({ params, query }) => Effect.flatMap(readOwn(ownReceiptPdf(params.id, query.invoice)), send),
+    selfBilling: ({ params }) => Effect.flatMap(readOwn(ownSelfBillingPdf(params.id)), send),
   }),
 );
 
@@ -74,10 +78,12 @@ export const StaffDocumentsLive = HttpApiBuilder.group(Api, "staffDocuments", (h
     invoiceXml: ({ params }) => Effect.flatMap(inquiry(invoiceXml(params.id, params.syntax)), send),
     correctionXml: ({ params }) => Effect.flatMap(inquiry(correctionXml(params.id, params.syntax)), send),
     quote: ({ params }) => Effect.flatMap(inquiry(quotePdf(params.id)), send),
+    clearance: ({ params }) => Effect.flatMap(inquiry(clearanceFile(params.id)), send),
     receipt: ({ params }) => Effect.flatMap(inquiry(receiptPdf(params.id)), send),
+    selfBilling: ({ params }) => Effect.flatMap(inquiry(selfBillingPdf(params.id)), send),
     invoices: ({ query }) =>
       Effect.flatMap(CurrentStaff, ({ session }) =>
-        Effect.map(inquiry(InvoiceFiles.file(query, session)), Sheets.send),
+        Effect.map(inquiry(InvoiceFiles.file(query, "staff", session)), Sheets.send),
       ),
     invoicesInFile: ({ query }) => inquiry(InvoiceFiles.figures(query)),
     monthlyInvoices: () => inquiry(Dispatches.monthly),

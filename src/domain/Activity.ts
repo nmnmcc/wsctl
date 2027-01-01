@@ -7,6 +7,7 @@ import { Schema } from "effect";
 import { RiskScore } from "./Assessments.ts";
 import { CalendarDate } from "./CalendarDate.ts";
 import { CampaignStatus } from "./Campaigns.ts";
+import { ClearanceState } from "./Clearances.ts";
 import { DataPart } from "./CustomerData.ts";
 import { PostponableTask } from "./DailySchedule.ts";
 import { SomeTasks } from "./DailyWork.ts";
@@ -129,10 +130,12 @@ export const RecordKind = Schema.Literals([
   "relay",
   "assessor",
   "captcha",
+  "secondStep",
   "bookkeeper",
   "connector",
   "decider",
   "taxService",
+  "invoiceSystem",
   "admin",
   "affiliate",
   "announcement",
@@ -194,6 +197,7 @@ export const RecordKind = Schema.Literals([
   "ticketStatus",
   "tld",
   "trackingLink",
+  "bundle",
   "user",
 ]);
 export type RecordKind = typeof RecordKind.Type;
@@ -368,6 +372,13 @@ export const Activity = Schema.TaggedUnion({
     correction: Schema.NullOr(Schema.Struct({ kind: CorrectionKind, number: Text })),
     program: Text,
   },
+  /** A national system for invoices has taken the invoice, or one of its credit and debit notes, or refused it. */
+  DocumentCleared: {
+    ...Invoice,
+    correction: Schema.NullOr(Schema.Struct({ kind: CorrectionKind, number: Text })),
+    system: Text,
+    state: ClearanceState.pick(["accepted", "refused"]),
+  },
   /** A program for accounting is to get the documents that it lacks since a day. */
   EarlierDocumentsSubmitted: { program: Text, since: CalendarDate, count: Schema.Int },
   /** Evidence was written down. Until it is submitted, it can still change. */
@@ -476,6 +487,8 @@ export const Activity = Schema.TaggedUnion({
 
   DomainEdited: { ...Domain, changes: Schema.optionalKey(Schema.Array(DomainChange)) },
   DomainActed: { ...Domain, action: DomainAction },
+  /** Whoever had to agree to another registrant has done so, or the domain keeps the one that it had. */
+  RegistrantSettled: { ...Domain, isAgreed: Schema.Boolean },
   /** The records tell what a domain had before, so that it can be had again. */
   ZoneChanged: { ...Domain, ...ZoneChange.fields },
   /** Records were copied to where it is hosted here, before it was led there. */
@@ -508,6 +521,9 @@ export const Activity = Schema.TaggedUnion({
   /** Staff have paid it by themselves. */
   CommissionSettled: { amount: Money, reference: Text },
   AffiliateCodeChanged: { from: Text, to: Text },
+  /** An affiliate has agreed that you write the invoices about their commission, with the taxes that they charge. */
+  SelfBillingAgreed: { taxNumber: Text, isTaxed: Schema.Boolean },
+  SelfBillingEnded: {},
   /** Staff have stopped an affiliate, who earns nothing until they go on. */
   AffiliateStopped: {},
   AffiliateResumed: {},
@@ -737,6 +753,9 @@ export const Activity = Schema.TaggedUnion({
   TotpDisabled: {},
   PasskeyAdded: { name: Text },
   PasskeyRemoved: { name: Text },
+  /** At a service that a plugin brings. */
+  SecondStepAdded: { name: Text },
+  SecondStepRemoved: { name: Text },
   RecoveryCodesRenewed: {},
   RecoveryCodeUsed: {},
   /** Staff let someone in who has lost everything that they could show besides the password. */

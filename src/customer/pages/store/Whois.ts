@@ -13,7 +13,7 @@ import { Empty, Facts } from "#components/Show";
 import { RawAnswer, recordFacts } from "#components/Whois";
 import { Words } from "#components/Words";
 import { extensionOf } from "#domain/Text";
-import { type DomainRecord, transferChecks } from "#domain/Whois";
+import { type DomainRecord, movableOn, transferChecks } from "#domain/Whois";
 
 import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
@@ -74,7 +74,9 @@ export const Whois = Html.component({
           Unknown: () => Empty(h, { text: whois.unknown }),
           Written: ({ answer }) => RawAnswer(h, words, answer),
           Registered: (found) => {
-            const stuck = Array.findFirst(transferChecks(found, words.today), ({ isPassed }) => !isPassed);
+            const checks = transferChecks(found, words.today);
+            const stuck = Array.findFirst(checks, ({ isPassed }) => !isPassed);
+            const from = movableOn(checks);
             return h.div.class("stack stack-l").children(
               Figures(h, [
                 [whois.expiresOn, found.expiresOn === null ? null : words.format.day(found.expiresOn)],
@@ -84,7 +86,12 @@ export const Whois = Html.component({
                   whois.transfer,
                   Option.match(stuck, {
                     onNone: () => whois.movable.yes,
-                    onSome: ({ check }) => (check === "lock" ? whois.movable.locked : whois.movable.no),
+                    onSome: ({ check }) =>
+                      check === "lock"
+                        ? whois.movable.locked
+                        : from === null
+                          ? whois.movable.no
+                          : words.messages.registry.transferable(words.format.day(from)),
                   }),
                 ],
               ]),

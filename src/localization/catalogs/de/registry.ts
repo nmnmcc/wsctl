@@ -69,15 +69,23 @@ export const registry: RegistryWords = {
     others: "Weitere Kontakte",
     also: "Auch für",
     changes: { title: "Änderungen", field: "Feld", before: "Vorher", after: "Nachher" },
-    effects: { consent: "Zustimmung, falls verlangt", lock: "Transfersperre", lockedFor: "bis zu 60 Tage" },
+    effects: {
+      consent: "Zustimmung, falls verlangt",
+      notice: "Benachrichtigung",
+      lock: "Transfersperre",
+      lockedFor: (days) => plural(days, { one: `bis zu ${days.text} Tag`, other: `bis zu ${days.text} Tage` }),
+      refuse: "Transfersperre ablehnen",
+    },
     saved: "Kontakte gespeichert",
   },
   verification: {
     waiting: (email) => `${email} nicht bestätigt; ohne Bestätigung ruht die Domain nach 15 Tagen`,
     changing: "Änderung der Person wartet auf Zustimmung",
+    until: (day) => `bis ${day}`,
     resend: "Erneut senden",
     sent: "E-Mail gesendet",
   },
+  transferable: (day) => `Transferierbar ab ${day}`,
   /** The records of a domain as a file that other name servers read. */
   zone: {
     import: "Importieren",

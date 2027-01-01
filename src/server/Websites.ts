@@ -14,8 +14,9 @@ export const list = Effect.gen(function* () {
   const { read } = yield* Database;
   const { settings } = yield* Office;
   const { websites: wanted } = yield* Settings.proposed;
-  const known = Array.dedupeWith([...settings.websites, ...wanted], (one, other) => one.href === other.href);
-  const origins = Array.map(known, ({ origin }) => origin);
+  // What waits in the draft says what is to become of one that is there already.
+  const known = Array.dedupeWith([...wanted, ...settings.websites], (one, other) => one.url.href === other.url.href);
+  const origins = Array.map(known, ({ url }) => url.origin);
   const counted = yield* read
     .select({
       website: websiteDays.website,
@@ -25,11 +26,12 @@ export const list = Effect.gen(function* () {
     .from(websiteDays)
     .where(inArray(websiteDays.website, origins))
     .groupBy(websiteDays.website);
-  return Array.map(known, ({ href, origin }): WebsiteView => {
-    const found = Array.findFirst(counted, ({ website }) => website === origin);
+  return Array.map(known, ({ sells, url }): WebsiteView => {
+    const found = Array.findFirst(counted, ({ website }) => website === url.origin);
     return {
-      url: href,
-      isAllowed: Array.some(settings.websites, (one) => one.href === href),
+      url: url.href,
+      isAllowed: Array.some(settings.websites, (one) => one.url.href === url.href && one.sells === sells),
+      sells,
       hits: Option.match(found, { onNone: () => 0, onSome: ({ hits }) => hits ?? 0 }),
       lastAt: Option.match(found, { onNone: () => null, onSome: ({ lastAt }) => lastAt }),
     };

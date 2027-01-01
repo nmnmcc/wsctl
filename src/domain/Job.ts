@@ -35,7 +35,7 @@ import {
 import { Language } from "./Language.ts";
 import type { Matter } from "./Matter.ts";
 import { Message, NetworkMessage } from "./Message.ts";
-import { AuthorityName, GatewayName, Listener, RegistrarName } from "./Modules.ts";
+import { AuthorityName, GatewayName, Listener, ModuleName, RegistrarName } from "./Modules.ts";
 import { MoneyMoved } from "./MoneyMoved.ts";
 import { Person } from "./Person.ts";
 import { ProductPart } from "./Products.ts";
@@ -248,6 +248,8 @@ export const Job = Schema.TaggedUnion({
   Submit: { submissionId: SubmissionId, invoiceId: InvoiceId },
   /** Tells a service for sales taxes of a document of an invoice. */
   RecordTax: { taxRecordId: TaxRecordId, invoiceId: InvoiceId },
+  /** Tells a national system for invoices of all documents that wait for it, and asks about those that it works on. */
+  Clear: { system: ModuleName },
   /** Renews a domain for whoever has it, as somebody else has paid an invoice for that. */
   RenewForOther: { renewalId: RenewalForOtherId, invoiceId: InvoiceId },
   /** Has a browser show what is new about the network. */
@@ -299,6 +301,7 @@ export const Task = Schema.Literals([
   "earn",
   "submit",
   "recordTax",
+  "clear",
   "renewForOther",
   "push",
   "daily",
@@ -346,6 +349,7 @@ export const taskOf = Job.match({
   Earn: (): Task => "earn",
   Submit: (): Task => "submit",
   RecordTax: (): Task => "recordTax",
+  Clear: (): Task => "clear",
   RenewForOther: (): Task => "renewForOther",
   Push: (): Task => "push",
   Daily: (): Task => "daily",
@@ -395,6 +399,7 @@ export const matterOf = Job.match({
   Earn: ({ invoiceId: id }): Matter => ({ _tag: "Invoice", id }),
   Submit: ({ invoiceId: id }): Matter => ({ _tag: "Invoice", id }),
   RecordTax: ({ invoiceId: id }): Matter => ({ _tag: "Invoice", id }),
+  Clear: () => null,
   // If it cannot be done, whoever has paid gets the money back.
   RenewForOther: ({ invoiceId: id }): Matter => ({ _tag: "Invoice", id }),
   Push: () => null,

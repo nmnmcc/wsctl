@@ -13,6 +13,7 @@ export const relations = defineRelations(schema, (r) => ({
       to: r.departments.id.through(r.adminDepartments.departmentId),
     }),
     passkeys: r.many.passkeys(),
+    secondSteps: r.many.secondSteps(),
     identities: r.many.identities(),
     keys: r.many.apiKeys(),
     links: r.many.tokens({ from: r.admins.id, to: r.tokens.adminId }),
@@ -35,6 +36,10 @@ export const relations = defineRelations(schema, (r) => ({
   passkeys: {
     admin: r.one.admins({ from: r.passkeys.adminId, to: r.admins.id }),
     user: r.one.users({ from: r.passkeys.userId, to: r.users.id }),
+  },
+  secondSteps: {
+    admin: r.one.admins({ from: r.secondSteps.adminId, to: r.admins.id }),
+    user: r.one.users({ from: r.secondSteps.userId, to: r.users.id }),
   },
   priceChanges: {
     admin: r.one.admins({ from: r.priceChanges.adminId, to: r.admins.id }),
@@ -116,6 +121,10 @@ export const relations = defineRelations(schema, (r) => ({
   campaigns: {
     admin: r.one.admins({ from: r.campaigns.adminId, to: r.admins.id }),
     promotion: r.one.promotions({ from: r.campaigns.promotionId, to: r.promotions.id }),
+    files: r.many.campaignFiles(),
+  },
+  campaignFiles: {
+    campaign: r.one.campaigns({ from: r.campaignFiles.campaignId, to: r.campaigns.id, optional: false }),
   },
   followUps: {
     admin: r.one.admins({ from: r.followUps.adminId, to: r.admins.id }),
@@ -254,6 +263,7 @@ export const relations = defineRelations(schema, (r) => ({
       to: r.customerGroups.id.through(r.promotionGroups.groupId),
     }),
   },
+  bundles: { group: r.one.productGroups({ from: r.bundles.groupId, to: r.productGroups.id }) },
   ways: { currencies: r.many.wayCurrencies(), groups: r.many.wayGroups() },
   wayCurrencies: { way: r.one.ways({ from: r.wayCurrencies.gateway, to: r.ways.gateway }) },
   wayGroups: { way: r.one.ways({ from: r.wayGroups.gateway, to: r.ways.gateway }) },
@@ -261,6 +271,7 @@ export const relations = defineRelations(schema, (r) => ({
     owned: r.many.customers(),
     contacts: r.many.contacts(),
     passkeys: r.many.passkeys(),
+    secondSteps: r.many.secondSteps(),
     identities: r.many.identities(),
   },
   downloads: {
@@ -297,6 +308,7 @@ export const relations = defineRelations(schema, (r) => ({
     transactions: r.many.transactions(),
     disputes: r.many.disputes(),
     payoutRequests: r.many.payoutRequests(),
+    affiliate: r.one.affiliates({ from: r.customers.id, to: r.affiliates.customerId }),
     dataRequests: r.many.dataRequests(),
     taxIdChecks: r.many.taxIdChecks(),
     notes: r.many.customerNotes(),
@@ -343,6 +355,8 @@ export const relations = defineRelations(schema, (r) => ({
       to: r.jointPayments.id.through(r.jointPaymentInvoices.jointPaymentId),
     }),
     corrections: r.many.corrections(),
+    /** Those of the invoice itself and of the notes that correct it. */
+    clearances: r.many.clearances(),
     taxRecords: r.many.taxRecords(),
     orders: r.many.orders(),
     replacedBy: r.one.invoices({ from: r.invoices.replacedById, to: r.invoices.id }),
@@ -380,6 +394,7 @@ export const relations = defineRelations(schema, (r) => ({
   },
   corrections: {
     invoice: r.one.invoices({ from: r.corrections.invoiceId, to: r.invoices.id, optional: false }),
+    clearances: r.many.clearances(),
     admin: r.one.admins({ from: r.corrections.adminId, to: r.admins.id }),
     /** What a debit note added. */
     added: r.many.invoiceItems(),
@@ -388,6 +403,14 @@ export const relations = defineRelations(schema, (r) => ({
     /** What went back to the customer for it: money, or credit. */
     returned: r.many.allocations(),
     granted: r.many.creditEntries(),
+  },
+  clearances: {
+    invoice: r.one.invoices({ from: r.clearances.invoiceId, to: r.invoices.id, optional: false }),
+    correction: r.one.corrections({ from: r.clearances.correctionId, to: r.corrections.id }),
+    mails: r.many.heldMails(),
+  },
+  heldMails: {
+    clearance: r.one.clearances({ from: r.heldMails.clearanceId, to: r.clearances.id, optional: false }),
   },
   deliveries: {
     invoice: r.one.invoices({ from: r.deliveries.invoiceId, to: r.invoices.id, optional: false }),
@@ -524,6 +547,10 @@ export const relations = defineRelations(schema, (r) => ({
     invoice: r.one.invoices({ from: r.orders.invoiceId, to: r.invoices.id }),
     promotion: r.one.promotions({ from: r.orders.promotionId, to: r.promotions.id }),
     trackingLink: r.one.trackingLinks({ from: r.orders.trackingLinkId, to: r.trackingLinks.id }),
+    bundles: r.many.bundles({
+      from: r.orders.id.through(r.orderBundles.orderId),
+      to: r.bundles.id.through(r.orderBundles.bundleId),
+    }),
     label: r.one.orderLabels({ from: r.orders.labelId, to: r.orderLabels.id }),
     /** Who placed it is one of these two. */
     admin: r.one.admins({ from: r.orders.adminId, to: r.admins.id }),
@@ -736,6 +763,10 @@ export const relations = defineRelations(schema, (r) => ({
   },
   payouts: {
     affiliate: r.one.affiliates({ from: r.payouts.affiliateId, to: r.affiliates.id, optional: false }),
+    bill: r.one.selfBillings({ from: r.payouts.id, to: r.selfBillings.payoutId }),
+  },
+  selfBillings: {
+    payout: r.one.payouts({ from: r.selfBillings.payoutId, to: r.payouts.id, optional: false }),
   },
   departments: {
     admins: r.many.admins(),

@@ -17,6 +17,7 @@ import {
   ProductOffer,
   ProductOfferFilter,
 } from "../Billables.ts";
+import { ClearedElsewhere } from "../Clearances.ts";
 import { Collected, Collection } from "../Collecting.ts";
 import { Composition } from "../Composing.ts";
 import { Consequences } from "../Consequences.ts";
@@ -57,6 +58,7 @@ import { Holding } from "../Hold.ts";
 import {
   ActivityId,
   BillableId,
+  ClearanceId,
   CorrectionId,
   CustomerId,
   DisputeId,
@@ -124,6 +126,7 @@ import { Download, FilesFor, OnlyFiles, UploadLimit } from "./Files.ts";
 const error = [Refused, NotFound];
 const limited = [...error, TooMany];
 const invoice = { id: InvoiceId };
+const clearance = { id: ClearanceId };
 /** There is one file of each kind with a dispute. */
 const evidence = { id: DisputeId, kind: EvidenceKind };
 const invoices = some(InvoiceId);
@@ -209,6 +212,23 @@ export class StaffBillingApi extends HttpApiGroup.make("staffBilling")
       success: Schema.Array(DeliveryView),
       error,
     }),
+    /**
+     * Tells the national system for invoices once more of an invoice, credit note or debit note that it has refused, with a
+     * file made of the settings of now, or at once of one that waits. It asks the system about one that is there already.
+     */
+    HttpApiEndpoint.post("clearAgain", "/clearances/:id/again", { params: clearance, error }).annotate(
+      NeedsOfStaff,
+      "billing.change",
+    ),
+    /**
+     * Notes that the system has the document, under which number, as somebody has entered it there by hand. The customer can
+     * have it from then on.
+     */
+    HttpApiEndpoint.post("clearedElsewhere", "/clearances/:id/elsewhere", {
+      params: clearance,
+      payload: ClearedElsewhere,
+      error,
+    }).annotate(NeedsOfStaff, "billing.change"),
     /**
      * Has a program for accounting get the invoices, credit notes and debit notes since a day that it does not have yet, and
      * those that it did not take. Later ones go there by themselves. Answers how many these are. They go there one after

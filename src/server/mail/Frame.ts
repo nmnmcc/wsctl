@@ -8,7 +8,7 @@
 import { Array, Option, pipe, String } from "effect";
 
 import type { Language } from "#domain/Language";
-import { type Corners, isPicture, paperLogoOf, type Shown } from "#domain/Look";
+import { type Corners, type GroundsByMode, isPicture, paperLogoOf, type Shown } from "#domain/Look";
 import type { Settings } from "#domain/Settings";
 import { piecesOf } from "#localization/Unparted";
 import { badOf, type Scheme, schemeOf } from "#style/Colors";
@@ -34,9 +34,9 @@ export interface Look {
 /** The same as on the pages. */
 const radii: Readonly<Record<Corners, number>> = { sharp: 0, soft: 5, round: 16 };
 
-export const lookOf = (settings: Settings, url: URL): Look => {
+export const lookOf = (settings: Settings, url: URL, grounds: GroundsByMode | null): Look => {
   const { brandColor, brandCorners, brandPalette, companyName, darkLogo } = settings;
-  const brand = { color: brandColor, palette: brandPalette };
+  const brand = { color: brandColor, palette: brandPalette, grounds };
   const logo = paperLogoOf(settings);
   return {
     company: companyName,
@@ -300,7 +300,7 @@ ${sheetOf(dark)}
 </style>
 </head>
 <body class="page" style="margin: 0; padding: 24px 12px; background: ${light.base}; color: ${light.ink}; font-family: Inter, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; font-size: 16px; line-height: 24px; text-wrap: pretty; text-autospace: normal">
-${previewed(preview)}<div class="sheet" style="max-width: 544px; margin: 0 auto; padding: 48px; background: #ffffff; overflow-wrap: anywhere">
+${previewed(preview)}<div class="sheet" style="max-width: 544px; margin: 0 auto; padding: 48px; background: ${light.surface}; overflow-wrap: anywhere">
 ${body}
 </div>
 </body>

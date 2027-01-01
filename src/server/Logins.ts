@@ -41,6 +41,8 @@ export interface Login {
   readonly totpSince: DateTime.Utc | null;
   /** The names that their devices know their passkeys by, and whether each is known to be enough alone. */
   readonly passkeys: ReadonlyArray<{ readonly credential: Uint8Array; readonly isAlone: boolean }>;
+  /** What they have set up at services that plugins bring. */
+  readonly secondSteps: ReadonlyArray<Pick<typeof tables.secondSteps.$inferSelect, "holder" | "service">>;
   /** The accounts at other services with which they can sign in now, in the order in which they were connected. */
   readonly identities: ReadonlyArray<{ readonly provider: { readonly name: string; readonly slug: Slug } }>;
   /** Whether they want to get in with codes from a mail, which nobody of the staff does. */
@@ -56,18 +58,26 @@ export interface Login {
   readonly isOpen: boolean;
 }
 
-/** Whether someone has to show more than the password to sign in. */
-export const isTwoStep = ({
-  passkeys,
-  totpSecret,
-}: Pick<Login, "totpSecret"> & { readonly passkeys: ReadonlyArray<unknown> }) =>
-  Predicate.isNotNull(totpSecret) || Array.isReadonlyArrayNonEmpty(passkeys);
+/** What is read of someone to tell whether they have a second step. */
+export const withSteps = {
+  columns: { totpSecret: true },
+  with: { passkeys: { columns: { id: true } }, secondSteps: { columns: { id: true } } },
+} as const;
+
+interface Steps extends Pick<Login, "totpSecret"> {
+  readonly passkeys: ReadonlyArray<unknown>;
+  readonly secondSteps: ReadonlyArray<unknown>;
+}
 
 /** What someone has set up to show beside the password. */
-export const secondStepsOf = ({ passkeys, totpSecret }: Parameters<typeof isTwoStep>[0]) => [
+export const secondStepsOf = ({ passkeys, secondSteps, totpSecret }: Steps) => [
   ...(Array.isReadonlyArrayNonEmpty(passkeys) ? (["passkey"] as const) : []),
   ...(Predicate.isNotNull(totpSecret) ? (["totp"] as const) : []),
+  ...(Array.isReadonlyArrayNonEmpty(secondSteps) ? (["second_step"] as const) : []),
 ];
+
+/** Whether someone has to show more than the password to sign in. */
+export const isTwoStep = (login: Steps) => Array.isReadonlyArrayNonEmpty(secondStepsOf(login));
 
 /** What someone has set up with which alone they get in, each as many times as they have it. */
 export const ownWays = ({
@@ -149,6 +159,7 @@ const columns = {
 } as const;
 const means = {
   passkeys: { columns: { credential: true, isAlone: true } },
+  secondSteps: { columns: { holder: true, service: true }, orderBy: { id: "asc" } },
   identities: {
     columns: {},
     where: { provider: { enabled: true } },
@@ -364,6 +375,7 @@ type Owned =
   | typeof tables.identities
   | typeof tables.passkeys
   | typeof tables.recoveryCodes
+  | typeof tables.secondSteps
   | typeof tables.sessions
   | typeof tables.signIns
   | typeof tokens;
@@ -382,7 +394,7 @@ export const isOf = (table: Owned, person: Person) =>
  */
 export const burn = Effect.fnUntraced(function* (
   person: Person,
-  purpose: "passkey" | "recovery_codes" | "totp",
+  purpose: "passkey" | "recovery_codes" | "second_step" | "totp",
   shown: string,
   longer: Duration.Duration,
 ) {

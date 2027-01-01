@@ -7,6 +7,7 @@ import { AffiliateFilter } from "#domain/Affiliates";
 import { BankEntryFilter } from "#domain/BankEntries";
 import { BillableFilter, BillableShelf } from "#domain/Billables";
 import { BooksEntryFilter, BooksYearFilter } from "#domain/Books";
+import { BundleFilter } from "#domain/Bundles";
 import { CalendarKind } from "#domain/Calendar";
 import { CalendarDate, Month } from "#domain/CalendarDate";
 import { MailingsFilter, MailState, ReaderKind } from "#domain/Campaigns";
@@ -50,10 +51,12 @@ import {
   BackupRunId,
   BillableId,
   BlockId,
+  BundleId,
   CalendarEventId,
   CampaignId,
   CannedReplyId,
   CategoryId,
+  ClearanceId,
   CommissionId,
   ContactId,
   CustomerFileId,
@@ -215,7 +218,7 @@ export const PlannedBefore = Schema.Struct({
 export type PlannedBefore = typeof PlannedBefore.Type;
 
 /** What can be in front of a campaign: whom it is for, what is asked before it is sent, and how it goes on after a pause. */
-export const CampaignForm = Schema.Literals(["readers", "send", "resume"]);
+export const CampaignForm = Schema.Literals(["readers", "send", "files", "resume"]);
 export type CampaignForm = typeof CampaignForm.Type;
 
 /** The ways to correct an invoice that was issued. */
@@ -292,6 +295,15 @@ export const StaffRoute = Route.union({
       do: Schema.optionalKey(Schema.Literal("confirm")),
     },
   }),
+  /** Where a service sends back whoever shows a second step on its pages. What it says stands in the address as well. */
+  SecondStepAt: Route.make("/admin/login/step/:service", {
+    params: { service: ModuleName },
+    search: {
+      state: text,
+      /** Whether they go there to show again that it is them. */
+      do: Schema.optionalKey(Schema.Literal("confirm")),
+    },
+  }),
   /** For whoever cannot sign in: a colleague lets them in, or they choose another password. */
   Recover: Route.make("/admin/password", {
     search: { next: text, way: Schema.optionalKey(Schema.Literals(["link", "code"])) },
@@ -302,7 +314,13 @@ export const StaffRoute = Route.union({
 
   /** With a picture for others to know them by in front of it. */
   Profile: Route.make("/admin/profile", { search: { form: Schema.optionalKey(Schema.Literal("picture")) } }),
-  Security: Route.make("/admin/profile/security", { search: { edit: Schema.optionalKey(SignInPart) } }),
+  Security: Route.make("/admin/profile/security", {
+    search: {
+      edit: Schema.optionalKey(SignInPart),
+      /** The service at which they set up a second step. */
+      step: Schema.optionalKey(ModuleName),
+    },
+  }),
   OwnKeys: Route.make("/admin/profile/keys", { search: { state: Schema.optionalKey(KeyFilter) } }),
   NewKey: Route.make("/admin/profile/keys/new"),
   OwnKey: Route.make("/admin/profile/keys/:id", {
@@ -617,6 +635,8 @@ export const StaffRoute = Route.union({
       ),
       /** The payment that is paid back. */
       refund: Schema.optionalKey(TransactionId),
+      /** What a national system for invoices was told, and has taken by another way. */
+      cleared: Schema.optionalKey(ClearanceId),
     },
   }),
   Corrections: Route.make("/admin/corrections", { search: { ...StaffCorrectionFilter.fields, saving } }),
@@ -984,6 +1004,13 @@ export const StaffRoute = Route.union({
   }),
   Promotion: Route.make("/admin/promotions/:id", { params: { id: PromotionId } }),
   EditPromotion: Route.make("/admin/promotions/:id/edit", { params: { id: PromotionId } }),
+  Bundles: Route.make("/admin/bundles", { search: BundleFilter.fields }),
+  NewBundle: Route.make("/admin/bundles/new", {
+    /** The one that it is a copy of. */
+    search: { from: Schema.optionalKey(BundleId) },
+  }),
+  Bundle: Route.make("/admin/bundles/:id", { params: { id: BundleId } }),
+  EditBundle: Route.make("/admin/bundles/:id/edit", { params: { id: BundleId } }),
   /** Links that count who follows them, with the form for a new one in front of them. */
   TrackingLinks: Route.make("/admin/tracking-links", {
     search: { ...TrackingLinkFilter.fields, edit: Schema.optionalKey(Schema.Literal("new")) },
@@ -1358,6 +1385,7 @@ export const needs: Readonly<Record<Tag, Need | ReadonlyArray<Permission> | "any
   Done: "any",
   SignIn: "any",
   SignInWith: "self",
+  SecondStepAt: "self",
   Recover: "any",
   ChoosePassword: "any",
   Installation: "any",
@@ -1491,6 +1519,10 @@ export const needs: Readonly<Record<Tag, Need | ReadonlyArray<Permission> | "any
   NewPromotion: "catalog.change",
   Promotion: "catalog",
   EditPromotion: "catalog.change",
+  Bundles: "catalog",
+  NewBundle: "catalog.change",
+  Bundle: "catalog",
+  EditBundle: "catalog.change",
   TrackingLinks: "catalog",
   TrackingLink: "catalog",
   Extensions: "catalog",
@@ -1618,5 +1650,7 @@ export const customerOn = (route: StaffRoute): CustomerId | null => (isOfCustome
 
 const entrances: ReadonlyArray<Tag> = ["SignIn", "Recover", "ChoosePassword", "Installation"];
 export const isEntrance = ({ _tag }: StaffRoute): boolean => Array.contains(entrances, _tag);
-/** Whoever is signed in comes back from a service as well, once they have connected an account there or shown that it is them. */
-export const isOpen = (route: StaffRoute): boolean => isEntrance(route) || route._tag === "SignInWith";
+/** The pages to which services lead back. Whoever is signed in gets there as well, with an account there or a second step. */
+export const isReturn = ({ _tag }: StaffRoute): boolean => _tag === "SignInWith" || _tag === "SecondStepAt";
+
+export const isOpen = (route: StaffRoute): boolean => isEntrance(route) || isReturn(route);

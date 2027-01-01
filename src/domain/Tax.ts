@@ -270,6 +270,27 @@ export const chargedByLine = (
   return Amount.shares(taxesOf({ charges }), parts, Amount.sumAll(parts));
 };
 
+/**
+ * How much of each tax that a document charges falls on each line, in the order of the charges. All of them together are
+ * what the document says.
+ */
+export const chargesByLine = (
+  policy: Policy,
+  lines: ReadonlyArray<Line>,
+  { charges: all }: Pick<Totals, "charges">,
+): ReadonlyArray<ReadonlyArray<Level & Pick<Charge, "amount">>> => {
+  const parts = Array.map(all, ({ amount, level, name, rate }) => {
+    const bearing = Array.map(lines, ({ taxClassId, taxable, ...line }) => {
+      const { tax1, tax2 } = levelsOf(policy, taxClassId);
+      return taxable && Equal.equals(level === 1 ? tax1 : tax2, { name, rate }) ? line.amount : null;
+    });
+    const known = Array.map(bearing, (part) => part ?? Amount.zero);
+    const shares = Amount.shares(amount, known, Amount.sumAll(known));
+    return Array.zipWith(bearing, shares, (part, share) => (part === null ? [] : [{ name, rate, amount: share }]));
+  });
+  return Array.map(lines, (_, at) => Array.flatMap(parts, (shares) => shares[at] ?? []));
+};
+
 /** What is to be paid for each line with its taxes, so that all of it is the total that `compute` says. */
 export const dueByLine = (policy: Policy, lines: ReadonlyArray<Line>): ReadonlyArray<Amount.Amount> =>
   policy.inclusive

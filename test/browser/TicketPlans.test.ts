@@ -5,7 +5,7 @@ import { Array, Effect, Schema, Struct } from "effect";
 import { StaffTicketEntry, StaffTicketView } from "#domain/Support";
 
 import { asked, cutOff, listenTo, narrow, obstacles, opened, wide } from "./person.ts";
-import { at, Office, services } from "./walk.ts";
+import { answerTo, at, Office, services } from "./walk.ts";
 
 const Tickets = Schema.Struct({ entries: Schema.Array(StaffTicketEntry) });
 
@@ -17,7 +17,7 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("What is pl
       const problems = listenTo(page);
       yield* asked(() => page.setViewportSize(wide));
       const read = Effect.fnUntraced(function* <A, I>(schema: Schema.Codec<A, I>, path: string) {
-        const response = yield* asked(() => office.request.get(at(path)));
+        const response = yield* answerTo(office, at(path));
         return yield* Schema.decodeUnknownEffect(Schema.toCodecJson(schema))(yield* asked(() => response.json()));
       });
       const { entries } = yield* read(Tickets, "/api/staff/tickets");

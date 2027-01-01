@@ -21,7 +21,7 @@ can let a day or a month pass to see what wsctl does by itself. What you do ther
 
 | Area                              | What there is                                                                                                                                                                                                                                                                                                                                                                                             |
 | --------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Store                             | Products compared side by side, with options, add-ons and quantities, domains to register and transfer, promotions, links that count who follows them, prices in several currencies, orders [checked for fraud](billing.md#fraud-checks)                                                                                                                                                                  |
+| Store                             | Products compared side by side, with options, add-ons and quantities, domains to register and transfer, promotions, [bundles](billing.md#bundles), links that count who follows them, prices in several currencies, orders [checked for fraud](billing.md#fraud-checks), and [a store of your own](own-store.md) on your website                                                                          |
 | Billing                           | Invoices and pro forma invoices, credit and debit notes, numbers without gaps, renewals, proration, taxes, credit, late fees, refunds, work by the hour, traffic, disk space, websites, mailboxes and databases by use, quotes, changes of plan, [withdrawal from contracts](billing.md#withdrawal-from-a-contract), PDF documents, [e-invoices](billing.md#e-invoices) in XRechnung, Factur-X and Peppol |
 | Payments                          | Stripe, PayPal, Mollie, Authorize.net, GoCardless, Alipay, WeChat Pay, UnionPay, SEPA debits through your own bank and bank transfer as plugins, paid on your own pages or by scanning a code, with cards, bank accounts and mandates kept, direct debits, and disputes answered from wsctl                                                                                                               |
 | Panels                            | Hosting with cPanel & WHM, DirectAdmin, Enhance, HestiaCP, InterWorx, Plesk and Virtualmin; machines with Proxmox VE, Virtualizor, SolusVM 1 and 2 and Hetzner Cloud; game servers with Pterodactyl                                                                                                                                                                                                       |
@@ -47,7 +47,7 @@ If you come from another billing system, look here first.
 - **Plugins bring what wsctl speaks to and rules of your own, and no pages.** A panel, a registrar, a payment provider, a tax authority or an
   access point that is missing can be [added](plugins.md) without a change of wsctl. A plugin can decide what something costs or whether a suspension waits,
   act on what happens, or tell your CRM of it.
-  It cannot add a page, a command or a part of a page, and there are no templates. The [look, the words, the menu and the
+  A [theme](customizing.md#themes) changes how the pages for customers look. No plugin can add a page, a command or a part of a page, and there are no templates. The [look, the words, the menu and the
   start page](customizing.md) are set up on the pages. The order of what is on any other page cannot be changed.
 - **It reads mailboxes by IMAP, not by POP3**, and sends through SMTP, also at Google, Mailgun, SendGrid and SparkPost. Only at
   Microsoft 365 it sends through Microsoft Graph, and through Postmark or [another service](mail.md#without-a-mail-server) over
@@ -66,6 +66,11 @@ If you come from another billing system, look here first.
   them](integrations.md#what-services-use) or a program of yours reports them, by the month and [afterwards](billing.md#paying-by-use).
 - **Its [projects](projects.md) are lists of tasks with time.** There are no dependencies between tasks, no Gantt charts and no
   estimates.
+- **Its [bundles](billing.md#bundles) are for the store.** Customers order them there. Staff cannot put one into an order that they
+  place for a customer, and send its link instead.
+- **Its [invoices for affiliates](billing.md#invoices-for-affiliates) are written once.** An affiliate cannot object to one on their page, and
+  staff cannot correct one. They do not go out through Peppol or as XRechnung, or into a program for accounting that
+  gets the other documents by itself, and there are none while a national invoice system is in use.
 - **It is not released yet.** Until version 0.1.0 is out, you run it [from the source](installation.md#from-the-source).
 - **Its backups are no restore by button.** wsctl makes them every day and keeps them on a server, in a file store or in a directory, but
   [restoring one](operating.md#restore) is done by hand, and files that lie in file stores are not in them.

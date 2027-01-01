@@ -60,7 +60,7 @@ An invoice over nothing is paid as soon as it is issued. No invoice is due befor
 
 ### Numbers
 
-Invoices, credit notes, debit notes and pro forma invoices can each have numbers of their own, in **Settings → Document numbers**. What you save there holds at once, and the **Preview** shows how the numbers go on over the turn of the year:
+Invoices, credit notes, debit notes, pro forma invoices and [invoices for affiliates](#invoices-for-affiliates) can each have numbers of their own, in **Settings → Document numbers**. What you save there holds at once, and the **Preview** shows how the numbers go on over the turn of the year:
 
 | In the format              | Stands for                     |
 | -------------------------- | ------------------------------ |
@@ -71,7 +71,7 @@ Invoices, credit notes, debit notes and pro forma invoices can each have numbers
   documents are issued at the same time.
 - The numbering can be one that **Restarts every year** or **Restarts every month**. The format needs the year then, or the year and
   the month, as a number would be given twice otherwise.
-- Credit notes and debit notes without **Separate numbers** take the next invoice number. Without those of pro forma invoices, there
+- Credit notes, debit notes and invoices for affiliates without **Separate numbers** take the next invoice number. Without those of pro forma invoices, there
   are none.
 - To go on from a higher number, such as after another system, enter it as the **Next number**. Numbers never go down. The
   database refuses a number that was given before.
@@ -1735,8 +1735,8 @@ From one IP address, 60 domains can be looked at in a minute.
 
 Whoever chooses **Transfer** instead, or presses it in the search, sees at once whether the domain can move. wsctl asks the
 registry whether it is locked, when it was registered and transferred last, and when it expires. Generic extensions keep a
-domain where it is for 60 days after either of the two. As long as something is in the way, the page says what, and the order
-cannot go on. Where the registry does not tell, it goes on without the table.
+domain where it is for 60 days after either of the two. As long as something is in the way, the page says what, or from which
+day on the domain can move, and the order cannot go on. Where the registry does not tell, it goes on without the table.
 
 Most registries want a **transfer code**, also called auth code or EPP code, which the present provider gives. The order does
 not wait for it. If it is missing once everything else is settled, the customer gets a mail, and their order and the page of the domain
@@ -2267,6 +2267,51 @@ press **Try again**: the same document is sent again, and never twice once it is
 Whoever chose **E-invoices through Peppol** in their profile gets a mail when a document arrives or
 fails. A [notification](notifications.md) tells a program or a channel of each step, as the event **Delivery of an
 e-invoice through Peppol changed**.
+
+### National invoice systems
+
+In some countries the tax authority wants to know each invoice, and in some of them an invoice is none before the authority has
+taken it. wsctl tells the [system of your country](integrations.md#national-invoice-systems) of every invoice, credit note
+and debit note from the moment you connect it with **Settings → All connections → New connection**. What counts is the country in
+**Settings → Company details**. Documents that were issued before are not told, and an invoice that only
+sells [credit](#credit) never is, as it is a payment in advance.
+
+What the system gets is written from the document as it was issued. An invoice for which something is missing is not issued,
+and whoever issues it is told what: your address, your tax number, the address of the buyer, why a line is not taxed, or
+the [rate](#several-currencies) of the currency of your country, in which the system wants to know the taxes.
+
+Staff see on the page of the invoice, under **National invoice system**, how far each document is:
+
+| State        | What it means                                                                                        |
+| ------------ | ---------------------------------------------------------------------------------------------------- |
+| **Waiting**  | It has not been sent, or the system did not answer. wsctl tries again for as long as it takes        |
+| **Sent**     | The system works on it, and wsctl asks what came of it, after a minute at first and later less often |
+| **Accepted** | The system has taken it, and **Number there** is by what it knows it                                 |
+| **Rejected** | The system does not want it as it is, for the reason that stands there in its own words              |
+
+- **File** is what the system gets, to the letter.
+- **Due by** is the last day on which the law of the country lets you tell it.
+- Where a document needs the number of the system, **Not with the customer yet** stands beside it until it is accepted. The customer
+  sees the invoice and can pay it, but gets no PDF, and the emails that would bring it wait. Reminders of it wait as well. Once it
+  is accepted, they go, and the PDF shows the number and the code that the country wants to see on it. No other way leads around
+  this: a payment link has no file of it, and it goes [through Peppol](#delivery-through-peppol) only then. The page with the
+  [invoices of a month](#invoices-as-a-file) counts what is not yet accepted, and has it as soon as it is.
+- A note waits until its invoice is accepted, if the system has to know the invoice first.
+
+When a document is rejected, the staff get an email, **Billing → Invoices** finds it with the status **Rejected by the tax authority**,
+and a [notification](notifications.md) tells of it as the event **Document accepted or rejected by a national invoice system**. Correct
+what the reason names, such as your settings of the connection or where the customer receives documents, and press **Try
+again**: the file is written anew then. What stands on the document itself does not change any more. If that is what is
+wrong, [take it back with a credit note](#correcting-an-invoice) and issue another one.
+
+**Mark as accepted** is for a document that you have entered in the system yourself. Give the number that it got there, and
+wsctl goes on as if it had told it.
+
+If buyers have an address in the system of your country, accounts with a company enter theirs as **Address at the national invoice
+system** in **Profile** under **Billing details**, or staff do so under **Details** of the customer.
+
+If you switch the connection off, no new documents are told. What waits stays where it is and goes on when you switch it on
+again.
 
 ## Changes of a product
 
@@ -2865,6 +2910,7 @@ that is paid for.
   invoice on, and whoever leaves it pays the full price again.
 - [Promotions](#promotions) are codes for an order. They lower prices by a percentage or an amount, replace them by a lower one, or
   waive the setup fee.
+- [Bundles](#bundles) are products and domains that cost less together.
 
 Staff see and change the price that was agreed, before the discount of the group. The customer sees what is left of it.
 
@@ -2915,6 +2961,38 @@ promotion begins with the same terms and needs another code.
 **End** stops a code at once, and **Resume** lets it go on. What was ordered with it is renewed as was agreed. Only a
 promotion that nobody has used can be deleted.
 
+## Bundles
+
+**Products → Bundles** has what you sell together at a price of its own, such as a plan with a domain and a certificate. **New
+bundle** puts one together from two parts or more:
+
+- A **product** comes with the billing cycle, the options and the add-ons that you choose. What you leave open, customers choose
+  themselves. They can order other add-ons besides, at the usual price.
+- A **domain** gets its name from the customer. You can say with which extensions, whether it is registered or transferred, for
+  how many years, and what it has besides.
+
+**Price** is one of two. **One price for the bundle** is an amount in each currency that covers everything that the bundle has,
+setup fees included. wsctl divides it over the parts in proportion to what each costs by itself, to the last cent, so every line
+of the invoice, its tax and its renewals go by the part. **Discount on each part** takes a percentage or an amount off some parts
+or all of them. One price for the bundle, and an amount off a part, need a cycle or a number of years that you have chosen, as they
+would be too much or too little for another one. Beside the form you see what each part costs by itself and in the bundle, in every currency. A currency without an
+amount, or in which a part has no price, does not have the bundle.
+
+With **Also for renewals**, each renewal costs as much less as the first payment. Otherwise the parts are renewed at the usual
+price. The page of the bundle tells customers which of the two it is.
+
+A bundle stands in the section of the store that you choose, below the products. Without one, only those find it who have its
+link, which its page copies. **First day**, **Last day** and **Maximum orders** limit it, and **End** ends it before.
+
+Customers go through what you have left open, part by part, on one page. The price holds as long as every part is in the cart. If
+they take one out, the cart says how much discount that costs, the others stay at the price of each by itself, and **Undo** brings
+the bundle back. If the bundle ends while it is in a cart, the order is refused with the reason, and whoever wants the parts all
+the same takes the bundle off them. A promotion code takes nothing off the parts of a bundle, only off what is ordered beside it.
+
+The page of a bundle shows when it was ordered, with what, and what those orders have brought in. An order has its bundles under
+**Source**. A change counts for new orders: whoever has ordered already keeps the price that was agreed. A bundle that
+was ordered, and a product that is in one, cannot be deleted.
+
 ## Rules of your own
 
 Where no setting says what something is to cost or what is to wait, a plugin can decide it. Three with such rules come with wsctl, and
@@ -2933,7 +3011,11 @@ Switch one on with **Settings → All connections → New connection**. **Steps*
 as `5 3` and below it `10 7.5` for 3% from five on and 7.5% from ten on.
 
 - The cart says what is less and why, and so do the order and the invoice. Every price is worked out anew when the order is placed.
-- What is decided is what the price would be without the plugin: a promotion and the discount of a customer group come off it as well.
+- What is decided takes the place of the price that you have set: a promotion and the discount of a customer group come off it as well.
+- A [bundle](#bundles) goes by what was decided about its parts. A discount on a part comes off that. One price for the bundle stays what it
+  is, and is only divided differently, unless its parts by themselves have become cheaper: then they cost that. The store shows a bundle at the prices that you have set, as it
+  does with each product, and the cart what the rules make of it.
+- What a rule adds to a whole order or takes off it comes last, once bundles, promotions and discounts have their say.
 - What is added to a whole order or taken off it is divided among the things in it, by what each costs, as a line of its own below each. So the
   taxes are right, and whoever withdraws from one of them gets back what was paid for that.
 - A renewal costs what was agreed. No rule changes that later, nor the price of a [quote](#quotes) that was sent. Whoever changes to another plan
@@ -3375,6 +3457,10 @@ the order. On the page **Affiliate program**, below the link, are the visits
 of the last six months, and the commissions, also as a file for a spreadsheet. An affiliate reads which product earned
 something, and not who bought it.
 
+A **Joining bonus** is there as soon as somebody joins, so that nobody begins at nothing. It is **Pending** until the first commission
+can be paid out, and is paid out with that: it counts for the **Minimum payout**, but nobody gets it for joining alone. An
+account in another currency gets as much in that. A change counts for whoever joins afterwards.
+
 [Rising commissions](#rules-of-your-own) pay more to whoever has brought more.
 
 They earn for the services of an order, and not for add-ons and domains. A link counts for the **Attribution period**, 90 days unless you
@@ -3405,14 +3491,45 @@ they have earned before stays theirs unless you reverse it, and you can still pa
 view **Minimum reached** has everyone who can be paid. **Pay out** there pays them all, and after you have chosen some of
 them it pays those. Each gets it in a way of their own:
 
-| Payment       | What happens                                                                                           |
-| ------------- | ------------------------------------------------------------------------------------------------------ |
-| Credit        | It becomes credit at once, and a mail says so                                                          |
-| Bank transfer | You send it to the account that the affiliate has named, and wsctl notes it and tells them             |
-| Already paid  | You have paid it in another way, such as at a payment provider. wsctl only notes it, and sends no mail |
+| Payment       | What happens                                                                                                                                                  |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Credit        | It becomes credit at once, and a mail says so                                                                                                                 |
+| Bank transfer | You send it to the account that the affiliate has named, and wsctl notes it and tells them                                                                    |
+| Already paid  | You have paid it in another way, such as at a payment provider. wsctl only notes it, and sends no mail unless there is [an invoice](#invoices-for-affiliates) |
 
 wsctl moves no money itself. For the transfers the form has a file with exactly the amounts that it shows, before you book
 them: a **SEPA file** (pain.001) for the online banking, if all of them are in euros and all accounts, [yours](integrations.md#bank-transfer)
 included, have an IBAN, and otherwise a **Table of transfers**. The reference and the day that you enter stand in the file,
 on the page of the affiliate, and in the mail. Whoever cannot be paid any more, such as because they have turned it into
 credit meanwhile, stays in the list with the reason, and the others are paid.
+
+### Invoices for affiliates
+
+An affiliate with a business supplies you with something, and you need an invoice for what you pay. With **Self-billing invoices
+for affiliates with a business** in the settings of the programme you write it yourself, in the name of the affiliate, as
+the law of many countries allows once both have agreed: in Germany as a _Gutschrift_, in France as an _autofacturation_.
+
+The affiliate agrees on the page **Affiliate program**, under **Self-billing invoice**, with the number under which tax authorities know
+the business, and says there whether it charges taxes. That is in the activity log, with the day and who it was. From then on every payout has an
+invoice, however it is paid. Whoever has not agreed, such as somebody without a business, gets their commission as before,
+and so does everybody while the setting is off.
+
+- It names the affiliate as the supplier with the address and the number of the account, and you as the recipient. Without an address there is no
+  payout.
+- A commission is without taxes, and they come on top. An affiliate in your country gets the taxes of your own [tax rules](#taxes) added, and
+  the payout is higher by that: the form, the files for the bank and the mail have the sum with them. Whoever charges none gets none, and the invoice says so.
+- An affiliate abroad is paid without taxes, as you owe them under reverse charge, which the invoice says.
+- It covers the time since the payout before, and has [a number of its own](#numbers).
+- It never changes. The affiliate gets it with the mail about the payout and finds it on the page **Affiliate program**, and you have it on the
+  page of the affiliate.
+- An account that [receives e-invoices](#e-invoices) gets it as a PDF with the data of Factur-X in it, if both of you have
+  what the standard asks for, such as a VAT number.
+
+While a [national invoice system](#national-invoice-systems) is in use, affiliates are paid without these invoices. The system
+would have to get each of them in the name of the affiliate, which wsctl cannot do. They write you an invoice themselves
+then. What they have agreed to holds again once the system is off.
+
+wsctl takes the word of the affiliate for the number and the taxes. Look at both on their page before you pay, and ask your tax
+adviser whether this way holds in your country. If something on an invoice is wrong, correct it outside of wsctl.
+
+In [the books](operating.md#books-for-your-accountant) each payout is an expense, with or without an invoice.

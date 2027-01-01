@@ -1,11 +1,11 @@
 /** An order line by line: what each costs, or why it cannot be ordered, and how the basket is without it. */
-import { Array, Option, pipe, Schema, Struct } from "effect";
+import { Array, Equal, Option, pipe, Schema, Struct } from "effect";
 import type { Html } from "effect/ui/html";
 
 import { Button } from "#components/Button";
 import { foreign } from "#components/Prose";
 import type { Wording } from "#components/Words";
-import type { KeptDomain } from "#domain/Cart";
+import { type BundledPart, type BundleSet, isOfSet, type KeptDomain } from "#domain/Cart";
 import type { ProductId } from "#domain/Ids";
 import type { Language } from "#domain/Language";
 import type { Currency } from "#domain/Money";
@@ -20,7 +20,13 @@ import { domainIn, type Priced, productIn, type QuotedDomain, type QuotedProduct
 import type { StoreTexts } from "./Shelf.ts";
 
 /** What takes something out of the basket, and what puts it back as it was. */
-export const Removal = Schema.Struct({ name: Schema.String, out: Change, back: Change });
+export const Removal = Schema.Struct({
+  name: Schema.String,
+  /** What it says once it is out, with what that costs. */
+  told: Schema.String,
+  out: Change,
+  back: Change,
+});
 export type Removal = typeof Removal.Type;
 
 /** What is taken out, by the name that tells which it is. */
@@ -36,6 +42,8 @@ export interface Line<R extends Removable = Removal> {
   /** The domain that a product is for, which tells it from another of that name. */
   readonly address: string | null;
   readonly details: ReadonlyArray<string>;
+  /** The bundle that it is a part of. */
+  readonly bundle: string | null;
   /** How often it is paid. */
   readonly cycle: string;
   /** Nothing as long as nobody can say what it costs. */
@@ -56,18 +64,40 @@ const isFirstOf = <A>(lines: ReadonlyArray<A>, index: number, isSame: (one: A) =
 export const addressOf = ({ format }: Wording, { product }: Pick<Item, "product">): string | null =>
   product.domain === null ? null : format.host(product.domain);
 
+/** What there is to know of the bundle in which something is. */
+interface InBundle {
+  readonly name: string;
+  /** Where its parts are chosen in another way, as long as it can be ordered. */
+  readonly edit: string | null;
+  /** What takes a part out of it, and what puts all of them back. */
+  readonly removal: (name: string, out: Change) => Removal;
+}
+
+/** What takes out something that is there by itself. */
+export const alone =
+  ({ cart }: StoreTexts, back: Change) =>
+  (name: string, out: Change): Removal => ({ name, told: cart.removed(name), out, back });
+
 const ofItem = (
   words: Wording,
+  texts: StoreTexts,
   item: Item,
   currency: Currency | null,
   { lines, refusal }: Pick<QuotedProduct, "lines" | "refusal">,
+  bundle: InBundle | null,
 ): ReadonlyArray<Line> => {
   const { format, messages } = words;
   const { cycle: cycles } = messages.vocabulary;
   const { id, name, product, shelf } = item;
   const address = addressOf(words, item);
-  const edit = shelf === null ? null : CustomerRoute.Product.href({ params: shelf, search: { item: id } });
-  const back = Change.Put({ items: [item], domains: [] });
+  const edit =
+    bundle !== null
+      ? bundle.edit
+      : shelf === null
+        ? null
+        : CustomerRoute.Product.href({ params: shelf, search: { item: id } });
+  const removal = bundle?.removal ?? alone(texts, Change.Put({ items: [item], domains: [] }));
+  const own = { bundle: bundle?.name ?? null };
   const without = (addonId: ProductId): Change =>
     Change.Put({
       items: [
@@ -88,48 +118,57 @@ const ofItem = (
           name: name.text,
           lang: foreign(words, name),
           address,
+          ...own,
           details: address === null ? [] : [address],
           cycle: cycles[product.cycle],
           amount: null,
           refusal: refusal === null ? null : refusalText(refusal, messages),
           edit,
-          removal: { name: told(name.text), out: Change.ItemRemoved({ id }), back },
+          removal: removal(told(name.text), Change.ItemRemoved({ id })),
         },
       ]
     : pipe(
         // What was taken out just now is gone before anybody has said what the rest costs.
         Array.filter(lines, ({ addonId }) => isIn(addonId)),
         (left) =>
-          Array.map(left, ({ addonId, amount, cycle, details, name: called }, index) => ({
+          Array.map(left, ({ addonId, amount, cycle, details, isBundled, name: called }, index) => ({
             // The first is the line that was there before anybody has said what it costs, and stays that.
             key: index === 0 ? id : `${id} ${index}`,
             name: called,
             lang: undefined,
             address: addonId === null ? address : null,
+            bundle: isBundled ? own.bundle : null,
             details,
             cycle: cycles[cycle],
             amount: format.money({ amount, currency }),
             refusal: null,
             edit: index === 0 ? edit : null,
-            removal: isFirstOf(left, index, (one) => one.addonId === addonId)
-              ? { name: told(called), out: addonId === null ? Change.ItemRemoved({ id }) : without(addonId), back }
-              : null,
+            removal:
+              !isFirstOf(left, index, (one) => one.addonId === addonId) || (isBundled && addonId !== null)
+                ? null
+                : addonId === null
+                  ? removal(told(called), Change.ItemRemoved({ id }))
+                  : alone(texts, Change.Put({ items: [item], domains: [] }))(told(called), without(addonId)),
           })),
       );
 };
 
 const ofDomain = (
   words: Wording,
-  { cart }: StoreTexts,
+  texts: StoreTexts,
   domain: KeptDomain,
   currency: Currency | null,
   { lines, refusal }: Pick<QuotedDomain, "lines" | "refusal">,
+  bundle: InBundle | null,
 ): ReadonlyArray<Line> => {
   const { format, messages } = words;
+  const { cart } = texts;
   const { extras, kind, name, years } = domain;
   const host = format.host(name);
   const cycle = cart.years(format.count(years));
-  const back = Change.Put({ items: [], domains: [domain] });
+  const alike = alone(texts, Change.Put({ items: [], domains: [domain] }));
+  const removal = bundle?.removal ?? alike;
+  const own = { bundle: bundle?.name ?? null };
   const out = Change.DomainRemoved({ name });
   const edit = CustomerRoute.Checkout.href({ search: { domain: name } });
   const without = (extra: DomainExtra): Change =>
@@ -141,32 +180,106 @@ const ofDomain = (
           name: host,
           lang: undefined,
           address: null,
+          ...own,
           details: [messages.vocabulary.domainKind[kind]],
           cycle,
           amount: null,
           refusal: refusal === null ? null : refusalText(refusal, messages),
           edit: null,
-          removal: { name: host, out, back },
+          removal: removal(host, out),
         },
       ]
     : pipe(
         Array.filter(lines, ({ extra }) => extra === null || Array.contains(extras, extra)),
-        Array.map(({ amount, details, extra, name: called }) => ({
+        Array.map(({ amount, details, extra, isBundled, name: called }) => ({
           key: extra === null ? name : `${name} ${extra}`,
           name: called,
           lang: undefined,
           address: null,
+          bundle: isBundled ? own.bundle : null,
           details,
           cycle,
           amount: format.money({ amount, currency }),
           refusal: null,
           edit: extra === null ? edit : null,
-          removal: { name: called, out: extra === null ? out : without(extra), back },
+          removal: extra === null ? removal(called, out) : isBundled ? null : alike(called, without(extra)),
         })),
       );
 };
 
 const unpriced = { lines: [], refusal: null } as const;
+
+/** Everything that belongs to a bundle, to be put back. */
+const allOf = ({ domains, items }: Pick<Contents, "domains" | "items">, set: BundleSet): Change =>
+  Change.Put({
+    items: Array.filter(items, ({ product }) => isOfSet(set)(product)),
+    domains: Array.filter(domains, isOfSet(set)),
+  });
+
+/** A bundle as each of its parts has to know it. Whoever takes one out has the others at the price of each by itself. */
+const ofBundle = (
+  { format }: Wording,
+  texts: StoreTexts,
+  contents: Pick<Contents, "domains" | "items">,
+  { bundleId, set }: BundleSet,
+  priced: Priced | null,
+): InBundle | null =>
+  pipe(
+    Option.fromNullOr(priced),
+    Option.flatMap(({ quote: { bundles, currency } }) =>
+      Option.map(
+        Array.findFirst(bundles, (one) => one.bundleId === bundleId && one.set === set && one.name !== ""),
+        ({ name, off, refusal, slug }) => {
+          const back = allOf(contents, { bundleId, set });
+          return {
+            name,
+            edit:
+              slug === null || refusal !== null
+                ? null
+                : CustomerRoute.Bundle.href({ params: { bundle: slug }, search: { set } }),
+            removal: (part: string, out: Change): Removal => ({
+              name: part,
+              told:
+                off === 0
+                  ? texts.cart.removed(part)
+                  : texts.cart.unbundled(part, name, format.money({ amount: off, currency })),
+              out,
+              back,
+            }),
+          };
+        },
+      ),
+    ),
+    Option.getOrNull,
+  );
+
+/** A bundle that cannot be ordered, with the reason. Without it, its parts cost what each does by itself. */
+const refusedBundle = (
+  { messages }: Wording,
+  texts: StoreTexts,
+  contents: Pick<Contents, "domains" | "items">,
+  { bundleId, name, refusal, set }: CartQuote["bundles"][number],
+): ReadonlyArray<Line> => {
+  // One that is not there any more has no name.
+  const called = name === "" ? texts.bundles.one : name;
+  return refusal === null || Equal.equals(allOf(contents, { bundleId, set }), Change.Put({ items: [], domains: [] }))
+    ? []
+    : [
+        {
+          key: `${bundleId} ${set}`,
+          name: called,
+          lang: undefined,
+          address: null,
+          bundle: null,
+          details: [],
+          cycle: "",
+          amount: null,
+          refusal: refusalText(refusal, messages),
+          edit: null,
+          removal: alone(texts, allOf(contents, { bundleId, set }))(called, Change.Unbundled({ bundleId, set })),
+        },
+      ];
+};
 
 /** Everything in the basket. What was put in just now has no price yet. */
 export const linesIn = (
@@ -177,16 +290,21 @@ export const linesIn = (
 ): ReadonlyArray<Line> => {
   const currency = priced?.quote.currency ?? null;
   const known = Option.fromNullOr(priced);
+  const bundleOf = ({ bundled }: { readonly bundled?: BundledPart }): InBundle | null =>
+    bundled === undefined ? null : ofBundle(words, texts, { domains, items }, bundled, priced);
   return [
+    ...Array.flatMap(priced?.quote.bundles ?? [], (bundle) => refusedBundle(words, texts, { domains, items }, bundle)),
     ...Array.flatMap(items, (item) =>
       ofItem(
         words,
+        texts,
         item,
         currency,
         Option.getOrElse(
           Option.flatMap(known, (all) => productIn(all, item.id)),
           () => unpriced,
         ),
+        bundleOf(item.product),
       ),
     ),
     ...Array.flatMap(domains, (domain) =>
@@ -199,6 +317,7 @@ export const linesIn = (
           Option.flatMap(known, (all) => domainIn(all, domain.name)),
           () => unpriced,
         ),
+        bundleOf(domain),
       ),
     ),
   ];
@@ -219,6 +338,7 @@ export const linesOf = (
       name,
       lang: undefined,
       address: null,
+      bundle: null,
       details,
       cycle: cycle === null ? "" : messages.vocabulary.cycle[cycle],
       amount: format.money({ amount, currency }),
@@ -233,7 +353,7 @@ export const LineEntry = <M, R extends Removable>(
   h: Html.H<M>,
   words: Wording,
   { cart }: StoreTexts,
-  { amount, details, key, lang, name, refusal, removal }: Line<R>,
+  { amount, bundle, details, key, lang, name, refusal, removal }: Line<R>,
   onRemove: ((removal: R) => M) | null,
 ) =>
   h.li
@@ -243,7 +363,7 @@ export const LineEntry = <M, R extends Removable>(
         .class("written")
         .children(
           (refusal === null ? h.span : h.del).attr("lang", lang).children(name),
-          ...Array.map(refusal === null ? details : [refusal], (detail, index) =>
+          ...Array.map(refusal === null ? [...details, ...Array.fromNullishOr(bundle)] : [refusal], (detail, index) =>
             h.div.key(`${index}`).class("faint small").children(detail),
           ),
         ),

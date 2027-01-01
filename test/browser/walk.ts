@@ -309,11 +309,18 @@ export const look = Effect.fnUntraced(function* (context: BrowserContext, addres
 }, Effect.scoped);
 
 /**
- * What the server says of a page, which nobody opens for that. It closes a connection that was idle for some seconds, which may
- * be in the moment in which the next question sets out on it. Then it is asked again.
+ * What the server answers to somebody who opens no page for that. It closes a connection that was idle for some seconds,
+ * which may be in the moment in which the next question sets out on it. Then it is asked again.
  */
+export const answerTo = (
+  { request }: Pick<BrowserContext, "request">,
+  address: string,
+  asking: { readonly headers?: Record<string, string>; readonly maxRedirects?: number } = {},
+) => asked(() => request.get(address, { ...asking, maxRetries: 3 }));
+
+/** What the server says of a page. */
 const read = Effect.fn("read")(function* (context: BrowserContext, paper: Page, address: string) {
-  const answer = yield* asked(() => context.request.get(address, { maxRetries: 3 }));
+  const answer = yield* answerTo(context, address);
   const { drawn, links, offers } = yield* contentsOf(paper, yield* asked(() => answer.text()));
   return {
     links: within(links),
@@ -464,7 +471,7 @@ const Affiliate = Schema.Struct({ code: Schema.String });
 export const affiliateOf = Effect.fn("affiliateOf")(function* (browser: Browser, url: string) {
   const context = yield* visitor(browser, { baseURL: url, locale: "en" });
   yield* signIn(context, url, "customer", lena);
-  const response = yield* asked(() => context.request.get(at("/api/affiliate")));
+  const response = yield* answerTo(context, at("/api/affiliate"));
   return yield* Schema.decodeUnknownEffect(Affiliate)(yield* asked(() => response.json()));
 });
 
@@ -502,7 +509,7 @@ export const newcomer = Effect.fnUntraced(function* (name: string) {
 
 /** The first that staff find in a list. */
 export const firstOf = Effect.fn("firstOf")(function* (staff: BrowserContext, list: string) {
-  const found = yield* asked(() => staff.request.get(at(`/api/staff/${list}`)));
+  const found = yield* answerTo(staff, at(`/api/staff/${list}`));
   const { entries } = yield* Schema.decodeUnknownEffect(Found)(yield* asked(() => found.json()));
   return yield* Effect.fromOption(Array.head(entries));
 });
@@ -525,11 +532,11 @@ export const serverOf = Effect.fn("serverOf")(function* () {
   const staff = yield* Office;
   const { id } = yield* firstOf(staff, "services?search=vps1.toechter.example");
   const address = at(`/api/staff/services/${id}`);
-  const found = yield* asked(() => staff.request.get(address));
+  const found = yield* answerTo(staff, address);
   const service = yield* Schema.decodeUnknownEffect(Schema.toCodecJson(StaffServiceView))(
     yield* asked(() => found.json()),
   );
-  const listed = yield* asked(() => staff.request.get(at("/api/staff/servers")));
+  const listed = yield* answerTo(staff, at("/api/staff/servers"));
   const servers = yield* Schema.decodeUnknownEffect(Servers)(yield* asked(() => listed.json()));
   const { id: serverId } = yield* Effect.fromOption(Array.findFirst(servers, ({ module }) => module === "proxmox"));
   const data = yield* Schema.encodeEffect(Schema.toCodecJson(ServiceEdit))({
@@ -546,18 +553,14 @@ export const serverOf = Effect.fn("serverOf")(function* () {
 
 /** An invoice that the customer has not paid. */
 export const firstUnpaid = Effect.fnUntraced(function* (customer: BrowserContext) {
-  const found = yield* asked(() => customer.request.get(at("/api/invoices?status=unpaid")));
+  const found = yield* answerTo(customer, at("/api/invoices?status=unpaid"));
   const { entries } = yield* Schema.decodeUnknownEffect(Found)(yield* asked(() => found.json()));
   return yield* Effect.fromOption(Array.head(entries));
 });
 
 /** The page of a payment, to which only something that is paid leads. */
 export const paymentOf = Effect.fn("paymentOf")(function* (customer: BrowserContext) {
-  const ask = (call: string) =>
-    Effect.flatMap(
-      asked(() => customer.request.get(at(call))),
-      (found) => asked(() => found.json()),
-    );
+  const ask = (call: string) => Effect.flatMap(answerTo(customer, at(call)), (found) => asked(() => found.json()));
   const { entries } = yield* Schema.decodeUnknownEffect(Found)(yield* ask("/api/invoices?status=paid"));
   const { id } = yield* Effect.fromOption(Array.head(entries));
   const { payments } = yield* Schema.decodeUnknownEffect(Paid)(yield* ask(`/api/invoices/${id}`));
@@ -607,7 +610,7 @@ const Added = Schema.Struct({ clientId: Schema.String });
 
 /** Where an address leads whoever an application sends there. */
 const ledFrom = Effect.fnUntraced(function* (customer: BrowserContext, url: string, address: string) {
-  const sent = yield* asked(() => customer.request.get(at(address), { maxRedirects: 0 }));
+  const sent = yield* answerTo(customer, at(address), { maxRedirects: 0 });
   const { pathname, search } = new URL(sent.headers()["location"] ?? "", url);
   return `${pathname}${search}`;
 });

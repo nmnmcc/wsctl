@@ -55,6 +55,7 @@ const logs = [
   tables.digestEntries,
   tables.emailLogs,
   tables.failures,
+  tables.heldMails,
   tables.hookDeliveries,
   tables.incomingMails,
   tables.mergerRecords,
@@ -416,7 +417,7 @@ export const erase = Effect.fn("Erasure.erase")(function* (withUsers: boolean) {
       marketing: "none",
       newsOn: null,
       lastLoginAt: null,
-      receiving: { ...customer.receiving, leitwegId: null, reference: "", peppolId: null },
+      receiving: { ...customer.receiving, leitwegId: null, reference: "", peppolId: null, systemAddress: "" },
     })
     .where(eq(customers.id, customerId));
   yield* forgetPayMethods(customerId);
@@ -498,7 +499,7 @@ const trim = Effect.fnUntraced(function* (customerId: CustomerId) {
   );
   yield* writer
     .update(affiliates)
-    .set({ code: sql`${affiliates.id}::text` })
+    .set({ billing: null, code: sql`${affiliates.id}::text` })
     .where(eq(affiliates.customerId, customerId));
   yield* writer
     .update(bankEntries)

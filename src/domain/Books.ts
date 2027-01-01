@@ -24,7 +24,10 @@ export const journalColumns = [
 ] as const;
 export type JournalColumn = (typeof journalColumns)[number];
 
-/** What can be booked: documents, money that moved, credit that was given, and credit that paid an invoice. */
+/**
+ * What can be booked: documents, money that moved, credit that was given, credit that paid an invoice, and commission
+ * that affiliates got.
+ */
 export const Booking = Schema.Literals([
   "Invoiced",
   "Debited",
@@ -34,6 +37,7 @@ export const Booking = Schema.Literals([
   "Struck",
   "Granted",
   "Moved",
+  "Commissioned",
 ]);
 
 /** Something that is booked and cannot be in the file for DATEV, so that somebody has to book it by hand. */
@@ -92,7 +96,7 @@ const Unplaced = Schema.Struct({ rate: Rate, country: Schema.NullOr(CountryCode)
 /** A month with what was booked in it. Months with nothing are left out. */
 export const BooksMonth = Schema.Struct({
   month: Month,
-  /** Each invoice and note, each payment and refund, and credit that was given or used. */
+  /** Each invoice and note, each payment and refund, credit that was given or used, and what affiliates got. */
   entries: Schema.Int,
   /** Those that were not handed over yet. */
   open: Schema.Int,

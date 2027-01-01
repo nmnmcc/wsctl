@@ -31,6 +31,8 @@ export const entrance: Entrance = {
     title: "Anmeldung in zwei Schritten",
     authenticator: "Authenticator-App",
     recoveryCode: "Wiederherstellungscode",
+    at: (service) => `Weiter mit ${service}`,
+    returning: "Prüfung läuft …",
   },
   /** Signing in with an account at another service. */
   elsewhere: {
@@ -151,6 +153,16 @@ export const entrance: Entrance = {
       places: { here: "Dieses Gerät", elsewhere: "Telefon oder Tablet", key: "Sicherheitsschlüssel" },
       added: "Passkey hinzugefügt",
       question: (name) => `Passkey ${name} löschen`,
+      consequence: "Keine Anmeldung mehr damit",
+    },
+    steps: {
+      title: "Weitere zweite Schritte",
+      none: "Keine weiteren zweiten Schritte",
+      service: "Dienst",
+      add: (service) => `${service} hinzufügen`,
+      code: (service) => `Code von ${service}`,
+      added: "Zweiter Schritt hinzugefügt",
+      question: (name) => `Zweiten Schritt ${name} löschen`,
       consequence: "Keine Anmeldung mehr damit",
     },
     codes: {

@@ -3,7 +3,7 @@
  * refuses what depends on an answer that does not come, so that nothing is ever sold at another price instead. What
  * is decided is written down with who has decided it, in the transaction that acts upon it.
  */
-import { Array, Duration, Effect, Option, Schema, Struct } from "effect";
+import { Array, Cache, Duration, Effect, Option, Schema, Struct } from "effect";
 
 import * as Amount from "#domain/Amount";
 import { addYears, type CalendarDate } from "#domain/CalendarDate";
@@ -124,49 +124,54 @@ const openTo = Effect.fnUntraced(function* (point: DecisionPoint, { currency, pa
 
 /**
  * Finds out who decides about something for somebody, and gives what asks them. The first that has an answer counts. A cart
- * asks the same for each of its parts.
+ * asks for each of its parts. Nobody is asked the same twice, as a cart is priced once more to find out what a bundle takes
+ * off it, and both have to go by one answer.
  */
 export const asking = Effect.fn("Decisions.asking")(function* <Point extends DecisionPoint>(
   point: Point,
   concerned: Concerned,
 ) {
   const open = yield* openTo(point, concerned);
-  return Effect.fnUntraced(function* (matter: Matters[Point]) {
-    if (Option.isNone(open)) return Option.none<Answered<Point>>();
-    const { common, names } = open.value;
-    for (const name of names) {
-      const answered = yield* asked(name, point, { ...common, ...matter });
-      if (Option.isSome(answered)) return answered;
-    }
-    return Option.none<Answered<Point>>();
+  const answered = yield* Cache.make({
+    capacity: Number.POSITIVE_INFINITY,
+    lookup: Effect.fnUntraced(function* (matter: Matters[Point]) {
+      if (Option.isNone(open)) return Option.none<Answered<Point>>();
+      const { common, names } = open.value;
+      for (const name of names) {
+        const answer = yield* asked(name, point, { ...common, ...matter });
+        if (Option.isSome(answer)) return answer;
+      }
+      return Option.none<Answered<Point>>();
+    }),
   });
+  return (matter: Matters[Point]) => Cache.get(answered, matter);
 });
 
-/** Asks one after the other what is added to a cart or taken off it, each with what those before have left of the sum. */
-export const adjusting = Effect.fn("Decisions.adjusting")(function* (
-  { sum, ...matter }: Matters["Cart"],
-  concerned: Concerned,
-) {
+/** Gives what asks one after the other what is added to a cart or taken off it, each with what those before have left of the sum. */
+export const adjusting = Effect.fn("Decisions.adjusting")(function* (concerned: Concerned) {
   const open = yield* openTo("Cart", concerned);
-  if (Option.isNone(open)) return [];
-  const { common, names } = open.value;
-  return yield* Effect.reduce(
-    names,
-    (): ReadonlyArray<Adjustment> => [],
-    (before, name) => {
-      const left = Amount.sumAll([sum, ...Array.map(before, Struct.get("amount"))]);
-      return Effect.map(
-        asked(name, "Cart", { ...common, ...matter, sum: left }),
-        Option.match({
-          onNone: () => before,
-          onSome: ({ answer: { amount: wanted, reason }, by }) => {
-            const amount = Amount.max(wanted, Amount.negate(left));
-            return amount === 0 ? before : [...before, { by, reason, amount }];
-          },
-        }),
-      );
-    },
-  );
+  const surroundings = yield* Effect.context<Effect.Services<ReturnType<typeof asked>>>();
+  return ({ sum, ...matter }: Matters["Cart"]) => {
+    if (Option.isNone(open)) return Effect.succeed<ReadonlyArray<Adjustment>>([]);
+    const { common, names } = open.value;
+    return Effect.reduce(
+      names,
+      (): ReadonlyArray<Adjustment> => [],
+      (before, name) => {
+        const left = Amount.sumAll([sum, ...Array.map(before, Struct.get("amount"))]);
+        return Effect.map(
+          asked(name, "Cart", { ...common, ...matter, sum: left }),
+          Option.match({
+            onNone: () => before,
+            onSome: ({ answer: { amount: wanted, reason }, by }) => {
+              const amount = Amount.max(wanted, Amount.negate(left));
+              return amount === 0 ? before : [...before, { by, reason, amount }];
+            },
+          }),
+        );
+      },
+    ).pipe(Effect.provideContext(surroundings));
+  };
 });
 
 /** What a decision was about beside the account. */

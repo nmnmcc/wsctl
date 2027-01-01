@@ -13,9 +13,11 @@ import {
 } from "../Credentials.ts";
 import { NotFound, Refused, TooMany } from "../Errors.ts";
 import { Departure, Destination, IdentityView } from "../Identities.ts";
-import { PasskeyId, SessionId } from "../Ids.ts";
+import { PasskeyId, SecondStepId, SessionId } from "../Ids.ts";
+import { ModuleName } from "../Modules.ts";
 import { NewPasskey, PasskeyOffer } from "../Passkeys.ts";
 import { RecoveryCodes } from "../Password.ts";
+import { NewSecondStep } from "../SecondSteps.ts";
 import { SessionView, SignInEvent } from "../Sessions.ts";
 import { Slug } from "../Text.ts";
 import { SignInNotice } from "../Vocabulary.ts";
@@ -72,6 +74,27 @@ export const signInEndpoints = [
   HttpApiEndpoint.delete("removePasskey", "/sign-in/passkeys/:id", { params: { id: PasskeyId }, error }).middleware(
     Confirmed,
   ),
+  /** Sets up a second step at a service that looks at codes. Answers with recovery codes if this is the first one. */
+  HttpApiEndpoint.post("addSecondStep", "/sign-in/second-steps", {
+    payload: NewSecondStep,
+    success: RecoveryCodes,
+    error: limited,
+  }).middleware(Confirmed),
+  /**
+   * Answers where the browser goes to set up a second step at a service with pages of its own. It comes back to where
+   * whoever asks wants to go on.
+   */
+  HttpApiEndpoint.post("setOutToAddSecondStep", "/sign-in/second-steps/services/:service", {
+    params: { service: ModuleName },
+    payload: Departure,
+    success: Destination,
+    error: limited,
+  }).middleware(Confirmed),
+  /** Takes a second step at a service away. */
+  HttpApiEndpoint.delete("removeSecondStep", "/sign-in/second-steps/:id", {
+    params: { id: SecondStepId },
+    error,
+  }).middleware(Confirmed),
   /** Proposes other recovery codes, which count once they are kept. Those of now work until then. */
   HttpApiEndpoint.post("proposeCodes", "/sign-in/recovery-codes/proposal", {
     success: CodesProposal,

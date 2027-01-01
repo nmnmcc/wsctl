@@ -9,6 +9,7 @@ import { ListedNames } from "../DomainList.ts";
 import { NotFound, Refused, TooMany } from "../Errors.ts";
 import { ProductId, StockWaitId } from "../Ids.ts";
 import { Language } from "../Language.ts";
+import { StoreRules } from "../Site.ts";
 import { KeptStock, StrangerWait, WaitPlace } from "../StockWaits.ts";
 import {
   CartQuote,
@@ -20,6 +21,7 @@ import {
   Narrowing,
   QuoteRequest,
   Recommended,
+  StoreBundle,
   StoreExtensions,
   Storefront,
   StoreProduct,
@@ -27,7 +29,7 @@ import {
 } from "../Store.ts";
 import { HostName, Slug } from "../Text.ts";
 import { DomainRecord } from "../Whois.ts";
-import { HumanCheck, ProvenHuman, VisitorAccess, WhileLooking } from "./Access.ts";
+import { HumanCheck, OnWebsites, ProvenHuman, VisitorAccess, WhileLooking } from "./Access.ts";
 
 const error = [Refused, NotFound];
 const limited = [...error, TooMany];
@@ -37,10 +39,14 @@ export class StoreApi extends HttpApiGroup.make("store")
   .add(
     /** The front of the shop: the groups that have something for sale, with their products and prices. */
     HttpApiEndpoint.get("front", "/", { query: ListLook, success: Storefront, error }),
+    /** What the operator has decided that a store has to know: currencies and languages, and what an account takes. */
+    HttpApiEndpoint.get("rules", "/rules", { success: StoreRules, error }),
     /** One group, also if it is hidden from the front. */
     HttpApiEndpoint.get("section", "/groups/:slug", { params, query: ListLook, success: StoreSection, error }),
     /** A product with its prices and everything that can be chosen. */
     HttpApiEndpoint.get("product", "/products/:slug", { params, query: Look, success: StoreProduct, error }),
+    /** A bundle of products and domains that are sold together, with what is left to choose of each. */
+    HttpApiEndpoint.get("bundle", "/bundles/:slug", { params, query: Look, success: StoreBundle, error }),
     /**
      * What the operator recommends beside some products, three at most. What is among these, is sold out, or belongs to the
      * account already is left out.
@@ -147,5 +153,6 @@ export class StoreApi extends HttpApiGroup.make("store")
       error: limited,
     }).annotate(WhileLooking, true),
   )
+  .annotate(OnWebsites, true)
   .middleware(VisitorAccess)
   .prefix("/store") {}

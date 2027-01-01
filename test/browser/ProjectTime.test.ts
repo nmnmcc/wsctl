@@ -5,7 +5,7 @@ import { Array, Effect, Schema } from "effect";
 import { ProjectView, stateOfTime, type TimeEntryView } from "#domain/Projects";
 
 import { asked, cutOff, listenTo, narrow, obstacles, opened, wide } from "./person.ts";
-import { at, firstOf, Office, services } from "./walk.ts";
+import { answerTo, at, firstOf, Office, services } from "./walk.ts";
 
 const minutesOf = ({ span }: TimeEntryView) => (span._tag === "Day" ? span.minutes : null);
 
@@ -15,7 +15,7 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The time o
       const office = yield* Office;
       const { id } = yield* firstOf(office, "projects?search=Umzug");
       const project = Effect.gen(function* () {
-        const response = yield* asked(() => office.request.get(at(`/api/staff/projects/${id}`)));
+        const response = yield* answerTo(office, at(`/api/staff/projects/${id}`));
         return yield* Schema.decodeUnknownEffect(Schema.toCodecJson(ProjectView))(yield* asked(() => response.json()));
       });
       const { tasks, time } = yield* project;

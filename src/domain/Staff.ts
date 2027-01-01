@@ -116,7 +116,7 @@ export const AdminView = Schema.Struct({
   /** Whether they have something to sign in with, or were only invited. */
   hasJoined: Schema.Boolean,
   /** What they have set up to show beside the password when they sign in. With none the password is enough. */
-  secondSteps: Schema.Array(SignInWay.pick(["passkey", "totp"])),
+  secondSteps: Schema.Array(SignInWay.pick(["passkey", "totp", "second_step"])),
   /** Whether they get in without the service of the company as well while everybody else needs it. */
   isEmergency: Schema.Boolean,
   /** The services with which they sign in, with the account that they have there. */

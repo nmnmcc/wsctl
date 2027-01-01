@@ -131,9 +131,36 @@ export const SiteView = Schema.Struct({
   /** The reports that plugins bring, as far as whoever looks may see them. Customers hear of none. */
   reports: Schema.Array(PluginReport),
   /** What accounts receive of their documents unless they choose, and what they can choose. */
-  einvoices: Schema.Struct({ usual: Format, offered: Schema.Array(Format) }),
+  einvoices: Schema.Struct({
+    usual: Format,
+    offered: Schema.Array(Format),
+    /** The national system for invoices that is told of them, if there is one, and whether buyers have an address there. */
+    national: Schema.NullOr(Schema.Struct({ isAddressed: Schema.Boolean })),
+  }),
 });
 export type SiteView = typeof SiteView.Type;
+
+/** What a store has to know of the operator that is not on the pages of wsctl: what is on offer, and what an account takes. */
+export const StoreRules = Schema.Struct(
+  Struct.pick(SiteView.fields, [
+    "affiliates",
+    "chargesTaxes",
+    "companyName",
+    "consent",
+    "currencies",
+    "domains",
+    "language",
+    "languages",
+    "pages",
+    "registration",
+    "requiredFields",
+    "signUpFields",
+    "url",
+    "verifyEmail",
+    "withdrawals",
+  ]),
+);
+export type StoreRules = typeof StoreRules.Type;
 
 /** The whole address of something that the installation has at a path, wherever the installation itself is. */
 /** The whole address of a page that the operator leads to, which can be one here. */

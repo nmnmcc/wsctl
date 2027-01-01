@@ -68,6 +68,7 @@ export const billing: CustomerTexts["billing"] = {
     about: "対象",
     order: "注文",
     files: "ファイル",
+    held: "税務当局が受理すると、書類をダウンロードできます",
     timesFailed: (n: Count): string => `${n.text} 回失敗`,
     failures: "失敗したお支払い",
     useCredit: "残高を使う",
@@ -132,6 +133,7 @@ export const billing: CustomerTexts["billing"] = {
     customer: "顧客",
     payee: "支払い先",
     receiptTo: "領収書の送信先",
+    awaited: "税務当局が未受理",
     over: "リンクは無効です",
   },
   joint: {
@@ -277,6 +279,8 @@ export const billing: CustomerTexts["billing"] = {
     payable: "出金可能",
     maturing: "未確定",
     paidOut: "出金済み",
+    gift: "入会特典",
+    withCommission: (amount) => `${amount}（最初の報酬とともに出金可能）`,
     customers: "顧客",
     visits: "訪問数",
     lately: (visits: string, orders: string, takenBack: string) => `訪問 ${visits}、注文 ${orders}、取消 ${takenBack}`,
@@ -305,5 +309,8 @@ export const billing: CustomerTexts["billing"] = {
     noPayouts: "出金はありません",
     asCredit: "残高への繰り入れ",
     asCreditOrToBank: "残高への繰り入れ、または銀行口座",
+    billedBy: (company) => `${company} による仕入明細書の発行`,
+    taxNumber: "納税者番号",
+    isTaxed: "報酬に税を上乗せ",
   },
 };

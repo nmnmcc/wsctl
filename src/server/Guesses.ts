@@ -196,6 +196,17 @@ export const giveBack = Effect.fn("Guesses.giveBack")(function* ({ counters: [ow
   );
 });
 
+/** Takes a single try off that nobody has looked at, as the service that knows it did not answer. */
+export const takeBack = Effect.fn("Guesses.takeBack")(function* ({ counters }: Guess) {
+  const writer = yield* Writer;
+  const without = { tries: sql<number>`greatest(${wrongTries.tries} - 1, 0)` };
+  yield* Effect.forEach(
+    counters,
+    ({ subject }) => writer.update(wrongTries).set(without).where(eq(wrongTries.subject, subject)),
+    { discard: true },
+  );
+});
+
 /**
  * Tells somebody that too many wrong ones were tried for them. An attack that
  * goes on fills no mailbox. Whoever has got a code by mail knows of it already.

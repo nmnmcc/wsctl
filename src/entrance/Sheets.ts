@@ -1,5 +1,5 @@
 /** What opens in front of the page on which somebody changes how they sign in. */
-import { Array, Redacted, Schema } from "effect";
+import { Array, Option, Redacted, Schema } from "effect";
 import { Command, Component, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
@@ -24,9 +24,12 @@ import {
   TotpActivation,
   TotpProposal,
 } from "#domain/Credentials";
+import { ModuleName } from "#domain/Modules";
 import { RecoveryCodes } from "#domain/Password";
+import { NewSecondStep } from "#domain/SecondSteps";
 import { Device } from "#domain/Sessions";
 import { inFours } from "#domain/Text";
+import { moduleName } from "#localization/Cells";
 
 import { FreshCodes } from "./FreshCodes.ts";
 import { PasskeyDraft } from "./Passkeys.ts";
@@ -34,11 +37,12 @@ import { PasskeyDraft } from "./Passkeys.ts";
 type Codes = typeof RecoveryCodes.Type;
 
 /** The calls for them that a side has. */
-export interface Calls<Change, Propose, Enable, Add, Draw, Renew> {
+export interface Calls<Change, Propose, Enable, Add, AddStep, Draw, Renew> {
   readonly changePassword: Form.Sender<{ readonly payload: typeof PasswordChange.Type }, void, Change>;
   readonly proposeTotp: Form.Sender<{}, typeof TotpProposal.Type, Propose>;
   readonly enableTotp: Form.Sender<{ readonly payload: TotpActivation }, Codes, Enable>;
   readonly addPasskey: Form.Sender<{ readonly input: typeof PasskeyDraft.Type }, Codes, Add>;
+  readonly addSecondStep: Form.Sender<{ readonly payload: NewSecondStep }, Codes, AddStep>;
   readonly proposeCodes: Form.Sender<{}, typeof CodesProposal.Type, Draw>;
   readonly renewCodes: Form.Sender<{ readonly payload: CodesRenewal }, void, Renew>;
 }
@@ -85,8 +89,8 @@ const Message = UiSchema.TaggedEnum({
 const Events = UiSchema.TaggedEnum({ Finished: {} });
 
 /** Makes them for one of the two sides. */
-export const make = <Change, Propose, Enable, Add, Draw, Renew>(
-  calls: Calls<Change, Propose, Enable, Add, Draw, Renew>,
+export const make = <Change, Propose, Enable, Add, AddStep, Draw, Renew>(
+  calls: Calls<Change, Propose, Enable, Add, AddStep, Draw, Renew>,
 ) => {
   const PasswordForm = Form.make("PasswordForm", {
     input: PasswordChange,
@@ -98,6 +102,13 @@ export const make = <Change, Propose, Enable, Add, Draw, Renew>(
     input: PasskeyDraft,
     command: calls.addPasskey,
     args: (input) => ({ input }),
+    names: ({ name }) => name,
+    isOnceOnly: true,
+  });
+  const StepForm = Form.make("StepForm", {
+    input: NewSecondStep,
+    command: calls.addSecondStep,
+    args: (payload) => ({ payload }),
     names: ({ name }) => name,
     isOnceOnly: true,
   });
@@ -228,6 +239,8 @@ export const make = <Change, Propose, Enable, Add, Draw, Renew>(
       signIn: SignInView,
       /** Which one is open. */
       open: Schema.NullOr(SignInPart),
+      /** The service at which they set up a second step. */
+      adding: Schema.NullOr(ModuleName),
       back: Schema.String,
       /** The browser that looks at the page. */
       device: Schema.NullOr(Device),
@@ -248,15 +261,15 @@ export const make = <Change, Propose, Enable, Add, Draw, Renew>(
       },
       Kept: ($) => {
         const next = $.send(FirstCodes, FirstCodesMessage.Kept());
-        return $.props.open === null ? next : next.emit(Events.Finished());
+        return $.props.open === null && $.props.adding === null ? next : next.emit(Events.Finished());
       },
     },
     view: (h) => {
       const { fresh, words } = h.reads;
-      const { back, company, device, open, signIn: own } = h.props;
+      const { adding, back, company, device, open, signIn: own } = h.props;
       const { common, device: deviceName, entrance } = words.messages;
       const { choose, security } = entrance;
-      const { codes, passkeys, password, totp } = security;
+      const { codes, passkeys, password, steps, totp } = security;
       const { email } = own;
 
       const told = () =>
@@ -314,6 +327,27 @@ export const make = <Change, Propose, Enable, Add, Draw, Renew>(
         });
       };
 
+      const addStep = (service: ModuleName, label: string) =>
+        StepForm(h, {
+          // What it is called as long as nobody says something else.
+          props: { success: steps.added, subject: null, initial: { service, name: label, code: none } },
+          onEmit: { Sent: ({ result }) => Message.Changed({ codes: result }) },
+          view: (form) => {
+            const fields = Fields.of(h, words, form);
+            return fields.form(
+              fields.password(fields.cell("code"), { label: steps.code(label), autocomplete: "one-time-code" }),
+              fields.text(fields.cell("name"), { label: security.name }),
+              fields.finish(common.add, back),
+            );
+          },
+        });
+
+      /** One that knows codes and is offered. The others have pages of their own. */
+      const service = Option.getOrUndefined(
+        Array.findFirst(own.stepServices, (one) => one.service === adding && one.shape === "code"),
+      )?.service;
+      const label = service === undefined ? "" : moduleName(service, words.naming);
+
       const parts = {
         password: { title: password.title, form: changePassword },
         authenticator: {
@@ -335,7 +369,12 @@ export const make = <Change, Propose, Enable, Add, Draw, Renew>(
         },
       };
       const hasFresh = Array.isReadonlyArrayNonEmpty(fresh);
-      const part = open === null || (open === "codes" && !hasSecondStep(own)) ? null : parts[open];
+      const part =
+        service !== undefined
+          ? { title: steps.add(label), form: () => addStep(service, label) }
+          : open === null || (open === "codes" && !hasSecondStep(own))
+            ? null
+            : parts[open];
 
       return h.div.class("stack").children(
         // Whoever closes the window with codes that were not kept yet still finds them.

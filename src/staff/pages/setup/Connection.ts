@@ -139,7 +139,7 @@ export const Connection = Html.component({
           [own.succeededAt, succeededAt === null ? "–" : Moment(h, words, succeededAt)],
           ...(funds === null ? [] : fundsFigures(h, words, texts, funds)),
           ...(documents === null ? [] : carriedFigures(h, words, texts, documents)),
-          ...(submitted === null ? [] : submittedFigures(h, words, texts, visit, submitted)),
+          ...(submitted === null ? [] : submittedFigures(h, words, texts, visit, submitted, kind)),
           [own.callsToday, format.number(today.calls)],
           [own.unanswered, format.number(today.unanswered)],
           [own.averageTime, average === null ? "–" : took(average)],

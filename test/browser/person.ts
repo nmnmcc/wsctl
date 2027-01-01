@@ -411,28 +411,29 @@ export const lost = Effect.fn("lost")(function* (page: Page) {
         // oxlint-disable-next-line effecttsgo/prefer-effect-array -- This runs in the page, which does not have it.
         return drawn.join(" ");
       };
-      /** How it would look if it were not chosen. */
-      const otherwise = (element: Element) => {
+      // oxlint-disable effecttsgo/prefer-effect-array -- This runs in the page, which does not have it.
+      const visible = all.filter((element) => element.checkVisibility({ visibilityProperty: true }));
+      const before = visible.map(looks);
+      // None of them is chosen for a moment. One after the other would have a large page drawn anew for each.
+      const undoing = visible.map((element) => {
         if (element instanceof HTMLInputElement) {
           element.checked = false;
-          const other = looks(element);
-          element.checked = true;
-          return other;
+          return () => {
+            element.checked = true;
+          };
         }
         const was = element.cloneNode();
         for (const name of ["aria-current", "aria-pressed", "aria-selected", "aria-checked", "data-highlighted"]) {
           element.removeAttribute(name);
         }
-        const other = looks(element);
-        if (was instanceof Element) for (const { name, value } of was.attributes) element.setAttribute(name, value);
-        return other;
-      };
-      // oxlint-disable-next-line effecttsgo/prefer-effect-array -- This runs in the page, which does not have it.
-      return all.flatMap((element) =>
-        element.checkVisibility({ visibilityProperty: true }) && looks(element) === otherwise(element)
-          ? [element.outerHTML]
-          : [],
-      );
+        return () => {
+          if (was instanceof Element) for (const { name, value } of was.attributes) element.setAttribute(name, value);
+        };
+      });
+      const after = visible.map(looks);
+      for (const undo of undoing) undo();
+      return visible.filter((_, nth) => before[nth] === after[nth]).map((element) => element.outerHTML);
+      // oxlint-enable effecttsgo/prefer-effect-array
     }),
   );
   yield* asked(() => page.emulateMedia({ forcedColors: null, reducedMotion: null }));

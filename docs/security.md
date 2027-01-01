@@ -360,6 +360,12 @@ and security**, where they can choose, and have more than one:
   password**. A key that gets its PIN only later does so once it was used with the PIN as a second step, as whoever finds
   a key without one could set it. One that somebody chooses instead of a password has to ask who holds it
   from the start.
+- **A service** that you have connected, such as Duo, or YubiCloud for the codes that a YubiKey types. Each comes with
+  [a plugin](plugins.md#a-service-for-the-second-step).
+
+You switch such a service on under **Connections**, and say there whether it is for staff, for customers or for everyone. While it
+does not answer, nobody comes in with it, and a recovery code helps. If you switch it off, nobody new sets it up, but whoever
+has it goes on with it: nobody comes in with less than they have chosen, only because a setting was changed.
 
 Whoever has a new phone sets up the authenticator on it in one step: a code from the new one takes the place of the old one.
 
@@ -372,7 +378,7 @@ You can **demand** a second step of all staff and of all customers, in **Setting
 none then sets one up before anything else, also if they were signed in already, and cannot remove the last one. Those who come from [the service of your
 company](#staff-with-the-account-of-your-company) need one as well. API
 keys go on as before, because programs have nothing to show. Without the demand, look in **Settings → Administrators**
-who has one, and whether it is a passkey or an authenticator.
+who has one, and which.
 
 A **mail** goes to the person whenever something about their sign-in was changed, when somebody signs in with a browser that
 is new, and when there were too many wrong tries, so that they notice if it was somebody else. In **Sign-in and security** they
@@ -413,11 +419,11 @@ to **Approve**: the time, the browser and the IP address of the request stand be
 asks has shown the password, which may be stolen. So call your colleague at a number that you know, and choose the number that
 they tell you. The right one lets the browser in, and a wrong one refuses it.
 
-Whoever was let in like that begins anew: their passkeys, their authenticator and their recovery codes are deleted, they are
+Whoever was let in like that begins anew: all of their second steps and their recovery codes are deleted, they are
 signed out everywhere else, and a mail tells them so.
 
 The same page has **Turn off two-step sign-in**, whether or not anybody waits: for a colleague who cannot get as far as a
-number. It does the same: their passkeys, their authenticator and their recovery codes are deleted, they are signed out
+number. It does the same: all of their second steps and their recovery codes are deleted, they are signed out
 everywhere, and a mail tells them so. But no number is compared, and from then on the password alone is enough, until they have
 set up a new second step. So call them here as well, and prefer **Approve**. It also takes the same: the right to change
 administrators, and all that your colleague may do.
@@ -483,6 +489,9 @@ shows can be read until then, so lock your screen when you leave.
 
 The browser keeps a random token in a cookie that scripts cannot read and that is only sent over HTTPS. The database has only
 a digest of it. Whoever changes their password is signed out everywhere else.
+
+On a website of yours that [sells](own-store.md), its pages keep the token themselves, as browsers keep no cookie there. It is good on
+that website alone and for nothing but ordering and paying, and the list of sessions names the website.
 
 After a laptop is stolen, nobody has to wait for that. The [API](api.md) lists everywhere that somebody is signed in, with the
 browser, the system, the IP address, when it began and when it was last used, and ends one of them or all others:
@@ -1098,7 +1107,8 @@ Pages are plain HTML from wsctl itself. The content security policy forbids scri
 from anywhere else, except from the service that tells people from programs if you [use one](#people-and-programs). No page can be shown
 within another one. What people write is always text and never becomes markup.
 
-A request that changes something has to come from a page of wsctl itself, and is refused otherwise. Programs use
+A request that changes something has to come from a page of wsctl itself, or from a website that you [let
+sell](own-store.md#let-your-website-sell) if it is one of the few that a store needs, and is refused otherwise. Programs use
 [keys](api.md), which browsers do not send by themselves.
 
 ## What the database refuses
@@ -1166,7 +1176,8 @@ mails that they got; what they did, with the time and the IP address; and for do
 Some of it goes to others, because it has to: to the registrar (the registrant of a domain), to the payment provider (the
 invoice with name and address), to the panel (the name and the email address), to your mail server or the provider of your
 mail accounts or [the service that delivers your mails](mail.md#without-a-mail-server), to a tax authority that you have switched on (the VAT number, with your own), to a [tax service](billing.md#sales-tax-of-the-united-states) if you use one (the address of whoever pays, and what was
-sold, without a name), to a [service that looks for
+sold, without a name), to the [invoice system of your country](billing.md#national-invoice-systems) if you have connected it (each invoice
+with the name, address and tax number of whoever pays, as far as the system asks for them), to a [service that looks for
 fraud](billing.md#fraud-checks) if you use one, to a [program for accounting](operating.md#straight-into-a-program-for-accounting) if you use one
 (whoever pays, with address, phone number and tax number, and each invoice), to where your
 [notifications](notifications.md#what-is-sent-and-what-never-is) lead, and to a collector of OpenTelemetry if you have one.
@@ -1264,8 +1275,9 @@ the name of the account. If you chose a day for that when the account closed, th
 | What tax authorities answered about the tax number                                                                 | Stays if there is an invoice                                        | It proves that an invoice was right to charge no tax            |
 | Deliveries of invoices through Peppol                                                                              | Stay                                                                | They prove that the invoice was delivered                       |
 | Which invoices and notes a tax service was told of                                                                 | Stays                                                               | They are the same books                                         |
+| What a national invoice system was told of invoices and notes                                                      | Stays                                                               | They are the same books                                         |
 | Which invoices and notes a program for accounting has got, and by what it knows the customer                       | Stays                                                               | They are the same books                                         |
-| What was paid to an affiliate, without the code and whom they brought                                              | Stays                                                               | It is an expense in the books                                   |
+| What was paid to an affiliate and the invoices about it, without the code and whom they brought                    | Stays                                                               | It is an expense in the books                                   |
 | Bank accounts to which credit or commission was sent                                                               | Go                                                                  |                                                                 |
 | Name, company, addresses, phone and tax number of the account                                                      | Go. Lists show **Erased** instead                                   |                                                                 |
 | Contacts, sessions, invitations and links to sign in                                                               | Go                                                                  |                                                                 |

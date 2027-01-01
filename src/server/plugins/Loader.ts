@@ -14,6 +14,7 @@ import {
   Function,
   Layer,
   MutableRef,
+  Number,
   Option,
   Predicate,
   Record,
@@ -27,6 +28,7 @@ import {
 import type { Refused } from "#domain/Errors";
 import { EventName } from "#domain/Hooks";
 import { Language } from "#domain/Language";
+import { Color, Corners, Palette } from "#domain/Look";
 import {
   type AccountKind,
   addonPrefix,
@@ -35,6 +37,7 @@ import {
   limits,
   ModuleKind,
   ModuleName,
+  type ServingKind,
   type PanelAccess,
   type SettingsSchema,
   type Words,
@@ -43,13 +46,17 @@ import type { PluginReport } from "#domain/PluginReports";
 import type { PluginSource } from "#domain/Plugins";
 import { RegistryField } from "#domain/RegistryFields";
 import { Cell, CellKind } from "#domain/Reports";
+import { Audience } from "#domain/SecondSteps";
 import { SpanName } from "#domain/Spans";
-import { CountryCode, Extension } from "#domain/Text";
+import { CountryCode, CurrencyCode, Extension } from "#domain/Text";
+import { inEachLanguage } from "#localization/Catalogs";
 import { type Heard, type Listens, tell } from "#plugin/Activity";
 import type { Holds } from "#plugin/Customers";
 import type * as Kinds from "#plugin/Kinds";
 import { isPlugin, type Plugin } from "#plugin/Plugin";
 import { isDemanding, isSetting } from "#plugin/Setting";
+import { leastContrast } from "#style/Colors";
+import { contrastOf } from "#style/Shade";
 
 import { Database, type Failure, type Writer } from "../database/Database.ts";
 import { type Holder, Holders } from "../Holders.ts";
@@ -64,11 +71,15 @@ import { discreet, settingsIn } from "../modules/Discretion.ts";
 import type { RateSource } from "../modules/ExchangeRates.ts";
 import type { FileStoreModule } from "../modules/FileStore.ts";
 import type { GatewayModule } from "../modules/Gateway.ts";
+import type { ImporterModule } from "../modules/Importer.ts";
+import type { InvoiceSystemModule } from "../modules/InvoiceSystem.ts";
 import type { ModuleError } from "../modules/ModuleError.ts";
 import type { PanelDriver, PanelModule } from "../modules/Panel.ts";
 import type { RegistrarModule } from "../modules/Registrar.ts";
 import type { Relay } from "../modules/Relay.ts";
+import type { SecondStepModule } from "../modules/SecondStep.ts";
 import type { TaxServiceModule } from "../modules/TaxService.ts";
+import type { ThemeModule } from "../modules/Theme.ts";
 import type { AccountModule, Module } from "./Module.ts";
 import { type AccountModules, type ModuleOf, type Modules, type OpenedOf, Registry } from "./Registry.ts";
 
@@ -146,6 +157,9 @@ const ModuleWords = Schema.Struct({
   settings: Schema.Record(Schema.String, SettingWords),
 });
 
+/** There is nothing to set up. */
+const ThemeWords = Schema.Struct(Struct.omit(ModuleWords.fields, ["settings"]));
+
 const GatewayWords = Schema.Struct({ ...ModuleWords.fields, pay: Text });
 
 const EntryWords = Schema.Struct({ label: Text, hint: Schema.optionalKey(Text) });
@@ -174,11 +188,15 @@ const Needed = Schema.Struct({
   relays: wordsOf(ModuleWords),
   assessors: wordsOf(ModuleWords),
   captchas: wordsOf(ModuleWords),
+  secondSteps: wordsOf(ModuleWords),
   fileStores: wordsOf(ModuleWords),
   bookkeepers: wordsOf(ModuleWords),
   connectors: wordsOf(ModuleWords),
   deciders: wordsOf(ModuleWords),
+  importers: wordsOf(ModuleWords),
   taxServices: wordsOf(ModuleWords),
+  invoiceSystems: wordsOf(ModuleWords),
+  themes: wordsOf(ThemeWords),
   reports: wordsOf(ReportWords),
 });
 
@@ -204,7 +222,7 @@ type Say = (english: string, ...path: ReadonlyArray<string>) => Words;
 type Described = Omit<Module, "nature">;
 
 /** A kind of modules, and how one of it is loaded. */
-interface Family<Kind, Said, M> {
+interface Family<Kind, Said, M, Shared = Context.Context<Kinds.Services>> {
   /** Where its modules are among what a plugin provides, and among its words. */
   readonly shelf: Exclude<keyof Kinds.Provides, "reports">;
   /** What it is called in problems. */
@@ -215,19 +233,21 @@ interface Family<Kind, Said, M> {
     fields: ReadonlyArray<ReturnType<typeof fieldsOf>[number]>,
     said: Option.Option<Said>,
   ) => ReadonlyArray<string>;
+  /** The settings that every module of the kind has, for which wsctl has the words. */
+  readonly ours?: Readonly<Record<string, Pick<Field, "choices" | "hint" | "label">>>;
   readonly load: (
     kind: Kind,
     module: Described,
     words: { readonly said: Said; readonly say: Say },
-    shared: Context.Context<Kinds.Services>,
+    shared: Shared,
   ) => Effect.Effect<M>;
 }
 
 /** A module that has been checked, and loads once there are services for it. */
-interface Loadable<M> {
+interface Loadable<M, Shared = Context.Context<Kinds.Services>> {
   readonly name: ModuleName;
   readonly label: Words;
-  readonly load: (shared: Context.Context<Kinds.Services>) => Effect.Effect<M>;
+  readonly load: (shared: Shared) => Effect.Effect<M>;
 }
 
 /** What makes a module at which the operator has an account out of its kind. */
@@ -315,6 +335,26 @@ const captchas: Family<Kinds.CaptchaKind, typeof ModuleWords.Type, CaptchaModule
   },
 };
 
+const secondSteps: Family<Kinds.SecondStepKind, typeof ModuleWords.Type, SecondStepModule> = {
+  shelf: "secondSteps",
+  called: "service for second steps",
+  ours: {
+    audience: {
+      label: inEachLanguage(({ vocabulary }) => vocabulary.stepAudience.label),
+      hint: null,
+      choices: Record.fromEntries(
+        Array.map(Audience.literals, (one) => [
+          one,
+          inEachLanguage(({ vocabulary }) => vocabulary.stepAudience.choices[one]),
+        ]),
+      ),
+    },
+  },
+  wrong: () => [],
+  load: (kind, module, _, shared) =>
+    Effect.succeed({ ...account(kind, module, shared), nature: { shape: kind.shape } }),
+};
+
 const bookkeepers: Family<Kinds.BookkeeperKind, typeof ModuleWords.Type, BookkeeperModule> = {
   shelf: "bookkeepers",
   called: "program for accounting",
@@ -370,6 +410,21 @@ const taxServices: Family<Kinds.TaxServiceKind, typeof ModuleWords.Type, TaxServ
     Effect.succeed({ ...account(kind, module, shared), nature: { countries: kind.countries } }),
 };
 
+const invoiceSystems: Family<Kinds.InvoiceSystemKind, typeof ModuleWords.Type, InvoiceSystemModule> = {
+  shelf: "invoiceSystems",
+  called: "national system for invoices",
+  wrong: ({ country, currency, most }) => [
+    ...wrongCountries([country]),
+    ...(Schema.is(CurrencyCode)(currency) ? [] : [`It counts in ${String.String(currency)}, which is no currency.`]),
+    ...(Schema.is(Schema.Int.check(Schema.isGreaterThan(0)))(most) ? [] : ["It takes no documents at once."]),
+  ],
+  load: (kind, module, _, shared) =>
+    Effect.succeed({
+      ...account(kind, module, shared),
+      nature: Struct.pick(kind, ["country", "currency", "isAddressed", "isAwaited", "isChained", "most"]),
+    }),
+};
+
 const fileStores: Family<Kinds.FileStoreKind, typeof ModuleWords.Type, FileStoreModule> = {
   shelf: "fileStores",
   called: "service that keeps files",
@@ -407,8 +462,11 @@ const registrars: Family<Kinds.RegistrarKind, typeof ModuleWords.Type, Registrar
   called: "registrar",
   wrong: ({ fields }) => wrongQuestions(fields),
   load: (kind, module, _, shared) => {
-    const { abilities, fields, recordKinds } = kind;
-    return Effect.succeed({ ...account(kind, module, shared), nature: { abilities, fields, recordKinds } });
+    const { abilities, fields, onNewRegistrant, recordKinds } = kind;
+    return Effect.succeed({
+      ...account(kind, module, shared),
+      nature: { abilities, fields, onNewRegistrant, recordKinds },
+    });
   },
 };
 
@@ -470,6 +528,65 @@ const panels: Family<Kinds.PanelKind, typeof PanelWords.Type, PanelModule> = {
   },
 };
 
+/** What a theme has to be before any page is drawn with it. */
+const isColor = Schema.is(Color);
+const isPalette = Schema.is(Palette);
+const isCorners = Schema.is(Corners);
+
+/** Where the files of a plugin are, and of which version. */
+type Home = Pick<Candidate, "directory" | "version">;
+
+const themesAt = ({ directory, version }: Home): Family<Kinds.ThemeKind, typeof ThemeWords.Type, ThemeModule> => ({
+  shelf: "themes",
+  called: "theme",
+  wrong: ({ color, corners, grounds, palette, typeface }) => [
+    ...(isColor(color) ? [] : [`${globalThis.String(color)} is no colour such as #7a3e1d.`]),
+    ...(isPalette(palette) ? [] : [`${globalThis.String(palette)} is not how strong a colour can be drawn.`]),
+    ...(isCorners(corners) ? [] : [`${globalThis.String(corners)} is not how round corners can be.`]),
+    ...(typeface === null || /^[\w-]+(?:\/[\w-]+)*\.woff2$/u.test(typeface)
+      ? []
+      : [
+          `Its typeface is to be a file in the format WOFF2 in the folder of the plugin or below, and not "${typeface}".`,
+        ]),
+    ...Array.flatMap(["light", "dark"] as const, (mode) => {
+      const { base, ink, surface } = grounds[mode];
+      const strange = Array.filter([base, surface, ink], (one) => !isColor(one));
+      if (Array.isReadonlyArrayNonEmpty(strange)) {
+        return [`On ${mode} pages, ${Array.join(strange, " and ")} is no colour such as #7a3e1d.`];
+      }
+      return Array.filterMap([base, surface], (ground) => {
+        const contrast = contrastOf(ink, ground);
+        return contrast >= leastContrast
+          ? Result.failVoid
+          : Result.succeed(
+              `On ${mode} pages, the text ${ink} has a contrast of ${Number.round(contrast, 1)} to 1 to ${ground}. It needs ${leastContrast} to 1.`,
+            );
+      });
+    }),
+  ],
+  load: ({ color, corners, grounds, palette, styles, typeface }, module) =>
+    Effect.succeed({
+      ...module,
+      nature: { color, corners, grounds, palette, styles },
+      typeface: typeface === null || directory === null ? null : { path: `${directory}/${typeface}`, version },
+    }),
+});
+const themes = themesAt({ directory: null, version: "" });
+
+/** They are loaded before anything is set up here, and get what they use from whoever reads. */
+const importers: Family<Kinds.ImporterKind, typeof ModuleWords.Type, ImporterModule<Kinds.ReaderServices>, unknown> = {
+  shelf: "importers",
+  called: "reader of another system",
+  wrong: () => [],
+  load: (kind, module) =>
+    Effect.succeed({
+      ...module,
+      nature: null,
+      read: (settings) =>
+        Effect.flatMap(settingsIn(kind.settings, settings), (own) => discreet({ all: kind.read(settings) }, own).all),
+    }),
+};
+
 const families = {
   gateway: gateways,
   registrar: registrars,
@@ -479,12 +596,16 @@ const families = {
   relay: relays,
   assessor: assessors,
   captcha: captchas,
+  secondStep: secondSteps,
   bookkeeper: bookkeepers,
   connector: connectors,
   decider: deciders,
   taxService: taxServices,
+  invoiceSystem: invoiceSystems,
   panel: panels,
   fileStore: fileStores,
+  theme: themes,
+  importer: importers,
 } satisfies Record<ModuleKind, unknown>;
 
 /** What a module of each kind is called where an operator reads of it. */
@@ -512,12 +633,17 @@ const wrongOccasion = (
 };
 
 /** Describes the modules of a kind with their words, or says what is wrong with them. */
-const describe = <Kind extends { readonly settings: SettingsSchema }, Said extends typeof ModuleWords.Type, M>(
-  { called: kind, load, shelf, wrong }: Family<Kind, Said, M>,
+const describe = <
+  Kind extends { readonly settings: SettingsSchema },
+  Said extends typeof ThemeWords.Type & Partial<Pick<typeof ModuleWords.Type, "settings">>,
+  M,
+  Shared = Context.Context<Kinds.Services>,
+>(
+  { called: kind, load, ours = {}, shelf, wrong }: Family<Kind, Said, M, Shared>,
   { name: plugin, texts }: Plugin,
   modules: Readonly<Record<string, Kind>> = {},
   english: Readonly<Record<string, Said>> = {},
-): Result.Result<ReadonlyArray<Loadable<M>>, ReadonlyArray<string>> => {
+): Result.Result<ReadonlyArray<Loadable<M, Shared>>, ReadonlyArray<string>> => {
   const found = Array.map(Record.toEntries(modules), ([name, module]) => {
     const problems: Array<string> = [];
     const named = Schema.decodeOption(ModuleName)(name);
@@ -540,7 +666,9 @@ const describe = <Kind extends { readonly settings: SettingsSchema }, Said exten
     const own = said.value;
     const say: Say = (text, ...path) => inEvery(texts, text, [shelf, name, ...path]);
     const described = Array.map(fields, ({ name: field, ...shape }): Field => {
-      const setting = Record.get(own.settings, field);
+      const words = ours[field];
+      if (words !== undefined) return { name: field, ...shape, ...words };
+      const setting = Record.get(own.settings ?? {}, field);
       if (Option.isNone(setting)) {
         problems.push(`The English words of the setting ${field} of ${name} are missing.`);
       }
@@ -561,7 +689,7 @@ const describe = <Kind extends { readonly settings: SettingsSchema }, Said exten
     const label = say(own.label, "label");
     const about = say(own.about, "about");
     const base = { name: named.value, plugin, label, about, fields: described, settings: module.settings };
-    return Result.succeed<Loadable<M>>({
+    return Result.succeed<Loadable<M, Shared>>({
       name: named.value,
       label,
       load: (shared) => load(module, base, { said: own, say }, shared),
@@ -651,17 +779,21 @@ export interface Checked {
   /** Where it comes from. */
   readonly candidate: Omit<Candidate, "exported">;
   readonly about: Words;
-  readonly modules: { readonly [Kind in ModuleKind]: ReadonlyArray<Loadable<ModuleOf[Kind]>> };
+  readonly modules: { readonly [Kind in ServingKind]: ReadonlyArray<Loadable<ModuleOf[Kind]>> };
+  readonly importers: ReadonlyArray<Loadable<ImporterModule<Kinds.ReaderServices>, unknown>>;
   readonly reports: ReadonlyArray<BroughtReport>;
 }
 
 /** What a plugin brings, of every kind. */
-const broughtBy = ({ modules }: Pick<Checked, "modules">): ReadonlyArray<Brought> =>
-  Array.flatMap(ModuleKind.literals, (kind) => Array.map(modules[kind], ({ label, name }) => ({ kind, name, label })));
+const broughtBy = ({ importers: readers, modules }: Pick<Checked, "importers" | "modules">): ReadonlyArray<Brought> =>
+  Array.flatMap(ModuleKind.literals, (kind) =>
+    Array.map(kind === "importer" ? readers : modules[kind], ({ label, name }) => ({ kind, name, label })),
+  );
 
 /** Checks a plugin as a whole. Anything that it throws while it is read is a problem of its own. */
 const check = (
   exported: unknown,
+  home: Home,
   taken: ReadonlySet<string>,
 ): Result.Result<Omit<Checked, "candidate">, ReadonlyArray<string>> => {
   if (!isPlugin(exported)) return Result.fail(["Its default export is not made by Plugin.make."]);
@@ -682,17 +814,21 @@ const check = (
       authority: describe(authorities, exported, provides.authorities, words.authorities),
       panel: describe(panels, exported, provides.panels, words.panels),
       fileStore: describe(fileStores, exported, provides.fileStores, words.fileStores),
+      theme: describe(themesAt(home), exported, provides.themes, words.themes),
       registrar: describe(registrars, exported, provides.registrars, words.registrars),
       accessPoint: describe(accessPoints, exported, provides.accessPoints, words.accessPoints),
       rateSource: describe(rateSources, exported, provides.rateSources, words.rateSources),
       relay: describe(relays, exported, provides.relays, words.relays),
       assessor: describe(assessors, exported, provides.assessors, words.assessors),
       captcha: describe(captchas, exported, provides.captchas, words.captchas),
+      secondStep: describe(secondSteps, exported, provides.secondSteps, words.secondSteps),
       bookkeeper: describe(bookkeepers, exported, provides.bookkeepers, words.bookkeepers),
       connector: describe(connectors, exported, provides.connectors, words.connectors),
       decider: describe(deciders, exported, provides.deciders, words.deciders),
       taxService: describe(taxServices, exported, provides.taxServices, words.taxServices),
+      invoiceSystem: describe(invoiceSystems, exported, provides.invoiceSystems, words.invoiceSystems),
     };
+    const readers = describe(importers, exported, provides.importers, words.importers);
     const reports = describeReports(exported, words.reports);
     const { holds } = exported;
     const holding =
@@ -715,14 +851,14 @@ const check = (
       ),
     ];
     const problems = [
-      ...Array.flatten(Array.getFailures([...Record.values(modules), reports])),
+      ...Array.flatten(Array.getFailures([...Record.values(modules), readers, reports])),
       ...wrongEars(exported.listens ?? {}),
       ...holding,
       ...clashes,
     ];
     return Array.isReadonlyArrayNonEmpty(problems)
       ? Result.fail(problems)
-      : Result.map(Result.all({ modules: Result.all(modules), reports }), (all) => ({
+      : Result.map(Result.all({ modules: Result.all(modules), importers: readers, reports }), (all) => ({
           plugin: exported,
           about: inEvery(exported.texts, words.about, ["about"]),
           ...all,
@@ -749,7 +885,7 @@ const checkAll = (candidates: ReadonlyArray<Candidate>) =>
     (sum, { exported, ...candidate }) => {
       const result = Result.flatMap(Result.mapError(exported, Array.of), (value) =>
         Result.try({
-          try: () => check(value, sum.taken),
+          try: () => check(value, candidate, sum.taken),
           catch: (cause) => [`Reading it failed: ${told(cause)}`],
         }).pipe(Result.flatMap(Function.identity)),
       );
@@ -812,6 +948,15 @@ export const loadable = (candidates: ReadonlyArray<Candidate>) => {
     : Effect.succeed(checked);
 };
 
+/** The readers of other systems that plugins bring. They need nothing of the installation. */
+export const readers = Effect.fnUntraced(function* (candidates: ReadonlyArray<Candidate>) {
+  const checked = yield* loadable(candidates);
+  return yield* Effect.forEach(
+    Array.flatMap(checked, (one) => one.importers),
+    ({ load }) => load(undefined),
+  );
+});
+
 /** What plugins bring, with the name of each in every language, such as for a page that names them. */
 export const brought = (candidates: ReadonlyArray<Candidate>): ReadonlyArray<Brought> =>
   Array.flatMap(checkAll(candidates).checked, broughtBy);
@@ -872,12 +1017,15 @@ export const playing = <E, R, E2, R2>(
           relay: playedAs("relay"),
           assessor: playedAs("assessor"),
           captcha: playedAs("captcha"),
+          secondStep: playedAs("secondStep"),
           bookkeeper: playedAs("bookkeeper"),
           connector: playedAs("connector"),
           decider: playedAs("decider"),
           taxService: playedAs("taxService"),
+          invoiceSystem: playedAs("invoiceSystem"),
           panel: over(modules.panel, (module) => ({ ...module, driver: panel(module) })),
           fileStore: modules.fileStore,
+          theme: modules.theme,
         }),
         Context.add(BroughtReports, yield* BroughtReports),
         Context.add(Listeners, yield* Listeners),
@@ -959,7 +1107,7 @@ export const layer = <E, R>(candidates: Effect.Effect<ReadonlyArray<Candidate>, 
         modules: broughtBy(one),
       }));
       const shared = yield* Effect.context<Kinds.Services>();
-      const loadedAs = <Kind extends ModuleKind>(kind: Kind) =>
+      const loadedAs = <Kind extends ServingKind>(kind: Kind) =>
         Effect.map(
           Effect.forEach(
             Array.flatMap(checked, ({ modules }) => modules[kind]),
@@ -972,16 +1120,19 @@ export const layer = <E, R>(candidates: Effect.Effect<ReadonlyArray<Candidate>, 
         authority: loadedAs("authority"),
         panel: loadedAs("panel"),
         fileStore: loadedAs("fileStore"),
+        theme: loadedAs("theme"),
         registrar: loadedAs("registrar"),
         accessPoint: loadedAs("accessPoint"),
         rateSource: loadedAs("rateSource"),
         relay: loadedAs("relay"),
         assessor: loadedAs("assessor"),
         captcha: loadedAs("captcha"),
+        secondStep: loadedAs("secondStep"),
         bookkeeper: loadedAs("bookkeeper"),
         connector: loadedAs("connector"),
         decider: loadedAs("decider"),
         taxService: loadedAs("taxService"),
+        invoiceSystem: loadedAs("invoiceSystem"),
       });
       const listeners = new Map(
         Array.flatMap(checked, ({ plugin: { listens, name } }) =>

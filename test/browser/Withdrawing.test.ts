@@ -7,7 +7,7 @@ import { joao } from "#demo/Sample";
 
 import { Installation } from "./installation.ts";
 import { asked, browsers, listenTo, opened, settled, signIn, visitor, wide } from "./person.ts";
-import { at, checkOut, fillCart, firstOf, looks, Office, send, services } from "./walk.ts";
+import { answerTo, at, checkOut, fillCart, firstOf, looks, Office, send, services } from "./walk.ts";
 
 const Products = Schema.Array(
   Schema.Struct({ id: Schema.String, name: Schema.Struct({ en: Schema.optionalKey(Schema.String) }) }),
@@ -21,7 +21,7 @@ const Ordered = Schema.Struct({
 /** Has staff enter the transfer with which an order was paid. */
 const payFor = Effect.fnUntraced(function* (office: BrowserContext, page: string) {
   const id = String.slice(-36)(new URL(page).pathname);
-  const found = yield* asked(() => office.request.get(at(`/api/staff/orders/${id}`)));
+  const found = yield* answerTo(office, at(`/api/staff/orders/${id}`));
   const { invoice, placedOn, total } = yield* Schema.decodeUnknownEffect(Ordered)(yield* asked(() => found.json()));
   const paid = yield* asked(() =>
     office.request.post(at(`/api/staff/invoices/${invoice.id}/payments`), {
@@ -119,7 +119,7 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The right 
       const { url } = yield* Installation;
       const office = yield* Office;
       const byHand = yield* firstOf(office, "quotes?search=Umzug");
-      const products = yield* asked(() => office.request.get(at("/api/staff/products")));
+      const products = yield* answerTo(office, at("/api/staff/products"));
       const { id: productId } = yield* Effect.fromOption(
         Array.findFirst(
           yield* Schema.decodeUnknownEffect(Products)(yield* asked(() => products.json())),

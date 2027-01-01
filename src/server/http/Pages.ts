@@ -9,7 +9,6 @@ import {
   DateTime,
   Duration,
   Effect,
-  Function,
   Layer,
   Option,
   pipe,
@@ -47,6 +46,7 @@ import { ofInstant } from "#domain/CalendarDate";
 import { stepsLeft } from "#domain/Health";
 import { InvoiceId } from "#domain/Ids";
 import { Language } from "#domain/Language";
+import { noTheme } from "#domain/Look";
 import { inUse } from "#domain/OwnWords";
 import { Preview, type PreviewPage, previewPath } from "#domain/Preview";
 import { letsIn, secretParam } from "#domain/SecretAddress";
@@ -167,10 +167,11 @@ interface Side<A extends Place, Viewer, Clients, R, Admitting> {
   readonly page: (viewer: Viewer, route: A) => string;
   /** The folder with the script that takes over in the browser. */
   readonly folder: Wanted["side"];
-  /** What the head of a page says of the look. */
-  readonly head: (url: URL, settings: Settings) => string;
-  /** Where the typeface is that its pages have in place of the one of wsctl. */
-  readonly typeface: (url: URL, settings: Settings) => string | null;
+  /** What the head of a page says of the look, and where the typeface is that its pages have in place of the one of wsctl. */
+  readonly dress: (
+    url: URL,
+    settings: Settings,
+  ) => Effect.Effect<{ readonly head: string; readonly typeface: string | null }, never, Database | Registry>;
   readonly render: (
     visit: Viewer & Visit,
     settings: Settings,
@@ -364,16 +365,17 @@ const answerOf = <A extends Place, Viewer, Clients, R, Admitting>(whole: Ready<A
     });
     const { tags, vite } = yield* Assets;
     const captcha = yield* Captcha.admitted;
+    const dress = yield* side.dress(url, settings);
     const head = [
       zoneOf(reading),
       tags({
         side: side.folder,
         page: side.page(viewer, route),
         language: reading.language,
-        typeface: side.typeface(url, settings),
+        typeface: dress.typeface,
       }),
       isOpen && isKnown ? addressesOf(new URL(here, url), side.languages(settings)) : "",
-      side.head(url, settings),
+      dress.head,
     ];
     const response = HttpServerResponse.text(documentOf(shown, Array.join(head, ""), lively(shown)), {
       status: closed !== null ? 503 : isKnown ? status : 404,
@@ -512,8 +514,11 @@ const customers = Effect.flatMap(Effect.tap(inMemory(CustomerTexts.load), preloa
       ),
     page: ({ session }, route) => (lacking(session, route) === null ? route._tag : "Denied"),
     folder: "customer",
-    head: (url, settings) => `${Look.tags(url, settings)}${Look.ownSheet(url, settings)}`,
-    typeface: Look.typefaceAt,
+    dress: (url, settings) =>
+      Effect.map(Look.dressed(settings), (dress) => ({
+        head: Look.tags(url, dress),
+        typeface: Look.typefaceAt(url, dress),
+      })),
     render: ({ basket, ...seen }: CustomerViewer & Visit, settings, route, standing) =>
       Effect.gen(function* () {
         const { language } = seen.reading;
@@ -606,7 +611,7 @@ const staff = Effect.flatMap(Effect.tap(inMemory(StaffTexts.load), preloaded(sta
         ? Staff.isOpen(route)
           ? null
           : StaffRoute.SignIn.href({ search: { next: here } })
-        : route._tag === "SignInWith"
+        : Staff.isReturn(route)
           ? null
           : session.needsService
             ? route._tag === "SignIn"
@@ -623,8 +628,7 @@ const staff = Effect.flatMap(Effect.tap(inMemory(StaffTexts.load), preloaded(sta
     admitted: () => Effect.succeed(nobody),
     page: (_, { _tag }) => _tag,
     folder: "staff",
-    head: Look.staffTags,
-    typeface: Function.constNull,
+    dress: (url) => Effect.succeed({ head: Look.staffTags(url), typeface: null }),
     render: (seen: Pick<StaffVisit, "services" | "session" | "taxClasses"> & Visit, settings) => {
       const visit: StaffVisit = { ...seen, ...Struct.pick(settings, officeRules) };
       const catalog = catalogs[visit.reading.language];
@@ -668,12 +672,13 @@ const previewOf = (whole: Effect.Success<typeof customers>) =>
     const wanted = yield* Effect.option(HttpServerRequest.schemaSearchParams(Preview));
     if (!(yield* mayPreview) || Option.isNone(wanted)) return notFound;
 
-    const { language, mode, page, texts, ...chosen } = wanted.value;
+    const { language, mode, page, texts, theme, ...chosen } = wanted.value;
     const proposed = yield* inquiry(Rules.proposed);
     const { ownWords } = proposed;
     const settings = {
       ...proposed,
       ...chosen,
+      ...(theme === undefined ? {} : { theme: theme === noTheme ? null : theme }),
       ownWords:
         texts === undefined
           ? ownWords
@@ -714,7 +719,7 @@ const previewOf = (whole: Effect.Success<typeof customers>) =>
           expiresAt: yield* DateTime.now,
         }),
       );
-      const head = `${styles({ side: "customer", page: route._tag, language })}${Look.sheetsWithin(url, settings)}`;
+      const head = `${styles({ side: "customer", page: route._tag, language })}${Look.sheetsWithin(url, yield* Look.dressed(settings))}`;
       return documentOf(made, head, `<div id="app" inert>${made.rendered.html}</div>`);
     });
     return HttpServerResponse.text(yield* supposing(settings)(pictured), {

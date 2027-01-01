@@ -75,6 +75,7 @@ export const billing = {
     about: "For",
     order: "Order",
     files: "Files",
+    held: "The document follows once the tax authority has accepted it",
     timesFailed: (n: Count): string => plural(n, { one: "Failed once", other: `Failed ${n.text} times` }),
     failures: "Failed payments",
     useCredit: "Use credit",
@@ -144,6 +145,7 @@ export const billing = {
     customer: "Customer",
     payee: "Payee",
     receiptTo: "Email address for the receipt",
+    awaited: "Not yet accepted by the tax authority",
     over: "Link no longer valid",
   },
   joint: {
@@ -294,6 +296,8 @@ export const billing = {
     payable: "Payable",
     maturing: "Pending",
     paidOut: "Paid out",
+    gift: "Joining bonus",
+    withCommission: (amount: string) => `${amount}, payable with the first commission`,
     customers: "Customers",
     visits: "Visits",
     lately: (visits: string, orders: string, takenBack: string) =>
@@ -323,5 +327,8 @@ export const billing = {
     noPayouts: "No payouts",
     asCredit: "As credit",
     asCreditOrToBank: "As credit or to a bank account",
+    billedBy: (company: string) => `Self-billing invoices by ${company}`,
+    taxNumber: "Tax number",
+    isTaxed: "Tax on top of the commission",
   },
 };

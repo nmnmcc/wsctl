@@ -31,6 +31,8 @@ export const entrance: Entrance = {
     title: "Connexion en deux étapes",
     authenticator: "Application d’authentification",
     recoveryCode: "Code de récupération",
+    at: (service) => `Continuer avec ${service}`,
+    returning: "Vérification en cours…",
   },
   /** Signing in with an account at another service. */
   elsewhere: {
@@ -152,6 +154,16 @@ export const entrance: Entrance = {
       added: "Clé d’accès ajoutée",
       question: (name) => `Supprimer la clé d’accès ${name}`,
       consequence: "Cette clé ne permettra plus de se connecter",
+    },
+    steps: {
+      title: "Autres deuxièmes étapes",
+      none: "Aucune autre deuxième étape",
+      service: "Service",
+      add: (service) => `Ajouter ${service}`,
+      code: (service) => `Code de ${service}`,
+      added: "Deuxième étape ajoutée",
+      question: (name) => `Supprimer la deuxième étape ${name}`,
+      consequence: "Cette étape ne permettra plus de se connecter",
     },
     codes: {
       title: "Codes de récupération",

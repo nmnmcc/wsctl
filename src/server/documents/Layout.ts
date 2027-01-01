@@ -114,6 +114,12 @@ const sharing = (needed: ReadonlyArray<number>, room: number): ReadonlyArray<num
 /** Three centimetres, which the camera of a telephone reads from paper. */
 const codeSize = 85;
 
+/** The same for what an authority wants on a document: three and a half centimetres, or what the squares of a long code need. */
+const stampSize = 99;
+const stampSquare = 1.2;
+/** The light border by which a camera finds the code. */
+const stampMargin = 7;
+
 /** How many lines each text at the foot of a page can have, as wide as it is there. */
 const mostInFoot = 16;
 
@@ -398,6 +404,36 @@ export const drawSheet = (canvas: Canvas, sheet: Sheet, { logo }: Stationery, li
   const until = (place: number, blocks: ReadonlyArray<Block>): Block =>
     joined([...blocks, space(Number.max(0, place - top - totalOf(blocks)))]);
 
+  /** A code for a telephone, row by row. What it says is written beside it, so that nobody who listens misses it. */
+  const scanned = ({ outlines, size }: ReturnType<typeof scanCode>, side: number, x: number): Block => ({
+    height: side,
+    draw: (start) =>
+      canvas.decorate("Layout", () => {
+        canvas.shape(outlines(x, start, side / size), ink);
+      }),
+  });
+
+  /** What an authority wants on the document. A code that says much is larger, so that a telephone still reads it. */
+  const stamped = ({ above: over, below: under, code, isOnTop }: NonNullable<Sheet["stamp"]>): Block => {
+    const scanning = scanCode(code);
+    const side = Number.max(stampSize, scanning.size * stampSquare);
+    const placed = (wide: number) => (isOnTop ? margin + (width - wide) / 2 : margin);
+    const line = (text: string) =>
+      text === ""
+        ? []
+        : beside([{ x: placed(widthOf(text, small)), width, entries: write(text, small, width, root.add("P")) }]);
+    return joined([
+      ...line(over),
+      space(stampMargin),
+      scanned(scanning, side, placed(side)),
+      space(stampMargin),
+      ...line(under),
+      ...(isOnTop ? [space(stampMargin)] : []),
+    ]);
+  };
+  const { stamp } = sheet;
+  const onTop = stamp?.isOnTop === true ? [stamped(stamp)] : [];
+
   // A long address goes on below the window, and still has some room between it and the title.
   const letterhead = until(windowBottom, [until(windowTop, [masthead()]), parties(), space(partsApart)]);
 
@@ -432,18 +468,6 @@ export const drawSheet = (canvas: Canvas, sheet: Sheet, { logo }: Stationery, li
     sheet.items === null
       ? [{ blocks: [joined(above)] }]
       : table(sheet.items, Array.isReadonlyArrayEmpty(introduction) ? { above, apart: 0 } : { above: [], apart: 14 });
-
-  /** A code for a telephone, row by row. What it says is written beside it, so that nobody who listens misses it. */
-  const scanned = (text: string): Block => {
-    const { outlines, size } = scanCode(text);
-    return {
-      height: codeSize,
-      draw: (start) =>
-        canvas.decorate("Layout", () => {
-          canvas.shape(outlines(margin, start, codeSize / size), ink);
-        }),
-    };
-  };
 
   /**
    * What the lines come to at the end of the page, and beside it what is paid when, or where the money goes. The sums
@@ -481,7 +505,7 @@ export const drawSheet = (canvas: Canvas, sheet: Sheet, { logo }: Stationery, li
         rule(hairline, margin, margin + left.room, 0, 0),
         ...amounts([row], left, listed, { label: body, value: body }, 6),
       ]),
-      ...(aside.code === "" ? [] : [space(6), scanned(aside.code)]),
+      ...(aside.code === "" ? [] : [space(6), scanned(scanCode(aside.code), codeSize, margin)]),
     ];
     return {
       apart: sumsApart,
@@ -570,10 +594,11 @@ export const drawSheet = (canvas: Canvas, sheet: Sheet, { logo }: Stationery, li
 
   const placed = paginate(
     [
-      { blocks: [letterhead, named] },
+      { blocks: [...onTop, letterhead, named] },
       ...each(introduction),
       ...items,
       ...summed,
+      ...(stamp === null || stamp.isOnTop ? [] : [{ apart: partsApart, blocks: [stamped(stamp)] }]),
       ...further,
       ...each(sheet.notes === null ? [] : told(sheet.notes.text, titled(sheet.notes.title)), partsApart),
       ...each(sheet.acceptAt === "" ? [] : [acceptAt(sheet.acceptAt)], partsApart),

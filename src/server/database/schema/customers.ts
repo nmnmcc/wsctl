@@ -53,6 +53,7 @@ import type {
   PayMethodId,
   ProjectId,
   RoleId,
+  SecondStepId,
   SessionId,
   TaxIdCheckId,
   TicketId,
@@ -66,7 +67,7 @@ import { LocalRates } from "#domain/LocalRates";
 import { MailHead } from "#domain/MailLog";
 import { AccountMatter } from "#domain/Matter";
 import { Message, type MessageName } from "#domain/Message";
-import type { AuthorityName, GatewayName } from "#domain/Modules";
+import type { AuthorityName, GatewayName, ModuleName } from "#domain/Modules";
 import type { PasskeyAlgorithm } from "#domain/Passkeys";
 import type { Month } from "#domain/Payments";
 import { PayoutAccount } from "#domain/Payouts";
@@ -93,7 +94,7 @@ import type { Placed } from "../../Places.ts";
 import { bytes, day, id, instant, json, occasion, sealed } from "../columns.ts";
 import { searchable } from "../Search.ts";
 import { currencies, customerGroups } from "./catalog.ts";
-import { gateways } from "./drivers.ts";
+import { gateways, stepServices } from "./drivers.ts";
 import { admins, apiKeys, mailTemplates, roles } from "./system.ts";
 
 export const actorKind = pgEnum("actor_kind", ActorKind.literals);
@@ -280,7 +281,7 @@ export const customers = snakeCase.table(
           and ${t.phone} is null and ${t.taxId} = '' and ${t.confirmedTaxId} is null and ${t.localRates} is null and ${t.timeZone} is null
           and ${t.payerId} is null and ${t.gateway} is null and ${t.marketing} = 'none' and ${t.newsOn} is null and ${t.lastLoginAt} is null
           and ${t.receiving} ->> 'leitwegId' is null and ${t.receiving} ->> 'reference' = ''
-          and ${t.receiving} ->> 'peppolId' is null)`,
+          and ${t.receiving} ->> 'peppolId' is null and ${t.receiving} ->> 'systemAddress' = '')`,
     ),
   ],
 );
@@ -862,6 +863,37 @@ export const passkeys = snakeCase.table(
   ],
 );
 
+/** What someone has set up to show at a service of a plugin, beside the first thing. */
+export const secondSteps = snakeCase.table(
+  "second_steps",
+  {
+    id: id<SecondStepId>(),
+    adminId: uuid()
+      .$type<AdminId>()
+      .references(() => admins.id, { onDelete: "cascade" }),
+    userId: uuid()
+      .$type<UserId>()
+      .references(() => users.id, { onDelete: "cascade" }),
+    service: text()
+      .$type<ModuleName>()
+      .notNull()
+      .references(() => stepServices.name),
+    name: text().notNull(),
+    /** As whom the service knows them: by the number of their key, or by an address. */
+    holder: text().notNull(),
+    createdAt: instant()
+      .notNull()
+      .default(sql`now()`),
+    lastUsedAt: instant(),
+  },
+  (t) => [
+    index().on(t.service),
+    unique("second_steps_admin").on(t.adminId, t.service, t.holder),
+    unique("second_steps_user").on(t.userId, t.service, t.holder),
+    check("second_steps_subject", sql`num_nonnulls(${t.adminId}, ${t.userId}) = 1`),
+  ],
+);
+
 /** A code with which someone gets in once who has lost everything else. */
 export const recoveryCodes = snakeCase.table(
   "recovery_codes",
@@ -996,6 +1028,8 @@ export const sessions = snakeCase.table(
     confirmedAt: instant(),
     /** Whether they have shown nothing but a link, so that they are in one account and nobody in person. */
     isByLink: boolean().notNull().default(false),
+    /** The website of the operator that it was begun on, if it was. It is good there and nowhere else. */
+    origin: text(),
     expiresAt: instant().notNull(),
   },
   (t) => [
@@ -1004,6 +1038,8 @@ export const sessions = snakeCase.table(
     index().on(t.adminId),
     index().on(t.userId),
     index().on(t.customerId),
+    // Staff sign in here alone.
+    check("sessions_origin", sql`${t.origin} is null or ${t.adminId} is null`),
     check("sessions_look_of_staff", sql`${t.looksAsId} is null or ${t.adminId} is not null`),
     check("sessions_subject", sql`num_nonnulls(${t.adminId}, ${t.userId}) = 1`),
     // Staff are in an account on an errand only, which they began where they are signed in, or a program did.
@@ -1094,12 +1130,15 @@ export const signIns = snakeCase.table(
     codeDigest: bytes(),
     triesLeft: integer(),
     sentAt: instant(),
+    /** The website of the operator that it was begun on, if it was. It is finished there and nowhere else. */
+    origin: text(),
     expiresAt: instant().notNull(),
   },
   (t) => [
     index().on(t.expiresAt),
     index().on(t.adminId),
     index().on(t.userId),
+    check("sign_ins_origin", sql`${t.origin} is null or ${t.adminId} is null`),
     check(
       "sign_ins_stage",
       sql`case ${t.stage}::text

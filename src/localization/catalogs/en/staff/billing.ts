@@ -134,6 +134,19 @@ export const billing = {
     groups: { correct: "Correct", collect: "Collect", combine: "Combine and split" },
   },
   /** What a service for sales taxes is told of an invoice and its corrections. */
+  clearances: {
+    title: "National invoice system",
+    registered: "Number there",
+    until: "Due by",
+    again: "Try again",
+    ordered: "In the queue again",
+    elsewhere: "Mark as accepted",
+    elsewhereHint: "For a document that was entered there manually",
+    file: "File",
+    held: "Not with the customer yet",
+    mails: (count: Count) => plural(count, { one: `${count.text} email waits`, other: `${count.text} emails wait` }),
+    refused: "Rejected by the tax authority",
+  },
   taxRecords: {
     title: "Reports to the tax service",
     countsOn: "Reported for",
@@ -515,6 +528,7 @@ export const billing = {
     fixed: "Fixed amount",
     recurring: "Also for renewals",
     earnedBy: "Applies to",
+    gift: "Joining bonus",
     edit: "Edit commission",
     editHint: "From the next payment on",
     commissions: "Commissions",
@@ -548,6 +562,7 @@ export const billing = {
     notify: "Notify the affiliate by email",
     startsOn: "Effective from",
     wasPaid: (amount: string) => `${amount} paid out`,
+    isTaxed: "Tax on top of the commission",
   },
   credits: {
     search: "Customer or reason",

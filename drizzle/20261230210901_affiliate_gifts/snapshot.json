@@ -1,0 +1,77 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "a681d271-cccb-4b20-8e70-e682d767ab56",
+  "prevIds": [
+    "de45395a-a42d-4834-8889-0cc0a54d4291",
+    "67b6df31-ee18-41f4-a844-f12a35cd213f"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "affiliates",
+        "gift"
+      ],
+      "writes": [
+        "s|col|public.affiliates.gift",
+        "n|col|public.affiliates.gift",
+        "e|col|public.affiliates.gift"
+      ],
+      "reads": [
+        "n|tbl|public.affiliates",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "affiliates"
+      ],
+      "writes": [
+        "s|ck|public.affiliates.affiliates_gift",
+        "n|ck|public.affiliates.affiliates_gift",
+        "e|ck|public.affiliates.affiliates_gift",
+        "n|con|public.affiliates.affiliates_gift"
+      ],
+      "reads": [
+        "n|tbl|public.affiliates",
+        "n|sch|public",
+        "n|col|public.affiliates.gift"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "affiliates",
+        "name": "gift",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "affiliates",
+        "name": "affiliates_gift",
+        "value": "\"gift\" >= 0",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

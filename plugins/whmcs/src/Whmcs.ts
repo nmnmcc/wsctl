@@ -1,0 +1,440 @@
+import { Answers, Failure, type Importer } from "@nmnmcc/wsctl/plugin";
+/**
+ * Reads what a WHMCS knows through its API and writes it down as the files of an import, which can be read, corrected
+ * and taken over like any others. Nothing is changed there.
+ *
+ * It follows the public reference of that API and nothing else. What an answer lacks is missing in the files, where the
+ * check of the import finds it. What the API does not tell, or what wsctl has no place for, is counted.
+ */
+import { Array, DateTime, Effect, Number, Option, Record, Result, String } from "effect";
+
+import { type Access, asking, listed, listIn } from "./Asking.ts";
+import { addonId, catalogueOf, cycleOf } from "./Catalogue.ts";
+import { announcementsOf, repliesOf } from "./News.ts";
+import { promotionsOf } from "./Promotions.ts";
+
+const { count, dayIn, idIn, isEntry, isNothing, isYes, languageNamed, politely, sumOf, text, worded, yes } = Answers;
+
+/** A number with the code of its country has a full stop behind that code. */
+const phoneIn = (entry: Answers.Entry): string => {
+  const whole = text(entry, "phonenumberformatted");
+  return String.startsWith("+")(whole) ? String.replace(".", "")(whole) : text(entry, "phonenumber");
+};
+
+const personIn = (entry: Answers.Entry): string =>
+  text(entry, "fullname") || String.trim(`${text(entry, "firstname")} ${text(entry, "lastname")}`);
+
+const addressIn = (entry: Answers.Entry) => ({
+  address1: text(entry, "address1"),
+  address2: text(entry, "address2"),
+  city: text(entry, "city"),
+  area: text(entry, "state"),
+  postcode: text(entry, "postcode"),
+  country: text(entry, "countrycode") || text(entry, "country"),
+  phone: phoneIn(entry),
+});
+
+/** The one who signs in to an account. Before there were several, it was the account itself. */
+const ownerIn = (client: Answers.Entry) => Array.findFirst(listIn(client, "users"), (user) => isYes(user, "is_owner"));
+
+const customerOf = (
+  listing: Answers.Entry,
+  client: Answers.Entry,
+  groups: ReadonlyMap<string, string>,
+  passwordHash: string,
+) => {
+  const owner = Option.getOrElse(ownerIn(client), (): Answers.Entry => ({}));
+  return {
+    id: text(listing, "id"),
+    email: text(client, "email"),
+    name: personIn(client),
+    company: text(client, "companyname"),
+    ...addressIn(client),
+    taxId: text(client, "tax_id"),
+    currency: text(client, "currency_code"),
+    language: languageNamed(text(client, "language")),
+    group: groups.get(idIn(client, "groupid")) ?? "",
+    status: worded(text(client, "status")),
+    registeredOn: dayIn(listing, "datecreated"),
+    ownerEmail: text(owner, "email"),
+    ownerName: text(owner, "name"),
+    passwordHash,
+    verified: yes(isYes(client, "email_verified")),
+    credit: text(client, "credit"),
+    gateway: text(client, "defaultgateway"),
+    taxExempt: yes(isYes(client, "taxexempt")),
+    lateFeeExempt: yes(isYes(client, "latefeeoveride")),
+    noticeExempt: yes(isYes(client, "overideduenotices")),
+    chargeExempt: yes(isYes(client, "disableautocc")),
+    staysActive: yes(isYes(client, "overrideautoclose")),
+    separateInvoices: yes(isYes(client, "separateinvoices")),
+    marketing: yes(isYes(client, "marketing_emails_opt_in")),
+    notes: text(client, "notes"),
+  };
+};
+
+const copied = {
+  generalemails: "general",
+  invoiceemails: "invoice",
+  productemails: "product",
+  domainemails: "domain",
+  supportemails: "support",
+};
+
+const contactOf = (contact: Answers.Entry) => ({
+  id: text(contact, "id"),
+  customer: text(contact, "userid"),
+  email: text(contact, "email"),
+  name: personIn(contact),
+  company: text(contact, "companyname"),
+  ...addressIn(contact),
+  copies: having(contact, copied),
+});
+
+/** Which account a contact is of, and their address, by which they are the same. */
+const contactName = (customer: string, email: string): string => `${customer} ${String.toLowerCase(email)}`;
+
+/**
+ * Those who sign in beside the owner of an account. They come as contacts, who can be invited, unless one with their
+ * address is there anyway.
+ */
+const peopleOf = (customer: string, client: Answers.Entry, contacts: ReadonlySet<string>) =>
+  Array.flatMap(listIn(client, "users"), (user) => {
+    const email = text(user, "email");
+    return isYes(user, "is_owner") || contacts.has(contactName(customer, email))
+      ? []
+      : [{ id: `user-${customer}-${text(user, "id")}`, customer, email, name: text(user, "name") || email }];
+  });
+
+/** The day from which on a service is not there any more, if its customer wants that: once what is paid is over. */
+const endOf = (service: Answers.Entry, request: Answers.Entry | undefined) =>
+  request === undefined || !Array.contains(["Active", "Suspended"], text(service, "status"))
+    ? {}
+    : { endsOn: dayIn(service, "nextduedate") || dayIn(request, "date"), endsFor: text(request, "reason") };
+
+const serviceOf = (service: Answers.Entry) => ({
+  id: text(service, "id"),
+  customer: text(service, "clientid"),
+  product: idIn(service, "pid") || text(service, "name"),
+  quantity: text(service, "qty"),
+  status: worded(text(service, "status")),
+  domain: text(service, "domain"),
+  username: text(service, "username"),
+  password: text(service, "password"),
+  server: text(service, "servername"),
+  ip: text(service, "dedicatedip"),
+  cycle: cycleOf(service),
+  firstAmount: text(service, "firstpaymentamount"),
+  recurringAmount: text(service, "recurringamount"),
+  registeredOn: dayIn(service, "regdate"),
+  paidUntil: dayIn(service, "nextduedate"),
+  suspendedFor: text(service, "suspensionreason"),
+  overdueExempt: yes(isYes(service, "overideautosuspend")),
+  gateway: text(service, "paymentmethod"),
+  subscription: text(service, "subscriptionid"),
+  notes: text(service, "notes"),
+});
+
+const addonOf = (addon: Answers.Entry) => ({
+  id: addonId(text(addon, "id")),
+  customer: text(addon, "userid"),
+  parent: text(addon, "serviceid"),
+  // Staff there can sell what is no product as well.
+  ...(idIn(addon, "addonid") === ""
+    ? { product: "", name: text(addon, "name"), taxed: isYes(addon, "tax") ? "yes" : "no" }
+    : { product: addonId(text(addon, "addonid")), name: "", taxed: "" }),
+  quantity: text(addon, "qty"),
+  status: worded(text(addon, "status")),
+  cycle: cycleOf(addon),
+  recurringAmount: text(addon, "recurring"),
+  registeredOn: dayIn(addon, "regdate"),
+  paidUntil: dayIn(addon, "nextduedate"),
+  gateway: text(addon, "paymentmethod"),
+  notes: text(addon, "notes"),
+});
+
+/** What a domain has besides its name. */
+const extras = { idprotection: "idProtection", dnsmanagement: "records", emailforwarding: "forwards" };
+
+/** The words for all that an entry has of what it can have. */
+const having = (entry: Answers.Entry, words: Readonly<Record<string, string>>): string =>
+  Array.join(
+    Array.flatMap(Record.toEntries(words), ([flag, word]) => (isYes(entry, flag) ? [word] : [])),
+    " ",
+  );
+
+const domainOf = (domain: Answers.Entry) => ({
+  id: text(domain, "id"),
+  customer: text(domain, "userid"),
+  name: String.toLowerCase(text(domain, "domainname")),
+  registrar: text(domain, "registrar"),
+  status: worded(text(domain, "status")),
+  years: text(domain, "regperiod"),
+  firstAmount: text(domain, "firstpaymentamount"),
+  recurringAmount: text(domain, "recurringamount"),
+  registeredOn: dayIn(domain, "regdate"),
+  expiresOn: dayIn(domain, "expirydate"),
+  paidUntil: dayIn(domain, "nextduedate"),
+  autoRenew: isYes(domain, "donotrenew") ? "no" : "yes",
+  gateway: text(domain, "paymentmethod"),
+  notes: text(domain, "notes"),
+  extras: having(domain, extras),
+});
+
+const invoiceOf = (invoice: Answers.Entry) => {
+  const id = text(invoice, "id");
+  const status = worded(text(invoice, "status"));
+  const isOpen = Array.contains(["unpaid", "collections", "payment_pending"], status);
+  return {
+    id,
+    customer: text(invoice, "userid"),
+    number: text(invoice, "invoicenum"),
+    status: isOpen ? "unpaid" : status,
+    issuedOn: dayIn(invoice, "date"),
+    dueOn: dayIn(invoice, "duedate"),
+    paidOn: dayIn(invoice, "datepaid"),
+    total: sumOf(invoice, ["subtotal", "tax", "tax2"]),
+    tax1Rate: text(invoice, "taxrate"),
+    tax1: text(invoice, "tax"),
+    tax2Rate: text(invoice, "taxrate2"),
+    tax2: text(invoice, "tax2"),
+    credit: text(invoice, "credit"),
+    gateway: text(invoice, "paymentmethod"),
+    notes: text(invoice, "notes"),
+  };
+};
+
+/** What a line of an invoice is for, if that is among what the customer has. */
+interface Holding {
+  readonly services: ReadonlySet<string>;
+  readonly domains: ReadonlySet<string>;
+}
+
+const lineOf = (invoice: string, item: Answers.Entry, { domains, services }: Holding) => {
+  const type = text(item, "type");
+  const id = type === "Addon" ? addonId(text(item, "relid")) : text(item, "relid");
+  return {
+    invoice,
+    description: text(item, "description") || "-",
+    amount: text(item, "amount"),
+    taxed: isYes(item, "taxed") ? "yes" : "no",
+    service: Array.contains(["Hosting", "Addon"], type) && services.has(id) ? id : "",
+    domain: String.startsWith("Domain")(type) && domains.has(id) ? id : "",
+  };
+};
+
+const paymentOf = (transaction: Answers.Entry) => {
+  return {
+    id: text(transaction, "id"),
+    customer: text(transaction, "userid"),
+    invoice: idIn(transaction, "invoiceid"),
+    gateway: text(transaction, "gateway"),
+    reference: text(transaction, "transid"),
+    paidOn: dayIn(transaction, "date"),
+    amount: text(transaction, "amountin"),
+    refund: text(transaction, "amountout"),
+    fee: text(transaction, "fees"),
+    refundOf: idIn(transaction, "refundid"),
+    note: text(transaction, "description"),
+  };
+};
+
+const ticketOf = (ticket: Answers.Entry, services: ReadonlySet<string>) => {
+  const customer = idIn(ticket, "userid");
+  const [, service = ""] = /^S(\d+)$/.exec(text(ticket, "service")) ?? [];
+  return {
+    id: text(ticket, "ticketid"),
+    customer,
+    guestName: customer === "" ? text(ticket, "name") : "",
+    guestEmail: customer === "" ? text(ticket, "email") : "",
+    number: text(ticket, "tid"),
+    department: text(ticket, "deptname"),
+    subject: text(ticket, "subject"),
+    status: text(ticket, "status"),
+    priority: String.toLowerCase(text(ticket, "priority")),
+    service: services.has(service) ? service : "",
+  };
+};
+
+/** The first reply is the message with which the ticket was opened. Notes are only for the staff. */
+const messagesOf = (ticket: Answers.Entry) => {
+  const id = text(ticket, "ticketid");
+  return [
+    ...Array.map(listIn(ticket, "replies"), (reply) => ({
+      id: `${id}-${text(reply, "replyid")}`,
+      ticket: id,
+      author: text(reply, "admin") === "" && text(reply, "requestor_type") !== "Operator" ? "customer" : "staff",
+      admin: text(reply, "admin"),
+      writtenAt: text(reply, "date"),
+      message: text(reply, "message") || "-",
+      internal: "",
+    })),
+    ...Array.map(listIn(ticket, "notes"), (note) => ({
+      id: `${id}-note-${text(note, "noteid")}`,
+      ticket: id,
+      author: "staff",
+      admin: text(note, "admin"),
+      writtenAt: text(note, "date"),
+      message: text(note, "message") || "-",
+      internal: "yes",
+    })),
+  ];
+};
+
+const attachedTo = (message: Answers.Entry): number =>
+  Array.filter(listIn(message, "attachments"), (file) => text(file, "filename") !== "").length;
+
+const groupOf = (group: Answers.Entry) => ({
+  name: text(group, "groupname"),
+  discount: text(group, "discountpercent"),
+  overdueExempt: yes(isYes(group, "susptermexempt")),
+  separateInvoices: yes(isYes(group, "separateinvoices")),
+});
+
+/** What the statuses mean that every installation has. Those that somebody added wait for an answer. */
+const meanings: Readonly<Record<string, string>> = { Answered: "resting", "On Hold": "held", Closed: "done" };
+
+/** What stands there for a status that is called otherwise here. */
+const ownWords = { "Customer-Reply": "open" };
+const plan: Importer.Plan = { source: "whmcs", values: { tickets: { status: ownWords } } };
+
+/** Reads everything. It takes as long as the other side needs for a question for each account, invoice and ticket. */
+export const read = Effect.fn("Whmcs.read")(function* (access: Access) {
+  const ask = asking(access);
+  const groups = listIn(yield* ask("GetClientGroups"), "groups");
+  const groupNames = new Map(Array.map(groups, (group) => [text(group, "id"), text(group, "groupname")] as const));
+  const currencies = listIn(yield* ask("GetCurrencies"), "currencies");
+  const everywhere = { ignore_dept_assignments: "true" };
+  const departments = listIn(yield* ask("GetSupportDepartments", everywhere), "departments");
+  const statuses = listIn(yield* ask("GetSupportStatuses"), "statuses");
+  const products = listIn(yield* ask("GetProducts"), "products");
+  const tariffs = yield* Effect.forEach(currencies, (currency) =>
+    Effect.map(ask("GetTLDPricing", { currencyid: text(currency, "id") }), ({ pricing }) => ({
+      currency: text(currency, "code"),
+      extensions: isEntry(pricing) ? Array.filter(Record.values(pricing), isEntry) : [],
+    })),
+  );
+  const clients = yield* listed(ask, "GetClients", "clients");
+  const accounts = yield* Effect.forEach(
+    clients,
+    Effect.fnUntraced(function* (listing) {
+      const clientid = text(listing, "id");
+      const said = yield* ask("GetClientsDetails", { clientid });
+      const client = isEntry(said["client"]) ? said["client"] : said;
+      const passwordHash = yield* ask("GetClientPassword", { userid: clientid }).pipe(
+        Effect.map((answer) => text(answer, "password")),
+        // Without the password, its owner asks for a new one.
+        Effect.catchIf(Failure.isRefusal, () => Effect.succeed("")),
+      );
+      const transactions = listIn(yield* ask("GetTransactions", { clientid }), "transactions");
+      // They are only counted: what a payment provider knows them by is of no use to anybody else.
+      const kept = listIn(yield* ask("GetPayMethods", { clientid }), "paymethods").length;
+      return { id: clientid, client, transactions, kept, row: customerOf(listing, client, groupNames, passwordHash) };
+    }),
+    politely,
+  );
+  const contacts = yield* listed(ask, "GetContacts", "contacts");
+  const contactNames = new Set(
+    Array.map(contacts, (contact) => contactName(text(contact, "userid"), text(contact, "email"))),
+  );
+  const people = Array.flatMap(accounts, ({ client, id }) => peopleOf(id, client, contactNames));
+  const services = yield* listed(ask, "GetClientsProducts", "products");
+  const requests = new Map(
+    Array.map(
+      yield* listed(ask, "GetCancelledPackages", "packages"),
+      (request) => [text(request, "relid"), request] as const,
+    ),
+  );
+  const addons = yield* listed(ask, "GetClientsAddons", "addons");
+  const domains = yield* listed(ask, "GetClientsDomains", "domains");
+  const [issued, drafts] = Array.partition(yield* listed(ask, "GetInvoices", "invoices"), (invoice) =>
+    text(invoice, "status") === "Draft" ? Result.fail(invoice) : Result.succeed(invoice),
+  );
+  const invoices = yield* Effect.forEach(
+    issued,
+    (invoice) => Effect.map(ask("GetInvoice", { invoiceid: text(invoice, "id") }), (whole) => ({ invoice, whole })),
+    politely,
+  );
+  const tickets = yield* Effect.forEach(
+    yield* listed(ask, "GetTickets", "tickets", everywhere),
+    (ticket) => ask("GetTicket", { ticketid: text(ticket, "id"), repliessort: "ASC" }),
+    politely,
+  );
+
+  const replies = yield* repliesOf(ask);
+  const announcements = yield* announcementsOf(ask);
+
+  const catalogue = yield* catalogueOf({ products, tariffs, clients: accounts, services, addons, domains });
+  const promotions = listIn(yield* ask("GetPromotions"), "promotions");
+  const offered = promotionsOf(
+    promotions,
+    {
+      products: new Set(Array.map(catalogue.lines.products, ({ id }) => id)),
+      extensions: new Set(Array.map(catalogue.lines.extensions, ({ name }) => name)),
+    },
+    DateTime.formatIsoDateUtc(yield* DateTime.now),
+  );
+  // Of those that lower only some renewals, the price would have to rise after the last.
+  const passing = new Set(
+    Array.map(
+      Array.filter(promotions, (promotion) => isYes(promotion, "recurring") && idIn(promotion, "recurfor") !== ""),
+      (promotion) => text(promotion, "id"),
+    ),
+  );
+  const serviceRows = [
+    ...Array.map(services, (service) => ({
+      ...serviceOf(service),
+      ...endOf(service, requests.get(text(service, "id"))),
+    })),
+    ...Array.map(addons, addonOf),
+  ];
+  const holding = {
+    services: new Set(Array.map(serviceRows, ({ id }) => id)),
+    domains: new Set(Array.map(domains, (domain) => text(domain, "id"))),
+  };
+  const messages = Array.flatMap(tickets, (ticket) => [...listIn(ticket, "replies"), ...listIn(ticket, "notes")]);
+  return {
+    plan,
+    lines: {
+      ...catalogue.lines,
+      currencies: Array.map(currencies, (currency) => ({ code: text(currency, "code"), rate: text(currency, "rate") })),
+      groups: Array.map(groups, groupOf),
+      departments: Array.map(departments, (department) => ({ name: text(department, "name") })),
+      statuses: Array.flatMap(statuses, (status) => {
+        const name = text(status, "title");
+        return name in ownWords ? [] : [{ name, meaning: meanings[name] ?? "" }];
+      }),
+      customers: Array.map(accounts, ({ row }) => row),
+      promotions: offered.rows,
+      replies,
+      announcements: announcements.rows,
+      contacts: [...Array.map(contacts, contactOf), ...people],
+      services: serviceRows,
+      domains: Array.map(domains, domainOf),
+      invoices: Array.map(invoices, ({ invoice }) => invoiceOf(invoice)),
+      lines: Array.flatMap(invoices, ({ invoice, whole }) =>
+        Array.map(listIn(whole, "items"), (item) => lineOf(text(invoice, "id"), item, holding)),
+      ),
+      payments: Array.flatMap(accounts, ({ transactions }) =>
+        Array.filter(
+          Array.map(transactions, paymentOf),
+          ({ amount, refund }) => !isNothing(amount) || !isNothing(refund),
+        ),
+      ),
+      tickets: Array.map(tickets, (ticket) => ticketOf(ticket, holding.services)),
+      messages: Array.flatMap(tickets, messagesOf),
+    },
+    told: {
+      ...catalogue.told,
+      drafts: drafts.length,
+      attachments: count(messages, attachedTo),
+      kept: Number.sumAll(Array.map(accounts, ({ kept }) => kept)),
+      people: people.length,
+      lapsed: offered.lapsed,
+      conditional: offered.conditional,
+      reduced: Array.filter(services, (service) => passing.has(text(service, "promoid"))).length,
+      translations: announcements.translations,
+      passwords: Array.filter(accounts, ({ row }) => row.passwordHash === "").length,
+    },
+  };
+});

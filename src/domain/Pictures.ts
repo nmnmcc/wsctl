@@ -18,6 +18,7 @@ export const PictureUse = Schema.Literals([
   "announcement",
   "network_issue",
   "product",
+  "bundle",
   "mail",
   "ready_text",
   "quote",

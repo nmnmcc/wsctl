@@ -12,6 +12,7 @@ import type { JournalColumn } from "#domain/Books";
 import type { CalculationColumn } from "#domain/Calculation";
 import type { CampaignStatus } from "#domain/Campaigns";
 import type { CaptchaPlace } from "#domain/Captcha";
+import type { ClearanceState } from "#domain/Clearances";
 import type { OwnCorrectionColumn } from "#domain/Corrections";
 import type { CreditCause, CreditKind, CreditReason } from "#domain/Credit";
 import type { DataPart } from "#domain/CustomerData";
@@ -48,6 +49,7 @@ import type { ProjectTerms } from "#domain/Projects";
 import type { PursuitStep } from "#domain/Pursuit";
 import type { QuoteWish } from "#domain/Quotes";
 import type { Age, Awaited, ColumnName, Expiring, Movement, ReportName, Source } from "#domain/Reports";
+import type { Audience } from "#domain/SecondSteps";
 import type { Device } from "#domain/Sessions";
 import type { Section } from "#domain/Settings";
 import type { RuleName } from "#domain/SettingsVersions";
@@ -157,6 +159,8 @@ export interface InvoiceWords {
   /** The days of a plan that are paid back when it changes. */
   readonly unused: (name: string) => string;
   readonly promotion: (code: string, name: string) => string;
+  /** What a bundle takes off one of its parts. */
+  readonly bundle: (bundle: string, name: string) => string;
   /** What a plugin has added to a cart or taken off it, for one of the things in it. */
   readonly adjustment: (reason: string, name: string) => string;
   readonly registration: (domain: string, years: Count) => string;
@@ -222,6 +226,10 @@ export interface DocumentWords {
   readonly quote: string;
   /** What is an invoice once it is paid. */
   readonly proforma: string;
+  /** What affiliates supply, on the invoice that is written for them. */
+  readonly commission: string;
+  /** Stands on such an invoice of whoever charges no taxes. */
+  readonly untaxedSupply: string;
   /** What says that money has arrived. */
   readonly receipt: string;
   /** Stands above who gets it. */
@@ -572,7 +580,10 @@ export interface Vocabulary {
   /** What a customer receives of a document. */
   readonly einvoiceFormat: Names<EinvoiceFormat>;
   readonly deliveryState: Names<DeliveryState>;
+  readonly clearanceState: Names<ClearanceState>;
   readonly submissionState: Names<SubmissionState>;
+  /** Who can set up a second step at a service, for whoever connects that. */
+  readonly stepAudience: { readonly label: string; readonly choices: Names<Audience> };
   /** With what people sign in. */
   readonly signInWay: Names<SignInWay>;
   /** What was wrong when somebody could not. */

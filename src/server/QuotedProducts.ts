@@ -20,7 +20,7 @@ import { Account, inPart, ofAccount } from "./Operation.ts";
 import * as Orders from "./Orders.ts";
 import * as Pricing from "./Pricing.ts";
 import * as Renewals from "./Renewals.ts";
-import * as Store from "./Store.ts";
+import * as Shoppers from "./Shoppers.ts";
 
 type Item = typeof tables.quoteItems.$inferSelect;
 
@@ -135,8 +135,8 @@ export const requireSold = Effect.fn("QuotedProducts.requireSold")(function* ({ 
     );
   }
   const { address, language, taxId } = recipient.prospect;
-  const stranger = { ...Store.unknown, address, taxId };
-  const { buyer } = yield* Store.shopperOf({ customerId: null, language, currency: recipient.currency, stranger });
+  const stranger = { ...Shoppers.unknown, address, taxId };
+  const { buyer } = yield* Shoppers.shopperOf({ customerId: null, language, currency: recipient.currency, stranger });
   return yield* verify(buyer);
 });
 
@@ -174,6 +174,7 @@ export const order = Effect.fn("QuotedProducts.order")(function* (
       products: Array.flatMap(priced, Struct.get("services")),
       domains: [],
       promotion: undefined,
+      held: [],
       adjustments: [],
       shares: [],
       renewals: [],

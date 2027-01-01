@@ -3,7 +3,22 @@
  * is what is worked on: the plan lies in it as well, and what was refused is written into another one, from which the
  * import can go on.
  */
-import { Array, Config, Console, Effect, FileSystem, Option, Path, pipe, Record, Schema, Struct } from "effect";
+import {
+  Array,
+  Config,
+  Console,
+  Effect,
+  FileSystem,
+  Number,
+  Option,
+  Path,
+  pipe,
+  Record,
+  Redacted,
+  Schema,
+  String,
+  Struct,
+} from "effect";
 import { Argument, Command, Flag } from "effect/cli";
 
 import {
@@ -18,24 +33,28 @@ import {
   type ImportRemark,
   ImportReport,
 } from "#domain/Imports";
+import { blankSettings, type Field } from "#domain/Modules";
 import type { Problem } from "#domain/Problem";
 import { catalogs } from "#localization/Catalogs";
 import { common } from "#localization/catalogs/en/common";
 import { imports } from "#localization/catalogs/en/staff/imports";
 import type { Format } from "#localization/Format";
 import { importFaultText, importRemarkText } from "#localization/ImportReports";
+import type { ReaderServices } from "#plugin/Kinds";
 import * as Csv from "#server/Csv";
 import { explained } from "#server/http/Elsewhere";
 import * as Imports from "#server/Imports";
-import type { taken, Told } from "#server/imports/Answers";
-import * as FossBilling from "#server/imports/FossBilling";
-import * as HostBill from "#server/imports/HostBill";
 import { type Files, refusedIn } from "#server/imports/Reading";
 import * as Sample from "#server/imports/Sample";
-import * as Whmcs from "#server/imports/Whmcs";
+import { filesOf } from "#server/imports/Taken";
 import * as Installations from "#server/Installations";
-import type { Http } from "#server/modules/Http";
-import { isRefusal, type ModuleError } from "#server/modules/ModuleError";
+import { barring } from "#server/modules/Guard";
+import type { ImporterModule, Told } from "#server/modules/Importer";
+import { isRefusal } from "#server/modules/ModuleError";
+import * as Installed from "#server/plugins/Installed";
+import * as Loader from "#server/plugins/Loader";
+import { Reach } from "#server/security/Reach";
+import * as Variables from "#server/Variables";
 
 import { answer, format, json, table } from "./Answering.ts";
 import { codes, Ended } from "./Ending.ts";
@@ -345,48 +364,105 @@ export const sample = Command.make(
     }),
 ).pipe(Command.withDescription("Write files to go on from, with every column that they can have"));
 
-const variables = {
-  identifier: "WSCTL_IMPORT_IDENTIFIER",
-  secret: "WSCTL_IMPORT_SECRET",
-  accessKey: "WSCTL_IMPORT_ACCESS_KEY",
+/** The readers of the plugins, which need no installation: people read another system before they set this one up. */
+const readers = Effect.flatMap(Installed.all, Loader.readers);
+type Reader = ImporterModule<ReaderServices>;
+
+/** The variable of the environment that has what a reader asks for. That for `accessKey` ends with `ACCESS_KEY`. */
+const variableOf = (name: string): string => `${Variables.ofReaders}${String.toUpperCase(String.camelToSnake(name))}`;
+
+const isSecret = ({ input }: Field): boolean => input._tag === "Secret";
+
+/** What a reader asks for, and how somebody gives it. */
+const askedFor = (field: Field): string => {
+  const { hint, isRequired, label, name } = field;
+  const ways = isSecret(field) ? variableOf(name) : `--with ${name}=… or ${variableOf(name)}`;
+  return `${label.en}${hint === null ? "" : ` (${hint.en})`}: ${ways}${isRequired ? "" : ", if there is one"}`;
 };
 
-/** What gets in there is never an option, which everyone on the machine could read in the list of programs. */
-const pair = Effect.gen(function* () {
-  const identifier = yield* Config.option(Config.String(variables.identifier));
-  const secret = yield* Config.option(Config.Redacted(variables.secret));
-  const accessKey = yield* Config.option(Config.Redacted(variables.accessKey));
-  if (Option.isSome(identifier) && Option.isSome(secret)) {
-    return { identifier: identifier.value, secret: secret.value, accessKey };
+export const systems = Command.make("systems", {}, () =>
+  Effect.gen(function* () {
+    const all = yield* readers;
+    yield* Effect.forEach(all, ({ about, fields, label, name }) =>
+      Console.log(
+        Array.join(
+          [`${name}: ${label.en}. ${about.en}.`, ...Array.map(fields, (field) => `  ${askedFor(field)}`)],
+          "\n",
+        ),
+      ),
+    );
+  }),
+).pipe(Command.withDescription("Say which other systems can be read, and what each asks for"));
+
+/** What somebody has given for a setting, as settings are written down. What is no number stays what it is, and is refused. */
+const writtenAs = ({ input }: Field, given: string): Schema.Json =>
+  input._tag === "Flag"
+    ? given === "yes" || (given === "no" ? false : given)
+    : input._tag === "Number"
+      ? Option.getOrElse(Number.parse(given), () => given)
+      : given;
+
+/** What a reader is told. Whatever is missing is named at once. */
+const settingsFor = Effect.fnUntraced(function* (
+  { fields, label, name }: Reader,
+  given: Readonly<Record<string, string>>,
+) {
+  const strange = Array.difference(Record.keys(given), Array.map(fields, Struct.get("name")));
+  if (Array.isReadonlyArrayNonEmpty(strange)) {
+    return yield* new Ended({
+      code: codes.usage,
+      says: `${label.en} does not ask for ${Array.join(strange, ", ")}. \`wsctl import systems\` says what it does.`,
+    });
   }
-  return yield* new Ended({
-    code: codes.configuration,
-    says: `Set ${variables.identifier} and ${variables.secret} to API credentials that were made there, and ${variables.accessKey} if it asks for an access key.`,
-  });
+  const open = Array.findFirst(fields, (field) => isSecret(field) && given[field.name] !== undefined);
+  if (Option.isSome(open)) {
+    return yield* new Ended({
+      code: codes.usage,
+      says: `Everyone on the machine could read ${open.value.name} in the list of programs. Set ${variableOf(open.value.name)} instead.`,
+    });
+  }
+  const found = yield* Effect.forEach(fields, (field) =>
+    Effect.map(Config.option(Config.Redacted(variableOf(field.name))), (variable) => ({
+      field,
+      value: Option.orElse(Option.fromUndefinedOr(given[field.name]), () => Option.map(variable, Redacted.value)),
+    })),
+  );
+  const missing = Array.filter(
+    found,
+    ({ field, value }) => field.isRequired && !Option.exists(value, String.isNonEmpty),
+  );
+  if (Array.isReadonlyArrayNonEmpty(missing)) {
+    return yield* new Ended({
+      code: codes.configuration,
+      says: Array.join([`${name} asks for more:`, ...Array.map(missing, ({ field }) => `  ${askedFor(field)}`)], "\n"),
+    });
+  }
+  const { hindranceOf } = yield* Reach;
+  yield* Effect.forEach(
+    found,
+    Effect.fnUntraced(function* ({ field: { input, name: setting }, value }) {
+      const address = input._tag === "Address" ? URL.parse(Option.getOrElse(value, () => "")) : null;
+      const hindrance = address === null ? null : yield* hindranceOf(address);
+      if (hindrance === null) return undefined;
+      return yield* new Ended({
+        code: codes.usage,
+        says: `Nothing is asked at the ${setting} that you name: ${barring[hindrance]}.`,
+      });
+    }),
+    { discard: true },
+  );
+  return {
+    ...blankSettings(fields),
+    ...Record.fromEntries(
+      Array.flatMap(found, ({ field, value }) =>
+        Option.toArray(Option.map(value, (text) => [field.name, writtenAs(field, text)] as const)),
+      ),
+    ),
+  };
 });
 
-const key = Effect.flatMap(
-  Config.option(Config.Redacted(variables.secret)),
-  Option.match({
-    onNone: () =>
-      new Ended({
-        code: codes.configuration,
-        says: `Set ${variables.secret} to the API key of an administrator there.`,
-      }),
-    onSome: Effect.succeed,
-  }),
-);
-
-/** The secret goes with every question, so nothing between may read along. */
-const SafeAddress = Schema.URLFromString.check(
-  Schema.makeFilter(({ hash, password, protocol, search, username }) =>
-    protocol === "https:" && `${username}${password}${search}${hash}` === ""
-      ? undefined
-      : "The address has to begin with https://, and has nothing but a path behind its name",
-  ),
-);
-
-const toldText: Readonly<Record<Told, string>> = {
+/** What the files do not have. The texts that were HTML are counted here, whichever system they come from. */
+const toldText: Readonly<Record<Told | "marked", string>> = {
   drafts: "drafts of invoices, left there",
   returns: "invoices that reverse another one, which comes as refunded",
   attachments: "files of tickets, left there",
@@ -412,76 +488,53 @@ const toldText: Readonly<Record<Told, string>> = {
   marked: "texts that were written as HTML, now plain ones",
 };
 
-type Read = Effect.Success<ReturnType<typeof taken>>;
-
-const source = {
-  folder: Argument.String("folder").pipe(Argument.withDescription("A new folder for the files")),
-  address: Flag.String("address").pipe(
-    Flag.withDescription("Where it is, such as https://billing.example.com"),
-    Flag.withSchema(SafeAddress),
-  ),
-};
-
 /** Reads another system into a new folder, and says what somebody has to know of besides. */
-const readInto = Effect.fnUntraced(function* (into: string, why: string, read: Effect.Effect<Read, ModuleError, Http>) {
-  yield* Console.log(`Reading all of it takes a while, as ${why}.`);
-  const { files, plan, told } = yield* read.pipe(
-    Effect.catchTag("ModuleError", (error) =>
-      Effect.fail(new Ended({ code: isRefusal(error) ? codes.refused : codes.unavailable, says: error.detail })),
+export const from = Command.make(
+  "from",
+  {
+    system: Argument.String("system").pipe(
+      Argument.withDescription("The system that is there, by a name that `wsctl import systems` says"),
     ),
-  );
-  yield* writeInto(into, plan, files);
-  const words = yield* format;
-  const counted = some(
-    Array.map(Struct.keys(toldText), (what) => [told[what] ?? 0, toldText[what]] as const),
-    words,
-    "\n",
-  );
-  yield* Console.log(
-    Array.join(
-      [
-        ...(counted === "" ? [] : [counted]),
-        `${into} has what was read. See what would come of it with \`wsctl import try ${into}\`.`,
-      ],
+    folder: Argument.String("folder").pipe(Argument.withDescription("A new folder for the files")),
+    given: Flag.KeyValuePair("with").pipe(
+      Flag.withDescription(
+        "What it asks for, such as address=https://billing.example.com. Secrets stand in variables of the environment",
+      ),
+      Flag.withDefault({}),
+    ),
+  },
+  Effect.fnUntraced(function* ({ folder: into, given, system }) {
+    const all = yield* readers;
+    const reader = Array.findFirst(all, ({ name }) => name === system);
+    if (Option.isNone(reader)) {
+      return yield* new Ended({
+        code: codes.usage,
+        says: `No plugin reads ${system}. There are ${Array.join(Array.map(all, Struct.get("name")), ", ")}.`,
+      });
+    }
+    const { about, label, read } = reader.value;
+    const settings = yield* settingsFor(reader.value, given);
+    yield* Console.log(`Reading all of ${label.en} takes a while. ${about.en}.`);
+    const { files, plan, told } = yield* read(settings).pipe(
+      Effect.catchTag("ModuleError", (error) =>
+        Effect.fail(new Ended({ code: isRefusal(error) ? codes.refused : codes.unavailable, says: error.detail })),
+      ),
+      Effect.flatMap(filesOf),
+    );
+    yield* writeInto(into, plan, files);
+    const counted = some(
+      Array.map(Struct.keys(toldText), (what) => [told[what] ?? 0, toldText[what]] as const),
+      yield* format,
       "\n",
-    ),
-  );
-});
-
-export const whmcs = Command.make("whmcs", source, ({ address, folder: into }) =>
-  Effect.flatMap(pair, (credentials) =>
-    readInto(
-      into,
-      "each account, invoice and ticket is a question of its own",
-      Whmcs.read({ address, ...credentials }),
-    ),
-  ),
-).pipe(
-  Command.withDescription("Read everything from a WHMCS through its API into such files, and change nothing there"),
-);
-
-export const hostbill = Command.make("hostbill", source, ({ address, folder: into }) =>
-  Effect.flatMap(pair, ({ identifier, secret }) =>
-    readInto(
-      into,
-      "all that is not a payment is a question of its own",
-      HostBill.read({ address, identifier, secret }),
-    ),
-  ),
-).pipe(
-  Command.withDescription("Read everything from a HostBill through its API into such files, and change nothing there"),
-);
-
-export const fossbilling = Command.make("fossbilling", source, ({ address, folder: into }) =>
-  Effect.flatMap(key, (secret) =>
-    readInto(
-      into,
-      "each domain and ticket is a question of its own, and a FOSSBilling usually answers 1,000 of them in an hour",
-      FossBilling.read({ address, key: secret }),
-    ),
-  ),
-).pipe(
-  Command.withDescription(
-    "Read everything from a FOSSBilling through its API into such files, and change nothing there",
-  ),
-);
+    );
+    return yield* Console.log(
+      Array.join(
+        [
+          ...(counted === "" ? [] : [counted]),
+          `${into} has what was read. See what would come of it with \`wsctl import try ${into}\`.`,
+        ],
+        "\n",
+      ),
+    );
+  }),
+).pipe(Command.withDescription("Read everything from another system into such files, and change nothing there"));

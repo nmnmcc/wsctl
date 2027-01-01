@@ -6,7 +6,7 @@ import { ProjectStatus } from "#domain/Projects";
 import { TicketStatus } from "#domain/TicketStatus";
 
 import { asked, cutOff, listenTo, narrow, opened, settled, wide } from "./person.ts";
-import { at, Office, services } from "./walk.ts";
+import { answerTo, at, Office, services } from "./walk.ts";
 
 layer(services, {
   timeout: "2 minutes",
@@ -20,7 +20,7 @@ layer(services, {
       const problems = listenTo(page);
       const stored = <A, I>(address: string, schema: Schema.Codec<A, I>) =>
         Effect.gen(function* () {
-          const response = yield* asked(() => office.request.get(at(address)));
+          const response = yield* answerTo(office, at(address));
           return yield* Schema.decodeUnknownEffect(Schema.Array(schema))(yield* asked(() => response.json()));
         });
       const ofTickets = stored("/api/staff/ticket-statuses", TicketStatus);

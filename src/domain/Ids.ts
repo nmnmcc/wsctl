@@ -58,6 +58,9 @@ export type RepricedItemId = typeof RepricedItemId.Type;
 export const CampaignId = id().pipe(Schema.brand("CampaignId"));
 export type CampaignId = typeof CampaignId.Type;
 
+export const CampaignFileId = id().pipe(Schema.brand("CampaignFileId"));
+export type CampaignFileId = typeof CampaignFileId.Type;
+
 /** Conditions on customers that staff have kept under a name. */
 export const ConditionSetId = id().pipe(Schema.brand("ConditionSetId"));
 export type ConditionSetId = typeof ConditionSetId.Type;
@@ -180,6 +183,10 @@ export type DeliveryStepId = typeof DeliveryStepId.Type;
 
 export const SubmissionId = id().pipe(Schema.brand("SubmissionId"));
 export type SubmissionId = typeof SubmissionId.Type;
+
+/** What a national system for invoices is told of a document. */
+export const ClearanceId = id().pipe(Schema.brand("ClearanceId"));
+export type ClearanceId = typeof ClearanceId.Type;
 
 /** What a service for sales taxes is told of a document. */
 export const TaxRecordId = id().pipe(Schema.brand("TaxRecordId"));
@@ -376,6 +383,8 @@ export type FormerPasswordId = typeof FormerPasswordId.Type;
 export const LetInId = id().pipe(Schema.brand("LetInId"));
 export type LetInId = typeof LetInId.Type;
 
+export const SecondStepId = id().pipe(Schema.brand("SecondStepId"));
+export type SecondStepId = typeof SecondStepId.Type;
 export const PasskeyId = id().pipe(Schema.brand("PasskeyId"));
 export type PasskeyId = typeof PasskeyId.Type;
 
@@ -489,6 +498,9 @@ export type SettingsPlanId = typeof SettingsPlanId.Type;
 
 export const TrialId = id().pipe(Schema.brand("TrialId"));
 export type TrialId = typeof TrialId.Type;
+
+export const BundleId = id().pipe(Schema.brand("BundleId"));
+export type BundleId = typeof BundleId.Type;
 
 export const TrackingLinkId = id().pipe(Schema.brand("TrackingLinkId"));
 export type TrackingLinkId = typeof TrackingLinkId.Type;

@@ -68,6 +68,7 @@ export const billing: CustomerTexts["billing"] = {
     about: "內容",
     order: "訂單",
     files: "檔案",
+    held: "稅務機關接受後即可下載此單據",
     timesFailed: (n: Count): string => `失敗 ${n.text} 次`,
     failures: "失敗的付款",
     useCredit: "使用餘額",
@@ -132,6 +133,7 @@ export const billing: CustomerTexts["billing"] = {
     customer: "客戶",
     payee: "收款方",
     receiptTo: "收據信箱",
+    awaited: "稅務機關尚未接受",
     over: "連結已失效",
   },
   joint: {
@@ -277,6 +279,8 @@ export const billing: CustomerTexts["billing"] = {
     payable: "可提取",
     maturing: "待確認",
     paidOut: "已提取",
+    gift: "加入獎勵",
+    withCommission: (amount) => `${amount}，可與首筆佣金一併提取`,
     customers: "客戶",
     visits: "造訪",
     lately: (visits: string, orders: string, takenBack: string) => `造訪 ${visits}，訂單 ${orders}，收回 ${takenBack}`,
@@ -305,5 +309,8 @@ export const billing: CustomerTexts["billing"] = {
     noPayouts: "沒有提取紀錄",
     asCredit: "轉為餘額",
     asCreditOrToBank: "轉為餘額或轉入銀行帳戶",
+    billedBy: (company) => `由 ${company} 自開帳單`,
+    taxNumber: "稅號",
+    isTaxed: "佣金另加稅款",
   },
 };

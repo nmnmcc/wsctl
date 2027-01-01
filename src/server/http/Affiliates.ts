@@ -8,6 +8,7 @@ import * as Affiliates from "../Affiliates.ts";
 import { inquiry, operation, withAccount } from "../Operation.ts";
 import * as OwnAffiliate from "../OwnAffiliate.ts";
 import * as PayoutRequests from "../PayoutRequests.ts";
+import * as SelfBilling from "../SelfBilling.ts";
 import * as Transfers from "../Transfers.ts";
 import { changeOwn, readOwn } from "./Account.ts";
 import { send } from "./Sheets.ts";
@@ -18,6 +19,7 @@ export const AffiliateLive = HttpApiBuilder.group(Api, "affiliate", (handlers) =
     program: () => readOwn(OwnAffiliate.program),
     join: ({ payload }) => changeOwn(Effect.asVoid(Affiliates.join(payload))),
     rename: ({ payload }) => changeOwn(Affiliates.rename(payload)),
+    bill: ({ payload }) => changeOwn(SelfBilling.choose(payload)),
     commissions: ({ query }) => readOwn(Affiliates.commissionList(query)),
     commissionsFile: () =>
       Effect.flatMap(CurrentCustomer, ({ session }) => Effect.map(readOwn(OwnAffiliate.file(session)), send)),

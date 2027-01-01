@@ -19,6 +19,7 @@ export const pages = {
   ProductGroup: Component.lazy("ProductGroup", () =>
     import("./pages/store/ProductGroup.ts").then((file) => file.ProductGroup),
   ),
+  Bundle: Component.lazy("Bundle", () => import("./pages/store/Bundle.ts").then((file) => file.Bundle)),
   Product: Component.lazy("Product", () => import("./pages/store/Product.ts").then((file) => file.Product)),
   DomainSearch: Component.lazy("DomainSearch", () =>
     import("./pages/store/DomainSearch.ts").then((file) => file.DomainSearch),
@@ -32,6 +33,9 @@ export const pages = {
   Checkout: Component.lazy("Checkout", () => import("./pages/store/Checkout.ts").then((file) => file.Checkout)),
   SignIn: Component.lazy("SignIn", () => import("./pages/entrance/SignIn.ts").then((file) => file.SignIn)),
   Register: Component.lazy("Register", () => import("./pages/entrance/Register.ts").then((file) => file.Register)),
+  SecondStepAt: Component.lazy("SecondStepAt", () =>
+    import("./pages/entrance/SecondStepAt.ts").then((file) => file.SecondStepAt),
+  ),
   SignInWith: Component.lazy("SignInWith", () =>
     import("./pages/entrance/SignInWith.ts").then((file) => file.SignInWith),
   ),
@@ -188,6 +192,7 @@ export const show = <M>(h: Html.H<M>, words: Wording, at: CustomerRoute, session
     Store: (route) => pages.Store(h, of(route)),
     ProductGroup: (route) => pages.ProductGroup(h, of(route)),
     Product: (route) => pages.Product(h, of(route)),
+    Bundle: (route) => pages.Bundle(h, of(route)),
     DomainSearch: (route) => pages.DomainSearch(h, of(route)),
     Whois: (route) => pages.Whois(h, of(route)),
     Referral: (route) => pages.Referral(h, of(route)),
@@ -196,6 +201,7 @@ export const show = <M>(h: Html.H<M>, words: Wording, at: CustomerRoute, session
     SignIn: (route) => pages.SignIn(h, of(route)),
     Register: (route) => pages.Register(h, of(route)),
     SignInWith: (route) => pages.SignInWith(h, of(route)),
+    SecondStepAt: (route) => pages.SecondStepAt(h, of(route)),
     SignInCode: (route) => pages.SignInCode(h, of(route)),
     Recover: (route) => pages.Recover(h, of(route)),
     KeepSecondStep: (route) => pages.KeepSecondStep(h, of(route)),

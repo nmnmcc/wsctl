@@ -8,6 +8,7 @@ import { colleagueEmail, staffEmail } from "#demo/Sample";
 import { partOf as partOfList } from "#domain/Page";
 import { SettingsForm } from "#domain/Settings";
 import { SettingsDraft, SettingsVersion, VersionNumber } from "#domain/SettingsVersions";
+import * as Colors from "#style/Colors";
 
 import { Installation } from "./installation.ts";
 import {
@@ -25,7 +26,7 @@ import {
   visitor,
   wide,
 } from "./person.ts";
-import { at, Office, services } from "./walk.ts";
+import { answerTo, at, Office, services } from "./walk.ts";
 
 /** Gives somebody who is signed in a passkey on the computer whose page that is. */
 const keep = Effect.fnUntraced(function* (own: Page, name: string) {
@@ -65,13 +66,13 @@ layer(services, {
       const page = yield* opened(office);
       const problems = listenTo(page);
       const now = Effect.gen(function* () {
-        const response = yield* asked(() => office.request.get(at("/api/staff/settings")));
+        const response = yield* answerTo(office, at("/api/staff/settings"));
         return yield* Schema.decodeUnknownEffect(SettingsForm)(yield* asked(() => response.json()));
       });
       const press = (name: string) => asked(() => page.getByRole("button", { name, exact: true }).click());
       // The sample has published some versions, and more as it grows.
       const before = yield* Effect.gen(function* () {
-        const response = yield* asked(() => office.request.get(at("/api/staff/settings/versions")));
+        const response = yield* answerTo(office, at("/api/staff/settings/versions"));
         const { entries } = yield* Schema.decodeUnknownEffect(
           Schema.toCodecJson(partOfList(SettingsVersion, VersionNumber)),
         )(yield* asked(() => response.json()));
@@ -138,7 +139,7 @@ layer(services, {
       const other = yield* opened(office);
       const problems = listenTo(page);
       const wanted = Effect.gen(function* () {
-        const response = yield* asked(() => office.request.get(at("/api/staff/settings/draft")));
+        const response = yield* answerTo(office, at("/api/staff/settings/draft"));
         const { rules } = yield* Schema.decodeUnknownEffect(Schema.toCodecJson(SettingsDraft))(
           yield* asked(() => response.json()),
         );
@@ -205,7 +206,7 @@ layer(services, {
       const headers = { "sec-fetch-site": "same-origin" };
       const draft = at("/api/staff/settings/draft");
       const waiting = Effect.gen(function* () {
-        const response = yield* asked(() => office.request.get(draft));
+        const response = yield* answerTo(office, draft);
         const { rules } = yield* Schema.decodeUnknownEffect(Schema.toCodecJson(SettingsDraft))(
           yield* asked(() => response.json()),
         );
@@ -396,6 +397,67 @@ layer(services, {
     }).pipe(Effect.scoped),
   );
 
+  it.effect("wear a theme in the preview, and leave as a file that brings it back", () =>
+    Effect.gen(function* () {
+      const page = yield* opened(yield* Office);
+      yield* asked(() => page.setViewportSize(wide));
+      const problems = listenTo(page);
+      yield* asked(() => page.goto(at("/admin/setup/look"), { waitUntil: "networkidle" }));
+      /** Waits until the first page is drawn on some grounds in the preview, and set in the typeface that goes with them. */
+      const becomes = (grounds: string) =>
+        asked(() =>
+          page.waitForFunction((wanted) => {
+            const inside = document.querySelector<HTMLIFrameElement>('iframe[title="Preview · Home · Light"]');
+            const shown = inside?.contentDocument?.querySelector("main");
+            if (shown === null || shown === undefined) return false;
+            const drawnOn = getComputedStyle(shown).getPropertyValue("--base");
+            return drawnOn === wanted && shown.ownerDocument.fonts.check("16px Own");
+          }, grounds),
+        );
+      const paper = "light-dark(#f1ebdf,#120f0b)";
+      const plain = `light-dark(${Colors.schemeOf(Colors.usual, false).base},${Colors.schemeOf(Colors.usual, true).base})`;
+      const colour = page.locator("[name=brandColor]");
+      const save = Effect.gen(function* () {
+        yield* asked(() => page.getByRole("button", { name: "Save", exact: true }).click());
+        yield* asked(() => page.getByText("Saved as a draft, not in use yet", { exact: true }).first().waitFor());
+      });
+
+      yield* becomes(plain);
+      yield* asked(() => page.getByRole("radio", { name: "Paper" }).check());
+      yield* becomes(paper);
+      // It fills in what belongs to it, which can be another one afterwards.
+      assert.strictEqual(yield* asked(() => colour.inputValue()), "#7a3e1d");
+      yield* save;
+
+      const [download] = yield* asked(() =>
+        Promise.all([page.waitForEvent("download"), page.getByRole("link", { name: "Export" }).click()]),
+      );
+      const file = yield* asked(() => download.path());
+      const plainly = Effect.gen(function* () {
+        yield* asked(() => page.getByRole("radio", { name: "No theme" }).check());
+        yield* becomes(plain);
+        assert.strictEqual(yield* asked(() => colour.inputValue()), "#0a0a0a");
+        yield* save;
+      });
+      yield* plainly;
+
+      yield* asked(() => page.getByLabel("As a file · Import", { exact: true }).setInputFiles(file));
+      yield* becomes(paper);
+      assert.strictEqual(yield* asked(() => colour.inputValue()), "#7a3e1d");
+
+      const damaged = { name: "look.json", mimeType: "application/json", buffer: Buffer.from("{}") };
+      yield* asked(() => page.getByLabel("As a file · Import", { exact: true }).setInputFiles(damaged));
+      yield* asked(() => page.getByText("Not a look that wsctl exported, or damaged").first().waitFor());
+
+      yield* plainly;
+      yield* asked(() => page.setViewportSize(narrow));
+      assert.deepStrictEqual(yield* cutOff(page), []);
+      assert.deepStrictEqual(yield* obstacles(page), []);
+      // The browser reports what was turned down, and so does whoever listens to it.
+      assert.lengthOf(problems, 2);
+    }).pipe(Effect.scoped),
+  );
+
   it.effect("hold at once where somebody wants that, and what waits is told above the work", () =>
     Effect.gen(function* () {
       const office = yield* Office;
@@ -404,7 +466,7 @@ layer(services, {
       const days = page.getByRole("textbox", { name: "Time to pay for an order" });
       const link = page.locator("main").getByRole("link", { name: /^Publish \d+ changes?$/ });
       const held = Effect.gen(function* () {
-        const response = yield* asked(() => office.request.get(at("/api/staff/settings")));
+        const response = yield* answerTo(office, at("/api/staff/settings"));
         return (yield* Schema.decodeUnknownEffect(SettingsForm)(yield* asked(() => response.json()))).firstInvoiceDays;
       });
       const before = yield* held;
@@ -465,7 +527,7 @@ layer(services, {
       yield* seen("2 changes");
       yield* asked(() => page.getByRole("button", { name: "Save", exact: true }).click());
       yield* seen("Saved as a draft, not in use yet");
-      const response = yield* asked(() => office.request.get(at("/api/staff/settings/draft")));
+      const response = yield* answerTo(office, at("/api/staff/settings/draft"));
       const { rules } = yield* Schema.decodeUnknownEffect(Schema.toCodecJson(SettingsDraft))(
         yield* asked(() => response.json()),
       );

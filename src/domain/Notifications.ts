@@ -30,7 +30,7 @@ export const eventsOfNotice: Readonly<Record<StaffNotice, Array.NonEmptyReadonly
   security: ["VisitorBlocked"],
   domains: ["DomainsDiffer"],
   disputes: ["DisputeOpened", "DisputeChanged"],
-  einvoices: ["DeliveryChanged"],
+  einvoices: ["DeliveryChanged", "DocumentCleared"],
 };
 
 /** The topic that covers an event, if one does. */
@@ -46,6 +46,7 @@ export const usualEvents: ReadonlyArray<EventName> = [
   "RefundFailed",
   "DisputeOpened",
   "DeliveryChanged",
+  "DocumentCleared",
   "CancellationRequested",
   "DomainsDiffer",
   "TicketOpened",

@@ -254,7 +254,13 @@ export const vocabulary: Messages["vocabulary"] = {
     paidOut: "提取",
     adjusted: "调整",
   },
-  documentKind: { invoice: "账单", proforma: "形式账单", credit_note: "贷项通知单", debit_note: "借项通知单" },
+  documentKind: {
+    invoice: "账单",
+    proforma: "形式账单",
+    credit_note: "贷项通知单",
+    debit_note: "借项通知单",
+    self_billing: "自开账单",
+  },
   transactionKind: { payment: "收款", payout: "提取", refund: "退款", strike: "冲销", restore: "撤销冲销" },
   standing: { billed: "已计费", withdrawn: "已撤回", waived: "已免除" },
   hold: {
@@ -380,6 +386,7 @@ export const vocabulary: Messages["vocabulary"] = {
     transfer: "转入",
   },
   campaignStatus: {
+    template: "模板",
     draft: "草稿",
     scheduled: "已计划",
     sending: "发送中",
@@ -742,6 +749,7 @@ export const vocabulary: Messages["vocabulary"] = {
     deliver: "通过 Peppol 送达电子账单",
     submit: "向会计软件发送单据",
     recordTax: "向税额计算服务报送单据",
+    clear: "向国家账单系统报送单据",
     mail: "发送邮件",
     mailbox: "读取邮箱",
     file: "接收邮件",
@@ -808,6 +816,12 @@ export const vocabulary: Messages["vocabulary"] = {
     delivered: "已送达",
     failed: "失败",
   },
+  clearanceState: {
+    waiting: "等待中",
+    sent: "已发送",
+    accepted: "已接受",
+    refused: "已拒绝",
+  },
   submissionState: {
     waiting: "等待中",
     entered: "已录入",
@@ -830,6 +844,7 @@ export const vocabulary: Messages["vocabulary"] = {
     ssh: "入站连接，端口 22",
     incoming: "入站连接，其他端口",
   },
+  stepAudience: { label: "适用于", choices: { everyone: "所有人", staff: "员工", customers: "客户" } },
   signInWay: {
     password: "密码",
     passkey: "通行密钥",
@@ -837,6 +852,7 @@ export const vocabulary: Messages["vocabulary"] = {
     mail: "邮件",
     link: "其他网站的链接",
     totp: "身份验证器",
+    second_step: "外部服务的两步验证",
     recovery_code: "恢复码",
     let_in: "由其他设备批准",
   },

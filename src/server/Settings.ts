@@ -3,7 +3,7 @@
  * there is a new version of all. What is not to hold yet waits in a draft, which all administrators share.
  */
 import { and, desc, eq, inArray, lt, notExists, type SQL, sql } from "drizzle-orm";
-import { Array, DateTime, Duration, Effect, Equal, flow, Option, Record, Schema, Struct } from "effect";
+import { Array, DateTime, Duration, Effect, Equal, flow, Option, Predicate, Record, Schema, Struct } from "effect";
 
 import type { AdminId } from "#domain/Ids";
 import { isWithin } from "#domain/Network";
@@ -20,6 +20,7 @@ import {
 } from "#domain/SettingsVersions";
 
 import { actingAdmin, Actor, columns } from "./Actor.ts";
+import { leaveOthers } from "./AtWebsite.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { refuse } from "./Ledger.ts";
@@ -40,6 +41,7 @@ import {
 import * as PanelLinks from "./PanelLinks.ts";
 import { verifyPlace, verifyRegistrant } from "./Places.ts";
 import * as Sessions from "./Sessions.ts";
+import * as Themes from "./Themes.ts";
 
 const encode = Schema.encodeEffect(KeptSettings);
 const decode = Schema.decodeUnknownEffect(KeptSettings);
@@ -151,13 +153,14 @@ const staffed = Effect.fnUntraced(function* (before: KeptSettings, next: KeptSet
   return yield* Array.isReadonlyArrayEmpty(gone) ? Effect.void : refuse("reference_missing");
 });
 
-/** A change of the rules, with areas of their countries in its addresses, and with files of the look that are there. */
+/** A change of the rules, with areas of their countries in its addresses, and with a theme and files of the look that are there. */
 const placed = Effect.fnUntraced(function* ({
   companyAddress,
   companyAddressAbroad,
   domainContact,
   ...given
 }: RulesChange) {
+  if (Predicate.isNotNullish(given.theme)) yield* Themes.requireThere(given.theme);
   return {
     ...given,
     ...(yield* Look.named(given)),
@@ -270,6 +273,7 @@ export const save = Effect.fn("Settings.save")(function* ({
   // What is now as it was to be does not wait any more.
   yield* drop(met(yield* waiting, after));
   if (Array.isReadonlyArrayNonEmpty(Array.intersection(changed, lifetimes))) yield* Sessions.shorten(next);
+  if (Array.contains(changed, "websites")) yield* leaveOthers(next.websites);
   if (Array.contains(changed, "panelLinks")) yield* PanelLinks.renewAll;
   yield* audit({ _tag: "RecordSaved", record: "settings", name: yield* namesOf(changed) });
   return number;

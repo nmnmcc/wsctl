@@ -259,6 +259,7 @@ export const vocabulary: Messages["vocabulary"] = {
     proforma: "Fatura pro forma",
     credit_note: "Nota de crédito",
     debit_note: "Nota de débito",
+    self_billing: "Autofatura",
   },
   transactionKind: {
     payment: "Pagamento",
@@ -397,6 +398,7 @@ export const vocabulary: Messages["vocabulary"] = {
     transfer: "Transferência",
   },
   campaignStatus: {
+    template: "Modelo",
     draft: "Rascunho",
     scheduled: "Agendada",
     sending: "Em envio",
@@ -759,6 +761,7 @@ export const vocabulary: Messages["vocabulary"] = {
     deliver: "Entregar uma fatura eletrônica pelo Peppol",
     submit: "Enviar um documento para o programa de contabilidade",
     recordTax: "Informar um documento ao serviço de impostos",
+    clear: "Informar documentos a um sistema nacional de faturamento",
     mail: "Enviar um e-mail",
     mailbox: "Ler uma caixa de e-mail",
     file: "Receber um e-mail",
@@ -825,6 +828,12 @@ export const vocabulary: Messages["vocabulary"] = {
     delivered: "Entregue",
     failed: "Falhou",
   },
+  clearanceState: {
+    waiting: "Aguardando",
+    sent: "Enviado",
+    accepted: "Aceito",
+    refused: "Recusado",
+  },
   submissionState: {
     waiting: "Aguardando",
     entered: "Lançado",
@@ -847,6 +856,7 @@ export const vocabulary: Messages["vocabulary"] = {
     ssh: "Conexões de entrada, porta 22",
     incoming: "Conexões de entrada, outras portas",
   },
+  stepAudience: { label: "Para", choices: { everyone: "Todos", staff: "Equipe", customers: "Clientes" } },
   signInWay: {
     password: "Senha",
     passkey: "Chave de acesso",
@@ -854,6 +864,7 @@ export const vocabulary: Messages["vocabulary"] = {
     mail: "E-mail",
     link: "Link de outro site",
     totp: "Aplicativo autenticador",
+    second_step: "Segunda etapa em um serviço",
     recovery_code: "Código de recuperação",
     let_in: "Autorização por outro dispositivo",
   },

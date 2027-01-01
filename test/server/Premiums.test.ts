@@ -12,11 +12,12 @@ import * as Domains from "#server/Domains";
 import * as Extensions from "#server/Extensions";
 import { inquiry, Office, ofAccount, operation } from "#server/Operation";
 import * as Renewals from "#server/Renewals";
+import type * as Shoppers from "#server/Shoppers";
 import * as Store from "#server/Store";
 
 import * as World from "../support/world.ts";
 
-const guest: Store.Visitor = { language: "en", customerId: null };
+const guest: Shoppers.Visitor = { language: "en", customerId: null };
 const jpy = CurrencyCode.make("JPY");
 const name = HostName.make("premium.com");
 

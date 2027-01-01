@@ -4,6 +4,7 @@ import { HttpApi } from "effect/http-api";
 import { ApplicationsApi } from "./Applications.ts";
 import { BackupsApi } from "./Backups.ts";
 import { BankApi } from "./Bank.ts";
+import { StaffBundlesApi } from "./Bundles.ts";
 import { CampaignsApi, FollowUpsApi } from "./Campaigns.ts";
 import { CatalogApi } from "./Catalog.ts";
 import { ComparisonApi } from "./Comparison.ts";
@@ -31,6 +32,7 @@ import { PriceChangesApi } from "./PriceChanges.ts";
 import { ProjectSetupApi, ProjectsApi } from "./Projects.ts";
 import { ReleasesApi } from "./Releases.ts";
 import { ReportsApi } from "./Reports.ts";
+import { SecondStepsApi } from "./SecondSteps.ts";
 import { SellingApi } from "./Selling.ts";
 import { SetupApi } from "./Setup.ts";
 import { type GroupsOf, inside, type Inside } from "./Side.ts";
@@ -70,6 +72,7 @@ const staff = HttpApi.make("staff")
     ReportsApi,
     EntranceApi,
     ElsewhereApi,
+    SecondStepsApi,
     PlacesApi,
     StaffSelfApi,
     StaffSignInApi,
@@ -89,6 +92,7 @@ const staff = HttpApi.make("staff")
     StaffBillingApi,
     StaffAffiliatesApi,
     StaffTrackingLinksApi,
+    StaffBundlesApi,
     LogsApi,
     DecisionsApi,
     OverviewApi,

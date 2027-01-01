@@ -1,5 +1,5 @@
 /** What every page shows of the installation. */
-import { Array, DateTime, Effect, Struct } from "effect";
+import { Array, DateTime, Effect, Option, Struct } from "effect";
 
 import type { StaffSession } from "#domain/Access";
 import { offeredFormats } from "#domain/Electronic";
@@ -7,6 +7,7 @@ import { limitsOf } from "#domain/Files";
 import { companyCountry, languagesOffered, type Settings } from "#domain/Settings";
 import { officeRules, type SiteView, type Surroundings } from "#domain/Site";
 
+import * as Clearances from "./Clearances.ts";
 import * as Currencies from "./Currencies.ts";
 import * as CustomFields from "./CustomFields.ts";
 import * as Extensions from "./Extensions.ts";
@@ -45,8 +46,9 @@ export const siteView = (settings: Settings, named: Named, standing: SiteClosing
       CustomFields.askedFields({ _tag: "Customers" }, "first"),
       Payments.keepers,
       Extensions.areSold,
+      Clearances.nationalOf(settings),
     ]),
-    ([currencies, { source, url: address }, signInWith, signUpFields, keepers, domains]): SiteView => ({
+    ([currencies, { source, url: address }, signInWith, signUpFields, keepers, domains, national]): SiteView => ({
       url: address.href,
       companyName: settings.companyName,
       companyCountry: companyCountry(settings),
@@ -83,7 +85,11 @@ export const siteView = (settings: Settings, named: Named, standing: SiteClosing
       signInWith,
       staffReset: settings.staffReset,
       ...named,
-      einvoices: { usual: settings.invoiceFormat, offered: offeredFormats(settings) },
+      einvoices: {
+        usual: settings.invoiceFormat,
+        offered: offeredFormats(settings),
+        national: Option.getOrNull(Option.map(national, ({ nature }) => Struct.pick(nature, ["isAddressed"]))),
+      },
     }),
   );
 

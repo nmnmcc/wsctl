@@ -4,15 +4,13 @@ import { AsyncResult } from "effect/reactivity";
 import { Command, Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
-import { Columns } from "#components/Chart";
 import { Copyable } from "#components/Copyable";
 import { Close, Front } from "#components/Front";
 import { Loaded, LoadedPage } from "#components/Loaded";
 import * as More from "#components/More";
 import { Page } from "#components/Page";
-import { Detail, Figures, Part, PartLink } from "#components/Record";
+import { Detail, Figures, Part } from "#components/Record";
 import { Facts } from "#components/Show";
-import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { TrackingLinkId } from "#domain/Ids";
 import { pageAt } from "#domain/Site";
@@ -20,12 +18,12 @@ import type { TrackingLinkUse, TrackingLinkView } from "#domain/TrackingLinks";
 
 import { commands, queries } from "../../Client.ts";
 import { RecordLog } from "../../History.ts";
-import { CustomerLink } from "../../Links.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { ListPromotions } from "./PromotionParts.ts";
 import { addressOf, EditForm, editLayer, filled, offeredIn, TrackingLinkInputs } from "./TrackingLinkForm.ts";
+import { latest, LatestOrders, SoldTable, Span } from "./UseParts.ts";
 
 class GetTrackingLink extends UiHttpApi.QueryService<GetTrackingLink>()("staff/GetTrackingLink", {
   ...queries,
@@ -58,9 +56,6 @@ const Menu = More.make("TrackingLinkDeeds", TrackingLinkId, {
 });
 
 const Message = UiSchema.TaggedEnum({ Saved: {} });
-
-/** As many of its orders are shown. The list of orders has them all. */
-const latest = 5;
 
 export const TrackingLink = Html.component({
   name: "TrackingLink",
@@ -98,55 +93,19 @@ export const TrackingLink = Html.component({
       const { id } = params;
       const { orders, use } = h.queries;
 
-      const Used = ({ income, ordered, sold, span: { parts, step } }: TrackingLinkUse) => [
-        Array.some(parts, ({ visitors }) => visitors > 0) &&
-          Part(
-            h,
-            { title: step === "day" ? own.byDay : own.byMonth },
-            Columns(
-              h,
-              words,
-              own.visitors,
-              Array.map(parts, ({ from, visitors }) => ({
-                label: step === "day" ? format.dayInShort(from) : format.monthInShort(from),
-                value: visitors,
-                written: format.number(visitors),
-              })),
-            ),
-          ),
+      const Used = ({ income, ordered, sold, span }: TrackingLinkUse) => [
+        Span(h, words, span, { ...own, label: own.visitors, countOf: ({ visitors }) => visitors }),
         Array.isReadonlyArrayNonEmpty(sold) &&
           Part(
             h,
             { title: own.items },
-            Table(h, words, {
-              rows: sold,
-              key: ({ cycle, extension, product, years }) =>
-                `${product === null ? "" : words.translate(product)} ${extension ?? ""} ${cycle ?? ""} ${years ?? ""}`,
-              empty: { add: null },
-              columns: [
-                {
-                  name: titles.Product,
-                  cell: ({ extension, product }) =>
-                    product !== null ? words.translate(product) : extension === null ? "–" : format.host(extension),
-                },
-                {
-                  name: catalog.products.cycle,
-                  cell: ({ cycle, years }) =>
-                    cycle !== null
-                      ? messages.vocabulary.cycle[cycle]
-                      : years === null
-                        ? "–"
-                        : catalog.extensions.years(format.count(years)),
-                },
-                { name: titles.Orders, isNumber: true, cell: ({ orders: count }) => format.number(count) },
-                { name: own.ordered, isNumber: true, cell: (line) => format.money(line.ordered) },
-                { name: catalog.promotions.income, isNumber: true, cell: (line) => format.money(line.income) },
-              ],
-              sums: [
-                { label: own.ordered, value: format.money(ordered), isTotal: false },
-                { label: catalog.promotions.income, value: format.money(income), isTotal: true },
-              ],
-            }),
+            SoldTable(
+              h,
+              words,
+              texts,
+              { income, sold },
+              { name: own.ordered, all: ordered, of: (line) => line.ordered },
+            ),
           ),
       ];
 
@@ -223,42 +182,7 @@ export const TrackingLink = Html.component({
               },
               visit.may("reports.promotions") &&
                 Loaded(h, words, use, (known) => h.div.class("stack stack-l").children(...Used(known))),
-              visit.sees("Orders") &&
-                count > 0 &&
-                Part(
-                  h,
-                  {
-                    title: titles.Orders,
-                    more: PartLink(h, words, {
-                      href: StaffRoute.Orders.href({ search: { trackingLinkId: id } }),
-                      label: messages.common.seeAll,
-                      of: titles.Orders,
-                    }),
-                  },
-                  Loaded(h, words, orders, ({ entries }) =>
-                    Table(h, words, {
-                      rows: entries,
-                      key: (order) => order.id,
-                      empty: { text: messages.common.none, add: null },
-                      columns: [
-                        {
-                          name: titles.Order,
-                          cell: (order) =>
-                            h.a
-                              .attr("href", StaffRoute.Order.href({ params: { id: order.id } }))
-                              .children(order.number),
-                        },
-                        { name: titles.Customer, cell: ({ customer }) => CustomerLink(h, words, visit, customer) },
-                        { name: texts.sales.orderedOn, cell: ({ placedOn }) => format.day(placedOn) },
-                        {
-                          name: catalog.charges.amount,
-                          isNumber: true,
-                          cell: ({ total }) => format.money(total),
-                        },
-                      ],
-                    }),
-                  ),
-                ),
+              visit.sees("Orders") && count > 0 && LatestOrders(h, words, texts, visit, orders, { trackingLinkId: id }),
               visit.sees("Log") && RecordLog(h, { props: { id } }),
               Front(h, {
                 props: { title: search.edit === undefined ? null : own.edit, name: "edit" },

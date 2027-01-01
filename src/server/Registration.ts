@@ -34,6 +34,7 @@ import type { RegistrarName } from "#domain/Modules";
 import { inRoles, onlyRegistrant } from "#domain/Registrant";
 import { type Extension, extensionOf, type HostName } from "#domain/Text";
 import { ComingDomainStatus, isComingDomain, LiveDomainStatus } from "#domain/Vocabulary";
+import { movableAfter } from "#domain/Whois";
 
 import { Actor } from "./Actor.ts";
 import { Database, Writer } from "./database/Database.ts";
@@ -51,6 +52,7 @@ import { auditAccount, inquiry, ofAccount, Office, operation } from "./Operation
 import * as OwnNameservers from "./OwnNameservers.ts";
 import { registrarOf } from "./plugins/Registry.ts";
 import * as Premiums from "./Premiums.ts";
+import * as Registrants from "./Registrants.ts";
 import { allow, consult, domainAt, inState, offered, perform, type Subject } from "./Registrars.ts";
 import * as RegistryFields from "./RegistryFields.ts";
 import { Vault } from "./security/Vault.ts";
@@ -146,6 +148,7 @@ const registering = (subject: Subject) =>
           status,
           orderedFrom: null,
           registeredOn: today,
+          ...(isThere ? { movableFrom: movableAfter(domain.name, today) } : {}),
           nameservers,
         });
         yield* Failures.settleRegistration(domain.id);
@@ -242,9 +245,9 @@ const didNotCome = Effect.fnUntraced(function* ({ customerId, id, kind, name }: 
 const news = { register: "DomainRegistered", transfer: "DomainTransferred", renew: "DomainRenewed" } as const;
 
 const hasCome = Effect.fnUntraced(function* (domain: Domains.Domain) {
-  const { arrival, customerId, id, kind } = domain;
-  const { settings } = yield* Office;
-  yield* Domains.update(id, { status: "active", course: null });
+  const { arrival, customerId, id, kind, name } = domain;
+  const { settings, today } = yield* Office;
+  yield* Domains.update(id, { status: "active", course: null, movableFrom: movableAfter(name, today) });
   yield* mailCustomer(customerId, { _tag: news[kind], domainId: id });
   yield* SiteLeads.begin(id);
   yield* OwnNameservers.follow({ id });
@@ -288,13 +291,16 @@ export const sync = (subject: Subject) =>
   perform(subject, {
     name: "sync",
     begin: (domain) => Effect.succeed(domain),
-    ask: (registrar, { name, status }) =>
-      Effect.catchIf(
-        registrar.find(name),
-        (error) => isRefusal(error) && status === "pending_registration",
-        () => Effect.succeed(stillComing),
-      ),
-    record: (domain, information) =>
+    ask: (registrar, domain) =>
+      Effect.gen(function* () {
+        const information = yield* Effect.catchIf(
+          registrar.find(domain.name),
+          (error) => isRefusal(error) && domain.status === "pending_registration",
+          () => Effect.succeed(stillComing),
+        );
+        return { information, registrant: yield* Registrants.outcome(registrar, domain) };
+      }),
+    record: (domain, { information, registrant }) =>
       Effect.gen(function* () {
         const { now, settings, today } = yield* Office;
         const actor = yield* Actor;
@@ -305,6 +311,7 @@ export const sync = (subject: Subject) =>
         const recorded = Struct.pick(domain, Struct.keys(DomainFacts.fields));
         yield* Domains.update(id, { syncedAt: now });
         yield* Findings.note(id, differencesOf(recorded, known), follows);
+        if (Option.isSome(registrant)) yield* Registrants.settle(domain, registrant.value);
         if (!isComing) {
           yield* Domains.followRegistrar(domain, { ...recorded, ...Struct.pick(known, follows) });
           return;
@@ -347,6 +354,11 @@ export const orderSyncs = operation(
         OR: [
           { status: { in: [...LiveDomainStatus.literals] }, OR: isTurn(settings.syncDomainsEvery) },
           { status: { in: [...ComingDomainStatus.literals] }, OR: isTurn(settings.syncComingEvery) },
+          {
+            status: { in: [...LiveDomainStatus.literals] },
+            registrantChange: { isNotNull: true },
+            OR: isTurn(settings.syncComingEvery),
+          },
         ],
       },
     });
@@ -401,6 +413,7 @@ export const recordWork = Effect.fn("Registration.recordWork")(function* (id: Do
     orderedFrom: null,
     transferFailure: null,
     ...(work === "register" ? { registeredOn: today } : {}),
+    ...(work === "renew" ? {} : { movableFrom: movableAfter(domain.name, today) }),
   });
   // Staff read on its page where it was to lead. One that moved here leads where it did, unless others are wanted.
   const hosts = work === "register" ? yield* destinationOf(domain) : domain.arrival.nameservers;

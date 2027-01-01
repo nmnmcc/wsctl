@@ -86,6 +86,7 @@ const tellingIn = (words: Wording, texts: StaffTexts, { currencies, departments 
     termsPage: translated,
     privacyPage: translated,
 
+    theme: perhaps((name: string) => moduleName(name, naming)),
     brandColor: (color) => [{ text: color, color }],
     brandPalette: named(setup.look.palette),
     brandCorners: named(setup.look.corners),
@@ -125,6 +126,7 @@ const tellingIn = (words: Wording, texts: StaffTexts, { currencies, departments 
     proformaNumbers: series,
     creditNoteNumbers: series,
     debitNoteNumbers: series,
+    selfBillingNumbers: series,
     invoiceDaysBefore: (before) =>
       Array.map(Renewed.literals, (what) => ({
         about: what === "domains" ? titles.Domains : own.flow.renewed[what],
@@ -226,6 +228,8 @@ const tellingIn = (words: Wording, texts: StaffTexts, { currencies, departments 
     commission: (value) => line(charge(value)),
     commissionMaturesAfter: days,
     minimumPayout: amount,
+    affiliatesGift: amount,
+    affiliatesBilled: onOff,
     commissionToBank: onOff,
     commissionRenews: (isOn) => line(vocabulary.commissionFor[isOn ? "every" : "first"]),
     affiliatesRememberedFor: days,
@@ -332,6 +336,9 @@ const tellingIn = (words: Wording, texts: StaffTexts, { currencies, departments 
             })),
             { about: own.books.elsewhere, text: accounts.elsewhere },
             { about: own.books.noted, text: accounts.noted },
+            { about: own.books.commission, text: accounts.commission },
+            { about: own.books.commissionAbroad, text: accounts.commissionAbroad },
+            { about: own.books.inputTax, text: accounts.inputTax },
             { about: own.books.fees, text: accounts.fees },
             { about: own.books.grants, text: accounts.grants },
           ],
@@ -376,7 +383,7 @@ const tellingIn = (words: Wording, texts: StaffTexts, { currencies, departments 
     statisticsAsks: onOff,
     statisticsOrders: onOff,
     ownScripts: each(({ isOn, name }) => (isOn ? name : `${name} · ${texts.connections.states.off}`)),
-    websites: each(({ href }) => href),
+    websites: each(({ sells, url }) => (sells ? `${url.href} · ${texts.setup.website.sells}` : url.href)),
 
     deleteActivitiesAfter: days,
     deleteMailsAfter: days,

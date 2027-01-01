@@ -13,6 +13,7 @@ import { chargedFirst } from "#domain/Pursuit";
 import { companyCountry, type Settings } from "#domain/Settings";
 import type * as Tax from "#domain/Tax";
 
+import * as Clearances from "./Clearances.ts";
 import * as CustomFields from "./CustomFields.ts";
 import { Database, type Failure, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
@@ -134,7 +135,8 @@ export const propose = Effect.fn("Issuing.propose")(function* (invoice: Invoice,
   const number = yield* Numbers.take("proforma");
   const dueOn = CalendarDate.max(invoice.dueOn, today);
   const paying = yield* payer;
-  yield* Electronic.ofInvoice(yield* fillIn(invoice), policy, paying, { number, issuedOn: today, dueOn });
+  const filled = yield* fillIn(invoice);
+  yield* Electronic.ofInvoice(filled, policy, paying, Electronic.invoiceOf(filled, { number, issuedOn: today, dueOn }));
   yield* writer
     .update(tables.invoices)
     .set({
@@ -158,11 +160,9 @@ export const issue = Effect.fn("Issuing.issue")(function* (invoice: Invoice, pol
   const number = yield* Numbers.take("invoice");
   const due = CalendarDate.max(invoice.dueOn, today);
   const paying = yield* payer;
-  const electronic = yield* Electronic.ofInvoice(yield* fillIn(invoice), policy, paying, {
-    number,
-    issuedOn: today,
-    dueOn: due,
-  });
+  const filled = yield* fillIn(invoice);
+  const document = Electronic.invoiceOf(filled, { number, issuedOn: today, dueOn: due });
+  const electronic = yield* Electronic.ofInvoice(filled, policy, paying, document);
   yield* writer
     .update(tables.invoices)
     .set({
@@ -179,7 +179,8 @@ export const issue = Effect.fn("Issuing.issue")(function* (invoice: Invoice, pol
       past: null,
     })
     .where(eq(tables.invoices.id, invoice.id));
-  yield* Electronic.orderDelivery(electronic, invoice.id, null);
+  const isHeld = yield* Clearances.order(filled, policy, paying, document, null);
+  yield* Electronic.orderDelivery(electronic, invoice.id, null, isHeld);
   yield* Submissions.order(invoice.id, null);
   return number;
 });

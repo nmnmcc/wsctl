@@ -84,7 +84,7 @@ export const Mailings = Html.component({
         isCurrent: view === value,
       });
 
-      const shown = Struct.pick(own.views, ["ongoing", "followUps", "draft", "over"]);
+      const shown = Struct.pick(own.views, ["ongoing", "followUps", "draft", "over", "template"]);
       const parts = [
         FilterText({ label: setup.name, name: "search", value: sought.search }),
         FilterChoice({
@@ -210,7 +210,7 @@ export const Mailings = Html.component({
                         cell: ({ _tag, entry }) =>
                           _tag === "FollowUp"
                             ? format.number(entry.sent)
-                            : entry.status === "draft" || entry.status === "scheduled"
+                            : entry.startsAt === null || entry.status === "scheduled"
                               ? null
                               : `${format.number(entry.handled)} / ${format.number(entry.recipients)}`,
                         isNumber: true,

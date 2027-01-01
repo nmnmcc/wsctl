@@ -18,6 +18,8 @@ export const document: Messages["document"] = {
   },
   quote: "Quote",
   proforma: "Pro forma invoice",
+  commission: "Commission from the affiliate programme",
+  untaxedSupply: "The supplier charges no tax",
   receipt: "Receipt",
   billTo: "Bill to",
   quoteFor: "Quote for",

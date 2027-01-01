@@ -44,7 +44,7 @@ import type {
 } from "#domain/Ids";
 import type { Language } from "#domain/Language";
 import { consentPath } from "#domain/MailAccounts";
-import { type GatewayName, notificationsPath } from "#domain/Modules";
+import { type GatewayName, type ModuleName, notificationsPath } from "#domain/Modules";
 import type { Side } from "#domain/Payments";
 import type { AnyReport } from "#domain/Reports";
 import type { ViewConditions } from "#domain/SavedViews";
@@ -344,6 +344,10 @@ export const signOutPage = (request: string) => link(() => CustomerRoute.Parting
 /** Where a service with which customers sign in sends them back to. */
 export const signInReturnPage = (realm: Realm, slug: Slug) =>
   link(() => (realm === "staff" ? StaffRoute : CustomerRoute).SignInWith.href({ params: { slug } }));
+
+/** Where a service sends people back to who have shown a second step there. */
+export const stepReturnPage = (realm: Realm, service: ModuleName) =>
+  link(() => (realm === "staff" ? StaffRoute : CustomerRoute).SecondStepAt.href({ params: { service } }));
 
 /** Where a link leads that lets a customer into an account, choose a password, or verify an address. */
 export const tokenPage = (purpose: keyof typeof tokenPages, token: Redacted.Redacted) =>

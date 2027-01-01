@@ -7,7 +7,7 @@ import { type CreditNoteInput, type DebitNoteInput, restOf, type TimeLeft } from
 import { Recurring } from "#domain/Cycle";
 import * as Discount from "#domain/Discount";
 import { type Hold, isPaying } from "#domain/Hold";
-import type { ActivityId, CustomerId, InvoiceId, PayableId } from "#domain/Ids";
+import type { ActivityId, CorrectionId, CustomerId, InvoiceId, PayableId } from "#domain/Ids";
 import type {
   InvoiceEdit,
   InvoiceView,
@@ -29,6 +29,7 @@ import { itemized, shown } from "#localization/Sums";
 
 import type * as Ahead from "./Ahead.ts";
 import * as Billables from "./Billables.ts";
+import * as Clearing from "./Clearing.ts";
 import * as Corrections from "./Corrections.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
@@ -173,6 +174,7 @@ const find = Effect.fnUntraced(function* (id: InvoiceId, customerId?: CustomerId
         agreedIn: ofTicket,
         items: { orderBy: { id: "asc" } },
         corrections: { orderBy: { id: "asc" } },
+        clearances: { columns: { correctionId: true }, where: { isHeld: true } },
         allocations: {
           orderBy: { transactionId: "asc" },
           with: { transaction: { with: { ...Ledger.withShares, disputes: ofDispute } } },
@@ -247,6 +249,7 @@ const viewOf = Effect.fnUntraced(function* (invoice: Found) {
   // The names of the taxes are in the language of the invoice, as they are in print.
   const translate = (name: Translated) => resolve(name, [invoice.language, settings.language]);
   const entry = Struct.omit(entryOf(invoice), ["customer"]);
+  const isHeld = (id: CorrectionId | null) => Array.some(invoice.clearances, ({ correctionId }) => correctionId === id);
   return {
     ...entry,
     ...Struct.pick(invoice, [
@@ -274,6 +277,7 @@ const viewOf = Effect.fnUntraced(function* (invoice: Found) {
     corrections: Array.map(invoice.corrections, ({ electronic, ...correction }) => ({
       ...Struct.pick(correction, ["id", "kind", "number", "issuedOn", "reason", "total"]),
       einvoice: electronic?.format ?? null,
+      isHeld: isHeld(correction.id),
     })),
     payments: Array.map(invoice.allocations, ({ amount, transaction }) => Ledger.movementFrom(transaction, amount)),
     ways:
@@ -282,6 +286,7 @@ const viewOf = Effect.fnUntraced(function* (invoice: Found) {
         : null,
     together: invoice.status === "unpaid" ? (invoice.jointPayments[0]?.id ?? null) : null,
     einvoice: invoice.electronic?.format ?? null,
+    isHeld: isHeld(null),
   } satisfies InvoiceView;
 });
 
@@ -393,6 +398,7 @@ export const staffView = Effect.fn("Billing.staffView")(function* (id: InvoiceId
     hold: invoice.hold,
     gateway: invoice.gateway,
     taxRecords: yield* TaxReporting.recordsOf(id),
+    clearances: yield* Clearing.viewOf(id),
     draft: invoice.status === "draft" ? yield* ofAccount(invoice.customerId)(beforeIssue(invoice)) : null,
     orders: Array.map(invoice.orders, (order) => ({
       ...order,

@@ -28,13 +28,13 @@ import {
   visitor,
   wide,
 } from "./person.ts";
-import { at, Office, firstOf, look, looks, send, boxOf, services } from "./walk.ts";
+import { answerTo, at, boxOf, firstOf, look, looks, Office, send, services } from "./walk.ts";
 
 const HeardPin = Schema.Struct({ pin: Schema.String });
 const Departments = Schema.NonEmptyArray(Schema.Struct({ id: DepartmentId }));
 
 const firstDepartment = (office: BrowserContext) =>
-  asked(() => office.request.get(at("/api/staff/departments"))).pipe(
+  answerTo(office, at("/api/staff/departments")).pipe(
     Effect.flatMap((found) => asked(() => found.json())),
     Effect.flatMap(Schema.decodeUnknownEffect(Departments)),
     Effect.map(([{ id }]) => id),
@@ -76,7 +76,7 @@ const withTickets = Effect.fnUntraced(function* (office: BrowserContext, what: s
 
 /** What they have begun in a ticket, once it is what a test expects, or whatever there is after a while. */
 const begunIn = (office: BrowserContext, id: string, expected: ReadonlyArray<string>) =>
-  asked(() => office.request.get(at(`/api/staff/tickets/${id}/drafts`))).pipe(
+  answerTo(office, at(`/api/staff/tickets/${id}/drafts`)).pipe(
     Effect.flatMap((answer) => asked(() => answer.json())),
     Effect.flatMap(Schema.decodeUnknownEffect(Begun)),
     Effect.map(({ own }) => Array.map(own, Struct.get("message"))),
@@ -201,7 +201,8 @@ layer(services, {
 
       // The time of the draft can be that of an earlier text, so it says nothing of this one.
       const { id } = yield* firstOf(yield* Office, "tickets?search=Umlaute");
-      yield* asked(() => page.request.get(at(`/api/staff/tickets/${id}/drafts`)).then((answer) => answer.text())).pipe(
+      yield* answerTo(page, at(`/api/staff/tickets/${id}/drafts`)).pipe(
+        Effect.flatMap((answer) => asked(() => answer.text())),
         Effect.repeat({ until: String.includes("but soon"), schedule: Schedule.spaced("200 millis"), times: 50 }),
       );
       yield* asked(() => page.reload({ waitUntil: "networkidle" }));
@@ -2445,7 +2446,7 @@ layer(services, {
       yield* asked(() => page.waitForURL(/labelId=/u));
       yield* asked(() => page.getByRole("link", { name: "All 1" }).waitFor());
       const file = yield* asked(() => page.getByRole("link", { name: "Export", exact: true }).getAttribute("href"));
-      const sheet = yield* asked(() => office.request.get(new URL(file ?? "", page.url()).href));
+      const sheet = yield* answerTo(office, new URL(file ?? "", page.url()).href);
       const lines = String.split(yield* asked(() => sheet.text()), "\r\n");
       assert.lengthOf(Array.filter(lines, String.isNonEmpty), 2);
       assert.deepStrictEqual(yield* obstacles(page), []);
@@ -2779,8 +2780,9 @@ layer(services, {
       yield* signIn(home, url, "customer", lena);
       const own = yield* opened(home);
       yield* asked(() => own.goto(at(`/services/${id}`), { waitUntil: "networkidle" }));
+      // The page of a service leads on to that of its website.
+      yield* asked(() => own.getByText("Too many mails").first().waitFor());
       const said = yield* asked(() => own.locator("main").innerText());
-      assert.include(said, "Too many mails");
       assert.include(said, "2099");
       assert.notInclude(said, "4,200");
 
@@ -3052,8 +3054,8 @@ layer(services, {
       yield* signIn(home, url, "customer", lena);
       const own = yield* opened(home);
       yield* asked(() => own.goto(at(`/services/${id}`), { waitUntil: "networkidle" }));
+      yield* asked(() => own.getByText("Der Server wird abgeschaltet").first().waitFor());
       const said = yield* asked(() => own.locator("main").innerText());
-      assert.include(said, "Der Server wird abgeschaltet");
       assert.include(said, "2099");
       // Why it was decided is for staff, and only they can take it back.
       assert.notInclude(said, "Nicht mehr angeboten");
@@ -3228,7 +3230,7 @@ layer(services, {
       yield* asked(() => page.getByRole("button", { name: "Sign out everywhere" }).click());
       yield* asked(() => page.locator("dialog[open]").getByRole("button", { name: "Sign out everywhere" }).click());
       yield* asked(() => sessions.getByText("Not signed in anywhere").waitFor());
-      assert.strictEqual((yield* asked(() => customer.request.get(at("/api/self")))).status(), 401);
+      assert.strictEqual((yield* answerTo(customer, at("/api/self"))).status(), 401);
       assert.deepStrictEqual(yield* obstacles(page), []);
       yield* asked(() => page.setViewportSize(narrow));
       assert.deepStrictEqual(yield* cutOff(page), []);

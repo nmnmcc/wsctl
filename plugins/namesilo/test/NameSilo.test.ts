@@ -633,14 +633,14 @@ layer(database())("NameSilo", (it) => {
         contactDomainAssociate: ok(),
       });
       const { set } = extra(registrar.contacts);
-      yield* set(name, { registrant: ada, admin: grace, tech: grace, billing: ada }, {});
+      yield* set(name, { registrant: ada, admin: grace, tech: grace, billing: ada }, {}, false);
       assert.deepStrictEqual(yield* calls, [
         ["contactList", { offset: "0" }],
         ["contactAdd", graceAsked],
         ["getDomainInfo", { domain: name }],
         ["contactDomainAssociate", { domain: name, administrative: "2", technical: "2" }],
       ]);
-      yield* set(name, everyRole(ada), {});
+      yield* set(name, everyRole(ada), {}, false);
       assert.deepStrictEqual(Array.drop(yield* calls, 4), [
         ["contactList", { offset: "0" }],
         ["getDomainInfo", { domain: name }],
@@ -658,7 +658,7 @@ layer(database())("NameSilo", (it) => {
         contactDomainAssociate: ok(),
       });
       const fields = valuesOf({ us_nexus: "C12", us_purpose: "P3" });
-      yield* extra(registrar.contacts).set(american, everyRole(ada), fields);
+      yield* extra(registrar.contacts).set(american, everyRole(ada), fields, false);
       assert.deepStrictEqual(
         Array.map(yield* calls, ([command]) => command),
         ["contactList", "contactAdd", "getDomainInfo", "contactDomainAssociate"],
@@ -688,7 +688,7 @@ layer(database())("NameSilo", (it) => {
           getDomainInfo: info(),
         },
       );
-      yield* extra(registrar.contacts).set(name, everyRole(ada), {});
+      yield* extra(registrar.contacts).set(name, everyRole(ada), {}, false);
       assert.deepStrictEqual(
         Array.map(yield* calls, ([command]) => command),
         ["contactList0", "contactList1000", "getDomainInfo"],
@@ -704,8 +704,8 @@ layer(database())("NameSilo", (it) => {
           contactList: ok(adaListed("1")),
           registrantVerificationStatus: ok(verified),
         });
-        const { isChanging, isVerified } = yield* extra(registrar.verification).get(name);
-        assert.isFalse(isChanging);
+        const { change, isVerified } = yield* extra(registrar.verification).get(name);
+        assert.isNull(change);
         return { isVerified, last: Array.last(yield* calls) };
       });
       assert.isFalse((yield* statusOf("Yes", "")).isVerified);

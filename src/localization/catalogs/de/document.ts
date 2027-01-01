@@ -18,6 +18,8 @@ export const document: Messages["document"] = {
   },
   quote: "Angebot",
   proforma: "Proformarechnung",
+  commission: "Provision aus dem Partnerprogramm",
+  untaxedSupply: "Der Leistungserbringer weist keine Umsatzsteuer aus",
   receipt: "Zahlungsbestätigung",
   billTo: "Rechnungsempfänger",
   quoteFor: "Angebot für",

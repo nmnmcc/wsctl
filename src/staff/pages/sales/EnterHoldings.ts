@@ -30,6 +30,7 @@ import {
   type Unentered,
   type UnenteredView,
   UsualQuestion,
+  UsualTerms,
 } from "#domain/Unentered";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 import { moduleName } from "#localization/Cells";
@@ -157,12 +158,18 @@ const questionOf = (one: Unentered | null, entry: Draft): UsualQuestion | null =
   );
 };
 
-/** Finds what something is entered with as long as nobody writes anything else. */
+const Known = Schema.Struct({ usual: Schema.NullOr(UsualTerms) });
+const UsualMessage = UiSchema.TaggedEnum({ Entered: Known.fields, Left: {} });
+
+/**
+ * Finds what something is entered with as long as nobody writes anything else. Whoever is in its field keeps what stood
+ * there when they came, as what comes later would get in the middle of what they write.
+ */
 const Usual = Html.component({
   name: "UsualTerms",
   props: Schema.Struct({ question: Schema.NullOr(UsualQuestion) }),
-  model: Schema.Null,
-  message: Schema.Never,
+  model: Schema.Struct({ kept: Schema.NullOr(Known) }),
+  message: UsualMessage,
   queries: {
     usual: {
       query: FindUsual,
@@ -170,9 +177,18 @@ const Usual = Html.component({
     },
   },
 }).make({
-  init: () => null,
-  update: ($) => $.model,
-  parts: ({ queries: { usual } }) => ({ usual: Option.getOrNull(AsyncResult.value(usual)) }),
+  init: () => ({ kept: null }),
+  update: {
+    Entered: (_, { usual }) => ({ kept: { usual } }),
+    Left: () => ({ kept: null }),
+  },
+  parts: (p, { kept }) => {
+    const { usual } = kept ?? { usual: Option.getOrNull(AsyncResult.value(p.queries.usual)) };
+    return {
+      usual,
+      field: p.part("div", (b) => b.on("focusin", UsualMessage.Entered({ usual })).on("focusout", UsualMessage.Left())),
+    };
+  },
 });
 
 /** Whether something is billed again. */
@@ -333,13 +349,13 @@ const EntryTable = <M>(
         cell: (row) =>
           billed(row, (cell) => {
             const { path, set, value } = Form.at(cell, "nextDue");
-            return box.children(
-              Usual(h, {
-                ...usualFor(row, cell, "nextDue"),
-                view: ({ usual }) =>
+            return Usual(h, {
+              ...usualFor(row, cell, "nextDue"),
+              view: ({ field, usual }) =>
+                field(box).children(
                   fields.day({ path, value: value ?? usual?.nextDue ?? "", set }, { label: sales.nextDue }),
-              }),
-            );
+                ),
+            });
           }),
       },
       {
@@ -347,10 +363,10 @@ const EntryTable = <M>(
         cell: (row) =>
           billed(row, (cell) => {
             const { path, set, value } = Form.at(cell, "price");
-            return box.children(
-              Usual(h, {
-                ...usualFor(row, cell, "price"),
-                view: ({ usual }) =>
+            return Usual(h, {
+              ...usualFor(row, cell, "price"),
+              view: ({ field, usual }) =>
+                field(box).children(
                   ChosenCustomer(h, {
                     props: { chosen: cell.value.customerId },
                     view: ({ card }) =>
@@ -363,8 +379,8 @@ const EntryTable = <M>(
                         { label: sales.price },
                       ),
                   }),
-              }),
-            );
+                ),
+            });
           }),
       },
     ],

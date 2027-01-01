@@ -259,6 +259,7 @@ export const vocabulary: Messages["vocabulary"] = {
     proforma: "Pro forma invoice",
     credit_note: "Credit note",
     debit_note: "Debit note",
+    self_billing: "Self-billing invoice",
   },
   transactionKind: {
     payment: "Payment",
@@ -397,6 +398,7 @@ export const vocabulary: Messages["vocabulary"] = {
     transfer: "Transfer",
   },
   campaignStatus: {
+    template: "Template",
     draft: "Draft",
     scheduled: "Scheduled",
     sending: "Sending",
@@ -760,6 +762,7 @@ export const vocabulary: Messages["vocabulary"] = {
     deliver: "Deliver an e-invoice through Peppol",
     submit: "Send a document to the accounting program",
     recordTax: "Report a document to the tax service",
+    clear: "Tell a national invoice system about documents",
     mail: "Send an email",
     mailbox: "Read a mailbox",
     file: "Process a received email",
@@ -826,6 +829,12 @@ export const vocabulary: Messages["vocabulary"] = {
     delivered: "Delivered",
     failed: "Failed",
   },
+  clearanceState: {
+    waiting: "Waiting",
+    sent: "Sent",
+    accepted: "Accepted",
+    refused: "Rejected",
+  },
   submissionState: {
     waiting: "Waiting",
     entered: "Entered",
@@ -848,6 +857,8 @@ export const vocabulary: Messages["vocabulary"] = {
     ssh: "Incoming connections, port 22",
     incoming: "Incoming connections, other ports",
   },
+  /** Who can set up a second step at a service, for whoever connects that. */
+  stepAudience: { label: "For", choices: { everyone: "Everyone", staff: "Staff", customers: "Customers" } },
   signInWay: {
     password: "Password",
     passkey: "Passkey",
@@ -855,6 +866,7 @@ export const vocabulary: Messages["vocabulary"] = {
     mail: "Email code",
     link: "Link from another site",
     totp: "Authenticator",
+    second_step: "Second step at a service",
     recovery_code: "Recovery code",
     let_in: "Approved on another device",
   },

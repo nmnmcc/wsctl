@@ -22,6 +22,7 @@ export const ruleOf = {
   proforma: "proformaNumbers",
   credit_note: "creditNoteNumbers",
   debit_note: "debitNoteNumbers",
+  self_billing: "selfBillingNumbers",
 } as const satisfies Record<DocumentKind, RuleName>;
 
 /** The sequence of a kind of document, if it has one. */

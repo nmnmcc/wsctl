@@ -243,7 +243,7 @@ export const RenewNames = Html.component({
 
       const lines = Array.flatMap(rows, ({ found, name }): ReadonlyArray<Line<{ name: string; host: HostName }>> => {
         const host = format.host(name);
-        const about = { lang: undefined, address: null, details: [], cycle: "", edit: null };
+        const about = { lang: undefined, address: null, bundle: null, details: [], cycle: "", edit: null };
         const removal = { name: host, host: name };
         return quote === null || found === null || found.refusal !== null
           ? [

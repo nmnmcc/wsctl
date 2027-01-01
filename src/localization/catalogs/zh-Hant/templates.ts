@@ -174,6 +174,7 @@ export const templates: Pick<Messages["mail"], "title"> = {
     StaffDisputeDecided: "致員工：爭議已有結果",
     StaffRefundFailed: "致員工：退款失敗",
     StaffDelivery: "致員工：電子帳單已送達或傳送失敗",
+    StaffClearance: "致員工：單據遭國家帳單系統拒絕",
     StaffServer: "致員工：伺服器停止回應或恢復回應",
     StaffMailReturned: "致員工：郵件被退回",
     StaffCampaignHalted: "致員工：郵件活動已停止",

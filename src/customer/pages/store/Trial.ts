@@ -58,7 +58,10 @@ export class Trial extends Command.Service<Trial>()("customer/Trial", {
               promotion: null,
             },
           });
-          const refusal = Array.findFirst([...quote.products, ...quote.domains], (one) => one.refusal !== null);
+          const refusal = Array.findFirst(
+            [...quote.products, ...quote.domains, ...quote.bundles],
+            (one) => one.refusal !== null,
+          );
           return yield* Option.match(Option.flatMapNullishOr(refusal, Struct.get("refusal")), {
             onNone: () => Effect.succeed(wanted),
             onSome: (reason) => Effect.fail(new Refused(reason)),

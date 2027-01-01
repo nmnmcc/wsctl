@@ -18,6 +18,8 @@ export const document: Messages["document"] = {
   },
   quote: "Orçamento",
   proforma: "Fatura pro forma",
+  commission: "Comissão do programa de afiliados",
+  untaxedSupply: "O prestador não cobra imposto",
   receipt: "Recibo",
   billTo: "Cobrança para",
   quoteFor: "Orçamento para",

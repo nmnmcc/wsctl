@@ -5,7 +5,7 @@
  * @since 0.1.0
  */
 import { Effect, type Schema, type Stream } from "effect";
-import type { Aead, Digest, Mac, SecureRandom, Signature } from "effect/crypto";
+import type { Aead, Cipher, Digest, KeyWrap, Mac, SecureRandom, Signature } from "effect/crypto";
 
 import type { CalendarDate } from "#domain/CalendarDate";
 import type { SettingsSchema } from "#domain/Modules";
@@ -24,11 +24,15 @@ import type { RateSource } from "#server/modules/ExchangeRates";
 import type { FileStore, Nature as FileStoreNature } from "#server/modules/FileStore";
 import type { Gateway, Nature as GatewayNature } from "#server/modules/Gateway";
 import type { Http } from "#server/modules/Http";
+import type { Taken } from "#server/modules/Importer";
+import type { InvoiceSystem, Nature as InvoiceSystemNature } from "#server/modules/InvoiceSystem";
 import type { ModuleError } from "#server/modules/ModuleError";
 import type { Nature as PanelNature, PanelDriver } from "#server/modules/Panel";
 import type { Nature as RegistrarNature, Registrar } from "#server/modules/Registrar";
 import type { Relay } from "#server/modules/Relay";
+import type { Nature as SecondStepNature, SecondStepService } from "#server/modules/SecondStep";
 import type { Nature as TaxServiceNature, TaxService } from "#server/modules/TaxService";
+import type { Nature as ThemeNature } from "#server/modules/Theme";
 
 import type { Listens } from "./Activity.ts";
 
@@ -44,8 +48,18 @@ export type Services =
   | Digest.Digest
   | Mac.Mac
   | Aead.Aead
+  | Cipher.Cipher
+  | KeyWrap.KeyWrap
   | Signature.Signature
   | SecureRandom.SecureRandom;
+
+/**
+ * What a reader of another system may use. The database is not among it, as
+ * people can read before wsctl is set up.
+ *
+ * @since 0.1.0
+ */
+export type ReaderServices = Exclude<Services, Database>;
 
 /**
  * The settings of a module: a struct of the shapes of `Setting`, which needs
@@ -123,6 +137,13 @@ export interface AssessorKind<S extends Settings = Settings> extends Kind<S, Ass
 export interface CaptchaKind<S extends Settings = Settings> extends Kind<S, CaptchaService>, CaptchaNature {}
 
 /**
+ * A service at which people show the second step of signing in.
+ *
+ * @since 0.1.0
+ */
+export interface SecondStepKind<S extends Settings = Settings> extends Kind<S, SecondStepService>, SecondStepNature {}
+
+/**
  * A service that keeps files. The operator can have several stores at one, each with settings of its own.
  *
  * @since 0.1.0
@@ -161,6 +182,13 @@ export interface DeciderKind<S extends Settings = Settings> extends Kind<S, Deci
 export interface TaxServiceKind<S extends Settings = Settings> extends Kind<S, TaxService>, TaxServiceNature {}
 
 /**
+ * A national system for invoices.
+ *
+ * @since 0.1.0
+ */
+export interface InvoiceSystemKind<S extends Settings = Settings> extends Kind<S, InvoiceSystem>, InvoiceSystemNature {}
+
+/**
  * With what a panel lets wsctl in: the name and the secret of a user, or a key
  * that belongs to nobody.
  *
@@ -178,6 +206,28 @@ export interface PanelKind<S extends Settings = Settings, Access extends Way = W
   readonly settings: S;
   readonly access: ReadonlyArray<Access>;
   readonly driver: Effect.Effect<PanelDriver, never, Services>;
+}
+
+/**
+ * A reader of another billing system, for whoever moves to wsctl. Its settings
+ * are where that system is and who asks. Nothing of them is stored.
+ *
+ * @since 0.1.0
+ */
+export interface ImporterKind<S extends Settings = Settings> {
+  readonly settings: S;
+  readonly read: (settings: Schema.Json) => Effect.Effect<Taken, ModuleError, ReaderServices>;
+}
+
+/**
+ * How the pages for customers look. There is nothing to set up.
+ *
+ * @since 0.1.0
+ */
+export interface ThemeKind extends ThemeNature {
+  readonly settings: Schema.Struct<{}>;
+  /** The file of its typeface below the folder of the plugin, if it has one. */
+  readonly typeface: string | null;
 }
 
 /**
@@ -224,11 +274,15 @@ export interface Provides {
   readonly relays?: Readonly<Record<string, RelayKind>>;
   readonly assessors?: Readonly<Record<string, AssessorKind>>;
   readonly captchas?: Readonly<Record<string, CaptchaKind>>;
+  readonly secondSteps?: Readonly<Record<string, SecondStepKind>>;
   readonly fileStores?: Readonly<Record<string, FileStoreKind>>;
   readonly bookkeepers?: Readonly<Record<string, BookkeeperKind>>;
   readonly connectors?: Readonly<Record<string, ConnectorKind>>;
   readonly deciders?: Readonly<Record<string, DeciderKind>>;
+  readonly importers?: Readonly<Record<string, ImporterKind>>;
   readonly taxServices?: Readonly<Record<string, TaxServiceKind>>;
+  readonly invoiceSystems?: Readonly<Record<string, InvoiceSystemKind>>;
+  readonly themes?: Readonly<Record<string, ThemeKind>>;
   readonly reports?: Readonly<Record<string, ReportKind>>;
 }
 
@@ -239,9 +293,6 @@ export interface Provides {
  * @since 0.1.0
  */
 export const opening =
-  <S extends Settings, Opened>(
-    settings: S,
-    open: (settings: S["Type"]) => Effect.Effect<Opened, ModuleError, Services>,
-  ) =>
-  (stored: Schema.Json): Effect.Effect<Opened, ModuleError, Services> =>
+  <S extends Settings, Opened, R>(settings: S, open: (settings: S["Type"]) => Effect.Effect<Opened, ModuleError, R>) =>
+  (stored: Schema.Json): Effect.Effect<Opened, ModuleError, R> =>
     Effect.flatMap(settingsIn(settings, stored), open);

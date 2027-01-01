@@ -1,4 +1,4 @@
-/** A campaign that is not sent yet: the form for all of it, whom it is for now, and what is asked before it goes out. */
+/** A campaign that is not sent yet: the form for all of it, whom it is for now, and what is asked before it goes out. A template has the form alone. */
 import { Array, Schema, Struct } from "effect";
 import { Component, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
@@ -17,6 +17,7 @@ import { Language } from "#domain/Language";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
+import { CampaignFiles, CampaignUpload } from "./CampaignFiles.ts";
 import { CampaignInputs, EditCampaign, EditForm, filled } from "./CampaignForm.ts";
 import { CampaignMenu } from "./CampaignMenu.ts";
 import { CampaignReaders, GetReadership } from "./CampaignReaders.ts";
@@ -58,6 +59,7 @@ export const CampaignDraft = Html.component({
       const at = (search: typeof route.search) => StaffRoute.Campaign.href({ params: { id }, search });
       const writes = { opened, onSelect: (language: Language) => Message.Chosen({ language }) };
       const mayChange = visit.may("customers.change");
+      const isTemplate = campaign.status === "template";
 
       return LoadedPage(h, words, h.queries.readership, (readership) => {
         const isReady = readership.customers > 0;
@@ -66,6 +68,10 @@ export const CampaignDraft = Html.component({
             ? null
             : h.a.attr("href", at({ form: "readers", kind: of })).children(format.number(readership[of]));
         const fronts = {
+          files: {
+            title: texts.setup.delivery.files,
+            drawn: () => CampaignUpload(h, { props: { id } }),
+          },
           readers: {
             title: own.recipients,
             drawn: () => CampaignReaders(h, { props: { id, readership, filter: { kind, ...looked } } }),
@@ -75,8 +81,13 @@ export const CampaignDraft = Html.component({
             drawn: () => CampaignSending(h, { props: { campaign, readership } }),
           },
         } as const;
-        const front =
-          shown === "readers" ? fronts.readers : shown === "send" && isReady && mayChange ? fronts.send : null;
+        const canBe = {
+          files: mayChange,
+          readers: !isTemplate,
+          send: !isTemplate && isReady && mayChange,
+          resume: false,
+        };
+        const front = shown === undefined || shown === "resume" || !canBe[shown] ? null : fronts[shown];
         return Page(h, {
           props: { title: campaign.name },
           view: (page) =>
@@ -87,8 +98,7 @@ export const CampaignDraft = Html.component({
                 about: aboutOf(texts, "campaign", campaign),
                 actions: [
                   // What is not saved yet would not go out.
-                  isReady &&
-                    mayChange &&
+                  canBe.send &&
                     !h.reads.unsaved.isHolding &&
                     Opening(h, {
                       key: "send",
@@ -98,15 +108,16 @@ export const CampaignDraft = Html.component({
                 ],
               }),
               campaign.halt !== null && Halted(h, words, texts, campaign.halt, campaign.failureLimit),
-              Figures(h, [
-                [own.matching, format.number(readership.customers + readership.skipped + readership.excluded)],
-                [own.receipts.skipped, some("skipped")],
-                [own.excluded, some("excluded")],
-                [
-                  own.recipients,
-                  h.a.attr("href", at({ form: "readers" })).children(format.number(readership.customers)),
-                ],
-              ]),
+              !isTemplate &&
+                Figures(h, [
+                  [own.matching, format.number(readership.customers + readership.skipped + readership.excluded)],
+                  [own.receipts.skipped, some("skipped")],
+                  [own.excluded, some("excluded")],
+                  [
+                    own.recipients,
+                    h.a.attr("href", at({ form: "readers" })).children(format.number(readership.customers)),
+                  ],
+                ]),
               // Whoever may not change it reads it, as a form that nobody can use would only be in the way.
               mayChange
                 ? EditForm(h, {
@@ -125,6 +136,7 @@ export const CampaignDraft = Html.component({
                         ...Written(h, campaign.draft),
                       ),
                     ),
+              CampaignFiles(h, { props: { campaign } }),
               Front(h, {
                 props: { name: "form", title: front?.title ?? null },
                 slots: { form: front === null ? null : h.div.key(shown ?? "none").children(front.drawn()) },

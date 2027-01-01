@@ -32,6 +32,7 @@ import { find, type Found } from "#domain/Translated";
 import { mayRead } from "#domain/Vocabulary";
 
 import { enclosed } from "./Attachments.ts";
+import * as Clearances from "./Clearances.ts";
 import * as CustomFields from "./CustomFields.ts";
 import { atOnce, Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
@@ -39,7 +40,7 @@ import * as Digests from "./Digests.ts";
 import * as JobStore from "./JobStore.ts";
 import { exclusively } from "./Lease.ts";
 import type { Reader } from "./mail/AccountReaders.ts";
-import { type Enclosure, Enclosures } from "./mail/Enclosures.ts";
+import { type Enclosure, Enclosures, nothing } from "./mail/Enclosures.ts";
 import { concealed, type Facts, isAddress } from "./mail/Facts.ts";
 import { usualPages } from "./mail/Foot.ts";
 import { compose } from "./mail/Letter.ts";
@@ -55,12 +56,13 @@ import * as MailSending from "./MailSending.ts";
 import type { Http } from "./modules/Http.ts";
 import { ModuleError } from "./modules/ModuleError.ts";
 import { Occasion } from "./Occasion.ts";
-import { asked, first, type Herald, inquiry, Office } from "./Operation.ts";
+import { asked, first, type Herald, inquiry, Office, operation } from "./Operation.ts";
 import type { BroughtReports } from "./plugins/Loader.ts";
 import type { Registry } from "./plugins/Registry.ts";
 import type { Vault } from "./security/Vault.ts";
 import { followingPage, Site, unsubscribeCall, unsubscribePage, Within } from "./Site.ts";
 import type { Storage } from "./stores/Storage.ts";
+import * as Themes from "./Themes.ts";
 import { type Wording, wordingFor } from "./Wording.ts";
 
 /** A message and who is to get it. */
@@ -275,6 +277,7 @@ const written = Effect.fnUntraced(function* (work: Written, reader: Reader, whos
     wording,
     settings,
     url,
+    yield* Themes.groundsOf(settings),
   );
   return { ...composed, language, messages: wording.messages, unsubscribe };
 });
@@ -422,7 +425,7 @@ const enclosuresOf = Effect.fnUntraced(function* (
   const read = yield* Enclosures;
   const { enclosures = [], invoiceId } = subject;
   const all = { enclosures, own: yield* read(message), files };
-  if (invoiceId === undefined) return { ...all, invoice: Effect.succeed([]), payers: [] };
+  if (invoiceId === undefined) return { ...all, invoice: nothing, payers: [] };
   const aboutInvoice = { _tag: "InvoiceCreated", invoiceId } as const;
   const invoice = yield* read(aboutInvoice);
   const payers = Array.map(yield* readersOf(recipient, aboutInvoice, subject), Struct.get("address"));
@@ -437,8 +440,8 @@ const madeFrom = Effect.fnUntraced(function* ({
   own,
   payers,
 }: Effect.Success<ReturnType<typeof enclosuresOf>>) {
-  const all = [...enclosures, ...(yield* own), ...Array.getSomes(yield* Effect.forEach(files, enclosed))];
-  return { all, withInvoice: [...(yield* invoice), ...all], payers };
+  const all = [...enclosures, ...(yield* own.make), ...Array.getSomes(yield* Effect.forEach(files, enclosed))];
+  return { all, withInvoice: [...(yield* invoice.make), ...all], payers };
 });
 const filesFor =
   ({ all, payers, withInvoice }: Effect.Success<ReturnType<typeof madeFrom>>) =>
@@ -496,11 +499,27 @@ export const inOtherWords = Effect.fn("Postman.inOtherWords")(function* (mail: D
     : Option.some(yield* written({ mail, subject: { ...subject, template }, template }, reader, "look"));
 });
 
+/**
+ * What a mail says, unless a national system for invoices is still to take a document that it brings: then it is kept,
+ * and goes with what that system wants on the document.
+ */
+const free = Effect.fnUntraced(function* (mail: Mail) {
+  const found = yield* gathered(mail);
+  const awaited = Option.match(found, {
+    onNone: () => [],
+    onSome: ({ files: { invoice, own } }) => [...own.awaits, ...invoice.awaits],
+  });
+  if (!Array.isReadonlyArrayNonEmpty(awaited)) return found;
+  return (yield* operation(Clearances.hold(awaited, { _tag: "Mail", ...mail })))
+    ? Option.none()
+    : yield* gathered(mail);
+});
+
 const deliver = Effect.fn("Postman.deliver")(function* (mail: Mail) {
   const { id, message } = mail;
   const { read } = yield* Database;
   const { settings } = yield* Office;
-  const found = yield* gathered(mail);
+  const found = yield* free(mail);
   if (Option.isNone(found)) return undefined;
   const { files, readers, ...common } = found.value;
   const { delivery } = common.template;

@@ -11,15 +11,20 @@ import type { Person } from "#domain/Person";
 import { type Device, deviceOf } from "#domain/Sessions";
 import { type CountryCode, HostName } from "#domain/Text";
 
+import { AtWebsite } from "./AtWebsite.ts";
 import type { Login } from "./Logins.ts";
 import { Vault } from "./security/Vault.ts";
 
-/** Who has signed in with a browser, by their ID, and when they did so last. */
-const Visit = Schema.Struct({ id: Schema.String, at: Schema.DateTimeUtcFromString });
+/** Who has signed in with a browser, by their ID, when they did so last, and on which website if it was not here. */
+const Visit = Schema.Struct({
+  id: Schema.String,
+  at: Schema.DateTimeUtcFromString,
+  origin: Schema.NullOr(Schema.String),
+});
 
 interface Arriving {
   readonly device: Device;
-  /** Who has signed in with the same browser before. */
+  /** Who has signed in with the same browser before, where somebody is now. */
   readonly before: ReadonlyArray<typeof Visit.Type>;
   /** Which clocks it goes by, if it says so. */
   readonly timeZone: string | null;
@@ -81,10 +86,15 @@ export const read = Effect.fnUntraced(function* ({ clocks, from, note, region, u
   const opened = Option.isNone(sealed)
     ? Option.none()
     : yield* Vault.use((vault) => vault.tryOpen("known", sealed.value));
-  const before = Option.flatMap(opened, (text) => Schema.decodeOption(Note)(Redacted.value(text)));
+  const visits = Option.flatMap(opened, (text) => Schema.decodeOption(Note)(Redacted.value(text)));
+  const here = yield* AtWebsite;
   return {
     device: deviceOf(userAgent),
-    before: Option.getOrElse(before, () => []),
+    // Whoever writes on a website can read the note that its pages keep, which says nothing of a browser elsewhere.
+    before: Array.filter(
+      Option.getOrElse(visits, () => []),
+      ({ origin }) => origin === here,
+    ),
     timeZone: Option.isSome(DateTime.zoneFromString(clocks)) ? clocks : null,
     region,
     from: Option.getOrNull(Schema.decodeOption(HostName)(from)),
@@ -94,7 +104,8 @@ export const read = Effect.fnUntraced(function* ({ clocks, from, note, region, u
 /** The note of a browser with which somebody has signed in now. */
 export const noted = Effect.fnUntraced(function* ({ before }: Pick<Arriving, "before">, { id }: Person) {
   const at = yield* DateTime.now;
+  const origin = yield* AtWebsite;
   const others = Array.filter(before, (visit) => visit.id !== id);
-  const text = yield* Effect.orDie(Schema.encodeEffect(Note)(Array.takeRight([...others, { id, at }], most)));
+  const text = yield* Effect.orDie(Schema.encodeEffect(Note)(Array.takeRight([...others, { id, at, origin }], most)));
   return Redacted.make(Base64Url.encode(yield* Vault.use((vault) => vault.seal("known", Redacted.make(text)))));
 });

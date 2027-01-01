@@ -25,8 +25,10 @@ import {
   type OwnTerms,
   type AffiliateView,
   type CommissionState,
+  SelfBillingChoice,
   stateOf,
 } from "#domain/Affiliates";
+import { addressIn } from "#domain/Site";
 import { priceWithTerm } from "#localization/Priced";
 
 import { addresses, commands, queries } from "../../Client.ts";
@@ -60,6 +62,11 @@ class RenameAffiliate extends UiHttpApi.CommandService<RenameAffiliate>()("custo
   group: "affiliate",
   endpoint: "rename",
 }) {}
+class BillAffiliate extends UiHttpApi.CommandService<BillAffiliate>()("customer/BillAffiliate", {
+  ...commands,
+  group: "affiliate",
+  endpoint: "bill",
+}) {}
 
 const JoinForm = Form.about("JoinForm", Schema.Null, {
   input: AffiliateChoice,
@@ -72,6 +79,12 @@ const CodeForm = Form.about("AffiliateCodeForm", Schema.Null, {
   args: (payload) => ({ payload }),
 });
 
+const BillingForm = Form.about("SelfBillingForm", Schema.Null, {
+  input: SelfBillingChoice,
+  command: BillAffiliate,
+  args: (payload) => ({ payload }),
+});
+
 const moods: Readonly<Record<CommissionState, Mood>> = { maturing: "warn", payable: "good", takenBack: "quiet" };
 
 /** Whether some product earns something else than the others, which has to be said. */
@@ -80,7 +93,7 @@ const isVaried = ({ commission, products: promoted, recurring }: AffiliateProgra
   return Array.some(promoted, ({ terms }) => !Equal.equals(terms, usual));
 };
 
-const Message = UiSchema.TaggedEnum({ PaidOut: {} });
+const Message = UiSchema.TaggedEnum({ Finished: {} });
 
 const { Affiliate: address } = Router.navigable(CustomerRoute);
 
@@ -109,7 +122,7 @@ export const Affiliate = Html.component({
 })
   .make({
     init: () => null,
-    update: { PaidOut: ($) => $.run(address.push({}).pipe(Command.asNoop)) },
+    update: { Finished: ($) => $.run(address.push({}).pipe(Command.asNoop)) },
     view: (h) => {
       const { texts, visit, words } = h.reads;
       const { format, messages, today } = words;
@@ -123,13 +136,17 @@ export const Affiliate = Html.component({
       const commissionText = ({ commission }: Pick<OwnTerms, "commission">) =>
         commission._tag === "Share" ? format.rate(commission.rate) : format.money(commission.amount);
 
-      /** The conditions that count most, in one line. */
-      const conditions = ({ commission, maturesAfter, minimum, remembersFor }: AffiliateProgram) =>
+      /** The conditions that count most, in one line, with what they get for joining or got for it. */
+      const conditions = (
+        { commission, maturesAfter, minimum, remembersFor }: AffiliateProgram,
+        { gift }: Pick<AffiliateView, "gift">,
+      ) =>
         Figures(h, [
           [own.rate, commissionText({ commission })],
           [own.remembersFor, format.days(remembersFor)],
           [own.maturesAfter, format.days(maturesAfter)],
           [own.minimum, format.money(minimum)],
+          [own.gift, gift.amount > 0 ? format.money(gift) : null],
         ]);
 
       const products = ({ products: promoted }: AffiliateProgram) =>
@@ -164,9 +181,9 @@ export const Affiliate = Html.component({
         );
 
       const invitation = (program: AffiliateProgram) => {
-        const { maturesAfter, recurring, remembersFor, toBank } = program;
+        const { gift, maturesAfter, recurring, remembersFor, toBank } = program;
         return h.div.class("stack stack-l").children(
-          conditions(program),
+          conditions(program, program),
           h.div.class("columns-l columns").children(
             h.div.class("stack stack-l").children(
               products(program),
@@ -181,6 +198,7 @@ export const Affiliate = Html.component({
                   [own.maturesAfter, own.afterPayment(format.days(maturesAfter))],
                   [own.refund, own.refunded],
                   [own.payout, toBank ? own.asCreditOrToBank : own.asCredit],
+                  [own.gift, gift.amount > 0 && own.withCommission(format.money(gift))],
                 ]),
               ),
             ),
@@ -327,7 +345,23 @@ export const Affiliate = Html.component({
                 columns: [
                   { name: document.day, cell: ({ paidOn }) => Day(h, words, paidOn) },
                   { name: document.reference, cell: ({ reference }) => reference ?? own.asCredit },
+                  {
+                    name: vocabulary.documentKind.self_billing,
+                    cell: ({ bill, id }) =>
+                      bill &&
+                      h.a
+                        .attrs({
+                          href: addressIn(visit.site, addresses.documents.selfBilling({ params: { id } })),
+                          download: "",
+                        })
+                        .children(bill.number),
+                  },
                   { name: document.amount, isNumber: true, cell: ({ amount }) => format.money(amount) },
+                  {
+                    name: document.paid,
+                    isNumber: true,
+                    cell: ({ amount, bill }) => format.money(bill?.total ?? amount),
+                  },
                 ],
               }),
               Pager(
@@ -347,6 +381,26 @@ export const Affiliate = Html.component({
           ),
         );
 
+      /** Under which number they get invoices about their commission, or that they get none. */
+      const billing = ({ billing: agreed }: AffiliateView, { isBilled }: AffiliateProgram) =>
+        (isBilled || agreed !== null) &&
+        Part(
+          h,
+          {
+            title: own.billedBy(visit.site.companyName),
+            more: LinkButton(h, {
+              label: messages.common.edit,
+              href: CustomerRoute.Affiliate.href({ search: { ...search, form: "billing" } }),
+            }),
+          },
+          agreed === null
+            ? h.p.class("faint").children(vocabulary.answer.no)
+            : Facts(h, [
+                [own.taxNumber, agreed.taxNumber],
+                [own.isTaxed, vocabulary.answer[agreed.isTaxed ? "yes" : "no"]],
+              ]),
+        );
+
       const details = (affiliate: AffiliateView, program: AffiliateProgram) =>
         h.div.class("stack stack-l").children(
           affiliate.isStopped && Notice(h, "warn", own.stopped),
@@ -356,12 +410,13 @@ export const Affiliate = Html.component({
             [own.paidOut, h.span.class("figure").children(format.money(affiliate.paidOut))],
             [own.customers, h.span.class("figure").children(format.number(affiliate.customers))],
           ]),
-          conditions(program),
+          conditions(program, affiliate),
           WaitingPayouts(h, { props: { source: "commission", waiting: affiliate.payouts.waiting } }),
           h.div.class("columns-l columns").children(sharing(affiliate, program), lately(affiliate)),
           commissions(),
           isVaried(program) && products(program),
           payouts(),
+          billing(affiliate, program),
         );
 
       /** Staff who are there for the customer need not wait for the minimum. */
@@ -372,8 +427,12 @@ export const Affiliate = Html.component({
         const back = CustomerRoute.Affiliate.href({ search: Struct.omit(search, ["form"]) });
         const isPaying = search.form === "payout" && canPayOut(affiliate, program);
         const isScanned = search.form === "qr";
+        const isBilling = search.form === "billing";
         return Front(h, {
-          props: { name: "form", title: isPaying ? own.payOut : isScanned ? own.qr : null },
+          props: {
+            name: "form",
+            title: isPaying ? own.payOut : isScanned ? own.qr : isBilling ? vocabulary.documentKind.self_billing : null,
+          },
           slots: {
             form: isPaying
               ? Payout(h, {
@@ -385,9 +444,35 @@ export const Affiliate = Html.component({
                     kept: affiliate.payouts.offer?.account ?? null,
                     back,
                   },
-                  onEmit: { Requested: () => Message.PaidOut() },
+                  onEmit: { Requested: () => Message.Finished() },
                 })
-              : isScanned && QrCode(h, { label: own.qr, text: linkTo(affiliate) }),
+              : isScanned
+                ? QrCode(h, { label: own.qr, text: linkTo(affiliate) })
+                : isBilling &&
+                  BillingForm(h, {
+                    props: { subject: null, initial: { billing: affiliate.billing } },
+                    onEmit: { Sent: () => Message.Finished() },
+                    view: (form) => {
+                      const fields = Fields.of(h, words, form);
+                      return fields.form(
+                        fields.switched(
+                          fields.cell("billing"),
+                          {
+                            label: own.billedBy(visit.site.companyName),
+                            start: { taxNumber: "", isTaxed: false },
+                          },
+                          (agreed) =>
+                            h.div
+                              .class("stack")
+                              .children(
+                                fields.text(Form.at(agreed, "taxNumber"), { label: own.taxNumber }),
+                                fields.checkbox(Form.at(agreed, "isTaxed"), { label: own.isTaxed }),
+                              ),
+                        ),
+                        fields.finish(messages.common.save, back),
+                      );
+                    },
+                  }),
           },
         });
       };
@@ -439,5 +524,6 @@ export const Affiliate = Html.component({
       ListPayouts.layer,
       JoinAffiliates.layer,
       RenameAffiliate.layer,
+      BillAffiliate.layer,
     ]),
   );

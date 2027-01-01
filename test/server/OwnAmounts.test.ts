@@ -32,6 +32,7 @@ type WithPlain = {
     : never;
 }[keyof Tables];
 const withPlain: Readonly<Record<WithPlain, PgTable>> = {
+  affiliates: tables.affiliates,
   allocations: tables.allocations,
   bankEntries: tables.bankEntries,
   commissions: tables.commissions,

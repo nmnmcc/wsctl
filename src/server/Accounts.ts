@@ -91,7 +91,7 @@ import { requireOffered } from "./Languages.ts";
 import { balanceOf, refuse } from "./Ledger.ts";
 import * as Limits from "./Limits.ts";
 import * as LocalRates from "./LocalRates.ts";
-import { isProven, isTwoStep, meansOf, proof, requireProvenActor, withMeans } from "./Logins.ts";
+import { isProven, isTwoStep, meansOf, proof, requireProvenActor, withMeans, withSteps } from "./Logins.ts";
 import * as Mergers from "./Mergers.ts";
 import {
   Account,
@@ -532,11 +532,11 @@ export const staffView = Effect.gen(function* () {
         name: true,
         email: true,
         passwordHash: true,
-        totpSecret: true,
+        ...withSteps.columns,
         lastLoginAt: true,
         verifiedAt: true,
       },
-      with: withMeans,
+      with: { ...withSteps.with, ...withMeans },
     }),
   );
   const group = Predicate.isNull(customer.groupId)

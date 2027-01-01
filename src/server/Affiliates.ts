@@ -48,7 +48,7 @@ import type { AffiliateId, CommissionId, CustomerId, InvoiceId, ServiceId } from
 import { convert, type Money } from "#domain/Money";
 import { inDefault } from "#domain/OwnAmount";
 import { oneMore, pageOf } from "#domain/Page";
-import { endingOf } from "#domain/Payouts";
+import { endingOf, type PayoutAccount } from "#domain/Payouts";
 import type { Named } from "#domain/Purchases";
 import type { Settings } from "#domain/Settings";
 import { type Span, usualSpans } from "#domain/Spans";
@@ -81,22 +81,24 @@ import * as OwnAccount from "./OwnAccount.ts";
 import { nameOf } from "./Purchases.ts";
 import { ofCustomer, ofInvoice, ofService, serviceName } from "./Reference.ts";
 import * as Tokens from "./security/Tokens.ts";
+import * as SelfBilling from "./SelfBilling.ts";
 import * as Several from "./Several.ts";
 import { affiliateLink } from "./Site.ts";
 
 /** Takes the account into the affiliate programme, with a code that nobody can guess unless they choose one. */
 export const join = Effect.fn("Affiliates.join")(function* (chosen?: AffiliateChoice) {
   const writer = yield* Writer;
-  const { customer } = yield* Account;
+  const { currency, customer } = yield* Account;
   const { settings } = yield* Office;
   if (!settings.affiliates) return yield* Ledger.refuse("affiliates_disabled");
   if (!settings.affiliatesJoin && asCustomer(yield* Actor)) return yield* Ledger.refuse("affiliates_invited");
   const code = chosen?.code ?? (yield* Tokens.text(10, Tokens.lettersAndDigits));
+  const gift = yield* Currencies.local(settings.affiliatesGift, currency);
   const { id } = yield* known(
     first(
       writer
         .insert(tables.affiliates)
-        .values({ customerId: customer.id, code })
+        .values({ customerId: customer.id, code, gift })
         .returning({ id: tables.affiliates.id }),
     ),
   );
@@ -348,9 +350,18 @@ const sums = (today: CalendarDate.CalendarDate) => {
       commissions,
       sql`from ${commissions} where ${commissions.affiliateId} = ${id} and not ${commissions.reversed} and ${until}`,
     );
+  const matured = (affiliate: typeof tables.affiliates) => earned(affiliate, lte(commissions.maturesOn, today));
+  const maturing = (affiliate: typeof tables.affiliates) => earned(affiliate, gt(commissions.maturesOn, today));
+  // Nobody gets anything for joining alone, so that waits until they have earned something too.
   return {
-    matured: (affiliate: typeof tables.affiliates) => earned(affiliate, lte(commissions.maturesOn, today)),
-    maturing: (affiliate: typeof tables.affiliates) => earned(affiliate, gt(commissions.maturesOn, today)),
+    matured: (affiliate: typeof tables.affiliates) =>
+      sql`(${matured(affiliate)} + case when ${matured(affiliate)} > 0 then ${affiliate.gift} else 0 end)`.mapWith(
+        affiliate.gift,
+      ),
+    maturing: (affiliate: typeof tables.affiliates) =>
+      sql`(${maturing(affiliate)} + case when ${matured(affiliate)} > 0 then 0 else ${affiliate.gift} end)`.mapWith(
+        affiliate.gift,
+      ),
     paidOut: ({ id }: typeof tables.affiliates) =>
       totalOf(payouts, sql`from ${payouts} where ${payouts.affiliateId} = ${id}`),
     /** What waits to be sent to their bank account. */
@@ -417,7 +428,7 @@ const select = Effect.fnUntraced(function* ({
       ],
     },
     with: {
-      customer: { ...ofCustomer, columns: { ...ofCustomer.columns, payoutAccount: true } },
+      customer: { ...ofCustomer, columns: { ...ofCustomer.columns, address: true, payoutAccount: true } },
       ...agreedOn(today),
     },
     extras: sums(today),
@@ -442,27 +453,31 @@ const isSepa = (from: string, to: string, currency: Pick<Money["currency"], "cod
   currency.code === "EUR" && isIban(from) && isIban(to);
 
 const entryOf = (
-  { customer: { money: currency, payoutAccount, ...customer }, ...affiliate }: Found,
+  { customer: { address, money: currency, payoutAccount, ...customer }, ...affiliate }: Found,
   settings: Pick<Settings, "commissionToBank">,
   own: BankDetails | null,
+  taxesOf: Effect.Success<typeof SelfBilling.taxing>,
 ): AffiliateEntry => ({
   ...Struct.pick(affiliate, ["id", "code", "customers", "stoppedOn", "visitors"]),
   customer,
   payable: { amount: payableOf(affiliate), currency },
   maturing: { amount: affiliate.maturing, currency },
   paidOut: { amount: affiliate.paidOut, currency },
+  gift: { amount: affiliate.gift, currency },
   account:
     payoutAccount === null || !isSentToBank(affiliate, settings)
       ? null
       : { ...endingOf(payoutAccount), isSepa: isSepa(own?.id ?? "", payoutAccount.number, currency) },
+  taxes: taxesOf({ address, billing: affiliate.billing }),
 });
 
 /** The affiliates that match, the newest first. */
 export const staffList = Effect.fn("Affiliates.staffList")(function* (filter: AffiliateFilter) {
   const { settings } = yield* Office;
   const own = yield* OwnAccount.paying(settings);
+  const taxesOf = yield* SelfBilling.taxing;
   return pageOf(
-    Array.map(yield* select(filter), (found) => entryOf(found, settings, own)),
+    Array.map(yield* select(filter), (found) => entryOf(found, settings, own, taxesOf)),
     filter,
   );
 });
@@ -562,14 +577,22 @@ export const staffView = Effect.fn("Affiliates.staffView")(function* (id: Affili
     orderBy: { startsOn: "asc" },
   });
   return {
-    ...entryOf(affiliate, settings, yield* OwnAccount.paying(settings)),
+    ...entryOf(affiliate, settings, yield* OwnAccount.paying(settings), yield* SelfBilling.taxing),
+    billing: affiliate.billing,
     ...termsOf(affiliate, settings),
     link: yield* affiliateLink(affiliate.code),
     isAgreed: agreedWith(affiliate) !== null,
     planned: Array.map(planned, (terms) => ({ startsOn: terms.startsOn, terms: agreedWith({ terms: [terms] }) })),
     usual: usualTerms(settings),
     toBank: affiliate.toBank,
-    ahead: Array.map(ahead, ({ amount, on }) => ({ on, amount: { amount, currency: affiliate.customer.money } })),
+    ahead: Array.map(ahead, ({ amount, on }, index) => ({
+      on,
+      amount: {
+        // What they got for joining comes with the first commission.
+        amount: index === 0 && affiliate.matured === 0 ? Amount.sum(amount, affiliate.gift) : amount,
+        currency: affiliate.customer.money,
+      },
+    })),
     createdAt: affiliate.createdAt,
   } satisfies StaffAffiliateView;
 });
@@ -586,7 +609,9 @@ export const current = Effect.gen(function* () {
   const { customer } = yield* Account;
   const { settings } = yield* Office;
   const affiliate = yield* first(select({ customerId: customer.id }));
-  return affiliate === undefined ? undefined : entryOf(affiliate, settings, yield* OwnAccount.paying(settings));
+  if (affiliate === undefined) return undefined;
+  const entry = entryOf(affiliate, settings, yield* OwnAccount.paying(settings), yield* SelfBilling.taxing);
+  return { ...entry, billing: affiliate.billing };
 });
 
 /**
@@ -695,14 +720,21 @@ const selectPayouts = Effect.fnUntraced(function* (
   const { read } = yield* Database;
   const found = yield* read.query.payouts.findMany({
     where: { id: after(before), affiliate: { id: given(affiliate.id), customerId: given(affiliate.customerId) } },
-    with: { affiliate: { columns: {}, with: { customer: ofCustomer } } },
+    with: {
+      affiliate: { columns: {}, with: { customer: ofCustomer } },
+      bill: { columns: { number: true, charges: true } },
+    },
     orderBy: { id: "desc" },
     limit: oneMore({ limit }),
   });
   return pageOf(
-    Array.map(found, ({ affiliate: { customer }, amount, id, paidOn, reference }): PayoutEntry => ({
+    Array.map(found, ({ affiliate: { customer }, amount, bill, id, paidOn, reference }): PayoutEntry => ({
       id,
       amount: { amount, currency: customer.money },
+      bill: bill && {
+        number: bill.number,
+        total: { amount: Amount.sum(amount, Tax.taxesOf(bill)), currency: customer.money },
+      },
       reference,
       paidOn,
     })),
@@ -920,26 +952,47 @@ export const reverse = Effect.fn("Affiliates.reverse")(function* (id: Commission
 export const payableNow = Effect.gen(function* () {
   const { customer } = yield* Account;
   const affiliate = yield* asked(first(select({ customerId: customer.id })));
-  return { affiliateId: affiliate.id, isStopped: affiliate.stoppedOn !== null, payable: payableOf(affiliate) };
+  return { affiliate, isStopped: affiliate.stoppedOn !== null, payable: payableOf(affiliate) };
+});
+
+/**
+ * Books what the affiliate of the account gets of their commission, and writes the invoice about it if they get one.
+ * Answers what they get with the taxes that they charge.
+ */
+const book = Effect.fnUntraced(function* ({
+  amount,
+  ...paid
+}: Pick<typeof tables.payouts.$inferInsert, "amount" | "paidOn" | "reference">) {
+  const writer = yield* Writer;
+  const { now } = yield* Office;
+  const { affiliate, payable } = yield* payableNow;
+  if (amount > payable) return yield* Ledger.refuse("payout_exceeds_commission");
+  const { id: payoutId } = yield* known(
+    first(
+      writer
+        .insert(tables.payouts)
+        .values({ ...paid, affiliateId: affiliate.id, amount, createdAt: now })
+        .returning({ id: tables.payouts.id }),
+    ),
+  );
+  const due = yield* SelfBilling.issue(affiliate, payoutId, amount);
+  return { payoutId, isBilled: due.isBilled, money: yield* accountMoney(due.total) };
 });
 
 /** Pays what the account has earned as an affiliate into its credit, or a part of it. Only staff pay out less than the minimum. */
 export const payOut = Effect.fn("Affiliates.payOut")(function* (part?: PayoutToCredit) {
-  const writer = yield* Writer;
   const actor = yield* Actor;
   const { today } = yield* Office;
   const { customer } = yield* Account;
-  const { affiliateId, isStopped, payable } = yield* payableNow;
+  const { isStopped, payable } = yield* payableNow;
   const isByStaff = byStaff(actor);
   if (isStopped && !isByStaff) return yield* Ledger.refuse("affiliate_stopped");
   const minimum = isByStaff ? Amount.zero : yield* minimumNow;
   const wanted = part?.amount ?? payable;
   if (wanted <= 0 || wanted < minimum) return yield* Ledger.refuse("payout_below_minimum");
-  if (wanted > payable) return yield* Ledger.refuse("payout_exceeds_commission");
-  yield* writer.insert(tables.payouts).values({ affiliateId, amount: wanted, paidOn: today });
-  yield* Ledger.grant(wanted, { _tag: "Commission" });
-  const amount = yield* accountMoney(wanted);
-  yield* mailCustomer(customer.id, { _tag: "CommissionPaid", amount });
+  const { money: amount, payoutId } = yield* book({ amount: wanted, paidOn: today });
+  yield* Ledger.grant(amount.amount, { _tag: "Commission" });
+  yield* mailCustomer(customer.id, { _tag: "CommissionPaid", amount, payoutId });
   return yield* auditAccount({ _tag: "CommissionPaid", amount });
 });
 
@@ -1024,21 +1077,30 @@ export const figuresOf = Effect.fn("Affiliates.figuresOf")(function* (id: Affili
   };
 });
 
-/** Notes what staff have paid to the affiliate of the account by themselves. */
-export const note = Effect.fn("Affiliates.note")(function* ({
-  amount,
-  paidOn,
-  reference,
-}: Pick<CommissionPayout, "amount"> & Pick<CommissionPayouts, "paidOn" | "reference">) {
-  const writer = yield* Writer;
+/**
+ * Notes what staff have paid to the affiliate of the account by themselves, and tells whoever got it on the account that
+ * they have named, or gets an invoice about it.
+ */
+export const note = Effect.fn("Affiliates.note")(function* (
+  { amount, paidOn, reference }: Pick<CommissionPayout, "amount"> & Pick<CommissionPayouts, "paidOn" | "reference">,
+  account: PayoutAccount | null,
+) {
+  const { customer } = yield* Account;
   yield* Ledger.notAhead(paidOn);
-  const { affiliateId, payable } = yield* payableNow;
-  if (amount > payable) return yield* Ledger.refuse("payout_exceeds_commission");
-  yield* writer.insert(tables.payouts).values({ affiliateId, amount, reference, paidOn });
-  return yield* auditAccount({ _tag: "CommissionSettled", amount: yield* accountMoney(amount), reference });
+  const { isBilled, money, payoutId } = yield* book({ amount, paidOn, reference });
+  if (account !== null || isBilled) {
+    yield* mailCustomer(customer.id, {
+      _tag: "PayoutSent",
+      amount: money,
+      account: account && endingOf(account),
+      reference,
+      payoutId,
+    });
+  }
+  return yield* auditAccount({ _tag: "CommissionSettled", amount: money, reference });
 });
 
-/** Pays the affiliate of the account in one way or another. Whoever gets a transfer is told where to look for it. */
+/** Pays the affiliate of the account in one way or another. */
 const pay = Effect.fn("Affiliates.pay")(function* (
   { amount, way }: Omit<CommissionPayout, "id">,
   { paidOn, reference }: Pick<CommissionPayouts, "paidOn" | "reference">,
@@ -1047,17 +1109,7 @@ const pay = Effect.fn("Affiliates.pay")(function* (
   const { customer } = yield* Account;
   const { payoutAccount } = customer;
   if (way === "bank" && payoutAccount === null) return yield* Ledger.refuse("payout_without_account");
-  yield* note({ amount, paidOn, reference });
-  if (way === "bank" && payoutAccount !== null) {
-    const money = yield* accountMoney(amount);
-    yield* mailCustomer(customer.id, {
-      _tag: "PayoutSent",
-      amount: money,
-      account: endingOf(payoutAccount),
-      reference,
-    });
-  }
-  return undefined;
+  return yield* note({ amount, paidOn, reference }, way === "bank" ? payoutAccount : null);
 });
 
 /** Pays several affiliates at once, and answers who was refused. */
@@ -1066,7 +1118,10 @@ export const paySeveral = Effect.fn("Affiliates.paySeveral")(function* ({ payout
   return Array.map(refused, ({ id: { id }, ...refusal }) => ({ id, ...refusal }));
 });
 
-/** What some affiliates are to have sent to their accounts, which is no more than they can have paid out now. */
+/**
+ * What some affiliates are to have sent to their accounts, with the taxes that they charge. It is no more than they can
+ * have paid out now.
+ */
 export const transfers = Effect.fn("Affiliates.transfers")(function* ({
   affiliates: ids,
   amounts,
@@ -1075,19 +1130,21 @@ export const transfers = Effect.fn("Affiliates.transfers")(function* ({
   const { today } = yield* Office;
   const found = yield* read.query.affiliates.findMany({
     where: { id: { in: [...ids] } },
-    with: { customer: { columns: { payoutAccount: true }, with: { money: true } } },
+    with: { customer: { columns: { address: true, payoutAccount: true }, with: { money: true } } },
     extras: sums(today),
   });
+  const dueFor = yield* SelfBilling.dueFor;
   return yield* Effect.forEach(
     Array.zip(ids, amounts),
     Effect.fnUntraced(function* ([id, amount]) {
       const { customer, ...affiliate } = yield* asked(
         Effect.succeed(Option.getOrUndefined(Array.findFirst(found, (one) => one.id === id))),
       );
-      const { money: currency, payoutAccount: account } = customer;
+      const { address, money: currency, payoutAccount: account } = customer;
       if (account === null) return yield* Ledger.refuse("payout_without_account");
       if (amount > payableOf(affiliate)) return yield* Ledger.refuse("payout_exceeds_commission");
-      return { account, amount: { amount, currency } } satisfies Transfer;
+      const due = dueFor({ address, billing: affiliate.billing }, amount);
+      return { account, amount: { amount: due, currency } } satisfies Transfer;
     }),
   );
 });

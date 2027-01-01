@@ -1,19 +1,41 @@
 /** Mails to many customers: campaigns, and those that go out by themselves. */
 import { sql } from "drizzle-orm";
-import { boolean, check, index, integer, pgEnum, primaryKey, snakeCase, text, unique, uuid } from "drizzle-orm/pg-core";
+import {
+  bigint,
+  boolean,
+  check,
+  index,
+  integer,
+  pgEnum,
+  primaryKey,
+  snakeCase,
+  text,
+  unique,
+  uuid,
+} from "drizzle-orm/pg-core";
 
 import { CampaignStatus } from "#domain/Campaigns";
 import { CustomerConditions } from "#domain/Conditions";
 import { FollowUpConditions, PassedOver } from "#domain/FollowUps";
-import type { AdminId, CampaignId, ConditionSetId, CustomerId, FollowUpId, MailId, PromotionId } from "#domain/Ids";
+import type {
+  AdminId,
+  CampaignFileId,
+  CampaignId,
+  ConditionSetId,
+  CustomerId,
+  FollowUpId,
+  MailId,
+  PromotionId,
+} from "#domain/Ids";
 import type { Language } from "#domain/Language";
 import { MailingKind, Sender, TranslatedDraft, usualSender } from "#domain/Message";
+import { Scan } from "#domain/StoredFile";
 import { Halt } from "#domain/Trouble";
 
 import { day, id, instant, json } from "../columns.ts";
 import { promotions } from "./catalog.ts";
 import { customers } from "./customers.ts";
-import { admins } from "./system.ts";
+import { admins, isClosed, storeOf } from "./system.ts";
 
 export const campaignStatus = pgEnum("campaign_status", CampaignStatus.literals);
 export const mailingKind = pgEnum("mailing_kind", MailingKind.literals);
@@ -65,11 +87,36 @@ export const campaigns = snakeCase.table(
       .where(sql`${t.status} in ('scheduled', 'sending')`),
     check(
       "campaigns_times",
-      sql`(${t.startsAt} is null) = (${t.status} = 'draft') and (${t.nextAt} is null) = (${t.status} <> 'sending')
+      sql`(${t.startsAt} is null) = (${t.status} in ('template', 'draft')) and (${t.nextAt} is null) = (${t.status} <> 'sending')
         and (${t.goesOnSince} is null) = (${t.status} <> 'sending')
         and (${t.endedAt} is null) = (${t.status} not in ('sent', 'cancelled'))`,
     ),
     check("campaigns_halt", sql`${t.halt} is null or ${t.status} in ('draft', 'paused')`),
+  ],
+);
+
+/** A file that goes along with every mail of a campaign. A copy of the campaign refers to the same one in its store. */
+export const campaignFiles = snakeCase.table(
+  "campaign_files",
+  {
+    id: id<CampaignFileId>(),
+    campaignId: uuid()
+      .$type<CampaignId>()
+      .notNull()
+      .references(() => campaigns.id, { onDelete: "cascade" }),
+    name: text().notNull(),
+    size: bigint({ mode: "number" }).notNull(),
+    /** A random name, by which its store knows it. */
+    storedAs: text().notNull(),
+    storeId: storeOf(),
+    /** What the scanner says of it. */
+    scan: json(Scan).notNull(),
+  },
+  (t) => [
+    unique().on(t.campaignId, t.storedAs),
+    index().on(t.storedAs),
+    index().on(t.storeId),
+    index("campaign_files_closed").on(t.storedAs).where(isClosed(t.scan)),
   ],
 );
 

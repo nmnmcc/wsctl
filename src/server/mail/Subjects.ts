@@ -2431,7 +2431,9 @@ const abouts = {
   PayoutRequested: ({ account, amount }) =>
     Effect.succeed({ facts: ({ format }) => ({ amount: format.money(amount), ...account }) }),
   PayoutSent: ({ account, amount, reference }) =>
-    Effect.succeed({ facts: ({ format }) => ({ amount: format.money(amount), reference, ...account }) }),
+    Effect.succeed({
+      facts: ({ format }) => ({ holder: "", ending: "", ...account, amount: format.money(amount), reference }),
+    }),
   PayoutDeclined: ({ amount, reason }) =>
     Effect.succeed({ facts: ({ format }) => ({ amount: format.money(amount), reason }) }),
   AffiliateTerms: Effect.fnUntraced(function* ({ affiliateId, startsOn }) {
@@ -2588,6 +2590,33 @@ const abouts = {
           Option.flatMapNullishOr(({ detail }) => detail),
           Option.getOrElse(() => ""),
         ),
+        link,
+      }),
+    };
+  }),
+  StaffClearance: Effect.fnUntraced(function* ({ clearanceId: id }) {
+    const { read } = yield* Database;
+    const { document, detail, invoice, invoiceId, system, until } = yield* asked(
+      read.query.clearances.findFirst({
+        where: { id },
+        with: { invoice: { columns: { number: true }, with: { customer: { columns: { name: true } } } } },
+      }),
+    );
+    const { href: link } = yield* Site.staffInvoicePage(invoiceId);
+    const activity = Activity.cases.DocumentCleared.make({
+      invoiceId,
+      invoice: invoice.number ?? "",
+      correction: document.kind === "invoice" ? null : { kind: document.kind, number: document.number },
+      system: yield* Modules.nameOf(system),
+      state: "refused",
+    });
+    const tell = yield* telling;
+    return {
+      facts: (wording) => ({
+        customer: invoice.customer.name,
+        event: tell(wording, activity),
+        reason: detail ?? "",
+        dueBy: until === null ? "" : wording.format.day(until),
         link,
       }),
     };
@@ -3202,9 +3231,10 @@ const aboutMatter = {
   Cart: ({ id }) => aboutCart(id),
 } satisfies { readonly [Name in Matter["_tag"]]: (matter: Extract<Matter, { readonly _tag: Name }>) => Uses<Name> };
 
-/** What staff have written. Who sends it and what goes along is in the template with which they began. */
+/** What staff have written. Who sends it and what goes along is in the template with which they began, or with the campaign. */
 const written = Effect.fnUntraced(function* ({
   about,
+  campaignId,
   draft,
   files = [],
   meant,
@@ -3218,6 +3248,10 @@ const written = Effect.fnUntraced(function* ({
   const along = Array.isReadonlyArrayEmpty(files)
     ? []
     : yield* read.query.customerFiles.findMany({ where: { id: { in: [...files] } }, orderBy: { id: "asc" } });
+  const ofCampaign =
+    campaignId === undefined
+      ? []
+      : yield* read.query.campaignFiles.findMany({ where: { campaignId }, orderBy: { id: "asc" } });
   const { facts } = yield* about._tag === "Customer"
     ? aboutCustomer(about.id, meant)
     : Matter.match(about, aboutMatter);
@@ -3229,7 +3263,7 @@ const written = Effect.fnUntraced(function* ({
         sender === undefined
           ? (begun?.delivery ?? usualDelivery)
           : { ...usualDelivery, senderName: sender.name, senderAddress: sender.address },
-      files: [...(begun?.files ?? []), ...along],
+      files: [...(begun?.files ?? []), ...along, ...ofCampaign],
       drafts: draft,
       ...(substitute === undefined ? {} : { substitute }),
     },

@@ -33,7 +33,7 @@ export const profile: StaffTexts["profile"] = {
       mails: "E-mails a clientes devolvidos",
       servers: "Servidores fora do ar ou de volta",
       disputes: "Pagamentos contestados",
-      einvoices: "Faturas eletrônicas pelo Peppol",
+      einvoices: "Faturas eletrônicas pelo Peppol e sistemas nacionais",
       security: "Alertas de segurança",
       domains: "Diferenças nos registradores",
     },

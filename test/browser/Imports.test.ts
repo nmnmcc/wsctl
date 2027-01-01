@@ -3,7 +3,7 @@ import { assert, layer } from "@effect/vitest";
 import { Array, Effect } from "effect";
 
 import { asked, cutOff, listenTo, obstacles, opened, strays } from "./person.ts";
-import { at, Office, services } from "./walk.ts";
+import { answerTo, at, Office, services } from "./walk.ts";
 
 const csv = (name: string, ...lines: ReadonlyArray<string>) => ({
   name,
@@ -65,7 +65,7 @@ layer(services, {
       yield* asked(() => front.getByRole("combobox", { name: "Contents" }).selectOption({ label: "Invoices" }));
       yield* asked(() => front.getByRole("row").filter({ hasText: "Invoice date" }).getByText("Required").waitFor());
       const sample = yield* asked(() => front.getByRole("link", { name: "Sample file" }).getAttribute("href"));
-      const file = yield* asked(() => office.request.get(new URL(sample ?? "", page.url()).href));
+      const file = yield* answerTo(office, new URL(sample ?? "", page.url()).href);
       assert.include(yield* asked(() => file.text()), "issuedOn");
       yield* asked(() => page.keyboard.press("Escape"));
       yield* asked(() => front.waitFor({ state: "detached" }));

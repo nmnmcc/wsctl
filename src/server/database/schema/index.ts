@@ -2,6 +2,7 @@ export * from "./bank.ts";
 export * from "./books.ts";
 export * from "./calls.ts";
 export * from "./catalog.ts";
+export * from "./clearances.ts";
 export * from "./customers.ts";
 export * from "./daily.ts";
 export * from "./debits.ts";

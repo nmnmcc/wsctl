@@ -4,7 +4,7 @@ import { Effect } from "effect";
 
 import { Installation } from "./installation.ts";
 import { asked, browsers, entryIn, listenTo, opened, visitor, wide } from "./person.ts";
-import { at, looks, Office, services } from "./walk.ts";
+import { answerTo, at, looks, Office, services } from "./walk.ts";
 
 layer(services, { timeout: "2 minutes", excludeTestServices: true })("The news", (it) => {
   it.effect("of a product begins on its page, and is published when it goes on sale", () =>
@@ -92,7 +92,7 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The news",
       yield* asked(() => main.getByText("Published", { exact: true }).first().waitFor());
 
       for (const place of ["/", "/news", "/api/feeds/news", "/api/feeds/news?language=en"]) {
-        const answer = yield* asked(() => guest.request.get(at(place)));
+        const answer = yield* answerTo(guest, at(place));
         assert.isTrue(answer.ok(), place);
         assert.notInclude(yield* asked(() => answer.text()), "Only for those who are here", place);
       }

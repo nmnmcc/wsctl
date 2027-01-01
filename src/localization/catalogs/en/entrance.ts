@@ -32,6 +32,9 @@ export const entrance = {
     title: "Two-step sign-in",
     authenticator: "Authenticator",
     recoveryCode: "Recovery code",
+    /** What leads to the pages of a service. */
+    at: (service: string) => `Continue with ${service}`,
+    returning: "Checking…",
   },
   /** Signing in with an account at another service. */
   elsewhere: {
@@ -155,6 +158,17 @@ export const entrance = {
       places: { here: "This device", elsewhere: "Phone or tablet", key: "Security key" },
       added: "Passkey added",
       question: (name: string) => `Delete passkey ${name}`,
+      consequence: "No longer usable for signing in",
+    },
+    /** What is shown at services that plugins bring. */
+    steps: {
+      title: "Other second steps",
+      none: "No other second steps",
+      service: "Service",
+      add: (service: string) => `Add ${service}`,
+      code: (service: string) => `Code from ${service}`,
+      added: "Second step added",
+      question: (name: string) => `Delete second step ${name}`,
       consequence: "No longer usable for signing in",
     },
     codes: {
