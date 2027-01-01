@@ -127,7 +127,7 @@ const Course = Schema.Struct({
   requestdate: maybeDay,
 });
 const Loss = Schema.Struct({ domain: Schema.String, status: maybeMissing, deleteddate: maybeDay });
-const Code = Schema.Struct({ auth: Schema.Redacted(Schema.NonEmptyString) });
+const Code = Schema.Struct({ auth: Schema.RedactedFromValue(Schema.NonEmptyString) });
 const Created = Schema.Struct({ contact: Schema.NonEmptyString });
 const Contact = Schema.Struct({
   firstname: maybeMissing,
@@ -231,7 +231,7 @@ const english = new Intl.DisplayNames("en", { type: "language" });
 const warn = (name: Domain.HostName) => (error: Failure.ModuleError) =>
   Effect.logWarning(`CentralNic: ${name}: ${error.detail}`);
 
-/** What of something that is not there is none. */
+/** What is refused because there is nothing to tell of is none. */
 const ifThere = <A>(
   asked: Effect.Effect<Option.Option<A>, Failure.ModuleError>,
 ): Effect.Effect<Option.Option<A>, Failure.ModuleError> =>
@@ -249,13 +249,16 @@ const webForwardOf = (record: Registrar.ZoneRecord) =>
       ? Effect.succeedSome({ type: "MRD", url: record.url.href })
       : Effect.succeedNone;
 
-/** What is told beside the contacts. The operator may say more of what somebody in the Netherlands is. */
+/**
+ * What is told beside the contacts. The registry of the Netherlands shows who an organization is, and hides a person. The
+ * operator may say more of what somebody there is.
+ */
 const toldBeside = (
   name: Domain.HostName,
   answers: Registrar.Answers,
   { registrant }: Registrar.Contacts,
 ): Parameters => ({
-  ...(isBelow(name, ["nl"]) && registrant.organization === "" ? { "X-NL-LEGALFORM": "PERSOON" } : {}),
+  ...(isBelow(name, ["nl"]) ? { "X-NL-LEGALFORM": registrant.organization === "" ? "PERSOON" : "ANDERS" } : {}),
   ...answersFor(name, answers),
 });
 
@@ -470,7 +473,9 @@ const connect = (http: Http.Http["Service"], settings: typeof Settings.Type, fre
       [roleNames.tech]: handle("tech"),
       [roleNames.billing]: handle("billing"),
     });
-  }); /** Makes a zone for a domain, unless there is one. */
+  });
+
+  /** Makes a zone for a domain, unless there is one. */
   const provideZone = Effect.fn("CentralNic.provideZone")(function* (name: Domain.HostName) {
     const { code } = yield* run("CheckDNSZone", { DNSZONE: name });
     if (code === "210") yield* run("AddDNSZone", { DNSZONE: name });
@@ -824,7 +829,7 @@ export const centralnic = Registrar.make({
               });
             }),
           );
-          // A transfer takes neither. Where it is done at once the domain can be told of both, and else it has what the
+          // A transfer takes neither how the domain ends nor what hides its registrant. Where it is done at once the domain can be told of both, and else it has what the
           // account has for all.
           yield* Effect.catchIf(setMode(name, ends), Failure.isRefusal, () => Effect.void);
           if (idProtection) {
