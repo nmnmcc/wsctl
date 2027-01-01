@@ -71,7 +71,12 @@ const open = Effect.fnUntraced(function* (answers: Readonly<Record<string, Reply
 const password = Redacted.make("s3cret&=x");
 
 /** An account for FTP as cPanel tells it. */
-const listed = (accttype: string, login: string, dir: string) => ({ accttype, login, dir, diskquota: "unlimited" });
+const listed = (accttype: string, login: string, reldir: string) => ({
+  accttype,
+  login,
+  reldir,
+  diskquota: "unlimited",
+});
 
 layer(database())("What a website is made of at cPanel", (it) => {
   it.effect("has databases, each with a user of the same name", () =>
@@ -130,15 +135,15 @@ layer(database())("What a website is made of at cPanel", (it) => {
     Effect.gen(function* () {
       const { asked, tools } = yield* open({
         list_ftp_with_disk: told([
-          listed("main", "joshop", "/home/joshop"),
-          listed("logaccess", "joshop_logs", "/home/joshop/logs"),
-          listed("sub", "designer@example.com", "/home/joshop/public_html/blog"),
+          listed("main", "joshop", ""),
+          listed("logaccess", "joshop_logs", "logs"),
+          listed("sub", "designer@example.com", "public_html/blog"),
         ]),
       });
       const { ftp } = tools;
       assert(ftp !== undefined);
       assert.deepStrictEqual(yield* ftp.all(account), {
-        accounts: [{ username: "designer@example.com", folder: "/home/joshop/public_html/blog" }],
+        accounts: [{ username: "designer@example.com", folder: "public_html/blog" }],
         naming: { before: "", after: "@example.com" },
       });
       yield* ftp.add(account, { name: "writer", folder: "", password });

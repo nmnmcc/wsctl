@@ -11,6 +11,7 @@ import azureBlobPlugin from "@nmnmcc/wsctl-azure-blob";
 import bankTransferPlugin from "@nmnmcc/wsctl-bank-transfer";
 import brevoPlugin from "@nmnmcc/wsctl-brevo";
 import cpanelPlugin from "@nmnmcc/wsctl-cpanel";
+import cyberpanelPlugin from "@nmnmcc/wsctl-cyberpanel";
 import directadminPlugin from "@nmnmcc/wsctl-directadmin";
 import duoPlugin from "@nmnmcc/wsctl-duo";
 import efacturaPlugin from "@nmnmcc/wsctl-efactura";
@@ -26,6 +27,7 @@ import hmrcPlugin from "@nmnmcc/wsctl-hmrc";
 import hostbillPlugin from "@nmnmcc/wsctl-hostbill";
 import interworxPlugin from "@nmnmcc/wsctl-interworx";
 import irpPlugin from "@nmnmcc/wsctl-irp";
+import ispconfigPlugin from "@nmnmcc/wsctl-ispconfig";
 import keyhelpPlugin from "@nmnmcc/wsctl-keyhelp";
 import ksefPlugin from "@nmnmcc/wsctl-ksef";
 import lexwarePlugin from "@nmnmcc/wsctl-lexware";
@@ -54,6 +56,7 @@ import solusvm2Plugin from "@nmnmcc/wsctl-solusvm2";
 import spanishPlugin from "@nmnmcc/wsctl-spanish";
 import stripePlugin from "@nmnmcc/wsctl-stripe";
 import taxjarPlugin from "@nmnmcc/wsctl-taxjar";
+import tcadminPlugin from "@nmnmcc/wsctl-tcadmin";
 import themesPlugin from "@nmnmcc/wsctl-themes";
 import turnstilePlugin from "@nmnmcc/wsctl-turnstile";
 import unionpayPlugin from "@nmnmcc/wsctl-unionpay";
@@ -109,11 +112,13 @@ const plugins = [
   ["@nmnmcc/wsctl-hostbill", hostbillPlugin],
   ["@nmnmcc/wsctl-fossbilling", fossbillingPlugin],
   ["@nmnmcc/wsctl-cpanel", cpanelPlugin],
+  ["@nmnmcc/wsctl-cyberpanel", cyberpanelPlugin],
   ["@nmnmcc/wsctl-plesk", pleskPlugin],
   ["@nmnmcc/wsctl-directadmin", directadminPlugin],
   ["@nmnmcc/wsctl-enhance", enhancePlugin],
   ["@nmnmcc/wsctl-hestiacp", hestiacpPlugin],
   ["@nmnmcc/wsctl-keyhelp", keyhelpPlugin],
+  ["@nmnmcc/wsctl-ispconfig", ispconfigPlugin],
   ["@nmnmcc/wsctl-interworx", interworxPlugin],
   ["@nmnmcc/wsctl-virtualmin", virtualminPlugin],
   ["@nmnmcc/wsctl-own-system", ownSystemPlugin],
@@ -123,6 +128,7 @@ const plugins = [
   ["@nmnmcc/wsctl-solusvm2", solusvm2Plugin],
   ["@nmnmcc/wsctl-hetzner", hetznerPlugin],
   ["@nmnmcc/wsctl-pterodactyl", pterodactylPlugin],
+  ["@nmnmcc/wsctl-tcadmin", tcadminPlugin],
   ["@nmnmcc/wsctl-namecheap", namecheapPlugin],
   ["@nmnmcc/wsctl-namesilo", namesiloPlugin],
   ["@nmnmcc/wsctl-resellerclub", resellerclubPlugin],

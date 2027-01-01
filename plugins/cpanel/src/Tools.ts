@@ -30,7 +30,7 @@ const Databases = told(
     Schema.Struct({ database: Schema.String, disk_usage: Schema.Finite, users: Schema.Array(Schema.String) }),
   ),
 );
-const Ftp = told(Schema.Array(Schema.Struct({ accttype: Schema.String, login: Schema.String, dir: Schema.String })));
+const Ftp = told(Schema.Array(Schema.Struct({ accttype: Schema.String, login: Schema.String, reldir: Schema.String })));
 const Installed = told(Schema.Struct({ versions: Schema.Array(Schema.String) }));
 const Used = told(Schema.Array(Schema.Struct({ vhost: Schema.String, version: Schema.String })));
 
@@ -138,7 +138,7 @@ export const toolsOf = (change: Change, cron: Cron): Panel.PanelTools => {
         const { data } = yield* ask(username, "list_ftp_with_disk", "Ftp", Ftp);
         const own = Array.filter(data.uapi.data, ({ accttype }) => accttype === "sub");
         return {
-          accounts: Array.map(own, ({ dir, login }) => ({ username: login, folder: dir })),
+          accounts: Array.map(own, ({ login, reldir }) => ({ username: login, folder: reldir })),
           naming: { before: "", after: `@${domain}` },
         };
       }),

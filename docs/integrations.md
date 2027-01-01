@@ -4,7 +4,7 @@ description: What each panel, registrar, payment provider, tax authority, tax se
 order: 6
 ---
 
-wsctl speaks to fourteen panels, three registrars, one access point of Peppol, and the payment providers, tax
+wsctl speaks to seventeen panels, three registrars, one access point of Peppol, and the payment providers, tax
 authorities and tax services below, bank transfers among them. Each is a plugin that comes with wsctl, and [Writing a
 plugin](plugins.md) says how another one is added.
 
@@ -120,10 +120,12 @@ Each panel sets up, suspends, reactivates and deletes accounts, changes their pl
 | Panel         | Usual port | Signs in with                  | Shows what is used      | Signs the customer in | Limits from options            | Start, shut down, restart, reinstall | Lists its accounts |
 | ------------- | ---------- | ------------------------------ | ----------------------- | --------------------- | ------------------------------ | ------------------------------------ | ------------------ |
 | cPanel & WHM  | 2087       | user and API token             | everything              | yes                   | 11                             | no                                   | yes                |
+| CyberPanel    | 8090       | administrator, password        | no                      | no                    | no                             | no                                   | no                 |
 | DirectAdmin   | 2222       | user and login key or password | everything              | yes                   | 20                             | no                                   | yes                |
 | Enhance       | 443        | organisation and access token  | everything              | yes                   | no                             | no                                   | yes                |
 | HestiaCP      | 8083       | access key and secret key      | everything              | no                    | no                             | no                                   | yes                |
 | InterWorx     | 2443       | email and password, or a key   | disk and traffic        | no                    | 14                             | no                                   | yes                |
+| ISPConfig     | 8080       | remote user and password       | everything              | no                    | no                             | no                                   | yes                |
 | KeyHelp       | 443        | API key                        | everything              | yes                   | no                             | no                                   | yes                |
 | Plesk         | 8443       | user and password, or a key    | everything but websites | yes                   | add-on plans                   | no                                   | yes                |
 | Virtualmin    | 10000      | master administrator, password | disk and traffic        | yes                   | 7                              | no                                   | yes                |
@@ -133,11 +135,12 @@ Each panel sets up, suspends, reactivates and deletes accounts, changes their pl
 | SolusVM 2     | 443        | API token                      | disk and traffic        | no                    | plan                           | yes                                  | yes                |
 | Hetzner Cloud | 443        | API token                      | traffic                 | no                    | server type                    | yes                                  | yes                |
 | Pterodactyl   | 443        | API key                        | disk                    | no                    | all of its settings            | yes                                  | yes                |
+| TCAdmin 3     | 443        | API key                        | no                      | yes                   | game, slots, place             | yes                                  | yes                |
 | Your own      | 443        | path and signing secret        | as you choose           | as you choose         | any                            | no                                   | no                 |
 
 What can be shown is disk space, traffic, websites, mailboxes and databases.
 
-cPanel & WHM, DirectAdmin, InterWorx, Plesk and Virtualmin need a domain, except for a reseller at Plesk. Proxmox VE
+cPanel & WHM, CyberPanel, DirectAdmin, InterWorx, Plesk and Virtualmin need a domain, except for a reseller at Plesk. Proxmox VE
 changes cores and memory, and a larger disk for containers, and the password of virtual machines only if they have
 cloud-init, from their next start. Virtualizor changes neither the plan nor the password of a machine. SolusVM 2 and
 Hetzner Cloud choose a new password themselves: staff and customers ask for one instead of typing it, wsctl keeps it as
@@ -146,8 +149,8 @@ the password of the service, and the customer who asked sees it once.
 Hetzner Cloud, containers of Proxmox VE and its virtual machines with cloud-init are made with the [SSH key](fields.md#servers) of
 whoever orders them. At the others customers sign in with the password.
 
-Customers have no user of their own at Proxmox VE, SolusVM 2 and Hetzner Cloud. At HestiaCP, InterWorx and Pterodactyl they
-have one, but these panels document no link that signs somebody in, so customers go there with their password.
+Customers have no user of their own at Proxmox VE, SolusVM 2 and Hetzner Cloud. At CyberPanel, HestiaCP, InterWorx, ISPConfig and
+Pterodactyl they have one, but these panels document no link that signs somebody in, so customers go there with their password.
 
 The page of a machine tells its customer how to sign in to it, and at Proxmox VE, SolusVM 2 and Hetzner Cloud also what it does
 [at the moment](#what-a-machine-does). Of the server on which machines run customers see nothing but its **Name for customers**.
@@ -158,7 +161,7 @@ and Enhance they download them.
 Only cPanel & WHM puts [links back to wsctl](#links-back-to-wsctl) into its accounts, and takes them
 [to another server](#another-server-for-a-service).
 
-**Packages become products.** cPanel & WHM, DirectAdmin, Enhance, HestiaCP, InterWorx, KeyHelp, Plesk and Virtualmin tell wsctl which
+**Packages become products.** cPanel & WHM, DirectAdmin, Enhance, HestiaCP, InterWorx, ISPConfig, KeyHelp, Plesk and Virtualmin tell wsctl which
 packages or plans they have. **Import packages** in **Products → Products** lists those of a server, with what each allows, how many
 accounts have it, and the products that use it already. Tick what you sell, give it a name and a price per month or per
 year, and choose the product group. Each package becomes a [draft](billing.md#changes-of-a-product) that names it, asks for a domain and is set up on
@@ -307,6 +310,28 @@ behind. The add-ons of a service that are in its account move with it. The token
 
 Ordering a move and deleting the old account ask for the password again, and the log has both.
 
+### CyberPanel
+
+In CyberPanel, give an administrator **API access** under **Users → API Access**, and no two-step sign-in, as wsctl signs in with the
+username and the password of that administrator for everything that it does.
+
+Each service is a user of its own with one website, with the username from wsctl and the email address of the customer.
+
+- **Package** is the name of a package in CyberPanel. It holds all limits of a website, so an option can only choose another one.
+- **PHP version** is written as CyberPanel does it, such as `PHP 8.3`, and has to be installed there. It stays when the product
+  changes.
+- CyberPanel makes a website in the background and does not say what stops it. wsctl waits up to three minutes until the website is
+  there, and else tries again.
+- wsctl makes nothing if the domain or the username is somebody else's in CyberPanel, as CyberPanel would not say so itself.
+- To delete means to delete the user with all websites.
+- CyberPanel refuses a password with `;`, `|`, `$`, `&&` or a backtick. In **Settings → Orders and services** new passwords can be
+  made without signs.
+- CyberPanel does not tell other programs what a website uses, nor whose it is, so wsctl shows no use and compares no accounts.
+
+CyberPanel documents no link that signs somebody in, so customers go there with their username and password.
+
+This was written from the source of CyberPanel, and never tried with a real one.
+
 ### DirectAdmin
 
 Make a login key for an administrator or a reseller. The account gets the **IP address** of the product, or that of the
@@ -403,6 +428,30 @@ language of the server.
 Customers go from the page of their service to KeyHelp through a link that signs them in once, within an hour.
 
 This was written from the documentation of version 2 of the API, and never tried with a real KeyHelp.
+
+### ISPConfig
+
+In ISPConfig, add a remote user under **System → Remote Users**, and let it in from the address of wsctl's server only. It needs the
+functions for clients, websites, databases, FTP users, cron, mail domains, mail users, mail forwards, catch-all addresses, DNS zones
+and records, servers and quotas. Its name and its password are what wsctl signs in with.
+
+Each service is a client of its own, with the username from wsctl and the email address, the name and the company of the customer, and
+with the language where ISPConfig has it. wsctl adds the website of the domain on the default web server of the client, and its mail
+domain on the default mail server. The website has the space and the traffic of the client template, and PHP by FPM where the
+template allows that.
+
+- **Client template** is the name of a main template under **Client → Limit Templates**. It holds all limits of a client, so an option
+  can only choose another template.
+- wsctl adds a DNS zone by the template of ISPConfig with the ID 1, if the server in wsctl has an IP address and two name servers,
+  and the client template allows zones.
+- After a change of the template, the website gets its space and its traffic as well, unless the client has several websites, whose
+  space they have divided themselves.
+- ISPConfig keeps no reason for a suspension. It closes the websites and the mail of a client who is locked.
+- To delete means to delete the client with all that belongs to it.
+
+ISPConfig documents no link that signs somebody in, so customers go there with their username and password.
+
+This was written from the documentation of the remote API, and never tried with a real ISPConfig.
 
 ### InterWorx
 
@@ -682,6 +731,32 @@ and the limits: memory, swap, disk, processor, block I/O weight, databases, addi
 When the product or an option changes, the limits change with it; the egg, the image, the startup command and the
 variables stay those that the server was made with.
 
+### TCAdmin
+
+wsctl speaks to TCAdmin 3. TCAdmin 2 does not document what its billing API answers, so wsctl does not speak to it.
+
+Make the API key as an administrator of TCAdmin, and let it do no more than wsctl needs: read, create and delete users, set their
+role and their password, read, create, change, control and reinstall game services, suspend, unsuspend and terminate by billing ID,
+and sign users in with tokens. The server needs no username; its port is the one of the web page of TCAdmin.
+
+A product names the **Game ID**, the **Slots**, and where the game server is made: the **Data centre ID**, in which TCAdmin
+chooses one of its servers, or a **Server ID** instead. The **Variables** are a JSON object with what the game is told when it is
+installed.
+
+- A game server belongs to the user of TCAdmin with the email address of the customer. wsctl makes the user with the first game
+  server of a customer, with the password of that service, and all later ones of the customer belong to the
+  [same user](#whose-user-it-is). Users stay when their game servers are deleted.
+- Each game server has the ID of its service as its billing ID, which is how wsctl finds it, also when an earlier attempt made it.
+  Leave the billing ID as it is.
+- Customers go from the page of their service to TCAdmin through a link that signs them in once, within a minute.
+- To reinstall deletes the files of a game server and installs the game again.
+- TCAdmin does not document in which units it counts memory, disk space and what is used of them, so wsctl sets no such limits and shows
+  no use.
+- It does not document either what becomes of those whom an owner has let in when a game server gets another owner. So a service
+  cannot go to another customer.
+
+This was written from the definition that TCAdmin publishes of its API, and never tried with a real TCAdmin.
+
 ### A system of your own
 
 A system of your own needs no plugin: a product of the panel **A system of your own** has wsctl call one address of yours each time
@@ -894,7 +969,7 @@ Hetzner Cloud, and the template or the operating system at Virtualizor and Solus
 
 ### Addresses from your ranges
 
-Hetzner, Virtualizor, SolusVM and Pterodactyl give each machine an address themselves. Proxmox VE has none to give, so a guest asks for
+Hetzner, Virtualizor, SolusVM, Pterodactyl and TCAdmin give each machine an address themselves. Proxmox VE has none to give, so a guest asks for
 one in its network by DHCP, or wsctl gives it those that you have. Enter them in **Operations → IP ranges**:
 
 - the **Network**, such as `203.0.113.0/24` or `2001:db8:64::/64`, and its **Gateway**. The gateway can lie outside the network
@@ -959,7 +1034,7 @@ The log of the account says who let whom in, and has every sign-in with a link. 
 
 ### The mail of a website
 
-With cPanel, DirectAdmin, HestiaCP, KeyHelp, Plesk and Virtualmin, the page of a service lists its mailboxes, with the space that each
+With cPanel, DirectAdmin, HestiaCP, ISPConfig, KeyHelp, Plesk and Virtualmin, the page of a service lists its mailboxes, with the space that each
 uses and whether the panel suspended it, and what is forwarded. Customers make, change and delete both there, and say what
 becomes of mail to an address that nobody has: it goes back to whoever wrote it, a mailbox gets it, or, with cPanel and
 DirectAdmin, it is discarded. Everything is changed in the panel at once, and the log of the account says who did it.
@@ -974,15 +1049,16 @@ DirectAdmin, it is discarded. Everything is changed in the panel at once, and th
 wsctl changes only mailboxes and forwards that the panel lists for the account of the very service, although what lets wsctl
 in could change others.
 
-| Panel       | What to know                                                                                                                                                                                                                                                           |
-| ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| DirectAdmin | wsctl asks as the user of the account, which the login key has to allow. What a mailbox uses is told only where DirectAdmin counts it, with `count_pop_usage`                                                                                                          |
-| HestiaCP    | An address that only forwards is an account there as well, with a password that nobody knows. A mailbox that is deleted goes on to forward what it forwarded                                                                                                           |
-| KeyHelp     | An address that only forwards is an account there as well, with a password that nobody knows, and counts as one. A mailbox that is deleted goes on to forward what it forwarded. Mail to an address that nobody has goes to one mailbox, if the hosting plan allows it |
-| Plesk       | The mail is that of the website that the subscription has for the domain of the service. A mailbox that is deleted goes on to forward what it forwarded                                                                                                                |
-| Virtualmin  | A mailbox is a user of the virtual server, and its space is the quota of that user. An alias cannot be changed there, so wsctl makes it anew, with the old targets if Virtualmin does not take the new ones                                                            |
+| Panel       | What to know                                                                                                                                                                                                                                                                     |
+| ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| DirectAdmin | wsctl asks as the user of the account, which the login key has to allow. What a mailbox uses is told only where DirectAdmin counts it, with `count_pop_usage`                                                                                                                    |
+| HestiaCP    | An address that only forwards is an account there as well, with a password that nobody knows. A mailbox that is deleted goes on to forward what it forwarded                                                                                                                     |
+| ISPConfig   | Mailboxes have the space that the client template allows all of them together, and nobody gets more than is left of it. A mailbox that is deleted goes on to forward what it forwarded. Mail to an address that nobody has goes to one mailbox, if the client template allows it |
+| KeyHelp     | An address that only forwards is an account there as well, with a password that nobody knows, and counts as one. A mailbox that is deleted goes on to forward what it forwarded. Mail to an address that nobody has goes to one mailbox, if the hosting plan allows it           |
+| Plesk       | The mail is that of the website that the subscription has for the domain of the service. A mailbox that is deleted goes on to forward what it forwarded                                                                                                                          |
+| Virtualmin  | A mailbox is a user of the virtual server, and its space is the quota of that user. An alias cannot be changed there, so wsctl makes it anew, with the old targets if Virtualmin does not take the new ones                                                                      |
 
-InterWorx documents no call for the mail that nobody gets, and Enhance does not say in which unit it counts the space of a
+CyberPanel documents no calls for mail and InterWorx none for the mail that nobody gets, and Enhance does not say in which unit it counts the space of a
 mailbox, so customers look after their mail there in the panel itself.
 
 ### Addresses of a website that lead on
@@ -1093,6 +1169,7 @@ panel:
 | DirectAdmin  | install, sign in                           | yes       | no               | no             | no            |
 | Enhance      | install, sign in, bring the newest version | no        | yes              | yes            | no            |
 | HestiaCP     | no                                         | yes       | yes              | yes            | yes           |
+| ISPConfig    | no                                         | yes       | yes              | yes            | yes           |
 | KeyHelp      | no                                         | yes       | yes              | yes            | yes           |
 | Plesk        | no                                         | yes       | yes              | yes            | no            |
 
@@ -1116,14 +1193,15 @@ what. It names a task by its times, as a command can have a password in it. Whil
 | DirectAdmin  | wsctl asks as the user of the account, which the login key has to allow. WordPress comes with the Pro Pack of DirectAdmin. DirectAdmin tells no newer version of WordPress, and brings none when it is asked. It does not document what it answers about accounts for FTP, versions of PHP and tasks                                                                                                                                                                                                                                        |
 | Enhance      | A WordPress that somebody uploaded is listed once Enhance has found it. Enhance does not say which user gets into which database, and lets nobody add a task                                                                                                                                                                                                                                                                                                                                                                                |
 | HestiaCP     | The access key needs all permissions, or besides those that wsctl uses already `v-list-databases`, `v-add-database`, `v-delete-database`, `v-change-database-password`, `v-list-web-domain`, `v-add-web-domain-ftp`, `v-delete-web-domain-ftp`, `v-change-web-domain-ftp-password`, `v-list-web-templates-backend`, `v-change-web-domain-backend-tpl`, `v-list-cron-jobs`, `v-add-cron-job` and `v-delete-cron-job`. A version of PHP is a template such as `PHP-8_3`. A command with a backslash is refused, as HestiaCP could not list it |
+| ISPConfig    | Nobody makes more of these than the client template allows, or has a task run more often. A template can allow only tasks that open an address. Where it limits the space of databases, customers make them in ISPConfig, as each needs its part. The PHP of the server itself is in the list without its version                                                                                                                                                                                                                           |
 | KeyHelp      | Nobody makes more of these than the hosting plan allows. The first version of PHP in the list is that of the server, which changes with the server. An account for FTP can be made once KeyHelp has set up the user, some minutes after the order                                                                                                                                                                                                                                                                                           |
 | Plesk        | Names of databases and of accounts for FTP are free once on the whole server. Plesk does not tell how large a database is, and does not document what its WP Toolkit and its scheduler answer to programs. One version of PHP can be there several times, for each way in which Plesk runs it                                                                                                                                                                                                                                               |
 
-InterWorx and Virtualmin have none of it here: their customers do this in the panel. None of this was ever tried with a real panel.
+CyberPanel, InterWorx and Virtualmin have none of it here: their customers do this in the panel. None of this was ever tried with a real panel.
 
 ### Whose user it is
 
-At Enhance, Pterodactyl and Virtualizor a customer is a user who gets into everything that is theirs. So wsctl makes sure
+At Enhance, Pterodactyl, TCAdmin and Virtualizor a customer is a user who gets into everything that is theirs. So wsctl makes sure
 whose user it takes for a new service:
 
 - wsctl notes for which customer it made a user, or took one, and it is this user from then on, whatever address
@@ -1139,7 +1217,7 @@ whose user it takes for a new service:
   password of a user whom the one who really has the address is taken for later. This also holds for an account
   whose address is another one than that at which its owner signs in.
 - A service there that [another customer takes over](billing.md#another-customer-takes-over) goes to the user of that one,
-  by the same rules, and the old customer keeps their user with all else that they have there. It takes a moment: until it
+  by the same rules, and the old customer keeps their user with all else that they have there. At TCAdmin that is not possible. It takes a moment: until it
   is done, nobody gets from wsctl into the panel or sees a password, and both sides read why on the page of the service. If the panel
   does not answer, the service waits under **Operations → Status → Health** and is tried again.
 - The services of a customer at one server have one password, that of their user. Whoever gets a user for the first time finds a new
@@ -1159,12 +1237,14 @@ be the one that the panel counts in.
 - **cPanel & WHM**: the package, as limits disk space, traffic, domains, subdomains, parked domains, mailboxes, mailing
   lists, databases, FTP accounts, CGI and shell, and `feature.` with the name of a feature in WHM, such as
   `feature.backup`: `1` switches it on and `0` off.
+- **CyberPanel**: the package and the version of PHP. Only the package can change later.
 - **DirectAdmin**: the package, and as limits disk space, traffic, domains, subdomains, parked domains, mailboxes,
   forwarders, mailing lists, autoresponders, databases, FTP accounts, anonymous FTP, CGI, PHP, shell, cron jobs, SSL,
   spam filter, DNS records and system information. Of a reseller, only the package, disk space and traffic.
 - **Enhance**: the plan.
 - **HestiaCP**: the package.
 - **KeyHelp**: the hosting plan.
+- **ISPConfig**: the client template.
 - **InterWorx**: the package, and as limits disk space, traffic, secondary domains, subdomains, pointer domains,
   mailboxes, aliases, autoresponders, databases, FTP accounts, CGI, cron jobs, SSL and DNS records.
 - **Plesk**: the service plan and add-on plans. Of a reseller, only the reseller plan.
@@ -1178,6 +1258,7 @@ be the one that the panel counts in.
 - **SolusVM 2**: the plan, the snapshots, the location and the operating system. The first two can change later.
 - **Hetzner Cloud**: the server type, the image, the location and the snapshots. The server type and the snapshots can change later.
 - **Pterodactyl**: all of its settings but the variables. Only the limits can change later.
+- **TCAdmin**: the game, the slots, the data center and the server. Only the slots can change later.
 - **A system of your own**: the plan, and every other name that you give an option.
 
 Disk space and traffic are in gigabytes; a value of `unlimited` lifts the limit. Counts are whole numbers. What can be
@@ -1210,7 +1291,7 @@ panel as above.
 wsctl reads all accounts of a server whose panel lists them, as the table above says, compares them with its services,
 and [takes them over](first-steps.md#customers-you-already-have). It finds the account of a service by what the panel told it when the
 account was made or taken over, else by the username, and then by the domain. A service entered by hand is found by its
-username at cPanel, DirectAdmin, HestiaCP and KeyHelp, and by its domain at InterWorx, Plesk and Virtualmin, but by its username
+username at cPanel, DirectAdmin, HestiaCP, ISPConfig and KeyHelp, and by its domain at InterWorx, Plesk and Virtualmin, but by its username
 if it is a reseller at Plesk. An account found by its domain has to have the username of the service too. If it has another one, it
 is somebody else’s, and wsctl leaves it alone. At Enhance, wsctl acts only on a service whose IDs there it knows, which are those of an account that
 it made, took over or linked.
@@ -1220,6 +1301,7 @@ it made, took over or linked.
   Virtualmin, the servers of a reseller; at Enhance, the subscriptions of the customers of a reseller.
   With the token of a reseller, cPanel and DirectAdmin show only that reseller's accounts.
 - HestiaCP has no resellers. Its administrators and the servers of a DNS cluster are users too, and are left out.
+- The resellers of ISPConfig and their clients are left out.
 - KeyHelp takes the hosting plan of a user and does not tell it, so these accounts need a product that is there already.
 - DirectAdmin calls the package of an account whose limits were changed `custom`. wsctl takes that as no plan, so these
   accounts need a product that is there already.
@@ -1231,7 +1313,7 @@ it made, took over or linked.
 - Virtualmin lists its top-level servers; their sub-servers and aliases belong to them.
 - Enhance lists each subscription of a customer, with the email address of the owner of the organisation as its username
   and its first website as its domain.
-- Machines of Proxmox VE, Virtualizor, SolusVM 2 and Hetzner Cloud and servers of Pterodactyl [are compared as
+- Machines of Proxmox VE, Virtualizor, SolusVM 2 and Hetzner Cloud and servers of Pterodactyl and TCAdmin [are compared as
   well](#machines-that-wsctl-did-not-make). SolusVM 1 tells its machines only node by node, so wsctl does not read them.
 
 **Link** is a difference too: wsctl found the account by its name alone, and the service does not keep its ID there yet, or the account
@@ -1267,8 +1349,8 @@ At cPanel & WHM wsctl can [move an account itself](#another-server-for-a-service
 ### Machines that wsctl did not make
 
 wsctl does nothing to a machine without the mark of its service, so that a number that was given anew never leads to the machine of
-somebody else. The mark is a tag at Proxmox VE, a label at Hetzner Cloud, a word in the description at SolusVM 2 and the external ID at
-Pterodactyl. Taking a machine over gives it the mark, before wsctl does anything else with it, and changes nothing else: what it is
+somebody else. The mark is a tag at Proxmox VE, a label at Hetzner Cloud, a word in the description at SolusVM 2, the external ID at
+Pterodactyl and the billing ID at TCAdmin. Taking a machine over gives it the mark, before wsctl does anything else with it, and changes nothing else: what it is
 called, what it may use and who gets in stay. Tags, labels and descriptions of your own stay beside it.
 
 - A machine is found by its mark first, also after it was restored under another number, then by the number that the service
@@ -1276,7 +1358,7 @@ called, what it may use and who gets in stay. Tags, labels and descriptions of y
 - Machines of one size stand together, so that you can take over several at once. Choose a product that sets up machines at this
   panel: they say more than a size, so wsctl makes none for you. The service gets what its product says only once its plan
   changes, or with **Apply plan again**.
-- Virtualizor and Pterodactyl know the email address of the owner, and wsctl proposes that customer. At the others you choose
+- Virtualizor, Pterodactyl and TCAdmin know the email address of the owner, and wsctl proposes that customer. At the others you choose
   whose it is, as nobody reads the mail of a machine.
 - A machine that is off may be suspended or shut down by its customer, which Proxmox VE, Virtualizor and Hetzner Cloud do not tell
   apart. So only one that runs although its service is suspended is a difference.

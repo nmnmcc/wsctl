@@ -10,6 +10,7 @@ import * as Form from "#components/Form";
 import { Front } from "#components/Front";
 import { Loaded } from "#components/Loaded";
 import { Part } from "#components/Record";
+import { Breaking } from "#components/Show";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { ServiceId } from "#domain/Ids";
@@ -95,7 +96,7 @@ export const Tasks = Html.component({
               empty: { text: own.none, add: null },
               columns: [
                 { name: own.when, cell: ({ schedule }) => h.code(schedule) },
-                { name: own.command, cell: ({ command }) => h.code.class("break").children(command) },
+                { name: own.command, cell: ({ command }) => h.code(Breaking(h, command)) },
                 {
                   name: null,
                   cell: ({ command, id: task }) =>

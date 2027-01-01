@@ -77,6 +77,26 @@ const deleted = { name: "summer", QUOTA: "2048", BWLIMIT: "20480", MAXADDON: "0"
 /** What a function of cPanel's own API answers through WHM. */
 const uapi = (data: unknown) => ({ uapi: { status: 1, errors: null, data } });
 
+/** What cron answers through the older one, which WHM hands on as it is. The last line tells the number of the next. */
+const lines = {
+  cpanelresult: {
+    event: { result: 1 },
+    data: [
+      {
+        count: 1,
+        linekey: "nightly",
+        command: "/usr/bin/php /home/toechter/public_html/cron.php",
+        minute: "0",
+        hour: "3",
+        day: "*",
+        month: "*",
+        weekday: "*",
+      },
+      { count: 2 },
+    ],
+  },
+};
+
 type Accounts = Ref.Ref<HashMap.HashMap<string, Kept>>;
 
 /** An account that one server gets from the other. */
@@ -171,9 +191,21 @@ const answering = (
         ]);
       case "list_databases":
         return uapi([
-          { database: `${owner}_shop`, disk_usage: 190 * 2 ** 20 },
-          { database: `${owner}_blog`, disk_usage: 18 * 2 ** 20 },
+          { database: `${owner}_shop`, disk_usage: 190 * 2 ** 20, users: [`${owner}_shop`] },
+          { database: `${owner}_blog`, disk_usage: 18 * 2 ** 20, users: [] },
         ]);
+      case "get_restrictions":
+        return uapi({ prefix: `${owner}_` });
+      case "locate_server":
+        return uapi({ is_remote: 0, remote_host: null });
+      case "list_ftp_with_disk":
+        return uapi(
+          "domain" in kept ? [{ accttype: "sub", login: `photos@${kept.domain}`, reldir: "public_html/images" }] : [],
+        );
+      case "php_get_installed_versions":
+        return uapi({ versions: ["ea-php83", "ea-php84"] });
+      case "php_get_vhost_versions":
+        return uapi("domain" in kept ? [{ vhost: kept.domain, version: "ea-php84" }] : []);
       case "list_redirects":
         return uapi(kept.redirects);
       case "add_redirect":
@@ -331,6 +363,7 @@ const listening = Effect.fnUntraced(function* (
       const request = yield* HttpServerRequest.HttpServerRequest;
       // Whoever is signed in sees a page.
       if (request.method === "GET") return HttpServerResponse.html("<!doctype html><title>cPanel</title>cPanel");
+      if (String.endsWith("/json-api/cpanel")(request.url)) return HttpServerResponse.jsonUnsafe(lines);
       const parameters = yield* request.urlParamsBody;
       const [path] = String.split("?")(request.url);
       const answered = yield* answer(String.replace("/json-api/", "")(path), (key) =>

@@ -58,10 +58,12 @@ whatever it says it does. Install only plugins whose source you have read, or wh
 | `@nmnmcc/wsctl-hostbill`            | The records of a HostBill, for an import      |
 | `@nmnmcc/wsctl-fossbilling`         | The records of a FOSSBilling, for an import   |
 | `@nmnmcc/wsctl-cpanel`              | cPanel & WHM                                  |
+| `@nmnmcc/wsctl-cyberpanel`          | CyberPanel                                    |
 | `@nmnmcc/wsctl-directadmin`         | DirectAdmin                                   |
 | `@nmnmcc/wsctl-enhance`             | Enhance                                       |
 | `@nmnmcc/wsctl-hestiacp`            | HestiaCP                                      |
 | `@nmnmcc/wsctl-keyhelp`             | KeyHelp                                       |
+| `@nmnmcc/wsctl-ispconfig`           | ISPConfig                                     |
 | `@nmnmcc/wsctl-interworx`           | InterWorx                                     |
 | `@nmnmcc/wsctl-plesk`               | Plesk                                         |
 | `@nmnmcc/wsctl-virtualmin`          | Virtualmin                                    |
@@ -72,6 +74,7 @@ whatever it says it does. Install only plugins whose source you have read, or wh
 | `@nmnmcc/wsctl-solusvm2`            | SolusVM 2                                     |
 | `@nmnmcc/wsctl-hetzner`             | Hetzner Cloud                                 |
 | `@nmnmcc/wsctl-pterodactyl`         | Pterodactyl                                   |
+| `@nmnmcc/wsctl-tcadmin`             | TCAdmin 3                                     |
 | `@nmnmcc/wsctl-namecheap`           | Namecheap                                     |
 | `@nmnmcc/wsctl-namesilo`            | NameSilo                                      |
 | `@nmnmcc/wsctl-resellerclub`        | ResellerClub                                  |

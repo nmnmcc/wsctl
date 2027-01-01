@@ -24,8 +24,8 @@ The demo is all of wsctl, with PostgreSQL in WebAssembly, in the browser. Nothin
   through your own bank and bank transfer. Kept
   payment methods, such as cards and mandates for direct debit, are
   charged when an invoice is due.
-- **Automation.** Hosting accounts at cPanel & WHM, DirectAdmin, Enhance, HestiaCP, InterWorx, KeyHelp, Plesk and Virtualmin;
-  machines at Proxmox VE, Virtualizor, SolusVM 1 and 2 and Hetzner Cloud; game servers at Pterodactyl; domains at
+- **Automation.** Hosting accounts at cPanel & WHM, CyberPanel, DirectAdmin, Enhance, HestiaCP, InterWorx, ISPConfig, KeyHelp, Plesk and Virtualmin;
+  machines at Proxmox VE, Virtualizor, SolusVM 1 and 2 and Hetzner Cloud; game servers at Pterodactyl and TCAdmin; domains at
   Namecheap, NameSilo and ResellerClub; suspension, reactivation and termination by your rules.
 - **Plugins.** Every panel, registrar and payment provider is a plugin, and others can be installed beside them, with tables
   of their own.

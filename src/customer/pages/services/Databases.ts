@@ -121,11 +121,12 @@ export const Databases = Html.component({
                   },
                   {
                     name: own.users,
-                    cell: ({ users }) =>
+                    cell: ({ name, users }) =>
                       h.div.class("stack stack-s").children(
                         ...Array.map(users, (each) =>
                           h.div.class("row").children(
-                            Copyable(h, { key: each, props: { text: each, isName: true } }),
+                            // The user of a database mostly has its name, and can get into several.
+                            Copyable(h, { key: `${each} ${name}`, props: { text: each, isName: true } }),
                             h.a
                               .attrs({
                                 href: hrefOf(service, "tools", { form: "database", address: each }),

@@ -12,6 +12,7 @@ import * as Form from "#components/Form";
 import { Front } from "#components/Front";
 import { Loaded } from "#components/Loaded";
 import { Part } from "#components/Record";
+import { Breaking } from "#components/Show";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { ServiceId } from "#domain/Ids";
@@ -111,7 +112,7 @@ export const FtpUsers = Html.component({
                   name: mail.username,
                   cell: ({ username }) => Copyable(h, { key: username, props: { text: username, isName: true } }),
                 },
-                { name: tools.wordpress.folder, cell: ({ folder }) => folder },
+                { name: tools.wordpress.folder, cell: ({ folder }) => Breaking(h, folder) },
                 {
                   name: null,
                   cell: ({ username }) =>
