@@ -1,0 +1,279 @@
+{
+  "type": "base",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "620759f1-b053-4df0-af0e-967c26af16d5",
+  "prevIds": [
+    "00000000-0000-0000-0000-000000000000"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_schema",
+      "statementTarget": [
+        "schema",
+        "efactura"
+      ],
+      "writes": [
+        "s|sch|efactura",
+        "n|sch|efactura",
+        "e|sch|efactura"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "efactura",
+        "grants"
+      ],
+      "writes": [
+        "s|tbl|efactura.grants",
+        "n|tbl|efactura.grants",
+        "e|tbl|efactura.grants",
+        "n|rel|efactura.grants",
+        "n|type|efactura.grants",
+        "n|rel|efactura.grants_pkey"
+      ],
+      "reads": [
+        "n|sch|efactura"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "efactura",
+        "strangers"
+      ],
+      "writes": [
+        "s|tbl|efactura.strangers",
+        "n|tbl|efactura.strangers",
+        "e|tbl|efactura.strangers",
+        "n|rel|efactura.strangers",
+        "n|type|efactura.strangers",
+        "n|rel|efactura.strangers_pkey"
+      ],
+      "reads": [
+        "n|sch|efactura"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "efactura",
+        "uploads"
+      ],
+      "writes": [
+        "s|tbl|efactura.uploads",
+        "n|tbl|efactura.uploads",
+        "e|tbl|efactura.uploads",
+        "n|rel|efactura.uploads",
+        "n|type|efactura.uploads",
+        "n|rel|efactura.uploads_pkey"
+      ],
+      "reads": [
+        "n|sch|efactura"
+      ]
+    }
+  ],
+  "ddl": [
+    {
+      "name": "efactura",
+      "entityType": "schemas"
+    },
+    {
+      "schema": "efactura",
+      "name": "grants",
+      "isRlsEnabled": false,
+      "entityType": "tables"
+    },
+    {
+      "schema": "efactura",
+      "name": "strangers",
+      "isRlsEnabled": false,
+      "entityType": "tables"
+    },
+    {
+      "schema": "efactura",
+      "name": "uploads",
+      "isRlsEnabled": false,
+      "entityType": "tables"
+    },
+    {
+      "schema": "efactura",
+      "table": "grants",
+      "name": "mark",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "efactura",
+      "table": "grants",
+      "name": "tokens",
+      "type": "bytea",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "efactura",
+      "table": "grants",
+      "name": "renewsAt",
+      "type": "timestamptz",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "efactura",
+      "table": "grants",
+      "name": "endsAt",
+      "type": "timestamptz",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "efactura",
+      "table": "strangers",
+      "name": "environment",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "efactura",
+      "table": "strangers",
+      "name": "message",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "efactura",
+      "table": "strangers",
+      "name": "invoice",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "efactura",
+      "table": "uploads",
+      "name": "environment",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "efactura",
+      "table": "uploads",
+      "name": "document",
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "efactura",
+      "table": "uploads",
+      "name": "sentAt",
+      "type": "timestamptz",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "efactura",
+      "table": "uploads",
+      "name": "number",
+      "type": "text",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "efactura",
+      "table": "strangers",
+      "name": "strangers_pkey",
+      "columns": [
+        "environment",
+        "message"
+      ],
+      "nameExplicit": false,
+      "entityType": "pks"
+    },
+    {
+      "schema": "efactura",
+      "table": "uploads",
+      "name": "uploads_pkey",
+      "columns": [
+        "environment",
+        "document"
+      ],
+      "nameExplicit": false,
+      "entityType": "pks"
+    },
+    {
+      "schema": "efactura",
+      "table": "grants",
+      "name": "grants_pkey",
+      "columns": [
+        "mark"
+      ],
+      "nameExplicit": false,
+      "entityType": "pks"
+    }
+  ]
+}

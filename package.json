@@ -58,6 +58,7 @@
     "@nmnmcc/wsctl-cpanel": "workspace:*",
     "@nmnmcc/wsctl-directadmin": "workspace:*",
     "@nmnmcc/wsctl-duo": "workspace:*",
+    "@nmnmcc/wsctl-efactura": "workspace:*",
     "@nmnmcc/wsctl-einvoicebe": "workspace:*",
     "@nmnmcc/wsctl-enhance": "workspace:*",
     "@nmnmcc/wsctl-facture": "workspace:*",

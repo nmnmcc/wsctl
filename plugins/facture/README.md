@@ -3,6 +3,7 @@
 Companies in France send their invoices to each other through approved platforms (plateformes agréées). The state has no
 interface of its own for that: every company chooses a platform, and the platform tells the state. wsctl hands each invoice,
 credit note and debit note to the platform as it is issued, and gives it to the customer once the platform has taken it.
+wsctl is no such platform, has no approval, and comes with no access to one.
 
 It speaks the Flow Service of the standard XP Z12-013 of AFNOR. A platform need not offer that. Ask yours before you
 begin.

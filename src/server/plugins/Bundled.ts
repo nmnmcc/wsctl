@@ -12,6 +12,7 @@ import bankTransferPlugin from "@nmnmcc/wsctl-bank-transfer";
 import cpanelPlugin from "@nmnmcc/wsctl-cpanel";
 import directadminPlugin from "@nmnmcc/wsctl-directadmin";
 import duoPlugin from "@nmnmcc/wsctl-duo";
+import efacturaPlugin from "@nmnmcc/wsctl-efactura";
 import einvoicebePlugin from "@nmnmcc/wsctl-einvoicebe";
 import enhancePlugin from "@nmnmcc/wsctl-enhance";
 import facturePlugin from "@nmnmcc/wsctl-facture";
@@ -81,6 +82,7 @@ const plugins = [
   ["@nmnmcc/wsctl-sdi", sdiPlugin],
   ["@nmnmcc/wsctl-facture", facturePlugin],
   ["@nmnmcc/wsctl-irp", irpPlugin],
+  ["@nmnmcc/wsctl-efactura", efacturaPlugin],
   ["@nmnmcc/wsctl-open-exchange-rates", openExchangeRatesPlugin],
   ["@nmnmcc/wsctl-postmark", postmarkPlugin],
   ["@nmnmcc/wsctl-lexware", lexwarePlugin],

@@ -2023,6 +2023,89 @@ What it does not do:
 > **KSeF has never taken a file from wsctl.** The files are valid by the published schema of FA(3), and wsctl was written from the published
 > description of the API. Begin with the test environment, and show your tax adviser one file of each kind before you choose production.
 
+### Romania: RO e-Factura
+
+Companies in Romania hand their invoices to RO e-Factura, the system of the ministry of finance that ANAF runs. It checks each
+one and seals it, and the sealed file is the original of the invoice. A company in Romania gets its invoice through the system. wsctl
+therefore gives a document to the customer once ANAF has sealed it, and not before.
+
+ANAF lets a program in only if it is registered there, and only after a person has signed in with a qualified certificate.
+
+**wsctl is not registered at ANAF, and comes with no access.** You register your installation as an application of your own. ANAF means this
+registration [for those who develop software](https://static.anaf.ro/static/10/Anaf/Informatii_R/API/Oauth_procedura_inregistrare_aplicatii_portal_ANAF.pdf),
+and not for everybody who uses some. So you answer there for the program that you run, as if it were yours. Ask ANAF or your adviser if you
+are not sure that you may.
+
+The registration is done once, and the signing in takes some minutes once a year:
+
+1. Register at [anaf.ro](https://www.anaf.ro) as a developer of applications: **Servicii online → Înregistrare utilizatori →
+   Dezvoltatori aplicații → Înregistrare pentru API-uri**.
+2. Open **Editare profil Oauth**, and add an application for the service **E-Factura** with the address
+   `https://oauth.pstmn.io/v1/callback`. Press **Generare Client ID**. ANAF shows a **Client ID** and a **Client Secret**.
+3. Install the desktop app of [Postman](https://www.postman.com/downloads/), which ANAF describes for this. Choose the
+   authorization **OAuth 2.0** in a new request, and enter:
+
+   | Field                    | Value                                                                                              |
+   | ------------------------ | -------------------------------------------------------------------------------------------------- |
+   | Grant type               | Authorization Code                                                                                 |
+   | Callback URL             | `https://oauth.pstmn.io/v1/callback`                                                               |
+   | Auth URL                 | `https://logincert.anaf.ro/anaf-oauth2/v1/authorize`                                               |
+   | Access Token URL         | `https://logincert.anaf.ro/anaf-oauth2/v1/token`                                                   |
+   | Client ID, Client Secret | those of step 2                                                                                    |
+   | Client Authentication    | Send as Basic Auth header                                                                          |
+   | Advanced                 | `token_content_type` with the value `jwt`, for the authorization request and for the token request |
+
+4. Press **Get New Access Token**. Whoever has the certificate signs in with it in the browser that opens. The certificate must have
+   the right to act for your company in the virtual private space (SPV), as its legal representative or with a power of attorney.
+5. Copy the **refresh token**, which Postman shows under **Manage Tokens**.
+6. In wsctl, add **RO e-Factura** with **Settings → All connections → New connection**. Enter the **CIF** of your company, the same
+   as in **Settings → Company details**, the **Client ID**, the **Client secret** and the **Refresh token**. As **Valid until** of the
+   refresh token, enter the day one year later: wsctl then reminds you two weeks before.
+
+Treat these tokens as you treat the certificate: whoever has them can hand in invoices for your company. Delete them in
+Postman once wsctl has them. If somebody else may have got them, ANAF wants to be sent them, so that it can block them.
+
+wsctl renews its access by itself during the year. When the refresh token has ended, the connection says that somebody has to sign
+in again. Repeat the steps 3 to 5, and press **Replace** at the refresh token. Documents wait meanwhile, and none is lost.
+
+|                                                  | Told                                                                       |
+| ------------------------------------------------ | -------------------------------------------------------------------------- |
+| Companies in Romania                             | always, by their CUI                                                       |
+| Private individuals in Romania                   | always, with their CNP if they have given it, and else with thirteen zeros |
+| Companies elsewhere with a VAT number of Romania | always                                                                     |
+| Everybody else outside Romania                   | not at all, and they get their invoices at once                            |
+| Credit notes and debit notes                     | as their invoices, with the number of the invoice                          |
+
+The invoice also goes to private individuals and to companies elsewhere only once ANAF has sealed it. Both get it from you, as
+the law wants it, and not through the system.
+
+ANAF is strict with addresses. Each needs a street, a town and a county, and in Bucharest the sector. wsctl finds the county and
+the sector by their names or by the postcode. Ask customers in Romania for their postcode, and most questions answer themselves. If
+something is missing, ANAF is not told, and the document is rejected here with the words for what is missing.
+
+What is exempt from the tax needs the law by which it is. Write it as **Reason for no tax** in **Settings → E-invoices**. What is not
+subject to VAT is only taken from companies that are not registered for it.
+
+ANAF registers the same invoice twice if it is sent twice, and no invoice can be taken out again. So if an answer of ANAF is lost,
+wsctl sends nothing, and looks for the invoice among those that ANAF has sealed. Only if it has not appeared there for two days,
+the invoice is sent again. **Due by** is the fifth working day after the date of the invoice, which leaves time for that. If you see the
+invoice in SPV before wsctl does, open it there and press **Mark as accepted** in wsctl with the number that ANAF has given it.
+
+What it does not do:
+
+- **Signing in for you.** Nobody can, without the certificate.
+- **The sealed files** are not kept in wsctl. ANAF lists them for 60 days. Fetch them in SPV within that time if you have to keep
+  them.
+- **Invoices from suppliers** are not fetched. You find them in SPV.
+- **Public authorities** may ask for the number of a contract and CPV codes. wsctl writes the code of a product as CPV if it is one,
+  such as `72415000-2`, and asks for nothing else.
+- **Self-billing** and attachments are not written.
+- **Withdrawing.** An invoice in RO e-Factura cannot be deleted, only corrected with a note.
+
+> **ANAF has never taken a file from wsctl.** The files are valid by the schemas of UBL 2.1 and the rules of EN 16931, and we went through the
+> rules of CIUS-RO one by one from their published text. How ANAF answers is read from its documentation. Choose **Test** as the
+> **Environment** first, and show your tax adviser one file of each kind before you choose production.
+
 ## Peppol access points
 
 They deliver the [e-invoices](billing.md#delivery-through-peppol) of the accounts that receive through Peppol. Set one
