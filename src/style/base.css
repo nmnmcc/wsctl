@@ -267,7 +267,7 @@ svg {
  * So does one that has a look of its own, or will only say something later: it is still there for those who are told of it
  * then.
  */
-:where(.stack, .columns, .stack > [role="status"], .sum-bar > [aria-live]):empty {
+:where(.stack, .columns, .stack > [role="status"]):empty {
   position: absolute;
 }
 /*

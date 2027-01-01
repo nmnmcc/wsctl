@@ -160,7 +160,7 @@ export const subjects = Effect.gen(function* () {
     ? yield* read.query.priceChanges.findMany({
         ...latest,
         columns: { id: true, ...about.priceChange.columns },
-        where: { withdrawnAt: { isNull: true } },
+        where: { withdrawnAt: { isNull: true }, drafted: { isNull: true } },
       })
     : [];
   const issues = may(needed.NetworkIssue)

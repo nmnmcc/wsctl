@@ -18,6 +18,7 @@ import {
   type OrderId,
   type RenewalForOtherId,
   ServiceId,
+  type UpgradeId,
   type UserId,
 } from "#domain/Ids";
 import type { GatewayName } from "#domain/Modules";
@@ -375,6 +376,8 @@ interface Booking
     Pick<Placement, "autoRenew" | "beginsAtOnce" | "gateway" | "leadsTo" | "link" | "notes" | "registrant">,
     Pick<Ordered, "asking"> {
   readonly isPaid: boolean;
+  /** The change of a service that is ordered with it, and whether nobody can withdraw from that. */
+  readonly change?: { readonly id: UpgradeId; readonly isExempt: boolean };
 }
 
 /** Every product in a cart, each with its add-ons. */
@@ -460,27 +463,31 @@ export const book = Effect.fn("Orders.book")(function* (
     shares,
     totals,
   }: Omit<Renewals.PricedCart, "taxInclusive" | "taxes">,
-  { asking, beginsAtOnce, gateway, isPaid, link, notes, ...wishes }: Booking,
+  { asking, beginsAtOnce, change, gateway, isPaid, link, notes, ...wishes }: Booking,
 ) {
   const { customer } = yield* Account;
   const { settings } = yield* Office;
   if (customer.status === "closed") return yield* Ledger.refuse("account_closed");
   const waits = Array.flatMap(products, ({ waitId }) => Array.fromNullishOr(waitId));
   yield* Stock.takeKept(countedIn(products), waits);
+  const wanted = yield* wantedIn({
+    products,
+    domains,
+    renewed: renewals.length + renewalsForOthers.length + renewedServices.length,
+    total: totals.total,
+  });
   const order = yield* Ordering.enter({
     total: totals.total,
     promotionId: promotion?.id ?? null,
     trackingLinkId: yield* TrackingLinks.idOf(link),
     notes,
     toTell: settings.statistics !== null,
+    ...(change === undefined ? {} : { upgradeId: change.id }),
     withdrawal: yield* WithdrawalRights.grant({
       beginsAtOnce,
-      ...(yield* wantedIn({
-        products,
-        domains,
-        renewed: renewals.length + renewalsForOthers.length + renewedServices.length,
-        total: totals.total,
-      })),
+      ...wanted,
+      // What runs already is changed as soon as that is paid.
+      ...(change === undefined ? {} : { canWait: false, isExempt: wanted.isExempt && change.isExempt }),
     }),
   });
   yield* recordBundles(order.id, Array.map(held, Struct.get("bundleId")));
@@ -1418,7 +1425,7 @@ const askedIn = Effect.fnUntraced(function* (id: OrderId) {
 });
 
 /** The quote of which an order came, if whoever looks is somebody who may see it. */
-const quoteOf = Effect.fnUntraced(function* (id: OrderId) {
+export const quoteOf = Effect.fnUntraced(function* (id: OrderId) {
   if ((yield* Actor)._tag !== "Admin" || !(yield* permitted)("billing")) return null;
   const { read } = yield* Database;
   const forIt = { orders: { id } };

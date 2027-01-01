@@ -43,7 +43,7 @@ const invoiceFor = (id: CustomerId, due: string, amount: number, description: st
   World.onAccount(
     id,
     Effect.tap(
-      Billing.write({
+      World.draft({
         due: CalendarDate.make(due),
         notes: "",
         lines: [{ description, amount: Amount.make(amount), taxable: false, taxClassId: null }],

@@ -4,7 +4,7 @@ import { eq } from "drizzle-orm";
 import { Array, DateTime, Effect, Struct } from "effect";
 import { TestClock } from "effect/testing";
 
-import { noAction } from "#domain/Automation";
+import { noAction, noTelling } from "#domain/Automation";
 import type { AdminId, TicketId } from "#domain/Ids";
 import type { Permission } from "#domain/Permission";
 import type { Departure } from "#domain/Staff";
@@ -56,7 +56,7 @@ const busy = Effect.gen(function* () {
     enabled: true,
     conditions: everyTicket,
     does: { ...noAction, assignment: { _tag: "Person", adminId: grace } },
-    tells: { adminIds: [], department: false },
+    tells: noTelling,
   } as const;
   yield* operation(Automation.addRule(rule));
 

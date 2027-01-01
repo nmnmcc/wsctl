@@ -82,6 +82,7 @@ const match = (customerId: CustomerId, entries: ReadonlyArray<BankEntryView>, va
         invoices: [],
         waives: false,
         remembers: false,
+        notify: true,
         ...values,
       }),
     ),
@@ -253,6 +254,7 @@ layer(World.layer, { buildPerTest: true })("Money at a bank", (test) => {
       yield* match(ada, yield* all, {
         invoices: [share(one.id, 1000), share(two.id, 2000)],
         remembers: true,
+        notify: true,
       });
       World.isWith(yield* World.invoiceNow(one.id), { status: "paid" });
       World.isWith(yield* World.invoiceNow(two.id), { status: "paid" });
@@ -311,7 +313,7 @@ layer(World.layer, { buildPerTest: true })("Money at a bank", (test) => {
       const entry = yield* from("Two");
       const effects = yield* foreseen(
         [ada],
-        withAccount(ada)(BankEntries.match({ entries: [entry.id], remembers: false, ...input })),
+        withAccount(ada)(BankEntries.match({ entries: [entry.id], remembers: false, notify: true, ...input })),
       ).pipe(asStaff);
       assert.isTrue(Array.isReadonlyArrayNonEmpty(effects));
       World.isWith(yield* World.invoiceNow(two.id), { status: "unpaid", paid: 0 });

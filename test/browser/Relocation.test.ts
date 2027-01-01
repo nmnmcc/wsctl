@@ -69,6 +69,7 @@ layer(services, { timeout: "3 minutes", excludeTestServices: true })("A service"
                 diskMegabytes: 31_744,
                 diskLimit: 81_920,
                 addresses: [{ address: "203.0.113.24", reverse: null }],
+                connections: { outgoing: isRunning, ssh: true, incoming: true },
               },
             }),
           ),
@@ -87,6 +88,11 @@ layer(services, { timeout: "3 minutes", excludeTestServices: true })("A service"
       yield* tell(false);
       yield* visit("Off");
       assert.deepStrictEqual(yield* possible, [true, false, false, true]);
+      const switches = yield* Effect.forEach(
+        ["Outgoing connections", "Incoming connections, port 22", "Incoming connections, other ports"],
+        (name) => asked(() => page.getByRole("switch", { name, exact: true }).isChecked()),
+      );
+      assert.deepStrictEqual(switches, [false, true, true]);
     }).pipe(Effect.scoped),
   );
 

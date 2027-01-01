@@ -37,7 +37,7 @@ import type { PromotionCode } from "#domain/Promotions";
 import * as Proration from "#domain/Proration";
 import type { OwnDomainFees } from "#domain/Selling";
 import type { Settings } from "#domain/Settings";
-import type * as Tax from "#domain/Tax";
+import * as Tax from "#domain/Tax";
 import {
   type CountryCode,
   type CurrencyCode,
@@ -65,7 +65,7 @@ import * as Decisions from "./Decisions.ts";
 import type { Content } from "./Invoices.ts";
 import { refuse } from "./Ledger.ts";
 import type { Matters } from "./modules/Decider.ts";
-import { first, inPart, known, Office } from "./Operation.ts";
+import { accountMoney, first, inPart, known, Office } from "./Operation.ts";
 import { standing } from "./OrderIncome.ts";
 import { abilitiesOf, registrarOf } from "./plugins/Registry.ts";
 import * as Premiums from "./Premiums.ts";
@@ -700,6 +700,7 @@ const priced = Effect.fn("Pricing.product")(function* (
   const taxed = Struct.pick(product, ["taxable", "taxClassId"]);
   const name = wording.translate(product.name);
   const charge = (price: Amount.Amount) => charged({ price, setup: Amount.zero }, buyer, product).price;
+  const begunBy = Proration.charged(shares, begun.price, charge);
   const lines: ReadonlyArray<Content & { readonly kind: "promo" | "service" | "setup" }> = [
     {
       kind: "service",
@@ -707,9 +708,7 @@ const priced = Effect.fn("Pricing.product")(function* (
       amount: begun.price,
       ...taxed,
       period,
-      parts: Proration.explained(
-        Proration.named(named(wording, name, wanted), Proration.charged(shares, begun.price, charge)),
-      ),
+      parts: Proration.explained(Proration.named(named(wording, name, wanted), begunBy)),
     },
     ...(begun.setup === 0
       ? []
@@ -734,6 +733,8 @@ const priced = Effect.fn("Pricing.product")(function* (
     period,
     firstAmount: Amount.subtract(Amount.sum(begun.price, begun.setup), lessenedBy),
     firstDiscount: lessenedBy,
+    /** The first payment before what a promotion takes off, and by which days it comes about. */
+    charged: { first: begun.price, setup: begun.setup, shares: begunBy },
     recurringAmount: Discount.agree(
       !Cycle.isRecurring(cycle) ? Amount.zero : lowered ? Amount.subtract(fees.price, off.price) : fees.price,
     ),
@@ -1124,7 +1125,13 @@ export const judged =
       Effect.catchTag("Refused", (refused) => Effect.succeed(Result.fail(refused))),
     );
 
-/** The service that an add-on is ordered for, with its product. */
+/** A service that gets add-ons, as it is or as it is about to be, with its product. */
+export interface Parent {
+  readonly service: Services.Service;
+  readonly product: Product;
+}
+
+/** The service that an add-on is ordered for. */
 const parentFor = Effect.fnUntraced(function* (id: ServiceId, buyer: Buyer) {
   const { read } = yield* Database;
   // Nobody learns here whether somebody else has a service.
@@ -1135,7 +1142,7 @@ const parentFor = Effect.fnUntraced(function* (id: ServiceId, buyer: Buyer) {
   });
   if (service === undefined || Predicate.isNull(service.productId)) return yield* refuse("addon_not_offered");
   yield* Services.requireChangeable(service);
-  return { service, product: yield* known(findProduct(service.productId, buyer.currency)) };
+  return { service, product: yield* known(findProduct(service.productId, buyer.currency)) } satisfies Parent;
 });
 
 /** The add-ons that can be ordered together with a product. Staff can add any of them. */
@@ -1172,6 +1179,52 @@ export interface WantedProduct extends CartProduct, Pick<Asked, "decided" | "fee
 /** What goes along with an entry of a cart to the order without changing its price. */
 const carried = ["answers", "sshKey", "waitId"] as const;
 
+/** Those of some products that can be ordered, as long as there are as many of them as are wanted. */
+export const sellableIn = (
+  found: ReadonlyArray<Product>,
+  countsOf: (id: ProductId) => { readonly wanted: number; readonly kept: number },
+) =>
+  Effect.fnUntraced(function* (id: ProductId) {
+    const product = Array.findFirst(found, (one) => one.id === id);
+    if (Option.isNone(product) || !isSold(product.value.status)) return yield* refuse("product_not_available");
+    // The stock has the last word when the order is placed.
+    const { stock } = product.value;
+    const { kept, wanted } = countsOf(id);
+    return Predicate.isNotNull(stock) && stock + kept < wanted ? yield* refuse("products_in_stock") : product.value;
+  });
+
+/** Prices an add-on for a service that there is. That decides on the cycle and the domain, and until when it is paid first. */
+export const pricedAddon = Effect.fnUntraced(function* (
+  product: Product,
+  item: Omit<WantedProduct, "addons" | "cycle" | "domain" | "parentId" | "productId">,
+  parent: Parent,
+  buyer: Buyer,
+  reducing: Reducing,
+  deciders: Deciders,
+  together: number,
+) {
+  const { today } = yield* Office;
+  const { services, quantity } = yield* split(product, item.quantity);
+  const offers = yield* addonsFor(parent.service, parent.product, buyer);
+  if (!Array.some(offers, ({ id }) => id === product.id)) return yield* refuse("addon_not_offered");
+  const { cycle, domain, id: parentId } = parent.service;
+  const service = yield* priced(
+    product,
+    { ...Struct.pick(item, ["choices", "decided", "fees"]), cycle, domain, quantity },
+    // What is paid for in full has no day on which more is due.
+    (billed) =>
+      isBilledService(parent.service.status)
+        ? join(parent.service, billed, today)
+        : begin(parent.product, buyer, billed, today),
+    buyer,
+    reducing,
+    deciders,
+    { together, addonOf: parent.product.id },
+  );
+  const none: ReadonlyArray<PricedService> = [];
+  return { ...service, parentId, services, addons: none, ...Struct.pick(item, carried) };
+});
+
 /** Prices one entry of a cart. */
 export const pricedItem = Effect.fn("Pricing.item")(function* (
   item: WantedProduct,
@@ -1184,39 +1237,14 @@ export const pricedItem = Effect.fn("Pricing.item")(function* (
 ) {
   const { today } = yield* Office;
   const togetherOf = (id: ProductId) => countsOf(id).wanted;
-  const offered = Effect.fnUntraced(function* (id: ProductId) {
-    const product = Array.findFirst(found, (one) => one.id === id);
-    if (Option.isNone(product) || !isSold(product.value.status)) return yield* refuse("product_not_available");
-    // The stock has the last word when the order is placed.
-    const { stock } = product.value;
-    const { kept, wanted } = countsOf(id);
-    return Predicate.isNotNull(stock) && stock + kept < wanted ? yield* refuse("products_in_stock") : product.value;
-  });
+  const offered = sellableIn(found, countsOf);
   const product = yield* offered(item.productId);
-  const { services, quantity } = yield* split(product, item.quantity);
   if (Predicate.isNotNull(item.parentId)) {
     const parent = yield* parentFor(item.parentId, buyer);
-    const offers = yield* addonsFor(parent.service, parent.product, buyer);
-    if (!Array.some(offers, ({ id }) => id === product.id) || item.addons.length > 0) {
-      return yield* refuse("addon_not_offered");
-    }
-    const { cycle, domain } = parent.service;
-    const service = yield* priced(
-      product,
-      { ...Struct.pick(item, ["choices", "decided", "fees"]), cycle, domain, quantity },
-      // What is paid for in full has no day on which more is due.
-      (billed) =>
-        isBilledService(parent.service.status)
-          ? join(parent.service, billed, today)
-          : begin(parent.product, buyer, billed, today),
-      buyer,
-      reducing,
-      deciders,
-      { together: togetherOf(product.id), addonOf: parent.product.id },
-    );
-    const none: ReadonlyArray<PricedService> = [];
-    return { ...service, parentId: item.parentId, services, addons: none, ...Struct.pick(item, carried) };
+    if (item.addons.length > 0) return yield* refuse("addon_not_offered");
+    return yield* pricedAddon(product, item, parent, buyer, reducing, deciders, togetherOf(product.id));
   }
+  const { services, quantity } = yield* split(product, item.quantity);
   if (Predicate.isNull(product.groupId)) return yield* refuse("product_not_available");
   if (Predicate.isNotNull(item.domain) && !isNamable(product, item.domain))
     return yield* refuse("services_address_taken");
@@ -1259,3 +1287,17 @@ export const pricedItem = Effect.fn("Pricing.item")(function* (
 });
 /** What an entry of a cart comes to: so many services that are all alike, each with its add-ons. */
 export type PricedItem = Effect.Success<ReturnType<typeof pricedItem>>;
+
+/** What an invoice of the account with some lines would come to. */
+export const invoiced = Effect.fnUntraced(function* (
+  { taxes, wording }: Pick<Buyer, "taxes" | "wording">,
+  lines: ReadonlyArray<Tax.Line>,
+) {
+  const totals = Tax.compute(taxes, lines);
+  return {
+    due: yield* accountMoney(totals.total),
+    subtotal: yield* accountMoney(totals.subtotal),
+    taxes: Tax.charges(totals, wording.translate),
+    taxInclusive: taxes.inclusive,
+  } satisfies Tax.Invoiced;
+});

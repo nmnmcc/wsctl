@@ -98,6 +98,8 @@ export const DomainContacts = Schema.Struct({
   hasOthers: Schema.Boolean,
   /** What follows if it gets another registrant. Nothing as long as no registrar has it. */
   onNewRegistrant: Schema.NullOr(RegistrantTerms),
+  /** Who has the other roles unless somebody else does. Nothing if that is the registrant. */
+  usual: Schema.NullOr(Schema.toEncoded(Registrant)),
 });
 export type DomainContacts = typeof DomainContacts.Type;
 

@@ -17,13 +17,16 @@ import { traitColumns } from "#components/Traits";
 import { type Wording, Words } from "#components/Words";
 import * as Amount from "#domain/Amount";
 import { addDays, CalendarDate } from "#domain/CalendarDate";
-import { ServiceId } from "#domain/Ids";
+import { ProductId, ServiceId } from "#domain/Ids";
 import { usualDays } from "#domain/Invoices";
 import { QuotedChange } from "#domain/Quotes";
 import { InvoiceName } from "#domain/Reference";
 import { StaffServiceView } from "#domain/Services";
-import { type ChangeQuote, DecidedChange, type StaffPlans, StaffServiceChange } from "#domain/Upgrades";
+import { DecidedChange, type StaffChangeQuote, type StaffPlans, StaffServiceChange } from "#domain/Upgrades";
+import type { ChangeStart } from "#domain/Vocabulary";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
+import { counted } from "#localization/Counted";
+import { priceWithTerm } from "#localization/Priced";
 
 import { commands, queries } from "../../Client.ts";
 import { Consequences } from "../../Consequences.ts";
@@ -32,6 +35,8 @@ import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { WaitsFor } from "../billing/UnpaidInvoices.ts";
 import { Calculation } from "./Calculation.ts";
+import { Extra } from "./OrderInput.ts";
+import { AddonField } from "./SoldFields.ts";
 
 class ListPlans extends UiHttpApi.QueryService<ListPlans>()("staff/ListPlans", {
   ...queries,
@@ -70,13 +75,20 @@ const QuoteButton = Action.make("QuoteChangeButton", QuotedChange, {
   backTo: (_, id) => StaffRoute.Quote.href({ params: { id } }),
 }).pipe(Component.provide(OfferChange.layer));
 
-const wanted = Struct.omit(DecidedChange.fields, ["choices", "dueOn"]);
-const Input = Schema.Struct({ ...wanted, dueOn: CalendarDate, settings: Settings });
+const wanted = Struct.omit(DecidedChange.fields, ["addons", "choices", "dueOn"]);
+const Input = Schema.Struct({
+  ...wanted,
+  dueOn: CalendarDate,
+  settings: Settings,
+  /** How many of each add-on it gets, without those that it does not get. */
+  extras: Schema.Record(ProductId, Extra.fields.quantity),
+});
 type Written = typeof Input.Encoded;
 
-const asked = ({ settings, ...change }: typeof Input.Type): DecidedChange => ({
+const asked = ({ extras, settings, ...change }: typeof Input.Type): DecidedChange => ({
   ...change,
   choices: choicesOf(settings),
+  addons: Array.map(Record.toEntries(extras), ([productId, quantity]) => ({ productId, quantity })),
 });
 
 const PlanForm = Form.about("PlanForm", ServiceId, {
@@ -142,6 +154,20 @@ const ChangeEffects = Html.component({
 
 type Offer = StaffPlans["plans"][number];
 
+type Added = StaffChangeQuote["addons"][number];
+
+/** What an add-on costs until the service is due, with what it costs once. */
+const addedRows = (words: Wording, { first, product, quantity, setup, shares }: Added) => {
+  const name = counted(words, words.translate(product.name), quantity);
+  const whole = (amount: Added["first"]) => ({ price: amount, days: 1, of: 1, amount });
+  return [
+    ...(Array.isReadonlyArrayNonEmpty(shares)
+      ? Array.map(shares, (share) => ({ name, share }))
+      : [{ name, share: whole(first) }]),
+    ...(setup.amount === 0 ? [] : [{ name: words.messages.invoice.setupFee(name), share: whole(setup) }]),
+  ];
+};
+
 /** What the change comes to. What is not paid for has only a day and a price from then on. */
 const Difference = <M>(
   h: Html.H<M>,
@@ -156,31 +182,47 @@ const Difference = <M>(
     readonly plan: string;
     /** The day of the renewal with which it comes, or today if it holds at once. Nothing if it is paid for. */
     readonly startsOn: CalendarDate | null;
-    readonly quote: ChangeQuote;
+    readonly quote: StaffChangeQuote;
   },
 ) => {
-  const { format, messages } = words;
-  const { charge, credit } = quote.shares;
+  const { format, messages, translate } = words;
+  const { addons, change, invoice } = quote;
+  const added = Array.flatMap(addons, (addon) => addedRows(words, addon));
+  const changed =
+    change === null
+      ? []
+      : [
+          ...Array.map(change.shares.charge, (share) => ({ name: translate(change.product.name), share })),
+          ...Array.map(change.shares.credit, (share) => ({ name: plan, share, isBack: true })),
+        ];
+  // What goes back of it is credit whether or not anybody pays for the add-ons.
+  const isApart = change !== null && change.due.amount <= 0;
   const difference =
     startsOn === null
-      ? Calculation(
-          h,
-          words,
-          texts,
-          [
-            ...Array.map(charge, (share) => ({ name: words.translate(quote.product.name), share })),
-            ...Array.map(credit, (share) => ({ name: plan, share, isBack: true })),
-          ],
-          quote,
-        )
-      : Facts(h, [
-          [messages.common.change.after, format.money(quote.recurring)],
-          [messages.common.change.cycle, messages.vocabulary.cycle[quote.cycle]],
-          [texts.sales.change.starts, Day(h, words, startsOn)],
-        ]);
+      ? [
+          isApart && Calculation(h, words, texts, changed, change),
+          invoice !== null && Calculation(h, words, texts, isApart ? added : [...changed, ...added], invoice),
+        ]
+      : [
+          Facts(h, [
+            ...(change === null
+              ? []
+              : ([
+                  [messages.common.change.after, format.money(change.recurring)],
+                  [messages.common.change.cycle, messages.vocabulary.cycle[change.cycle]],
+                ] as const)),
+            ...Array.map(
+              addons,
+              ({ cycle, product, quantity, recurring }) =>
+                [counted(words, translate(product.name), quantity), priceWithTerm(words, recurring, cycle)] as const,
+            ),
+            [texts.sales.change.starts, Day(h, words, startsOn)],
+          ]),
+        ];
+  const domains = change?.domains ?? [];
   return h.div
     .class("stack")
-    .children(difference, Array.isReadonlyArrayNonEmpty(quote.domains) && Facts(h, renewalsOf(words, quote.domains)));
+    .children(...difference, Array.isReadonlyArrayNonEmpty(domains) && Facts(h, renewalsOf(words, domains)));
 };
 
 const Events = UiSchema.TaggedEnum({ Done: { invoice: Schema.NullOr(InvoiceName) } });
@@ -223,15 +265,17 @@ export const ChangingPlan = Html.component({
           cycle: now.cycle,
           quantity,
           settings: settingsOf(now.options, now.choices),
+          extras: {},
           starts: "paid",
           dueOn: addDays(words.today, usualDays),
         };
         /** Another plan, with as much of what was chosen as it has too. */
-        const taking = (written: Written, { choices, cycle: term, options, product }: Offer): Written => ({
+        const taking = (written: Written, { addons, choices, cycle: term, options, product }: Offer): Written => ({
           ...written,
           productId: product.id,
           cycle: term,
           settings: Record.map(settingsOf(options, choices), (setting, option) => written.settings[option] ?? setting),
+          extras: Record.filter(written.extras, (_, addon) => Array.some(addons, ({ id: known }) => known === addon)),
         });
 
         return PlanForm(h, {
@@ -251,8 +295,15 @@ export const ChangingPlan = Html.component({
               }),
             );
             const isPayable = isOwn(offer) || offer.due !== null;
+            const extras = fields.cell("extras");
+            const isAlone = Record.isEmptyReadonlyRecord(extras.value);
+            // The renewal bills no add-ons that there are not yet.
+            const times: Array.NonEmptyReadonlyArray<ChangeStart> = Array.append(
+              [...(isPayable ? ["paid" as const] : []), ...(renewal !== null && isAlone ? ["renewal" as const] : [])],
+              "now",
+            );
             const starts = fields.cell("starts");
-            const start = starts.value === "paid" && !isPayable ? "renewal" : starts.value;
+            const start = Array.contains(times, starts.value) ? starts.value : times[0];
             const change = pipe(
               Schema.decodeOption(Input)({ ...written, starts: start }),
               Option.filter(() => !Equal.equals({ ...written, ...Struct.pick(initial, ["dueOn", "starts"]) }, initial)),
@@ -286,13 +337,36 @@ export const ChangingPlan = Html.component({
               ...Array.map(offer.options, (option) =>
                 h.div.key(option.id).children(ChoiceField(words, fields, settings, offer.choices, option)),
               ),
+              ...Array.map(offer.addons, ({ cycle: term, id: addon, name, price, quantities }) =>
+                h.div.key(addon).children(
+                  AddonField(
+                    fields,
+                    {
+                      path: `${extras.path}.${addon}`,
+                      value: extras.value[addon] ?? 0,
+                      set: (count) =>
+                        extras.set(
+                          count === 0 ? Record.remove(extras.value, addon) : Record.set(extras.value, addon, count),
+                        ),
+                    },
+                    {
+                      label: common.change.priced(words.translate(name), priceWithTerm(words, price, term)),
+                      quantities,
+                    },
+                  ),
+                ),
+              ),
             ];
 
             return Quoted(h, {
               // Until when it is to be paid makes no difference to what it costs.
               props: { id, change: change && Struct.omit(change, ["dueOn"]), isPayable },
               view: ({ paid, quote }) => {
-                const due = Option.getOrNull(Option.map(AsyncResult.value(paid), (paying) => paying.due));
+                const due = pipe(
+                  AsyncResult.value(paid),
+                  Option.flatMapNullishOr(({ change: alone, invoice }) => (invoice ?? alone)?.due),
+                  Option.getOrNull,
+                );
                 const isBilled = start === "paid" && due !== null && due.amount > 0;
                 const costs = (amount: typeof nothing | null) =>
                   change === null || amount === null ? {} : { end: format.money(amount) };
@@ -343,19 +417,16 @@ export const ChangingPlan = Html.component({
                           {
                             label: own.starts,
                             ends: difference,
-                            options: [
-                              ...(isPayable ? [{ value: "paid" as const, label: own.paid, ...costs(due) }] : []),
-                              ...(renewal === null
-                                ? []
-                                : [
-                                    {
-                                      value: "renewal" as const,
-                                      label: own.renewal(format.day(renewal)),
-                                      ...costs(nothing),
-                                    },
-                                  ]),
-                              { value: "now" as const, label: own.now, ...costs(nothing) },
-                            ],
+                            options: Array.map(times, (time) => ({
+                              value: time,
+                              label:
+                                time === "paid"
+                                  ? own.paid
+                                  : time === "now" || renewal === null
+                                    ? own.now
+                                    : own.renewal(format.day(renewal)),
+                              ...costs(time === "paid" ? due : nothing),
+                            })),
                           },
                         ),
                       ),
@@ -389,9 +460,10 @@ export const ChangingPlan = Html.component({
                                 : own.changeNow,
                           ),
                           isBilled &&
+                            isAlone &&
                             QuoteButton(h, {
                               props: {
-                                subject: { serviceId: id, ...Struct.omit(change, ["dueOn", "starts"]) },
+                                subject: { serviceId: id, ...Struct.omit(change, ["addons", "dueOn", "starts"]) },
                                 label: own.quote,
                               },
                             }),

@@ -5,11 +5,21 @@ import * as Amount from "#domain/Amount";
 import * as Cycle from "#domain/Cycle";
 import { isIn } from "#domain/Discount";
 import { reasonOf } from "#domain/Errors";
-import type { CustomerId, InvoiceId, OrderId, PayMethodId, ProductId, TicketId } from "#domain/Ids";
+import type { CustomerId, DomainId, InvoiceId, OrderId, PayMethodId, ProductId, TicketId } from "#domain/Ids";
 import type { Language } from "#domain/Language";
 import { KeptMethod } from "#domain/Payments";
 import { PromotionCode } from "#domain/Promotions";
-import type { Assortment, Reduction, Sale, SellableProduct, Sold, SoldCart } from "#domain/Selling";
+import type {
+  Assortment,
+  DomainRenewal,
+  Invoicing,
+  Reduction,
+  RenewalChoices,
+  Sale,
+  SellableProduct,
+  Sold,
+  SoldCart,
+} from "#domain/Selling";
 import { needsName } from "#domain/TemporaryAddress";
 import { SoldProductStatus } from "#domain/Vocabulary";
 
@@ -22,6 +32,7 @@ import * as Invoices from "./Invoices.ts";
 import { mailCustomer } from "./Jobs.ts";
 import { balanceOf, refuse } from "./Ledger.ts";
 import { refusalOf } from "./modules/ModuleError.ts";
+import * as Notes from "./Notes.ts";
 import { Account, asked, auditAccount, Office, operation, withAccount } from "./Operation.ts";
 import * as Orders from "./Orders.ts";
 import * as Payments from "./Payments.ts";
@@ -45,6 +56,18 @@ const sellingTo = Effect.gen(function* () {
   const { currency, customer } = yield* Account;
   const buyer = yield* Pricing.buyerOf(customer);
   return { buyer: { ...buyer, seesHidden: true }, currency: Struct.pick(currency, ["code", "decimals"]) };
+});
+
+/** The payment methods of a customer that whoever asks can charge. */
+const chargeable = Effect.gen(function* () {
+  const { customer } = yield* Account;
+  const may = yield* permitted;
+  return may("billing.change")
+    ? Array.map(
+        Array.filter(yield* Payments.methodsOf(customer), Struct.get("isUsable")),
+        Struct.pick(Struct.keys(KeptMethod.fields)),
+      )
+    : [];
 });
 
 /** What is left to pay of the invoices of a customer. */
@@ -92,6 +115,7 @@ export const assortment = Effect.gen(function* () {
   const money = (amount: Pricing.PricedService["firstAmount"]) => ({ amount, currency });
   return {
     currency,
+    taxes: Struct.pick(buyer.taxes, ["reverseCharge", "tax1", "tax2"]),
     products: Array.map(products, ({ group, prices, status, ...product }): SellableProduct => ({
       ...Struct.pick(product, ["id", "name", "payType", "quantities"]),
       needsName: needsName(product),
@@ -119,12 +143,7 @@ export const assortment = Effect.gen(function* () {
       ...Struct.pick(customer, ["name", "company", "email", "address"]),
       phone: customer.phone ?? "",
     },
-    payMethods: may("billing.change")
-      ? Array.map(
-          Array.filter(yield* Payments.methodsOf(customer), Struct.get("isUsable")),
-          Struct.pick(Struct.keys(KeptMethod.fields)),
-        )
-      : [],
+    payMethods: yield* chargeable,
     ...(may("billing") ? { owed: money(yield* owedBy(customer.id)) } : {}),
   } satisfies Assortment;
 }).pipe(Effect.withSpan("Selling.assortment"));
@@ -141,12 +160,11 @@ const reducing = Effect.fnUntraced(function* (reduction: Reduction | null, buyer
   if (reduction._tag === "Code") return reduction.code;
   if (!isIn(reduction.discount, buyer.currency)) return yield* refuse("promotion_not_valid");
   return {
-    ...Struct.pick(reduction, ["discount", "recurring", "renewals"]),
+    ...Struct.pick(reduction, ["discount", "domains", "recurring", "renewals"]),
+    products: Array.map(reduction.products, (id) => ({ id })),
     id: null,
     code: PromotionCode.make("-"),
     cycles: [],
-    products: [],
-    domains: null,
   } satisfies Pricing.Promotion;
 });
 
@@ -171,20 +189,15 @@ export const quote = Effect.fn("Selling.quote")(function* ({ reduction, ...cart 
 });
 
 /** Records what was agreed for one order as a promotion that nobody can use again, and gives its code. */
-const codeOf = Effect.fnUntraced(function* (reduction: Reduction | null) {
+export const codeOf = Effect.fnUntraced(function* (reduction: Reduction | null) {
   if (Predicate.isNull(reduction)) return null;
   if (reduction._tag === "Code") return reduction.code;
   const { today } = yield* Office;
-  const { discount, recurring, renewals } = reduction;
   const code = yield* Promotions.secretCode;
   yield* Promotions.add({
+    ...Struct.pick(reduction, ["discount", "domains", "products", "recurring", "renewals"]),
     code,
-    discount,
-    recurring,
-    renewals,
     cycles: [],
-    products: [],
-    domains: null,
     startsOn: today,
     endsOn: today,
     maxUses: 1,
@@ -221,6 +234,7 @@ const order = Effect.fn("Selling.sell")(function* ({
   invoicing,
   isAccepted,
   isConfirmed,
+  remark,
   ticketId,
   ...sale
 }: Sale) {
@@ -239,6 +253,7 @@ const order = Effect.fn("Selling.sell")(function* ({
   const booked = yield* Orders.book(priced, { ...sale, isPaid, asking: "staff" });
   const { id, number } = booked.order;
   if (ticketId !== undefined) yield* askedFor(booked.order, ticketId);
+  if (remark !== "") yield* Notes.about({ _tag: "Order", id }, remark);
 
   if (isConfirmed) yield* mailCustomer(customer.id, { _tag: "OrderConfirmation", orderId: id });
   const invoice = isPaid
@@ -270,14 +285,72 @@ const charge = (id: InvoiceId, methodId: PayMethodId) =>
     }),
   );
 
-/** Places the order, and has it paid if that is to be done at once. */
-export const sell = Effect.fn("Selling.sell")(function* (id: CustomerId, sale: Sale) {
-  const placed = yield* operation(withAccount(id)(order(sale)));
+/** Has an order that is placed paid, if that is to be done at once. */
+const settled = Effect.fnUntraced(function* (placed: Omit<Sold, "refusal">, invoicing: Invoicing) {
   const { invoice } = placed;
   // The credit of the customer may have paid all of it.
-  const isCharged = sale.invoicing._tag === "Charged" && invoice?.status === "unpaid";
+  const isCharged = invoicing._tag === "Charged" && invoice?.status === "unpaid";
   return {
     ...placed,
-    refusal: isCharged ? yield* charge(invoice.id, sale.invoicing.payMethodId) : null,
+    refusal: isCharged ? yield* charge(invoice.id, invoicing.payMethodId) : null,
   } satisfies Sold;
+});
+
+/** Places the order, and has it paid if that is to be done at once. */
+export const sell = Effect.fn("Selling.sell")(function* (id: CustomerId, sale: Sale) {
+  return yield* settled(yield* operation(withAccount(id)(order(sale))), sale.invoicing);
+});
+
+/** For how many years a domain of the account can be renewed today, and what can be charged for it. */
+export const renewalChoices = Effect.fn("Selling.renewalChoices")(function* (id: DomainId) {
+  const { entries } = yield* Renewals.renewable({ domains: [id] });
+  return {
+    ...Option.match(Array.head(entries), {
+      onNone: () => ({ from: null, offers: [], fee: null }),
+      onSome: ({ fee, from, offers }) => ({ from, offers, fee: fee.amount === 0 ? null : fee }),
+    }),
+    payMethods: yield* chargeable,
+  } satisfies RenewalChoices;
+});
+
+/** Orders the renewal of a domain of the account, in place of any that is billed already. */
+export const orderRenewal = Effect.fn("Selling.orderRenewal")(function* (
+  domainId: DomainId,
+  { invoicing, years }: DomainRenewal,
+) {
+  const { customer } = yield* Account;
+  if (invoicing._tag === "Charged") yield* asked(Payments.methodOf(customer.id, invoicing.payMethodId));
+  const { buyer } = yield* sellingTo;
+  const priced = yield* Renewals.cart(
+    {
+      products: [],
+      domains: [],
+      renewals: [{ domainId, years }],
+      renewedServices: [],
+      renewedNames: [],
+      promotion: null,
+    },
+    buyer,
+  );
+  const { lines, order: placed } = yield* Orders.book(priced, {
+    asking: "staff",
+    gateway: null,
+    isPaid: false,
+    notes: "",
+    registrant: null,
+  });
+  const invoice = yield* Invoices.raise({
+    lines,
+    due: yield* TimeToPay.forOrder(null),
+    orderId: placed.id,
+    // It takes the place of a bill that would have been charged.
+    owed: Array.every(priced.renewals, ({ domain }) => domain.autoRenew),
+    announce: invoicing._tag === "Sent",
+  });
+  return { id: placed.id, number: placed.number, invoice: invoiceName(invoice) };
+});
+
+/** The same, paid at once if that is wanted. */
+export const renew = Effect.fn("Selling.renew")(function* (id: DomainId, renewal: DomainRenewal) {
+  return yield* settled(yield* operation(Domains.withOwnerOf(id)(orderRenewal(id, renewal))), renewal.invoicing);
 });

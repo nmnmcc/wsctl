@@ -175,7 +175,6 @@ const setup: ReadonlyArray<SetupGroup> = [
       rules("withdrawal", "undo"),
       rules("domains", "domain"),
       rules("automation", "schedule"),
-      place("TaskLists", StaffRoute.TaskLists, "check"),
     ],
   },
   {
@@ -196,6 +195,7 @@ const setup: ReadonlyArray<SetupGroup> = [
       place("ReplyTimes", StaffRoute.ReplyTimes, "schedule"),
       place("Statuses", StaffRoute.Statuses, "flag"),
       place("TicketRules", StaffRoute.TicketRules, "play"),
+      place("TaskLists", StaffRoute.TaskLists, "check"),
       rules("mails", "send"),
       place("MailDomains", StaffRoute.MailDomains, "domain"),
       place("MailTemplates", StaffRoute.MailTemplates, "mail"),
@@ -489,14 +489,14 @@ const made: ReadonlyArray<Making> = [
     page: "NewOrder",
     icon: "order",
     keys: ["n", "o"],
-    href: forCustomer(StaffRoute.NewOrder, StaffRoute.Orders),
+    href: aboutCustomer(StaffRoute.NewOrder),
   },
   {
     tag: "NewInvoice",
     page: "NewInvoice",
     icon: "invoice",
     keys: ["n", "i"],
-    href: forCustomer(StaffRoute.NewInvoice, StaffRoute.Invoices),
+    href: aboutCustomer(StaffRoute.NewInvoice),
   },
   { tag: "NewQuote", page: "NewQuote", icon: "file", keys: ["n", "q"], href: aboutCustomer(StaffRoute.NewQuote) },
   { tag: "NewTicket", page: "NewTicket", icon: "ticket", keys: ["n", "t"], href: aboutCustomer(StaffRoute.NewTicket) },
@@ -666,14 +666,10 @@ export interface Here {
 /** The list that something will be in which is made for a customer. */
 const listOf = (route: StaffRoute) => {
   switch (route._tag) {
-    case "NewOrder":
-      return StaffRoute.Orders;
     case "NewService":
       return StaffRoute.Services;
     case "NewDomain":
       return StaffRoute.Domains;
-    case "NewInvoice":
-      return StaffRoute.Invoices;
     case "NewBillable":
       return StaffRoute.Billables;
     case "NewTransaction":

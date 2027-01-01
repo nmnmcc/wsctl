@@ -30,7 +30,7 @@ const invoiceFor = (customerId: CustomerId, amount = 1000, due = "2025-02-01") =
 const draftFor = (customerId: CustomerId) =>
   World.onAccount(
     customerId,
-    Billing.write({
+    World.draft({
       due: CalendarDate.make("2025-02-01"),
       notes: "",
       lines: [{ description: "Work", amount: Amount.make(1000), taxable: false, taxClassId: null }],

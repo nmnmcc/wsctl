@@ -330,7 +330,12 @@ export const make = (authorities: Authorities) =>
           if (Option.isNone(latest) || Array.contains(underWay, latest.value.origRespCode)) return [];
           const { origRespCode, origRespMsg, queryId } = latest.value;
           return [
-            { _tag: "Failed", payableId: payable.payableId, reference: queryId, reason: origRespMsg ?? origRespCode },
+            {
+              _tag: "Failed",
+              payableId: payable.payableId,
+              reference: queryId,
+              reason: origRespMsg === undefined ? origRespCode : `${origRespCode}: ${origRespMsg}`,
+            },
           ];
         }),
 

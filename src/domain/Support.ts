@@ -55,7 +55,8 @@ import { FoundText, TranslatedBody, TranslatedLine, TranslatedNotes } from "./Tr
 import {
   ActorKind,
   Closers,
-  MailFilterKind,
+  MailFilterField,
+  MailFilterOperator,
   Notation,
   Priority,
   ReplyAuthor,
@@ -950,20 +951,39 @@ export const Admission = Schema.Struct({
 });
 export type Admission = typeof Admission.Type;
 
-const asSender = Schema.is(Schema.Union([Email, Schema.String.check(Schema.isPattern(/^@[^\s@.]+(\.[^\s@.]+)+$/))]));
+/** How each part of a mail can be compared. Nobody writes a whole text of a mail that they do not want. */
+export const filterOperators: Readonly<Record<MailFilterField, Array.NonEmptyReadonlyArray<MailFilterOperator>>> = {
+  sender: ["is", "domain", "contains", "begins"],
+  subject: ["contains", "begins", "is"],
+  text: ["contains", "begins"],
+};
 
-/** Mails that nobody wants: those of an address or, if it begins with `@`, of everyone there, and those with some words. */
+const isEmail = Schema.is(Email);
+const isDomain = Schema.is(Schema.String.check(Schema.isPattern(/^[^\s@.]+(\.[^\s@.]+)+$/)));
+
+interface Compared {
+  readonly field: MailFilterField;
+  readonly operator: MailFilterOperator;
+  readonly value: string;
+}
+
+/** Mails that nobody wants: those of an address or of everyone at a domain, and those with some words. */
 export const MailFilterInput = Schema.Struct({
-  kind: MailFilterKind,
+  field: MailFilterField,
+  /** Only the address of a sender has a `domain`, and a text is never compared as a whole. */
+  operator: MailFilterOperator,
+  /** Capital and small letters are the same. */
   value: Line,
   /** What comes from the address of a customer or of a contact is let in all the same. */
   sparesCustomers: Schema.Boolean,
 }).check(
-  fitting<{ readonly kind: MailFilterKind; readonly value: string }>(
+  fitting<Compared>("operator", "choice", ({ field, operator }) => Array.contains(filterOperators[field], operator)),
+  fitting<Compared>(
     "value",
     "email",
-    ({ kind, value }) => kind !== "sender" || asSender(value),
+    ({ field, operator, value }) => !(field === "sender" && operator === "is") || isEmail(value),
   ),
+  fitting<Compared>("value", "host", ({ operator, value }) => operator !== "domain" || isDomain(value)),
 );
 export type MailFilterInput = typeof MailFilterInput.Type;
 

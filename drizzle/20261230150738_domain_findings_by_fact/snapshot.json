@@ -1,0 +1,352 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "fad988fa-0afe-473a-88be-4a9fb4d8a6a2",
+  "prevIds": [
+    "cae170b1-d7f6-4df6-a166-429fd1cf026a"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "domain_fact"
+      ],
+      "writes": [
+        "s|enum|public.domain_fact",
+        "n|enum|public.domain_fact",
+        "e|enum|public.domain_fact",
+        "n|type|public.domain_fact"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "finding_side"
+      ],
+      "writes": [
+        "s|enum|public.finding_side",
+        "n|enum|public.finding_side",
+        "e|enum|public.finding_side",
+        "n|type|public.finding_side"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "domain_findings",
+        "fact"
+      ],
+      "writes": [
+        "s|col|public.domain_findings.fact",
+        "n|col|public.domain_findings.fact",
+        "e|col|public.domain_findings.fact"
+      ],
+      "reads": [
+        "n|tbl|public.domain_findings",
+        "n|sch|public",
+        "n|enum|public.domain_fact"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "domain_findings",
+        "difference"
+      ],
+      "writes": [
+        "s|col|public.domain_findings.difference",
+        "n|col|public.domain_findings.difference",
+        "e|col|public.domain_findings.difference"
+      ],
+      "reads": [
+        "n|tbl|public.domain_findings",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "domain_findings",
+        "side"
+      ],
+      "writes": [
+        "s|col|public.domain_findings.side",
+        "n|col|public.domain_findings.side",
+        "e|col|public.domain_findings.side"
+      ],
+      "reads": [
+        "n|tbl|public.domain_findings",
+        "n|sch|public",
+        "n|enum|public.finding_side"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "domain_findings",
+        "decided_at"
+      ],
+      "writes": [
+        "s|col|public.domain_findings.decided_at",
+        "n|col|public.domain_findings.decided_at",
+        "e|col|public.domain_findings.decided_at"
+      ],
+      "reads": [
+        "n|tbl|public.domain_findings",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "domain_findings",
+        "recorded"
+      ],
+      "writes": [
+        "s|col|public.domain_findings.recorded",
+        "n|col|public.domain_findings.recorded",
+        "e|col|public.domain_findings.recorded"
+      ],
+      "reads": [
+        "n|tbl|public.domain_findings",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "domain_findings",
+        "found"
+      ],
+      "writes": [
+        "s|col|public.domain_findings.found",
+        "n|col|public.domain_findings.found",
+        "e|col|public.domain_findings.found"
+      ],
+      "reads": [
+        "n|tbl|public.domain_findings",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "domain_findings",
+        "is_taken"
+      ],
+      "writes": [
+        "s|col|public.domain_findings.is_taken",
+        "n|col|public.domain_findings.is_taken",
+        "e|col|public.domain_findings.is_taken"
+      ],
+      "reads": [
+        "n|tbl|public.domain_findings",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "recreate_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "domain_findings",
+        "domain_findings_one_open"
+      ],
+      "writes": [
+        "s|idx|public.domain_findings_one_open",
+        "n|idx|public.domain_findings_one_open",
+        "e|idx|public.domain_findings_one_open",
+        "n|rel|public.domain_findings_one_open"
+      ],
+      "reads": [
+        "n|tbl|public.domain_findings",
+        "n|sch|public",
+        "n|col|public.domain_findings.domain_id",
+        "n|col|public.domain_findings.fact"
+      ],
+      "sharedWrites": [],
+      "sqlHash": "15d1227617571705"
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "domain_findings"
+      ],
+      "writes": [
+        "s|ck|public.domain_findings.domain_findings_decided",
+        "n|ck|public.domain_findings.domain_findings_decided",
+        "e|ck|public.domain_findings.domain_findings_decided",
+        "n|con|public.domain_findings.domain_findings_decided"
+      ],
+      "reads": [
+        "n|tbl|public.domain_findings",
+        "n|sch|public",
+        "n|col|public.domain_findings.side",
+        "n|col|public.domain_findings.decided_at"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "domain_fact",
+        "values": [
+          "expiresOn",
+          "status",
+          "nameservers"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "finding_side",
+        "values": [
+          "registrar",
+          "record"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "domain_findings",
+        "name": "fact",
+        "type": "domain_fact",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "domain_findings",
+        "name": "difference",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "domain_findings",
+        "name": "side",
+        "type": "finding_side",
+        "typeSchema": "public",
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "domain_findings",
+        "name": "decided_at",
+        "type": "timestamptz",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "domain_findings",
+        "name": "domain_findings_decided",
+        "value": "(\"side\" is null) = (\"decided_at\" is null)",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"domain_findings\",\"recorded\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"domain_findings\",\"found\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"domain_findings\",\"is_taken\"]"
+    },
+    {
+      "op": "alter",
+      "key": "indexes\u0000[\"public\",\"domain_findings_one_open\"]",
+      "set": {
+        "columns": [
+          {
+            "value": "domain_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "fact",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "where": "\"side\" is null"
+      }
+    }
+  ]
+}

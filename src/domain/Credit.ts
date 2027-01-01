@@ -42,8 +42,6 @@ export const CreditReason = Schema.TaggedUnion({
   PaymentStruck: { payment: Schema.String },
   /** Money was paid back whose credit was spent already. */
   WrittenOff: { refund: Schema.String },
-  /** Time paid for that a cheaper plan does not need. */
-  Downgraded: { service: Schema.String },
   Commission: {},
   /** It waits to be sent to the bank account of the customer, or was sent there. */
   PayoutRequested: {},
@@ -88,7 +86,6 @@ const kinds: Readonly<Record<CreditReason["_tag"], CreditKind>> = {
   RefundTaken: "paidOut",
   PaymentStruck: "adjusted",
   WrittenOff: "adjusted",
-  Downgraded: "returned",
   Commission: "commission",
   PayoutRequested: "paidOut",
   PayoutReturned: "paidOut",

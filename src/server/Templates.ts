@@ -405,6 +405,29 @@ export const own = Effect.fn("Templates.own")((topic?: Topic) => owned({ topic }
 
 export const viewOwn = Effect.fn("Templates.viewOwn")((id: TemplateId) => asked(first(owned({ id }))));
 
+/** Whether some words need no more than what a message tells. */
+const fits = (drafts: Drafts, message: TemplateName) => Effect.isSuccess(checkAll(drafts, variablesOf(message)));
+
+/** The templates of the operator's own about a topic whose words a message can have in the place of its own. */
+export const wordingFor = Effect.fn("Templates.wordingFor")(function* (topic: Topic, message: TemplateName) {
+  const { read } = yield* Database;
+  const found = yield* read.query.mailTemplates.findMany({ where: { topic }, orderBy: { name: "asc", id: "asc" } });
+  return yield* Effect.filter(
+    Array.flatMap(found, ({ drafts, id, name }) => (name === null ? [] : [{ id, name, drafts }])),
+    ({ drafts }) => fits(drafts, message),
+  );
+});
+
+/** Makes sure that a template whose words a message shall have is there and is fit for it, if one was chosen. */
+export const checkWording = Effect.fn("Templates.checkWording")(function* (
+  chosen: TemplateId | null,
+  topic: Topic,
+  message: TemplateName,
+) {
+  const isThere = chosen === null || Array.some(yield* wordingFor(topic, message), ({ id }) => id === chosen);
+  return isThere ? undefined : yield* new NotFound();
+});
+
 /** Makes sure that a template of the operator's own is about a topic. */
 export const ownTemplate = Effect.fn("Templates.ownTemplate")(function* (id: TemplateId, topic: Topic) {
   const found = yield* ownRecord(id);

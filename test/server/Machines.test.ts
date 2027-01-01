@@ -1,5 +1,5 @@
 import { assert, layer } from "@effect/vitest";
-import { Array, Effect, Redacted, Ref } from "effect";
+import { Array, Effect, HashMap, Redacted, Ref, Struct } from "effect";
 
 import { Refused } from "#domain/Errors";
 import type { Settings as Rules } from "#domain/Settings";
@@ -121,6 +121,56 @@ layer(World.layer, { buildPerTest: true })("A machine whose service is suspended
       assert.deepStrictEqual(yield* World.waiting, ["alignStatus"]);
       yield* World.work;
       assert.deepStrictEqual(Array.takeRight(yield* calls, 1), ["suspend example.com"]);
+    }),
+  );
+});
+
+layer(World.layer, { buildPerTest: true })("The connections of a machine", (test) => {
+  const open = { outgoing: true, ssh: true, incoming: true };
+  const passing = Effect.fnUntraced(function* (subject: Provisioning.Subject) {
+    const machine = yield* Machines.view(subject);
+    return machine?.connections;
+  });
+  /** A machine at a panel that has a firewall for it. */
+  const guarded = Effect.gen(function* () {
+    const subject = yield* World.runningMachine;
+    const { accounts } = yield* World.Outside;
+    yield* Ref.update(accounts, HashMap.map(Struct.assign({ machine: { ...World.idle, connections: open } })));
+    return subject;
+  });
+
+  test.effect("are stopped and let through one by one, which the log keeps", () =>
+    Effect.gen(function* () {
+      const subject = yield* guarded;
+      assert.deepStrictEqual(yield* passing(subject), open);
+      yield* Machines.letThrough(subject, "outgoing", false);
+      yield* Machines.letThrough(subject, "incoming", false);
+      // What is on the pages is asked anew after a change.
+      assert.deepStrictEqual(yield* passing(subject), { outgoing: false, ssh: true, incoming: false });
+      yield* Machines.letThrough(subject, "outgoing", true);
+      assert.deepStrictEqual(yield* passing(subject), { ...open, incoming: false });
+      const last = yield* lastActivity;
+      assert.deepInclude(last?.activity, { _tag: "ConnectionsSwitched", connection: "outgoing", isOpen: true });
+    }),
+  );
+
+  test.effect("are stopped while the service is suspended too, and not once it is over", () =>
+    Effect.gen(function* () {
+      const subject = yield* guarded;
+      const clerk = Desk.asAdmin(yield* Desk.addAdmin("Clara"));
+      yield* clerk(Provisioning.suspend(subject, { _tag: "Staff", note: "Port scans" }));
+      yield* clerk(Machines.letThrough(subject, "outgoing", false));
+      assert.deepStrictEqual(yield* clerk(passing(subject)), { ...open, outgoing: false });
+      yield* clerk(Provisioning.terminate(subject, "asked"));
+      assert.strictEqual(yield* answerOf(clerk(Machines.letThrough(subject, "outgoing", true))), "service_not_active");
+    }),
+  );
+
+  test.effect("are switched only where the panel can do that", () =>
+    Effect.gen(function* () {
+      const subject = yield* World.runningMachine;
+      assert.isNull(yield* passing(subject));
+      assert.strictEqual(yield* answerOf(Machines.letThrough(subject, "ssh", false)), "module_unavailable");
     }),
   );
 });

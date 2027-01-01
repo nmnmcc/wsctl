@@ -297,6 +297,7 @@ export const common: Common = {
   priceFrom: (price: string, day: string) => `${price} à partir du ${day}`,
   priceOtherwise: (price: string) => `Sinon ${price}`,
   priceGuaranteedUntil: "Prix garanti jusqu’au",
+  amounts: { least: "Au moins", most: "Au plus" },
   /** Which days something is about. */
   spans: {
     label: "Période",

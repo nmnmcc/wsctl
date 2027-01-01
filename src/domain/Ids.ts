@@ -262,6 +262,8 @@ export type OwnTicketStatusId = typeof OwnTicketStatusId.Type;
 
 export const DisputeId = id().pipe(Schema.brand("DisputeId"));
 export type DisputeId = typeof DisputeId.Type;
+export const DisputeFileId = id().pipe(Schema.brand("DisputeFileId"));
+export type DisputeFileId = typeof DisputeFileId.Type;
 export const OwnProjectStatusId = id().pipe(Schema.brand("OwnProjectStatusId"));
 export type OwnProjectStatusId = typeof OwnProjectStatusId.Type;
 
@@ -325,6 +327,8 @@ export type ForwardConsentId = typeof ForwardConsentId.Type;
 export const AwaitedForwardId = id().pipe(Schema.brand("AwaitedForwardId"));
 export type AwaitedForwardId = typeof AwaitedForwardId.Type;
 
+export const InvoiceLinkId = id().pipe(Schema.brand("InvoiceLinkId"));
+export type InvoiceLinkId = typeof InvoiceLinkId.Type;
 export const PassId = id().pipe(Schema.brand("PassId"));
 export type PassId = typeof PassId.Type;
 

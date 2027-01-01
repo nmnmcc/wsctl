@@ -110,6 +110,9 @@ export const pages = {
   BankTransfer: Component.lazy("BankTransfer", () =>
     import("./pages/billing/BankTransfer.ts").then((file) => file.BankTransfer),
   ),
+  SharedInvoices: Component.lazy("SharedInvoices", () =>
+    import("./pages/billing/SharedInvoices.ts").then((file) => file.SharedInvoices),
+  ),
   SharedPayment: Component.lazy("SharedPayment", () =>
     import("./pages/billing/SharedPayment.ts").then((file) => file.SharedPayment),
   ),
@@ -120,6 +123,7 @@ export const pages = {
   MethodLink: Component.lazy("MethodLink", () =>
     import("./pages/billing/MethodLink.ts").then((file) => file.MethodLink),
   ),
+  CodeLink: Component.lazy("CodeLink", () => import("./pages/domains/CodeLink.ts").then((file) => file.CodeLink)),
   JointPayment: Component.lazy("JointPayment", () =>
     import("./pages/billing/JointPayment.ts").then((file) => file.JointPayment),
   ),
@@ -248,10 +252,12 @@ export const show = <M>(h: Html.H<M>, words: Wording, at: CustomerRoute, session
     PaymentMade: (route) => pages.PaymentMade(h, of(route)),
     JointPayment: (route) => pages.JointPayment(h, of(route)),
     BankTransfer: (route) => pages.BankTransfer(h, of(route)),
+    SharedInvoices: (route) => pages.SharedInvoices(h, of(route)),
     SharedPayment: (route) => pages.SharedPayment(h, of(route)),
     SharedTransfer: (route) => pages.SharedTransfer(h, of(route)),
     Mandate: (route) => pages.Mandate(h, of(route)),
     MethodLink: (route) => pages.MethodLink(h, of(route)),
+    CodeLink: (route) => pages.CodeLink(h, of(route)),
     Credit: (route) => pages.Credit(h, of(route)),
     Statement: (route) => pages.Statement(h, of(route)),
     PayMethods: (route) => pages.PayMethods(h, of(route)),

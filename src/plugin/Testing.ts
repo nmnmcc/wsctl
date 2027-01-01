@@ -326,6 +326,7 @@ export const complete = (gateway: Gateway): Required<Processor> => ({
   keepsFromHolder: false,
   chargesAbsentOnly: false,
   paysFromKept: false,
+  evidenceFiles: { types: null, megabytes: 1 },
   trial: missing(),
   merchant: missing(),
   checkout: missing,

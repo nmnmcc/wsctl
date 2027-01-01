@@ -35,6 +35,7 @@ export const mail: Messages["mail"] = {
     see_domain: "Domain ansehen",
     order_domain: "Domain registrieren",
     see_offer: "Angebot ansehen",
+    show_code: "Transfercode anzeigen",
     order_product: "Jetzt bestellen",
     see_failures: "Fehlgeschlagene Aufgaben ansehen",
     see_invoice: "Rechnung ansehen",
@@ -99,6 +100,7 @@ export const mail: Messages["mail"] = {
   },
   reports: {
     entries: "Einträge",
+    invoices: "Rechnungen",
     gone: "Nicht verfügbar, da die Erweiterung ausgeschaltet oder entfernt ist",
     faulty: "Nicht verfügbar, da die Erweiterung einen Fehler hat; Einzelheiten im Protokoll des Programms",
     tooLarge: "Keine Datei, da sie für eine E-Mail zu groß wäre",

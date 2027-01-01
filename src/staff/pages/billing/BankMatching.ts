@@ -63,11 +63,12 @@ const Sharing = Schema.Struct({
   invoices: Schema.Array(Schema.Struct({ invoice: Schema.toType(BankTarget.cases.Invoice), amount: Amount.Positive })),
   waives: Schema.Boolean,
   remembers: Schema.Boolean,
+  notify: Schema.Boolean,
 });
 type Values = typeof Sharing.Encoded;
 
 const matchOf = (
-  { customerId, invoices, remembers, waives }: typeof Sharing.Type,
+  { customerId, invoices, notify, remembers, waives }: typeof Sharing.Type,
   entries: BankMatch["entries"],
 ): BankMatch => ({
   entries,
@@ -75,6 +76,7 @@ const matchOf = (
   invoices: Array.map(invoices, ({ amount, invoice: { id } }) => ({ id, amount })),
   waives,
   remembers,
+  notify,
 });
 
 const MatchForm = Form.about("BankMatchForm", BankMatch.fields.entries, {
@@ -242,6 +244,7 @@ export const BankMatching = Html.component({
         invoices: [],
         waives: false,
         remembers: Array.isReadonlyArrayNonEmpty(payers),
+        notify: true,
       };
       const listed = find === undefined ? h.queries.likely : h.queries.sought;
 
@@ -340,6 +343,11 @@ export const BankMatching = Html.component({
             const remembering =
               Array.isReadonlyArrayNonEmpty(payers) &&
               fields.checkbox(fields.cell("remembers"), { label: own.remember(format.list(payers)) });
+            const telling = Option.match(Array.head(ticked), {
+              onNone: () => null,
+              onSome: ({ customer: { email } }) =>
+                email !== null && fields.checkbox(fields.cell("notify"), { label: texts.billing.money.mailTo(email) }),
+            });
 
             return h.div.class("as-is").children(
               h.section.class("joined").children(Loaded(h, words, listed, choosing)),
@@ -362,7 +370,7 @@ export const BankMatching = Html.component({
                 ],
               ]),
               fields.sections(
-                customerId !== "" && h.section.class("stack").children(choices, remembering),
+                customerId !== "" && h.section.class("stack").children(choices, remembering, telling),
                 h.div.class("finish").children(
                   customerId !== "" && fields.submit(own.match(format.money(money(received)))),
                   SettingAside(h, {

@@ -78,12 +78,14 @@ const machine = ({
   status = "running",
   type = "cpx22",
   isCounted = true,
+  firewalls = [],
 }: {
   readonly labels?: Readonly<Record<string, string>>;
   readonly status?: string;
   readonly type?: string;
   /** Hetzner has counted the traffic of the machine. */
   readonly isCounted?: boolean;
+  readonly firewalls?: ReadonlyArray<number>;
 } = {}): Schema.Json => ({
   id: 42,
   name: "example.com",
@@ -96,6 +98,7 @@ const machine = ({
       blocked: false,
       dns_ptr: [{ ip: "2001:db8::1", dns_ptr: "server.example.com" }],
     },
+    firewalls: Array.map(firewalls, (id) => ({ id, status: "applied" })),
   },
   private_net: [],
   server_type: { id: 1, name: type, description: "CPX22", cores: 2, memory: 4, disk: 80 },
@@ -510,6 +513,7 @@ layer(database())("A machine of Hetzner Cloud", (it) => {
           { address: "2001:db8::/64", reverse: null },
           { address: "2001:db8::1", reverse: Domain.HostName.make("server.example.com") },
         ],
+        connections: open,
       };
       assert.deepStrictEqual(yield* doing(account), running);
       assert.deepStrictEqual(yield* doing(account), { ...running, isRunning: false, load: null });
@@ -543,6 +547,143 @@ layer(database())("A machine of Hetzner Cloud", (it) => {
         reason: "Unreachable",
         detail: "server is locked",
       });
+      yield* assertHeard;
+    }),
+  );
+});
+
+const open: Panel.MachineConnections = { outgoing: true, ssh: true, incoming: true };
+
+/** A firewall of wsctl, which says in its label what it lets through. */
+const firewall = (id: number, passes: string): Schema.Json => ({
+  id,
+  name: `wsctl lets through ${passes}`,
+  labels: { "wsctl-lets-through": passes },
+  created: "2016-01-30T23:55:00+00:00",
+  rules: [],
+  applied_to: [],
+});
+const known = (...firewalls: ReadonlyArray<Schema.Json>) =>
+  turn("GET /firewalls?label_selector=wsctl-lets-through", { data: { firewalls } });
+const sought = (passes: string, ...firewalls: ReadonlyArray<Schema.Json>) =>
+  turn(`GET /firewalls?label_selector=wsctl-lets-through==${passes}`, { data: { firewalls } });
+
+/** The machine gets a firewall or loses one, which Hetzner has soon done. */
+const moved = (id: number, how: "apply_to" | "remove_from") => [
+  turn(
+    `POST /firewalls/${id}/actions/${how}_resources`,
+    { status: 201, data: { actions: [action(14, `${how === "apply_to" ? "apply" : "remove"}_firewall`)] } },
+    { [how]: [{ type: "server", server: { id: 42 } }] },
+  ),
+  turn("GET /actions/14", { data: { action: action(14, "firewall", "success") } }),
+];
+
+const letThrough = (hypervisor: Panel.Panel, passes: Partial<Panel.MachineConnections>) =>
+  (hypervisor.letThrough ?? (() => Effect.die("Hetzner has firewalls.")))(account, { ...open, ...passes });
+
+layer(database())("What a machine of Hetzner Cloud may connect to", (it) => {
+  const everybody = ["0.0.0.0/0", "::/0"];
+
+  it.effect("is told by the firewall of wsctl that it has, and not by those of others", () =>
+    Effect.gen(function* () {
+      const { assertHeard, hypervisor } = yield* converse([
+        reading(machine({ status: "off", firewalls: [7, 8] })),
+        known(firewall(6, "outgoing"), firewall(8, "ssh.incoming")),
+        reading(machine({ status: "off", firewalls: [7] })),
+        known(firewall(6, "outgoing")),
+      ]);
+      const asked = Effect.map(
+        (hypervisor.machine ?? (() => Effect.die("Hetzner tells what a machine does.")))(account),
+        ({ connections }) => connections,
+      );
+      assert.deepStrictEqual(yield* asked, { ...open, outgoing: false });
+      assert.deepStrictEqual(yield* asked, open);
+      yield* assertHeard;
+    }),
+  );
+
+  it.effect("is stopped by a firewall that is made for the first machine that needs it", () =>
+    Effect.gen(function* () {
+      const { assertHeard, hypervisor } = yield* converse([
+        reading(),
+        sought("ssh"),
+        turn(
+          "POST /firewalls",
+          { status: 201, data: { firewall: firewall(5, "ssh"), actions: [] } },
+          {
+            name: "wsctl lets through ssh",
+            labels: { "wsctl-lets-through": "ssh" },
+            rules: [
+              { direction: "in", protocol: "tcp", source_ips: everybody, port: "22" },
+              { direction: "out", protocol: "tcp", port: "9", destination_ips: ["192.0.2.1/32"] },
+            ],
+          },
+        ),
+        ...moved(5, "apply_to"),
+      ]);
+      yield* letThrough(hypervisor, { outgoing: false, incoming: false });
+      yield* assertHeard;
+    }),
+  );
+
+  it.effect("has its new firewall before it loses the former one, so that never everything gets through", () =>
+    Effect.gen(function* () {
+      const { assertHeard, hypervisor } = yield* converse([
+        reading(machine({ firewalls: [5] })),
+        known(firewall(5, "ssh"), firewall(6, "outgoing.ssh")),
+        sought("outgoing.ssh", firewall(6, "outgoing.ssh")),
+        ...moved(6, "apply_to"),
+        ...moved(5, "remove_from"),
+      ]);
+      yield* letThrough(hypervisor, { incoming: false });
+      yield* assertHeard;
+    }),
+  );
+
+  it.effect("needs no firewall if everything gets through, and none twice", () =>
+    Effect.gen(function* () {
+      const { assertHeard, hypervisor } = yield* converse([
+        reading(machine({ firewalls: [5, 7] })),
+        known(firewall(5, "ssh")),
+        ...moved(5, "remove_from"),
+        reading(machine({ firewalls: [6] })),
+        known(firewall(6, "outgoing.ssh")),
+        reading(),
+      ]);
+      yield* letThrough(hypervisor, {});
+      yield* letThrough(hypervisor, { incoming: false });
+      yield* letThrough(hypervisor, {});
+      yield* assertHeard;
+    }),
+  );
+
+  it.effect("has the firewall that another machine needed at the same moment", () =>
+    Effect.gen(function* () {
+      const { assertHeard, hypervisor } = yield* converse([
+        reading(),
+        sought("nothing"),
+        turn(
+          "POST /firewalls",
+          { status: 409, data: { error: { code: "uniqueness_error", message: "name is already used" } } },
+          {
+            name: "wsctl lets through nothing",
+            labels: { "wsctl-lets-through": "nothing" },
+            rules: [{ direction: "out", protocol: "tcp", port: "9", destination_ips: ["192.0.2.1/32"] }],
+          },
+        ),
+        sought("nothing", firewall(9, "nothing")),
+        ...moved(9, "apply_to"),
+      ]);
+      yield* letThrough(hypervisor, { outgoing: false, ssh: false, incoming: false });
+      yield* assertHeard;
+    }),
+  );
+
+  it.effect("is not said to be stopped while a firewall of somebody else lets it through", () =>
+    Effect.gen(function* () {
+      const { assertHeard, hypervisor } = yield* converse([reading(machine({ firewalls: [7] })), known()]);
+      const failure = yield* failureOf(letThrough(hypervisor, { outgoing: false }));
+      assert.strictEqual(failure.reason, "Refused");
       yield* assertHeard;
     }),
   );

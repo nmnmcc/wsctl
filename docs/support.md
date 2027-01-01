@@ -174,7 +174,7 @@ The arrow keys go through the list, and Enter puts what you see where the cursor
 The page **Canned replies** has them beside the one that is open, those first that are used most. The number is in how many
 messages of the last 30 days each was put. Below its text, which has a tab for each language, a **Preview** shows how it reads in
 a ticket that you choose, while you write. **Changed before sending** says how often somebody had to change the text in an answer:
-if that is often, change it here. **Add files** gives it files that go along with the text, up to 10. Whoever has got one in an
+if that is often, change it here. Its category is one of those that there are, or a **New category**. **Add files** gives it files that go along with the text, up to 10. Whoever has got one in an
 answer keeps it when you take it out here.
 
 A placeholder, such as `{{name}}` or `{{ticket}}`, becomes the name of the requester, the number of the ticket and the like.
@@ -378,7 +378,7 @@ where the other files of wsctl lie, and can have [a file store of their own](ope
   address that wsctl does not know. Whoever had the ticket before has no access to it any more. What they wrote stays, and has
   their address on it instead of their name.
 - **Words can be blacked out**, for example a password that somebody has written. **Black out words** is in the menu at each
-  message, and in the one of the ticket, which begins with the last message of whoever asked. Select them in the text of the message, and add the selection. They vanish wherever they stand in
+  message, and in the one of the ticket, which begins with the last message of whoever asked. Select them in the text of the message: with a mouse they are black at once, and otherwise with **Add selection**. They vanish wherever they stand in
   the ticket: in its subject and its messages, in the log of the mails that went out with them, and in the mails that came in, which quote
   what was written before. Before you do it you see in how many messages and mails that is. It cannot be undone. The log
   says who did it and when, but not what the words were. Customers see a black bar in their place, and that the message was
@@ -428,8 +428,8 @@ Under **Settings → Reply times** you say within which time your staff answer:
   that. Type `4` for four hours or `0:30` for half of one: only working hours count. What a department leaves blank is as it is for
   all, which stands there in grey. Without a time, no answer is due. Beside each stands how many answers were due in the last 30
   days, and how many of them came in time.
-- **Working hours** are those in which somebody is there on each day of the week. They are on the clocks of your time zone, also when
-  these are changed for summer. Until you say something else, somebody is always there.
+- **Working hours** are those in which somebody is there on each day of the week. They are on the clocks of your company, also when
+  these are changed for summer, or in another **Time zone** if your support works elsewhere. Until you say something else, somebody is always there.
 - On **rest days** nobody is there, or only for some hours. Each has a name.
 - **Reminders** say how long before or after an answer is due somebody gets a mail about it. That is whoever takes care of
   the ticket, or the whole department if nobody does; always the whole department; or one person, such as whoever leads the team.
@@ -465,8 +465,8 @@ tickets that are not closed. Each condition is a line with what it is about, how
 is a number of minutes, hours or days, or of minutes and hours in which your staff are there.
 
 A rule can change the department, the status and the priority, add tags, pin the ticket to the top of the list, set a
-[custom field](#what-a-department-asks), leave a note, answer the requester, and tell people by mail: those whom you choose, the
-whole department, or both. A **canned reply** goes out in the language of the ticket, as it reads by then, with its files, and before what the rule
+[custom field](#what-a-department-asks), leave a note, answer the requester, and tell people by mail: those whom you choose,
+whoever takes care of the ticket, or the whole department, which also hears of it if nobody takes care of it. A **canned reply** goes out in the language of the ticket, as it reads by then, with its files, and before what the rule
 writes besides. As long as a rule or a plan sends one, it cannot be deleted. A rule can give the ticket to one person, or to somebody of its department: **in turn**, to whoever has
 waited longest for one, or to **whoever takes care of the fewest**. These two leave a ticket alone that somebody takes care of
 already. If nobody belongs to the department, everybody who sees it counts.
@@ -495,15 +495,18 @@ it. You see only the tickets of your departments, and need the permission to wor
 
 ## Planning something
 
-Beside each ticket, staff can plan the same things for a later time: after some hours, or at a certain moment. “Close this in
-three days, unless the customer writes” is one. If that is a day on which your staff do not work, by the
-[hours](#when-an-answer-is-due) that you have set, it happens on the next one on which they do, at the same time, unless you untick
-**Move to the next working day**. To have wsctl tell colleagues, name them in the note that it leaves. Its **Condition** is **Always**, **Unless the customer replies first** or
-**Unless the ticket changes first**. What wsctl itself does in the meantime does not count.
+Beside each ticket, staff can plan the same things for a later day and time. “Close this in three days, unless the customer
+writes” is one. If that is a day on which your staff do not work, by the [hours](#when-an-answer-is-due) that you have set, it
+happens on the next one on which they do, at the same time, unless you untick **Move to the next working day**.
+
+**Conditions** say how the ticket has to be by then, with the same rows as in a [rule](#tickets-left-waiting) and two more:
+**Customer replied** and **Ticket changed** look at what has happened since it was planned. What wsctl itself does in the meantime
+is no change. If the ticket is not like that when the time has come, nothing is done, nobody is told, and the log of the ticket says
+so. **Effects** above the button names the addresses to which a reply will go.
 
 What is planned for the same moment happens in the order in which it was planned. If something does not work, wsctl
 tries it again for an hour before it gives up, and what comes after it waits. The ticket shows what is planned, what was
-done, what was dropped, and what has failed and why.
+done, what was cancelled, for what the conditions were not met, and what has failed and why.
 
 ## Silent tickets
 

@@ -1,17 +1,20 @@
 /** How a domain goes away for good: to another registrar of the United Kingdom, or altogether. */
-import { Array, Schema } from "effect";
+import { Schema } from "effect";
 import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
-import { DomainAction } from "#domain/Activity";
+import * as Amount from "#domain/Amount";
 import { DomainId } from "#domain/Ids";
+import { Money } from "#domain/Money";
 import { HostName } from "#domain/Text";
 import { RegistryTag } from "#domain/Zone";
 
 import * as Action from "../Action.ts";
 import * as Fields from "../Fields.ts";
 import * as Form from "../Form.ts";
+import { Part } from "../Record.ts";
 import { told } from "../RegistrarClient.ts";
+import { Facts } from "../Show.ts";
 import { Words } from "../Words.ts";
 
 class Release extends UiHttpApi.CommandService<Release>()("registrar/Release", { ...told, endpoint: "release" }) {}
@@ -29,9 +32,10 @@ const RemoveButton = Action.make("RemoveDomainButton", DomainId, {
   args: (id) => ({ params: { id } }),
 });
 
-export const Leaving = Html.component({
-  name: "DomainLeaving",
-  props: Schema.Struct({ id: DomainId, name: HostName, actions: Schema.Array(DomainAction) }),
+/** Gives it to whoever has the tag at the registry. */
+export const Releasing = Html.component({
+  name: "ReleasingDomain",
+  props: Schema.Struct({ id: DomainId, name: HostName }),
   model: Schema.Null,
   message: Schema.Never,
   reads: { words: Words },
@@ -41,38 +45,59 @@ export const Leaving = Html.component({
     update: ($) => $.model,
     view: (h) => {
       const { words } = h.reads;
-      const { actions, id, name } = h.props;
-      const { release, removal } = words.messages.registry;
-      const host = words.format.host(name);
-      return h.div.class("stack stack-l").children(
-        Array.contains(actions, "release") &&
-          h.section.class("stack").children(
-            h.h2(release.title),
-            ReleaseForm(h, {
-              props: { subject: id, initial: { tag: "" } },
-              view: (form) => {
-                const fields = Fields.of(h, words, form);
-                return fields.form(
-                  h.p(release.hint),
-                  fields.text(fields.cell("tag"), { label: release.tag, hint: release.tagHint }),
-                  fields.submit(release.send(host)),
-                );
-              },
-            }),
-          ),
-        Array.contains(actions, "removal") &&
-          h.section.class("stack").children(
-            h.h2(removal.title),
-            RemoveButton(h, {
-              props: {
-                subject: id,
-                label: removal.remove,
-                look: "bad",
-                doubt: { question: removal.question(host), consequence: removal.consequence },
-              },
-            }),
-          ),
+      const { id, name } = h.props;
+      const { release } = words.messages.registry;
+      return Part(
+        h,
+        { title: release.title },
+        ReleaseForm(h, {
+          props: { subject: id, initial: { tag: "" } },
+          view: (form) => {
+            const fields = Fields.of(h, words, form);
+            return fields.form(
+              h.p(release.hint),
+              fields.text(fields.cell("tag"), { label: release.tag, hint: release.tagHint }),
+              fields.submit(release.send(words.format.host(name))),
+            );
+          },
+        }),
       );
     },
   })
-  .pipe(Component.provide([Release.layer, Remove.layer]));
+  .pipe(Component.provide(Release.layer));
+
+/** Deletes it, and says before what is lost with it. */
+export const Removing = Html.component({
+  name: "RemovingDomain",
+  props: Schema.Struct({ id: DomainId, name: HostName, currency: Money.fields.currency }),
+  model: Schema.Null,
+  message: Schema.Never,
+  reads: { words: Words },
+})
+  .make({
+    init: () => null,
+    update: ($) => $.model,
+    view: (h) => {
+      const { format, messages } = h.reads.words;
+      const { currency, id, name } = h.props;
+      const { removal } = messages.registry;
+      return Part(
+        h,
+        { title: removal.title },
+        Facts(h, [
+          [removal.affected, removal.stops],
+          [removal.refund, format.money({ amount: Amount.zero, currency })],
+        ]),
+        h.p.class("faint small").children(removal.final),
+        RemoveButton(h, {
+          props: {
+            subject: id,
+            label: removal.remove,
+            look: "bad",
+            doubt: { question: removal.question(format.host(name)), consequence: removal.consequence },
+          },
+        }),
+      );
+    },
+  })
+  .pipe(Component.provide(Remove.layer));

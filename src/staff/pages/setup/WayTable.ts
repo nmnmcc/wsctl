@@ -66,7 +66,7 @@ export const WayTable = ArrangedTable.make("WayTable", WayRow, {
       box(titles.Orders, "atOrder", () => true),
       box(titles.Invoices, "atInvoice", () => true),
       // Nothing is charged by itself where nothing can be kept.
-      box(titles.Renewals, "atRenewal", ({ gateway }) => gateway.keeps),
+      box(words.messages.common.returning.renewals, "atRenewal", ({ gateway }) => gateway.keeps),
     ];
   },
 });

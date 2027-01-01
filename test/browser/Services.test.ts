@@ -555,6 +555,7 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("Customers"
           { address: "203.0.113.24", reverse: "vps1.toechter.example" },
           { address: "2001:db8:24::/64", reverse: null },
         ],
+        connections: { outgoing: false, ssh: true, incoming: true },
       };
       const off = { ...running, isRunning: false, load: null, memoryMegabytes: null, diskMegabytes: null };
       const address = yield* serverOf();
@@ -570,6 +571,7 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("Customers"
       // There are 3: the processors, the memory and the disk.
       yield* thereAre(bars, 3);
       yield* asked(() => main.getByText("2001:db8:24::/64").waitFor());
+      yield* asked(() => main.getByText("Outgoing connections", { exact: true }).waitFor());
       yield* asked(() => page.getByRole("button", { name: "Restart", exact: true }).waitFor());
       assert.strictEqual(yield* asked(() => page.getByRole("button", { name: "Start", exact: true }).count()), 0);
       yield* looksRightOn(page, problems);

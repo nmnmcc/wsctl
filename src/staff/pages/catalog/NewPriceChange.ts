@@ -1,22 +1,28 @@
 /** New prices for what customers have already, many at once. What that would do stands beside the form. */
-import { Array, Option, pipe, Schema, Struct } from "effect";
+import { Array, Option, Schema, Struct } from "effect";
 import { AsyncResult } from "effect/reactivity";
-import { Command, Component, Router, UiSchema } from "effect/ui";
+import { Command, Component, Router } from "effect/ui";
 import { Html } from "effect/ui/html";
+import { ToastProvider } from "effect/ui/kit";
 
+import { Button } from "#components/Button";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { currencies } from "#components/Profile";
-import { Head, Part } from "#components/Record";
+import { Part } from "#components/Record";
+import { told } from "#components/Toasts";
 import { type Wording, Words } from "#components/Words";
+import { Amount } from "#domain/Amount";
+import { type Ending, endingWith } from "#domain/Costs";
 import { Recurring } from "#domain/Cycle";
-import { PriceChangeId } from "#domain/Ids";
+import type { Currency } from "#domain/Money";
 import {
   PriceChange,
   type PriceChangeChoices,
-  PriceChangePreview,
+  PriceChangeDraft,
+  type PriceChangeShare,
   type PriceChangeView,
   PricedServiceStatus,
 } from "#domain/PriceChanges";
@@ -28,17 +34,23 @@ import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import {
   Ahead,
+  answered,
+  Before,
   beginningOf,
-  CheckChange,
+  draftOf,
+  Edited,
+  editedOf,
   EffectFigures,
   formerOf,
   GetPriceChange,
   GetPriceChangeChoices,
-  Intent,
+  InFront,
   IntentFields,
-  intentOf,
-  LastLook,
+  lookAt,
+  planned,
+  planningHead,
   planningLayers,
+  PlanningMessage as Message,
   questionOf,
   Reckoned,
   StepTable,
@@ -47,26 +59,26 @@ import {
 } from "./Repricing.ts";
 
 /** The form is about what customers have. What the store asks for a product is changed at the product. */
-const Input = Schema.Struct({ ...Intent.fields, change: PriceChange.cases.Held });
+const Input = Schema.Struct({
+  ...PriceChangeDraft.fields,
+  change: PriceChange.cases.Held,
+  isDraft: Schema.Boolean,
+});
 const Values = Schema.toEncoded(Input);
 type Values = typeof Values.Type;
 type Change = Values["change"];
 
-const ChangeForm = Form.about("PriceChangeForm", Schema.NullOr(PriceChangeId), {
-  input: Input,
-  command: CheckChange,
-  args: (intent, edited) => ({ payload: questionOf(intent, edited) }),
-});
+const ChangeForm = Form.about("PriceChangeForm", Edited, { input: Input, ...planned });
 
 const blank: Readonly<Record<Change["of"]["_tag"], Change["of"]>> = {
   Services: { _tag: "Services", products: [], cycles: [], statuses: [] },
   Domains: { _tag: "Domains", extensions: [], years: [], statuses: [] },
 };
 const blankPrice: Readonly<Record<Change["price"]["_tag"], Change["price"]>> = {
-  RaisedByShare: { _tag: "RaisedByShare", rate: noNumber },
-  Raised: { _tag: "Raised", amount: noNumber },
-  LoweredByShare: { _tag: "LoweredByShare", rate: noNumber },
-  Lowered: { _tag: "Lowered", amount: noNumber },
+  RaisedByShare: { _tag: "RaisedByShare", rate: noNumber, ending: null },
+  Raised: { _tag: "Raised", amount: noNumber, ending: null },
+  LoweredByShare: { _tag: "LoweredByShare", rate: noNumber, ending: null },
+  Lowered: { _tag: "Lowered", amount: noNumber, ending: null },
   Exactly: { _tag: "Exactly", amount: noNumber },
   Listed: { _tag: "Listed" },
 };
@@ -129,6 +141,36 @@ const ScopeFields = <M>(
       ];
 };
 
+/** What prices are most often made to end with, in hundredths of their currency. */
+const endings: ReadonlyArray<Ending | null> = [null, 90, 0];
+
+const EndingField = <M>(
+  fields: Fields.Fields<M, Values>,
+  { format, messages: { common } }: Wording,
+  own: StaffTexts["sales"]["priceChange"],
+  { path, set, value }: Form.Cell<Ending | null, Values>,
+  currency: Currency,
+) => {
+  // A program may have asked for another one.
+  const all = Array.dedupe([...endings, value]);
+  return fields.placeOf(
+    { path, value: all.indexOf(value), set: (index) => set(all[index] ?? null) },
+    {
+      label: own.rounding,
+      options: Array.map(all, (ending) =>
+        ending === null
+          ? common.none
+          : own.like(
+              format.money({
+                amount: endingWith(Amount.make(9 * 10 ** currency.decimals), ending, currency.decimals),
+                currency,
+              }),
+            ),
+      ),
+    },
+  );
+};
+
 /** What becomes of each price. */
 const PriceFields = <M>(
   h: Html.H<M>,
@@ -162,25 +204,20 @@ const PriceFields = <M>(
       "amount" in price &&
         currency !== null &&
         fields.amount(Form.at({ ...to, value: price }, "amount"), currency, { label: own.amount }),
+      "ending" in price &&
+        currency !== null &&
+        currency.decimals > 0 &&
+        EndingField(fields, words, own, Form.at({ ...to, value: price }, "ending"), currency),
     ),
   ];
 };
 
-const Message = UiSchema.TaggedEnum({
-  Checked: { preview: PriceChangePreview, values: Values },
-  Closed: {},
-  Planned: { id: PriceChangeId },
-});
-
-const { PriceChange: address } = Router.navigable(StaffRoute);
-
-const read = Schema.decodeOption(Input);
+const { NewPriceChange: here, PriceChange: address } = Router.navigable(StaffRoute);
 
 export const NewPriceChange = Html.component({
   name: "NewPriceChange",
   props: Schema.Struct({ route: StaffRoute.subset(["NewPriceChange"]) }),
-  /** What the server said of what was sent, while somebody looks at it a last time. */
-  model: Schema.NullOr(Schema.Struct({ intent: Intent, preview: PriceChangePreview })),
+  model: InFront,
   message: Message,
   reads: { words: Words, texts: Texts },
   queries: {
@@ -191,119 +228,133 @@ export const NewPriceChange = Html.component({
   .make({
     init: () => null,
     update: {
-      Checked: (_, { preview, values }) =>
-        pipe(
-          read(values),
-          Option.map((intent) => ({ intent, preview })),
-          Option.getOrNull,
-        ),
+      Checked: (_, { preview, values }) => lookAt(values, preview),
+      Kept: ($, { id }) => {
+        const next = $.send(ToastProvider, told($.reads.words.messages.common.saved));
+        return id === null ? next : next.run(here.replace({ search: { edit: id } }).pipe(Command.asNoop));
+      },
+      Asked: (_, { share }) => ({ _tag: "Share", share }),
       Closed: () => null,
       Planned: ($, { id }) => $.set(null).run(address.push({ params: { id } }).pipe(Command.asNoop)),
     },
-    view: (h, asked) => {
+    view: (h, front) => {
       const { texts, words } = h.reads;
       const { priceChange: own } = texts.sales;
       const { titles } = texts;
       const { search } = h.props.route;
-      const edited = search.edit ?? null;
-      const title = edited === null ? titles.NewPriceChange : own.editing;
-
-      const filling = (choices: PriceChangeChoices, former: PriceChangeView | null) => {
-        const { currencies: offered, noticeDays } = choices;
-        const initial: Values = {
-          change:
-            former?.change._tag === "Held"
-              ? former.change
-              : {
-                  _tag: "Held",
-                  of:
-                    search.extensions === undefined
-                      ? blank.Services
-                      : { _tag: "Domains", extensions: search.extensions, years: [], statuses: [] },
-                  currency: offered[0]?.code ?? "",
-                  present: null,
-                  price: search.extensions === undefined ? blankPrice.RaisedByShare : blankPrice.Listed,
-                },
-          ...beginningOf(words, noticeDays, former, false),
-        };
-        return ChangeForm(h, {
-          props: { subject: edited, initial, success: null },
-          onEmit: { Sent: ({ result, values }) => Message.Checked({ preview: result, values }) },
-          view: (form) => {
-            const fields = Fields.of(h, words, form);
-            const { value: whole } = form.whole;
-            const change = fields.cell("change");
-            const isOfDomains = whole.change.of._tag === "Domains";
-            const intent = intentOf(whole);
-            const rest = IntentFields(
-              fields,
-              {
-                day: fields.cell("day"),
-                notice: fields.cell("notice"),
-                sparesPromoted: fields.cell("sparesPromoted"),
-                sparesUnlisted: fields.cell("sparesUnlisted"),
-              },
-              h,
-              words,
-              texts,
-              noticeDays,
-            );
-            return h.div.class("form-effect").children(
-              fields.sheet(
-                fields.group("scope", { label: own.scope }, ...ScopeFields(fields, change, words, texts, choices)),
-                fields.group(
-                  "price",
-                  { label: own.change },
-                  ...PriceFields(h, fields, change, words, texts, offered),
-                  rest.day,
-                  // What is as in the store already stays as it is.
-                  whole.change.price._tag !== "Listed" && rest.sparesUnlisted,
-                  rest.sparesPromoted,
-                  rest.notice,
-                ),
-                fields.submit(edited === null ? own.plan : words.messages.common.save),
-              ),
-              Reckoned(h, {
-                props: { question: intent && questionOf(intent, edited) },
-                view: (preview) =>
-                  h.div.class("stack stack-l").children(
-                    Option.match(AsyncResult.value(preview), {
-                      onNone: () => h.p.class("faint").children(texts.sales.sell.incomplete),
-                      onSome: (effect) => [
-                        EffectFigures(h, words, texts, effect, isOfDomains),
-                        Part(h, { title: own.affected }, StepTable(h, words, texts, effect, isOfDomains)),
-                        UnmovedTable(h, words, texts, effect, isOfDomains),
-                        intent !== null && Ahead(h, words, texts, effect, intent),
-                      ],
-                    }),
-                  ),
-              }),
-            );
-          },
-        });
-      };
+      const title = search.edit === undefined ? titles.NewPriceChange : own.editing;
 
       return Page(h, {
         props: { title },
-        view: (page) =>
-          h.section.class("stack stack-l").children(
-            Head(h, { title: page.title(h.h1) }),
-            formerOf(search) === undefined
-              ? Loaded(h, words, h.queries.choices, (choices) => filling(choices, null))
-              : Loaded(
-                  h,
-                  words,
-                  AsyncResult.all({ choices: h.queries.choices, former: h.queries.former }),
-                  ({ choices, former }) =>
-                    h.div
-                      .class("stack")
-                      .children(edited !== null && ToldBefore(h, words, texts, former), filling(choices, former)),
-                ),
-            LastLook(h, {
-              props: { asked, edited },
-              onEmit: { Closed: () => Message.Closed(), Planned: ({ id }) => Message.Planned({ id }) },
-            }),
-          ),
+        view: (page) => {
+          const filling = (choices: PriceChangeChoices, former: PriceChangeView | null) => {
+            const { currencies: offered, noticeDays } = choices;
+            const edited = editedOf(search.edit, former);
+            const initial: Values = {
+              change:
+                former?.change._tag === "Held"
+                  ? former.change
+                  : {
+                      _tag: "Held",
+                      of:
+                        search.extensions === undefined
+                          ? blank.Services
+                          : { _tag: "Domains", extensions: search.extensions, years: [], statuses: [] },
+                      currency: offered[0]?.code ?? "",
+                      present: null,
+                      price: search.extensions === undefined ? blankPrice.RaisedByShare : blankPrice.Listed,
+                    },
+              ...beginningOf(words, noticeDays, former, false),
+            };
+            return h.div.class("stack").children(
+              ChangeForm(h, {
+                props: { subject: edited, initial, success: null },
+                onEmit: { Sent: ({ result, values }) => answered(result, values) },
+                view: (form) => {
+                  const fields = Fields.of(h, words, form);
+                  const { value: whole } = form.whole;
+                  const change = fields.cell("change");
+                  const isOfDomains = whole.change.of._tag === "Domains";
+                  const draft = draftOf(whole);
+                  const question = draft && questionOf(draft, edited);
+                  const rest = IntentFields(
+                    fields,
+                    {
+                      day: fields.cell("day"),
+                      notice: fields.cell("notice"),
+                      sparesPromoted: fields.cell("sparesPromoted"),
+                      sparesUnlisted: fields.cell("sparesUnlisted"),
+                    },
+                    h,
+                    words,
+                    texts,
+                    choices,
+                  );
+                  return fields.page(
+                    fields.head(planningHead(h, words, texts, form, page.title(h.h1), edited)),
+                    ToldBefore(h, words, texts, search.edit === undefined ? null : former),
+                    h.div.class("form-beside").children(
+                      h.div.class("stack stack-l").children(
+                        Part(h, { title: own.scope }, ...ScopeFields(fields, change, words, texts, choices)),
+                        Part(
+                          h,
+                          { title: own.change },
+                          ...PriceFields(h, fields, change, words, texts, offered),
+                          rest.day,
+                          // What is as in the store already stays as it is.
+                          whole.change.price._tag !== "Listed" && rest.sparesUnlisted,
+                          rest.sparesPromoted,
+                        ),
+                        Part(h, { title: own.notice }, rest.notice),
+                      ),
+                      Reckoned(h, {
+                        props: { question },
+                        view: (preview) => {
+                          const effect = Option.getOrNull(AsyncResult.value(preview));
+                          if (effect === null || draft === null || question === null)
+                            return h.p.class("faint").children(texts.sales.sell.incomplete);
+                          const asking = (of: PriceChangeShare["of"]) => Message.Asked({ share: { question, of } });
+                          return h.div.class("stack stack-l").children(
+                            EffectFigures(h, words, texts, effect, isOfDomains),
+                            Part(
+                              h,
+                              {
+                                title: own.affected,
+                                more:
+                                  effect.count > 0 &&
+                                  Button(h, {
+                                    label: words.messages.common.all,
+                                    look: "text",
+                                    onPress: asking({ _tag: "All" }),
+                                  }),
+                              },
+                              StepTable(h, words, texts, effect, isOfDomains, asking),
+                            ),
+                            UnmovedTable(h, words, texts, effect, isOfDomains, asking),
+                            Ahead(h, words, texts, effect, draft),
+                          );
+                        },
+                      }),
+                    ),
+                  );
+                },
+              }),
+              ...Before(h, front, edited, {
+                closed: Message.Closed(),
+                planned: (id) => Message.Planned({ id }),
+              }),
+            );
+          };
+
+          return formerOf(search) === undefined
+            ? Loaded(h, words, h.queries.choices, (choices) => filling(choices, null))
+            : Loaded(
+                h,
+                words,
+                AsyncResult.all({ choices: h.queries.choices, former: h.queries.former }),
+                ({ choices, former }) => filling(choices, former),
+              );
+        },
       });
     },
   })

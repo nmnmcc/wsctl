@@ -12,6 +12,7 @@ import { PostponableTask } from "./DailySchedule.ts";
 import { SomeTasks } from "./DailyWork.ts";
 import { DataRequestKind } from "./DataRequests.ts";
 import { DisputeState } from "./Disputes.ts";
+import { DomainDifference, FindingSide } from "./DomainFindings.ts";
 import { TakenList } from "./Exports.ts";
 import { HoldKind } from "./Hold.ts";
 import {
@@ -42,7 +43,7 @@ import { Language } from "./Language.ts";
 import { LoggedValue } from "./Logged.ts";
 import { AccountMatter, Matter, RecordId, Related } from "./Matter.ts";
 import { Purpose } from "./Message.ts";
-import { MachineAction } from "./Modules.ts";
+import { MachineAction, MachineConnection } from "./Modules.ts";
 import { Money } from "./Money.ts";
 import { FailureCause } from "./Payments.ts";
 import { AccountEnding, PayoutSource } from "./Payouts.ts";
@@ -282,6 +283,8 @@ export const Activity = Schema.TaggedUnion({
   InvoiceReopened: Invoice,
   CreditNoteIssued: { ...Invoice, note: Text, total: Money },
   DebitNoteIssued: { ...Invoice, note: Text, total: Money },
+  /** Its customer has looked at it on its page, before it was paid. */
+  InvoiceOpened: Invoice,
   InvoicePaid: Invoice,
   LateFeeAdded: { ...Invoice, fee: Money },
   PaymentReceived: { ...Invoice, ...Movement, amount: Money, gateway: Text },
@@ -443,6 +446,8 @@ export const Activity = Schema.TaggedUnion({
   SiteRedirectsChanged: Service,
   /** An address of a machine leads back to another name. Without one, it is the name that it had at first. */
   AddressNamed: { ...Service, address: Text, name: Schema.NullOr(Text) },
+  /** Staff let connections of a machine through or stop them. */
+  ConnectionsSwitched: { ...Service, connection: MachineConnection, isOpen: Schema.Boolean },
   CancellationRequested: { ...Service, endsOn: CalendarDate },
   CancellationDismissed: Service,
   /** Without a limit it was lifted. */
@@ -476,6 +481,8 @@ export const Activity = Schema.TaggedUnion({
   RegistrantSettled: { ...Domain, isAgreed: Schema.Boolean },
   /** The records tell what a domain had before, so that it can be had again. */
   ZoneChanged: { ...Domain, ...ZoneChange.fields },
+  /** Records were copied to where it is hosted here, before it was led there. */
+  RecordsCopied: { ...Domain, added: ZoneChange.fields.added },
   /** Its transfer can begin, or begin again after it came to nothing. */
   TransferPrepared: Domain,
   DomainEntered: Domain,
@@ -486,6 +493,11 @@ export const Activity = Schema.TaggedUnion({
   DomainOffered: { ...Domain, to: Text, until: CalendarDate },
   DomainOfferWithdrawn: { ...Domain, to: Text },
   DomainOfferDeclined: { ...Domain, to: Text },
+  /** Staff say whether the record or the registrar is right about something. */
+  DomainDifferenceSettled: { ...Domain, difference: DomainDifference, side: FindingSide },
+  /** Staff send somebody of the account a link to the transfer code, or take it back. */
+  CodeLinkSent: { ...Domain, to: Text, until: CalendarDate },
+  CodeLinkWithdrawn: { ...Domain, to: Text },
   AutoRenewChanged: { ...Domain, on: Schema.Boolean },
   DomainExtraOrdered: { ...Domain, extra: DomainExtra },
   DomainExtraEnded: { ...Domain, extra: DomainExtra, endsOn: CalendarDate },
@@ -582,7 +594,7 @@ export const Activity = Schema.TaggedUnion({
   TicketReplyDue: Ticket,
   TicketPlanned: Ticket,
   /** Something planned was done, or will not be any more. */
-  TicketPlanSettled: { ...Ticket, state: PlanState.pick(["done", "dropped", "failed"]) },
+  TicketPlanSettled: { ...Ticket, state: PlanState.pick(["done", "dropped", "unmet", "failed"]) },
 
   ProjectCreated: Project,
   ProjectEdited: { ...Project, changes: Schema.Array(ProjectChange) },
@@ -925,6 +937,7 @@ export const Activity = Schema.TaggedUnion({
   DailyWorkDone: { day: CalendarDate, tasks: Schema.NullOr(SomeTasks), failures: Schema.Int },
   /** Staff had the names of hosting services and domains looked at before their day. */
   HostedLooksOrdered: { names: Schema.Int },
+  DomainSyncsOrdered: { domains: Schema.Int },
   /** Files of a kind go into another store from then on, or onto the machine itself without one. */
   FileHomeChanged: { fileKind: FileKind, store: Schema.NullOr(Text) },
   /** Files that lay elsewhere were moved where their kind goes. */

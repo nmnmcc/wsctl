@@ -48,6 +48,40 @@ const RenewalSwitch = Toggle.make("RenewalSwitch", DomainId, (id, isAutomatic) =
   SetAutoRenew.make({ params: { id }, payload: { isAutomatic } }),
 ).pipe(Component.provide(SetAutoRenew.layer));
 
+/** The switch that keeps a domain where it is, for a list of settings. */
+export const lockLine = <M>(
+  h: Html.H<M>,
+  {
+    texts,
+    words,
+  }: { readonly texts: Component.Shared.Value<typeof Texts>; readonly words: Component.Shared.Value<typeof Words> },
+  { id, movableFrom, name }: Pick<StaffDomainView, "id" | "movableFrom" | "name">,
+  isLocked: boolean,
+) => {
+  const { domain: own } = texts.sales;
+  const host = words.format.host(name);
+  return {
+    key: "lock",
+    name: own.lock,
+    about:
+      movableFrom !== null
+        ? words.messages.registry.transferable(words.format.day(movableFrom))
+        : isLocked
+          ? ""
+          : own.unlockConsequence,
+    end: LockSwitch(h, {
+      props: {
+        subject: id,
+        id: `lock-${id}`,
+        isOn: isLocked,
+        label: own.lock,
+        isBare: true,
+        told: { on: own.locked(host), off: own.unlocked(host) },
+      },
+    }),
+  };
+};
+
 const known = {
   query: GetInformation,
   args: ({ props: { actions, id } }: { readonly props: Pick<StaffDomainView, "actions" | "id"> }) =>
@@ -102,26 +136,7 @@ export const DomainSettings = Html.component({
               },
             }),
           },
-          isLocked !== null && {
-            key: "lock",
-            name: own.lock,
-            about:
-              movableFrom !== null
-                ? words.messages.registry.transferable(words.format.day(movableFrom))
-                : isLocked
-                  ? ""
-                  : own.unlockConsequence,
-            end: LockSwitch(h, {
-              props: {
-                subject: id,
-                id: `lock-${id}`,
-                isOn: isLocked,
-                label: own.lock,
-                isBare: true,
-                told: { on: own.locked(host), off: own.unlocked(host) },
-              },
-            }),
-          },
+          isLocked !== null && lockLine(h, h.reads, { id, movableFrom, name }, isLocked),
           canSign && signingLine(h, words, { id, name }, h.queries.signing),
         ]),
       );

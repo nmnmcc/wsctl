@@ -144,7 +144,7 @@ export const InvoicesActions = Html.component({
         ),
       );
       const { form: asked } = route.search;
-      const open = asked !== undefined && isPossible[asked] ? asked : undefined;
+      const open = asked !== undefined && asked !== "export" && isPossible[asked] ? asked : undefined;
       const opening = (form: keyof typeof titles, icon: IconName): More.Entry | false =>
         isPossible[form] && {
           label: titles[form],

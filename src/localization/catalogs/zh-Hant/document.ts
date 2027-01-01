@@ -7,6 +7,13 @@ export const document: Messages["document"] = {
   // “發票” is in some places only what the tax authority has numbered.
   invoice: "帳單",
   invoices: () => "帳單",
+  fileFormat: "格式",
+  invoiceFiles: {
+    pdf: "PDF，合為一個檔案",
+    pdfs: "PDF，每張一個檔案",
+    electronic: "電子帳單，每張一個檔案",
+    csv: "CSV",
+  },
   quote: "報價單",
   proforma: "形式帳單",
   commission: "推廣計畫佣金",

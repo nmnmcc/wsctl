@@ -16,11 +16,13 @@ import { correctionPdf, invoicePdf } from "#server/documents/Documents";
 import * as Extensions from "#server/Extensions";
 import * as Logs from "#server/Logs";
 import { inquiry, ofAccount, operation } from "#server/Operation";
+import * as OwnDomains from "#server/OwnDomains";
 import { placeOf } from "#server/Places";
 import * as Reports from "#server/Reports";
 import * as Store from "#server/Store";
 import * as TaxClasses from "#server/TaxClasses";
 import * as TaxRules from "#server/TaxRules";
+import * as Upgrades from "#server/Upgrades";
 
 import { addressIn, placed } from "../support/places.ts";
 import * as World from "../support/world.ts";
@@ -177,6 +179,62 @@ layer(World.layer, { buildPerTest: true })("Something of a tax class", (test) =>
         Array.map(yield* taxed(invoice.id), ([rate]) => rate),
         [7],
       );
+    }),
+  );
+
+  test.effect("gives back the taxes at its rate if a cheaper plan takes its place", () =>
+    Effect.gen(function* () {
+      const { book, reduced } = yield* shop({ creditDowngrades: true });
+      const leaflet = yield* World.addProduct({ prices: { monthly: 70 }, values: { taxClassId: reduced } });
+      yield* World.makeExchangeable(leaflet, book);
+      const { id } = yield* World.addCustomer("Ada", { address: addressIn("DE") });
+      const service = yield* World.running(id, book);
+      const held = yield* World.serviceNow(service.id);
+      const change = { ...Struct.pick(held, ["choices", "cycle", "quantity"]), productId: leaflet };
+      const { due, taxes } = yield* World.onAccount(id, Upgrades.quote(service.id, change));
+      assert.deepStrictEqual(due, World.dollars(-1070));
+      assert.deepStrictEqual(
+        Array.map(taxes, ({ amount, base, rate }) => [rate, base, amount]),
+        [[7000, -1000, -70]],
+      );
+      yield* World.onAccount(id, Upgrades.order(service.id, change));
+      assert.strictEqual(yield* World.creditOf(id), 1070);
+    }),
+  );
+
+  test.effect("is renewed at its rate, which a quote says before", () =>
+    Effect.gen(function* () {
+      const { book, reduced } = yield* shop();
+      const { id } = yield* World.addCustomer("Ada", { address: addressIn("DE") });
+      const { renewals, total } = yield* inquiry(
+        Billing.sumLines({
+          payer: { _tag: "Customer", id },
+          deposit: null,
+          lines: [
+            {
+              amount: Amount.make(500),
+              taxable: true,
+              taxClassId: reduced,
+              renewal: { productId: book, cycle: "monthly", amount: Amount.make(1000) },
+            },
+          ],
+        }),
+      );
+      assert.strictEqual(total, 535);
+      assert.deepStrictEqual(renewals, [{ cycle: "monthly", total: Amount.make(1070) }]);
+    }),
+  );
+
+  test.effect("says staff what the renewal of a domain comes to with the taxes of its extension", () =>
+    Effect.gen(function* () {
+      yield* World.setRules({ taxes: true, taxDomains: true });
+      yield* rule(19_000, "VAT");
+      const names = yield* added("Names");
+      yield* ofClass(7000, names);
+      yield* operation(Extensions.change({ extensions: [Extension.make(".com")], taxClassId: names }));
+      const { domain } = yield* World.holding();
+      const { renewal } = yield* inquiry(OwnDomains.staffView(domain.id));
+      World.isWith(renewal, { subtotal: World.dollars(1200), due: World.dollars(1284) });
     }),
   );
 });

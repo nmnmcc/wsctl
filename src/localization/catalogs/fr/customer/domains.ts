@@ -32,7 +32,6 @@ export const domains: CustomerTexts["domains"] = {
         many: `Expiré depuis ${n.text} jours`,
         other: `Expiré depuis ${n.text} jours`,
       }),
-    renewFor: (amount) => `Renouveler pour ${amount}`,
     onceRenewed: "Après renouvellement jusqu’au",
     renewal: (amount) => `Renouvellement pour ${amount}`,
   },
@@ -210,6 +209,11 @@ export const domains: CustomerTexts["domains"] = {
       until: "Valable jusqu’au",
       withdraw: "Retirer la proposition",
     },
+  },
+  codeLink: {
+    show: "Afficher le code de transfert",
+    provider: "Prestataire actuel",
+    mailed: "Envoyé par le bureau d’enregistrement à l’adresse e-mail du titulaire",
   },
   offered: {
     title: "Domaines proposés",

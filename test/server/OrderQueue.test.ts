@@ -82,6 +82,7 @@ const sell = (id: CustomerId, by: AdminId, product: Parameters<typeof World.cart
     registrant: World.registrant,
     gateway: null,
     notes: "",
+    remark: "",
     isAccepted: false,
     isConfirmed: false,
     invoicing: { _tag: "Sent" },

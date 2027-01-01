@@ -95,6 +95,7 @@ export const projects: StaffTexts["projects"] = {
     unbilled: "未计费",
     free: "不收费",
     removeQuestion: "删除工时",
+    removeMany: (count) => `删除 ${count.text} 条工时`,
     removeConsequence: "无法撤销",
   },
   talk: {

@@ -1,13 +1,13 @@
 /** Tickets that have become one, and are made two again. */
 import { assert, layer } from "@effect/vitest";
 import { eq } from "drizzle-orm";
-import { Array, Effect, Schema, Struct } from "effect";
+import { Array, DateTime, Effect, Schema, Struct } from "effect";
 import { SecureRandom } from "effect/crypto";
 import { SqlClient } from "effect/sql";
 import { TestClock } from "effect/testing";
 
 import { Amount, Price } from "#domain/Amount";
-import { noAction } from "#domain/Automation";
+import { noAction, noTelling } from "#domain/Automation";
 import { CalendarDate } from "#domain/CalendarDate";
 import { blankDraft } from "#domain/Drafts";
 import { type AdminId, type CustomerId, DraftId, type TicketId } from "#domain/Ids";
@@ -108,9 +108,10 @@ const fill = Effect.fnUntraced(function* (
   ).pipe(asAdmin(admin));
   yield* operation(
     Automation.plan(ticket.id, {
-      due: { _tag: "After", hours: 200 },
+      dueAt: DateTime.add(yield* DateTime.now, { hours: 200 }),
       skipsRestDays: false,
-      limit: "always",
+      conditions: { needs: "all", of: [] },
+      tells: noTelling,
       does: { ...noAction, note: `Look at ${name}` },
     }),
   ).pipe(asAdmin(admin));

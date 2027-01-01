@@ -15,6 +15,7 @@ import { type Cycle, isRecurring } from "#domain/Cycle";
 import type { DailyCount } from "#domain/DailyWork";
 import { loadableUntil } from "#domain/DataRequests";
 import type { Agreed } from "#domain/Discount";
+import type { FindingSide } from "#domain/DomainFindings";
 import { NotFound } from "#domain/Errors";
 import { daysOf } from "#domain/Extensions";
 import { heardIn } from "#domain/Hearing";
@@ -85,7 +86,7 @@ import {
 } from "#domain/Vocabulary";
 import { activityText } from "#localization/ActivityText";
 import { permissionsIn } from "#localization/Allowed";
-import { cellText, differencesOf, moduleName, paidWith, paymentName } from "#localization/Cells";
+import { cellText, changeOf, moduleName, paidWith, paymentName } from "#localization/Cells";
 import { counted, named as namedFor } from "#localization/Counted";
 import { disputeReason } from "#localization/Disputed";
 import { usedText } from "#localization/Measures";
@@ -247,6 +248,12 @@ const chargeOf = Effect.fnUntraced(function* (
     charge === null
       ? { chargeOn: "", payMethod: "" }
       : { chargeOn: format.day(charge.day), payMethod: charge.method.label };
+});
+
+/** The template whose words a mail has, if one was chosen. One that was deleted meanwhile leaves the words of the mail itself. */
+const chosenTemplate = Effect.fnUntraced(function* (id: TemplateId | null) {
+  const { read } = yield* Database;
+  return id === null ? undefined : yield* read.query.mailTemplates.findFirst({ where: { id }, with: { files: true } });
 });
 
 /** Where the money for something goes, if it is the customer who sends it. */
@@ -1728,7 +1735,7 @@ const abouts = {
       }),
     };
   }),
-  PaymentReminder: Effect.fnUntraced(function* ({ invoices: ids, payableId }) {
+  PaymentReminder: Effect.fnUntraced(function* ({ invoices: ids, payableId, templateId }) {
     const { read } = yield* Database;
     const { today } = yield* Office;
     const invoices = yield* read.query.invoices.findMany({
@@ -1741,6 +1748,7 @@ const abouts = {
     const transfer = payableId === null ? null : yield* transferOf(payableId, customer.id);
     const link = payableId === null ? "" : (yield* Payables.pageOf({ id: payableId })).href;
     return {
+      template: yield* chosenTemplate(templateId),
       facts: (wording) => {
         const { format } = wording;
         return {
@@ -1943,7 +1951,7 @@ const abouts = {
   }),
   PricesChanged: Effect.fnUntraced(function* ({ changeId, customerId }) {
     const { settings } = yield* Office;
-    const { day, items, reason } = yield* PriceChanges.toldOf(changeId, customerId);
+    const { day, items, reason, templateId } = yield* PriceChanges.toldOf(changeId, customerId);
     const taxedAs = yield* Taxes.ofDomains;
     const { whole } = payerFrom(items[0].customer, yield* Taxes.now);
     const says = yield* saysTaxes;
@@ -1952,6 +1960,7 @@ const abouts = {
       Array.flatMap(items, ({ domain }) => (domain === null ? [] : [domain.name])),
     );
     return {
+      template: yield* chosenTemplate(templateId),
       ...way,
       facts: (wording) => {
         const { format, messages } = wording;
@@ -2189,6 +2198,16 @@ const abouts = {
     Effect.map(aboutDomain({ domainId }), ({ facts }) => ({
       facts: (wording) => ({ domain: facts(wording).domain, invited }),
     })),
+  TransferCodeSent: Effect.fnUntraced(function* ({ domainId: id, link }) {
+    const { read } = yield* Database;
+    // It may be taken back before the mail is written.
+    const { domain, until } = yield* asked(
+      read.query.codeLinks.findFirst({ where: { domainId: id }, with: { domain: { columns: { name: true } } } }),
+    );
+    return {
+      facts: ({ format }) => ({ domain: format.host(domain.name), validUntil: format.day(until), link }),
+    };
+  }),
   DomainFree: ({ name }) =>
     Effect.map(Site.searchPage(name), ({ href: link }) => ({
       facts: ({ format }) => ({ domain: format.host(name), link }),
@@ -2503,6 +2522,10 @@ const abouts = {
     // The whole department is told, whoever takes care of the ticket.
     return { ticket: { ...ticket, assigneeId: null }, facts: () => ({ ...facts(), rule }) };
   }),
+  StaffTicketPlan: Effect.fnUntraced(function* ({ ticketId }) {
+    const { facts, ticket } = yield* aboutTicketForStaff(yield* lastReplyOf(ticketId));
+    return { ticket: { ...ticket, assigneeId: null }, facts };
+  }),
   StaffAnswerUnsent: Effect.fnUntraced(function* ({ rule, ticketId }) {
     const { facts, ticket } = yield* aboutTicketForStaff(yield* lastReplyOf(ticketId));
     return {
@@ -2692,7 +2715,7 @@ const abouts = {
     const { read } = yield* Database;
     const found = yield* read.query.domainFindings.findMany({
       where: { toldOn: day },
-      columns: { found: true, isTaken: true, recorded: true },
+      columns: { difference: true, side: true },
       with: { domain: { columns: { name: true } } },
       orderBy: { id: "asc" },
       limit: mostFindings + 1,
@@ -2700,30 +2723,28 @@ const abouts = {
     if (!Array.isReadonlyArrayNonEmpty(found)) return yield* new NotFound();
     const { href: link } = yield* Site.staffFindingsPage;
     const told = Array.take(found, mostFindings);
-    const [open, taken] = [Array.filter(told, (one) => !one.isTaken), Array.filter(told, (one) => one.isTaken)];
+    const of = (side: FindingSide | null) => Array.filter(told, (one) => one.side === side);
     return {
       facts: (wording) => {
         const { format, messages } = wording;
         const { findings, item } = messages.mail;
-        const below = (title: string, some: typeof open) =>
+        const below = (title: string, some: typeof told) =>
           some.length === 0
             ? []
             : [
                 Array.join(
                   [
                     title,
-                    ...Array.flatMap(some, ({ domain, ...finding }) =>
-                      Array.map(differencesOf(finding, wording), ({ change }) =>
-                        item(format.host(domain.name), change),
-                      ),
+                    ...Array.map(some, ({ difference, domain }) =>
+                      item(format.host(domain.name), changeOf(difference, wording)),
                     ),
                   ],
                   "\n",
                 ),
               ];
         const parts = [
-          ...below(findings.open, open),
-          ...below(findings.taken, taken),
+          ...below(findings.open, of(null)),
+          ...below(findings.taken, of("registrar")),
           ...(found.length > mostFindings ? [findings.more] : []),
         ];
         return { items: Array.join(parts, "\n\n"), link };
@@ -2853,7 +2874,7 @@ const abouts = {
     const { href: link } = yield* Site.staffViewPage(conditions);
     return { facts: ({ format }) => ({ view, count: format.number(count), details: Array.join(names, "\n"), link }) };
   }),
-  StaffReports: Effect.fnUntraced(function* ({ day, dispatchId }) {
+  StaffReports: Effect.fnUntraced(function* ({ day, dispatchId, invoices }) {
     const { comeIn, parts, span } = yield* Dispatches.contentOf(dispatchId, day);
     const modules = yield* Modules.named;
     const brought = yield* PluginReports.views;
@@ -2861,12 +2882,17 @@ const abouts = {
       enclosures: Array.filter(Array.map(parts, Struct.get("file")), Predicate.isNotNull),
       facts: (wording, { address }) => {
         const { format, messages } = wording;
-        const { entries, ...lacks } = messages.mail.reports;
+        const { entries, invoices: _, ...lacks } = messages.mail.reports;
         const described = describing(messages.report, brought, wording.translate);
         return {
           period: span === null ? format.day(day) : format.span(span),
           reports: Array.map(parts, ({ lack, link, name, sums }) => ({
-            report: name._tag === "Report" ? described(name.name).title : name.name,
+            report:
+              name._tag === "Report"
+                ? described(name.name).title
+                : name._tag === "Export"
+                  ? name.name
+                  : messages.mail.reports.invoices,
             // Who reads the log may not see the figures.
             details: Redacted.make(
               valuesOf(
@@ -2879,7 +2905,15 @@ const abouts = {
               ),
             ),
             reason: lack === null ? "" : lacks[lack],
-            link: link !== null && Array.contains(comeIn, address) ? link.href : "",
+            // Who does not work here comes to the invoices alone, with a link of their own.
+            link:
+              link === null
+                ? ""
+                : Array.contains(comeIn, address)
+                  ? link.href
+                  : name._tag === "Invoices" && invoices !== null
+                    ? invoices
+                    : "",
           })),
         };
       },
@@ -3182,10 +3216,7 @@ const written = Effect.fnUntraced(function* ({
   templateId,
 }: Extract<Message, { readonly _tag: "Custom" }>) {
   const { read } = yield* Database;
-  const begun =
-    templateId === null
-      ? undefined
-      : yield* read.query.mailTemplates.findFirst({ where: { id: templateId }, with: { files: true } });
+  const begun = yield* chosenTemplate(templateId);
   // A file that was removed meanwhile stays behind.
   const along = Array.isReadonlyArrayEmpty(files)
     ? []

@@ -279,6 +279,8 @@ export const Message = Schema.TaggedUnion({
     invoices: Schema.NonEmptyArray(InvoiceId),
     payableId: Schema.NullOr(PayableId),
     isEnclosed: Schema.Boolean,
+    /** The template of the operator's own whose words it has, if one was chosen. */
+    templateId: Schema.NullOr(TemplateId),
   },
   /** Asks for the payment of several invoices at once. */
   PaymentRequested: { payableId: PayableId, isEnclosed: Schema.Boolean },
@@ -368,6 +370,8 @@ export const Message = Schema.TaggedUnion({
   DomainOffered: { domainId: DomainId, until: CalendarDate },
   /** Nobody there wants it. */
   DomainOfferDeclined: { domainId: DomainId, invited: Schema.String },
+  /** Staff send the code with which the domain goes to another provider. Only the page behind the link has it. */
+  TransferCodeSent: { domainId: DomainId, link: Link },
   /** Before a domain expires, after it has, and when nobody can renew it any more. */
   DomainExpiring: { domainId: DomainId },
   DomainExpired: { domainId: DomainId },
@@ -483,6 +487,8 @@ export const Message = Schema.TaggedUnion({
   StaffAnswerUnsent: { ticketId: TicketId, rule: Rule },
   /** A rule of the operator has found a ticket that is left waiting. */
   StaffTicketRule: { ticketId: TicketId, rule: Schema.String },
+  /** What somebody has planned for a ticket is done. */
+  StaffTicketPlan: { ticketId: TicketId },
   /** Something has happened to a ticket that the reader watches. The message is named if one was written. */
   StaffTicketNews: { activityId: ActivityId, ticketId: TicketId, replyId: Schema.NullOr(TicketReplyId) },
   /** A colleague has named the reader in a note. */
@@ -504,7 +510,12 @@ export const Message = Schema.TaggedUnion({
   /** Something has come into a view that the reader watches. The names are those of the entries made last. */
   StaffView: { viewId: SavedViewId, count: Schema.Int, names: Schema.Array(Schema.String) },
   /** Reports and exports that go out by themselves, on the day from which their time is counted. */
-  StaffReports: { dispatchId: DispatchId, day: CalendarDate },
+  StaffReports: {
+    dispatchId: DispatchId,
+    day: CalendarDate,
+    /** Where those who do not work here get the invoices that go out with them. */
+    invoices: Schema.NullOr(Link),
+  },
   /** What the daily work has done on a day. */
   StaffSummary: { runId: DailyRunId },
   /** Goes to the addresses that a hook leads to. */
@@ -718,6 +729,7 @@ const mails = {
   DomainFree: ["domain", "services"],
   DomainOffered: ["domain", "services"],
   DomainOfferDeclined: ["domain", "services"],
+  TransferCodeSent: ["domain", "services"],
   DomainExpiring: ["domain", "services"],
   DomainExpired: ["domain", "services"],
   DomainEnded: ["domain", "services"],
@@ -773,6 +785,7 @@ const mails = {
   StaffReplyDue: ["staff", "support"],
   StaffAnswerUnsent: ["staff", "support"],
   StaffTicketRule: ["staff", "support"],
+  StaffTicketPlan: ["staff", "support"],
   StaffTicketNews: ["staff", "support"],
   StaffMention: ["staff", "support"],
   StaffProjectNews: ["staff", "projects"],

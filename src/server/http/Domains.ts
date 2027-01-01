@@ -5,7 +5,7 @@ import { type CustomerSession, mayAccess, personIn } from "#domain/Access";
 import type { DomainAction } from "#domain/Activity";
 import { CurrentCustomer, CurrentStaff } from "#domain/api/Access";
 import { Api } from "#domain/api/Api";
-import { type Delegation, needOfDomainAction } from "#domain/Domains";
+import { type Delegation, type DelegationInput, needOfDomainAction } from "#domain/Domains";
 import type { Refused } from "#domain/Errors";
 import type { DomainId } from "#domain/Ids";
 import type { OwnDomainView } from "#domain/OwnDomains";
@@ -21,30 +21,35 @@ import type {
   ZoneInput,
 } from "#domain/Zone";
 
+import * as CodeLinks from "../CodeLinks.ts";
+import { foreseen } from "../Consequences.ts";
 import * as Delegations from "../Delegations.ts";
+import * as Differences from "../Differences.ts";
 import * as DomainExtras from "../DomainExtras.ts";
 import * as DomainList from "../DomainList.ts";
+import * as DomainLookups from "../DomainLookups.ts";
 import * as DomainOffers from "../DomainOffers.ts";
 import * as Domains from "../Domains.ts";
 import * as DomainTransfers from "../DomainTransfers.ts";
 import * as Exports from "../Exports.ts";
-import * as Findings from "../Findings.ts";
 import * as Hosted from "../Hosted.ts";
 import { mailCustomer } from "../Jobs.ts";
 import * as Management from "../Management.ts";
 import type { ModuleError } from "../modules/ModuleError.ts";
-import { inquiry, operation } from "../Operation.ts";
+import { inquiry, ofAccount, operation, withAccount } from "../Operation.ts";
 import * as OwnDomains from "../OwnDomains.ts";
 import { raisedName } from "../Reference.ts";
 import type { Subject } from "../Registrars.ts";
 import * as Registration from "../Registration.ts";
 import * as Renewals from "../Renewals.ts";
+import * as Selling from "../Selling.ts";
 import * as Signing from "../Signing.ts";
 import * as WatchedNames from "../WatchedNames.ts";
 import * as Whois from "../Whois.ts";
-import { admitted } from "./Access.ts";
+import { admitted, permitted } from "./Access.ts";
 import { changeOwn, readOwn } from "./Account.ts";
 import { explained, manyWisher, summarized, wisher } from "./Elsewhere.ts";
+import { noticesFile } from "./NoticesFile.ts";
 import { send } from "./Sheets.ts";
 
 interface Asked {
@@ -63,8 +68,8 @@ const atRegistrar = <E2, R2>(
     said(Effect.flatMap(subjectOf(id), run));
   return {
     information: ({ params: { id } }: Asked) => at(id, Registration.information),
-    setNameservers: ({ params: { id }, payload }: Told<{ readonly nameservers: Delegation | null }>) =>
-      at(id, (subject) => Management.setNameservers(subject, payload.nameservers)),
+    setNameservers: ({ params: { id }, payload }: Told<DelegationInput>) =>
+      at(id, (subject) => Delegations.lead(subject, payload)),
     setLock: ({ params: { id }, payload }: Told<{ readonly isLocked: boolean }>) =>
       at(id, (subject) => Management.setLock(subject, payload.isLocked)),
     showAuthCode: ({ params: { id } }: Asked) => Effect.map(at(id, Management.authCode), (code) => ({ code })),
@@ -179,9 +184,20 @@ export const StaffDomainsLive = HttpApiBuilder.group(Api, "staffDomains", (handl
     counts: ({ query }) => inquiry(DomainList.counts(query)),
     file: ({ query }) =>
       Effect.flatMap(CurrentStaff, ({ session }) => Effect.map(inquiry(Exports.ofDomains(query, session)), send)),
-    findings: ({ query }) => inquiry(Findings.list(query)),
+    findings: ({ query }) => inquiry(Differences.list(query)),
+    findingCounts: () => inquiry(Differences.counts),
+    settleFindings: ({ payload }) => Differences.decide(payload.decisions, explained),
+    syncAll: () => operation(Differences.askAnew),
+    lookUp: ({ query }) => DomainLookups.lookUp(query),
     whois: ({ params }) => Whois.record(params.name),
     get: ({ params }) => inquiry(OwnDomains.staffView(params.id)),
+    noticeFile: ({ params }) =>
+      Effect.flatMap(CurrentStaff, ({ session }) =>
+        Effect.map(
+          inquiry(Effect.flatMap(Domains.staffView(params.id), (domain) => noticesFile(domain, session))),
+          send,
+        ),
+      ),
     look: ({ params }) => inquiry(Hosted.staffOfDomain(params.id)),
     lookAgain: ({ params }) => Hosted.lookAtDomain(params.id),
     edit: ({ params, payload }) =>
@@ -195,6 +211,20 @@ export const StaffDomainsLive = HttpApiBuilder.group(Api, "staffDomains", (handl
     removeRecord: ({ params }) => operation(Domains.withOwnerOf(params.id)(Domains.remove(params.id))),
     work: ({ params, payload }) =>
       explained(Effect.flatMap(subjectOf(params.id), (subject) => Registration.run(subject, payload.work))),
+    renewal: ({ params: { id } }) =>
+      Effect.flatMap(subjectOf(id), ({ customerId }) => inquiry(ofAccount(customerId)(Selling.renewalChoices(id)))),
+    renew: ({ params, payload }) =>
+      Effect.andThen(
+        payload.invoicing._tag === "Charged" ? permitted("billing.change") : Effect.void,
+        Selling.renew(params.id, payload),
+      ),
+    foreseeRenewal: ({ params: { id }, payload }) =>
+      Effect.flatMap(subjectOf(id), ({ customerId }) =>
+        foreseen([customerId], withAccount(customerId)(Selling.orderRenewal(id, payload))),
+      ),
+    sendCodeLink: ({ params, payload }) =>
+      operation(Domains.withOwnerOf(params.id)(CodeLinks.send(params.id, payload))),
+    withdrawCodeLink: ({ params }) => operation(Domains.withOwnerOf(params.id)(CodeLinks.withdraw(params.id))),
     recordWork: ({ params, payload }) =>
       operation(Domains.withOwnerOf(params.id)(Registration.recordWork(params.id, payload))),
     recall: ({ params, payload }) =>

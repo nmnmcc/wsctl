@@ -312,6 +312,24 @@ layer(World.layer, { buildPerTest: true })("Upgrades", (test) => {
     }),
   );
 
+  test.effect("to a smaller plan return the taxes too that were paid on top of the price", () =>
+    Effect.gen(function* () {
+      yield* World.setRules({ taxes: true, creditDowngrades: true });
+      yield* operation(
+        Writer.use((writer) =>
+          writer.insert(tables.taxRules).values({ name: { en: "VAT" }, level: 1, rate: Rate.Rate.make(20_000) }),
+        ),
+      );
+      const { id } = yield* World.addCustomer();
+      const { small, big } = yield* plans;
+      const service = yield* World.running(id, big);
+      const { due } = yield* quote(id, service.id, { productId: small });
+      assert.deepStrictEqual(due, World.dollars(-3600));
+      yield* upgrade(id, service.id, { productId: small });
+      assert.strictEqual(yield* World.creditOf(id), 3600);
+    }),
+  );
+
   test.effect("to another cycle begin a new period", () =>
     Effect.gen(function* () {
       const { id } = yield* World.addCustomer();

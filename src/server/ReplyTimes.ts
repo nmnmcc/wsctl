@@ -23,6 +23,7 @@ import {
 } from "#domain/ReplyTimes";
 import type { Priority } from "#domain/Vocabulary";
 import { after, always, before } from "#domain/WorkTime";
+import { clocksOf } from "#domain/Zones";
 
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
@@ -40,14 +41,25 @@ const {
 } = tables;
 
 /** Until somebody has said something else, somebody is always there, and nothing is ever due. */
-const unsaid = { week: always, restDays: [], targets: noTargets, showsTargets: false, showsHours: false } as const;
+const unsaid = {
+  timeZone: null,
+  week: always,
+  restDays: [],
+  targets: noTargets,
+  showsTargets: false,
+  showsHours: false,
+} as const;
 
-/** What the operator has said for all departments, with the clocks that the hours are on. */
+/** What the operator has said for all departments. */
+const saidForAll = Database.use(({ read }) =>
+  Effect.map(read.query.replyTimes.findFirst({ columns: { id: false } }), (found) => found ?? unsaid),
+);
+
+/** The same with the clocks that the hours are on. */
 export const rules = Effect.gen(function* () {
-  const { read } = yield* Database;
   const { settings } = yield* Office;
-  const said = yield* read.query.replyTimes.findFirst({ columns: { id: false } });
-  return { ...(said ?? unsaid), timeZone: settings.timeZone };
+  const { timeZone, ...others } = yield* saidForAll;
+  return { ...others, timeZone: (timeZone === null ? null : clocksOf(timeZone)) ?? settings.timeZone };
 });
 
 type Reply = typeof ticketReplies.$inferSelect;
@@ -252,7 +264,6 @@ export const keptBy = Effect.fn("ReplyTimes.keptBy")(function* (id: DepartmentId
 /** What the operator has said, and how well it is kept. */
 export const view = Effect.gen(function* () {
   const { read } = yield* Database;
-  const { timeZone, ...said } = yield* rules;
   const kept = yield* keptByDepartment;
   const found = yield* read.query.departments.findMany({
     orderBy: { position: "asc", id: "asc" },
@@ -260,8 +271,7 @@ export const view = Effect.gen(function* () {
   });
   const reminders = yield* read.query.replyReminders.findMany({ orderBy: { minutes: "asc", id: "asc" } });
   return {
-    ...said,
-    timeZone: DateTime.zoneToString(timeZone),
+    ...(yield* saidForAll),
     kept: Array.reduce(kept, none, (sum, each) => ({ inTime: sum.inTime + each.inTime, all: sum.all + each.all })),
     departments: Array.map(found, (department) => ({
       ...department,
@@ -279,10 +289,10 @@ export const view = Effect.gen(function* () {
 export const save = Effect.fn("ReplyTimes.save")(function* ({
   departments: exceptions,
   reminders,
-  ...said
+  ...others
 }: ReplyTimesInput) {
   const writer = yield* Writer;
-  yield* writer.insert(replyTimes).values(said).onConflictDoUpdate({ target: replyTimes.id, set: said });
+  yield* writer.insert(replyTimes).values(others).onConflictDoUpdate({ target: replyTimes.id, set: others });
   yield* writer.update(departments).set({ targets: noTargets });
   yield* Effect.forEach(
     exceptions,

@@ -46,7 +46,9 @@ const Entries = More.make("TicketEntries", Subject, {
   unwatch: watching(false),
   block: More.doing({
     command: AddMailFilter,
-    args: ({ sender }: Subject) => ({ payload: { kind: "sender" as const, value: sender, sparesCustomers: false } }),
+    args: ({ sender }: Subject) => ({
+      payload: { field: "sender" as const, operator: "is" as const, value: sender, sparesCustomers: false },
+    }),
   }),
   remove: More.doing({
     command: RemoveTicket,
@@ -135,7 +137,7 @@ export const TicketMenu = Html.component({
               visit.sees("NewOrder") && {
                 label: texts.titles.NewOrder,
                 icon: "cart",
-                href: StaffRoute.NewOrder.href({ params: { id: customerId }, search: { ticket: id } }),
+                href: StaffRoute.NewOrder.href({ search: { customer: customerId, ticket: id } }),
               },
             customerId !== null &&
               visit.may("billing.change") && {

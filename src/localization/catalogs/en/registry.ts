@@ -37,6 +37,7 @@ export const registry = {
     prices: "Price by date",
     renewal: "Renewal",
     fee: "Fee",
+    renewFor: (amount: string) => `Renew for ${amount}`,
   },
   /** What registries want to know of someone. */
   person: {
@@ -67,11 +68,9 @@ export const registry = {
       tech: "Technical contact",
       billing: "Billing contact",
     },
-    other: {
-      admin: "Other administrative contact",
-      tech: "Other technical contact",
-      billing: "Other billing contact",
-    },
+    /** The columns of a list of all roles, and where each contact comes from. */
+    roles: { role: "Role", source: "Source" },
+    sources: { own: "Entered separately", registrant: "Registrant", settings: "Settings" },
     others: "Other contacts",
     /** Before the other domains that get the same contacts. */
     also: "Also for",
@@ -130,6 +129,10 @@ export const registry = {
     missing: "Missing",
     silent: "No response",
     result: "Result",
+    /** Where the domain is hosted here. How many that are is not known if its server did not answer. */
+    copyMissing: "Copy missing records",
+    copyCount: (count: Count): string =>
+      plural(count, { one: `Copy ${count.text} missing record`, other: `Copy ${count.text} missing records` }),
   },
   ownServers: {
     missing: "No effect: the domain uses other name servers",
@@ -242,6 +245,10 @@ export const registry = {
     remove: "Delete domain",
     question: (domain: string) => `Delete ${domain}`,
     consequence: "Websites and email stop immediately; no refund; cannot be undone",
+    affected: "Websites and email",
+    stops: "Stop immediately",
+    refund: "Refund",
+    final: "Cannot be undone",
   },
   asked: {
     title: "Details for the registry",

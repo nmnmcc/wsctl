@@ -239,17 +239,23 @@ const accountsOf = Effect.fn("InterWorx.accounts")(function* (http: Http.Http["S
   const others = Effect.catchIf(ask("/nodeworx/reseller", "listResellers", Resellers), Failure.isRefusal, () =>
     Effect.succeed([]),
   );
-  const [{ userid }, summaries, packages, resellers] = yield* Effect.all(
+  // Without it the list says less, and is as good for all else.
+  const sizes = Effect.catchIf(ask(accounts, "listBandwidthAndStorageInMB", Used), Failure.isRefusal, () =>
+    Effect.succeed([]),
+  );
+  const [{ userid }, summaries, packages, resellers, used] = yield* Effect.all(
     [
       ask("/nodeworx/users", "listWorkingUser", WorkingUser),
       all,
       ask("/nodeworx/packages", "listPackages", Packages),
       others,
+      sizes,
     ],
     { concurrency: "unbounded" },
   );
   const packageOf = new Map(Array.map(packages, ({ id, name }) => [id, name] as const));
   const resellerOf = new Map(Array.map(resellers, ({ email, reseller_id }) => [reseller_id, email] as const));
+  const sizeOf = new Map(Array.map(used, ({ domain, storage_used }) => [domain, storage_used] as const));
   return Array.map(summaries, (summary): Panel.Listed => ({
     id: `${summary.siteworx_id}`,
     username: summary.uniqname,
@@ -262,6 +268,10 @@ const accountsOf = Effect.fn("InterWorx.accounts")(function* (http: Http.Http["S
     ip: "",
     suspended: !isActive(summary),
     since: madeOn(summary.date_created),
+    ...Option.match(Option.fromUndefinedOr(sizeOf.get(summary.domain)), {
+      onNone: () => ({}),
+      onSome: (usedMegabytes) => ({ usedMegabytes }),
+    }),
     reseller: summary.nodeworx_id === userid ? null : (resellerOf.get(summary.nodeworx_id) ?? `${summary.nodeworx_id}`),
     data: {},
   }));

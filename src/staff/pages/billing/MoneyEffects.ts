@@ -9,7 +9,7 @@ import type { Failure } from "#components/Failure";
 import { Words } from "#components/Words";
 import { Collection } from "#domain/Collecting";
 import { Consequence, type Consequences as Found } from "#domain/Consequences";
-import { InvoiceId, TransactionId } from "#domain/Ids";
+import { DisputeId, InvoiceId, TransactionId } from "#domain/Ids";
 import { Withdrawal } from "#domain/Invoices";
 import { Money } from "#domain/Money";
 import { ReceivedPayment, Refund, TransactionCorrection } from "#domain/Payments";
@@ -39,6 +39,12 @@ class ForeseeCancellation extends UiHttpApi.QueryService<ForeseeCancellation>()(
   ...queries,
   group: "staffBilling",
   endpoint: "foreseeCancellation",
+}) {}
+
+class ForeseeAcceptance extends UiHttpApi.QueryService<ForeseeAcceptance>()("staff/ForeseeAcceptance", {
+  ...queries,
+  group: "staffBilling",
+  endpoint: "foreseeAcceptance",
 }) {}
 
 class ForeseeRefund extends UiHttpApi.QueryService<ForeseeRefund>()("staff/ForeseeRefund", {
@@ -160,6 +166,33 @@ export const RefundEffects = Html.component({
     },
   })
   .pipe(Component.provide(ForeseeRefund.layer));
+
+/** What comes of a dispute that is given up. */
+export const AcceptanceEffects = Html.component({
+  name: "AcceptanceEffects",
+  props: Schema.Struct({ id: DisputeId }),
+  model: Schema.Null,
+  message: Schema.Never,
+  reads: { words: Words, texts: Texts },
+  queries: { found: { query: ForeseeAcceptance, args: ({ props: { id } }) => ({ params: { id } }) } },
+})
+  .make({
+    init: () => null,
+    update: ($) => $.model,
+    view: (h) => {
+      const { texts, words } = h.reads;
+      const { disputes: own } = texts.billing;
+      const result = inOrder(h.queries.found);
+      const isWithout = Option.exists(AsyncResult.value(result), Array.isReadonlyArrayEmpty);
+      return h.div.children(
+        Consequences(h, words, texts, result, [
+          ...(isWithout ? [{ icon: "payment", name: own.stays } as const] : []),
+          { icon: "warning", name: texts.support.final },
+        ]),
+      );
+    },
+  })
+  .pipe(Component.provide(ForeseeAcceptance.layer));
 
 export const PaymentEffects = Html.component({
   name: "PaymentEffects",

@@ -2,6 +2,7 @@
 import { Schema } from "effect";
 
 import { ServerId } from "./Ids.ts";
+import { HostName } from "./Text.ts";
 
 const Megabytes = Schema.Int;
 
@@ -17,6 +18,18 @@ export const ArrivalCheck = Schema.TaggedUnion({
   Key: { name: Schema.String, isMet: Schema.Boolean },
 });
 export type ArrivalCheck = typeof ArrivalCheck.Type;
+
+/** What is known of a server before somebody orders a move to it. */
+export const Arrival = Schema.Struct({
+  /** What it needs. If anything of it is missing, no move can be ordered. */
+  checks: Schema.NonEmptyArray(ArrivalCheck),
+  /**
+   * Who answers for the domain of the service, and whether it then leads to the new server without anybody's help. Nothing
+   * if the service has no domain of its own, or if nobody could tell.
+   */
+  zone: Schema.NullOr(Schema.Struct({ nameservers: Schema.NonEmptyArray(HostName), isAutomatic: Schema.Boolean })),
+});
+export type Arrival = typeof Arrival.Type;
 
 /**
  * How far it is. It is `planned` until its time comes, `fetching` while the other server gets the account, and `left` once

@@ -3,12 +3,13 @@
  * operator say about those that are left waiting, what somebody has planned,
  * and the closing of those to which nobody answers any more.
  */
-import { and, eq, exists, gt, gte, inArray, not, or, sql } from "drizzle-orm";
+import { and, eq, exists, gt, gte, inArray, not, sql } from "drizzle-orm";
 import { Array, type Cause, DateTime, Duration, Effect, HashSet, Option, Predicate, String, Struct } from "effect";
 
-import { type TicketAction, type TicketPlanInput } from "#domain/Automation";
+import { type TicketAction, type TicketPlanInput, type TicketTelling, toldOf } from "#domain/Automation";
 import { Refused } from "#domain/Errors";
 import type { AdminId, DepartmentId, TicketId, TicketPlanId, TicketRuleId } from "#domain/Ids";
+import type { Message } from "#domain/Message";
 import { ReminderReader } from "#domain/ReplyTimes";
 import { withTags } from "#domain/Text";
 import { soleDepartment } from "#domain/TicketConditions";
@@ -54,21 +55,21 @@ import {
   referenceOf,
   say,
   tellAmong,
+  tellingOf,
   tellRequester,
   tellWatchers,
   type Ticket,
   update,
 } from "./Support.ts";
-import { ofOpenTickets } from "./TicketConditions.ts";
+import { ofOpenTickets, ofPlan } from "./TicketConditions.ts";
 import * as TicketFields from "./TicketFields.ts";
 import { troubleOf } from "./Trouble.ts";
 
 const {
-  activities,
   cannedFiles,
   departments,
+  ticketPlanReaders,
   ticketPlans,
-  ticketReplies,
   ticketRuleReaders,
   ticketRuleRuns,
   ticketRules,
@@ -127,6 +128,20 @@ const act = Effect.fnUntraced(function* (
   }
 });
 
+/** Tells people that something was done with a ticket, which somebody else may take care of since. */
+const tell = Effect.fnUntraced(function* (
+  id: TicketId,
+  tells: TicketTelling,
+  message: Extract<Message, { readonly _tag: "StaffTicketPlan" | "StaffTicketRule" }>,
+) {
+  const writer = yield* Writer;
+  const { assigneeId } = yield* known(writer.query.tickets.findFirst({ where: { id }, columns: { assigneeId: true } }));
+  const { adminIds, department } = toldOf(tells, assigneeId);
+  yield* department
+    ? mail({ _tag: "Staff", notice: "tickets", also: yield* amongWorkersAt(id, adminIds) }, message)
+    : tellAmong(id, adminIds, message);
+});
+
 /** The rules of the operator, or one of them, in the order in which they are followed. */
 const rulesLike = Effect.fnUntraced(function* (where: { readonly id?: TicketRuleId }) {
   const { read } = yield* Database;
@@ -148,7 +163,7 @@ const rulesLike = Effect.fnUntraced(function* (where: { readonly id?: TicketRule
   return Array.map(found, (rule) => ({
     ...Struct.pick(rule, ["id", "name", "enabled", "conditions", "hits", "lastAt", "since"]),
     does: actionOf(rule),
-    tells: { adminIds: Array.map(rule.readers, Struct.get("adminId")), department: rule.tellsDepartment },
+    tells: tellingOf(rule),
   })) satisfies ReadonlyArray<TicketRuleView>;
 });
 type Rule = Effect.Success<ReturnType<typeof rulesLike>>[number];
@@ -159,11 +174,7 @@ export const ruleView = Effect.fn("Automation.ruleView")((id: TicketRuleId) =>
   asked(Effect.map(rulesLike({ id }), ([rule]) => rule)),
 );
 
-const columnsOf = ({ does, tells, ...rule }: TicketRuleInput) => ({
-  ...actionColumns(does),
-  ...rule,
-  tellsDepartment: tells.department,
-});
+const columnsOf = ({ does, tells, ...rule }: TicketRuleInput) => ({ ...actionColumns(does, tells), ...rule });
 
 /** Writes down who is told by a rule. */
 const bind = Effect.fnUntraced(function* (ruleId: TicketRuleId, { name, tells }: TicketRuleInput) {
@@ -296,11 +307,7 @@ const follow = (rule: Rule, id: TicketId) =>
       yield* writer.insert(ticketRuleRuns).values({ ruleId: rule.id, ticketId: id, ranAt: now });
       yield* record(ticket, { _tag: "TicketRuled", ...referenceOf(ticket), rule: rule.name });
       yield* act(ticket, rule.does, null);
-      const { adminIds, department } = rule.tells;
-      const message = { _tag: "StaffTicketRule", ticketId: id, rule: rule.name } as const;
-      yield* department
-        ? mail({ _tag: "Staff", notice: "tickets", also: yield* amongWorkersAt(id, adminIds) }, message)
-        : tellAmong(id, adminIds, message);
+      yield* tell(id, rule.tells, { _tag: "StaffTicketRule", ticketId: id, rule: rule.name });
     }),
   );
 
@@ -388,25 +395,32 @@ const remindOfAnswers = Effect.gen(function* () {
 /** Plans something for a ticket. */
 export const plan = Effect.fn("Automation.plan")(function* (
   id: TicketId,
-  { does, due, limit, skipsRestDays }: TicketPlanInput,
+  { conditions, does, dueAt, skipsRestDays, tells }: TicketPlanInput,
 ) {
   const writer = yield* Writer;
-  const { now } = yield* Office;
   return yield* asStaff(
     id,
     Effect.fnUntraced(function* (ticket, plannerId) {
       yield* checkAction(does, Option.some(does.departmentId ?? ticket.departmentId));
       yield* record(ticket, { _tag: "TicketPlanned", ...referenceOf(ticket) });
       const since = yield* known(Effect.map(latestEvent(id), (event) => event ?? undefined));
-      const dueAt = due._tag === "At" ? due.at : DateTime.addDuration(now, Duration.hours(due.hours));
-      yield* writer.insert(ticketPlans).values({
-        ...actionColumns(does),
-        ticketId: id,
-        plannerId,
-        limit,
-        since,
-        dueAt: skipsRestDays ? onWorkday(yield* ReplyTimes.rules, dueAt) : dueAt,
-      });
+      const { id: planId } = yield* known(
+        first(
+          writer
+            .insert(ticketPlans)
+            .values({
+              ...actionColumns(does, tells),
+              ticketId: id,
+              plannerId,
+              conditions,
+              since,
+              dueAt: skipsRestDays ? onWorkday(yield* ReplyTimes.rules, dueAt) : dueAt,
+            })
+            .returning({ id: ticketPlans.id }),
+        ),
+      );
+      if (Array.isReadonlyArrayEmpty(tells.adminIds)) return;
+      yield* writer.insert(ticketPlanReaders).values(Array.map(tells.adminIds, (adminId) => ({ planId, adminId })));
     }),
   );
 });
@@ -426,47 +440,10 @@ export const drop = Effect.fn("Automation.drop")(function* (id: TicketId, planId
   );
 });
 
-/**
- * Whether a plan is pointless, as someone has written since or somebody has
- * done something. What wsctl does by itself does not count, and neither does
- * planning more.
- */
-const isPointless = or(
-  and(
-    eq(ticketPlans.limit, "until_reply"),
-    sql`exists (select from ${ticketReplies} as said where said.ticket_id = ${ticketPlans.ticketId}
-      and said.author <> 'staff' and said.id > ${ticketPlans.id})`,
-  ),
-  and(
-    eq(ticketPlans.limit, "until_change"),
-    sql`exists (select from ${activities} as event where event.names ? ${ticketPlans.ticketId}::text and event.id > ${ticketPlans.since}
-      and event.actor <> 'system' and event.activity->>'_tag' not in ('TicketPlanned', 'TicketPlanSettled'))`,
-  ),
-);
-
-const dropPointless = operation(
-  Effect.gen(function* () {
-    const writer = yield* Writer;
-    const dropped = yield* writer
-      .update(ticketPlans)
-      .set({ state: "dropped" })
-      .where(and(eq(ticketPlans.state, "planned"), isPointless))
-      .returning({ ticketId: ticketPlans.ticketId });
-    yield* Effect.forEach(
-      dropped,
-      Effect.fnUntraced(function* ({ ticketId }) {
-        const ticket = yield* known(writer.query.tickets.findFirst({ where: { id: ticketId } }));
-        yield* record(ticket, { _tag: "TicketPlanSettled", ...referenceOf(ticket), state: "dropped" });
-      }),
-      { discard: true },
-    );
-  }),
-);
-
 /** For how long something planned is tried again if it does not work. */
 const patience = Duration.hours(1);
 
-/** Does what is planned, if it still is. */
+/** Does what is planned, if it still is and the ticket is as the plan asks. */
 const doPlan = (ticketId: TicketId, id: TicketPlanId) =>
   locking(
     ticketId,
@@ -475,9 +452,17 @@ const doPlan = (ticketId: TicketId, id: TicketPlanId) =>
       const isOpen = and(eq(ticketPlans.id, id), eq(ticketPlans.state, "planned"));
       const planned = yield* first(writer.select().from(ticketPlans).where(isOpen).for("update"));
       if (planned === undefined) return;
-      yield* act(ticket, actionOf(planned), planned.plannerId);
-      yield* writer.update(ticketPlans).set({ state: "done", trouble: null }).where(isOpen);
-      yield* record(ticket, { _tag: "TicketPlanSettled", ...referenceOf(ticket), state: "done" });
+      const [meant] = yield* writer
+        .select({ id: tickets.id })
+        .from(tickets)
+        .where(and(eq(tickets.id, ticketId), (yield* ofPlan(planned))(tickets)));
+      const state = meant === undefined ? "unmet" : "done";
+      if (state === "done") yield* act(ticket, actionOf(planned), planned.plannerId);
+      yield* writer.update(ticketPlans).set({ state, trouble: null }).where(isOpen);
+      yield* record(ticket, { _tag: "TicketPlanSettled", ...referenceOf(ticket), state });
+      if (state === "unmet") return;
+      const readers = yield* writer.query.ticketPlanReaders.findMany({ where: { planId: id } });
+      yield* tell(ticketId, tellingOf({ ...planned, readers }), { _tag: "StaffTicketPlan", ticketId });
     }),
   );
 
@@ -530,7 +515,7 @@ const doDue = Effect.gen(function* () {
 });
 
 const parts = [
-  ["what is planned", Effect.andThen(dropPointless, doDue)],
+  ["what is planned", doDue],
   ["the rules", followRules],
   ["what is to be answered", remindOfAnswers],
   ["closing", closeSilent],

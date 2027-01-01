@@ -254,6 +254,8 @@ describe("The contract", () => {
       "paymentLinks.documentXml",
       "methodLinks.view",
       "methodLinks.keep",
+      "sharedInvoices.view",
+      "sharedInvoices.file",
       "mandates.view",
       "mandates.give",
       "affiliateLinks.visit",
@@ -283,6 +285,8 @@ describe("The contract", () => {
       "forwardConsents.answer",
       "passwordLinks.view",
       "passwordLinks.follow",
+      "codeLinks.view",
+      "codeLinks.read",
       "elsewhere.setOut",
       "elsewhere.setOutToJoin",
       "elsewhere.setOutToConfirm",
@@ -414,6 +418,7 @@ describe("The contract", () => {
       "users.sendPhoneCode",
       "users.comparePhonePin",
       "staffServices.signIn",
+      "staffDomains.withdrawCodeLink",
       "setup.draftSafeguards",
       "holdings.foreseeHandover",
       "backups.makeCopy",
@@ -500,7 +505,7 @@ describe("The contract", () => {
 
   it("asks again who somebody is before it answers with a secret", () => {
     const unguarded = Array.filter(all, ({ isGuarded, isRevealing }) => isRevealing && !isGuarded);
-    // These are for whoever has just made something, or shows a link that works once, and open nothing else.
+    // These are for whoever has just made something, or shows a link that was mailed to them, and open nothing else.
     assert.deepStrictEqual(Array.map(unguarded, Struct.get("name")), [
       "entrance.register",
       "entrance.resetPassword",
@@ -510,6 +515,7 @@ describe("The contract", () => {
       "tickets.open",
       "guestTickets.open",
       "passwordLinks.follow",
+      "codeLinks.read",
     ]);
   });
 
@@ -1224,6 +1230,7 @@ layer(services, { buildPerTest: true })("The API", (test) => {
           "content.countAnnouncementView",
           "content.missed",
           "content.countView",
+          "billing.openInvoice",
           "store.followNames",
           "store.quote",
           "services.look",
@@ -1768,7 +1775,16 @@ layer(services, { buildPerTest: true })("The API", (test) => {
       const line = { description: "Consulting", amount: 100, taxable: false, taxClassId: null, quantity: 3 };
       const [quantity] = yield* refusal(
         `/api/staff/customers/${id}/invoices`,
-        posting({ due: "2025-02-01", notes: "", lines: [line] }),
+        posting({
+          services: [],
+          domains: [],
+          billables: [],
+          lines: [line],
+          due: "2025-02-01",
+          notes: "",
+          isDraft: true,
+          notify: false,
+        }),
       );
       assert.strictEqual(quantity?.place, "payload.lines.0.quantity");
       // All that is unknown is told at once, with what is wrong besides.

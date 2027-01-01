@@ -1,0 +1,273 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "ff2ee77e-ee7f-4d98-9666-d873c70f8d17",
+  "prevIds": [
+    "7279ca53-1fae-49dc-a705-5559876447fd",
+    "5996ab62-fe7b-444d-8c7e-66ef7a36310a",
+    "7ac288a4-48ce-43cc-9d58-80cfa937952d"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "mail_filter_field"
+      ],
+      "writes": [
+        "s|enum|public.mail_filter_field",
+        "n|enum|public.mail_filter_field",
+        "e|enum|public.mail_filter_field",
+        "n|type|public.mail_filter_field"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "mail_filter_operator"
+      ],
+      "writes": [
+        "s|enum|public.mail_filter_operator",
+        "n|enum|public.mail_filter_operator",
+        "e|enum|public.mail_filter_operator",
+        "n|type|public.mail_filter_operator"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "mail_filters",
+        "field"
+      ],
+      "writes": [
+        "s|col|public.mail_filters.field",
+        "n|col|public.mail_filters.field",
+        "e|col|public.mail_filters.field"
+      ],
+      "reads": [
+        "n|tbl|public.mail_filters",
+        "n|sch|public",
+        "n|enum|public.mail_filter_field"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "mail_filters",
+        "operator"
+      ],
+      "writes": [
+        "s|col|public.mail_filters.operator",
+        "n|col|public.mail_filters.operator",
+        "e|col|public.mail_filters.operator"
+      ],
+      "reads": [
+        "n|tbl|public.mail_filters",
+        "n|sch|public",
+        "n|enum|public.mail_filter_operator"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "reply_times",
+        "time_zone"
+      ],
+      "writes": [
+        "s|col|public.reply_times.time_zone",
+        "n|col|public.reply_times.time_zone",
+        "e|col|public.reply_times.time_zone"
+      ],
+      "reads": [
+        "n|tbl|public.reply_times",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "mail_filters",
+        "kind"
+      ],
+      "writes": [
+        "s|col|public.mail_filters.kind",
+        "n|col|public.mail_filters.kind",
+        "e|col|public.mail_filters.kind"
+      ],
+      "reads": [
+        "n|tbl|public.mail_filters",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "mail_filters",
+        "mail_filters_taken"
+      ],
+      "writes": [
+        "s|idx|public.mail_filters_taken",
+        "n|idx|public.mail_filters_taken",
+        "e|idx|public.mail_filters_taken",
+        "n|rel|public.mail_filters_taken"
+      ],
+      "reads": [
+        "n|tbl|public.mail_filters",
+        "n|sch|public",
+        "n|col|public.mail_filters.field",
+        "n|col|public.mail_filters.operator"
+      ]
+    },
+    {
+      "statementType": "drop_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "mail_filter_kind"
+      ],
+      "writes": [
+        "s|enum|public.mail_filter_kind",
+        "n|enum|public.mail_filter_kind",
+        "e|enum|public.mail_filter_kind",
+        "n|type|public.mail_filter_kind"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "mail_filter_field",
+        "values": [
+          "sender",
+          "subject",
+          "text"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "mail_filter_operator",
+        "values": [
+          "is",
+          "domain",
+          "contains",
+          "begins"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "mail_filters",
+        "name": "field",
+        "type": "mail_filter_field",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "mail_filters",
+        "name": "operator",
+        "type": "mail_filter_operator",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "reply_times",
+        "name": "time_zone",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "drop",
+      "key": "enums\u0000[\"public\",\"mail_filter_kind\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"mail_filters\",\"kind\"]"
+    },
+    {
+      "op": "alter",
+      "key": "indexes\u0000[\"public\",\"mail_filters_taken\"]",
+      "set": {
+        "columns": [
+          {
+            "value": "field",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "operator",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "lower(\"value\")",
+            "isExpression": true,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ]
+      }
+    }
+  ]
+}

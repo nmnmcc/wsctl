@@ -103,6 +103,12 @@ export const projects: StaffTexts["projects"] = {
     unbilled: "Não cobrado",
     free: "Sem custo",
     removeQuestion: "Excluir registro de horas",
+    removeMany: (count) =>
+      plural(count, {
+        one: `Excluir ${count.text} registro`,
+        many: `Excluir ${count.text} de registros`,
+        other: `Excluir ${count.text} registros`,
+      }),
     removeConsequence: "Não pode ser desfeito",
   },
   talk: {

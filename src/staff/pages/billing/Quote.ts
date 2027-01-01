@@ -15,7 +15,7 @@ import { Prose } from "#components/Prose";
 import { QuoteLines } from "#components/QuoteLines";
 import { QuoteMessages } from "#components/QuoteMessages";
 import { QuoteSteps } from "#components/QuoteSteps";
-import { Detail, Figures, Head, Part } from "#components/Record";
+import { type Content, Detail, Figures, Part } from "#components/Record";
 import { Breaking, Day, Facts, Status } from "#components/Show";
 import { Timeline } from "#components/Timeline";
 import { Words } from "#components/Words";
@@ -29,7 +29,7 @@ import {
   QuoteInput,
   QuoteNote,
   QuoteRead,
-  type QuoteSetback,
+  QuoteSetback,
   type StaffQuoteView,
 } from "#domain/Quotes";
 import { addressIn } from "#domain/Site";
@@ -50,7 +50,9 @@ import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { ListWatched, watchEntryOf, watching, WatchRecord } from "../../Watch.ts";
 import { FoundAccounts, KnownNotice, KnownUser, ListUsers } from "../customers/UserAccounts.ts";
+import { EditQuote, inputOf, SendQuote } from "./EditQuote.ts";
 import { QuoteAnswer } from "./QuoteAnswer.ts";
+import { QuoteDraft } from "./QuoteDraft.ts";
 import { QuoteFields } from "./QuoteFields.ts";
 
 class GetQuote extends UiHttpApi.QueryService<GetQuote>()("staff/GetQuote", {
@@ -58,20 +60,10 @@ class GetQuote extends UiHttpApi.QueryService<GetQuote>()("staff/GetQuote", {
   group: "staffQuotes",
   endpoint: "get",
 }) {}
-class EditQuote extends UiHttpApi.CommandService<EditQuote>()("staff/EditQuote", {
-  ...commands,
-  group: "staffQuotes",
-  endpoint: "edit",
-}) {}
 class NoteOnQuote extends UiHttpApi.CommandService<NoteOnQuote>()("staff/NoteOnQuote", {
   ...commands,
   group: "staffQuotes",
   endpoint: "note",
-}) {}
-class SendQuote extends UiHttpApi.CommandService<SendQuote>()("staff/SendQuote", {
-  ...commands,
-  group: "staffQuotes",
-  endpoint: "send",
 }) {}
 class AcceptQuote extends UiHttpApi.CommandService<AcceptQuote>()("staff/AcceptQuote", {
   ...commands,
@@ -95,18 +87,13 @@ class RemoveQuote extends UiHttpApi.CommandService<RemoveQuote>()("staff/RemoveQ
 }) {}
 
 const args = (id: QuoteId) => ({ params: { id } });
-const setBack = (stage: QuoteSetback["stage"]) =>
-  More.doing({ command: SetQuoteBack, args: (id: QuoteId) => ({ params: { id }, payload: { stage } }) });
 const Deeds = More.make("QuoteDeeds", QuoteId, {
   ...watching((id: QuoteId) => ({ _tag: "Quote", id })),
-  send: More.doing({ command: SendQuote, args }),
-  on_hold: setBack("on_hold"),
-  lost: setBack("lost"),
-  withdrawn: setBack("withdrawn"),
+  send: More.doing({ command: SendQuote, args: (id: QuoteId) => ({ params: { id }, payload: {} }) }),
   duplicate: More.doing({
     command: DuplicateQuote,
     args,
-    leadsTo: (id) => StaffRoute.Quote.href({ params: { id }, search: { form: "edit" } }),
+    leadsTo: (id) => StaffRoute.Quote.href({ params: { id } }),
   }),
   remove: More.doing({
     command: RemoveQuote,
@@ -125,6 +112,12 @@ const EditForm = Form.about("QuoteForm", QuoteId, {
 const NoteForm = Form.about("QuoteNoteForm", QuoteId, {
   input: QuoteNote,
   command: NoteOnQuote,
+  args: (payload, id) => ({ params: { id }, payload }),
+});
+
+const ClosingForm = Form.about("QuoteClosingForm", QuoteId, {
+  input: QuoteSetback,
+  command: SetQuoteBack,
   args: (payload, id) => ({ params: { id }, payload }),
 });
 
@@ -148,16 +141,6 @@ const { Invoice: invoices, Quote: address } = Router.navigable(StaffRoute);
 /** Whether it changes a service. */
 const isOfChange = ({ lines }: Pick<StaffQuoteView, "lines">): boolean =>
   Array.some(lines, ({ isChange }) => isChange === true);
-
-/** The quote as its form holds it. */
-const inputOf = ({ currency, deposit, recipient, ...quote }: StaffQuoteView): QuoteInput => ({
-  ...Struct.pick(quote, ["introduction", "lines", "notes", "staffNotes", "steps", "subject", "validUntil"]),
-  recipient:
-    recipient._tag === "Customer"
-      ? { _tag: "Customer", id: recipient.id }
-      : { _tag: "Prospect", prospect: recipient.prospect, currency: currency.code },
-  deposit: deposit === null ? null : Struct.pick(deposit, ["restAfter", "share"]),
-});
 
 export const Quote = Html.component({
   name: "Quote",
@@ -189,39 +172,41 @@ export const Quote = Html.component({
         const { id, isExpired, order, recipient, stage, subject } = quote;
         const isOpen = stage !== "accepted";
         const isOut = stage === "delivered" || stage === "on_hold";
-        // Whoever changes it saves that first.
-        const isWritten = open === "edit";
+        // It is sent, looked at and changed where it is written.
+        const isWritten = stage === "draft" && order === null;
         const accepting = isOpen &&
           // Whoever has no account gets one with that.
           (recipient._tag === "Customer" || visit.may("customers.change")) && {
             label: own.accept,
             icon: "check" as const,
-            isMain: isOut && !isWritten,
+            isMain: isOut,
             href: StaffRoute.Quote.href({ params: { id }, search: { form: "accept" } }),
           };
         return Deeds(h, {
           props: {
             subject: id,
-            shown: isOut ? 4 : 3,
+            shown: isWritten ? 0 : isOut ? 4 : 3,
             entries: [
               isOut && accepting,
               isOpen &&
-                !isExpired && {
+                !isExpired &&
+                !isWritten && {
                   name: "send",
                   label: stage === "draft" ? own.send : own.sendAgain,
                   icon: "send",
-                  isMain: stage === "draft" && !isWritten,
+                  isMain: stage === "draft",
                   success: own.sent,
                 },
               // What a customer made of a cart is theirs, and is accepted as it stands.
               isOpen &&
+                !isWritten &&
                 order === null && {
                   label: common.edit,
                   icon: "edit",
                   href: StaffRoute.Quote.href({ params: { id }, search: { form: "edit" } }),
                 },
               !isOut && accepting,
-              {
+              !isWritten && {
                 label: billing.pdf,
                 icon: "download",
                 isFile: true,
@@ -229,14 +214,11 @@ export const Quote = Html.component({
               },
               order === null && !isOfChange(quote) && { name: "duplicate", label: own.duplicate, icon: "copy" },
               watchEntryOf(texts, h.queries.watched, id),
-              stage === "delivered" && {
-                name: "on_hold",
-                label: own.putOnHold,
-                icon: "schedule",
-                group: common.close,
+              isOut && {
+                label: own.close,
+                icon: "close",
+                href: StaffRoute.Quote.href({ params: { id }, search: { form: "close" } }),
               },
-              isOut && { name: "lost", label: own.giveUp, icon: "close", group: common.close },
-              isOut && { name: "withdrawn", label: own.withdraw, icon: "undo", group: common.close },
               isOpen && {
                 name: "remove",
                 label: own.remove,
@@ -349,21 +331,48 @@ export const Quote = Html.component({
           },
         });
 
-      const editing = (quote: StaffQuoteView) =>
-        h.section.class("card stack").children(
-          h.h2(own.edit),
-          EditForm(h, {
-            props: { subject: quote.id, initial: filled(inputOf(quote)) },
-            onEmit: { Sent: () => Message.Finished() },
-            view: (form) => {
-              const fields = Fields.of(h, words, form);
-              return fields.form(
-                QuoteFields(h, { texts, visit, words }, form),
-                fields.finish(common.save, StaffRoute.Quote.href({ params: { id: quote.id } })),
-              );
-            },
-          }),
-        );
+      const editing = <Title extends Content<typeof Message.Type>>(quote: StaffQuoteView, title: Title) =>
+        EditForm(h, {
+          props: { subject: quote.id, initial: filled(inputOf(quote)) },
+          onEmit: { Sent: () => Message.Finished() },
+          view: (form) => {
+            const fields = Fields.of(h, words, form);
+            return fields.page(
+              fields.head({
+                title,
+                state: QuoteState(h, h.reads, quote),
+                label: common.save,
+                back: StaffRoute.Quote.href({ params: { id: quote.id } }),
+              }),
+              QuoteFields(h, { texts, visit, words }, form),
+            );
+          },
+        });
+
+      /** What is noted of one that its reader has not accepted. */
+      const closing = ({ closedFor, id, stage }: StaffQuoteView) =>
+        ClosingForm(h, {
+          props: { subject: id, initial: { stage: stage === "delivered" ? "on_hold" : "lost", reason: closedFor } },
+          onEmit: { Sent: () => Message.Finished() },
+          view: (form) => {
+            const fields = Fields.of(h, words, form);
+            return fields.form(
+              fields.radios(fields.cell("stage"), {
+                label: sales.state,
+                options: Array.map(QuoteSetback.fields.stage.literals, (value) => ({
+                  value,
+                  label: vocabulary.quoteStage[value],
+                })),
+              }),
+              fields.text(fields.cell("reason"), { label: own.reason }),
+              Effects(h, words, [
+                { icon: "close", name: own.ended },
+                { icon: "mail", name: own.unsaid },
+              ]),
+              fields.finish(own.close, StaffRoute.Quote.href({ params: { id } })),
+            );
+          },
+        });
 
       const noting = ({ id, staffNotes }: StaffQuoteView) =>
         NoteForm(h, {
@@ -396,140 +405,158 @@ export const Quote = Html.component({
               state: QuoteState(h, h.reads, quote),
               actions: [actions(quote)],
             };
-            const isEditing = isOpen && quote.order === null && open === "edit";
+            const isDraft = stage === "draft" && quote.order === null;
+            const isEditing = isOpen && !isDraft && quote.order === null && open === "edit";
             const isAccepting = isOpen && open === "accept";
+            const isClosing = open === "close" && (stage === "delivered" || stage === "on_hold");
             const isNoting = open === "note";
             return h.div.class("as-is").children(
               // It needs the whole page, and there is nothing to see beside it.
-              isEditing
-                ? h.article.class("stack stack-l").children(Head(h, head), editing(quote))
-                : Detail(
-                    h,
-                    {
-                      ...head,
-                      notices: [Sticking(h, recipient._tag === "Customer" ? recipient.id : null)],
-                      figures: Figures(h, [
-                        [
-                          titles.Customer,
-                          recipient._tag === "Customer"
-                            ? CustomerLink(h, words, visit, recipient)
-                            : recipient.prospect.name,
-                        ],
-                        [own.number, quote.number],
-                        [own.version, format.number(quote.version)],
-                        // Whoever has no account gets it as a file, of which nobody knows that.
-                        [
-                          own.opened,
-                          prospect !== null || quote.sentOn === null ? null : own.times(format.count(openings)),
-                        ],
-                        [document.total, format.money({ amount: quote.total, currency: quote.currency })],
-                      ]),
-                      timeline: Timeline(h, words, now, [
-                        [document.quotedOn, quote.createdOn],
-                        [own.sent, quote.sentOn],
-                        [own.lastOpened, openedAt === null ? null : format.dayOf(openedAt)],
-                        [own.reminder, quote.remindOn],
-                        [document.validUntil, quote.validUntil],
-                      ]),
-                      aside: [
-                        Part(
-                          h,
-                          { title: own.payment },
-                          Facts(h, [
-                            [own.deposit, deposit === null ? null : format.rate(deposit.share)],
-                            [
-                              own.dueIfNow,
-                              stage === "accepted" || quote.dueOn === null ? null : Day(h, words, quote.dueOn),
-                            ],
-                            [own.contact, quote.contact],
-                          ]),
-                        ),
-                        quote.told !== null &&
+              isDraft
+                ? h.article
+                    .class("stack stack-l")
+                    .children(
+                      QuoteDraft(h, { key: id, props: { quote }, slots: { title: head.title, menu: actions(quote) } }),
+                      quote.service !== null &&
+                        Part(h, { title: titles.Service }, ServiceLink(h, words, visit, quote.service)),
+                      NotesAbout(h, { props: { about: { _tag: "Quote", id } } }),
+                      History(h, { props: { kind: "Quote", id } }),
+                    )
+                : isEditing
+                  ? editing(quote, head.title)
+                  : Detail(
+                      h,
+                      {
+                        ...head,
+                        notices: [Sticking(h, recipient._tag === "Customer" ? recipient.id : null)],
+                        figures: Figures(h, [
+                          [
+                            titles.Customer,
+                            recipient._tag === "Customer"
+                              ? CustomerLink(h, words, visit, recipient)
+                              : recipient.prospect.name,
+                          ],
+                          [own.number, quote.number],
+                          [own.version, format.number(quote.version)],
+                          // Whoever has no account gets it as a file, of which nobody knows that.
+                          [
+                            own.opened,
+                            prospect !== null || quote.sentOn === null ? null : own.times(format.count(openings)),
+                          ],
+                          [document.total, format.money({ amount: quote.total, currency: quote.currency })],
+                        ]),
+                        timeline: Timeline(h, words, now, [
+                          [document.quotedOn, quote.createdOn],
+                          [own.sent, quote.sentOn],
+                          [own.lastOpened, openedAt === null ? null : format.dayOf(openedAt)],
+                          [own.reminder, quote.remindOn],
+                          [document.validUntil, quote.validUntil],
+                        ]),
+                        aside: [
                           Part(
                             h,
-                            { title: own.told.title },
+                            { title: own.payment },
                             Facts(h, [
-                              [own.told.way, own.told.ways[quote.told.way]],
-                              [own.told.name, quote.told.name],
-                              [own.told.on, Day(h, words, quote.told.on)],
-                              [own.staffNotes, quote.told.note],
-                            ]),
-                          ),
-                        quote.placed !== null && Part(h, { title: titles.Order }, OrderLink(h, visit, quote.placed)),
-                        quote.service !== null &&
-                          Part(h, { title: titles.Service }, ServiceLink(h, words, visit, quote.service)),
-                        Array.isReadonlyArrayNonEmpty(quote.invoices) &&
-                          Part(
-                            h,
-                            { title: titles.Invoices },
-                            h.ul
-                              .class("lines")
-                              .children(
-                                ...Array.map(quote.invoices, (invoice) =>
-                                  h.li.key(invoice.id).children(InvoiceLink(h, words, visit, invoice)),
-                                ),
-                              ),
-                          ),
-                        prospect !== null &&
-                          Part(
-                            h,
-                            { title: document.quoteFor },
-                            Facts(h, [
-                              [customers.fields.company, prospect.company],
+                              [own.deposit, deposit === null ? null : format.rate(deposit.share)],
                               [
-                                messages.entrance.signIn.email,
-                                h.a.attr("href", `mailto:${prospect.email}`).children(Breaking(h, prospect.email)),
+                                own.dueIfNow,
+                                stage === "accepted" || quote.dueOn === null ? null : Day(h, words, quote.dueOn),
                               ],
-                              [customers.fields.language, endonyms[prospect.language]],
+                              [own.contact, quote.contact],
                             ]),
                           ),
+                          quote.told !== null &&
+                            Part(
+                              h,
+                              { title: own.told.title },
+                              Facts(h, [
+                                [own.told.way, own.told.ways[quote.told.way]],
+                                [own.told.name, quote.told.name],
+                                [own.told.on, Day(h, words, quote.told.on)],
+                                [own.staffNotes, quote.told.note],
+                              ]),
+                            ),
+                          quote.closedFor !== "" && Part(h, { title: own.reason }, h.p(quote.closedFor)),
+                          quote.placed !== null && Part(h, { title: titles.Order }, OrderLink(h, visit, quote.placed)),
+                          quote.service !== null &&
+                            Part(h, { title: titles.Service }, ServiceLink(h, words, visit, quote.service)),
+                          Array.isReadonlyArrayNonEmpty(quote.invoices) &&
+                            Part(
+                              h,
+                              { title: titles.Invoices },
+                              h.ul
+                                .class("lines")
+                                .children(
+                                  ...Array.map(quote.invoices, (invoice) =>
+                                    h.li.key(invoice.id).children(InvoiceLink(h, words, visit, invoice)),
+                                  ),
+                                ),
+                            ),
+                          prospect !== null &&
+                            Part(
+                              h,
+                              { title: document.quoteFor },
+                              Facts(h, [
+                                [customers.fields.company, prospect.company],
+                                [
+                                  messages.entrance.signIn.email,
+                                  h.a.attr("href", `mailto:${prospect.email}`).children(Breaking(h, prospect.email)),
+                                ],
+                                [customers.fields.language, endonyms[prospect.language]],
+                              ]),
+                            ),
+                          Part(
+                            h,
+                            {
+                              title: own.staffNotes,
+                              more: Opening(h, {
+                                props: {
+                                  label: common.edit,
+                                  about: own.staffNotes,
+                                  look: "text",
+                                  href: StaffRoute.Quote.href({ params: { id }, search: { form: "note" } }),
+                                },
+                              }),
+                            },
+                            staffNotes === "" ? null : h.p.class("written").children(staffNotes),
+                          ),
+                          recipient._tag === "Customer" && CustomerBeside(h, { props: { customer: recipient } }),
+                          NotesAbout(h, { props: { about: { _tag: "Quote", id: quote.id } } }),
+                          History(h, { props: { kind: "Quote", id: quote.id } }),
+                        ],
+                      },
+                      introduction !== "" && Prose(h, introduction),
+                      QuoteLines(h, words, quote),
+                      OrderedWith(h, words, quote),
+                      Array.isReadonlyArrayNonEmpty(quote.steps) &&
+                        Part(h, { title: document.steps }, QuoteSteps(h, words, quote.steps)),
+                      recipient._tag === "Customer" &&
+                        stage !== "draft" &&
+                        (quote.messages.length > 0 || visit.may("billing.change")) &&
                         Part(
                           h,
-                          {
-                            title: own.staffNotes,
-                            more: Opening(h, {
-                              props: {
-                                label: common.edit,
-                                about: own.staffNotes,
-                                look: "text",
-                                href: StaffRoute.Quote.href({ params: { id }, search: { form: "note" } }),
-                              },
+                          { title: own.messages, more: quote.isAsked && Status(h, "warn", own.asked) },
+                          Array.isReadonlyArrayNonEmpty(quote.messages) &&
+                            QuoteMessages(h, words, quote.messages, {
+                              href: (fileId) =>
+                                addressIn(
+                                  visit.site,
+                                  addresses.staffQuotes.download({ params: { id: quote.id, fileId } }),
+                                ),
+                              operator: visit.site.companyName,
                             }),
-                          },
-                          staffNotes === "" ? null : h.p.class("written").children(staffNotes),
+                          QuoteAnswer(h, { props: { id: quote.id } }),
                         ),
-                        recipient._tag === "Customer" && CustomerBeside(h, { props: { customer: recipient } }),
-                        NotesAbout(h, { props: { about: { _tag: "Quote", id: quote.id } } }),
-                        History(h, { props: { kind: "Quote", id: quote.id } }),
-                      ],
-                    },
-                    introduction !== "" && Prose(h, introduction),
-                    QuoteLines(h, words, quote),
-                    OrderedWith(h, words, quote),
-                    Array.isReadonlyArrayNonEmpty(quote.steps) &&
-                      Part(h, { title: document.steps }, QuoteSteps(h, words, quote.steps)),
-                    recipient._tag === "Customer" &&
-                      stage !== "draft" &&
-                      (quote.messages.length > 0 || visit.may("billing.change")) &&
-                      Part(
-                        h,
-                        { title: own.messages, more: quote.isAsked && Status(h, "warn", own.asked) },
-                        Array.isReadonlyArrayNonEmpty(quote.messages) &&
-                          QuoteMessages(h, words, quote.messages, {
-                            href: (fileId) =>
-                              addressIn(
-                                visit.site,
-                                addresses.staffQuotes.download({ params: { id: quote.id, fileId } }),
-                              ),
-                            operator: visit.site.companyName,
-                          }),
-                        QuoteAnswer(h, { props: { id: quote.id } }),
-                      ),
-                    notes !== "" && Part(h, { title: document.notes }, h.p.class("written").children(notes)),
-                  ),
+                      notes !== "" && Part(h, { title: document.notes }, h.p.class("written").children(notes)),
+                    ),
               CustomerFront(h, recipient._tag === "Customer" ? recipient.id : null, {
-                props: { name: "form", title: isAccepting ? own.accept : isNoting ? own.staffNotes : null },
-                slots: { form: isAccepting ? accepting(quote) : isNoting ? noting(quote) : null },
+                props: {
+                  name: "form",
+                  title: isAccepting ? own.accept : isClosing ? own.close : isNoting ? own.staffNotes : null,
+                },
+                slots: {
+                  form: isAccepting ? accepting(quote) : isClosing ? closing(quote) : isNoting ? noting(quote) : null,
+                },
               }),
             );
           },

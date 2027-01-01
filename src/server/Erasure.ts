@@ -85,7 +85,7 @@ export const forgetCopies = Effect.fn("Erasure.forgetCopies")(function* (keys: R
   // Who wrote or was offered something without an account is known by nothing but the address.
   const { domainOffers, followers, forwardConsents, methodLinks, passes, paymentLinks, quotes, stockWaits, tickets } =
     tables;
-  const { receiptAddresses } = tables;
+  const { codeLinks, receiptAddresses } = tables;
   yield* writer.delete(tickets).where(sql`${tickets.guestEmail} = any(${sql.param([...keys])}::text[])`);
   yield* writer.delete(quotes).where(sql`mentions(${quotes.prospect}, ${named})`);
   yield* writer.delete(followers).where(sql`${followers.email} = any(${sql.param([...keys])}::text[])`);
@@ -93,6 +93,7 @@ export const forgetCopies = Effect.fn("Erasure.forgetCopies")(function* (keys: R
   yield* writer.delete(domainOffers).where(sql`${domainOffers.email} = any(${sql.param([...keys])}::text[])`);
   yield* writer.delete(forwardConsents).where(sql`${forwardConsents.email} = any(${sql.param([...keys])}::text[])`);
   yield* writer.delete(passes).where(sql`${passes.email} = any(${sql.param([...keys])}::text[])`);
+  yield* writer.delete(codeLinks).where(sql`${codeLinks.recipient} = any(${sql.param([...keys])}::text[])`);
   yield* writer.delete(methodLinks).where(sql`${methodLinks.recipient} = any(${sql.param([...keys])}::text[])`);
   yield* writer.delete(receiptAddresses).where(sql`${receiptAddresses.email} = any(${sql.param([...keys])}::text[])`);
   // A link of somebody else stays good, though nobody knows any more whom it was sent to.

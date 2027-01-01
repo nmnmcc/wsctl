@@ -11,7 +11,7 @@ import { CustomerId, DomainId, ServiceId, TransitionId } from "./Ids.ts";
 import { Money } from "./Money.ts";
 import { ordering } from "./Page.ts";
 import { CustomerName, InvoiceName, ServiceName } from "./Reference.ts";
-import { ChosenOption } from "./Services.ts";
+import { ChosenOption, HeldData } from "./Services.ts";
 import { HostName, OptionalLine } from "./Text.ts";
 import { TranslatedLine } from "./Translated.ts";
 import { ActorKind, EndCause } from "./Vocabulary.ts";
@@ -70,8 +70,8 @@ export type TransitionEntry = typeof TransitionEntry.Type;
 
 /** What ends together with a service, and the first day on which it is not there any more. */
 export const Ending = Schema.TaggedUnion({
-  /** What its panel has for it, and how much space that takes up if the panel tells it. */
-  Account: { domain: Schema.NullOr(HostName), diskMegabytes: Schema.NullOr(Schema.Finite), on: CalendarDate },
+  /** What its panel has for it. */
+  Account: { domain: Schema.NullOr(HostName), ...HeldData.fields, on: CalendarDate },
   Addon: { service: ServiceName, cycle: Cycle, recurring: Money, on: CalendarDate },
   /** The registration of its domain, which is not renewed any more. */
   Domain: { id: DomainId, name: HostName, on: CalendarDate },

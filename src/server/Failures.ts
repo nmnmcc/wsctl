@@ -25,6 +25,7 @@ import { balanceOf } from "./Ledger.ts";
 import { inLog, ofCall } from "./Logs.ts";
 import { following, Occasion } from "./Occasion.ts";
 import { asked, audit, first } from "./Operation.ts";
+import { Registry } from "./plugins/Registry.ts";
 import { ofName, ofOrder } from "./Reference.ts";
 
 const { attempts, customers, failures, moduleLogs, services } = tables;
@@ -310,6 +311,7 @@ const goingOn = Effect.fnUntraced(function* (id: ServiceId) {
  */
 export const setupOf = Effect.fn("Failures.setupOf")(function* (id: ServiceId) {
   const { read } = yield* Database;
+  const { panel: panels } = yield* Registry;
   const again = yield* goingOn(id);
   const failure = again ?? (yield* givenUp(id));
   if (failure === undefined) return null;
@@ -323,7 +325,7 @@ export const setupOf = Effect.fn("Failures.setupOf")(function* (id: ServiceId) {
     limit: shownAttempts,
   });
   const servers = yield* read.query.servers.findMany({
-    columns: { id: true, name: true },
+    columns: { id: true, name: true, hostname: true, port: true, module: true },
     where: {
       id: {
         in: Array.flatMap(found, ({ matters }) =>
@@ -335,6 +337,10 @@ export const setupOf = Effect.fn("Failures.setupOf")(function* (id: ServiceId) {
   const latest = Array.map(found, ({ matters, response, ...attempt }) => ({
     ...attempt,
     server: Array.findFirst(servers, (server) => Array.some(matters, (matter) => matter.id === server.id)).pipe(
+      Option.map(({ module, port, ...server }) => ({
+        ...server,
+        port: port ?? panels.get(module)?.nature.port ?? null,
+      })),
       Option.getOrNull,
     ),
     detail: String.replace(/^[A-Z][a-z]+: /, "")(response),

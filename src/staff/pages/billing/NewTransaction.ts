@@ -279,7 +279,7 @@ export const NewTransaction = Html.component({
                         reference: fields.cell("reference"),
                         note: fields.cell("note"),
                       },
-                      { currency, direction: "in" },
+                      { currency, customerId: id, direction: "in" },
                     ),
                     fields.checkbox(fields.cell("notify"), { label: own.mailTo(email) }),
                   ),
@@ -334,6 +334,7 @@ export const NewTransaction = Html.component({
                       },
                       {
                         currency,
+                        customerId: id,
                         direction: "out",
                         hint: fromCredit ? own.creditNow(money(credit)) : undefined,
                       },

@@ -240,7 +240,7 @@ export const Customer = Html.component({
         {
           title: titles.Orders,
           all: StaffRoute.Orders.href({ search: ofCustomer }),
-          making: ["NewOrder", StaffRoute.NewOrder.href({ params })],
+          making: ["NewOrder", StaffRoute.NewOrder.href({ search: { customer: params.id } })],
         },
         (rows) =>
           Table(h, words, {
@@ -397,7 +397,7 @@ export const Customer = Html.component({
             all: StaffRoute.Invoices.href({ search: ofCustomer }),
             making: Array.isReadonlyArrayNonEmpty(owed)
               ? ["NewTransaction", StaffRoute.NewTransaction.href({ params })]
-              : ["NewInvoice", StaffRoute.NewInvoice.href({ params })],
+              : ["NewInvoice", StaffRoute.NewInvoice.href({ search: forThem })],
             makes: Array.isReadonlyArrayNonEmpty(owed) ? titles.NewTransaction : common.new,
           },
           (rows) =>

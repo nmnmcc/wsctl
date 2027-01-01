@@ -230,6 +230,7 @@ export type Said =
   | "transfer_again"
   | "transfer_stopped"
   | "transfer_code"
+  | "code_shown"
   | "transfer_consent"
   | "unknown"
   | "unread"
@@ -246,6 +247,7 @@ export type Titled =
   | "StaffReplyDue"
   | "StaffTicket"
   | "StaffTicketNews"
+  | "StaffTicketPlan"
   | "StaffTicketRule"
   | "TicketClosed"
   | "TicketFee"
@@ -504,6 +506,7 @@ const parts: Readonly<Record<WordedName, ReadonlyArray<Part>>> = {
   DomainFree: [rows("domain"), say("first_come"), link],
   DomainOffered: [rows("domain", maybe("expiresOn"), "openUntil"), link],
   DomainOfferDeclined: [rows("invited", "domain")],
+  TransferCodeSent: [rows("domain", "linkUntil"), say("code_shown"), link],
   DomainExpiring: [
     rows("domain", "expiresOn", "renewal", maybe("invoice"), maybe("balance"), maybe("dueOn"), "renewableUntil"),
     link,
@@ -563,6 +566,7 @@ const parts: Readonly<Record<WordedName, ReadonlyArray<Part>>> = {
   StaffReplyDue: [rows("dueBy"), by("customer"), link],
   StaffAnswerUnsent: [rows("reason"), say("draft_waits"), by("customer"), link],
   StaffTicketRule: [rows("rule"), by("customer"), link],
+  StaffTicketPlan: [by("customer"), link],
   StaffTicketNews: [rows("actor", "event"), message, link],
   StaffMention: [by("actor"), link],
   StaffProjectNews: [rows("actor", "event"), link],

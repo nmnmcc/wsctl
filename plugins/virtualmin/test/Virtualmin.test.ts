@@ -5,7 +5,7 @@ import { Array, Effect, Option, Predicate, Record, Redacted, Schema, String, Str
 
 import { virtualmin } from "../src/Virtualmin.ts";
 
-const { account, givePassword, play, server } = Panels;
+const { account, addRecords, givePassword, play, server } = Panels;
 
 // oxlint-disable-next-line effecttsgo/schema-sync -- It is plain JSON that cannot fail.
 const written = Schema.encodeSync(Schema.fromJsonString(Schema.Unknown));
@@ -456,7 +456,7 @@ layer(database())("Virtualmin", (it) => {
     Effect.gen(function* () {
       const { driver, programs } = yield* playing({
         "list-domains": listing(
-          shown("example.com"),
+          shown("example.com", { "Server byte quota used": "6442450944" }),
           shown("example.net", {
             ID: "175318297467890",
             Description: "",
@@ -481,6 +481,7 @@ layer(database())("Virtualmin", (it) => {
         ip: "192.0.2.10",
         suspended: false,
         since: Domain.CalendarDate.make("2025-04-02"),
+        usedMegabytes: 6144,
         reseller: null,
         data: {},
       });
@@ -534,5 +535,45 @@ layer(database())("Virtualmin", (it) => {
         },
       ]);
     }),
+  );
+
+  it.effect(
+    "gets records beside its domain all at once, but no text with quotes, which Virtualmin cannot be told",
+    () =>
+      Effect.gen(function* () {
+        const { driver, received } = yield* playing({
+          "list-domains": listing(shown("example.com")),
+          "modify-dns": succeeded("modify-dns"),
+        });
+        const panel = yield* driver.open(server, { plan: "Default Plan" });
+        assert.deepStrictEqual(yield* addRecords(panel, account), [
+          "A @",
+          "AAAA www",
+          "CNAME shop",
+          "MX @",
+          "TXT @",
+          "SRV _sip._tcp",
+          "CAA @",
+          "NS lab",
+        ]);
+        const [, change] = yield* received;
+        const told = new URLSearchParams(change?.body);
+        assert.deepStrictEqual([told.get("program"), told.get("domain")], ["modify-dns", "example.com"]);
+        assert.deepStrictEqual(told.getAll("add-record-with-ttl"), [
+          "@ A 3600 192.0.2.20",
+          "www AAAA 3600 2001:db8::20",
+          "shop CNAME 3600 pages.example.net.",
+          "@ MX 3600 20 mail.example.org.",
+          "@ TXT 3600 v=spf1 include:example.org ~all",
+          "_sip._tcp SRV 3600 10 5 5060 sip.example.org.",
+          "@ CAA 3600 0 issue ca.example.org",
+          "lab NS 3600 ns1.example.org.",
+        ]);
+        const other = yield* open({ "list-domains": listing(shown("example.com", { Username: "bo" })) });
+        assert.deepStrictEqual(yield* failureOf(addRecords(other.panel, account)), {
+          reason: "Refused",
+          detail: "The virtual server example.com does not belong to the user joshop.",
+        });
+      }),
   );
 });

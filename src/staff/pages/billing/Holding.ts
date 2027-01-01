@@ -164,7 +164,7 @@ export const HoldingForm = Html.component({
                     value: ticketId.value === null ? null : { _tag: "Ticket", id: ticketId.value },
                     set: (found) => ticketId.set(found?._tag === "Ticket" ? found.id : null),
                   },
-                  { label: texts.titles.Ticket, only: "Ticket" },
+                  { label: texts.titles.Ticket, only: ["Ticket"] },
                 ),
             ),
             fields.area(fields.cell("note"), { label: own.note, rows: 2 }),

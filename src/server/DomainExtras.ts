@@ -175,7 +175,7 @@ export const paid = Effect.fn("DomainExtras.paid")(function* (id: DomainExtraId)
   const { lines, ...extra } = yield* known(
     read.query.domainExtras.findFirst({
       where: { id },
-      with: { lines: { where: { OR: [Invoices.settled, Invoices.unpaid] } } },
+      with: { lines: { where: { OR: [Invoices.settled, Invoices.open] } } },
     }),
   );
   if (extra.status !== "pending") return;
@@ -201,7 +201,7 @@ const unbill = Effect.fnUntraced(function* ({ id }: Domains.Extra) {
   const { read } = yield* Database;
   const { messages } = yield* accountWording;
   yield* Invoices.unbill(
-    yield* read.query.invoiceItems.findMany({ where: { domainExtraId: id, ...Invoices.unpaid } }),
+    yield* read.query.invoiceItems.findMany({ where: { domainExtraId: id, ...Invoices.open } }),
     messages.invoice.extraEnds,
   );
 });

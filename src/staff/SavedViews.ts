@@ -6,7 +6,7 @@ import { Html } from "effect/ui/html";
 
 import * as Action from "#components/Action";
 import * as Fields from "#components/Fields";
-import { Part } from "#components/Filter";
+import { currencyOf, Part } from "#components/Filter";
 import * as Form from "#components/Form";
 import { Front } from "#components/Front";
 import { Rights } from "#components/Rights";
@@ -15,6 +15,7 @@ import { Views } from "#components/Views";
 import { Words, type Wording } from "#components/Words";
 import { written } from "#domain/AllBut";
 import { SavedViewId } from "#domain/Ids";
+import { noNumber } from "#domain/Problem";
 import { ReaderKind } from "#domain/Reader";
 import { mostInView, type SavedViewEntry, SavedViewInput, ViewConditions, ViewedList } from "#domain/SavedViews";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
@@ -88,12 +89,12 @@ interface Way {
 interface Condition {
   readonly label: string;
   readonly ways: Array.NonEmptyReadonlyArray<Way>;
-  readonly says: "day" | "text" | ReadonlyArray<{ readonly value: string; readonly label: string }>;
+  readonly says: "amount" | "day" | "text" | ReadonlyArray<{ readonly value: string; readonly label: string }>;
 }
 
 /** What the parts of a filter ask, one by one. Whether the list can leave something out is known by what it understands. */
 const conditionsOf = (
-  { messages: { common } }: Wording,
+  { messages: { common, document } }: Wording,
   { views: { operators } }: StaffTexts,
   parts: ReadonlyArray<Part>,
   takes: (name: string, value: string) => boolean,
@@ -114,6 +115,21 @@ const conditionsOf = (
             { operator: operators.days.until, name: until.name, isNot: false },
           ],
           says: "day",
+        },
+      ],
+      Amount: ({ currencies, from, label, name, until }): ReadonlyArray<Condition> => [
+        {
+          label: document.currency,
+          ways: [{ operator: operators.is.yes, name, isNot: false }],
+          says: Array.map(currencies, ({ code }) => ({ value: code, label: code })),
+        },
+        {
+          label,
+          ways: [
+            { operator: operators.amounts.from, name: from.name, isNot: false },
+            { operator: operators.amounts.until, name: until.name, isNot: false },
+          ],
+          says: "amount",
         },
       ],
       Choice: ({ label, name, options }): ReadonlyArray<Condition> =>
@@ -143,11 +159,14 @@ interface Row {
 }
 
 /** What one of them says at first, if it is compared in this way. */
-const begun = (condition: Condition, way: Way): Row => ({
-  condition,
-  way,
-  value: typeof condition.says === "string" ? "" : (condition.says[0]?.value ?? ""),
-});
+const begun = (condition: Condition, way: Way): Row => {
+  const { says } = condition;
+  return {
+    condition,
+    way,
+    value: typeof says !== "string" ? (says[0]?.value ?? "") : says === "amount" ? `${noNumber}` : "",
+  };
+};
 
 /** A value or a name with the sign, if what is asked for is left out. */
 const signed = ({ isNot }: Way, text: string) => (isNot ? written({ allBut: text }) : text);
@@ -320,6 +339,21 @@ export const SavedViews = Html.component({
         );
         const others = Record.keys<string, unknown>({ ...asking(conditions.value, possible, []).filter });
 
+        /** The currency that the filter has now, or the one that is meant without any. */
+        const currency = pipe(
+          Array.findFirst(parts, Part.guards.Amount),
+          Option.flatMap((part) => {
+            const chosen = Array.findFirst(rows.value, ({ way }) => way.name === part.name);
+            return currencyOf({
+              ...part,
+              value: Option.getOrElse(
+                Option.map(chosen, ({ value }) => value),
+                () => part.currencies[0]?.code,
+              ),
+            });
+          }),
+        );
+
         const row = (cell: Form.Cell<Row, Typed>) => {
           const { condition, value, way } = cell.value;
           const { says, ways } = condition;
@@ -372,7 +406,21 @@ export const SavedViews = Html.component({
               ? fields.text(compared, labelled)
               : says === "day"
                 ? fields.day(compared, labelled)
-                : fields.select(compared, { ...labelled, options: says }),
+                : says === "amount"
+                  ? Option.match(currency, {
+                      onNone: () => null,
+                      onSome: (unit) =>
+                        fields.amount(
+                          {
+                            path: compared.path,
+                            value: Number(compared.value),
+                            set: (amount) => compared.set(`${amount}`),
+                          },
+                          unit,
+                          labelled,
+                        ),
+                    })
+                  : fields.select(compared, { ...labelled, options: says }),
           );
         };
 

@@ -350,6 +350,7 @@ layer(Post.layer, { buildPerTest: true })("Filing", (test) => {
       const [desk, sales] = [yield* addDepartment("Desk"), yield* addDepartment("Sales")];
       yield* operation(
         ReplyTimes.save({
+          timeZone: null,
           week: always,
           restDays: [],
           targets: { ...noTargets, medium: 60, next: 60 },

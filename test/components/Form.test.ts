@@ -217,7 +217,11 @@ const NotePage = Component.provide(
             props: { subject: null, initial: { text } },
             view: (form) => {
               const fields = Fields.of(h, words, form);
-              return fields.form(fields.text(fields.cell("text"), { label: "Notiz" }), fields.save("main"));
+              return fields.form(
+                fields.text(fields.cell("text"), { label: "Notiz" }),
+                fields.save("main"),
+                form.sends(h.button.children("Archive"), { text: "Archived" }),
+              );
             },
           }),
         ),
@@ -685,6 +689,17 @@ layer(clients.pipe(Layer.provideMerge(TestHost.layer())), { buildPerTest: true }
       yield* TestClock.adjust("2 seconds");
       assert.deepStrictEqual(yield* Ref.get(saved), ["Second", "Third"]);
       yield* play.expect(problem).toBeAbsent();
+    }),
+  );
+
+  effect("holds what went along with a button once it was sent, and has nothing left to save", () =>
+    Effect.gen(function* () {
+      const { saved } = yield* Notes;
+      const play = yield* HtmlPlay.make(NotePage, {});
+      yield* play.click(HtmlLocator.role("button", { name: "Archive" }));
+      yield* play.expect(HtmlLocator.role("textbox", { name: "Notiz" })).toHaveValue("Archived");
+      yield* TestClock.adjust("1 minute");
+      assert.deepStrictEqual(yield* Ref.get(saved), ["Archived"]);
     }),
   );
 

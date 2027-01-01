@@ -3,7 +3,7 @@ import { Array, Option } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import type { Html } from "effect/ui/html";
 
-import { type Effect, Effects } from "#components/Effects";
+import { type Effect, Effects, mostEffects } from "#components/Effects";
 import { explain, type Failure } from "#components/Failure";
 import { Notice } from "#components/Show";
 import type { Wording } from "#components/Words";
@@ -106,6 +106,11 @@ export const Consequences = <M>(
       ...(from === null ? {} : { before: format.day(from) }),
     }),
   });
-  const all = [...first, ...Array.map(found, effectOf), ...more];
+  // Of what is found some is only counted if there is much of it. What the page knows is always there.
+  const [shown, others] = Array.splitAt(
+    Array.map(found, effectOf),
+    Math.max(mostEffects - first.length - more.length, 0),
+  );
+  const all = [...first, ...shown, ...more, ...others];
   return Array.isReadonlyArrayEmpty(all) ? null : Effects(h, words, all);
 };

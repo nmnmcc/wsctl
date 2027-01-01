@@ -30,14 +30,15 @@ import type {
 import { Findings, type UnfiledMail } from "#domain/Incoming";
 import { MailService } from "#domain/MailAccounts";
 import type { Email } from "#domain/Text";
-import { MailFilterKind, MailOutcome } from "#domain/Vocabulary";
+import { MailFilterField, MailFilterOperator, MailOutcome } from "#domain/Vocabulary";
 
 import { id, instant, json, occasion, sealed } from "../columns.ts";
 import { searchable } from "../Search.ts";
 import { departments, ticketReplies, tickets } from "./support.ts";
 import { admins } from "./system.ts";
 
-export const mailFilterKind = pgEnum("mail_filter_kind", MailFilterKind.literals);
+export const mailFilterField = pgEnum("mail_filter_field", MailFilterField.literals);
+export const mailFilterOperator = pgEnum("mail_filter_operator", MailFilterOperator.literals);
 export const mailOutcome = pgEnum("mail_outcome", MailOutcome.literals);
 
 /** Every mail that came in, also those that nobody gets to read. What is missing the mail did not say. */
@@ -104,7 +105,8 @@ export const mailFilters = snakeCase.table(
   "mail_filters",
   {
     id: id<MailFilterId>(),
-    kind: mailFilterKind().notNull(),
+    field: mailFilterField().notNull(),
+    operator: mailFilterOperator().notNull(),
     value: text().notNull(),
     sparesCustomers: boolean().notNull(),
     /** Who has added it. */
@@ -112,7 +114,7 @@ export const mailFilters = snakeCase.table(
       .$type<AdminId>()
       .references((): AnyPgColumn => admins.id, { onDelete: "set null" }),
   },
-  (t) => [uniqueIndex("mail_filters_taken").on(t.kind, sql`lower(${t.value})`)],
+  (t) => [uniqueIndex("mail_filters_taken").on(t.field, t.operator, sql`lower(${t.value})`)],
 );
 
 /** Accounts at mail servers. What lets wsctl in is sealed. */

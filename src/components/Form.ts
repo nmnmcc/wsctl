@@ -46,6 +46,7 @@ import { Failure, isDenial } from "./Failure.ts";
 import { GoingOn, goneTo } from "./GoingOn.ts";
 import { isTaking } from "./Insertion.ts";
 import { Page } from "./Page.ts";
+import { Picked } from "./Picked.ts";
 import { pursued, Purpose } from "./Purpose.ts";
 import { Rights } from "./Rights.ts";
 import { SentByKey } from "./SentByKey.ts";
@@ -418,7 +419,7 @@ const build = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R, RO>
     Paused: {},
     Turned: { isVisible: Schema.Boolean },
     /** The same as `Sent` and `Failed` of what it has sent by itself. Whoever goes on typing is not disturbed. */
-    SavedItself: {},
+    SavedItself: { result: command.success, values: Values, about: subject },
     FailedItself: { failure: Failure },
   });
   /** The form for the controls within it, which tell it what people change. */
@@ -492,8 +493,13 @@ const build = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R, RO>
       known: Values,
       /** The same before it has sent anything by itself, to which somebody can go back. */
       begun: Values,
-      /** What it has sent last, with all that was changed elsewhere since. What is different from it was typed since. */
+      /** What it has sent last, with all that was changed elsewhere since. */
       sent: Values,
+      /**
+       * What it held then, in the same way. That is something else if something went along with the button. What is different
+       * from it was typed since.
+       */
+      held: Values,
       /** What stands in the fields whose values are not texts. */
       drafts: Drafts,
       /**
@@ -536,6 +542,7 @@ const build = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R, RO>
       known: initial,
       begun: initial,
       sent: initial,
+      held: initial,
       drafts: {},
       tried: null,
       submission: idle,
@@ -575,17 +582,17 @@ const build = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R, RO>
       ];
     },
     update: ($, message) => {
-      /** What was sent is what is known from now on. What somebody has typed in the meantime stays. */
+      /** What was sent is what is known from now on. What somebody has typed since it held something stays. */
       const settled = () => {
-        const { drafts, sent, values } = $.model;
+        const { drafts, held, sent, values } = $.model;
         const known = isOnceOnly ? $.props.initial : forget(sent);
-        const rest = changed(sent, values, known);
+        const rest = changed(held, values, known);
         return {
           ...$.model,
           values: isWhole(rest) ? rest : values,
           known,
           begun: known,
-          drafts: Equal.equals(values, sent) ? {} : drafts,
+          drafts: Equal.equals(values, held) ? {} : drafts,
           tried: null,
           submission: done,
           awaitsOwn: false,
@@ -619,13 +626,16 @@ const build = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R, RO>
         // What the form is about has changed elsewhere. Only what someone has typed here stays.
         Refreshed: ({ came, values: next }) => {
           const { awaitsOwn, begun, known, values } = $.model;
-          const since = changed(known, $.model.sent, next);
-          const sent = isWhole(since) ? since : next;
+          const since = (former: Whole): Whole => {
+            const carried = changed(known, former, next);
+            return isWhole(carried) ? carried : next;
+          };
+          const [sent, held] = [since($.model.sent), since($.model.held)];
           if (Equal.equals(values, known)) {
             // The server may have tidied up what it was sent, such as a space at the end. Whoever only pauses goes on there.
             return awaitsOwn
               ? { ...$.model, awaitsOwn: false }
-              : { ...$.model, values: withKept(next, $.props.kept), known: next, begun: next, sent, drafts: {} };
+              : { ...$.model, values: withKept(next, $.props.kept), known: next, begun: next, sent, held, drafts: {} };
           }
           const merged = changed(known, values, next);
           // Whoever goes back takes back what they did, and not what somebody else has done meanwhile.
@@ -636,7 +646,15 @@ const build = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R, RO>
           const unplaced = Record.filter($.props.kept?.texts ?? {}, (_, path) => !Record.has(now, path));
           const late = { ...Record.filter(came, (_, path) => now[path] === first[path]), ...unplaced };
           return isWhole(merged) && isWhole(before)
-            ? { ...$.model, values: withTexts(keeps, merged, late), known: next, begun: before, sent, awaitsOwn: false }
+            ? {
+                ...$.model,
+                values: withTexts(keeps, merged, late),
+                known: next,
+                begun: before,
+                sent,
+                held,
+                awaitsOwn: false,
+              }
             : $.model;
         },
         // Nothing is sent while the last thing is on its way, or by whoever only looks.
@@ -654,10 +672,13 @@ const build = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R, RO>
                     submission: idle,
                   }).run(FormFocusInvalid.make({ ref: Root })),
                 onSuccess: (decoded) => {
-                  const next = $.set({ ...$.model, sent: values, tried: null, submission: pending }).send(
-                    Purpose,
-                    pursued($.reads.unsaved?.title ?? $.reads.page ?? null, names?.(decoded)),
-                  );
+                  const next = $.set({
+                    ...$.model,
+                    sent: values,
+                    held: held.values,
+                    tried: null,
+                    submission: pending,
+                  }).send(Purpose, pursued($.reads.unsaved?.title ?? $.reads.page ?? null, names?.(decoded)));
                   const { subject: about } = $.props;
                   const other = isOtherwise ? argsOtherwise?.(decoded, about) : undefined;
                   const given = other ?? args(decoded, about, $.model.known);
@@ -680,13 +701,13 @@ const build = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R, RO>
         },
         Sent: ({ about, result, values: sent }) => {
           const { kept, success = $.reads.words.messages.common.saved } = $.props;
-          const held = settled();
-          const blank = $.set(held).emit(Events.Sent({ result, values: sent, about, rest: held.values }));
+          const next = settled();
+          const blank = $.set(next).emit(Events.Sent({ result, values: sent, about, rest: next.values }));
           const step = isOnceOnly ? blank.run(Untouch.make({ form: Root })) : blank;
-          const next = Predicate.isNullish(kept)
+          const noted = Predicate.isNullish(kept)
             ? step
-            : step.send(Unsent, sentOf(kept.name, editsIn(held.values, held.known, {})));
-          const said = success === null ? next : next.send(ToastProvider, told(success));
+            : step.send(Unsent, sentOf(kept.name, editsIn(next.values, next.known, {})));
+          const said = success === null ? noted : noted.send(ToastProvider, told(success));
           return backTo === undefined ? said : said.send(GoingOn, goneTo(backTo($.props.subject, result)));
         },
         SentOtherwise: () => {
@@ -721,23 +742,20 @@ const build = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R, RO>
           return Result.match(decode(values), {
             onFailure: () => offered,
             onSuccess: (decoded) =>
-              $.set({ ...offered, sent: values, submission: pending }).run(
+              $.set({ ...offered, sent: values, held: values, submission: pending }).run(
                 command.make(args(decoded, $.props.subject, known)).pipe(
                   Command.match({
-                    onSuccess: () => Message.SavedItself(),
+                    onSuccess: (result) => Message.SavedItself({ result, values, about: $.props.subject }),
                     onFailure: (failure) => Message.FailedItself({ failure }),
                   }),
                 ),
               ),
           });
         },
-        SavedItself: () => ({
-          ...$.model,
-          known: $.model.sent,
-          tried: null,
-          submission: done,
-          awaitsOwn: true,
-        }),
+        SavedItself: ({ about, result, values: sent }) =>
+          $.set({ ...$.model, known: $.model.sent, tried: null, submission: done, awaitsOwn: true }).emit(
+            Events.Sent({ result, values: sent, about, rest: $.model.values }),
+          ),
         FailedItself: ({ failure }) =>
           $.set({ ...$.model, submission: failedWith(failure, $.model.values) }).run(looking),
       });
@@ -869,6 +887,10 @@ const build = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R, RO>
          * not read as a value is forgotten.
          */
         changes: p.part("button", (b, next: Whole) => b.attr("type", "button").on("click", change(next, {}))),
+        /** A text of which somebody picks a part by mouse. */
+        picks: p.part("textarea", (b, next: (picked: string) => Whole) =>
+          b.onMount(Picked().pipe(Mount.map((picked) => change(next(picked), {})))),
+        ),
         /** A text that a key completes with what is offered below it. */
         completes: p.part("textarea", (b, next: Whole) =>
           b.on("keydown", (event) => (isTaking(event) ? change(next, {}) : undefined), { preventDefault: true }),

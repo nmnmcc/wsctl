@@ -10,9 +10,10 @@ import * as CalendarDate from "#domain/CalendarDate";
 import * as Cycle from "#domain/Cycle";
 import { agree } from "#domain/Discount";
 import { type NotFound, reasonOf, Refused } from "#domain/Errors";
+import type { ProductId } from "#domain/Ids";
 import type { RegistrarName } from "#domain/Modules";
 import { ownRegistrant, Registrant } from "#domain/Registrant";
-import { extensionOf, likelyLanguage } from "#domain/Text";
+import { extensionOf, type HostName, likelyLanguage } from "#domain/Text";
 import {
   type Entries,
   type EntriesResult,
@@ -22,6 +23,8 @@ import {
   Thing,
   Unentered,
   type UnenteredView,
+  type UsualQuestion,
+  type UsualTerms,
 } from "#domain/Unentered";
 import { DomainStatus } from "#domain/Vocabulary";
 
@@ -34,12 +37,14 @@ import { refuse } from "./Ledger.ts";
 import * as Modules from "./Modules.ts";
 import { type ModuleError, refusalOf } from "./modules/ModuleError.ts";
 import type { Holding } from "./modules/Registrar.ts";
-import { Account, asked, audit, inquiry, Office, operation, withAccount } from "./Operation.ts";
+import { Account, asked, audit, inquiry, ofAccount, Office, operation, withAccount } from "./Operation.ts";
 import { abilitiesOf } from "./plugins/Registry.ts";
 import * as Pricing from "./Pricing.ts";
 import { troubleOf } from "./Provisioning.ts";
 
 const { putAside } = tables;
+
+type Customer = typeof tables.customers.$inferSelect;
 
 /** How many servers and registrars are asked at the same time. */
 const atOnce = 8;
@@ -181,6 +186,52 @@ const settled = <A, R>(entering: Effect.Effect<A, ModuleError | NotFound | Refus
 /** What everything that is entered begins with: it is paid for up to a day, and nothing of that is invoiced here. */
 const paid = { firstAmount: Amount.zero, isInvoiced: false, gateway: null, notes: "" } as const;
 
+/** What another year of a domain costs a customer, before the discount of their group. Nothing if it is not on sale. */
+const renewalOf = Effect.fnUntraced(function* (customer: Customer, name: HostName) {
+  const extension = extensionOf(name);
+  if (Option.isNone(extension)) return null;
+  const listed = yield* Pricing.findExtensions(yield* Pricing.buyerOf(customer), [extension.value]);
+  return pipe(
+    Array.flatMap(listed, ({ prices }) => prices),
+    Array.findFirst(({ years }) => years === 1),
+    Option.map(Struct.get("renew")),
+    Option.getOrNull,
+  );
+});
+
+/** What a product costs a customer that nobody has agreed on a price with. */
+const listedFor = Effect.fnUntraced(function* (customer: Customer, productId: ProductId, cycle: Cycle.Cycle) {
+  const product = yield* asked(Pricing.findProduct(productId, customer.currency));
+  return yield* Pricing.list(product, yield* Pricing.buyerOf(customer), { choices: [], cycle, quantity: 1 });
+});
+
+/** The end of a domain says until when it is paid for. */
+const paidUntil = (expiresOn: CalendarDate.CalendarDate | null, today: CalendarDate.CalendarDate) =>
+  expiresOn ?? CalendarDate.addYears(today, 1);
+
+/** What something is entered with if staff say nothing else. */
+export const usual = Effect.fn("Unentered.usual")(function* (question: UsualQuestion) {
+  return yield* ofAccount(question.customerId)(
+    Effect.gen(function* () {
+      const { currency: money, customer } = yield* Account;
+      const { today } = yield* Office;
+      const currency = Struct.pick(money, ["code", "decimals"]);
+      if (question._tag === "Domain") {
+        const amount = yield* renewalOf(customer, question.name);
+        return {
+          nextDue: paidUntil(question.expiresOn, today),
+          price: amount === null ? null : { amount, currency },
+        } satisfies UsualTerms;
+      }
+      const { cycle, fees } = yield* listedFor(customer, question.productId, question.cycle);
+      return {
+        nextDue: Comparison.dueOf(cycle, question.since ?? today, { _tag: "Anniversary" }, today),
+        price: Cycle.isRecurring(cycle) ? { amount: fees.price, currency } : null,
+      } satisfies UsualTerms;
+    }),
+  );
+});
+
 const enterDomain = Effect.fnUntraced(function* ({
   customerId,
   name,
@@ -208,15 +259,7 @@ const enterDomain = Effect.fnUntraced(function* ({
         // Whom the registry has says more than the account, but what it hides or lacks says nothing.
         const registrant = Option.orElse(recorded, () => ownRegistrant(customer));
         if (Option.isNone(registrant)) return yield* refuse("registrant_required");
-        const extension = extensionOf(name);
-        const listed = Option.isNone(extension)
-          ? []
-          : yield* Pricing.findExtensions(yield* Pricing.buyerOf(customer), [extension.value]);
-        const usual = Array.findFirst(
-          Array.flatMap(listed, ({ prices }) => prices),
-          ({ years }) => years === 1,
-        );
-        const agreed = price ?? Option.getOrNull(Option.map(usual, Struct.get("renew")));
+        const agreed = price ?? (yield* renewalOf(customer, name));
         if (agreed === null) return yield* refuse("domain_not_offered");
         return yield* Entering.enterDomain({
           ...paid,
@@ -229,7 +272,7 @@ const enterDomain = Effect.fnUntraced(function* ({
           agreedExtras: [],
           includedIn: null,
           expiresOn,
-          nextDue: nextDue ?? expiresOn ?? CalendarDate.addYears(today, 1),
+          nextDue: nextDue ?? paidUntil(expiresOn, today),
           registrant: registrant.value,
           language: likelyLanguage(name, customer.language),
           nameservers,
@@ -255,12 +298,7 @@ const enterOther = ({
         const { customer } = yield* Account;
         const { today } = yield* Office;
         if (customer.status === "closed") return yield* refuse("account_closed");
-        const product = yield* asked(Pricing.findProduct(productId, customer.currency));
-        const listed = yield* Pricing.list(product, yield* Pricing.buyerOf(customer), {
-          choices: [],
-          cycle,
-          quantity: 1,
-        });
+        const listed = yield* listedFor(customer, productId, cycle);
         return yield* Entering.enterService({
           ...paid,
           item: { _tag: "Product", productId },

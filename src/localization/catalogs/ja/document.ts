@@ -6,6 +6,13 @@ import { withdrawal } from "./withdrawal.ts";
 export const document: Messages["document"] = {
   invoice: "請求書",
   invoices: () => "請求書",
+  fileFormat: "形式",
+  invoiceFiles: {
+    pdf: "PDF（1 つのファイル）",
+    pdfs: "PDF（1 件ずつ）",
+    electronic: "電子請求書（1 件ずつ）",
+    csv: "CSV",
+  },
   quote: "見積書",
   proforma: "仮請求書",
   commission: "アフィリエイト報酬",

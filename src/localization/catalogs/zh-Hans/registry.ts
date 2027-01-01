@@ -33,6 +33,7 @@ export const registry: RegistryWords = {
     prices: "各阶段价格",
     renewal: "续费",
     fee: "费用",
+    renewFor: (amount: string) => `续费 ${amount}`,
   },
   person: {
     givenName: "名",
@@ -61,11 +62,8 @@ export const registry: RegistryWords = {
       tech: "技术联系人",
       billing: "付款联系人",
     },
-    other: {
-      admin: "另设管理联系人",
-      tech: "另设技术联系人",
-      billing: "另设账单联系人",
-    },
+    roles: { role: "角色", source: "来源" },
+    sources: { own: "单独指定", registrant: "注册人", settings: "设置" },
     others: "其他联系人",
     also: "同时用于",
     changes: { title: "变更", field: "字段", before: "原值", after: "新值" },
@@ -120,6 +118,8 @@ export const registry: RegistryWords = {
     missing: "缺失",
     silent: "无响应",
     result: "结果",
+    copyMissing: "复制缺少的记录",
+    copyCount: (count) => `复制缺少的 ${count.text} 条记录`,
   },
   ownServers: {
     missing: "不生效：域名使用其他域名服务器",
@@ -229,6 +229,10 @@ export const registry: RegistryWords = {
     remove: "删除域名",
     question: (domain) => `删除 ${domain}`,
     consequence: "网站与邮件立即停止；不退款，不可撤销",
+    affected: "网站与邮件",
+    stops: "立即停止",
+    refund: "退款",
+    final: "不可撤销",
   },
   asked: {
     title: "注册局要求的信息",

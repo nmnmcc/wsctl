@@ -9,6 +9,7 @@ import { Breaking, Facts, Moment } from "#components/Show";
 import { Rows } from "#components/Table";
 import type { Wording } from "#components/Words";
 import type { MachineRead } from "#domain/Machines";
+import { MachineConnection } from "#domain/Modules";
 import type { OwnServiceView, Usage } from "#domain/Services";
 import type { NamedKey } from "#domain/SshKey";
 import type { CustomerTexts } from "#localization/catalogs/en/customer/index";
@@ -181,6 +182,9 @@ export const System = <M>(
   const { system } = service;
   // An address without a name is only there for whoever can give it one.
   const addresses = Array.filter(machine?.addresses ?? [], ({ reverse }) => names || reverse !== null);
+  const passing = machine?.connections ?? null;
+  const blocked =
+    passing === null ? [] : Array.filter(MachineConnection.literals, (connection) => !passing[connection]);
   const specs =
     machine === null || machine.cores === null || machine.memoryLimit === null || machine.diskLimit === null
       ? null
@@ -211,6 +215,16 @@ export const System = <M>(
             h.div(planOf(words, service), specs !== null && h.div.class("small faint").children(specs)),
             changesPlan && h.a.attr("href", hrefOf(service, "plan")).children(pieces.changePlan),
           ),
+      ],
+      [
+        messages.machine.blocked,
+        Array.isReadonlyArrayEmpty(blocked)
+          ? null
+          : h.div(
+              ...Array.map(blocked, (connection) =>
+                h.div.key(connection).children(messages.vocabulary.machineConnection[connection]),
+              ),
+            ),
       ],
       [
         own.reverse,

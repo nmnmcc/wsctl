@@ -31,6 +31,7 @@ import * as Modules from "#server/Modules";
 import { inquiry, known, ofAccount, operation } from "#server/Operation";
 import * as Promotions from "#server/Promotions";
 import * as Quotes from "#server/Quotes";
+import * as ServiceChanges from "#server/ServiceChanges";
 import * as Store from "#server/Store";
 import { Tallies } from "#server/Tallies";
 import * as TaxClasses from "#server/TaxClasses";
@@ -327,6 +328,13 @@ const about = (...[kind, id]: Parameters<typeof DecisionList.ofRecord>) =>
     Effect.catchTag("NotFound", () => Effect.succeed(["not found"])),
   );
 
+/** What a decision about the price of a product says that leaves its setup for nothing. */
+const productDecision = (price: number, decided: number) => ({
+  _tag: "Product",
+  usual: { price, setup: 0 },
+  decided: { price: decided, setup: 0 },
+});
+
 const changeTo = Effect.fnUntraced(function* (id: ServiceId, productId: ProductId) {
   const { choices, cycle, quantity } = yield* World.serviceNow(id);
   return { productId, cycle, quantity, choices };
@@ -443,6 +451,39 @@ layer(World.layer.pipe(Layer.provide(Layer.succeed(World.Others, [house]))), { b
           { by: "by-number", en: "Half for whoever stays", decision: { _tag: "Change", usual: 4000, decided: 2000 } },
         ]);
       }),
+    );
+
+    test.effect(
+      "is what another plan costs and what add-ons do that come with it, on record with their one order",
+      () =>
+        Effect.gen(function* () {
+          const { id: customerId } = yield* World.addCustomer();
+          const small = yield* product(1000, "Small");
+          const big = yield* product(4000, "Big");
+          yield* World.makeExchangeable(small, big);
+          const backups = yield* World.addAddon(big, 300, 0);
+          const { id } = yield* World.running(customerId, small);
+          yield* use("by-number", { from: 1 });
+          const change = yield* changeTo(id, big);
+          const wanted = { ...change, starts: "paid", addons: [{ productId: backups, quantity: 1 }] } as const;
+          const invoice = yield* World.onAccount(customerId, ServiceChanges.decide(id, wanted));
+          // A tenth less for each, and half of that for the plan, without what is left of the old one.
+          assert(invoice !== undefined);
+          assert.strictEqual(invoice.total, 270 + 1800 - 1000);
+          const [addon] = yield* servicesOf(invoice.order);
+          assert.deepStrictEqual(
+            Array.map(yield* decisions, ({ decision, orderId, serviceId }): object => ({
+              decision,
+              orderId,
+              serviceId,
+            })),
+            [
+              { decision: productDecision(300, 270), orderId: invoice.order, serviceId: addon?.id },
+              { decision: productDecision(4000, 3600), orderId: invoice.order, serviceId: id },
+              { decision: { _tag: "Change", usual: 3600, decided: 1800 }, orderId: invoice.order, serviceId: id },
+            ],
+          );
+        }),
     );
 
     test.effect("is taken off a cart, with its tax, for each thing its share", () =>

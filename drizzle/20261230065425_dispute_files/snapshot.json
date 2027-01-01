@@ -1,0 +1,430 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "94c773aa-1a05-4b1d-a6c2-af6c3f24491f",
+  "prevIds": [
+    "3d1c5107-2ae8-483d-b972-42540ba9f318",
+    "46dc0cc1-47ac-49e5-95c0-05a50940447a"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "evidence_kind"
+      ],
+      "writes": [
+        "s|enum|public.evidence_kind",
+        "n|enum|public.evidence_kind",
+        "e|enum|public.evidence_kind",
+        "n|type|public.evidence_kind"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "dispute_files"
+      ],
+      "writes": [
+        "s|tbl|public.dispute_files",
+        "n|tbl|public.dispute_files",
+        "e|tbl|public.dispute_files",
+        "n|rel|public.dispute_files",
+        "n|type|public.dispute_files",
+        "n|rel|public.dispute_files_pkey",
+        "n|rel|public.dispute_files_dispute_id_kind_unique",
+        "n|rel|public.dispute_files_stored_as_unique"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|enum|public.evidence_kind"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "disputes",
+        "fee"
+      ],
+      "writes": [
+        "s|col|public.disputes.fee",
+        "n|col|public.disputes.fee",
+        "e|col|public.disputes.fee"
+      ],
+      "reads": [
+        "n|tbl|public.disputes",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "disputes",
+        "takes_back"
+      ],
+      "writes": [
+        "s|col|public.disputes.takes_back",
+        "n|col|public.disputes.takes_back",
+        "e|col|public.disputes.takes_back"
+      ],
+      "reads": [
+        "n|tbl|public.disputes",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "dispute_files",
+        "dispute_files_store_id_index"
+      ],
+      "writes": [
+        "s|idx|public.dispute_files_store_id_index",
+        "n|idx|public.dispute_files_store_id_index",
+        "e|idx|public.dispute_files_store_id_index",
+        "n|rel|public.dispute_files_store_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.dispute_files",
+        "n|sch|public",
+        "n|col|public.dispute_files.store_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "dispute_files"
+      ],
+      "writes": [
+        "s|fk|public.dispute_files.dispute_files_dispute_id_disputes_id_fkey",
+        "n|fk|public.dispute_files.dispute_files_dispute_id_disputes_id_fkey",
+        "e|fk|public.dispute_files.dispute_files_dispute_id_disputes_id_fkey",
+        "n|con|public.dispute_files.dispute_files_dispute_id_disputes_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.dispute_files",
+        "n|sch|public",
+        "n|tbl|public.disputes",
+        "n|sch|public",
+        "n|col|public.dispute_files.dispute_id",
+        "n|col|public.disputes.id",
+        "e|uniqueness|public.disputes.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "dispute_files"
+      ],
+      "writes": [
+        "s|fk|public.dispute_files.dispute_files_store_id_stores_id_fkey",
+        "n|fk|public.dispute_files.dispute_files_store_id_stores_id_fkey",
+        "e|fk|public.dispute_files.dispute_files_store_id_stores_id_fkey",
+        "n|con|public.dispute_files.dispute_files_store_id_stores_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.dispute_files",
+        "n|sch|public",
+        "n|tbl|public.stores",
+        "n|sch|public",
+        "n|col|public.dispute_files.store_id",
+        "n|col|public.stores.id",
+        "e|uniqueness|public.stores.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "dispute_files",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "evidence_kind",
+        "values": [
+          "receipt",
+          "communication",
+          "contract",
+          "service",
+          "cancellation",
+          "refund",
+          "other"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "dispute_files",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "uuidv7()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "dispute_files",
+        "name": "dispute_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "dispute_files",
+        "name": "kind",
+        "type": "evidence_kind",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "dispute_files",
+        "name": "name",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "dispute_files",
+        "name": "size",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "dispute_files",
+        "name": "stored_as",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "dispute_files",
+        "name": "store_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "disputes",
+        "name": "fee",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "disputes",
+        "name": "takes_back",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "dispute_files",
+        "name": "dispute_files_store_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "store_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "dispute_files",
+        "name": "dispute_files_dispute_id_disputes_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "dispute_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "disputes",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "dispute_files",
+        "name": "dispute_files_store_id_stores_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "store_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "stores",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "dispute_files",
+        "name": "dispute_files_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "dispute_files",
+        "name": "dispute_files_dispute_id_kind_unique",
+        "nameExplicit": false,
+        "columns": [
+          "dispute_id",
+          "kind"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "dispute_files",
+        "name": "dispute_files_stored_as_unique",
+        "nameExplicit": false,
+        "columns": [
+          "stored_as"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    }
+  ]
+}

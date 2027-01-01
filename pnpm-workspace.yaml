@@ -69,6 +69,8 @@ overrides:
   "@effect/docgen>typescript:peer": "7"
   # For validators of addresses that wsctl does not use.
   "zod:optional": "-"
+  # It asks for a glob with a known flaw (GHSA-ph72-6qx5-m2gq), and only takes its `glob` function.
+  "@effect/docgen>glob": "^15.0.5"
 
 patchedDependencies:
   # It kept for good every page that it had rendered on a server, unless NODE_ENV is production, and a time zone for each

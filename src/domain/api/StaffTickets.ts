@@ -375,7 +375,7 @@ export class StaffTicketsApi extends HttpApiGroup.make("staffTickets")
       params: { ...params, feeId: TicketFeeId },
       error,
     }).annotate(NeedsOfStaff, "billing.change"),
-    /** Plans something that is done with the ticket later. */
+    /** Plans something that is done with the ticket at some moment, if the ticket is then as the conditions say. */
     HttpApiEndpoint.post("plan", "/tickets/:id/plans", {
       params,
       payload: TicketPlanInput,

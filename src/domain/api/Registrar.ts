@@ -2,7 +2,15 @@
 import { Schema } from "effect";
 import { HttpApiEndpoint, HttpApiSchema } from "effect/http-api";
 
-import { Delegation, DomainOutcome, DomainsChange, Information, ManyDomains, Verification } from "../Domains.ts";
+import {
+  Delegation,
+  DelegationInput,
+  DomainOutcome,
+  DomainsChange,
+  Information,
+  ManyDomains,
+  Verification,
+} from "../Domains.ts";
 import { NotFound, Refused, TooMany } from "../Errors.ts";
 import { DomainId } from "../Ids.ts";
 import { ContactsChange, DomainContacts } from "../Registrant.ts";
@@ -68,7 +76,7 @@ export const registrarWork = [
   /** Leads it to these name servers, or to those of the registrar if there are none. */
   HttpApiEndpoint.put("setNameservers", "/domains/:id/nameservers", {
     params,
-    payload: Schema.Struct({ nameservers: Schema.NullOr(Delegation) }),
+    payload: DelegationInput,
     error,
   }).middleware(Confirmed),
   /** Locks it against transfers to other registrars, or unlocks it. */

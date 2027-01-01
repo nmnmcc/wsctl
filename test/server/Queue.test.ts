@@ -392,10 +392,10 @@ layer(Post.layer, { buildPerTest: true })("Some tickets", (test) => {
       const tickets = [sent.id, again.id, second.id];
       yield* Filing.removeSome({ tickets, block: true }).pipe(asAdmin(admin));
       assert.deepStrictEqual(
-        Array.map(yield* inquiry(Incoming.filters), ({ kind, value }) => [kind, value]),
+        Array.map(yield* inquiry(Incoming.filters), ({ field, operator, value }) => [field, operator, value]),
         [
-          ["sender", "customer0@example.com"],
-          ["sender", "offers@spam.example"],
+          ["sender", "is", "customer0@example.com"],
+          ["sender", "is", "offers@spam.example"],
         ],
       );
       assert.sameMembers(yield* list(admin, {}), [first.id, third.id]);

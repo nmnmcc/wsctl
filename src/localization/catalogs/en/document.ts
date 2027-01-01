@@ -9,6 +9,13 @@ const plural = pluralOf("en");
 export const document: Messages["document"] = {
   invoice: "Invoice",
   invoices: (count) => plural(count, { one: "Invoice", other: "Invoices" }),
+  fileFormat: "Format",
+  invoiceFiles: {
+    pdf: "PDF, all in one file",
+    pdfs: "PDF, one file each",
+    electronic: "E-invoices, one file each",
+    csv: "CSV",
+  },
   quote: "Quote",
   proforma: "Pro forma invoice",
   commission: "Commission from the affiliate programme",

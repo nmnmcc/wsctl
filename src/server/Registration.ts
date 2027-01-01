@@ -25,8 +25,9 @@ import {
 
 import * as CalendarDate from "#domain/CalendarDate";
 import type { PremiumCosts } from "#domain/Costs";
+import { differencesOf, DomainFact, DomainFacts } from "#domain/DomainFindings";
 import { type Ideas, inTurns, namesNear, type WantedDomain } from "#domain/DomainIdeas";
-import type { DomainFacts, Information, WorkDone } from "#domain/Domains";
+import type { Information, WorkDone } from "#domain/Domains";
 import type { DomainId } from "#domain/Ids";
 import type { DomainJob, HandWork } from "#domain/Job";
 import type { RegistrarName } from "#domain/Modules";
@@ -305,17 +306,20 @@ export const sync = (subject: Subject) =>
         const actor = yield* Actor;
         const { id, status: before } = domain;
         const isComing = isComingDomain(before);
-        const isTaken = settings.followRegistrars || isComing || actor._tag !== "System";
-        const found = followed(domain, information, today);
-        const recorded = Struct.pick(domain, ["status", "expiresOn", "nameservers"]);
+        const follows = isComing || actor._tag !== "System" ? DomainFact.literals : settings.followRegistrars;
+        const known = followed(domain, information, today);
+        const recorded = Struct.pick(domain, Struct.keys(DomainFacts.fields));
         yield* Domains.update(id, { syncedAt: now });
-        yield* Findings.note(id, { recorded, found, isTaken });
+        yield* Findings.note(id, differencesOf(recorded, known), follows);
         if (Option.isSome(registrant)) yield* Registrants.settle(domain, registrant.value);
-        if (!isTaken) return;
-        const { expiresOn, nameservers, status } = found;
+        if (!isComing) {
+          yield* Domains.followRegistrar(domain, { ...recorded, ...Struct.pick(known, follows) });
+          return;
+        }
+        const { expiresOn, nameservers, status } = known;
         // Until it has come, the registry says when it would expire at the former registrar.
-        const days = !isComing || domain.kind !== "transfer" ? Domains.expiring : Domains.arriving;
-        const isOnItsWay = isComing && domain.kind === "transfer" && status !== "active";
+        const days = domain.kind === "transfer" ? Domains.arriving : Domains.expiring;
+        const isOnItsWay = domain.kind === "transfer" && status !== "active";
         const { progress } = information;
         yield* Domains.update(id, {
           ...(Predicate.isNull(expiresOn) ? {} : isOnItsWay ? { expiresOn } : days(domain, expiresOn)),
@@ -325,8 +329,7 @@ export const sync = (subject: Subject) =>
         if (status === before) return;
         if (status === "pending") yield* didNotCome(domain, information.reason ?? "");
         else if (status === "cancelled" || status === "transferred_away") yield* Domains.ended(domain, status);
-        else if (isComing) yield* hasCome(domain);
-        else yield* Domains.update(id, { status });
+        else yield* hasCome(domain);
       }),
   });
 

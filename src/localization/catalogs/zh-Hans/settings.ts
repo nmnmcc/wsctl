@@ -302,8 +302,8 @@ export const settings: Messages["settings"] = {
     syncDomainsEvery: { label: "核对域名的间隔" },
     syncComingEvery: { label: "核对办理中域名的间隔" },
     followRegistrars: {
-      label: "采用注册商的数据",
-      help: "停用时，差异在“销售 → 域名”中等待员工处理",
+      label: "自动采用的注册商数据",
+      help: "其他差异在“销售 → 域名 → 与注册商的差异”中等待处理",
     },
     internationalNames: {
       label: "销售其他文字的名称",

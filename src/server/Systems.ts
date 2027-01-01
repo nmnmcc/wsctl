@@ -10,6 +10,7 @@ import * as Connections from "./Connections.ts";
 import { beyond } from "./database/Changes.ts";
 import { Database } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
+import { naming } from "./database/Search.ts";
 import { Office } from "./Operation.ts";
 
 const { moduleLogs, servers, serverSoundings } = tables;
@@ -150,6 +151,36 @@ const atServers = Effect.fnUntraced(function* (where: { readonly id?: ServerId }
 
 /** The panel of a server, and what else takes connections there. */
 export const ofServer = Effect.fn("Systems.ofServer")((id: ServerId) => atServers({ id }));
+
+/** When the panel of a server did not answer the last time, as the log has it, and since when it does again. */
+export const outageOf = Effect.fn("Systems.outageOf")(function* (id: ServerId) {
+  const { read } = yield* Database;
+  const [last, before] = yield* read.query.activities.findMany({
+    columns: { activity: true, createdAt: true },
+    where: {
+      RAW: ({ activity, names }) =>
+        sql`${naming(names, [id])} and ${activity} ->> '_tag' in ('ServerSilent', 'ServerAnswering')
+          and ${activity} -> 'checks' ? 'panel'`,
+    },
+    orderBy: { id: "desc" },
+    limit: 2,
+  });
+  if (last === undefined) return null;
+  if (last.activity._tag === "ServerSilent") return { from: last.createdAt, until: null };
+  return before?.activity._tag === "ServerSilent" ? { from: before.createdAt, until: last.createdAt } : null;
+});
+
+/** Whether the panel of a server did what it was asked the last time that it did not refuse something. */
+export const isLettingIn = Effect.fn("Systems.isLettingIn")(function* (id: ServerId) {
+  const { read } = yield* Database;
+  const last = yield* read.query.moduleLogs.findFirst({
+    columns: { failed: true },
+    // That it does not answer says nothing of the secret.
+    where: { RAW: (call) => sql`(${naming(call.names, [id])} and not ${Connections.gotNoAnswer(call)})` },
+    orderBy: { id: "desc" },
+  });
+  return last !== undefined && !last.failed;
+});
 
 /** All that are in use, the servers first. */
 export const list = Effect.gen(function* () {

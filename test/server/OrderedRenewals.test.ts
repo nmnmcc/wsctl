@@ -11,7 +11,9 @@ import * as DomainExtras from "#server/DomainExtras";
 import * as Domains from "#server/Domains";
 import { inquiry, operation } from "#server/Operation";
 import * as Orders from "#server/Orders";
+import * as OwnDomains from "#server/OwnDomains";
 import * as Renewals from "#server/Renewals";
+import * as Selling from "#server/Selling";
 import * as Store from "#server/Store";
 import * as Withdrawals from "#server/Withdrawals";
 
@@ -227,6 +229,63 @@ layer(World.layer, { buildPerTest: true })("A domain that its customer renews", 
       yield* World.liveThrough("2027-02-16");
       assert.deepStrictEqual(yield* offered(domain), []);
       World.isWith(yield* Effect.flip(orderYears(domain, 1)), refused);
+    }),
+  );
+
+  test.effect("is renewed by staff with its fee, in place of what is billed already", () =>
+    Effect.gen(function* () {
+      yield* World.charge({ grace: cents(500) });
+      const { domain } = yield* World.holding({}, { graceDays: 10 });
+      const choices = World.onAccount(domain.customerId, Selling.renewalChoices(domain.id));
+      assert.isNull((yield* choices).fee);
+      yield* World.liveThrough("2026-01-02");
+      yield* World.liveThrough("2026-01-16");
+      const [billed] = yield* World.unpaid(domain.customerId);
+      assert(billed !== undefined);
+      assert.deepStrictEqual(yield* choices, {
+        from: null,
+        offers: [{ years: 1, price: World.dollars(1700) }],
+        fee: World.dollars(500),
+        payMethods: [],
+      });
+      assert.isTrue((yield* inquiry(OwnDomains.staffView(domain.id))).isRenewable);
+
+      const mails = yield* World.mailsOf("InvoiceCreated");
+      const sold = yield* Selling.renew(domain.id, { years: 1, invoicing: { _tag: "Sent" } });
+      assert(sold.invoice !== null);
+      assert.isNull(sold.refusal);
+      World.isWith(yield* World.invoiceNow(billed.id), { status: "cancelled" });
+      const invoice = yield* World.invoiceNow(sold.invoice.id);
+      World.isWith(invoice, { status: "unpaid", total: 1700 });
+      yield* World.pay(invoice, "by phone");
+      yield* World.work;
+      assert.strictEqual(yield* World.mailsOf("InvoiceCreated"), mails + 1);
+      assert.strictEqual(yield* paidUntil(domain.id), "2027-01-15");
+      assert.strictEqual(yield* statusOf(sold.id), "active");
+      assert.deepStrictEqual(yield* heard, ["register example.com", "renew 1 example.com"]);
+    }),
+  );
+
+  test.effect("is charged for at once by staff, and stays ordered if that is declined", () =>
+    Effect.gen(function* () {
+      const { domain } = yield* World.holding();
+      const { customerId, id } = domain;
+      const bob = yield* World.addCustomer("Bob");
+      const charging = Effect.fnUntraced(function* (whose: Own["customerId"], token: string) {
+        yield* World.addPayMethod(whose, token);
+        const { payMethods } = yield* World.onAccount(whose, Selling.assortment);
+        const method = yield* Effect.fromOption(Array.last(payMethods));
+        return yield* Selling.renew(id, { years: 1, invoicing: { _tag: "Charged", payMethodId: method.id } });
+      });
+      World.isWith(yield* Effect.flip(charging(bob.id, "card")), { _tag: "NotFound" });
+      assert.deepStrictEqual(yield* World.unpaid(customerId), []);
+
+      assert.isNull((yield* charging(customerId, "card")).refusal);
+      assert.strictEqual(yield* paidUntil(id), "2027-01-15");
+      const declined = yield* charging(customerId, "empty");
+      assert.strictEqual(declined.refusal?.rule, "module_refused");
+      assert.strictEqual(yield* paidUntil(id), "2027-01-15");
+      assert.deepStrictEqual(yield* owed(domain), [["domain_renew 1200"]]);
     }),
   );
 });

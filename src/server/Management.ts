@@ -156,6 +156,7 @@ export const contacts = Effect.fn("Management.contacts")(function* (subject: Sub
       contacts: { registrant: recorded, ...nobodyElse },
       hasOthers: false,
       onNewRegistrant: null,
+      usual: null,
     } satisfies DomainContacts;
   }
   const { recorded, terms } = yield* consult(subject, "get contacts", allow("contacts"), (opened, { name }, nature) =>
@@ -168,6 +169,7 @@ export const contacts = Effect.fn("Management.contacts")(function* (subject: Sub
     contacts: hasOthers ? apart(recorded, usual) : { registrant: recorded.registrant, ...nobodyElse },
     hasOthers,
     onNewRegistrant: terms,
+    usual: hasOthers ? usual : null,
   } satisfies DomainContacts;
 });
 

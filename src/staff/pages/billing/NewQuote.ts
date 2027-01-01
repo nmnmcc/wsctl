@@ -52,34 +52,34 @@ export const NewQuote = Html.component({
       return Page(h, {
         props: { title: texts.titles.NewQuote },
         view: (page) =>
-          h.section.class("stack").children(
-            page.title(h.h1),
-            QuoteForm(h, {
-              props: {
-                subject: null,
-                initial: {
-                  recipient: { _tag: "Customer", id: customer ?? "" },
-                  subject: "",
-                  validUntil: CalendarDate.addDays(words.today, usualDays),
-                  introduction: "",
-                  lines: [blankLine(visit.taxWrittenLines)],
-                  deposit: null,
-                  steps: [],
-                  notes: "",
-                  staffNotes: "",
-                },
+          QuoteForm(h, {
+            props: {
+              subject: null,
+              initial: {
+                recipient: { _tag: "Customer", id: customer ?? "" },
+                subject: "",
+                validUntil: CalendarDate.addDays(words.today, usualDays),
+                introduction: "",
+                lines: [blankLine(visit.taxWrittenLines)],
+                deposit: null,
+                steps: [],
+                notes: "",
+                staffNotes: "",
               },
-              onEmit: { Sent: ({ result }) => Message.Added({ id: result }) },
-              view: (form) =>
-                Fields.of(h, words, form).form(
-                  QuoteFields(h, { texts, visit, words }, form),
-                  Fields.of(h, words, form).finish(
-                    texts.billing.quote.save,
-                    StaffRoute.Quotes.href({ search: customer === undefined ? {} : { customerId: customer } }),
-                  ),
-                ),
-            }),
-          ),
+            },
+            onEmit: { Sent: ({ result }) => Message.Added({ id: result }) },
+            view: (form) => {
+              const fields = Fields.of(h, words, form);
+              return fields.page(
+                fields.head({
+                  title: page.title(h.h1),
+                  label: texts.billing.quote.save,
+                  back: StaffRoute.Quotes.href({ search: customer === undefined ? {} : { customerId: customer } }),
+                }),
+                QuoteFields(h, { texts, visit, words }, form),
+              );
+            },
+          }),
       });
     },
   })

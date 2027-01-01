@@ -11,7 +11,7 @@ import { SelfBillingChoice } from "#domain/Affiliates";
 import * as Amount from "#domain/Amount";
 import { ApplicationInput } from "#domain/Applications";
 import { ArticleTextInput } from "#domain/ArticleTexts";
-import { noAction, TicketPlanInput } from "#domain/Automation";
+import { noAction, noTelling, TicketPlanInput } from "#domain/Automation";
 import { BillableInput } from "#domain/Billables";
 import { BlockInput, TrustedNetworkInput } from "#domain/Blocks";
 import { BundleInput } from "#domain/Bundles";
@@ -19,6 +19,7 @@ import { CalendarEventInput } from "#domain/Calendar";
 import * as CalendarDate from "#domain/CalendarDate";
 import { CampaignInput } from "#domain/Campaigns";
 import { ClockTime } from "#domain/ClockTime";
+import { Composition } from "#domain/Composing";
 import { anyCustomer, anyService } from "#domain/Conditions";
 import { AnnouncementInput, ArticleCounts, ArticleInput, CategoryInput } from "#domain/Content";
 import { CreditNoteInput } from "#domain/Corrections";
@@ -36,7 +37,6 @@ import { besideFiles } from "#domain/Files";
 import { FollowUpInput } from "#domain/FollowUps";
 import { NewHook, unconditional } from "#domain/Hooks";
 import type { DepartmentId, ProductId, TicketId } from "#domain/Ids";
-import { InvoiceInput } from "#domain/Invoices";
 import { MailAccountInput } from "#domain/MailAccounts";
 import { mailSettings } from "#domain/Markdown";
 import { usualSender } from "#domain/Message";
@@ -1862,6 +1862,7 @@ const publications = Effect.fn("Sample.publications")(function* (baseUrl: string
   const today = yield* Company.today;
   yield* desk.setReplyTimes({
     payload: yield* given(ReplyTimesInput, {
+      timeZone: null,
       week: {
         monday: workday,
         tuesday: workday,
@@ -2011,7 +2012,12 @@ const publications = Effect.fn("Sample.publications")(function* (baseUrl: string
     { discard: true },
   );
   yield* desk.addMailFilter({
-    payload: yield* given(MailFilterInput, { kind: "subject_start", value: "[SPAM]", sparesCustomers: true }),
+    payload: yield* given(MailFilterInput, {
+      field: "subject",
+      operator: "begins",
+      value: "[SPAM]",
+      sparesCustomers: true,
+    }),
   });
   yield* desk.addCannedReply({
     payload: {
@@ -2178,7 +2184,7 @@ const raising = Effect.fn("Sample.raising")(function* (
     "zh-Hans": "今年电价上涨了五分之一。",
     "zh-Hant": "今年電價上漲了五分之一。",
   };
-  yield* priceChanges.plan({ payload: { ...terms, count, notice: { on: today, reason } } });
+  yield* priceChanges.plan({ payload: { ...terms, count, notice: { on: today, reason, templateId: null } } });
 });
 
 /**
@@ -2275,6 +2281,7 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
       hour: 8,
       period: "last_month",
       withFiles: true,
+      invoices: null,
       colleagues: Array.map(yield* office.staff.reports.dispatchRecipients(), ({ id }) => id),
       addresses: ["accountant@example.net"],
       toServer: false,
@@ -2535,7 +2542,7 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
         ],
       },
       does: { ...noAction, priority: "high", note: "This one has waited **too long**." },
-      tells: { adminIds: [], department: true },
+      tells: { ...noTelling, department: true },
     }),
   });
   yield* office.staff.desk.addCannedReply({
@@ -2676,9 +2683,10 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
   yield* office.staff.staffTickets.plan({
     params: { id: asked.id },
     payload: yield* given(TicketPlanInput, {
-      due: { _tag: "After", hours: 48 },
+      dueAt: DateTime.add(yield* DateTime.now, { days: 2 }),
       skipsRestDays: true,
-      limit: "until_reply",
+      conditions: { needs: "all", of: [{ _tag: "Replied", isNot: true }] },
+      tells: noTelling,
       does: {
         ...noAction,
         answer: "Avez-vous pu passer commande ? Si quelque chose vous manque encore, répondez simplement à ce message.",
@@ -2688,13 +2696,17 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
 
   const advice = yield* office.staff.staffBilling.addInvoice({
     params: { id },
-    payload: yield* given(InvoiceInput, {
+    payload: yield* given(Composition, {
+      services: [],
+      domains: [],
+      billables: [],
+      lines: [{ description: "Beratung, 2,5 Stunden", amount: 22_500, taxable: true, taxClassId: null }],
       due: CalendarDate.addDays(today, 14),
       notes: "",
-      lines: [{ description: "Beratung, 2,5 Stunden", amount: 22_500, taxable: true, taxClassId: null }],
+      isDraft: false,
+      notify: true,
     }),
   });
-  yield* office.staff.staffBilling.issueInvoice({ params: { id: advice }, payload: { announce: true } });
   // Half an hour too much was written down.
   const { lines } = yield* office.staff.staffBilling.invoice({ params: { id: advice } });
   yield* office.staff.staffBilling.addCreditNote({
@@ -2784,7 +2796,7 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
       staffNotes: "Die Zugangsdaten schickt uns die bisherige Agentur.",
     }),
   });
-  yield* office.staff.staffQuotes.send({ params: { id: quote } });
+  yield* office.staff.staffQuotes.send({ params: { id: quote }, payload: {} });
   // Somebody without an account gets one as soon as this is accepted, and the machines are ordered with it.
   const offer = yield* office.staff.staffQuotes.add({
     payload: yield* given(QuoteInput, {
@@ -2829,7 +2841,7 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
       staffNotes: "Wants to open in spring.",
     }),
   });
-  yield* office.staff.staffQuotes.send({ params: { id: offer } });
+  yield* office.staff.staffQuotes.send({ params: { id: offer }, payload: {} });
 
   const { projects, projectSetup } = office.staff;
   // Whoever orders the move of a website gets a project with these tasks.
@@ -2876,6 +2888,7 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
       draft: "https://kopie.toechter.example/",
       costs: { terms: { _tag: "Hours", rate: null }, hours: 8 },
       ticketId: null,
+      invoiceId: null,
       taskListId: null,
       tasks: Array.map(
         [

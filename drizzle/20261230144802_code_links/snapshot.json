@@ -1,0 +1,310 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "cae170b1-d7f6-4df6-a166-429fd1cf026a",
+  "prevIds": [
+    "424db6c1-1add-4ae5-9dea-c69e6e70ebde",
+    "598ba1a4-201f-45f1-8609-61801727d5db",
+    "a46fc271-694f-4348-8e94-6433024239e2",
+    "7a67cf13-bc55-461d-9bd1-361e07f0d503",
+    "e528418d-2734-4f7f-addf-d65c10c54070"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "code_links"
+      ],
+      "writes": [
+        "s|tbl|public.code_links",
+        "n|tbl|public.code_links",
+        "e|tbl|public.code_links",
+        "n|rel|public.code_links",
+        "n|type|public.code_links",
+        "n|rel|public.code_links_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "code_links",
+        "code_links_digest_index"
+      ],
+      "writes": [
+        "s|idx|public.code_links_digest_index",
+        "n|idx|public.code_links_digest_index",
+        "e|idx|public.code_links_digest_index",
+        "n|rel|public.code_links_digest_index"
+      ],
+      "reads": [
+        "n|tbl|public.code_links",
+        "n|sch|public",
+        "n|col|public.code_links.digest"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "code_links",
+        "code_links_customer_id_index"
+      ],
+      "writes": [
+        "s|idx|public.code_links_customer_id_index",
+        "n|idx|public.code_links_customer_id_index",
+        "e|idx|public.code_links_customer_id_index",
+        "n|rel|public.code_links_customer_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.code_links",
+        "n|sch|public",
+        "n|col|public.code_links.customer_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "code_links"
+      ],
+      "writes": [
+        "s|fk|public.code_links.code_links_domain_id_domains_id_fkey",
+        "n|fk|public.code_links.code_links_domain_id_domains_id_fkey",
+        "e|fk|public.code_links.code_links_domain_id_domains_id_fkey",
+        "n|con|public.code_links.code_links_domain_id_domains_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.code_links",
+        "n|sch|public",
+        "n|tbl|public.domains",
+        "n|sch|public",
+        "n|col|public.code_links.domain_id",
+        "n|col|public.domains.id",
+        "e|uniqueness|public.domains.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "code_links"
+      ],
+      "writes": [
+        "s|fk|public.code_links.code_links_customer_id_customers_id_fkey",
+        "n|fk|public.code_links.code_links_customer_id_customers_id_fkey",
+        "e|fk|public.code_links.code_links_customer_id_customers_id_fkey",
+        "n|con|public.code_links.code_links_customer_id_customers_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.code_links",
+        "n|sch|public",
+        "n|tbl|public.customers",
+        "n|sch|public",
+        "n|col|public.code_links.customer_id",
+        "n|col|public.customers.id",
+        "e|uniqueness|public.customers.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "code_links",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "code_links",
+        "name": "domain_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "code_links",
+        "name": "customer_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "code_links",
+        "name": "digest",
+        "type": "bytea",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "code_links",
+        "name": "recipient",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "code_links",
+        "name": "until",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "code_links",
+        "name": "code_links_digest_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "digest",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "code_links",
+        "name": "code_links_customer_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "customer_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "code_links",
+        "name": "code_links_domain_id_domains_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "domain_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "domains",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "code_links",
+        "name": "code_links_customer_id_customers_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "customer_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "customers",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "code_links",
+        "name": "code_links_pkey",
+        "columns": [
+          "domain_id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    }
+  ]
+}

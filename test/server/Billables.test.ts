@@ -9,6 +9,7 @@ import { CurrencyCode } from "#domain/Text";
 import * as BillableList from "#server/BillableList";
 import * as Billables from "#server/Billables";
 import * as Billing from "#server/Billing";
+import * as Composing from "#server/Composing";
 import { Database } from "#server/database/Database";
 import { inquiry, ofAccount, operation } from "#server/Operation";
 import * as Renewals from "#server/Renewals";
@@ -38,7 +39,19 @@ const note = (customerId: CustomerId, plan: PlanInput, values: Partial<BillableI
 const viewOf = (id: BillableId) => inquiry(BillableList.view(id));
 
 const nowFor = (customerId: CustomerId, ...billables: ReadonlyArray<BillableId>) =>
-  World.onAccount(customerId, Renewals.invoiceAhead({ services: [], domains: [], billables }));
+  World.onAccount(
+    customerId,
+    Composing.compose({
+      services: [],
+      domains: [],
+      billables,
+      lines: [],
+      due: on("2025-01-29"),
+      notes: "",
+      isDraft: false,
+      notify: true,
+    }),
+  );
 
 const found = (filter: BillableFilter) =>
   Effect.map(inquiry(BillableList.list(filter)), ({ entries }) => Array.map(entries, Struct.get("id")));

@@ -1,8 +1,9 @@
 /** What everything that is new in a cart costs, with what a promotion and bundles take off it. */
-import { Array, Effect, Number, Predicate, Result, Struct } from "effect";
+import { Array, Effect, Number, pipe, Predicate, Result, Struct } from "effect";
 
 import * as Amount from "#domain/Amount";
 import type * as CalendarDate from "#domain/CalendarDate";
+import type { CartAddon } from "#domain/Cart";
 import type * as Cycle from "#domain/Cycle";
 import type { Adjustment } from "#domain/Decisions";
 import type { ProductId } from "#domain/Ids";
@@ -14,7 +15,7 @@ import * as BundlePrices from "./BundlePrices.ts";
 import type { Content } from "./Invoices.ts";
 import { refuse } from "./Ledger.ts";
 import type { Item, Matters } from "./modules/Decider.ts";
-import { Office } from "./Operation.ts";
+import { inPart, Office } from "./Operation.ts";
 import * as Pricing from "./Pricing.ts";
 import * as Stock from "./Stock.ts";
 import * as TemporaryAddresses from "./TemporaryAddresses.ts";
@@ -46,7 +47,7 @@ const countIn = (items: ReadonlyArray<Stock.Counted>, id: ProductId) =>
   );
 
 /** The services that come of an entry, in the order in which they are recorded: each of them with its add-ons. */
-const servicesOf = (item: Pricing.PricedItem): ReadonlyArray<Pricing.PricedService> =>
+export const servicesOf = (item: Pricing.PricedItem): ReadonlyArray<Pricing.PricedService> =>
   Array.flatten(Array.replicate([item, ...item.addons], item.services));
 
 /** Something in a cart that a share of an adjustment is for, with what it costs at first. */
@@ -270,6 +271,34 @@ export const quotedBy = Effect.fn("CartPricing.quotedBy")(function* (
     taxes: Tax.charges(totals, buyer.wording.translate),
     taxInclusive: buyer.taxes.inclusive,
   };
+});
+
+/** Prices the add-ons that a service gets together with a change, for the service as that makes it. */
+export const addedTo = Effect.fn("CartPricing.addedTo")(function* (
+  parent: Pricing.Parent,
+  addons: ReadonlyArray<CartAddon>,
+  buyer: Pricing.Buyer,
+) {
+  const found = yield* Pricing.findProducts(Array.map(addons, Struct.get("productId")), buyer.currency);
+  const offered = Pricing.sellableIn(found, (id) => ({ wanted: countIn(addons, id), kept: 0 }));
+  const deciders = yield* Pricing.decidersFor(buyer);
+  return yield* Effect.forEach(addons, ({ productId, quantity }, index) =>
+    pipe(
+      offered(productId),
+      Effect.flatMap((product) =>
+        Pricing.pricedAddon(
+          product,
+          { quantity, choices: [] },
+          parent,
+          buyer,
+          byNothing.ofProduct(index),
+          deciders,
+          countIn(addons, productId),
+        ),
+      ),
+      inPart(`addons.${index}`),
+    ),
+  );
 });
 
 /** The same by what the plugins in use decide. */

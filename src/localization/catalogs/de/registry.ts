@@ -35,6 +35,7 @@ export const registry: RegistryWords = {
     prices: "Preis nach Zeitpunkt",
     renewal: "Verlängerung",
     fee: "Gebühr",
+    renewFor: (amount: string) => `Für ${amount} verlängern`,
   },
   person: {
     givenName: "Vorname",
@@ -63,11 +64,8 @@ export const registry: RegistryWords = {
       tech: "Technischer Kontakt",
       billing: "Kontakt für Rechnungen",
     },
-    other: {
-      admin: "Anderer administrativer Kontakt",
-      tech: "Anderer technischer Kontakt",
-      billing: "Anderer Rechnungskontakt",
-    },
+    roles: { role: "Aufgabe", source: "Herkunft" },
+    sources: { own: "Eigener Kontakt", registrant: "Domaininhaber/‑in", settings: "Einstellungen" },
     others: "Weitere Kontakte",
     also: "Auch für",
     changes: { title: "Änderungen", field: "Feld", before: "Vorher", after: "Nachher" },
@@ -122,6 +120,12 @@ export const registry: RegistryWords = {
     missing: "Fehlt",
     silent: "Keine Antwort",
     result: "Ergebnis",
+    copyMissing: "Fehlende Einträge kopieren",
+    copyCount: (count) =>
+      plural(count, {
+        one: `${count.text} fehlenden Eintrag kopieren`,
+        other: `${count.text} fehlende Einträge kopieren`,
+      }),
   },
   ownServers: {
     missing: "Ohne Wirkung: Die Domain nutzt andere Nameserver",
@@ -231,6 +235,10 @@ export const registry: RegistryWords = {
     remove: "Domain löschen",
     question: (domain) => `${domain} löschen`,
     consequence: "Websites und E-Mails enden sofort; keine Erstattung, endgültig",
+    affected: "Websites und E-Mails",
+    stops: "Enden sofort",
+    refund: "Erstattung",
+    final: "Endgültig",
   },
   asked: {
     title: "Angaben für die Registrierungsstelle",
