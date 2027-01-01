@@ -1004,35 +1004,38 @@ Domain extensions**.
 | -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- | --------------------- |
 | Namecheap                                                                              | user and key of the API, and the public IPv4 address of your server             | an account of its own |
 | NameSilo                                                                               | key of the API                                                                  | a key of its own      |
+| OpenSRS                                                                                | username and key of the API                                                     | an account of its own |
 | Enom                                                                                   | login ID, and a token of the API                                                | an account of its own |
 | ResellerClub, NetEarthOne, Resell.biz, ResellerCamp, Stargate and others on LogicBoxes | reseller ID, key of the API, and the customer under whom domains are registered | a demo account        |
 
 **They let in only addresses that they know.** Allow the public IPv4 address of your server there: in Namecheap's whitelist under
-API Access, at the key in NameSilo's API Manager, in Enom's settings for resellers (for its test environment on the page of the test
+API Access, at the key in NameSilo's API Manager, in OpenSRS's Account Settings under IP
+Access Rules, in Enom's settings for resellers (for its test environment on the page of the test
 account), and in the settings for the API of a company on LogicBoxes.
 
 At all of them wsctl looks up, registers, transfers and renews domains, changes their name servers, their contacts and the transfer
-lock, [hides the registrant](billing.md#extras-of-domains), keeps DNS records, forwards mail, makes name servers below a domain,
-[lists your domains](first-steps.md#customers-you-already-have), and reads [what is left there](#what-is-left-at-a-registrar). At all
-but Enom it also gets domains back from redemption, and reads [what they charge you](billing.md#prices-from-a-registrar). Where they
-differ:
+lock, [hides the registrant](billing.md#extras-of-domains), keeps DNS records, makes name servers below a domain, [lists your
+domains](first-steps.md#customers-you-already-have), and reads [what is left there](#what-is-left-at-a-registrar). It gets domains
+back from redemption at all but Enom, and reads [what they charge you](billing.md#prices-from-a-registrar) at Namecheap, NameSilo and
+LogicBoxes. Where else they differ:
 
 | Registrar  | Transfer code            | [Another registrant](#another-registrant) | Confirmation of the registrant’s address | [Names that cost more](billing.md#names-that-cost-more) | [Names in other scripts](billing.md#names-in-other-scripts) | Also                                                                                                  |
 | ---------- | ------------------------ | ----------------------------------------- | ---------------------------------------- | ------------------------------------------------------- | ----------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
 | Namecheap  | only on its own website  | at once                                   | only on its own website                  | yes, for US dollars                                     | yes                                                         |                                                                                                       |
 | NameSilo   | mailed to the registrant | at once                                   | yes                                      | no                                                      | no                                                          |                                                                                                       |
 | LogicBoxes | shown in wsctl           | once both sides agree                     | yes                                      | yes                                                     | yes                                                         | proposes names, stops a transfer under way, deletes domains, hands over domains of the United Kingdom |
+| OpenSRS    | shown in wsctl           | once both sides agree                     | yes                                      | only on its own website                                 | yes                                                         | proposes names, stops a transfer under way, deletes domains, hands over domains of the United Kingdom |
 | Enom       | mailed to the registrant | at once                                   | only on its own website                  | yes, for US dollars and one year                        | no                                                          | stops a transfer under way                                                                            |
 
-| Registrar  | [DNS records](#dns-records-and-email-forwarding)       | Forwarding of mail             | Name servers below a domain | [DNSSEC](#dnssec)       |
-| ---------- | ------------------------------------------------------ | ------------------------------ | --------------------------- | ----------------------- |
-| Namecheap  | A, AAAA, CNAME, MX, TXT, CAA, NS, redirects and frames | yes                            | one IPv4 address each       | only on its own website |
-| NameSilo   | A, AAAA, CNAME, MX, TXT, CAA                           | up to 5 targets per address    | yes                         | yes                     |
-| LogicBoxes | A, AAAA, CNAME, MX, TXT, SRV, NS                       | yes, but not of a whole domain | yes                         | only on its own website |
-| Enom       | A, AAAA, CNAME, MX, TXT, redirects and frames          | yes, but not of a whole domain | one IPv4 address each       | yes                     |
+| Registrar  | [DNS records](#dns-records-and-email-forwarding)       | Forwarding of mail             | Name servers below a domain        | [DNSSEC](#dnssec)       |
+| ---------- | ------------------------------------------------------ | ------------------------------ | ---------------------------------- | ----------------------- |
+| Namecheap  | A, AAAA, CNAME, MX, TXT, CAA, NS, redirects and frames | yes                            | one IPv4 address each              | only on its own website |
+| NameSilo   | A, AAAA, CNAME, MX, TXT, CAA                           | up to 5 targets per address    | yes                                | yes                     |
+| LogicBoxes | A, AAAA, CNAME, MX, TXT, SRV, NS                       | yes, but not of a whole domain | yes                                | only on its own website |
+| OpenSRS    | A, AAAA, CNAME, MX, TXT, SRV                           | no                             | one IPv4 and one IPv6 address each | only on its own website |
+| Enom       | A, AAAA, CNAME, MX, TXT, redirects and frames          | yes, but not of a whole domain | one IPv4 address each              | yes                     |
 
-Pages and [the API](api.md) offer nothing at a domain that its registrar cannot do. Namecheap, NameSilo and Enom do not tell which domains of
-a list are locked, and NameSilo and Enom tell what is left there in US dollars, NameSilo also its prices. Names that cost more are not brought back from
+Pages and [the API](api.md) offer nothing at a domain that its registrar cannot do. Namecheap, NameSilo, OpenSRS and Enom do not tell which domains of a list are locked, and the last three tell what is left there in US dollars. Names that cost more are not brought back from
 redemption at NameSilo and LogicBoxes.
 
 Customers tick several domains in their list to lock or unlock them, to switch their automatic renewal on or off, to give them
@@ -1063,6 +1066,18 @@ side, and one extension can go to each.
 - A demo account is another system with domains of its own. Nothing that is registered there exists.
 
 wsctl follows the documentation that LogicBoxes publishes for all of them, and was never tried with a real account of any.
+
+### OpenSRS
+
+- OpenSRS does not want its prices of names that cost more kept anywhere, so wsctl only says that such a name is one, and orders none.
+- If too little is paid in or a name is taken, OpenSRS keeps the order and would carry it out later. wsctl cancels it there, and the
+  failure in **Operations → Status → Health** says why. Once you have paid in, try again from there.
+- Each name that is looked up is one request there, and OpenSRS may charge for more than is usual. Proposals are made below `.com`, `.net`,
+  `.org`, `.info`, `.biz`, `.us` and `.mobi` only, and its environment for tests makes none and brings no domain back from redemption.
+- OpenSRS does not tell for how long a record is valid. wsctl shows an hour for each.
+- At some registries, such as those of `.fr`, `.au` and `.se`, another registrant is a trade, for which OpenSRS may charge.
+
+wsctl follows the documentation of OpenSRS, and was never tried with a real account.
 
 ### Enom
 
@@ -1192,9 +1207,10 @@ another one, even if it is only spelled differently. The rules of ICANN then ask
 agree, and let a registrar keep the domain for 60 days afterwards. The form of the contacts says so before anything is
 saved: which addresses get a mail, and for how many days the domain may stay.
 
-- **LogicBoxes** asks both sides. Until they have agreed, the registry keeps the former registrant. The page of the domain
-  says whose answer is missing and until when, and can have the mails sent once more. If somebody says no or does not answer in
-  time, wsctl takes the former registrant back into its record. Whoever has the domain can opt out of the lock in the form.
+- **LogicBoxes** and **OpenSRS** ask both sides. Until they have agreed, the registry keeps the former registrant. The page of the domain
+  says whose answer is missing, at LogicBoxes also until when, and can have the mails sent once more. If somebody says no or does not answer in
+  time, wsctl takes the former registrant back into its record. At LogicBoxes, whoever has the domain can opt out of the lock
+  in the form.
 - **Namecheap** and **NameSilo** agree for both sides, as their terms say, and opt out of the lock. The new registrant is
   there at once.
 - **Enom** agrees for both sides as well. Whoever has the domain can opt out of the lock in the form.
@@ -1216,6 +1232,7 @@ like your own fields](fields.md#what-registries-ask), as far as the registrar of
 | Namecheap  | `.us`, `.eu`, `.ca`, `.co.uk`, `.me.uk`, `.org.uk`, `.com.au`, `.net.au`, `.org.au`, `.es`, `.com.es`, `.nom.es`, `.org.es`, `.de`, `.fr`, `.nu` |
 | NameSilo   | `.us`, `.ca`, `.eu`                                                                                                                              |
 | LogicBoxes | `.us`, `.ca`, `.com.au`, `.net.au`, `.es`, `.fr`, `.com.br`, and the terms of `.app`, `.dev`, `.page` and others                                 |
+| OpenSRS    | `.us`, `.ca`, `.eu`, `.uk`, `.co.uk`, `.me.uk`, `.org.uk`, `.es`, `.fr`, `.it`                                                                   |
 | Enom       | `.us`, `.ca`, `.uk`, `.co.uk`, `.me.uk`, `.org.uk`                                                                                               |
 
 - **Namecheap** takes no answers with a transfer. wsctl asks for them all the same, and tells them with the next change of the
@@ -1223,6 +1240,7 @@ like your own fields](fields.md#what-registries-ask), as far as the registrar of
 - **LogicBoxes** wants a contact of a kind of its own for `.ca`, `.com.br`, `.es`, `.eu`, `.fr`, `.nl` and `.uk`, which wsctl makes. Whether a
   registrant of `.nl` is a person or a company follows from the contact. Of the contacts of `.es`, whoever looks after the domain
   has to be a person with a number of their own.
+- At **OpenSRS**, whoever looks after the administration of a domain of `.es` also looks after its technology and its bills.
 - Whoever takes a name of `.ca` agrees to version 2.0 of the agreement of its registry at NameSilo and at LogicBoxes, and to version 2.3 at
   Enom.
 - The language of [a name in another script](billing.md#names-in-other-scripts) is asked for every extension, not only for these.

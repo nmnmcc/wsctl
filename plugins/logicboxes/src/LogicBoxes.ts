@@ -346,19 +346,10 @@ const hostIn = (domain: Domain.HostName, host: string): string => {
   return String.endsWith(`.${domain}`)(plain) ? String.slice(0, -domain.length - 1)(plain) : plain;
 };
 
-/** One address of the sixth version can be written in many ways. This is the shortest. */
-const inShort = (address: Registrar.Ipv6): Registrar.Ipv6 =>
-  pipe(
-    Schema.decodeOption(Registrar.Ipv6)(
-      String.replaceAll(/[[\]]/g, "")(URL.parse(`http://[${address}]/`)?.hostname ?? ""),
-    ),
-    Option.getOrElse(() => address),
-  );
-
 /** A record as the DNS service is able to keep it. */
 const keptOf = (record: Registrar.ZoneRecord): Registrar.ZoneRecord => {
   const ttl = Math.max(record.ttl, shortestTtl);
-  return record._tag === "AAAA" ? { ...record, ttl, address: inShort(record.address) } : { ...record, ttl };
+  return record._tag === "AAAA" ? { ...record, ttl, address: Registrar.shortOf(record.address) } : { ...record, ttl };
 };
 
 /** A record that is there, of a kind that wsctl knows, and its value as it is written there. */
@@ -648,7 +639,7 @@ const languageCodeOf = (name: Domain.HostName, language: string): string => {
 
 const addressesOf = (texts: ReadonlyArray<string>): ReadonlyArray<Registrar.Ipv4 | Registrar.Ipv6> =>
   Array.map(sound(Schema.Union([Registrar.Ipv4, Registrar.Ipv6]))(texts), (address) =>
-    Schema.is(Registrar.Ipv4)(address) ? address : inShort(address),
+    Schema.is(Registrar.Ipv4)(address) ? address : Registrar.shortOf(address),
   );
 
 const addressesIn = (targets: typeof Targets.Type = []): ReadonlyArray<string> =>

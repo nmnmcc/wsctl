@@ -7,7 +7,7 @@ import * as Phone from "#domain/Phone";
 import type { RecordedContacts, Registrant } from "#domain/Registrant";
 import { CountryCode, type HostName } from "#domain/Text";
 import { isComingDomain } from "#domain/Vocabulary";
-import type { ZoneRecord } from "#domain/Zone";
+import { Ipv6, type ZoneRecord } from "#domain/Zone";
 
 import { linesOf, placeOf } from "../../Places.ts";
 import { isRefusal, type ModuleError } from "../ModuleError.ts";
@@ -183,3 +183,10 @@ export const replaces = (wanted: ZoneRecord, present: ZoneRecord): boolean =>
 /** Whether two records cannot be there together, as whoever asks for an alias is told of nothing else. */
 export const excludes = (wanted: ZoneRecord, present: ZoneRecord): boolean =>
   wanted.host === present.host && (isAlias(wanted) || isAlias(present));
+
+/** An address in its short form, in which two that are written in other ways can be compared. */
+export const shortOf = (address: Ipv6): Ipv6 =>
+  pipe(
+    Schema.decodeOption(Ipv6)(String.replaceAll(/[[\]]/g, "")(URL.parse(`http://[${address}]/`)?.hostname ?? "")),
+    Option.getOrElse(() => address),
+  );

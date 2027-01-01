@@ -21,15 +21,6 @@ export const Zone = Schema.Struct({
 /** What is said of every record, as OpenSRS does not tell it. */
 const ttl = 3600;
 
-/** An address in its short form, as OpenSRS may write all zeros. */
-export const inShort = (address: Registrar.Ipv6): Registrar.Ipv6 =>
-  pipe(
-    Schema.decodeOption(Registrar.Ipv6)(
-      String.replaceAll(/[[\]]/g, "")(URL.parse(`http://[${address}]/`)?.hostname ?? ""),
-    ),
-    Option.getOrElse(() => address),
-  );
-
 /** A record that is there, as it came, and what wsctl makes of it if it can. */
 export interface Kept {
   readonly kind: string;
@@ -51,7 +42,9 @@ const recordOf = (kind: string, row: Row): Option.Option<Registrar.ZoneRecord> =
       weight: Number(row["weight"]),
       port: Number(row["port"]),
     }),
-    Option.map((record) => (record._tag === "AAAA" ? { ...record, address: inShort(record.address) } : record)),
+    Option.map((record) =>
+      record._tag === "AAAA" ? { ...record, address: Registrar.shortOf(record.address) } : record,
+    ),
   );
 };
 
@@ -119,7 +112,7 @@ export const hostsBelow =
       const { ipaddress = "", ipv6 = "", name } = host.value;
       const addresses = [
         ...Option.toArray(Schema.decodeOption(Registrar.Ipv4)(ipaddress)),
-        ...Array.map(Option.toArray(Schema.decodeOption(Registrar.Ipv6)(ipv6)), inShort),
+        ...Array.map(Option.toArray(Schema.decodeOption(Registrar.Ipv6)(ipv6)), Registrar.shortOf),
       ];
       return String.endsWith(`.${domain}`)(name) && Array.isReadonlyArrayNonEmpty(addresses)
         ? Result.succeed({ name, addresses })

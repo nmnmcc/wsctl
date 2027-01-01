@@ -26,7 +26,7 @@ import { asked, dataOf, endOf, isTraded, placeOf, takesAnswers, toldOf } from ".
 import { isOne, isSame, peopleOf, Person, recordedOf, roleNames, rolesOf } from "./contacts.ts";
 import { codeOf } from "./languages.ts";
 import { attributesIn, exchange, type Reply, type Request, saidBy, succeeded, type Things } from "./protocol.ts";
-import { addressesOf, Hosts, hostsBelow, inShort, keptIn, lineOf, recordsOf, Zone } from "./zone.ts";
+import { addressesOf, Hosts, hostsBelow, keptIn, lineOf, recordsOf, Zone } from "./zone.ts";
 
 const Settings = Schema.Struct({ username: Setting.Line, sandbox: Setting.Flag, apiKey: Setting.Secret });
 
@@ -766,7 +766,9 @@ export const opensrs = Registrar.make({
           list: hostsOf,
           put: Effect.fn("OpenSRS.hosts.put")(function* (domain, host) {
             const wanted = { domain, ...(yield* addressesOf(host)) };
-            const addresses = Array.map(host.addresses, (one) => (Schema.is(Registrar.Ipv6)(one) ? inShort(one) : one));
+            const addresses = Array.map(host.addresses, (one) =>
+              Schema.is(Registrar.Ipv6)(one) ? Registrar.shortOf(one) : one,
+            );
             const present = Array.findFirst(yield* hostsOf(domain), ({ name }) => name === host.name);
             if (Option.isSome(present) && Registrar.haveSame(present.value.addresses, addresses)) return;
             yield* tell(Option.isSome(present) ? "MODIFY" : "CREATE", wanted, { object: "NAMESERVER", domain });

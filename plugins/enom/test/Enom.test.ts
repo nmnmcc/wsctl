@@ -951,15 +951,17 @@ layer(database())("Enom", (it) => {
         GetDNS: delegated(true),
         GetHosts: zone(hostOf("old", "URL", "https://example.org/")),
       });
-      const leading = (isPermanent: boolean) =>
-        Registrar.ZoneRecord.make({
-          _tag: "Redirect",
-          host: "old",
-          ttl: 3600,
-          url: new URL("https://example.org/"),
-          isPermanent,
-        });
-      yield* Effect.forEach([true, false], (isPermanent) => extra(registrar.records).set(name, [leading(isPermanent)]));
+      yield* Effect.forEach([true, false], (isPermanent) =>
+        extra(registrar.records).set(name, [
+          Registrar.ZoneRecord.make({
+            _tag: "Redirect",
+            host: "old",
+            ttl: 3600,
+            url: new URL("https://example.org/"),
+            isPermanent,
+          }),
+        ]),
+      );
       assert.notInclude(commandsOf(yield* calls), "SetHosts");
     }),
   );

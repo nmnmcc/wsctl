@@ -329,6 +329,7 @@ export const registrarsOf = (all: ReturnType<typeof play>) =>
     enom: Struct.omit(all, ["consented", "prices", "release", "removal", "restore", "suggestions", "verification"]),
     namecheap: Struct.omit(all, ["authCode", "consented", "release", "removal", "suggestions", "verification"]),
     namesilo: Struct.omit(all, ["consented", "release", "removal", "suggestions"]),
+    opensrs: { ...Struct.omit(all, ["consented", "forwards", "prices", "signing"]), contacts: all.consented },
     resellerclub: { ...Struct.omit(all, ["consented"]), contacts: all.consented },
   }) satisfies Record<string, Registrar.Registrar>;
 

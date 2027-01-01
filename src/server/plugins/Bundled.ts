@@ -38,6 +38,7 @@ import molliePlugin from "@nmnmcc/wsctl-mollie";
 import namecheapPlugin from "@nmnmcc/wsctl-namecheap";
 import namesiloPlugin from "@nmnmcc/wsctl-namesilo";
 import openExchangeRatesPlugin from "@nmnmcc/wsctl-open-exchange-rates";
+import opensrsPlugin from "@nmnmcc/wsctl-opensrs";
 import patiencePlugin from "@nmnmcc/wsctl-patience";
 import paypalPlugin from "@nmnmcc/wsctl-paypal";
 import pleskPlugin from "@nmnmcc/wsctl-plesk";
@@ -123,6 +124,7 @@ const plugins = [
   ["@nmnmcc/wsctl-namecheap", namecheapPlugin],
   ["@nmnmcc/wsctl-namesilo", namesiloPlugin],
   ["@nmnmcc/wsctl-logicboxes", logicboxesPlugin],
+  ["@nmnmcc/wsctl-opensrs", opensrsPlugin],
   ["@nmnmcc/wsctl-enom", enomPlugin],
   ["@nmnmcc/wsctl-einvoicebe", einvoicebePlugin],
   ["@nmnmcc/wsctl-affiliate-steps", affiliateStepsPlugin],

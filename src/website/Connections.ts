@@ -14,7 +14,17 @@ const plugins: Readonly<Record<Connection, ReadonlyArray<string>>> = {
   panels: ["cpanel", "directadmin", "plesk", "enhance", "hestiacp", "interworx", "virtualmin"],
   machines: ["proxmox", "virtualizor", "solusvm1", "solusvm2", "hetzner", "pterodactyl"],
   payments: ["stripe", "paypal", "mollie", "authorizenet", "gocardless", "alipay", "wechat-pay", "unionpay"],
-  domains: ["namecheap", "namesilo", "enom", "resellerclub", "netearthone", "resellbiz", "resellercamp", "stargate"],
+  domains: [
+    "namecheap",
+    "namesilo",
+    "opensrs",
+    "enom",
+    "resellerclub",
+    "netearthone",
+    "resellbiz",
+    "resellercamp",
+    "stargate",
+  ],
   taxes: ["vies", "hmrc"],
 };
 
