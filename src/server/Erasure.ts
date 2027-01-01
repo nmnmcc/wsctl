@@ -409,7 +409,6 @@ export const erase = Effect.fn("Erasure.erase")(function* (withUsers: boolean) {
       phone: null,
       taxId: "",
       confirmedTaxId: null,
-      localRates: null,
       timeZone: null,
       payerId: null,
       payoutAccount: null,

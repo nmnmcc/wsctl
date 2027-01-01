@@ -145,6 +145,8 @@ interface Digits {
   readonly isChange?: boolean;
   /** Whether a whole amount is written without decimals. */
   readonly isShort?: boolean;
+  /** Whether it is not known exactly. It never reads as if it were: each language has a sign for that, which `Intl` knows. */
+  readonly isEstimate?: Money["isEstimate"];
 }
 
 const build = (reader: Reader) => {
@@ -248,10 +250,15 @@ const build = (reader: Reader) => {
   const written = (amount: Amount.Amount, digits: Digits, sign: CurrencyCode | null): string => {
     // Decimal text keeps every digit of an amount, which a floating-point number does not.
     const text = Amount.format(amount, digits.decimals + digits.finer);
-    const told = isNumeric(text) ? amounts({ ...digits, sign }).format(text) : text;
+    const way = amounts({ ...digits, sign });
+    const told = !isNumeric(text) ? text : digits.isEstimate === true ? way.formatRange(text, text) : way.format(text);
     // What stands in a field is typed over, with the keys that people have.
     return sign === null ? told : signed(told);
   };
+  const inMoney = (
+    { amount, currency: { code, decimals }, isEstimate }: Money,
+    how: Pick<Digits, "isChange" | "isShort"> = {},
+  ): string => written(amount, { decimals, finer: 0, isEstimate, ...how }, code);
   const dated = (day: CalendarDate.CalendarDate): string => days.format(midnight(day));
   const datedInShort = (day: CalendarDate.CalendarDate): string =>
     new Intl.DateTimeFormat(locale, { month: "short", day: "numeric", ...utc }).format(midnight(day));
@@ -326,13 +333,11 @@ const build = (reader: Reader) => {
     rate: (rate: Rate.Rate): string => percents.format(rate / Rate.whole),
     /** A percentage without its sign, in a field to fill in. */
     percentage: (rate: Rate.Rate): string => plain.format((rate / Rate.whole) * 100),
-    money: ({ amount, currency: { code, decimals } }: Money): string => written(amount, { decimals, finer: 0 }, code),
+    money: (money: Money): string => inMoney(money),
     /** The same in large type and in small tiles, where a whole amount has no decimals. */
-    shortMoney: ({ amount, currency: { code, decimals } }: Money): string =>
-      written(amount, { decimals, finer: 0, isShort: true }, code),
+    shortMoney: (money: Money): string => inMoney(money, { isShort: true }),
     /** By how much an amount is changed, such as "+€2.00". */
-    moneyChange: ({ amount, currency: { code, decimals } }: Money): string =>
-      written(amount, { decimals, finer: 0, isChange: true }, code),
+    moneyChange: (money: Money): string => inMoney(money, { isChange: true }),
     /** How much something is of a whole, rounded down, so that only all of it is written as all of it. */
     share: (part: number, whole: number): string => percents.format(Math.floor((part / whole) * 1000) / 1000),
     /** By which part of itself something is changed, such as "+16.7%". */
@@ -351,7 +356,8 @@ const build = (reader: Reader) => {
     /** How much of something was used. */
     quantity: (quantity: Quantity): string => withUnits(quantities.format(quantity / 1000)),
     /** An amount where its currency is said elsewhere, such as in a field to fill in. */
-    amount: ({ amount, currency: { decimals } }: Money): string => written(amount, { decimals, finer: 0 }, null),
+    amount: ({ amount, currency: { decimals }, isEstimate }: Money): string =>
+      written(amount, { decimals, finer: 0, isEstimate }, null),
     day: dated,
     /** How long some days are, such as "30 days". */
     days: lasting("day"),

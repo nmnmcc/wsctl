@@ -50,7 +50,7 @@ export const entries = Effect.fn("Fees.entries")(function* (ticketId: TicketId) 
       const { taxes } = yield* Taxes.ofAccount(customer);
       return {
         ...Struct.pick(fee, ["id", "description", "validUntil"]),
-        total: { amount: Tax.compute(taxes, [lineOf(fee)]).total, currency: customer.money },
+        total: Tax.expected(taxes, [lineOf(fee)], customer.money),
         standing: standingOf(fee, today),
         proposer: proposer?.name ?? null,
       } satisfies FeeEntry;

@@ -110,6 +110,7 @@ import * as Composing from "#server/Composing";
 import * as CustomFields from "#server/CustomFields";
 import * as Daily from "#server/Daily";
 import * as DailyHistory from "#server/DailyHistory";
+import { leaving } from "#server/database/Changes";
 import { Database, Writer } from "#server/database/Database";
 import { Dumper } from "#server/database/Dumper";
 import * as tables from "#server/database/schema/index";
@@ -125,7 +126,6 @@ import * as Installations from "#server/Installations";
 import { Jobs, make as makeJobs } from "#server/Jobs";
 import * as JobStore from "#server/JobStore";
 import * as Ledger from "#server/Ledger";
-import * as LocalRates from "#server/LocalRates";
 import * as Machines from "#server/Machines";
 import { Mailboxes } from "#server/mail/Mailboxes";
 import { type Letter, Mailer, type Route } from "#server/mail/Mailer";
@@ -177,6 +177,7 @@ import { Storage } from "#server/stores/Storage";
 import { Tallies } from "#server/Tallies";
 import * as TaxIds from "#server/TaxIds";
 import * as TaxRules from "#server/TaxRules";
+import * as TaxServices from "#server/TaxServices";
 import * as UsagePricing from "#server/UsagePrices";
 import * as Users from "#server/Users";
 import * as Worker from "#server/Worker";
@@ -416,9 +417,12 @@ export interface Handed {
 
 type Outer = Outside["Service"];
 
-/** Fails if there is trouble. */
+/** What is asked of another system, which no transaction may do. Fails if there is trouble. */
 const answering = ({ trouble }: Outer) =>
-  Effect.flatMap(Ref.get(trouble), (error) => (error === undefined ? Effect.void : Effect.fail(error)));
+  Effect.andThen(
+    leaving,
+    Effect.flatMap(Ref.get(trouble), (error) => (error === undefined ? Effect.void : Effect.fail(error))),
+  );
 
 /** Notes a call, which fails if there is trouble. */
 const called = (outside: Outer, call: string) =>
@@ -1003,6 +1007,7 @@ const mailer = (outside: Outer) => {
     check: (route) => called(outside, `check ${(route._tag === "Relay" ? route.relay : route).from}`),
     send: (route, letter) =>
       Effect.gen(function* () {
+        yield* leaving;
         yield* Ref.update(routes, Array.append(route));
         const answer = HashMap.get(yield* Ref.get(returned), letter.recipient);
         if (Option.isSome(answer)) return yield* answer.value;
@@ -1159,12 +1164,19 @@ const salesTax = (outside: Outer): TaxService => {
   });
   return {
     trial: asked(outside, "trial taxjar"),
-    rates: Effect.fnUntraced(function* ({ to }, codes) {
-      yield* called(outside, `sales tax ${to.postcode} ${Array.join(codes, ",")}`);
+    assess: Effect.fnUntraced(function* ({ isIncluded, sold, to }) {
+      const asks = Array.map(sold, ({ amount, code }) => `${code ?? "untaxed"} ${amount}`);
+      yield* called(outside, `sales tax ${to.postcode}: ${Array.join(asks, ", ")}`);
       const rates = yield* Ref.get(outside.salesTaxes);
       const usual = rates[to.postcode];
       if (usual === undefined) return yield* refused(`Nobody knows ${to.postcode}.`);
-      return Array.map(codes, (code) => Rate.Rate.make(rates[`${to.postcode} ${code}`] ?? usual));
+      return {
+        reference: "",
+        taxes: Array.map(sold, ({ amount, code }) => {
+          const rate = code === null ? 0 : (rates[`${to.postcode} ${code}`] ?? usual);
+          return Amount.Amount.make(Math.round((amount * rate) / (isIncluded ? 100_000 + rate : 100_000)));
+        }),
+      };
     }),
     sold: (sale) => write(sale, null),
     returned: (note, { reference }) => write(note, reference),
@@ -1492,7 +1504,6 @@ export const layer = Layer.merge(Layer.effectDiscard(furnish), Machines.Known.la
       Herald.layer,
       Tallies.layer,
       TaxIds.Vouched.layer.pipe(Layer.provide(Vault.layer)),
-      LocalRates.Told.layer.pipe(Layer.provide(Vault.layer)),
       Vault.layer,
       passwords,
       leaks,
@@ -1506,6 +1517,7 @@ export const layer = Layer.merge(Layer.effectDiscard(furnish), Machines.Known.la
       printer,
       Layer.succeed(Actor, system),
     ).pipe(
+      Layer.provideMerge(TaxServices.inquirer.pipe(Layer.provide([Vault.layer, Tallies.layer, limits]))),
       Layer.provideMerge(Layer.merge(outer, Site.layer)),
       Layer.provide(config),
       Layer.provideMerge(

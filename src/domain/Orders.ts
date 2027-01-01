@@ -3,7 +3,6 @@ import { Schema, Struct } from "effect";
 
 import { FirstAccount } from "./Accounts.ts";
 import { orAllBut } from "./AllBut.ts";
-import { Amount } from "./Amount.ts";
 import { OrderAssessment } from "./Assessments.ts";
 import { CalendarDate } from "./CalendarDate.ts";
 import { Cart, isOrderable } from "./Cart.ts";
@@ -45,6 +44,7 @@ import { some } from "./Several.ts";
 import { SiteLead } from "./SiteLeads.ts";
 import { DomainState } from "./Store.ts";
 import { TicketName } from "./Support.ts";
+import { ToldTotal } from "./Tax.ts";
 import { CountryCode, Email, HostName, Line, Notes, OptionalCode, OptionalLine, Slug } from "./Text.ts";
 import { TranslatedLine } from "./Translated.ts";
 import {
@@ -74,8 +74,7 @@ export const Placement = Schema.Struct({
   referrer: Schema.NullOr(Line),
   /** What the address of the link ends with that the customer has followed last, if it is one that counts orders. */
   link: Schema.optionalKey(Slug),
-  /** What the customer was told that it costs. Nothing is ordered if that is not true any more. */
-  total: Schema.optionalKey(Amount),
+  total: ToldTotal,
   /**
    * Whether private customers who can withdraw from the contract ask for it to begin before the time for that is over.
    * They pay then for what they have had until they withdraw, and cannot withdraw any more from what was carried out in

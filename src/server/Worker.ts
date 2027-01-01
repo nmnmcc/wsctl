@@ -41,7 +41,6 @@ import * as Hosted from "./Hosted.ts";
 import * as Installations from "./Installations.ts";
 import { Jobs, type Lane, maxAttempts, type Turn, Unsettled } from "./Jobs.ts";
 import * as JobStore from "./JobStore.ts";
-import * as LocalRates from "./LocalRates.ts";
 import * as Logins from "./Logins.ts";
 import { view } from "./MailAccounts.ts";
 import * as MailingLists from "./MailingLists.ts";
@@ -139,7 +138,6 @@ const perform = Job.match({
   Tell: ({ deliveryId }) => Courier.deliver(deliveryId),
   Hear: ({ activityId, listener }) => Listening.hear(listener, activityId),
   TaxId: ({ customerId, number }) => TaxIds.check(customerId, number),
-  LocalRates: ({ customerId }) => LocalRates.check(customerId),
   TaxIds: ({ authority }) => TaxIds.checkAll(authority),
   TaxRates: () => TaxRules.follow,
   Costs: ({ registrar: name }) => ExtensionPrices.follow(name),
@@ -246,7 +244,6 @@ const subjectOf = Job.match({
   Hear: ({ event, listener }) => Effect.succeed(hearing(listener.name, event)),
   TaxId: ({ number }) => Effect.succeed(number),
   TaxIds: ({ authority }) => Modules.nameOf(authority),
-  LocalRates: ({ customerId }) => inquiry(LocalRates.placeOf(customerId)),
   TaxRates: () => Effect.succeed(EuropeanUnion.database),
   Costs: ({ registrar: name }) => Modules.nameOf(name),
   Deliver: ({ deliveryId }) => inquiry(Peppol.numberOf(deliveryId)),

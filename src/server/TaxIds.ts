@@ -4,11 +4,10 @@
  * as there is none, taxes are charged.
  */
 import { eq } from "drizzle-orm";
-import { Array, Cache, Context, DateTime, Duration, Effect, Exit, Layer, Option, Result, Struct } from "effect";
+import { Array, Cache, Context, DateTime, Duration, Effect, Exit, Layer, Option, Result } from "effect";
 
 import * as CalendarDate from "#domain/CalendarDate";
 import type { CustomerId } from "#domain/Ids";
-import { textOf } from "#domain/LocalRates";
 import type { AuthorityName } from "#domain/Modules";
 import { oneMore, pageOf } from "#domain/Page";
 import type { Settings } from "#domain/Settings";
@@ -86,16 +85,21 @@ export const standing = Effect.gen(function* () {
   const { customer } = yield* Account;
   const { read } = yield* Database;
   const { taxes: policy } = yield* Taxes.ofAccount(customer);
-  const { localRates } = customer;
-  const isOfPlace = policy.place !== null && localRates?.place === textOf(policy.place.address);
-  const told = localRates !== null && isOfPlace ? Struct.pick(localRates, ["service", "askedOn"]) : null;
+  const { place } = policy;
+  const service =
+    place === null || place.isExempt ? null : Option.getOrNull(yield* Modules.taxServiceFor(place.address.country));
   const number = TaxId.read(customer.taxId);
-  if (Option.isNone(number)) return { policy, told, last: null, nextOn: null } satisfies TaxStanding;
+  if (Option.isNone(number)) return { policy, service, last: null, nextOn: null } satisfies TaxStanding;
   const { text } = number.value;
   const last = (yield* lastAnswer(customer.id, text)) ?? null;
   const latest =
     last ?? (yield* read.query.taxIdChecks.findFirst({ where: { customerId: customer.id, number: text } }));
-  return { policy, told, last, nextOn: latest === undefined ? null : yield* nextCheck(latest) } satisfies TaxStanding;
+  return {
+    policy,
+    service,
+    last,
+    nextOn: latest === undefined ? null : yield* nextCheck(latest),
+  } satisfies TaxStanding;
 }).pipe(Effect.withSpan("TaxIds.standing"));
 
 /** The answers about the numbers that the account has had, the latest first. */
@@ -328,7 +332,7 @@ export const find = Effect.fn("TaxIds.find")(function* (taxId: string) {
  * confirms it, they pay them.
  */
 export const vouch = Effect.fn("TaxIds.vouch")(function* ({ address, taxId }: Pick<Taxed, "address" | "taxId">) {
-  const stranger: Taxed = { address, taxId, confirmedTaxId: null, localRates: null, taxExempt: false };
+  const stranger: Taxed = { address, taxId, confirmedTaxId: null, taxExempt: false };
   const unanswered: Vouch = { stranger, finding: null };
   const number = yield* inquiry(missing(stranger));
   if (number === null) return unanswered;

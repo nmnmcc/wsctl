@@ -940,6 +940,7 @@ stays with them. The last administrator who may do everything can neither be loc
 | Invitations                                 | 20 in an hour for an account                                   |
 | Whatever is done with an invitation’s link  | 20 times in an hour for a visitor                              |
 | Orders, and attempts to pay                 | 30 each in an hour for a customer                              |
+| Carts that are priced with taxes            | 300 in an hour for an account, and for a visitor with address  |
 | Questions about VAT numbers                 | 10 in an hour for an account, and for a visitor who orders     |
 | Search for domains                          | 60 in a minute for a visitor                                   |
 | Lists of up to 200 domains                  | 20 in an hour for a visitor                                    |

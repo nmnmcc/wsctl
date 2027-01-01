@@ -101,7 +101,7 @@ const told = Effect.fnUntraced(function* (
   if (payer.address === null) return yield* lacks("einvoice_buyer_address");
   const wording = wordingFor({ language: invoice.language, region: payer.address.country, timeZone: null }, settings);
   const lines = shown(invoice, document.lines, wording);
-  const categorized = categoryOf(policy, settings.untaxedCategory);
+  const categorized = categoryOf(policy, document.totals, settings.untaxedCategory);
   const described = Array.map(
     Array.zip(lines, Tax.chargesByLine(policy, lines, document.totals)),
     ([{ amount, code, description, period, ...line }, taxes]) => {

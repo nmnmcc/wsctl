@@ -70,7 +70,11 @@ const chargesOf = Effect.fnUntraced(function* ({ correction, correctionId, invoi
   return {
     total: told(charging.total),
     funds: told(charging.funds),
-    sold: Array.map(sold, ({ net, rate, tax }) => ({ percent: rate / 1000, amount: told(net), tax: told(tax) })),
+    sold: Array.map(sold, ({ net, rate, tax }) => ({
+      percent: rate === null ? null : rate / 1000,
+      amount: told(net),
+      tax: told(tax),
+    })),
     second: told(second),
     untaxed: told(untaxed),
   };
@@ -81,7 +85,7 @@ const billOf = Effect.fnUntraced(function* (found: Found) {
   const { correction, invoice } = found;
   const { funds, second, sold, total, untaxed } = yield* chargesOf(found);
   const [taxed, free] = Array.partition(sold, (part) =>
-    invoice.reverseCharge || part.percent > 0 ? Result.succeed(part) : Result.fail(part),
+    invoice.reverseCharge || part.percent !== 0 ? Result.succeed(part) : Result.fail(part),
   );
   return {
     ...documentOf(found),

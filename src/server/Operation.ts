@@ -9,7 +9,20 @@
  * requires `Account`, and only `withAccount` provides it.
  */
 import { and, eq, gt, inArray, or, sql } from "drizzle-orm";
-import { Array, Context, DateTime, Effect, MutableRef, Option, Predicate, Ref, Schema, Struct } from "effect";
+import {
+  Array,
+  Context,
+  Data,
+  DateTime,
+  Effect,
+  Equal,
+  MutableRef,
+  Option,
+  Predicate,
+  Ref,
+  Schema,
+  Struct,
+} from "effect";
 
 import type { Activity } from "#domain/Activity";
 import { Address } from "#domain/Address";
@@ -17,17 +30,20 @@ import type * as Amount from "#domain/Amount";
 import { type CalendarDate, ofInstant } from "#domain/CalendarDate";
 import { Forbidden, isRefused, NotFound, reasonOf, Refused } from "#domain/Errors";
 import { type ActivityId, type CustomerId, HookId, type UserId } from "#domain/Ids";
+import type { ModuleName } from "#domain/Modules";
 import type { Money } from "#domain/Money";
 import type { Person } from "#domain/Person";
 import { Registrant } from "#domain/Registrant";
 import { companyCountry, setting, Settings } from "#domain/Settings";
+import { expected, type Line, type Policy } from "#domain/Tax";
 import type { Email } from "#domain/Text";
 import type { CustomerStatus } from "#domain/Vocabulary";
 
 import { actingAdmin, Actor, type ActorKind, columns } from "./Actor.ts";
-import { apart, remembering } from "./database/Changes.ts";
+import { apart, beyond, remembering } from "./database/Changes.ts";
 import { Database, explain, type Failure, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
+import type { Assessed, Question } from "./modules/TaxService.ts";
 import { following, Occasion } from "./Occasion.ts";
 import { KeptArea, KeptCountry, KeptOpenCountry } from "./Places.ts";
 import { wordingFor } from "./Wording.ts";
@@ -150,32 +166,121 @@ export const unclaimed: Claimed = { begun: Effect.void, ended: Effect.void };
  */
 export const Claim = Context.Reference<Claimed>("wsctl/server/Claim", { defaultValue: () => unclaimed });
 
-/** Runs an effect in a transaction. When it ends and everything is as it will be, others are told of what it did. */
-export const operation = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
+/** What a service has said of the taxes on a document. Nothing if none knows them, or did not answer in time. */
+type Answer = (Assessed & { readonly service: ModuleName }) | null;
+
+/** Asks the service for the country in which something is sold. */
+export class Inquirer extends Context.Service<
+  Inquirer,
+  { readonly ask: (question: Question) => Effect.Effect<Answer> }
+>()("wsctl/server/Inquirer") {}
+
+/** Where nothing is really sold, nobody is asked. */
+export const incurious = Inquirer.of({ ask: () => Effect.succeed(null) });
+
+/** What was asked while something was done or read, and what was answered before it began. */
+export class Answers extends Context.Service<
+  Answers,
+  {
+    readonly known: ReadonlyArray<{ readonly question: Question; readonly answer: Answer }>;
+    readonly open: Ref.Ref<ReadonlyArray<Question>>;
+  }
+>()("wsctl/server/Answers") {}
+
+/** What a service says. If nobody has asked it yet, that is done, and whatever asks here begins anew with the answer. */
+export const answerTo = Effect.fnUntraced(function* (question: Question) {
+  const { known, open } = yield* Answers;
+  const found = Array.findFirst(known, (one) => Equal.equals(one.question, question));
+  if (Option.isNone(found)) yield* Ref.update(open, Array.append(question));
+  return Option.match(found, { onNone: () => null, onSome: Struct.get("answer") });
+});
+
+/** Something was made without answers that it needs. */
+class Unanswered extends Data.TaggedError("Unanswered")<{ readonly questions: ReadonlyArray<Question> }> {}
+const isUnanswered = (error: unknown): error is Unanswered => error instanceof Unanswered;
+
+/** So often new questions may come up with the answers to others. What is open then goes without an answer. */
+const mostRounds = 5;
+
+/**
+ * Makes something, and has it made anew as long as it asks something that nobody was asked before. Nobody is asked while
+ * it is made, which would hold up everybody else who waits for the same account. So what `making` completes fails as soon
+ * as it is over, whatever came of it without the answers, and has to leave nothing behind then.
+ */
+const answering = <A, E, R>(
+  making: (
+    complete: <B, E2, R2>(effect: Effect.Effect<B, E2, R2>) => Effect.Effect<B, E2 | Unanswered, Exclude<R2, Answers>>,
+  ) => Effect.Effect<A, E, R>,
+) =>
   Effect.gen(function* () {
-    const { transaction } = yield* Database;
-    const { tell } = yield* Herald;
-    const occasion = yield* Occasion;
-    const { begun, ended } = yield* Claim;
-    return yield* transaction(
+    const { ask } = yield* Inquirer;
+    const answers = yield* Ref.make<{ readonly known: Answers["Service"]["known"]; readonly rounds: number }>({
+      known: [],
+      rounds: 0,
+    });
+    const learn = Effect.fnUntraced(function* ({ questions }: Unanswered) {
+      yield* beyond;
+      const learnt = yield* Effect.forEach(
+        Array.dedupeWith(questions, Equal.equals),
+        (question) => Effect.map(ask(question), (answer) => ({ question, answer })),
+        { concurrency: "unbounded" },
+      );
+      yield* Ref.update(answers, ({ known, rounds }) => ({ known: [...known, ...learnt], rounds: rounds + 1 }));
+    });
+    return yield* making((effect) =>
       Effect.gen(function* () {
-        yield* begun;
-        const desk = yield* Ref.make<ReadonlyArray<News>>([]);
-        const result = yield* effect.pipe(
-          Effect.provideService(Newsdesk, desk),
-          Effect.provideService(Claim, unclaimed),
-        );
-        yield* Effect.forEach(yield* Ref.get(desk), tell, { discard: true });
-        return result;
-      }).pipe(Effect.provideService(Office, yield* Effect.flatMap(rules, officeOf)), following(occasion)),
-    ).pipe(Effect.tap(ended));
+        const { known, rounds } = yield* Ref.get(answers);
+        const open = yield* Ref.make<ReadonlyArray<Question>>([]);
+        const made = yield* Effect.exit(Effect.provideService(effect, Answers, { known, open }));
+        const questions = yield* Ref.get(open);
+        if (rounds < mostRounds && Array.isReadonlyArrayNonEmpty(questions))
+          return yield* new Unanswered({ questions });
+        return yield* made;
+      }),
+    ).pipe(
+      Effect.tapError((error) => (isUnanswered(error) ? learn(error) : Effect.void)),
+      Effect.retry({ while: isUnanswered }),
+      Effect.catchIf(isUnanswered, Effect.die),
+    );
   });
 
-/** Runs an effect that only reads, with the rules of the operator as they are now. */
+/**
+ * Runs an effect in a transaction. When it ends and everything is as it will be, others are told of what it did. If a
+ * service has to be asked first what the taxes on something are, all of it is undone and done anew.
+ */
+export const operation = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
+  answering((complete) =>
+    Effect.gen(function* () {
+      const { transaction } = yield* Database;
+      const { tell } = yield* Herald;
+      const occasion = yield* Occasion;
+      const { begun, ended } = yield* Claim;
+      return yield* transaction(
+        Effect.gen(function* () {
+          yield* begun;
+          const desk = yield* Ref.make<ReadonlyArray<News>>([]);
+          const result = yield* effect.pipe(
+            Effect.provideService(Newsdesk, desk),
+            Effect.provideService(Claim, unclaimed),
+            complete,
+          );
+          yield* Effect.forEach(yield* Ref.get(desk), tell, { discard: true });
+          return result;
+        }).pipe(Effect.provideService(Office, yield* Effect.flatMap(rules, officeOf)), following(occasion)),
+      ).pipe(Effect.tap(ended));
+    }),
+  );
+
+/**
+ * Runs an effect that only reads, with the rules of the operator as they are now. What a service has said of taxes is in no
+ * answer that is given again.
+ */
 export const inquiry = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
-  Effect.gen(function* () {
-    return yield* Effect.provideService(effect, Office, yield* office).pipe(Effect.catch(explain));
-  });
+  answering((complete) =>
+    Effect.gen(function* () {
+      return yield* Effect.provideService(complete(effect), Office, yield* office).pipe(Effect.catch(explain));
+    }),
+  );
 
 /** The first row of a query, if it has one. */
 export const first = <A, E, R>(query: Effect.Effect<ReadonlyArray<A>, E, R>): Effect.Effect<A | undefined, E, R> =>
@@ -379,6 +484,10 @@ export const officeWording = Effect.map(Office, ({ settings }) =>
 /** An amount in the currency of the account. */
 export const accountMoney = (amount: Amount.Amount) =>
   Effect.map(Account, ({ currency: { code, decimals } }): Money => ({ amount, currency: { code, decimals } }));
+
+/** What the account will have to pay for some lines, without asking a service for the taxes on them. */
+export const expectedOf = (policy: Policy, lines: ReadonlyArray<Line>) =>
+  Effect.map(Account, ({ currency: { code, decimals } }) => expected(policy, lines, { code, decimals }));
 
 /**
  * What comes of something that may fail without harm to what is done beside it. What went wrong is in the log of the

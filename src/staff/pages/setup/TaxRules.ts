@@ -446,6 +446,7 @@ export const TaxRules = Html.component({
                           props: {
                             home: { country: companyAddress.country, area: companyAddress.area },
                             currency,
+                            asked: around.asked,
                             calculation: now,
                             isDrafted: Array.some(changes, ({ rule }) => sectionOf[rule] === "taxes"),
                             rules,

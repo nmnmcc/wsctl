@@ -20,11 +20,14 @@ const Policy = Schema.Struct({
   compound: Schema.Boolean,
   inclusive: Schema.Boolean,
 });
+/** What a service says of the taxed lines, as a share of each, if one is asked. */
+const Said = Schema.NullOr(between(0, 15_000).pipe(Schema.brand("Rate")));
 const Parts = Schema.Array(between(1, 99)).check(Schema.isMinLength(1), Schema.isMaxLength(8));
 
 const policyOf = ({ compound, inclusive, tax1, tax2 }: typeof Policy.Type): Tax.Policy => ({
   tax1: { name: { en: "VAT" }, rate: tax1 },
   tax2: { name: { en: "City" }, rate: tax2 },
+  isAsked: false,
   classes: [],
   place: null,
   compound,
@@ -33,11 +36,18 @@ const policyOf = ({ compound, inclusive, tax1, tax2 }: typeof Policy.Type): Tax.
   reverseCharge: false,
 });
 
-const cents = (amount: number, taxable: boolean): Tax.Line => ({
+const cents = (amount: number, taxable: boolean): Tax.Settled => ({
   amount: Amount.Amount.make(amount),
   taxable,
   taxClassId: null,
+  tax: null,
 });
+
+const settled = (lines: typeof Lines.Type, said: typeof Said.Type): ReadonlyArray<Tax.Settled> =>
+  Array.map(lines, (line) => ({
+    ...line,
+    tax: line.taxable && said !== null ? Rate.of(line.amount, said) : null,
+  }));
 
 const note = (totals: Tax.Totals) => ({ ...totals, kind: "credit_note" as const });
 
@@ -55,10 +65,11 @@ const sumsOf = ({ charges, subtotal, total }: Tax.Totals) => [
 describe("Credit notes", () => {
   it.effect.prop(
     "over each line of an invoice come to the invoice, to the last cent",
-    [Policy, Lines],
-    ([rates, lines]) =>
+    [Policy, Lines, Said],
+    ([rates, priced, said]) =>
       Effect.sync(() => {
         const policy = policyOf(rates);
+        const lines = settled(priced, said);
         const whole = Tax.compute(policy, lines);
         const notes = Array.reduce(lines, [] as ReadonlyArray<ReturnType<typeof note>>, (before, line, index) => {
           const left = corrected(whole, before);
@@ -98,10 +109,11 @@ describe("Credit notes", () => {
 
   it.effect.prop(
     "for what is paid back take the same part of each line and tax",
-    [Policy, Lines, Parts],
-    ([rates, lines, parts]) =>
+    [Policy, Lines, Said, Parts],
+    ([rates, priced, said, parts]) =>
       Effect.sync(() => {
         const policy = policyOf(rates);
+        const lines = settled(priced, said);
         const amounts = Array.map(lines, ({ amount }) => amount);
         const [left, rest] = Array.reduce(
           parts,
@@ -144,7 +156,7 @@ describe("Credit notes", () => {
     const lines = Array.map([1000, -333, 250], (amount) => Amount.Amount.make(amount));
     const left = Tax.compute(
       policyOf({ tax1: Rate.zero, tax2: Rate.zero, compound: false, inclusive: false }),
-      Array.map(lines, (amount) => ({ amount, taxable: false, taxClassId: null })),
+      Array.map(lines, (amount) => ({ amount, taxable: false, taxClassId: null, tax: null })),
     );
     const { lines: taken } = creditFor(Amount.Amount.make(100), left, false, lines);
     assert.strictEqual(Amount.sumAll(taken), 100);

@@ -5,7 +5,7 @@ import type * as Amount from "./Amount.ts";
 import { charged } from "./Discount.ts";
 import type { TaxClassId } from "./Ids.ts";
 import * as Rate from "./Rate.ts";
-import { compute, type Policy, type Taxable, type Totals } from "./Tax.ts";
+import { estimate, type Policy, type Taxable } from "./Tax.ts";
 import { isNumbered } from "./TaxId.ts";
 import type { Taxation } from "./TaxRules.ts";
 import type { CountryCode } from "./Text.ts";
@@ -35,12 +35,12 @@ export const paid = (
   { area = "", country, kind }: Buyer & { readonly area?: string },
   price: Amount.Amount,
   taxClassId: TaxClassId | null,
-): { readonly policy: Policy; readonly totals: Totals } => {
-  const policy =
+) => {
+  const policy: Policy =
     kind === "checked"
       ? ofCompanyAbroad
-      : policyFor({ address: { area, country }, taxExempt: false, taxId: "", confirmedTaxId: null, localRates: null });
+      : policyFor({ address: { area, country }, taxExempt: false, taxId: "", confirmedTaxId: null });
   const what: Taxable = { taxable: true, taxClassId };
   const amount = charged(price, { discount: Rate.zero, relief: reliefFor(policy) }, what);
-  return { policy, totals: compute(policy, [{ ...what, amount }]) };
+  return { policy, totals: estimate(policy, [{ ...what, amount }]) };
 };

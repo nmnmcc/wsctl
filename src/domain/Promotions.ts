@@ -271,6 +271,8 @@ export const PromotionTrialResult = Schema.Struct({
   taxes: Schema.Array(Schema.Struct({ name: Schema.String, amount: Amount })),
   taxInclusive: Schema.Boolean,
   total: Amount,
+  /** Whether a service computes the taxes, so that they and the total are only what the tax rule expects. */
+  isEstimate: Schema.Boolean,
   /** What the renewals of all services with the same cycle cost, the first ones first. Domains are not among them. */
   renewals: Schema.Array(
     Schema.Struct({

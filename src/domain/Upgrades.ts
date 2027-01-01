@@ -12,7 +12,7 @@ import { UsageOffer } from "./Metering.ts";
 import { Money } from "./Money.ts";
 import { Range } from "./Options.ts";
 import { InvoiceName, ProductName } from "./Reference.ts";
-import { Invoiced } from "./Tax.ts";
+import { Invoiced, ToldTotal } from "./Tax.ts";
 import { MaybeLine, TranslatedLine, TranslatedNotes } from "./Translated.ts";
 import { usually } from "./Usual.ts";
 import { ChangeStart, OptionKind, Quantities } from "./Vocabulary.ts";
@@ -34,6 +34,7 @@ export const OwnServiceChange = Schema.Struct({
    * over. A change that costs something is made as soon as it is paid, so it is refused without this.
    */
   beginsAtOnce: Schema.optionalKey(Schema.Boolean),
+  total: ToldTotal,
 });
 export type OwnServiceChange = typeof OwnServiceChange.Type;
 

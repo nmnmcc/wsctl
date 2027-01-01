@@ -30,6 +30,7 @@ import type { Settings } from "#domain/Settings";
 import * as Tax from "#domain/Tax";
 import type { Standing } from "#domain/Vocabulary";
 
+import * as Assessing from "./Assessing.ts";
 import * as Corrections from "./Corrections.ts";
 import * as Currencies from "./Currencies.ts";
 import { Database, Writer } from "./database/Database.ts";
@@ -108,9 +109,14 @@ export interface Bill {
   readonly announce?: boolean | undefined;
   /** Whether another mail confirms the order, which says that to those who get it. */
   readonly isConfirmed?: boolean | undefined;
+  /** What the customer was told that it comes to, if they have ordered it. */
+  readonly told?: Amount.Amount | undefined;
 }
 
-const addLines = Effect.fn("Invoices.addLines")(function* (invoiceId: InvoiceId, lines: ReadonlyArray<Line>) {
+const addLines = Effect.fn("Invoices.addLines")(function* (
+  invoiceId: InvoiceId,
+  lines: ReadonlyArray<Line & Partial<Tax.Settled>>,
+) {
   if (!Array.isReadonlyArrayNonEmpty(lines)) return;
   const writer = yield* Writer;
   yield* writer.insert(tables.invoiceItems).values(
@@ -220,18 +226,23 @@ export const raise = Effect.fn("Invoices.raise")(function* (bill: Bill) {
   const { settings, today } = yield* Office;
   const { separateLines } = yield* termsOf(customer);
   const { taxes: policy } = yield* Taxes.ofAccount(customer);
+  const { assessed, lines } = yield* Assessing.settle(
+    { ...Struct.pick(customer, ["id", "currency"]), taxes: policy },
+    bill.lines,
+  );
   const { id } = yield* known(
     first(
       writer
         .insert(tables.invoices)
         .values({
-          ...Tax.compute(policy, bill.lines),
+          ...Tax.compute(policy, lines),
+          assessed,
           customerId: customer.id,
           owed: bill.owed === true,
           status: "draft",
           issuedOn: today,
           dueOn: CalendarDate.max(bill.due, today),
-          taxes: Struct.pick(policy, ["tax1", "tax2", "classes", "place"]),
+          taxes: Struct.pick(policy, ["tax1", "tax2", "isAsked", "classes", "place"]),
           taxCompound: policy.compound,
           taxInclusive: policy.inclusive,
           groupsLines: settings.groupLines && !separateLines,
@@ -248,11 +259,12 @@ export const raise = Effect.fn("Invoices.raise")(function* (bill: Bill) {
         .returning({ id: tables.invoices.id }),
     ),
   );
-  yield* addLines(id, bill.lines);
+  yield* addLines(id, lines);
   if (bill.orderId !== undefined) {
     yield* writer.update(tables.orders).set({ invoiceId: id }).where(eq(tables.orders.id, bill.orderId));
   }
   const draft = yield* Ledger.again({ id });
+  yield* Ledger.asTold(bill.told, draft.total);
   const total = yield* accountMoney(draft.total);
   if (bill.draft === true) {
     yield* auditAccount({ _tag: "DraftCreated", invoiceId: id, total });
@@ -292,11 +304,23 @@ export const publish = Effect.fn("Invoices.publish")(function* (
 /** Makes the totals of a draft or proforma those of its lines, which have changed, and settles it. */
 export const recompute = Effect.fn("Invoices.recompute")(function* (changed: Pick<Ledger.Invoice, "id">) {
   const writer = yield* Writer;
+  const { customer } = yield* Account;
+  const { invoiceItems: items, invoices } = tables;
   const invoice = yield* Ledger.again(changed);
+  const taxes = Corrections.policyOf(invoice);
+  const { assessed, lines } = yield* Assessing.settle(
+    { ...Struct.pick(customer, ["id", "currency"]), taxes },
+    invoice.items,
+  );
+  yield* Effect.forEach(
+    Array.filter(Array.zip(invoice.items, lines), ([before, { tax }]) => before.tax !== tax),
+    ([{ id }, { tax }]) => writer.update(items).set({ tax }).where(eq(items.id, id)),
+    { discard: true },
+  );
   yield* writer
-    .update(tables.invoices)
-    .set(Tax.compute(Corrections.policyOf(invoice), invoice.items))
-    .where(eq(tables.invoices.id, invoice.id));
+    .update(invoices)
+    .set({ ...Tax.compute(taxes, lines), assessed })
+    .where(eq(invoices.id, invoice.id));
   return yield* Ledger.settle(yield* Ledger.again(invoice), "InvoiceReduced");
 });
 

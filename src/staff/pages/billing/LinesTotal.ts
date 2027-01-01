@@ -6,7 +6,7 @@ import { Html } from "effect/ui/html";
 
 import { Reckoning } from "#components/Totals";
 import { Words } from "#components/Words";
-import { Currency } from "#domain/Money";
+import { Currency, perhaps } from "#domain/Money";
 import { LinesInput } from "#domain/WrittenLines";
 import { depositOf, sumsOf } from "#localization/Sums";
 
@@ -77,9 +77,9 @@ export const LinesTotal = Html.component({
                 ? sumsOf({ ...sum, currency }, words)
                 : [
                     ...depositOf({ ...sum, currency }, words),
-                    ...Array.map(sum.renewals, ({ cycle, total: amount }) => ({
+                    ...Array.map(sum.renewals, ({ cycle, isEstimate, total: amount }) => ({
                       label: texts.billing.quote.renewal(vocabulary.cycle[cycle]),
-                      value: words.format.money({ amount, currency }),
+                      value: words.format.money(perhaps(isEstimate, { amount, currency })),
                       isTotal: false,
                     })),
                   ],

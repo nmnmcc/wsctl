@@ -5,7 +5,7 @@ import { nextPrice } from "#customer/pages/renewals/RenewalTable";
 import { Amount } from "#domain/Amount";
 import { CalendarDate } from "#domain/CalendarDate";
 import type { Money } from "#domain/Money";
-import type { Installment } from "#domain/Renewals";
+import { type Installment, sumOfPayments } from "#domain/Renewals";
 import { CurrencyCode } from "#domain/Text";
 
 const currency: Money["currency"] = { code: CurrencyCode.make("EUR"), decimals: 2 };
@@ -31,5 +31,16 @@ describe("What renews itself", () => {
     // What is late already may have cost something else, which is over.
     assert.isNull(later(due("2026-12-15", 700), january, due("2027-02-15", 857)));
     assert.isNull(later());
+  });
+
+  it("says that a sum is about what it says as soon as one of its payments is", () => {
+    const [january, february] = [due("2027-01-15", 857), due("2027-02-15", 910)];
+    const foreseen: Installment = { ...february, price: { ...february.price, isEstimate: true } };
+    assert.deepStrictEqual(sumOfPayments([january, february]), Option.some(due("2027-02-15", 1767).price));
+    assert.deepStrictEqual(
+      sumOfPayments([january, foreseen]),
+      Option.some<Money>({ amount: Amount.make(1767), currency, isEstimate: true }),
+    );
+    assert.deepStrictEqual(sumOfPayments([]), Option.none());
   });
 });

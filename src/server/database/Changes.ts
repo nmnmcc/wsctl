@@ -12,6 +12,7 @@ import {
   Array,
   Clock,
   Context,
+  Data,
   Deferred,
   Duration,
   Effect,
@@ -57,6 +58,23 @@ export const beyond: Effect.Effect<void> = Effect.andThen(
   Effect.map(Abroad, (isAbroad) => {
     if (isAbroad !== null) MutableRef.set(isAbroad, true);
   }),
+);
+
+/** Whether a transaction is under way, which may still be undone or run again. */
+const Transacting = Context.Reference<boolean>("wsctl/server/database/Changes/Transacting", {
+  defaultValue: () => false,
+});
+
+/** Runs what can be undone and run again, as nothing leaves the database before it is over. */
+export const repeatable = Effect.provideService(Transacting, true);
+
+/** Something would have left the database that nobody can take back if the transaction is undone, or does twice. */
+class LeftTransaction extends Data.TaggedError("LeftTransaction") {}
+
+/** Says that something leaves the database now, such as a request to another system. In a transaction nothing may. */
+export const leaving: Effect.Effect<void> = Effect.andThen(
+  beyond,
+  Effect.flatMap(Transacting, (isUnderWay) => (isUnderWay ? Effect.die(new LeftTransaction()) : Effect.void)),
 );
 
 /** Makes an answer, and says whether it came from the database alone. */

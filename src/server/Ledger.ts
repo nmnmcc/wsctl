@@ -34,10 +34,12 @@ import {
   Account,
   accountMoney,
   asked,
+  type Answers,
   auditAccount,
   first,
   known,
   type Herald,
+  type Inquirer,
   type Newsdesk,
   Office,
   officeWording,
@@ -92,9 +94,11 @@ type Delivering = (
   Failure | Refused,
   | Account
   | Actor
+  | Answers
   | Database
   | Delivery
   | Herald
+  | Inquirer
   | Jobs
   | Newsdesk
   | Office
@@ -125,6 +129,10 @@ export class Delivery extends Context.Service<
 export const TellsOfPaid = Context.Reference<boolean>("wsctl/server/Ledger/TellsOfPaid", { defaultValue: () => true });
 
 export const refuse = (rule: Rule) => Effect.fail(new Refused({ rule }));
+
+/** Nobody is billed another total than the one they were told when they ordered it. They see the new one first. */
+export const asTold = (told: Amount.Amount | undefined, total: Amount.Amount) =>
+  told === undefined || told === total ? Effect.void : refuse("price_changed");
 
 /** Money has moved by today at the latest, where the company is. Elsewhere it may be tomorrow already. */
 export const notAhead = Effect.fnUntraced(function* (paidOn: CalendarDate) {
@@ -834,7 +842,7 @@ const deliveredFor = (invoice: Invoice): Amount.Amount => {
       pipe(
         Corrections.billedOf(invoice),
         Array.filter(({ correctionId }) => correctionId === id),
-        Array.map((item) => ({ amount: restOf(item), ...Struct.pick(item, ["taxable", "taxClassId"]) })),
+        Array.map((item) => Tax.partOf(item, restOf(item))),
       ),
     ),
   );

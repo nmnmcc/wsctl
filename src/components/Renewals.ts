@@ -4,6 +4,7 @@ import type { View } from "effect/ui";
 import type { Html } from "effect/ui/html";
 
 import * as Cycle from "#domain/Cycle";
+import { perhaps } from "#domain/Money";
 import type { CartQuote } from "#domain/Store";
 
 import type { Wording } from "./Words.ts";
@@ -48,7 +49,9 @@ export const Renewals = <M, C extends View.Children<M>>(
               .key(`${index}`)
               .children(
                 h.div.class("written").children(returningText(words, each)),
-                h.span.class("number").children(words.format.money({ amount: each.amount, currency })),
+                h.span
+                  .class("number")
+                  .children(words.format.money(perhaps(each.isEstimate, { amount: each.amount, currency }))),
               ),
           ),
           ...more,

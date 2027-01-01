@@ -8,7 +8,7 @@ import * as Amount from "#domain/Amount";
 import { due } from "#domain/Discount";
 import type { ServiceId } from "#domain/Ids";
 import type * as Proration from "#domain/Proration";
-import * as Tax from "#domain/Tax";
+import type * as Tax from "#domain/Tax";
 import type {
   AddedAddon,
   DecidedChange,
@@ -18,6 +18,7 @@ import type {
 } from "#domain/Upgrades";
 
 import * as Acceptance from "./Acceptance.ts";
+import * as Assessing from "./Assessing.ts";
 import * as AwaitedChanges from "./AwaitedChanges.ts";
 import * as Blocks from "./Blocks.ts";
 import * as CartPricing from "./CartPricing.ts";
@@ -120,7 +121,7 @@ export const decide = Effect.fn("ServiceChanges.decide")(function* (id: ServiceI
       adjustments: [],
       shares: [],
       held: [],
-      totals: Tax.compute(situation.buyer.taxes, lines),
+      totals: yield* Assessing.totals(situation.buyer, lines),
     },
     {
       ...(joined === null ? {} : { change: joined }),

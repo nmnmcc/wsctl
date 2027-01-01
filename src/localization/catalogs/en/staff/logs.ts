@@ -167,7 +167,6 @@ export const logs = {
       settlements: "Read payouts from the payment providers",
       reprice: "Update the prices of premium domains",
       price_change: "Announce new prices and publish them in the store",
-      local_rates: "Look up the tax rates of addresses",
       change_plan: "Change plans on renewal",
       meter: "Add up the usage of the past month",
       invoice: "Issue invoices",

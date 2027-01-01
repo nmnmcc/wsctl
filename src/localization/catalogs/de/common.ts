@@ -18,7 +18,7 @@ const shape: Readonly<Record<Shape, string>> = {
   area_with_country: "Region ohne Land",
   whole_account: "Alles, da einige Rechte das ganze Konto betreffen",
   whole_india: "Für die Steuer Indiens gibt es eine Regel, als erste Steuer des ganzen Landes",
-  asked_in_country: "Sätze nach genauer Adresse gelten für die erste Steuer eines Landes oder Bundesstaats",
+  asked_in_country: "Nur die erste Steuer eines Landes oder Bundesstaats kann sich nach der genauen Adresse richten",
   whole_member_state: "Steuersätze nur für ganze Mitgliedstaaten der Europäischen Union veröffentlicht",
   cart_filled: "Nichts zu bestellen",
   erased_after: "Vor dem Schließen des Kontos",

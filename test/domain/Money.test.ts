@@ -21,6 +21,7 @@ const policy = (
 ): Tax.Policy => ({
   tax1: { name: { en: "VAT" }, rate: Rate.Rate.make(tax1) },
   tax2: { name: { en: "City" }, rate: Rate.Rate.make(tax2) },
+  isAsked: false,
   classes: [],
   place: null,
   compound,
@@ -33,7 +34,7 @@ const policy = (
 const taxesOf = ({ charges }: Tax.Totals) => Array.map(charges, ({ amount }) => amount);
 
 const taxedLines = (...amounts: ReadonlyArray<number>) =>
-  Array.map(amounts, (amount) => ({ amount: Amount.Amount.make(amount), taxable: true, taxClassId: null }));
+  Array.map(amounts, (amount) => ({ amount: Amount.Amount.make(amount), taxable: true, taxClassId: null, tax: null }));
 
 describe("Amount", () => {
   it.effect.prop("is read as it is written", [Money, Decimals], ([amount, decimals]) =>
@@ -78,8 +79,8 @@ describe("Currency", () => {
 describe("Tax", () => {
   it("is added to the prices", () => {
     const lines = [
-      { amount: Amount.Amount.make(10_000), taxable: true, taxClassId: null },
-      { amount: Amount.Amount.make(500), taxable: false, taxClassId: null },
+      { amount: Amount.Amount.make(10_000), taxable: true, taxClassId: null, tax: null },
+      { amount: Amount.Amount.make(500), taxable: false, taxClassId: null, tax: null },
     ];
     assert.deepStrictEqual<unknown>(Tax.compute(policy(20_000, 10_000), lines), {
       subtotal: 10_500,
@@ -102,7 +103,9 @@ describe("Tax", () => {
   it.effect.prop(
     "adds up, and is never negative",
     [
-      Schema.Array(Schema.Struct({ amount: Money, taxable: Schema.Boolean, taxClassId: Schema.Null })),
+      Schema.Array(
+        Schema.Struct({ amount: Money, taxable: Schema.Boolean, taxClassId: Schema.Null, tax: Schema.Null }),
+      ),
       TaxRate,
       TaxRate,
       Schema.Struct({ compound: Schema.Boolean, inclusive: Schema.Boolean, perLine: Schema.Boolean }),
@@ -139,7 +142,7 @@ describe("What several sums come to together", () => {
       { ...policy(7000, 0), tax2: none },
     ];
     const all = Tax.together([sharesOf(usual, 1000), sharesOf(reduced, 500), sharesOf(usual, 2000)]);
-    assert.deepStrictEqual(seen(all), [3500, [19_000, 3000, 570], [7000, 500, 35]]);
+    assert.deepStrictEqual<unknown>(seen(all), [3500, [19_000, 3000, 570], [7000, 500, 35]]);
   });
 
   it("is not told where some contain their taxes and others do not", () => {
@@ -167,7 +170,10 @@ describe("Tax, rounded for each line", () => {
 });
 
 describe("The taxes that a document has charged", () => {
-  const lines = [...taxedLines(5000, 2500), { amount: Amount.Amount.make(1000), taxable: false, taxClassId: null }];
+  const lines = [
+    ...taxedLines(5000, 2500),
+    { amount: Amount.Amount.make(1000), taxable: false, taxClassId: null, tax: null },
+  ];
   const byLine = (tax: number) => {
     const [charge] = Tax.compute(policy(10_000, 0), lines).charges;
     assert(charge !== undefined);

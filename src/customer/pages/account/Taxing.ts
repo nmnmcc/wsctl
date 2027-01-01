@@ -38,7 +38,9 @@ export const residenceOf = (
 /** Each tax with its rate. One of nothing is there for its name alone, such as that the buyer owes it. */
 const levelsOf = ({ format, translate }: Wording, { levels }: Taxing) =>
   format.list(
-    Array.map(levels, ({ name, rate }) => (rate === 0 ? translate(name) : `${translate(name)} ${format.rate(rate)}`)),
+    Array.map(levels, ({ name, rate }) =>
+      rate === 0 || rate === null ? translate(name) : `${translate(name)} ${format.rate(rate)}`,
+    ),
   );
 
 const asked = {

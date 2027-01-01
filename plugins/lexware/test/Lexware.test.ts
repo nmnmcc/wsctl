@@ -193,6 +193,8 @@ layer(database())("Lexware Office", (it) => {
       assert.strictEqual(yield* refused({ secondTax: amount(9_98) }), "Refused");
       assert.strictEqual(yield* refused({ advance: amount(10_00) }), "Refused");
       assert.strictEqual(yield* refused({ isReverseCharge: true }), "Refused");
+      const computed = [{ percent: null, amount: amount(100_00), tax: amount(8_25) }];
+      assert.strictEqual(yield* refused({ taxed: computed, total: amount(108_25) }), "Refused");
       assert.deepStrictEqual(yield* calls, []);
     }),
   );

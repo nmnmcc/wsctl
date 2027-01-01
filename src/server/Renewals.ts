@@ -16,7 +16,7 @@ import { Refused } from "#domain/Errors";
 import { daysOf, type LateTerm, stageAfter, usualPeriods } from "#domain/Extensions";
 import { type BillableId, CustomerId, type DomainId, type ServiceId } from "#domain/Ids";
 import { type DueInvoicing, usualDays } from "#domain/Invoices";
-import type { Money } from "#domain/Money";
+import { type Money, perhaps } from "#domain/Money";
 import { oneMore, pageOf } from "#domain/Page";
 import * as Proration from "#domain/Proration";
 import { type Charged, chargedAlong, chosenFor } from "#domain/Pursuit";
@@ -42,6 +42,7 @@ import {
 } from "#domain/Vocabulary";
 import { during, named } from "#localization/Counted";
 
+import * as Assessing from "./Assessing.ts";
 import * as Billables from "./Billables.ts";
 import * as CartPricing from "./CartPricing.ts";
 import { Database } from "./database/Database.ts";
@@ -55,11 +56,11 @@ import * as Mergers from "./Mergers.ts";
 import * as Metering from "./Metering.ts";
 import {
   Account,
-  accountMoney,
   accountWording,
   among,
   asked,
   auditAccount,
+  expectedOf,
   inPart,
   inquiry,
   known,
@@ -516,8 +517,6 @@ const nextLines = Effect.fnUntraced(function* (
   return yield* domainLines(domain, extension, buyer, termFrom(domain, { amount, years }));
 });
 
-const totalFor = ({ taxes }: Pricing.Buyer, lines: ReadonlyArray<Invoices.Line>) => Tax.compute(taxes, lines).total;
-
 /** What the next term of a domain would cost the customer of the account if it were theirs, taxes included. */
 export const costOfNext = Effect.fn("Renewals.costOfNext")(function* (id: DomainId) {
   const { read } = yield* Database;
@@ -531,7 +530,7 @@ export const costOfNext = Effect.fn("Renewals.costOfNext")(function* (id: Domain
   );
   const buyer = yield* Pricing.buyerOf(customer);
   const extension = yield* Pricing.findExtension(buyer, domain.extension);
-  return yield* accountMoney(totalFor(buyer, yield* nextLines(domain, extension, buyer)));
+  return yield* expectedOf(buyer.taxes, yield* nextLines(domain, extension, buyer));
 });
 
 /**
@@ -553,20 +552,21 @@ export const phases = Effect.fn("Renewals.phases")(function* (id: DomainId) {
   const buyer = yield* Pricing.buyerOf(customer);
   const extension = yield* Pricing.findExtension(buyer, domain.extension);
   const usual = yield* nextLines({ ...domain, status: "active" }, extension, buyer);
-  const costs = (lines: ReadonlyArray<Invoices.Line>) => totalFor(buyer, lines);
+  const costs = (lines: ReadonlyArray<Invoices.Line>) => expectedOf(buyer.taxes, lines);
   const late = Array.filter(yield* Domains.lateTerms(domain, extension), ({ days }) => days > 0);
   return yield* Effect.forEach(
     late,
     Effect.fnUntraced(function* (term, index) {
       const before = daysOf(Array.take(late, index));
-      const total = costs(term.fee === 0 ? usual : [...usual, yield* lateLine(domain, term, buyer)]);
+      const renewal = yield* costs(usual);
+      const total = yield* costs(term.fee === 0 ? usual : [...usual, yield* lateLine(domain, term, buyer)]);
       return {
         stage: term.stage,
         from: CalendarDate.addDays(expiresOn, index === 0 ? 0 : before + 1),
         until: CalendarDate.addDays(expiresOn, before + term.days),
-        renewal: yield* accountMoney(costs(usual)),
-        fee: yield* accountMoney(Amount.subtract(total, costs(usual))),
-        total: yield* accountMoney(total),
+        renewal,
+        fee: { ...total, amount: Amount.subtract(total.amount, renewal.amount) },
+        total,
       } satisfies LatePhase;
     }),
   );
@@ -612,20 +612,17 @@ export const renewable = Effect.fn("Renewals.renewable")(function* ({
       const extension = yield* extensionOf(domain);
       const { from, offers } = yield* offersFor(domain, extension, buyer, office);
       const what = taxedAs(domain.name);
-      const fee = Option.map(
-        yield* feeNow(domain, extension),
-        (term) => Tax.compute(buyer.taxes, [{ ...what, amount: charged(term.fee, buyer.terms, what) }]).total,
-      );
+      const fee = Option.map(yield* feeNow(domain, extension), (term) => charged(term.fee, buyer.terms, what));
       return {
         ...Struct.pick(domain, ["id", "name", "status", "expiresOn", "nextDue"]),
         from,
         offers: yield* Effect.forEach(offers, (offer) =>
           Effect.gen(function* () {
             const lines = yield* domainLines(domain, extension, buyer, termFrom(domain, offer));
-            return { years: offer.years, price: yield* accountMoney(totalFor(buyer, lines)) };
+            return { years: offer.years, price: yield* expectedOf(buyer.taxes, lines) };
           }),
         ),
-        fee: yield* accountMoney(Option.getOrElse(fee, () => Amount.zero)),
+        fee: yield* expectedOf(buyer.taxes, [{ ...what, amount: Option.getOrElse(fee, () => Amount.zero) }]),
       } satisfies Renewable;
     }),
   );
@@ -884,18 +881,20 @@ export const offers = Effect.fn("Renewals.offers")(function* ({ services: ids }:
     ({ line: { period }, service: { id, parentId } }): string => `${parentId ?? id} ${period.start}`,
   );
   // The taxes are rounded once for a service with its add-ons, as when they are ordered.
-  return Array.flatMap(Record.values(together), (parts) =>
-    Array.zipWith(
+  return Array.flatMap(Record.values(together), (parts) => {
+    const lines = Array.map(parts, Struct.get("line"));
+    const { isEstimate } = Tax.estimate(buyer.taxes, lines);
+    return Array.zipWith(
       parts,
-      Tax.dueByLine(buyer.taxes, Array.map(parts, Struct.get("line"))),
+      Tax.dueByLine(buyer.taxes, Tax.settle(buyer.taxes, lines, null)),
       ({ line: { period }, service }, amount): RenewalOffer => ({
         service: serviceName(service),
         quantity: service.quantity,
-        price: { amount, currency },
+        price: perhaps(isEstimate, { amount, currency }),
         period,
       }),
-    ),
-  );
+    );
+  });
 });
 
 type WantedCart = Pick<Cart, "renewals" | "renewedNames" | "renewedServices"> & CartPricing.WantedCart;
@@ -1341,7 +1340,7 @@ export const quoteDueDays = Effect.fn("Renewals.quoteDueDays")(function* (
   const { buyer, moved } = yield* daysOfAll(id, move);
   const { taxes, wording } = buyer;
   const lines = Array.map(moved, Struct.get("line"));
-  const totals = Tax.compute(taxes, lines);
+  const totals = yield* Assessing.totals(buyer, lines);
   const money = (amount: Amount.Amount): Money => ({ amount, currency: Struct.pick(currency, ["code", "decimals"]) });
   return {
     services: Array.flatMap(moved, ({ period, service, shares }) =>

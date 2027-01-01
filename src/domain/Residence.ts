@@ -3,7 +3,7 @@ import { Schema } from "effect";
 
 import { CalendarDate } from "./CalendarDate.ts";
 import { Money } from "./Money.ts";
-import { Level } from "./Tax.ts";
+import { Told } from "./Tax.ts";
 import { Code, CountryCode, Line } from "./Text.ts";
 
 export const Residence = Schema.Struct({
@@ -23,7 +23,7 @@ const Month = Schema.Struct({
 
 export const Taxing = Schema.Struct({
   /** All that somebody there pays on anything. One of nothing at all is there if it has a name, such as that the buyer owes it. */
-  levels: Schema.Array(Level),
+  levels: Schema.Array(Told),
   /** Nothing for somebody who may not see what the account pays. */
   month: Schema.NullOr(Month),
 });

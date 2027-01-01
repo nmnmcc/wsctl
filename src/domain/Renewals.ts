@@ -1,11 +1,11 @@
 /** What a customer keeps until somebody ends it, what is invoiced for it next, and what can be paid for before that. */
-import { Record, Schema } from "effect";
+import { Array, Option, Record, Schema, Struct } from "effect";
 
 import { PlanInput, Worth } from "./Billables.ts";
 import { CalendarDate } from "./CalendarDate.ts";
 import { Period, Recurring } from "./Cycle.ts";
 import { BillableId, DomainId, ServiceId } from "./Ids.ts";
-import { Money } from "./Money.ts";
+import { Money, sumOf } from "./Money.ts";
 import { KeptMethod } from "./Payments.ts";
 import { DomainName, InvoiceName, ServiceName } from "./Reference.ts";
 import { few, some } from "./Several.ts";
@@ -112,6 +112,10 @@ export type Renewing = typeof Renewing.Type;
 /** What is due or charged for something on a day, with the taxes. */
 export const Installment = Schema.Struct({ day: CalendarDate, price: Money });
 export type Installment = typeof Installment.Type;
+
+/** What some payments of an account come to, if there are any. */
+export const sumOfPayments = (payments: ReadonlyArray<Installment>): Option.Option<Money> =>
+  Option.map(Array.head(payments), ({ price }) => sumOf(price.currency, Array.map(payments, Struct.get("price"))));
 
 export const OutlookEntry = Schema.Struct({
   what: Renewing,

@@ -174,7 +174,9 @@ export const Draft = Html.component({
                     [document.currency, currency.code],
                     [
                       texts.catalog.charges.tax,
-                      format.list(Array.map(taxes, ({ name, rate }) => `${name} ${format.rate(rate)}`)),
+                      format.list(
+                        Array.map(taxes, ({ name, rate }) => (rate === null ? name : `${name} ${format.rate(rate)}`)),
+                      ),
                     ],
                   ]),
                 ),

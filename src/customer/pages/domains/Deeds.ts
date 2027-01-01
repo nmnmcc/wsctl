@@ -5,6 +5,7 @@ import * as Action from "#components/Action";
 import type { Failure } from "#components/Failure";
 import * as More from "#components/More";
 import * as Toggle from "#components/Toggle";
+import { zero } from "#domain/Amount";
 import { DomainId } from "#domain/Ids";
 
 import { commands } from "../../Client.ts";
@@ -47,6 +48,6 @@ type Protecting = Command.Unmatched<unknown, Failure, EndExtra | OrderExtra, "Ef
 /** Hides the registrant in what the registry tells everyone. Where that costs something, it is ordered as any other extra. */
 export const ProtectionSwitch = Toggle.make("ProtectionSwitch", DomainId, (id, isOn): Protecting =>
   isOn
-    ? OrderExtra.make({ params: { id }, payload: { extra: "idProtection" } })
+    ? OrderExtra.make({ params: { id }, payload: { extra: "idProtection", total: zero } })
     : EndExtra.make({ params: { id, extra: "idProtection" } }),
 ).pipe(Component.provide([OrderExtra.layer, EndExtra.layer]));

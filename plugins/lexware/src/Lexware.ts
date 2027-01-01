@@ -90,9 +90,12 @@ const sought = (text: string) =>
 const soughtLiterally = (text: string) => sought(String.replaceAll(/[\\_%]/gu, "\\$&")(text));
 
 /** Why nobody but a person can say where a bill belongs, if that is so. */
-const obstacleOf = ({ advance, buyer, isReverseCharge, secondTax }: Bookkeeper.Bill): string | null => {
+const obstacleOf = ({ advance, buyer, isReverseCharge, secondTax, taxed }: Bookkeeper.Bill): string | null => {
   if (advance !== 0) return "The document also takes a payment in advance. Enter it by hand.";
   if (secondTax !== 0) return "The document has two taxes on the same. Enter it by hand.";
+  if (Array.some(taxed, ({ percent }) => percent === null)) {
+    return "A service for sales taxes has computed the tax, without a rate. Enter the document by hand.";
+  }
   return isReverseCharge && buyer === germany ? "A company in Germany owes the tax. Enter the document by hand." : null;
 };
 

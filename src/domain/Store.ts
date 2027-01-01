@@ -28,7 +28,7 @@ import {
 import { IncludedDomain } from "./IncludedDomains.ts";
 import { Language } from "./Language.ts";
 import { UsageOffer } from "./Metering.ts";
-import { Currency } from "./Money.ts";
+import { Currency, type Money, perhaps } from "./Money.ts";
 import { Range } from "./Options.ts";
 import { WordsInUse } from "./OwnWords.ts";
 import { WayToOrder } from "./Payments.ts";
@@ -74,9 +74,10 @@ export const ListedTaxes = Schema.Struct({
   areIncluded: Schema.Boolean,
   /**
    * The taxes on each kind of what is listed that has others, and only one kind if all are taxed alike. A kind has none if the
-   * reader pays none on it. A tax of nothing at all is there if it has a name, such as the reason for it.
+   * reader pays none on it. A tax of nothing at all is there if it has a name, such as the reason for it. One without a rate is
+   * computed by a service for what somebody has in their cart. Prices are listed as they are in the price list then.
    */
-  kinds: Schema.Array(Schema.Array(Schema.Struct({ name: Schema.String, rate: Rate }))),
+  kinds: Schema.Array(Schema.Array(Schema.Struct({ name: Schema.String, rate: Schema.NullOr(Rate) }))),
   /** Where a visitor is taken to be for that. Nothing for customers, whose account says it. */
   country: Schema.NullOr(CountryCode),
   /** Whether the rates there differ by the exact address, which nobody knows yet. */
@@ -477,6 +478,8 @@ const Returning = Schema.Struct({
   until: Schema.NullOr(CalendarDate),
   /** With the taxes of today. */
   amount: Amount,
+  /** Whether it will rather be another amount, as a service is asked for the taxes each time. */
+  isEstimate: Schema.Boolean,
 });
 
 /** All that is paid for the periods that begin within twelve months, the first ones included. */
@@ -487,8 +490,19 @@ const FirstYear = Schema.Struct({
   off: Amount,
   taxes: Schema.Array(Charged),
   total: Amount,
+  /** Whether that will rather be another amount, as a service is asked for the taxes each time. */
+  isEstimate: Schema.Boolean,
   /** When it is paid. Payments of the same amount that follow each other are one entry. */
-  payments: Schema.Array(Schema.Struct({ from: CalendarDate, until: CalendarDate, count: Schema.Int, each: Amount })),
+  payments: Schema.Array(
+    Schema.Struct({
+      from: CalendarDate,
+      until: CalendarDate,
+      count: Schema.Int,
+      each: Amount,
+      /** The same about these. */
+      isEstimate: Schema.Boolean,
+    }),
+  ),
 });
 
 /** What a cart costs, in the order of the cart: now, each time that it is renewed, and in a year. */
@@ -569,6 +583,11 @@ export const CartQuote = Schema.Struct({
   /** The tax number of the buyer. Nothing if it changes nothing about the taxes. */
   taxId: Schema.NullOr(FoundTaxId),
   total: Amount,
+  /**
+   * Whether the total will rather be another amount, as a service computes the taxes and a visitor has not said their exact
+   * address. The order is for the exact one.
+   */
+  isEstimate: Schema.Boolean,
   /** What the credit of the account pays of that as soon as it is ordered, if whoever asks may know of it. */
   credit: Amount,
   later: Schema.Array(Returning),
@@ -582,5 +601,9 @@ export const CartQuote = Schema.Struct({
 });
 export type CartQuote = typeof CartQuote.Type;
 
+/** What of an order is paid at once. */
+export type Payable = Pick<CartQuote, "credit" | "currency" | "isEstimate" | "total">;
+
 /** What is left to pay once the credit is used. */
-export const dueOf = ({ credit, total }: Pick<CartQuote, "credit" | "total">): Amount => subtract(total, credit);
+export const dueOf = ({ credit, currency, isEstimate, total }: Payable): Money =>
+  perhaps(isEstimate, { amount: subtract(total, credit), currency });

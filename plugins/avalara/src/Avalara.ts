@@ -1,6 +1,7 @@
 /**
- * Sales taxes through Avalara AvaTax. It takes the tax that was charged as it was, and keeps beside it what it would have
- * charged. A credit note is taxed as on the day of its invoice, which is how Avalara wants returns.
+ * Sales taxes through Avalara AvaTax, which computes the tax of each document. What was charged is written down as it was,
+ * and Avalara keeps beside it what it would charge by then. A credit note is taxed as on the day of its invoice, which is
+ * how Avalara wants returns.
  *
  * @see https://developer.avalara.com/api-reference/avatax/rest/v2/
  */
@@ -26,22 +27,16 @@ const Companies = Schema.Struct({
 
 const Document = Schema.Struct({ code: Schema.String, totalTax: Schema.Finite });
 
-const Estimate = Schema.Struct({
-  lines: Schema.Array(
-    Schema.Struct({
-      lineNumber: Schema.String,
-      details: Schema.Array(
-        Schema.Struct({ rate: Schema.Finite, taxableAmount: Schema.Finite, isFee: Schema.optional(Schema.Boolean) }),
-      ),
-    }),
-  ),
+/** The tax on each line, with all that is a sum for each piece. */
+const Order = Schema.Struct({
+  lines: Schema.Array(Schema.Struct({ lineNumber: Schema.String, tax: Schema.Finite })),
 });
 
 /** What nobody taxes, by the code that Avalara has for it. */
 const untaxed = "NT";
 
-/** A price of which the rate is asked: high enough that a part of it that is not taxed shows. */
-const price = 1000;
+/** Avalara wants a name for everybody, also for somebody who only looks at a cart. */
+const visitor = "visitor";
 
 /** The code of something, or the usual one if the operator has said none. */
 const codeOf = (code: string | null, usual: string): string => {
@@ -58,6 +53,15 @@ const addressOf = ({ area, country, lines, locality, postcode }: Domain.Address)
 const between = ({ from, to }: TaxService.Trade) => ({
   addresses: { shipFrom: addressOf(from), shipTo: addressOf(to), billTo: addressOf(to) },
 });
+
+type Currency = TaxService.Trade["currency"];
+
+/** An amount as Avalara writes it. */
+const decimalOf = (amount: Money.Amount.Amount, currency: Currency) =>
+  Effect.map(Money.toDecimal({ amount, currency }, currency.decimals), (text) => Number(text));
+
+const amountOf = (decimal: number, { code, decimals }: Currency) =>
+  Effect.map(Money.fromDecimal(decimal.toFixed(decimals), code, decimals, "Avalara"), ({ amount }) => amount);
 
 const explained = Effect.fnUntraced(function* (answer: Http.Answer) {
   if (answer.status === 401) return yield* Failure.refused("Avalara does not accept the account and the license key.");
@@ -104,10 +108,8 @@ export const avalara = TaxService.make({
         taxed: (tax: number) => object,
       ) {
         const { countsOn, currency, customer, isExempt, number } = sale;
-        const decimalOf = (amount: Money.Amount.Amount) =>
-          Effect.map(Money.toDecimal({ amount, currency }, currency.decimals), (text) => Number(text));
         const lines = yield* Effect.forEach(sale.sold, ({ amount, code, kind, tax }) =>
-          Effect.map(Effect.all([decimalOf(amount), decimalOf(tax)]), ([net, charged]) => ({
+          Effect.map(Effect.all([decimalOf(amount, currency), decimalOf(tax, currency)]), ([net, charged]) => ({
             number: kind,
             quantity: 1,
             amount: sign * net,
@@ -136,12 +138,7 @@ export const avalara = TaxService.make({
             }),
           ),
         );
-        const { amount } = yield* Money.fromDecimal(
-          totalTax.toFixed(currency.decimals),
-          currency.code,
-          currency.decimals,
-          "Avalara",
-        );
+        const amount = yield* amountOf(totalTax, currency);
         return { reference: code, tax: Amount.max(amount, Amount.negate(amount)) };
       });
 
@@ -151,42 +148,39 @@ export const avalara = TaxService.make({
             ? Effect.void
             : Failure.refused(`There is no company with the code ${companyCode} at Avalara.`),
         ),
-        rates: Effect.fnUntraced(function* (trade, codes) {
+        assess: Effect.fnUntraced(function* (question) {
+          const { currency, customer, isIncluded, on, sold } = question;
           const { lines } = yield* ask(
-            Estimate,
+            Order,
+            // An order is computed and not kept.
             HttpClientRequest.post("/transactions/create").pipe(
-              HttpClientRequest.setUrlParam("$include", "Lines,Details"),
+              HttpClientRequest.setUrlParam("$include", "Lines"),
               HttpClientRequest.bodyJsonUnsafe({
                 companyCode,
-                ...between(trade),
+                ...between(question),
                 type: "SalesOrder",
-                date: trade.on,
-                customerCode: "rates",
-                currencyCode: "USD",
-                lines: Array.map(codes, (code, at) => ({
-                  number: `${at}`,
-                  quantity: 1,
-                  amount: price,
-                  taxCode: codeOf(code, taxCode),
-                })),
+                date: on,
+                customerCode: customer ?? visitor,
+                currencyCode: currency.code,
+                lines: yield* Effect.forEach(sold, ({ amount, code, kind }) =>
+                  Effect.map(decimalOf(amount, currency), (price) => ({
+                    number: kind,
+                    quantity: 1,
+                    amount: price,
+                    taxCode: codeOf(code, taxCode),
+                    taxIncluded: isIncluded,
+                  })),
+                ),
               }),
             ),
           );
-          return yield* Effect.forEach(codes, (_, at) =>
+          const taxes = yield* Effect.forEach(sold, ({ kind }) =>
             Option.match(
-              Array.findFirst(lines, ({ lineNumber }) => lineNumber === `${at}`),
-              {
-                onNone: () => Failure.undocumented,
-                onSome: ({ details }) =>
-                  TaxService.rateOf(
-                    Array.reduce(details, 0, (percent, { isFee = false, rate, taxableAmount }) =>
-                      // What is a sum for each piece is no share of the price.
-                      isFee ? percent : percent + (100 * rate * taxableAmount) / price,
-                    ),
-                  ),
-              },
+              Array.findFirst(lines, ({ lineNumber }) => lineNumber === kind),
+              { onNone: () => Failure.undocumented, onSome: ({ tax }) => amountOf(tax, currency) },
             ),
           );
+          return { reference: "", taxes };
         }),
         sold: (sale) =>
           write(sale, 1, { type: "SalesInvoice" }, (taxAmount) => ({

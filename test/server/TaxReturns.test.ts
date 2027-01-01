@@ -68,7 +68,7 @@ const charged = (figures: TaxPeriod["figures"]) =>
   Array.map(
     figures,
     ({ base, charged: tax, country, documents, rate }) =>
-      `${country} ${rate / 1000}% ${documents} ${base.amount} ${tax.amount}`,
+      `${country} ${rate === null ? "" : rate / 1000}% ${documents} ${base.amount} ${tax.amount}`,
   );
 
 layer(World.layer, { buildPerTest: true })("Tax returns", (test) => {

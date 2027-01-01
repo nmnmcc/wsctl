@@ -172,7 +172,7 @@ const offerOf = Effect.fnUntraced(function* (bundle: Bundle, catalogue: Catalogu
   const wanted = yield* cartWith(bundle, catalogue);
   if (Option.isNone(wanted)) return Option.none();
   // The store lists what the catalogue says, and the cart what a plugin makes of that.
-  const { held } = yield* CartPricing.quotedBy(Pricing.nobody, wanted.value, viewer, []);
+  const { held } = yield* CartPricing.pricedBy(Pricing.nobody, wanted.value, viewer, []);
   return Option.map(Array.head(held), ({ parts: components }) => {
     const { sums } = bundle;
     return {

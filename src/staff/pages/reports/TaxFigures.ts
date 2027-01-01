@@ -57,7 +57,7 @@ export const TaxFigures = <M>(
     columns: [
       { name: column.country, cell: ({ country }) => (country === null ? "–" : format.country(country)) },
       { name: column.tax, cell: ({ tax }) => resolve(tax, [words.language]) },
-      { name: column.rate, isNumber: true, cell: ({ rate }) => format.rate(rate) },
+      { name: column.rate, isNumber: true, cell: ({ rate }) => (rate === null ? "–" : format.rate(rate)) },
       { name: texts.reports.returns.documents, isNumber: true, cell: ({ documents }) => format.number(documents) },
       { name: column.base, isNumber: true, cell: ({ base }) => format.money(base) },
       { name: column.charged, isNumber: true, cell: ({ charged }) => format.money(charged) },

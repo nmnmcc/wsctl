@@ -510,11 +510,11 @@ const specifications: Readonly<Record<Format, ReadonlyArray<readonly [Rule, (des
 
 /** The category of a line by the taxes that are charged on it. Nothing if the operator has not said what untaxed things are. */
 export const categoryOf =
-  (policy: Tax.Policy, untaxed: Untaxed | null) =>
-  ({ taxClassId, taxable }: Tax.Taxable): Category | null => {
-    if (!taxable) return untaxed;
+  (policy: Tax.Policy, totals: Pick<Tax.Totals, "charges">, untaxed: Untaxed | null) =>
+  (what: Tax.Taxable): Category | null => {
+    if (!what.taxable) return untaxed;
     if (policy.reverseCharge) return "AE";
-    return Tax.areFree(Tax.levelsOf(policy, taxClassId)) ? untaxed : "S";
+    return Tax.areFree(Tax.chargedOn(policy, totals, what)) ? untaxed : "S";
   };
 
 type Classified = Source["lines"][number] & Pick<Line, "category" | "rate">;
@@ -523,7 +523,7 @@ type Classified = Source["lines"][number] & Pick<Line, "category" | "rate">;
 const taxAt = ({ charges }: Tax.Totals, rate: Rate.Rate): Amount.Amount =>
   Amount.sumAll(
     Array.map(
-      Array.filter(charges, (charge) => charge.level === 1 && charge.rate === rate),
+      Array.filter(charges, (charge) => charge.level === 1 && Tax.rateOf(charge) === rate),
       Struct.get("amount"),
     ),
   );
@@ -608,13 +608,10 @@ export const lackingFor = (
 export const describe = (source: Source): Result.Result<Description, Rule> => {
   const { currency, format, policy, totals } = source;
   if (currency.decimals > 2) return Result.fail("einvoice_currency");
-  const taxed = Array.map(source.lines, (line) => ({
-    ...line,
-    ...(line.taxable ? Tax.levelsOf(policy, line.taxClassId) : { tax1: Tax.none, tax2: Tax.none }),
-  }));
-  if (Array.some(taxed, ({ tax2 }) => tax2.rate > 0)) return Result.fail("einvoice_second_tax");
-  const categorized = categoryOf(policy, source.untaxed.category);
-  const classified = Array.filterMap(taxed, (line) =>
+  const charged = Array.map(source.lines, (line) => ({ ...line, ...Tax.chargedOn(policy, totals, line) }));
+  if (Array.some(charged, ({ tax2 }) => tax2.rate > 0)) return Result.fail("einvoice_second_tax");
+  const categorized = categoryOf(policy, totals, source.untaxed.category);
+  const classified = Array.filterMap(charged, (line) =>
     Result.fromNullishOr(categorized(line), () => undefined).pipe(
       Result.map((category): Classified => ({ ...line, category, rate: line.tax1.rate })),
     ),

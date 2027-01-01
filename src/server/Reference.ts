@@ -44,7 +44,6 @@ export const ofPayer = {
     taxExempt: true,
     taxId: true,
     confirmedTaxId: true,
-    localRates: true,
   },
   with: { ...ofCustomer.with, group: { columns: { discount: true, taxExempt: true } } },
 } as const;
@@ -59,8 +58,8 @@ export const payerFrom = ({ group, id, money: currency, name, ...taxed }: Payer,
   const policy = taxation.policyFor({ ...taxed, taxExempt: holds("taxExempt", taxed, group) });
   const relief = taxation.reliefFor(policy);
   const terms: Terms = { discount: group?.discount ?? Rate.zero, relief };
-  /** What an invoice for all of it comes to, with its taxes. */
-  const total = (lines: ReadonlyArray<Tax.Line>): Money => ({ amount: Tax.compute(policy, lines).total, currency });
+  /** What an invoice for all of it will come to, with its taxes. */
+  const total = (lines: ReadonlyArray<Tax.Line>): Money => Tax.expected(policy, lines, currency);
   const dueOf = (agreed: Agreed, what: Tax.Taxable) => due(agreed, terms, what);
   return {
     customer: { id, name },

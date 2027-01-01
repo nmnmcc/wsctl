@@ -189,7 +189,9 @@ layer(World.layer, { buildPerTest: true })("When its payment turns out to be non
       yield* World.charge({ idProtection: Amount.Amount.make(365) });
       const { domain } = yield* World.holding();
       yield* World.setDay("2025-02-16");
-      const invoice = yield* known(World.onAccount(domain.customerId, DomainExtras.order(domain.id, "idProtection")));
+      const invoice = yield* known(
+        World.onAccount(domain.customerId, DomainExtras.order(domain.id, { extra: "idProtection" })),
+      );
       const now = Effect.gen(function* () {
         yield* World.work;
         const { extras } = yield* World.domainNow(domain.id);

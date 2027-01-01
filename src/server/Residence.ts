@@ -5,7 +5,7 @@ import { type CustomerSession, mayAccess } from "#domain/Access";
 import type { Residence, TaxComparison } from "#domain/Residence";
 import { taxesIn } from "#domain/Tax";
 
-import { Account, accountMoney } from "./Operation.ts";
+import { Account } from "./Operation.ts";
 import * as Outlook from "./Outlook.ts";
 import { verifyPlace } from "./Places.ts";
 import * as Pricing from "./Pricing.ts";
@@ -19,12 +19,9 @@ export const compare = Effect.fn("Residence.compare")(function* (
   const address = yield* verifyPlace({ country, area });
   const taxing = Effect.fnUntraced(function* (who: typeof customer) {
     const buyer = yield* Pricing.buyerOf(who);
-    const { taxes, total } = yield* Outlook.monthFor(buyer);
     return {
       levels: taxesIn(buyer.taxes),
-      month: mayAccess(session, "billing")
-        ? { taxes: yield* accountMoney(taxes), total: yield* accountMoney(total) }
-        : null,
+      month: mayAccess(session, "billing") ? yield* Outlook.monthFor(buyer) : null,
     };
   });
   return {

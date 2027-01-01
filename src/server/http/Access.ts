@@ -47,7 +47,7 @@ import { beyond } from "../database/Changes.ts";
 import { Database } from "../database/Database.ts";
 import { OwnSession } from "../Logins.ts";
 import type { Http } from "../modules/Http.ts";
-import { audit, Herald, operation } from "../Operation.ts";
+import { audit, Herald, Inquirer, operation } from "../Operation.ts";
 import type { Registry } from "../plugins/Registry.ts";
 import * as Reach from "../Reach.ts";
 import type { Vault } from "../security/Vault.ts";
@@ -127,7 +127,7 @@ const isList = Schema.is(TakenList);
 /** Writes into the log which list goes away with the file that a call answers with, before anything of it does. */
 const noted = Effect.map(
   // Everything else, such as who calls, is that of the call.
-  Effect.map(Effect.context<Database | Herald>(), Context.pick(Database, Herald)),
+  Effect.map(Effect.context<Database | Herald | Inquirer>(), Context.pick(Database, Herald, Inquirer)),
   (services) =>
     <E, R>(called: Called, answer: Effect.Effect<HttpServerResponse.HttpServerResponse, E, R>) => {
       const list = Option.filter(Context.getOption(annotationsOf(called), TakesAway), isList);
@@ -373,7 +373,7 @@ const sameOrigin = Layer.effect(
 const humanCheck = Layer.effect(
   HumanCheck,
   Effect.map(
-    Effect.context<Database | Digest.Digest | Vault | Http | RateLimiter.RateLimiter | Registry | Tallies>(),
+    Effect.context<Database | Digest.Digest | Vault | Http | Inquirer | RateLimiter.RateLimiter | Registry | Tallies>(),
     (services) => (httpEffect, called) =>
       Effect.gen(function* () {
         const places = Context.getOption(annotationsOf(called), ProvenHuman);

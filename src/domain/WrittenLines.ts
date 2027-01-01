@@ -7,7 +7,7 @@ import { CustomerId, ProductId } from "./Ids.ts";
 import { Language } from "./Language.ts";
 import { Deposit, DividedDeposit } from "./Quotes.ts";
 import { Shares, Taxable } from "./Tax.ts";
-import { CountryCode } from "./Text.ts";
+import { CountryCode, CurrencyCode } from "./Text.ts";
 
 /** Lines that staff write for an invoice or a quote, and who is to pay them. */
 export const LinesInput = Schema.Struct({
@@ -18,6 +18,7 @@ export const LinesInput = Schema.Struct({
       address: Schema.NullOr(Schema.Struct({ country: CountryCode, area: Schema.String })),
       taxId: Schema.String.check(Schema.isMaxLength(100)),
       language: Language,
+      currency: CurrencyCode,
     },
   }),
   /** What of a quote is due as soon as it is accepted, if that is not all of it. */
@@ -38,7 +39,16 @@ export const LinesSum = Schema.Struct({
   ...Shares.fields,
   total: Amount,
   deposit: DividedDeposit,
+  /** Whether all of that will rather be other amounts, as a service computes the taxes and the exact address is not known. */
+  isEstimate: Schema.Boolean,
   /** What is paid for each further period of all that renews in the same cycle, with what the payer pays less by then. */
-  renewals: Schema.Array(Schema.Struct({ cycle: Recurring, total: Amount })),
+  renewals: Schema.Array(
+    Schema.Struct({
+      cycle: Recurring,
+      total: Amount,
+      /** Whether it will rather be another amount, as a service is asked for the taxes each time. */
+      isEstimate: Schema.Boolean,
+    }),
+  ),
 });
 export type LinesSum = typeof LinesSum.Type;

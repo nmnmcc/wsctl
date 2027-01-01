@@ -58,7 +58,7 @@ const choose = (input: Partial<CaptchaInput>) =>
 
 /** Puts a service into use, or takes it out of it. */
 const use = (name: string, enabled = true) =>
-  operation(Modules.save("captcha", { name, enabled, settings: { siteKey: "site", secret: "s3cret" } }));
+  Modules.save("captcha", { name, enabled, settings: { siteKey: "site", secret: "s3cret" } });
 
 layer(World.layer, { buildPerTest: true })("Showing that a person is there", (test) => {
   test.effect("takes the puzzle of wsctl once, and only in time", () =>

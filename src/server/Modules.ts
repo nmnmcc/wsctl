@@ -965,7 +965,7 @@ export const firstInUse = Effect.fn("Modules.firstInUse")(function* (kind: Accou
   return Array.head(yield* offeredOf(kind, modules[kind].values()));
 });
 
-/** The services for sales taxes that are in use, with the countries whose taxes each knows. */
+/** The services for sales taxes that are in use, with the countries whose taxes each computes. */
 export const taxServices = Effect.gen(function* () {
   const { taxService: modules } = yield* Registry;
   const offered = yield* offeredOf("taxService", modules.values());
@@ -974,7 +974,7 @@ export const taxServices = Effect.gen(function* () {
   );
 }).pipe(Effect.withSpan("Modules.taxServices"));
 
-/** The one that is asked about addresses in a country and told of what is sold there: the first that knows its taxes. */
+/** The one that is asked about what is sold in a country and told of it: the first that computes its taxes. */
 export const taxServiceFor = Effect.fn("Modules.taxServiceFor")(function* (country: CountryCode) {
   const found = Array.findFirst(yield* taxServices, ({ countries }) => Array.contains(countries, country));
   return Option.map(found, Struct.get("name"));

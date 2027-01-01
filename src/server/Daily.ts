@@ -110,7 +110,6 @@ import { type Condition, isReached, quietUntil, serviceIn, suspendedAfter, unhel
 import * as Lease from "./Lease.ts";
 import * as Ledger from "./Ledger.ts";
 import * as Leniency from "./Leniency.ts";
-import * as LocalRates from "./LocalRates.ts";
 import * as MailDomains from "./MailDomains.ts";
 import * as MailingLists from "./MailingLists.ts";
 import * as Metering from "./Metering.ts";
@@ -953,19 +952,6 @@ const beginningToday = Effect.gen(function* () {
   });
 });
 
-/** Whoever is billed something today pays the taxes of their exact address, about which a service is asked before. */
-const localRatesDue = Effect.gen(function* () {
-  const beginning = Array.map(yield* beginningToday, ({ service }) => service.customerId);
-  const billed = Array.map(yield* billedToday, Struct.get("id"));
-  return yield* LocalRates.open(Array.dedupe([...beginning, ...billed]));
-});
-
-/** If the service does not answer, what it has said last counts, and before that the rate of the tax rule. */
-const localRates = atOnce({
-  due: Effect.map(localRatesDue, (ids) => allOf(Array.map(ids, (customerId) => ({ customerId })))),
-  act: Effect.flatMap(inquiry(localRatesDue), LocalRates.checkAll),
-});
-
 const plannedChanges = part({
   find: beginningToday,
   about: ({ serviceId }) => ({ serviceId }),
@@ -1513,7 +1499,6 @@ const parts = {
   settlements: sentToBank,
   reprice: premiumPrices,
   price_change: priceChanges,
-  local_rates: localRates,
   change_plan: plannedChanges,
   merge: mergers,
   meter: meterTurns,
