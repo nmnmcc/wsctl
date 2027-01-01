@@ -485,6 +485,10 @@ an address of its own and the panel knows it by then, `create` returns that as w
 name servers and its lock. An ability is a function of the same name besides these: the types ask for just those that
 `abilities` names, and wsctl offers customers and staff nothing else.
 
+An operator asks [questions of their own](integrations.md#questions-of-your-own) for an extension, and says what your registrar
+calls the answers. A registrar with the ability `parameters` gets them by these names, as `parameters` beside the `fields` of a
+registration, a transfer or new contacts, and passes them on as they are. `Registrar.Attributes.answersOf` puts both into one.
+
 What the registry of an extension wants to know besides the contacts is data, not code:
 
 ```ts
