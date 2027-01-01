@@ -184,6 +184,7 @@ export const needsOfEvent = {
   PayoutDeclined: "billing",
 
   ServiceActed: "services",
+  DeedDone: "services",
   ForwardConsentAsked: "services",
   ForwardConsentGiven: "services",
   ForwardConsentDeclined: "services",
@@ -200,6 +201,7 @@ export const needsOfEvent = {
   SshKeyAdded: "services",
   SshKeyRemoved: "services",
   SiteBackupDownloaded: "services",
+  SiteBackupRemoved: "services",
   SiteRestored: "services",
   SiteRestoreFailed: "services",
   RelocationOrdered: "services",

@@ -90,6 +90,8 @@ export const ServicePartSearch = Schema.Struct(servicePart);
 const serviceDeeds = {
   do: Schema.optionalKey(Schema.Literal("reinstall")),
   reverse: Schema.optionalKey(Schema.String),
+  /** What only its panel does with it. */
+  deed: Schema.optionalKey(ModuleName),
 };
 export const ServiceDeeds = Schema.Struct(serviceDeeds);
 
@@ -342,7 +344,7 @@ export const CustomerRoute = Route.union({
   Sites: Route.make("/sites", { search: productSearch }),
   Services: Route.make("/services", { search: productSearch }),
   /** A website is found by its domain, and also by its ID, as any other service is. */
-  Site: Route.make("/sites/:domain", { params: { domain: HostName } }),
+  Site: Route.make("/sites/:domain", { params: { domain: HostName }, search: serviceDeeds }),
   SitePart: Route.make("/sites/:domain/:part", {
     params: { domain: HostName, part: ServicePart },
     search: servicePart,

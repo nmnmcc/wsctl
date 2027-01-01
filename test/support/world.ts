@@ -529,6 +529,7 @@ const backupsAt = (outside: Outer): Panel.PanelBackups => ({
     }),
   make: ({ domain }) => called(outside, `backup ${domain}`),
   snapshots: {
+    outlast: true,
     make: ({ domain }) => called(outside, `snapshot ${domain}`),
     remove: (_, id) =>
       Effect.andThen(

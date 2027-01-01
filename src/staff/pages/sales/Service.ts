@@ -30,7 +30,7 @@ import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 import { counted } from "#localization/Counted";
 
 import { commands } from "../../Client.ts";
-import { CustomerBeside, Sticking } from "../../CustomerBar.ts";
+import { CustomerBeside, CustomerFront, Sticking } from "../../CustomerBar.ts";
 import { History } from "../../History.ts";
 import { CustomerLink, DomainLink, InvoiceLink, OrderLink, QuoteLink, ServerLink, ServiceLink } from "../../Links.ts";
 import { NotesAbout } from "../../NotesAbout.ts";
@@ -42,6 +42,7 @@ import { wayText } from "../billing/InvoiceState.ts";
 import { UnpaidInvoices } from "../billing/UnpaidInvoices.ts";
 import { DecisionsOf } from "../logs/DecisionParts.ts";
 import { TroubleText } from "../logs/TroubleText.ts";
+import { DeedForm } from "./DeedForm.ts";
 import { AtServer, Attempts, FailedFigures } from "./FailedSetup.ts";
 import { GetCourse, GetService } from "./GetService.ts";
 import { Machine } from "./Machine.ts";
@@ -139,6 +140,8 @@ export const Service = Html.component({
         const title = domain === null ? product : sales.named(product, format.host(domain));
         const isSuspended = status === "suspended";
         const isLate = overdueSince !== null && !isSuspended;
+        /** What only its panel does, and is about to be done. */
+        const asked = Array.findFirst(abilities.deeds, ({ name }) => name === h.props.route.search.deed);
         const signsIn = abilities.login && Array.contains(service.actions, "login");
         const mayChange = visit.may("services.change");
         const place = Option.getOrNull(AsyncResult.value(h.queries.relocation));
@@ -450,6 +453,14 @@ export const Service = Html.component({
                   form: isAboutUse || (form === "keep" && cancellation === null) ? null : form,
                 },
                 onEmit: { Finished: () => Message.Finished() },
+              }),
+              CustomerFront(h, customer.id, {
+                props: { name: "deed", title: Option.isNone(asked) ? null : translate(asked.value.label) },
+                slots: {
+                  form: Option.isNone(asked)
+                    ? null
+                    : DeedForm(h, { key: asked.value.name, props: { id, deed: asked.value } }),
+                },
               }),
             ),
         });

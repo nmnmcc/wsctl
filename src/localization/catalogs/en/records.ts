@@ -300,6 +300,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
     different(inWords, `Edited service ${service}`, ({ field }) => vocabulary.serviceField[field], changes),
   ServicePasswordShown: ({ service }) => `Looked up the password of service ${service}`,
   ConsoleOpened: ({ service }) => `Opened the console of ${service}`,
+  DeedDone: ({ deed, service }) => `${inWords(deed)}: ${service}`,
   ServiceFieldPasswordShown: ({ field, service }) => `Looked up the password under “${field}” of service ${service}`,
   MailboxMade: ({ service, address }) => `Created the mailbox ${address} of service ${service}`,
   MailboxChanged: ({ service, address }) => `Changed the mailbox ${address} of service ${service}`,
@@ -312,6 +313,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   SshKeyAdded: ({ fingerprint, name, service }) => `Added SSH key ${name} (${fingerprint}) to service ${service}`,
   SshKeyRemoved: ({ fingerprint, name, service }) => `Deleted SSH key ${name} (${fingerprint}) from service ${service}`,
   SiteBackupDownloaded: ({ file, service }) => `Downloaded ${file} of service ${service}`,
+  SiteBackupRemoved: ({ madeAt, service }) => `Deleted the backup of ${format.moment(madeAt)} of service ${service}`,
   SiteRestored: ({ madeAt, service }) => `Restored service ${service} from the backup of ${format.moment(madeAt)}`,
   SiteRestoreFailed: ({ madeAt, service }) =>
     `Service ${service} was not restored from the backup of ${format.moment(madeAt)}`,

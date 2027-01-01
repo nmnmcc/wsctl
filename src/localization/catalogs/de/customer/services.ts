@@ -177,6 +177,7 @@ export const services: CustomerTexts["services"] = {
       otherKey: "Anderer Schlüssel",
       confirm: "Hostname zur Bestätigung",
       erased: "Inhalt der Festplatte gelöscht",
+      erasedSnapshots: "Snapshots gelöscht",
     },
     /** That a name need not be given for an address. */
     usualName: "Leer: Standardname",
@@ -240,6 +241,9 @@ export const services: CustomerTexts["services"] = {
     restored: (moment: string) => `Aus der Sicherung vom ${moment} wiederhergestellt`,
     failed: "Sicherung fehlgeschlagen",
     restoreFailed: (moment: string) => `Wiederherstellung aus der Sicherung vom ${moment} fehlgeschlagen`,
+    removal: (moment: string) => `Sicherung vom ${moment} löschen`,
+    lost: "Die Sicherung ist danach verloren",
+    removed: "Sicherung gelöscht",
     panel: "Sicherungen in der Verwaltungsoberfläche",
   },
   mail: {

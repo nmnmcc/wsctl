@@ -185,6 +185,7 @@ export const services: CustomerTexts["services"] = {
       otherKey: "Outra chave",
       confirm: "Nome do host para confirmar",
       erased: "Conteúdo do disco excluído",
+      erasedSnapshots: "Snapshots excluídos",
     },
     /** That a name need not be given for an address. */
     usualName: "Vazio: nome padrão",
@@ -248,6 +249,9 @@ export const services: CustomerTexts["services"] = {
     restored: (moment: string) => `Backup de ${moment} restaurado`,
     failed: "Falha no backup",
     restoreFailed: (moment: string) => `Falha ao restaurar o backup de ${moment}`,
+    removal: (moment: string) => `Excluir o backup de ${moment}`,
+    lost: "Não será possível recuperá-lo",
+    removed: "Backup excluído",
     panel: "Backups no painel",
   },
   mail: {

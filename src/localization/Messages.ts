@@ -891,6 +891,8 @@ export interface SharedMessages extends Pick<
     /** What is said of connections that get through, and of those that are stopped. */
     readonly allowed: string;
     readonly blocked: string;
+    /** Instead of a choice, while there is nothing that could be chosen. */
+    readonly nothingToChoose: string;
   };
   readonly metering: MeteringWords;
   /** How the servers were in the last days. */

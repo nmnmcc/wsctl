@@ -365,6 +365,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
     different(inWords, `サービス ${service} を編集`, ({ field }) => vocabulary.serviceField[field], changes),
   ServicePasswordShown: ({ service }) => `サービス ${service} のパスワードを表示`,
   ConsoleOpened: ({ service }) => `${service} のコンソールを開く`,
+  DeedDone: ({ deed, service }) => `${inWords(deed)}: ${service}`,
   ServiceFieldPasswordShown: ({ field, service }) => `サービス ${service} の「${field}」のパスワードを表示`,
   MailboxMade: ({ service, address }) => `サービス ${service} のメールボックス ${address} を作成`,
   MailboxChanged: ({ service, address }) => `サービス ${service} のメールボックス ${address} を変更`,
@@ -377,6 +378,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   SshKeyAdded: ({ fingerprint, name, service }) => `サービス ${service} に SSH 鍵 ${name}（${fingerprint}）を追加`,
   SshKeyRemoved: ({ fingerprint, name, service }) => `サービス ${service} の SSH 鍵 ${name}（${fingerprint}）を削除`,
   SiteBackupDownloaded: ({ file, service }) => `サービス ${service} の ${file} をダウンロード`,
+  SiteBackupRemoved: ({ madeAt, service }) => `サービス ${service} の ${format.moment(madeAt)} のバックアップを削除`,
   SiteRestored: ({ madeAt, service }) => `サービス ${service} を ${format.moment(madeAt)} のバックアップから復元`,
   SiteRestoreFailed: ({ madeAt, service }) =>
     `サービス ${service} の ${format.moment(madeAt)} のバックアップからの復元に失敗`,

@@ -53,6 +53,7 @@ export const rightsOf = (
     password: opens ? abilities.password : null,
     seesPassword: opens && hasPassword,
     actions: may("services.change") ? abilities.actions : [],
+    deeds: may("services.change") ? abilities.deeds : [],
     names: may("services.change") && abilities.naming,
     /** Staff who are there for the customer get to no machine of theirs. */
     console: opens && abilities.console && !isStaff,

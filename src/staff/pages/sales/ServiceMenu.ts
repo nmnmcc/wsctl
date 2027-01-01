@@ -2,6 +2,7 @@
  * What can be done with a service as it is now: with its account at the panel, with what was agreed about it, and with
  * its state. What people come to its page for stands beside the menu.
  */
+import { Array } from "effect";
 import { Component, UiHttpApi } from "effect/ui";
 
 import * as Action from "#components/Action";
@@ -157,6 +158,12 @@ export const entriesOf = (
           group: account,
           success: own.changed,
         },
+      ...Array.map(mayWork ? abilities.deeds : [], ({ label, name }): More.Entry => ({
+        label: words.translate(label),
+        icon: "gear",
+        group: account,
+        href: StaffRoute.Service.href({ params: { id }, search: { deed: name } }),
+      })),
       mayWork && isMovable && asking("server", { label: own.relocation.link, icon: "server", group: account }),
       !isSuspended && writing,
       !showsChange && changing,

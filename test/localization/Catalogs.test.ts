@@ -93,6 +93,7 @@ const samples: Readonly<Record<string, ReadonlyArray<Schema.Json>>> = {
   choice: NewsChoice.literals,
   closesOn: ["2026-03-01"],
   day: ["2026-03-01"],
+  deed: [{ _tag: "Name", name: { en: "Insert a disc" } }],
   description: ["Moving the mailboxes"],
   device: [
     { browser: "Firefox", system: "Windows" },

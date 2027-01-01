@@ -467,6 +467,8 @@ Make an API token, such as `root@pam!billing`, and enter this as its name. If th
 those to make, change, start, stop and delete guests, on the storage as well. For [what a machine
 does](#what-a-machine-does) it needs `VM.Audit`, and for the addresses of virtual machines `VM.GuestAgent.Audit`. To
 [stop connections](#connections-of-a-machine) it needs `VM.Config.Network`, and `Sys.Audit` for the whole data center.
+For [snapshots](#snapshots-that-customers-make) it needs `VM.Snapshot` and `VM.Snapshot.Rollback`, and for discs `VM.Config.CDROM`,
+`VM.Config.Options` and `Datastore.Audit` on their storage.
 
 - A **Container (LXC)** is made from a **Container template**, with an address from DHCP. Its user is `root`, who also gets
   the SSH key of the customer.
@@ -479,7 +481,13 @@ does](#what-a-machine-does) it needs `VM.Audit`, and for the addresses of virtua
   stay.
 - If making a guest fails for good, look for one that was left behind.
 - To reinstall means to stop the guest and make it anew from the template, with the same ID and the same settings. A
-  virtual machine is deleted and cloned again. What was on its disks is lost.
+  virtual machine is deleted and cloned again. What was on its disks is lost, and so are its snapshots.
+- To go back to a snapshot brings back what was set of the guest on that day as well. wsctl then gives it the processors, the memory and
+  the [stopped connections](#connections-of-a-machine) that it had before. Customers see only the snapshots that they have
+  made, whose names begin with `wsctl-`, and none of yours. The storage has to be one that can make snapshots, and ZFS goes back only to
+  the latest one.
+- The **Storage of the discs** of a virtual machine is one with ISO images, all of which every customer can insert. So have one for that
+  alone. Without it, nobody inserts a disc.
 
 Staff start, shut down, restart and reinstall a guest on the page of its service. Customers can do on theirs what
 **Machine actions for customers** in **Settings → Orders and services** allows. Each of these is in the log.
@@ -581,7 +589,7 @@ in **Security**. A token belongs to one project, so a server in wsctl is a proje
 443, and it needs no username.
 
 A product names the **Server type**, such as `cpx22`, the **Image**, such as `ubuntu-24.04`, and the **Location**, such
-as `nbg1`.
+as `nbg1`. It can say how many [snapshots](#snapshots-that-customers-make) a customer may have.
 
 - Customers have no access to Hetzner, as all machines are in the project of the operator.
 - wsctl gives each machine the label `wsctl-service` with the ID of its service, which is how it finds a machine that an
@@ -645,9 +653,9 @@ and the limits: memory, swap, disk, processor, block I/O weight, databases, addi
 When the product or an option changes, the limits change with it; the egg, the image, the startup command and the
 variables stay those that the server was made with.
 
-### Your own system
+### A system of your own
 
-A system of your own needs no plugin: a product of the panel **Your own system** has wsctl call one address of yours each time
+A system of your own needs no plugin: a product of the panel **A system of your own** has wsctl call one address of yours each time
 that something is to be done for a service, and takes the answer for what came of it. So a script of a few lines can set up a
 licence, a mailing list, or a machine that no panel here knows.
 
@@ -763,6 +771,32 @@ they can reinstall it, such as after a break-in, before they resume the service.
 - Hetzner gives each machine a network of IPv6. The page names it, such as `2001:db8::/64`, as the machine chooses its
   addresses in it.
 - The names to which the addresses lead back are those at Hetzner. Proxmox VE does not know them.
+
+### What only one panel can do
+
+Some panels have more that can be done, such as starting a machine in a system for repairs. Staff find it in the menu of the
+service. Customers find it in theirs if **Machine actions for customers** in **Settings → Orders and services** has it: each
+stands there with the name of its panel, and none is on at first. They have to confirm that it is them, and need the permission
+**Services: control panel, passwords, mailboxes, backups**. Each time is in the log, and there are 30 in an hour at most for one service.
+
+A password that comes of it is shown once. wsctl does not keep it.
+
+| Panel         | What                                                                                                                                                                                                                |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Proxmox VE    | **Insert a disc** of those on the **Storage of the discs** of the product, from which a virtual machine starts after its next **Restart**, and **Eject the disc**, after which it starts from its own disk again    |
+| Hetzner Cloud | **Start the rescue system**, which has the disks of the machine, and shows its password of `root`. **Insert a disc** of those that Hetzner has or that it has put into your project for you, and **Eject the disc** |
+
+### Snapshots that customers make
+
+A product for machines of Hetzner Cloud or Proxmox VE says under **Snapshots** how many its customers may have, and an
+[option](#options-that-change-a-setting) can let them buy more. They make them on the page **Backups** of their machine, go back to
+them, and delete them. There is no new one while there are as many as they may have. They stay until the customer deletes
+them, and all go with the machine. You pay Hetzner for each by its size, so let the price of the option cover that. At Proxmox
+VE they lie on the storage of the guest, and are deleted when it is reinstalled, which the form says.
+
+wsctl then makes none by itself before a machine at Hetzner is reinstalled: the customer makes one on that page if they want to.
+Without a number, customers make none, and those before a reinstallation are made and deleted as
+[the settings](#hetzner-cloud) say. Nothing is deleted if the number becomes smaller.
 
 ### Connections of a machine
 
@@ -1005,15 +1039,15 @@ be the one that the panel counts in.
 - **Plesk**: the service plan and add-on plans. Of a reseller, only the reseller plan.
 - **Virtualmin**: the plan, and as limits disk space, traffic, domains, parked domains, mailboxes, forwarders and
   databases.
-- **Proxmox VE**: the cores, the memory, the disk, the template or the machine to clone, the kind of guest, the node, the
+- **Proxmox VE**: the cores, the memory, the disk, the snapshots, the template or the machine to clone, the kind of guest, the node, the
   storage, the bridge, cloud-init and whether it starts.
 - **Virtualizor**: the plan, the operating system, the server, the number of IPv4 addresses, the cores and the memory, and
   as limits disk space and traffic, in whole gigabytes.
 - **SolusVM 1**: the plan name and the operating system template. The plan alone can change later.
 - **SolusVM 2**: the plan, the location and the operating system. The plan alone can change later.
-- **Hetzner Cloud**: the server type, the image and the location. The server type alone can change later.
+- **Hetzner Cloud**: the server type, the image, the location and the snapshots. The server type and the snapshots can change later.
 - **Pterodactyl**: all of its settings but the variables. Only the limits can change later.
-- **Your own system**: the plan, and every other name that you give an option.
+- **A system of your own**: the plan, and every other name that you give an option.
 
 Disk space and traffic are in gigabytes; a value of `unlimited` lifts the limit. Counts are whole numbers. What can be
 switched on or off is `1` or `0`. A limit from an option counts instead of the one of the package, both when the account

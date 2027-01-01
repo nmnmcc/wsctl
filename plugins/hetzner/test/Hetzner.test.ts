@@ -101,7 +101,7 @@ const machine = ({
     firewalls: Array.map(firewalls, (id) => ({ id, status: "applied" })),
   },
   private_net: [],
-  server_type: { id: 1, name: type, description: "CPX22", cores: 2, memory: 4, disk: 80 },
+  server_type: { id: 1, name: type, description: "CPX22", cores: 2, memory: 4, disk: 80, architecture: "x86" },
   location: { id: 1, name: "nbg1", network_zone: "eu-central" },
   image: null,
   iso: null,
@@ -150,6 +150,17 @@ const image = (id: number, status = "available"): Schema.Json => ({
 });
 const snapshots = (...images: ReadonlyArray<Schema.Json>) =>
   turn(`GET /images?type=snapshot&label_selector=wsctl-service==${shop.id}&per_page=50`, { data: { images } });
+/** The image of a disc, and a page of the list of them. */
+const disc = (id: number, description: string, architecture: string | null): Schema.Json => ({
+  id,
+  name: architecture === null ? null : `disc-${id}.iso`,
+  description,
+  type: architecture === null ? "private" : "public",
+  deprecation: null,
+  architecture,
+});
+const discs = (page: number, next: number | null, ...isos: ReadonlyArray<Schema.Json>) =>
+  turn(`GET /isos?page=${page}&per_page=50`, { data: { isos, meta: { pagination: { page, next_page: next } } } });
 const lookup = (...servers: ReadonlyArray<Schema.Json>) =>
   turn(`GET /servers?label_selector=wsctl-service==${shop.id}`, {
     data: {
@@ -753,6 +764,71 @@ layer(database())("What can be done to a machine of Hetzner Cloud", (it) => {
       assert.strictEqual(url.href, "wss://console.hetzner.cloud/?server_id=42&token=one");
       assert.strictEqual(Redacted.value(password), "9MQaTg2VAGI0FIpc10k3UpRXcHj2wQ6x");
       yield* assertHeard;
+    }),
+  );
+
+  it.effect("starts it in the system for repairs, and tells the password of root there", () =>
+    Effect.gen(function* () {
+      const rescued = turn(
+        "POST /servers/42/actions/enable_rescue",
+        {
+          status: 201,
+          data: { root_password: "zCWbFhnu950dUTko5f40", action: action(16, "enable_rescue", "success") },
+        },
+        { type: "linux64" },
+      );
+      const { assertHeard, hypervisor } = yield* converse([
+        reading(),
+        rescued,
+        ...acting("POST /servers/42/actions/reset", "reset_server"),
+        reading(machine({ status: "off" })),
+        rescued,
+        ...acting("POST /servers/42/actions/poweron", "start_server"),
+      ]);
+      const { rescue } = yield* Effect.fromNullishOr(hypervisor.deeds);
+      assert(rescue !== undefined);
+      assert.deepStrictEqual(yield* rescue.run(account, null), Redacted.make("zCWbFhnu950dUTko5f40"));
+      yield* rescue.run(account, null);
+      yield* assertHeard;
+    }),
+  );
+
+  it.effect("inserts the image of a disc that its processor can start, and ejects it", () =>
+    Effect.gen(function* () {
+      const { assertHeard, hypervisor } = yield* converse([
+        reading(),
+        discs(1, 2, disc(1, "FreeBSD 14", "x86"), disc(2, "FreeBSD 14", "arm")),
+        discs(2, null, disc(3, "", null)),
+        reading(),
+        ...acting("POST /servers/42/actions/attach_iso", "attach_iso", { iso: "1" }),
+        reading(),
+        ...acting("POST /servers/42/actions/detach_iso", "detach_iso"),
+      ]);
+      const deeds = yield* Effect.fromNullishOr(hypervisor.deeds);
+      const { "eject-disc": eject, "insert-disc": insert } = deeds;
+      assert(eject !== undefined && insert?.choices !== undefined);
+      assert.deepStrictEqual(yield* insert.choices(account), [
+        { id: "1", name: "FreeBSD 14" },
+        { id: "3", name: "3" },
+      ]);
+      yield* insert.run(account, "1");
+      yield* eject.run(account, null);
+      yield* assertHeard;
+    }),
+  );
+
+  it.effect("lets its customer have as many snapshots as the product or its option says", () =>
+    Effect.gen(function* () {
+      const most = Effect.fnUntraced(function* (chosen: Schema.Json, options = {}) {
+        const { hypervisor } = yield* converse([], chosen);
+        const allowance = hypervisor.backups?.snapshots?.most;
+        assert(allowance !== undefined);
+        return yield* allowance({ ...account, options });
+      });
+      // The product is from before there was such a setting.
+      assert.strictEqual(yield* most(settings), 0);
+      assert.strictEqual(yield* most({ ...settings, snapshots: 2 }), 2);
+      assert.strictEqual(yield* most({ ...settings, snapshots: 2 }, { snapshots: "5" }), 5);
     }),
   );
 

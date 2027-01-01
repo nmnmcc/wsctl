@@ -141,6 +141,7 @@ const parts: Words = {
   "services.backup": "The `id` of a backup, as the list of them has it.",
   bookkeeper: "The program for accounting, by the name that its plugin has.",
   code: "The code of the affiliate, as their link has it.",
+  deed: "What is to be done, by the name that the panel of the service has for it.",
   domain: "The name of the domain.",
   event: "The name of the event.",
   extension: "The extension, such as `.com`.",

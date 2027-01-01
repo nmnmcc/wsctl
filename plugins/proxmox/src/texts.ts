@@ -29,6 +29,8 @@ export const texts = Plugin.texts({
       memoryMegabytes: { label: "Memory (MB)" },
       diskGigabytes: { label: "Disk (GB)" },
       storage: { label: "Storage" },
+      snapshots: { label: "Snapshots", hint: "How many a customer may have" },
+      discs: { label: "Storage of the discs", hint: "All customers can insert its ISO images" },
       bridge: { label: "Network bridge" },
       cloudInit: {
         label: "Use cloud-init",
@@ -36,6 +38,15 @@ export const texts = Plugin.texts({
       },
       start: { label: "Start after creation" },
     },
+    deeds: {
+      "insert-disc": {
+        label: "Insert a disc",
+        hint: "The machine starts from it at its next restart.",
+        choice: "Image",
+      },
+      "eject-disc": { label: "Eject the disc" },
+    },
+    kept: { vmid: { label: "Guest at Proxmox", hint: "Its VMID" } },
   }),
   "zh-Hans": words({
     label: "Proxmox VE",
@@ -58,10 +69,17 @@ export const texts = Plugin.texts({
       memoryMegabytes: { label: "内存（MB）" },
       diskGigabytes: { label: "磁盘（GB）" },
       storage: { label: "存储" },
+      snapshots: { label: "快照数", hint: "客户最多可保留的数量" },
+      discs: { label: "光盘所在的存储", hint: "所有客户都可插入其中的 ISO 镜像" },
       bridge: { label: "网桥" },
       cloudInit: { label: "使用 cloud-init", hint: "需要 cloud-init 驱动器" },
       start: { label: "创建后启动" },
     },
+    deeds: {
+      "insert-disc": { label: "插入光盘", hint: "机器下次重启时将从该光盘启动。", choice: "镜像" },
+      "eject-disc": { label: "弹出光盘" },
+    },
+    kept: { vmid: { label: "Proxmox 中的实例", hint: "其 VMID" } },
   }),
   "zh-Hant": words({
     label: "Proxmox VE",
@@ -84,6 +102,8 @@ export const texts = Plugin.texts({
       memoryMegabytes: { label: "記憶體（MB）" },
       diskGigabytes: { label: "磁碟（GB）" },
       storage: { label: "儲存空間" },
+      snapshots: { label: "快照數", hint: "客戶最多可保留的數量" },
+      discs: { label: "光碟所在的儲存空間", hint: "所有客戶都可插入其中的 ISO 映像檔" },
       bridge: { label: "網路橋接器" },
       cloudInit: {
         label: "使用 cloud-init",
@@ -91,6 +111,11 @@ export const texts = Plugin.texts({
       },
       start: { label: "建立後啟動" },
     },
+    deeds: {
+      "insert-disc": { label: "插入光碟", hint: "機器下次重新啟動時將從該光碟啟動。", choice: "映像檔" },
+      "eject-disc": { label: "退出光碟" },
+    },
+    kept: { vmid: { label: "Proxmox 中的執行個體", hint: "其 VMID" } },
   }),
   ja: words({
     label: "Proxmox VE",
@@ -113,6 +138,8 @@ export const texts = Plugin.texts({
       memoryMegabytes: { label: "メモリ（MB）" },
       diskGigabytes: { label: "ディスク（GB）" },
       storage: { label: "ストレージ" },
+      snapshots: { label: "スナップショット数", hint: "顧客が保持できる数" },
+      discs: { label: "ディスクのストレージ", hint: "すべての顧客がこの中の ISO イメージを挿入できます" },
       bridge: { label: "ネットワークブリッジ" },
       cloudInit: {
         label: "cloud-init を使う",
@@ -120,6 +147,15 @@ export const texts = Plugin.texts({
       },
       start: { label: "作成後に起動する" },
     },
+    deeds: {
+      "insert-disc": {
+        label: "ディスクを挿入",
+        hint: "次回の再起動時にこのディスクから起動します。",
+        choice: "イメージ",
+      },
+      "eject-disc": { label: "ディスクを取り出す" },
+    },
+    kept: { vmid: { label: "Proxmox のゲスト", hint: "VMID" } },
   }),
   de: words({
     label: "Proxmox VE",
@@ -145,6 +181,8 @@ export const texts = Plugin.texts({
       memoryMegabytes: { label: "Arbeitsspeicher (MB)" },
       diskGigabytes: { label: "Festplatte (GB)" },
       storage: { label: "Speicherort" },
+      snapshots: { label: "Snapshots", hint: "Höchstzahl je Kundenkonto" },
+      discs: { label: "Speicher der Discs", hint: "Seine ISO-Abbilder kann die gesamte Kundschaft einlegen" },
       bridge: { label: "Netzwerkbrücke" },
       cloudInit: {
         label: "cloud-init verwenden",
@@ -152,6 +190,15 @@ export const texts = Plugin.texts({
       },
       start: { label: "Nach dem Erstellen starten" },
     },
+    deeds: {
+      "insert-disc": {
+        label: "Disc einlegen",
+        hint: "Beim nächsten Neustart startet die Maschine davon.",
+        choice: "Abbild",
+      },
+      "eject-disc": { label: "Disc auswerfen" },
+    },
+    kept: { vmid: { label: "Gast bei Proxmox", hint: "Seine VMID" } },
   }),
   fr: words({
     label: "Proxmox VE",
@@ -177,6 +224,8 @@ export const texts = Plugin.texts({
       memoryMegabytes: { label: "Mémoire (Mo)" },
       diskGigabytes: { label: "Disque (Go)" },
       storage: { label: "Stockage" },
+      snapshots: { label: "Instantanés", hint: "Nombre maximal par compte client" },
+      discs: { label: "Stockage des disques", hint: "Tous les clients peuvent insérer ses images ISO" },
       bridge: { label: "Pont réseau" },
       cloudInit: {
         label: "Utiliser cloud-init",
@@ -184,6 +233,15 @@ export const texts = Plugin.texts({
       },
       start: { label: "Démarrer après la création" },
     },
+    deeds: {
+      "insert-disc": {
+        label: "Insérer un disque",
+        hint: "La machine démarrera dessus à son prochain redémarrage.",
+        choice: "Image",
+      },
+      "eject-disc": { label: "Éjecter le disque" },
+    },
+    kept: { vmid: { label: "Invité chez Proxmox", hint: "Son VMID" } },
   }),
   "pt-BR": words({
     label: "Proxmox VE",
@@ -206,6 +264,8 @@ export const texts = Plugin.texts({
       memoryMegabytes: { label: "Memória (MB)" },
       diskGigabytes: { label: "Disco (GB)" },
       storage: { label: "Armazenamento" },
+      snapshots: { label: "Snapshots", hint: "Quantos um cliente pode ter" },
+      discs: { label: "Armazenamento dos discos", hint: "Todos os clientes podem inserir as imagens ISO dele" },
       bridge: { label: "Ponte de rede" },
       cloudInit: {
         label: "Usar cloud-init",
@@ -213,5 +273,14 @@ export const texts = Plugin.texts({
       },
       start: { label: "Iniciar após a criação" },
     },
+    deeds: {
+      "insert-disc": {
+        label: "Inserir disco",
+        hint: "A máquina inicia a partir dele na próxima reinicialização.",
+        choice: "Imagem",
+      },
+      "eject-disc": { label: "Ejetar disco" },
+    },
+    kept: { vmid: { label: "Convidado no Proxmox", hint: "O VMID dele" } },
   }),
 });

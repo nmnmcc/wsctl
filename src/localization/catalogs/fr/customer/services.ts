@@ -184,6 +184,7 @@ export const services: CustomerTexts["services"] = {
       otherKey: "Autre clé",
       confirm: "Nom d’hôte pour confirmer",
       erased: "Contenu du disque supprimé",
+      erasedSnapshots: "Instantanés supprimés",
     },
     /** That a name need not be given for an address. */
     usualName: "Vide : nom par défaut",
@@ -252,6 +253,9 @@ export const services: CustomerTexts["services"] = {
     restored: (moment: string) => `Sauvegarde du ${moment} restaurée`,
     failed: "Échec de la sauvegarde",
     restoreFailed: (moment: string) => `Échec de la restauration de la sauvegarde du ${moment}`,
+    removal: (moment: string) => `Supprimer la sauvegarde du ${moment}`,
+    lost: "Elle ne pourra pas être récupérée",
+    removed: "Sauvegarde supprimée",
     panel: "Sauvegardes dans le panneau",
   },
   mail: {

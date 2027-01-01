@@ -112,6 +112,8 @@ export const ServicesLive = HttpApiBuilder.group(Api, "services", (handlers) =>
     makeBackup: ({ params: { id } }) => wished((customerId) => SiteBackups.make({ customerId, id })),
     restoreBackup: ({ params: { backup, id }, payload }) =>
       wished((customerId) => SiteBackups.restore({ customerId, id }, backup, payload)),
+    removeBackup: ({ params: { backup, id } }) =>
+      wished((customerId) => SiteBackups.remove({ customerId, id }, backup)),
     downloadBackup: ({ params: { backup, id } }) =>
       Effect.map(
         wished((customerId) => SiteBackups.download({ customerId, id }, backup)),
@@ -141,6 +143,10 @@ export const ServicesLive = HttpApiBuilder.group(Api, "services", (handlers) =>
       ),
     machine: ({ params: { id } }) => own((customerId) => Machines.view({ customerId, id })),
     act: ({ params: { action, id } }) => wished((customerId) => Machines.act({ customerId, id }, action)),
+    deedChoices: ({ params: { deed, id } }) =>
+      wished((customerId) => Provisioning.deedChoices({ customerId, id }, deed)),
+    doDeed: ({ params: { deed, id }, payload }) =>
+      wished((customerId) => Machines.doDeed({ customerId, id }, deed, payload)),
     reinstallation: ({ params: { id } }) => readOwn(Effect.flatMap(Services.serviceOf(id), Reinstalling.offer)),
     reinstall: ({ params: { id }, payload }) =>
       wished((customerId) => Reinstalling.reinstall({ customerId, id }, payload)),
@@ -231,6 +237,10 @@ export const StaffServicesLive = HttpApiBuilder.group(Api, "staffServices", (han
     machine: ({ params }) => Effect.flatMap(subjectOf(params.id), Machines.view),
     act: ({ params }) =>
       explained(Effect.flatMap(subjectOf(params.id), (subject) => Machines.act(subject, params.action))),
+    deedChoices: ({ params }) =>
+      explained(Effect.flatMap(subjectOf(params.id), (subject) => Provisioning.deedChoices(subject, params.deed))),
+    doDeed: ({ params, payload }) =>
+      explained(Effect.flatMap(subjectOf(params.id), (subject) => Machines.doDeed(subject, params.deed, payload))),
     letThrough: ({ params, payload }) =>
       explained(
         Effect.flatMap(subjectOf(params.id), (subject) =>

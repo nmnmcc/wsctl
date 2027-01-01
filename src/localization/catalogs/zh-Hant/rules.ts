@@ -154,7 +154,7 @@ export const rule: Messages["rule"] = {
   documents_too_many: "帳單過多，無法放入一個檔案",
   watched_too_many: "關注的網域超過 50 個",
   backup_gives_way: "新備份會取代此備份",
-  snapshots_full: "每台機器最多保留 3 個快照",
+  snapshots_full: "這台機器的快照已達上限，須先刪除一個",
   relocation_doubted: "舊帳戶仍有用處",
   relocation_over: "已移至另一台伺服器，或沒有進行中的遷移",
   relocation_shared: "其他服務使用同一帳戶",

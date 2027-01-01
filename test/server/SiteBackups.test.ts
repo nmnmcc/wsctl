@@ -72,6 +72,7 @@ layer(World.layer, { buildPerTest: true })("The backups of a service", (test) =>
         // It is a Wednesday, and none was made on it yet.
         next: CalendarDate.make("2025-01-15"),
         makes: true,
+        allowed: null,
         restores: true,
         downloads: true,
         packs: ["website", "mail"],

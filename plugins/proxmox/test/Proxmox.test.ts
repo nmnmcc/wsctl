@@ -1,7 +1,7 @@
 import { assert, layer } from "@effect/vitest";
 import { Domain, type Panel } from "@nmnmcc/wsctl/plugin";
 import { database, failureOf, Panels, type Received, type Reply } from "@nmnmcc/wsctl/plugin/testing";
-import { Array, Effect, Fiber, Option, Record, Redacted, Schema, String, Struct } from "effect";
+import { Array, DateTime, Effect, Fiber, Option, Record, Redacted, Schema, String, Struct } from "effect";
 import { TestClock } from "effect/testing";
 
 import { proxmox } from "../src/Proxmox.ts";
@@ -200,6 +200,8 @@ layer(database())("A container", (it) => {
       memoryMegabytes: 2048,
       diskGigabytes: null,
       storage: "local",
+      snapshots: null,
+      discs: "",
       bridge: "",
       cloudInit: false,
       start: true,
@@ -1033,6 +1035,7 @@ layer(database())("What can be done to a guest", (it) => {
         stateOf(lxc, "running"),
         turn(`POST ${lxc}/status/stop`, yes(`"${task("vzstop")}"`)),
         ending("vzstop"),
+        turn(`GET ${lxc}/snapshot`, yes('[{"name":"current"}]')),
         createContainer(yes(`"${task("vzcreate")}"`), { force: "1" }),
         ending("vzcreate"),
         ...startOf(lxc, "vzstart"),
@@ -1055,6 +1058,7 @@ layer(database())("What can be done to a guest", (it) => {
           stateOf(guest, "running"),
           turn(`POST ${guest}/status/stop`, yes(`"${task("qmstop")}"`)),
           ending("qmstop"),
+          turn(`GET ${guest}/snapshot`, yes('[{"name":"current"}]')),
           turn(`DELETE ${guest}`, yes(`"${task("qmdestroy")}"`), { purge: "1" }),
           ending("qmdestroy"),
           clone(yes(`"${task("qmclone", 9000)}"`)),
@@ -1074,6 +1078,153 @@ layer(database())("What can be done to a guest", (it) => {
       );
       yield* acting(hypervisor, "reinstall");
       yield* assertHeard;
+    }),
+  );
+
+  it.effect("keeps its state at some times, of which only those of wsctl are for its customer", () =>
+    Effect.gen(function* () {
+      const list = turn(
+        `GET ${lxc}/snapshot`,
+        yes(
+          '[{"name":"before-upgrade","snaptime":1767200000},{"name":"wsctl-1767225600","snaptime":1767225600},{"name":"current"}]',
+        ),
+      );
+      const { assertHeard, hypervisor } = yield* converse(
+        [
+          listing(guestIn("pve1", "lxc")),
+          list,
+          listing(guestIn("pve1", "lxc")),
+          turn(`POST ${lxc}/snapshot`, yes(`"${task("vzsnapshot")}"`), {
+            snapname: "wsctl-0",
+            description: "Made by wsctl",
+          }),
+          ending("vzsnapshot"),
+          listing(guestIn("pve1", "lxc")),
+          list,
+          listing(guestIn("pve1", "lxc")),
+          list,
+          turn(`DELETE ${lxc}/snapshot/wsctl-1767225600`, yes(`"${task("vzdelsnapshot")}"`)),
+          ending("vzdelsnapshot"),
+        ],
+        { ...container, snapshots: 2 },
+      );
+      const { all, snapshots } = yield* Effect.fromNullishOr(hypervisor.backups);
+      assert(snapshots?.most !== undefined);
+      assert.strictEqual(yield* snapshots.most(account), 2);
+      assert.deepStrictEqual((yield* all(account)).backups, [
+        {
+          id: "wsctl-1767225600",
+          madeAt: DateTime.makeUnsafe("2026-01-01T00:00:00Z"),
+          parts: ["files"],
+          megabytes: null,
+        },
+      ]);
+      yield* snapshots.make(account);
+      // That of the operator stays, whoever asks for it.
+      yield* snapshots.remove(account, "before-upgrade");
+      yield* snapshots.remove(account, "wsctl-1767225600");
+      yield* assertHeard;
+    }),
+  );
+
+  it.effect("goes back to a snapshot with what it may have now, and with what is stopped now", () =>
+    Effect.gen(function* () {
+      const guest = "/nodes/pve1/qemu/101";
+      const { assertHeard, hypervisor } = yield* converse(
+        [
+          listing(guestIn("pve1", "qemu")),
+          stateOf(guest, "running"),
+          turn(`GET ${guest}/config`, yes('{"cores":2,"memory":"2048","net0":"virtio=BC:24:11:0A:0B:0C,firewall=1"}')),
+          rulesOf(guest, '{"pos":0,"type":"out","action":"DROP","comment":"wsctl"}'),
+          isOn(guest, true),
+          isInForce(true),
+          turn(`POST ${guest}/snapshot/wsctl-1767225600/rollback`, yes(`"${task("qmrollback")}"`)),
+          ending("qmrollback"),
+          turn(`PUT ${guest}/config`, yes(), { cores: "2", memory: "2048" }),
+          isInForce(true),
+          rulesOf(guest, '{"pos":0,"type":"out","action":"DROP","comment":"wsctl"}'),
+          rule(guest, { type: "out", action: "DROP" }),
+          turn(`DELETE ${guest}/firewall/rules/1`, yes()),
+          isOn(guest, true),
+          turn(`PUT ${guest}/firewall/options`, yes(), { enable: "1", dhcp: "1" }),
+          turn(`GET ${guest}/config`, yes('{"net0":"virtio=BC:24:11:0A:0B:0C"}')),
+          turn(`PUT ${guest}/config`, yes(), { net0: "virtio=BC:24:11:0A:0B:0C,firewall=1" }),
+          ...startOf(guest, "qmstart"),
+        ],
+        machine,
+      );
+      const restoring = yield* Effect.fromNullishOr(hypervisor.backups?.restoring);
+      yield* restoring.restore(account, "wsctl-1767225600", ["files"]);
+      yield* assertHeard;
+    }),
+  );
+
+  it.effect("loses its snapshots when it is made anew", () =>
+    Effect.gen(function* () {
+      const { assertHeard, hypervisor } = yield* converse([
+        listing(guestIn("pve1", "lxc")),
+        turn(`GET ${lxc}/config`, yes("{}")),
+        rulesOf(lxc),
+        stateOf(lxc, "stopped"),
+        turn(`GET ${lxc}/snapshot`, yes('[{"name":"wsctl-1767225600","snaptime":1767225600},{"name":"current"}]')),
+        turn(`DELETE ${lxc}/snapshot/wsctl-1767225600`, yes(`"${task("vzdelsnapshot")}"`)),
+        ending("vzdelsnapshot"),
+        createContainer(yes(`"${task("vzcreate")}"`), { force: "1" }),
+        ending("vzcreate"),
+        ...startOf(lxc, "vzstart"),
+      ]);
+      yield* acting(hypervisor, "reinstall");
+      yield* assertHeard;
+    }),
+  );
+
+  it.effect("starts from a disc of the storage for all customers, and from its disk once that is ejected", () =>
+    Effect.gen(function* () {
+      const guest = "/nodes/pve1/qemu/101";
+      const cloudInit = '"ide2":"ceph:vm-101-cloudinit,media=cdrom"';
+      const { assertHeard, hypervisor } = yield* converse(
+        [
+          listing(guestIn("pve1", "qemu")),
+          turn("GET /nodes/pve1/storage/discs/content", yes('[{"volid":"discs:iso/debian-13.iso","format":"iso"}]'), {
+            content: "iso",
+          }),
+          // Nobody has said from what it starts, and cloud-init has the first place.
+          listing(guestIn("pve1", "qemu")),
+          turn(`GET ${guest}/config`, yes(`{${cloudInit},"scsi0":"ceph:vm-101-disk-0,size=20G","net0":"virtio"}`)),
+          turn(`PUT ${guest}/config`, yes(), {
+            ide3: "discs:iso/debian-13.iso,media=cdrom",
+            boot: "order=ide3;scsi0;net0",
+          }),
+          listing(guestIn("pve1", "qemu")),
+          turn(
+            `GET ${guest}/config`,
+            yes(`{${cloudInit},"ide3":"discs:iso/debian-13.iso,media=cdrom,size=700M","boot":"order=ide3;scsi0;net0"}`),
+          ),
+          turn(`PUT ${guest}/config`, yes(), { ide3: "none,media=cdrom", boot: "order=scsi0;net0" }),
+          // Without a disc there is nothing to eject.
+          listing(guestIn("pve1", "qemu")),
+          turn(`GET ${guest}/config`, yes(`{${cloudInit}}`)),
+        ],
+        { ...machine, discs: "discs" },
+      );
+      const { "eject-disc": eject, "insert-disc": insert } = yield* Effect.fromNullishOr(hypervisor.deeds);
+      assert(eject !== undefined && insert?.choices !== undefined);
+      assert.deepStrictEqual(yield* insert.choices(account), [
+        { id: "discs:iso/debian-13.iso", name: "debian-13.iso" },
+      ]);
+      yield* insert.run(account, "discs:iso/debian-13.iso");
+      yield* eject.run(account, null);
+      yield* eject.run(account, null);
+      yield* assertHeard;
+    }),
+  );
+
+  it.effect("has no disc inserted where the product names no storage for them, or makes containers", () =>
+    Effect.gen(function* () {
+      for (const settings of [machine, { ...container, discs: "discs" }]) {
+        const { hypervisor } = yield* converse([], settings);
+        assert.deepStrictEqual(hypervisor.deeds, { "insert-disc": undefined, "eject-disc": undefined });
+      }
     }),
   );
 

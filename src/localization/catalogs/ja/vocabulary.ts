@@ -500,6 +500,7 @@ export const vocabulary: Messages["vocabulary"] = {
     domain: "ドメイン",
     server: "サーバー",
     username: "ユーザー名",
+    kept: "パネルでの値",
     ip: "IP アドレス",
     password: "パスワード",
     gateway: "お支払い方法",

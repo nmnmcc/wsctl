@@ -10,7 +10,7 @@ import { Forbidden, NotFound, Refused, TooMany } from "../Errors.ts";
 import { ServerId, ServiceId, TransitionId } from "../Ids.ts";
 import { MachineRead } from "../Machines.ts";
 import { UsageLimit } from "../Metering.ts";
-import { MachineAction, MachineConnection } from "../Modules.ts";
+import { DeedChoice, DeedDone, DeedOrder, MachineAction, MachineConnection, ModuleName } from "../Modules.ts";
 import { Page } from "../Page.ts";
 import { ShownPassword } from "../Password.ts";
 import { InvoiceName } from "../Reference.ts";
@@ -150,6 +150,19 @@ export class StaffServicesApi extends HttpApiGroup.make("staffServices")
       NeedsOfStaff,
       "services.commands",
     ),
+    /** What can be chosen now for a deed of its panel. */
+    HttpApiEndpoint.get("deedChoices", "/services/:id/deeds/:deed", {
+      params: { ...params, deed: ModuleName },
+      success: Schema.Array(DeedChoice),
+      error: limited,
+    }).annotate(NeedsOfStaff, "services.commands"),
+    /** Has its panel do what no other panel knows. `abilities` of the service tell what there is. */
+    HttpApiEndpoint.post("doDeed", "/services/:id/deeds/:deed", {
+      params: { ...params, deed: ModuleName },
+      payload: DeedOrder,
+      success: DeedDone,
+      error: limited,
+    }).annotate(NeedsOfStaff, "services.commands"),
     /**
      * Lets connections of the machine through or stops them, which its provider does outside of it, also while its service
      * is suspended. So its owner can repair a machine that somebody has broken into, while it does nobody any harm.

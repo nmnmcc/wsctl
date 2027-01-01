@@ -155,7 +155,7 @@ export const rule: Messages["rule"] = {
   documents_too_many: "1 つのファイルに入れられる件数を超えています",
   watched_too_many: "通知を設定できるドメインは 50 件までです",
   backup_gives_way: "新しいバックアップと入れ替わるバックアップです",
-  snapshots_full: "スナップショットは 1 台につき 3 つまでです",
+  snapshots_full: "このマシンのスナップショットは上限に達しているため、先に 1 つ削除する必要があります",
   relocation_doubted: "以前のアカウントはまだ必要です",
   relocation_over: "すでに移行済みか、移行中ではありません",
   relocation_shared: "同じアカウントを使うサービスがほかにあります",

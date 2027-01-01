@@ -155,7 +155,7 @@ export const rule: Messages["rule"] = {
   documents_too_many: "Too many invoices for one file",
   watched_too_many: "More than 50 watched domains",
   backup_gives_way: "Selected backup would be replaced by the one made before the restore",
-  snapshots_full: "No more than 3 snapshots of a machine",
+  snapshots_full: "The machine has as many snapshots as it may have; delete one first",
   relocation_doubted: "Old account still needed",
   relocation_over: "Already at the other server, or not on its way",
   relocation_shared: "Other services use the same account",

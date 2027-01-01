@@ -10,7 +10,7 @@ import type { PanelAccount } from "#domain/Comparison";
 import type { ServiceId } from "#domain/Ids";
 import type { Language } from "#domain/Language";
 import type { MachineConnections, MachineState } from "#domain/Machines";
-import type { MachineAction, PanelAccess, Shortcut } from "#domain/Modules";
+import type { Deed, DeedChoice, KeptValue, MachineAction, PanelAccess, Shortcut } from "#domain/Modules";
 import type { PanelPackage } from "#domain/Packages";
 import type { ArrivalCheck } from "#domain/Relocations";
 import type { Fingerprint } from "#domain/Servers";
@@ -230,10 +230,18 @@ export interface PanelBackups {
    */
   readonly make?: (account: Held) => Effect.Effect<void, ModuleError>;
   /**
-   * Copies of a machine that the operator pays for as long as they are kept. One is only made before the machine is made
-   * anew, is then among the others, and is deleted after some days. The driver deletes all of them with the machine.
+   * Copies of a machine that the operator pays for as long as they are kept. All that `all` tells are such ones then. One
+   * is made before the machine is made anew, and deleted after some days, unless customers may have some as long as they
+   * like. The driver deletes all of them with the machine.
    */
   readonly snapshots?: {
+    /** Whether they are still there once the machine was made anew. If not, none is made before that. */
+    readonly outlast: boolean;
+    /**
+     * How many its customer may have at once, who then makes and deletes them, as the product and its options say. Without
+     * it, and with nothing, customers make none.
+     */
+    readonly most?: (account: Account) => Effect.Effect<number, ModuleError>;
     /** Has the panel make one, which may be among the others only after a while. */
     readonly make: (account: Held) => Effect.Effect<void, ModuleError>;
     /** Deletes one. One that does not exist any more is deleted. */
@@ -332,6 +340,14 @@ export interface ConsoleAccess {
   readonly password: Redacted.Redacted;
 }
 
+/** What a panel does on request that wsctl knows only by the words of its plugin. */
+export interface PanelDeed {
+  /** What can be chosen for it now. Only one of these is done then. Without it, there is nothing to choose. */
+  readonly choices?: (account: Held) => Effect.Effect<ReadonlyArray<DeedChoice>, ModuleError>;
+  /** Does it, and answers with what is told once to whoever wanted it, such as a password, if there is anything. */
+  readonly run: (account: Held, choice: string | null) => Effect.Effect<Redacted.Redacted | void, ModuleError>;
+}
+
 /** A panel, opened for accounts of one product. */
 export interface Panel {
   /**
@@ -401,6 +417,8 @@ export interface Panel {
   readonly login?: (account: Held, to: Shortcut | null, address: string) => Effect.Effect<URL, ModuleError>;
   /** What can be done to a machine, as the description of its panel says. */
   readonly act?: Readonly<Partial<Record<MachineAction, (account: Account) => Effect.Effect<void, ModuleError>>>>;
+  /** What only this panel does, by the names that it has for that. */
+  readonly deeds?: Readonly<Record<string, PanelDeed | undefined>>;
   /**
    * Hears until when the account is paid for: once it is made, with each payment for its next term, and when that is moved
    * or taken back, so the day may be earlier than the last one. Nothing if it is not paid for by the term, or if no term
@@ -429,7 +447,7 @@ export interface PanelDriver<At extends Server = Server> {
   readonly open: (server: At, settings: Schema.Json) => Effect.Effect<Panel, ModuleError>;
 }
 
-/** What a panel is, apart from its servers. */
+/** What a panel is, apart from its servers, before anything is said of it. */
 export interface Nature {
   /** The port on which it answers unless staff name another. */
   readonly port: number;
@@ -462,7 +480,16 @@ export interface Nature {
   readonly shortcuts: ReadonlyArray<Shortcut>;
 }
 
+/** The same with the words of its plugin for what is its own. */
+interface Called extends Nature {
+  readonly access: PanelAccess;
+  /** What it does on request that other panels do not know. */
+  readonly deeds: ReadonlyArray<Deed>;
+  /** What it keeps with each account that staff see and can put right. */
+  readonly kept: ReadonlyArray<KeptValue>;
+}
+
 /** A panel or hypervisor of a plugin. */
-export interface PanelModule extends Module<Nature & { readonly access: PanelAccess }> {
+export interface PanelModule extends Module<Called> {
   readonly driver: PanelDriver;
 }

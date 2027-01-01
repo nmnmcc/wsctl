@@ -20,7 +20,7 @@ import { FrameParts, Menu, OwnLink, SocialAccount, StartPanel, StartParts } from
 import { DepartmentId } from "./Ids.ts";
 import { inOrder, Language, OwnLanguage } from "./Language.ts";
 import { Color, Corners, LookFile, Palette, usualColor } from "./Look.ts";
-import { GatewayName, MachineAction, ModuleName } from "./Modules.ts";
+import { GatewayName, AllowedAction, ModuleName } from "./Modules.ts";
 import { Network } from "./Network.ts";
 import { Series } from "./Numbering.ts";
 import { OwnScripts, Statistics } from "./Others.ts";
@@ -479,7 +479,7 @@ const usual = {
   restAfter: setting(Schema.NullOr(Days), 90),
   creditDowngrades: setting(Schema.Boolean, false),
   /** What customers may do to their machines themselves, where the panel can. */
-  customerActions: setting(Schema.UniqueArray(MachineAction), []),
+  customerActions: setting(Schema.UniqueArray(AllowedAction), []),
   /** The department that gets a ticket when something is to be done by hand for a service without a panel. */
   handWork: setting(Schema.NullOr(DepartmentId), null),
   /** Whether the names of new accounts at panels come from their domain or are random. */

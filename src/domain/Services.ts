@@ -1,5 +1,5 @@
 /** The services of customers: what is asked of them, and how customers and staff see them. */
-import { Schema, Struct } from "effect";
+import { Record, Schema, Struct } from "effect";
 
 import { ServiceAction } from "./Activity.ts";
 import { orAllBut } from "./AllBut.ts";
@@ -19,7 +19,7 @@ import { AttachedDomain } from "./IncludedDomains.ts";
 import { InvoiceEntry } from "./Invoices.ts";
 import { Language } from "./Language.ts";
 import { ServiceUse } from "./Metering.ts";
-import { GatewayName, MachineAction, PanelName, Secret, Shortcut } from "./Modules.ts";
+import { Deed, GatewayName, KeptValue, MachineAction, PanelName, Secret, Shortcut } from "./Modules.ts";
 import { Money } from "./Money.ts";
 import { inParts } from "./Page.ts";
 import { NewPassword } from "./Password.ts";
@@ -132,6 +132,8 @@ export const ServiceEdit = Schema.Struct({
   status: ServiceStatus,
   domain: Schema.NullOr(HostName),
   username: OptionalLine,
+  /** What its panel finds its account by, as far as it has given that a name. What is left out stays. */
+  values: Schema.optionalKey(Schema.Record(Schema.String, OptionalLine)),
   /** Left out if it shall stay. */
   password: Schema.optionalKey(Secret),
   ip: OptionalLine,
@@ -183,12 +185,21 @@ export const deletionOn = (service: Hosted, endsOn: CalendarDate, keptFor: numbe
 /** Which account at which server a record stands for. */
 type Placed = Pick<ServiceEdit, "serverId" | "username">;
 
+/** What a service keeps for its panel, by the names of the values. */
+type Kept = Record.ReadonlyRecord<string, string>;
+
 /**
  * Whether a record stands for another account at a server than before, or has another password for it. That decides whom
  * the panel lets in as whom, so it needs what it needs to see the password.
  */
-export const isRelinked = (before: Placed, { password, serverId, username }: Pick<ServiceEdit, "password"> & Placed) =>
-  password !== undefined || username !== before.username || (username !== "" && serverId !== before.serverId);
+export const isRelinked = (
+  before: Placed & { readonly moduleData: Kept },
+  { password, serverId, username, values = {} }: Pick<ServiceEdit, "password" | "values"> & Placed,
+) =>
+  password !== undefined ||
+  username !== before.username ||
+  (username !== "" && serverId !== before.serverId) ||
+  Record.some(values, (value, name) => value !== (before.moduleData[name] ?? ""));
 
 /** A time that is invoiced has an end after its beginning. */
 export const isBilledInOrder = fitting<{
@@ -302,6 +313,8 @@ export const PanelAbilities = Schema.Struct({
   password: Schema.NullOr(Schema.Literals(["reader", "panel"])),
   /** What its module can do to a machine, and the reader may. */
   actions: Schema.Array(MachineAction),
+  /** What its module can do with it that no other knows, and the reader may. */
+  deeds: Schema.Array(Deed),
 });
 export type PanelAbilities = typeof PanelAbilities.Type;
 
@@ -745,6 +758,9 @@ export const StaffServiceView = Schema.Struct({
   /** The code of the promotion that lowers what each period costs. */
   promotion: Schema.NullOr(Schema.String),
   terminatedOn: Schema.NullOr(CalendarDate),
+  /** What its panel finds its account by, as far as it has given that a name, and what it is called. */
+  values: Schema.Record(Schema.String, Schema.String),
+  kept: Schema.Array(KeptValue),
   hasPassword: Schema.Boolean,
   /** Whether nobody can read that password any more, as it was sealed with a key that is gone. It needs a new one. */
   isPasswordLost: Schema.Boolean,

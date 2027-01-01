@@ -43,8 +43,9 @@ const Asked = Html.component({
     const { texts, visit, words } = h.reads;
     const props = { service };
     if (route._tag === "Service" || route._tag === "Site") {
-      const deeds = route._tag === "Service" ? route.search : {};
-      return service.status === "pending" ? Setup(h, { props }) : Summary(h, { props: { service, deeds } });
+      return service.status === "pending"
+        ? Setup(h, { props })
+        : Summary(h, { props: { service, deeds: route.search } });
     }
     const { params, search } = route;
     const needed = lackedFor(visit, service, params.part);

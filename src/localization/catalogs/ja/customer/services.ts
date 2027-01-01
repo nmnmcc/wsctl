@@ -166,6 +166,7 @@ export const services: CustomerTexts["services"] = {
       otherKey: "別の鍵",
       confirm: "確認のためのホスト名",
       erased: "ディスクの内容を削除",
+      erasedSnapshots: "スナップショットは削除されます",
     },
     /** That a name need not be given for an address. */
     usualName: "空欄：既定の名前",
@@ -229,6 +230,9 @@ export const services: CustomerTexts["services"] = {
     restored: (moment: string) => `${moment} のバックアップから復元済み`,
     failed: "バックアップに失敗",
     restoreFailed: (moment: string) => `${moment} のバックアップからの復元に失敗`,
+    removal: (moment: string) => `${moment} のバックアップを削除`,
+    lost: "削除すると元に戻せません",
+    removed: "バックアップを削除しました",
     panel: "パネルのバックアップ",
   },
   mail: {

@@ -77,6 +77,10 @@ const forget = (subject: Provisioning.Subject) =>
 export const act = (...asked: Parameters<typeof Provisioning.act>) =>
   Effect.ensuring(Provisioning.act(...asked), forget(asked[0]));
 
+/** Has its panel do something with it that other panels do not know. */
+export const doDeed = (...asked: Parameters<typeof Provisioning.doDeed>) =>
+  Effect.ensuring(Provisioning.doDeed(...asked), forget(asked[0]));
+
 /** Lets connections of a machine through, or stops them. */
 export const letThrough = (...asked: Parameters<typeof Provisioning.letThrough>) =>
   Effect.ensuring(Provisioning.letThrough(...asked), forget(asked[0]));

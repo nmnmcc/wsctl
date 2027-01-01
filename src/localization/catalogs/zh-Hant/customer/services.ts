@@ -167,6 +167,7 @@ export const services: CustomerTexts["services"] = {
       otherKey: "其他金鑰",
       confirm: "主機名稱確認",
       erased: "硬碟內容刪除",
+      erasedSnapshots: "快照將被刪除",
     },
     /** That a name need not be given for an address. */
     usualName: "留空：預設名稱",
@@ -230,6 +231,9 @@ export const services: CustomerTexts["services"] = {
     restored: (moment: string) => `已從 ${moment} 的備份還原`,
     failed: "備份失敗",
     restoreFailed: (moment: string) => `從 ${moment} 的備份還原失敗`,
+    removal: (moment: string) => `刪除 ${moment} 的備份`,
+    lost: "刪除後無法找回",
+    removed: "備份已刪除",
     panel: "控制面板中的備份",
   },
   mail: {

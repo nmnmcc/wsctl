@@ -23,9 +23,11 @@ export const hrefOf = ({ id, site }: Addressed, part?: ServicePart, search: Sear
 
 type Deeds = Schema.Schema.Type<typeof CustomerRoute.cases.Service>["search"];
 
-/** The page of a machine with something in front of it. */
-export const deedOf = ({ id }: Pick<Addressed, "id">, search: Deeds): string =>
-  CustomerRoute.Service.href({ params: { id }, search });
+/** The page of a service with something in front of it. */
+export const deedOf = ({ id, site }: Addressed, search: Deeds): string =>
+  site === null
+    ? CustomerRoute.Service.href({ params: { id }, search })
+    : CustomerRoute.Site.href({ params: { domain: site }, search });
 
 const pages = Router.navigable(CustomerRoute);
 
@@ -42,7 +44,7 @@ export const visit = ({ id, site }: Addressed, part?: ServicePart) =>
 /** The address of a website that was asked for by its ID, as mails and orders know it. Nothing has two of them. */
 export const movedTo = (route: ServiceRoute, { site }: Pick<OwnServiceView, "site">) => {
   if (site === null) return null;
-  if (route._tag === "Service") return pages.Site.replace({ params: { domain: site } });
+  if (route._tag === "Service") return pages.Site.replace({ params: { domain: site }, search: route.search });
   if (route._tag !== "ServicePart") return null;
   const { params, search } = route;
   return pages.SitePart.replace({ params: { domain: site, part: params.part }, search });

@@ -494,6 +494,7 @@ export const vocabulary: Messages["vocabulary"] = {
     domain: "域名",
     server: "服务器",
     username: "用户名",
+    kept: "面板中的值",
     ip: "IP 地址",
     password: "密码",
     gateway: "付款方式",

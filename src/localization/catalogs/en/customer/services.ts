@@ -189,6 +189,7 @@ export const services = {
       otherKey: "Another key",
       confirm: "Host name to confirm",
       erased: "Disk contents deleted",
+      erasedSnapshots: "Snapshots deleted",
     },
     /** That a name need not be given for an address. */
     usualName: "Empty: default name",
@@ -258,6 +259,9 @@ export const services = {
     restored: (moment: string) => `Restored from the backup of ${moment}`,
     failed: "Backup failed",
     restoreFailed: (moment: string) => `Not restored from the backup of ${moment}`,
+    removal: (moment: string) => `Delete the backup of ${moment}`,
+    lost: "It cannot be brought back",
+    removed: "Backup deleted",
     panel: "Backups in the panel",
   },
   mail: {

@@ -53,6 +53,7 @@ export const shared: SharedMessages = {
     network: "Netzwerk",
     allowed: "Zugelassen",
     blocked: "Gesperrt",
+    nothingToChoose: "Keine Auswahl vorhanden",
   },
   metering,
   network: {

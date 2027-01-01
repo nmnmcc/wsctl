@@ -154,7 +154,7 @@ export const rule: Messages["rule"] = {
   documents_too_many: "账单过多，无法放入一个文件",
   watched_too_many: "关注的域名超过 50 个",
   backup_gives_way: "新备份会替换此备份",
-  snapshots_full: "每台机器最多保留 3 个快照",
+  snapshots_full: "这台机器的快照已达上限，须先删除一个",
   relocation_doubted: "旧账户仍有用处",
   relocation_over: "已迁至另一台服务器，或没有正在进行的迁移",
   relocation_shared: "其他服务使用同一账户",

@@ -39,6 +39,7 @@ import { Addons } from "./Addons.ts";
 import { deedOf, hrefOf } from "./Address.ts";
 import { AwaitedChange } from "./AwaitedChange.ts";
 import { Checks, checksOf } from "./Checks.ts";
+import { DeedForm } from "./DeedForm.ts";
 import { KeepButton, LookButton, ServiceMenu } from "./Deeds.ts";
 import { planOf, Tabs, titleOf } from "./Frame.ts";
 import { LeadHome, RecordChanges } from "./LeadHome.ts";
@@ -114,6 +115,8 @@ export const Summary = Html.component({
         rights.names ? (machine?.addresses ?? []) : [],
         ({ address }) => address === deeds.reverse,
       );
+      /** What only its panel does, and is about to be done. */
+      const asked = Array.findFirst(rights.deeds, ({ name }) => name === deeds.deed);
       /** The last backup, or what the panel packs now, while it is suspended. */
       const shelf = Option.getOrNull(AsyncResult.value(h.queries.backups));
       const [newest] = shelf?.backups ?? [];
@@ -200,6 +203,11 @@ export const Summary = Html.component({
               icon: "cloud",
               href: hrefOf(service, "console"),
             },
+            ...Array.map(rights.deeds, ({ label, name }) => ({
+              label: words.translate(label),
+              icon: "gear" as const,
+              href: deedOf(service, { deed: name }),
+            })),
             Array.contains(rights.actions, "reinstall") && {
               label: vocabulary.machineAction.reinstall,
               icon: "undo",
@@ -503,6 +511,14 @@ export const Summary = Html.component({
                 name: "do",
               },
               slots: { form: ReinstallForm(h, { props: { service, used: machine?.diskMegabytes ?? null } }) },
+            }),
+            Front(h, {
+              key: "deed",
+              props: { title: Option.isNone(asked) ? null : words.translate(asked.value.label), name: "deed" },
+              slots: {
+                form:
+                  Option.isSome(asked) && DeedForm(h, { key: asked.value.name, props: { service, deed: asked.value } }),
+              },
             }),
             Front(h, {
               key: "reverse",

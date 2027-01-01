@@ -1,6 +1,6 @@
 /** The records of services: what paying, cancelling and editing them changes. The panels are spoken to by jobs. */
 import { and, eq, getColumns, gt, inArray, type SQL, sql } from "drizzle-orm";
-import { Array, Effect, Function, HashSet, Option, Predicate, Result, Schema, Struct } from "effect";
+import { Array, Effect, Function, HashSet, Option, Predicate, Record, Result, Schema, String, Struct } from "effect";
 
 import { ServiceAction } from "#domain/Activity";
 import type * as Amount from "#domain/Amount";
@@ -791,9 +791,19 @@ export const spare = Effect.fn("Services.spare")(function* (id: ServiceId, lenie
   yield* Effect.forEach(yield* addonsOf(id), (addon) => update(addon.id, leniency), { discard: true });
 });
 
+/** What is kept for the panel of a service, after staff have put some of it right. What else there is stays. */
+const keeping = Effect.fnUntraced(function* (service: Service, said: Readonly<Record<string, string>>) {
+  const module = (yield* productOf(service))?.module ?? null;
+  const names = Predicate.isNull(module) ? [] : Array.map((yield* panelOf(module)).nature.kept, Struct.get("name"));
+  return Record.filter(
+    { ...service.moduleData, ...Record.filter(said, (_, name) => Array.contains(names, name)) },
+    String.isNonEmpty,
+  );
+});
+
 export const edit = Effect.fn("Services.edit")(function* (
   id: ServiceId,
-  { password, billing, item, payMethodId, ...values }: ServiceEdit,
+  { password, billing, item, payMethodId, values: said, ...values }: ServiceEdit,
 ) {
   const vault = yield* Vault;
   const service = yield* serviceOf(id);
@@ -807,6 +817,7 @@ export const edit = Effect.fn("Services.edit")(function* (
         );
   yield* revise(service, {
     ...values,
+    ...(said !== undefined && { moduleData: yield* keeping(service, said) }),
     payMethodId,
     ...(method === null ? {} : { gateway: method.gateway }),
     ...itemColumns(item),
@@ -993,7 +1004,7 @@ const details = Effect.fnUntraced(function* (id: ServiceId, customerId?: Custome
   const service = yield* asked(
     read.query.services.findFirst({
       where: { id, customerId: given(customerId) },
-      columns: { customerId: false, orderId: false, promotionId: false, moduleData: false },
+      columns: { customerId: false, orderId: false, promotionId: false },
       with: {
         product: {
           columns: {
@@ -1127,7 +1138,9 @@ export const staffView = Effect.fn("Services.staffView")(function* (id: ServiceI
   const other = yield* otherHolder(rest);
   const isLeftToStaff = yield* isByHand(id);
   const kept = yield* Payments.keptFor(customer.id, id);
-  const machine = Predicate.isNull(panel) ? [] : (yield* panelOf(panel)).nature.actions;
+  const { actions: atMachine, kept: named } = Predicate.isNull(panel)
+    ? { actions: [], kept: [] }
+    : (yield* panelOf(panel)).nature;
   const { read } = yield* Database;
   const move = yield* read.query.invoiceItems.findFirst({
     where: { serviceId: id, moves: true, ...Invoices.open },
@@ -1165,6 +1178,8 @@ export const staffView = Effect.fn("Services.staffView")(function* (id: ServiceI
     cancellation: ending,
     fields: yield* CustomFields.filledFields({ _tag: "Service", serviceId: id, productId: rest.productId }, "staff"),
     item: yield* known(Effect.succeed(itemIn(rest))),
+    kept: named,
+    values: Record.fromEntries(Array.map(named, ({ name }) => [name, rest.moduleData[name] ?? ""] as const)),
     first: firstPeriod,
     billing: yield* known(Effect.succeed(billingIn(rest))),
     promotion: rest.promotion?.code ?? null,
@@ -1183,7 +1198,7 @@ export const staffView = Effect.fn("Services.staffView")(function* (id: ServiceI
       (action) =>
         isPossible(action, rest) &&
         !(isLeftToStaff && action === "create") &&
-        (Predicate.isNull(panel) ? isOfState(action) : !isMachineAction(action) || Array.contains(machine, action)),
+        (Predicate.isNull(panel) ? isOfState(action) : !isMachineAction(action) || Array.contains(atMachine, action)),
     ),
   } satisfies StaffServiceView;
 });

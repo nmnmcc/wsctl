@@ -153,6 +153,10 @@ export const ServiceAccount = Html.component({
                     )
                   : StoredPassword(h, { props: { id, label: own.showPassword, object: own.storedPassword } }),
             ],
+            ...Array.map(service.kept, ({ label, name }) => {
+              const value = service.values[name] ?? "";
+              return [words.translate(label), value === "" ? null : h.code(value)] as const;
+            }),
             [words.messages.machine.sshKey, sshKey === null ? null : h.code(sshKey.key)],
             [sales.ip, isMachine || ip === "" ? null : h.code(ip)],
           ]),

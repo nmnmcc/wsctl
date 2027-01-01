@@ -33,8 +33,10 @@ import {
   Option,
   Predicate,
   Record,
+  Result,
   Schedule,
   Schema,
+  Stream,
   String,
   Struct,
 } from "effect";
@@ -43,7 +45,13 @@ import { HttpClientRequest } from "effect/http";
 
 import { hash } from "./ShadowPasswords.ts";
 
-const Settings = Schema.Struct({ serverType: Setting.Line, image: Setting.Line, location: Setting.Line });
+const Settings = Schema.Struct({
+  serverType: Setting.Line,
+  image: Setting.Line,
+  location: Setting.Line,
+  /** How many snapshots its customer may have. Hetzner bills the operator for each. */
+  snapshots: Setting.optional(Setting.Number.check(Schema.isBetween({ minimum: 0, maximum: 50 }))),
+});
 
 /** The label that has the ID of the service of a machine. */
 const mark = "wsctl-service";
@@ -80,6 +88,7 @@ const Machine = Schema.Struct({
     cores: Schema.Int,
     memory: Schema.Finite,
     disk: Schema.Finite,
+    architecture: Schema.String,
   }),
   public_net: Schema.Struct({
     ipv4: Schema.NullOr(Pointer),
@@ -120,6 +129,22 @@ const Console = Schema.Struct({
   password: Schema.RedactedFromValue(Schema.String),
   action: Action,
 });
+
+/** The image of a disc, of Hetzner or of the project of the operator. */
+const Iso = Schema.Struct({
+  id: Schema.Int,
+  name: Schema.NullOr(Schema.String),
+  description: Schema.String,
+  /** Nothing for those of the operator, which are for any. */
+  architecture: Schema.NullOr(Schema.String),
+});
+const Isos = Schema.Struct({
+  isos: Schema.Array(Iso),
+  meta: Schema.Struct({ pagination: Schema.Struct({ next_page: Schema.NullOr(Schema.Int) }) }),
+});
+
+/** The system for repairs, into which the machine starts once, and its password of root. */
+const Rescue = Schema.Struct({ root_password: Schema.RedactedFromValue(Schema.String), action: Action });
 
 /** A new password of root, which counts once the action has succeeded. */
 const Reset = Schema.Struct({ root_password: Schema.RedactedFromValue(Schema.String), action: Action });
@@ -410,8 +435,17 @@ const connect = (http: Http.Http["Service"], server: Panel.Reached) => {
     return undefined;
   });
 
+  /** All images of discs that machines of the project can have. */
+  const discs = Stream.paginate(1, (page) =>
+    Effect.map(
+      ask(get("/isos", { urlParams: { page, per_page: 50 } }), Isos),
+      ({ isos, meta }) => [isos, Option.fromNullOr(meta.pagination.next_page)] as const,
+    ),
+  ).pipe(Stream.runCollect);
+
   return {
     ask,
+    discs,
     existing,
     find,
     findMade,
@@ -434,9 +468,11 @@ export const hetzner = Panel.make({
   port: 443,
   // Customers have no user there.
   usernameLength: 32,
-  options: ["serverType", "image", "location"],
+  options: ["serverType", "image", "location", "snapshots"],
   systems: ["image"],
   actions: ["start", "shutdown", "reboot", "reinstall"],
+  deeds: ["rescue", "insert-disc", "eject-disc"],
+  kept: ["id"],
   consoleHosts: ["console.hetzner.cloud"],
   takesKey: Function.constTrue,
   driver: Effect.map(Effect.context<Services>(), (services) => ({
@@ -447,6 +483,7 @@ export const hetzner = Panel.make({
     open: (server, settings) => {
       const {
         ask,
+        discs,
         existing,
         find,
         findMade,
@@ -575,6 +612,8 @@ export const hetzner = Panel.make({
             };
           }),
           snapshots: {
+            outlast: true,
+            most: (account) => Effect.map(settingsFor(account, settings), ({ snapshots }) => snapshots ?? 0),
             // The machine runs on meanwhile, and the snapshot is there once Hetzner says that it is available.
             make: Effect.fn("Hetzner.makeSnapshot")(function* (account) {
               const machine = yield* existing(account);
@@ -606,6 +645,40 @@ export const hetzner = Panel.make({
           const machine = yield* existing(account);
           yield* perform(on(machine, "change_dns_ptr").pipe(bodyJsonUnsafe({ ip: address, dns_ptr: name })));
         }),
+        deeds: {
+          /** The system for repairs has the disks of the machine, which starts as usual again after that. */
+          rescue: {
+            run: Effect.fn("Hetzner.rescue")(function* (account) {
+              const machine = yield* existing(account);
+              const { action, root_password } = yield* ask(
+                on(machine, "enable_rescue").pipe(bodyJsonUnsafe({ type: "linux64" })),
+                Rescue,
+              );
+              yield* settle(action);
+              yield* perform(on(machine, machine.status === "running" ? "reset" : "poweron"));
+              return root_password;
+            }),
+          },
+          "insert-disc": {
+            choices: Effect.fn("Hetzner.discs")(function* (account) {
+              const { server_type: type } = yield* existing(account);
+              return Array.filterMap(yield* discs, ({ architecture, description, id, name }) =>
+                architecture === null || architecture === type.architecture
+                  ? Result.succeed({ id: `${id}`, name: description || (name ?? `${id}`) })
+                  : Result.failVoid,
+              );
+            }),
+            run: Effect.fn("Hetzner.insertDisc")(function* (account, choice) {
+              const machine = yield* existing(account);
+              yield* perform(on(machine, "attach_iso").pipe(bodyJsonUnsafe({ iso: choice })));
+            }),
+          },
+          "eject-disc": {
+            run: Effect.fn("Hetzner.ejectDisc")(function* (account) {
+              yield* perform(on(yield* existing(account), "detach_iso"));
+            }),
+          },
+        },
         act: {
           start,
           shutdown: Effect.fn("Hetzner.shutdown")(function* (account) {

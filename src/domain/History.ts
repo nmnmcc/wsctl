@@ -60,6 +60,7 @@ export const needsOfHistory = {
   QuoteMade: "quotes",
 
   ServiceActed: "services",
+  DeedDone: "services",
   ForwardConsentAsked: "domains",
   ForwardConsentGiven: "domains",
   ForwardConsentDeclined: "domains",
@@ -76,6 +77,7 @@ export const needsOfHistory = {
   SshKeyAdded: "services",
   SshKeyRemoved: "services",
   SiteBackupDownloaded: "services",
+  SiteBackupRemoved: "services",
   SiteRestored: "services",
   SiteRestoreFailed: "services",
   UnmatchedMailChanged: "services",

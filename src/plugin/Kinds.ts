@@ -217,9 +217,18 @@ export type Way = "key" | "user";
  *
  * @since 0.1.0
  */
-export interface PanelKind<S extends Settings = Settings, Access extends Way = Way> extends PanelNature {
+export interface PanelKind<
+  S extends Settings = Settings,
+  Access extends Way = Way,
+  Deed extends string = string,
+  Kept extends string = string,
+> extends PanelNature {
   readonly settings: S;
   readonly access: ReadonlyArray<Access>;
+  /** What it does on request that no other panel knows, by names of small letters, digits and hyphens. */
+  readonly deeds: ReadonlyArray<Deed>;
+  /** What it keeps with each account that staff see and can put right, by its names in `data`. */
+  readonly kept: ReadonlyArray<Kept>;
   readonly driver: Effect.Effect<PanelDriver, never, Services>;
 }
 

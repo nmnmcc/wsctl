@@ -511,6 +511,7 @@ export const vocabulary: Messages["vocabulary"] = {
     domain: "Nom de domaine",
     server: "Serveur",
     username: "Nom d’utilisateur",
+    kept: "Valeurs chez le panneau",
     ip: "Adresse IP",
     password: "Mot de passe",
     gateway: "Moyen de paiement",

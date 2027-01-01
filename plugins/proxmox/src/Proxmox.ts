@@ -15,6 +15,8 @@
 import { type Domain, Failure, Http, Panel, Setting } from "@nmnmcc/wsctl/plugin";
 import {
   Array,
+  Clock,
+  DateTime,
   Effect,
   Option,
   Order,
@@ -50,6 +52,10 @@ const Settings = Setting.Struct({
   /** Virtual machines keep the disk of their template, and its network. */
   diskGigabytes: Setting.when(neededByContainers, Setting.optional(Whole)),
   storage: Setting.Line,
+  /** How many snapshots its customer may have. They lie on the storage of the guest. */
+  snapshots: Setting.optional(Setting.Number.check(Schema.isBetween({ minimum: 0, maximum: 50 }))),
+  /** The storage whose images of discs all customers may insert. */
+  discs: Setting.when(ofMachines, Setting.OptionalLine),
   bridge: Setting.when(neededByContainers, Setting.OptionalLine),
   /** Whether the template of a virtual machine has a drive for cloud-init. */
   cloudInit: Setting.when(ofMachines, Setting.Flag),
@@ -131,6 +137,18 @@ const Card = Schema.Struct({
 const Configured = Schema.Record(Schema.String, Schema.Unknown);
 
 const Volumes = Schema.Struct({ rootfs: Schema.String });
+
+/** The state of a guest at some time. The list has the state of now as well, which has no time. */
+const Snapshots = Schema.Array(
+  Schema.Struct({
+    name: Schema.String,
+    /** In seconds since 1970. */
+    snaptime: Schema.optionalKey(Schema.Int),
+  }),
+);
+
+/** The images on a storage. */
+const Images = Schema.Array(Schema.Struct({ volid: Schema.String }));
 
 const TaskId = Schema.String.check(Schema.isStartingWith("UPID:"));
 const Tasks = Schema.Array(Schema.Struct({ upid: TaskId }));
@@ -253,6 +271,41 @@ const cardsIn = (configured: typeof Configured.Type): ReadonlyArray<string> =>
         )
       : [],
   );
+
+/** Where a virtual machine can have a disc, in the order in which wsctl looks for a place. */
+const places = ["ide2", "ide3", "ide0", "ide1"];
+
+const isDisc = (value: unknown): value is string =>
+  Predicate.isString(value) && /(?:^|,)media=cdrom(?:,|$)/u.test(value);
+
+/** The drive for discs, and not that from which cloud-init reads. One that is missing comes where nothing is yet. */
+const driveIn = (configured: typeof Configured.Type): Option.Option<string> => {
+  const isForDiscs = (name: string) => {
+    const { [name]: value } = configured;
+    return isDisc(value) && !String.includes("cloudinit")(value);
+  };
+  return Option.orElse(Array.findFirst(places, isForDiscs), () =>
+    Array.findFirst(places, (name) => configured[name] === undefined),
+  );
+};
+
+/** From what a virtual machine starts, the first one first. Where nobody has said so, that are its disks and then its network. */
+const startsFrom = (configured: typeof Configured.Type): ReadonlyArray<string> => {
+  const { boot } = configured;
+  const order = Predicate.isString(boot) ? String.match(/(?:^|,)order=([^,]*)/u)(boot) : Option.none();
+  return Option.match(order, {
+    onSome: ([, devices = ""]) => Array.filter(String.split(";")(devices), String.isNonEmpty),
+    onNone: () => {
+      const devices = Array.sort(Record.keys(configured), Order.String);
+      return [
+        ...Array.filter(devices, (name) => /^(?:scsi|virtio|sata|ide)\d+$/u.test(name) && !isDisc(configured[name])),
+        ...Array.filter(devices, (name) => /^net\d+$/u.test(name)),
+      ];
+    },
+  });
+};
+
+const orderOf = (devices: ReadonlyArray<string>): string => `order=${Array.join(devices, ";")}`;
 
 /** The comment of the rules of wsctl. */
 const mark = "wsctl";
@@ -405,6 +458,20 @@ const connect = (http: Http.Http["Service"], server: Panel.Reached) => {
           Effect.catchIf(Failure.isRefusal, () => Effect.succeed([])),
         );
 
+  /** The snapshots that wsctl has made. Those of the operator are not for customers. */
+  const snapshotsOf = (guest: Guest) =>
+    Effect.map(ask(get(pathTo(guest, "snapshot")), Snapshots), (found) =>
+      Array.filterMap(found, ({ name, snaptime }) =>
+        String.startsWith(`${mark}-`)(name) && snaptime !== undefined
+          ? Result.succeed({ id: name, madeAt: DateTime.makeUnsafe(snaptime * 1000) })
+          : Result.failVoid,
+      ),
+    );
+
+  const removeSnapshot = Effect.fn("Proxmox.removeSnapshot")(function* (guest: Guest, name: string) {
+    yield* perform(guest.node, del(pathTo(guest, "snapshot", name)));
+  });
+
   const configurationOf = (guest: Guest) => ask(get(pathTo(guest, "config")), Configured);
 
   const rulesOf = (guest: Guest) => ask(get(pathTo(guest, "firewall", "rules")), Rules);
@@ -540,8 +607,10 @@ const connect = (http: Http.Http["Service"], server: Panel.Reached) => {
     perform,
     reboot,
     remove,
+    removeSnapshot,
     resize,
     shutdown,
+    snapshotsOf,
     start,
     stop,
   };
@@ -571,12 +640,15 @@ export const proxmox = Panel.make({
     "memoryMegabytes",
     "diskGigabytes",
     "storage",
+    "snapshots",
     "bridge",
     "cloudInit",
     "start",
   ],
   systems: ["template", "clone"],
   actions: ["start", "shutdown", "reboot", "reinstall"],
+  deeds: ["insert-disc", "eject-disc"],
+  kept: ["vmid"],
   takesKey,
   driver: Effect.map(Http.Http, (http) => ({
     test: (server) => Effect.asVoid(connect(http, server).ask(get("/version"), Version)),
@@ -595,8 +667,10 @@ export const proxmox = Panel.make({
         perform,
         reboot,
         remove,
+        removeSnapshot,
         resize,
         shutdown,
+        snapshotsOf,
         start,
         stop,
       } = connect(http, server);
@@ -633,6 +707,8 @@ export const proxmox = Panel.make({
         const source = yield* sourceOf(wanted);
         const passes = yield* connectionsOf(guest, yield* configurationOf(guest));
         yield* stop(guest);
+        // They are of the disks that go now.
+        yield* Effect.forEach(yield* snapshotsOf(guest), ({ id }) => removeSnapshot(guest, id), { discard: true });
         if (guest.type === "lxc") {
           yield* perform(guest.node, creation(account, { ...wanted, node: guest.node }, source, guest.vmid, true));
         } else {
@@ -651,6 +727,17 @@ export const proxmox = Panel.make({
         // Proxmox counts traffic from the last start of the guest, so it is not told.
         return { disk: { used: megabytes(disk), limit: megabytes(maxdisk) } };
       });
+
+      /** Gives a guest the processors, the memory and the disk that the product and the options say. */
+      const change = Effect.fn("Proxmox.change")(function* (account: Panel.Account) {
+        const { cores, diskGigabytes, memoryMegabytes } = yield* settingsFor(account, settings);
+        const guest = yield* existing(account);
+        yield* configure(guest, { cores, memory: memoryMegabytes });
+        if (guest.type === "lxc" && diskGigabytes !== null) yield* resize(guest, diskGigabytes);
+      });
+
+      /** Whether customers can have a disc inserted. A container has no drive. */
+      const hasDiscs = settings.guest === "qemu" && settings.discs !== "";
 
       return {
         earlier: Effect.fn("Proxmox.earlier")(function* (account) {
@@ -679,12 +766,7 @@ export const proxmox = Panel.make({
         unsuspend: (account) => Effect.flatMap(existing(account), start),
         terminate: (account) =>
           Effect.flatMap(find(account), Option.match({ onNone: () => Effect.void, onSome: remove })),
-        change: Effect.fn("Proxmox.change")(function* (account) {
-          const { cores, diskGigabytes, memoryMegabytes } = yield* settingsFor(account, settings);
-          const guest = yield* existing(account);
-          yield* configure(guest, { cores, memory: memoryMegabytes });
-          if (guest.type === "lxc" && diskGigabytes !== null) yield* resize(guest, diskGigabytes);
-        }),
+        change,
         // It counts when cloud-init runs next, which is when the guest starts.
         setPassword: Effect.fn("Proxmox.setPassword")(function* (account) {
           const { cloudInit, guest: type } = yield* settingsFor(account, settings);
@@ -710,6 +792,93 @@ export const proxmox = Panel.make({
             connections: yield* connectionsOf(guest, configured),
           };
         }),
+        backups: {
+          all: Effect.fn("Proxmox.snapshots")(function* (account) {
+            const found = yield* snapshotsOf(yield* existing(account));
+            return {
+              // Proxmox does not tell how large they are.
+              backups: Array.map(found, (one) => ({ ...one, parts: ["files" as const], megabytes: null })),
+              most: null,
+            };
+          }),
+          snapshots: {
+            outlast: false,
+            most: (account) => Effect.map(settingsFor(account, settings), ({ snapshots }) => snapshots ?? 0),
+            make: Effect.fn("Proxmox.makeSnapshot")(function* (account) {
+              const guest = yield* existing(account);
+              const now = yield* Clock.currentTimeMillis;
+              yield* perform(
+                guest.node,
+                post(pathTo(guest, "snapshot")).pipe(
+                  bodyUrlParams({ snapname: `${mark}-${Math.floor(now / 1000)}`, description: "Made by wsctl" }),
+                ),
+              );
+            }),
+            remove: Effect.fn("Proxmox.forgetSnapshot")(function* (account, name) {
+              const guest = yield* existing(account);
+              const found = yield* snapshotsOf(guest);
+              if (Array.some(found, ({ id }) => id === name)) yield* removeSnapshot(guest, name);
+            }),
+          },
+          restoring: {
+            always: ["files"],
+            passwords: ["files"],
+            // The guest gets what was set of it that day as well. So it is told anew what it may have, and what is stopped.
+            restore: Effect.fn("Proxmox.restore")(function* (account, name) {
+              const guest = yield* existing(account);
+              const doing = yield* ask(get(pathTo(guest, "status", "current")), Condition);
+              const configured = yield* configurationOf(guest);
+              const passes = yield* connectionsOf(guest, configured);
+              const { cores, memory } = configured;
+              yield* perform(guest.node, post(pathTo(guest, "snapshot", name, "rollback")));
+              yield* configure(guest, Record.filter({ cores, memory }, Predicate.isNotUndefined));
+              if (!isAll(passes)) yield* letThrough(guest, passes);
+              if (doing.status !== "stopped") yield* start(guest);
+            }),
+            // To go back is waited for.
+            restored: () => Effect.succeed("done"),
+          },
+        },
+        deeds: {
+          "insert-disc": hasDiscs
+            ? {
+                choices: Effect.fn("Proxmox.discs")(function* (account) {
+                  const { node } = yield* existing(account);
+                  const images = yield* ask(
+                    get(pathOf("nodes", node, "storage", settings.discs, "content"), { urlParams: { content: "iso" } }),
+                    Images,
+                  );
+                  return Array.map(images, ({ volid }) => ({ id: volid, name: String.replace(/^.*[/:]/u, "")(volid) }));
+                }),
+                run: Effect.fn("Proxmox.insertDisc")(function* (account, choice) {
+                  const guest = yield* existing(account);
+                  const configured = yield* configurationOf(guest);
+                  const drive = driveIn(configured);
+                  if (Option.isNone(drive))
+                    return yield* Failure.refused("The virtual machine has no place for a disc.");
+                  const others = Array.filter(startsFrom(configured), (device) => device !== drive.value);
+                  yield* configure(guest, {
+                    [drive.value]: `${choice},media=cdrom`,
+                    boot: orderOf([drive.value, ...others]),
+                  });
+                  return undefined;
+                }),
+              }
+            : undefined,
+          "eject-disc": hasDiscs
+            ? {
+                run: Effect.fn("Proxmox.ejectDisc")(function* (account) {
+                  const guest = yield* existing(account);
+                  const configured = yield* configurationOf(guest);
+                  const drive = Option.filter(driveIn(configured), (name) => configured[name] !== undefined);
+                  if (Option.isNone(drive)) return undefined;
+                  const others = Array.filter(startsFrom(configured), (device) => device !== drive.value);
+                  yield* configure(guest, { [drive.value]: "none,media=cdrom", boot: orderOf(others) });
+                  return undefined;
+                }),
+              }
+            : undefined,
+        },
         letThrough: (account, passes) => Effect.flatMap(existing(account), (guest) => letThrough(guest, passes)),
         // Proxmox does not know how much of its disk a virtual machine uses.
         ...(settings.guest === "lxc" ? { usage } : {}),

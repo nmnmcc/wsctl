@@ -405,6 +405,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
     different(inWords, `Serviço ${service} editado`, ({ field }) => vocabulary.serviceField[field], changes),
   ServicePasswordShown: ({ service }) => `Senha do serviço ${service} consultada`,
   ConsoleOpened: ({ service }) => `Console de ${service} aberto`,
+  DeedDone: ({ deed, service }) => `${inWords(deed)}: ${service}`,
   ServiceFieldPasswordShown: ({ field, service }) => `Senha em “${field}” do serviço ${service} consultada`,
   MailboxMade: ({ service, address }) => `Caixa de e-mail ${address} criada para o serviço ${service}`,
   MailboxChanged: ({ service, address }) => `Caixa de e-mail ${address} do serviço ${service} alterada`,
@@ -419,6 +420,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   SshKeyRemoved: ({ fingerprint, name, service }) =>
     `Chave SSH ${name} (${fingerprint}) excluída do serviço ${service}`,
   SiteBackupDownloaded: ({ file, service }) => `${file} do serviço ${service} baixado`,
+  SiteBackupRemoved: ({ madeAt, service }) => `Backup de ${format.moment(madeAt)} do serviço ${service} excluído`,
   SiteRestored: ({ madeAt, service }) => `Serviço ${service} restaurado a partir do backup de ${format.moment(madeAt)}`,
   SiteRestoreFailed: ({ madeAt, service }) =>
     `Falha ao restaurar o serviço ${service} a partir do backup de ${format.moment(madeAt)}`,

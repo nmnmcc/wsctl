@@ -423,6 +423,8 @@ export const Activity = Schema.TaggedUnion({
   /** Staff looked up a password that was filled in for a custom field of a service, a ticket or, further below, an account. */
   ServiceFieldPasswordShown: { ...Service, field: Text },
   ServiceActed: { ...Service, action: ServiceAction },
+  /** Its panel has done something for it that only the plugin of the panel knows, which is named in its words. */
+  DeedDone: { ...Service, deed: LoggedValue.cases.Name },
   /** Somebody outside the account is asked whether its mail may be forwarded to them, and what they said. */
   ForwardConsentAsked: { to: Text },
   ForwardConsentGiven: { by: Text },
@@ -448,6 +450,7 @@ export const Activity = Schema.TaggedUnion({
   SshKeyRemoved: { ...Service, name: Text, fingerprint: Text },
   /** Somebody has got all that is in the website as a file. */
   SiteBackupDownloaded: { ...Service, file: Text },
+  SiteBackupRemoved: { ...Service, madeAt: BackupTime },
   SiteRestored: { ...Service, madeAt: BackupTime },
   SiteRestoreFailed: { ...Service, madeAt: BackupTime },
   /** Its account goes to another server of its panel. The servers have the names that staff gave them. */

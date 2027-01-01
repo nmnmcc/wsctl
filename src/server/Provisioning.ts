@@ -30,8 +30,18 @@ import {
 import { HandAction, type ServiceAction } from "#domain/Activity";
 import { NotFound } from "#domain/Errors";
 import type { CustomerId, InvoiceId, ServerId, ServiceId } from "#domain/Ids";
+import { LoggedValue } from "#domain/Logged";
 import type { ConsoleAccess, ReverseName } from "#domain/Machines";
-import type { MachineAction, MachineConnection, PanelName, Shortcut } from "#domain/Modules";
+import type {
+  AllowedAction,
+  DeedDone,
+  DeedOrder,
+  MachineAction,
+  MachineConnection,
+  ModuleName,
+  PanelName,
+  Shortcut,
+} from "#domain/Modules";
 import {
   type Filling,
   isFull,
@@ -1232,7 +1242,7 @@ export const tellPaidUntil = Effect.fn("Provisioning.tellPaidUntil")(function* (
 export type Anew = Pick<Services.Service, "choices" | "sshKey">;
 
 /** Whether whoever acts may do this to a machine. Staff may do all that its panel can, customers what the operator allows. */
-export const mayDo = Effect.fnUntraced(function* (action: MachineAction) {
+export const mayDo = Effect.fnUntraced(function* (action: AllowedAction) {
   const actor = yield* Actor;
   const { settings } = yield* inquiry(Office.use(Effect.succeed));
   return !asCustomer(actor) || Array.contains(settings.customerActions, action);
@@ -1253,7 +1263,26 @@ const none: PanelAbilities = {
   console: false,
   password: null,
   actions: [],
+  deeds: [],
 };
+
+/** What the panel of a service does on request that others do not know, as far as whoever acts may have it done. */
+const deedsOf = Effect.fnUntraced(function* ({
+  module,
+  panel,
+}: {
+  readonly module: PanelName;
+  readonly panel: Panel.Panel;
+}) {
+  const { nature } = yield* Registry.panelOf(module);
+  const possible = Array.flatMap(nature.deeds, (deed) => {
+    const done = panel.deeds?.[deed.name];
+    return done === undefined
+      ? []
+      : [{ ...deed, choice: done.choices === undefined ? null : (deed.choice ?? deed.label), done }];
+  });
+  return yield* Effect.filter(possible, ({ name }) => mayDo(`${module}:${name}`));
+});
 
 /**
  * Whether whoever acts is told the password that is kept of a service. Where a customer is one user it opens all that is
@@ -1308,6 +1337,7 @@ export const abilitiesOf = Effect.fn("Provisioning.abilitiesOf")(function* (serv
     naming: panel.nameAddress !== undefined,
     console: panel.console !== undefined,
     password: panel.newPassword !== undefined ? "panel" : panel.setPassword === undefined ? null : "reader",
+    deeds: Array.map(yield* deedsOf(place), Struct.omit(["done"])),
   } satisfies PanelAbilities;
 });
 
@@ -1389,6 +1419,50 @@ export const act = Effect.fn("Provisioning.act")(function* (
       }),
   }).pipe(Effect.tapErrorTag("ModuleError", () => keepOff(subject)));
 });
+
+/** A deed of the panel of a service that runs, for whoever may have it done. */
+const deedOf = Effect.fnUntraced(function* (subject: Subject, name: ModuleName, errand: Errand) {
+  const at = yield* running(subject, errand);
+  const deed = Array.findFirst(yield* deedsOf(at), (one) => one.name === name);
+  return { ...at, deed: Option.isNone(deed) ? yield* refuse("action_not_offered") : deed.value };
+});
+
+/** What can be chosen for a deed of a panel now. */
+export const deedChoices = Effect.fn("Provisioning.deedChoices")(function* (subject: Subject, name: ModuleName) {
+  const { deed, module, serverId, service } = yield* deedOf(subject, name, "look");
+  if (deed.done.choices === undefined) return [];
+  return yield* deed.done
+    .choices(heldOf(service))
+    .pipe(logged(module, name, service.username, about(subject.customerId, subject.id, serverId)));
+});
+
+const deeds: Limits.Limit = { limit: 30, window: "1 hour" };
+
+/** Has the panel of a service do what only it knows, and tells once what comes of it. */
+export const doDeed = Effect.fn("Provisioning.doDeed")(
+  function* (subject: Subject, name: ModuleName, { choice }: DeedOrder) {
+    const { deed, module, serverId, service } = yield* deedOf(subject, name, "change");
+    yield* Limits.allow(["deed", subject.id], deeds);
+    const held = heldOf(service);
+    const { choices, run } = deed.done;
+    // Whatever else the panel would take is nothing that was offered, such as the image of somebody else.
+    if (choices === undefined ? choice !== null : !Array.some(yield* choices(held), ({ id }) => id === choice)) {
+      return yield* new NotFound();
+    }
+    const secret = yield* run(held, choice).pipe(
+      logged(module, name, service.username, about(subject.customerId, subject.id, serverId)),
+    );
+    yield* operation(
+      withAccount(subject.customerId)(
+        Effect.flatMap(Services.reference(service), (reference) =>
+          auditAccount({ _tag: "DeedDone", ...reference, deed: LoggedValue.cases.Name.make({ name: deed.label }) }),
+        ),
+      ),
+    );
+    return { secret: secret ?? null } satisfies DeedDone;
+  },
+  (effect, { id }) => exclusively(`service:${id}`)(effect),
+);
 
 const consoles: Limits.Limit = { limit: 20, window: "1 hour" };
 

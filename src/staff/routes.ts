@@ -529,6 +529,8 @@ export const StaffRoute = Route.union({
           "limit",
         ]),
       ),
+      /** What only its panel does with it, and is about to be done. */
+      deed: Schema.optionalKey(ModuleName),
     },
   }),
   EditService: Route.make("/admin/services/:id/edit", { params: { id: ServiceId } }),

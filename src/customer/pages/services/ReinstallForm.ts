@@ -62,11 +62,11 @@ export const ReinstallForm = Html.component({
       const { texts, words } = h.reads;
       const { machine, vocabulary } = words.messages;
       const { format } = words;
-      const { confirm, erased, snapshot, snapshotUntil } = texts.services.machine.reinstall;
+      const { confirm, erased, erasedSnapshots, snapshot, snapshotUntil } = texts.services.machine.reinstall;
       const { signIn } = texts.store;
       const { service, used } = h.props;
       const host = service.domain ?? service.username;
-      return Loaded(h, words, h.queries.offer, ({ keys, snapshotFor, system }) =>
+      return Loaded(h, words, h.queries.offer, ({ keys, losesSnapshots, snapshotFor, system }) =>
         Sheet(h, {
           props: {
             subject: service.id,
@@ -130,6 +130,7 @@ export const ReinstallForm = Html.component({
               fields.text(fields.cell("host"), { label: confirm, hint: host }),
               Effects(h, words, [
                 { icon: "delete", name: erased, ...(used !== null && { end: sizeOf(words, used) }) },
+                ...(losesSnapshots ? [{ icon: "delete" as const, name: erasedSnapshots }] : []),
                 ...(snapshotFor !== null && form.whole.value.snapshot
                   ? [{ icon: "copy" as const, name: snapshotUntil(format.day(addDays(words.today, snapshotFor))) }]
                   : []),

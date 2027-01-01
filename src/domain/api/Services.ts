@@ -9,7 +9,7 @@ import { PassId, ServiceId } from "../Ids.ts";
 import { Language } from "../Language.ts";
 import { ConsoleAccess, MachineRead, Reinstallation, ReinstallOffer, ReverseName } from "../Machines.ts";
 import { ServiceUse, UsageLimit } from "../Metering.ts";
-import { MachineAction } from "../Modules.ts";
+import { DeedChoice, DeedDone, DeedOrder, MachineAction, ModuleName } from "../Modules.ts";
 import { NetworkIssueView } from "../NetworkIssues.ts";
 import { Page } from "../Page.ts";
 import { Pass, PassInput, PassView } from "../Passes.ts";
@@ -115,6 +115,24 @@ export class ServicesApi extends HttpApiGroup.make("services")
       params: { ...params, action: MachineAction.pick(["start", "shutdown", "reboot"]) },
       error: limited,
     }).annotate(NeedsOfCustomer, "services.change"),
+    /** What can be chosen now for a deed of its panel, such as the images of discs that are there. */
+    HttpApiEndpoint.get("deedChoices", "/services/:id/deeds/:deed", {
+      params: { ...params, deed: ModuleName },
+      success: Schema.Array(DeedChoice),
+      error: limited,
+    }).annotate(NeedsOfCustomer, "services.change"),
+    /**
+     * Has its panel do what no other panel knows, such as starting a system for repairs, as far as the operator lets
+     * customers do that. `abilities` of the service tell what there is.
+     */
+    HttpApiEndpoint.post("doDeed", "/services/:id/deeds/:deed", {
+      params: { ...params, deed: ModuleName },
+      payload: DeedOrder,
+      success: DeedDone,
+      error: limited,
+    })
+      .annotate(NeedsOfCustomer, "services.change")
+      .middleware(Confirmed),
     /** Which operating systems and which keys can be chosen when the machine is made anew. */
     HttpApiEndpoint.get("reinstallation", "/services/:id/reinstallation", {
       params,
@@ -288,6 +306,11 @@ export class ServicesApi extends HttpApiGroup.make("services")
     })
       .annotate(NeedsOfCustomer, "services.access")
       .middleware(Confirmed),
+    /** Deletes a backup that somebody has had made here, where its customer may have only so many at once. */
+    HttpApiEndpoint.delete("removeBackup", "/services/:id/backups/:backup", {
+      params: oneBackup,
+      error: limited,
+    }).annotate(NeedsOfCustomer, "services.access"),
     /** A backup of the service as a file, if its panel hands them out. The log says that somebody has got it. */
     HttpApiEndpoint.get("downloadBackup", "/services/:id/backups/:backup/file", {
       params: oneBackup,

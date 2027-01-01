@@ -83,6 +83,8 @@ export const ReinstallOffer = Schema.Struct({
   keys: Schema.NullOr(Schema.Array(NamedKey)),
   /** For how many days a snapshot of the machine as it is now would be kept. Nothing if none can be made. */
   snapshotFor: Schema.NullOr(Schema.Int),
+  /** Whether the snapshots that its customer has made are deleted with it. */
+  losesSnapshots: Schema.Boolean,
 });
 export type ReinstallOffer = typeof ReinstallOffer.Type;
 

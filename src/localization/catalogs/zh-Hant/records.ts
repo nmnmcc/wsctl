@@ -358,6 +358,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
     different(inWords, `修改服務 ${service}`, ({ field }) => vocabulary.serviceField[field], changes),
   ServicePasswordShown: ({ service }) => `查看服務 ${service} 的密碼`,
   ConsoleOpened: ({ service }) => `開啟 ${service} 的主控台`,
+  DeedDone: ({ deed, service }) => `${inWords(deed)}：${service}`,
   ServiceFieldPasswordShown: ({ field, service }) => `查看服務 ${service} 的「${field}」中的密碼`,
   MailboxMade: ({ service, address }) => `為服務 ${service} 建立郵件信箱 ${address}`,
   MailboxChanged: ({ service, address }) => `變更服務 ${service} 的郵件信箱 ${address}`,
@@ -369,6 +370,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
   SshKeyAdded: ({ fingerprint, name, service }) => `為服務 ${service} 新增 SSH 金鑰 ${name}（${fingerprint}）`,
   SshKeyRemoved: ({ fingerprint, name, service }) => `刪除服務 ${service} 的 SSH 金鑰 ${name}（${fingerprint}）`,
   SiteBackupDownloaded: ({ file, service }) => `下載服務 ${service} 的 ${file}`,
+  SiteBackupRemoved: ({ madeAt, service }) => `已刪除服務 ${service} 在 ${format.moment(madeAt)} 的備份`,
   SiteRestored: ({ madeAt, service }) => `已從 ${format.moment(madeAt)} 的備份還原服務 ${service}`,
   SiteRestoreFailed: ({ madeAt, service }) => `從 ${format.moment(madeAt)} 的備份還原服務 ${service} 失敗`,
   RelocationOrdered: ({ from, service, startsAt, to }) =>
