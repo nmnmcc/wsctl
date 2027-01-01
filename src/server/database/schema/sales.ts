@@ -101,6 +101,7 @@ import type { ExpiryMessage } from "#domain/Message";
 import { Statement, Tariff, UsageLimit, type Warning } from "#domain/Metering";
 import { GatewayName, type ModuleName, type RegistrarName } from "#domain/Modules";
 import { OrderedAs } from "#domain/Orders";
+import { Weighed } from "#domain/OrderSignals";
 import { OwnCart } from "#domain/OwnCart";
 import type { PanelPage } from "#domain/PanelLinks";
 import { Party } from "#domain/Party";
@@ -245,6 +246,8 @@ export const orders = snakeCase.table(
     notes: text().notNull().default(""),
     /** What its customer was granted if they are a private one and can withdraw from the contract. */
     withdrawal: json(WithdrawalRight),
+    /** What had it wait for staff by the rules for suspicious orders. */
+    heldFor: json(Weighed),
     /** Whether the statistics of the operator have yet to learn that it was paid. */
     toTell: boolean().notNull().default(false),
     createdAt: instant()

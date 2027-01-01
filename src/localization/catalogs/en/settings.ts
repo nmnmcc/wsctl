@@ -163,6 +163,10 @@ export const settings: Messages["settings"] = {
     accountNames: { label: "Account names" },
     panelPasswordLength: { label: "Length of new passwords", help: "12–64" },
     panelPasswordSigns: { label: "Special characters in new passwords" },
+    hostDomainsOnce: {
+      label: "Each domain hosted only once",
+      help: "Customers cannot order a website for a domain that already has one here; staff can",
+    },
     acceptPaidOrders: { label: "Accept paid orders automatically", help: "Otherwise staff accept each order" },
     checkNewCustomers: {
       label: "Check orders of new customers",
@@ -170,7 +174,11 @@ export const settings: Messages["settings"] = {
     },
     assessKnownCustomers: {
       label: "Check orders of known customers for fraud too",
-      help: "Without it, only until the first service or domain runs; needs a fraud check service",
+      help: "Without it, only until the first service or domain runs; by a fraud check service and by the rules below",
+    },
+    orderSignals: {
+      label: "Suspicious orders",
+      help: "From 100 points, an order waits for staff; until the first service or domain runs, unless known customers are checked too",
     },
     mailFirstInvoice: { label: "Email the first invoice" },
     firstInvoiceDays: { label: "Time to pay for an order" },

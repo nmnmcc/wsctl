@@ -373,6 +373,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
     isHeld
       ? `Bestellung ${order} auf Betrug geprüft: ${format.number(score)} von 100, wartet auf das Team`
       : `Bestellung ${order} auf Betrug geprüft: ${format.number(score)} von 100, unauffällig`,
+  OrderHeld: ({ order }) => `Bestellung ${order} wartet nach den Regeln für auffällige Bestellungen auf das Team`,
   OrderCancelled: ({ cause, order }) =>
     cause === undefined
       ? `Bestellung ${order} storniert`

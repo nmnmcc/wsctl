@@ -208,6 +208,7 @@ export const setup: StaffTexts["setup"] = {
       credit: "Compra de crédito",
       kept: "Formas de pagamento salvas",
       orders: "Pedidos",
+      suspicion: "Pedidos suspeitos",
       accounts: "Novas contas nos painéis",
       customers: "Ações dos clientes",
       tickets: "Chamados",

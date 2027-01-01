@@ -535,6 +535,7 @@ export const book = Effect.fn("Orders.book")(function* (
   ]);
   yield* Renewals.prepare({ renewals, renewedServices });
   const forOthers = yield* RenewalsForOthers.order(renewalsForOthers);
+  yield* OrderReview.weigh(order.id);
   yield* OrderReview.assess(order.id);
   yield* Effect.forEach(services, ({ id }) => Services.begin(id), { discard: true });
   return {
@@ -1062,6 +1063,7 @@ const details = Effect.fnUntraced(function* (id: OrderId, customerId?: CustomerI
         acceptedAt: true,
         createdAt: true,
         withdrawal: true,
+        heldFor: true,
       },
       with: {
         customer: {
@@ -1481,6 +1483,7 @@ export const staffView = Effect.fn("Orders.staffView")(function* (id: OrderId) {
     trackingLink,
     bundles,
     checks: yield* Judging.checksOf(order),
+    heldFor: order.heldFor,
     payment: yield* Judging.paymentOf(order),
     failures: yield* Failures.about(contained(order)),
     retried: yield* Failures.retriedAbout(contained(order)),

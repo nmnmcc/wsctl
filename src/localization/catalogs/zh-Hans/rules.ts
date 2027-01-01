@@ -217,6 +217,8 @@ export const rule: Messages["rule"] = {
   domain_letters: "名称含有此域名后缀不支持的字符",
   domain_language: "仅含 a 至 z 以外字母的名称有语言",
   domain_misfit: "名称对此域名后缀过短或过长",
+  domain_hosted: "域名已在此托管；域名所有者可联系支持人员",
+  domain_hosted_own: "账户或订单中已有此域名的网站",
   domain_not_offered: "域名不提供此年限",
   domain_required: "缺少域名",
   download_empty: "缺少文件或网址",

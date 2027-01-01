@@ -160,6 +160,10 @@ export const settings: Messages["settings"] = {
     accountNames: { label: "帳戶名稱" },
     panelPasswordLength: { label: "新密碼長度", help: "12–64" },
     panelPasswordSigns: { label: "新密碼含符號" },
+    hostDomainsOnce: {
+      label: "每個網域只代管一次",
+      help: "客戶不能為在此已有網站的網域再訂購網站；員工可以",
+    },
     acceptPaidOrders: {
       label: "自動接受已付款的訂單",
       help: "停用時，由員工逐一接受訂單",
@@ -170,7 +174,11 @@ export const settings: Messages["settings"] = {
     },
     assessKnownCustomers: {
       label: "對既有客戶的訂單也偵測詐騙",
-      help: "關閉時，僅偵測首個服務或網域啟用之前的訂單；需要詐騙偵測服務",
+      help: "關閉時，僅偵測首個服務或網域啟用之前的訂單；適用於詐騙偵測服務和下方規則",
+    },
+    orderSignals: {
+      label: "可疑訂單",
+      help: "達到 100 分的訂單須等待員工處理；除非也偵測既有客戶，否則僅限首個服務或網域啟用之前",
     },
     mailFirstInvoice: { label: "透過郵件傳送首張帳單" },
     firstInvoiceDays: { label: "訂單付款期限" },

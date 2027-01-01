@@ -72,6 +72,7 @@ export const needsOfEvent = {
   OrderPlaced: "orders",
   OrderAccepted: "orders",
   OrderAssessed: "orders",
+  OrderHeld: "orders",
   OrderCancelled: "orders",
   OrderReopened: "orders",
   OrderNoted: "orders",

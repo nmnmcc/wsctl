@@ -1,5 +1,5 @@
 /** What each rule of the operator is set to, in words. */
-import { Array, Option, Predicate, Record, String } from "effect";
+import { Array, Option, Predicate, Record, Result, String } from "effect";
 import { IpNetwork } from "effect/net";
 
 import type { Wording } from "#components/Words";
@@ -12,6 +12,7 @@ import { endonymOf } from "#domain/Language";
 import type { LookFile } from "#domain/Look";
 import type { Currency } from "#domain/Money";
 import { nameOfNetwork } from "#domain/Networks";
+import { OrderSignal } from "#domain/OrderSignals";
 import { nameOfStatistics } from "#domain/Others";
 import { inDefault, type OwnAmount } from "#domain/OwnAmount";
 import { Renewed, type SettingsForm } from "#domain/Settings";
@@ -193,9 +194,16 @@ const tellingIn = (words: Wording, texts: StaffTexts, { currencies, departments 
     accountNames: named(own.accountNames),
     panelPasswordLength: count,
     panelPasswordSigns: onOff,
+    hostDomainsOnce: onOff,
     acceptPaidOrders: onOff,
     checkNewCustomers: onOff,
     assessKnownCustomers: onOff,
+    orderSignals: (weights) =>
+      Array.filterMap(OrderSignal.literals, (signal) =>
+        weights[signal] > 0
+          ? Result.succeed({ about: texts.sales.order.checks.signals[signal], text: format.number(weights[signal]) })
+          : Result.failVoid,
+      ),
     mailFirstInvoice: onOff,
     firstInvoiceDays: days,
     priceNoticeDays: days,

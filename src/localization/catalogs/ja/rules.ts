@@ -219,6 +219,8 @@ export const rule: Messages["rule"] = {
   domain_letters: "このドメイン拡張子では使えない文字があります",
   domain_language: "言語を指定できるのは、a～z 以外の文字を含む名前だけです",
   domain_misfit: "名前がこのドメイン拡張子には短すぎるか長すぎます",
+  domain_hosted: "このドメインはすでにこちらでホスティングされています。所有者にはサポートが対応します",
+  domain_hosted_own: "このドメインのウェブサイトはすでにアカウントまたは注文にあります",
   domain_not_offered: "このドメインはこの年数では取り扱っていません",
   domain_required: "ドメインがありません",
   download_empty: "ファイルまたは URL がありません",

@@ -6,13 +6,16 @@ import type * as CalendarDate from "#domain/CalendarDate";
 import type { CartAddon } from "#domain/Cart";
 import type * as Cycle from "#domain/Cycle";
 import type { Adjustment } from "#domain/Decisions";
+import type { Rule } from "#domain/Errors";
 import type { ProductId } from "#domain/Ids";
 import type { PromotionCode } from "#domain/Promotions";
 import * as Tax from "#domain/Tax";
-import { extensionOf } from "#domain/Text";
+import { extensionOf, type HostName } from "#domain/Text";
+import { isForWebsites } from "#domain/Vocabulary";
 
 import * as Assessing from "./Assessing.ts";
 import * as BundlePrices from "./BundlePrices.ts";
+import * as HostedDomains from "./HostedDomains.ts";
 import type { Content } from "./Invoices.ts";
 import { refuse } from "./Ledger.ts";
 import type { Item, Matters } from "./modules/Decider.ts";
@@ -159,9 +162,25 @@ export const pricedBy = Effect.fn("CartPricing.pricedBy")(function* (
   const found = yield* Pricing.findProducts(Array.map(all, Struct.get("productId")), buyer.currency);
   const kept = yield* Stock.keptBy(Array.flatMap(given.products, ({ waitId }) => Array.fromNullishOr(waitId)));
   const countsOf = (id: ProductId) => ({ wanted: countIn(all, id), kept: countIn(kept, id) });
-  const isNamable = yield* TemporaryAddresses.among(
-    Array.flatMap(given.products, ({ domain }) => Array.fromNullishOr(domain)),
-  );
+  const names = Array.flatMap(given.products, ({ domain }) => Array.fromNullishOr(domain));
+  const isNamable = yield* TemporaryAddresses.among(names);
+  const whyNotHosted = yield* HostedDomains.among(names, buyer);
+  const isWebsiteFor =
+    (name: HostName) =>
+    ({ domain, parentId, productId }: Pricing.WantedProduct) =>
+      domain === name &&
+      Predicate.isNull(parentId) &&
+      Array.some(found, ({ id, kind }) => id === productId && isForWebsites(kind));
+  const hindranceAt =
+    (index: number) =>
+    (product: Pricing.Product, domain: HostName, services: number): Rule | null =>
+      isNamable(product, domain)
+        ? whyNotHosted({
+            kind: product.kind,
+            domain,
+            isAgain: services > 1 || Array.some(Array.take(given.products, index), isWebsiteFor(domain)),
+          })
+        : "services_address_taken";
   const extensions = yield* Pricing.findExtensions(
     buyer,
     Array.getSomes(Array.map(given.domains, ({ name }) => extensionOf(name))),
@@ -169,7 +188,7 @@ export const pricedBy = Effect.fn("CartPricing.pricedBy")(function* (
   const premiums = yield* Pricing.premiumsOf(given.domains, buyer);
   const eachBy = Effect.fnUntraced(function* ({ ofDomain, ofProduct }: Reducing) {
     const products = yield* Effect.forEach(given.products, (item, index) =>
-      Pricing.pricedItem(item, found, countsOf, isNamable, buyer, ofProduct(index), deciders).pipe(
+      Pricing.pricedItem(item, found, countsOf, hindranceAt(index), buyer, ofProduct(index), deciders).pipe(
         Pricing.judged(`products.${index}`),
       ),
     );

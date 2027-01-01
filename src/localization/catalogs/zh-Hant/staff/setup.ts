@@ -175,6 +175,7 @@ export const setup: StaffTexts["setup"] = {
       credit: "餘額儲值",
       kept: "已儲存的付款方式",
       orders: "訂單",
+      suspicion: "可疑訂單",
       accounts: "控制面板上的新帳戶",
       customers: "客戶可執行的操作",
       tickets: "工單",

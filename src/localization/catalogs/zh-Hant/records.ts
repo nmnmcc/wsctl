@@ -338,6 +338,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
     isHeld
       ? `已偵測訂單 ${order} 是否為詐騙：滿分 100，得分 ${format.number(score)}，等待員工處理`
       : `已偵測訂單 ${order} 是否為詐騙：滿分 100，得分 ${format.number(score)}，未見可疑`,
+  OrderHeld: ({ order }) => `訂單 ${order} 依可疑訂單規則等待員工處理`,
   OrderCancelled: ({ cause, order }) =>
     cause === undefined ? `取消訂單 ${order}` : `取消訂單 ${order}：${vocabulary.refusalReason[cause]}`,
   OrderMarkedFraud: ({ order }) => `將訂單 ${order} 標記為詐騙`,

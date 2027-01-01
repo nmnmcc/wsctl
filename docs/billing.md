@@ -132,6 +132,29 @@ the first one on, everything goes by itself, in all accounts of that person.
 
 A [service that looks for fraud](#fraud-checks) holds back only the orders that it finds suspicious.
 
+A panel sets up no second website for a domain that it has already, and the customer has paid by then. With **Each domain hosted only once** in
+**Settings → Orders and services**, a customer cannot order hosting for a domain that any service here has that has not
+ended. If it is the service of somebody else, they read only that the domain is hosted here, and that support helps its owner. What somebody
+else has ordered and not paid for keeps nobody from their domain, as otherwise anyone could do that for nothing. Two accounts can so have an
+unpaid order for the same domain. Servers are not meant, whose names may be alike, and staff can still sell what they want.
+
+### Suspicious orders
+
+Each order has **Checks**: whether the card and the network are from the country of the customer, whether the mailbox is a free one
+and somebody reads it, how old the account is, and so on. None of it proves anything by itself. In **Settings → Orders and
+services → Suspicious orders** you say how many points each of it counts. An order that comes to 100 points waits for staff,
+whatever is paid for it: nothing of it is set up, registered or transferred before you have accepted it. So 100 has an order wait for one
+reason alone, 50 for two of them, and 0, as it is at first, does not count. The order says which rules hold it, and how much each of
+them counted.
+
+An order is looked at when it is placed, and again when it is paid, as only the payment tells from where the card is. Only
+orders of people who have neither a service that runs nor a registered domain are meant, unless **Check orders of known customers for
+fraud too** is on, and none that staff place. Services that are set up **When ordered** run before anybody has paid, so choose
+another time for them if a rule needs the payment.
+
+From where a network is, wsctl knows from the lists of the registries, which say who was given the
+addresses. Somebody who travels or uses a VPN orders from elsewhere too.
+
 ### Fraud checks
 
 Whoever pays with a stolen card has a server for as long as it takes until its owner notices. A service that knows IP

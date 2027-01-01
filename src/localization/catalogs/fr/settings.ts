@@ -172,6 +172,10 @@ export const settings: Messages["settings"] = {
     accountNames: { label: "Noms de compte" },
     panelPasswordLength: { label: "Longueur des nouveaux mots de passe", help: "12–64" },
     panelPasswordSigns: { label: "Caractères spéciaux dans les nouveaux mots de passe" },
+    hostDomainsOnce: {
+      label: "Héberger chaque domaine une seule fois",
+      help: "Les clients ne peuvent pas commander de site web pour un domaine qui en a déjà un ici ; l’équipe le peut",
+    },
     acceptPaidOrders: {
       label: "Accepter automatiquement les commandes payées",
       help: "Sinon, l’équipe accepte chaque commande",
@@ -182,7 +186,11 @@ export const settings: Messages["settings"] = {
     },
     assessKnownCustomers: {
       label: "Contrôler aussi les commandes des clients connus contre la fraude",
-      help: "Sinon, seulement jusqu’au premier service ou domaine actif ; exige un service antifraude",
+      help: "Sinon, seulement jusqu’au premier service ou domaine actif ; par un service antifraude et selon les règles ci-dessous",
+    },
+    orderSignals: {
+      label: "Commandes suspectes",
+      help: "À partir de 100 points, une commande attend l’équipe ; jusqu’au premier service ou domaine actif, sauf si les clients connus sont aussi contrôlés",
     },
     mailFirstInvoice: { label: "Envoyer la première facture par e-mail" },
     firstInvoiceDays: { label: "Délai de paiement d’une commande" },

@@ -192,6 +192,7 @@ export const setup = {
       credit: "Buying credit",
       kept: "Saved payment methods",
       orders: "Orders",
+      suspicion: "Suspicious orders",
       accounts: "New panel accounts",
       customers: "Actions for customers",
       tickets: "Tickets",

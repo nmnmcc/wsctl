@@ -1212,7 +1212,7 @@ when it did so last, and a switch for each or the way to it.
 
 One of them is a list of about 60 MB that the daily work takes from `ftp.ripe.net` once a month, in which the registries of the
 internet publish to whom they gave which addresses. By it the report [Attempts turned away](security.md#who-was-turned-away) knows
-the countries. wsctl takes the whole list, so nobody learns whom it looks for in it. It is taken only after somebody was turned
+the countries, and so do the [checks of an order](billing.md#suspicious-orders). wsctl takes the whole list, so nobody learns whom it looks for in it. It is taken only after somebody was turned
 away, and takes about 15 MB of the database.
 
 Until 1.0.0 nothing is promised to stay as it is, neither the API nor the database. A migration need not carry data over,

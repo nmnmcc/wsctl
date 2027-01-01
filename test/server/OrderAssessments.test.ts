@@ -3,9 +3,12 @@ import { Array, Effect, HashMap, Ref, String, Struct } from "effect";
 
 import type { CustomerId, OrderId } from "#domain/Ids";
 import { ModuleName } from "#domain/Modules";
+import { nothingCounts, type SignalWeights } from "#domain/OrderSignals";
+import { CountryCode } from "#domain/Text";
 import * as Acceptance from "#server/Acceptance";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
+import * as Ledger from "#server/Ledger";
 import * as Modules from "#server/Modules";
 import type { Assessment } from "#server/modules/Assessor";
 import { known, operation } from "#server/Operation";
@@ -59,6 +62,94 @@ const order = Effect.fnUntraced(function* (id: CustomerId, name = "ada.com") {
     products: [World.cartProduct(atOnce), World.cartProduct(later)],
     domains: [World.cartDomain(name)],
   }).pipe(World.asCustomer(id));
+});
+
+/** Has some signals count, and nothing else. */
+const counting = (some: Partial<SignalWeights>) => World.setRules({ orderSignals: { ...nothingCounts, ...some } });
+
+layer(World.layer, { buildPerTest: true })("An order in which something suspicious is found", (test) => {
+  const nothingYet: Effect.Success<ReturnType<typeof now>> = {
+    status: "pending",
+    said: null,
+    things: ["pending", "pending", "pending"],
+  };
+
+  test.effect("waits for staff from the first moment, and says which rules hold it", () =>
+    Effect.gen(function* () {
+      yield* counting({ account_new: 60, email_unconfirmed: 40, email_free: 100 });
+      const { id } = yield* World.addCustomer("Ada", { isProven: false });
+      const { invoice, order: placed } = yield* order(id);
+      yield* World.pay(invoice, "first");
+      yield* World.work;
+      assert.deepStrictEqual(yield* now(placed.id), nothingYet);
+      const { heldFor } = yield* on(placed.id, Orders.staffView(placed.id));
+      assert.deepStrictEqual(heldFor, [
+        { signal: "email_unconfirmed", points: 40 },
+        { signal: "account_new", points: 60 },
+      ]);
+      yield* on(placed.id, Acceptance.accept(placed.id));
+      yield* World.work;
+      assert.deepStrictEqual((yield* now(placed.id)).things, ["active", "active", "active"]);
+    }),
+  );
+
+  test.effect("waits for staff by what only its payment tells, before anything that is paid begins", () =>
+    Effect.gen(function* () {
+      yield* counting({ card_country: 100 });
+      const { id } = yield* World.addCustomer("Ada", { address: World.registrant.address });
+      const { invoice, order: placed } = yield* order(id);
+      yield* World.onAccount(
+        id,
+        Effect.flatMap(Ledger.invoiceOf(invoice.id), (owed) =>
+          Ledger.receive(owed, {
+            gateway: "test",
+            reference: "card",
+            amount: Ledger.balanceOf(owed),
+            cardCountry: CountryCode.make("BR"),
+          }),
+        ),
+      );
+      yield* World.work;
+      // What was set up before anybody had paid runs.
+      assert.deepStrictEqual(yield* now(placed.id), { ...nothingYet, things: ["active", "pending", "pending"] });
+    }),
+  );
+
+  test.effect("goes on if it comes to less than enough, or if staff have placed it", () =>
+    Effect.gen(function* () {
+      yield* counting({ account_new: 99 });
+      const { id } = yield* World.addCustomer();
+      const first = yield* order(id);
+      yield* World.pay(first.invoice, "first");
+      assert.strictEqual((yield* now(first.order.id)).status, "active");
+      yield* counting({ account_new: 100 });
+      const other = yield* World.addCustomer("Grace");
+      const byStaff = yield* World.order(other.id, {
+        products: [World.cartProduct(yield* World.addProduct({ prices: { monthly: 1000 } }))],
+      });
+      yield* World.pay(byStaff.invoice, "second");
+      assert.strictEqual((yield* now(byStaff.order.id)).status, "active");
+    }),
+  );
+
+  test.effect("is found in a domain that somebody else has here", () =>
+    Effect.gen(function* () {
+      yield* counting({ domain_hosted: 100 });
+      const plan = yield* World.addProduct({ prices: { monthly: 1000 } });
+      const ada = yield* World.addCustomer("Ada");
+      const service = yield* World.running(ada.id, plan);
+      const grace = yield* World.addCustomer("Grace");
+      const { order: placed } = yield* World.order(grace.id, { products: [World.cartProduct(plan)] }).pipe(
+        World.asCustomer(grace.id),
+      );
+      const { checks, heldFor } = yield* on(placed.id, Orders.staffView(placed.id));
+      assert.deepStrictEqual(heldFor, [{ signal: "domain_hosted", points: 100 }]);
+      assert.deepStrictEqual(
+        Array.map(checks.hosted, (one) => [one.service.id, one.customer.id]),
+        [[service.id, ada.id]],
+      );
+    }),
+  );
 });
 
 layer(World.layer, { buildPerTest: true })("An order that a service assesses", (test) => {

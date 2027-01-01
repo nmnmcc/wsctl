@@ -169,6 +169,10 @@ export const settings: Messages["settings"] = {
     accountNames: { label: "Kontonamen" },
     panelPasswordLength: { label: "Länge neuer Passwörter", help: "12–64" },
     panelPasswordSigns: { label: "Sonderzeichen in neuen Passwörtern" },
+    hostDomainsOnce: {
+      label: "Jede Domain nur einmal hosten",
+      help: "Eine zweite Website für eine Domain, die hier schon eine hat, kann nur das Team bestellen",
+    },
     acceptPaidOrders: {
       label: "Bezahlte Bestellungen automatisch annehmen",
       help: "Sonst nimmt das Team jede Bestellung an",
@@ -179,7 +183,11 @@ export const settings: Messages["settings"] = {
     },
     assessKnownCustomers: {
       label: "Auch Bestellungen bekannter Kundenkonten auf Betrug prüfen",
-      help: "Sonst nur, bis der erste Dienst oder die erste Domain läuft; braucht einen Dienst zur Betrugsprüfung",
+      help: "Sonst nur, bis der erste Dienst oder die erste Domain läuft; durch einen Dienst zur Betrugsprüfung und nach den Regeln unten",
+    },
+    orderSignals: {
+      label: "Auffällige Bestellungen",
+      help: "Ab 100 Punkten wartet eine Bestellung auf das Team; nur bis der erste Dienst oder die erste Domain läuft, außer bekannte Kundenkonten werden auch geprüft",
     },
     mailFirstInvoice: { label: "Erste Rechnung per E-Mail senden" },
     firstInvoiceDays: { label: "Zeit zum Bezahlen einer Bestellung" },

@@ -1,0 +1,48 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "b052a480-a9ad-4c5f-bd2c-37f9d39a9ad3",
+  "prevIds": [
+    "7bc345b9-b4ea-49f6-8b4f-a5d5d867f9da",
+    "378aca3b-d380-4cb7-bdf7-4cf446d8eff6"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "orders",
+        "held_for"
+      ],
+      "writes": [
+        "s|col|public.orders.held_for",
+        "n|col|public.orders.held_for",
+        "e|col|public.orders.held_for"
+      ],
+      "reads": [
+        "n|tbl|public.orders",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "orders",
+        "name": "held_for",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

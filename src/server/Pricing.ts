@@ -1232,7 +1232,8 @@ export const pricedItem = Effect.fn("Pricing.item")(function* (
   item: WantedProduct,
   found: ReadonlyArray<Product>,
   countsOf: (id: ProductId) => { readonly wanted: number; readonly kept: number },
-  isNamable: (product: Product, domain: HostName) => boolean,
+  /** Why so many services of a product cannot be had for a name, if that is so. */
+  hindranceTo: (product: Product, domain: HostName, services: number) => Rule | null,
   buyer: Buyer,
   reducing: Reducing,
   deciders: Deciders,
@@ -1248,8 +1249,8 @@ export const pricedItem = Effect.fn("Pricing.item")(function* (
   }
   const { services, quantity } = yield* split(product, item.quantity);
   if (Predicate.isNull(product.groupId)) return yield* refuse("product_not_available");
-  if (Predicate.isNotNull(item.domain) && !isNamable(product, item.domain))
-    return yield* refuse("services_address_taken");
+  const hindrance = Predicate.isNull(item.domain) ? null : hindranceTo(product, item.domain, services);
+  if (Predicate.isNotNull(hindrance)) return yield* refuse(hindrance);
   const service = yield* priced(
     product,
     { ...item, quantity },

@@ -33,6 +33,7 @@ import { GatewayName, PanelName, RegistrarName, Secret } from "./Modules.ts";
 import { Money } from "./Money.ts";
 import { Network } from "./Network.ts";
 import { OrderCourse } from "./OrderCourse.ts";
+import { Weighed } from "./OrderSignals.ts";
 import { inParts, ordering } from "./Page.ts";
 import { LinkDays, LinkNote, OtherPayer } from "./PaymentLinks.ts";
 import { PaidBy } from "./Payments.ts";
@@ -449,8 +450,15 @@ export type StaffOrderEntry = typeof StaffOrderEntry.Type;
 
 /** What there is to know of an order and its customer before staff accept it. Nothing of it says that something is wrong. */
 export const OrderChecks = Schema.Struct({
-  /** Where the customer is, and where the card is from that paid. Nothing, if nobody has told. */
-  country: Schema.Struct({ customer: Schema.NullOr(CountryCode), card: Schema.NullOr(CountryCode) }),
+  /**
+   * Where the customer is, where the card is from that paid, and where the network is registered from which the order
+   * came. Nothing, if nobody has told.
+   */
+  country: Schema.Struct({
+    customer: Schema.NullOr(CountryCode),
+    card: Schema.NullOr(CountryCode),
+    network: Schema.NullOr(CountryCode),
+  }),
   /** Where the customer gets mails. */
   email: Schema.NullOr(
     Schema.Struct({
@@ -479,6 +487,8 @@ export const OrderChecks = Schema.Struct({
   ),
   /** Orders of the customer that were marked as fraud. */
   frauds: Schema.Array(OrderName),
+  /** The websites that others have here for a domain in the order. */
+  hosted: Schema.Array(Schema.Struct({ service: ServiceName, customer: CustomerName })),
   /** What a service that looks for fraud says of the order. Nothing, if none was asked about it. */
   assessment: Schema.NullOr(OrderAssessment),
   /** The invoices that the customer owes, without that of the order, for whoever may see billing. */
@@ -553,6 +563,8 @@ export const StaffOrderView = Schema.Struct({
   /** The address from which the customer placed it. Nothing, if staff did. */
   ip: Schema.NullOr(Schema.String),
   checks: OrderChecks,
+  /** What has it wait for staff by the rules for suspicious orders, as it was found then. It stays after they have accepted it. */
+  heldFor: Schema.NullOr(Weighed),
   /** What was paid for it, unless its invoice is not paid or was for nothing. */
   payment: Schema.NullOr(
     Schema.Struct({

@@ -47,6 +47,7 @@ import { AccountMatter, Matter, RecordId, Related } from "./Matter.ts";
 import { Purpose } from "./Message.ts";
 import { MachineAction, MachineConnection } from "./Modules.ts";
 import { Money } from "./Money.ts";
+import { Weighed } from "./OrderSignals.ts";
 import { FailureCause } from "./Payments.ts";
 import { AccountEnding, PayoutSource } from "./Payouts.ts";
 import { DeliveryState } from "./Peppol.ts";
@@ -396,6 +397,8 @@ export const Activity = Schema.TaggedUnion({
   OrderAccepted: Order,
   /** A service has said how likely the order is a fraud, and whether it waits for staff by that. */
   OrderAssessed: { ...Order, score: RiskScore, isHeld: Schema.Boolean },
+  /** It waits for staff by the rules for suspicious orders. */
+  OrderHeld: { ...Order, signals: Weighed },
   /** Without a cause, nobody said one: the customer did it, or nobody has paid. */
   OrderCancelled: { ...Order, cause: Schema.optionalKey(CancelReason) },
   OrderMarkedFraud: Order,

@@ -175,6 +175,7 @@ export const setup: StaffTexts["setup"] = {
       credit: "残高のチャージ",
       kept: "保存されたお支払い方法",
       orders: "注文",
+      suspicion: "疑わしい注文",
       accounts: "コントロールパネルの新しいアカウント",
       customers: "顧客が行える操作",
       tickets: "お問い合わせ",

@@ -163,6 +163,10 @@ export const settings: Messages["settings"] = {
     accountNames: { label: "账户名" },
     panelPasswordLength: { label: "新密码长度", help: "12–64" },
     panelPasswordSigns: { label: "新密码含符号" },
+    hostDomainsOnce: {
+      label: "每个域名只托管一次",
+      help: "客户不能为在此已有网站的域名再订购网站；员工可以",
+    },
     acceptPaidOrders: {
       label: "自动接受已付款的订单",
       help: "停用时，由员工逐一接受订单",
@@ -173,7 +177,11 @@ export const settings: Messages["settings"] = {
     },
     assessKnownCustomers: {
       label: "对老客户的订单也检测欺诈",
-      help: "关闭时，仅检测首个服务或域名启用之前的订单；需要欺诈检测服务",
+      help: "关闭时，仅检测首个服务或域名启用之前的订单；适用于欺诈检测服务和下方规则",
+    },
+    orderSignals: {
+      label: "可疑订单",
+      help: "达到 100 分的订单须等待员工处理；除非也检测老客户，否则仅限首个服务或域名启用之前",
     },
     mailFirstInvoice: { label: "通过邮件发送首张账单" },
     firstInvoiceDays: { label: "订单付款期限" },

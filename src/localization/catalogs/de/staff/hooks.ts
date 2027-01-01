@@ -97,6 +97,7 @@ export const hooks: StaffTexts["hooks"] = {
   name: {
     OrderPlaced: "Bestellung eingegangen",
     OrderAccepted: "Bestellung angenommen",
+    OrderHeld: "Auffällige Bestellung wartet auf das Team",
     OrderAssessed: "Bestellung auf Betrug geprüft",
     OrderCancelled: "Bestellung storniert",
     OrderReopened: "Bestellung auf „Ausstehend“ zurückgesetzt",

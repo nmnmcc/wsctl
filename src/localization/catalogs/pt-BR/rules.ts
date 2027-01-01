@@ -219,6 +219,8 @@ export const rule: Messages["rule"] = {
   domain_letters: "Caracteres não permitidos nesta extensão",
   domain_language: "Idioma só para nomes com letras além de “a” a “z”",
   domain_misfit: "Nome curto ou longo demais para esta extensão",
+  domain_hosted: "Domínio já hospedado aqui; o suporte ajuda quem é o dono",
+  domain_hosted_own: "Site para este domínio já na conta ou no pedido",
   domain_not_offered: "Domínio indisponível por este período",
   domain_required: "Falta o domínio",
   download_empty: "Falta o arquivo ou o endereço",

@@ -345,6 +345,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
     isHeld
       ? `注文 ${order} の不正検査：100 点中 ${format.number(score)} 点、スタッフの確認待ち`
       : `注文 ${order} の不正検査：100 点中 ${format.number(score)} 点、問題なし`,
+  OrderHeld: ({ order }) => `注文 ${order} は疑わしい注文のルールによりスタッフの確認待ち`,
   OrderCancelled: ({ cause, order }) =>
     cause === undefined ? `注文 ${order} を取消` : `注文 ${order} を取消：${vocabulary.refusalReason[cause]}`,
   OrderMarkedFraud: ({ order }) => `注文 ${order} を不正注文として処理`,

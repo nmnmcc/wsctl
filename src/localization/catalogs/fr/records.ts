@@ -380,6 +380,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
     isHeld
       ? `Commande ${order} contrôlée contre la fraude : ${format.number(score)} sur 100, en attente de l’équipe`
       : `Commande ${order} contrôlée contre la fraude : ${format.number(score)} sur 100, rien de suspect`,
+  OrderHeld: ({ order }) => `Commande ${order} en attente de l’équipe selon les règles sur les commandes suspectes`,
   OrderCancelled: ({ cause, order }) =>
     cause === undefined
       ? `Commande ${order} annulée`

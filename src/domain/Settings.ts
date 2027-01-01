@@ -23,6 +23,7 @@ import { Color, Corners, LookFile, Palette, usualColor } from "./Look.ts";
 import { GatewayName, MachineAction, ModuleName } from "./Modules.ts";
 import { Network } from "./Network.ts";
 import { Series } from "./Numbering.ts";
+import { nothingCounts, SignalWeights } from "./OrderSignals.ts";
 import { OwnScripts, Statistics } from "./Others.ts";
 import { OwnAmount, PositiveOwnAmount } from "./OwnAmount.ts";
 import { OwnWords } from "./OwnWords.ts";
@@ -487,11 +488,15 @@ const usual = {
   /** Of new passwords of accounts at panels. */
   panelPasswordLength: setting(counting("named", 12, 64), 20),
   panelPasswordSigns: setting(Schema.Boolean, true),
+  /** Whether customers can order no second website for a domain that is hosted here. Staff can. */
+  hostDomainsOnce: setting(Schema.Boolean, false),
   acceptPaidOrders: setting(Schema.Boolean, true),
   /** Whether orders of customers without a running service wait until staff have looked at them. */
   checkNewCustomers: setting(Schema.Boolean, false),
   /** Whether a service that looks for fraud also assesses orders of customers who have something running. */
   assessKnownCustomers: setting(Schema.Boolean, false),
+  /** How much each of what may be suspicious counts until an order waits for staff. */
+  orderSignals: setting(SignalWeights, nothingCounts),
   mailFirstInvoice: setting(Schema.Boolean, true),
   /** How many days customers have for the first invoice of an order. */
   firstInvoiceDays: setting(Days, 0),
@@ -873,9 +878,11 @@ export const sectionOf = {
   accountNames: "services",
   panelPasswordLength: "services",
   panelPasswordSigns: "services",
+  hostDomainsOnce: "services",
   acceptPaidOrders: "services",
   checkNewCustomers: "services",
   assessKnownCustomers: "services",
+  orderSignals: "services",
   mailFirstInvoice: "services",
   firstInvoiceDays: "services",
   priceNoticeDays: "services",

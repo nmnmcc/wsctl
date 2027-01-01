@@ -219,6 +219,8 @@ export const rule: Messages["rule"] = {
   domain_letters: "Zeichen, die mit dieser Domainendung nicht möglich sind",
   domain_language: "Sprache nur bei Namen mit anderen Buchstaben als a bis z",
   domain_misfit: "Name zu kurz oder zu lang für diese Domainendung",
+  domain_hosted: "Domain hier bereits gehostet; wem sie gehört, dem hilft der Support",
+  domain_hosted_own: "Website für diese Domain bereits im Konto oder in der Bestellung",
   domain_not_offered: "Domain für diese Laufzeit nicht verfügbar",
   domain_required: "Domain fehlt",
   download_empty: "Datei oder Adresse fehlt",

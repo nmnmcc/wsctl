@@ -382,6 +382,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
     isHeld
       ? `Pedido ${order} analisado contra fraude: ${format.number(score)} de 100, aguarda a equipe`
       : `Pedido ${order} analisado contra fraude: ${format.number(score)} de 100, nada suspeito`,
+  OrderHeld: ({ order }) => `Pedido ${order} aguarda a equipe pelas regras de pedidos suspeitos`,
   OrderCancelled: ({ cause, order }) =>
     cause === undefined ? `Pedido ${order} cancelado` : `Pedido ${order} cancelado: ${vocabulary.refusalReason[cause]}`,
   OrderMarkedFraud: ({ order }) => `Pedido ${order} marcado como fraude`,

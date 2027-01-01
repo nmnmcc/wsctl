@@ -277,6 +277,7 @@ export const activity: Messages["activity"] = (format, inWords) => ({
     isHeld
       ? `Order ${order} checked for fraud: ${format.number(score)} of 100, waits for staff`
       : `Order ${order} checked for fraud: ${format.number(score)} of 100, let through`,
+  OrderHeld: ({ order }) => `Order ${order} waits for staff by the rules for suspicious orders`,
   OrderCancelled: ({ cause, order }) =>
     cause === undefined ? `Cancelled order ${order}` : `Cancelled order ${order}: ${vocabulary.refusalReason[cause]}`,
   OrderMarkedFraud: ({ order }) => `Marked order ${order} as fraudulent`,

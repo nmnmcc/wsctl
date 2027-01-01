@@ -179,6 +179,7 @@ export const setup: StaffTexts["setup"] = {
       credit: "Guthaben aufladen",
       kept: "Hinterlegte Zahlungsmittel",
       orders: "Bestellungen",
+      suspicion: "Auffällige Bestellungen",
       accounts: "Neue Konten an Panels",
       customers: "Aktionen der Kundschaft",
       tickets: "Anfragen",

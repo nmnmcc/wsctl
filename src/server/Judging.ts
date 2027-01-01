@@ -1,138 +1,31 @@
 /** What staff want to know of an order before they accept it: who ordered it, how it was paid, and what the internet says of its names. */
-import { and, between, count, desc, eq, gt, inArray, isNotNull, lt, ne, sql } from "drizzle-orm";
-import { Array, DateTime, Effect, HashMap, Option, pipe, Predicate, Struct } from "effect";
-import type { IpNetwork } from "effect/net";
+import { and, desc, eq, gt } from "drizzle-orm";
+import { Array, Effect, HashMap, Option, Predicate, Struct } from "effect";
 
 import * as Amount from "#domain/Amount";
-import { freeMailboxAt } from "#domain/FreeMail";
-import type { CustomerId, InvoiceId, OrderId } from "#domain/Ids";
+import type { OrderId } from "#domain/Ids";
 import type { Currency } from "#domain/Money";
-import { isWithin, networkOfVisitor } from "#domain/Network";
 import type { NameInOrder, OrderChecks } from "#domain/Orders";
-import type { CountryCode, Email } from "#domain/Text";
-import type { InvoiceStatus } from "#domain/Vocabulary";
 
 import { beyond } from "./database/Changes.ts";
 import { Database } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
-import { isFrom, naming } from "./database/Search.ts";
 import * as Hosted from "./Hosted.ts";
 import * as Ledger from "./Ledger.ts";
 import { asked, inquiry, known } from "./Operation.ts";
+import * as OrderFindings from "./OrderFindings.ts";
 import * as Payments from "./Payments.ts";
-import { disputeAmong, ofDispute, ofInvoice, ofName } from "./Reference.ts";
+import { disputeAmong, ofDispute, ofInvoice } from "./Reference.ts";
 import * as Registration from "./Registration.ts";
 import { permitted } from "./Staff.ts";
 
 /** What has to be known of an order to judge it. */
-interface Judged {
-  readonly id: OrderId;
-  readonly createdAt: DateTime.Utc;
-  readonly ip: string | null;
-  readonly invoice: { readonly id: InvoiceId; readonly status: InvoiceStatus } | null;
-  readonly customer: {
-    readonly id: CustomerId;
-    readonly address: { readonly country: CountryCode } | null;
-    readonly createdAt: DateTime.Utc;
-    readonly email: Email | null;
-    readonly money: Currency;
-  };
+interface Judged extends OrderFindings.Ordered {
+  readonly customer: OrderFindings.Ordered["customer"] & { readonly money: Currency };
 }
 
 /** So much is shown of what is alike. More of it says nothing more. */
 const most = 10;
-
-/** What others did from the same address within a day of the order. That the customer orders from it again is nothing unusual. */
-const fromSameAddress = Effect.fnUntraced(function* ({ createdAt, customer }: Judged, network: IpNetwork.IpNetwork) {
-  const { read } = yield* Database;
-  const { activities } = tables;
-  const begin = DateTime.subtract(createdAt, { days: 1 });
-  const end = DateTime.add(createdAt, { days: 1 });
-  const orders = yield* read.query.orders.findMany({
-    where: {
-      customerId: { ne: customer.id },
-      createdAt: { gte: begin, lte: end },
-      RAW: ({ ip }) => isFrom(ip, network),
-    },
-    columns: { id: true, number: true, customerId: true },
-    with: { customer: ofName },
-    orderBy: { id: "desc" },
-    limit: most,
-  });
-  const opened = yield* read
-    .select({ customerId: activities.customerId, ip: activities.ip })
-    .from(activities)
-    .where(
-      and(
-        between(activities.createdAt, begin, end),
-        eq(sql`${activities.activity} ->> '_tag'`, "AccountCreated"),
-        // Staff open accounts for many customers from one place.
-        ne(activities.actor, "admin"),
-      ),
-    );
-  const others = pipe(
-    opened,
-    Array.filter(({ ip }) => isWithin([network], ip)),
-    Array.map(Struct.get("customerId")),
-    Array.filter(Predicate.isNotNull),
-    Array.filter((other) => other !== customer.id && !Array.some(orders, ({ customerId }) => customerId === other)),
-  );
-  const customers = yield* read.query.customers.findMany({
-    ...ofName,
-    where: { id: { in: others } },
-    orderBy: { id: "desc" },
-    limit: most,
-  });
-  return { orders: Array.map(orders, Struct.omit(["customerId"])), customers };
-});
-
-/** How often the payment of an invoice failed, and where the card is from that paid it. One from elsewhere counts more. */
-const inPayment = Effect.fnUntraced(function* ({ customer }: Judged, invoiceId: InvoiceId) {
-  const { read } = yield* Database;
-  const { activities, allocations, transactions } = tables;
-  const { activity } = activities;
-  const failures = yield* read.$count(
-    activities,
-    and(
-      eq(activities.customerId, customer.id),
-      inArray(sql`${activity} ->> '_tag'`, ["ChargeFailed", "PaymentFailed"]),
-      naming(activities.names, [invoiceId]),
-    ),
-  );
-  const [paid] = yield* (
-    read
-      .select({ card: transactions.cardCountry })
-      .from(allocations)
-      .innerJoin(transactions, eq(transactions.id, allocations.transactionId))
-      .where(and(eq(allocations.invoiceId, invoiceId), isNotNull(transactions.cardCountry)))
-      // Of several cards, one from elsewhere counts more.
-      .orderBy(...(customer.address === null ? [] : [eq(transactions.cardCountry, customer.address.country)]))
-      .limit(1)
-  );
-  return { failures, card: paid?.card ?? null };
-});
-
-/** Where the customer gets mails, and whether somebody reads them there. */
-const mailboxOf = Effect.fnUntraced(function* (address: Email) {
-  const { read } = yield* Database;
-  const reader = yield* read.query.users.findFirst({
-    where: { email: address, verifiedAt: { isNotNull: true } },
-    columns: { id: true },
-  });
-  return { address, isConfirmed: reader !== undefined, freeAt: freeMailboxAt(address) };
-});
-
-/** What the customer had ordered before, and how much of that was paid back. */
-const before = Effect.fnUntraced(function* ({ customer, id }: Judged) {
-  const { read } = yield* Database;
-  const { invoices, orders } = tables;
-  const [found] = yield* read
-    .select({ count: count(), refunded: count(sql`case when ${eq(invoices.status, "refunded")} then 1 end`) })
-    .from(orders)
-    .leftJoin(invoices, eq(invoices.id, orders.invoiceId))
-    .where(and(eq(orders.customerId, customer.id), lt(orders.id, id)));
-  return found ?? { count: 0, refunded: 0 };
-});
 
 /** What the customer owes besides the order, beginning with what is due first. */
 const owedBy = Effect.fnUntraced(function* ({ customer, invoice }: Judged) {
@@ -161,28 +54,9 @@ const assessmentOf = Effect.fnUntraced(function* (orderId: OrderId) {
 
 /** What there is to know of an order and its customer. Each may be a reason to look closer, and none is one to refuse it. */
 export const checksOf = Effect.fn("Judging.checksOf")(function* (order: Judged) {
-  const { read } = yield* Database;
-  const { createdAt, customer, id, invoice, ip } = order;
-  const frauds = yield* read.query.orders.findMany({
-    where: { customerId: customer.id, status: "fraud", id: { ne: id } },
-    columns: { id: true, number: true },
-    orderBy: { id: "desc" },
-    limit: most,
-  });
-  const visitor = ip === null ? Option.none() : networkOfVisitor(ip);
-  const { card, failures } = invoice === null ? { card: null, failures: 0 } : yield* inPayment(order, invoice.id);
   return {
-    country: { customer: customer.address?.country ?? null, card },
-    email: customer.email === null ? null : yield* mailboxOf(customer.email),
-    account: {
-      openedAt: customer.createdAt,
-      isNew: DateTime.isLessThan(createdAt, DateTime.add(customer.createdAt, { days: 1 })),
-    },
-    earlier: yield* before(order),
-    failedPayments: failures,
-    sameAddress: Option.isNone(visitor) ? null : yield* fromSameAddress(order, visitor.value),
-    frauds,
-    assessment: yield* assessmentOf(id),
+    ...(yield* OrderFindings.of(order)),
+    assessment: yield* assessmentOf(order.id),
     ...((yield* permitted)("billing") ? { owed: yield* owedBy(order) } : {}),
   } satisfies OrderChecks;
 });

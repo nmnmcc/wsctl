@@ -217,6 +217,8 @@ export const rule: Messages["rule"] = {
   domain_letters: "名稱含有此網域後綴不支援的字元",
   domain_language: "僅含 a 至 z 以外字母的名稱有語言",
   domain_misfit: "名稱對此網域後綴過短或過長",
+  domain_hosted: "網域已在此代管；網域所有者可聯絡支援人員",
+  domain_hosted_own: "帳戶或訂單中已有此網域的網站",
   domain_not_offered: "網域不提供此年限",
   domain_required: "缺少網域",
   download_empty: "缺少檔案或網址",
