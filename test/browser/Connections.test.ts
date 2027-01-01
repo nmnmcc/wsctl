@@ -260,11 +260,11 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The connec
       Effect.gen(function* () {
         const page = yield* opened(yield* Office);
         const problems = listenTo(page);
-        const response = yield* answerTo(page, at("/api/staff/connections/mailingList/mailchimp"));
+        const response = yield* answerTo(page, at("/api/staff/connections/mailingList/brevo"));
         const { account } = yield* readConnection(yield* asked(() => response.text()));
         const now = yield* DateTime.now;
         const json = yield* Schema.encodeEffect(Schema.toCodecJson(AccountConnection))({
-          account: { ...account, settings: { audience: "a1b2c3d4e5" } },
+          account: { ...account, settings: { list: "7" } },
           standing: {
             ...wellAt(now),
             subscribers: {
@@ -284,7 +284,7 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The connec
         });
         const ordered: Array<string> = [];
         yield* asked(() =>
-          page.route("**/api/staff/connections/mailingList/mailchimp", (route) => route.fulfill({ json })),
+          page.route("**/api/staff/connections/mailingList/brevo", (route) => route.fulfill({ json })),
         );
         yield* asked(() =>
           page.route("**/api/staff/mailing-lists/*/comparison", (route) => {
@@ -294,7 +294,7 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The connec
         );
         yield* asked(() => page.setViewportSize(wide));
         yield* go(page, "/admin/connections/new?kind=mailingList");
-        yield* asked(() => page.getByRole("link", { name: "Set up: Mailchimp", exact: true }).click());
+        yield* asked(() => page.getByRole("link", { name: "Set up: Brevo", exact: true }).click());
         const row = page.getByRole("row").filter({ hasText: "lena@example.com" });
         yield* asked(() => row.getByText("This address looks fake.", { exact: true }).waitFor());
         yield* asked(() => row.getByRole("link", { name: "Lena Schmidt", exact: true }).waitFor());
@@ -303,7 +303,7 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The connec
 
         yield* asked(() => page.getByRole("button", { name: "Compare now", exact: true }).click());
         yield* settled(page);
-        assert.deepStrictEqual(ordered, [at("/api/staff/mailing-lists/mailchimp/comparison")]);
+        assert.deepStrictEqual(ordered, [at("/api/staff/mailing-lists/brevo/comparison")]);
         assert.deepStrictEqual(problems, []);
       }).pipe(Effect.scoped),
   );

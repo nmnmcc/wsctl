@@ -86,7 +86,6 @@
     "@nmnmcc/wsctl-lexware": "workspace:*",
     "@nmnmcc/wsctl-listmonk": "workspace:*",
     "@nmnmcc/wsctl-logicboxes": "workspace:*",
-    "@nmnmcc/wsctl-mailchimp": "workspace:*",
     "@nmnmcc/wsctl-mautic": "workspace:*",
     "@nmnmcc/wsctl-minfraud": "workspace:*",
     "@nmnmcc/wsctl-mollie": "workspace:*",

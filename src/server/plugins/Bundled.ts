@@ -39,7 +39,6 @@ import ksefPlugin from "@nmnmcc/wsctl-ksef";
 import lexwarePlugin from "@nmnmcc/wsctl-lexware";
 import listmonkPlugin from "@nmnmcc/wsctl-listmonk";
 import logicboxesPlugin from "@nmnmcc/wsctl-logicboxes";
-import mailchimpPlugin from "@nmnmcc/wsctl-mailchimp";
 import mauticPlugin from "@nmnmcc/wsctl-mautic";
 import minfraudPlugin from "@nmnmcc/wsctl-minfraud";
 import molliePlugin from "@nmnmcc/wsctl-mollie";
@@ -121,7 +120,6 @@ const plugins = [
   ["@nmnmcc/wsctl-moneybird", moneybirdPlugin],
   ["@nmnmcc/wsctl-xero", xeroPlugin],
   ["@nmnmcc/wsctl-quickbooks", quickbooksPlugin],
-  ["@nmnmcc/wsctl-mailchimp", mailchimpPlugin],
   ["@nmnmcc/wsctl-brevo", brevoPlugin],
   ["@nmnmcc/wsctl-listmonk", listmonkPlugin],
   ["@nmnmcc/wsctl-mautic", mauticPlugin],

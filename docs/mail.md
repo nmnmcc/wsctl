@@ -568,9 +568,9 @@ have no other, add a condition on active services with **Customers without them*
 
 ### Newsletters from another program
 
-If you write your newsletters with [Mailchimp, Brevo, listmonk or Mautic](integrations.md#programs-for-newsletters), wsctl keeps your list there
+If you write your newsletters with [Brevo, listmonk or Mautic](integrations.md#programs-for-newsletters), wsctl keeps your list there
 up to date, and somebody who unsubscribes there has unsubscribed here too. A [plugin](plugins.md#a-program-for-newsletters) can bring another
-program.
+program. There is [none for Mailchimp](integrations.md#mailchimp), into which you can load a file.
 
 **Who is on the list**: whoever wants **All** news and offers and has an account that is not closed. Customers who want one per quarter
 are not on it, as the program would not know which one that is. Write to them with a campaign of wsctl. Several accounts with one

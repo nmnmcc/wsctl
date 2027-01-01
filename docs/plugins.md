@@ -60,8 +60,7 @@ whatever it says it does. Install only plugins whose source you have read, or wh
 | `@nmnmcc/wsctl-moneybird`           | Moneybird, for accounting in the Netherlands  |
 | `@nmnmcc/wsctl-xero`                | Files of invoices for an import into Xero     |
 | `@nmnmcc/wsctl-quickbooks`          | The same for QuickBooks Online                |
-| `@nmnmcc/wsctl-mailchimp`           | Mailchimp, which sends newsletters            |
-| `@nmnmcc/wsctl-brevo`               | Brevo, which does the same                    |
+| `@nmnmcc/wsctl-brevo`               | Brevo, which sends newsletters                |
 | `@nmnmcc/wsctl-listmonk`            | listmonk, which does the same                 |
 | `@nmnmcc/wsctl-mautic`              | Mautic, which does the same                   |
 | `@nmnmcc/wsctl-whmcs`               | The records of a WHMCS, for an import         |

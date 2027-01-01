@@ -2636,17 +2636,13 @@ program](mail.md#newsletters-from-another-program) says who is on the list, what
 Connect one with **Settings → All connections → New connection**. You can use several at the same time. Each keeps one list. What wsctl writes
 there has names of its own, so that your own fields, attributes and tags stay as they are. wsctl makes the fields that are missing.
 
-|                                  | Mailchimp                                   | Brevo                                       | listmonk                                    | Mautic                                                                   |
-| -------------------------------- | ------------------------------------------- | ------------------------------------------- | ------------------------------------------- | ------------------------------------------------------------------------ |
-| The list                         | An audience                                 | A list                                      | A list                                      | A segment                                                                |
-| What is known of somebody        | Fields such as `WS_GROUP`, and the language | Attributes such as `WS_GROUP`               | The attribute `wsctl`, and the name         | Fields such as `wsctl_group`                                             |
-| Their products                   | Tags                                        | The attribute `WS_PRODUCTS`                 | In the attribute `wsctl`                    | Tags                                                                     |
-| Who counts as unsubscribed there | Whoever is unsubscribed                     | Whoever is blocklisted or has left the list | Whoever has left the list or is blocklisted | Whoever is not to be contacted by email, or was taken out of the segment |
-| Who agrees here again            | Confirms it in an email from Mailchimp      | Is on the list at once                      | Is on the list, unless they are blocklisted | Is in the segment at once                                                |
-
-**Mailchimp** needs an API key, from "Profile", "Extras" and "API keys", and the audience ID, under "Audience", "Settings" and "Audience name and
-defaults". Whoever is no customer any more is deleted for good there. Mailchimp takes such an address again only through one of its own forms,
-so a former customer who comes back with the same address is among the rejected ones.
+|                                  | Brevo                                       | listmonk                                    | Mautic                                                                   |
+| -------------------------------- | ------------------------------------------- | ------------------------------------------- | ------------------------------------------------------------------------ |
+| The list                         | A list                                      | A list                                      | A segment                                                                |
+| What is known of somebody        | Attributes such as `WS_GROUP`               | The attribute `wsctl`, and the name         | Fields such as `wsctl_group`                                             |
+| Their products                   | The attribute `WS_PRODUCTS`                 | In the attribute `wsctl`                    | Tags                                                                     |
+| Who counts as unsubscribed there | Whoever is blocklisted or has left the list | Whoever has left the list or is blocklisted | Whoever is not to be contacted by email, or was taken out of the segment |
+| Who agrees here again            | Is on the list at once                      | Is on the list, unless they are blocklisted | Is in the segment at once                                                |
 
 **Brevo** needs an API key, from "Settings" and "SMTP & API", and the number of the list, which stands after `#` beside its name. Whoever
 unsubscribes from one email of Brevo gets no more campaigns of any list.
@@ -2661,5 +2657,17 @@ filters.
 
 If listmonk or Mautic runs in your own network, name that in [`WSCTL_REACHABLE_NETWORKS`](configuration.md).
 
-> **None of the four was ever tried for real.** They are written from the public references of their APIs, and from the source code of
+> **None of the three was ever tried for real.** They are written from the public references of their APIs, and from the source code of
 > listmonk and Mautic.
+
+### Mailchimp
+
+There is no connection to Mailchimp. Its [API Use Policy](https://mailchimp.com/legal/api_use/) is meant to bind whoever develops a program that
+connects to it, and not only whoever uses one: they would have to let Mailchimp examine their books and systems, and answer for damages.
+
+You can load your customers there as a file, though. Make an export of **Customers** with [**Reports → Exports**](operating.md#exports),
+with the columns **Email**, **Customer** and whatever else you want to know there. Filter **Wants news and offers** by **All**, and
+**Status** by **Active** and **Inactive**. Mailchimp imports contacts from CSV files.
+
+Nothing comes back from there. Whoever unsubscribes at Mailchimp still wants news here until somebody changes that, so do not write to the same people
+with wsctl as well, and load a new file often enough that whoever has unsubscribed here gets no more mail from there.
