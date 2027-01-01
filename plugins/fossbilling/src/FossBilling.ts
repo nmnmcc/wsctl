@@ -9,8 +9,22 @@ import { Answers, Failure, Http, Importer, Setting } from "@nmnmcc/wsctl/plugin"
 import { Array, BigDecimal, Effect, Option, Schema, Stream, String } from "effect";
 import { HttpClientRequest } from "effect/http";
 
-const { Answer, count, dayIn, decimalIn, entriesIn, idIn, isEntry, isYes, partsOf, politely, text, within, yes } =
-  Answers;
+const {
+  Answer,
+  count,
+  dayIn,
+  decimalIn,
+  entriesIn,
+  idIn,
+  isEntry,
+  isYes,
+  languageTagged,
+  partsOf,
+  politely,
+  text,
+  within,
+  yes,
+} = Answers;
 
 /** How somebody gets in: with the API key of an administrator. */
 export const settings = Setting.Struct({ address: Setting.Address, key: Setting.Secret });
@@ -81,14 +95,6 @@ const namesFrom = (ask: Ask, action: string) =>
 
 const statuses: Readonly<Record<string, string>> = { suspended: "inactive", canceled: "closed" };
 
-/** A language goes with its country there, such as `de_DE`. */
-const languageOf = (written: string): string => {
-  const [language, region = ""] = String.split(written, /[_-]/);
-  if (language === "zh") return Array.contains(["TW", "HK", "MO"], region) ? "zh-Hant" : "zh-Hans";
-  if (language === "pt") return region === "BR" ? "pt-BR" : "";
-  return Array.contains(["en", "de", "fr", "ja"], language) ? language : "";
-};
-
 const phoneIn = (client: Answers.Entry): string => {
   const [country, number] = [String.replaceAll(/\D/g, "")(text(client, "phone_cc")), text(client, "phone")];
   return country === "" || number === "" || String.startsWith("+")(number) ? number : `+${country}${number}`;
@@ -113,7 +119,7 @@ const customerOf = (client: Answers.Entry) => {
     phone: phoneIn(client),
     taxId: text(client, "company_vat"),
     currency: text(client, "currency"),
-    language: languageOf(text(client, "lang")),
+    language: languageTagged(text(client, "lang")),
     group: text(client, "group"),
     status: statuses[status] ?? status,
     registeredOn: dayIn(client, "created_at"),
@@ -130,7 +136,7 @@ const billingOf = (client: Answers.Entry) => ({
   customer: text(client, "id"),
   email: text(client, "billing_email"),
   name: personIn(client) || text(client, "billing_email"),
-  language: languageOf(text(client, "lang")),
+  language: languageTagged(text(client, "lang")),
   copies: "invoice",
 });
 

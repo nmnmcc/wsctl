@@ -1,6 +1,6 @@
 ---
 title: From another system
-description: How to bring products with their prices, customers, services, domains, invoices, payments, tickets and passwords from another billing system, from CSV files, a WHMCS, a HostBill or a FOSSBilling.
+description: How to bring products with their prices, customers, services, domains, invoices, payments, tickets and passwords from another billing system, from CSV files, a WHMCS, a HostBill, a FOSSBilling or a Blesta.
 order: 4.5
 ---
 
@@ -9,7 +9,7 @@ domains, the invoices of the past with their numbers, what was paid, quotes, aff
 system stay known, so an import can be done again later and brings only what is new since.
 
 It works from a CSV file for each kind of record. You write these files yourself, from what the other system exports, or
-wsctl writes them for you from the API of [a WHMCS](#from-a-whmcs), [a HostBill](#from-a-hostbill) or [a FOSSBilling](#from-a-fossbilling). They are taken over [on a page](#on-the-page) or [at the
+wsctl writes them for you from the API of [a WHMCS](#from-a-whmcs), [a HostBill](#from-a-hostbill), [a FOSSBilling](#from-a-fossbilling) or [a Blesta](#from-a-blesta). They are taken over [on a page](#on-the-page) or [at the
 command line](#at-the-command-line), which do the same.
 
 An import
@@ -521,8 +521,8 @@ not there. A link to a ticket by its number leads to the page that sends guests 
 
 ## From another system by its API
 
-wsctl reads another system and writes the files and the plan for you, if there is a [plugin](plugins.md#a-reader-of-another-system) for it. Three come
-with wsctl: for [WHMCS](#from-a-whmcs), [HostBill](#from-a-hostbill) and [FOSSBilling](#from-a-fossbilling). It reads at the command line,
+wsctl reads another system and writes the files and the plan for you, if there is a [plugin](plugins.md#a-reader-of-another-system) for it. Four come
+with wsctl: for [WHMCS](#from-a-whmcs), [HostBill](#from-a-hostbill), [FOSSBilling](#from-a-fossbilling) and [Blesta](#from-a-blesta). It reads at the command line,
 on any machine that reaches the other system, and before wsctl is set up as well.
 
 `wsctl import systems` says which systems it can read, and what each asks for, such as its address and a key. `wsctl import from` then takes the
@@ -709,6 +709,67 @@ and are counted. Products, prices, promotions, subscriptions at a payment provid
 > system that answers as that does. An older one can answer otherwise. The plan says that its times are in UTC, as they are
 > unless `i18n.timezone` in its `config.php` says something else. Then correct `timeZone`. If something is not as wsctl expects it, [tell
 > us](https://github.com/nmnmcc/wsctl/issues), without the data of your customers.
+
+## From a Blesta
+
+wsctl reads a Blesta through its [API](https://docs.blesta.com/developers/api/) in the same way.
+
+1. In its settings, under **System** and **API Access**, add a credential for the company that moves. It can do everything there,
+   as Blesta knows no others, so delete it when you are done.
+2. Read it into a new folder:
+
+   ```bash
+   export WSCTL_IMPORT_SECRET='the API key'
+   wsctl import from blesta moving --with address=https://billing.example.com --with identifier='the API user'
+   ```
+
+   If its web server does not rewrite addresses, the address ends with `/index.php`. If the installation has several companies, add
+   `--with company='its name'`, and bring one after the other. Each customer takes about ten questions, and each service, invoice,
+   ticket and article one or two, so it takes a while.
+
+3. Go on as [above](#the-way) with `wsctl import try moving`. The names of panels, servers, registrars and payment providers are
+   those from there. Say in the plan what they are called here.
+
+These come:
+
+- **what you sell**: packages with their groups, prices, add-ons and configurable options, the extensions of its plugin for domains with
+  their prices, and coupons that can still be used. An option that is written and not chosen becomes a custom field of each product.
+  If renewing costs something else than the first term, the product gets the price of the renewal,
+- currencies, client groups, departments, tax rules, canned replies, and the knowledge base in the language of the company,
+- customers with their credit and their notes, and their contacts. A client that Blesta calls fraud comes as closed,
+- cards and accounts that a payment provider keeps, as `methods.csv`,
+- services with their add-ons and with what Blesta says that the next renewal costs, and domains,
+- invoices with their lines, payments with the invoices that they went to, quotations that nobody has accepted, and affiliates with their code
+  and what they have earned,
+- tickets with all replies and notes.
+
+**Everybody has one currency here.** An invoice, a payment or a service in another currency than that of its client is written
+with the name of it, such as `12.00 EUR`, and the trial rejects it. Write the amount in the currency of the client there, or
+[leave it out](#what-it-says).
+
+wsctl counts what does not come: drafts of invoices, quotations that were accepted, files attached to tickets, the values of custom fields, the
+options that services have, extensions with extras of which nobody tells what these cost, cards and accounts that Blesta keeps itself, and coupons that are over. It
+also counts the contacts who can sign in, as the reference does not say how their permissions are written:
+[invite](security.md#how-far-a-member-gets) those who still need it.
+
+- **Passwords do not come.** Blesta mixes them with a key of its own before it hashes them, so nobody else can check them. Everybody
+  chooses a [new password](#passwords).
+- The names with which services sign in to a panel come, and their passwords do not, as the reference does not say whether
+  they are told in clear.
+- Declined, voided and returned payments, recurring invoices, downloads, orders, the commission of affiliates and whom they brought, the nameservers of domains and the
+  logs do not come, and are not counted.
+
+[Old links](#old-links) to the client area, the order forms and the knowledge base lead on. The documentation names no addresses
+of single invoices, tickets or articles: if you know them, enter them.
+
+> **This was never tried with a real Blesta.** It is written from the public reference of its API alone, and tested against a
+> system that answers as the reference says. So look closely at the first trial. These are the points on which the reference says
+> little or nothing: how many entries a list gives at once, whether a list has records of other companies, whether the rate of a currency is what one of
+> yours is worth or the other way around, how the taxes of an invoice, the add-on groups of a package and the
+> shares of a payment are written, whether the next price of a service counts all pieces of it, how a module calls its servers,
+> and whether an article that is hidden can be read by anybody. Some installations need every parameter of a question, even those with a
+> value of their own. If something is not as wsctl expects it, [tell us](https://github.com/nmnmcc/wsctl/issues), without the data of your
+> customers.
 
 ## From anything else
 

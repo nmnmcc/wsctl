@@ -56,6 +56,7 @@
     "@nmnmcc/wsctl-avalara": "workspace:*",
     "@nmnmcc/wsctl-azure-blob": "workspace:*",
     "@nmnmcc/wsctl-bank-transfer": "workspace:*",
+    "@nmnmcc/wsctl-blesta": "workspace:*",
     "@nmnmcc/wsctl-brevo": "workspace:*",
     "@nmnmcc/wsctl-cpanel": "workspace:*",
     "@nmnmcc/wsctl-directadmin": "workspace:*",
