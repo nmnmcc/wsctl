@@ -133,7 +133,7 @@ interface Shopper {
 }
 
 /** As long as somebody has not said where they are, they pay what people in the country of the operator do. */
-export const unknown: Taxed = { address: null, taxId: "", confirmedTaxId: null, localRates: null, taxExempt: false };
+export const unknown: Taxed = { address: null, taxId: "", confirmedTaxId: null, taxExempt: false };
 
 /** A visitor pays in the currency that they have chosen, or in that of the place, and a customer in that of the account. */
 export const shopperOf = Effect.fn("Store.shopperOf")(function* ({
@@ -151,8 +151,9 @@ export const shopperOf = Effect.fn("Store.shopperOf")(function* ({
     const { money, ...customer } = yield* asked(
       read.query.customers.findFirst({ where: { id: customerId }, with: { money: true } }),
     );
+    const buyer = yield* Pricing.buyerOf({ ...customer, language });
     return {
-      buyer: { ...(yield* Pricing.buyerOf({ ...customer, language })), prices, taxedIn: null, followsAddress: false },
+      buyer: { ...buyer, prices: lookAt(prices, buyer.taxes), taxedIn: null, followsAddress: false },
       currency: Struct.pick(money, ["code", "decimals"]),
     } satisfies Shopper;
   }
@@ -172,7 +173,7 @@ export const shopperOf = Effect.fn("Store.shopperOf")(function* ({
       // Who orders registers on the same day.
       billingDay: Pricing.billingDayOf(settings, today),
       seesHidden: false,
-      prices,
+      prices: lookAt(prices, taxes),
       country: place,
       taxedIn: place,
       followsAddress,
@@ -180,6 +181,9 @@ export const shopperOf = Effect.fn("Store.shopperOf")(function* ({
     currency,
   } satisfies Shopper;
 });
+
+/** What somebody wants to see in the prices. Where a service computes the taxes, nobody knows them before there is a cart. */
+const lookAt = (prices: ListLook["prices"], taxes: Tax.Policy) => (Tax.asksService(taxes) ? undefined : prices);
 
 /** Chooses for each text of the operator the language to show it in. */
 const textsFor =
@@ -206,7 +210,7 @@ const listed = (
   what: Tax.Taxable,
 ): Amount.Amount => {
   if (prices === undefined) return amount;
-  const { subtotal, total } = Tax.compute(taxes, [{ ...what, amount }]);
+  const { subtotal, total } = Tax.compute(taxes, [{ ...what, amount, tax: null }]);
   return prices === "with_taxes" ? total : subtotal;
 };
 
@@ -220,13 +224,12 @@ const taxesFor = (
   areIncluded: prices === undefined ? taxes.inclusive : prices === "with_taxes",
   kinds: pipe(
     Array.filter(what, Struct.get("taxable")),
-    Array.map(({ taxClassId }) => {
-      const { tax1, tax2 } = Tax.levelsOf(taxes, taxClassId);
-      return Array.filter(
-        Array.map([tax1, tax2], ({ name, rate }) => ({ name: wording.translate(name), rate })),
+    Array.map((kind) =>
+      Array.filter(
+        Array.map(Tax.saidOf(taxes, kind), ({ name, rate }) => ({ name: wording.translate(name), rate })),
         ({ name }) => name !== "",
-      );
-    }),
+      ),
+    ),
     Array.dedupeWith(Equal.equals),
   ),
 });

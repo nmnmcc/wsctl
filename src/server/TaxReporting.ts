@@ -12,6 +12,7 @@ import { grants } from "#domain/Permission";
 import { mostSubmitted, type SubmittedDocuments, type TaxRecordView } from "#domain/Submissions";
 import * as Tax from "#domain/Tax";
 
+import * as Assessing from "./Assessing.ts";
 import { policyOf } from "./Corrections.ts";
 import { Database, Writer } from "./database/Database.ts";
 import { taxRecords } from "./database/schema/index.ts";
@@ -21,7 +22,6 @@ import { asked, audit, inquiry, known, Office, operation } from "./Operation.ts"
 import { ofName } from "./Reference.ts";
 import { self } from "./Staff.ts";
 import * as Submissions from "./Submissions.ts";
-import * as TaxClasses from "./TaxClasses.ts";
 import { addedBy, givenBackBy, isSale, type Papers, papersOf } from "./TaxRecords.ts";
 
 const change = (id: TaxRecordId, what: Partial<typeof taxRecords.$inferInsert>) =>
@@ -45,7 +45,7 @@ const find = Effect.fnUntraced(function* (id: TaxRecordId) {
 const documentOf = (papers: Papers, correctionId: CorrectionId | null) =>
   Option.getOrElse(
     Array.findFirst(papers.corrections, ({ id }) => id === correctionId),
-    () => ({ ...Struct.pick(papers, ["charges", "issuedOn", "number"]), kind: "invoice" as const }),
+    () => ({ ...Struct.pick(papers, ["assessed", "charges", "issuedOn", "number"]), kind: "invoice" as const }),
   );
 
 /** By what a service knows a document. What gives something of a debit note back names it, as one credit note can do both. */
@@ -66,20 +66,12 @@ export const numberOf = (id: TaxRecordId) => Effect.map(find(id), numberIn);
 
 const issueDayOf = ({ issuedOn }: ReturnType<typeof documentOf>) => known(Effect.succeed(issuedOn ?? undefined));
 
-/** What tells the tax classes apart for a service, and from them what is of none or never taxed. */
-const kindOf = ({ taxClassId, taxable }: Tax.Taxable): string => (taxable ? (taxClassId ?? "usual") : "untaxed");
-
 /** What is sold or given back of each tax class, without the taxes, and what falls on it of those that were charged. */
 const soldBy = Effect.fnUntraced(function* ({ of, papers, record: { correctionId } }: Found) {
-  const codes = yield* TaxClasses.serviceCodes;
+  const codeOf = yield* Assessing.codes;
   const document = documentOf(papers, correctionId);
   const lines =
     "credited" in document && document.kind === "credit_note" ? givenBackBy(document) : addedBy(papers, correctionId);
-  const codeOf = (kind: string) =>
-    Option.match(
-      Array.findFirst(codes, ({ taxClassId }) => taxClassId === kind),
-      { onNone: () => "", onSome: Struct.get("code") },
-    );
   return pipe(
     Array.zipWith(lines, Tax.chargedByLine(policyOf(papers), lines, document), (item, tax) => ({ ...item, tax })),
     Array.filter(
@@ -90,14 +82,14 @@ const soldBy = Effect.fnUntraced(function* ({ of, papers, record: { correctionId
           onSome: (original) => item.correctionId === original.correctionId,
         }),
     ),
-    Array.groupBy((item) => kindOf(item)),
+    Array.groupBy((item) => Assessing.kindOf(item)),
     Record.toEntries,
     Array.map(([kind, same]): Sold => {
       const amount = Amount.sumAll(Array.map(same, Struct.get("amount")));
       const tax = Amount.sumAll(Array.map(same, Struct.get("tax")));
       return {
         kind,
-        code: kind === "untaxed" ? null : codeOf(kind),
+        code: codeOf(same[0]),
         amount: papers.taxInclusive ? Amount.subtract(amount, tax) : amount,
         tax,
       };
@@ -106,8 +98,23 @@ const soldBy = Effect.fnUntraced(function* ({ of, papers, record: { correctionId
   );
 });
 
+/**
+ * By what a service knows what it has computed for a document, if that is what it is told of. Credit that somebody bought
+ * is no sale, and what is taken off one kind alone it was never asked about.
+ */
+const assessedFor = ({ papers, record: { correctionId, service } }: Found, sold: ReadonlyArray<Sold>) => {
+  const document = documentOf(papers, correctionId);
+  const isWhole =
+    Array.every(addedBy(papers, correctionId), ({ kind }) => kind !== "funds") &&
+    Array.every(sold, ({ amount }) => amount > 0);
+  return document.kind !== "credit_note" && isWhole && document.assessed?.service === service
+    ? document.assessed.reference
+    : null;
+};
+
 const saleOf = Effect.fnUntraced(function* (found: Found) {
   const { papers, record } = found;
+  const sold = yield* soldBy(found);
   const { settings } = yield* Office;
   const { address, isExempt } = yield* known(Effect.succeed(papers.taxes.place ?? undefined));
   return {
@@ -119,7 +126,8 @@ const saleOf = Effect.fnUntraced(function* (found: Found) {
     currency: Struct.pick(papers.customer.money, ["code", "decimals"]),
     customer: papers.customerId,
     isExempt,
-    sold: yield* soldBy(found),
+    sold,
+    assessed: assessedFor(found, sold),
   } satisfies Sale;
 });
 

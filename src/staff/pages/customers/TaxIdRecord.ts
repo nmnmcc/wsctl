@@ -75,7 +75,6 @@ export const TaxIdRecord = Html.component({
       const { texts, visit, words } = h.reads;
       const { taxIds: own } = texts.customers;
       const { taxIds } = words.messages.document;
-      const { format } = words;
       const { before, customer } = h.props;
       const { id, taxIdState } = customer;
       const current = Option.getOrNull(Option.map(read(customer.taxId), ({ text }) => text));
@@ -95,7 +94,7 @@ export const TaxIdRecord = Html.component({
                 path: addresses.customers.taxIdEvidence({ params: { id } }),
               }),
           ),
-          Loaded(h, words, h.queries.standing, ({ last, nextOn, policy, told }) =>
+          Loaded(h, words, h.queries.standing, ({ last, nextOn, policy, service }) =>
             Facts(h, [
               [taxIds.authority, last === null ? null : moduleName(last.authority, words.naming)],
               [
@@ -105,10 +104,7 @@ export const TaxIdRecord = Html.component({
                   : h.div(h.div(last.name), h.div.class("faint small written").children(last.address)),
               ],
               [own.taxes, taxesText(words, policy)],
-              [
-                own.told,
-                told === null ? null : own.toldBy(moduleName(told.service, words.naming), format.day(told.askedOn)),
-              ],
+              [own.computedBy, service === null ? null : moduleName(service, words.naming)],
               [own.next, nextOn === null ? null : Day(h, words, nextOn)],
             ]),
           ),

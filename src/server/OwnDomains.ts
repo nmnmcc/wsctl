@@ -110,7 +110,7 @@ export const staffView = Effect.fn("OwnDomains.staffView")(function* (id: Domain
         late,
         codeLink: yield* CodeLinks.ofDomain(id),
         extrasLeft: Array.map(yield* DomainExtras.offers(id), Struct.pick(["extra", "yearly"])),
-        renewal: yield* Pricing.invoiced(yield* Pricing.buyerOf(customer), [
+        renewal: yield* Pricing.expected(yield* Pricing.buyerOf(customer), [
           { amount: domain.recurring.amount, ...taxed },
           ...Array.map(kept, ({ yearly }) => ({ amount: Amount.times(yearly.amount, domain.years), ...taxed })),
         ]),

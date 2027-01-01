@@ -1,34 +1,44 @@
-/** The rates of exact addresses, which a service tells, and what that is told of the documents in turn. */
+/** The taxes that a service computes for each document, and what it is told of the documents in turn. */
 import { assert, layer } from "@effect/vitest";
-import { Array, Effect, Ref, String, Struct } from "effect";
+import { Array, Effect, type Layer, Ref, String, Struct } from "effect";
+import { TestClock } from "effect/testing";
 
 import type { Address } from "#domain/Address";
-import { Amount, negate, sumAll } from "#domain/Amount";
+import { Amount, negate, Price, subtract, sumAll } from "#domain/Amount";
 import { CalendarDate } from "#domain/CalendarDate";
 import type { CustomerId, InvoiceId, TaxClassId } from "#domain/Ids";
 import { ModuleName } from "#domain/Modules";
 import type { Placement } from "#domain/Orders";
-import { Rate } from "#domain/Rate";
+import type { QuoteInput } from "#domain/Quotes";
+import { Rate, zero } from "#domain/Rate";
 import { taxesOf } from "#domain/Tax";
 import { CountryCode, Email } from "#domain/Text";
+import { ContactPermission } from "#domain/Vocabulary";
 import * as Accounts from "#server/Accounts";
 import { Actor } from "#server/Actor";
 import * as Billing from "#server/Billing";
 import * as Connections from "#server/Connections";
 import { Database } from "#server/database/Database";
+import * as DomainExtras from "#server/DomainExtras";
 import * as Failures from "#server/Failures";
 import * as FirstOrders from "#server/FirstOrders";
 import * as Invoices from "#server/Invoices";
-import * as LocalRates from "#server/LocalRates";
 import * as Modules from "#server/Modules";
 import { ModuleError } from "#server/modules/ModuleError";
 import { inquiry, known, ofAccount, operation } from "#server/Operation";
+import * as Orders from "#server/Orders";
+import * as Outlook from "#server/Outlook";
+import * as Quotes from "#server/Quotes";
+import * as ServiceChanges from "#server/ServiceChanges";
 import * as Store from "#server/Store";
+import * as Support from "#server/Support";
 import * as TaxClasses from "#server/TaxClasses";
 import * as TaxIds from "#server/TaxIds";
 import * as TaxRules from "#server/TaxRules";
+import * as TicketBills from "#server/TicketBills";
+import * as Upgrades from "#server/Upgrades";
 
-import { addAdmin, asAdmin } from "../support/desk.ts";
+import * as Desk from "../support/desk.ts";
 import * as World from "../support/world.ts";
 
 const here = Effect.provideService(Actor, { _tag: "Guest", ip: "198.51.100.7" } as const);
@@ -46,8 +56,8 @@ const inWashington = (values: Partial<Address> = {}): Address => ({
   ...values,
 });
 const seattle = inWashington();
-/** Where the service knows nobody any more after a while. */
-const renamed = inWashington({ locality: "Tacoma", postcode: "98402", lines: ["747 Market St"] });
+/** What the service does not know any more after a while. */
+const tacoma = inWashington({ locality: "Tacoma", postcode: "98402", lines: ["747 Market St"] });
 const spokane = inWashington({ locality: "Spokane", postcode: "99201", lines: ["808 W Spokane Falls Blvd"] });
 
 const salesTax = (rate: number, values: Partial<Parameters<typeof TaxRules.add>[0]> = {}) =>
@@ -61,11 +71,12 @@ const salesTax = (rate: number, values: Partial<Parameters<typeof TaxRules.add>[
     ...values,
   });
 
-/** A company in Oregon that has a service tell the taxes of its customers, where domain names have a rate of their own. */
-const shop = Effect.gen(function* () {
+/** A company in Oregon that has a service compute the taxes of its customers, to whom it sells books without any. */
+const shop = Effect.fnUntraced(function* (rules: Parameters<typeof World.setRules>[0] = {}) {
   yield* World.setRules({
     companyAddress: inWashington({ area: "OR", locality: "Portland", postcode: "97204", lines: ["1000 SW Broadway"] }),
     taxes: true,
+    ...rules,
   });
   yield* salesTax(6000);
   yield* Modules.save("taxService", {
@@ -101,12 +112,11 @@ const placement = (cart: Partial<Placement["cart"]>): Placement => ({
   referrer: null,
 });
 
-/** The taxes of a cart, as the page of the checkout asks for somebody who has no account yet. */
+/** A cart as the page of the checkout shows it to somebody who has no account yet. */
 const quoted = (order: Placement, address: Address) =>
   Effect.gen(function* () {
-    const vouch = yield* LocalRates.ofStranger(yield* TaxIds.vouch({ address, taxId: "" }));
-    const visitor = { customerId: null, language: "en", currency: World.usd, ...vouch } as const;
-    return (yield* inquiry(Store.quote(order.cart, visitor))).taxes;
+    const vouch = yield* TaxIds.vouch({ address, taxId: "" });
+    return yield* inquiry(Store.quote(order.cart, { customerId: null, language: "en", currency: World.usd, ...vouch }));
   }).pipe(here);
 
 const first = (order: Placement, address: Address) =>
@@ -167,122 +177,338 @@ const creditNote = Effect.fnUntraced(function* (id: InvoiceId, ...amounts: Reado
   );
 });
 
-layer(World.layer, { buildPerTest: true })("The taxes of an exact address", (test) => {
-  test.effect("are in the cart of a visitor and on the invoice of their order, and are asked for once", () =>
+/** The tax on a hundred dollars in Seattle, as the service says it, and as the rule has it without that. */
+const [said, byRule] = [10_35, 6_00];
+
+layer(World.layer, { buildPerTest: true })("The taxes that a service computes", (test) => {
+  test.effect("are in the cart of a visitor and on the invoice of their order, and are asked for with each", () =>
     Effect.gen(function* () {
-      const { books } = yield* shop;
+      const { books } = yield* shop();
       const plan = yield* World.addProduct({ prices: { monthly: 100_00 } });
       const order = placement({ products: [World.cartProduct(plan)] });
-      const taxes = yield* quoted(order, seattle);
-      assert.deepStrictEqual(Array.map(taxes, Struct.pick(["rate", "amount"])), [{ rate: 10_350, amount: 10_35 }]);
-      const { invoice: bill } = yield* first(order, seattle);
-      World.isTaxed(bill, 10_35);
+      const { isEstimate, taxes, total } = yield* quoted(order, seattle);
+      assert.deepStrictEqual<unknown>(Array.map(taxes, Struct.pick(["rate", "amount"])), [
+        { rate: null, amount: said },
+      ]);
+      assert.deepStrictEqual<unknown>([total, isEstimate], [110_35, false]);
+      const { invoice: bill } = yield* first({ ...order, total }, seattle);
+      World.isTaxed(bill, said, { total, assessed: { service: "taxjar", reference: "" } });
       yield* World.work;
-      assert.deepStrictEqual(yield* asked, ["sales tax 98104 ,81100"]);
-      // What is of a class has the rate of its code from then on.
-      World.isTaxed(yield* invoice(bill.customerId, { amount: 10_00, taxClassId: books }), 0);
+      assert.deepStrictEqual(yield* asked, ["sales tax 98104:  10000", "sales tax 98104:  10000"]);
+      // Kinds of products are asked about by their codes.
+      World.isTaxed(yield* invoice(bill.customerId, { amount: 10_00, taxClassId: books }, { amount: 1_00 }), 10);
+      assert.include((yield* asked).at(-1), "81100 1000");
     }),
   );
 
-  test.effect("are not known where only the country is, and a visitor is told so", () =>
+  test.effect("are not known where only the country is, so that a total is marked as an estimate", () =>
     Effect.gen(function* () {
-      yield* shop;
-      yield* World.addProduct({ prices: { monthly: 100_00 } });
+      yield* shop();
+      const plan = yield* World.addProduct({ prices: { monthly: 100_00 } });
       World.isWith(yield* listed("US"), { followAddress: true });
       World.isWith(yield* listed("DE"), { followAddress: false });
-      assert.deepStrictEqual(yield* asked, []);
+      const { cart } = placement({ products: [World.cartProduct(plan)] });
+      const country = CountryCode.make("US");
+      const visitor = { customerId: null, language: "en", currency: World.usd, country } as const;
+      World.isWith(yield* inquiry(Store.quote(cart, visitor)), { isEstimate: true, total: 106_00 });
+      const { id } = yield* World.addCustomer("Ada", { address: seattle });
+      yield* World.running(id, plan);
+      const before = (yield* asked).length;
+      const outlook = yield* inquiry(ofAccount(id)(Outlook.view(World.contactOf(id, ContactPermission.literals), {})));
+      assert.deepStrictEqual<unknown>(Array.map(outlook.entries, Struct.get("price")), [
+        { ...World.dollars(106_00), isEstimate: true },
+      ]);
+      assert.strictEqual((yield* asked).length, before, "nobody is asked for a list");
     }),
   );
 
-  test.effect("are those of the rule as long as the service does not answer, and nobody waits for it twice", () =>
+  test.effect("are those of the rule as long as the service does not answer, for which nobody waits twice", () =>
     Effect.gen(function* () {
-      yield* shop;
+      yield* shop();
       const plan = yield* World.addProduct({ prices: { monthly: 100_00 } });
       const order = placement({ products: [World.cartProduct(plan)] });
       yield* answers(silence);
-      assert.deepStrictEqual(Array.map(yield* quoted(order, seattle), Struct.get("rate")), [6000]);
-      yield* quoted(order, seattle);
-      const { invoice: bill } = yield* first(order, seattle);
-      World.isTaxed(bill, 6_00);
+      assert.deepStrictEqual<unknown>(Array.map((yield* quoted(order, seattle)).taxes, Struct.get("rate")), [6000]);
       yield* answers(undefined);
-      yield* World.work;
-      World.isTaxed(yield* invoice(bill.customerId, { amount: 100_00 }), 10_35);
-      assert.strictEqual(yield* taxOf(bill.id), 6_00);
+      // It is left alone for a minute, whoever asks.
+      const { invoice: bill } = yield* first(order, seattle);
+      World.isTaxed(bill, byRule, { assessed: null });
+      yield* TestClock.adjust("1 minute");
+      World.isTaxed(yield* invoice(bill.customerId, { amount: 100_00 }), said);
+      assert.strictEqual(yield* taxOf(bill.id), byRule);
+    }),
+  );
+
+  test.effect(
+    "are the rule's too for an address that the service does not know, which keeps nobody else from asking",
+    () =>
+      Effect.gen(function* () {
+        yield* shop();
+        const { id } = yield* World.addCustomer("Ada", { address: { ...seattle, postcode: "00000" } });
+        World.isTaxed(yield* invoice(id, { amount: 100_00 }), byRule);
+        const { id: other } = yield* World.addCustomer("Grace", { address: seattle });
+        World.isTaxed(yield* invoice(other, { amount: 100_00 }), said);
+      }),
+  );
+
+  test.effect("are a part of the prices where these contain them, and change no total", () =>
+    Effect.gen(function* () {
+      yield* shop({ taxInclusive: true });
+      const { id } = yield* World.addCustomer("Ada", { address: seattle });
+      World.isTaxed(yield* invoice(id, { amount: 110_35 }), said, { subtotal: 100_00, total: 110_35 });
     }),
   );
 
   test.effect("change when somebody moves, and follow whoever pays", () =>
     Effect.gen(function* () {
-      yield* shop;
+      yield* shop();
       const { id } = yield* World.addCustomer("Ada", { address: seattle });
-      yield* LocalRates.ahead(id);
-      World.isTaxed(yield* invoice(id, { amount: 100_00 }), 10_35);
+      World.isTaxed(yield* invoice(id, { amount: 100_00 }), said);
       yield* World.onAccount(id, Accounts.edit({ address: spokane }));
-      // Nobody has said yet what it is there, and the rates of the old address say nothing of it.
-      World.isTaxed(yield* invoice(id, { amount: 100_00 }), 6_00);
-      yield* World.work;
       World.isTaxed(yield* invoice(id, { amount: 100_00 }), 9_10);
-      const standing = yield* inquiry(ofAccount(id)(TaxIds.standing));
-      assert.deepStrictEqual(standing.told, { service: "taxjar", askedOn: World.begin });
+      World.isWith(yield* inquiry(ofAccount(id)(TaxIds.standing)), { service: "taxjar" });
     }),
   );
 
-  test.effect("are asked for each month, before anything is billed, and one mistake is nobody else's", () =>
+  test.effect("are asked for with each renewal, and what is unknown of one customer changes nothing for others", () =>
     Effect.gen(function* () {
-      yield* shop;
+      yield* shop();
       const plan = yield* World.addProduct({ prices: { monthly: 100_00 } });
-      const customers = yield* Effect.forEach([seattle, renamed, spokane], (address) =>
+      const customers = yield* Effect.forEach([seattle, tacoma, spokane], (address) =>
         Effect.gen(function* () {
           const { id } = yield* World.addCustomer("Ada", { address });
-          yield* LocalRates.ahead(id);
-          const { invoice: bill } = yield* World.order(id, { products: [World.cartProduct(plan)] });
-          yield* World.pay(bill, id);
-          yield* World.work;
+          yield* World.running(id, plan);
           return id;
         }),
       );
-      // Whoever has nothing here costs no question.
-      yield* World.addCustomer("Grace", { address: seattle });
       yield* World.setDay("2025-02-14");
       yield* World.Outside.use(({ salesTaxes }) => Ref.set(salesTaxes, { "98104": 10_400, "99201": 9200 }));
       const before = (yield* asked).length;
       assert.strictEqual(yield* World.dailyWork, 0);
       assert.sameMembers(Array.drop(yield* asked, before), [
-        "sales tax 98104 ,81100",
-        "sales tax 98402 ,81100",
-        "sales tax 99201 ,81100",
+        "sales tax 98104:  10000",
+        "sales tax 98402:  10000",
+        "sales tax 99201:  10000",
       ]);
       const renewed = yield* Effect.forEach(customers, (customerId) =>
         Database.use(({ read }) =>
           Effect.map(known(read.query.invoices.findFirst({ where: { customerId }, orderBy: { id: "desc" } })), taxesOf),
         ),
       );
-      assert.deepStrictEqual<ReadonlyArray<number>>(renewed, [10_40, 10_00, 9_20]);
+      assert.deepStrictEqual<ReadonlyArray<number>>(renewed, [10_40, byRule, 9_20]);
     }),
   );
 
   test.effect("are nothing to ask about for whoever is exempt, elsewhere, or has not said where they are", () =>
     Effect.gen(function* () {
-      yield* shop;
+      yield* shop();
       const elsewhere = { ...seattle, country: CountryCode.make("CA"), area: "BC", postcode: "V6B 1A1" };
-      const ids = [
-        (yield* World.addCustomer("Exempt", { address: seattle, taxExempt: true })).id,
-        (yield* World.addCustomer("Abroad", { address: elsewhere })).id,
-        (yield* World.addCustomer("Unknown", { address: { country: CountryCode.make("US"), area: "WA" } })).id,
-      ];
-      yield* Effect.forEach(ids, LocalRates.ahead);
-      assert.deepStrictEqual(yield* inquiry(LocalRates.open(ids)), []);
+      const taxes = yield* Effect.forEach(
+        [
+          World.addCustomer("Exempt", { address: seattle, taxExempt: true }),
+          World.addCustomer("Abroad", { address: elsewhere }),
+          World.addCustomer("Unknown", { address: { country: CountryCode.make("US"), area: "WA" } }),
+        ],
+        Effect.flatMap(({ id }) => Effect.map(invoice(id, { amount: 100_00 }), taxesOf)),
+      );
+      assert.deepStrictEqual<ReadonlyArray<number>>(taxes, [0, 0, byRule]);
       assert.deepStrictEqual(yield* asked, []);
     }),
   );
 });
 
+/** Something that customers order: what they are told that it costs, and how they confirm that. */
+interface Way<E, R> {
+  readonly shown: Effect.Effect<Amount, E, R>;
+  readonly confirm: (total: Amount) => Effect.Effect<unknown, E, R>;
+}
+
+const billed = Database.use(({ read }) =>
+  Effect.map(read.query.invoices.findMany({}), (all) => sumAll(Array.map(all, Struct.get("total")))),
+);
+
+/** Has somebody read what something costs, and confirm it when that is not true any more. */
+const isShownFirst = <E extends object, R>(
+  { confirm, shown }: Way<E, R>,
+  happens: Effect.Effect<void, never, World.Outside>,
+) =>
+  Effect.gen(function* () {
+    const before = yield* billed;
+    const seen = yield* shown;
+    yield* happens;
+    World.isWith(yield* Effect.flip(Effect.asVoid(confirm(seen))), { _tag: "Refused", rule: "price_changed" });
+    assert.strictEqual(yield* billed, before, "nothing is billed that nobody has seen");
+    const now = yield* shown;
+    assert.notStrictEqual(now, seen);
+    yield* confirm(now);
+    assert.strictEqual(subtract(yield* billed, before), now);
+  });
+
+/** A customer in Seattle with a service. */
+const resident = Effect.gen(function* () {
+  yield* shop({ renewAhead: true });
+  const plan = yield* World.addProduct({ prices: { monthly: 100_00 } });
+  const { id } = yield* World.addCustomer("Ada", { address: seattle });
+  return { id, plan, service: yield* World.running(id, plan) };
+});
+
+/** A quote for work as its customer reads and accepts it. */
+const quotedTo = (deposit: QuoteInput["deposit"]) =>
+  Effect.gen(function* () {
+    const { id: customerId } = yield* resident;
+    const id = yield* operation(
+      Effect.gen(function* () {
+        const quote = yield* Quotes.create({
+          recipient: { _tag: "Customer", id: customerId },
+          subject: "A new shop",
+          validUntil: CalendarDate.make("2025-02-14"),
+          introduction: "",
+          deposit,
+          steps: [],
+          notes: "",
+          staffNotes: "",
+          lines: [
+            {
+              description: "Design",
+              details: "",
+              quantity: 1,
+              unitPrice: Amount.make(333_33),
+              discount: zero,
+              taxable: true,
+              taxClassId: null,
+            },
+          ],
+        });
+        yield* Quotes.send(quote);
+        return quote;
+      }),
+    );
+    return {
+      shown: Effect.map(inquiry(ofAccount(customerId)(Quotes.view(id))), Struct.get("total")),
+      confirm: (total: Amount) =>
+        World.onAccount(customerId, Quotes.accept(id, { version: 1, purchaseOrder: "", total }, Effect.void)),
+    };
+  });
+
+layer(World.layer, { buildPerTest: true })(
+  "Nobody is billed another total than the one that they confirmed",
+  (test) => {
+    type World = Layer.Success<typeof World.layer>;
+    const tried = <E extends object, R extends World, E2 extends object, R2 extends World>(
+      what: string,
+      way: Effect.Effect<Way<E, R>, E2, R2>,
+    ) => {
+      test.effect(`${what}, if the service says something else by then`, () =>
+        Effect.flatMap(way, (one) =>
+          isShownFirst(
+            one,
+            World.Outside.use(({ salesTaxes }) => Ref.set(salesTaxes, { "98104": 12_000 })),
+          ),
+        ),
+      );
+      test.effect(`${what}, if it does not answer any more`, () =>
+        Effect.flatMap(way, (one) => isShownFirst(one, answers(silence))),
+      );
+    };
+
+    tried(
+      "for an order with a new account",
+      Effect.gen(function* () {
+        yield* shop();
+        const plan = yield* World.addProduct({ prices: { monthly: 100_00 } });
+        const order = placement({ products: [World.cartProduct(plan)] });
+        return {
+          shown: Effect.map(quoted(order, seattle), Struct.get("total")),
+          confirm: (total) => first({ ...order, total }, seattle),
+        };
+      }),
+    );
+
+    tried(
+      "for a renewal",
+      Effect.gen(function* () {
+        const { id, service } = yield* resident;
+        const renewedServices = [service.id];
+        return {
+          shown: Effect.map(
+            inquiry(
+              Store.quote({ ...nothing, renewedServices }, { customerId: id, language: "en", currency: World.usd }),
+            ),
+            Struct.get("total"),
+          ),
+          confirm: (total) => World.onAccount(id, Orders.renew({ renewals: [], renewedServices, total })),
+        };
+      }),
+    );
+
+    tried(
+      "for another plan",
+      Effect.gen(function* () {
+        const { id, plan, service } = yield* resident;
+        const productId = yield* World.addProduct({ prices: { monthly: 400_00 }, package: "business" });
+        yield* World.makeExchangeable(plan, productId);
+        const change = { productId, cycle: "monthly", quantity: 1, choices: [] } as const;
+        return {
+          shown: Effect.map(inquiry(ofAccount(id)(Upgrades.quote(service.id, change))), ({ due }) => due.amount),
+          confirm: (total) => World.onAccount(id, ServiceChanges.order(service.id, { ...change, total })),
+        };
+      }),
+    );
+
+    tried(
+      "for an extra of a domain",
+      Effect.gen(function* () {
+        yield* shop();
+        yield* World.charge({ idProtection: Amount.make(365) });
+        const { customer, domain } = yield* World.holding();
+        yield* World.onAccount(customer.id, Accounts.edit({ address: seattle }));
+        return {
+          shown: Effect.flatMap(inquiry(ofAccount(customer.id)(DomainExtras.offers(domain.id))), (offers) =>
+            known(Effect.succeed(offers[0]?.due.amount)),
+          ),
+          confirm: (total) =>
+            World.onAccount(customer.id, DomainExtras.order(domain.id, { extra: "idProtection", total })),
+        };
+      }),
+    );
+
+    tried(
+      "for paid work in a ticket",
+      Effect.gen(function* () {
+        const { id } = yield* resident;
+        const ticket = yield* Desk.open(id, yield* Desk.addDepartment("Desk"));
+        yield* operation(
+          TicketBills.bill(ticket.id, {
+            description: "New design",
+            taxable: true,
+            taxClassId: null,
+            terms: { _tag: "Fixed", unitPrice: Price.make(100_00), quantity: 1, invoicing: "now" },
+            offer: { details: "", dueOn: null },
+          }),
+        ).pipe(Desk.asAdmin(yield* Desk.addAdmin("Zoe")));
+        const { fees } = yield* Desk.view(id, ticket.number);
+        const fee = yield* known(Effect.succeed(fees[0]?.id));
+        const session = World.contactOf(id, ContactPermission.literals);
+        return {
+          shown: Effect.map(
+            inquiry(ofAccount(id)(Support.asCustomer(TicketBills.view(ticket.number, fee, session)))),
+            Struct.get("total"),
+          ),
+          confirm: (total) => World.onAccount(id, Support.asCustomer(TicketBills.accept(ticket.number, fee, total))),
+        };
+      }),
+    );
+
+    tried("for a quote", quotedTo(null));
+    tried("for a quote with a deposit", quotedTo({ share: Rate.make(33_333), restAfter: 14 }));
+  },
+);
+
 layer(World.layer, { buildPerTest: true })("A service for sales taxes", (test) => {
   test.effect("is told of an invoice once it is paid, by what was sold, and of nothing that nobody pays", () =>
     Effect.gen(function* () {
-      const { books } = yield* shop;
+      const { books } = yield* shop();
       const { id } = yield* World.addCustomer("Ada", { address: seattle });
-      yield* LocalRates.ahead(id);
       const bill = yield* invoice(
         id,
         { amount: 100_00 },
@@ -312,6 +538,7 @@ layer(World.layer, { buildPerTest: true })("A service for sales taxes", (test) =
         currency: { code: World.usd, decimals: 2 },
         customer: id,
         isExempt: false,
+        assessed: "",
       });
       assert.sameDeepMembers<unknown>(
         [...sold],
@@ -340,9 +567,8 @@ layer(World.layer, { buildPerTest: true })("A service for sales taxes", (test) =
     "is told of each credit note, of what comes before the payment with it, and of a debit note by itself",
     () =>
       Effect.gen(function* () {
-        yield* shop;
+        yield* shop();
         const { id } = yield* World.addCustomer("Ada", { address: seattle });
-        yield* LocalRates.ahead(id);
         const bill = yield* invoice(id, { amount: 100_00 });
         yield* creditNote(bill.id, 20_00);
         yield* World.pay(bill, "p1");
@@ -389,7 +615,7 @@ layer(World.layer, { buildPerTest: true })("A service for sales taxes", (test) =
 
   test.effect("is told of whoever is exempt, with no tax", () =>
     Effect.gen(function* () {
-      yield* shop;
+      yield* shop();
       const { id } = yield* World.addCustomer("Ada", { address: seattle, taxExempt: true });
       const bill = yield* invoice(id, { amount: 100_00 });
       yield* World.pay(bill, "p1");
@@ -404,9 +630,8 @@ layer(World.layer, { buildPerTest: true })("A service for sales taxes", (test) =
     "that refuses a document gets it again when staff say so, and what it lacks before a credit note of that",
     () =>
       Effect.gen(function* () {
-        yield* shop;
+        yield* shop();
         const { id } = yield* World.addCustomer("Ada", { address: seattle });
-        yield* LocalRates.ahead(id);
         const bill = yield* invoice(id, { amount: 100_00 });
         yield* answers(refusal);
         yield* World.pay(bill, "p1");
@@ -422,7 +647,7 @@ layer(World.layer, { buildPerTest: true })("A service for sales taxes", (test) =
         yield* World.work;
         assert.strictEqual((yield* told).length, count);
         const { standing } = yield* inquiry(Connections.account("taxService", ModuleName.make("taxjar"))).pipe(
-          asAdmin(yield* addAdmin("Zoe")),
+          Desk.asAdmin(yield* Desk.addAdmin("Zoe")),
         );
         World.isWith(standing?.submitted ?? {}, { waiting: 0, failed: 0, entered: 2 });
         assert.deepStrictEqual(Array.map(standing?.submitted?.latest ?? [], Struct.get("kind")), [
@@ -432,9 +657,9 @@ layer(World.layer, { buildPerTest: true })("A service for sales taxes", (test) =
       }),
   );
 
-  test.effect("is told of nothing where it was not asked for the rates", () =>
+  test.effect("is told of nothing where it was not asked for the taxes", () =>
     Effect.gen(function* () {
-      yield* shop;
+      yield* shop();
       const { id } = yield* World.addCustomer("Ada", {
         address: { ...seattle, country: CountryCode.make("CA"), area: "BC", postcode: "V6B 1A1" },
       });

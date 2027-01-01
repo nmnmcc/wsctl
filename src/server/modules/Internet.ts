@@ -18,7 +18,7 @@ import type { Certificate } from "#domain/Hosted";
 import type { HostName } from "#domain/Text";
 import { unanswered } from "#domain/Unanswered";
 
-import { beyond } from "../database/Changes.ts";
+import { leaving } from "../database/Changes.ts";
 import { type Admits, hindranceAt, hindranceOfHost, isPublic, Reach } from "../security/Reach.ts";
 import { certificateOf, Certificates, issuerOf, missing } from "./Certificates.ts";
 import * as DnsMessages from "./DnsMessages.ts";
@@ -52,7 +52,7 @@ const isClosed = ({ reason }: Socket.SocketError) => reason._tag === "SocketClos
 /** One line with the name, and the answer until the server closes the connection. */
 const asked = (admits: Admits, port: number, server: string, name: HostName) =>
   NodeSocket.makeNet({ host: server, port, lookup: lookingUp(admits, false), openTimeout: patience }).pipe(
-    Effect.tap(beyond),
+    Effect.tap(leaving),
     Effect.flatMap((socket) =>
       // Nothing more is sent, but the connection stays open both ways: some servers stop when the asker does.
       Stream.concat(Stream.make(`${name}\r\n`), Stream.never).pipe(
@@ -172,7 +172,7 @@ export const nameServersWithin = Effect.fnUntraced(function* ({
   const dns = yield* Dns.Dns;
   const context = yield* Effect.context<Digest.Digest>();
   const addressesOf = Effect.fnUntraced(function* (names: ReadonlyArray<HostName>) {
-    yield* beyond;
+    yield* leaving;
     const found = yield* Effect.forEach(
       names,
       (name) => Effect.orElseSucceed(dns.lookup(name), () => Array.empty<NetAddress.IpAddress>()),

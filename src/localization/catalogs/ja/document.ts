@@ -60,6 +60,8 @@ export const document: Messages["document"] = {
   tax: (name, rate, base) => `${name}（${rate} 対象 ${base}）`,
   gross: "合計（税込）",
   taxIncluded: (name, rate, base) => `うち ${name}（${rate} 対象 ${base}）`,
+  taxOn: (name, base) => `${name}（対象 ${base}）`,
+  taxOnIncluded: (name, base) => `うち ${name}（対象 ${base}）`,
   times: (count, what) => `${what} ×\u00a0${count}`,
   others: (count) => `ほか ${count.text} 件`,
   valueAddedTax: "付加価値税",

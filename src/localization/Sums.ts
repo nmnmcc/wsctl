@@ -7,7 +7,7 @@ import type { CorrectionView } from "#domain/Corrections";
 import type { Printed } from "#domain/CustomFields";
 import { india } from "#domain/IndianTax";
 import type { InvoiceView, JointPaymentView } from "#domain/Invoices";
-import type { Currency } from "#domain/Money";
+import { type Currency, perhaps } from "#domain/Money";
 import type { Party } from "#domain/Party";
 import type { PaymentView } from "#domain/Payments";
 import type { Named } from "#domain/Purchases";
@@ -162,32 +162,50 @@ export interface Sum {
 export interface Summed extends Shares {
   readonly currency: Currency;
   readonly total: Amount.Amount;
+  /** Whether it will rather come to another amount, as nobody knows the exact taxes yet. */
+  readonly isEstimate?: boolean;
 }
+
+/** The rates of some taxes, as far as they have one. */
+export const ratesOf = (taxes: Shares["taxes"], { format }: Pick<Wording, "format">): string =>
+  format.list(Array.flatMap(taxes, ({ rate }) => (rate === null ? [] : [format.rate(rate)])));
 
 /** The taxes that are a part of a sum, or that come on top of it. */
 export const taxesOf = (
-  { currency, taxes, taxInclusive }: Pick<Summed, "currency" | "taxes" | "taxInclusive">,
+  {
+    currency,
+    isEstimate = false,
+    taxes,
+    taxInclusive,
+  }: Pick<Summed, "currency" | "isEstimate" | "taxes" | "taxInclusive">,
   { format, messages: { document } }: Wording,
 ): ReadonlyArray<Sum> => {
   const money = (amount: Amount.Amount) => format.money({ amount, currency });
   return Array.map(taxes, ({ amount, base, name, rate }) => ({
-    label: (taxInclusive ? document.taxIncluded : document.tax)(name, format.rate(rate), money(base)),
-    value: money(amount),
+    label:
+      rate === null
+        ? (taxInclusive ? document.taxOnIncluded : document.taxOn)(name, money(base))
+        : (taxInclusive ? document.taxIncluded : document.tax)(name, format.rate(rate), money(base)),
+    value: format.money(perhaps(isEstimate, { amount, currency })),
     isTotal: false,
   }));
 };
 
 /** From the net amount to the sum to pay. */
 export const sumsOf = (summed: Summed, wording: Wording): ReadonlyArray<Sum> => {
-  const { currency, subtotal, taxes, taxInclusive, total } = summed;
-  const { document } = wording.messages;
-  const money = (amount: Amount.Amount) => wording.format.money({ amount, currency });
+  const { currency, isEstimate = false, subtotal, taxes, taxInclusive, total } = summed;
+  const { format, messages } = wording;
+  const { document } = messages;
   const charged = taxesOf(summed, wording);
-  const sum = { value: money(total), isTotal: true };
+  const sum = { value: format.money(perhaps(isEstimate, { amount: total, currency })), isTotal: true };
   if (Array.isReadonlyArrayEmpty(taxes)) return [{ label: document.total, ...sum }];
   return taxInclusive
     ? [{ label: document.gross, ...sum }, ...charged]
-    : [{ label: document.net, value: money(subtotal), isTotal: false }, ...charged, { label: document.gross, ...sum }];
+    : [
+        { label: document.net, value: format.money({ amount: subtotal, currency }), isTotal: false },
+        ...charged,
+        { label: document.gross, ...sum },
+      ];
 };
 
 /** What is left to pay of several invoices, with its taxes if they are known. */
@@ -207,13 +225,13 @@ export const owedOf = (
 
 /** Which part of a quote is due at once, and which one later. */
 export const depositOf = (
-  { currency, deposit }: Pick<QuoteView, "currency" | "deposit">,
+  { currency, deposit, isEstimate }: Pick<QuoteView, "currency" | "deposit" | "isEstimate">,
   { format, messages: { document } }: Wording,
 ): ReadonlyArray<Sum> => {
   if (deposit === null) return [];
   const row = (label: string, amount: Amount.Amount) => ({
     label,
-    value: format.money({ amount, currency }),
+    value: format.money(perhaps(isEstimate, { amount, currency })),
     isTotal: false,
   });
   return [

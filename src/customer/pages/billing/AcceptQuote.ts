@@ -55,7 +55,7 @@ class Accept extends Command.Service<Accept>()("customer/AcceptQuote", {
   );
 }
 
-const { id, version } = QuoteView.fields;
+const { id, total: sum, version } = QuoteView.fields;
 
 /** The names that it registers, which somebody else can take as long as nobody has accepted it. */
 const registeredWith = ({ order }: QuoteView): ReadonlyArray<HostName> =>
@@ -64,7 +64,7 @@ const registeredWith = ({ order }: QuoteView): ReadonlyArray<HostName> =>
     ({ name }) => name,
   );
 
-const Body = Form.about("AcceptQuoteForm", Schema.Struct({ id, version }), {
+const Body = Form.about("AcceptQuoteForm", Schema.Struct({ id, version, total: sum }), {
   input: Schema.Struct({
     purchaseOrder: OwnQuoteAcceptance.fields.purchaseOrder,
     isAgreed: Agreed,
@@ -74,9 +74,9 @@ const Body = Form.about("AcceptQuoteForm", Schema.Struct({ id, version }), {
     method: Schema.NullOr(PayMethodId),
   }),
   command: Accept,
-  args: ({ beginsAtOnce, method, purchaseOrder }, { id: quoteId, version: read }) => ({
+  args: ({ beginsAtOnce, method, purchaseOrder }, { id: quoteId, ...read }) => ({
     id: quoteId,
-    acceptance: { version: read, purchaseOrder, beginsAtOnce },
+    acceptance: { ...read, purchaseOrder, beginsAtOnce },
     method,
   }),
   isOnceOnly: true,
@@ -146,7 +146,7 @@ export const AcceptQuote = Html.component({
       return Body(h, {
         props: {
           success: null,
-          subject: { id: quote.id, version: quote.version },
+          subject: Struct.pick(quote, ["id", "version", "total"]),
           initial: {
             purchaseOrder: "",
             isAgreed: frame.termsUrl === null,

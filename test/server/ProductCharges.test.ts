@@ -20,7 +20,7 @@ const paid = Effect.fnUntraced(function* (id: ProductId) {
     ...Array.map(charges, ({ customer, taxes, total }) => [
       customer._tag === "Member" ? customer.group : `${customer._tag} ${customer.country}`,
       Array.map(taxes, ({ rate }) => rate),
-      total,
+      total.amount,
     ]),
   ]);
 });
@@ -34,7 +34,7 @@ layer(World.layer, { buildPerTest: true })("What customers pay for a product", (
       yield* World.addGroup("Friends", { discount: Rate.make(10_000) });
       yield* World.addGroup("Others", {});
       const id = yield* World.addProduct({ prices: { monthly: 1000, annually: 10_000 } });
-      assert.deepStrictEqual(yield* paid(id), [
+      assert.deepStrictEqual<unknown>(yield* paid(id), [
         [
           "monthly",
           ["Person DE", [19_000], 1190],
@@ -60,7 +60,7 @@ layer(World.layer, { buildPerTest: true })("What customers pay for a product", (
       yield* World.setRules({ companyAddress: addressIn("DE"), taxes: true, taxInclusive: true });
       yield* World.addTax("DE", 19_000);
       const id = yield* World.addProduct({ prices: { monthly: 1190 } });
-      assert.deepStrictEqual(yield* paid(id), [
+      assert.deepStrictEqual<unknown>(yield* paid(id), [
         [
           "monthly",
           ["Person DE", [19_000], 1190],
@@ -89,7 +89,7 @@ layer(World.layer, { buildPerTest: true })("What customers pay for a product", (
       const { currency, cycles } = yield* inquiry(ProductCharges.view(id, CurrencyCode.make("CHF")));
       assert.strictEqual(currency.code, World.usd);
       assert.deepStrictEqual(
-        Array.map(cycles, ({ charges, cycle }) => [cycle, Array.map(charges, ({ total }) => total)]),
+        Array.map(cycles, ({ charges, cycle }) => [cycle, Array.map(charges, ({ total }) => total.amount)]),
         [["onetime", [1500, 1500]]],
       );
     }),

@@ -208,21 +208,21 @@ const laterOf = (entries: ReadonlyArray<Entry>, policy: Tax.Policy): CartQuote["
     Array.flatMap((together) => {
       const [{ isLater, months, startOf }] = together;
       const totalAt = (renewal: number) =>
-        Tax.compute(
+        Tax.estimate(
           policy,
           chargedFor(
             Array.flatMap(together, ({ costOf, last, taxable, taxClassId }) =>
               last !== null && renewal > last ? [] : [{ ...costOf(renewal), taxable, taxClassId }],
             ),
           ),
-        ).total;
+        );
       const steps = pipe(
         [1, ...Array.flatMap(together, Struct.get("changes"))],
         Array.sortBy(Order.Number),
-        Array.map((renewal) => ({ renewal, amount: totalAt(renewal) })),
-        Array.dedupeAdjacentWith((one, other) => one.amount === other.amount),
+        Array.map((renewal) => ({ renewal, ...totalAt(renewal) })),
+        Array.dedupeAdjacentWith((one, other) => one.total === other.total),
       );
-      return Array.flatMap(steps, ({ amount, renewal }, index) =>
+      return Array.flatMap(steps, ({ isEstimate, renewal, total: amount }, index) =>
         amount === 0
           ? []
           : [
@@ -235,6 +235,7 @@ const laterOf = (entries: ReadonlyArray<Entry>, policy: Tax.Policy): CartQuote["
                   Option.getOrNull,
                 ),
                 amount,
+                isEstimate,
               },
             ],
       );
@@ -268,12 +269,16 @@ const yearOf = (
     Array.groupBy(Struct.get("day")),
     Record.values,
     Array.map((together) => {
-      const sums = Tax.compute(policy, chargedFor(together));
-      return { day: together[0].day, total: sums.total, taxes: Tax.charges(sums, wording.translate) };
+      const sums = Tax.estimate(policy, chargedFor(together));
+      return {
+        day: together[0].day,
+        ...Struct.pick(sums, ["isEstimate", "total"]),
+        taxes: Tax.charges(sums, wording.translate),
+      };
     }),
     Array.sortBy(Order.mapInput(Order.String, ({ day }) => day)),
   );
-  const payments = [{ day: today, total: totals.total, taxes }, ...later];
+  const payments = [{ day: today, ...Struct.pick(totals, ["isEstimate", "total"]), taxes }, ...later];
   const offLater = Amount.sumAll(Array.map(renewals, Struct.get("off")));
   return {
     items: [
@@ -298,6 +303,7 @@ const yearOf = (
       })),
     ),
     total: Amount.sumAll(Array.map(payments, Struct.get("total"))),
+    isEstimate: Array.some(payments, Struct.get("isEstimate")),
     payments: Array.match(
       Array.filter(payments, ({ total }) => total > 0),
       {
@@ -310,6 +316,7 @@ const yearOf = (
               until: Array.lastNonEmpty(alike).day,
               count: alike.length,
               each: alike[0].total,
+              isEstimate: Array.some(alike, Struct.get("isEstimate")),
             }),
           ),
       },
@@ -464,7 +471,7 @@ export const quoteOf = Effect.fn("CartQuotes.quoteOf")(function* (
     taxes,
     taxInclusive,
     taxId,
-    total: totals.total,
+    ...Struct.pick(totals, ["isEstimate", "total"]),
     credit,
     later: laterOf(entries, buyer.taxes),
     year: yearOf(entries, cart, buyer, today),

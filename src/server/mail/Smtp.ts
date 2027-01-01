@@ -5,6 +5,7 @@ import type * as SmtpTransport from "nodemailer/lib/smtp-transport";
 
 import { usualPorts } from "#domain/MailAccounts";
 
+import { leaving } from "../database/Changes.ts";
 import { Http } from "../modules/Http.ts";
 import { ModuleError } from "../modules/ModuleError.ts";
 import * as Variables from "../Variables.ts";
@@ -122,7 +123,7 @@ export const layer = Layer.effect(
           : Match.valueTags(taken, {
               Graph: (graph) => Effect.provideService(Graph.send(graph, letter), Http, http),
               Relay: ({ relay }) => relay.send(handedOver(relay.from, letter)),
-              Server: (server) => sendOn(server, letter),
+              Server: (server) => Effect.andThen(leaving, sendOn(server, letter)),
             });
       }),
       check: Effect.fn("Mailer.check")((route) =>

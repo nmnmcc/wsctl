@@ -11,21 +11,17 @@ import * as Accounts from "./Accounts.ts";
 import { Actor, asThemselves, columns } from "./Actor.ts";
 import { Arrival } from "./Arrivals.ts";
 import * as Identities from "./Identities.ts";
-import * as LocalRates from "./LocalRates.ts";
 import { inquiry, operation, withAccount } from "./Operation.ts";
 import * as Orders from "./Orders.ts";
 import * as Sessions from "./Sessions.ts";
 import * as Store from "./Store.ts";
 import * as TaxIds from "./TaxIds.ts";
 
-/**
- * What others have to say before anything is written: registrars about the names, an authority about the tax number, and a
- * service about the taxes at the address.
- */
+/** What others have to say before anything is written: registrars about the names, and an authority about the tax number. */
 const prepare = Effect.fnUntraced(function* ({ account: { address, email, taxId }, order }: FirstOrder) {
   yield* Accounts.admit(email);
   yield* Store.confirm(order.cart);
-  yield* LocalRates.ofStranger(yield* TaxIds.vouch({ address, taxId }));
+  yield* TaxIds.vouch({ address, taxId });
 });
 
 /** Orders for whoever is welcomed with it, and signs them in with what they have shown. Answers the token of the session as well. */

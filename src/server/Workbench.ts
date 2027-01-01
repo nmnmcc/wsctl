@@ -724,13 +724,11 @@ const give = Effect.fnUntraced(function* (entry: Entry, assigneeId: AdminId | nu
 });
 
 /** Gives something that waits to an administrator, or to nobody. */
-export const hand = Effect.fn("Workbench.hand")(({ id, kind }: Entry, assigneeId: AdminId | null) =>
-  kind === "Ticket"
-    ? Filing.edit(TicketId.make(id), { assigneeId })
-    : kind === "Todo"
-      ? Todos.give(TodoId.make(id), assigneeId)
-      : give({ id, kind }, assigneeId),
-);
+export const hand = Effect.fn("Workbench.hand")(function* ({ id, kind }: Entry, assigneeId: AdminId | null) {
+  if (kind === "Ticket") yield* Filing.edit(TicketId.make(id), { assigneeId });
+  else if (kind === "Todo") yield* Todos.give(TodoId.make(id), assigneeId);
+  else yield* give({ id, kind }, assigneeId);
+});
 
 /** Does so with some of what waits. What does not wait any more is not missed. */
 export const assign = Effect.fn("Workbench.assign")(({ assigneeId, entries }: Assigning) =>

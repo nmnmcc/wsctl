@@ -9,7 +9,7 @@ import { HttpClient, type HttpClientRequest } from "effect/http";
 
 import type { Fingerprint } from "#domain/Servers";
 
-import { beyond } from "../database/Changes.ts";
+import { leaving } from "../database/Changes.ts";
 import { Reach } from "../security/Reach.ts";
 import { connector } from "./Guard.ts";
 import { Http, untrusted, Visited } from "./Http.ts";
@@ -20,7 +20,7 @@ export const clientOf = (
   scope: Scope.Scope,
 ) =>
   Effect.map(Layer.buildWithScope(Layer.fresh(NodeHttpClient.layerUndiciOptions(options)), scope), (services) =>
-    HttpClient.mapRequestEffect(Context.get(services, HttpClient.HttpClient), (request) => Effect.as(beyond, request)),
+    HttpClient.mapRequestEffect(Context.get(services, HttpClient.HttpClient), (request) => Effect.as(leaving, request)),
   );
 
 /** How a client connects, with the certificate of the other side checked or not. */

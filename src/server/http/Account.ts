@@ -17,7 +17,6 @@ import * as EntryLinks from "../EntryLinks.ts";
 import * as Errands from "../Errands.ts";
 import * as Handovers from "../Handovers.ts";
 import * as History from "../History.ts";
-import * as LocalRates from "../LocalRates.ts";
 import { inquiry, ofAccount, operation, withAccount } from "../Operation.ts";
 import * as Outlook from "../Outlook.ts";
 import * as OwnProducts from "../OwnProducts.ts";
@@ -33,9 +32,6 @@ export const own = <A, E, R>(run: (id: CustomerId) => Effect.Effect<A, E, R>) =>
 
 /** Reads the account of whoever is signed in. */
 export const readOwn = <A, E, R>(effect: Effect.Effect<A, E, R>) => own((id) => inquiry(ofAccount(id)(effect)));
-
-/** Has a service asked for the rates at the address of whoever is signed in, before something is billed to them there. */
-export const askRates = own(LocalRates.ahead);
 
 /** What of an operation is done to the account of whoever is signed in. */
 export const withOwn = <A, E, R>(effect: Effect.Effect<A, E, R>) => own((id) => withAccount(id)(effect));

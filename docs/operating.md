@@ -15,54 +15,53 @@ Once a day, from the **Time of the daily work** on, wsctl does this, in this ord
 5. asks the payment providers what they have [sent to your bank](billing.md#transfers-that-your-bank-tells-of),
 6. brings the prices of premium names of domains up to date,
 7. tells customers of [new prices](billing.md#new-prices-for-what-runs), and puts them into the store on their day,
-8. asks the [tax service](billing.md#sales-tax-of-the-united-states) for the rates of the addresses to which something is billed on this day,
-9. gives services the [plan](billing.md#changing-a-plan) that comes with their renewal, on its first day,
-10. adds up what services [have used](billing.md#paying-by-use) in the month that is over, on its first day,
-11. issues the invoices for renewals,
-12. stops waiting for payments that were promised and did not come,
-13. charges kept payment methods, tells whose card ends this month, and removes those that have ended,
-14. sends reminders and overdue notices,
-15. reminds of quotes that [end soon](billing.md#quotes),
-16. adds late fees,
-17. cancels invoices on which nothing was paid for long, if you have set that,
-18. reminds of services that [end by themselves](billing.md#a-last-day) soon,
-19. ends the services whose cancellation is due,
-20. ends the services whose [last day](billing.md#a-last-day) has come,
-21. starts the orders whose [withdrawal period](billing.md#withdrawal-from-a-contract) has ended, if their customers did not want that before,
-22. reminds of [data of ended websites](billing.md#the-data-of-an-ended-website) that are deleted in some days, if you keep them,
-23. deletes the data of ended websites whose day has come,
-24. lets suspended services run again whose [day](billing.md#suspension-by-staff) has come,
-25. suspends services,
-26. announces the [deletion of services](billing.md#suspension-and-deletion) for which nobody pays, some days before,
-27. deletes services, if you have set that,
-28. cancels unpaid orders, if you have set that,
-29. marks domains as in their grace period, in redemption or expired, and ends their extras that were cancelled,
-30. sends the notices about domains that expire or have expired,
-31. orders renewals of domains again that were paid and did not happen,
-32. tells staff where registrars knew something else of domains,
-33. has the domains looked at, those of hosting services and those that are registered: where their names lead, and which
+8. gives services the [plan](billing.md#changing-a-plan) that comes with their renewal, on its first day,
+9. adds up what services [have used](billing.md#paying-by-use) in the month that is over, on its first day,
+10. issues the invoices for renewals,
+11. stops waiting for payments that were promised and did not come,
+12. charges kept payment methods, tells whose card ends this month, and removes those that have ended,
+13. sends reminders and overdue notices,
+14. reminds of quotes that [end soon](billing.md#quotes),
+15. adds late fees,
+16. cancels invoices on which nothing was paid for long, if you have set that,
+17. reminds of services that [end by themselves](billing.md#a-last-day) soon,
+18. ends the services whose cancellation is due,
+19. ends the services whose [last day](billing.md#a-last-day) has come,
+20. starts the orders whose [withdrawal period](billing.md#withdrawal-from-a-contract) has ended, if their customers did not want that before,
+21. reminds of [data of ended websites](billing.md#the-data-of-an-ended-website) that are deleted in some days, if you keep them,
+22. deletes the data of ended websites whose day has come,
+23. lets suspended services run again whose [day](billing.md#suspension-by-staff) has come,
+24. suspends services,
+25. announces the [deletion of services](billing.md#suspension-and-deletion) for which nobody pays, some days before,
+26. deletes services, if you have set that,
+27. cancels unpaid orders, if you have set that,
+28. marks domains as in their grace period, in redemption or expired, and ends their extras that were cancelled,
+29. sends the notices about domains that expire or have expired,
+30. orders renewals of domains again that were paid and did not happen,
+31. tells staff where registrars knew something else of domains,
+32. has the domains looked at, those of hosting services and those that are registered: where their names lead, and which
     certificates their websites show, unless **Check domains every day** in **Settings → Automation** is off,
-34. asks whether names are free that [customers wait for](billing.md#what-the-search-shows),
-35. marks customers as inactive who have nothing running and have not been here for long, if you have set that,
-36. has the [tax authorities](billing.md#reverse-charge) asked about the numbers whose last answer is old,
-37. asks each server what its running services [use](integrations.md#panels), if **Check servers every minute** in
+33. asks whether names are free that [customers wait for](billing.md#what-the-search-shows),
+34. marks customers as inactive who have nothing running and have not been here for long, if you have set that,
+35. has the [tax authorities](billing.md#reverse-charge) asked about the numbers whose last answer is old,
+36. asks each server what its running services [use](integrations.md#panels), if **Check servers every minute** in
     **Settings → Automation** is on,
-38. compares the [accounts of each server](first-steps.md#customers-you-already-have) with the services here, if its panel can list them,
-39. [tests the connections](integrations.md#whether-a-connection-works) that are on,
-40. looks whether the [files to download](content.md#files-to-download) are where they should be,
-41. tells of [planned work](content.md#mails-about-the-network) that begins in seven days or tomorrow,
-42. sends the [follow-ups](mail.md#follow-ups) that are due,
-43. tells [affiliates](billing.md#affiliates) once a month what the last one has brought,
-44. sends the [statements](billing.md#statement-of-account) that customers want for each month or quarter,
-45. writes down the [figures of the month](billing.md#reports) that nobody can tell later,
-46. deletes old entries of the log of calls, old deliveries of notifications, old sessions, the mails that came in long
+37. compares the [accounts of each server](first-steps.md#customers-you-already-have) with the services here, if its panel can list them,
+38. [tests the connections](integrations.md#whether-a-connection-works) that are on,
+39. looks whether the [files to download](content.md#files-to-download) are where they should be,
+40. tells of [planned work](content.md#mails-about-the-network) that begins in seven days or tomorrow,
+41. sends the [follow-ups](mail.md#follow-ups) that are due,
+42. tells [affiliates](billing.md#affiliates) once a month what the last one has brought,
+43. sends the [statements](billing.md#statement-of-account) that customers want for each month or quarter,
+44. writes down the [figures of the month](billing.md#reports) that nobody can tell later,
+45. deletes old entries of the log of calls, old deliveries of notifications, old sessions, the mails that came in long
     ago, and what you have set an age for,
-47. closes the accounts whose [day](billing.md#closing-an-account) has come and in which nothing runs any more,
-48. [erases](security.md#erasing-a-customer) closed accounts on the day that you chose, and inactive and closed ones in which
+46. closes the accounts whose [day](billing.md#closing-an-account) has come and in which nothing runs any more,
+47. [erases](security.md#erasing-a-customer) closed accounts on the day that you chose, and inactive and closed ones in which
     nobody has paid for long, if you have set that,
-49. removes files that belong to nothing, in every [file store](#where-files-are-kept) as well,
-50. takes up moves of files that stopped,
-51. makes a [backup](#backups-by-wsctl), if you have set where they go and no hour of their own for them.
+48. removes files that belong to nothing, in every [file store](#where-files-are-kept) as well,
+49. takes up moves of files that stopped,
+50. makes a [backup](#backups-by-wsctl), if you have set where they go and no hour of their own for them.
 
 There is no cron job to set up. Every process looks once a minute whether the hour has come, and the work is still done
 only once. In the same way it orders the questions to registrars about domains whose turn it is, at any hour. If wsctl
@@ -745,7 +744,7 @@ the list says so, the sending is among the [failed jobs](#work-in-the-background
 **Reports → Books** has every month with its entries, each with its postings, and writes them as files that accountants import. **Settings →
 Books** says first which account of your chart of accounts each kind of money goes to: what customers owe and what they
 have paid in advance, credit that you give away, revenue for each tax rate, and, if you like, for a rate in one country, each with an account of its own for its tax where one for all tax will not do, revenue without tax and under reverse
-charge, the tax, where the money of each payment provider arrives, money that staff entered under another name or only
+charge, which also gets what a [service](billing.md#sales-tax-of-the-united-states) has taxed without telling a rate, the tax, where the money of each payment provider arrives, money that staff entered under another name or only
 noted, and the fees that providers keep. All accounts have the same number of digits. **Chart of accounts** fills in the usual ones of
 SKR 03 and SKR 04 from Germany or of the plan comptable général from France. Have your accountant look at them before you publish.
 

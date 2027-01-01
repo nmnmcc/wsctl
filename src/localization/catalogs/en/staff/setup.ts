@@ -25,7 +25,7 @@ const ended: Record<Brought, string> = {
   bookkeeper: "No more documents for accounting",
   connector: "No more messages to other systems",
   decider: "No more prices and exceptions by its rules",
-  taxService: "No more rates by exact address, and no more reports of sales",
+  taxService: "Taxes no longer computed by exact address, and sales no longer reported",
   report: "No more of its reports",
   listener: "No more reactions to events",
 };
@@ -825,7 +825,7 @@ export const setup = {
       bookkeeper: "Send documents for accounting",
       connector: "Tell of events",
       decider: "Apply these rules",
-      taxService: "Ask for rates and report sales",
+      taxService: "Compute taxes and report sales",
     },
     notifications: "Notifications",
     address: (name: string) => `Address for ${name}:`,
@@ -1006,10 +1006,10 @@ export const setup = {
     divided: "GST, divided by state",
     dividedHint: "Within the same state as CGST and SGST or UTGST, to other states as IGST",
     byAddress: "By exact address",
-    /** At a rule whose rate a service tells for each address. */
-    byAddressHint: "Counts until the tax service has told the rate of an address",
-    /** The services that tell these. */
-    services: "Rates by exact address",
+    /** At the rate of a rule for which a service computes the tax of each address. */
+    byAddressHint: "Counts where the tax service does not answer",
+    /** The services that compute these. */
+    services: "Taxes by exact address",
     service: "Service",
     rate: "Rate",
     range: (least: string, most: string) => `${least} to ${most}`,

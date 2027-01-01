@@ -26,7 +26,7 @@ import { ContactsInput, Registrant } from "./Registrant.ts";
 import { FilledRegistryField } from "./RegistryFields.ts";
 import { some } from "./Several.ts";
 import { ofLate } from "./Since.ts";
-import { Invoiced } from "./Tax.ts";
+import { Invoiced, ToldTotal } from "./Tax.ts";
 import { CurrencyCode, Extension, HostName, Line, NameLanguage, Notes, OptionalLine } from "./Text.ts";
 import { type ContactPermission, DomainExtra, DomainKind, DomainStatus, ExtraStatus } from "./Vocabulary.ts";
 
@@ -94,6 +94,10 @@ export type DomainExtraView = typeof DomainExtraView.Type;
 /** An extra that a domain can get, with what is to be paid until the domain is renewed, taxes included. */
 export const ExtraOffer = Schema.Struct({ extra: DomainExtra, yearly: Money, due: Money });
 export type ExtraOffer = typeof ExtraOffer.Type;
+
+/** One of them that is ordered. */
+export const ExtraOrder = Schema.Struct({ extra: DomainExtra, total: ToldTotal });
+export type ExtraOrder = typeof ExtraOrder.Type;
 
 /** A domain that its customer can renew at any time, or from a day on. */
 export const Renewable = Schema.Struct({

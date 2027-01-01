@@ -121,7 +121,6 @@ const places: Readonly<Record<Task, Place | null>> = {
   mail: connected("mail"),
   tell: connected("hook"),
   taxId: connected("authority"),
-  localRates: connected("taxService"),
   taxIds: connected("authority"),
   hear: { tag: "Plugins", href: StaffRoute.Plugins.href() },
   move: { tag: "Files", href: StaffRoute.Files.href() },

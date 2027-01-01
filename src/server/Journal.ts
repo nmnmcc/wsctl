@@ -210,7 +210,7 @@ interface Revenue {
   readonly abroad: Abroad | null;
 }
 
-/** The same of what a document taxes at one rate, with the account of that tax. */
+/** The same of what a document taxes alike, with the account of that tax. */
 interface Taxed extends Revenue {
   readonly tax: string;
 }
@@ -227,7 +227,7 @@ export const revenueAt = ({ revenue }: BookAccounts, rate: Rate.Rate, country: C
 const revenueAccount = Effect.fnUntraced(function* (
   accounts: BookAccounts,
   document: Document,
-  at: Rate.Rate,
+  at: Rate.Rate | null,
   format: Words["format"],
 ) {
   const { settings } = yield* Office;
@@ -238,7 +238,8 @@ const revenueAccount = Effect.fnUntraced(function* (
     const abroad = Option.map(buyer, ({ text }): Abroad => ({ place: text, rate: null }));
     return { account: accounts.reverseCharge, abroad: Option.getOrNull(abroad), tax: accounts.tax } satisfies Taxed;
   }
-  if (at === Rate.zero) {
+  // What a service has taxed has no rate by which it could find an account of its own.
+  if (at === Rate.zero || at === null) {
     return { account: accounts.untaxed, abroad: null, tax: accounts.tax } satisfies Taxed;
   }
   const found = revenueAt(accounts, at, document.country ?? null);
@@ -277,7 +278,8 @@ const partsOf = Effect.fnUntraced(function* (
     sold,
     Effect.fnUntraced(function* ({ net, rate, tax }) {
       const { tax: account, ...revenue } = yield* revenueAccount(accounts, document, rate, format);
-      return isGross
+      // A program takes the tax out by the rate of the account.
+      return isGross && rate !== null
         ? [[revenue, Amount.sum(net, tax)] as const]
         : [[revenue, net] as const, [{ account, abroad: null }, tax] as const];
     }),

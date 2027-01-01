@@ -109,7 +109,9 @@ export const ProductCharges = Html.component({
                         ? "–"
                         : format.list(
                             Array.map(taxes, ({ name, rate }) =>
-                              rate === 0 ? words.translate(name) : `${words.translate(name)} ${format.rate(rate)}`,
+                              rate === 0 || rate === null
+                                ? words.translate(name)
+                                : `${words.translate(name)} ${format.rate(rate)}`,
                             ),
                           ),
                   },
@@ -118,7 +120,7 @@ export const ProductCharges = Html.component({
                     isNumber: true,
                     cell: ({ discount }) => (discount === 0 ? "–" : format.rate(discount)),
                   },
-                  { name: own.amount, isNumber: true, cell: ({ total }) => format.money({ amount: total, currency }) },
+                  { name: own.amount, isNumber: true, cell: ({ total }) => format.money(total) },
                 ],
               }),
         );

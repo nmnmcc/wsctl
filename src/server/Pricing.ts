@@ -33,6 +33,7 @@ import { type DomainFees, type DomainPrices, fits, takes, type LateTerm, usualPe
 import type { CustomerGroupId, CustomerId, OptionValueId, ProductId, ServiceId } from "#domain/Ids";
 import { comesWith } from "#domain/IncludedDomains";
 import { canHave, type RegistrarName } from "#domain/Modules";
+import { perhaps } from "#domain/Money";
 import { isWithin, rangeFrom } from "#domain/Options";
 import type { PromotionCode } from "#domain/Promotions";
 import * as Proration from "#domain/Proration";
@@ -59,6 +60,7 @@ import { during, named } from "#localization/Counted";
 import { quantityText } from "#localization/Measures";
 
 import { Actor, asCustomer } from "./Actor.ts";
+import * as Assessing from "./Assessing.ts";
 import { Database, type Failure, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import * as Search from "./database/Search.ts";
@@ -1401,7 +1403,7 @@ export const quoted = Effect.fn("Pricing.quoted")(function* (
   const adjustments = given.adjustments ?? (yield* adjustmentsOf({ products, domains, places, promotion }, buyer));
   const shares = shared(adjustments, places, buyer.wording);
   const lines = [...Array.flatMap(services, Struct.get("lines")), ...ofDomains, ...Array.flatten(shares), ...renewed];
-  const totals = Tax.compute(buyer.taxes, lines);
+  const totals = yield* Assessing.totals(buyer, lines);
   return {
     adjustments,
     /** What of the adjustments each thing gets: the services in the order in which they are recorded, then each domain and its extras. */
@@ -1415,19 +1417,25 @@ export const quoted = Effect.fn("Pricing.quoted")(function* (
   };
 });
 
-/** What an invoice of the account with some lines would come to. */
-export const invoiced = Effect.fnUntraced(function* (
+const toldOf = Effect.fnUntraced(function* (
   { taxes, wording }: Pick<Buyer, "taxes" | "wording">,
-  lines: ReadonlyArray<Tax.Line>,
+  totals: ReturnType<typeof Tax.estimate>,
 ) {
-  const totals = Tax.compute(taxes, lines);
   return {
-    due: yield* accountMoney(totals.total),
+    due: perhaps(totals.isEstimate, yield* accountMoney(totals.total)),
     subtotal: yield* accountMoney(totals.subtotal),
     taxes: Tax.charges(totals, wording.translate),
     taxInclusive: taxes.inclusive,
   } satisfies Tax.Invoiced;
 });
+
+/** What an invoice of the account with some lines comes to, for somebody who decides about it. */
+export const invoiced = (buyer: Buyer, lines: ReadonlyArray<Tax.Line>) =>
+  Effect.flatMap(Assessing.totals(buyer, lines), (totals) => toldOf(buyer, totals));
+
+/** What one will come to, for lists of what somebody can choose from. */
+export const expected = (buyer: Buyer, lines: ReadonlyArray<Tax.Line>) =>
+  toldOf(buyer, Tax.estimate(buyer.taxes, lines));
 
 /** Prices a cart that is ordered as a whole or not at all. */
 export const cart = Effect.fn("Pricing.cart")(function* (...wanted: Parameters<typeof quoted>) {

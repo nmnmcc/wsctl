@@ -111,14 +111,20 @@ export const TimeFields = <M>(
       rate !== null &&
       form.whole.value.isCharged &&
       h.div.class("columns columns-s").children(
-        Reckoned(h, words, { name: "rate", label: forms.rate, amount: rate, currency: billing.currency }),
+        Reckoned(h, words, {
+          name: "rate",
+          label: forms.rate,
+          money: { amount: rate, currency: billing.currency },
+          currency: billing.currency,
+        }),
         Reckoned(h, words, {
           name: "amount",
           label: messages.document.amount,
-          amount: Option.getOrNull(
-            Option.map(minutesOf(worked, words.openedAt), (minutes) =>
-              costOf({ _tag: "Hours", hours: hoursOf(minutes), rate }),
-            ),
+          money: Option.getOrNull(
+            Option.map(minutesOf(worked, words.openedAt), (minutes) => ({
+              amount: costOf({ _tag: "Hours", hours: hoursOf(minutes), rate }),
+              currency: billing.currency,
+            })),
           ),
           currency: billing.currency,
         }),

@@ -32,6 +32,7 @@ const taxes = taxation(
     taxPerLine: false,
   },
   { en: "Reverse charge" },
+  [],
 );
 
 describe("A trial of the taxes", () => {

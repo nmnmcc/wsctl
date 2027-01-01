@@ -213,7 +213,7 @@ export const hold = Effect.fn("HeldOrders.hold")(function* ({
     { ...cart, renewals: [], renewedServices: [], renewedNames: [] },
     buyer,
   );
-  if (total !== undefined && total !== totals.total) return yield* Ledger.refuse("price_changed");
+  yield* Ledger.asTold(total, totals.total);
   if (changesByDay({ domains, products }, buyer)) return yield* Ledger.refuse("price_not_held");
   const lines = writing(account, buyer);
   const order: HeldOrder = {

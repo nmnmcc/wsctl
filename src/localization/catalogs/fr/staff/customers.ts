@@ -425,8 +425,7 @@ export const customers: StaffTexts["customers"] = {
     asked: "Vérifié",
     taxes: "Taxes",
     next: "Prochaine vérification",
-    told: "Taux de l’adresse",
-    toldBy: (service, day) => `${service}, ${day}`,
+    computedBy: "Taxes calculées par",
   },
   payMethods: {
     title: "Moyens de paiement",

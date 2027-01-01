@@ -444,6 +444,8 @@ export const invoices = snakeCase.table(
     taxes: json(Tax.Rates).notNull(),
     /** Those that it charges. */
     charges: json(Schema.Array(Tax.Charge)).notNull(),
+    /** The service that has said those without a rate, which its lines have. */
+    assessed: json(Tax.Assessor),
     taxCompound: boolean().notNull(),
     taxInclusive: boolean().notNull(),
     /** Whether its readers see lines that are alike as one. */
@@ -503,6 +505,7 @@ export const invoices = snakeCase.table(
       .on(t.dueOn)
       .where(sql`${t.status} = 'unpaid'`),
     check("invoices_total", sql`${t.total} >= 0 and ${t.total} = ${t.subtotal} + taxes_of(${t.charges})`),
+    check("invoices_assessed", sql`${t.assessed} is not null or said_of(${t.charges}) is null`),
     check("invoices_credited", sql`${t.adjusted} = 0 or (${t.isFinal} and ${t.payable} >= 0)`),
     check(
       "invoices_reverse_charge",
@@ -1589,6 +1592,8 @@ export const corrections = snakeCase.table(
     reason: text().notNull(),
     subtotal: bigint({ mode: "number" }).$type<Amount.Amount>().notNull(),
     charges: json(Schema.Array(Tax.Charge)).notNull(),
+    /** The service that was asked for a debit note, as for an invoice. */
+    assessed: json(Tax.Assessor),
     total: bigint({ mode: "number" }).$type<Amount.Amount>().notNull(),
     /** What it says as EN 16931 describes it, if its invoice has such a description. */
     electronic: json(Description),
@@ -1702,6 +1707,8 @@ export const invoiceItems = snakeCase.table(
     taxable: boolean().notNull(),
     /** What it is taxed as, by which the invoice knows its taxes. The invoice says that also when the class is gone. */
     taxClassId: uuid().$type<TaxClassId>(),
+    /** The tax that a service has said of it. Without one the rates of the invoice count. */
+    tax: bigint({ mode: "number" }).$type<Amount.Amount>(),
     /** The code that authorities have for what it sells, as its class had it when the invoice was issued. */
     code: text().notNull().default(""),
     periodStart: day(),
@@ -1733,6 +1740,7 @@ export const invoiceItems = snakeCase.table(
       "invoice_items_service",
       sql`${t.serviceId} is null or ${t.kind}::text in ('service', 'setup', 'rest', 'promo', 'adjustment')`,
     ),
+    check("invoice_items_tax", sql`${t.tax} is null or ${t.taxable}`),
     check("invoice_items_fields", sql`${t.fields} = '[]' or ${t.kind} = 'service'`),
     check(
       "invoice_items_about",

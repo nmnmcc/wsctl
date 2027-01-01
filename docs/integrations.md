@@ -1722,16 +1722,23 @@ have sold there. Set one up with **Settings → All connections → New connecti
 | Needs             | an account at Stripe, also without payments through it | a plan with the API, Professional at present | an account for AvaTax, and the code of your company there |
 | Has a code for    | web hosting                                            | software as a service, not hosting           | web hosting, domain names and SSL certificates            |
 | Takes invoices in | every currency                                         | US dollars only                              | every currency                                            |
-| Writes down       | the tax that it calculates itself                      | the tax that you have charged                | the tax that you have charged, and beside it its own      |
+| Writes down       | the tax that it has computed for the invoice           | the tax that you have charged                | the tax that you have charged, and beside it its own      |
 | Test environment  | a key for tests                                        | a sandbox with a key of its own              | a sandbox with an account of its own                      |
 
-At each of them, enter the states in which you have to charge the tax. In the others it says that the rate is zero. What it
-says of an address is one rate for each code, without the parts of which it consists. A fixed fee, such as the one of
-Colorado for each delivery, is not in it.
+At each of them, enter the states in which you have to charge the tax. In the others it says that the tax is zero. What it says
+is one amount for each kind of thing in a document, without the parts of which it consists. A fixed fee, such as the one
+of Colorado for each delivery, is not in it.
 
-wsctl calculates the tax from the rate, rounded as your [other taxes](billing.md#taxes) are. The figure of the service can
-therefore differ by a cent. Avalara wants of the programs that it certifies that they have each invoice calculated by it. wsctl is
-not certified.
+The services compute each tax, and wsctl charges what they say. It keeps the amounts on the invoice, and no rate, as the terms of
+some do not allow that.
+
+- **Each document is a question**, and so is each look at a cart with an address, at a plan or at a quote before that is ordered.
+  Look up what your contract counts. TaxJar is asked twice where your prices contain the tax, as it only knows taxes
+  that come on top. A visitor can have 300 carts priced in an hour, and a customer as well.
+- **None of the services has certified wsctl**, and none has looked at it. Ask them before you rely on a promise that they make
+  for certified programs, such as Avalara.
+- Stripe Tax knows for 90 days what it has computed. If an invoice is paid later, it computes the tax once more, for a day that
+  is not longer ago than it allows. What it writes down can then differ from what you have charged. wsctl shows both.
 
 They get the address of whoever pays, what was sold by its code, the sums and the ID of the customer in wsctl. They get no
 name, no email address and no text of a line.
@@ -1783,8 +1790,9 @@ addresses, email addresses, phone numbers or persons is left as it is, as Lexwar
 | outside the European Union, without taxes                               | Dienstleistungen an Drittländer                         |
 
 Have your tax adviser look at the first ones of each kind. Lexware Office keeps books in euros only, so documents in other
-currencies do not go there. Documents with two different taxes, with a payment in advance beside other things, or for which a
-company in Germany owes the tax have no place there that wsctl could know. They are among the
+currencies do not go there. Documents with two different taxes, with a tax that a [service](#tax-services) has computed, with a
+payment in advance beside other things, or for which a company in Germany owes the tax have no place there that wsctl could
+know. They are among the
 [failed jobs](operating.md#work-in-the-background), and you enter them there by hand.
 
 > **This was never tried with a real Lexware Office.** It is written from the [public reference of its

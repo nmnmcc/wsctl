@@ -843,21 +843,30 @@ India has at most 16 characters: mind that when you choose [how numbers look](#n
 There the tax is that of the state, the county, the city and sometimes a district together, so one side of a street can
 have another rate than the other. A tax service knows them all: Stripe Tax, TaxJar or Avalara AvaTax, with an
 [account of yours](integrations.md#tax-services). Connect one, and choose **By exact address** as the **Rate** of a tax rule for
-the United States or for one of its states. From then on wsctl asks the service for the rates of each address before it bills
-something there.
+the United States or for one of its states. From then on the service computes the tax of each document for an address there, and
+wsctl charges what it says.
 
-- The rate in the rule counts until the service has told the one of an address, and where it does not know the address. So
-  nobody waits longer than a few seconds for it, and the daily work bills on time.
-- wsctl asks when somebody enters an address, checks out or changes it, and otherwise on the day on which something is
-  billed. An answer counts for the rest of the month, as rates change on the first of one.
-- **Taxes** under **Billing** in the details of a customer says what they pay, and at **Rates of the address** which service
-  has told that, and when.
-- Visitors of whom only the country is known read that the tax depends on their exact address. The checkout has it as
-  soon as they have entered that.
+- wsctl asks for each invoice and each debit note by itself, and whenever somebody decides what they are to pay: in the
+  cart and the checkout, for a renewal, another plan, a quote, an extra of a domain or paid work in a ticket. Each of
+  these is a question to the service, which [can cost you something](integrations.md#tax-services).
+- wsctl learns no rate from that and keeps none. So such a tax stands on invoices with its name and its amount, without
+  a percentage. E-invoices need one, and get the one that the amounts come to.
+- The rate in the rule counts where the service does not answer within a few seconds or does not know the address. So
+  nobody waits for long, and the daily work bills on time. What is billed stays as it is.
+- Lists, mails about what comes, and whatever else only looks ahead use the rate in the rule, and have the sign for
+  _about_ before the amount, such as in ~$10.40 or ≈10,40 €. A visitor of whom only the country is known reads that the tax depends on their exact address.
+- Nobody is billed something else than what they have confirmed. If the service says another tax with the order than it
+  did before, or does not answer any more, nothing is ordered: the page shows the new total first.
+- A credit note gives back the same share of each tax on the invoice as of its price.
+- Where your prices contain the tax, the service says how much of them it is, and no total changes.
+- **Taxes** under **Billing** in the details of a customer says which service computes theirs.
 - A [tax class](#tax-classes) has a field **Code at the tax service** then. With it the service says what the tax on that kind of
   thing is, as many states tax hosting and not domain names, or the other way round. Without it the usual product
   counts that you have chosen at the service.
-- Whoever is tax-exempt pays none, and a rule that is more specific counts as before.
+- Whoever is tax-exempt pays none, and a rule that is more specific counts as before. A rule on the second level adds
+  nothing to what a service computes, as that has all taxes in it.
+- As such a tax has no rate, your [books](operating.md#books-for-your-accountant) have what was sold with it on the account for
+  revenue without tax, and the tax on the account for taxes.
 
 The service is also told what you have sold, so that it knows when you have to register in a state, and prepares your
 returns. It gets each invoice once it is paid, each credit note, and each debit note once that is paid, with what was
@@ -872,7 +881,7 @@ jobs](operating.md#work-in-the-background), with its reason, and can be sent aga
 - Invoices from before the rule was there are not told.
 
 In which states you have to charge the tax is for you to find out and to enter at the service. Where you have entered nothing,
-the rate that it tells is zero, and so is the tax.
+the tax that it says is zero.
 
 ### Rates of the European Union
 

@@ -1,6 +1,15 @@
 import { assert, layer } from "@effect/vitest";
 import { Domain, Money } from "@nmnmcc/wsctl/plugin";
-import { database, json, open, problemsOf, type Received, type Reply, sale, trade } from "@nmnmcc/wsctl/plugin/testing";
+import {
+  database,
+  json,
+  open,
+  problemsOf,
+  question,
+  type Received,
+  type Reply,
+  sale,
+} from "@nmnmcc/wsctl/plugin/testing";
 import { Array, Effect, Option, Record, Schema } from "effect";
 
 import plugin from "../src/index.ts";
@@ -8,20 +17,18 @@ import { taxjar } from "../src/TaxJar.ts";
 
 const amount = (value: number) => Money.Amount.Amount.make(value);
 
-/** Rates in percent. */
-const inPercent = Array.map((rate: number) => rate / 1000);
-
-/** The answer about two things, of which the second is taxed on a part of its price. */
+/** Two things, of which the second is taxed on a part of its price, and what TaxJar answers about them. */
+const two = { ...question, sold: [...question.sold, { kind: "books", code: "81100", amount: amount(50_00) }] } as const;
 const taxed = json({
   tax: {
-    amount_to_collect: 186.3,
+    amount_to_collect: 14.49,
     rate: 0.1035,
     has_nexus: true,
     breakdown: {
       combined_tax_rate: 0.1035,
       line_items: [
-        { id: "1", taxable_amount: 800, tax_collectable: 82.8, combined_tax_rate: 0.1035 },
-        { id: "0", taxable_amount: 1000, tax_collectable: 103.5, combined_tax_rate: 0.1035 },
+        { id: "books", taxable_amount: 40, tax_collectable: 4.14, combined_tax_rate: 0.1035 },
+        { id: "usual", taxable_amount: 100, tax_collectable: 10.35, combined_tax_rate: 0.1035 },
       ],
     },
   },
@@ -53,10 +60,10 @@ layer(database())("TaxJar", (it) => {
     assert.deepStrictEqual(problemsOf(plugin), []);
   });
 
-  it.effect("tells the rate of each code at an address, and less where only a part is taxed", () =>
+  it.effect("says the tax on each kind of what is sold in a document, whatever its order", () =>
     Effect.gen(function* () {
       const { opened: service, received } = yield* opened();
-      assert.deepStrictEqual(inPercent(yield* service.rates(trade, ["", "81161900A0000"])), [10.35, 8.28]);
+      assert.deepStrictEqual<unknown>(yield* service.assess(two), { reference: "", taxes: [10_35, 4_14] });
       const [first] = yield* received;
       assert.strictEqual(first?.url.host, "api.taxjar.com");
       assert.strictEqual(first?.headers["authorization"], "Bearer one");
@@ -73,17 +80,37 @@ layer(database())("TaxJar", (it) => {
         to_street: "600 4th Ave, Floor 2",
         shipping: 0,
         line_items: [
-          { id: "0", quantity: 1, unit_price: 1000, product_tax_code: "30070" },
-          { id: "1", quantity: 1, unit_price: 1000, product_tax_code: "81161900A0000" },
+          { id: "usual", quantity: 1, unit_price: 100, product_tax_code: "30070" },
+          { id: "books", quantity: 1, unit_price: 50, product_tax_code: "81100" },
         ],
       });
     }),
   );
 
-  it.effect("has no rate where the operator does not have to collect the tax", () =>
+  it.effect("is asked what comes on top of the part of a price that is not tax, if that contains it", () =>
+    Effect.gen(function* () {
+      const { opened: service, received } = yield* opened({
+        "POST /v2/taxes": json({
+          tax: { has_nexus: true, breakdown: { line_items: [{ id: "usual", tax_collectable: 10.35 }] } },
+        }),
+      });
+      assert.deepStrictEqual<unknown>(yield* service.assess({ ...question, isIncluded: true }), {
+        reference: "",
+        taxes: [10_35],
+      });
+      const asked = yield* Effect.forEach(yield* received, ({ body }) => read(body));
+      assert.containSubset(asked, [
+        { line_items: [{ id: "usual", unit_price: 100 }] },
+        // 90.62 and 10.35 % of it are 100.
+        { line_items: [{ id: "usual", unit_price: 90.62 }] },
+      ]);
+    }),
+  );
+
+  it.effect("says that nothing is due where the operator does not have to collect the tax", () =>
     Effect.gen(function* () {
       const { opened: service } = yield* opened({ "POST /v2/taxes": json({ tax: { rate: 0, has_nexus: false } }) });
-      assert.deepStrictEqual(inPercent(yield* service.rates(trade, ["", "19000"])), [0, 0]);
+      assert.deepStrictEqual<unknown>(yield* service.assess(two), { reference: "", taxes: [0, 0] });
     }),
   );
 
@@ -147,6 +174,8 @@ layer(database())("TaxJar", (it) => {
       assert.containSubset(yield* sentIn(received, "POST /v2/transactions/orders"), { exemption_type: "other" });
       const euros = { ...sale, currency: { code: Domain.CurrencyCode.make("EUR"), decimals: 2 } };
       assert.strictEqual((yield* Effect.flip(service.sold(euros))).reason, "Refused");
+      const { currency } = euros;
+      assert.strictEqual((yield* Effect.flip(service.assess({ ...question, currency }))).reason, "Refused");
       assert.lengthOf(yield* calls, 1);
     }),
   );

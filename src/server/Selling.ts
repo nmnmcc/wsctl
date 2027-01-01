@@ -116,7 +116,7 @@ export const assortment = Effect.gen(function* () {
   const money = (amount: Pricing.PricedService["firstAmount"]) => ({ amount, currency });
   return {
     currency,
-    taxes: Struct.pick(buyer.taxes, ["reverseCharge", "tax1", "tax2"]),
+    taxes: buyer.taxes,
     products: Array.map(products, ({ group, prices, status, ...product }): SellableProduct => ({
       ...Struct.pick(product, ["id", "name", "payType", "quantities"]),
       needsName: needsName(product),

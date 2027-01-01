@@ -505,7 +505,7 @@ type Classified = Source["lines"][number] & Pick<Line, "category" | "rate">;
 const taxAt = ({ charges }: Tax.Totals, rate: Rate.Rate): Amount.Amount =>
   Amount.sumAll(
     Array.map(
-      Array.filter(charges, (charge) => charge.level === 1 && charge.rate === rate),
+      Array.filter(charges, (charge) => charge.level === 1 && Tax.rateOf(charge) === rate),
       Struct.get("amount"),
     ),
   );
@@ -590,16 +590,15 @@ export const lackingFor = (
 export const describe = (source: Source): Result.Result<Description, Rule> => {
   const { currency, format, policy, totals } = source;
   if (currency.decimals > 2) return Result.fail("einvoice_currency");
-  const taxed = Array.map(source.lines, (line) => ({
-    ...line,
-    ...(line.taxable ? Tax.levelsOf(policy, line.taxClassId) : { tax1: Tax.none, tax2: Tax.none }),
-  }));
-  if (Array.some(taxed, ({ tax2 }) => tax2.rate > 0)) return Result.fail("einvoice_second_tax");
-  const categoryOf = ({ tax1, taxable }: (typeof taxed)[number]): Category | null =>
-    taxable && policy.reverseCharge ? "AE" : tax1.rate > 0 ? "S" : source.untaxed.category;
+  if (Array.some(source.lines, (line) => line.taxable && Tax.levelsOf(policy, line.taxClassId).tax2.rate > 0)) {
+    return Result.fail("einvoice_second_tax");
+  }
+  const taxed = Array.map(source.lines, (line) => ({ ...line, rate: Tax.rateOn(policy, totals, line) }));
+  const categoryOf = ({ rate, taxable }: (typeof taxed)[number]): Category | null =>
+    taxable && policy.reverseCharge ? "AE" : rate > 0 ? "S" : source.untaxed.category;
   const classified = Array.filterMap(taxed, (line) =>
     Result.fromNullishOr(categoryOf(line), () => undefined).pipe(
-      Result.map((category): Classified => ({ ...line, category, rate: line.tax1.rate })),
+      Result.map((category): Classified => ({ ...line, category })),
     ),
   );
   if (classified.length < source.lines.length) return Result.fail("einvoice_untaxed_category");

@@ -292,6 +292,9 @@ export interface DocumentWords {
   readonly pastLine: string;
   /** A tax that the prices contain. */
   readonly taxIncluded: (name: string, rate: string, base: string) => string;
+  /** The same two of a tax whose amount a service has said, without a rate. */
+  readonly taxOn: (name: string, base: string) => string;
+  readonly taxOnIncluded: (name: string, base: string) => string;
   /** Several of the same. The number stays in one line with its sign. */
   readonly times: (count: string, what: string) => string;
   /** The last of a list that names only its first ones: how many there are beside them. */

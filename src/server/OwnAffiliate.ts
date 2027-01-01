@@ -128,7 +128,7 @@ const promoted = Effect.gen(function* () {
     Effect.fnUntraced(function* ({ commission: own, cycle, group, name, price, slug, taxable, taxClassId }) {
       const terms = withProduct({ commission: own });
       // Nobody earns anything with taxes.
-      const { subtotal } = Tax.compute(taxes, [{ amount: price, taxable, taxClassId }]);
+      const { subtotal } = Tax.estimate(taxes, [{ amount: price, taxable, taxClassId }]);
       const commission = terms === null ? Amount.zero : yield* Currencies.charge(terms.commission, subtotal, currency);
       return {
         group,

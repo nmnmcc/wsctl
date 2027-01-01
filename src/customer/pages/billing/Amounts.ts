@@ -14,7 +14,7 @@ import { daysOf } from "#domain/Cycle";
 import type { OwnInvoiceView } from "#domain/Invoices";
 import type { SiteView } from "#domain/Site";
 import type { CustomerTexts } from "#localization/catalogs/en/customer/index";
-import { sumsOf } from "#localization/Sums";
+import { ratesOf, sumsOf } from "#localization/Sums";
 
 import { addresses } from "../../Client.ts";
 import { CustomerRoute } from "../../routes.ts";
@@ -37,7 +37,7 @@ export const Amounts = <M>(
   const [period, ...others] = Array.dedupeWith(Array.map(lines, Struct.get("period")), Equal.equals);
   const common = Array.isReadonlyArrayEmpty(others) ? (period ?? null) : null;
   const rows = calculated(lines);
-  const rate = format.list(Array.map(taxes, (tax) => format.rate(tax.rate)));
+  const rate = ratesOf(taxes, words);
   return Page(h, {
     props: { title: own.title, isPrivate: true },
     view: (page) =>
@@ -102,7 +102,7 @@ export const Amounts = <M>(
                 empty: { add: null },
                 columns: [
                   { name: own.tax, cell: ({ name }) => name },
-                  { name: own.rate, cell: (tax) => format.rate(tax.rate), isNumber: true },
+                  { name: own.rate, cell: (tax) => tax.rate !== null && format.rate(tax.rate), isNumber: true },
                   { name: own.net, cell: ({ base }) => money(base), isNumber: true },
                   { name: document.amount, cell: ({ amount }) => money(amount), isNumber: true },
                 ],

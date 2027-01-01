@@ -178,7 +178,7 @@ const give = Effect.fnUntraced(function* (invoice: Ledger.Invoice, serviceId: Se
   const lines = pipe(
     billedOf(invoice),
     Array.filter((item) => item.serviceId === serviceId),
-    Array.map((item) => ({ amount: restOf(item), ...Struct.pick(item, ["taxable", "taxClassId"]) })),
+    Array.map((item) => Tax.partOf(item, restOf(item))),
   );
   const price = Amount.sumAll(Array.map(lines, Struct.get("amount")));
   const writer = yield* Writer;

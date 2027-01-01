@@ -1,6 +1,7 @@
 # @nmnmcc/wsctl-taxjar
 
-Knows the sales tax of each address in the United States, by what is sold, and is told of every sale for the returns.
+Computes the sales tax of each document for an address in the United States, by what is sold, and is told of every sale for
+the returns.
 
 ## Settings
 
@@ -11,8 +12,18 @@ Knows the sales tax of each address in the United States, by what is sold, and i
   with a sales tax taxes in full.
 - **Test environment**: `api.sandbox.taxjar.com`, which has a token of its own.
 
-At TaxJar, enter the states in which you have to collect sales tax. In the others the rate is zero. What it charges on
-is written down with the rates of wsctl, also where that is a cent more or less than by its own account.
+At TaxJar, enter the states in which you have to collect sales tax. In the others the tax is zero.
+
+## What it is asked
+
+Each invoice and debit note is asked about before it is written, and so is what somebody looks at before they order it. TaxJar
+answers with the tax, which is charged as it is. No rate is asked for, kept or used, as its terms do not allow that. Each
+of these is a call of the API, of which your plan has so many. Where your prices contain the tax, there are two: TaxJar only
+knows taxes that come on top of a price.
+
+It computes US dollars only. In any other currency the rate of your tax rule counts.
+
+wsctl is not certified by TaxJar.
 
 ## What it is told
 

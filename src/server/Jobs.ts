@@ -72,7 +72,6 @@ const laneOf = Job.match({
   Hear: (): Lane => "plugins",
   TaxId: (): Lane => "work",
   TaxIds: (): Lane => "upkeep",
-  LocalRates: (): Lane => "work",
   TaxRates: (): Lane => "upkeep",
   Costs: (): Lane => "upkeep",
   Deliver: (): Lane => "work",
@@ -455,10 +454,6 @@ export const forget = (method: {
       { id: `forget:${method.gateway}:${Base64Url.encode(method.digest)}` },
     ),
   );
-
-/** Asks a service for the rates of the address that a customer has now. */
-export const askLocalRates = (customerId: CustomerId) =>
-  Jobs.use((jobs) => jobs.offer({ _tag: "LocalRates", customerId }, { id: `localRates:${customerId}` }));
 
 /** Asks an authority about the number of a customer. */
 export const askAuthority = (customerId: CustomerId, number: string) =>

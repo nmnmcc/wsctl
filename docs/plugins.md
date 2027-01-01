@@ -575,10 +575,16 @@ without wsctl taking part, and only with a `payee` it speaks of a transfer.
 ## A tax service
 
 `TaxService.make` takes the settings, the `countries` whose taxes it knows, and `open`, which gives three functions beside
-`trial`. `rates` says how much the tax on each kind of thing is [at an address](billing.md#sales-tax-of-the-united-states): wsctl
-gives the address of the operator and that of whoever pays, the day, and the codes that the operator has entered, and gets a rate for each code in the
-same order. An empty code is that of the usual product. Answer with zero where the operator does not have to charge the
-tax, and fail with `Failure.refused` if the service does not know the address, so that the rate of the tax rule counts.
+`trial`. `assess` says what the taxes on a document are [at an address](billing.md#sales-tax-of-the-united-states): wsctl
+gives the address of the operator and that of whoever pays, the day, the currency, and what is sold of each kind, with the code that the
+operator has entered and the sum. Answer with an amount for each kind in the same order, which is charged as it is. If `isIncluded` says so,
+the sums contain the tax, and the answer is how much of them it is. An empty code is that of the usual product, and `null`
+that of what nobody taxes. Answer with zero where the operator does not have to charge the tax.
+
+wsctl asks while somebody waits. Fail with `Failure.refused` if the service does not know the address, or does not take the
+currency: the rate of the tax rule counts then. After any other failure nobody is asked for a minute. The same question can come twice, so `assess` must
+write nothing down. If the service can write down later what it has computed, answer with its `reference`. `sold` gets that as `assessed`,
+or an empty text if there was none, or `null` if the taxes of the document come from elsewhere.
 
 `sold` writes down a document that was paid, and `returned` a credit note, with what `sold` had answered for the document that it is for. Both get the
 sums by kind, with the tax that was charged, and the `countsOn` to whose return they belong. Their answer is the

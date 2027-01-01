@@ -24,7 +24,7 @@ import * as StockWaits from "../StockWaits.ts";
 import * as Store from "../Store.ts";
 import * as Withdrawals from "../Withdrawals.ts";
 import { admitted, permitted } from "./Access.ts";
-import { askRates, changeOwn, readOwn } from "./Account.ts";
+import { changeOwn, readOwn } from "./Account.ts";
 import { explained } from "./Elsewhere.ts";
 import { send } from "./Sheets.ts";
 
@@ -49,10 +49,9 @@ export const OrdersLive = HttpApiBuilder.group(Api, "orders", (handlers) =>
         yield* admitted((yield* CurrentCustomer).session, payload.leadsTo.mail ? "services.access" : "services");
       }
       yield* Store.confirm(payload.cart);
-      yield* askRates;
       return told(yield* changeOwn(Orders.place(payload)));
     }),
-    renew: ({ payload }) => Effect.map(Effect.andThen(askRates, changeOwn(Orders.renew(payload))), told),
+    renew: ({ payload }) => Effect.map(changeOwn(Orders.renew(payload)), told),
     cart: () => Effect.flatMap(CurrentCustomer, ({ session }) => readOwn(Carts.own(personIn(session)))),
     keepCart: ({ payload }) =>
       Effect.flatMap(CurrentCustomer, ({ session }) => changeOwn(Carts.keep(personIn(session), payload))),

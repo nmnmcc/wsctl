@@ -82,6 +82,8 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The produc
       yield* follow(page, "Content");
       yield* fill(page, "name.en", "Agencies");
       yield* press(page, "Save");
+      // Until it is saved, the form has a button of the same name for what was typed.
+      yield* seen(page, "Unpublished");
       yield* press(page, "Undo");
       yield* asked(() => page.getByText("Unpublished", { exact: true }).waitFor({ state: "detached" }));
       assert.strictEqual(yield* asked(() => page.locator("[name='name.en']").inputValue()), "Agency");

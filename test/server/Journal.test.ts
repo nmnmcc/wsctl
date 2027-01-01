@@ -59,6 +59,7 @@ const books = World.setRules({
 const vat: Tax.Policy = {
   tax1: { name: { de: "USt." }, rate: Rate.Rate.make(19_000) },
   tax2: { name: {}, rate: Rate.zero },
+  isAsked: false,
   classes: [],
   place: null,
   compound: false,
@@ -88,13 +89,14 @@ interface Issued {
 /** An invoice of the 15th of January with its own taxes. */
 const taxedInvoice = (
   customerId: CustomerId,
-  lines: ReadonlyArray<Tax.Line>,
+  written: ReadonlyArray<Tax.Line>,
   policy: Tax.Policy,
   buyer: Partial<typeof party> = {},
 ) =>
   operation(
     Effect.gen(function* () {
       const writer = yield* Writer;
+      const lines = Tax.settle(policy, written, null);
       const totals = Tax.compute(policy, lines);
       const { id } = yield* known(
         first(

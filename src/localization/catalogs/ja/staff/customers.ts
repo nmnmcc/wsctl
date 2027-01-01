@@ -414,8 +414,7 @@ export const customers: StaffTexts["customers"] = {
     asked: "照会済み",
     taxes: "税金",
     next: "次回の確認",
-    told: "住所の税率",
-    toldBy: (service, day) => `${service}（${day}）`,
+    computedBy: "税額の計算",
   },
   payMethods: {
     title: "お支払い方法",

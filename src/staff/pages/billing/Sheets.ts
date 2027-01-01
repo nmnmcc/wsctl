@@ -96,7 +96,9 @@ export const NoteSheet = <M>(
     lines: Array.map(lines, ({ amount, description }) => ({ what: description, amount: money(amount) })),
     sums: [
       ...(Array.isReadonlyArrayEmpty(taxes) ? [] : [changed(document.net, subtotal)]),
-      ...Array.map(taxes, ({ name, rate, ...tax }) => changed(`${name} ${format.rate(rate)}`, tax)),
+      ...Array.map(taxes, ({ name, rate, ...tax }) =>
+        changed(rate === null ? name : `${name} ${format.rate(rate)}`, tax),
+      ),
       changed(document.total, total, true),
     ],
   });

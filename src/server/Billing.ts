@@ -28,6 +28,7 @@ import { LinesInput, type LinesSum } from "#domain/WrittenLines";
 import { itemized, shown } from "#localization/Sums";
 
 import type * as Ahead from "./Ahead.ts";
+import * as Assessing from "./Assessing.ts";
 import * as Billables from "./Billables.ts";
 import * as Corrections from "./Corrections.ts";
 import { Database, Writer } from "./database/Database.ts";
@@ -534,8 +535,9 @@ export const sumLines = Effect.fn("Billing.sumLines")(function* ({ deposit, line
     where: { id: { in: Array.map(renewing, Struct.get("productId")) } },
     columns: { id: true, taxable: true, taxClassId: true },
   });
-  const summed = (taxes: Tax.Policy, terms: Discount.Terms, { translate }: Wording): LinesSum => {
-    const totals = Tax.compute(taxes, lines);
+  const summed = Effect.fnUntraced(function* (buyer: Assessing.Payer, terms: Discount.Terms, { translate }: Wording) {
+    const { taxes } = buyer;
+    const totals = yield* Assessing.totals(buyer, lines);
     const parts = Predicate.isNull(deposit) ? null : divided(lines, deposit);
     const renewed = Array.flatMap(renewing, ({ amount, cycle, productId }) =>
       pipe(
@@ -550,39 +552,44 @@ export const sumLines = Effect.fn("Billing.sumLines")(function* ({ deposit, line
       ),
     );
     return {
-      ...Struct.pick(totals, ["subtotal", "total"]),
+      ...Struct.pick(totals, ["isEstimate", "subtotal", "total"]),
       taxes: Tax.charges(totals, translate),
       taxInclusive: taxes.inclusive,
       deposit:
         Predicate.isNull(deposit) || Predicate.isNull(parts)
           ? null
-          : { ...deposit, now: Tax.compute(taxes, parts.now).total, rest: Tax.compute(taxes, parts.rest).total },
+          : {
+              ...deposit,
+              now: (yield* Assessing.totals(buyer, parts.now)).total,
+              rest: (yield* Assessing.totals(buyer, parts.rest)).total,
+            },
       renewals: Array.flatMap(Recurring.literals, (cycle) => {
         const those = Array.filter(renewed, (line) => line.cycle === cycle);
-        return Array.isReadonlyArrayEmpty(those) ? [] : [{ cycle, total: Tax.compute(taxes, those).total }];
+        return Array.isReadonlyArrayEmpty(those)
+          ? []
+          : [{ cycle, ...Struct.pick(Tax.estimate(taxes, those), ["isEstimate", "total"]) }];
       }),
-    };
-  };
+    } satisfies LinesSum;
+  });
   return yield* LinesInput.fields.payer.match(payer, {
     Customer: ({ id }) =>
       ofAccount(id)(
         Effect.gen(function* () {
-          const { taxes, terms, wording } = yield* Effect.flatMap(Account, ({ customer }) => Pricing.buyerOf(customer));
-          return summed(taxes, terms, wording);
+          const buyer = yield* Effect.flatMap(Account, ({ customer }) => Pricing.buyerOf(customer));
+          return yield* summed(buyer, buyer.terms, buyer.wording);
         }),
       ),
-    Prospect: ({ address, language, taxId }) =>
+    Prospect: ({ address, currency, language, taxId }) =>
       Effect.gen(function* () {
         const { settings } = yield* Office;
         const { relief, taxes } = yield* Taxes.of({
           address,
           taxId,
           confirmedTaxId: null,
-          localRates: null,
           taxExempt: false,
         });
         const wording = wordingFor({ language, region: address?.country ?? null, timeZone: null }, settings);
-        return summed(taxes, { discount: Rate.zero, relief }, wording);
+        return yield* summed({ id: null, currency, taxes }, { discount: Rate.zero, relief }, wording);
       }),
   });
 });

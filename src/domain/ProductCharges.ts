@@ -1,10 +1,9 @@
 /** What some typical customers pay for a product, with the taxes and discounts of each. */
 import { Schema } from "effect";
 
-import { Amount } from "./Amount.ts";
 import { Cycle } from "./Cycle.ts";
 import { CustomerGroupId } from "./Ids.ts";
-import { Currency } from "./Money.ts";
+import { Currency, Money } from "./Money.ts";
 import { Rate } from "./Rate.ts";
 import { CountryCode } from "./Text.ts";
 import { TranslatedNotes } from "./Translated.ts";
@@ -21,10 +20,10 @@ export type TypicalCustomer = typeof TypicalCustomer.Type;
 
 const ProductCharge = Schema.Struct({
   customer: TypicalCustomer,
-  /** The taxes in the total. One of nothing at all is the reason why none is charged. */
-  taxes: Schema.Array(Schema.Struct({ name: TranslatedNotes, rate: Rate })),
+  /** The taxes in the total. One of nothing at all is the reason why none is charged. A service says no rate. */
+  taxes: Schema.Array(Schema.Struct({ name: TranslatedNotes, rate: Schema.NullOr(Rate) })),
   discount: Rate,
-  total: Amount,
+  total: Money,
 });
 export type ProductCharge = typeof ProductCharge.Type;
 

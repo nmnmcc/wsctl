@@ -17,6 +17,7 @@ import { OfferedUse } from "#components/Metering";
 import { Page } from "#components/Page";
 import { RadioRows } from "#components/RadioRows";
 import { Head } from "#components/Record";
+import { saying } from "#components/Saying";
 import { Outcome, type Submission, Submit } from "#components/Submission";
 import { told } from "#components/Toasts";
 import { traitColumns } from "#components/Traits";
@@ -75,10 +76,18 @@ const Input = Schema.Struct({
 });
 type Written = typeof Input.Encoded;
 
-const PlanForm = Form.about("PlanForm", ServiceId, {
+/** What a change costs as they have read it, as soon as that is known. */
+const Read = Schema.Struct({ total: Schema.NullOr(Amount.Amount) });
+const Reading = saying(Read);
+
+const PlanForm = Form.about("PlanForm", Schema.Struct({ id: ServiceId, ...Read.fields }), {
   input: Input,
   command: ChangeNow,
-  args: ({ method, settings, ...change }, id) => ({ id, change: { ...change, choices: choicesOf(settings) }, method }),
+  args: ({ method, settings, ...change }, { id, total }) => ({
+    id,
+    change: { ...change, choices: choicesOf(settings), ...(total === null ? {} : { total }) },
+    method,
+  }),
   isFleeting: true,
 });
 
@@ -208,6 +217,7 @@ const Difference = <M, Way extends View.Children<M>[number], Asking extends View
 };
 
 const Message = UiSchema.TaggedEnum({
+  Read: { said: Read },
   Changed: { invoice: Schema.NullOr(ChangeInvoice), payment: Payment },
 });
 
@@ -216,7 +226,7 @@ const { Invoice, Order } = Router.navigable(CustomerRoute);
 export const Plan = Html.component({
   name: "Plan",
   props: Schema.Struct({ service: OwnServiceView }),
-  model: Schema.Null,
+  model: Read,
   message: Message,
   reads: { words: Words, texts: Texts, visit: Visit },
   queries: {
@@ -231,8 +241,9 @@ export const Plan = Html.component({
   },
 })
   .make({
-    init: () => null,
+    init: () => ({ total: null }),
     update: {
+      Read: ($, { said }) => ({ ...$.model, ...said }),
       Changed: ($, { invoice, payment }) => {
         const { service } = $.props;
         const { texts, visit } = $.reads;
@@ -255,7 +266,7 @@ export const Plan = Html.component({
         );
       },
     },
-    view: (h) => {
+    view: (h, { total }) => {
       const { texts, visit, words } = h.reads;
       const { format, messages } = words;
       const { change: common } = messages.common;
@@ -295,7 +306,7 @@ export const Plan = Html.component({
         });
 
         return PlanForm(h, {
-          props: { success: null, subject: id, initial },
+          props: { success: null, subject: { id, total }, initial },
           onEmit: { Sent: ({ result }) => Message.Changed(result) },
           view: (form) => {
             const fields = Fields.of(h, words, form);
@@ -378,22 +389,31 @@ export const Plan = Html.component({
                     props: { id, change },
                     view: (quoted) =>
                       h.div.attr("aria-live", "polite").children(
-                        Difference(h, words, texts, {
-                          quoted,
-                          submission: form.submission,
-                          asking: (notice) =>
-                            WithdrawalPart(h, words, texts, notice, (box) =>
-                              fields.checkbox(fields.cell("beginsAtOnce"), box),
-                            ),
-                          way:
-                            Array.isReadonlyArrayNonEmpty(usable) &&
-                            fields.drawn(method, (within, tell) =>
-                              WayField(within, words, texts, {
-                                usable,
-                                method: methodOf(usable, written.method ?? otherWay, null),
-                                onPick: (picked) => tell(method.set(picked === otherWay ? null : picked)),
-                              }),
-                            ),
+                        Reading(h, {
+                          props: {
+                            said: {
+                              total: Option.getOrNull(Option.map(AsyncResult.value(quoted), ({ due }) => due.amount)),
+                            },
+                          },
+                          onEmit: { Said: Message.Read },
+                          view: () =>
+                            Difference(h, words, texts, {
+                              quoted,
+                              submission: form.submission,
+                              asking: (notice) =>
+                                WithdrawalPart(h, words, texts, notice, (box) =>
+                                  fields.checkbox(fields.cell("beginsAtOnce"), box),
+                                ),
+                              way:
+                                Array.isReadonlyArrayNonEmpty(usable) &&
+                                fields.drawn(method, (within, tell) =>
+                                  WayField(within, words, texts, {
+                                    usable,
+                                    method: methodOf(usable, written.method ?? otherWay, null),
+                                    onPick: (picked) => tell(method.set(picked === otherWay ? null : picked)),
+                                  }),
+                                ),
+                            }),
                         }),
                       ),
                   }),

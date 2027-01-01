@@ -50,12 +50,11 @@ const typical = Effect.gen(function* () {
       address: { country, area: "" },
       taxId: "",
       confirmedTaxId: null,
-      localRates: null,
       taxExempt: false,
     }),
   });
   // Whose country is not known counts as someone in that of the operator, with its area.
-  const atHome = policyFor({ address: null, taxId: "", confirmedTaxId: null, localRates: null, taxExempt: false });
+  const atHome = policyFor({ address: null, taxId: "", confirmedTaxId: null, taxExempt: false });
   const groups = yield* read.query.customerGroups.findMany({
     columns: { id: true, name: true, discount: true },
     where: { discount: { gt: Rate.zero } },
@@ -96,12 +95,11 @@ export const view = Effect.fn("ProductCharges.view")(function* (id: ProductId, w
       cycle,
       charges: Array.map(customers, ({ customer, discount, policy }): ProductCharge => {
         const amount = Discount.charged(fees.price, { discount, relief: reliefFor(policy) }, { taxable, taxClassId });
-        const { tax1, tax2 } = Tax.levelsOf(policy, taxClassId);
         return {
           customer,
-          taxes: taxable ? Array.filter([tax1, tax2], Tax.isSaid) : [],
+          taxes: Tax.saidOf(policy, { taxable, taxClassId }),
           discount,
-          total: Tax.compute(policy, [{ amount, taxable, taxClassId }]).total,
+          total: Tax.expected(policy, [{ amount, taxable, taxClassId }], currency),
         };
       }),
     })),

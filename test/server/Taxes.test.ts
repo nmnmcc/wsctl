@@ -223,6 +223,7 @@ layer(World.layer, { buildPerTest: true })("Lines that staff write", (test) => {
               address: country === null ? null : { country: CountryCode.make(country), area: "" },
               taxId: "",
               language: "de",
+              currency: World.usd,
             },
             deposit: null,
             lines,
@@ -257,7 +258,7 @@ layer(World.layer, { buildPerTest: true })("Lines that staff write", (test) => {
           ],
         }),
       );
-      assert.deepStrictEqual(renewals, [{ cycle: "annually", total: Amount.make(33_320) }]);
+      assert.deepStrictEqual(renewals, [{ cycle: "annually", total: Amount.make(33_320), isEstimate: false }]);
     }),
   );
 });

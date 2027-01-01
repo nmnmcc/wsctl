@@ -28,7 +28,7 @@ import * as Migrations from "#server/Migrations";
 import * as Modules from "#server/Modules";
 import * as Antivirus from "#server/modules/Antivirus";
 import * as Undici from "#server/modules/Undici";
-import { Herald, inquiry, unheard } from "#server/Operation";
+import { Herald, incurious, Inquirer, inquiry, unheard } from "#server/Operation";
 import * as Installed from "#server/plugins/Installed";
 import * as Requirements from "#server/Requirements";
 import { Reach } from "#server/security/Reach";
@@ -48,6 +48,7 @@ const looking = Layer.mergeAll(
   Storage.layer,
   Antivirus.layer,
   Layer.succeed(Herald, unheard),
+  Layer.succeed(Inquirer, incurious),
 ).pipe(
   Layer.provideMerge(Layer.mergeAll(Smtp.layer, NodeDns.layer, Vault.layer, Queue.layer, Installed.layer)),
   Layer.provideMerge(Layer.merge(Undici.layer, Postgres.layer)),

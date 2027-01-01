@@ -278,9 +278,10 @@ export const entries = Effect.fn("BooksByMonth.entries")(function* (
       );
       const charged = "charges" in what && !what.reverseCharge ? what : null;
       const country = charged?.country ?? null;
-      const unplaced = Array.filter(
-        charged === null ? [] : salesOf(charged).sold,
-        ({ rate }) => rate > 0 && !isPlaced(accounts, rate, country),
+      const unplaced = Array.flatMap(charged === null ? [] : salesOf(charged).sold, ({ net, rate, tax }) =>
+        rate === null || rate === 0 || isPlaced(accounts, rate, country)
+          ? []
+          : [{ rate, country, amount: { amount: Amount.sum(net, tax), currency } }],
       );
       const isWritten = accounts !== null && Array.isReadonlyArrayEmpty(unplaced);
       const postings = isWritten ? yield* postingsOf(accounts, false, wording)(booked) : [];
@@ -296,11 +297,7 @@ export const entries = Effect.fn("BooksByMonth.entries")(function* (
           credit,
           amount: { amount, currency },
         })),
-        unplaced: Array.map(unplaced, ({ net, rate, tax }) => ({
-          rate,
-          country,
-          amount: { amount: Amount.sum(net, tax), currency },
-        })),
+        unplaced,
       } satisfies BooksEntry;
     }),
   );
