@@ -45,6 +45,15 @@ export const hasAccount = or(inArray(services.status, OpenServiceStatus.literals
 export const accountsAt = (read: Database["Service"]["read"], serverId: SQLWrapper) =>
   read.$count(services, and(eq(services.serverId, serverId), hasAccount));
 
+/** What takes the room of a server besides the services here, for `roomOf`. */
+export const room = {
+  comparison: { columns: { others: true } },
+  vitals: { columns: { storage: true } },
+} as const;
+
+/** The same as it is counted: a server that was never asked for its accounts, or whose panel lists none, tells of no others. */
+export const othersIn = (comparison: { readonly others: number } | null): number => comparison?.others ?? 0;
+
 /** The servers on which something can be set up, each with how full it is and what it last told of its packages. */
 export const all = Effect.gen(function* () {
   const { read } = yield* Database;
@@ -55,10 +64,16 @@ export const all = Effect.gen(function* () {
     extras: {
       accounts: ({ id }) => accountsAt(read, id),
     },
-    with: { packages: { columns: { name: true, limits: true }, orderBy: { name: "asc" } } },
+    with: {
+      comparison: room.comparison,
+      packages: { columns: { name: true, limits: true }, orderBy: { name: "asc" } },
+    },
     orderBy: { name: "asc", id: "asc" },
   });
-  return found satisfies ReadonlyArray<PackageServer>;
+  return Array.map(found, ({ comparison, ...server }): PackageServer => ({
+    ...server,
+    others: othersIn(comparison),
+  }));
 }).pipe(Effect.withSpan("PanelPackages.all"));
 
 /**

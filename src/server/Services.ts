@@ -12,6 +12,7 @@ import type { CustomerId, ServiceId } from "#domain/Ids";
 import type { UsageLimit } from "#domain/Metering";
 import { MachineAction } from "#domain/Modules";
 import * as Proration from "#domain/Proration";
+import { isFull } from "#domain/Servers";
 import {
   Billing,
   isWebsite,
@@ -65,7 +66,7 @@ import {
 } from "./Operation.ts";
 import * as OwnNameservers from "./OwnNameservers.ts";
 import * as PanelChoices from "./PanelChoices.ts";
-import { accountsAt } from "./PanelPackages.ts";
+import { accountsAt, othersIn, room } from "./PanelPackages.ts";
 import * as Payments from "./Payments.ts";
 import * as PlannedChanges from "./PlannedChanges.ts";
 import { type Coming, follow, plannedView, withPlanned } from "./PlannedPrices.ts";
@@ -1198,14 +1199,16 @@ export const places = Effect.gen(function* () {
     }),
     servers: Array.map(
       yield* read.query.servers.findMany({
-        columns: { id: true, name: true, module, disabled: true, maxAccounts: true },
+        columns: { id: true, name: true, module, disabled: true, maxAccounts: true, maxStorage: true },
         extras: { accounts: ({ id }) => accountsAt(read, id) },
-        with: { packages: { columns: { name: true }, orderBy: { name: "asc" } } },
+        with: { ...room, packages: { columns: { name: true }, orderBy: { name: "asc" } } },
         orderBy: { groupName: "asc", name: "asc", id: "asc" },
       }),
-      ({ accounts, disabled, maxAccounts, packages, ...server }) => ({
-        ...server,
-        isOpen: !disabled && (maxAccounts === null || accounts < maxAccounts),
+      ({ comparison, disabled, id, module: panel, name, packages, ...server }) => ({
+        id,
+        name,
+        module: panel,
+        isOpen: !disabled && !isFull({ ...server, others: othersIn(comparison) }),
         packages: Array.map(packages, Struct.get("name")),
       }),
     ),

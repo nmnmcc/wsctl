@@ -219,6 +219,7 @@ const addServer = operation(
     username: "",
     nameservers: [],
     maxAccounts: null,
+    maxStorage: null,
     disabled: false,
     groupName: "",
     location: "",

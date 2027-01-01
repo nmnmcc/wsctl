@@ -497,6 +497,7 @@ layer(World.layer, { buildPerTest: true })("The catalogue", (test) => {
         username: Line.make("root"),
         nameservers: [],
         maxAccounts: null,
+        maxStorage: null,
         disabled: false,
         groupName: "Shared",
         location: "",

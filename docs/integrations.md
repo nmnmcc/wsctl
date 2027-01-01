@@ -98,11 +98,14 @@ thing was done, so that no account is made twice and no domain is ordered twice.
 A server is added in **Operations → Servers**, where wsctl [tries the connection](first-steps.md#6-a-server) before it is
 saved. The product says what the panel is told, and which group of servers it can be set up on. The page of a server has
 its last day, what its services bring in, those that fill their storage most, and the switch **Accept new services**.
-Servers on which that is off take nothing new, nor do those that are full, and what they have already stays as it is. Of
-the others, each group takes, as **Operations → Servers** says below the list of servers:
+Servers on which that is off take nothing new, nor do those that are full, and what they have already stays as it is. A
+server is full once it has its **Maximum accounts**: those of the services here, and all others that its panel listed in the
+last nightly check. It is also full from a share of its storage on, if you enter one and the server
+[tells how much is in use](content.md#how-the-servers-are). While its panel does not answer, a server gets nothing new
+either, unless none of the others has room. Then the work waits until it answers again. Of the rest, each group takes, as **Operations → Servers** says below the list of servers:
 
 - **Least full first**: the server with the smallest share of its limit if all servers of the group have a limit, and else
-  the one with the fewest services. Groups fill so unless they are told otherwise, and so do products without a group.
+  the one with the fewest accounts. Groups fill so unless they are told otherwise, and so do products without a group.
 - **Round robin**: each server in turn, in the order in which they were added, after the one that took the latest service.
 
 If none has room, the work fails with a message that says so.

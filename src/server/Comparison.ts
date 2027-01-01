@@ -812,7 +812,12 @@ export const check = Effect.fn("Comparison.check")(function* (id: ServerId) {
       if (Option.isSome(packages)) yield* PanelPackages.keep(id, packages.value);
       if (Option.isNone(accounts)) return;
       const compared = yield* compare(yield* recordsOf(id), accounts.value);
-      const found = { at: compared.at, accounts: compared.accounts, differences: countOf(compared) };
+      const found = {
+        at: compared.at,
+        accounts: compared.accounts,
+        others: compared.stray.length + compared.resold,
+        differences: countOf(compared),
+      };
       yield* writer
         .insert(tables.accountChecks)
         .values({ serverId: id, ...found })

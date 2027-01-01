@@ -133,6 +133,7 @@ const membership = Effect.gen(function* () {
       username: "",
       nameservers: [],
       maxAccounts: null,
+      maxStorage: null,
       disabled: false,
       groupName: "",
       location: "",

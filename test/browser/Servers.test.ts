@@ -76,7 +76,7 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("A server",
 
       yield* asked(() => page.goto(at("/admin/servers")));
       yield* asked(() => row("Tokyo 2").filter({ hasText: "Closed" }).waitFor());
-      yield* seen(page, "Tokyo 2: Services");
+      yield* seen(page, "Tokyo 2: Accounts");
       yield* looksRight;
 
       // Somebody made an account there before. Its customer is known by the address.

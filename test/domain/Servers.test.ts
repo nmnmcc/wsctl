@@ -15,6 +15,7 @@ const problemsOf = (ip: string) =>
       username: "root",
       nameservers: [],
       maxAccounts: null,
+      maxStorage: null,
       disabled: false,
       groupName: "",
       location: "",

@@ -32,8 +32,10 @@ const server = {
   /** Empty if the secret is a key that lets wsctl in by itself, where the panel has such keys. */
   username: OptionalLine,
   nameservers: Nameservers,
-  /** How many services it takes; no limit without a number. */
+  /** How many accounts it takes, those that wsctl did not make among them; no limit without a number. */
   maxAccounts: Schema.NullOr(Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 1_000_000 }))),
+  /** From which share of its storage on it takes nothing new, in percent; no limit without a number. */
+  maxStorage: Schema.NullOr(Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 100 }))),
   /** Whether nothing new is set up there. */
   disabled: Schema.Boolean,
   /** Products choose among the servers of a group by its name. */
@@ -176,6 +178,8 @@ export const ServerView = Schema.Struct({
   module: PanelName,
   /** How many services it has, with those that are still to be set up. */
   accounts: Schema.Int,
+  /** How many accounts it has besides that no service here stands for, when it was last asked. */
+  others: Schema.Int,
   /** How many of them are suspended, and how many still to be set up. */
   suspended: Schema.Int,
   pending: Schema.Int,
@@ -187,6 +191,24 @@ export const ServerView = Schema.Struct({
   comparison: Schema.NullOr(AccountCheck),
 });
 export type ServerView = typeof ServerView.Type;
+
+/** What takes the room of a server, and how much it has. */
+export interface Room extends Pick<ServerView, "accounts" | "maxAccounts" | "maxStorage" | "others"> {
+  readonly vitals: Pick<Vitals, "storage"> | null;
+}
+
+/** How many accounts take room on a server, whoever made them. */
+export const takenOf = ({ accounts, others }: Pick<Room, "accounts" | "others">): number => accounts + others;
+
+/** Whether a server has no room for anything new. One that does not tell its storage is not full for that. */
+export const isFull = (room: Room): boolean => {
+  const { maxAccounts, maxStorage, vitals } = room;
+  const storage = vitals?.storage ?? null;
+  return (
+    (maxAccounts !== null && takenOf(room) >= maxAccounts) ||
+    (maxStorage !== null && storage !== null && storage.used * 100 >= storage.size * maxStorage)
+  );
+};
 
 const services = {
   /** Those that are set up and not suspended. */

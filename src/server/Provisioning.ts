@@ -7,7 +7,7 @@
  * second transaction records what that means. So the records never claim what
  * the panel did not do, and an action that broke off can be done again.
  */
-import { and, asc, count, eq, inArray } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import {
   Array,
   DateTime,
@@ -21,6 +21,7 @@ import {
   Predicate,
   Record,
   Redacted,
+  Result,
   Schema,
   String,
   Struct,
@@ -31,7 +32,16 @@ import { NotFound } from "#domain/Errors";
 import type { CustomerId, InvoiceId, ServerId, ServiceId } from "#domain/Ids";
 import type { ConsoleAccess, ReverseName } from "#domain/Machines";
 import type { MachineAction, MachineConnection, PanelName, Shortcut } from "#domain/Modules";
-import type { Filling, ServerAccess, ServerConnection, ServerTrial, ServerTrouble } from "#domain/Servers";
+import {
+  type Filling,
+  isFull,
+  type Room,
+  type ServerAccess,
+  type ServerConnection,
+  type ServerTrial,
+  type ServerTrouble,
+  takenOf,
+} from "#domain/Servers";
 import {
   type ByHandInput,
   deletionOn,
@@ -59,6 +69,7 @@ import * as CustomFields from "./CustomFields.ts";
 import { remembering } from "./database/Changes.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
+import * as Search from "./database/Search.ts";
 import * as Endings from "./Endings.ts";
 import * as HandWork from "./HandWork.ts";
 import { mailCustomer, provision } from "./Jobs.ts";
@@ -88,7 +99,7 @@ import {
 import * as OwnNameservers from "./OwnNameservers.ts";
 import * as PanelChoices from "./PanelChoices.ts";
 import * as PanelLinks from "./PanelLinks.ts";
-import { hasAccount } from "./PanelPackages.ts";
+import * as PanelPackages from "./PanelPackages.ts";
 import * as PanelUsers from "./PanelUsers.ts";
 import * as PasswordLinks from "./PasswordLinks.ts";
 import * as PlannedChanges from "./PlannedChanges.ts";
@@ -430,10 +441,10 @@ const fillers: Readonly<
   >
 > = {
   emptiest: (roomy, all) => {
-    const fewest = Order.mapInput(Order.Number, ({ accounts }: Candidate) => accounts);
+    const fewest = Order.mapInput(Order.Number, (candidate: Candidate) => takenOf(candidate));
     const isLimited = Array.every(all, ({ maxAccounts }) => Predicate.isNotNull(maxAccounts));
-    const emptiest = Order.mapInput(Order.Number, ({ accounts, maxAccounts }: Candidate) =>
-      Predicate.isNull(maxAccounts) ? 0 : accounts / Math.max(1, maxAccounts),
+    const emptiest = Order.mapInput(Order.Number, (candidate: Candidate) =>
+      Predicate.isNull(candidate.maxAccounts) ? 0 : takenOf(candidate) / Math.max(1, candidate.maxAccounts),
     );
     return Array.sort(roomy, isLimited ? Order.combine(emptiest, fewest) : fewest);
   },
@@ -444,46 +455,49 @@ const fillers: Readonly<
   },
 };
 
-interface Candidate {
+interface Candidate extends Room {
   readonly id: ServerId;
   readonly name: string;
-  readonly maxAccounts: number | null;
-  readonly accounts: number;
+  /** Whether its panel did not answer when it was last asked. */
+  readonly isSilent: boolean;
 }
 
-/** The preferred server if it has room, or else the one of the product's group that is next by the rule of the group. */
+/**
+ * The preferred server if it has room, or else the one of the product's group that is next by the rule of the group. Those
+ * whose panel does not answer come after all others: as long as there is no other, the work waits for one of them.
+ */
 export const nextServer = Effect.fn("Provisioning.nextServer")(function* (
   module: PanelName,
   group: string,
   preferred: ServerId | null,
 ) {
   const { read } = yield* Database;
-  const { serverGroups, servers, services } = tables;
-  const found = yield* read
-    .select({ id: servers.id, name: servers.name, maxAccounts: servers.maxAccounts })
-    .from(servers)
-    .where(Servers.isOpen(module, group))
-    .orderBy(asc(servers.createdAt), asc(servers.id));
-  const occupied = yield* read
-    .select({ id: services.serverId, accounts: count() })
-    .from(services)
-    .where(and(inArray(services.serverId, Array.map(found, Struct.get("id"))), hasAccount))
-    .groupBy(services.serverId);
-  const accountsAt = (id: ServerId) =>
-    pipe(
-      Array.findFirst(occupied, (row) => row.id === id),
-      Option.match({ onNone: () => 0, onSome: Struct.get("accounts") }),
-    );
-  const candidates = Array.map(found, (server): Candidate => ({ ...server, accounts: accountsAt(server.id) }));
-  const roomy = Array.filter(
-    candidates,
-    ({ accounts, maxAccounts }) => Predicate.isNull(maxAccounts) || accounts < maxAccounts,
+  const { settings } = yield* Office;
+  const { serverGroups } = tables;
+  const found = yield* read.query.servers.findMany({
+    where: { RAW: (server) => Search.given(Servers.isOpen(module, group, server)) },
+    columns: { id: true, name: true, maxAccounts: true, maxStorage: true },
+    extras: { accounts: ({ id }) => PanelPackages.accountsAt(read, id) },
+    with: { ...PanelPackages.room, answers: { columns: { isAnswering: true }, where: { check: "panel" } } },
+    orderBy: { createdAt: "asc", id: "asc" },
+  });
+  const candidates = Array.map(found, ({ answers, comparison, ...server }): Candidate => ({
+    ...server,
+    others: PanelPackages.othersIn(comparison),
+    // What was known of a server before it was no longer watched says nothing of it now.
+    isSilent: settings.watchServers && Array.some(answers, ({ isAnswering }) => isAnswering === false),
+  }));
+  const roomy = Array.filter(candidates, (candidate) => !isFull(candidate));
+  const [answering, silent] = Array.partition(roomy, (candidate) =>
+    candidate.isSilent ? Result.fail(candidate) : Result.succeed(candidate),
   );
-  const kept = Array.findFirst(roomy, ({ id }) => id === preferred);
   const [rule] = yield* read.select().from(serverGroups).where(eq(serverGroups.name, group));
-  return Option.orElse(kept, () =>
-    Array.head(fillers[rule?.filling ?? "emptiest"](roomy, candidates, rule?.latestServerId ?? undefined)),
-  );
+  const nextOf = (some: ReadonlyArray<Candidate>) =>
+    Option.orElse(
+      Array.findFirst(some, ({ id }) => id === preferred),
+      () => Array.head(fillers[rule?.filling ?? "emptiest"](some, candidates, rule?.latestServerId ?? undefined)),
+    );
+  return Option.orElse(nextOf(answering), () => nextOf(silent));
 });
 
 /** Takes the server that is next. Whoever wants one of the same servers meanwhile waits, so that none gets too many. */
