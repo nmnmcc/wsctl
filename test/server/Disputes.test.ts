@@ -257,6 +257,9 @@ layer(World.layer, { buildPerTest: true })("Disputes", (test) => {
         Array.map(own.related, ({ amount, kind }) => [kind, amount]),
         [["strike", -400]],
       );
+      // Nobody has paid anything back, so staff do not read that either.
+      const { refunded, struck } = yield* inquiry(Transactions.view(entry.id));
+      assert.deepStrictEqual([refunded.amount, struck.amount], [0, 400]);
       // It is one payment still, of which less came in.
       const span = { from: longAgo, until: CalendarDate.make("2025-12-31") };
       const { rows } = yield* inquiry(Reports.view("gateways", span));
@@ -275,7 +278,7 @@ layer(World.layer, { buildPerTest: true })("Disputes", (test) => {
 
       // No more goes back than is left, and nothing of the payment is once that is struck as well.
       const view = yield* inquiry(Transactions.view(entry.id));
-      World.isWith(view, { isStruck: false, returned: World.dollars(250) });
+      World.isWith(view, { isStruck: false, refunded: World.dollars(0), struck: World.dollars(250) });
       assert.deepStrictEqual(
         Array.map(view.related, ({ amount, kind }) => [kind, amount]),
         [

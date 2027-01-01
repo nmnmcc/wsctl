@@ -445,8 +445,10 @@ export const billing = {
     startedBy: "Started by",
     automatic: "Automatic charge",
     refundable: "Refundable",
-    /** A payment of which a part went back. */
-    returned: (amount: string) => `${amount} refunded`,
+    /** A payment of which a part was paid back. */
+    refundedPart: (amount: string) => `${amount} refunded`,
+    /** A payment of which a part was taken out of the books. */
+    struckPart: (amount: string) => `${amount} reversed`,
     processor: "Payment provider",
     struck: "Reversed",
     strikeQuestion: (reference: string) => `Reverse ${reference}`,
