@@ -2333,7 +2333,7 @@ e-invoice through Peppol changed**.
 ### Variants of Peppol
 
 Some countries have a variant of Peppol for what their own companies send each other, and who receives there takes no
-other. wsctl writes them where your company and the billing address of the account are both in the same of these places. Everything
+other. wsctl writes them where your company and the billing address of the account are in the same one of these places. Everything
 else that goes through Peppol is Peppol BIS Billing 3.0.
 
 | Where                     | The variant | What it needs besides                                                                                                           |
