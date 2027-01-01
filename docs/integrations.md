@@ -1840,6 +1840,9 @@ it is a copy (duplicata). The tax authority advises against sending such copies 
 
 If an answer gets lost, wsctl looks for the document at the platform before it sends it again.
 
+If you sell to private customers as well, read [what France asks of software that records their
+payments](index.md#where-you-must-not-use-it-as-it-is). A platform does not change that.
+
 What it does not do:
 
 - **What comes later.** **Accepted** means that the platform has checked the file and taken it. If the customer then refuses the invoice (210) or another platform
@@ -2038,8 +2041,8 @@ are not sure that you may.
 
 The registration is done once, and the signing in takes some minutes once a year:
 
-1. Register at [anaf.ro](https://www.anaf.ro) as a developer of applications: **Servicii online → Înregistrare utilizatori →
-   Dezvoltatori aplicații → Înregistrare pentru API-uri**.
+1. Register at [anaf.ro](https://www.anaf.ro) as a developer of applications: **Servicii online**, **Înregistrare utilizatori**,
+   **Dezvoltatori aplicații**, **Înregistrare pentru API-uri**.
 2. Open **Editare profil Oauth**, and add an application for the service **E-Factura** with the address
    `https://oauth.pstmn.io/v1/callback`. Press **Generare Client ID**. ANAF shows a **Client ID** and a **Client Secret**.
 3. Install the desktop app of [Postman](https://www.postman.com/downloads/), which ANAF describes for this. Choose the
