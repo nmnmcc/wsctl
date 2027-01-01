@@ -70,14 +70,17 @@ const destinationOf = Effect.fnUntraced(function* (domain: Domains.Domain) {
 /** What the registrar is told of a new domain. */
 const orderOf = Effect.fnUntraced(function* (domain: Domains.Domain) {
   const { settings, today } = yield* Office;
+  const place = yield* RegistryFields.placeOf(domain);
+  // It was asked when the domain was ordered, but another registrar may do it now.
+  const { parameters, values } = yield* RegistryFields.answeredAt(place, domain.registryValues, {});
   return {
     ...Struct.pick(domain, ["name", "years"]),
     idProtection: Domains.has(domain, "idProtection"),
     contacts: inRoles(onlyRegistrant(domain.registrant), settings.domainContact),
     premium: domain.premium?.register ?? null,
     language: domain.language,
-    // It was asked when the domain was ordered, but another registrar may do it now.
-    fields: (yield* RegistryFields.answeredAt(domain, domain.registryValues, {})).values,
+    fields: values,
+    parameters,
     nameservers: yield* destinationOf(domain),
     /** When the domain will expire, as long as the registrar does not say so. */
     expiresOn: CalendarDate.addYears(today, domain.years),
@@ -486,7 +489,7 @@ export const soldAmong = Effect.fnUntraced(function* (extensions: ReadonlyArray<
   const { read } = yield* Database;
   const { tlds } = tables;
   return yield* read
-    .select({ tld: tlds.tld, registrar: tlds.registrar })
+    .select({ tld: tlds.tld, registrar: tlds.registrar, questions: tlds.questions })
     .from(tlds)
     .where(inArray(tlds.tld, [...extensions]))
     .orderBy(asc(tlds.position), asc(tlds.tld));

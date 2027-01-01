@@ -524,27 +524,28 @@ const connect = (http: Http.Http["Service"], settings: typeof Settings.Type) => 
     operation: string,
     {
       contacts,
-      fields: values,
       idProtection,
       name,
       nameservers,
-    }: Pick<Registrar.Transfer, "contacts" | "fields" | "idProtection" | "name" | "nameservers">,
+      ...answers
+    }: Pick<Registrar.Transfer, "contacts" | "fields" | "idProtection" | "name" | "nameservers" | "parameters">,
     own: Parameters,
   ) {
     const warn = (detail: string) => Effect.logWarning(`NameSilo: ${name}: ${detail}`);
     const fields = Record.map(contacts, fieldsOf);
     const isOne = Array.every(Record.values(fields), (other) => Equal.equals(other, fields.registrant));
-    const told = Registrar.Attributes.toldOf(attributes, name, values);
+    const told = Registrar.Attributes.answersOf(attributes, name, answers);
     const ids = isOne ? null : yield* identify(fields, told);
     yield* Registrar.orderOnce(
       find(name),
       run(operation, {
+        ...(ids === null ? told : {}),
         domain: name,
         private: oneOrZero(idProtection),
         // Renewals are ordered by wsctl.
         auto_renew: 0,
         ...numbered("ns", nameservers),
-        ...(ids === null ? { ...filled(fields.registrant), ...told } : { contact_id: ids.registrant }),
+        ...(ids === null ? filled(fields.registrant) : { contact_id: ids.registrant }),
         ...own,
       }).pipe(
         Effect.flatMap(only(Outcome)),
@@ -639,6 +640,7 @@ export const namesilo = Registrar.make({
     "inventory",
     "prices",
     "balance",
+    "parameters",
   ],
   recordKinds: ["A", "AAAA", "CNAME", "MX", "TXT", "CAA"],
   fields: Registrar.Attributes.askedIn(attributes),
@@ -746,9 +748,12 @@ export const namesilo = Registrar.make({
               billing: inRole("billing"),
             });
           }),
-          set: (domain, contacts: Registrar.Contacts, values) =>
+          set: (domain, contacts: Registrar.Contacts, answers) =>
             Effect.flatMap(
-              account.identify(Record.map(contacts, fieldsOf), Registrar.Attributes.toldOf(attributes, domain, values)),
+              account.identify(
+                Record.map(contacts, fieldsOf),
+                Registrar.Attributes.answersOf(attributes, domain, answers),
+              ),
               (ids) => account.associate(domain, ids),
             ),
         },

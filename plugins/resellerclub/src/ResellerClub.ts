@@ -1028,6 +1028,7 @@ export const resellerclub = Registrar.make({
     "premium",
     "suggestions",
     "idn",
+    "parameters",
   ],
   recordKinds: ["A", "AAAA", "CNAME", "MX", "TXT", "SRV", "NS"],
   fields: Registrar.Attributes.askedIn({ ...ofContact, ...ofOrder }),
@@ -1088,7 +1089,7 @@ export const resellerclub = Registrar.make({
           );
           return Array.getSomes(Array.map(names, (name) => Array.findFirst(checked, (one) => one.name === name)));
         }),
-        register: ({ language, nameservers, premium, years, ...registration }) =>
+        register: ({ language, nameservers, parameters, premium, years, ...registration }) =>
           order(
             "domains/register.json",
             registration,
@@ -1099,7 +1100,7 @@ export const resellerclub = Registrar.make({
                 years,
                 ns: yield* account.nameserversOr(nameservers),
                 ...attributes({
-                  ...Registrar.Attributes.toldOf(ofOrder, name, fields),
+                  ...Registrar.Attributes.answersOf(ofOrder, name, { fields, parameters }),
                   ...(language === null ? {} : { idnLanguageCode: languageCodeOf(name, language) }),
                   ...accepted,
                 }),
@@ -1161,7 +1162,7 @@ export const resellerclub = Registrar.make({
               billing: inRole(billingcontact),
             };
           }),
-          set: Effect.fn("ResellerClub.contacts.set")(function* (name, contacts, fields, refusesLock) {
+          set: Effect.fn("ResellerClub.contacts.set")(function* (name, contacts, { fields }, refusesLock) {
             const people = yield* about(name, People);
             const present = idsIn(people);
             const ids = yield* account.identify(

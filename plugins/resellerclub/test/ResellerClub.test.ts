@@ -19,6 +19,7 @@ const {
   registration,
   transfer,
   valuesOf,
+  noAnswers,
 } = Registrars;
 
 const key = "s3cr3t-key";
@@ -428,7 +429,7 @@ layer(database())("ResellerClub", (it) => {
         "domains/modify-contact": done,
       });
       // The contact that is there may be known to the registry for something else, which ResellerClub does not tell.
-      yield* extra(running.registrar.contacts).set(american, everyRole(ada), fields, false);
+      yield* extra(running.registrar.contacts).set(american, everyRole(ada), { ...noAnswers, fields }, false);
       const [, another, modified] = yield* running.calls;
       assert.deepStrictEqual(another, ["contacts/add", { ...contact, ...attributes }]);
       assert.strictEqual(modified?.[1]["reg-contact-id"], "58471299");
@@ -765,9 +766,14 @@ layer(database())("ResellerClub", (it) => {
       assert.deepStrictEqual(recorded.registrant, { ...ada, email: "Ada@Example.org" });
       assert.deepStrictEqual(recorded.tech, { ...grace });
       assert.deepStrictEqual(recorded.billing, recorded.registrant);
-      yield* contacts.set(name, registration.contacts, {}, false);
+      yield* contacts.set(name, registration.contacts, noAnswers, false);
       assert.deepStrictEqual(yield* calls, [lookup, lookup]);
-      yield* contacts.set(name, { ...registration.contacts, tech: { ...grace, familyName: "Murray" } }, {}, false);
+      yield* contacts.set(
+        name,
+        { ...registration.contacts, tech: { ...grace, familyName: "Murray" } },
+        noAnswers,
+        false,
+      );
       assert.deepStrictEqual(yield* lastCall, [
         "domains/modify-contact",
         {
@@ -779,7 +785,7 @@ layer(database())("ResellerClub", (it) => {
         },
       ]);
       // Whoever has the domain may refuse the lock that follows another registrant.
-      yield* contacts.set(name, everyRole(grace), {}, true);
+      yield* contacts.set(name, everyRole(grace), noAnswers, true);
       assert.strictEqual((yield* lastCall)[1]["sixty-day-lock-optout"], "true");
     }),
   );
@@ -795,7 +801,7 @@ layer(database())("ResellerClub", (it) => {
       const contacts = extra(registrar.contacts);
       const recorded = yield* contacts.get(name);
       assert.deepStrictEqual(recorded.admin, recorded.registrant);
-      yield* contacts.set(name, everyRole(grace), {}, false);
+      yield* contacts.set(name, everyRole(grace), noAnswers, false);
       assert.deepStrictEqual((yield* lastCall)[1], {
         "order-id": "62000001",
         "reg-contact-id": "58471299",

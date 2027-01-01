@@ -19,6 +19,7 @@ const {
   registration,
   transfer,
   valuesOf,
+  noAnswers,
 } = Registrars;
 
 const key = "s3cr3t-key";
@@ -633,14 +634,14 @@ layer(database())("NameSilo", (it) => {
         contactDomainAssociate: ok(),
       });
       const { set } = extra(registrar.contacts);
-      yield* set(name, { registrant: ada, admin: grace, tech: grace, billing: ada }, {}, false);
+      yield* set(name, { registrant: ada, admin: grace, tech: grace, billing: ada }, noAnswers, false);
       assert.deepStrictEqual(yield* calls, [
         ["contactList", { offset: "0" }],
         ["contactAdd", graceAsked],
         ["getDomainInfo", { domain: name }],
         ["contactDomainAssociate", { domain: name, administrative: "2", technical: "2" }],
       ]);
-      yield* set(name, everyRole(ada), {}, false);
+      yield* set(name, everyRole(ada), noAnswers, false);
       assert.deepStrictEqual(Array.drop(yield* calls, 4), [
         ["contactList", { offset: "0" }],
         ["getDomainInfo", { domain: name }],
@@ -658,7 +659,7 @@ layer(database())("NameSilo", (it) => {
         contactDomainAssociate: ok(),
       });
       const fields = valuesOf({ us_nexus: "C12", us_purpose: "P3" });
-      yield* extra(registrar.contacts).set(american, everyRole(ada), fields, false);
+      yield* extra(registrar.contacts).set(american, everyRole(ada), { ...noAnswers, fields }, false);
       assert.deepStrictEqual(
         Array.map(yield* calls, ([command]) => command),
         ["contactList", "contactAdd", "getDomainInfo", "contactDomainAssociate"],
@@ -688,7 +689,7 @@ layer(database())("NameSilo", (it) => {
           getDomainInfo: info(),
         },
       );
-      yield* extra(registrar.contacts).set(name, everyRole(ada), {}, false);
+      yield* extra(registrar.contacts).set(name, everyRole(ada), noAnswers, false);
       assert.deepStrictEqual(
         Array.map(yield* calls, ([command]) => command),
         ["contactList0", "contactList1000", "getDomainInfo"],

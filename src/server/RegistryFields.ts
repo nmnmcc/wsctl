@@ -1,37 +1,53 @@
 /**
  * What the registries of domains ask beside the registrant. The registrar of a
- * domain says what that is, also one that is a plugin, so nothing about any
- * extension is known here. What is kept with a domain is checked by what its
- * registrar asks at that moment, as either may have changed.
+ * domain says what that is, also one that is a plugin, and the operator says
+ * what is asked beside it, so nothing about any extension is known here. What
+ * is kept with a domain is checked by what is asked at that moment, as all of
+ * it may have changed.
  */
 import { Array, Effect, Equal, Option, Predicate, Record } from "effect";
 
 import type { Answers, AskedField } from "#domain/CustomFields";
-import type { RegistrarName } from "#domain/Modules";
-import { type RegistryField, type RegistryValues, valuesOf } from "#domain/RegistryFields";
-import type { Extension } from "#domain/Text";
+import { askedWith, parametersOf, type RegistryField, type RegistryValues, valuesOf } from "#domain/RegistryFields";
 import type { InEach } from "#domain/Translated";
 
 import { answering } from "./CustomFields.ts";
+import { Database } from "./database/Database.ts";
+import type * as tables from "./database/schema/index.ts";
 import { saidIn } from "./modules/registrars/Fields.ts";
+import { known } from "./Operation.ts";
 import { registrarOf } from "./plugins/Registry.ts";
 import { BroughtCatalogs, type Wording } from "./Wording.ts";
 
-/** Where something is asked: a domain, or an extension of which one is ordered. */
-interface Place {
-  readonly registrar: RegistrarName | null;
-  readonly extension: Extension;
-}
+/** Where something is asked: an extension, and the registrar of a domain with it. */
+type Place = Pick<typeof tables.tlds.$inferSelect, "questions" | "registrar" | "tld">;
 
-/** The fields that the registrar has for an extension. Without a registrar, staff know what they have to tell. */
-export const askedAt = Effect.fn("RegistryFields.askedAt")(function* ({ extension, registrar }: Place) {
+/** The place of a domain, whose registrar may be another one than that of its extension now. */
+export const placeOf = Effect.fn("RegistryFields.placeOf")(function* ({
+  extension,
+  registrar,
+}: Pick<typeof tables.domains.$inferSelect, "extension" | "registrar">) {
+  const { read } = yield* Database;
+  const { questions } = yield* known(
+    read.query.tlds.findFirst({ where: { tld: extension }, columns: { questions: true } }),
+  );
+  return { tld: extension, registrar, questions } satisfies Place;
+});
+
+/** The fields that a registrar has for an extension. Without a registrar, staff know what they have to tell. */
+const ofRegistrar = Effect.fnUntraced(function* ({ registrar, tld }: Place) {
   if (Predicate.isNull(registrar)) return [];
   const { nature } = yield* registrarOf(registrar);
-  const asked = Option.getOrElse(Record.get(nature.fields, extension), (): ReadonlyArray<RegistryField> => []);
+  const asked = Option.getOrElse(Record.get(nature.fields, tld), (): ReadonlyArray<RegistryField> => []);
   return Array.reduce([...(yield* Effect.flatten(BroughtCatalogs))], asked, (fields, [language, { registryFields }]) =>
     Array.map(fields, saidIn(language, registryFields)),
   );
 });
+
+/** What is asked of whoever has a domain. */
+export const askedAt = Effect.fn("RegistryFields.askedAt")((place: Place) =>
+  Effect.map(ofRegistrar(place), (fields) => askedWith(fields, place.questions)),
+);
 
 const only = <A>({ find }: Pick<Wording, "find">, text: InEach<A>): InEach<A> => {
   const found = find(text);
@@ -71,6 +87,8 @@ export const answeredAt = Effect.fn("RegistryFields.answeredAt")(function* (
   );
   return {
     values,
+    /** What the registrar is told of the questions that only the operator asks. */
+    parameters: parametersOf(place.questions, values),
     /** Whether something changes that the registry can still be told. */
     isNews: Array.some(asked, ({ isChangeable, key }) => isChangeable && !Equal.equals(kept[key], values[key])),
   };

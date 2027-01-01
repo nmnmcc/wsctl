@@ -43,6 +43,7 @@ export {
   ZoneRecord,
 } from "#domain/Zone";
 export type {
+  Answers,
   Asked,
   Availability,
   Contacts,

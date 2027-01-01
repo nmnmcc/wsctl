@@ -8,6 +8,7 @@ import { CustomerGroupId, ExtensionCategoryId } from "./Ids.ts";
 import { RegistrarName } from "./Modules.ts";
 import { OwnAmount } from "./OwnAmount.ts";
 import { expects, fitting } from "./Problem.ts";
+import { OwnFields } from "./RegistryFields.ts";
 import { Taxable } from "./Tax.ts";
 import { CurrencyCode, Extension, HostName, Line, SecureAddress } from "./Text.ts";
 import { TranslatedLine } from "./Translated.ts";
@@ -224,6 +225,8 @@ export const ExtensionEdit = Schema.Struct({
    * those of the settings.
    */
   nameservers: Nameservers,
+  /** What the operator asks whoever orders a domain with it, beside what its registrar does. */
+  questions: OwnFields,
   /** What a year costs the operator in the default currency, as long as no registrar says so. */
   cost: Schema.NullOr(OwnAmount),
   prices: Schema.Array(Schema.Struct({ ...payer, ...DomainPrices.fields })).check(

@@ -56,6 +56,7 @@ import type { PaidCycle } from "#domain/Prices";
 import { Feature, type ProductPart } from "#domain/Products";
 import { DomainsInPromotion, type PromotionCode, type PromotionRefusal } from "#domain/Promotions";
 import type { Rate } from "#domain/Rate";
+import { OwnFields } from "#domain/RegistryFields";
 import { DaysAhead } from "#domain/Renewals";
 import { noSearchTexts, SearchTexts } from "#domain/SearchTexts";
 import { Filling, type Fingerprint, Storage } from "#domain/Servers";
@@ -801,6 +802,8 @@ export const tlds = snakeCase.table(
     lookup: json(Lookup),
     /** Which name servers its domains get, if not those of the settings. */
     nameservers: json(Schema.Array(HostName)).notNull().default([]),
+    /** What the operator asks for its domains, beside what the registrar does. */
+    questions: json(OwnFields).notNull().default([]),
     label: extensionLabel(),
     /** What its domains are taxed as, if not as everything else. */
     taxClassId: uuid()

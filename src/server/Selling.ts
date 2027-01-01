@@ -106,10 +106,10 @@ export const assortment = Effect.gen(function* () {
     },
     orderBy: { position: "asc", id: "asc" },
   });
-  const registrars = HashMap.fromIterable(
+  const places = HashMap.fromIterable(
     Array.map(
-      yield* read.query.tlds.findMany({ columns: { tld: true, registrar: true } }),
-      ({ registrar, tld }) => [tld, registrar] as const,
+      yield* read.query.tlds.findMany({ columns: { tld: true, registrar: true, questions: true } }),
+      (place) => [place.tld, place] as const,
     ),
   );
   const money = (amount: Pricing.PricedService["firstAmount"]) => ({ amount, currency });
@@ -134,9 +134,9 @@ export const assortment = Effect.gen(function* () {
     extensions: yield* Effect.forEach(
       yield* Store.extensionsFor({ ...buyer, prices: undefined, taxedIn: null, followsAddress: false }),
       (offered) => {
-        const { extension } = offered;
-        const registrar = Option.getOrNull(HashMap.get(registrars, extension));
-        return Effect.map(RegistryFields.askedAt({ extension, registrar }), (fields) => ({ ...offered, fields }));
+        const place = HashMap.get(places, offered.extension);
+        const questions = Option.isNone(place) ? Effect.succeed([]) : RegistryFields.askedAt(place.value);
+        return Effect.map(questions, (fields) => ({ ...offered, fields }));
       },
     ),
     contact: {

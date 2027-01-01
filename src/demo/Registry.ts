@@ -42,6 +42,7 @@ export const RegisteredDomain = Schema.Struct({
     }),
   ),
   fields: RegistryValues,
+  parameters: Schema.Record(Schema.String, Schema.String),
   isVerified: Schema.Boolean,
   idProtection: Schema.Boolean,
   records: Schema.Array(ZoneRecord),
@@ -130,7 +131,15 @@ export const play = ({ balance, costs, get, heard, isTaken, journey, held, put }
   });
   const begin = Effect.fnUntraced(function* (
     call: string,
-    { contacts, fields, idProtection, name, nameservers, years }: Registrar.Transfer | Registrar.Registration,
+    {
+      contacts,
+      fields,
+      idProtection,
+      name,
+      nameservers,
+      parameters,
+      years,
+    }: Registrar.Transfer | Registrar.Registration,
     status: RegisteredDomain["status"],
   ) {
     yield* heard(call);
@@ -145,6 +154,7 @@ export const play = ({ balance, costs, get, heard, isTaken, journey, held, put }
       contacts: yield* Effect.orDie(Schema.encodeEffect(Contacts)(contacts)),
       change: null,
       fields,
+      parameters,
       isVerified: false,
       idProtection,
       records: [],
@@ -161,24 +171,35 @@ export const play = ({ balance, costs, get, heard, isTaken, journey, held, put }
     return isAgreed ? { ...domain, contacts: asked.contacts, change: null } : { ...domain, change: asked };
   });
 
+  /** What the registry knows once it is told this too. */
+  const toldWith = (name: HostName, { fields, parameters }: Registrar.Answers) =>
+    Effect.map(find(name), (known) => ({
+      fields: { ...known.fields, ...fields },
+      parameters: { ...known.parameters, ...parameters },
+    }));
+
   const contacts = {
     get: (name: HostName) => Effect.map(settled(name), Struct.get("contacts")),
-    set: Effect.fnUntraced(function* (name: HostName, wanted: Contacts, fields: RegistryValues) {
-      const { fields: known } = yield* find(name);
+    set: Effect.fnUntraced(function* (name: HostName, wanted: Contacts, answers: Registrar.Answers) {
       const encoded = yield* Effect.orDie(Schema.encodeEffect(Contacts)(wanted));
-      yield* change("contacts", name, { contacts: encoded, change: null, fields: { ...known, ...fields } });
+      yield* change("contacts", name, { contacts: encoded, change: null, ...(yield* toldWith(name, answers)) });
     }),
   };
 
   /** The same at a registrar that asks both sides whether they agree to another registrant. */
   const consented = {
     get: contacts.get,
-    set: Effect.fnUntraced(function* (name: HostName, wanted: Contacts, fields: RegistryValues, refusesLock: boolean) {
+    set: Effect.fnUntraced(function* (
+      name: HostName,
+      wanted: Contacts,
+      answers: Registrar.Answers,
+      refusesLock: boolean,
+    ) {
       const encoded = yield* Effect.orDie(Schema.encodeEffect(Contacts)(wanted));
-      const { contacts: present, fields: known } = yield* settled(name);
-      if (isSamePerson(present.registrant, encoded.registrant)) return yield* contacts.set(name, wanted, fields);
+      const { contacts: present } = yield* settled(name);
+      if (isSamePerson(present.registrant, encoded.registrant)) return yield* contacts.set(name, wanted, answers);
       return yield* change(refusesLock ? "contacts without a lock" : "contacts", name, {
-        fields: { ...known, ...fields },
+        ...(yield* toldWith(name, answers)),
         change: {
           contacts: encoded,
           waitsFor: Party.literals,
