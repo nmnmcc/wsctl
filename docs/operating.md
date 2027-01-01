@@ -531,7 +531,8 @@ not tell whether mails leave or panels answer.
 
 **While the database is away**, visitors and customers read in place of every page that it is not available for now, in their
 language and under the name of your company. Staff read there as well where to look for the cause. The API answers with status 503
-and `Retry-After`. wsctl goes on by itself once the database is back. Nobody has to start it again.
+and `Retry-After`. wsctl goes on by itself once the database is back. Nobody has to start it again. If you stop it meanwhile, it
+ends within 15 seconds, and a job that it was in the middle of is done again after the next start.
 
 **The log** goes to the standard output, so that systemd keeps it: `journalctl -u wsctl`. Outside of a terminal each
 event is one line of names and values:

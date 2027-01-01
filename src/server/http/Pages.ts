@@ -424,6 +424,32 @@ const inMemory = <A>(load: Readonly<Record<Language, () => Promise<A>>>) =>
 const preloaded = (pages: Readonly<Record<string, { readonly preload: () => Promise<unknown> }>>) =>
   Effect.forEach(Record.values(pages), (page) => Effect.promise(() => page.preload()), { discard: true });
 
+/**
+ * The pages of both sides, and their texts. Loading them takes seconds in which nothing else is heard, so what answers
+ * meanwhile seems to be silent. Whoever serves has them before anything connects to the database.
+ */
+export class Loaded extends Context.Service<
+  Loaded,
+  {
+    readonly customers: Readonly<Record<Language, CustomerTexts.Catalog>>;
+    readonly staff: Readonly<Record<Language, StaffTexts.Catalog>>;
+  }
+>()("wsctl/server/http/Pages/Loaded") {
+  static readonly layer = Layer.effect(
+    this,
+    Effect.gen(function* () {
+      // Some links are made while a page is loaded, and every link begins with the path of the installation.
+      yield* Site;
+      yield* preloaded(customerPages);
+      yield* preloaded(staffPages);
+      return Loaded.of({
+        customers: yield* inMemory(CustomerTexts.load),
+        staff: yield* inMemory(StaffTexts.load),
+      });
+    }),
+  );
+}
+
 /** Whoever looks at the pages for customers. */
 interface CustomerViewer extends Pick<CustomerVisit, "closedIssues" | "person" | "session"> {
   /** Whether somebody was signed in whose session is over, or was ended from elsewhere. */
@@ -444,7 +470,7 @@ const isShared = ({ isStaff }: CustomerViewer, route: Customer.CustomerRoute) =>
 /** Nothing is asked for while the server makes a page, so nothing is finished here either. */
 const unattended = Unattended.layer(Effect.succeed(""));
 
-const customers = Effect.flatMap(Effect.tap(inMemory(CustomerTexts.load), preloaded(customerPages)), (catalogs) =>
+const customers = Effect.flatMap(Loaded, ({ customers: catalogs }) =>
   ready({
     look: sightOf(CustomerRoute, Customer.isOpen),
     routes: CustomerRoute,
@@ -553,7 +579,7 @@ const customers = Effect.flatMap(Effect.tap(inMemory(CustomerTexts.load), preloa
   }),
 );
 
-const staff = Effect.flatMap(Effect.tap(inMemory(StaffTexts.load), preloaded(staffPages)), (catalogs) =>
+const staff = Effect.flatMap(Loaded, ({ staff: catalogs }) =>
   ready({
     look: sightOf(StaffRoute, Staff.isOpen),
     routes: StaffRoute,
@@ -798,4 +824,4 @@ export const layer = HttpRouter.use((router) =>
       router.add("POST", path, staying, discreet),
     );
   }),
-);
+).pipe(Layer.provide(Loaded.layer));

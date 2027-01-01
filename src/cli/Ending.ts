@@ -10,6 +10,7 @@ import {
   Data,
   Effect,
   Exit,
+  Fiber,
   Layer,
   Logger,
   Option,
@@ -18,6 +19,7 @@ import {
   Runtime,
   Schema,
   SchemaIssue,
+  Scope,
   String,
   Struct,
 } from "effect";
@@ -177,6 +179,30 @@ export const plainly = <A, E, R>(command: Effect.Effect<A, E, R>) =>
     const end = Option.getOrElse(knownEnd(error), () => mistake(error));
     return Effect.andThen(end.says === undefined ? Effect.void : Console.error(end.says), Effect.fail(end));
   });
+
+/** More than open requests are given to be answered, and less than systemd waits before it kills. */
+const longestEnd = "15 seconds";
+
+/**
+ * Lets go of what a command holds once it ends, as `Effect.scoped` does, but waits only so long for that. Nothing
+ * interrupts whoever lets go, and a job that cannot note how it went while the database is away would try for minutes.
+ * What is left then is as after a loss of power, and jobs are taken up again.
+ */
+export const inTime = <A, E, R>(command: Effect.Effect<A, E, R>) =>
+  Effect.acquireUseRelease(
+    Scope.make(),
+    (scope) => Scope.provide(command, scope),
+    (scope, exit) =>
+      Effect.forkDetach(Scope.close(scope, exit)).pipe(
+        Effect.flatMap((closing) => Effect.timeoutOption(Fiber.join(closing), longestEnd)),
+        Effect.flatMap(
+          Option.match({
+            onNone: () => Console.error(`wsctl ends, although it could not finish everything within ${longestEnd}.`),
+            onSome: () => Effect.void,
+          }),
+        ),
+      ),
+  );
 
 /** What stands behind an end, for whoever asks for it with `--log-level debug`. */
 export const traces = Layer.effectDiscard(
