@@ -574,7 +574,6 @@ export const catalog = {
       edit: "Edit question",
       none: "No questions",
       by: "Asked by",
-      you: "Your company",
       parameter: "Parameter at the registrar",
       parameterHint: "Name in its API; empty: not sent to it",
       yes: "Value if ticked",

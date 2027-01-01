@@ -555,7 +555,6 @@ export const catalog: StaffTexts["catalog"] = {
       edit: "編輯問題",
       none: "沒有問題",
       by: "提問方",
-      you: "貴公司",
       parameter: "註冊商參數",
       parameterHint: "其 API 中的名稱；留空：不傳送給註冊商",
       yes: "勾選時的值",

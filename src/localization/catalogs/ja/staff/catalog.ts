@@ -555,7 +555,6 @@ export const catalog: StaffTexts["catalog"] = {
       edit: "質問の編集",
       none: "質問はありません",
       by: "質問元",
-      you: "自社",
       parameter: "レジストラでのパラメーター",
       parameterHint: "レジストラの API での名前。空欄の場合は送信しません",
       yes: "チェックありのときの値",

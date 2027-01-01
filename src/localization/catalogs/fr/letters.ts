@@ -92,6 +92,7 @@ export const letters: LetterWords = {
     ServiceEnding: `Fin du service le {{endsOn}} : ${service}`,
     ServiceKept: `Service maintenu : ${service}`,
     LastDayAhead: `Dernier jour le {{endsOn}} : ${service}`,
+    CertificateEnding: `Le certificat expire le {{validUntil}} : ${service}`,
     ServiceEnded: `Fin du service : ${service}`,
     ServiceDeletedSoon: `Suppression des données le {{until}} : ${service}`,
     HoldingsGiven: "Transféré à un autre client : {{holdings}}",
@@ -368,6 +369,8 @@ export const letters: LetterWords = {
     former_methods:
       "Les moyens de paiement de l’ancien titulaire sont supprimés. Rien n’est prélevé automatiquement tant qu’il n’y en a pas de nouveau.",
     goes_on: "Le service continue, et ce qu’il consomme est facturé.",
+    certificate_due:
+      "La plupart des certificats se renouvellent plus tôt d’eux-mêmes. Une fois celui-ci expiré, les navigateurs mettent en garde les visiteurs du site.",
     held: "{{customer}} ne participe pas à cette demande. Seule l’équipe voit le message tant que personne ne l’a accepté.",
     invitation_expired: "L’invitation avait expiré. La liste des membres permet d’en envoyer une autre.",
     invited:

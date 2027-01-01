@@ -89,6 +89,7 @@ export const templates: Pick<Messages["mail"], "title"> = {
     ServiceEnding: "服务即将终止",
     ServiceKept: "服务将继续",
     LastDayAhead: "服务的最后一天将至",
+    CertificateEnding: "网站证书即将到期",
     ServiceEnded: "服务已终止",
     ServiceDeletedSoon: "已终止网站的数据即将删除",
     HoldingsGiven: "转移，发给原客户",

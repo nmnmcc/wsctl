@@ -92,6 +92,7 @@ export const letters: LetterWords = {
     ServiceEnding: `${service}, ends on {{endsOn}}`,
     ServiceKept: `${service}, continues`,
     LastDayAhead: `${service}, last day {{endsOn}}`,
+    CertificateEnding: `Certificate expires {{validUntil}}: ${service}`,
     ServiceEnded: `${service}, ended`,
     ServiceDeletedSoon: `${service}, data deleted on {{until}}`,
     HoldingsGiven: "Moved to another customer: {{holdings}}",
@@ -368,6 +369,8 @@ export const letters: LetterWords = {
     former_methods:
       "The payment methods of the previous owner are deleted. Nothing is charged automatically until there is a new one.",
     goes_on: "The service continues, and its usage is charged.",
+    certificate_due:
+      "Most certificates are renewed by themselves earlier than this. Once it has expired, browsers warn visitors of the website.",
     held: "{{customer}} is not a participant in this ticket. Only staff can see the message until someone accepts it.",
     invitation_expired: "The invitation has expired. A new one can be sent from the list of members.",
     invited:

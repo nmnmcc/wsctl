@@ -3,7 +3,7 @@
  * out. What is gone, or is not so any more, is not found: nobody is reminded
  * of an invoice that is paid by now.
  */
-import { Array, type DateTime, Effect, Option, Predicate, Record, Redacted, String, Struct } from "effect";
+import { Array, DateTime, Effect, Option, Predicate, Record, Redacted, String, Struct } from "effect";
 
 import { accountName } from "#domain/Accounts";
 import { Activity } from "#domain/Activity";
@@ -118,6 +118,7 @@ import * as Fees from "../Fees.ts";
 import * as ForwardConsents from "../ForwardConsents.ts";
 import * as GuestKeys from "../GuestKeys.ts";
 import { tellingOf } from "../hooks/Telling.ts";
+import * as Hosted from "../Hosted.ts";
 import { termPrice, withIncluded } from "../IncludedDomains.ts";
 import * as Invoices from "../Invoices.ts";
 import { balanceOf, type Invoice, nameOf } from "../Ledger.ts";
@@ -2134,6 +2135,17 @@ const abouts = {
         change,
       }),
     };
+  }),
+  CertificateEnding: Effect.fnUntraced(function* ({ serviceId, validUntil }) {
+    const { service, factsOf } = yield* aboutService(...RunningServiceStatus.literals)(serviceId);
+    const seen = yield* Hosted.staffOfService(serviceId);
+    // It may have been renewed, or another name have come, before the mail is written.
+    const isStill =
+      seen?.domain === service.domain &&
+      seen.certificate._tag === "Shown" &&
+      DateTime.Equivalence(seen.certificate.validUntil, validUntil);
+    if (!isStill) return yield* new NotFound();
+    return { facts: (wording) => ({ ...factsOf(wording), validUntil: wording.format.instantWithZone(validUntil) }) };
   }),
   DeletionAhead: Effect.fnUntraced(function* ({ serviceId }) {
     const { facts, service } = yield* aboutDebt(serviceId);

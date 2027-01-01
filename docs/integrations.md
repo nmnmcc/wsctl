@@ -990,6 +990,11 @@ services as a file. Only public addresses are asked, on
 port 443, and name servers on port 53, and nothing is changed anywhere: the certificates themselves come from the panels. **Check domains every day**
 in **Settings → Automation** switches the daily looks off, and the pages of services and domains then say nothing of it.
 
+If the website of a service here shows a certificate that expires within two weeks, its customer gets a mail, **Certificate of a
+website expiring**, once for each certificate. Most certificates are renewed about a month before they expire, so something keeps this one
+from that, such as a record that leads astray. Websites that are elsewhere are left out, and so are certificates that browsers do not
+trust anyway. Like any other mail, it is switched off or worded anew in **Settings → Email templates**.
+
 ## Registrars
 
 A registrar is entered with **Settings → All connections → New connection**, and chosen for each extension in **Products →

@@ -352,6 +352,8 @@ export const Message = Schema.TaggedUnion({
   ServiceKept: { serviceId: ServiceId },
   /** A service ends by itself soon, such as a trial. */
   LastDayAhead: { serviceId: ServiceId },
+  /** The website of a service shows a certificate that ends soon, and that nobody has renewed. */
+  CertificateEnding: { serviceId: ServiceId, validUntil: Schema.DateTimeUtcFromString },
   ServiceEnded: { serviceId: ServiceId },
   /** Another customer has taken over what is named, and those who have it now hear of it too. */
   HoldingsGiven: { ...Holdings, named: Schema.Array(GivenService) },
@@ -722,6 +724,7 @@ const mails = {
   ServiceEnding: ["product", "services"],
   ServiceKept: ["product", "services"],
   LastDayAhead: ["product", "services"],
+  CertificateEnding: ["product", "services"],
   ServiceEnded: ["product", "services"],
   ServiceDeletedSoon: ["product", "services"],
   HoldingsGiven: ["product", "services"],

@@ -4,7 +4,7 @@
  * show. Each name is looked at once a day, in groups of a few, and what was
  * seen is kept until the next look.
  */
-import { and, eq, inArray, isNotNull, notExists, isNull, type SQL, sql, type SQLWrapper } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, isNull, ne, notExists, or, type SQL, sql, type SQLWrapper } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { Array, DateTime, Effect, Option, Order, pipe, Predicate, Schema, String, Struct } from "effect";
 import * as Dns from "effect/net/Dns";
@@ -19,12 +19,12 @@ import { LiveDomainStatus, OpenDomainStatus, RunningServiceStatus } from "#domai
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { given } from "./database/Search.ts";
-import { Jobs } from "./Jobs.ts";
+import { Jobs, mailCustomer } from "./Jobs.ts";
 import { refuse } from "./Ledger.ts";
 import * as Limits from "./Limits.ts";
 import { Certificates, missing } from "./modules/Certificates.ts";
 import { NameServers, withoutDot } from "./modules/NameServers.ts";
-import { Account, asked, audit, inquiry, Office, operation } from "./Operation.ts";
+import { Account, asked, audit, inquiry, Office, operation, withAccount } from "./Operation.ts";
 import { wayIn } from "./PanelChoices.ts";
 import { ofPayer, payerFrom } from "./Reference.ts";
 import { isOfOwnNetwork } from "./security/Reach.ts";
@@ -241,6 +241,35 @@ const ownOf = Effect.fnUntraced(function* ({ ip, ...placed }: Placed) {
   return Array.filter([ip, server?.ip ?? "", ...Option.getOrElse(found, () => [])], String.isNonEmpty);
 });
 
+/** Tells the customer of a service once that the certificate of its website ends. */
+const tellEnding = (serviceId: ServiceId, validUntil: DateTime.Utc) =>
+  Effect.gen(function* () {
+    const { read } = yield* Database;
+    const { customerId } = yield* asked(
+      inquiry(read.query.services.findFirst({ where: { id: serviceId }, columns: { customerId: true } })),
+    );
+    yield* operation(
+      withAccount(customerId)(
+        Effect.gen(function* () {
+          const writer = yield* Writer;
+          const { hostedLooks } = tables;
+          const untold = yield* writer
+            .update(hostedLooks)
+            .set({ toldOf: validUntil })
+            .where(
+              and(
+                eq(hostedLooks.serviceId, serviceId),
+                or(isNull(hostedLooks.toldOf), ne(hostedLooks.toldOf, validUntil)),
+              ),
+            )
+            .returning({ id: hostedLooks.serviceId });
+          if (Array.isReadonlyArrayNonEmpty(untold))
+            yield* mailCustomer(customerId, { _tag: "CertificateEnding", serviceId, validUntil });
+        }),
+      ),
+    );
+  });
+
 /**
  * Looks at a name, and keeps what was seen of it, and whether it leads to the
  * servers of the services that have it. The servers that are asked are those
@@ -307,6 +336,13 @@ const lookAt = Effect.fnUntraced(function* (name: HostName) {
       );
     }),
   );
+  // A website that is elsewhere on purpose has its certificate from there.
+  if (certificate._tag === "Shown" && look.certificateState === "expiring")
+    yield* Effect.forEach(
+      Array.filter(leads, ({ leading }) => leading === "here"),
+      ({ serviceId }) => tellEnding(serviceId, certificate.validUntil),
+      { discard: true },
+    );
 });
 
 /** Looks at some names, a few at once. */
@@ -314,7 +350,9 @@ export const look = (names: ReadonlyArray<HostName>) =>
   Effect.forEach(names, lookAt, { concurrency: 4, discard: true });
 
 const lookOfService = (serviceId: ServiceId) =>
-  Database.use(({ read }) => read.query.hostedLooks.findFirst({ where: { serviceId }, with: { look: true } })).pipe(
+  Database.use(({ read }) =>
+    read.query.hostedLooks.findFirst({ where: { serviceId }, columns: { toldOf: false }, with: { look: true } }),
+  ).pipe(
     Effect.map((found): HostedLook | null => {
       if (found === undefined) return null;
       const { look: seen, ...hosted } = found;

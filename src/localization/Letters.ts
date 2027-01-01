@@ -182,6 +182,7 @@ export type Said =
   | "books_stay"
   | "new_server"
   | "blocked"
+  | "certificate_due"
   | "closed"
   | "closes"
   | "code_by_mail"
@@ -492,6 +493,7 @@ const parts: Readonly<Record<WordedName, ReadonlyArray<Part>>> = {
   ServiceEnding: [rows("service", "endsOn", maybe("deletedOn"), maybe("reason")), link],
   ServiceKept: [rows("service", maybe("renewsOn")), link],
   LastDayAhead: [rows("service", "endsOn", maybe("deletedOn"), maybe("plans")), link],
+  CertificateEnding: [rows("service", "validUntil"), say("certificate_due"), link],
   ServiceEnded: [rows("service", maybe("deletedOn"))],
   DeletionAhead: [rows("service", "deletedOn", "invoice", "balance"), link],
   ServiceDeletedSoon: [rows("service", "deletedOn"), link],

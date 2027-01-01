@@ -601,7 +601,6 @@ export const catalog: StaffTexts["catalog"] = {
       edit: "Editar pergunta",
       none: "Nenhuma pergunta",
       by: "Feita por",
-      you: "Sua empresa",
       parameter: "Parâmetro no registrador",
       parameterHint: "Nome na API dele; vazio: não é enviada a ele",
       yes: "Valor se marcada",

@@ -90,6 +90,7 @@ export const letters: Language.LetterWords = {
     ServiceEnding: `El servicio termina el {{endsOn}}: ${service}`,
     ServiceKept: `El servicio continúa: ${service}`,
     LastDayAhead: `Último día, el {{endsOn}}: ${service}`,
+    CertificateEnding: `El certificado caduca el {{validUntil}}: ${service}`,
     ServiceEnded: `Servicio terminado: ${service}`,
     ServiceDeletedSoon: `Los datos se eliminan el {{until}}: ${service}`,
     HoldingsGiven: "Traspaso a otro cliente: {{holdings}}",
@@ -370,6 +371,8 @@ export const letters: Language.LetterWords = {
     former_methods:
       "Los métodos de pago del titular anterior se eliminan. No se cobra nada automáticamente hasta que haya uno nuevo.",
     goes_on: "El servicio continúa y su consumo se cobra.",
+    certificate_due:
+      "La mayoría de los certificados se renuevan antes por sí mismos. Cuando caduca, los navegadores advierten a quien visita el sitio web.",
     held: "{{customer}} no participa en esta solicitud. Solo el personal puede ver el mensaje hasta que alguien lo acepte.",
     invitation_expired: "La invitación ha caducado. Se puede enviar una nueva desde la lista de miembros.",
     invited:

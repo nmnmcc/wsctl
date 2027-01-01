@@ -312,12 +312,12 @@ export const registryFields: RegistryFieldWords = {
   },
   it_nationality: {
     name: "Nationalité",
-    description: "D’une personne physique ; pour une organisation, le pays de son siège",
+    description: "D’une personne physique ; pour une organisation, le pays de son siège",
   },
   it_tax_code: {
     name: "Code fiscal",
     description:
-      "Codice fiscale ou numéro de TVA ; à défaut, pour une personne physique, le numéro d’une pièce d’identité",
+      "Codice fiscale ou numéro de TVA ; à défaut, pour une personne physique, le numéro d’une pièce d’identité",
   },
   it_publication: {
     name: "Accepte la publication dans le WHOIS",

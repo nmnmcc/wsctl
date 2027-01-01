@@ -1500,6 +1500,8 @@ export const hostedLooks = snakeCase.table(
     leading: leading().notNull(),
     /** The same of the servers that take its mail. */
     mailLeading: leading().notNull(),
+    /** The end of the certificate of which its customer was told that it comes. One that is renewed has another. */
+    toldOf: instant(),
   },
   (t) => [index().on(t.domain)],
 );

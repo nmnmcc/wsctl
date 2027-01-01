@@ -26,6 +26,7 @@ import { moduleName } from "#localization/Cells";
 import { commands, queries } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
+import { Visit } from "../../Visit.ts";
 import { choicesIn, choicesTable, Kept, TestValue } from "../setup/FieldForm.ts";
 import { ListExtensions } from "./Parts.ts";
 
@@ -278,7 +279,7 @@ export const ExtensionQuestions = Html.component({
   props: Schema.Struct({ route: StaffRoute.subset(["ExtensionQuestions"]) }),
   model: Schema.Null,
   message: Message,
-  reads: { words: Words, texts: Texts },
+  reads: { words: Words, texts: Texts, visit: Visit },
   queries: {
     found: { query: GetExtensionQuestions, args: ({ props: { route } }) => ({ params: route.params }) },
     listed: { query: ListExtensions, args: () => ({ query: {} }) },
@@ -290,7 +291,7 @@ export const ExtensionQuestions = Html.component({
       Saved: ($) => $.run(address.push({ params: $.props.route.params, search: {} }).pipe(Command.asNoop)),
     },
     view: (h) => {
-      const { texts, words } = h.reads;
+      const { texts, visit, words } = h.reads;
       const { params, search } = h.props.route;
       const { extension } = params;
       const own = texts.catalog.extensions.questions;
@@ -424,7 +425,9 @@ export const ExtensionQuestions = Html.component({
                     {
                       name: own.by,
                       cell: ({ own: question }) =>
-                        question !== null || registrar === null ? own.you : moduleName(registrar, words.naming),
+                        question !== null || registrar === null
+                          ? visit.site.companyName
+                          : moduleName(registrar, words.naming),
                     },
                     {
                       name: usual.kind,
