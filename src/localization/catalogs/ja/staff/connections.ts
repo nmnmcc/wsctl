@@ -23,6 +23,7 @@ export const connections: StaffTexts["connections"] = {
     decider: "ルール",
     taxService: "税計算",
     invoiceSystem: "国の請求書システム",
+    mailingList: "ニュースレター",
   },
   funds: {
     balance: "残高",
@@ -52,6 +53,15 @@ export const connections: StaffTexts["connections"] = {
     ordered: (count) => plural(count, { other: `${count.text} 件の書類を送信しています` }),
     nothing: "未送信の書類はありません",
     open: "会計ソフトで開く",
+  },
+  subscribers: {
+    comparedAt: "前回の照合",
+    subscribed: "登録中",
+    left: "配信停止",
+    refused: "登録不可",
+    refusals: "登録できなかったアドレス",
+    reason: "理由",
+    compare: "今すぐ照合",
   },
   states: {
     good: "正常",

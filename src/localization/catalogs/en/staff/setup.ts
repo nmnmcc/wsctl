@@ -31,6 +31,7 @@ const ended: Record<Brought, string> = {
   decider: "No more prices and exceptions by its rules",
   taxService: "Taxes no longer computed by exact address, and sales no longer reported",
   invoiceSystem: "No more invoices reported to the tax authority",
+  mailingList: "No more changes to its list, and unsubscribing there has no effect here",
   report: "No more of its reports",
   listener: "No more reactions to events",
 };
@@ -853,6 +854,7 @@ export const setup = {
       decider: "Apply these rules",
       taxService: "Compute taxes and report sales",
       invoiceSystem: "Report invoices to the tax authority",
+      mailingList: "Keep its list up to date",
     },
     notifications: "Notifications",
     address: (name: string) => `Address for ${name}:`,
@@ -1130,6 +1132,7 @@ export const setup = {
       decider: "Rules for prices and exceptions",
       taxService: "Tax service",
       invoiceSystem: "National invoice system",
+      mailingList: "Newsletter program",
       report: "Reports",
       listener: "Reaction to events",
     },

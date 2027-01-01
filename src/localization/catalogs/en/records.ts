@@ -618,7 +618,11 @@ export const activity: Messages["activity"] = (format, inWords) => ({
     const said = choice === "all" ? "Agreed to news and offers" : "Agreed to news and offers once per quarter";
     return words === null ? said : `${said}: “${words}”`;
   },
-  ConsentWithdrawn: () => "Withdrew consent to news and offers",
+  ConsentWithdrawn: ({ list }) =>
+    list === undefined
+      ? "Withdrew consent to news and offers"
+      : `Withdrew consent to news and offers by unsubscribing from ${list}`,
+  MailingListOrdered: ({ list }) => `Started a comparison of customers with ${list}`,
   EmailChanged: ({ email }) => `Changed the email address to ${email}`,
   EmailChangeRequested: ({ email }) => `Requested to change the email address to ${email}`,
   EmailRestored: ({ email }) => `Restored the email address ${email}`,
@@ -903,6 +907,7 @@ export const records: Messages["records"] = {
   decider: "set of rules",
   taxService: "tax service",
   invoiceSystem: "national invoice system",
+  mailingList: "newsletter program",
   authority: "tax authority",
   staffNote: "note",
   calendarEvent: "event",

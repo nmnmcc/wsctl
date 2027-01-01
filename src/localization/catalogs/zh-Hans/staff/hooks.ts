@@ -443,6 +443,7 @@ export const hooks: StaffTexts["hooks"] = {
     ReceivingChosen: "已选择账户的账单格式",
     ConsentGiven: "已同意接收新闻和优惠",
     ConsentWithdrawn: "已撤回接收新闻和优惠的同意",
+    MailingListOrdered: "已开始与邮件营销服务比对",
     CustomerDataExported: "已导出客户数据",
     CustomerDataSent: "已向客户提供数据副本",
     NoteAdded: "已添加客户备注",

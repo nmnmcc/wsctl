@@ -68,6 +68,7 @@ alike. Where no single word does, the one that more countries read without a stu
 | ticket                              | solicitud                                           |
 | help article                        | artículo de ayuda                                   |
 | affiliate programme                 | programa de afiliados                               |
+| newsletter program                  | servicio de boletines                               |
 | withdraw from a contract            | desistir del contrato                               |
 | right of withdrawal                 | derecho de desistimiento                            |
 | withdrawal period                   | plazo de desistimiento                              |

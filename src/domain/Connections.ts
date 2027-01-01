@@ -9,6 +9,7 @@ import { ProviderView } from "./Identities.ts";
 import { ApplicationId, HookId, IdentityProviderId, MailAccountId } from "./Ids.ts";
 import { MailAccountView, MailServiceName } from "./MailAccounts.ts";
 import { MailDomain } from "./MailDomains.ts";
+import { ListStanding } from "./MailingLists.ts";
 import { AccountKind, AccountView, ModuleName, Words } from "./Modules.ts";
 import { Money } from "./Money.ts";
 import { CarriedDocuments } from "./Peppol.ts";
@@ -46,6 +47,7 @@ export const ConnectionKind = Schema.Literals([
   "authority",
   "taxService",
   "invoiceSystem",
+  "mailingList",
   "rateSource",
   "assessor",
   "captcha",
@@ -198,6 +200,8 @@ export const AccountStanding = Schema.Struct({
   documents: Schema.NullOr(CarriedDocuments),
   /** What a program for accounting, a service for sales taxes or a national system for invoices has got. */
   submitted: Schema.NullOr(SubmittedDocuments),
+  /** Whom a program with a mailing list knows, for those who may see customers. */
+  subscribers: Schema.NullOr(ListStanding),
 });
 export type AccountStanding = typeof AccountStanding.Type;
 

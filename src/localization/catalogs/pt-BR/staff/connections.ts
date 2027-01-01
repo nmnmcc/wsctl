@@ -23,6 +23,7 @@ export const connections: StaffTexts["connections"] = {
     decider: "Regras",
     taxService: "Serviços de impostos",
     invoiceSystem: "Sistemas nacionais de faturamento",
+    mailingList: "Newsletters",
   },
   funds: {
     balance: "Saldo",
@@ -57,6 +58,15 @@ export const connections: StaffTexts["connections"] = {
       }),
     nothing: "Nenhum documento faltando",
     open: "Abrir no programa",
+  },
+  subscribers: {
+    comparedAt: "Última comparação",
+    subscribed: "Inscritos",
+    left: "Descadastrados",
+    refused: "Recusados",
+    refusals: "Endereços recusados",
+    reason: "Motivo",
+    compare: "Comparar agora",
   },
   states: {
     good: "Funcionando",

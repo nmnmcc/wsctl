@@ -126,17 +126,27 @@ const currencyOf = Effect.fnUntraced(function* (code: CurrencyCode) {
   return found === undefined ? yield* refuse("currency_not_offered") : found.code;
 });
 
+/** Where somebody has said that they want no more news, unless they did so here. */
+interface ConsentWithdrawal {
+  /** The mailing list elsewhere that they have left. */
+  readonly list?: string;
+}
+
 /** Writes down how much of news and offers someone wants, for the day on which they ask since when and why. */
 const noteConsent = Effect.fnUntraced(function* (
   customerId: CustomerId,
   choice: NewsChoice,
   before: NewsChoice,
   language: Language,
+  withdrawal: ConsentWithdrawal = {},
 ) {
   const { settings } = yield* Office;
   if (choice === before) return;
   const words = find(settings.consentText, [language, settings.language])?.text ?? null;
-  yield* audit(choice === "none" ? { _tag: "ConsentWithdrawn" } : { _tag: "ConsentGiven", choice, words }, customerId);
+  yield* audit(
+    choice === "none" ? { _tag: "ConsentWithdrawn", ...withdrawal } : { _tag: "ConsentGiven", choice, words },
+    customerId,
+  );
 });
 
 const insert = Effect.fnUntraced(function* (
@@ -359,11 +369,14 @@ export const changeProfile = Effect.fn("Accounts.changeProfile")(function* ({
 });
 
 /** Chooses how many mails with news and offers go to the account. */
-export const chooseNews = Effect.fn("Accounts.chooseNews")(function* (marketing: NewsChoice) {
+export const chooseNews = Effect.fn("Accounts.chooseNews")(function* (
+  marketing: NewsChoice,
+  withdrawal?: ConsentWithdrawal,
+) {
   const { customer } = yield* Account;
   yield* update({ marketing });
   yield* Mergers.limitNews(marketing);
-  yield* noteConsent(customer.id, marketing, customer.marketing, customer.language);
+  yield* noteConsent(customer.id, marketing, customer.marketing, customer.language, withdrawal);
 });
 
 /** Has everything about the account go to another address, and tells whoever reads the one before. */

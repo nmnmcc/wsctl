@@ -149,6 +149,7 @@ export const records: Messages["records"] = {
   captcha: "servicio de captcha",
   secondStep: "servicio de segundo paso",
   bookkeeper: "programa de contabilidad",
+  mailingList: "servicio de boletines",
   connector: "conector",
   decider: "conjunto de reglas",
   taxService: "servicio de impuestos",
@@ -741,7 +742,11 @@ export const activity: Messages["activity"] = (format, inWords) => ({
         : "Consentimiento dado para novedades y ofertas una vez por trimestre";
     return words === null ? said : `${said}: “${words}”`;
   },
-  ConsentWithdrawn: () => "Consentimiento para novedades y ofertas retirado",
+  ConsentWithdrawn: ({ list }) =>
+    list === undefined
+      ? "Consentimiento para novedades y ofertas retirado"
+      : `Consentimiento para novedades y ofertas retirado al darse de baja en ${list}`,
+  MailingListOrdered: ({ list }) => `Comparación de los clientes con ${list} iniciada`,
   EmailChanged: ({ email }) => `Dirección de correo electrónico cambiada a ${email}`,
   EmailChangeRequested: ({ email }) => `Cambio de la dirección de correo electrónico a ${email} solicitado`,
   EmailRestored: ({ email }) => `Dirección de correo electrónico ${email} restablecida`,

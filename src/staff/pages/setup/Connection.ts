@@ -46,6 +46,7 @@ import { Credentials } from "./Credentials.ts";
 import { EarlierDocumentsForm } from "./EarlierDocuments.ts";
 import { FundsParts, fundsFigures } from "./FundsParts.ts";
 import { SubmittedPart, submittedFigures } from "./SubmittedParts.ts";
+import { CompareButton, CompareList, RefusalsPart, subscriberFigures } from "./SubscribersPart.ts";
 
 class GetAccount extends UiHttpApi.QueryService<GetAccount>()("staff/GetAccount", {
   ...queries,
@@ -133,13 +134,14 @@ export const Connection = Html.component({
 
       const figures = (
         { isTest }: AccountView,
-        { documents, funds, submitted, succeededAt, today, took: average }: AccountStanding,
+        { documents, funds, submitted, subscribers, succeededAt, today, took: average }: AccountStanding,
       ) =>
         Figures(h, [
           [own.succeededAt, succeededAt === null ? "–" : Moment(h, words, succeededAt)],
           ...(funds === null ? [] : fundsFigures(h, words, texts, funds)),
           ...(documents === null ? [] : carriedFigures(h, words, texts, documents)),
           ...(submitted === null ? [] : submittedFigures(h, words, texts, visit, submitted, kind)),
+          ...(subscribers === null ? [] : subscriberFigures(h, words, texts, subscribers)),
           [own.callsToday, format.number(today.calls)],
           [own.unanswered, format.number(today.unanswered)],
           [own.averageTime, average === null ? "–" : took(average)],
@@ -298,6 +300,9 @@ export const Connection = Html.component({
                       actions: [
                         !account.isMute &&
                           ConnectionTest(h, { props: { connection: which, name: label, look: "main" } }),
+                        kind === "mailingList" &&
+                          standing.state !== "off" &&
+                          CompareButton(h, { props: { subject: name, label: own.subscribers.compare } }),
                         Opening(h, {
                           props: {
                             label: messages.common.edit,
@@ -317,6 +322,7 @@ export const Connection = Html.component({
                     standing.documents !== null && CarriedPart(h, words, texts, visit, standing.documents),
                     standing.submitted !== null &&
                       SubmittedPart(h, words, texts, visit, standing.submitted, { kind, name }),
+                    standing.subscribers !== null && RefusalsPart(h, words, texts, visit, standing.subscribers),
                     (!account.isMute || standing.trouble !== null) && visit.sees("Log") && calls(),
                     Front(h, {
                       props: { title: search.edit === undefined ? null : label, name: "edit" },
@@ -341,4 +347,4 @@ export const Connection = Html.component({
       });
     },
   })
-  .pipe(Component.provide([GetAccount.layer, ListTimeline.layer, ReplaceSecret.layer]));
+  .pipe(Component.provide([CompareList.layer, GetAccount.layer, ListTimeline.layer, ReplaceSecret.layer]));

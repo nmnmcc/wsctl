@@ -80,6 +80,7 @@ import type { GatewayModule } from "../modules/Gateway.ts";
 import type { ImporterModule } from "../modules/Importer.ts";
 import type { InvoiceSystemModule } from "../modules/InvoiceSystem.ts";
 import type { LanguageModule } from "../modules/Language.ts";
+import type { MailingList } from "../modules/MailingList.ts";
 import type { ModuleError } from "../modules/ModuleError.ts";
 import type { PanelDriver, PanelModule } from "../modules/Panel.ts";
 import type { RegistrarModule } from "../modules/Registrar.ts";
@@ -206,6 +207,7 @@ const Needed = Schema.Struct({
   invoiceSystems: wordsOf(ModuleWords),
   themes: wordsOf(PlainWords),
   languages: wordsOf(PlainWords),
+  mailingLists: wordsOf(ModuleWords),
   reports: wordsOf(ReportWords),
 });
 
@@ -315,6 +317,7 @@ const accessPoints = alike<AccessPoint>({ shelf: "accessPoints", called: "access
 const rateSources = alike<RateSource>({ shelf: "rateSources", called: "source of exchange rates" });
 const relays = alike<Relay>({ shelf: "relays", called: "service that delivers emails" });
 const assessors = alike<Assessor>({ shelf: "assessors", called: "service that assesses orders" });
+const mailingLists = alike<MailingList>({ shelf: "mailingLists", called: "program with a mailing list" });
 
 /** What a policy of a page lets in: one host, or all below one, and nothing that ends the list that it stands in. */
 const letIn = /^https:\/\/(?:\*\.)?[a-z\d-]+(?:\.[a-z\d-]+)+$/;
@@ -665,6 +668,7 @@ const families = {
   decider: deciders,
   taxService: taxServices,
   invoiceSystem: invoiceSystems,
+  mailingList: mailingLists,
   panel: panels,
   fileStore: fileStores,
   theme: themes,
@@ -892,6 +896,7 @@ const check = (
       decider: describe(deciders, exported, provides.deciders, words.deciders),
       taxService: describe(taxServices, exported, provides.taxServices, words.taxServices),
       invoiceSystem: describe(invoiceSystems, exported, provides.invoiceSystems, words.invoiceSystems),
+      mailingList: describe(mailingLists, exported, provides.mailingLists, words.mailingLists),
     };
     const readers = describe(importers, exported, provides.importers, words.importers);
     const reports = describeReports(exported, words.reports);
@@ -1088,6 +1093,7 @@ export const playing = <E, R, E2, R2>(
           decider: playedAs("decider"),
           taxService: playedAs("taxService"),
           invoiceSystem: playedAs("invoiceSystem"),
+          mailingList: playedAs("mailingList"),
           panel: over(modules.panel, (module) => ({ ...module, driver: panel(module) })),
           fileStore: modules.fileStore,
           theme: modules.theme,
@@ -1219,6 +1225,7 @@ export const layer = <E, R>(candidates: Effect.Effect<ReadonlyArray<Candidate>, 
         decider: loadedAs("decider"),
         taxService: loadedAs("taxService"),
         invoiceSystem: loadedAs("invoiceSystem"),
+        mailingList: loadedAs("mailingList"),
       });
       const listeners = new Map(
         Array.flatMap(checked, ({ plugin: { listens, name } }) =>

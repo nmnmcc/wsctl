@@ -27,6 +27,7 @@ const ended = {
   decider: "Plus aucun prix ni exception selon ces règles",
   taxService: "Plus aucune taxe calculée selon l’adresse exacte, ni aucune vente déclarée au service",
   invoiceSystem: "Plus aucune facture déclarée à l’administration fiscale",
+  mailingList: "Plus aucune mise à jour de sa liste, et les désinscriptions n’y sont plus prises en compte ici",
   report: "Ses rapports ne seront plus disponibles",
   listener: "Les événements ne déclencheront plus de réaction",
 };
@@ -890,6 +891,7 @@ export const setup: StaffTexts["setup"] = {
       decider: "Appliquer ces règles",
       taxService: "Calculer les taxes et déclarer les ventes",
       invoiceSystem: "Déclarer les factures à l’administration fiscale",
+      mailingList: "Tenir sa liste à jour",
     },
     notifications: "Notifications",
     address: (name: string) => `Adresse pour ${name} :`,
@@ -1155,6 +1157,7 @@ export const setup: StaffTexts["setup"] = {
       decider: "Règles de prix et d’exceptions",
       taxService: "Service de calcul des taxes",
       invoiceSystem: "Système national de facturation",
+      mailingList: "Logiciel de newsletters",
       report: "Rapports",
       listener: "Réaction aux événements",
     },

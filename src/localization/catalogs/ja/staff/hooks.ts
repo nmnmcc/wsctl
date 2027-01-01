@@ -443,6 +443,7 @@ export const hooks: StaffTexts["hooks"] = {
     ReceivingChosen: "アカウントの請求書の形式の選択",
     ConsentGiven: "お知らせとご案内の受け取りへの同意",
     ConsentWithdrawn: "お知らせとご案内の受け取りへの同意の撤回",
+    MailingListOrdered: "ニュースレター配信サービスとの照合の開始",
     CustomerDataExported: "顧客データの書き出し",
     CustomerDataSent: "顧客へのデータの写しの公開",
     NoteAdded: "顧客についてのメモの追加",

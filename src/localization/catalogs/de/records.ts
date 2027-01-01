@@ -150,6 +150,7 @@ export const records: Messages["records"] = {
   decider: "Regelwerk",
   taxService: "Steuerdienst",
   invoiceSystem: "nationales Rechnungssystem",
+  mailingList: "Newsletter-Programm",
   authority: "Steuerbehörde",
   staffNote: "Notiz",
   calendarEvent: "Termin",
@@ -733,7 +734,11 @@ export const activity: Messages["activity"] = (format, inWords) => ({
         : "Neuigkeiten und Angeboten einmal pro Quartal zugestimmt";
     return words === null ? said : `${said}: „${words}“`;
   },
-  ConsentWithdrawn: () => "Zustimmung zu Neuigkeiten und Angeboten widerrufen",
+  ConsentWithdrawn: ({ list }) =>
+    list === undefined
+      ? "Zustimmung zu Neuigkeiten und Angeboten widerrufen"
+      : `Zustimmung zu Neuigkeiten und Angeboten durch Abmeldung bei ${list} widerrufen`,
+  MailingListOrdered: ({ list }) => `Abgleich der Kundschaft mit ${list} gestartet`,
   EmailChanged: ({ email }) => `E-Mail-Adresse in ${email} geändert`,
   EmailChangeRequested: ({ email }) => `Änderung der E-Mail-Adresse in ${email} beantragt`,
   EmailRestored: ({ email }) => `E-Mail-Adresse ${email} zurückgeholt`,

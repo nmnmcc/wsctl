@@ -153,6 +153,7 @@ export const records: Messages["records"] = {
   decider: "conjunto de regras",
   taxService: "serviço de impostos",
   invoiceSystem: "sistema nacional de faturamento",
+  mailingList: "serviço de newsletters",
   authority: "autoridade fiscal",
   staffNote: "nota",
   calendarEvent: "evento",
@@ -732,7 +733,11 @@ export const activity: Messages["activity"] = (format, inWords) => ({
         : "Consentimento para novidades e ofertas uma vez por trimestre";
     return words === null ? said : `${said}: “${words}”`;
   },
-  ConsentWithdrawn: () => "Consentimento para novidades e ofertas retirado",
+  ConsentWithdrawn: ({ list }) =>
+    list === undefined
+      ? "Consentimento para novidades e ofertas retirado"
+      : `Consentimento para novidades e ofertas retirado por descadastro em ${list}`,
+  MailingListOrdered: ({ list }) => `Comparação dos clientes com ${list} iniciada`,
   EmailChanged: ({ email }) => `Endereço de e-mail alterado para ${email}`,
   EmailChangeRequested: ({ email }) => `Alteração do endereço de e-mail para ${email} pedida`,
   EmailRestored: ({ email }) => `Endereço de e-mail ${email} recuperado`,

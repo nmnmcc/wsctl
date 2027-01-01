@@ -27,6 +27,7 @@ const ended = {
   decider: "不再按其规则定价和例外处理",
   taxService: "不再按具体地址计算税额，也不再上报销售",
   invoiceSystem: "不再向税务机关报送账单",
+  mailingList: "不再更新其列表，在那里退订也不再影响此处",
   report: "不再提供其报表",
   listener: "不再响应事件",
 };
@@ -794,6 +795,7 @@ export const setup: StaffTexts["setup"] = {
       decider: "启用这些规则",
       taxService: "计算税额并上报销售",
       invoiceSystem: "向税务机关报送账单",
+      mailingList: "保持列表最新",
     },
     notifications: "通知",
     address: (name: string) => `${name} 的通知地址：`,
@@ -1052,6 +1054,7 @@ export const setup: StaffTexts["setup"] = {
       decider: "价格与例外规则",
       taxService: "税额计算服务",
       invoiceSystem: "国家账单系统",
+      mailingList: "邮件营销服务",
       report: "报表",
       listener: "响应事件",
     },

@@ -30,7 +30,7 @@ can let a day or a month pass to see what wsctl does by itself. What you do ther
 | Support                           | Tickets on the web and by mail, departments that ask custom fields, canned replies, help articles, files to download, news, network status, watching servers                                                                                                                                                                                                                                              |
 | Taxes                             | Rules for each country, area and kind of product, codes such as HSN and SAC, the published rates of the European Union, VAT numbers checked with VIES and HMRC, reverse charge, sales tax by exact address with Stripe Tax, TaxJar or Avalara                                                                                                                                                             |
 | [Custom fields](fields.md)        | What you ask of customers, with products and in tickets, checked, and used in mails, campaigns, invoices and at panels                                                                                                                                                                                                                                                                                    |
-| [Mail](mail.md)                   | Mails by hand, campaigns to customers chosen by conditions, and mails some days before or after something                                                                                                                                                                                                                                                                                                 |
+| [Mail](mail.md)                   | Mails by hand, campaigns to customers chosen by conditions, mails some days before or after something, and [lists at Mailchimp, Brevo, listmonk and Mautic](mail.md#newsletters-from-another-program) kept up to date                                                                                                                                                                                     |
 | People                            | One sign-in for several accounts, members with permissions of their own, for one website or for some time, groups with terms, affiliates, staff with roles, a log of who did what                                                                                                                                                                                                                         |
 | [Moving in](moving-in.md)         | Products with their prices, promotions, customers, services, domains, invoices of the past, payments, tickets, canned replies, news and passwords of another system, from CSV files or from the API of a WHMCS, a HostBill or a FOSSBilling                                                                                                                                                               |
 | Languages                         | English, German, French, Brazilian Portuguese, Japanese, Chinese in simplified and in traditional characters, and [Spanish](languages.md#more-languages) for customers                                                                                                                                                                                                                                    |
@@ -72,6 +72,9 @@ If you come from another billing system, look here first.
 - **Its [invoices for affiliates](billing.md#invoices-for-affiliates) are written once.** An affiliate cannot object to one on their page, and
   staff cannot correct one. They do not go out through Peppol or as XRechnung, or into a program for accounting that
   gets the other documents by itself, and there are none while a national invoice system is in use.
+- **It keeps one list at each [program for newsletters](mail.md#newsletters-from-another-program), of customers who want all news.** Who wants
+  one per quarter, and who follows the network status without an account, is not on it. What somebody has opened or clicked
+  there does not come here. None of the four programs was ever tried for real.
 - **It is not released yet.** Until version 0.1.0 is out, you run it [from the source](installation.md#from-the-source).
 - **Its backups are no restore by button.** wsctl makes them every day and keeps them on a server, in a file store or in a directory, but
   [restoring one](operating.md#restore) is done by hand, and files that lie in file stores are not in them.
@@ -97,7 +100,7 @@ If you come from another billing system, look here first.
 ## Where you must not use it as it is
 
 Some countries ask something of the software that writes invoices, not only of whoever sends them. wsctl has no
-certification and makes no declaration of compliance under any such rules. So it refuses companies in four countries. It
+certification and makes no declaration of compliance under any such rules. So it refuses companies in five countries. It
 takes no address there as that of your company, neither when you set it up nor in the settings or over the API:
 
 - **Spain:** Real Decreto 1007/2023 allows only software whose producer has declared that it complies, and there is no such
@@ -105,6 +108,8 @@ takes no address there as that of your company, neither when you set it up nor i
 - **Portugal:** invoices that software writes have to come from a program that the tax authority has certified.
 - **Croatia and Slovenia:** invoices have to be registered with the tax authority as they are issued or paid
   (fiscalisation), which wsctl does not do.
+- **Hungary:** software that writes invoices has to report the data of every one to the tax authority by itself, which
+  wsctl does not do.
 
 Your customers can be in these countries as in any other.
 

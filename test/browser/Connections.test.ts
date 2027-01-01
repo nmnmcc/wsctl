@@ -7,6 +7,7 @@ import { CalendarDate } from "#domain/CalendarDate";
 import { AccountConnection } from "#domain/Connections";
 import { CustomerId, InvoiceId } from "#domain/Ids";
 import { WayView } from "#domain/Payments";
+import { Email } from "#domain/Text";
 
 import { asked, listenTo, opened, settled, thereAre, wide } from "./person.ts";
 import { answerTo, at, looks, Office, services } from "./walk.ts";
@@ -14,6 +15,26 @@ import { answerTo, at, looks, Office, services } from "./walk.ts";
 const go = (page: Page, address: string) => asked(() => page.goto(at(address), { waitUntil: "networkidle" }));
 const seen = (page: Page, text: string) => asked(() => page.getByText(text, { exact: true }).first().waitFor());
 const count = (page: Page, name: string) => asked(() => page.getByRole("link", { name, exact: true }).count());
+/** How an account does of which nothing more is known than that it works. */
+const wellAt = (now: DateTime.Utc): NonNullable<AccountConnection["standing"]> => ({
+  state: "good",
+  trouble: null,
+  secretEndsOn: null,
+  days: [
+    { day: CalendarDate.make("2026-12-28"), worked: 0, failed: 0 },
+    { day: CalendarDate.make("2026-12-29"), worked: 3, failed: 1 },
+  ],
+  succeededAt: now,
+  test: null,
+  today: { calls: 4, unanswered: 0 },
+  took: 380,
+  secrets: [],
+  formerUntil: null,
+  funds: null,
+  documents: null,
+  submitted: null,
+  subscribers: null,
+});
 const readConnection = Schema.decodeEffect(Schema.fromJsonString(Schema.toCodecJson(AccountConnection)));
 
 layer(services, { timeout: "2 minutes", excludeTestServices: true })("The connections", (it) => {
@@ -168,21 +189,7 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The connec
       const json = yield* Schema.encodeEffect(Schema.toCodecJson(AccountConnection))({
         account: { ...account, settings: {} },
         standing: {
-          state: "good",
-          trouble: null,
-          secretEndsOn: null,
-          days: [
-            { day: CalendarDate.make("2026-12-28"), worked: 0, failed: 0 },
-            { day: CalendarDate.make("2026-12-29"), worked: 3, failed: 1 },
-          ],
-          succeededAt: now,
-          test: null,
-          today: { calls: 4, unanswered: 0 },
-          took: 380,
-          secrets: [],
-          formerUntil: null,
-          funds: null,
-          documents: null,
+          ...wellAt(now),
           submitted: {
             waiting: 2,
             failed: 1,
@@ -237,6 +244,60 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The connec
       yield* asked(() => page.waitForURL(`**${address}`));
       assert.deepStrictEqual(problems, []);
     }).pipe(Effect.scoped),
+  );
+
+  it.effect(
+    "are programs for newsletters too, which say whom they know and are compared when somebody asks for it",
+    () =>
+      Effect.gen(function* () {
+        const page = yield* opened(yield* Office);
+        const problems = listenTo(page);
+        const response = yield* answerTo(page, at("/api/staff/connections/mailingList/mailchimp"));
+        const { account } = yield* readConnection(yield* asked(() => response.text()));
+        const now = yield* DateTime.now;
+        const json = yield* Schema.encodeEffect(Schema.toCodecJson(AccountConnection))({
+          account: { ...account, settings: { audience: "a1b2c3d4e5" } },
+          standing: {
+            ...wellAt(now),
+            subscribers: {
+              comparedAt: now,
+              subscribed: 1204,
+              left: 31,
+              refused: 1,
+              refusals: [
+                {
+                  email: Email.make("lena@example.com"),
+                  customer: { id: CustomerId.make("019b3a5e-0000-7000-8000-00000000002b"), name: "Lena Schmidt" },
+                  trouble: "This address looks fake.",
+                },
+              ],
+            },
+          },
+        });
+        const ordered: Array<string> = [];
+        yield* asked(() =>
+          page.route("**/api/staff/connections/mailingList/mailchimp", (route) => route.fulfill({ json })),
+        );
+        yield* asked(() =>
+          page.route("**/api/staff/mailing-lists/*/comparison", (route) => {
+            ordered.push(new URL(route.request().url()).pathname);
+            return route.fulfill({ status: 204 });
+          }),
+        );
+        yield* asked(() => page.setViewportSize(wide));
+        yield* go(page, "/admin/connections/new?kind=mailingList");
+        yield* asked(() => page.getByRole("link", { name: "Set up: Mailchimp", exact: true }).click());
+        const row = page.getByRole("row").filter({ hasText: "lena@example.com" });
+        yield* asked(() => row.getByText("This address looks fake.", { exact: true }).waitFor());
+        yield* asked(() => row.getByRole("link", { name: "Lena Schmidt", exact: true }).waitFor());
+        yield* seen(page, "1,204");
+        yield* looks(page, problems);
+
+        yield* asked(() => page.getByRole("button", { name: "Compare now", exact: true }).click());
+        yield* settled(page);
+        assert.deepStrictEqual(ordered, [at("/api/staff/mailing-lists/mailchimp/comparison")]);
+        assert.deepStrictEqual(problems, []);
+      }).pipe(Effect.scoped),
   );
 
   it.effect("are mailboxes too, whose address comes first, and whose key says until when it is good", () =>

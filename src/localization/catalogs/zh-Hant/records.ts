@@ -144,6 +144,7 @@ export const records: Messages["records"] = {
   decider: "規則",
   taxService: "稅額計算服務",
   invoiceSystem: "國家帳單系統",
+  mailingList: "電子報服務",
   authority: "稅務機關",
   staffNote: "便箋",
   calendarEvent: "行程",
@@ -635,7 +636,9 @@ export const activity: Messages["activity"] = (format, inWords) => ({
     const said = choice === "all" ? "同意接收最新消息與優惠" : "同意每季接收一封最新消息與優惠";
     return words === null ? said : `${said}：「${words}」`;
   },
-  ConsentWithdrawn: () => "撤回接收最新消息與優惠的同意",
+  ConsentWithdrawn: ({ list }) =>
+    list === undefined ? "撤回接收最新消息與優惠的同意" : `在 ${list} 取消訂閱，撤回接收最新消息與優惠的同意`,
+  MailingListOrdered: ({ list }) => `開始比對客戶與 ${list}`,
   EmailChanged: ({ email }) => `將電子郵件地址改為 ${email}`,
   EmailChangeRequested: ({ email }) => `申請將電子郵件地址改為 ${email}`,
   EmailRestored: ({ email }) => `撤回變更，電子郵件地址恢復為 ${email}`,

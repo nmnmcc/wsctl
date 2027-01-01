@@ -559,8 +559,35 @@ A follow-up has a **Sender** and a **Substitute language** as a campaign has.
 A follow-up that names services can still have conditions on the customer: to win back those whose service has ended and who
 have no other, add a condition on active services with **Customers without them**.
 
-To keep a list of addresses at a service for newsletters instead, let wsctl [tell a
-program](notifications.md#what-is-sent-and-what-never-is) when an account is made, changed or closed.
+### Newsletters from another program
+
+If you write your newsletters with [Mailchimp, Brevo, listmonk or Mautic](integrations.md#programs-for-newsletters), wsctl keeps your list there
+up to date, and somebody who unsubscribes there has unsubscribed here too. A [plugin](plugins.md#a-program-for-newsletters) can bring another
+program.
+
+**Who is on the list**: whoever wants **All** news and offers and has an account that is not closed. Customers who want one per quarter
+are not on it, as the program would not know which one that is. Write to them with a campaign of wsctl. Several accounts with one
+address are one entry, and count together.
+
+**What the program knows** of each: name, company, language, country and customer group, the products of which something runs, how many
+orders were accepted and when the last one was placed, since when they are a customer, and how much they have paid in all, in your currency.
+So you can write there to those who have one product and not another, or who have not ordered for a year.
+
+**Who unsubscribes there** withdraws the consent here, for every account with that address. The log of each account names the program. They are
+back on the list once they choose **All** here again, and not before. Whoever was known to the program already, and had unsubscribed
+there before they agreed here, is on the list again. Whoever unsubscribed there after that is not, and their consent here ends.
+
+wsctl compares the list with your customers every quarter of an hour, and tells the program of up to 200 addresses at once. If there are
+more, it goes on a minute later. Somebody with a new address stays the same person there. An address that no account has any more is deleted
+there, also when a customer is [erased](security.md#erasing-a-customer).
+
+The page of the connection says how many are subscribed, how many have unsubscribed, and which addresses the program rejected, with what it
+said. A rejected address is tried again once something about the customer changes, or when you choose **Compare now**. Only staff
+who may see customers see that.
+
+If you turn the connection off, the list stays as it is, and unsubscribing there has no effect here until you turn it on again. An address that
+no account has any more by then stays there, so delete it there yourself. If you enter another list, wsctl begins anew with that one and
+leaves the former one alone.
 
 ## Mail accounts
 

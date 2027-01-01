@@ -50,6 +50,7 @@ import * as Identities from "./Identities.ts";
 import { unread } from "./Incoming.ts";
 import * as MailAccounts from "./MailAccounts.ts";
 import * as MailDomains from "./MailDomains.ts";
+import * as MailingLists from "./MailingLists.ts";
 import * as Modules from "./Modules.ts";
 import { ModuleError } from "./modules/ModuleError.ts";
 import { asked, inquiry, Office, officeWording, operation } from "./Operation.ts";
@@ -190,7 +191,9 @@ const standingOf = Effect.fnUntraced(function* (
   const connection = { _tag: "Module", kind, name } as const;
   const { call, succeededAt } = yield* isMute ? lapseOf(name) : callsOf(name);
   const { passedAt, test } = tested(connection);
-  const { answered, trouble } = toldBy([test, call]);
+  // A list is compared with nobody at hand who would see what the program refuses.
+  const stop = kind === "mailingList" ? yield* MailingLists.stopOf(name) : null;
+  const { answered, trouble } = toldBy([test, stop && { ...stop, took: null }, call]);
   const known = { trouble, succeededAt: latest([passedAt, succeededAt]) };
   return {
     ...known,
@@ -603,6 +606,7 @@ export const account = Effect.fn("Connections.account")(function* (kind: Account
             : kind === "invoiceSystem"
               ? yield* Clearing.submittedTo(name)
               : null,
+      subscribers: kind === "mailingList" ? yield* MailingLists.standingOf(name) : null,
     },
   } satisfies AccountConnection;
 });

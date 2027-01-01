@@ -27,6 +27,7 @@ const ended = {
   decider: "このルールによる価格や例外を適用しなくなります",
   taxService: "住所ごとの税額の計算と売上の報告を停止",
   invoiceSystem: "税務当局への請求書の報告を停止",
+  mailingList: "リストの更新と、配信停止の反映を停止",
   report: "レポートを表示できなくなります",
   listener: "イベントに反応しなくなります",
 };
@@ -794,6 +795,7 @@ export const setup: StaffTexts["setup"] = {
       decider: "このルールを適用",
       taxService: "税額を計算し、売上を報告",
       invoiceSystem: "税務当局に請求書を報告",
+      mailingList: "リストを最新に保つ",
     },
     notifications: "通知",
     address: (name: string) => `${name} 用のアドレス：`,
@@ -1052,6 +1054,7 @@ export const setup: StaffTexts["setup"] = {
       decider: "価格と例外のルール",
       taxService: "税計算サービス",
       invoiceSystem: "国の請求書システム",
+      mailingList: "ニュースレター配信サービス",
       report: "レポート",
       listener: "イベント処理",
     },

@@ -144,6 +144,7 @@ export const records: Messages["records"] = {
   decider: "规则",
   taxService: "税额计算服务",
   invoiceSystem: "国家账单系统",
+  mailingList: "邮件营销服务",
   authority: "税务机关",
   staffNote: "便笺",
   calendarEvent: "日程",
@@ -634,7 +635,9 @@ export const activity: Messages["activity"] = (format, inWords) => ({
     const said = choice === "all" ? "同意接收新闻与优惠" : "同意每季度接收一封新闻与优惠";
     return words === null ? said : `${said}：“${words}”`;
   },
-  ConsentWithdrawn: () => "撤回接收新闻与优惠的同意",
+  ConsentWithdrawn: ({ list }) =>
+    list === undefined ? "撤回接收新闻与优惠的同意" : `在 ${list} 退订，撤回接收新闻与优惠的同意`,
+  MailingListOrdered: ({ list }) => `开始比对客户与 ${list}`,
   EmailChanged: ({ email }) => `将电子邮箱改为 ${email}`,
   EmailChangeRequested: ({ email }) => `申请将电子邮箱改为 ${email}`,
   EmailRestored: ({ email }) => `撤回更换，电子邮箱恢复为 ${email}`,

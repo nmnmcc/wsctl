@@ -332,6 +332,7 @@ const askings: { readonly [Kind in AccountKind]: Asking<ModuleOf[Kind]["nature"]
   decider: trialAlone(nobodySays),
   taxService: ownTrial,
   invoiceSystem: ownTrial,
+  mailingList: trialAlone(({ list }) => Effect.asVoid(list)),
 };
 
 const { formerSettings } = tables;
@@ -1019,6 +1020,12 @@ export const bookkeepersInUse = Effect.gen(function* () {
     Array.contains(names, name) ? Result.succeed({ name, ...nature }) : Result.failVoid,
   );
 }).pipe(Effect.withSpan("Modules.bookkeepersInUse"));
+
+/** The programs with mailing lists that are in use, by their names. */
+export const mailingListsInUse = Effect.gen(function* () {
+  const { mailingList: modules } = yield* Registry;
+  return yield* offeredOf("mailingList", modules.values());
+}).pipe(Effect.withSpan("Modules.mailingListsInUse"));
 
 /** A module that is in use, if it is. */
 export const ifInUse = Effect.fn("Modules.ifInUse")(function* <Kind extends AccountKind>(kind: Kind, name: ModuleName) {

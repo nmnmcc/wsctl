@@ -28,8 +28,11 @@ import type {
   PromotionId,
 } from "#domain/Ids";
 import type { Language } from "#domain/Language";
+import { Subscriber } from "#domain/MailingLists";
 import { MailingKind, Sender, TranslatedDraft, usualSender } from "#domain/Message";
+import type { ModuleName } from "#domain/Modules";
 import { Scan } from "#domain/StoredFile";
+import type { Email } from "#domain/Text";
 import { Halt } from "#domain/Trouble";
 
 import { day, id, instant, json } from "../columns.ts";
@@ -216,5 +219,60 @@ export const followUpMails = snakeCase.table(
     index().on(t.customerId),
     unique().on(t.mailId),
     check("follow_up_mails_sent", sql`(${t.sentAt} is null) = (${t.passedOver} is not null)`),
+  ],
+);
+
+/** The mailing lists elsewhere that were in use, each with when it is compared with the customers again. */
+export const mailingLists = snakeCase.table(
+  "mailing_lists",
+  {
+    service: text().$type<ModuleName>().primaryKey(),
+    /** Which list it was, once the program has said so. Of another one nothing is known yet. */
+    list: text(),
+    /** When it was compared to the end the last time. Up to then it is known who has left there. */
+    comparedAt: instant(),
+    nextAt: instant().notNull(),
+    /** When the program kept it from being compared, and how, if that was so the last time. */
+    stoppedAt: instant(),
+    trouble: text(),
+  },
+  (t) => [check("mailing_lists_stopped", sql`(${t.stoppedAt} is null) = (${t.trouble} is null)`)],
+);
+
+/**
+ * What a program elsewhere knows of an address. It is not about an account, as several can have the same address. What has
+ * to be told follows from what the accounts are like now, so whatever changes them, be it a merger, needs to know nothing of it.
+ */
+export const listSubscribers = snakeCase.table(
+  "list_subscribers",
+  {
+    service: text().$type<ModuleName>().notNull(),
+    email: text().$type<Email>().notNull(),
+    /** By what the program knows them, unless it has never taken them. */
+    reference: text(),
+    /** What it was told the last time. */
+    told: json(Subscriber),
+    isOn: boolean().notNull(),
+    /** Since when it is known that they have left there. Whoever was taken off from here has not. */
+    leftAt: instant(),
+    /** What it did not take. The same is not told again before staff ask for that. */
+    refused: json(Subscriber),
+    /** What it has said against that, or against taking them off. */
+    trouble: text(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.service, t.email] }),
+    index().on(t.service, t.reference),
+    index().on(t.email),
+    index("list_subscribers_person").on(sql`(${t.told} ->> 'id')`),
+    check("list_subscribers_left", sql`${t.leftAt} is null or not ${t.isOn}`),
+    check(
+      "list_subscribers_known",
+      sql`(${t.reference} is null) = (${t.told} is null) and (${t.reference} is not null or not ${t.isOn})`,
+    ),
+    check(
+      "list_subscribers_refused",
+      sql`${t.trouble} is not null or ${t.refused} is null and ${t.reference} is not null`,
+    ),
   ],
 );
