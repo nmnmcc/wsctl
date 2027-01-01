@@ -2,7 +2,7 @@
 import { assert, describe, it } from "@effect/vitest";
 import { Array, Effect, Logger } from "effect";
 
-import { asked, brokenWords, browsers, obstacles, opened, visitor, wide } from "./person.ts";
+import { asked, brokenWords, browsers, lost, obstacles, opened, visitor, wide } from "./person.ts";
 
 /** A page with a notice that begins to leave once Axe is there to look, and is gone after a while. */
 const leaving = `<!doctype html>
@@ -124,6 +124,33 @@ describe("What goes on in another line", () => {
         assert.deepStrictEqual(yield* brokenWords(page), ["10 GB"]);
         yield* asked(() => page.setContent(listing("Backup, 10&nbsp;GB")));
         assert.deepStrictEqual(yield* brokenWords(page), []);
+      }),
+    ),
+  );
+});
+
+/** A grey bar with a mark that begins so far from its upper edge. In forced colours both are dark. */
+const marked = (from: string) => `<!doctype html>
+<style>
+  i { display: block; position: relative; width: 2rem; height: 2rem; background: lightgrey; }
+  i::after { content: ""; position: absolute; inset: ${from} 0 auto; height: 4px; background: black; }
+  @media (forced-colors: active) {
+    i, i::after { forced-color-adjust: none; }
+    i { background: GrayText; }
+    i::after { background: CanvasText; }
+  }
+</style>
+<i></i>`;
+
+describe("What is lost in forced colours", () => {
+  it.live("is a mark on a bar that is as dark, and not one that lies on the page below it", () =>
+    Effect.scoped(
+      Effect.gen(function* () {
+        const page = yield* opened(yield* visitor(yield* browsers, { viewport: wide }));
+        yield* asked(() => page.setContent(marked("1rem")));
+        assert.deepStrictEqual(yield* lost(page), ["is not seen in forced colours: ::after<i></i>"]);
+        yield* asked(() => page.setContent(marked("2.5rem")));
+        assert.deepStrictEqual(yield* lost(page), []);
       }),
     ),
   );
