@@ -8,6 +8,7 @@ import type { Common } from "../en/common.ts";
 
 const shape: Readonly<Record<Shape, string>> = {
   account_number: "4 至 8 位數字",
+  debtor_number: "以 1 至 6 開頭的 5 至 9 位數字",
   affiliate_code: "3 至 20 個字元，a 至 z、0 至 9",
   iban: "IBAN 檢查碼不正確",
   sepa_iban: "不是 SEPA 國家的 IBAN，或檢查碼不正確",
@@ -81,6 +82,7 @@ const shape: Readonly<Record<Shape, string>> = {
   recovery_code: "16 位字母和數字",
   second_code: "六位數字，或 16 個字元的復原碼",
   same_length: "與其他科目的位數不同",
+  one_digit_longer: "應比其他科目多一位數字",
   share: "0 至 100%",
   single_line: "僅限一行",
   six_weeks: "最長六週",

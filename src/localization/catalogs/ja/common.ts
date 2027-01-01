@@ -8,6 +8,7 @@ import type { Common } from "../en/common.ts";
 
 const shape: Readonly<Record<Shape, string>> = {
   account_number: "4～8 桁の数字",
+  debtor_number: "1～6 で始まる 5～9 桁の数字",
   affiliate_code: "3～20 文字（a～z、0～9）",
   iban: "IBAN のチェックディジットが正しくありません",
   sepa_iban: "SEPA 参加国の IBAN ではないか、チェックディジットが正しくありません",
@@ -81,6 +82,7 @@ const shape: Readonly<Record<Shape, string>> = {
   recovery_code: "英数字 16 文字",
   second_code: "6 桁の数字、または 16 文字のリカバリーコード",
   same_length: "他の勘定科目と桁数が不一致",
+  one_digit_longer: "他の勘定科目より 1 桁多い数字が必要",
   share: "0～100 パーセント",
   single_line: "1 行のみ",
   six_weeks: "最長 6 週間",

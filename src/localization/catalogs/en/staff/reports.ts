@@ -41,6 +41,8 @@ export const reports = {
     setUp: "Set accounts",
     journal: "Journal (CSV)",
     datev: "DATEV (CSV)",
+    datevDebtors: "DATEV debtors (CSV)",
+    datevDocuments: "DATEV documents (ZIP)",
     datevNotSetUp: "DATEV: consultant and client numbers missing",
     datevTwoYears: "DATEV: only days of one fiscal year",
     left: "DATEV: only euros, without invoices with two taxes",

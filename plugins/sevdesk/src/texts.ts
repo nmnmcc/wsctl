@@ -66,7 +66,7 @@ export const texts = Plugin.texts({
     apiKey: "Jeton d’API",
     account: "Numéro du compte de produits",
     payments: "Nom du compte de paiement",
-    paymentsHint: "Compte à import de fichiers ; vide pour ne transmettre aucun paiement",
+    paymentsHint: "Compte à import de fichiers ; vide pour ne transmettre aucun paiement",
   }),
   "pt-BR": words({
     about: "Contabilidade na Alemanha",

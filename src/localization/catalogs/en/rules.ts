@@ -192,6 +192,7 @@ export const rule: Messages["rule"] = {
   cycle_not_offered: "Billing cycle not available",
   datev_not_set_up: "Consultant and client numbers for DATEV not set",
   datev_span_in_two_years: "Period spans two fiscal years",
+  debtors_not_set_up: "No account for each customer",
   department_closed: "Department not open for this ticket",
   domain_extra_missing: "Domain without this extra",
   domain_extra_not_offered: "Extra not available for the domain or already in place",

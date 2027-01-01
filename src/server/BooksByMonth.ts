@@ -31,7 +31,7 @@ import { actingAdmin } from "./Actor.ts";
 import { dayIn, isOwnCredit, salesOf } from "./Books.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
-import { accountsOf, Booked, bookings, postingsIn, postingsOf, revenueAt } from "./Journal.ts";
+import { accountsOf, Booked, bookedAs, bookings, postingsIn, postingsOf, revenueAt } from "./Journal.ts";
 import { refuse } from "./Ledger.ts";
 import { asked, audit, first, known, Office, officeWording } from "./Operation.ts";
 import * as Settings from "./Settings.ts";
@@ -198,10 +198,11 @@ export const view = Effect.fn("BooksByMonth.view")(function* (month: Month) {
   return {
     ...(found ?? { month, entries: 0, open: 0, unplaced: [], handedAt: null }),
     money: yield* moneyIn(span),
-    handovers: Array.map(handovers, ({ admin, handedAt, id }): BooksHandover => ({
+    handovers: Array.map(handovers, ({ accounts, admin, handedAt, id }): BooksHandover => ({
       id,
       handedAt,
       admin: admin?.name ?? null,
+      hasDebtors: accounts.debtors !== undefined,
       entries: sizes[id] ?? 0,
     })),
   } satisfies BooksMonthView;
@@ -222,7 +223,7 @@ type Subject = Pick<BooksEntry, "about" | "document">;
 const ofInvoice = (document: string, id: InvoiceId): Subject => ({ document, about: { _tag: "Invoice", id } });
 
 /** What an entry is called, and what it is about. */
-const subjectOf = (id: BookedId, { what }: Booked) => {
+const subjectOf = ({ id, what }: Booked) => {
   const ofMoney = ({ reference }: { readonly reference: string }): Subject => ({
     document: reference,
     about: { _tag: "Payment", id: TransactionId.make(id) },
@@ -259,8 +260,7 @@ export const entries = Effect.fn("BooksByMonth.entries")(function* (
     stream(sql`with ${yield* bookings({ ...spanOfMonth(month), part: only })}
       select jsonb_build_object('id', bookings.id, 'handoverId', bookings.handover_id,
         'customer', jsonb_build_object('id', ${customers.id}, 'name', ${customers.name}),
-        'booked', jsonb_build_object('day', bookings.day::text, 'what', bookings.what, 'currency', bookings.currency,
-          'omission', bookings.omission)) as listed
+        'booked', ${bookedAs}) as listed
       from bookings join ${customers} on ${customers.id} = bookings.customer_id
       ${Array.isReadonlyArrayEmpty(wanted) ? sql`` : sql`where ${sql.join(wanted, sql` and `)}`}
       order by bookings.day desc, bookings.id desc limit ${oneMore({ limit })}`),
@@ -272,8 +272,8 @@ export const entries = Effect.fn("BooksByMonth.entries")(function* (
   const handovers = yield* handoversOf([month]);
   const found = yield* Effect.forEach(
     listed,
-    Effect.fnUntraced(function* ({ booked, customer, handoverId, id }) {
-      const { currency, day, what } = booked;
+    Effect.fnUntraced(function* ({ booked, customer, handoverId }) {
+      const { currency, day, id, what } = booked;
       const accounts = Option.match(
         Array.findFirst(handovers, (handover) => handover.id === handoverId),
         { onNone: () => settings.bookAccounts, onSome: Struct.get("accounts") },
@@ -290,7 +290,7 @@ export const entries = Effect.fn("BooksByMonth.entries")(function* (
       return {
         id,
         day,
-        ...subjectOf(id, booked),
+        ...subjectOf(booked),
         customer,
         isHanded: handoverId !== null,
         postings: Array.map(postings, ({ amount, credit, debit, text }) => ({

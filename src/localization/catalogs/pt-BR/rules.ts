@@ -192,6 +192,7 @@ export const rule: Messages["rule"] = {
   cycle_not_offered: "Ciclo de cobrança indisponível",
   datev_not_set_up: "Números de consultor e de cliente do DATEV não definidos",
   datev_span_in_two_years: "Período abrange dois exercícios fiscais",
+  debtors_not_set_up: "Sem conta própria para cada cliente",
   department_closed: "Departamento não aberto para este chamado",
   domain_extra_missing: "Domínio sem este adicional",
   domain_extra_not_offered: "Adicional indisponível para o domínio ou já ativo",

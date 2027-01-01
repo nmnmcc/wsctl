@@ -34,6 +34,7 @@ const taxReturn = { id: TaxReturnId };
 /** A return with the first day of one of its periods. */
 const taxPeriod = { ...taxReturn, from: CalendarDate };
 const csv = HttpApiSchema.StreamUint8Array({ contentType: "text/csv" });
+const archive = HttpApiSchema.StreamUint8Array({ contentType: "application/zip" });
 
 export class ReportsApi extends HttpApiGroup.make("reports")
   .add(
@@ -246,6 +247,20 @@ export class ReportsApi extends HttpApiGroup.make("reports")
     /** The postings of some days as a batch for DATEV, in German. */
     HttpApiEndpoint.get("datev", "/books/datev", { query: BooksFilter, success: csv, error })
       .annotate(TakesAway, "books")
+      .annotate(NeedsOfStaff, "billing"),
+    /**
+     * The customers that such a batch is about, with their names and addresses of today, as the debtors of DATEV. It needs
+     * that each customer has an account of their own, which the settings of the books say.
+     */
+    HttpApiEndpoint.get("datevDebtors", "/books/datev/debtors", { query: BooksFilter, success: csv, error })
+      .annotate(TakesAway, "customers")
+      .annotate(NeedsOfStaff, "billing"),
+    /**
+     * The invoices and notes of some days as PDFs for the archive of DATEV Unternehmen online, a ZIP file with the list
+     * `document.xml`. There are 5,000 of them at most. The postings of the batch name them if the settings of the books say so.
+     */
+    HttpApiEndpoint.get("datevDocuments", "/books/datev/documents", { query: BooksFilter, success: archive, error })
+      .annotate(TakesAway, "invoices")
       .annotate(NeedsOfStaff, "billing"),
   )
   .annotate(AreaOfStaff, "reports")

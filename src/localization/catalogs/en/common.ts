@@ -12,6 +12,7 @@ const plural = pluralOf("en");
 
 const shape: Readonly<Record<Shape, string>> = {
   account_number: "4 to 8 digits",
+  debtor_number: "5 to 9 digits, the first from 1 to 6",
   affiliate_code: "3 to 20 characters: a to z, 0 to 9",
   iban: "Check digits of the IBAN do not match",
   sepa_iban: "Not an IBAN from a SEPA country, or its check digits do not match",
@@ -85,6 +86,7 @@ const shape: Readonly<Record<Shape, string>> = {
   recovery_code: "Letters and digits, 16 in all",
   second_code: "Six digits, or a recovery code of 16 characters",
   same_length: "Not the same number of digits as the other accounts",
+  one_digit_longer: "Not one digit more than the other accounts",
   share: "0 to 100 percent",
   single_line: "One line only",
   six_weeks: "Six weeks at most",

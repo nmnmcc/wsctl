@@ -189,6 +189,7 @@ export const ProgramRule = Schema.Literals([
   "cycle_not_offered",
   "datev_not_set_up",
   "datev_span_in_two_years",
+  "debtors_not_set_up",
   "department_closed",
   "domain_extra_missing",
   "domain_extra_not_offered",

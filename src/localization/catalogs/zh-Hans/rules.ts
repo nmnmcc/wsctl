@@ -191,6 +191,7 @@ export const rule: Messages["rule"] = {
   cycle_not_offered: "不提供此计费周期",
   datev_not_set_up: "未设置 DATEV 的顾问编号和客户编号",
   datev_span_in_two_years: "期间跨越两个会计年度",
+  debtors_not_set_up: "未设置各客户的科目",
   department_closed: "部门不受理此工单",
   domain_extra_missing: "域名没有此附加服务",
   domain_extra_not_offered: "域名不提供此附加服务，或已开通",

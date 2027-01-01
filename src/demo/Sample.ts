@@ -289,6 +289,7 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
       note: "Accounts for the books",
       bookAccounts: {
         receivable: "1130",
+        debtors: "10000",
         credit: "2150",
         revenue: [
           { rate: 10_000, account: "4110" },
@@ -306,7 +307,7 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
         commissionAbroad: "6275",
         inputTax: "1410",
       },
-      datev: { consultant: 29_098, client: 55_003, yearBegins: 4 },
+      datev: { consultant: 29_098, client: 55_003, yearBegins: 4, documents: true },
     }),
   });
   yield* setup.draftSettings({ payload: yield* given(SettingsChange, { suspendAfter: 14, terminateAfter: 60 }) });

@@ -8,6 +8,7 @@ import { Array, Match, Option, pipe, Redacted, Schema, SchemaAST, type SchemaIss
 /** Shapes that a check expects, with the words for programs that call the API. */
 const shapes = {
   account_number: "an account number of 4 to 8 digits",
+  debtor_number: "an account number of 5 to 9 digits that begins with 1 to 6",
   alias_alone: "an alias (CNAME) without other records for the same name",
   affiliate_code: "3 to 20 characters, only a to z and digits",
   area_with_country: "a country for the area",
@@ -85,6 +86,7 @@ const shapes = {
     "an https address without #, one with http on the same computer, or one of an app such as com.example.app:/back",
   rising_steps: "steps of which the first begins at 0 and each other one beyond the one before",
   same_length: "account numbers that all have the same length",
+  one_digit_longer: "an account number with one digit more than the other accounts",
   script: "code without <script> around it",
   second_code: "a code of six digits or a recovery code",
   share: "a share of at most all",

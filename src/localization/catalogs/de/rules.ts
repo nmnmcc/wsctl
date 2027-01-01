@@ -192,6 +192,7 @@ export const rule: Messages["rule"] = {
   cycle_not_offered: "Abrechnungszeitraum nicht verfügbar",
   datev_not_set_up: "Berater- und Mandantennummer für DATEV nicht festgelegt",
   datev_span_in_two_years: "Zeitraum liegt in zwei Wirtschaftsjahren",
+  debtors_not_set_up: "Keine eigenen Konten für die Kundschaft festgelegt",
   department_closed: "Abteilung für diese Anfrage nicht offen",
   domain_extra_missing: "Domain ohne diese Zusatzleistung",
   domain_extra_not_offered: "Zusatzleistung für die Domain nicht verfügbar oder bereits vorhanden",

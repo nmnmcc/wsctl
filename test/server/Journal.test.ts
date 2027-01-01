@@ -13,6 +13,7 @@ import { CountryCode, CurrencyCode } from "#domain/Text";
 import * as Books from "#server/Books";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
+import * as Datev from "#server/Datev";
 import * as Invoices from "#server/Invoices";
 import * as Journal from "#server/Journal";
 import * as Ledger from "#server/Ledger";
@@ -150,7 +151,7 @@ const journalOf = (filter: typeof january) =>
   inquiry(Effect.flatMap(Journal.journal(filter, reader), ({ content }) => textOf(content, "utf-8")));
 
 const datevOf = (filter: typeof january) =>
-  inquiry(Effect.flatMap(Journal.datev(filter), ({ content }) => textOf(content, "windows-1252")));
+  inquiry(Effect.flatMap(Datev.batch(filter), ({ content }) => textOf(content, "windows-1252")));
 
 /** The rule by which something was refused. */
 const ruleOf = <A, E extends { readonly _tag: string }, R>(effect: Effect.Effect<A, E, R>) =>
@@ -255,7 +256,7 @@ layer(World.layer, { buildPerTest: true })("The books", (test) => {
 
       // Whoever takes the file reads what is to be booked by hand.
       const dollars = (value: number) => ({ amount: amount(value), currency: { code: World.usd, decimals: 2 } });
-      const { batch } = yield* inquiry(Journal.view(january));
+      const { batch } = yield* inquiry(Datev.view(january));
       assert.deepStrictEqual(batch, {
         documents: 1,
         total: amount(12_900),
@@ -341,6 +342,28 @@ layer(World.layer, { buildPerTest: true })("The books", (test) => {
     }),
   );
 
+  test.effect("keep what each customer owes on an account of their own, if customers have such", () =>
+    Effect.gen(function* () {
+      const ofCustomers = Effect.map(journalOf(january), (journal) =>
+        Array.filter(balancesOf(journal).keys(), (account) => account === "1400" || account.length > 4),
+      );
+      const paying = yield* customerInEuros;
+      const owing = yield* World.addCustomer("Ada", { currency: euro });
+      yield* paidByStripe(paying.id, yield* taxedInvoice(paying.id, [line(10_000)], vat), 0);
+      yield* taxedInvoice(owing.id, [line(1000)], vat);
+
+      yield* World.setRules({ bookAccounts: { ...accounts, debtors: "10000" } });
+      assert.deepStrictEqual(yield* ofCustomers, [`${10_000 + paying.number}`, `${10_000 + owing.number}`]);
+      const balances = balancesOf(yield* journalOf(january));
+      assert.strictEqual(balances.get(`${10_000 + paying.number}`), 0);
+      assert.strictEqual(balances.get(`${10_000 + owing.number}`), 1190);
+
+      // Numbers from 70000 on are of suppliers, so whoever comes after the last one before has none of their own.
+      yield* World.setRules({ bookAccounts: { ...accounts, debtors: `${69_999 - paying.number}` } });
+      assert.deepStrictEqual(yield* ofCustomers, ["69999", "1400"]);
+    }),
+  );
+
   test.effect("book what one invoice sells at different rates by each of them", () =>
     Effect.gen(function* () {
       yield* World.setRules({
@@ -378,10 +401,12 @@ layer(World.layer, { buildPerTest: true })("The books", (test) => {
       yield* World.setRules({ bookAccounts: accounts, datev: { consultant: 29_098, client: 55_003, yearBegins: 7 } });
       const summer = { from: CalendarDate.make("2025-06-01"), until: CalendarDate.make("2025-07-31") };
       assert.strictEqual(yield* ruleOf(datevOf(summer)), "datev_span_in_two_years");
-      assert.deepStrictEqual(yield* inquiry(Journal.view(summer)), {
+      assert.deepStrictEqual(yield* inquiry(Datev.view(summer)), {
         span: summer,
         isSetUp: true,
         datev: "two_years",
+        hasDebtors: false,
+        hasDocuments: false,
         batch: null,
       });
 

@@ -4,6 +4,7 @@ import { plural } from "./plural.ts";
 
 const shape: Readonly<Record<Shape, string>> = {
   account_number: "De 4 a 8 dígitos",
+  debtor_number: "De 5 a 9 dígitos, el primero del 1 al 6",
   affiliate_code: "De 3 a 20 caracteres: a-z, 0-9",
   iban: "Los dígitos de control del IBAN no coinciden",
   sepa_iban: "No es un IBAN de un país SEPA, o sus dígitos de control no coinciden",
@@ -77,6 +78,7 @@ const shape: Readonly<Record<Shape, string>> = {
   recovery_code: "Letras y dígitos, 16 en total",
   second_code: "Seis dígitos, o un código de recuperación de 16 caracteres",
   same_length: "No tiene el mismo número de dígitos que las demás cuentas",
+  one_digit_longer: "Debe tener un dígito más que las demás cuentas",
   share: "De 0 a 100 por ciento",
   single_line: "Solo una línea",
   six_weeks: "Seis semanas como máximo",

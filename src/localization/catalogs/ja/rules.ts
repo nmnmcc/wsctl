@@ -192,6 +192,7 @@ export const rule: Messages["rule"] = {
   cycle_not_offered: "この請求周期は利用できません",
   datev_not_set_up: "DATEV のコンサルタント番号とクライアント番号が設定されていません",
   datev_span_in_two_years: "期間が 2 つの会計年度にまたがっています",
+  debtors_not_set_up: "顧客ごとの勘定科目が設定されていません",
   department_closed: "この部署ではお問い合わせを受け付けていません",
   domain_extra_missing: "ドメインにこの追加オプションはありません",
   domain_extra_not_offered: "追加オプションは利用できないか、すでに付いています",

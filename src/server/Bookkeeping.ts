@@ -25,7 +25,7 @@ import { payerOf } from "./Issuing.ts";
 import { submit as offer } from "./Jobs.ts";
 import * as Modules from "./Modules.ts";
 import type { Bill, Buyer } from "./modules/Bookkeeper.ts";
-import { asked, audit, inquiry, known, Office, operation, present } from "./Operation.ts";
+import { asked, audit, type Customer, inquiry, known, Office, operation, present } from "./Operation.ts";
 import { ofName } from "./Reference.ts";
 import { self } from "./Staff.ts";
 import * as Submissions from "./Submissions.ts";
@@ -116,7 +116,17 @@ const billOf = Effect.fnUntraced(function* (found: Found) {
   } satisfies Omit<Bill, "file">;
 });
 
-/** Whoever pays for the account now. Of one that was erased only that is known which its documents say. */
+/** Whoever pays for an account now. */
+export const buyerNow = (customer: Customer) =>
+  Effect.map(payerOf(customer), (payer): Buyer => ({
+    ...Struct.pick(customer, ["id", "number"]),
+    ...Struct.pick(payer, ["name", "company", "taxId"]),
+    where: payer.address,
+    email: customer.email,
+    phone: customer.phone,
+  }));
+
+/** The same for a document. Of an account that was erased only that is known which its documents say. */
 const buyerOf = Effect.fnUntraced(function* ({ invoice: { buyer, customer: stored } }: Found) {
   return yield* Option.match(yield* Effect.option(present(stored)), {
     onNone: () =>
@@ -127,14 +137,7 @@ const buyerOf = Effect.fnUntraced(function* ({ invoice: { buyer, customer: store
         phone: null,
         where: null,
       }),
-    onSome: (customer) =>
-      Effect.map(payerOf(customer), (payer): Buyer => ({
-        ...Struct.pick(customer, ["id", "number"]),
-        ...Struct.pick(payer, ["name", "company", "taxId"]),
-        where: payer.address,
-        email: customer.email,
-        phone: customer.phone,
-      })),
+    onSome: buyerNow,
   });
 });
 

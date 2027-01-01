@@ -10,6 +10,7 @@ const plural = pluralOf("fr");
 
 const shape: Readonly<Record<Shape, string>> = {
   account_number: "4 à 8 chiffres",
+  debtor_number: "5 à 9 chiffres, le premier de 1 à 6",
   affiliate_code: "3 à 20 caractères : a à z, 0 à 9",
   iban: "Clé de contrôle de l’IBAN erronée",
   sepa_iban: "Pas un IBAN d’un pays SEPA, ou clé de contrôle erronée",
@@ -83,6 +84,7 @@ const shape: Readonly<Record<Shape, string>> = {
   recovery_code: "16 lettres et chiffres",
   second_code: "Six chiffres, ou un code de récupération de 16 caractères",
   same_length: "Nombre de chiffres différent des autres comptes",
+  one_digit_longer: "Il faut un chiffre de plus que les autres comptes",
   share: "0 à 100 pour cent",
   single_line: "Une seule ligne",
   six_weeks: "Six semaines au maximum",

@@ -750,6 +750,11 @@ charge, which also gets what a [service](billing.md#sales-tax-of-the-united-stat
 noted, the fees that providers keep, commissions of affiliates at home and under reverse charge, and the tax in them that you get back. All accounts have the same number of digits. **Chart of accounts** fills in the usual ones of
 SKR 03 and SKR 04 from Germany or of the plan comptable général from France. Have your accountant look at them before you publish.
 
+All customers share the account of what they owe, unless you fill in **Customer accounts from**. Each then has an account of their own, as
+a debtor: that number plus the [customer number](support.md#a-customer-at-a-glance). With 10000, customer 1007 owes on account 11007. These accounts have one digit
+more than the others, by which programs for accounting tell them apart, and begin with 1 to 6, as those from 7 on are of suppliers. Whoever comes after the last of
+them, here 69999, stays on the shared account, so take longer numbers if you have more customers than that. Credit stays on one account for all.
+
 Beside the form stands what the accounts lead to that wait in the draft: each tax rate of the last twelve months that has none yet,
 with how many entries need it, and the postings of your newest invoice. What your accountant has already is not in it.
 
@@ -794,7 +799,21 @@ Each month has two files:
   only what is booked in euros, as DATEV would need the rate of each day for other currencies, and no document with two
   taxes, which one account cannot take out. The month lists all that it lacks, with the reason. The [API](api.md) says so too, with what the
   documents in it come to together. Book the rest by hand. Its texts are German, and its signs those of Windows-1252, which DATEV reads
-  by default. All customers share the account of what they owe, as wsctl does not number them as debtors.
+  by default.
+
+Two more go with the batch, if you want them:
+
+- **DATEV debtors**, once customers have accounts of their own: the customers of these days with their account, name,
+  company, address, email address, phone number, language and VAT number of today, in DATEV's format for debtors (_Debitoren/Kreditoren_).
+  Import it before the batch, so that the accounts have names. What is longer than DATEV takes is cut, and a postcode
+  with letters stands before the town, as DATEV takes only digits. Of a customer who was erased nothing is in it.
+- **DATEV documents**, with **Settings → Books → Documents for the archive**: a ZIP file with the PDF of each invoice, credit note and debit note of these days, which **Belegtransfer** or
+  _Unternehmen online_ takes. They are filed there by year and month under _Buchführung_, as outgoing invoices, and each posting of the batch has the link to its
+  document. Load them before your accountant imports the batch. There are at most 5,000 in a file, and DATEV advises against more than about 100 MB: take
+  shorter periods with **Custom period** if you have more. Documents that the batch lacks are in it as well, for whoever books them by hand.
+
+These files follow the formats that DATEV describes for other programs. None was ever tried with DATEV itself, so have your accountant try
+the files of one month first.
 
 No other format is written. A program for accounting that wsctl speaks to gets the documents themselves instead.
 

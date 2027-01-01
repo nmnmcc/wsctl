@@ -134,6 +134,18 @@ const withinUnion = ({ path, set, value }: Form.Cell<string, Values>): Form.Cell
   set: (next) => set(next ?? EuropeanUnion.union),
 });
 
+/** From where each customer has an account. One that is left empty means that all share one. */
+const debtorsOf = (accounts: Form.Cell<Accounts, Values>): Form.Cell<string, Values> => {
+  const { path, set, value = "" } = Form.at(accounts, "debtors");
+  return { path, value, set: (next) => set(next === "" ? undefined : next) };
+};
+
+/** Whether the documents go to DATEV as well. */
+const documentsOf = (datev: Form.Cell<NonNullable<Values["datev"]>, Values>): Form.Cell<boolean, Values> => {
+  const { path, set, value = false } = Form.at(datev, "documents");
+  return { path, set, value };
+};
+
 /** The account for the tax on it. One that is left empty is that for all tax. */
 const taxOf = (revenue: Form.Cell<Accounts["revenue"][number], Values>): Form.Cell<string, Values> => {
   const { path, set, value = "" } = Form.at(revenue, "tax");
@@ -912,7 +924,7 @@ export const Settings = Html.component({
             const ownBooks = own.books;
             const account = (
               accounts: Form.Cell<Accounts, Values>,
-              name: Exclude<keyof Accounts, "money" | "revenue">,
+              name: Exclude<keyof Accounts, "debtors" | "money" | "revenue">,
             ) => fields.text(Form.at(accounts, name), { label: ownBooks[name] });
             return [
               fields.switched(cell("bookAccounts"), { ...said("bookAccounts"), start: blankAccounts }, (accounts) =>
@@ -932,6 +944,7 @@ export const Settings = Html.component({
                     "owed",
                     { label: ownBooks.groups.owed },
                     account(accounts, "receivable"),
+                    fields.text(debtorsOf(accounts), { label: ownBooks.debtors, hint: ownBooks.debtorsHint }),
                     account(accounts, "credit"),
                     account(accounts, "grants"),
                   ),
@@ -1000,6 +1013,7 @@ export const Settings = Html.component({
                         })),
                       },
                     ),
+                    fields.checkbox(documentsOf(datev), { label: ownBooks.documents, hint: ownBooks.documentsHint }),
                   ),
               ),
             ];

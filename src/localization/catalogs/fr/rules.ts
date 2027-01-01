@@ -194,6 +194,7 @@ export const rule: Messages["rule"] = {
   cycle_not_offered: "Périodicité de facturation non disponible",
   datev_not_set_up: "Numéros de conseiller et de client DATEV non définis",
   datev_span_in_two_years: "Période à cheval sur deux exercices",
+  debtors_not_set_up: "Aucun compte propre à chaque client",
   department_closed: "Département non ouvert à cette demande",
   domain_extra_missing: "Domaine sans cette option",
   domain_extra_not_offered: "Option non disponible pour le domaine ou déjà active",
